@@ -35,3 +35,27 @@ Forever Atlas is on `m0-m1-foundation`. The goal is to prove a local loop from d
 Verify the placeholder TOC interface number and guarded API behavior in a live Forever client; test a consented export without committing real player data. Windows CI is deferred. CurseForge publication is out of scope for this branch and requires approval and confirmed game-version metadata.
 
 Finish M1 verification before starting M2 (market provider and separate analytics database). Workshop (M3), agenda/timers and farming (M4), an Alts Forever adapter with a pinned upstream schema, the companion file watcher, and AI/MCP (M9) are out of scope now.
+
+## Track C: Farming, Agenda and Ledger (M4)
+
+**Not built, not run.** This track was written without `dotnet build`, `yarn build`, lint, specs or an app run, as directed. The React screens are written against proxy names the generator has not produced yet. Treat everything below as implemented but unverified.
+
+What is implemented:
+
+- **Farming** (`/farming`): session journal with start, pause, resume, end, loot, raw gold, costs, sales, notes and repricing; logging a finished session with deduplication; realized and provisional value kept apart; gold per hour on active time; route ranking that blends the catalog benchmark with measured sessions and shows confidence. ADR 0030, 0031.
+- **Agenda** (`/agenda`): manual cooldowns and lockouts per character with ready / inferred / not ready / unknown / stale states, shared cooldown groups, reminders with snooze and complete, regional resets, grouping by time or character. ADR 0032.
+- **Ledger** (`/ledger`): manual realized cash flows with categories and void, farm session cash included, account and per-character totals, unsold loot estimate shown apart. ADR 0033.
+
+What is fixture or placeholder data:
+
+- Reference prices (`ReferencePriceTable`) and loot items are synthetic; loot can only be picked from that table.
+- The route catalog and its benchmarks (`FarmRouteCatalog`) are synthetic.
+- The regional reset schedule (`ResetScheduleFixture`) is an unverified placeholder for US and EU and is flagged "verify" in the UI.
+
+Gaps:
+
+- No specs for these modules.
+- No addon farm telemetry; the proposed section is in `docs/integrations/farm-session-import.md`. The SavedVariables parser is unchanged.
+- No imported cooldowns or lockouts; manual entry only.
+- No market prices; no realized auction sales from another source; no reconciliation of the ledger against observed gold.
+- Reminders do not notify outside the open page.

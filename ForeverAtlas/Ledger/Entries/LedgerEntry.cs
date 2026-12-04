@@ -1,0 +1,33 @@
+using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Ledger.Entries.Recording;
+using ForeverAtlas.Ledger.Entries.Voiding;
+using ForeverAtlas.Workspaces;
+
+namespace ForeverAtlas.Ledger.Entries;
+
+[ReadModel]
+public record LedgerEntry(
+    LedgerEntryId Id,
+    WorkspaceId WorkspaceId,
+    CharacterId? CharacterId,
+    CashDirection Direction,
+    LedgerCategory Category,
+    Copper Amount,
+    DateTimeOffset HappenedAt,
+    string? Description,
+    bool IsVoided = false)
+{
+    public static LedgerEntry Reduce(LedgerEntryRecorded recorded, LedgerEntry? current, EventContext context) =>
+        current ?? new(
+            new LedgerEntryId(Guid.Parse(context.EventSourceId.Value)),
+            recorded.WorkspaceId,
+            recorded.CharacterId,
+            recorded.Direction,
+            recorded.Category,
+            recorded.Amount,
+            recorded.HappenedAt,
+            recorded.Description);
+
+    public static LedgerEntry? Reduce(LedgerEntryVoided voided, LedgerEntry? current) =>
+        current is null ? null : current with { IsVoided = true };
+}

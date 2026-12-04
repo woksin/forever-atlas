@@ -1,0 +1,144 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { useState } from 'react';
+import { Alert, Box, Button, MenuItem, Paper, TextField, Typography } from '@mui/material';
+import { Guid } from '@cratis/fundamentals';
+import { LogFarmSession, LoggedCost, LoggedFarmSession, LoggedLoot } from './Logging';
+import { FarmCostCategory } from '../FarmCostCategory';
+import { AllReferencePrices } from '../../Pricing/Reference/Reference';
+import { RankingForWorkspace } from '../../Routes/Ranking/Ranking';
+import { CharacterNames } from '../../useCharacterNames';
+import { useCommandRunner } from '../../useCommandRunner';
+import { fromLocalInput, parseGoldToCopper } from '../../money';
+
+interface LootDraft {
+    itemId: number;
+    itemName: string;
+    quantity: number;
+}
+
+const row = { display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start' } as const;
+
+/** Logs a finished session after the fact. Logging the same character and times again changes nothing. */
+export const LogSessionForm = ({ workspaceId, characters }: { workspaceId: string; characters: CharacterNames }) => {
+    const [log] = LogFarmSession.use();
+    const [prices] = AllReferencePrices.use();
+    const [routes] = RankingForWorkspace.use({ workspaceId: workspaceId as never });
+    const runner = useCommandRunner();
+    const [open, setOpen] = useState(false);
+    const [saved, setSaved] = useState(false);
+
+    const [characterId, setCharacterId] = useState('');
+    const [routeId, setRouteId] = useState('');
+    const [startText, setStartText] = useState('');
+    const [endText, setEndText] = useState('');
+    const [inactiveMinutes, setInactiveMinutes] = useState('0');
+    const [goldText, setGoldText] = useState('');
+    const [repairText, setRepairText] = useState('');
+    const [noteText, setNoteText] = useState('');
+    const [loot, setLoot] = useState<LootDraft[]>([]);
+    const [itemId, setItemId] = useState('');
+    const [quantity, setQuantity] = useState('1');
+
+    const startedAt = fromLocalInput(startText);
+    const endedAt = fromLocalInput(endText);
+    const inactive = /^\d{1,4}$/.test(inactiveMinutes) ? Number(inactiveMinutes) : undefined;
+    const gold = goldText ? parseGoldToCopper(goldText) : 0;
+    const repairs = repairText ? parseGoldToCopper(repairText) : 0;
+    const quantityValue = /^\d{1,7}$/.test(quantity) ? Number(quantity) : 0;
+    const item = prices.data.find(price => String(price.itemId) === itemId);
+    const valid = !!startedAt && !!endedAt && endedAt > startedAt && inactive !== undefined && gold !== undefined && repairs !== undefined;
+
+    const addLoot = () => {
+        if (!item || quantityValue < 1) return;
+        setLoot(current => [...current.filter(line => line.itemId !== item.itemId), {
+            itemId: item.itemId,
+            itemName: item.itemName,
+            quantity: quantityValue + (current.find(line => line.itemId === item.itemId)?.quantity ?? 0),
+        }]);
+        setQuantity('1');
+    };
+
+    const submit = async () => {
+        if (!valid) return;
+        setSaved(false);
+        const done = await runner.run(() => {
+            const session = new LoggedFarmSession();
+            session.characterId = (characterId ? Guid.parse(characterId) : undefined) as never;
+            session.routeId = (routeId || undefined) as never;
+            session.startedAt = startedAt!;
+            session.endedAt = endedAt!;
+            session.inactiveSeconds = inactive! * 60;
+            session.rawGold = (gold || undefined) as never;
+            session.loot = loot.map(line => Object.assign(new LoggedLoot(), line));
+            session.costs = repairs ? [Object.assign(new LoggedCost(), { category: FarmCostCategory.repairs, amount: repairs })] : [];
+            session.note = (noteText.trim() || undefined) as never;
+            log.workspaceId = Guid.parse(workspaceId) as never;
+            log.session = session;
+            return log.execute();
+        }, 'The session could not be logged.');
+        if (done) {
+            setSaved(true);
+            setLoot([]);
+            setGoldText('');
+            setRepairText('');
+            setNoteText('');
+        }
+    };
+
+    return (
+        <Paper variant='outlined' component='section' aria-labelledby='log-session-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <Box sx={{ ...row, alignItems: 'center' }}>
+                <Typography id='log-session-title' variant='h2' component='h2'>Log a finished session</Typography>
+                <Button size='small' aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Hide' : 'Open'}</Button>
+            </Box>
+            {open && (
+                <>
+                    <Box sx={row}>
+                        <TextField select size='small' label='Character' value={characterId} onChange={e => setCharacterId(e.target.value)} sx={{ minWidth: 180 }}>
+                            <MenuItem value=''>Not set</MenuItem>
+                            {characters.options.map(option => <MenuItem key={option.id} value={option.id}>{option.name}</MenuItem>)}
+                        </TextField>
+                        <TextField select size='small' label='Route' value={routeId} onChange={e => setRouteId(e.target.value)} sx={{ minWidth: 240 }}>
+                            <MenuItem value=''>No route</MenuItem>
+                            {routes.data.map(route => <MenuItem key={route.routeId.toString()} value={route.routeId.toString()}>{route.name}</MenuItem>)}
+                        </TextField>
+                    </Box>
+                    <Box sx={row}>
+                        <TextField size='small' type='datetime-local' label='Started (local time)' value={startText} onChange={e => setStartText(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
+                        <TextField size='small' type='datetime-local' label='Ended (local time)' value={endText} onChange={e => setEndText(e.target.value)} error={!!startedAt && !!endedAt && endedAt <= startedAt} slotProps={{ inputLabel: { shrink: true } }} />
+                        <TextField size='small' label='Inactive minutes' value={inactiveMinutes} onChange={e => setInactiveMinutes(e.target.value)} error={inactive === undefined} sx={{ width: 150 }} slotProps={{ htmlInput: { inputMode: 'numeric' } }} />
+                    </Box>
+                    <Box sx={row}>
+                        <TextField size='small' label='Raw gold (g)' value={goldText} onChange={e => setGoldText(e.target.value)} error={gold === undefined} sx={{ width: 150 }} slotProps={{ htmlInput: { inputMode: 'decimal' } }} />
+                        <TextField size='small' label='Repairs (g)' value={repairText} onChange={e => setRepairText(e.target.value)} error={repairs === undefined} sx={{ width: 150 }} slotProps={{ htmlInput: { inputMode: 'decimal' } }} />
+                        <TextField size='small' label='Note' value={noteText} onChange={e => setNoteText(e.target.value)} sx={{ flexGrow: 1, minWidth: 220 }} slotProps={{ htmlInput: { maxLength: 500 } }} />
+                    </Box>
+                    <Box sx={row}>
+                        <TextField select size='small' label='Loot item' value={itemId} onChange={e => setItemId(e.target.value)} sx={{ minWidth: 220 }} helperText='Synthetic sample items'>
+                            {prices.data.map(price => <MenuItem key={price.itemId} value={String(price.itemId)}>{price.itemName}</MenuItem>)}
+                        </TextField>
+                        <TextField size='small' label='Quantity' value={quantity} onChange={e => setQuantity(e.target.value)} error={quantityValue < 1} sx={{ width: 110 }} slotProps={{ htmlInput: { inputMode: 'numeric' } }} />
+                        <Button variant='outlined' disabled={!item || quantityValue < 1} onClick={addLoot}>Add loot line</Button>
+                    </Box>
+                    {loot.length > 0 && (
+                        <Box component='ul' sx={{ m: 0, pl: 3 }}>
+                            {loot.map(line => (
+                                <Typography key={line.itemId} component='li' variant='body2'>
+                                    {line.quantity} × {line.itemName}
+                                    <Button size='small' onClick={() => setLoot(current => current.filter(other => other.itemId !== line.itemId))} aria-label={`Remove ${line.itemName}`}>Remove</Button>
+                                </Typography>
+                            ))}
+                        </Box>
+                    )}
+                    <Box sx={row}>
+                        <Button variant='contained' disabled={runner.busy || !valid} onClick={submit}>Log session</Button>
+                    </Box>
+                    {saved && <Alert severity='success'>Session saved; logging the same character and times again records nothing new. Loot is valued against the reference price table as an estimate.</Alert>}
+                    {runner.error && <Alert severity='error'>{runner.error}</Alert>}
+                </>
+            )}
+        </Paper>
+    );
+};

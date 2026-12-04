@@ -1,0 +1,145 @@
+using Cratis.Arc.Chronicle.Commands;
+using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Farming.Routes;
+using ForeverAtlas.Farming.Sessions.Ending;
+using ForeverAtlas.Farming.Sessions.Journal;
+using ForeverAtlas.Farming.Sessions.Noting;
+using ForeverAtlas.Farming.Sessions.RecordingCost;
+using ForeverAtlas.Farming.Sessions.RecordingGold;
+using ForeverAtlas.Farming.Sessions.RecordingLoot;
+using ForeverAtlas.Farming.Sessions.Starting;
+using ForeverAtlas.Workspaces;
+
+namespace ForeverAtlas.Farming.Sessions.Logging;
+
+public record LoggedLoot(int ItemId, string ItemName, int Quantity);
+
+public record LoggedCost(FarmCostCategory Category, Copper Amount, string? Description);
+
+/// <summary>
+/// A finished session reported in one piece: by hand today, by addon telemetry later.
+/// </summary>
+public record LoggedFarmSession(
+    CharacterId? CharacterId,
+    FarmRouteId? RouteId,
+    DateTimeOffset StartedAt,
+    DateTimeOffset EndedAt,
+    long InactiveSeconds,
+    Copper? RawGold,
+    IEnumerable<LoggedLoot>? Loot,
+    IEnumerable<LoggedCost>? Costs,
+    string? Note);
+
+/// <summary>
+/// Records a finished session after the fact. Logging the same character and times twice records it once.
+/// </summary>
+[Command]
+public record LogFarmSession(WorkspaceId WorkspaceId, LoggedFarmSession Session) : ICanProvideEventSourceId
+{
+    public EventSourceId GetEventSourceId() => WorkspaceId is not null && Session is not null
+        ? FarmSessionId.For(WorkspaceId, FarmSessionSource.Manual, LoggedSessionTranslation.ManualKey(Session))
+        : EventSourceId.Unspecified;
+
+    public IEnumerable<EventForEventSourceId> Handle(FarmSession? existing) => existing is not null
+        ? []
+        : LoggedSessionTranslation.Translate(
+            FarmSessionId.For(WorkspaceId, FarmSessionSource.Manual, LoggedSessionTranslation.ManualKey(Session)),
+            WorkspaceId,
+            Session,
+            FarmSessionSource.Manual,
+            null);
+}
+
+public class LogFarmSessionValidator : CommandValidator<LogFarmSession>
+{
+    static readonly TimeSpan _longestSession = TimeSpan.FromHours(24);
+
+    public LogFarmSessionValidator()
+    {
+        RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
+        RuleFor(command => command.Session).NotNull().DependentRules(() =>
+        {
+            RuleFor(command => command.Session)
+                .Must(session => session.EndedAt > session.StartedAt && session.EndedAt - session.StartedAt <= _longestSession)
+                .WithMessage("A session ends after it starts and lasts at most 24 hours.");
+            RuleFor(command => command.Session)
+                .Must(session => session.InactiveSeconds >= 0 &&
+                    session.InactiveSeconds < (session.EndedAt - session.StartedAt).TotalSeconds)
+                .WithMessage("Inactive time must be shorter than the session.");
+            RuleFor(command => command.Session.RouteId)
+                .Must(routeId => routeId is null || FarmRouteCatalog.Find(routeId) is not null)
+                .WithMessage("The route is not in the catalog.");
+            RuleFor(command => command.Session.RawGold)
+                .Must(amount => amount is null or { Value: >= 0 and <= SessionLimits.MaxCopperPerEntry })
+                .WithMessage("Raw gold cannot be negative.");
+            RuleFor(command => command.Session.Note).MaximumLength(SessionLimits.MaxTextLength);
+            RuleFor(command => command.Session.Loot)
+                .Must(loot => loot is null || (loot.Take(SessionLimits.MaxLinesPerSession + 1).Count() <= SessionLimits.MaxLinesPerSession &&
+                    loot.All(line => line is { ItemId: > 0, Quantity: >= 1 and <= SessionLimits.MaxQuantityPerEntry } &&
+                        !string.IsNullOrWhiteSpace(line.ItemName) && line.ItemName.Length <= SessionLimits.MaxItemNameLength)))
+                .WithMessage("Each loot line needs an item, a name and a quantity above zero.");
+            RuleFor(command => command.Session.Costs)
+                .Must(costs => costs is null || (costs.Take(SessionLimits.MaxLinesPerSession + 1).Count() <= SessionLimits.MaxLinesPerSession &&
+                    costs.All(cost => cost is { Amount.Value: > 0 and <= SessionLimits.MaxCopperPerEntry } &&
+                        Enum.IsDefined(cost.Category) && (cost.Description?.Length ?? 0) <= SessionLimits.MaxTextLength)))
+                .WithMessage("Each cost needs a category and an amount above zero.");
+        });
+    }
+}
+
+/// <summary>
+/// Time inside a session that was reported as not spent farming, when no pause and resume instants exist.
+/// </summary>
+[EventType("farm-session-inactive-time-reported")]
+public record FarmSessionInactiveTimeReported(long Seconds);
+
+/// <summary>
+/// Turns a reported finished session into the same facts a live session produces, stamped with the
+/// reported times. A future addon import reuses this with its own source and session key.
+/// </summary>
+public static class LoggedSessionTranslation
+{
+    public static string ManualKey(LoggedFarmSession session) =>
+        $"{session.CharacterId?.Value}|{session.StartedAt.ToUniversalTime():O}|{session.EndedAt.ToUniversalTime():O}";
+
+    public static IEnumerable<EventForEventSourceId> Translate(
+        FarmSessionId id,
+        WorkspaceId workspaceId,
+        LoggedFarmSession session,
+        FarmSessionSource source,
+        string? sourceSessionKey)
+    {
+        var loot = session.Loot?.ToArray() ?? [];
+        yield return At(id, new FarmSessionStarted(workspaceId, session.CharacterId, session.RouteId, source, sourceSessionKey), session.StartedAt);
+
+        if (session.InactiveSeconds > 0)
+        {
+            yield return At(id, new FarmSessionInactiveTimeReported(session.InactiveSeconds), session.StartedAt);
+        }
+
+        foreach (var line in loot)
+        {
+            yield return At(id, new FarmLootRecorded(line.ItemId, line.ItemName, line.Quantity), session.EndedAt);
+        }
+
+        if (session.RawGold is { Value: > 0 })
+        {
+            yield return At(id, new FarmRawGoldRecorded(session.RawGold), session.EndedAt);
+        }
+
+        foreach (var cost in session.Costs ?? [])
+        {
+            yield return At(id, new FarmCostRecorded(cost.Category, cost.Amount, cost.Description), session.EndedAt);
+        }
+
+        if (!string.IsNullOrWhiteSpace(session.Note))
+        {
+            yield return At(id, new FarmSessionNoteAdded(session.Note), session.EndedAt);
+        }
+
+        yield return At(id, new FarmSessionEnded(LootValuation.AgainstReferenceTable(loot.Select(line => line.ItemId))), session.EndedAt);
+    }
+
+    static EventForEventSourceId At(FarmSessionId id, object @event, DateTimeOffset occurred) =>
+        new(id, @event) { Occurred = occurred };
+}
