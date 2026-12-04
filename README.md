@@ -1,180 +1,49 @@
-# ForeverAtlas
+# Forever Atlas
 
-A full-stack web application built with Cratis Arc and Chronicle, orchestrated for local development by an Aspire app host.
+Forever Atlas is a local-first companion for World of Warcraft: Forever. The M0–M1 foundation is building a character roster and account overview from snapshots you choose to import. The addon observes what the client exposes; it does not play the game or require a Blizzard login. No cloud account or AI service is required.
 
-Read protection is `On` by default: supported read models taken by commands and validators guard the command's append. To measure without enforcing protection, set `<CratisReadProtection>Measure</CratisReadProtection>` in `ForeverAtlas/ForeverAtlas.csproj`; set it to `Off` to disable it. See [read protection and its limits](https://www.cratis.io/arc/backend/csharp/chronicle/consistency/).
+The planned import is local and manual: you choose a SavedVariables file, preview it, and confirm the import into the local Chronicle/SQLite store. Treat SavedVariables as private: they contain character names and observations. The companion does not need your game credentials. See [branch status](docs/STATUS.md) for implementation and verification progress.
 
-## Documentation and help
+## Run locally
 
-Read the [Cratis documentation](https://www.cratis.io), or join the [Cratis Discord](https://discord.gg/kt4AMpV8WV) to ask questions and get help from the Cratis team and other developers.
+- Install the .NET 11 SDK and start Docker. Aspire runs the Chronicle development container and keeps SQLite data in `chronicle-data/` beside the solution. Use the development container on a trusted machine.
+- Use Node.js 24 (as in CI) with Corepack. The frontend tooling accepts Node.js `^20.19.0` or `>=22.12.0`. Corepack uses the Yarn version declared in `ForeverAtlas/package.json`.
+- If the local Aspire HTTPS certificate is not trusted, follow the .NET development certificate setup for your platform.
 
-## Prerequisites
-
-- .NET 11 SDK (the projects target `net11.0`)
-- Docker (the Aspire app host runs Chronicle and any database as containers)
-- Node.js `^20.19.0` or `>=22.12.0` and a package manager (yarn, pnpm, or npm)
-
-## Getting started
-
-1. Install the frontend dependencies:
-
-   ```bash
-   cd ForeverAtlas
-   yarn install
-   cd ..
-   ```
-
-   The folder's `.yarnrc.yml` sets `nodeLinker: node-modules`, so Yarn 2 and later install into `node_modules`; the TypeScript 7 compiler cannot resolve Yarn's default Plug'n'Play installs.
-
-2. Run the application through the Aspire app host:
-
-   ```bash
-   dotnet run --project ForeverAtlas.Composition
-   ```
-
-   Aspire starts Chronicle, its database, and the backend, and prints the dashboard address with a one-time login token, such as `https://localhost:57075/login?t=...`. The port changes between runs; open the link from the terminal to see every resource with its logs and telemetry.
-
-3. For hot reload during frontend development, start the Vite dev server:
-
-   ```bash
-   cd ForeverAtlas
-   yarn dev
-   ```
-
-   Vite serves the frontend on `http://localhost:9000` and forwards `/api`, `/.cratis`, and `/swagger` to `http://localhost:5000`.
-
-## Telemetry
-
-The backend reports traces, metrics, and logs through the shared Cratis OpenTelemetry setup (`AddCratisOpenTelemetry` in `ForeverAtlas.Infrastructure/Extensions.cs`). It listens to every `Cratis.*` activity source and meter, such as the `cratis.arc.command.execute` span for each command, alongside ASP.NET Core, HTTP client, and runtime instrumentation.
-
-To see it, run the app host as in step 2 and open the dashboard link from the terminal. Use **Traces** for Cratis and request spans, **Metrics** for meters, and **Structured logs** for application logs; filter on the backend resource to hide Chronicle and database noise.
-
-Aspire sets `OTEL_EXPORTER_OTLP_ENDPOINT` for every project it starts, which turns on OTLP export to the dashboard. Without that setting, for example when you run the backend on its own, the backend collects telemetry but exports nothing.
-
-## Choosing a database
-
-MongoDB is the default. To use another database, pass `--Database` when you create the solution:
+Install the frontend dependencies once, then start the Aspire app host from the repository root:
 
 ```bash
-dotnet new cratis-aspire --Database PostgreSQL
-dotnet new cratis-aspire --Database MsSql
-dotnet new cratis-aspire --Database SQLite
+corepack enable
+(cd ForeverAtlas && yarn install --immutable)
+dotnet run --project ForeverAtlas.Composition
 ```
 
-The choice determines:
+Open the Aspire dashboard link printed in the terminal. It lists the backend endpoint and resource logs, traces, and metrics. For frontend hot reload, leave the app host running and run `yarn dev` from `ForeverAtlas/`. Vite serves `http://localhost:9000` and proxies `/api`, `/.cratis`, and `/swagger` to the backend on `http://localhost:5000`.
 
-- Which Arc read-model integration the backend uses: MongoDB, or Entity Framework Core with `Cratis:Chronicle:DefaultSinkTypeId` set to `SQL`.
-- How the app host provisions Chronicle. It always runs the Chronicle development image, with its embedded MongoDB for the default, or storing its data in a PostgreSQL or SQL Server container or in SQLite files in a `chronicle-data` folder next to the solution.
-- Which connections the backend receives: the Chronicle address with the development client credentials, plus the embedded MongoDB, or the `chronicle+ForeverAtlas` database Chronicle projects read models into.
+## Verify
 
-## AI assistance
+From the repository root:
 
-This solution ships with a `.cratis/ai.json` that selects its Cratis AI profiles, languages, and coding-agent harnesses.
-
-1. Make sure the Cratis CLI is installed; see [https://www.cratis.io/cli/](https://www.cratis.io/cli/).
-2. From the solution folder, run:
-
-   ```bash
-   cratis ai update
-   ```
-
-This installs the Cratis-managed AI rules, skills, and harness integration for the selected coding agents, such as `AGENTS.md` and the `.claude/`, `.cursor/`, `.github/`, `.opencode/`, and `.pi/` folders, and records everything it installed in `.cratis/ai.manifest.json`. Commit the installed content with your project. If you scaffolded with `cratis new`, this step has already run.
-
-Re-run `cratis ai update` whenever you want the latest guidance; it only touches Cratis-managed files, never yours. `cratis ai status` shows what is installed and whether a newer revision is available.
-
-## Project Structure
-
-```shell
-ForeverAtlas.sln                          - Solution file
-ForeverAtlas/                             - Main web application
-  ForeverAtlas.csproj                     - .NET project file
-  Program.cs                              - Application entry point
-  GlobalUsings.cs                         - Global using directives
-  ForeverAtlasDbContext.cs                - Entity Framework Core context for the SQL database choices
-  appsettings.json                        - Configuration
-  package.json                            - Frontend dependencies and scripts
-  tsconfig.json                           - TypeScript configuration
-  eslint.config.mjs                       - Lint configuration
-  App.tsx, Home.tsx                       - Root React component and home page
-  .frontend/                              - Frontend application shell
-    index.html                            - HTML entry point
-    main.tsx                              - React entry point
-    index.css                             - Global styles
-    vite.config.ts                        - Vite configuration
-  <Module>/                               - A domain module
-    <Feature>/                            - A vertical slice
-      <Feature>.tsx                       - React composition page
-      <Feature>.cs                        - Backend C# code
-      index.ts                            - TypeScript barrel export
-      <Slice>/                            - Sub-slice
-        ...
-ForeverAtlas.Composition/                 - Aspire AppHost (orchestration)
-  ForeverAtlas.Composition.csproj         - Aspire AppHost project file
-  Program.cs                              - Aspire resource configuration
-ForeverAtlas.Infrastructure/              - Shared service defaults
-  ForeverAtlas.Infrastructure.csproj      - Infrastructure project file
-  Extensions.cs                           - OpenTelemetry, health checks, resilience, service discovery
+```bash
+dotnet restore
+dotnet build ForeverAtlas.sln -c Release --no-restore
+git diff --exit-code -- 'ForeverAtlas/**/*.ts'
+dotnet ForeverAtlas.Specs/bin/Release/net11.0/ForeverAtlas.Specs.dll
+(cd ForeverAtlas && yarn install --immutable && yarn build && yarn lint)
+bash scripts/package-addon.sh
+(cd dist && shasum -a 256 -c ForeverAtlas-*.zip.sha256)
 ```
 
-## Architecture
+The build regenerates the Arc TypeScript proxies; update the backend source rather than hand-editing generated files. The specs use the xUnit v3 executable runner, not `dotnet test`. The packaging script checks Lua syntax if a Lua compiler is installed; CI requires Lua 5.1.
 
-### ForeverAtlas (Main Application)
+## Install the addon
 
-The main web application contains all domain logic organized as vertical slices. Each feature has its own folder with:
+Extract `ForeverAtlas-<version>.zip` into the game's `Interface/AddOns` folder so `Interface/AddOns/ForeverAtlas/ForeverAtlas.toc` exists. Enable Forever Atlas in the client, log in, and use `/fatlas status`. When ready, run `/fatlas export` and log out or `/reload` so the client writes the file. See the [addon guide](addon/ForeverAtlas/README.md) and [format v1](docs/integrations/addon-savedvariables-v1.md).
 
-- C# backend code (commands, events, projections, reactors)
-- TypeScript/React frontend components
-- Generated proxy files for type-safe API access
+## Known limitations
 
-### ForeverAtlas.Composition (Aspire AppHost)
+- **Unverified in a live Forever client.** The TOC interface number and the available game APIs still need client verification. The addon is not listed on CurseForge; use the zip for testing.
+- Snapshots are not live. Unobserved bank data is unknown, not empty; professions are partial. Missing realm data is not inferred.
+- No file watcher, Alts Forever import, market data, or recommendation generation is included in this milestone.
 
-The Aspire AppHost project orchestrates all services. It defines how Chronicle, the backend, and other infrastructure services start up and connect to each other. This is the entry point for running the full application stack.
-
-### ForeverAtlas.Infrastructure (Service Defaults)
-
-Shared infrastructure configuration applied to all services:
-
-- **OpenTelemetry** — distributed tracing, metrics, and structured logging through the shared `Cratis.OpenTelemetry` setup
-- **Health checks** — `/health` and `/alive` endpoints, mapped in the Development environment only
-- **Service discovery** — automatic service resolution via Aspire
-- **HTTP resilience** — retry policies and circuit breakers
-
-## Vertical Slices
-
-Each feature is organized as a vertical slice: all backend and frontend code for a behavior lives together.
-
-```shell
-SomeModule/
-  SomeFeature/
-    SomeId.cs                 - Strongly-typed identity (EventSourceId<Guid>)
-    SomeName.cs               - Domain concept (strongly-typed value)
-    SomeFeature.tsx           - React page component
-    index.ts                  - Barrel export
-    Registration/
-      Registration.cs         - Register command, Registered event, reactor
-      Registration.ts         - Generated TypeScript proxy for Register
-      RegisterDialog.tsx      - React dialog component
-      index.ts                - Barrel export
-    Listing/
-      Listing.cs              - Read model, projection, and AllListings query
-      Listing.ts              - Generated TypeScript proxy for the query
-      ListingPage.tsx         - React listing page component
-      index.ts                - Barrel export
-```
-
-## TypeScript proxy generation
-
-The `Cratis` package brings in `Cratis.Arc.ProxyGenerator.Build`, which regenerates the TypeScript proxies on every `dotnet build`. `ForeverAtlas/ForeverAtlas.csproj` writes each proxy next to the C# file that declares it and uses the same route settings as `Cratis:Arc:GeneratedApis` in `appsettings.json`, with `SegmentsToSkipForRoute` set by `PostConfigure<ArcOptions>` in `Program.cs`; change the paired settings together, or the proxies call routes the backend does not map. See the [Arc proxy generator configuration](https://www.cratis.io/arc/backend/csharp/proxy-generation/configuration/).
-
-MSBuild counts the segments of `RootNamespace` for `CratisProxiesSegmentsToSkip`. After `AddCratis`, `Program.cs` post-configures `SegmentsToSkipForRoute` from the same dotted namespace, so a name like `Contoso.Shop` gets `2`, with no fixed segment limit. If you change the root namespace, update both `RootNamespace` in the project file and the namespace string in `Program.cs`.
-
-## Learn More
-
-- [Cratis Arc documentation](https://www.cratis.io/arc/)
-- [Arc ASP.NET Core configuration](https://www.cratis.io/arc/backend/csharp/asp-net-core/configuration/)
-- [Arc proxy generator configuration](https://www.cratis.io/arc/backend/csharp/proxy-generation/configuration/)
-- [Arc model-bound commands](https://www.cratis.io/arc/backend/csharp/commands/model-bound/)
-- [Arc model-bound queries](https://www.cratis.io/arc/backend/csharp/queries/model-bound/)
-- [Chronicle documentation](https://www.cratis.io/chronicle/)
-- [Cratis templates documentation](https://www.cratis.io/templates/)
-- [Aspire documentation](https://learn.microsoft.com/en-us/dotnet/aspire/)
+For framework details, see the [Cratis documentation](https://www.cratis.io) and the [Forever Atlas engineering baseline](docs/engineering/cratis-baseline.md). The addon is MIT-licensed; see its [license](addon/ForeverAtlas/LICENSE).

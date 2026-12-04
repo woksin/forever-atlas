@@ -68,3 +68,6 @@ chronicle-data/
 .ai-work/
 **/.yarn/install-state.gz
 **/.yarn/cache/
+
+**/bin
+**/obj

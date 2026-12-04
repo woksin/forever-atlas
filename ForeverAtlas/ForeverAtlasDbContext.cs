@@ -1,5 +1,3 @@
-using ForeverAtlas.SomeModule.SomeFeature.Listing;
-
 namespace ForeverAtlas;
 
 /// <summary>
@@ -7,16 +5,4 @@ namespace ForeverAtlas;
 /// </summary>
 public class ForeverAtlasDbContext(DbContextOptions<ForeverAtlasDbContext> options) : ReadOnlyDbContext(options)
 {
-    /// <summary>
-    /// Gets the listings read model set.
-    /// </summary>
-    public DbSet<Listing> Listings => Set<Listing>();
-
-    /// <inheritdoc/>
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
-    {
-        base.OnModelCreating(modelBuilder);
-
-        modelBuilder.Entity<Listing>().ToTable("Listings");
-    }
 }
