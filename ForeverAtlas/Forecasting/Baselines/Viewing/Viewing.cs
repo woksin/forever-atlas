@@ -1,0 +1,191 @@
+using ForeverAtlas.Content.Impact;
+using ForeverAtlas.Content.Timeline.Listing;
+using ForeverAtlas.Forecasting.Backtests;
+
+namespace ForeverAtlas.Forecasting.Baselines.Viewing;
+
+/// <summary>
+/// A series that can be forecast.
+/// </summary>
+[ReadModel]
+public record ForecastSeries(MarketKey Market, string MarketName, PriceItemKey Item, string ItemName, bool IsFixture)
+{
+    public static async Task<IEnumerable<ForecastSeries>> AvailableSeries(IPriceHistorySource prices) =>
+        (await prices.ListSeries(CancellationToken.None))
+            .Select(series => new ForecastSeries(series.Market, series.MarketName, series.Item, series.ItemName, series.IsFixture));
+}
+
+/// <summary>
+/// One model's forecast next to its record against naive on this series and horizon.
+/// </summary>
+/// <param name="ModelId">Model identifier.</param>
+/// <param name="ModelVersion">Model version.</param>
+/// <param name="Name">Display name.</param>
+/// <param name="Explanation">How the estimate is made.</param>
+/// <param name="IsBaseline">True for the naive baseline.</param>
+/// <param name="Quantiles">The range, or null when no forecast is given.</param>
+/// <param name="EventAdjusted">True when a content change altered the estimate or range.</param>
+/// <param name="Verdict">Comparison with naive over the walk-forward cutoffs in the data window.</param>
+/// <param name="EvaluatedCutoffs">Cutoffs the verdict rests on.</param>
+/// <param name="MeanRelativeError">The model's mean relative error on those cutoffs.</param>
+/// <param name="NaiveMeanRelativeError">The naive baseline's mean relative error on the same cutoffs.</param>
+/// <param name="IntervalCoverage">Share of realized prices inside the range; about 0.8 when calibrated.</param>
+public record ModelForecast(
+    string ModelId,
+    string ModelVersion,
+    string Name,
+    string Explanation,
+    bool IsBaseline,
+    ForecastQuantiles? Quantiles,
+    bool EventAdjusted,
+    NaiveVerdict Verdict,
+    int EvaluatedCutoffs,
+    double? MeanRelativeError,
+    double? NaiveMeanRelativeError,
+    double? IntervalCoverage);
+
+public record ForecastContentMarker(string FactId, DateTimeOffset KnownAt, DateTimeOffset EffectiveAt);
+
+/// <summary>
+/// The forecast for one series and horizon at the moment of asking, with everything needed to judge it:
+/// cutoff, data window, missing data, confidence with reasons, the naive baseline and each model's record against it.
+/// Computed on read; nothing is stored.
+/// </summary>
+[ReadModel]
+public record ForecastView(
+    MarketKey Market,
+    PriceItemKey Item,
+    string ItemName,
+    ForecastHorizon Horizon,
+    bool IsFixture,
+    string SourceLabel,
+    DateTimeOffset Cutoff,
+    DateTimeOffset? WindowStart,
+    DateTimeOffset? WindowEnd,
+    int Observations,
+    int MissingPrices,
+    long? LastPriceCopper,
+    DateTimeOffset? LastPricedAt,
+    ForecastUnavailableReason Unavailable,
+    ForecastConfidence? Confidence,
+    IEnumerable<ConfidenceReason> ConfidenceReasons,
+    IEnumerable<ModelForecast> Models,
+    IEnumerable<ForecastContentMarker> ContentMarkers,
+    IEnumerable<PriceObservation> Series)
+{
+    const int MaxSeriesPoints = 240;
+    const int ShortHistoryReturns = 100;
+    const double MissingShareLimit = 0.2;
+    static readonly TimeSpan _agingAfter = TimeSpan.FromHours(2);
+    static readonly TimeSpan _contentLookback = TimeSpan.FromDays(7);
+
+    public static async Task<ForecastView?> ForecastForItem(
+        MarketKey market,
+        PriceItemKey item,
+        ForecastHorizon horizon,
+        IPriceHistorySource prices,
+        IContentImpactCatalog catalog,
+        IReadModels readModels,
+        TimeProvider clock)
+    {
+        var cutoff = clock.GetUtcNow();
+        var history = await prices.GetHistory(new(market, item), cutoff - ForecastEngine.DataWindow, cutoff, CancellationToken.None);
+        if (history is null)
+        {
+            return null;
+        }
+
+        var observations = history.Observations;
+        var points = ForecastEngine.Points(observations);
+        var markers = ForecastMarkers.For(item, await readModels.GetInstances<ContentTimelineEntry>(), catalog);
+        var unavailable = ForecastEngine.Open(points, markers, cutoff, horizon, out var window);
+
+        // The record against naive comes from walking forward over the same data window the forecast uses.
+        IReadOnlyList<ModelScore> scores = points.Length == 0
+            ? []
+            : WalkForward.Run(points, markers, horizon, points[0].At, cutoff, ForecastModels.All).Scores;
+        var models = ForecastModels.All.Select(model =>
+        {
+            var score = scores.FirstOrDefault(candidate => candidate.ModelId == model.Id);
+            var estimate = window is null ? (ModelEstimate?)null : model.Estimate(window);
+            return new ModelForecast(
+                model.Id,
+                model.Version,
+                model.Name,
+                model.Explanation,
+                model.IsBaseline,
+                estimate is null ? null : ForecastEngine.Range(window!, estimate.Value),
+                estimate?.EventAdjusted ?? false,
+                score?.Verdict ?? (model.IsBaseline ? NaiveVerdict.Baseline : NaiveVerdict.NotEvaluated),
+                score?.Evaluated ?? 0,
+                score?.MeanRelativeError,
+                score?.NaiveMeanRelativeError,
+                score?.IntervalCoverage);
+        }).ToArray();
+
+        ConfidenceReason[] reasons = window is null ? [] : ReasonsFor(window, observations.Count, points.Length);
+        ForecastConfidence? confidence = window is null ? null : reasons.Length switch
+        {
+            0 => ForecastConfidence.High,
+            1 => ForecastConfidence.Medium,
+            _ => ForecastConfidence.Low
+        };
+
+        return new(
+            market,
+            item,
+            history.ItemName,
+            horizon,
+            history.IsFixture,
+            history.SourceLabel,
+            cutoff,
+            observations.Count > 0 ? observations[0].ObservedAt : (DateTimeOffset?)null,
+            observations.Count > 0 ? observations[^1].ObservedAt : (DateTimeOffset?)null,
+            observations.Count,
+            observations.Count - points.Length,
+            points.Length > 0 ? (long)points[^1].Price : (long?)null,
+            points.Length > 0 ? points[^1].At : (DateTimeOffset?)null,
+            unavailable,
+            confidence,
+            reasons,
+            models,
+            markers.Where(marker => marker.KnownAt <= cutoff).Select(marker => new ForecastContentMarker(marker.Reference, marker.KnownAt, marker.EffectiveAt)).ToArray(),
+            SeriesFor(observations, cutoff, horizon));
+    }
+
+    static ConfidenceReason[] ReasonsFor(ForecastWindow window, int observations, int priced)
+    {
+        var reasons = new List<ConfidenceReason>();
+        if (window.Cutoff - window.Last.At > _agingAfter)
+        {
+            reasons.Add(ConfidenceReason.AgingObservation);
+        }
+
+        if (observations > 0 && (observations - priced) / (double)observations > MissingShareLimit)
+        {
+            reasons.Add(ConfidenceReason.MissingObservations);
+        }
+
+        if (window.HorizonLogReturns.Length < ShortHistoryReturns)
+        {
+            reasons.Add(ConfidenceReason.ShortHistory);
+        }
+
+        if (window.Markers.Any(marker => marker.EffectiveAt >= window.Cutoff - _contentLookback && marker.EffectiveAt <= window.Cutoff + window.Horizon.Duration()))
+        {
+            reasons.Add(ConfidenceReason.ContentChangeNearby);
+        }
+
+        return [.. reasons];
+    }
+
+    /// <summary>Recent observations for the chart, thinned to a bounded number of points. Missing prices stay missing.</summary>
+    static PriceObservation[] SeriesFor(IReadOnlyList<PriceObservation> observations, DateTimeOffset cutoff, ForecastHorizon horizon)
+    {
+        var span = horizon.Duration() * 4;
+        var from = cutoff - (span < TimeSpan.FromDays(7) ? TimeSpan.FromDays(7) : span);
+        var recent = observations.Where(observation => observation.ObservedAt >= from).ToArray();
+        var stride = (int)Math.Ceiling(recent.Length / (double)MaxSeriesPoints);
+        return stride <= 1 ? recent : [.. recent.Where((_, index) => index % stride == 0 || index == recent.Length - 1)];
+    }
+}
