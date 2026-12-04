@@ -82,7 +82,7 @@ public record ProductionPlan(
             blockers.Count > 0 ? Blocked : shopping.Length > 0 || transfers.Length > 0 ? NeedsAction : Ready,
             recipe.RecipeId, recipe.Name, quantity, producer.CharacterId, producer.CharacterName, reason,
             hasUnknownSpend ? null : known, known, work.EconomicCost(),
-            work.CraftSteps(), transfers, shopping, [.. AssumptionsOf(prices, snapshot)], blockers);
+            work.CraftSteps(), transfers, shopping, [.. AssumptionsOf(prices, snapshot), .. work.ReserveNotes], blockers);
     }
 
     static ProductionPlan Refused(int recipeId, string recipeName, int quantity, params string[] blockers) => new(
@@ -173,6 +173,11 @@ public record ProductionPlan(
         readonly Dictionary<int, long> _consumed = [];
 
         public List<string> Blockers { get; } = [];
+
+        /// <summary>
+        /// Notes about owned stock the plan left alone because it is reserved. They are assumptions, not blockers.
+        /// </summary>
+        public List<string> ReserveNotes { get; } = [];
 
         public void Craft(CatalogRecipe recipe, long crafts, int depth)
         {
@@ -298,10 +303,10 @@ public record ProductionPlan(
             var total = holders.Sum(holder => _stock[holder]);
             var reserved = Math.Min(_reserveLeft.GetValueOrDefault(itemId), total);
             var usable = Math.Min(quantity, total - reserved);
-            if (reserved > 0 && usable < quantity && !Blockers.Contains(ReserveNote(itemId)))
+            if (reserved > 0 && usable < quantity && !ReserveNotes.Contains(ReserveNote(itemId, reserved)))
             {
                 // Not a blocker: the plan buys or crafts instead of touching the reserve.
-                _reserveNotes.Add(ReserveNote(itemId));
+                ReserveNotes.Add(ReserveNote(itemId, reserved));
             }
 
             var left = usable;
@@ -329,6 +334,9 @@ public record ProductionPlan(
 
             return usable;
         }
+
+        static string ReserveNote(int itemId, long reserved) =>
+            $"{reserved} {SyntheticCatalog.ItemLabel(itemId)} stay in reserve and are not used; the plan buys or crafts the rest instead.";
 
         EffectiveProfession? CrafterOf(CatalogRecipe recipe)
         {
