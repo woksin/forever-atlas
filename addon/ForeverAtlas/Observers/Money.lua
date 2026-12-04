@@ -1,11 +1,50 @@
--- Unverified in a live Forever client
 local _, ns = ...
 
-local function capture()
-    local copper = ns.Integer(ns.Read(GetMoney, "number"), 0)
-    if copper ~= nil then
-        ns.SetSection("money", { completeness = "complete", copper = copper })
-    end
+function ns.CaptureMoney()
+    local copper = ns.Integer(ns.Read(GetMoney, "number"), 0, 9007199254740991)
+    if copper then ns.SetSection("money", { completeness = "complete", copper = copper })
+    elseif ns.SessionObservation then ns.SessionObservation("money") end
 end
 
-ns.Observe(capture, "PLAYER_LOGIN", "PLAYER_MONEY")
+local function currencyAPIs()
+    return ns.Api(C_CurrencyInfo, "GetCurrencyListSize", GetCurrencyListSize),
+        ns.Api(C_CurrencyInfo, "GetCurrencyListInfo"), ns.Api(C_CurrencyInfo, "GetCurrencyListLink", GetCurrencyListLink)
+end
+
+local function captureCurrencies()
+    local size, modern, link = currencyAPIs()
+    local count = ns.Integer(ns.Read(size, "number"), 0)
+    if not count then return end
+    local currencies, seen = {}, {}
+    for i = 1, math.min(count, 200) do
+        local id, quantity
+        if modern then
+            local info = ns.Read(modern, "table", i)
+            if info and ns.Value(info.isHeader, "boolean") == false then
+                id = ns.Integer(info.currencyID, 1) or ns.LinkID(ns.Read(link, "string", i), "currency")
+                quantity = ns.Integer(info.quantity, 0)
+            end
+        else
+            local ok, _, header, _, _, _, amount = ns.Call(GetCurrencyListInfo, i)
+            if ok and ns.Value(header, "boolean") == false then
+                id = ns.LinkID(ns.Read(link, "string", i), "currency")
+                quantity = ns.Integer(amount, 0)
+            end
+        end
+        if id and quantity and not seen[id] then
+            seen[id] = true
+            currencies[#currencies + 1] = { currencyId = id, quantity = quantity }
+        end
+    end
+    -- Only visible list rows are observed. Never expand headers to enumerate balances.
+    ns.SetSection("currencies", { completeness = "partial", currencies = currencies })
+end
+
+ns.Capability("money", function() return type(GetMoney) == "function" end)
+ns.Capability("currencies", function()
+    local size, modern, link = currencyAPIs()
+    return size and (modern or (link and type(GetCurrencyListInfo) == "function"))
+end)
+ns.Observe("money", ns.CaptureMoney, "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_MONEY", "PLAYER_REGEN_ENABLED")
+ns.Observe("currencies", function() if ns.capabilities.currencies then captureCurrencies() end end,
+    "PLAYER_ENTERING_WORLD", "CURRENCY_DISPLAY_UPDATE")

@@ -1,0 +1,49 @@
+# Forever Atlas generated advice v1
+
+This optional, local-only handoff is separate from SavedVariables. The game loads `Generated/Recommendations.lua` through the shipped TOC. The packaged fallback is exactly `ForeverAtlasRecommendations = { schema = 1 }` followed by a newline. Missing or invalid data leaves the normal observation and farm tools usable.
+
+## Producer boundary
+
+Only an authorized local companion may replace the already declared file, under the installed `Interface/AddOns/ForeverAtlas/Generated/` directory. Use a bounded typed serializer (literal strings, booleans, numbers and tables; one assignment), not downloaded Lua or templated user/provider code. Verify installation path, reject traversal/symlinks, verify selected account and character mapping, sanitize and cap all values, write atomically, and leave SavedVariables, TOC and other addons alone. Never store secrets, arbitrary commands, URLs to execute, or macros in this file. Verify app/update artifacts separately. The game treats TOC-listed Lua as executable code before Atlas sees the table: **the loader's contract validation is not a sandbox, signature, or protection from a compromised installer.** Restore the shipped fallback or reinstall from a trusted package on suspicion of file tampering. The companion writer is not implemented by this addon track.
+
+Reload normally to pick up a new dataset if supported by the client; a first install or changed TOC can require a full restart. There is no polling, automatic reload, live network bridge or acknowledgement of companion import unless a valid dataset supplies a confirmed `importedAt`.
+
+## Literal shape
+
+Unknown fields, unsupported schema, malformed entries, mismatched active account/character/build and expired/future-dated data are rejected. Timestamps are whole UTC Unix seconds. Plain text must be nonblank, contain no ASCII control characters or WoW markup delimiter (`|`), and meet the specified byte limit. Producers should normalize valid UTF-8 and strip invisible formatting and direction overrides. ID/code fields are ASCII letters/digits, `_` or `-`, at most 64 bytes; item/recipe IDs are positive 32-bit integers. All prices are integer copper per item, not floating point. Confidence is `low`, `medium` or `high`.
+
+| Root key | Contract |
+| --- | --- |
+| `schema` | `1`. |
+| `scope` | `{ accountToken, characterKey, gameBuild, market }`. The first two are exact opaque local SavedVariables keys (≤128 bytes each); never publish them. `gameBuild` (≤80) must exactly match the known live addon build string. `market` (≤96) is the authorized companion market label for this dataset; no client realm inference or cross-market fallback. |
+| `issuedAt`, `expiresAt`, `importedAt?` | `issuedAt <= now < expiresAt`; lifetime at most 30 days. `importedAt`, if present, acknowledges actual companion import at or before issuance. |
+| `source`, `model`, `planId` | Source label (≤96), model/version label (≤48) and plan ID. Use a new `planId` for materially changed guides. |
+| `actions` | Dense ordered array of up to 12 `{ title, reasonCode, reason, confidence, prerequisite?, assumption?, alternative? }`. Title ≤96; reason ≤240; optional text ≤160 apiece. `reasonCode` is an ID/code. |
+| `steps` | Dense ordered array of up to 60 `{ id, title, itemId?, quantity?, prerequisite? }`. `id` is a unique code within this plan, title ≤96, optional prerequisite ≤160. Item ID and quantity (1–100,000) appear together. Steps are for the scoped character; manual checkbox only. No waypoints or executable actions in v1. |
+| `items` | Map keyed by item ID, up to 1,000 rows. Fields are optional: `{ vendorCopper, marketNetCopper, disenchantCopper, transfer, reservation, upgrade, upgradeConfidence }`. Vendor and DE are nonnegative 32-bit integers; market net is signed 32-bit. Transfer, reservation and upgrade are plain labels (≤140 bytes each). An upgrade requires its confidence value. Estimates are cached, not realized sales. |
+
+Example using synthetic identifiers and times (it will not match a real install):
+
+```lua
+ForeverAtlasRecommendations = {
+    schema = 1,
+    scope = {
+        accountToken = "demo-account",
+        characterKey = "demo-character",
+        gameBuild = "Example (100)",
+        market = "Demo market (not live)",
+    },
+    issuedAt = 1900000000,
+    expiresAt = 1900003600,
+    source = "Synthetic fixtures",
+    model = "example-1",
+    planId = "demo-1",
+    actions = {
+        { title = "Review materials", reasonCode = "CHECK_STOCK", reason = "Verify your bag count first.", confidence = "low" },
+    },
+    steps = {
+        { id = "check-1", title = "Count cloth", itemId = 4306, quantity = 8 },
+    },
+    items = { [4306] = { vendorCopper = 100, marketNetCopper = 200 } },
+}
+```

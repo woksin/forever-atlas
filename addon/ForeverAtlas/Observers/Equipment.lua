@@ -1,29 +1,21 @@
--- Unverified in a live Forever client
 local _, ns = ...
 
 local function capture()
-    local firstSlot = ns.Integer(INVSLOT_FIRST_EQUIPPED, 0)
-    local lastSlot = ns.Integer(INVSLOT_LAST_EQUIPPED, 0)
-    if type(GetInventoryItemID) ~= "function" or not firstSlot or not lastSlot
-        or lastSlot < firstSlot or lastSlot - firstSlot > 30 then
-        return
-    end
-    local slots = {}
-    local complete = true
-    for slot = firstSlot, lastSlot do
-        local value = GetInventoryItemID("player", slot)
-        if ns.IsSecret(value) then
+    local first = ns.Integer(INVSLOT_FIRST_EQUIPPED, 0, 30)
+    local last = ns.Integer(INVSLOT_LAST_EQUIPPED, first or 0, 30)
+    if not ns.capabilities.equipment or not first or not last then return end
+    local slots, complete = {}, true
+    for slot = first, last do
+        local ok, item = ns.Call(GetInventoryItemID, "player", slot)
+        if not ok or ns.IsSecret(item) then
             complete = false
-        elseif value ~= nil then
-            local itemId = ns.Integer(value, 1)
-            if itemId then
-                table.insert(slots, { slot = slot, itemId = itemId })
-            else
-                complete = false
-            end
+        elseif item ~= nil then
+            local itemId = ns.Integer(item, 1)
+            if itemId then slots[#slots + 1] = { slot = slot, itemId = itemId } else complete = false end
         end
     end
     ns.SetSection("equipment", { completeness = complete and "complete" or "partial", slots = slots })
 end
 
-ns.Observe(capture, "PLAYER_LOGIN", "PLAYER_EQUIPMENT_CHANGED")
+ns.Capability("equipment", function() return type(GetInventoryItemID) == "function" end)
+ns.Observe("equipment", capture, "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_EQUIPMENT_CHANGED", "PLAYER_REGEN_ENABLED")
