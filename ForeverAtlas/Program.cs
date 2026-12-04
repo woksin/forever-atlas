@@ -1,11 +1,13 @@
 using Cratis.Arc;
 using ForeverAtlas.Market.Providers;
+using ForeverAtlas.Forecasting;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 builder.Services.TryAddSingleton(TimeProvider.System);
 builder.Services.AddMarket(builder.Configuration);
+builder.Services.AddContentForecastingFixtures();
 builder.AddCratis(
     configureArcBuilder: arcBuilder => arcBuilder.WithEntityFrameworkCore(options => options.ConnectionString =
         builder.Configuration.GetConnectionString("Cratis")!));

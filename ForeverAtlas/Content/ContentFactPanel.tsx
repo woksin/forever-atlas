@@ -1,0 +1,63 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { Alert, Box, Chip, Divider, Paper, Typography } from '@mui/material';
+import { ContentTimelineEntry } from './Timeline/Listing/Listing';
+import { ContentFactStatus } from './ContentFactStatus';
+import { FactStatusChip, FixtureChip } from './FactStatusChip';
+import { ContentImpactView } from './Impact/Graph/ContentImpactView';
+import { VerifyFactForm } from './Facts/Verifying/VerifyFactForm';
+import { RejectFactForm } from './Facts/Rejecting/RejectFactForm';
+import { RescheduleReleaseForm } from './Releases/Rescheduling/RescheduleReleaseForm';
+import { CancelReleaseButton } from './Releases/Cancelling/CancelReleaseButton';
+import { factKindLabels, formatInstant } from './labels';
+
+const reviewer = 'Local reviewer';
+
+export interface ContentFactPanelProps {
+    fact?: ContentTimelineEntry;
+}
+
+/** One fact: status, audit trail, review actions and its impact. */
+export const ContentFactPanel = ({ fact }: ContentFactPanelProps) => {
+    if (!fact) return <Typography color='text.secondary'>Select a fact on the timeline to see its audit trail and impact.</Typography>;
+    const factId = fact.id.toString();
+    const proposed = fact.proposedEffectiveAt ? new Date(fact.proposedEffectiveAt).toISOString().slice(0, 16) : '';
+
+    return (
+        <Paper variant='outlined' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+                <Typography variant='h6' sx={{ flex: 1 }}>{fact.assertion}</Typography>
+                <Chip size='small' variant='outlined' label={factKindLabels[fact.kind]} />
+                <FactStatusChip status={fact.status} />
+                {fact.isFixture && <FixtureChip />}
+            </Box>
+            <Typography variant='body2' color='text.secondary'>Effective: {formatInstant(fact.effectiveAt)} · Verified: {formatInstant(fact.verifiedAt)}</Typography>
+            <Box>
+                <Typography variant='overline' color='text.secondary'>Audit</Typography>
+                {[...fact.audit].map((entry, index) => (
+                    <Typography key={index} variant='body2'>{formatInstant(entry.at)} · {entry.by} · action {entry.action}{entry.note ? ` · ${entry.note}` : ''}</Typography>
+                ))}
+            </Box>
+            {fact.status === ContentFactStatus.tentative && (
+                <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+                    <VerifyFactForm factId={factId} reviewer={reviewer} proposedEffectiveAt={proposed} />
+                    <RejectFactForm factId={factId} reviewer={reviewer} />
+                </Box>
+            )}
+            {(fact.status === ContentFactStatus.confirmed || fact.status === ContentFactStatus.rescheduled) && (
+                <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+                    <RescheduleReleaseForm factId={factId} reviewer={reviewer} />
+                    <CancelReleaseButton factId={factId} reviewer={reviewer} />
+                </Box>
+            )}
+            <Divider />
+            <Typography variant='subtitle1'>Impact</Typography>
+            <ContentImpactView factId={factId} />
+        </Paper>
+    );
+};
+
+export const FixtureNotice = () => (
+    <Alert severity='info'>Content facts here are synthetic fixture data for the demo, not real game announcements. Real facts are proposed from recorded source links and need human verification.</Alert>
+);

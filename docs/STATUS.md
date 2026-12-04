@@ -79,3 +79,15 @@ Gaps:
 - No imported cooldowns or lockouts; manual entry only.
 - No market prices; no realized auction sales from another source; no reconciliation of the ledger against observed gold.
 - Reminders do not notify outside the open page.
+## M8: content intelligence and forecasting (track G)
+
+Design: `docs/design/milestones/m8-content-forecasting.md`. ADR: `docs/decisions/0070-forecasting-price-source-decoupling.md`. Not built or run in this track; the parent integration build is the first compile.
+
+**Implemented (unverified):**
+- Content backend: announcements, facts with propose/verify/reject, release reschedule/cancel, audit trail, live timeline, impact graph on read, fixture loader.
+- Forecasting backend: baseline models, forecast view per series and horizon (q10/q50/q90, confidence reasons, withheld reason, naive comparison), walk-forward `RequestBacktest` with live `BacktestRun` list.
+- `/content` page with Timeline (filters, fact panel with audit, review actions, impact), Forecasts (SVG band chart, model table) and Backtests tabs.
+
+**Demo/fixture:** all price series, content facts and impact relations are synthetic and labelled as fixture. There is no real price source yet (needs Market, M2).
+
+**Gaps:** screens use generated proxies that do not exist until the first build; no specs; audit action is shown as a number; reviewer name is a fixed local label; no scenario simulation, inflation index, global search or cancel for backtests; backtests run within the request.

@@ -17,7 +17,7 @@ export const navigationItems: readonly NavItem[] = [
     { path: '/professions', label: 'Professions', group: NavGroup.Economy, icon: MdScience, milestone: 'M3', description: 'Profession matrix, known recipes, cooldowns and skill-path planning.' },
     { path: '/farming', label: 'Farming', group: NavGroup.Economy, icon: MdGrass },
     { path: '/ledger', label: 'Ledger', group: NavGroup.Economy, icon: MdAccountBalance },
-    { path: '/content', label: 'Content', group: NavGroup.Intelligence, icon: MdArticle, milestone: 'M8', description: 'Patch and release timeline with evidence and a content impact view.' },
+    { path: '/content', label: 'Content', group: NavGroup.Intelligence, icon: MdArticle },
     { path: '/advisor', label: 'AI advisor', group: NavGroup.Intelligence, icon: MdAutoAwesome, milestone: 'M9', description: 'Optional evidence-grounded assistant. The deterministic app works without it.', tag: 'OPT' },
     { path: '/settings', label: 'Settings', group: NavGroup.Intelligence, icon: MdSettings },
 ];
