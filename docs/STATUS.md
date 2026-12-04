@@ -35,3 +35,16 @@ Forever Atlas is on `m0-m1-foundation`. The goal is to prove a local loop from d
 Verify the placeholder TOC interface number and guarded API behavior in a live Forever client; test a consented export without committing real player data. Windows CI is deferred. CurseForge publication is out of scope for this branch and requires approval and confirmed game-version metadata.
 
 Finish M1 verification before starting M2 (market provider and separate analytics database). Workshop (M3), agenda/timers and farming (M4), an Alts Forever adapter with a pinned upstream schema, the companion file watcher, and AI/MCP (M9) are out of scope now.
+
+## M8: content intelligence and forecasting (track G)
+
+Design: `docs/design/milestones/m8-content-forecasting.md`. ADR: `docs/decisions/0070-forecasting-price-source-decoupling.md`. Not built or run in this track; the parent integration build is the first compile.
+
+**Implemented (unverified):**
+- Content backend: announcements, facts with propose/verify/reject, release reschedule/cancel, audit trail, live timeline, impact graph on read, fixture loader.
+- Forecasting backend: baseline models, forecast view per series and horizon (q10/q50/q90, confidence reasons, withheld reason, naive comparison), walk-forward `RequestBacktest` with live `BacktestRun` list.
+- `/content` page with Timeline (filters, fact panel with audit, review actions, impact), Forecasts (SVG band chart, model table) and Backtests tabs.
+
+**Demo/fixture:** all price series, content facts and impact relations are synthetic and labelled as fixture. There is no real price source yet (needs Market, M2).
+
+**Gaps:** screens use generated proxies that do not exist until the first build; no specs; audit action is shown as a number; reviewer name is a fixed local label; no scenario simulation, inflation index, global search or cancel for backtests; backtests run within the request.
