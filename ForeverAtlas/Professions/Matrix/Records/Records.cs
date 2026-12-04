@@ -1,0 +1,58 @@
+using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Professions.Cooldowns.Record;
+using ForeverAtlas.Professions.Matrix.ManualEntry;
+using ForeverAtlas.Professions.Recipes.MarkKnown;
+using ForeverAtlas.Workspaces;
+
+namespace ForeverAtlas.Professions.Matrix.Records;
+
+/// <summary>
+/// What the user recorded by hand for one character: profession skills, known recipes and cooldowns.
+/// Imported observations stay in the character's own read model; the two are combined when queried.
+/// </summary>
+[ReadModel]
+public record CharacterProfessionRecords(
+    CharacterId Id,
+    WorkspaceId WorkspaceId,
+    IEnumerable<ManualProfession> Professions,
+    IEnumerable<ManualRecipe> Recipes,
+    IEnumerable<RecordedCooldown> Cooldowns)
+{
+    public static ISubject<IEnumerable<CharacterProfessionRecords>> ProfessionRecordsInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
+        rm.Observe<CharacterProfessionRecords>(records => records.WorkspaceId == workspaceId);
+
+    public static CharacterProfessionRecords Reduce(CharacterObserved observed, CharacterProfessionRecords? current, EventContext context) =>
+        current ?? new(new CharacterId(Guid.Parse(context.EventSourceId.Value)), observed.WorkspaceId, [], [], []);
+
+    public static CharacterProfessionRecords? Reduce(ProfessionManuallyRecorded recorded, CharacterProfessionRecords? current, EventContext context) =>
+        current is null ? null : current with
+        {
+            Professions =
+            [
+                .. current.Professions.Where(profession => profession.ProfessionKey != recorded.ProfessionKey),
+                new(recorded.ProfessionKey, recorded.Skill, recorded.MaxSkill, context.Occurred)
+            ]
+        };
+
+    public static CharacterProfessionRecords? Reduce(RecipeMarkedKnown marked, CharacterProfessionRecords? current, EventContext context) =>
+        current is null || current.Recipes.Any(recipe => recipe.RecipeId == marked.RecipeId) ? current : current with
+        {
+            Recipes = [.. current.Recipes, new(marked.ProfessionKey, marked.RecipeId, context.Occurred)]
+        };
+
+    public static CharacterProfessionRecords? Reduce(ProfessionCooldownRecorded recorded, CharacterProfessionRecords? current, EventContext context) =>
+        current is null ? null : current with
+        {
+            Cooldowns =
+            [
+                .. current.Cooldowns.Where(cooldown => cooldown.CooldownGroup != recorded.CooldownGroup),
+                new(recorded.CooldownGroup, recorded.ReadyAt, context.Occurred)
+            ]
+        };
+}
+
+public record ManualProfession(string ProfessionKey, int Skill, int? MaxSkill, DateTimeOffset RecordedAt);
+
+public record ManualRecipe(string ProfessionKey, int RecipeId, DateTimeOffset RecordedAt);
+
+public record RecordedCooldown(string CooldownGroup, DateTimeOffset ReadyAt, DateTimeOffset RecordedAt);

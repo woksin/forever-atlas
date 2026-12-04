@@ -1,0 +1,271 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { useMemo, useState } from 'react';
+import { Alert, Box, Chip, MenuItem, Paper, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, TextField, Typography } from '@mui/material';
+import { Guid } from '@cratis/fundamentals';
+import { InventoryForWorkspace, InventoryOverview } from './Holdings/Search/Search';
+import { useAccountRevision } from './Holdings/useAccountRevision';
+import { ReserveEditor } from './Reservations/Reserve/ReserveEditor';
+import { NoHoldingsYet } from '../Workshop/Demo/Load/NoHoldingsYet';
+import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
+import { CompletenessChip } from '../Design/CompletenessChip';
+import { DemoChip, FixtureNotice, KnowledgeChip, Money, Panel, observedLabel } from '../Design/Planning';
+import { QueryState } from '../Design/QueryState';
+import { useRefreshOn } from '../Design/useRefreshOn';
+
+type Row = InventoryOverview['rows'][number];
+type Total = InventoryOverview['totals'][number];
+type Location = InventoryOverview['locations'][number];
+type Currency = InventoryOverview['currencies'][number];
+
+const tabs = [
+    { key: 'all', label: 'All holdings' },
+    { key: 'bags', label: 'Bags' },
+    { key: 'bank', label: 'Bank' },
+    { key: 'equipped', label: 'Equipped' },
+    { key: 'mail', label: 'Mail' },
+    { key: 'totals', label: 'Totals and reserves' },
+    { key: 'currencies', label: 'Currencies' },
+    { key: 'sources', label: 'Observation state' },
+] as const;
+
+type TabKey = typeof tabs[number]['key'];
+
+const locationLabels: Record<string, string> = { bags: 'Bags', bank: 'Bank', mail: 'Mail', equipped: 'Equipped' };
+const locationLabel = (location: string) => locationLabels[location] ?? location;
+const itemLabel = (itemId: number, name: string | undefined) => name ?? `Item #${itemId}`;
+
+const matches = (text: string, ...values: (string | number | undefined)[]) => {
+    const wanted = text.trim().toLowerCase();
+    return wanted === '' || values.some(value => value !== undefined && String(value).toLowerCase().includes(wanted));
+};
+
+const HoldingsTable = ({ rows, selectedItemId, onSelect }: { rows: Row[]; selectedItemId?: number; onSelect: (itemId: number) => void }) => (
+    <TableContainer component={Paper} variant='outlined'>
+        <Table size='small' aria-label='Holdings'>
+            <TableHead>
+                <TableRow>
+                    {['Item', 'Item ID', 'Character', 'Location', 'Observed quantity', 'Stacks', 'Transferable', 'State', 'Observed'].map(heading => <TableCell key={heading}>{heading}</TableCell>)}
+                </TableRow>
+            </TableHead>
+            <TableBody>
+                {rows.map(row => (
+                    <TableRow key={`${row.characterId}:${row.location}:${row.itemId}`} hover selected={row.itemId === selectedItemId} tabIndex={0} sx={{ cursor: 'pointer' }} onClick={() => onSelect(row.itemId)} onKeyDown={event => { if (event.key === 'Enter') onSelect(row.itemId); }}>
+                        <TableCell>{itemLabel(row.itemId, row.itemName)}</TableCell>
+                        <TableCell>{row.itemId}</TableCell>
+                        <TableCell>{row.characterName}</TableCell>
+                        <TableCell>{locationLabel(row.location)}</TableCell>
+                        <TableCell>{row.quantity.toLocaleString('en-US')}</TableCell>
+                        <TableCell>{row.stacks}</TableCell>
+                        <TableCell>{row.isTransferable ? 'Yes' : 'No — equipped'}</TableCell>
+                        <TableCell><Box sx={{ display: 'flex', gap: 0.5 }}><KnowledgeChip knowledge={row.knowledge} /><CompletenessChip completeness={row.completeness} /></Box></TableCell>
+                        <TableCell>{observedLabel(row.observedAt)}</TableCell>
+                    </TableRow>
+                ))}
+            </TableBody>
+        </Table>
+    </TableContainer>
+);
+
+const TotalsTable = ({ totals, selectedItemId, onSelect }: { totals: Total[]; selectedItemId?: number; onSelect: (itemId: number) => void }) => (
+    <TableContainer component={Paper} variant='outlined'>
+        <Table size='small' aria-label='Account totals and reserves'>
+            <TableHead>
+                <TableRow>
+                    {['Item', 'Known', 'Stale', 'Transferable', 'Equipped (not transferable)', 'Reserve', 'Earmarked for', 'Available after reserve', 'Holders'].map(heading => <TableCell key={heading}>{heading}</TableCell>)}
+                </TableRow>
+            </TableHead>
+            <TableBody>
+                {totals.map(total => (
+                    <TableRow key={total.itemId} hover selected={total.itemId === selectedItemId} tabIndex={0} sx={{ cursor: 'pointer' }} onClick={() => onSelect(total.itemId)} onKeyDown={event => { if (event.key === 'Enter') onSelect(total.itemId); }}>
+                        <TableCell>{itemLabel(total.itemId, total.itemName)}</TableCell>
+                        <TableCell>{total.knownQuantity.toLocaleString('en-US')}</TableCell>
+                        <TableCell>{total.staleQuantity.toLocaleString('en-US')}</TableCell>
+                        <TableCell>{total.isLowerBound ? 'At least ' : ''}{total.transferableQuantity.toLocaleString('en-US')}</TableCell>
+                        <TableCell>{total.equippedQuantity.toLocaleString('en-US')}</TableCell>
+                        <TableCell>{total.reserveQuantity > 0 ? total.reserveQuantity.toLocaleString('en-US') : '—'}{total.reserveShortfall > 0 && <Chip size='small' color='warning' label={`Short by ${total.reserveShortfall}`} sx={{ ml: 1 }} />}</TableCell>
+                        <TableCell>{total.earmark || '—'}</TableCell>
+                        <TableCell>{total.isLowerBound ? 'At least ' : ''}{total.availableAfterReserve.toLocaleString('en-US')}</TableCell>
+                        <TableCell>{total.holderCount}</TableCell>
+                    </TableRow>
+                ))}
+            </TableBody>
+        </Table>
+    </TableContainer>
+);
+
+const SourcesTable = ({ locations }: { locations: Location[] }) => (
+    <TableContainer component={Paper} variant='outlined'>
+        <Table size='small' aria-label='Observation state per character and location'>
+            <TableHead>
+                <TableRow>
+                    {['Character', 'Location', 'Completeness', 'State', 'Observed', 'Distinct items', 'Note'].map(heading => <TableCell key={heading}>{heading}</TableCell>)}
+                </TableRow>
+            </TableHead>
+            <TableBody>
+                {locations.map(location => (
+                    <TableRow key={`${location.characterId}:${location.location}`}>
+                        <TableCell>{location.characterName}</TableCell>
+                        <TableCell>{locationLabel(location.location)}</TableCell>
+                        <TableCell><CompletenessChip completeness={location.completeness} /></TableCell>
+                        <TableCell><KnowledgeChip knowledge={location.knowledge} /></TableCell>
+                        <TableCell>{observedLabel(location.observedAt)}</TableCell>
+                        <TableCell>{location.knowledge === 'unknown' ? 'Unknown' : location.distinctItems}</TableCell>
+                        <TableCell>{location.note || '—'}</TableCell>
+                    </TableRow>
+                ))}
+            </TableBody>
+        </Table>
+    </TableContainer>
+);
+
+const CurrenciesTable = ({ currencies }: { currencies: Currency[] }) => (
+    <TableContainer component={Paper} variant='outlined'>
+        <Table size='small' aria-label='Currency per character'>
+            <TableHead>
+                <TableRow>
+                    {['Character', 'Money', 'Completeness', 'State', 'Observed'].map(heading => <TableCell key={heading}>{heading}</TableCell>)}
+                </TableRow>
+            </TableHead>
+            <TableBody>
+                {currencies.map(currency => (
+                    <TableRow key={currency.characterId.toString()}>
+                        <TableCell>{currency.characterName}</TableCell>
+                        <TableCell><Money copper={currency.copper} /></TableCell>
+                        <TableCell><CompletenessChip completeness={currency.completeness} /></TableCell>
+                        <TableCell><KnowledgeChip knowledge={currency.knowledge} /></TableCell>
+                        <TableCell>{observedLabel(currency.observedAt)}</TableCell>
+                    </TableRow>
+                ))}
+            </TableBody>
+        </Table>
+    </TableContainer>
+);
+
+const ItemDetail = ({ workspaceId, itemId, rows, total }: { workspaceId: Guid; itemId: number; rows: Row[]; total?: Total }) => {
+    const first = rows[0];
+    const name = itemLabel(itemId, first?.itemName ?? total?.itemName);
+    const usedIn = first?.usedInRecipes ?? [];
+    return (
+        <Panel title={name} aside={<Chip size='small' variant='outlined' label={`Item ID ${itemId}`} />}>
+            {!first?.itemName && !total?.itemName && <Alert severity='info' variant='outlined'>This item is not in the fixture catalog, so its name, vendor value and recipe usage are unknown.</Alert>}
+            <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
+                <Box>
+                    <Typography variant='subtitle2' color='text.secondary'>Where it was observed</Typography>
+                    {rows.length === 0 && <Typography variant='body2'>Not observed on any character. Only a reserve is recorded.</Typography>}
+                    {rows.map(row => (
+                        <Typography key={`${row.characterId}:${row.location}`} variant='body2'>
+                            {row.characterName}, {locationLabel(row.location).toLowerCase()}: {row.quantity.toLocaleString('en-US')} — {observedLabel(row.observedAt).toLowerCase()}{row.knowledge === 'stale' ? ' (stale)' : ''}{row.isTransferable ? '' : ' (equipped, not transferable)'}
+                        </Typography>
+                    ))}
+                </Box>
+                <Box>
+                    <Typography variant='subtitle2' color='text.secondary'>Vendor sale value, each</Typography>
+                    <Typography variant='body2'><Money copper={first?.vendorSellCopper} /> {first?.vendorSellCopper !== undefined && first?.vendorSellCopper !== null ? '(fixture catalog value)' : ''}</Typography>
+                </Box>
+                <Box>
+                    <Typography variant='subtitle2' color='text.secondary'>Used as a reagent in</Typography>
+                    <Typography variant='body2'>{usedIn.length > 0 ? usedIn.join(', ') : 'No recipe in the fixture catalog'}</Typography>
+                </Box>
+            </Box>
+            {total && (
+                <Typography variant='body2'>
+                    Transferable across the workspace: {total.isLowerBound ? 'at least ' : ''}{total.transferableQuantity.toLocaleString('en-US')}
+                    {total.staleQuantity > 0 ? `, of which ${total.staleQuantity.toLocaleString('en-US')} stale` : ''}.
+                    {total.isLowerBound ? ' Some bags or banks are unknown or partial, so more may exist.' : ''}
+                </Typography>
+            )}
+            <ReserveEditor key={itemId} workspaceId={workspaceId} itemId={itemId} quantity={total?.reserveQuantity ?? 0} earmark={total?.earmark ?? ''} />
+            <Typography variant='caption' color='text.secondary'>Market depth and a transfer planner for single items are not built yet. Production plans in Workshop respect this reserve.</Typography>
+        </Panel>
+    );
+};
+
+const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
+    const [overview, refresh] = InventoryForWorkspace.use({ workspaceId });
+    const { revision } = useAccountRevision(workspaceId);
+    const [tab, setTab] = useState<TabKey>('all');
+    const [search, setSearch] = useState('');
+    const [state, setState] = useState('any');
+    const [selectedItemId, setSelectedItemId] = useState<number>();
+
+    // Imports and reserves arrive live; the overview is computed, so it is asked for again when either changes.
+    useRefreshOn(revision, () => { refresh({ workspaceId }); });
+
+    const data = overview.hasData ? overview.data : undefined;
+    const rows = useMemo(() => data?.rows ?? [], [data]);
+    const totals = useMemo(() => data?.totals ?? [], [data]);
+    const locations = data?.locations ?? [];
+    const visibleRows = rows.filter(row =>
+        (tab === 'all' || row.location === tab) &&
+        (state === 'any' || row.knowledge === state) &&
+        matches(search, row.itemName, row.itemId, row.characterName));
+    const visibleTotals = totals.filter(total => matches(search, total.itemName, total.itemId));
+    const mailNotes = locations.filter(location => location.location === 'mail');
+    const unknownForTab = locations.filter(location => location.location === tab && location.knowledge === 'unknown');
+
+    return (
+        <QueryState isPerforming={overview.isPerforming} hasData={overview.hasData} isAuthorized={overview.isAuthorized} isSuccess={overview.isSuccess}>
+            {data && locations.length === 0 && <NoHoldingsYet what='are no holdings' />}
+            {data && !(locations.length === 0) && (
+                <>
+                    <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+                        {data.isDemo && <DemoChip />}
+                        <Typography variant='body2' color='text.secondary'>Quantities are what the addon observed. A location that was never observed is unknown, not empty.</Typography>
+                    </Box>
+                    <FixtureNotice version={data.catalogVersion} />
+                    <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
+                        <TextField size='small' label='Search item name, item ID or character' value={search} onChange={event => setSearch(event.target.value)} sx={{ flex: '1 1 280px' }} />
+                        <TextField size='small' select label='Quantity state' value={state} onChange={event => setState(event.target.value)} sx={{ width: 180 }}>
+                            <MenuItem value='any'>Known and stale</MenuItem>
+                            <MenuItem value='known'>Known only</MenuItem>
+                            <MenuItem value='stale'>Stale only</MenuItem>
+                        </TextField>
+                    </Box>
+                    <Tabs value={tab} onChange={(_, value: TabKey) => setTab(value)} variant='scrollable' aria-label='Inventory views'>
+                        {tabs.map(entry => <Tab key={entry.key} value={entry.key} label={entry.label} />)}
+                    </Tabs>
+                    {tab === 'mail' && (
+                        <Alert severity='info' variant='outlined'>
+                            {mailNotes[0]?.note ?? 'Mail is not observed.'} Auction escrow, account storage and guild storage are not observed either and are never counted.
+                        </Alert>
+                    )}
+                    {(tab === 'bags' || tab === 'bank' || tab === 'equipped') && unknownForTab.length > 0 && (
+                        <Alert severity='warning' variant='outlined'>
+                            Unknown for {unknownForTab.map(location => location.characterName).join(', ')}: never observed. Their {locationLabel(tab).toLowerCase()} may hold items that are not listed here.
+                        </Alert>
+                    )}
+                    {(tab === 'all' || tab === 'bags' || tab === 'bank' || tab === 'equipped') && (
+                        visibleRows.length > 0
+                            ? <HoldingsTable rows={visibleRows} selectedItemId={selectedItemId} onSelect={setSelectedItemId} />
+                            : <Typography color='text.secondary'>{rows.length === 0 ? 'No holdings have been observed.' : 'No observed holdings match.'}</Typography>
+                    )}
+                    {tab === 'totals' && (
+                        <>
+                            <Typography variant='body2' color='text.secondary'>Each item is counted once, where it was observed. Equipped copies are listed apart and are not transferable. Select an item to set a reserve.</Typography>
+                            {visibleTotals.length > 0
+                                ? <TotalsTable totals={visibleTotals} selectedItemId={selectedItemId} onSelect={setSelectedItemId} />
+                                : <Typography color='text.secondary'>No items match.</Typography>}
+                        </>
+                    )}
+                    {tab === 'currencies' && <CurrenciesTable currencies={data.currencies ?? []} />}
+                    {tab === 'sources' && <SourcesTable locations={locations} />}
+                    {selectedItemId !== undefined && tab !== 'currencies' && tab !== 'sources' && tab !== 'mail' && (
+                        <ItemDetail workspaceId={workspaceId} itemId={selectedItemId} rows={rows.filter(row => row.itemId === selectedItemId)} total={totals.find(total => total.itemId === selectedItemId)} />
+                    )}
+                </>
+            )}
+        </QueryState>
+    );
+};
+
+export const InventoryPage = () => {
+    const { selected, isLoading } = useSelectedWorkspace();
+    return (
+        <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Typography variant='h1' component='h1'>Inventory</Typography>
+            {selected ? <InventoryView key={selected.id.toString()} workspaceId={selected.id} /> : <Typography color='text.secondary'>{isLoading ? 'Loading…' : 'No workspace yet.'}</Typography>}
+        </Box>
+    );
+};
