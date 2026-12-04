@@ -1,19 +1,39 @@
 using Cratis.Arc.Chronicle.Commands;
+using Cratis.Arc.Commands;
+using Cratis.Arc.Validation;
+using Cratis.Monads;
 using ForeverAtlas.Accounts.Import.History;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace;
 
 namespace ForeverAtlas.Accounts.Import.Importing;
 
 [Command]
-public record ImportAccountExport(WorkspaceId WorkspaceId, [property: NotAudited] AccountExport Export) : ICanProvideEventSourceId
+public record ImportAccountExport(WorkspaceId WorkspaceId, [property: NotAudited] AccountExport Export, bool? ViaConnector = null) : ICanProvideEventSourceId
 {
     public EventSourceId GetEventSourceId() => WorkspaceId is not null && !string.IsNullOrWhiteSpace(Export?.BatchId)
         ? ImportBatchId.For(WorkspaceId, Export.BatchId)
         : EventSourceId.Unspecified;
 
-    public IEnumerable<EventForEventSourceId> Handle(ImportBatch? existing) => existing is not null
-        ? []
-        : ImportTranslation.Translate(WorkspaceId, Export, isDemo: false);
+    public Result<ImportWorkspaceDecision, ValidationResult> Provide([LookUpBy(nameof(WorkspaceId))] WorkspaceContents? workspace)
+    {
+        if (workspace is { IsDeleted: true })
+            return ValidationResult.Error("This workspace has been deleted.", [nameof(WorkspaceId)]);
+        if (workspace is null && ViaConnector is true)
+            return ValidationResult.Error("Pair the connector with an existing workspace.", [nameof(WorkspaceId)]);
+        if (ViaConnector is true && workspace?.IsDemo is true)
+            return ValidationResult.Error("Choose a real workspace for connector imports.", [nameof(WorkspaceId)]);
+        return new ImportWorkspaceDecision(workspace is not null);
+    }
+
+    public IEnumerable<EventForEventSourceId> Handle(ImportBatch? existing, ImportWorkspaceDecision workspace)
+    {
+        if (existing is not null) return [];
+        var translated = ImportTranslation.Translate(WorkspaceId, Export, isDemo: false, viaConnector: ViaConnector);
+        return workspace.ShouldIndex ? translated.Append(WorkspaceImportIndexed.For(WorkspaceId, Export)) : translated;
+    }
+
+    public sealed record ImportWorkspaceDecision(bool ShouldIndex);
 }
 
 public class ImportAccountExportValidator : CommandValidator<ImportAccountExport>

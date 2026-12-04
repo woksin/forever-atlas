@@ -13,7 +13,8 @@ public record AccountExportImported(
     GameBuild GameBuild,
     DateTimeOffset ExportedAt,
     int CharacterCount,
-    bool IsDemo);
+    bool IsDemo,
+    bool? ViaConnector = null);
 
 [EventType("character-observed")]
 public record CharacterObserved(

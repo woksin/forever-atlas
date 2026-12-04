@@ -1,0 +1,52 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+
+namespace ForeverAtlas.Connector;
+
+internal sealed class AppClient(ConnectorSettings settings) : IDisposable
+{
+    readonly HttpClient _http = new(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false, UseCookies = false })
+    {
+        BaseAddress = settings.LocalEndpoint(),
+        Timeout = TimeSpan.FromSeconds(30),
+        MaxResponseContentBufferSize = 32 * 1024 * 1024
+    };
+
+    internal async Task<JsonElement> Preview(string text, Guid? accountToken, CancellationToken cancellationToken)
+    {
+        var response = await Send("/api/accounts/import/upload", new { settings.WorkspaceId, Content = text, accountToken }, cancellationToken);
+        if (!IsPreview(response)) throw new InvalidDataException("The local app did not return a valid import preview.");
+        return response;
+    }
+
+    internal async Task Import(JsonElement preview, CancellationToken cancellationToken)
+    {
+        if (preview.GetProperty("alreadyImported").GetBoolean()) return;
+        if (HasConflicts(preview)) throw new InvalidDataException("Review unresolved character conflicts in the app before syncing.");
+        await Send("/api/accounts/import/importing", new { settings.WorkspaceId, Export = preview.GetProperty("export"), ViaConnector = true }, cancellationToken);
+    }
+
+    static bool IsPreview(JsonElement response) => response.ValueKind == JsonValueKind.Object &&
+        response.TryGetProperty("export", out var export) && export.ValueKind == JsonValueKind.Object &&
+        response.TryGetProperty("characters", out var characters) && characters.ValueKind == JsonValueKind.Array &&
+        response.TryGetProperty("warnings", out var warnings) && warnings.ValueKind == JsonValueKind.Array &&
+        response.TryGetProperty("format", out var format) && format.ValueKind == JsonValueKind.String &&
+        response.TryGetProperty("alreadyImported", out var duplicate) && duplicate.ValueKind is JsonValueKind.True or JsonValueKind.False;
+
+    internal static bool HasConflicts(JsonElement preview) => preview.GetProperty("characters").EnumerateArray()
+        .Any(character => character.ValueKind != JsonValueKind.Object ||
+            !character.TryGetProperty("hasNameConflict", out var conflict) || conflict.ValueKind != JsonValueKind.False);
+
+    async Task<JsonElement> Send<T>(string route, T body, CancellationToken cancellationToken)
+    {
+        using var response = await _http.PostAsJsonAsync(route, body, cancellationToken);
+        if (!response.IsSuccessStatusCode) throw new HttpRequestException("The local app refused the operation.", null, response.StatusCode);
+        using var document = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cancellationToken), cancellationToken: cancellationToken);
+        if (document.RootElement.ValueKind != JsonValueKind.Object ||
+            !document.RootElement.TryGetProperty("isSuccess", out var success) || success.ValueKind != JsonValueKind.True)
+            throw new InvalidDataException("The local app rejected the import data or workspace.");
+        return document.RootElement.TryGetProperty("response", out var payload) ? payload.Clone() : default;
+    }
+
+    public void Dispose() => _http.Dispose();
+}

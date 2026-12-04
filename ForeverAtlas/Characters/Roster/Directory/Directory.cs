@@ -1,4 +1,6 @@
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Onboarding.Setup.Mapping;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 using ForeverAtlas.Workspaces;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -28,6 +30,15 @@ public record CharacterDirectoryEntry(
     public static ISubject<IEnumerable<CharacterDirectoryEntry>> CharactersInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<CharacterDirectoryEntry>(character => character.WorkspaceId == workspaceId);
 
+    public static CharacterDirectoryEntry? Reduce(WorkspaceItemRemoved removed, CharacterDirectoryEntry? current) => null;
+
+    public static CharacterDirectoryEntry? Reduce(CharacterContextSet mapping, CharacterDirectoryEntry? current) => current is null ? null : current with
+    {
+        Region = mapping.Region ?? current.Region,
+        Ruleset = mapping.Ruleset ?? current.Ruleset,
+        Faction = mapping.Faction ?? current.Faction
+    };
+
     public static CharacterDirectoryEntry Reduce(CharacterObserved observed, CharacterDirectoryEntry? current, EventContext context)
     {
         if (current is null)
@@ -43,9 +54,9 @@ public record CharacterDirectoryEntry(
             Class = observed.Class,
             Race = observed.Race,
             Level = observed.Level,
-            Faction = observed.Faction,
-            Region = observed.Region,
-            Ruleset = observed.Ruleset,
+            Faction = string.IsNullOrWhiteSpace(observed.Faction) || observed.Faction == "Unknown" ? current.Faction : observed.Faction,
+            Region = observed.Region == GameRegion.Unknown ? current.Region : observed.Region,
+            Ruleset = observed.Ruleset == GameRuleset.Unknown ? current.Ruleset : observed.Ruleset,
             LastObservedAt = observed.ObservedAt
         };
     }
