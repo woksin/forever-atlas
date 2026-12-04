@@ -1,0 +1,374 @@
+using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Economy.Pricing;
+using ForeverAtlas.Inventory.Holdings;
+using ForeverAtlas.Professions.Catalog;
+using ForeverAtlas.Professions.Matrix;
+using ForeverAtlas.Workspaces;
+
+namespace ForeverAtlas.Workshop.Production.Plan;
+
+/// <summary>
+/// A production plan for a quantity of one recipe: who crafts, what to craft first, what to move between
+/// characters and what to buy. It is a plan to follow by hand; nothing is mailed or bought automatically.
+/// </summary>
+[ReadModel]
+public record ProductionPlan(
+    string Status,
+    int RecipeId,
+    string RecipeName,
+    int Quantity,
+    CharacterId? ProducerId,
+    string ProducerName,
+    string ProducerReason,
+    long? NewSpendCopper,
+    long KnownSpendCopper,
+    long? EconomicCostCopper,
+    IEnumerable<CraftStep> CraftSteps,
+    IEnumerable<TransferLine> Transfers,
+    IEnumerable<ShoppingLine> Shopping,
+    IEnumerable<string> Assumptions,
+    IEnumerable<string> Blockers)
+{
+    public const string Ready = "ready";
+    public const string NeedsAction = "needs-action";
+    public const string Blocked = "blocked";
+
+    const int MaxDepth = 8;
+    const int MaxQuantity = 10_000;
+
+    public static async Task<ProductionPlan> PlanProduction(
+        WorkspaceId workspaceId,
+        int recipeId,
+        int quantity,
+        string marketKey,
+        IReadModels rm,
+        TimeProvider clock,
+        IEnumerable<IItemPriceLookup> priceLookups)
+    {
+        if (SyntheticCatalog.Recipe(recipeId) is not { } recipe)
+        {
+            return Refused(recipeId, string.Empty, quantity, "The recipe is not in the catalog.");
+        }
+
+        if (quantity is < 1 or > MaxQuantity)
+        {
+            return Refused(recipeId, recipe.Name, quantity, $"The quantity must be between 1 and {MaxQuantity}.");
+        }
+
+        var snapshot = await AccountSnapshot.Load(workspaceId, rm, clock);
+        var state = await ProfessionState.Load(workspaceId, snapshot, rm);
+        var prices = await PriceBook.Load(priceLookups, marketKey, snapshot.TransferableTotals());
+        var blockers = new List<string>();
+        var producer = ChooseProducer(recipe, snapshot, state, blockers, out var reason);
+        if (producer is null)
+        {
+            return Refused(recipeId, recipe.Name, quantity, [.. blockers]);
+        }
+
+        var work = new Workings(snapshot, state, new(prices), producer);
+        if (recipe.CooldownGroup is not null && quantity > 1)
+        {
+            blockers.Add($"{recipe.Name} uses the {recipe.CooldownGroup} cooldown: only one can be made per cooldown, so the plan covers one.");
+            quantity = 1;
+        }
+
+        work.Craft(recipe, quantity, 0);
+        blockers.AddRange(work.Blockers);
+        var shopping = work.ShoppingLines().ToArray();
+        var transfers = work.TransferLines().ToArray();
+        var known = shopping.Sum(line => line.TotalCopper ?? 0);
+        var hasUnknownSpend = shopping.Any(line => line.TotalCopper is null || line.UnknownRemainder > 0);
+        return new(
+            blockers.Count > 0 ? Blocked : shopping.Length > 0 || transfers.Length > 0 ? NeedsAction : Ready,
+            recipe.RecipeId, recipe.Name, quantity, producer.CharacterId, producer.CharacterName, reason,
+            hasUnknownSpend ? null : known, known, work.EconomicCost(),
+            work.CraftSteps(), transfers, shopping, [.. AssumptionsOf(prices, snapshot)], blockers);
+    }
+
+    static ProductionPlan Refused(int recipeId, string recipeName, int quantity, params string[] blockers) => new(
+        Blocked, recipeId, recipeName, quantity, null, string.Empty, string.Empty, null, 0, null, [], [], [], [], blockers);
+
+    static EffectiveProfession? ChooseProducer(
+        CatalogRecipe recipe,
+        AccountSnapshot snapshot,
+        ProfessionState state,
+        List<string> blockers,
+        out string reason)
+    {
+        reason = string.Empty;
+        var withProfession = state.Professions.Where(profession => profession.ProfessionKey == recipe.ProfessionKey).ToArray();
+        var eligible = withProfession.Where(profession => profession.Knows(recipe.RecipeId) && profession.Skill >= recipe.RequiredSkill).ToArray();
+        if (eligible.Length == 0)
+        {
+            blockers.Add(withProfession.Length == 0
+                ? $"No character is known to have {recipe.ProfessionKey}."
+                : $"No character is known to have the recipe at skill {recipe.RequiredSkill}. Known {recipe.ProfessionKey}: " +
+                  string.Join(", ", withProfession.Select(profession => $"{profession.CharacterName} ({profession.Skill})")) + ".");
+            return null;
+        }
+
+        var ranked = eligible
+            .Select(profession => (
+                Profession: profession,
+                Cooldown: state.CooldownStatus(profession.CharacterId, recipe.CooldownGroup, snapshot.Now),
+                Held: recipe.Reagents.Sum(reagent => Math.Min(reagent.Quantity, snapshot.Holdings
+                    .Where(holding => holding.CharacterId == profession.CharacterId && holding.IsTransferable && holding.ItemId == reagent.ItemId)
+                    .Sum(holding => holding.Quantity)))))
+            .OrderBy(entry => entry.Cooldown is ProfessionState.CooldownNone or ProfessionState.CooldownReady ? 0 :
+                entry.Cooldown == ProfessionState.CooldownUnknown ? 1 : 2)
+            .ThenByDescending(entry => entry.Held)
+            .ThenBy(entry => entry.Profession.CharacterName, StringComparer.Ordinal)
+            .ToArray();
+        var chosen = ranked[0];
+        reason = eligible.Length == 1
+            ? "The only character known to have the recipe."
+            : $"Chosen from {eligible.Length} characters with the recipe: cooldown readiness first, then reagents already held.";
+        if (chosen.Cooldown == ProfessionState.CooldownWaiting)
+        {
+            var readyAt = state.CooldownOf(chosen.Profession.CharacterId, recipe.CooldownGroup!)!.ReadyAt;
+            blockers.Add($"The {recipe.CooldownGroup} cooldown of {chosen.Profession.CharacterName} is not ready until {readyAt:u}.");
+        }
+        else if (chosen.Cooldown == ProfessionState.CooldownUnknown)
+        {
+            blockers.Add($"The {recipe.CooldownGroup} cooldown of {chosen.Profession.CharacterName} was never recorded, so readiness is unknown. Record it under Professions.");
+        }
+
+        if (chosen.Profession.Knowledge == Knowledge.Stale)
+        {
+            reason += " The profession data is stale.";
+        }
+
+        return chosen.Profession;
+    }
+
+    static IEnumerable<string> AssumptionsOf(PriceBook prices, AccountSnapshot snapshot)
+    {
+        yield return SyntheticCatalog.Notice;
+        yield return "Estimate. Owned stock is used first, after keeping back reserves; then the cheapest known route: vendor, auction ask or crafting the intermediate.";
+        yield return "New spend is cash still to pay. Economic cost also values owned stock at what it could be bought or sold for; owned materials are not free.";
+        yield return prices.HasMarketPrices
+            ? "Auction lines use the lowest ask and the listed quantity. Beyond the listed quantity the price is unknown."
+            : "No market source is registered, so anything without a vendor price has an unknown cost.";
+        yield return "Transfers are suggestions to mail or trade by hand. Mail time, postage and faction rules are not verified for this game build.";
+        if (snapshot.Holdings.Any(holding => holding.Knowledge == Knowledge.Stale))
+        {
+            yield return "Some holdings are stale; check them in game before relying on a transfer.";
+        }
+    }
+
+    /// <summary>
+    /// The mutable working state of one plan: remaining stock, crafts, purchases and transfers.
+    /// </summary>
+    sealed class Workings(AccountSnapshot snapshot, ProfessionState state, CraftCosting costing, EffectiveProfession producer)
+    {
+        readonly Dictionary<(CharacterId Character, int ItemId), long> _stock = snapshot.Holdings
+            .Where(holding => holding.IsTransferable)
+            .GroupBy(holding => (holding.CharacterId, holding.ItemId))
+            .ToDictionary(group => group.Key, group => group.Sum(holding => holding.Quantity));
+
+        readonly Dictionary<int, long> _reserveLeft = snapshot.Reserves.ToDictionary(reserve => reserve.ItemId, reserve => (long)reserve.Quantity);
+        readonly List<(CatalogRecipe Recipe, long Crafts, int Depth, EffectiveProfession? Crafter)> _crafts = [];
+        readonly SortedDictionary<int, long> _purchases = [];
+        readonly Dictionary<(CharacterId From, int ItemId), long> _transfers = [];
+        readonly Dictionary<int, long> _consumed = [];
+
+        public List<string> Blockers { get; } = [];
+
+        public void Craft(CatalogRecipe recipe, long crafts, int depth)
+        {
+            var crafter = depth == 0 ? producer : CrafterOf(recipe);
+            if (crafter is null)
+            {
+                Blockers.Add($"{recipe.Name} is needed as an intermediate, but no character is known to have that recipe.");
+            }
+
+            _crafts.Add((recipe, crafts, depth, crafter));
+            foreach (var reagent in recipe.Reagents)
+            {
+                Need(reagent.ItemId, crafts * reagent.Quantity, depth);
+            }
+        }
+
+        public IEnumerable<CraftStep> CraftSteps() =>
+        [
+            .. _crafts
+                .OrderByDescending(craft => craft.Depth)
+                .Select((craft, index) => new CraftStep(
+                    index + 1, craft.Recipe.RecipeId, craft.Recipe.Name, craft.Crafts, craft.Crafter?.CharacterName ?? string.Empty,
+                    craft.Depth > 0, craft.Crafter is not null && craft.Crafter.CharacterId != producer.CharacterId
+                        ? $"Crafted by {craft.Crafter.CharacterName}; send the result to {producer.CharacterName}."
+                        : string.Empty))
+        ];
+
+        public IEnumerable<TransferLine> TransferLines() => _transfers
+            .OrderBy(transfer => transfer.Key.ItemId)
+            .Select(transfer =>
+            {
+                var holding = snapshot.Holdings.First(candidate =>
+                    candidate.CharacterId == transfer.Key.From && candidate.ItemId == transfer.Key.ItemId && candidate.IsTransferable);
+                var sameFaction = holding.Faction is not null && producer.Faction is not null && holding.Faction == producer.Faction;
+                var note = sameFaction ? string.Empty :
+                    holding.Faction is null || producer.Faction is null
+                        ? "The faction of one character is unknown; check that a transfer is possible."
+                        : "The characters are in different factions; a direct transfer may not be possible.";
+                if (holding.Knowledge == Knowledge.Stale)
+                {
+                    note = $"{note} The quantity is stale; verify it in game.".Trim();
+                }
+
+                return new TransferLine(
+                    transfer.Key.ItemId, SyntheticCatalog.ItemLabel(transfer.Key.ItemId), transfer.Value, transfer.Key.From,
+                    holding.CharacterName, producer.CharacterName, holding.Knowledge, sameFaction, note);
+            });
+
+        public IEnumerable<ShoppingLine> ShoppingLines()
+        {
+            foreach (var (itemId, quantity) in _purchases)
+            {
+                var price = costing.Prices.Purchase(itemId);
+                var name = SyntheticCatalog.ItemLabel(itemId);
+                if (price.Copper is not { } unit)
+                {
+                    yield return new(itemId, name, quantity, PriceBasis.Unknown, null, null, null, quantity, null,
+                        "No vendor or auction price is known. The cost of this line is unknown.");
+                    continue;
+                }
+
+                var priced = price.AvailableQuantity is { } available ? Math.Min(available, quantity) : quantity;
+                var remainder = quantity - priced;
+                yield return new(itemId, name, quantity, price.Basis, unit, checked(priced * unit), price.AvailableQuantity, remainder, price.ObservedAt,
+                    remainder > 0
+                        ? $"Only {priced} are listed at this price; the price of the remaining {remainder} is unknown."
+                        : price.Basis == PriceBasis.Auction ? "Lowest ask; an ask is not a guaranteed price." : "Vendor price from the fixture catalog.");
+            }
+        }
+
+        public long? EconomicCost()
+        {
+            var total = 0m;
+            foreach (var (itemId, quantity) in _consumed)
+            {
+                if (costing.Prices.Acquisition(itemId).Copper is not { } unit)
+                {
+                    return null;
+                }
+
+                total += unit * quantity;
+            }
+
+            foreach (var (itemId, quantity) in _purchases)
+            {
+                if (costing.Prices.Purchase(itemId).Copper is not { } unit)
+                {
+                    return null;
+                }
+
+                total += unit * quantity;
+            }
+
+            return (long)Math.Ceiling(total);
+        }
+
+        void Need(int itemId, long quantity, int depth)
+        {
+            var remaining = quantity - TakeFromStock(itemId, quantity);
+            if (remaining <= 0)
+            {
+                return;
+            }
+
+            var route = costing.Cheapest(itemId);
+            if (depth < MaxDepth && route.ViaRecipeId is { } recipeId && SyntheticCatalog.Recipe(recipeId) is { } recipe)
+            {
+                Craft(recipe, (long)Math.Ceiling(remaining / (decimal)recipe.Output.Quantity), depth + 1);
+                return;
+            }
+
+            _purchases[itemId] = _purchases.GetValueOrDefault(itemId) + remaining;
+        }
+
+        long TakeFromStock(int itemId, long quantity)
+        {
+            var holders = _stock.Where(entry => entry.Key.ItemId == itemId && entry.Value > 0)
+                .OrderBy(entry => entry.Key.Character == producer.CharacterId ? 0 : 1)
+                .ThenByDescending(entry => entry.Value)
+                .ThenBy(entry => entry.Key.Character.Value)
+                .Select(entry => entry.Key)
+                .ToArray();
+            var total = holders.Sum(holder => _stock[holder]);
+            var reserved = Math.Min(_reserveLeft.GetValueOrDefault(itemId), total);
+            var usable = Math.Min(quantity, total - reserved);
+            if (reserved > 0 && usable < quantity && !Blockers.Contains(ReserveNote(itemId)))
+            {
+                // Not a blocker: the plan buys or crafts instead of touching the reserve.
+                _reserveNotes.Add(ReserveNote(itemId));
+            }
+
+            var left = usable;
+            foreach (var holder in holders)
+            {
+                if (left <= 0)
+                {
+                    break;
+                }
+
+                var taken = Math.Min(left, _stock[holder]);
+                _stock[holder] -= taken;
+                left -= taken;
+                if (holder.Character != producer.CharacterId)
+                {
+                    var key = (holder.Character, itemId);
+                    _transfers[key] = _transfers.GetValueOrDefault(key) + taken;
+                }
+            }
+
+            if (usable > 0)
+            {
+                _consumed[itemId] = _consumed.GetValueOrDefault(itemId) + usable;
+            }
+
+            return usable;
+        }
+
+        EffectiveProfession? CrafterOf(CatalogRecipe recipe)
+        {
+            bool CanCraft(EffectiveProfession profession) =>
+                profession.ProfessionKey == recipe.ProfessionKey && profession.Knows(recipe.RecipeId) && profession.Skill >= recipe.RequiredSkill;
+
+            return state.Professions.FirstOrDefault(profession => profession.CharacterId == producer.CharacterId && CanCraft(profession))
+                ?? state.Professions.Where(CanCraft).OrderBy(profession => profession.CharacterName, StringComparer.Ordinal).FirstOrDefault();
+        }
+    }
+}
+
+public record CraftStep(int Order, int RecipeId, string RecipeName, long Crafts, string CrafterName, bool IsIntermediate, string Note);
+
+/// <summary>
+/// A suggested move of owned stock to the crafter. <paramref name="IsSameFaction"/> false means the move needs checking.
+/// </summary>
+public record TransferLine(
+    int ItemId,
+    string Name,
+    long Quantity,
+    CharacterId FromCharacterId,
+    string FromName,
+    string ToName,
+    string Knowledge,
+    bool IsSameFaction,
+    string Note);
+
+/// <summary>
+/// Something to buy. When the listed quantity is lower than needed, the total covers only the listed part
+/// and <paramref name="UnknownRemainder"/> has no price.
+/// </summary>
+public record ShoppingLine(
+    int ItemId,
+    string Name,
+    long Quantity,
+    string Source,
+    long? UnitCopper,
+    long? TotalCopper,
+    long? AvailableQuantity,
+    long UnknownRemainder,
+    DateTimeOffset? ObservedAt,
+    string Note);
