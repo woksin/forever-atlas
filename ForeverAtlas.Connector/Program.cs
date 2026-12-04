@@ -13,10 +13,10 @@ if (command is ["--config", var path, ..])
 }
 
 // Keep argument validation independent of file access.
-if (command is not (["status"] or ["discover"] or ["import", "--dry-run", _] or ["sync"] or ["doctor"] or
+if (command is not (["status"] or ["discover"] or ["import", "--dry-run"] or ["import", "--dry-run", _] or ["sync"] or ["doctor"] or
     ["export-diagnostics"] or ["write-recommendations", "--from", _]))
 {
-    Console.Error.WriteLine("Usage: Connector [--config <file>] status | discover | import --dry-run <source-number> | sync | doctor | export-diagnostics | write-recommendations --from <relative-json>");
+    Console.Error.WriteLine("Usage: Connector [--config <file>] status | discover | import --dry-run [source-number] | sync | doctor | export-diagnostics | write-recommendations --from <relative-json>");
     return 2;
 }
 
@@ -30,11 +30,12 @@ try
     switch (arguments)
     {
         case ["discover"]:
-            foreach (var install in Discovery.Find(settings.WowRoots))
+            await foreach (var install in Discovery.Find(settings.WowRoots, cancellationToken))
             {
                 Console.WriteLine(install.Install);
                 foreach (var account in install.Accounts) Console.WriteLine($"  Account: {account}");
                 foreach (var source in install.Sources) Console.WriteLine($"  SavedVariables: {source}");
+                foreach (var addon in install.Addons) Console.WriteLine($"  {addon.Name}: {addon.Version ?? "unknown version"} ({addon.Compatibility})");
             }
             break;
         case ["write-recommendations", "--from", var input]:
@@ -45,9 +46,14 @@ try
         case ["status"]:
         case ["export-diagnostics"]:
             return await Report(settings, cursorPath, arguments[0], cancellationToken);
-        case ["import", "--dry-run", var index]:
+        case ["import", "--dry-run"]:
+        case ["import", "--dry-run", _]:
+            var index = arguments.Length == 3 ? arguments[2] : settings.Sources.Length == 1 ? "1" : null;
             if (!int.TryParse(index, out var selected) || selected < 1 || selected > settings.Sources.Length)
-                throw new InvalidDataException("Choose a 1-based configured source number.");
+            {
+                Console.Error.WriteLine("Choose a 1-based configured source number.");
+                return 2;
+            }
             var source = settings.Sources[selected - 1];
             using (var app = new AppClient(settings))
             {
