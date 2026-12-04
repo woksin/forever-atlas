@@ -35,3 +35,7 @@ Forever Atlas is on `m0-m1-foundation`. The goal is to prove a local loop from d
 Verify the placeholder TOC interface number and guarded API behavior in a live Forever client; test a consented export without committing real player data. Windows CI is deferred. CurseForge publication is out of scope for this branch and requires approval and confirmed game-version metadata.
 
 Finish M1 verification before starting M2 (market provider and separate analytics database). Workshop (M3), agenda/timers and farming (M4), an Alts Forever adapter with a pinned upstream schema, the companion file watcher, and AI/MCP (M9) are out of scope now.
+
+### Track D — in-game addon
+
+The standalone addon source now includes guarded own-character observations, a bounded v1 extension, manual farm sessions, eight in-game views, coexistence-aware tooltips and a scoped data-only advice reader. The shipped advice file is empty; no companion writer or new backend import fields are present. CurseForge metadata and release instructions are staged only. The Interface, API/event variants, tooltip behavior, performance and addon-manager update loop still require live Forever verification.

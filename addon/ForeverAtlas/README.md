@@ -1,11 +1,24 @@
-<!-- Unverified in a live Forever client -->
 # Forever Atlas addon
 
-**Unverified in a live Forever client.** The addon observes data exposed by the client; it does not perform gameplay actions or send data anywhere.
+Forever Atlas is a free, open-source, local snapshot and farm journal addon for World of Warcraft Forever. It also displays optional cached advice from the Forever Atlas companion. This is an independent project, not affiliated with Blizzard Entertainment. **The addon and its candidate TOC interface (`16001`) have not been verified in a live Forever client.**
 
-1. Extract the zip into `Interface/AddOns` under the Forever client folder. The resulting path must be `Interface/AddOns/ForeverAtlas/ForeverAtlas.toc`.
-2. Enable Forever Atlas in the client's AddOns list and log in. The TOC's interface number is a placeholder: `/dump select(4, GetBuildInfo())` reports the client's number where those APIs are available.
-3. Open the bank or a profession window if you want a snapshot of the data the client exposes there. Run `/fatlas status` to see the completeness and age of each section for the current character.
-4. Run `/fatlas export`, then log out or `/reload` to let the client write SavedVariables. Choose `WTF/Account/<account>/SavedVariables/ForeverAtlas.lua` in the companion's manual import. Do not upload or share the file unless you intend to share its character data.
+## Install and observe
 
-Run `/fatlas export` for each new import; reimporting the same generation is a no-op. Bank data is unknown until successfully observed. Professions are partial, and unavailable APIs can leave other sections unobserved. The file contains observations, not a live view of the account.
+1. Extract the `ForeverAtlas/` directory into `Interface/AddOns` under the Forever client folder. The result should be `Interface/AddOns/ForeverAtlas/ForeverAtlas.toc`. For a development install, copy this entire source directory there, including the empty `Generated/Recommendations.lua`. Restart the client after a new install or any TOC file-list change. Do not point a live install at a release checkout.
+2. Enable the addon and log in to each character you want to observe. Check your client's interface number with `/dump select(4, GetBuildInfo())` if supported. Open the personal bank, mailbox, your profession windows, raid information panel and own auction listings to expose the corresponding client data. A section can remain unknown or partial if the API or data is unavailable. A previously observed section is a snapshot, not a live reading.
+3. To import, run `/fatlas export`, then log out or use the game's normal `/reload` when convenient. Select `WTF/Account/<account>/SavedVariables/ForeverAtlas.lua` in the companion's manual import. The client writes the file; the addon does not write or upload it. Changed observations also advance the generation when the client logs out or reloads. Re-import of the same generation is a no-op.
+
+| Command | Action |
+| --- | --- |
+| `/fatlas` | Open Today; drag the title bar to move the window. |
+| `/fatlas status` | Report schema, generation, collection coverage and age for the current character. |
+| `/fatlas session` | Start, pause, resume or end a manual farm session; add local costs and notes. |
+| `/fatlas export` | Prepare an export and show instructions; it does not reload or sync. |
+
+The minimap launcher, window scale, collection categories and tooltip modules are configurable under Settings. The tooltips defer overlapping lines to detected Auctionator, Syndicator or Alts Forever rather than reading their private data. No other addon is required. Bag gains and net purse movement are estimates of what was observed between snapshots, not proof of loot, sales or profit. Moves across storage can appear as gains; older storage snapshots can overlap with newer ones. Timers from older observations that have passed are inferred ready, not confirmed. Cached advice and prices are not live and are unavailable without compatible generated data for this character and account.
+
+## Privacy and reset
+
+By default observations are local. The addon does not use an external network, take game actions, read private chat or third-party databases, store mail text or sender names, or collect credentials. Export files contain character names, local identifiers, observed assets and any notes you entered. Keep them private and avoid adding private information to notes. Only share or import data you consent to share. Disable collection by category in Settings; this does not erase earlier snapshots. To clear this addon's local observations, use the confirmed reset in Settings, then log out or reload to let the client write the change. Enabled collection can start again immediately. Reset changes the local import identity and does not erase backups or already imported data. Back up the account and per-character Atlas SavedVariables while the game is closed before an upgrade or manual removal. Do not edit SavedVariables while the game is running.
+
+Source and issue tracker: the Forever Atlas repository. See `docs/integrations/` in the source checkout for synchronization contracts and the release checklist.

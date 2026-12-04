@@ -1,0 +1,96 @@
+local _, ns = ...
+local inventory, indexRevision
+local itemNames, nameCount = {}, 0
+
+local function inventoryRow(index, itemId)
+    if not index[itemId] then index[itemId] = { owners = {}, crafters = {} } end
+    return index[itemId]
+end
+
+function ns.Inventory()
+    local revision = ns.inventoryRevision or 0
+    if inventory and indexRevision == revision then return inventory end
+    inventory, indexRevision = {}, revision
+    for key, character in pairs(ns.db.characters) do
+        local sections = character.sections or {}
+        for _, source in ipairs({ "bags", "bank", "mail", "equipment" }) do
+            local section = sections[source]
+            for _, row in ipairs(section and (section.items or section.slots) or {}) do
+                local location = row.location or "equipped:" .. tostring(row.slot)
+                local item = inventoryRow(inventory, row.itemId)
+                local owner = item.owners[key] or { quantity = 0, locations = {}, groups = {}, partial = false }
+                local quantity = row.quantity or 1
+                owner.quantity = owner.quantity + quantity
+                owner.groups[source] = (owner.groups[source] or 0) + quantity
+                owner.locations[#owner.locations + 1] = { label = location, quantity = quantity, at = section.observedAt }
+                owner.partial = owner.partial or section.completeness ~= "complete"
+                item.owners[key] = owner
+            end
+        end
+        for _, book in ipairs(sections.recipes and sections.recipes.books or {}) do
+            for _, recipe in ipairs(book.recipes) do
+                if recipe.outputItemId then inventoryRow(inventory, recipe.outputItemId).crafters[key] = true end
+            end
+        end
+    end
+    return inventory
+end
+
+function ns.ItemName(id)
+    if not itemNames[id] then
+        local name = ns.Plain(ns.Read(ns.Api(C_Item, "GetItemNameByID", GetItemInfo), "string", id), 128)
+        if name then
+            if nameCount >= 4096 then itemNames, nameCount = {}, 0 end
+            itemNames[id], nameCount = name, nameCount + 1
+        end
+    end
+    return itemNames[id]
+end
+
+function ns.ItemLabel(id) return ns.ItemName(id) or "Item #" .. id end
+
+function ns.Copper(value)
+    if value == nil then return "Unknown" end
+    local absolute = math.abs(value)
+    return string.format("%s%dg %02ds %02dc", value < 0 and "-" or "", math.floor(absolute / 10000),
+        math.floor(absolute / 100) % 100, absolute % 100)
+end
+
+function ns.Duration(seconds)
+    seconds = math.max(0, seconds)
+    if seconds >= 86400 then return string.format("%dd %dh", math.floor(seconds / 86400), math.floor(seconds / 3600) % 24) end
+    return string.format("%02d:%02d:%02d", math.floor(seconds / 3600), math.floor(seconds / 60) % 60, seconds % 60)
+end
+
+function ns.Age(timestamp)
+    local now = ns.Now()
+    if not timestamp or not now or timestamp > now then return "unknown" end
+    return ns.Duration(now - timestamp) .. " ago"
+end
+
+function ns.CharacterLabel(key)
+    local character = ns.db.characters[key]
+    if not character then return "Unknown character" end
+    return character.name .. (key == ns.characterKey and " (current)" or "")
+end
+
+function ns.ShortLocations(owner)
+    local parts = {}
+    for _, source in ipairs({ "bags", "bank", "mail", "equipment" }) do
+        if owner.groups[source] then parts[#parts + 1] = source .. " " .. owner.groups[source] end
+    end
+    return table.concat(parts, ", ") .. (owner.partial and "; partial sources" or "")
+end
+
+function ns.SortedCharacters(source)
+    local keys = {}
+    for key in pairs(source or ns.db.characters) do keys[#keys + 1] = key end
+    table.sort(keys, function(a, b)
+        if a == ns.characterKey then return b ~= a end
+        if b == ns.characterKey then return false end
+        local first, second = ns.CharacterLabel(a), ns.CharacterLabel(b)
+        if first == second then return a < b end
+        return first < second
+    end)
+    return keys
+end

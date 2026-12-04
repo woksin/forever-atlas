@@ -1,19 +1,36 @@
-# Unverified in a live Forever client
-# PLACEHOLDER — verify against the Forever client (/dump select(4, GetBuildInfo())); spec §13 cites 16001 from public pages, unverified
+# Candidate Interface from public references; verify in the release client before publishing.
 ## Interface: 16001
 ## Title: Forever Atlas
-## Notes: Local character observations for the Forever Atlas companion.
-## Version: 0.1.0
+## Notes: Private character snapshots, manual farm sessions and optional cached companion advice.
+## Version: 0.2.0
+## Author: Forever Atlas contributors
 ## SavedVariables: ForeverAtlasDB
 ## SavedVariablesPerCharacter: ForeverAtlasCharacterToken
 
 Core.lua
 Schema.lua
+Identity.lua
+Locales/enUS.lua
 Observers/Character.lua
 Observers/Bags.lua
 Observers/Bank.lua
 Observers/Equipment.lua
-Observers/Professions.lua
 Observers/Money.lua
+Observers/Mail.lua
+Observers/Auctions.lua
+Observers/Professions.lua
+Observers/Reputation.lua
+Observers/Lockouts.lua
+Observers/Quests.lua
+Sessions.lua
 Export.lua
 Generated/Recommendations.lua
+Recommendations.lua
+Integrations/Coexistence.lua
+UI/Data.lua
+UI/Tooltips.lua
+UI/Window.lua
+UI/Panels.lua
+UI/Session.lua
+UI/Settings.lua
+UI/Entry.lua
