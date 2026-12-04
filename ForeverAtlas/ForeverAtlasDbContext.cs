@@ -1,4 +1,5 @@
-using ForeverAtlas.SomeModule.SomeFeature.Listing;
+using ForeverAtlas.Accounts.Import.History;
+using ForeverAtlas.Characters.Roster.Directory;
 
 namespace ForeverAtlas;
 
@@ -7,16 +8,7 @@ namespace ForeverAtlas;
 /// </summary>
 public class ForeverAtlasDbContext(DbContextOptions<ForeverAtlasDbContext> options) : ReadOnlyDbContext(options)
 {
-    /// <summary>
-    /// Gets the listings read model set.
-    /// </summary>
-    public DbSet<Listing> Listings => Set<Listing>();
+    public DbSet<CharacterDirectoryEntry> CharacterDirectory => Set<CharacterDirectoryEntry>();
 
-    /// <inheritdoc/>
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
-    {
-        base.OnModelCreating(modelBuilder);
-
-        modelBuilder.Entity<Listing>().ToTable("Listings");
-    }
+    public DbSet<ImportBatch> ImportBatches => Set<ImportBatch>();
 }

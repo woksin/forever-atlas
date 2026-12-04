@@ -1,19 +1,35 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { DialogComponents } from '@cratis/arc.react/dialogs';
 import { BusyIndicatorDialog, ConfirmationDialog } from '@cratis/components/Dialogs';
-import { Home } from './Home';
-import { SomeFeature } from './SomeModule/SomeFeature';
+import { AppShell } from './Layout/AppShell';
+import { PlannedPage } from './Layout/PlannedPage';
+import { navigationItems } from './Layout/navigation';
+import { TodayPage } from './Today/Overview/TodayPage';
+import { CharactersPage } from './Characters/CharactersPage';
+import { CharacterDetailPage } from './Characters/Roster/Detail/CharacterDetailPage';
+import { SettingsPage } from './Settings/SettingsPage';
+import { WorkspaceSelector } from './Workspaces/Workspace/Listing/WorkspaceSelector';
+import { DemoBadge, WorkspaceContext } from './Workspaces/Workspace/Listing/WorkspaceContext';
+
 
 function App() {
     return (
         <DialogComponents confirmation={ConfirmationDialog} busyIndicator={BusyIndicatorDialog}>
             <BrowserRouter>
                 <Routes>
-                    <Route path='/' element={<Home />} />
-                    <Route path='/demo' element={<SomeFeature />} />
+                    <Route element={<AppShell workspaceSelector={<WorkspaceSelector />} workspaceContext={<WorkspaceContext />} demoBadge={<DemoBadge />} />}>
+                        <Route path='/' element={<Navigate to='/today' replace />} />
+                        <Route path='/today' element={<TodayPage />} />
+                        <Route path='/characters' element={<CharactersPage />} />
+                        <Route path='/characters/:id' element={<CharacterDetailPage />} />
+                        <Route path='/settings' element={<SettingsPage />} />
+                        {navigationItems.filter(item => item.milestone && item.description).map(item => (
+                            <Route key={item.path} path={item.path} element={<PlannedPage title={item.label} milestone={item.milestone!} description={item.description!} />} />
+                        ))}
+                    </Route>
                 </Routes>
             </BrowserRouter>
         </DialogComponents>

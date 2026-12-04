@@ -3,18 +3,22 @@
 
 import 'reflect-metadata';
 import { CratisComponentsProvider } from '@cratis/components';
+import { muiUiLibrary } from '@cratis/components.mui';
 import ReactDOM from 'react-dom/client';
 import './index.css';
 import React from 'react';
 import { Arc } from '@cratis/arc.react';
 import App from '../App.tsx';
+import { AtlasThemeProvider } from '../Design/AtlasThemeProvider.tsx';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
         <Arc>
-            <CratisComponentsProvider toaster>
-                <App />
-            </CratisComponentsProvider>
+            <AtlasThemeProvider>
+                <CratisComponentsProvider value={{ locale: 'en-US' }} library={muiUiLibrary} toaster>
+                    <App />
+                </CratisComponentsProvider>
+            </AtlasThemeProvider>
         </Arc>
     </React.StrictMode>
 );

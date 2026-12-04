@@ -1,0 +1,61 @@
+using ForeverAtlas.Workspaces;
+
+namespace ForeverAtlas.Accounts.Import;
+
+[EventType("account-export-imported")]
+public record AccountExportImported(
+    WorkspaceId WorkspaceId,
+    BatchKey BatchKey,
+    AccountAlias AccountAlias,
+    SourceName SourceName,
+    SourceVersion SourceVersion,
+    long ExportGeneration,
+    GameBuild GameBuild,
+    DateTimeOffset ExportedAt,
+    int CharacterCount,
+    bool IsDemo);
+
+[EventType("character-observed")]
+public record CharacterObserved(
+    WorkspaceId WorkspaceId,
+    ImportBatchId ImportBatchId,
+    AccountAlias AccountAlias,
+    SourceCharacterKey SourceCharacterKey,
+    CharacterName Name,
+    string? Class,
+    string? Race,
+    int? Level,
+    string? Faction,
+    GameRegion Region,
+    GameRuleset Ruleset,
+    DateTimeOffset ObservedAt,
+    bool IsDemo);
+
+[EventType("inventory-section-observed")]
+public record InventorySectionObserved(
+    ImportBatchId ImportBatchId,
+    InventoryContainer Container,
+    SectionCompleteness Completeness,
+    DateTimeOffset? ObservedAt,
+    IEnumerable<ObservedItem> Items);
+
+[EventType("equipment-observed")]
+public record EquipmentObserved(
+    ImportBatchId ImportBatchId,
+    SectionCompleteness Completeness,
+    DateTimeOffset? ObservedAt,
+    IEnumerable<EquippedItem> Slots);
+
+[EventType("professions-observed")]
+public record ProfessionsObserved(
+    ImportBatchId ImportBatchId,
+    SectionCompleteness Completeness,
+    DateTimeOffset? ObservedAt,
+    IEnumerable<ObservedProfession> Skills);
+
+[EventType("currency-observed")]
+public record CurrencyObserved(
+    ImportBatchId ImportBatchId,
+    SectionCompleteness Completeness,
+    DateTimeOffset? ObservedAt,
+    Copper? Copper);

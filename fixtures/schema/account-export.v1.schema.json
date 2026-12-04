@@ -1,0 +1,470 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Forever Atlas canonical account export v1",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "batchId": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "deviceId": {
+      "type": "string"
+    },
+    "accountAlias": {
+      "type": "string"
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "exportGeneration": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "exportGeneration"
+      ]
+    },
+    "game": {
+      "type": "object",
+      "properties": {
+        "flavor": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "ruleset": {
+          "type": "string"
+        },
+        "build": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "flavor",
+        "region",
+        "ruleset",
+        "build"
+      ]
+    },
+    "exportedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "characters": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/character"
+      },
+      "minItems": 1,
+      "maxItems": 200
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "batchId",
+    "deviceId",
+    "accountAlias",
+    "source",
+    "game",
+    "exportedAt",
+    "characters"
+  ],
+  "$defs": {
+    "character": {
+      "type": "object",
+      "properties": {
+        "sourceCharacterKey": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "class": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "race": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "level": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "faction": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "observedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "sections": {
+          "$ref": "#/$defs/sections"
+        },
+        "region": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ruleset": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "sourceCharacterKey",
+        "name",
+        "observedAt",
+        "sections"
+      ]
+    },
+    "sections": {
+      "type": "object",
+      "properties": {
+        "bags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/inventory"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "bank": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/inventory"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "equipment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/equipment"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "professions": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/professions"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "currency": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/currency"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": []
+    },
+    "inventory": {
+      "type": "object",
+      "properties": {
+        "completeness": {
+          "enum": [
+            "unknown",
+            "partial",
+            "complete"
+          ]
+        },
+        "observedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "items": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "object",
+            "properties": {
+              "itemId": {
+                "type": "integer"
+              },
+              "location": {
+                "type": "string"
+              },
+              "quantity": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "itemId",
+              "location",
+              "quantity"
+            ]
+          },
+          "maxItems": 5000
+        }
+      },
+      "required": [
+        "completeness"
+      ],
+      "if": {
+        "properties": {
+          "completeness": {
+            "const": "complete"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "observedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "observedAt"
+        ]
+      }
+    },
+    "equipment": {
+      "type": "object",
+      "properties": {
+        "completeness": {
+          "enum": [
+            "unknown",
+            "partial",
+            "complete"
+          ]
+        },
+        "observedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "slots": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "object",
+            "properties": {
+              "slot": {
+                "type": "integer"
+              },
+              "itemId": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "slot",
+              "itemId"
+            ]
+          },
+          "maxItems": 5000
+        }
+      },
+      "required": [
+        "completeness"
+      ],
+      "if": {
+        "properties": {
+          "completeness": {
+            "const": "complete"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "observedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "observedAt"
+        ]
+      }
+    },
+    "professions": {
+      "type": "object",
+      "properties": {
+        "completeness": {
+          "enum": [
+            "unknown",
+            "partial",
+            "complete"
+          ]
+        },
+        "observedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "skills": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "object",
+            "properties": {
+              "professionKey": {
+                "type": "string"
+              },
+              "skill": {
+                "type": "integer"
+              },
+              "maxSkill": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "knownRecipeIds": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              }
+            },
+            "required": [
+              "professionKey",
+              "skill",
+              "knownRecipeIds"
+            ]
+          },
+          "maxItems": 5000
+        }
+      },
+      "required": [
+        "completeness"
+      ],
+      "if": {
+        "properties": {
+          "completeness": {
+            "const": "complete"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "observedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "observedAt"
+        ]
+      }
+    },
+    "currency": {
+      "type": "object",
+      "properties": {
+        "completeness": {
+          "enum": [
+            "unknown",
+            "partial",
+            "complete"
+          ]
+        },
+        "observedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "copper": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      },
+      "required": [
+        "completeness"
+      ],
+      "if": {
+        "properties": {
+          "completeness": {
+            "const": "complete"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "observedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "copper": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "observedAt",
+          "copper"
+        ]
+      },
+      "else": {
+        "properties": {
+          "copper": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          }
+        }
+      }
+    }
+  }
+}

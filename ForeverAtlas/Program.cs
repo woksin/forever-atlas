@@ -1,9 +1,9 @@
 using Cratis.Arc;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
-// Chronicle's SQL sink names tables and columns after the read model (Listings, Id, Name), which is
-// what Entity Framework Core maps by default, so the camel-case naming policy is left out here.
+builder.Services.TryAddSingleton(TimeProvider.System);
 builder.AddCratis(
     configureArcBuilder: arcBuilder => arcBuilder.WithEntityFrameworkCore(options => options.ConnectionString =
         builder.Configuration.GetConnectionString("Cratis")!));
