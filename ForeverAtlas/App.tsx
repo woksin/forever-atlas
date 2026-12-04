@@ -13,6 +13,9 @@ import { CharacterDetailPage } from './Characters/Roster/Detail/CharacterDetailP
 import { SettingsPage } from './Settings/SettingsPage';
 import { MarketPage } from './Market/MarketPage';
 import { MarketItemPage } from './Market/MarketItemPage';
+import { FarmingPage } from './Farming/FarmingPage';
+import { AgendaPage } from './Agenda/AgendaPage';
+import { LedgerPage } from './Ledger/LedgerPage';
 import { WorkspaceSelector } from './Workspaces/Workspace/Listing/WorkspaceSelector';
 import { DemoBadge, WorkspaceContext } from './Workspaces/Workspace/Listing/WorkspaceContext';
 
@@ -30,6 +33,9 @@ function App() {
                         <Route path='/market' element={<MarketPage />} />
                         <Route path='/market/items/:itemId' element={<MarketItemPage />} />
                         <Route path='/settings' element={<SettingsPage />} />
+                        <Route path='/farming' element={<FarmingPage />} />
+                        <Route path='/agenda' element={<AgendaPage />} />
+                        <Route path='/ledger' element={<LedgerPage />} />
                         {navigationItems.filter(item => item.milestone && item.description).map(item => (
                             <Route key={item.path} path={item.path} element={<PlannedPage title={item.label} milestone={item.milestone!} description={item.description!} />} />
                         ))}

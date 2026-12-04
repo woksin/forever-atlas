@@ -1,0 +1,150 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { ReactNode } from 'react';
+import { Alert, Box, Button, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
+import { LedgerLine, StatementForWorkspace } from './Statement/Statement';
+import { VoidLedgerEntry } from './Entries/Voiding/Voiding';
+import { RecordEntryForm } from './Entries/Recording/RecordEntryForm';
+import { CashDirection } from './CashDirection';
+import { LedgerOrigin } from './LedgerOrigin';
+import { categoryLabels, originLabels } from './labels';
+import { QueryState } from '../Design/QueryState';
+import { useCharacterNames } from '../Farming/useCharacterNames';
+import { useCommandRunner } from '../Farming/useCommandRunner';
+import { formatInstant, formatOptionalCopper, formatSignedCopper } from '../Farming/money';
+
+const Figure = ({ label, value, note }: { label: string; value: string; note?: ReactNode }) => (
+    <Paper variant='outlined' sx={{ p: 1.5, minWidth: 190, flexGrow: 1 }}>
+        <Typography variant='overline' color='text.secondary' component='div'>{label}</Typography>
+        <Typography variant='h6' component='div'>{value}</Typography>
+        {note && <Typography variant='caption' color='text.secondary' component='div'>{note}</Typography>}
+    </Paper>
+);
+
+const VoidButton = ({ line }: { line: LedgerLine }) => {
+    const [command] = VoidLedgerEntry.use();
+    const runner = useCommandRunner();
+    return (
+        <>
+            <Button size='small' disabled={runner.busy} onClick={() => runner.run(() => { command.entryId = line.originId as never; return command.execute(); }, 'The entry could not be voided.')}>Void</Button>
+            {runner.error && <Typography variant='caption' color='error' component='div'>{runner.error}</Typography>}
+        </>
+    );
+};
+
+const Ledger = ({ workspaceId }: { workspaceId: string }) => {
+    const [result] = StatementForWorkspace.use({ workspaceId: workspaceId as never });
+    const characters = useCharacterNames(workspaceId);
+    const statement = result.data;
+    const ready = result.hasData && !!statement?.account;
+
+    return (
+        <>
+            <Alert severity='info'>
+                The ledger holds realized cash only: entries you recorded and the coin, sales and costs of farm sessions. The estimated value of
+                unsold farm loot is shown beside it and is never added to a realized total. It is not a reconciliation against your in-game gold.
+            </Alert>
+            <QueryState isPerforming={result.isPerforming} hasData={ready} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
+                {ready && (
+                    <>
+                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5 }} role='group' aria-label='Account totals'>
+                            <Figure label='Realized income' value={formatSignedCopper(statement.account.incomeCopper)} />
+                            <Figure label='Realized expenses' value={formatSignedCopper(statement.account.expenseCopper)} />
+                            <Figure label='Realized net' value={formatSignedCopper(statement.account.netCopper, true)} note={`${statement.totalLines} cash flows`} />
+                            <Figure
+                                label='Unsold farm loot (estimate)'
+                                value={formatOptionalCopper(statement.account.estimatedUnsoldLootCopper)}
+                                note={<>Not realized. Synthetic reference prices.{statement.unpricedLootLines > 0 ? ` ${statement.unpricedLootLines} loot lines have no price and are left out.` : ''}</>} />
+                        </Box>
+
+                        <Paper variant='outlined' component='section' aria-labelledby='ledger-characters-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
+                            <Typography id='ledger-characters-title' variant='h2' component='h2'>Per character</Typography>
+                            {statement.perCharacter.length === 0 ? <Typography color='text.secondary'>No cash flows yet.</Typography> : (
+                                <TableContainer>
+                                    <Table size='small' aria-label='Totals per character'>
+                                        <TableHead>
+                                            <TableRow>{['Character', 'Income', 'Expenses', 'Realized net', 'Unsold loot (estimate)'].map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
+                                        </TableHead>
+                                        <TableBody>
+                                            {statement.perCharacter.map(totals => (
+                                                <TableRow key={totals.characterId?.toString() ?? 'account'}>
+                                                    <TableCell>{characters.nameOf(totals.characterId)}</TableCell>
+                                                    <TableCell>{formatSignedCopper(totals.incomeCopper)}</TableCell>
+                                                    <TableCell>{formatSignedCopper(totals.expenseCopper)}</TableCell>
+                                                    <TableCell>{formatSignedCopper(totals.netCopper, true)}</TableCell>
+                                                    <TableCell>{formatOptionalCopper(totals.estimatedUnsoldLootCopper)}</TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </TableContainer>
+                            )}
+                        </Paper>
+
+                        {statement.byCategory.length > 0 && (
+                            <Paper variant='outlined' component='section' aria-labelledby='ledger-categories-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
+                                <Typography id='ledger-categories-title' variant='h2' component='h2'>By category</Typography>
+                                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                                    {statement.byCategory.map(total => (
+                                        <Chip
+                                            key={`${total.category}:${total.direction}`}
+                                            variant='outlined'
+                                            color={total.direction === CashDirection.income ? 'success' : 'default'}
+                                            label={`${categoryLabels[total.category]} ${formatSignedCopper(total.direction === CashDirection.income ? total.copper : -total.copper, true)} (${total.entries})`} />
+                                    ))}
+                                </Box>
+                            </Paper>
+                        )}
+
+                        <Paper variant='outlined' component='section' aria-labelledby='ledger-lines-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
+                            <Typography id='ledger-lines-title' variant='h2' component='h2'>Realized cash flows</Typography>
+                            {statement.lines.length === 0 ? <Typography color='text.secondary'>Nothing recorded yet. Record an entry below or end a farm session.</Typography> : (
+                                <TableContainer>
+                                    <Table size='small' aria-label='Realized cash flows'>
+                                        <TableHead>
+                                            <TableRow>{['When', 'Character', 'Category', 'Description', 'Source', 'Amount', ''].map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
+                                        </TableHead>
+                                        <TableBody>
+                                            {statement.lines.map(line => (
+                                                <TableRow key={line.key}>
+                                                    <TableCell>{formatInstant(line.at)}</TableCell>
+                                                    <TableCell>{characters.nameOf(line.characterId)}</TableCell>
+                                                    <TableCell>{categoryLabels[line.category]}</TableCell>
+                                                    <TableCell>{line.description ?? ''}</TableCell>
+                                                    <TableCell>{originLabels[line.origin]}</TableCell>
+                                                    <TableCell>{formatSignedCopper(line.signedCopper, true)}</TableCell>
+                                                    <TableCell>{line.origin === LedgerOrigin.manualEntry && <VoidButton line={line} />}</TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </TableContainer>
+                            )}
+                            {statement.totalLines > statement.lines.length && (
+                                <Typography variant='caption' color='text.secondary'>Showing the newest {statement.lines.length} of {statement.totalLines}. Totals cover all of them.</Typography>
+                            )}
+                        </Paper>
+                    </>
+                )}
+            </QueryState>
+            <Paper variant='outlined' component='section' aria-labelledby='ledger-record-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                <Typography id='ledger-record-title' variant='h2' component='h2'>Record a cash flow</Typography>
+                <RecordEntryForm workspaceId={workspaceId} characters={characters} />
+            </Paper>
+        </>
+    );
+};
+
+export const LedgerPage = () => {
+    const { selected, isLoading } = useSelectedWorkspace();
+    return (
+        <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Typography variant='h1' component='h1'>Ledger</Typography>
+            {selected
+                ? <Ledger key={selected.id.toString()} workspaceId={selected.id.toString()} />
+                : <Typography color='text.secondary'>{isLoading ? 'Loading…' : 'No workspace yet.'}</Typography>}
+        </Box>
+    );
+};

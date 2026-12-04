@@ -1,0 +1,46 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { Alert, Box, Typography } from '@mui/material';
+import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
+import { ActiveSessionPanel } from './Sessions/Journal/ActiveSessionPanel';
+import { SessionList } from './Sessions/Journal/SessionList';
+import { LogSessionForm } from './Sessions/Logging/LogSessionForm';
+import { LoadSampleSessions } from './Sessions/Sampling/LoadSampleSessions';
+import { RouteRanking } from './Routes/Ranking/RouteRanking';
+import { SessionsInWorkspace } from './Sessions/Journal/Journal';
+import { QueryState } from '../Design/QueryState';
+import { useCharacterNames } from './useCharacterNames';
+
+const FarmingLab = ({ workspaceId }: { workspaceId: string }) => {
+    const [sessions] = SessionsInWorkspace.use({ workspaceId: workspaceId as never });
+    const characters = useCharacterNames(workspaceId);
+
+    return (
+        <>
+            <Alert severity='info'>
+                Realized gold is coin, sales and costs you recorded. Unsold loot is an estimate from a synthetic reference price
+                table and is always shown apart from realized gold. Routes and their benchmarks are synthetic placeholders.
+            </Alert>
+            <QueryState isPerforming={sessions.isPerforming} hasData={sessions.hasData} isAuthorized={sessions.isAuthorized} isSuccess={sessions.isSuccess}>
+                {sessions.data.length === 0 && <LoadSampleSessions workspaceId={workspaceId} characterId={characters.options[0]?.id} />}
+                <ActiveSessionPanel workspaceId={workspaceId} sessions={sessions.data} characters={characters} />
+                <LogSessionForm workspaceId={workspaceId} characters={characters} />
+                <SessionList sessions={sessions.data} characters={characters} />
+            </QueryState>
+            <RouteRanking workspaceId={workspaceId} />
+        </>
+    );
+};
+
+export const FarmingPage = () => {
+    const { selected, isLoading } = useSelectedWorkspace();
+    return (
+        <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Typography variant='h1' component='h1'>Farming</Typography>
+            {selected
+                ? <FarmingLab key={selected.id.toString()} workspaceId={selected.id.toString()} />
+                : <Typography color='text.secondary'>{isLoading ? 'Loading…' : 'No workspace yet.'}</Typography>}
+        </Box>
+    );
+};

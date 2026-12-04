@@ -1,0 +1,134 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { useMemo, useState } from 'react';
+import { Alert, Box, Button, Chip, Paper, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
+import { CharactersInWorkspace } from '../Characters/Roster/Directory/Directory';
+import { TimersInWorkspace } from './Timers/Listing/Listing';
+import { RemindersInWorkspace } from './Reminders/Listing/Listing';
+import { RemoveCharacterTimer } from './Timers/Removing/Removing';
+import { SnoozeReminder } from './Reminders/Snoozing/Snoozing';
+import { CompleteReminder } from './Reminders/Completing/Completing';
+import { SetTimerForm } from './Timers/Setting/SetTimerForm';
+import { CreateReminderForm } from './Reminders/Creating/CreateReminderForm';
+import { RegionalResets } from './Resets/Upcoming/RegionalResets';
+import { AgendaItem, AgendaState, formatUntil, groupByCharacter, groupByTime, stateLabels, toAgendaItems } from './agendaItems';
+import { useNow } from './useNow';
+import { QueryState } from '../Design/QueryState';
+import { formatRelative } from '../Design/format';
+import { useCharacterNames } from '../Farming/useCharacterNames';
+import { useCommandRunner } from '../Farming/useCommandRunner';
+import { formatInstant } from '../Farming/money';
+
+const stateColors: Record<AgendaState, 'success' | 'info' | 'default' | 'warning' | 'error'> = {
+    ready: 'success',
+    inferred: 'info',
+    notReady: 'default',
+    unknown: 'default',
+    stale: 'warning',
+    due: 'error',
+    upcoming: 'default',
+};
+
+const AgendaRow = ({ item, now, owner }: { item: AgendaItem; now: Date; owner?: string }) => {
+    const [remove] = RemoveCharacterTimer.use();
+    const [snooze] = SnoozeReminder.use();
+    const [complete] = CompleteReminder.use();
+    const runner = useCommandRunner();
+
+    const snoozeFor = (hours: number) => runner.run(() => {
+        snooze.reminderId = item.reminder!.id as never;
+        snooze.until = new Date(Date.now() + hours * 3600000);
+        return snooze.execute();
+    });
+
+    return (
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', py: 0.75, borderTop: 1, borderColor: 'divider' }}>
+            <Chip size='small' variant='outlined' color={stateColors[item.state]} label={stateLabels[item.state]} sx={{ minWidth: 110 }} />
+            <Box sx={{ flexGrow: 1, minWidth: 220 }}>
+                <Typography>{owner ? `${owner} · ` : ''}{item.title}</Typography>
+                <Typography variant='caption' color='text.secondary' component='div'>
+                    {item.detail}
+                    {item.at ? ` · ${formatInstant(item.at)} (${formatUntil(item.at, now)})` : ' · ready time unknown'}
+                    {item.timer ? ` · entered by hand ${formatRelative(item.timer.recordedAt, now)}` : ''}
+                </Typography>
+            </Box>
+            {item.timer && <Button size='small' disabled={runner.busy} onClick={() => runner.run(() => { remove.timerId = item.timer!.id as never; return remove.execute(); })}>Remove</Button>}
+            {item.reminder && (
+                <>
+                    <Button size='small' disabled={runner.busy} onClick={() => snoozeFor(1)}>Snooze 1h</Button>
+                    <Button size='small' disabled={runner.busy} onClick={() => snoozeFor(24)}>Snooze 1d</Button>
+                    <Button size='small' variant='outlined' disabled={runner.busy} onClick={() => runner.run(() => { complete.reminderId = item.reminder!.id as never; return complete.execute(); })}>Done</Button>
+                </>
+            )}
+            {runner.error && <Typography variant='caption' color='error' sx={{ width: '100%' }}>{runner.error}</Typography>}
+        </Box>
+    );
+};
+
+const Agenda = ({ workspaceId }: { workspaceId: string }) => {
+    const args = { workspaceId: workspaceId as never };
+    const [timers] = TimersInWorkspace.use(args);
+    const [reminders] = RemindersInWorkspace.use(args);
+    const [directory] = CharactersInWorkspace.use(args);
+    const characters = useCharacterNames(workspaceId);
+    const now = useNow();
+    const [grouping, setGrouping] = useState<'time' | 'character'>('time');
+
+    const items = useMemo(() => toAgendaItems(timers.data, reminders.data, now), [timers.data, reminders.data, now]);
+    const groups = grouping === 'time' ? groupByTime(items, now) : groupByCharacter(items, id => characters.nameOf(id));
+    const regions = useMemo(() => [...new Set(directory.data.map(character => character.region.toString()))], [directory.data]);
+
+    return (
+        <>
+            <Alert severity='info'>
+                Timers are entered by hand and reflect what you recorded, not what the game reports. "Ready (inferred)" means the ready time
+                passed after your last entry; "Stale" means nothing was recorded for over seven days after it became ready.
+            </Alert>
+            <Paper variant='outlined' component='section' aria-labelledby='agenda-list-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'center' }}>
+                    <Typography id='agenda-list-title' variant='h2' component='h2' sx={{ flexGrow: 1 }}>Cooldowns, lockouts and reminders</Typography>
+                    <ToggleButtonGroup size='small' exclusive value={grouping} onChange={(_, value) => value && setGrouping(value)} aria-label='Group agenda by'>
+                        <ToggleButton value='time'>By time</ToggleButton>
+                        <ToggleButton value='character'>By character</ToggleButton>
+                    </ToggleButtonGroup>
+                </Box>
+                <QueryState
+                    isPerforming={timers.isPerforming || reminders.isPerforming}
+                    hasData={timers.hasData && reminders.hasData}
+                    isAuthorized={timers.isAuthorized && reminders.isAuthorized}
+                    isSuccess={timers.isSuccess && reminders.isSuccess}
+                    isEmpty={items.length === 0}
+                    emptyMessage='Nothing tracked yet. Add a cooldown, a lockout or a reminder below.'>
+                    {groups.map(group => (
+                        <Box key={group.key} component='section' aria-label={group.title} sx={{ mt: 1 }}>
+                            <Typography variant='subtitle2' component='h3' color='text.secondary'>{group.title}</Typography>
+                            {group.items.map(item => <AgendaRow key={item.key} item={item} now={now} owner={grouping === 'time' ? characters.nameOf(item.characterId) : undefined} />)}
+                        </Box>
+                    ))}
+                </QueryState>
+            </Paper>
+            <Paper variant='outlined' component='section' aria-labelledby='agenda-add-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Typography id='agenda-add-title' variant='h2' component='h2'>Add to the agenda</Typography>
+                {characters.options.length === 0
+                    ? <Typography color='text.secondary'>Cooldowns and lockouts belong to a character. Import an account or load the demo workspace first.</Typography>
+                    : <SetTimerForm workspaceId={workspaceId} characters={characters} />}
+                <CreateReminderForm workspaceId={workspaceId} characters={characters} />
+            </Paper>
+            <RegionalResets regions={regions} now={now} />
+        </>
+    );
+};
+
+export const AgendaPage = () => {
+    const { selected, isLoading } = useSelectedWorkspace();
+    return (
+        <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Typography variant='h1' component='h1'>Agenda</Typography>
+            {selected
+                ? <Agenda key={selected.id.toString()} workspaceId={selected.id.toString()} />
+                : <Typography color='text.secondary'>{isLoading ? 'Loading…' : 'No workspace yet.'}</Typography>}
+        </Box>
+    );
+};

@@ -1,0 +1,10 @@
+namespace ForeverAtlas.Ledger;
+
+/// <summary>
+/// Where a realized cash flow was recorded.
+/// </summary>
+public enum LedgerOrigin
+{
+    ManualEntry = 0,
+    FarmSession = 1
+}

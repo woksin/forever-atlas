@@ -1,0 +1,182 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { Fragment, useState } from 'react';
+import { Alert, Box, Button, Chip, MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { FarmLootView, FarmSessionView } from './Journal';
+import { FarmSessionState } from '../FarmSessionState';
+import { FarmSessionSource } from '../../FarmSessionSource';
+import { FarmSaleChannel } from '../FarmSaleChannel';
+import { FarmCashKind } from '../FarmCashKind';
+import { LootValueBasis } from '../LootValueBasis';
+import { RecordFarmLootSale } from '../RecordingSale/RecordingSale';
+import { RepriceFarmSessionLoot } from '../Repricing/Repricing';
+import { CharacterNames } from '../../useCharacterNames';
+import { useCommandRunner } from '../../useCommandRunner';
+import { formatDuration, formatInstant, formatOptionalCopper, formatRate, formatSignedCopper, parseGoldToCopper } from '../../money';
+import { cashKindLabels, costCategoryLabels, saleChannelLabels, valueBasisLabels } from './labels';
+
+const SellLoot = ({ session, line }: { session: FarmSessionView; line: FarmLootView }) => {
+    const [sale] = RecordFarmLootSale.use();
+    const runner = useCommandRunner();
+    const unsold = line.quantity - line.soldQuantity;
+    const [quantity, setQuantity] = useState(String(unsold));
+    const [proceeds, setProceeds] = useState('');
+    const [channel, setChannel] = useState<FarmSaleChannel>(FarmSaleChannel.auction);
+    const quantityValue = /^\d{1,7}$/.test(quantity) ? Number(quantity) : 0;
+    const copper = parseGoldToCopper(proceeds);
+    const valid = quantityValue >= 1 && quantityValue <= unsold && copper !== undefined;
+
+    const record = async () => {
+        if (!valid) return;
+        const done = await runner.run(() => {
+            sale.sessionId = session.id as never;
+            sale.itemId = line.itemId;
+            sale.quantity = quantityValue;
+            sale.netProceeds = copper as never;
+            sale.channel = channel;
+            return sale.execute();
+        });
+        if (done) setProceeds('');
+    };
+
+    if (unsold <= 0) return <Typography variant='body2' color='text.secondary'>All sold</Typography>;
+    return (
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
+            <TextField size='small' label='Sold' value={quantity} onChange={e => setQuantity(e.target.value)} error={quantityValue < 1 || quantityValue > unsold} sx={{ width: 90 }} slotProps={{ htmlInput: { inputMode: 'numeric', 'aria-label': `Quantity of ${line.itemName} sold` } }} />
+            <TextField size='small' label='Net proceeds (g)' value={proceeds} onChange={e => setProceeds(e.target.value)} error={!!proceeds && copper === undefined} sx={{ width: 150 }} slotProps={{ htmlInput: { inputMode: 'decimal' } }} />
+            <TextField select size='small' label='Sold via' value={channel} onChange={e => setChannel(Number(e.target.value) as FarmSaleChannel)} sx={{ width: 120 }}>
+                {Object.entries(saleChannelLabels).map(([value, label]) => <MenuItem key={value} value={Number(value)}>{label}</MenuItem>)}
+            </TextField>
+            <Button size='small' variant='outlined' disabled={runner.busy || !valid} onClick={record}>Record sale</Button>
+            {runner.error && <Typography variant='caption' color='error'>{runner.error}</Typography>}
+        </Box>
+    );
+};
+
+const SessionDetail = ({ session }: { session: FarmSessionView }) => {
+    const [reprice] = RepriceFarmSessionLoot.use();
+    const runner = useCommandRunner();
+
+    const repriceNow = () => runner.run(() => {
+        reprice.sessionId = session.id as never;
+        return reprice.execute();
+    }, 'The loot could not be repriced.');
+
+    return (
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, py: 1 }}>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
+                <Typography variant='body2' color='text.secondary'>
+                    Loot valued {formatInstant(session.latestValuedAt)} against price table "{session.priceTableVersion ?? 'unknown'}".
+                    {' '}Value when the session ended: {formatOptionalCopper(session.valuedAtEndCopper)} (estimate, all loot).
+                </Typography>
+                <Button size='small' variant='outlined' disabled={runner.busy} onClick={repriceNow}>Reprice loot</Button>
+            </Box>
+            {runner.error && <Alert severity='error'>{runner.error}</Alert>}
+            {session.loot.length === 0 ? <Typography variant='body2' color='text.secondary'>No loot recorded.</Typography> : (
+                <Table size='small' aria-label='Session loot'>
+                    <TableHead>
+                        <TableRow>{['Item', 'Looted', 'Sold', 'Unit estimate', 'Unsold estimate', 'Basis', 'Sale'].map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
+                    </TableHead>
+                    <TableBody>
+                        {session.loot.map(line => (
+                            <TableRow key={line.itemId}>
+                                <TableCell>{line.itemName}</TableCell>
+                                <TableCell>{line.quantity}</TableCell>
+                                <TableCell>{line.soldQuantity}</TableCell>
+                                <TableCell>{formatOptionalCopper(line.unitEstimateCopper)}</TableCell>
+                                <TableCell>{formatOptionalCopper(line.unsoldEstimateCopper)}</TableCell>
+                                <TableCell><Chip size='small' variant='outlined' color={line.basis === LootValueBasis.unknown ? 'warning' : 'default'} label={valueBasisLabels[line.basis]} /></TableCell>
+                                <TableCell><SellLoot session={session} line={line} /></TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            )}
+            {session.cash.length > 0 && (
+                <Table size='small' aria-label='Session cash'>
+                    <TableHead>
+                        <TableRow>{['When', 'Realized', 'Detail', 'Amount'].map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
+                    </TableHead>
+                    <TableBody>
+                        {session.cash.map((cash, index) => (
+                            <TableRow key={index}>
+                                <TableCell>{formatInstant(cash.at)}</TableCell>
+                                <TableCell>{cashKindLabels[cash.kind]}</TableCell>
+                                <TableCell>
+                                    {cash.kind === FarmCashKind.cost && cash.costCategory !== undefined && cash.costCategory !== null ? costCategoryLabels[cash.costCategory] : ''}
+                                    {cash.kind === FarmCashKind.sale && cash.channel !== undefined && cash.channel !== null ? `${cash.quantity ?? ''} × ${session.loot.find(line => line.itemId === cash.itemId)?.itemName ?? 'item'} via ${saleChannelLabels[cash.channel]}` : ''}
+                                    {cash.description ? ` ${cash.description}` : ''}
+                                </TableCell>
+                                <TableCell>{formatSignedCopper(cash.kind === FarmCashKind.cost ? -cash.amount : cash.amount, true)}</TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            )}
+            {session.notes.length > 0 && (
+                <Box component='ul' sx={{ m: 0, pl: 3 }}>
+                    {session.notes.map((note, index) => <Typography key={index} component='li' variant='body2'>{formatInstant(note.at)}: {note.text}</Typography>)}
+                </Box>
+            )}
+        </Box>
+    );
+};
+
+const headers = ['Started', 'Character', 'Route', 'Active time', 'Realized net', 'Unsold loot (estimate)', 'Realized / h', 'Expected / h', ''];
+
+/** Ended sessions, newest first. Realized and estimated figures sit in separate columns. */
+export const SessionList = ({ sessions, characters }: { sessions: FarmSessionView[]; characters: CharacterNames }) => {
+    const [expanded, setExpanded] = useState<string>();
+    const ended = sessions.filter(session => session.state === FarmSessionState.ended);
+
+    return (
+        <Paper variant='outlined' component='section' aria-labelledby='sessions-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Typography id='sessions-title' variant='h2' component='h2'>Sessions</Typography>
+            {ended.length === 0 ? <Typography color='text.secondary'>No ended sessions yet. Start one above or log a finished session.</Typography> : (
+                <TableContainer>
+                    <Table size='small' aria-label='Farm sessions'>
+                        <TableHead>
+                            <TableRow>{headers.map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
+                        </TableHead>
+                        <TableBody>
+                            {ended.map(session => {
+                                const id = session.id.toString();
+                                const isOpen = expanded === id;
+                                return (
+                                    <Fragment key={id}>
+                                        <TableRow>
+                                            <TableCell>
+                                                {formatInstant(session.startedAt)}
+                                                {session.source === FarmSessionSource.addonTelemetry && <Chip size='small' variant='outlined' label='Addon' sx={{ ml: 1 }} />}
+                                            </TableCell>
+                                            <TableCell>{characters.nameOf(session.characterId)}</TableCell>
+                                            <TableCell>{session.routeName ?? 'No route'}</TableCell>
+                                            <TableCell>{formatDuration(session.activeSeconds)}</TableCell>
+                                            <TableCell>{formatSignedCopper(session.realizedNetCopper)}</TableCell>
+                                            <TableCell>
+                                                {formatOptionalCopper(session.provisionalLootCopper)}
+                                                {session.unpricedLootLines > 0 && <Chip size='small' color='warning' variant='outlined' label={`${session.unpricedLootLines} unpriced`} sx={{ ml: 1 }} />}
+                                            </TableCell>
+                                            <TableCell>{formatRate(session.realizedCopperPerHour)}</TableCell>
+                                            <TableCell>{formatRate(session.expectedCopperPerHour)}</TableCell>
+                                            <TableCell><Button size='small' aria-expanded={isOpen} onClick={() => setExpanded(isOpen ? undefined : id)}>{isOpen ? 'Hide' : 'Details'}</Button></TableCell>
+                                        </TableRow>
+                                        {isOpen && (
+                                            <TableRow>
+                                                <TableCell colSpan={headers.length}><SessionDetail session={session} /></TableCell>
+                                            </TableRow>
+                                        )}
+                                    </Fragment>
+                                );
+                            })}
+                        </TableBody>
+                    </Table>
+                </TableContainer>
+            )}
+            <Typography variant='caption' color='text.secondary'>
+                Expected / h adds the unsold loot estimate to realized net. A rate is unknown for sessions under one active minute.
+            </Typography>
+        </Paper>
+    );
+};

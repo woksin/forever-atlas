@@ -1,0 +1,286 @@
+using System.Reactive.Linq;
+using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Farming.Routes;
+using ForeverAtlas.Farming.Sessions.Ending;
+using ForeverAtlas.Farming.Sessions.Logging;
+using ForeverAtlas.Farming.Sessions.Noting;
+using ForeverAtlas.Farming.Sessions.Pausing;
+using ForeverAtlas.Farming.Sessions.RecordingCost;
+using ForeverAtlas.Farming.Sessions.RecordingGold;
+using ForeverAtlas.Farming.Sessions.RecordingLoot;
+using ForeverAtlas.Farming.Sessions.RecordingSale;
+using ForeverAtlas.Farming.Sessions.Repricing;
+using ForeverAtlas.Farming.Sessions.Resuming;
+using ForeverAtlas.Farming.Sessions.Starting;
+using ForeverAtlas.Workspaces;
+
+namespace ForeverAtlas.Farming.Sessions.Journal;
+
+public record FarmLootLine(int ItemId, string ItemName, int Quantity, int SoldQuantity);
+
+/// <summary>
+/// A realized cash movement of a session. The amount is a magnitude; the kind says whether it came in or went out.
+/// </summary>
+public record FarmCashLine(
+    FarmCashKind Kind,
+    Copper Amount,
+    DateTimeOffset At,
+    FarmCostCategory? CostCategory = null,
+    FarmSaleChannel? Channel = null,
+    int? ItemId = null,
+    int? Quantity = null,
+    string? Description = null);
+
+public record FarmSessionNote(DateTimeOffset At, string Text);
+
+public record FarmSessionValuation(DateTimeOffset ValuedAt, LootValuation Valuation);
+
+/// <summary>
+/// The recorded facts of one farm session. Totals and rates are derived when it is read.
+/// </summary>
+[ReadModel]
+public record FarmSession(
+    FarmSessionId Id,
+    WorkspaceId WorkspaceId,
+    CharacterId? CharacterId,
+    FarmRouteId? RouteId,
+    FarmSessionSource Source,
+    FarmSessionState State,
+    DateTimeOffset StartedAt,
+    DateTimeOffset? EndedAt,
+    DateTimeOffset? PausedAt,
+    long InactiveSeconds,
+    IEnumerable<FarmLootLine> Loot,
+    IEnumerable<FarmCashLine> Cash,
+    IEnumerable<FarmSessionNote> Notes,
+    FarmSessionValuation? ValuationAtEnd = null,
+    FarmSessionValuation? LatestValuation = null)
+{
+    public static FarmSession Reduce(FarmSessionStarted started, FarmSession? current, EventContext context) =>
+        current ?? new(
+            new FarmSessionId(Guid.Parse(context.EventSourceId.Value)),
+            started.WorkspaceId,
+            started.CharacterId,
+            started.RouteId,
+            started.Source,
+            FarmSessionState.Active,
+            context.Occurred,
+            null,
+            null,
+            0,
+            [],
+            [],
+            []);
+
+    public static FarmSession? Reduce(FarmSessionPaused paused, FarmSession? current, EventContext context) =>
+        current is { State: FarmSessionState.Active }
+            ? current with { State = FarmSessionState.Paused, PausedAt = context.Occurred }
+            : current;
+
+    public static FarmSession? Reduce(FarmSessionResumed resumed, FarmSession? current, EventContext context) =>
+        current is { State: FarmSessionState.Paused }
+            ? current with
+            {
+                State = FarmSessionState.Active,
+                PausedAt = null,
+                InactiveSeconds = current.InactiveSeconds + SecondsSincePause(current, context.Occurred)
+            }
+            : current;
+
+    public static FarmSession? Reduce(FarmSessionInactiveTimeReported reported, FarmSession? current) =>
+        current is null ? null : current with { InactiveSeconds = current.InactiveSeconds + Math.Max(0, reported.Seconds) };
+
+    public static FarmSession? Reduce(FarmSessionEnded ended, FarmSession? current, EventContext context)
+    {
+        if (current is null or { State: FarmSessionState.Ended })
+        {
+            return current;
+        }
+
+        var valuation = new FarmSessionValuation(context.Occurred, ended.Valuation);
+        return current with
+        {
+            State = FarmSessionState.Ended,
+            EndedAt = context.Occurred,
+            PausedAt = null,
+            InactiveSeconds = current.InactiveSeconds + SecondsSincePause(current, context.Occurred),
+            ValuationAtEnd = valuation,
+            LatestValuation = valuation
+        };
+    }
+
+    public static FarmSession? Reduce(FarmSessionLootRepriced repriced, FarmSession? current, EventContext context) =>
+        current is null ? null : current with { LatestValuation = new(context.Occurred, repriced.Valuation) };
+
+    public static FarmSession? Reduce(FarmLootRecorded recorded, FarmSession? current)
+    {
+        if (current is null)
+        {
+            return null;
+        }
+
+        var known = current.Loot.Any(line => line.ItemId == recorded.ItemId);
+        return current with
+        {
+            Loot = known
+                ? [.. current.Loot.Select(line => line.ItemId == recorded.ItemId ? line with { Quantity = line.Quantity + recorded.Quantity } : line)]
+                : [.. current.Loot, new FarmLootLine(recorded.ItemId, recorded.ItemName, recorded.Quantity, 0)]
+        };
+    }
+
+    public static FarmSession? Reduce(FarmLootSold sold, FarmSession? current, EventContext context) =>
+        current is null ? null : current with
+        {
+            Loot = [.. current.Loot.Select(line => line.ItemId == sold.ItemId
+                ? line with { SoldQuantity = Math.Min(line.Quantity, line.SoldQuantity + sold.Quantity) }
+                : line)],
+            Cash = [.. current.Cash, new FarmCashLine(FarmCashKind.Sale, sold.NetProceeds, context.Occurred, Channel: sold.Channel, ItemId: sold.ItemId, Quantity: sold.Quantity)]
+        };
+
+    public static FarmSession? Reduce(FarmRawGoldRecorded recorded, FarmSession? current, EventContext context) =>
+        current is null ? null : current with
+        {
+            Cash = [.. current.Cash, new FarmCashLine(FarmCashKind.RawGold, recorded.Amount, context.Occurred)]
+        };
+
+    public static FarmSession? Reduce(FarmCostRecorded recorded, FarmSession? current, EventContext context) =>
+        current is null ? null : current with
+        {
+            Cash = [.. current.Cash, new FarmCashLine(FarmCashKind.Cost, recorded.Amount, context.Occurred, recorded.Category, Description: recorded.Description)]
+        };
+
+    public static FarmSession? Reduce(FarmSessionNoteAdded added, FarmSession? current, EventContext context) =>
+        current is null ? null : current with { Notes = [.. current.Notes, new FarmSessionNote(context.Occurred, added.Text)] };
+
+    static long SecondsSincePause(FarmSession session, DateTimeOffset now) =>
+        session.PausedAt is { } pausedAt ? Math.Max(0, (long)(now - pausedAt).TotalSeconds) : 0;
+}
+
+public record FarmLootView(
+    int ItemId,
+    string ItemName,
+    int Quantity,
+    int SoldQuantity,
+    LootValueBasis Basis,
+    long? UnitEstimateCopper,
+    long? UnsoldEstimateCopper);
+
+/// <summary>
+/// A session as the journal shows it. Realized figures come only from recorded cash; provisional figures are
+/// estimates of unsold loot and are null while unknown. Rates exist only for ended sessions.
+/// </summary>
+[ReadModel]
+public record FarmSessionView(
+    FarmSessionId Id,
+    WorkspaceId WorkspaceId,
+    CharacterId? CharacterId,
+    FarmRouteId? RouteId,
+    string? RouteName,
+    FarmSessionSource Source,
+    FarmSessionState State,
+    DateTimeOffset StartedAt,
+    DateTimeOffset? EndedAt,
+    DateTimeOffset? PausedAt,
+    long InactiveSeconds,
+    long? ActiveSeconds,
+    IEnumerable<FarmLootView> Loot,
+    IEnumerable<FarmCashLine> Cash,
+    IEnumerable<FarmSessionNote> Notes,
+    long RawGoldCopper,
+    long SalesCopper,
+    long CostsCopper,
+    long RealizedNetCopper,
+    long? ProvisionalLootCopper,
+    int UnpricedLootLines,
+    long? ValuedAtEndCopper,
+    DateTimeOffset? ValuedAtEndAt,
+    DateTimeOffset? LatestValuedAt,
+    string? PriceTableVersion,
+    long? RealizedCopperPerHour,
+    long? ExpectedCopperPerHour)
+{
+    public static ISubject<IEnumerable<FarmSessionView>> SessionsInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
+        rm.Observe<FarmSession>(session => session.WorkspaceId == workspaceId)
+            .Select(sessions => sessions.Select(FarmSessionMath.ToView).OrderByDescending(session => session.StartedAt).ToArray().AsEnumerable())
+            .AsLiveQuery();
+}
+
+/// <summary>
+/// Derives totals, loot estimates and rates from a session's recorded facts.
+/// </summary>
+public static class FarmSessionMath
+{
+    // Below one active minute a per-hour rate is noise.
+    const long ShortestRatedSeconds = 60;
+
+    public static FarmSessionView ToView(FarmSession session)
+    {
+        var loot = session.Loot.Select(line => LootView(line, session.LatestValuation?.Valuation)).ToArray();
+        var rawGold = Sum(session, FarmCashKind.RawGold);
+        var sales = Sum(session, FarmCashKind.Sale);
+        var costs = Sum(session, FarmCashKind.Cost);
+        var realized = rawGold + sales - costs;
+        var valued = session.LatestValuation is not null;
+        long? provisional = valued ? loot.Sum(line => line.UnsoldEstimateCopper ?? 0) : null;
+        var activeSeconds = ActiveSeconds(session);
+        var rated = activeSeconds >= ShortestRatedSeconds;
+
+        return new(
+            session.Id,
+            session.WorkspaceId,
+            session.CharacterId,
+            session.RouteId,
+            FarmRouteCatalog.Find(session.RouteId)?.Name,
+            session.Source,
+            session.State,
+            session.StartedAt,
+            session.EndedAt,
+            session.PausedAt,
+            session.InactiveSeconds,
+            activeSeconds,
+            loot,
+            session.Cash,
+            session.Notes,
+            rawGold,
+            sales,
+            costs,
+            realized,
+            provisional,
+            loot.Count(line => line.Quantity > line.SoldQuantity && line.Basis == LootValueBasis.Unknown),
+            session.ValuationAtEnd is null ? null : ValueAll(session, session.ValuationAtEnd.Valuation),
+            session.ValuationAtEnd?.ValuedAt,
+            session.LatestValuation?.ValuedAt,
+            session.LatestValuation?.Valuation.PriceTableVersion,
+            rated ? PerHour(realized, activeSeconds!.Value) : null,
+            rated && provisional is not null ? PerHour(realized + provisional.Value, activeSeconds!.Value) : null);
+    }
+
+    static long? ActiveSeconds(FarmSession session) => session.EndedAt is { } endedAt
+        ? Math.Max(0, (long)(endedAt - session.StartedAt).TotalSeconds - session.InactiveSeconds)
+        : null;
+
+    static long Sum(FarmSession session, FarmCashKind kind) =>
+        session.Cash.Where(line => line.Kind == kind).Sum(line => line.Amount.Value);
+
+    static long PerHour(long copper, long seconds) => (long)Math.Round(copper * 3600m / seconds);
+
+    static FarmLootView LootView(FarmLootLine line, LootValuation? valuation)
+    {
+        var (basis, unit) = UnitEstimate(line.ItemId, valuation);
+        return new(line.ItemId, line.ItemName, line.Quantity, line.SoldQuantity, basis, unit,
+            unit * Math.Max(0, line.Quantity - line.SoldQuantity));
+    }
+
+    // What all loot of the session, sold or not, was estimated at by one valuation.
+    static long ValueAll(FarmSession session, LootValuation valuation) =>
+        session.Loot.Sum(line => (UnitEstimate(line.ItemId, valuation).Unit ?? 0) * line.Quantity);
+
+    // A market reference outranks the vendor price; neither known leaves the item unpriced.
+    static (LootValueBasis Basis, long? Unit) UnitEstimate(int itemId, LootValuation? valuation) =>
+        valuation?.Prices.FirstOrDefault(price => price.ItemId == itemId) switch
+        {
+            { ReferenceUnit: { } reference } => (LootValueBasis.ReferenceEstimate, (long?)reference.Value),
+            { VendorUnit: { } vendor } => (LootValueBasis.VendorPrice, (long?)vendor.Value),
+            _ => (LootValueBasis.Unknown, (long?)null)
+        };
+}
