@@ -39,3 +39,20 @@ Finish M1 verification before starting M2 (market provider and separate analytic
 ### Track D — in-game addon
 
 The standalone addon source now includes guarded own-character observations, a bounded v1 extension, manual farm sessions, eight in-game views, coexistence-aware tooltips and a scoped data-only advice reader. The shipped advice file is empty; no companion writer or new backend import fields are present. CurseForge metadata and release instructions are staged only. The Interface, API/event variants, tooltip behavior, performance and addon-manager update loop still require live Forever verification.
+
+## Track A — Market (M2)
+
+**Not built, not run.** This track was written without `dotnet build`, `yarn build`, tests or an application run, as directed. The React screens import generated proxies (`Current.ts`, `History.ts`, `Health.ts`, `Registry.ts`, `Refreshing.ts`, `Listing.ts`, `Adding.ts`, `Removing.ts`, `AlertThreshold.ts`, `Positions.ts`, `Trading.ts`, `TradeSide.ts`) that do not exist until the first build. Expect compile fixes at integration.
+
+Implemented (ADR 0010–0012, `docs/architecture/market-event-model.md`):
+
+- Provider abstraction, registry and source policy; classified failures; validation of provider rows.
+- Offline fixture provider: 57 synthetic items, two houses in the `EU` / `Demo` ruleset (`eu/demo/alliance`, `eu/demo/horde`), eight days of two-hourly snapshots, ask book on the latest snapshot. **All fixture prices are invented** and labelled as fixture on every screen.
+- AuctionHouse.tk.gg adapter skeleton, disabled by configuration. Its response shapes are assumptions and its terms are unreviewed; it has never been called.
+- Events for observations and refresh outcomes; reducers for current price, price history and source health.
+- `/market`: screener (all, watchlist, materials, consumables, gear, recipes; search; filters; sorting; freshness and confidence chips), a Portfolio tab and a Sources tab (health, registry and policy).
+- `/market/items/:itemId`: current price, SVG history chart with open gaps, depth, provider coverage, watch toggle and alert threshold.
+- Watchlist commands and manual trade recording with weighted-average cost basis; realized and unrealized kept apart.
+- `IItemPriceLookup` registered in DI, backed by the current price read model.
+
+Gaps: no real market data; no scheduler, rate limiter or retry; no paging for large markets; no analytics database; no forecast; alerts are shown only, not notified; the market is chosen by hand and is not yet matched to a character's region, ruleset and faction; no specs.

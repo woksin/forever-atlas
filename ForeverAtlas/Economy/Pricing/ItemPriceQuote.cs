@@ -1,0 +1,3 @@
+namespace ForeverAtlas.Economy.Pricing;
+
+public record ItemPriceQuote(int ItemId, long? AskCopper, long? ReferenceCopper, long? AvailableQuantity, DateTimeOffset? ObservedAt, string Source, bool IsFixture);

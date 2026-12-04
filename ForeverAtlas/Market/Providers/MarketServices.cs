@@ -1,0 +1,29 @@
+using ForeverAtlas.Economy.Pricing;
+using ForeverAtlas.Market.Prices.Current;
+using ForeverAtlas.Market.Providers.AuctionHouseTk;
+using ForeverAtlas.Market.Providers.Fixture;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace ForeverAtlas.Market.Providers;
+
+public static class MarketServices
+{
+    /// <summary>
+    /// Registers the market providers, their registry and the price lookup other modules consume.
+    /// Nothing registered here needs a network connection unless a third-party adapter is explicitly enabled.
+    /// </summary>
+    public static IServiceCollection AddMarket(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<AuctionHouseTkOptions>(configuration.GetSection(AuctionHouseTkOptions.Section));
+        services.AddHttpClient<AuctionHouseTkProvider>(client => client.Timeout = TimeSpan.FromSeconds(20));
+
+        services.AddSingleton<IMarketProvider, FixtureMarketProvider>();
+        services.AddTransient<IMarketProvider>(provider => provider.GetRequiredService<AuctionHouseTkProvider>());
+        services.AddSingleton<IMarketProvider>(new DescriptorOnlyProvider(PlannedSources.BlizzardGameData));
+        services.AddSingleton<IMarketProvider>(new DescriptorOnlyProvider(PlannedSources.AuctionatorScan));
+        services.AddTransient<MarketProviderRegistry>();
+
+        services.TryAddTransient<IItemPriceLookup, ItemPriceLookup>();
+        return services;
+    }
+}
