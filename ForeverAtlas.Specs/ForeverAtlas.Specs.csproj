@@ -16,8 +16,12 @@
     <PackageReference Include="Cratis.Arc.Chronicle.Testing" Version="25.20.1" />
     <PackageReference Include="Cratis.Chronicle.Testing" Version="19.208.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.0" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.1" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../ForeverAtlas/ForeverAtlas.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="../fixtures/**" CopyToOutputDirectory="PreserveNewest" LinkBase="fixtures" />
   </ItemGroup>
 </Project>

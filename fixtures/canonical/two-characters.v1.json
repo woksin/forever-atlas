@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "batchId": "fixture:synthetic-device:1",
+  "deviceId": "synthetic-device",
+  "accountAlias": "fixture-account-01",
+  "source": {
+    "id": "synthetic-fixture",
+    "version": "1",
+    "exportGeneration": 1
+  },
+  "game": {
+    "flavor": "Forever",
+    "region": "Unknown",
+    "ruleset": "Unknown",
+    "build": "Unknown"
+  },
+  "exportedAt": "2025-12-04T12:05:00Z",
+  "characters": [
+    {
+      "sourceCharacterKey": "fixture-mage",
+      "name": "Fixture Mage",
+      "class": "Mage",
+      "race": "Human",
+      "level": 35,
+      "faction": "Alliance",
+      "observedAt": "2025-12-04T12:05:00Z",
+      "sections": {
+        "bags": {
+          "completeness": "complete",
+          "observedAt": "2025-12-04T12:05:00Z",
+          "items": [
+            {
+              "itemId": 4306,
+              "location": "bag:0:1",
+              "quantity": 20
+            }
+          ]
+        },
+        "bank": {
+          "completeness": "unknown"
+        },
+        "equipment": {
+          "completeness": "complete",
+          "observedAt": "2025-12-04T12:05:00Z",
+          "slots": [
+            {
+              "slot": 1,
+              "itemId": 1234
+            }
+          ]
+        }
+      }
+    },
+    {
+      "sourceCharacterKey": "fixture-priest",
+      "name": "Fixture Priest",
+      "class": "Priest",
+      "level": 12,
+      "observedAt": "2025-12-04T12:05:00Z",
+      "sections": {
+        "currency": {
+          "completeness": "complete",
+          "observedAt": "2025-12-04T12:05:00Z",
+          "copper": 0
+        }
+      }
+    }
+  ]
+}

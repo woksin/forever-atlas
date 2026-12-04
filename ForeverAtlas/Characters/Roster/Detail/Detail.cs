@@ -1,0 +1,95 @@
+using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Workspaces;
+
+namespace ForeverAtlas.Characters.Roster.Detail;
+
+[ReadModel]
+public record CharacterDetail(
+    CharacterId Id,
+    WorkspaceId WorkspaceId,
+    CharacterName Name,
+    string? Class,
+    string? Race,
+    int? Level,
+    string? Faction,
+    GameRegion Region,
+    GameRuleset Ruleset,
+    DateTimeOffset LastObservedAt,
+    bool IsDemo,
+    IEnumerable<ImportBatchId> Batches,
+    InventorySection? Bags = null,
+    InventorySection? Bank = null,
+    EquipmentSection? Equipment = null,
+    ProfessionsSection? Professions = null,
+    CurrencySnapshot? Currency = null)
+{
+    public static async Task<CharacterDetail?> CharacterById(CharacterId id, IReadModels rm) =>
+        await rm.GetInstanceById<CharacterDetail>(id.Value);
+
+    public static CharacterDetail Reduce(CharacterObserved observed, CharacterDetail? current, EventContext context)
+    {
+        if (current is null)
+        {
+            var id = new CharacterId(Guid.Parse(context.EventSourceId.Value));
+            return new(id, observed.WorkspaceId, observed.Name, observed.Class, observed.Race, observed.Level, observed.Faction,
+                observed.Region, observed.Ruleset, observed.ObservedAt, observed.IsDemo, [observed.ImportBatchId]);
+        }
+
+        if (!current.Batches.Contains(observed.ImportBatchId))
+        {
+            current = current with { Batches = [.. current.Batches, observed.ImportBatchId] };
+        }
+
+        return observed.ObservedAt < current.LastObservedAt ? current : current with
+        {
+            Name = observed.Name,
+            Class = observed.Class,
+            Race = observed.Race,
+            Level = observed.Level,
+            Faction = observed.Faction,
+            Region = observed.Region,
+            Ruleset = observed.Ruleset,
+            LastObservedAt = observed.ObservedAt
+        };
+    }
+
+    public static CharacterDetail? Reduce(InventorySectionObserved observed, CharacterDetail? current) =>
+        current is null ? null : observed.Container switch
+        {
+            InventoryContainer.Bags when ShouldReplace(current.Bags, observed) => current with { Bags = InventoryFrom(observed) },
+            InventoryContainer.Bank when ShouldReplace(current.Bank, observed) => current with { Bank = InventoryFrom(observed) },
+            _ => current
+        };
+
+    public static CharacterDetail? Reduce(EquipmentObserved observed, CharacterDetail? current) =>
+        current is not null && SectionMerge.ShouldReplace(current.Equipment?.Completeness, current.Equipment?.ObservedAt,
+            observed.Completeness, observed.ObservedAt)
+            ? current with { Equipment = new(observed.Completeness, observed.ObservedAt, observed.Slots) }
+            : current;
+
+    public static CharacterDetail? Reduce(ProfessionsObserved observed, CharacterDetail? current) =>
+        current is not null && SectionMerge.ShouldReplace(current.Professions?.Completeness, current.Professions?.ObservedAt,
+            observed.Completeness, observed.ObservedAt)
+            ? current with { Professions = new(observed.Completeness, observed.ObservedAt, observed.Skills) }
+            : current;
+
+    public static CharacterDetail? Reduce(CurrencyObserved observed, CharacterDetail? current) =>
+        current is not null && SectionMerge.ShouldReplace(current.Currency?.Completeness, current.Currency?.ObservedAt,
+            observed.Completeness, observed.ObservedAt)
+            ? current with { Currency = new(observed.Completeness, observed.ObservedAt, observed.Copper) }
+            : current;
+
+    static bool ShouldReplace(InventorySection? current, InventorySectionObserved observed) =>
+        SectionMerge.ShouldReplace(current?.Completeness, current?.ObservedAt, observed.Completeness, observed.ObservedAt);
+
+    static InventorySection InventoryFrom(InventorySectionObserved observed) =>
+        new(observed.Completeness, observed.ObservedAt, observed.Completeness == SectionCompleteness.Unknown ? null : observed.Items);
+}
+
+public record InventorySection(SectionCompleteness Completeness, DateTimeOffset? ObservedAt, IEnumerable<ObservedItem>? Items);
+
+public record EquipmentSection(SectionCompleteness Completeness, DateTimeOffset? ObservedAt, IEnumerable<EquippedItem> Slots);
+
+public record ProfessionsSection(SectionCompleteness Completeness, DateTimeOffset? ObservedAt, IEnumerable<ObservedProfession> Skills);
+
+public record CurrencySnapshot(SectionCompleteness Completeness, DateTimeOffset? ObservedAt, Copper? Copper);

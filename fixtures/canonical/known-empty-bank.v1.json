@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "batchId": "fixture:synthetic-device:2",
+  "deviceId": "synthetic-device",
+  "accountAlias": "fixture-account-01",
+  "source": {
+    "id": "synthetic-fixture",
+    "version": "1",
+    "exportGeneration": 2
+  },
+  "game": {
+    "flavor": "Forever",
+    "region": "Unknown",
+    "ruleset": "Unknown",
+    "build": "Unknown"
+  },
+  "exportedAt": "2025-12-04T12:05:00Z",
+  "characters": [
+    {
+      "sourceCharacterKey": "fixture-mage",
+      "name": "Fixture Mage",
+      "observedAt": "2025-12-04T12:05:00Z",
+      "sections": {
+        "bank": {
+          "completeness": "complete",
+          "observedAt": "2025-12-04T12:05:00Z",
+          "items": []
+        }
+      }
+    }
+  ]
+}

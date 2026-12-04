@@ -1,0 +1,80 @@
+using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Workspaces;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace ForeverAtlas.Characters.Roster.Directory;
+
+[ReadModel]
+public record CharacterDirectoryEntry(
+    CharacterId Id,
+    WorkspaceId WorkspaceId,
+    CharacterName Name,
+    string? Class,
+    string? Race,
+    int? Level,
+    string? Faction,
+    GameRegion Region,
+    GameRuleset Ruleset,
+    DateTimeOffset LastObservedAt,
+    bool IsDemo,
+    SectionCompleteness BagsCompleteness = SectionCompleteness.Unknown,
+    SectionCompleteness BankCompleteness = SectionCompleteness.Unknown,
+    SectionCompleteness CurrencyCompleteness = SectionCompleteness.Unknown,
+    Copper? CurrencyCopper = null,
+    DateTimeOffset? CurrencyObservedAt = null,
+    DateTimeOffset? BagsObservedAt = null,
+    DateTimeOffset? BankObservedAt = null)
+{
+    public static ISubject<IEnumerable<CharacterDirectoryEntry>> CharactersInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
+        rm.Observe<CharacterDirectoryEntry>(character => character.WorkspaceId == workspaceId);
+
+    public static CharacterDirectoryEntry Reduce(CharacterObserved observed, CharacterDirectoryEntry? current, EventContext context)
+    {
+        if (current is null)
+        {
+            var id = new CharacterId(Guid.Parse(context.EventSourceId.Value));
+            return new(id, observed.WorkspaceId, observed.Name, observed.Class, observed.Race, observed.Level, observed.Faction,
+                observed.Region, observed.Ruleset, observed.ObservedAt, observed.IsDemo);
+        }
+
+        return observed.ObservedAt < current.LastObservedAt ? current : current with
+        {
+            Name = observed.Name,
+            Class = observed.Class,
+            Race = observed.Race,
+            Level = observed.Level,
+            Faction = observed.Faction,
+            Region = observed.Region,
+            Ruleset = observed.Ruleset,
+            LastObservedAt = observed.ObservedAt
+        };
+    }
+
+    public static CharacterDirectoryEntry? Reduce(InventorySectionObserved observed, CharacterDirectoryEntry? current) =>
+        current is null ? null : observed.Container switch
+        {
+            InventoryContainer.Bags when SectionMerge.ShouldReplace(current.BagsCompleteness, current.BagsObservedAt,
+                observed.Completeness, observed.ObservedAt) => current with
+                { BagsCompleteness = observed.Completeness, BagsObservedAt = observed.ObservedAt },
+            InventoryContainer.Bank when SectionMerge.ShouldReplace(current.BankCompleteness, current.BankObservedAt,
+                observed.Completeness, observed.ObservedAt) => current with
+                { BankCompleteness = observed.Completeness, BankObservedAt = observed.ObservedAt },
+            _ => current
+        };
+
+    public static CharacterDirectoryEntry? Reduce(CurrencyObserved observed, CharacterDirectoryEntry? current) =>
+        current is not null && SectionMerge.ShouldReplace(current.CurrencyCompleteness, current.CurrencyObservedAt,
+            observed.Completeness, observed.ObservedAt)
+            ? current with
+            {
+                CurrencyCompleteness = observed.Completeness,
+                CurrencyCopper = observed.Copper,
+                CurrencyObservedAt = observed.ObservedAt
+            }
+            : current;
+}
+
+public class CharacterDirectoryEntryMap : IEntityTypeConfiguration<CharacterDirectoryEntry>
+{
+    public void Configure(EntityTypeBuilder<CharacterDirectoryEntry> table) => table.ToTable("CharacterDirectoryEntries");
+}

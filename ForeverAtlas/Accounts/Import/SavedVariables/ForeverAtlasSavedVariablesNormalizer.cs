@@ -1,0 +1,123 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+
+namespace ForeverAtlas.Accounts.Import.SavedVariables;
+
+public sealed record NormalizationResult(AccountExport? AccountExport, IReadOnlyList<string> Warnings, IReadOnlyList<string> Errors);
+
+public static class ForeverAtlasSavedVariablesNormalizer
+{
+    public static NormalizationResult Normalize(IReadOnlyDictionary<string, LuaValue> assignments)
+    {
+        var warnings = new List<string>();
+        try
+        {
+            if (!assignments.TryGetValue("ForeverAtlasDB", out var savedVariables) || savedVariables is not LuaTable root)
+            {
+                throw new InvalidSavedVariablesException("ForeverAtlasDB must be a table. Choose the Forever Atlas SavedVariables file.");
+            }
+
+            if (assignments.Count > 1)
+            {
+                warnings.Add("Ignored assignments outside ForeverAtlasDB.");
+            }
+
+            return new(NormalizeRoot(new SavedVariablesFields(root, "ForeverAtlasDB", warnings)), warnings, []);
+        }
+        catch (InvalidSavedVariablesException error)
+        {
+            return new(null, warnings, [error.Message]);
+        }
+    }
+
+    static AccountExport NormalizeRoot(SavedVariablesFields root)
+    {
+        var schema = root.Integer("schema");
+        if (schema != 1)
+        {
+            throw new InvalidSavedVariablesException(FormattableString.Invariant($"unsupported addon schema {schema}; update Forever Atlas"));
+        }
+
+        var version = root.Text("addonVersion");
+        var alias = root.Text("accountToken");
+        var deviceId = root.Text("deviceId");
+        var generation = root.Integer("exportGeneration");
+        var build = root.Text("gameBuild");
+        var exportedAt = root.Timestamp("exportedAt");
+        var characters = root.Characters();
+        root.WarnAboutUnknownFields();
+        return new(1, $"addon:{deviceId}:{generation.ToString(CultureInfo.InvariantCulture)}", deviceId, alias,
+            new("forever-atlas-addon", version, generation), new("Forever", GameRegion.Unknown, GameRuleset.Unknown, build),
+            exportedAt, characters.Select(character => NormalizeCharacter(character.Key, character.Value)).ToArray());
+    }
+
+    static ExportedCharacter NormalizeCharacter(string key, SavedVariablesFields fields)
+    {
+        var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key))).Substring(0, 32);
+        var name = fields.Text("name");
+        var @class = fields.OptionalText("class");
+        var race = fields.OptionalText("race");
+        var level = fields.OptionalInt32("level");
+        var faction = fields.OptionalText("faction");
+        var observedAt = fields.Timestamp("observedAt");
+        var region = Region(fields.OptionalText("region"));
+        var ruleset = Ruleset(fields.OptionalText("ruleset"));
+        var sections = NormalizeSections(fields.OptionalObject("sections"));
+        fields.WarnAboutUnknownFields();
+        return new(hash, name, @class, race, level, faction, observedAt, sections, region, ruleset);
+    }
+
+    static GameRegion Region(string? value) => value switch
+    {
+        "US" or "EU" or "KR" or "TW" or "CN" or "OC" => value,
+        _ => GameRegion.Unknown
+    };
+
+    static GameRuleset Ruleset(string? value) => value switch
+    {
+        "PvE" or "PvP" or "RP" or "RP-PvP" or "Hardcore" => value,
+        _ => GameRuleset.Unknown
+    };
+
+    static ExportedSections NormalizeSections(SavedVariablesFields? fields)
+    {
+        if (fields is null)
+        {
+            return new();
+        }
+
+        var sections = new ExportedSections(
+            fields.Section("bags", Inventory),
+            fields.Section("bank", Inventory),
+            fields.Section("equipment", Equipment),
+            fields.Section("professions", Professions),
+            fields.Section("money", Currency));
+        fields.WarnAboutUnknownFields();
+        return sections;
+    }
+
+    static ExportedInventory Inventory(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt) =>
+        new(completeness, observedAt, fields.Array("items", item => new ObservedItem(
+            item.Int32("itemId"), item.Text("location"), item.PositiveInt32("quantity"))));
+
+    static ExportedEquipment Equipment(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt) =>
+        new(completeness, observedAt, fields.Array("slots", item => new EquippedItem(item.Int32("slot"), item.Int32("itemId"))));
+
+    static ExportedProfessions Professions(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt) =>
+        new(completeness, observedAt, fields.Array("skills", skill => new ObservedProfession(
+            skill.Text("professionKey"), skill.Int32("skill"), skill.OptionalInt32("maxSkill"), [])));
+
+    static ExportedCurrency Currency(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt)
+    {
+        var copper = fields.OptionalInteger("copper");
+        if (copper < 0 || (completeness == SectionCompleteness.Complete ? copper is null : copper == 0))
+        {
+            throw fields.Invalid("copper", "must be nonnegative, and requires a complete observation to be zero");
+        }
+
+        return new(completeness, observedAt, copper.HasValue ? new Copper(copper.Value) : null);
+    }
+}
+
+sealed class InvalidSavedVariablesException(string message) : Exception(message);

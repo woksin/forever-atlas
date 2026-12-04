@@ -1,3 +1,6 @@
+using ForeverAtlas.Accounts.Import.History;
+using ForeverAtlas.Characters.Roster.Directory;
+
 namespace ForeverAtlas;
 
 /// <summary>
@@ -5,4 +8,7 @@ namespace ForeverAtlas;
 /// </summary>
 public class ForeverAtlasDbContext(DbContextOptions<ForeverAtlasDbContext> options) : ReadOnlyDbContext(options)
 {
+    public DbSet<CharacterDirectoryEntry> CharacterDirectory => Set<CharacterDirectoryEntry>();
+
+    public DbSet<ImportBatch> ImportBatches => Set<ImportBatch>();
 }

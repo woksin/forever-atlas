@@ -1,0 +1,57 @@
+using ForeverAtlas.Workspaces;
+
+namespace ForeverAtlas.Accounts.Import;
+
+public static class ImportTranslation
+{
+    public static IEnumerable<EventForEventSourceId> Translate(WorkspaceId workspaceId, AccountExport export, bool isDemo)
+    {
+        BatchKey batchKey = export.BatchId;
+        var batchId = ImportBatchId.For(workspaceId, batchKey);
+        var characters = export.Characters.ToArray();
+        yield return new(batchId, new AccountExportImported(
+            workspaceId, batchKey, export.AccountAlias, export.Source.Id, export.Source.Version,
+            export.Source.ExportGeneration, export.Game.Build, export.ExportedAt, characters.Length, isDemo));
+
+        foreach (var character in characters)
+        {
+            var id = CharacterId.For(workspaceId, export.AccountAlias, character.SourceCharacterKey);
+            yield return new(id, new CharacterObserved(
+                workspaceId, batchId, export.AccountAlias, character.SourceCharacterKey, character.Name,
+                character.Class, character.Race, character.Level, character.Faction, character.Region ?? export.Game.Region,
+                character.Ruleset ?? export.Game.Ruleset, character.ObservedAt, isDemo));
+            foreach (var fact in SectionsOf(batchId, character.Sections))
+            {
+                yield return new(id, fact);
+            }
+        }
+    }
+
+    static IEnumerable<object> SectionsOf(ImportBatchId batchId, ExportedSections sections)
+    {
+        if (sections.Bags is { } bags)
+        {
+            yield return new InventorySectionObserved(batchId, InventoryContainer.Bags, bags.Completeness, bags.ObservedAt, bags.Items ?? []);
+        }
+
+        if (sections.Bank is { } bank)
+        {
+            yield return new InventorySectionObserved(batchId, InventoryContainer.Bank, bank.Completeness, bank.ObservedAt, bank.Items ?? []);
+        }
+
+        if (sections.Equipment is { } equipment)
+        {
+            yield return new EquipmentObserved(batchId, equipment.Completeness, equipment.ObservedAt, equipment.Slots ?? []);
+        }
+
+        if (sections.Professions is { } professions)
+        {
+            yield return new ProfessionsObserved(batchId, professions.Completeness, professions.ObservedAt, professions.Skills ?? []);
+        }
+
+        if (sections.Currency is { } currency)
+        {
+            yield return new CurrencyObserved(batchId, currency.Completeness, currency.ObservedAt, currency.Copper);
+        }
+    }
+}
