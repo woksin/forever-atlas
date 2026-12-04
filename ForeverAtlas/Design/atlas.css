@@ -1,0 +1,116 @@
+/*
+ * Atlas design tokens. Product-owned --atlas-* variables per colour mode (mirrors design-tokens.json),
+ * mapped onto the documented --cratis-* tokens so Cratis composites match the MUI shell.
+ * The baseline `@cratis/components/theme` sheet is intentionally not imported: Atlas owns the palette
+ * and the scheme (data-theme on the root, mirrored as cratis-dark / cratis-light).
+ */
+:root,
+:root[data-theme='dark'] {
+    color-scheme: dark;
+    --atlas-canvas: #0b1119;
+    --atlas-navigation: #0e1620;
+    --atlas-panel: #131e2a;
+    --atlas-elevated: #192635;
+    --atlas-border: #29394a;
+    --atlas-text: #e7eef5;
+    --atlas-secondary: #a4b5c8;
+    --atlas-muted: #8396ab;
+    --atlas-primary: #e4b76d;
+    --atlas-on-primary: #19212b;
+    --atlas-positive: #59c6b1;
+    --atlas-negative: #f08e86;
+    --atlas-information: #82a9f6;
+    --atlas-soft: rgb(228 183 109 / 9%);
+    --atlas-focus: #82a9f6;
+}
+
+:root[data-theme='light'] {
+    color-scheme: light;
+    --atlas-canvas: #f4f6f9;
+    --atlas-navigation: #ffffff;
+    --atlas-panel: #ffffff;
+    --atlas-elevated: #ebf0f5;
+    --atlas-border: #d3dce6;
+    --atlas-text: #142538;
+    --atlas-secondary: #40586e;
+    --atlas-muted: #53677c;
+    --atlas-primary: #805315;
+    --atlas-on-primary: #ffffff;
+    --atlas-positive: #176b60;
+    --atlas-negative: #a72d36;
+    --atlas-information: #315ca2;
+    --atlas-soft: #f5eadd;
+    --atlas-focus: #315ca2;
+}
+
+@media (forced-colors: none) {
+    :root,
+    :root[data-theme='dark'],
+    :root[data-theme='light'] {
+        --cratis-surface-0: var(--atlas-panel);
+        --cratis-surface-100: var(--atlas-elevated);
+        --cratis-surface-ground: var(--atlas-canvas);
+        --cratis-surface-section: var(--atlas-panel);
+        --cratis-surface-card: var(--atlas-panel);
+        --cratis-surface-overlay: var(--atlas-elevated);
+        --cratis-surface-hover: var(--atlas-elevated);
+        --cratis-surface-border: var(--atlas-border);
+        --cratis-control-background: var(--atlas-panel);
+        --cratis-control-border: var(--atlas-muted);
+        --cratis-text-color: var(--atlas-text);
+        --cratis-text-color-secondary: var(--atlas-secondary);
+        --cratis-primary-color: var(--atlas-primary);
+        --cratis-primary-color-text: var(--atlas-on-primary);
+        --cratis-primary-300: var(--atlas-primary);
+        --cratis-primary-400: var(--atlas-primary);
+        --cratis-primary-500: var(--atlas-primary);
+        --cratis-primary-600: var(--atlas-primary);
+        --cratis-primary-600-text: var(--atlas-on-primary);
+        --cratis-action-background: var(--atlas-primary);
+        --cratis-action-background-hover: var(--atlas-primary);
+        --cratis-action-background-active: var(--atlas-primary);
+        --cratis-action-text: var(--atlas-on-primary);
+        --cratis-highlight-bg: var(--atlas-soft);
+        --cratis-highlight-text-color: var(--atlas-primary);
+        --cratis-green-500: var(--atlas-positive);
+        --cratis-orange-500: var(--atlas-primary);
+        --cratis-red-500: var(--atlas-negative);
+        --cratis-info-background: var(--atlas-information);
+        --cratis-success-background: var(--atlas-positive);
+        --cratis-warning-background: var(--atlas-primary);
+        --cratis-danger-background: var(--atlas-negative);
+        --cratis-info-text: var(--atlas-on-primary);
+        --cratis-success-text: var(--atlas-on-primary);
+        --cratis-warning-text: var(--atlas-on-primary);
+        --cratis-danger-text: var(--atlas-on-primary);
+        --cratis-focus-ring: 0 0 0 2px var(--atlas-focus);
+        --cratis-border-radius: 6px;
+    }
+
+    :root[data-theme='dark'] {
+        --cratis-maskbg: rgb(0 0 0 / 60%);
+    }
+}
+
+body {
+    margin: 0;
+    min-width: 320px;
+    min-height: 100vh;
+    background-color: var(--atlas-canvas);
+    color: var(--atlas-text);
+    font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+    outline: 2px solid var(--atlas-focus);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}
