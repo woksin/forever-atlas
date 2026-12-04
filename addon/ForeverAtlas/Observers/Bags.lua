@@ -1,83 +1,69 @@
--- Unverified in a live Forever client
 local _, ns = ...
-local maxSlots = 5000
+local maxSlots = 480
 
-local function readSlot(containers, bag, slot, location, items)
-    local result = containers.GetContainerItemInfo(bag, slot)
-    if ns.IsSecret(result) then
+local function containerAPIs()
+    return ns.Api(C_Container, "GetContainerNumSlots", GetContainerNumSlots),
+        ns.Api(C_Container, "GetContainerItemInfo"), ns.Api(nil, nil, GetContainerItemInfo)
+end
+
+local function readSlot(modern, legacy, bag, slot)
+    if modern then
+        local ok, info = ns.Call(modern, bag, slot)
+        if not ok or ns.IsSecret(info) then return false end
+        if info == nil then return true end
+        info = ns.Value(info, "table")
+        if info then return false, ns.Integer(info.itemID, 1), ns.Integer(info.stackCount, 1) end
         return false
     end
-    if result == nil then
-        return true -- The container API represents an empty slot as nil.
-    end
-    if type(result) ~= "table" then
-        return false
-    end
-    local itemId = ns.Integer(result.itemID, 1)
-    local quantity = ns.Integer(result.stackCount, 1)
-    if not itemId or not quantity then
-        return false
-    end
-    table.insert(items, {
-        itemId = itemId,
-        location = string.format("%s:%d:%d", location, bag, slot),
-        quantity = quantity,
-    })
-    return true
+    local ok, texture, quantity, _, _, _, link, _, _, itemID = ns.Call(legacy, bag, slot)
+    if not ok or ns.IsSecret(texture) or ns.IsSecret(quantity) or ns.IsSecret(itemID) or ns.IsSecret(link) then return false end
+    if texture == nil and itemID == nil and link == nil and (quantity == nil or quantity == 0) then return true end
+    return false, ns.Integer(itemID, 1) or ns.LinkID(link, "item"), ns.Integer(quantity, 1)
 end
 
 function ns.BagIndex(name, fallback)
     local enums = ns.Value(Enum, "table")
     local indexes = enums and ns.Value(enums.BagIndex, "table")
-    return (indexes and ns.Integer(indexes[name], -1)) or ns.Integer(fallback, -1)
+    return (indexes and ns.Integer(indexes[name], -1, 99)) or ns.Integer(fallback, -1, 99)
 end
 
-function ns.ReadContainers(primary, firstBag, lastBag, location)
-    local containers = ns.capabilities.containers and ns.Value(C_Container, "table")
-    if not primary or not containers or type(containers.GetContainerNumSlots) ~= "function"
-        or type(containers.GetContainerItemInfo) ~= "function" then
-        return
-    end
-    local primarySlots = ns.Integer(containers.GetContainerNumSlots(primary), 1)
-    if not primarySlots or primarySlots > maxSlots then
-        return -- The main container is unavailable, not known empty.
-    end
-    local items = {}
-    local complete = firstBag ~= nil and lastBag ~= nil
-    local slotsLeft = maxSlots
-
-    local function readBag(bag, count)
-        if not count or count > slotsLeft then
-            complete = false
-            return
-        end
-        slotsLeft = slotsLeft - count
-        for slot = 1, count do
-            if not readSlot(containers, bag, slot, location, items) then
+function ns.ReadContainers(primary, first, last, location)
+    local count, modern, legacy = containerAPIs()
+    if primary == nil or not count or not (modern or legacy) then return end
+    local mainSlots = ns.Integer(ns.Read(count, "number", primary), 1)
+    if not mainSlots then return end -- An inaccessible main container is not known empty.
+    local items, slotsLeft = {}, maxSlots
+    local complete = first ~= nil and last ~= nil
+    local function readBag(bag, slots)
+        if not slots then complete = false; return end
+        if slots > slotsLeft then complete = false end
+        for slot = 1, math.min(slots, slotsLeft) do
+            local empty, itemId, quantity = readSlot(modern, legacy, bag, slot)
+            if itemId and quantity then
+                items[#items + 1] = { itemId = itemId, quantity = quantity, location = string.format("%s:%d:%d", location, bag, slot) }
+            elseif not empty then
                 complete = false
             end
         end
+        slotsLeft = math.max(0, slotsLeft - slots)
     end
-
-    readBag(primary, primarySlots)
-    if complete or (firstBag and lastBag) then
-        for bag = firstBag, math.min(lastBag, firstBag + 30) do
-            readBag(bag, ns.Integer(containers.GetContainerNumSlots(bag), 0))
-        end
-        if lastBag > firstBag + 30 then
-            complete = false
-        end
+    readBag(primary, mainSlots)
+    if first and last then
+        for bag = first, last do readBag(bag, ns.Integer(ns.Read(count, "number", bag), 0)) end
     end
     return { completeness = complete and "complete" or "partial", items = items }
 end
 
-local function capture()
+function ns.CaptureBags()
     local backpack = ns.BagIndex("Backpack", BACKPACK_CONTAINER)
-    local bagSlots = ns.Integer(NUM_BAG_SLOTS, 0)
-    local section = ns.ReadContainers(backpack, 1, bagSlots, "bag")
-    if section then
-        ns.SetSection("bags", section)
-    end
+    local count = ns.Integer(NUM_TOTAL_EQUIPPED_BAG_SLOTS, 0, 12) or ns.Integer(NUM_BAG_SLOTS, 0, 12)
+    local section = ns.ReadContainers(backpack, 1, count, "bag")
+    if section then ns.SetSection("bags", section)
+    elseif ns.SessionObservation then ns.SessionObservation("bags") end
 end
 
-ns.Observe(capture, "BAG_UPDATE_DELAYED")
+ns.Capability("containers", function()
+    local count, modern, legacy = containerAPIs()
+    return count and (modern or legacy)
+end)
+ns.Observe("bags", ns.CaptureBags, "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "BAG_UPDATE", "BAG_UPDATE_DELAYED", "PLAYER_REGEN_ENABLED")

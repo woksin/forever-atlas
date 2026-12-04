@@ -1,55 +1,183 @@
--- Unverified in a live Forever client
-local _, ns = ...
-
+local addonName, ns = ...
 local schema = 1
-local addonVersion = "0.1.0"
+local byteLimit = 12 * 1024 * 1024 -- Leave room under the companion's byte and entry limits.
+local journalLimit = 120
+local sectionBytes, characterCount, dirty = 0, 0, false
+local sizes = {}
 
 function ns.RandomToken(prefix, now)
     return string.format("fa-%s-%x%06x%06x", prefix, now, math.random(0, 0xffffff), math.random(0, 0xffffff))
 end
 
 local function gameBuild()
-    if type(GetBuildInfo) == "function" then
-        local version, build = GetBuildInfo()
-        version = ns.Value(version, "string")
-        build = ns.Value(build, "string")
-        if version and build then
-            return string.format("%s (%s)", version, build)
-        end
+    local ok, version, build = ns.Call(GetBuildInfo)
+    version, build = ns.Plain(version, 32), ns.Plain(build, 32)
+    return ok and version and build and string.format("%s (%s)", version, build) or "Unknown"
+end
+
+local function measure(value, depth)
+    if type(value) == "string" then return 32 + #value * 2 end
+    if type(value) ~= "table" then return 32 end
+    if depth > 12 then return byteLimit end
+    local bytes = 32
+    for key, child in pairs(value) do
+        bytes = bytes + 32 + measure(key, depth + 1) + measure(child, depth + 1)
+        if bytes > byteLimit then break end
     end
-    return "Unknown"
+    return bytes
+end
+
+local function equal(a, b)
+    if type(a) ~= "table" or type(b) ~= "table" then return a == b end
+    for key, value in pairs(a) do
+        if not equal(value, b[key]) then return false end
+    end
+    for key in pairs(b) do
+        if a[key] == nil then return false end
+    end
+    return true
+end
+
+local function newDatabase(now)
+    return {
+        schema = schema, characters = {}, exportGeneration = 0, exportedAt = now,
+        accountToken = ns.RandomToken("account", now), deviceId = ns.RandomToken("dev", now),
+    }
 end
 
 function ns.Initialize()
     local now = ns.Now()
-    if not now then
-        return false
-    end
-    if ForeverAtlasDB == nil then
-        ForeverAtlasDB = {
-            schema = schema,
-            accountToken = ns.RandomToken("account", now),
-            deviceId = ns.RandomToken("dev", now),
-            exportGeneration = 0,
-            exportedAt = now,
-            characters = {},
-        }
-    end
+    if not now then return false end
+    if ForeverAtlasDB == nil then ForeverAtlasDB = newDatabase(now) end
     local db = ns.Value(ForeverAtlasDB, "table")
-    if not db or db.schema ~= schema or type(db.characters) ~= "table" then
+    if not db or db.schema ~= schema or type(db.characters) ~= "table"
+        or not ns.Plain(db.deviceId, 128) or not ns.Plain(db.accountToken, 128)
+        or not ns.Integer(db.exportGeneration, 0, 2147483646) then
         return false
     end
-    db.addonVersion = addonVersion
-    db.gameBuild = gameBuild()
+    local version = ns.Read(ns.Api(C_AddOns, "GetAddOnMetadata", GetAddOnMetadata), "string", addonName, "Version")
+    local build = gameBuild()
+    dirty = db.addonVersion ~= (version or "0.2.0") or db.gameBuild ~= build
+    db.addonVersion, db.gameBuild = version or "0.2.0", build
+    db.settings = type(db.settings) == "table" and db.settings or {}
+    db.settings.disabled = type(db.settings.disabled) == "table" and db.settings.disabled or {}
+    db.settings.tooltips = type(db.settings.tooltips) == "table" and db.settings.tooltips or {}
+    db.journal = type(db.journal) == "table" and db.journal or {}
+    db.sessions = type(db.sessions) == "table" and db.sessions or {}
+    sectionBytes, characterCount, sizes = 0, 0, {}
+    for key, character in pairs(db.characters) do
+        characterCount = characterCount + 1
+        sizes[key] = {}
+        if type(character) == "table" and type(character.sections) == "table" then
+            for name, section in pairs(character.sections) do
+                local bytes = measure(section, 1)
+                sizes[key][name] = bytes
+                sectionBytes = sectionBytes + bytes
+            end
+        end
+    end
     ns.db = db
     return true
 end
 
-function ns.SetSection(name, section)
-    local character = ns.character
+function ns.Touch()
+    dirty = true
+    ns.revision = (ns.revision or 0) + 1
+end
+
+function ns.Enabled(category)
+    local disabled = ns.db.settings.disabled
+    return not disabled.identity and not disabled[category]
+end
+
+function ns.Journal(kind, category, characterKey)
     local now = ns.Now()
-    if character and now then
-        section.observedAt = now
-        character.sections[name] = section
+    if not now then return end
+    local journal = ns.db.journal
+    while #journal >= journalLimit do table.remove(journal, 1) end
+    ns.db.journalSequence = (ns.db.journalSequence or 0) + 1
+    table.insert(journal, { sequence = ns.db.journalSequence, kind = kind, category = category, at = now,
+        characterKey = characterKey or ns.characterKey })
+    ns.Touch()
+end
+
+function ns.SetCapabilities(flags)
+    if not equal(ns.db.capabilities, flags) then
+        ns.db.capabilities = flags
+        ns.Touch()
     end
+end
+
+function ns.SetCharacter(key, fields)
+    local character = ns.db.characters[key]
+    if type(character) ~= "table" then
+        if characterCount >= 200 then ns.limitReached = true; return end
+        character = { sections = { bank = { completeness = "unknown" } } }
+        ns.db.characters[key] = character
+        characterCount = characterCount + 1
+        sizes[key] = {}
+        ns.Journal("character", "identity", key)
+    end
+    if type(character.sections) ~= "table" then character.sections = {} end
+    for _, field in ipairs({ "name", "class", "race", "level", "faction", "region", "ruleset", "observedAt" }) do
+        character[field] = fields[field]
+    end
+    ns.characterKey, ns.character = key, character
+    ns.Touch()
+end
+
+function ns.SetSection(name, section, category)
+    if not ns.character or not ns.Enabled(category or name) then return end
+    local now = ns.Now()
+    if not now then return end
+    local sections, storedSizes = ns.character.sections, sizes[ns.characterKey]
+    local oldSection = sections[name]
+    local oldBytes = storedSizes[name] or 0
+    section.observedAt = oldSection and oldSection.observedAt
+    local changed = not equal(section, oldSection)
+    local refreshed = section.observedAt ~= now
+    section.observedAt = now
+    local newBytes = measure(section, 1)
+    if sectionBytes - oldBytes + newBytes > byteLimit and newBytes > oldBytes then
+        ns.limitReached = true
+        if ns.SessionObservation then ns.SessionObservation(name) end
+        return
+    end
+    sectionBytes = sectionBytes - oldBytes + newBytes
+    storedSizes[name], sections[name] = newBytes, section
+    if (changed or refreshed) and (name == "bags" or name == "bank" or name == "mail" or name == "equipment" or name == "recipes") then
+        ns.inventoryRevision = (ns.inventoryRevision or 0) + 1
+    end
+    if ns.SessionObservation then ns.SessionObservation(name, section) end
+    if changed then ns.Journal("observation", name) else ns.Touch() end
+end
+
+function ns.SealExport(manual)
+    local now = ns.Now()
+    if not now or not next(ns.db.characters) then return false end
+    if manual or dirty then
+        ns.db.exportGeneration = ns.db.exportGeneration + 1
+        ns.db.exportedAt = now
+        dirty = false
+    end
+    return true
+end
+
+function ns.Reset()
+    local now = ns.Now()
+    if not now then return end
+    local settings = ns.db.settings
+    ForeverAtlasDB = newDatabase(now)
+    ForeverAtlasDB.settings = settings
+    ForeverAtlasCharacterToken = nil
+    ns.characterKey, ns.character, ns.captureFailed, ns.limitReached = nil, nil, nil, nil
+    ns.inventoryRevision = (ns.inventoryRevision or 0) + 1
+    ns.Initialize()
+    ns.SetCapabilities(ns.capabilities)
+    if ns.ResetSession then ns.ResetSession() end
+    ns.QueueCategory("identity")
+    for _, category in ipairs({ "bags", "equipment", "money", "currencies", "stats", "quests", "talents", "reputation", "lockouts" }) do
+        ns.QueueCategory(category)
+    end
+    ns.Flush()
 end

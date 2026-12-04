@@ -10,6 +10,12 @@ if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]; then
     exit 1
 fi
 
+# The companion may replace the runtime file on a player's installation. Never package that copy.
+if ! printf '%s\n' 'ForeverAtlasRecommendations = { schema = 1 }' | cmp -s - "$addon/Generated/Recommendations.lua"; then
+    printf 'Refusing to package a non-default Generated/Recommendations.lua. Use a clean release checkout.\n' >&2
+    exit 1
+fi
+
 if command -v luac5.1 >/dev/null 2>&1; then
     luac=luac5.1
 elif command -v luac >/dev/null 2>&1; then
@@ -18,21 +24,51 @@ else
     luac=
     printf 'Lua syntax check skipped: luac5.1 and luac not found.\n' >&2
 fi
-if [[ -n "$luac" ]]; then
-    find "$addon" -type f -name '*.lua' -exec "$luac" -p {} +
+
+# Ship only declared Lua sources and these public files, even in a developer checkout.
+files=(ForeverAtlas.toc LICENSE README.md CHANGELOG.md)
+while IFS= read -r line; do
+    line="${line%$'\r'}"
+    if [[ -z "$line" || "$line" == \#* ]]; then
+        continue
+    fi
+    if [[ ! "$line" =~ ^([a-zA-Z]+/)?[a-zA-Z][a-zA-Z0-9]*\.lua$ ]]; then
+        printf 'Unsupported TOC entry in ForeverAtlas.toc: %s\n' "$line" >&2
+        exit 1
+    fi
+    if [[ -n "$luac" ]]; then
+        "$luac" -p "$addon/$line"
+    fi
+    files+=("$line")
+done < "$addon/ForeverAtlas.toc"
+
+if command -v shasum >/dev/null 2>&1; then
+    checksum=(shasum -a 256)
+else
+    checksum=(sha256sum)
 fi
 
 mkdir -p -- "$dist"
+stage="$(mktemp -d "$dist/.addon.XXXXXXXX")"
+trap 'rm -rf -- "$stage"' EXIT
 archive="ForeverAtlas-$version.zip"
-(
-    cd -- "$root/addon"
-    zip -r -X -FS "$dist/$archive" ForeverAtlas -x '*/.*'
-)
-(
-    cd -- "$dist"
-    if command -v shasum >/dev/null 2>&1; then
-        shasum -a 256 "$archive" > "$archive.sha256"
-    else
-        sha256sum "$archive" > "$archive.sha256"
+paths=()
+for file in "${files[@]}"; do
+    if [[ ! -f "$addon/$file" || -L "$addon/$file" || -L "$(dirname -- "$addon/$file")" ]]; then
+        printf 'Expected regular addon source: %s\n' "$file" >&2
+        exit 1
     fi
+    path="ForeverAtlas/$file"
+    mkdir -p -- "$stage/$(dirname -- "$path")"
+    cp -- "$addon/$file" "$stage/$path"
+    chmod 0644 "$stage/$path"
+    TZ=UTC touch -t 200001010000 "$stage/$path"
+    paths+=("$path")
+done
+(
+    cd -- "$stage"
+    TZ=UTC zip -X "$archive" "${paths[@]}"
+    "${checksum[@]}" "${paths[@]}" > "$archive.manifest"
+    "${checksum[@]}" "$archive" > "$archive.sha256"
 )
+mv -- "$stage/$archive" "$stage/$archive.manifest" "$stage/$archive.sha256" "$dist/"
