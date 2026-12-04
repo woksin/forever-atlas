@@ -16,7 +16,11 @@ public static class DemoAccountFixture
                     Bank: new(SectionCompleteness.Complete, asterAt, []),
                     Equipment: new(SectionCompleteness.Partial, asterAt, [new(1, 1234)]),
                     Professions: new(SectionCompleteness.Partial, asterAt, [new("tailoring", 225, 300, [])]),
-                    Currency: new(SectionCompleteness.Complete, asterAt, 1234500L)), "EU", "PvP"),
+                    Currency: new(SectionCompleteness.Complete, asterAt, 1234500L),
+                    // Synthetic ids from the fixture progression catalog (Progression/Catalog); not game data.
+                    Quests: new(SectionCompleteness.Complete, asterAt, [9910001, 9910002, 9910005], [9910003]),
+                    Reputation: new(SectionCompleteness.Partial, asterAt, [new(9920001, ReputationStanding.Friendly, 1800, 6000)]),
+                    Attunements: new(SectionCompleteness.Partial, asterAt, [new("fixture-vault-key", AttunementState.InProgress)])), "EU", "PvP"),
                 new("demo-ember", "Demo Ember", "Rogue", null, 22, "Alliance", emberAt, new(
                     Bank: new(SectionCompleteness.Unknown, null, null),
                     Currency: new(SectionCompleteness.Complete, emberAt, 0L))),

@@ -1,0 +1,26 @@
+namespace ForeverAtlas.Accounts.Import;
+
+/// <summary>
+/// One event per observed section, like inventory. Quest ids are the game's own ids.
+/// </summary>
+[EventType("quest-state-observed")]
+public record QuestStateObserved(
+    ImportBatchId ImportBatchId,
+    SectionCompleteness Completeness,
+    DateTimeOffset? ObservedAt,
+    IEnumerable<int> CompletedQuestIds,
+    IEnumerable<int> ActiveQuestIds);
+
+[EventType("reputation-observed")]
+public record ReputationObserved(
+    ImportBatchId ImportBatchId,
+    SectionCompleteness Completeness,
+    DateTimeOffset? ObservedAt,
+    IEnumerable<ObservedFaction> Factions);
+
+[EventType("attunement-state-observed")]
+public record AttunementStateObserved(
+    ImportBatchId ImportBatchId,
+    SectionCompleteness Completeness,
+    DateTimeOffset? ObservedAt,
+    IEnumerable<ObservedAttunement> Attunements);

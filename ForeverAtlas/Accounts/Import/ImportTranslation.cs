@@ -53,5 +53,20 @@ public static class ImportTranslation
         {
             yield return new CurrencyObserved(batchId, currency.Completeness, currency.ObservedAt, currency.Copper);
         }
+
+        if (sections.Quests is { } quests)
+        {
+            yield return new QuestStateObserved(batchId, quests.Completeness, quests.ObservedAt, quests.Completed ?? [], quests.Active ?? []);
+        }
+
+        if (sections.Reputation is { } reputation)
+        {
+            yield return new ReputationObserved(batchId, reputation.Completeness, reputation.ObservedAt, reputation.Factions ?? []);
+        }
+
+        if (sections.Attunements is { } attunements)
+        {
+            yield return new AttunementStateObserved(batchId, attunements.Completeness, attunements.ObservedAt, attunements.Attunements ?? []);
+        }
     }
 }

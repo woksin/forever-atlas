@@ -128,6 +128,34 @@ sealed class SavedVariablesFields(LuaTable table, string path, List<string> warn
         }).ToArray();
     }
 
+    internal int[]? Integers(string field)
+    {
+        var array = OptionalObject(field);
+        if (array is null)
+        {
+            return null;
+        }
+
+        if (array._remaining.Count > 50000)
+        {
+            throw Invalid(field, "must contain no more than 50000 entries");
+        }
+
+        var items = new SortedDictionary<long, int>();
+        foreach (var entry in array._remaining)
+        {
+            if (entry.Key is not LuaNumber { Integer: > 0 and var index } ||
+                entry.Value is not LuaNumber { Integer: >= 0 and <= int.MaxValue and var value })
+            {
+                throw Invalid(field, "must contain only nonnegative integers indexed by positive integers");
+            }
+
+            items.Add(index, (int)value);
+        }
+
+        return [.. items.Values];
+    }
+
     internal void WarnAboutUnknownFields()
     {
         if (_remaining.Count == 0 || warnings.Count > MaximumWarnings)
