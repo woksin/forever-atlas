@@ -12,7 +12,7 @@ export const navigationItems: readonly NavItem[] = [
     { path: '/inventory', label: 'Inventory', group: NavGroup.Play, icon: MdInventory2, milestone: 'M3', description: 'Item holdings across characters and banks, with reservation and transfer planning.' },
     { path: '/progression', label: 'Progression', group: NavGroup.Play, icon: MdTaskAlt, milestone: 'M7', description: 'Gear upgrades, quest and attunement chains, leveling and raid readiness per character.' },
     { path: '/agenda', label: 'Agenda', group: NavGroup.Play, icon: MdEvent, milestone: 'M4', description: 'Account-wide cooldowns, locks and recurring resets, shown as ready, unknown or stale.' },
-    { path: '/market', label: 'Market', group: NavGroup.Economy, icon: MdShowChart, milestone: 'M2', description: 'Item prices, history and depth from a permitted market source, with data freshness.' },
+    { path: '/market', label: 'Market', group: NavGroup.Economy, icon: MdShowChart },
     { path: '/workshop', label: 'Workshop', group: NavGroup.Economy, icon: MdBuild, milestone: 'M3', description: 'Craft, buy, vendor and disenchant comparisons with a shopping and transfer plan.' },
     { path: '/professions', label: 'Professions', group: NavGroup.Economy, icon: MdScience, milestone: 'M3', description: 'Profession matrix, known recipes, cooldowns and skill-path planning.' },
     { path: '/farming', label: 'Farming', group: NavGroup.Economy, icon: MdGrass, milestone: 'M4', description: 'Session journal and route ranking with expected versus realized gold.' },

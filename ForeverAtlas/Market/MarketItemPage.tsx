@@ -1,0 +1,62 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { Link as RouterLink, useParams, useSearchParams } from 'react-router-dom';
+import { Alert, Box, Button, Typography } from '@mui/material';
+import { useSelectedMarket } from './useSelectedMarket';
+import { ItemPriceSummary } from './Prices/Current/ItemPriceSummary';
+import { ItemHistory } from './Prices/History/ItemHistory';
+import { AlertThresholdEditor } from './Watchlist/AlertThreshold/AlertThresholdEditor';
+import { useWatchlist } from './Watchlist/Listing/useWatchlist';
+import { WatchToggle } from './Watchlist/WatchToggle';
+import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
+
+/** One item in one market scope: current price, history, depth, provider coverage and its watchlist alert. */
+export const MarketItemPage = () => {
+    const { itemId: itemIdText } = useParams();
+    const [params] = useSearchParams();
+    const { selected: workspace } = useSelectedWorkspace();
+    const { selected: market, isLoading, isFailed } = useSelectedMarket();
+    const itemId = /^\d+$/.test(itemIdText ?? '') ? Number(itemIdText) : 0;
+    const workspaceId = workspace?.id.toString();
+    const watchlist = useWatchlist(workspaceId, market?.key);
+    const watched = watchlist.find(item => item.itemId === itemId);
+    const back = params.toString() ? `/market?${params.toString()}` : '/market';
+
+    return (
+        <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Button component={RouterLink} to={back} sx={{ alignSelf: 'flex-start' }}>← Market</Button>
+            {itemId === 0 && <Alert severity='warning'>This is not a valid item address.</Alert>}
+            {isFailed && <Alert severity='error'>The markets could not be loaded. Try again shortly.</Alert>}
+            {!isFailed && !isLoading && !market && <Typography color='text.secondary'>No market data has been loaded. Load it from the Market screen.</Typography>}
+            {itemId > 0 && market && (
+                <>
+                    {market.isFixture && <Alert severity='warning'>Synthetic fixture data for {market.label}. The prices are invented.</Alert>}
+                    <ItemPriceSummary
+                        marketKey={market.key}
+                        itemId={itemId}
+                        watched={watched}
+                        actions={workspaceId
+                            ? <WatchToggle workspaceId={workspaceId} marketKey={market.key} itemId={itemId} itemName={`item ${itemId}`} isWatched={!!watched} />
+                            : undefined}
+                    >
+                        {observedAt => (
+                            <>
+                                {workspaceId && watched && (
+                                    <Box component='section' aria-labelledby='alert-title'>
+                                        <Typography id='alert-title' variant='h6' component='h2' sx={{ mb: 1 }}>Watchlist alert</Typography>
+                                        <AlertThresholdEditor
+                                            key={`${market.key}-${itemId}`}
+                                            workspaceId={workspaceId} marketKey={market.key} itemId={itemId}
+                                            belowCopper={watched.alertBelowCopper} aboveCopper={watched.alertAboveCopper} />
+                                    </Box>
+                                )}
+                                <ItemHistory key={`${market.key}-${itemId}`} marketKey={market.key} itemId={itemId} latestObservedAt={observedAt} />
+                            </>
+                        )}
+                    </ItemPriceSummary>
+                </>
+            )}
+        </Box>
+    );
+};

@@ -1,0 +1,118 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { useState } from 'react';
+import { Alert, Box, Tab, Tabs, Typography } from '@mui/material';
+import { MarketSelector } from './MarketSelector';
+import { FixtureChip } from './MarketChips';
+import { useSelectedMarket } from './useSelectedMarket';
+import { PositionsTable } from './Portfolio/Positions/PositionsTable';
+import { RecordTradeForm } from './Portfolio/Trading/RecordTradeForm';
+import { MarketScreener } from './Prices/Current/MarketScreener';
+import { usePrices } from './Prices/Current/usePrices';
+import { SourceHealthPanel } from './Sources/Health/SourceHealthPanel';
+import { RefreshSourceButton } from './Sources/Refreshing/RefreshSourceButton';
+import { SourcePolicyList } from './Sources/Registry/SourcePolicyList';
+import { useWatchlist } from './Watchlist/Listing/useWatchlist';
+import { WatchToggle } from './Watchlist/WatchToggle';
+import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
+
+const fixtureProviderId = 'fixture';
+
+enum MarketTab {
+    Screener = 'screener',
+    Portfolio = 'portfolio',
+    Sources = 'sources',
+}
+
+/** Market terminal: the screener of one market scope and the health and policy of every source behind it. */
+export const MarketPage = () => {
+    const { selected: workspace } = useSelectedWorkspace();
+    const { markets, selected: market, select, isLoading, isFailed } = useSelectedMarket();
+    const [tab, setTab] = useState(MarketTab.Screener);
+    const workspaceId = workspace?.id.toString();
+    const watchlist = useWatchlist(workspaceId, market?.key);
+    const watchedIds = new Set(watchlist.map(item => item.itemId));
+    const marks = usePrices(market?.key).map(price => ({
+        itemId: price.itemId, itemName: price.itemName, referenceCopper: price.referenceCopper, observedAt: price.observedAt, isFixture: price.isFixture,
+    }));
+
+    return (
+        <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+                <Typography variant='h1' component='h1'>Market</Typography>
+                {market?.isFixture && <FixtureChip />}
+                <Box sx={{ flex: 1 }} />
+                {markets.length > 0 && <MarketSelector markets={markets} selected={market} onSelect={select} />}
+            </Box>
+
+            {market?.isFixture && (
+                <Alert severity='warning'>
+                    This market is synthetic fixture data generated inside the application. The prices are invented and say nothing about a real auction house.
+                </Alert>
+            )}
+
+            <Tabs value={tab} onChange={(_, next: MarketTab) => setTab(next)} aria-label='Market sections'>
+                <Tab value={MarketTab.Screener} label='Screener' />
+                <Tab value={MarketTab.Portfolio} label='Portfolio' />
+                <Tab value={MarketTab.Sources} label='Sources' />
+            </Tabs>
+
+            {tab === MarketTab.Screener && (
+                <>
+                    {isFailed && <Alert severity='error'>The markets could not be loaded. Try again shortly.</Alert>}
+                    {!isFailed && !isLoading && !market && (
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, maxWidth: 640 }}>
+                            <Typography color='text.secondary'>
+                                No market data has been loaded. No third-party market source is enabled, so the only data available is the built-in offline fixture:
+                                synthetic prices for a demo market, clearly labelled wherever they appear.
+                            </Typography>
+                            <RefreshSourceButton providerId={fixtureProviderId} label='Load fixture market data' busyLabel='Loading fixture…' variant='contained' />
+                        </Box>
+                    )}
+                    {market && (
+                        <MarketScreener
+                            marketKey={market.key}
+                            watchlist={watchlist}
+                            renderWatch={workspaceId ? (itemId, itemName) => (
+                                <WatchToggle workspaceId={workspaceId} marketKey={market.key} itemId={itemId} itemName={itemName} isWatched={watchedIds.has(itemId)} />
+                            ) : undefined}
+                        />
+                    )}
+                </>
+            )}
+
+            {tab === MarketTab.Portfolio && (
+                !market || !workspaceId
+                    ? <Typography color='text.secondary'>Select a workspace and load market data to record trades.</Typography>
+                    : (
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                            <Box component='section' aria-labelledby='positions-title'>
+                                <Typography id='positions-title' variant='h6' component='h2' sx={{ mb: 1 }}>Positions</Typography>
+                                <PositionsTable workspaceId={workspaceId} marketKey={market.key} marks={marks} />
+                            </Box>
+                            <Box component='section' aria-labelledby='trade-title'>
+                                <Typography id='trade-title' variant='h6' component='h2' sx={{ mb: 1 }}>Record a trade</Typography>
+                                <RecordTradeForm workspaceId={workspaceId} marketKey={market.key} items={marks} />
+                            </Box>
+                        </Box>
+                    )
+            )}
+
+            {tab === MarketTab.Sources && (
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                    <Box component='section' aria-labelledby='health-title'>
+                        <Typography id='health-title' variant='h6' component='h2' sx={{ mb: 1 }}>Source health</Typography>
+                        <SourceHealthPanel />
+                    </Box>
+                    <Box component='section' aria-labelledby='policy-title'>
+                        <Typography id='policy-title' variant='h6' component='h2' sx={{ mb: 1 }}>Source registry and policy</Typography>
+                        <SourcePolicyList renderAction={(providerId, isFixture) => (
+                            <RefreshSourceButton providerId={providerId} label={isFixture ? 'Load or extend fixture data' : 'Refresh now'} />
+                        )} />
+                    </Box>
+                </Box>
+            )}
+        </Box>
+    );
+};
