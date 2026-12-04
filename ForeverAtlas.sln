@@ -1,0 +1,30 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.9.34728.123
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ForeverAtlas", "ForeverAtlas\ForeverAtlas.csproj", "{8d99d2a5-6eed-425c-b552-c62ff44275a9}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ForeverAtlas.Composition", "ForeverAtlas.Composition\ForeverAtlas.Composition.csproj", "{28da6c93-41af-4d21-bcfa-4f90cb6d1ca7}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ForeverAtlas.Infrastructure", "ForeverAtlas.Infrastructure\ForeverAtlas.Infrastructure.csproj", "{fa33bab0-98f5-4905-8546-093e4b53e71d}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{8d99d2a5-6eed-425c-b552-c62ff44275a9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8d99d2a5-6eed-425c-b552-c62ff44275a9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8d99d2a5-6eed-425c-b552-c62ff44275a9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8d99d2a5-6eed-425c-b552-c62ff44275a9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{28da6c93-41af-4d21-bcfa-4f90cb6d1ca7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{28da6c93-41af-4d21-bcfa-4f90cb6d1ca7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{28da6c93-41af-4d21-bcfa-4f90cb6d1ca7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{28da6c93-41af-4d21-bcfa-4f90cb6d1ca7}.Release|Any CPU.Build.0 = Release|Any CPU
+		{fa33bab0-98f5-4905-8546-093e4b53e71d}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{fa33bab0-98f5-4905-8546-093e4b53e71d}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{fa33bab0-98f5-4905-8546-093e4b53e71d}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{fa33bab0-98f5-4905-8546-093e4b53e71d}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
