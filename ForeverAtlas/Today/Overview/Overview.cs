@@ -1,5 +1,9 @@
+using System.Reactive;
+using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Workspaces;
+using Subject = System.Reactive.Subjects.Subject;
 
 namespace ForeverAtlas.Today.Overview;
 
@@ -16,21 +20,22 @@ public record AccountSummary(
     // A character observation is stale once it is more than seven days old.
     const int StaleAfterDays = 7;
 
-    public static async Task<AccountSummary> SummaryForWorkspace(WorkspaceId workspaceId, ForeverAtlasDbContext db, TimeProvider clock)
-    {
-        var staleBefore = clock.GetUtcNow().AddDays(-StaleAfterDays);
-        var characters = await db.CharacterDirectory.Where(character => character.WorkspaceId == workspaceId).ToArrayAsync();
-        var completeCurrency = characters
-            .Where(character => character.CurrencyCompleteness == SectionCompleteness.Complete && character.CurrencyCopper is not null)
-            .Select(character => character.CurrencyCopper!.Value)
-            .ToArray();
-        return new(
-            characters.Length,
-            characters.Count(character => character.LastObservedAt < staleBefore),
-            completeCurrency.Length == 0 ? null : completeCurrency.Sum(),
-            characters.Length - completeCurrency.Length,
-            characters.Count(character => character.BankCompleteness == SectionCompleteness.Unknown),
-            characters.Any(character => character.IsDemo),
-            characters.Max(character => (DateTimeOffset?)character.LastObservedAt));
-    }
+    public static ISubject<AccountSummary> SummaryForWorkspace(WorkspaceId workspaceId, IReadModels rm, TimeProvider clock) =>
+        Subject.Create<AccountSummary>(Observer.Create<AccountSummary>(_ => { }), CharacterDirectoryEntry.CharactersInWorkspace(workspaceId, rm).Select(observation =>
+        {
+            var characters = observation.ToArray();
+            var staleBefore = clock.GetUtcNow().AddDays(-StaleAfterDays);
+            var completeCurrency = characters
+                .Where(character => character.CurrencyCompleteness == SectionCompleteness.Complete && character.CurrencyCopper is not null)
+                .Select(character => character.CurrencyCopper!.Value)
+                .ToArray();
+            return new AccountSummary(
+                characters.Length,
+                characters.Count(character => character.LastObservedAt < staleBefore),
+                completeCurrency.Length == 0 ? null : completeCurrency.Sum(),
+                characters.Length - completeCurrency.Length,
+                characters.Count(character => character.BankCompleteness == SectionCompleteness.Unknown),
+                characters.Any(character => character.IsDemo),
+                characters.Max(character => (DateTimeOffset?)character.LastObservedAt));
+        }));
 }
