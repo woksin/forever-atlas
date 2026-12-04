@@ -7,6 +7,7 @@ import { BusyIndicatorDialog, ConfirmationDialog } from '@cratis/components/Dial
 import { AppShell } from './Layout/AppShell';
 import { PlannedPage } from './Layout/PlannedPage';
 import { navigationItems } from './Layout/navigation';
+import { AdvisorPage } from './Advisor/AdvisorPage';
 import { TodayPage } from './Today/Overview/TodayPage';
 import { CharactersPage } from './Characters/CharactersPage';
 import { CharacterDetailPage } from './Characters/Roster/Detail/CharacterDetailPage';
@@ -25,6 +26,7 @@ function App() {
                         <Route path='/today' element={<TodayPage />} />
                         <Route path='/characters' element={<CharactersPage />} />
                         <Route path='/characters/:id' element={<CharacterDetailPage />} />
+                        <Route path='/advisor' element={<AdvisorPage />} />
                         <Route path='/settings' element={<SettingsPage />} />
                         {navigationItems.filter(item => item.milestone && item.description).map(item => (
                             <Route key={item.path} path={item.path} element={<PlannedPage title={item.label} milestone={item.milestone!} description={item.description!} />} />

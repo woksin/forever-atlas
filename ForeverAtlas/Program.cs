@@ -1,8 +1,10 @@
 using Cratis.Arc;
+using ForeverAtlas.Advisor;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
+builder.AddAdvisor();
 builder.Services.TryAddSingleton(TimeProvider.System);
 builder.AddCratis(
     configureArcBuilder: arcBuilder => arcBuilder.WithEntityFrameworkCore(options => options.ConnectionString =
@@ -19,6 +21,7 @@ builder.Services.AddSwaggerGen(options => options.AddConcepts());
 var app = builder.Build();
 
 app.UseRouting();
+app.MapAdvisor();
 
 app.UseDefaultFiles();
 app.UseStaticFiles();

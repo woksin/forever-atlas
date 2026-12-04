@@ -35,3 +35,7 @@ Forever Atlas is on `m0-m1-foundation`. The goal is to prove a local loop from d
 Verify the placeholder TOC interface number and guarded API behavior in a live Forever client; test a consented export without committing real player data. Windows CI is deferred. CurseForge publication is out of scope for this branch and requires approval and confirmed game-version metadata.
 
 Finish M1 verification before starting M2 (market provider and separate analytics database). Workshop (M3), agenda/timers and farming (M4), an Alts Forever adapter with a pinned upstream schema, the companion file watcher, and AI/MCP (M9) are out of scope now.
+
+## M9 — AI advisor and application MCP (track H)
+
+Track implementation pending integration verification. `/advisor` stays off until a workspace provider is configured. It previews the selected observations for explicit consent, then returns an AI interpretation with deterministic evidence. Application MCP is independently opt-in, read-only and scoped to one workspace; see [local client setup](integrations/mcp.md). Tools read existing workspace projections; demo rows retain their demo flag. Later-module capabilities are listed as planned, not stubbed. Streaming, conversation persistence/export, MCP client management and automated trust-boundary coverage are deferred. No builds, tests or live provider/MCP calls were run on this track.

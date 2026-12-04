@@ -1,0 +1,85 @@
+using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Characters.Roster.Directory;
+using ForeverAtlas.Today.Overview;
+using ForeverAtlas.Workspaces;
+using Workspace = ForeverAtlas.Workspaces.Workspace.Listing.Workspace;
+
+namespace ForeverAtlas.Advisor.Tools.WorkspaceReads;
+
+internal sealed record WorkspaceToolScope(WorkspaceId WorkspaceId);
+
+internal static class WorkspaceToolAccess
+{
+    public static async Task<WorkspaceToolScope?> AuthorizeLocalWorkspace(WorkspaceId workspaceId, IReadModels readModels) =>
+        workspaceId != WorkspaceId.NotSet && await readModels.GetInstanceById<Workspace>(workspaceId.Value) is not null
+            ? new(workspaceId) : null;
+}
+
+internal sealed class WorkspaceReads(ForeverAtlasDbContext db, TimeProvider clock)
+{
+    public const int PageSize = 20;
+    public const int MaxPage = 99;
+    public const string RosterSource = "Forever Atlas character observations";
+    public const string ImportSource = "Forever Atlas import history";
+
+    public async Task<ToolPage<CharacterObservation>> Characters(WorkspaceToolScope scope, int page, CancellationToken token)
+    {
+        var characters = await ReadCharacterPage(scope, page, token);
+        return Page(characters.Select(character => Character(character)).ToArray(), page, RosterSource);
+    }
+
+    public async Task<CharacterObservation?> Character(WorkspaceToolScope scope, Guid characterId, CancellationToken token) =>
+        await Roster(scope).SingleOrDefaultAsync(character => character.Id == new CharacterId(characterId), token) is { } character
+            ? Character(character) : null;
+
+    public async Task<ToolPage<InventoryObservation>> Inventory(WorkspaceToolScope scope, int page, CancellationToken token)
+    {
+        var characters = await ReadCharacterPage(scope, page, token);
+        return Page(characters.Select(character => new InventoryObservation(character.Id.Value, Clip(character.Name.Value),
+            Section(character.BagsCompleteness, character.BagsObservedAt), Section(character.BankCompleteness, character.BankObservedAt),
+            character.IsDemo)).ToArray(), page, RosterSource);
+    }
+
+    public async Task<AccountSummary> Today(WorkspaceToolScope scope, CancellationToken token)
+    {
+        // Reuse Today's accounting rules. Refuse outsized workspaces instead of silently summarizing a subset.
+        const int maxSummaryRows = 2_000;
+        if (await Roster(scope).Take(maxSummaryRows + 1).CountAsync(token) > maxSummaryRows)
+            throw new InvalidOperationException("Workspace is too large for an advisor summary.");
+        token.ThrowIfCancellationRequested();
+        return await AccountSummary.SummaryForWorkspace(scope.WorkspaceId, db, clock);
+    }
+
+    public async Task<ToolPage<ImportObservation>> Imports(WorkspaceToolScope scope, int page, CancellationToken token)
+    {
+        var batches = await db.ImportBatches.Where(batch => batch.WorkspaceId == scope.WorkspaceId).OrderBy(batch => batch.Id)
+            .Skip(page * PageSize).Take(PageSize + 1).ToArrayAsync(token);
+        return Page(batches.Select(batch => new ImportObservation(batch.Id.Value, Clip(batch.SourceName.Value), batch.ExportedAt,
+            batch.ImportedAt, batch.CharacterCount, batch.IsDemo)).ToArray(), page, ImportSource);
+    }
+
+    IQueryable<CharacterDirectoryEntry> Roster(WorkspaceToolScope scope) =>
+        db.CharacterDirectory.Where(character => character.WorkspaceId == scope.WorkspaceId);
+
+    Task<CharacterDirectoryEntry[]> ReadCharacterPage(WorkspaceToolScope scope, int page, CancellationToken token) =>
+        Roster(scope).OrderBy(character => character.Id).Skip(page * PageSize).Take(PageSize + 1).ToArrayAsync(token);
+
+    static CharacterObservation Character(CharacterDirectoryEntry character) => new(character.Id.Value,
+        Clip(character.Name.Value), character.Level, character.LastObservedAt, character.IsDemo,
+        Section(character.BagsCompleteness, character.BagsObservedAt), Section(character.BankCompleteness, character.BankObservedAt),
+        Section(character.CurrencyCompleteness, character.CurrencyObservedAt));
+
+    static SectionObservation Section(SectionCompleteness completeness, DateTimeOffset? observedAt) => new(completeness.ToString(), observedAt);
+
+    static ToolPage<T> Page<T>(T[] rows, int page, string source) => new(source, rows.Take(PageSize).ToArray(),
+        rows.Length > PageSize && page < MaxPage ? page + 1 : null, rows.Length > PageSize);
+
+    static string Clip(string value) => new(value.Where(ch => !char.IsControl(ch)).Take(80).ToArray());
+}
+
+public sealed record ToolPage<T>(string Source, T[] Items, int? NextPage, bool HasMore);
+public sealed record SectionObservation(string Completeness, DateTimeOffset? ObservedAt);
+public sealed record CharacterObservation(Guid CharacterId, string Name, int? Level, DateTimeOffset ObservedAt, bool IsDemo,
+    SectionObservation Bags, SectionObservation Bank, SectionObservation Currency);
+public sealed record InventoryObservation(Guid CharacterId, string Name, SectionObservation Bags, SectionObservation Bank, bool IsDemo);
+public sealed record ImportObservation(Guid BatchId, string Source, DateTimeOffset ExportedAt, DateTimeOffset ImportedAt, int CharacterCount, bool IsDemo);
