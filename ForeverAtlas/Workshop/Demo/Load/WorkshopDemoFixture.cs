@@ -17,7 +17,7 @@ public static class WorkshopDemoFixture
 {
     public const string WorkspaceName = "Workshop demo";
 
-    const string AccountAlias = "demo-workshop-01";
+    const string Alias = "demo-workshop-01";
     const string Weaver = "demo-weaver";
     const string Tanner = "demo-tanner";
     const string Alembic = "demo-alembic";
@@ -38,7 +38,7 @@ public static class WorkshopDemoFixture
             new ItemReserveSet(workspaceId, MageweaveCloth, 10, "Kept for a later tailoring goal"));
     }
 
-    static CharacterId Character(WorkspaceId workspaceId, string key) => CharacterId.For(workspaceId, AccountAlias, key);
+    static CharacterId Character(WorkspaceId workspaceId, string key) => CharacterId.For(workspaceId, Alias, key);
 
     static AccountExport Export(DateTimeOffset now)
     {
@@ -47,7 +47,7 @@ public static class WorkshopDemoFixture
         var alembicAt = now.AddDays(-12);
         var muleAt = now.AddHours(-6);
         return new(
-            1, "demo-workshop:1", "demo-device", AccountAlias, new("forever-atlas-demo", "1", 1),
+            1, "demo-workshop:1", "demo-device", Alias, new("forever-atlas-demo", "1", 1),
             new("Forever", GameRegion.Unknown, GameRuleset.Unknown, GameBuild.Unknown), now,
             [
                 new(Weaver, "Demo Weaver", "Mage", null, 40, "Horde", weaverAt, new(

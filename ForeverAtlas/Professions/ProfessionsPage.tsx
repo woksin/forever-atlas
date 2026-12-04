@@ -1,0 +1,139 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { useState } from 'react';
+import { Alert, Box, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Guid } from '@cratis/fundamentals';
+import { MatrixCharacter, MatrixForWorkspace, MatrixProfession, ProfessionMatrix } from './Matrix/Overview/Overview';
+import { ManualProfessionForm } from './Matrix/ManualEntry/ManualProfessionForm';
+import { RecipeTable } from './Recipes/MarkKnown/RecipeTable';
+import { CooldownTable } from './Cooldowns/Record/CooldownTable';
+import { SkillPathPlanner } from './SkillPath/Plan/SkillPathPlanner';
+import { useAccountRevision } from '../Inventory/Holdings/useAccountRevision';
+import { NoHoldingsYet } from '../Workshop/Demo/Load/NoHoldingsYet';
+import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
+import { CompletenessChip } from '../Design/CompletenessChip';
+import { DemoChip, FixtureNotice, KnowledgeChip, Panel, observedLabel } from '../Design/Planning';
+import { QueryState } from '../Design/QueryState';
+import { useRefreshOn } from '../Design/useRefreshOn';
+
+interface Selection {
+    characterId: string;
+    professionKey: string;
+}
+
+const ProfessionCell = ({ profession, isSelected, onSelect }: { profession?: MatrixProfession; isSelected: boolean; onSelect: () => void }) => {
+    if (!profession) return <TableCell><Typography variant='body2' color='text.secondary'>Unknown</Typography></TableCell>;
+    return (
+        <TableCell tabIndex={0} aria-selected={isSelected} sx={{ cursor: 'pointer', bgcolor: isSelected ? 'action.selected' : undefined }} onClick={onSelect} onKeyDown={event => { if (event.key === 'Enter') onSelect(); }}>
+            <Typography variant='body2'>{profession.skill} / {profession.maxSkill ?? 'unknown max'}</Typography>
+            <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', my: 0.5 }}>
+                <Chip size='small' variant='outlined' label={profession.source === 'manual' ? 'Manual entry' : 'Imported'} />
+                <KnowledgeChip knowledge={profession.knowledge} />
+            </Box>
+            <Typography variant='caption' color='text.secondary'>{profession.knownRecipeCount} of {profession.catalogRecipeCount} catalog recipes known · {observedLabel(profession.recordedAt).toLowerCase()}</Typography>
+        </TableCell>
+    );
+};
+
+const MatrixTable = ({ matrix, selection, onSelect }: { matrix: ProfessionMatrix; selection?: Selection; onSelect: (selection: Selection) => void }) => (
+    <TableContainer component={Paper} variant='outlined'>
+        <Table size='small' aria-label='Profession matrix'>
+            <TableHead>
+                <TableRow>
+                    <TableCell>Character</TableCell>
+                    <TableCell>Imported professions</TableCell>
+                    {matrix.professionKeys.map(key => <TableCell key={key} sx={{ textTransform: 'capitalize' }}>{key}</TableCell>)}
+                </TableRow>
+            </TableHead>
+            <TableBody>
+                {matrix.characters.map((character: MatrixCharacter) => (
+                    <TableRow key={character.characterId.toString()}>
+                        <TableCell>{character.characterName}</TableCell>
+                        <TableCell>
+                            <CompletenessChip completeness={character.importCompleteness} />
+                            <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{observedLabel(character.importObservedAt)}</Typography>
+                        </TableCell>
+                        {matrix.professionKeys.map(key => (
+                            <ProfessionCell
+                                key={key}
+                                profession={character.professions.find(profession => profession.professionKey === key)}
+                                isSelected={selection?.characterId === character.characterId.toString() && selection.professionKey === key}
+                                onSelect={() => onSelect({ characterId: character.characterId.toString(), professionKey: key })}
+                            />
+                        ))}
+                    </TableRow>
+                ))}
+            </TableBody>
+        </Table>
+    </TableContainer>
+);
+
+const ProfessionsView = ({ workspaceId }: { workspaceId: Guid }) => {
+    const [matrix, refresh] = MatrixForWorkspace.use({ workspaceId });
+    const { revision } = useAccountRevision(workspaceId);
+    const [selection, setSelection] = useState<Selection>();
+
+    // Manual records and imports arrive live; the matrix is computed, so it is asked for again when either changes.
+    useRefreshOn(revision, () => { refresh({ workspaceId }); });
+
+    const data = matrix.hasData ? matrix.data : undefined;
+    const known = (data?.characters ?? []).flatMap(character => character.professions.map(profession => ({
+        characterId: character.characterId,
+        characterName: character.characterName,
+        professionKey: profession.professionKey,
+        skill: profession.skill,
+        maxSkill: profession.maxSkill,
+    })));
+    const selectedRecipes = selection
+        ? (data?.recipes ?? []).filter(recipe => recipe.characterId.toString() === selection.characterId && recipe.professionKey === selection.professionKey)
+        : [];
+    const selectedName = data?.characters.find(character => character.characterId.toString() === selection?.characterId)?.characterName;
+
+    return (
+        <QueryState isPerforming={matrix.isPerforming} hasData={matrix.hasData} isAuthorized={matrix.isAuthorized} isSuccess={matrix.isSuccess}>
+            {data && data.characters.length === 0 && <NoHoldingsYet what='are no professions' />}
+            {data && !(data.characters.length === 0) && (
+                <>
+                    <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+                        {data.isDemo && <DemoChip />}
+                        <Typography variant='body2' color='text.secondary'>A profession that was neither imported nor recorded is unknown, not absent.</Typography>
+                    </Box>
+                    <FixtureNotice version={data.catalogVersion} notice={data.catalogNotice} />
+                    <Panel title='Profession matrix'>
+                        <MatrixTable matrix={data} selection={selection} onSelect={setSelection} />
+                        <Typography variant='caption' color='text.secondary'>Select a known profession to see its recipes. Specializations, trainers and recipe sources are not in the fixture catalog.</Typography>
+                    </Panel>
+                    {selection && (
+                        <Panel title={`Recipes: ${selectedName ?? 'Unknown character'}, ${selection.professionKey}`}>
+                            <Alert severity='info' variant='outlined'>{data.chanceModel}</Alert>
+                            {selectedRecipes.length > 0
+                                ? <RecipeTable recipes={selectedRecipes} />
+                                : <Typography color='text.secondary'>The fixture catalog has no recipes for this profession.</Typography>}
+                        </Panel>
+                    )}
+                    <Panel title='Cooldowns'>
+                        <CooldownTable cooldowns={data.cooldowns} />
+                    </Panel>
+                    <Panel title='Skill path'>
+                        <SkillPathPlanner workspaceId={workspaceId} options={known} revision={revision} />
+                    </Panel>
+                    <Panel title='Record a profession manually'>
+                        <Typography variant='body2' color='text.secondary'>Use this when a profession was not imported. A manual entry is labelled as manual everywhere it is used.</Typography>
+                        <ManualProfessionForm characters={data.characters} professionKeys={data.professionKeys} />
+                    </Panel>
+                </>
+            )}
+        </QueryState>
+    );
+};
+
+export const ProfessionsPage = () => {
+    const { selected, isLoading } = useSelectedWorkspace();
+    return (
+        <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Typography variant='h1' component='h1'>Professions</Typography>
+            {selected ? <ProfessionsView key={selected.id.toString()} workspaceId={selected.id} /> : <Typography color='text.secondary'>{isLoading ? 'Loading…' : 'No workspace yet.'}</Typography>}
+        </Box>
+    );
+};

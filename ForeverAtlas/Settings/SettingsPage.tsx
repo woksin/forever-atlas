@@ -6,6 +6,7 @@ import { Box, Button, Typography } from '@mui/material';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { UploadImport } from '../Accounts/Import/Upload/UploadImport';
 import { LoadDemoButton } from '../Accounts/Import/Demo/LoadDemoButton';
+import { LoadWorkshopDemoButton } from '../Workshop/Demo/Load/LoadWorkshopDemoButton';
 import { ImportHistoryList } from '../Accounts/Import/History/ImportHistoryList';
 import { ThemeMode } from '../Design/ThemeMode';
 import { useThemeMode } from '../Design/useThemeMode';
@@ -32,6 +33,8 @@ export const SettingsPage = () => {
             <Section title='Demo'>
                 <Typography color='text.secondary'>Loads clearly labelled sample characters into a separate demo workspace.</Typography>
                 <Box><LoadDemoButton onLoaded={select} /></Box>
+                <Typography color='text.secondary'>The workshop demo adds synthetic holdings, professions, a reserve and a cooldown for Inventory, Professions and Workshop.</Typography>
+                <Box><LoadWorkshopDemoButton onLoaded={select} /></Box>
             </Section>
             <Section title='Import history'>
                 <ImportHistoryList workspaceId={workspaceId} />
