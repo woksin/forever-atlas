@@ -71,3 +71,6 @@ chronicle-data/
 
 **/bin
 **/obj
+
+# TypeScript incremental build info
+*.tsbuildinfo
