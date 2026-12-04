@@ -35,3 +35,31 @@ Forever Atlas is on `m0-m1-foundation`. The goal is to prove a local loop from d
 Verify the placeholder TOC interface number and guarded API behavior in a live Forever client; test a consented export without committing real player data. Windows CI is deferred. CurseForge publication is out of scope for this branch and requires approval and confirmed game-version metadata.
 
 Finish M1 verification before starting M2 (market provider and separate analytics database). Workshop (M3), agenda/timers and farming (M4), an Alts Forever adapter with a pinned upstream schema, the companion file watcher, and AI/MCP (M9) are out of scope now.
+
+## Track B: Inventory, Professions and Workshop (M3)
+
+Branch `track/workshop`. **Not built, not run and not specified yet**: written to the "no builds" rule of the parallel tracks. The React screens are written against the proxy names the generator will produce; expect compile fixes at integration.
+
+What is implemented:
+
+- **Inventory** (`/inventory`): holdings per character and location with known, stale and unknown states; bags, bank, equipped and mail views; account totals with lower-bound marking; currency per character; observation state per location; reserve and earmark per item (`SetItemReserve`).
+- **Professions** (`/professions`): matrix of imported and manual skills; catalog recipes with skill-up colour and assumed chance; mark a recipe known; record a cooldown; record a profession manually; skill path optimizer v1 with segments, materials, candidates, assumptions and gaps.
+- **Workshop** (`/workshop`): craft or buy per recipe with reagents and who can craft; production plan with craft steps, transfers, shopping list, blockers and assumptions; shared cooldown choice; vendor, auction or disenchant comparison.
+- **Demo**: `LoadWorkshopDemo` creates a "Workshop demo" workspace with four synthetic characters, one manual profession, one reserve and one waiting cooldown. It is also offered from Settings and from each empty screen.
+
+What is demo or fixture data:
+
+- Item names, vendor prices, recipes, thresholds, cooldown lengths and disenchant rates come from `SyntheticCatalog` (`synthetic-fixture-v1`), invented and labelled on every screen (ADR 0023).
+- The skill-up chance between yellow and grey is an assumed linear model (ADR 0025).
+- No market source is registered on this branch, so auction prices are unknown and every cost is vendor-based (ADR 0024).
+
+Known gaps:
+
+- Mail, auction escrow, account and guild storage are not observed and never counted.
+- No stack splitting or transfer planner for single items, no market depth on the item detail.
+- Specializations, trainers and recipe sources are not modelled; cooldowns are user-recorded only.
+- Skill path: owned stock, reserves and market depth do not constrain the route; net and gross objectives only.
+- Production plans are not stored and have no progress; reserves are per item, not per character or goal.
+- No specs for the optimizer, costing, reserve rules or reducers.
+
+Decisions: ADR 0020–0026.
