@@ -1,4 +1,5 @@
 name: Alpha release
+run-name: ${{ inputs.publish_curseforge && format('CurseForge upload (SHA-256 {0})', inputs.expected_sha256) || '' }}
 
 on:
   push:
@@ -9,6 +10,10 @@ on:
         description: Upload the verified addon from an existing published alpha release
         type: boolean
         default: false
+      expected_sha256:
+        description: SHA-256 of the independently verified addon ZIP (64 hex characters)
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -76,13 +81,13 @@ jobs:
           command -v luac5.1
           bash scripts/package-addon.sh
           cd dist
-          sha256sum -- *.zip *.tar.gz > SHA256SUMS
           {
             printf 'Tag: %s\nCommit: %s\nRun: %s/%s/actions/runs/%s\n' \
               "$GITHUB_REF_NAME" "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
             printf '%s\n' 'Passed: .NET build and executable specs; frontend build and lint; Lua 5.1 syntax and addon packaging.'
             printf '%s\n' 'Not verified by this workflow: fresh install, backup/restore, browser security, or live Forever client compatibility.'
           } > build-verification.txt
+          find . -type f ! -path './SHA256SUMS' -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum -- > SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: alpha-assets
@@ -97,6 +102,12 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Require an alpha release tag
+        run: |
+          if [[ "$GITHUB_REF_TYPE" != tag || "$GITHUB_REF_NAME" != alpha-v* ]]; then
+            echo '::error::Publication requires an alpha-v* tag.'
+            exit 1
+          fi
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: alpha-assets
@@ -120,20 +131,33 @@ jobs:
     permissions:
       contents: read
     steps:
+      - name: Require an alpha release tag
+        run: |
+          if [[ "$GITHUB_REF_TYPE" != tag || "$GITHUB_REF_NAME" != alpha-v* ]]; then
+            echo '::error::Publication requires an alpha-v* tag.'
+            exit 1
+          fi
       - name: Fetch the published release addon and verify its checksum
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          EXPECTED_SHA256: ${{ inputs.expected_sha256 }}
         run: |
-          if [[ -z "$CF_API_KEY" ]]; then
-            echo '::error::Missing environment upload token. Use the manual addon release checklist instead.'
+          if [[ ! "$EXPECTED_SHA256" =~ ^[0-9a-fA-F]{64}$ ]]; then
+            echo '::error::expected_sha256 must be exactly 64 hexadecimal characters.'
             exit 1
           fi
           [[ "$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft)" == false ]]
-          gh release download "$GITHUB_REF_NAME" --pattern 'ForeverAtlas-*.zip' --pattern 'ForeverAtlas-*.zip.sha256' --dir addon
+          gh release download "$GITHUB_REF_NAME" --pattern 'ForeverAtlas-*.zip' --dir addon
           cd addon
-          sha256sum -c -- *.zip.sha256
+          archives=(ForeverAtlas-*.zip)
+          # Require a name that curl's multipart upload will treat as a literal path.
+          [[ "${#archives[@]}" -eq 1 && -s "${archives[0]}" && "${archives[0]}" =~ ^[A-Za-z0-9.-]+$ ]]
+          checksum="$(sha256sum < "${archives[0]}")"
+          if [[ "${checksum%% *}" != "${EXPECTED_SHA256,,}" ]]; then
+            echo '::error::The downloaded addon does not match the approved SHA-256.'
+            exit 1
+          fi
       - name: Resolve the tested CurseForge version and upload
         working-directory: addon
         env:
@@ -142,6 +166,10 @@ jobs:
           CF_GAME_VERSION_TYPE_ID: ${{ vars.CF_GAME_VERSION_TYPE_ID }}
           CF_GAME_VERSION_NAME: ${{ vars.CF_GAME_VERSION_NAME }}
         run: |
+          if [[ -z "$CF_API_KEY" ]]; then
+            echo '::error::Missing environment upload token. Use the manual addon release checklist instead.'
+            exit 1
+          fi
           [[ "$CF_PROJECT_ID" =~ ^[1-9][0-9]*$ && "$CF_GAME_VERSION_TYPE_ID" =~ ^[1-9][0-9]*$ && -n "$CF_GAME_VERSION_NAME" ]]
           base=https://wow.curseforge.com/api
           token_header() { printf 'X-Api-Token: %s\n' "$CF_API_KEY"; }
