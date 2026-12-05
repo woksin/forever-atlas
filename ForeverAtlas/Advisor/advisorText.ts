@@ -91,7 +91,7 @@ export const advisorText = defineTranslations('en', {
     conversations: {
         title: 'Saved conversations',
         hide: 'Hide saved conversations',
-        intro: 'Saved here for this workspace only. Opening a conversation does not send anything to a provider. Conversations are not included in workspace exports. Delete them here before removing the workspace.',
+        intro: 'Saved here for this workspace only. Opening a conversation does not send anything to a provider. Conversations are not included in workspace exports. Deleting the workspace also deletes its saved conversations.',
         refresh: 'Refresh history',
         loading: 'Loading saved conversations…',
         empty: 'There are no saved conversations for this workspace.',
@@ -249,7 +249,7 @@ export const advisorText = defineTranslations('en', {
         conversations: {
             title: 'Lagrede samtaler',
             hide: 'Skjul lagrede samtaler',
-            intro: 'Samtalene lagres lokalt og tilhører bare dette arbeidsområdet. Ingenting sendes til leverandøren når du åpner en samtale. Samtalene tas ikke med i eksport av arbeidsområdet. Slett dem her før du fjerner arbeidsområdet.',
+            intro: 'Samtalene lagres lokalt og tilhører bare dette arbeidsområdet. Ingenting sendes til leverandøren når du åpner en samtale. Samtalene tas ikke med i eksport av arbeidsområdet. Når du sletter arbeidsområdet, slettes også de lagrede samtalene.',
             refresh: 'Oppdater historikken',
             loading: 'Laster lagrede samtaler …',
             empty: 'Dette arbeidsområdet har ingen lagrede samtaler.',

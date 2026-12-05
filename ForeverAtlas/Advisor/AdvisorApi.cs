@@ -140,8 +140,8 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
         var answeredAt = clock.GetUtcNow();
         var title = string.Concat(preview.Question.Trim().EnumerateRunes().Take(50)).ReplaceLineEndings(" ").Trim();
         var conversation = new SavedConversation(preview.Id, title, preview.Question, preview.Evidence, answer, destination, consentedAt, answeredAt, answeredAt);
-        try { return await conversations.Save(preview.WorkspaceId, conversation, token); }
-        catch (Exception error) when (ConversationStore.IsStorageFailure(error))
+        try { return await conversations.Save(preview.WorkspaceId, conversation, models, token); }
+        catch (Exception) when (!token.IsCancellationRequested)
         {
             logger.LogWarning("A completed advisor conversation could not be saved locally.");
             return false;

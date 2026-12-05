@@ -1,28 +1,38 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using Cratis.Arc.Chronicle.ReadModels;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace;
 using Microsoft.AspNetCore.DataProtection;
 
 namespace ForeverAtlas.Advisor.Chat.Conversations;
 
-// All callers hold AdvisorBoundary's local request gate for the entire operation.
-internal sealed class ConversationStore(IDataProtectionProvider protection, TimeProvider clock)
+internal sealed class ConversationStore(IDataProtectionProvider protection, TimeProvider clock) : IDisposable
 {
     const int WorkspaceLimit = 50;
     const int RecordByteLimit = 160 * 1024;
     const UnixFileMode DirectoryMode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
     const string Extension = ".protected";
+    const string TemporaryExtension = ".tmp";
     static readonly string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData,
         Environment.SpecialFolderOption.DoNotVerify), "ForeverAtlas", "advisor-conversations");
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     readonly IDataProtector _protector = protection.CreateProtector("ForeverAtlas.Advisor.Conversations.v1");
+    // The reactor does not hold AdvisorBoundary's local request gate. Serialize it with both writers.
+    readonly SemaphoreSlim _writes = new(1, 1);
 
-    public async Task<bool> Save(WorkspaceId workspace, SavedConversation conversation, CancellationToken token)
+    public async Task<bool> Save(WorkspaceId workspace, SavedConversation conversation, IReadModels models, CancellationToken token)
     {
-        var directory = CreateWorkspaceDirectory(workspace);
-        if (Entries(directory).Take(WorkspaceLimit).Count() == WorkspaceLimit) return false;
-        await Write(workspace, conversation, replace: false, token);
-        return true;
+        await _writes.WaitAsync(token);
+        try
+        {
+            if (!await WorkspaceIsActive(workspace, models, token)) return false;
+            var directory = CreateWorkspaceDirectory(workspace);
+            if (Entries(directory).Take(WorkspaceLimit).Count() == WorkspaceLimit) return false;
+            await Write(workspace, conversation, replace: false, token);
+            return true;
+        }
+        finally { _writes.Release(); }
     }
 
     public async Task<SavedConversationSummary[]> List(WorkspaceId workspace, CancellationToken token)
@@ -50,10 +60,15 @@ internal sealed class ConversationStore(IDataProtectionProvider protection, Time
 
     public async Task<SavedConversationSummary?> Rename(WorkspaceId workspace, Guid id, string title, CancellationToken token)
     {
-        if (await Get(workspace, id, token) is not { } original) return null;
-        var updated = original with { Title = title, UpdatedAt = clock.GetUtcNow() };
-        await Write(workspace, updated, replace: true, token);
-        return updated.Summary();
+        await _writes.WaitAsync(token);
+        try
+        {
+            if (await Get(workspace, id, token) is not { } original) return null;
+            var updated = original with { Title = title, UpdatedAt = clock.GetUtcNow() };
+            await Write(workspace, updated, replace: true, token);
+            return updated.Summary();
+        }
+        finally { _writes.Release(); }
     }
 
     public void Delete(WorkspaceId workspace, Guid id)
@@ -61,7 +76,37 @@ internal sealed class ConversationStore(IDataProtectionProvider protection, Time
         if (WorkspaceDirectory(workspace) is { } directory) File.Delete(PathFor(directory, id));
     }
 
+    public async Task DeleteWorkspace(WorkspaceId workspace)
+    {
+        await _writes.WaitAsync();
+        try
+        {
+            // This validates both directories before enumerating any files.
+            if (WorkspaceDirectory(workspace) is not { } directory) return;
+            foreach (var path in Directory.EnumerateFiles(directory))
+                if (Path.GetExtension(path) is Extension or TemporaryExtension) File.Delete(path);
+            Directory.Delete(directory);
+        }
+        catch (DirectoryNotFoundException) { }
+        finally { _writes.Release(); }
+    }
+
+    public void Dispose() => _writes.Dispose();
+
     public static bool IsStorageFailure(Exception error) => error is IOException or UnauthorizedAccessException or CryptographicException or JsonException;
+
+    static async Task<bool> WorkspaceIsActive(WorkspaceId workspace, IReadModels models, CancellationToken token)
+    {
+        // Fold committed events rather than relying on a projection that can lag the deletion reactor.
+        var session = ReadModelSessionId.New();
+        try
+        {
+            var contents = await models.GetInstanceById<WorkspaceContents>(workspace.Value, session);
+            token.ThrowIfCancellationRequested();
+            return contents is { IsDeleted: false };
+        }
+        finally { await models.DehydrateSession(session, typeof(WorkspaceContents), workspace.Value); }
+    }
 
     async Task<SavedConversation?> Read(WorkspaceId workspace, string directory, Guid id, CancellationToken token)
     {
@@ -85,7 +130,7 @@ internal sealed class ConversationStore(IDataProtectionProvider protection, Time
         var data = Protector(workspace, conversation.Id).Protect(JsonSerializer.SerializeToUtf8Bytes(conversation, Json));
         if (data.Length > RecordByteLimit) throw new IOException();
         var directory = WorkspacePath(workspace);
-        var temporary = Path.Combine(directory, $"{Guid.NewGuid():N}.tmp");
+        var temporary = Path.Combine(directory, $"{Guid.NewGuid():N}{TemporaryExtension}");
         var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None, Options = FileOptions.Asynchronous };
         if (!OperatingSystem.IsWindows()) options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
         try

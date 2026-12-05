@@ -11,4 +11,4 @@ Status: Implemented; integration verification pending. Extends [0080](0080-h-adv
 
 ## Deferred
 
-Automatic retention and integration with workspace erasure remain separate work. Delete saved conversations before removing their workspace. If a workspace is already gone, its history is inaccessible in the app; remove its exact local directory under the backend OS profile while the backend is stopped. After an interrupted write, any encrypted `.tmp` files can be removed while the backend is stopped. An explicit Markdown download, a backup, and a provider's retained copy are outside the app's delete control. No new events or MCP changes.
+Workspace deletion now triggers local cleanup on the existing `WorkspaceDeleted` event. Cleanup removes saved conversations and encrypted temporary files for that workspace; a missing directory is success on retry or replay. A save checks the committed workspace state before writing and is serialized against cleanup. Automatic retention remains deferred. An explicit Markdown download, a backup, and a provider's retained copy are outside the app's delete control. No new events or MCP changes.
