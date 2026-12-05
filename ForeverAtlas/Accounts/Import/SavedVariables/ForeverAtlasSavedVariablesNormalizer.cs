@@ -213,6 +213,7 @@ public static class ForeverAtlasSavedVariablesNormalizer
             OwnLoot: fields.Section("ownLoot", OwnLoot),
             RareSightings: fields.Section("rareSightings", RareSightingFields.Read),
             HunterPets: fields.Section("hunterPets", HunterPetFields.Read),
+            DisenchantYields: fields.Section("disenchantYields", DisenchantYieldFields.Read),
             InstanceRecaps: fields.Section("instanceRecaps", InstanceRecapFields.Read),
             RecipeVendorSightings: fields.Section("recipeVendorSightings", ProfessionEvidenceFields.VendorSightings),
             ProfessionSkillLines: fields.Section("professionSkillLines", ProfessionEvidenceFields.SkillLines),

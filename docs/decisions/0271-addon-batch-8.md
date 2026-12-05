@@ -19,3 +19,7 @@ Observe stable contents only in the opened stable and the active pet only at rel
 ## B-471: Alt build comparison
 
 Use existing B-413 active-spec name, tree-point vector, and distinct reading time. The marker is relative to the prior distinct reading in this workspace. Identical or older snapshots do not advance it. Characters with no reading or no earlier comparison remain visible. A new workspace imported from a portable file has its last distinct build but not local comparison history; do not manufacture a prior observation. No new SavedVariables fields or events.
+
+## B-472: Disenchant yield
+
+Extend B-439 source classification and add a Workshop view of retained observed materials per input item and enchanter. Do not estimate input from bags changing, chat target text, material types, or another player's loot. Only attribute a short post-cast window when the client supplies a single matching item source and the player actually receives a material. The source GUID is ephemeral, and no API is called to cast or loot. Forever may not expose the pre-cast item GUID and loot source in compatible forms; if not, the per-item table stays empty and existing source attribution remains unchanged. Live-client verification is required before treating this path as supported.

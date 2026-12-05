@@ -25,9 +25,12 @@ end
 
 ns.On("CHAT_MSG_LOOT", function(value)
     local message = ns.Value(value, "string")
-    if not message or #message > 2048 or (not ns.Enabled(category) and not ns.Enabled("instanceRecaps")) or not ns.character or ns.LiveCharacterKey() ~= ns.characterKey then return end
+    if not message or #message > 2048 or (not ns.Enabled(category) and not ns.Enabled("instanceRecaps") and not ns.Enabled("disenchantYields")) or not ns.character or ns.LiveCharacterKey() ~= ns.characterKey then return end
     local id, count = ownItem(message)
-    if id then ns.ObserveInstanceLoot(id, count) end
+    if id then
+        ns.ObserveInstanceLoot(id, count)
+        ns.ObserveDisenchantReceipt(id, count)
+    end
     if not ns.Enabled(category) then return end
     local now = ns.Now()
     if not id or not now then return end

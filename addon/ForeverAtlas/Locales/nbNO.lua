@@ -246,6 +246,7 @@ ns.L.qolRepairIncrease = "Hev varselgrensen for reparasjon med 1 gull"
 ns.L.storage.sections.trainerVisits = "Trenerbesøk"
 ns.L.storage.sections.rareSightings = "Observasjoner av sjeldne og elitefiender"
 ns.L.storage.sections.hunterPets = "Jegerkjæledyr"
+ns.L.storage.sections.disenchantYields = "Utbytte fra disenchant"
 ns.L.storage.sections.instanceRecaps = "Instansrunder"
 ns.L.storage.sections.ownLoot = "Eget mottatt bytte"
 ns.L.storage.sections.professionSkillLines = "Observerte yrkesferdigheter"
@@ -292,7 +293,7 @@ local collectionTitles = {
     money = "Gullbeholdning", currencies = "Valutaer", professions = "Yrker, oppskrifter og nedkjølingstider",
     stats = "Karakterstatistikk", talents = "Talentfaner, rangeringer og poeng",
     specSnapshot = "Aktiv spesialisering og talentpoeng (ubekreftet)", quests = "Oppdragslogg og IDer for fullførte oppdrag",
-    reputation = "Omdømme", lockouts = "Instans-lockouts", rareSightings = "Observasjoner av sjeldne og elitefiender", hunterPets = "Jegerkjæledyr", instanceEntries = "Instansinnganger", instanceRecaps = "Instansrunder",
+    reputation = "Omdømme", lockouts = "Instans-lockouts", rareSightings = "Observasjoner av sjeldne og elitefiender", hunterPets = "Jegerkjæledyr", disenchantYields = "Utbytte fra disenchant", instanceEntries = "Instansinnganger", instanceRecaps = "Instansrunder",
     worldBuffs = "Verdensforsterkninger på karakteren ved inn- og utlogging", auctions = "Egne auksjonsoppføringer",
     items = "Gjenstandsdetaljer for observerte gjenstands-ID-er", foreverProgression = "Forever-progresjon",
     eventCalendar = "Kalenderobservasjoner ved innlogging (ubekreftet)", apiCapabilities = "Sjekk av klient-API-er (ubekreftet)",

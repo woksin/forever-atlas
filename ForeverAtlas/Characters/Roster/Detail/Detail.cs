@@ -1,3 +1,4 @@
+using ForeverAtlas.Workshop.Enchanting.Yields;
 using ForeverAtlas.Characters.Pets.Roster;
 using ForeverAtlas.Progression.Sightings.Observing;
 using ForeverAtlas.Progression.Instances.Recaps;
@@ -50,6 +51,7 @@ public record CharacterDetail(
     public CharacterRole[]? Roles { get; init; }
     public ExportedRareSightings? RareSightings { get; init; }
     public ExportedHunterPets? HunterPets { get; init; }
+    public ExportedDisenchantYields? DisenchantYields { get; init; }
     public ExportedInstanceRecaps? InstanceRecaps { get; init; }
     public ExportedRepairQuote? RepairQuote { get; init; }
     public ProfessionSkillLineSection? ProfessionSkillLines { get; init; }
@@ -213,6 +215,9 @@ public record CharacterDetail(
 
     public static CharacterDetail? Reduce(HunterPetsObserved observed, CharacterDetail? current) =>
         current is null ? null : current with { HunterPets = observed.Evidence.Merge(current.HunterPets) };
+
+    public static CharacterDetail? Reduce(DisenchantYieldsObserved observed, CharacterDetail? current) =>
+        current is null ? null : current with { DisenchantYields = observed.Evidence.Merge(current.DisenchantYields) };
 
     public static CharacterDetail? Reduce(InstanceRecapsObserved observed, CharacterDetail? current) =>
         current is null ? null : current with { InstanceRecaps = observed.Evidence.Merge(current.InstanceRecaps) };

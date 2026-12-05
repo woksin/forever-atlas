@@ -91,7 +91,7 @@ local function readSlots(snapshot, count)
         local slotType = ns.Integer(ns.Read(GetLootSlotType, "number", slot), 1)
         local ok, _, name, amount = ns.Call(GetLootSlotInfo, slot)
         if itemId and ok and ns.Integer(amount, 1, 1000000) then
-            local kind = slotKind(slot, amount, fishing, cast, canDistinguish)
+            local kind = ns.DisenchantLootSource(slot, itemId, amount) and "disenchant" or slotKind(slot, amount, fishing, cast, canDistinguish)
             local row = rows[itemId]
             if row then
                 row.offered = row.offered + amount

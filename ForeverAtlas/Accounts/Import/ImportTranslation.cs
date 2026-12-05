@@ -1,3 +1,4 @@
+using ForeverAtlas.Workshop.Enchanting.Yields;
 using ForeverAtlas.Characters.Pets.Roster;
 using ForeverAtlas.Progression.Sightings.Observing;
 using ForeverAtlas.Accounts.Import.AddonCost;
@@ -51,6 +52,8 @@ public static class ImportTranslation
                 yield return new(id, new RareSightingsObserved(batchId, rareSightings));
             if (!isDemo && character.Sections.HunterPets is { } hunterPets && hunterPets.IsValid())
                 yield return new(id, new HunterPetsObserved(batchId, hunterPets));
+            if (!isDemo && character.Sections.DisenchantYields is { } disenchantYields && disenchantYields.IsValid())
+                yield return new(id, new DisenchantYieldsObserved(batchId, disenchantYields));
             if (!isDemo && character.Sections.InstanceRecaps is { } recaps && recaps.IsValid())
                 yield return new(id, new InstanceRecapsObserved(batchId, recaps));
             if (!isDemo && id == sourceId && character.Sections.OwnLoot is { } ownLoot &&

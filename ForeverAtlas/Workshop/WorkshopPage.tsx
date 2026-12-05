@@ -17,6 +17,7 @@ import { MarketSelector } from '../Market/MarketSelector';
 import { type SelectedMarket, useSelectedMarket } from '../Market/useSelectedMarket';
 import { byListingValue, ListingValueEvidence, ListingValueHeading } from '../Market/Selling/ListingValues/ListingValueEvidence';
 import { listingValueText } from '../Market/Selling/ListingValues/listingValueText';
+import { DisenchantYieldPanel } from './Enchanting/Yields/DisenchantYieldPanel';
 import { RecipeVendorSightingsPanel } from './Crafting/VendorSightings/RecipeVendorSightingsPanel';
 import { ProfessionSkillLinesPanel } from '../Professions/Matrix/SkillLines/ProfessionSkillLinesPanel';
 import { WhoCanCraftPanel } from './Crafting/Crafters/WhoCanCraftPanel';
@@ -345,6 +346,7 @@ const WorkshopView = ({ workspaceId }: { workspaceId: Guid }) => {
                             : <Typography color='text.secondary'>{text.noDisposals}</Typography>}
                         <Typography variant='caption' color='text.secondary'>{text.disenchantNote}</Typography>
                     </Panel>
+                    {!data.isDemo && <DisenchantYieldPanel workspaceId={workspaceId} />}
                     <NoteList title={text.assumptions} notes={data.assumptions} />
                 </>
             )}
