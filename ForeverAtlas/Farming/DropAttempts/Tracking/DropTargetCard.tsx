@@ -3,6 +3,7 @@
 
 import { useState } from 'react';
 import { Alert, Box, Button, Chip, MenuItem, Paper, TextField, Typography } from '@mui/material';
+import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import type { DropTargetProgress } from './Tracking';
 import { basisLabel, formatChance, parseEstimate, timelineLabel } from './dropAttemptText';
@@ -15,60 +16,71 @@ import { Metric } from '../../../Design/Planning';
 import { CharacterNames } from '../../useCharacterNames';
 import { useCommandRunner } from '../../useCommandRunner';
 import { formatInstant } from '../../money';
+import { fillTemplate } from '../../../Localization/fillTemplate';
+import { farmingText } from '../../farmingText';
 
 const row = { display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' } as const;
 
 const Luck = ({ target }: { target: DropTargetProgress }) => {
+    const { luck } = useTranslation(farmingText).drop;
+    const locale = useLocale()?.formatLocale;
     if (target.estimatedChance == null || target.chanceSeenByNow == null) {
-        return <Typography variant='body2' color='text.secondary'>Drop chance unknown. Atlas ships no drop rates; add your own estimate to see a probability.</Typography>;
+        return <Typography variant='body2' color='text.secondary'>{luck.unknown}</Typography>;
     }
     return (
         <Box>
             <Metric
-                label='Chance of having seen it by now · based on your estimate'
-                value={formatChance(target.chanceSeenByNow)}
-                hint={`1 − (1 − p)^n with your estimate p = ${formatChance(target.estimatedChance)} per attempt and n = ${target.attempts.toLocaleString()} attempts`}
+                label={luck.label}
+                value={formatChance(target.chanceSeenByNow, locale)}
+                hint={fillTemplate(luck.hint, { chance: formatChance(target.estimatedChance, locale), attempts: target.attempts.toLocaleString(locale) })}
             />
             <Typography variant='caption' color='text.secondary'>
-                Your estimate, not a known or official drop rate. Assumes every attempt has the same independent chance.
+                {luck.note}
             </Typography>
         </Box>
     );
 };
 
-const Breakdown = ({ target, characters }: { target: DropTargetProgress; characters: CharacterNames }) => (
+const Breakdown = ({ target, characters }: { target: DropTargetProgress; characters: CharacterNames }) => {
+    const { breakdown } = useTranslation(farmingText).drop;
+    const locale = useLocale()?.formatLocale;
+    return (
     <Box component='details'>
-        <Typography component='summary' variant='subtitle2' sx={{ cursor: 'pointer' }}>Attempts per character and account</Typography>
+        <Typography component='summary' variant='subtitle2' sx={{ cursor: 'pointer' }}>{breakdown.summary}</Typography>
         {target.byCharacter.length === 0
-            ? <Typography variant='body2' color='text.secondary'>No attempts counted yet.</Typography>
+            ? <Typography variant='body2' color='text.secondary'>{breakdown.none}</Typography>
             : <>
                 <Box component='ul' sx={{ my: 0.5, pl: 3 }}>
                     {target.byCharacter.map(entry => (
                         <Typography component='li' variant='body2' key={entry.characterId?.toString() ?? 'none'}>
-                            {entry.characterId ? characters.nameOf(entry.characterId) : 'No character recorded'} · {entry.attempts.toLocaleString()}
-                            {entry.evidence && ` · counted from ${entry.evidence}`}
-                            {entry.lastAttemptAt && ` · last ${formatInstant(entry.lastAttemptAt)}`}
+                            {entry.characterId ? characters.nameOf(entry.characterId) : breakdown.noCharacter} · {entry.attempts.toLocaleString(locale)}
+                            {entry.evidence && fillTemplate(breakdown.countedFrom, { evidence: entry.evidence })}
+                            {entry.lastAttemptAt && fillTemplate(breakdown.last, { when: formatInstant(entry.lastAttemptAt, undefined, locale) })}
                         </Typography>
                     ))}
                 </Box>
                 <Box component='ul' sx={{ my: 0.5, pl: 3 }}>
                     {target.byAccount.map(entry => (
                         <Typography component='li' variant='body2' key={entry.accountAlias?.toString() ?? 'none'}>
-                            {entry.accountAlias ? `Account ${entry.accountAlias}` : 'Account not known'} · {entry.attempts.toLocaleString()}
+                            {entry.accountAlias ? fillTemplate(breakdown.account, { alias: entry.accountAlias.toString() }) : breakdown.accountUnknown} · {entry.attempts.toLocaleString(locale)}
                         </Typography>
                     ))}
                 </Box>
             </>}
     </Box>
-);
+    );
+};
 
-const Timeline = ({ target, characters }: { target: DropTargetProgress; characters: CharacterNames }) => (
+const Timeline = ({ target, characters }: { target: DropTargetProgress; characters: CharacterNames }) => {
+    const { timeline, timelineKinds } = useTranslation(farmingText).drop;
+    const locale = useLocale()?.formatLocale;
+    return (
     <Box component='details'>
-        <Typography component='summary' variant='subtitle2' sx={{ cursor: 'pointer' }}>Timeline</Typography>
+        <Typography component='summary' variant='subtitle2' sx={{ cursor: 'pointer' }}>{timeline.summary}</Typography>
         <Box component='ol' sx={{ my: 0.5, pl: 3 }}>
             {target.timeline.map((entry, index) => (
                 <Typography component='li' variant='body2' key={`${new Date(entry.at).getTime()}:${entry.kind}:${index}`}>
-                    {formatInstant(entry.at)} · {timelineLabel(entry.kind, entry.count)}
+                    {formatInstant(entry.at, undefined, locale)} · {timelineLabel(timelineKinds, entry.kind, entry.count, locale)}
                     {entry.characterId && ` · ${characters.nameOf(entry.characterId)}`}
                     {entry.evidence && ` · ${entry.evidence}`}
                 </Typography>
@@ -76,11 +88,12 @@ const Timeline = ({ target, characters }: { target: DropTargetProgress; characte
         </Box>
         {target.timelineEntries > target.timeline.length && (
             <Typography variant='caption' color='text.secondary'>
-                Showing the latest {target.timeline.length.toLocaleString()} of {target.timelineEntries.toLocaleString()} entries.
+                {fillTemplate(timeline.showing, { shown: target.timeline.length.toLocaleString(locale), total: target.timelineEntries.toLocaleString(locale) })}
             </Typography>
         )}
     </Box>
-);
+    );
+};
 
 /** One hunted item: its count, the luck figure when the player gave an estimate, and the actions on it. */
 export const DropTargetCard = ({ target, characters }: { target: DropTargetProgress; characters: CharacterNames }) => {
@@ -90,6 +103,8 @@ export const DropTargetCard = ({ target, characters }: { target: DropTargetProgr
     const [estimate] = SetDropChanceEstimate.use();
     const [remove] = RemoveDropTarget.use();
     const runner = useCommandRunner();
+    const { card, basis: basisText } = useTranslation(farmingText).drop;
+    const locale = useLocale()?.formatLocale;
     const [characterId, setCharacterId] = useState('');
     const [countText, setCountText] = useState('1');
     const [estimateText, setEstimateText] = useState(target.estimatedChance == null ? '' : String(Number((target.estimatedChance * 100).toPrecision(10))));
@@ -106,85 +121,85 @@ export const DropTargetCard = ({ target, characters }: { target: DropTargetProgr
         record.characterId = character;
         record.count = amount;
         return record.execute();
-    }, 'The attempts could not be added.');
+    }, card.addFailed);
 
     const markObtained = () => runner.run(() => {
         mark.targetId = target.id;
         mark.characterId = character;
         mark.obtainedAt = undefined as never;
         return mark.execute();
-    }, 'The target could not be marked obtained.');
+    }, card.markFailed);
 
     const keepHunting = () => runner.run(() => {
         reopen.targetId = target.id;
         return reopen.execute();
-    }, 'The target could not be reopened.');
+    }, card.reopenFailed);
 
     const saveEstimate = () => runner.run(() => {
         estimate.targetId = target.id;
         estimate.chance = (chance ?? undefined) as never;
         return estimate.execute();
-    }, 'The estimate could not be saved.');
+    }, card.estimateFailed);
 
     const removeTarget = () => runner.run(() => {
         remove.targetId = target.id;
         return remove.execute();
-    }, 'The target could not be removed.');
+    }, card.removeFailed);
 
     return (
         <Paper component='article' variant='outlined' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             <Box sx={row}>
                 <Typography variant='h3' component='h3' sx={{ fontSize: '1.05rem' }}>{target.name}</Typography>
-                <Typography variant='caption' color='text.secondary'>Item {target.itemId}</Typography>
+                <Typography variant='caption' color='text.secondary'>{fillTemplate(card.item, { id: target.itemId })}</Typography>
                 {obtained
-                    ? <Chip size='small' color='success' label={obtained.fromLootLog ? 'Seen in your loot log' : 'Obtained'} />
-                    : <Chip size='small' variant='outlined' label='Hunting' />}
+                    ? <Chip size='small' color='success' label={obtained.fromLootLog ? card.seenInLootLog : card.obtained} />
+                    : <Chip size='small' variant='outlined' label={card.hunting} />}
             </Box>
             <Typography variant='body2' color='text.secondary'>
-                {basisLabel(target)}
-                {target.countFrom ? ` · counted from ${formatInstant(target.countFrom)}` : ' · all your recorded history'}
+                {basisLabel(basisText, target)}
+                {target.countFrom ? fillTemplate(card.countedFrom, { when: formatInstant(target.countFrom, undefined, locale) }) : card.allHistory}
             </Typography>
 
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 3 }}>
                 <Metric
-                    label={obtained ? 'Attempts until obtained' : 'Attempts so far'}
-                    value={target.attempts.toLocaleString()}
-                    hint={`${target.observedAttempts.toLocaleString()} from your observations · ${target.manualAttempts.toLocaleString()} added by hand`}
+                    label={obtained ? card.attemptsUntil : card.attemptsSoFar}
+                    value={target.attempts.toLocaleString(locale)}
+                    hint={fillTemplate(card.attemptsHint, { observed: target.observedAttempts.toLocaleString(locale), manual: target.manualAttempts.toLocaleString(locale) })}
                 />
                 <Luck target={target} />
             </Box>
 
             {obtained && (
-                <Alert severity='success' action={<Button size='small' color='inherit' disabled={runner.busy} onClick={keepHunting}>Keep hunting</Button>}>
+                <Alert severity='success' action={<Button size='small' color='inherit' disabled={runner.busy} onClick={keepHunting}>{card.keepHunting}</Button>}>
                     {obtained.fromLootLog
-                        ? `The item was visible in a loot window on ${formatInstant(obtained.at)}. The loot log records visible loot, not confirmed pickups.`
-                        : `Marked obtained by hand on ${formatInstant(obtained.at)}${obtained.characterId ? ` for ${characters.nameOf(obtained.characterId)}` : ''}.`}
+                        ? fillTemplate(card.lootLogAlert, { when: formatInstant(obtained.at, undefined, locale) })
+                        : fillTemplate(card.manualAlert, { when: formatInstant(obtained.at, undefined, locale), who: obtained.characterId ? fillTemplate(card.manualAlertFor, { name: characters.nameOf(obtained.characterId) }) : '' })}
                 </Alert>
             )}
 
             <Box sx={row}>
-                <TextField select label='Character' size='small' value={characterId} sx={{ minWidth: 180 }} onChange={event => setCharacterId(event.target.value)}>
-                    <MenuItem value=''>No character</MenuItem>
+                <TextField select label={card.character} size='small' value={characterId} sx={{ minWidth: 180 }} onChange={event => setCharacterId(event.target.value)}>
+                    <MenuItem value=''>{card.noCharacter}</MenuItem>
                     {characters.options.map(option => <MenuItem key={option.id} value={option.id}>{option.name}</MenuItem>)}
                 </TextField>
-                <Button variant='contained' disabled={runner.busy || markedByHand} onClick={() => add(1)}>+1 attempt</Button>
-                <TextField label='Attempts' size='small' value={countText} sx={{ width: 110 }} onChange={event => setCountText(event.target.value)}
-                    helperText='Negative corrects' />
-                <Button variant='outlined' disabled={runner.busy || markedByHand || count === 0} onClick={() => add(count)}>Add</Button>
-                {!markedByHand && <Button variant='outlined' color='success' disabled={runner.busy} onClick={markObtained}>Mark obtained</Button>}
+                <Button variant='contained' disabled={runner.busy || markedByHand} onClick={() => add(1)}>{card.plusOne}</Button>
+                <TextField label={card.attempts} size='small' value={countText} sx={{ width: 110 }} onChange={event => setCountText(event.target.value)}
+                    helperText={card.negativeCorrects} />
+                <Button variant='outlined' disabled={runner.busy || markedByHand || count === 0} onClick={() => add(count)}>{card.add}</Button>
+                {!markedByHand && <Button variant='outlined' color='success' disabled={runner.busy} onClick={markObtained}>{card.markObtained}</Button>}
             </Box>
 
             <Box sx={row}>
-                <TextField label='Your estimate, % per attempt' size='small' value={estimateText} sx={{ minWidth: 220 }}
+                <TextField label={card.estimate} size='small' value={estimateText} sx={{ minWidth: 220 }}
                     onChange={event => setEstimateText(event.target.value)} error={chance === undefined}
-                    helperText={chance === undefined ? 'Above 0 and up to 100, or empty for unknown.' : 'Empty means unknown'} />
-                <Button variant='outlined' disabled={runner.busy || chance === undefined} onClick={saveEstimate}>Save estimate</Button>
+                    helperText={chance === undefined ? card.estimateInvalid : card.estimateEmpty} />
+                <Button variant='outlined' disabled={runner.busy || chance === undefined} onClick={saveEstimate}>{card.saveEstimate}</Button>
                 {confirmRemove
                     ? <>
-                        <Button color='error' variant='contained' disabled={runner.busy} onClick={removeTarget}>Remove target and its hand-added attempts</Button>
-                        <Button onClick={() => setConfirmRemove(false)}>Cancel</Button>
+                        <Button color='error' variant='contained' disabled={runner.busy} onClick={removeTarget}>{card.removeConfirm}</Button>
+                        <Button onClick={() => setConfirmRemove(false)}>{card.cancel}</Button>
                     </>
-                    : <Button color='error' onClick={() => setConfirmRemove(true)}>Remove</Button>}
+                    : <Button color='error' onClick={() => setConfirmRemove(true)}>{card.remove}</Button>}
             </Box>
             {runner.error && <Alert severity='error'>{runner.error}</Alert>}
 

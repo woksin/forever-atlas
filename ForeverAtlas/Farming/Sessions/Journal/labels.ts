@@ -5,30 +5,33 @@ import { FarmCostCategory } from '../FarmCostCategory';
 import { FarmSaleChannel } from '../FarmSaleChannel';
 import { FarmCashKind } from '../FarmCashKind';
 import { LootValueBasis } from '../LootValueBasis';
+import type { FarmingText } from '../../farmingText';
 
-export const costCategoryLabels: Record<FarmCostCategory, string> = {
-    [FarmCostCategory.repairs]: 'Repairs',
-    [FarmCostCategory.consumables]: 'Consumables',
-    [FarmCostCategory.ammo]: 'Ammo',
-    [FarmCostCategory.travel]: 'Travel',
-    [FarmCostCategory.deposits]: 'Deposits',
-    [FarmCostCategory.other]: 'Other',
-};
+type Labels = FarmingText['labels'];
 
-export const saleChannelLabels: Record<FarmSaleChannel, string> = {
-    [FarmSaleChannel.vendor]: 'Vendor',
-    [FarmSaleChannel.auction]: 'Auction',
-    [FarmSaleChannel.trade]: 'Trade',
-};
+export const costCategoryLabels = (text: Labels): Record<FarmCostCategory, string> => ({
+    [FarmCostCategory.repairs]: text.costCategory.repairs,
+    [FarmCostCategory.consumables]: text.costCategory.consumables,
+    [FarmCostCategory.ammo]: text.costCategory.ammo,
+    [FarmCostCategory.travel]: text.costCategory.travel,
+    [FarmCostCategory.deposits]: text.costCategory.deposits,
+    [FarmCostCategory.other]: text.costCategory.other,
+});
 
-export const cashKindLabels: Record<FarmCashKind, string> = {
-    [FarmCashKind.rawGold]: 'Raw gold',
-    [FarmCashKind.sale]: 'Sale',
-    [FarmCashKind.cost]: 'Cost',
-};
+export const saleChannelLabels = (text: Labels): Record<FarmSaleChannel, string> => ({
+    [FarmSaleChannel.vendor]: text.saleChannel.vendor,
+    [FarmSaleChannel.auction]: text.saleChannel.auction,
+    [FarmSaleChannel.trade]: text.saleChannel.trade,
+});
 
-export const valueBasisLabels: Record<LootValueBasis, string> = {
-    [LootValueBasis.unknown]: 'No price',
-    [LootValueBasis.referenceEstimate]: 'Reference estimate',
-    [LootValueBasis.vendorPrice]: 'Vendor price',
-};
+export const cashKindLabels = (text: Labels): Record<FarmCashKind, string> => ({
+    [FarmCashKind.rawGold]: text.cashKind.rawGold,
+    [FarmCashKind.sale]: text.cashKind.sale,
+    [FarmCashKind.cost]: text.cashKind.cost,
+});
+
+export const valueBasisLabels = (text: Labels): Record<LootValueBasis, string> => ({
+    [LootValueBasis.unknown]: text.valueBasis.unknown,
+    [LootValueBasis.referenceEstimate]: text.valueBasis.referenceEstimate,
+    [LootValueBasis.vendorPrice]: text.valueBasis.vendorPrice,
+});

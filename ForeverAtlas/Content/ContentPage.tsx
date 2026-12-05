@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useState } from 'react';
+import { useTranslation } from '@cratis/arc.react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Box, Button, Tab, Tabs, Typography } from '@mui/material';
 import { ContentTimeline } from './Timeline/Listing/ContentTimeline';
@@ -14,9 +15,11 @@ import { BacktestPanel } from '../Forecasting/Backtests/BacktestPanel';
 import { CorrectionReviewQueue } from './Corrections/KnowledgeCorrections/CorrectionReviewQueue';
 import { ProposeCorrectionForm } from './Corrections/KnowledgeCorrections/ProposeCorrectionForm';
 import { ContentFactPanel, FixtureNotice } from './ContentFactPanel';
+import { contentText } from './contentText';
 
 /** Content intelligence: the verified timeline with audit and impact. */
 export const ContentPage = () => {
+    const { page } = useTranslation(contentText);
     const location = useLocation();
     const navigate = useNavigate();
     const [tab, setTab] = useState(location.pathname.startsWith('/content/review') ? 'review' : 'timeline');
@@ -31,17 +34,17 @@ export const ContentPage = () => {
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Typography variant='h4' component='h1'>Content</Typography>
-            <Typography color='text.secondary'>Patch and release facts with source, status and audit. Only verified facts drive plans and forecasts.</Typography>
-            <Tabs value={tab} onChange={(_, value) => changeTab(value)} aria-label='Content sections'>
-                <Tab value='timeline' label='Timeline' />
-                <Tab value='review' label='Review' />
-                <Tab value='forecasts' label='Forecasts' />
-                <Tab value='backtests' label='Backtests' />
+            <Typography variant='h4' component='h1'>{page.title}</Typography>
+            <Typography color='text.secondary'>{page.intro}</Typography>
+            <Tabs value={tab} onChange={(_, value) => changeTab(value)} aria-label={page.sections}>
+                <Tab value='timeline' label={page.timeline} />
+                <Tab value='review' label={page.review} />
+                <Tab value='forecasts' label={page.forecasts} />
+                <Tab value='backtests' label={page.backtests} />
             </Tabs>
             {tab === 'timeline' && (
                 <>
-                <Box><Button variant='outlined' onClick={() => changeTab('review')}>Propose correction</Button></Box>
+                <Box><Button variant='outlined' onClick={() => changeTab('review')}>{page.proposeCorrection}</Button></Box>
                 <FixtureNotice />
                 <LoadContentFixtureButton />
                 <ContentTimeline onOpenFact={setOpenFact} />

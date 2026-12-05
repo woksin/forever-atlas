@@ -2,6 +2,8 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { Chip } from '@mui/material';
+import { useTranslation } from '@cratis/arc.react';
+import { contentText } from './contentText';
 import { ContentFactStatus } from './ContentFactStatus';
 import { factStatusLabels } from './labels';
 
@@ -14,13 +16,19 @@ const colors: Record<ContentFactStatus, 'default' | 'success' | 'warning' | 'inf
 };
 
 /** Status of a content fact. Tentative, cancelled and rejected are outlined: they do not drive plans. */
-export const FactStatusChip = ({ status }: { status: ContentFactStatus }) => (
+export const FactStatusChip = ({ status }: { status: ContentFactStatus }) => {
+    const { common, labels } = useTranslation(contentText);
+    return (
     <Chip
         size='small'
-        label={factStatusLabels[status] ?? 'Unknown'}
+        label={factStatusLabels(labels.factStatus)[status] ?? common.unknown}
         color={colors[status] ?? 'default'}
         variant={status === ContentFactStatus.confirmed || status === ContentFactStatus.rescheduled ? 'filled' : 'outlined'}
     />
-);
+    );
+};
 
-export const FixtureChip = () => <Chip size='small' variant='outlined' color='warning' label='Fixture' title='Synthetic fixture data, not real game information' />;
+export const FixtureChip = () => {
+    const { factPanel } = useTranslation(contentText);
+    return <Chip size='small' variant='outlined' color='warning' label={factPanel.fixture} title={factPanel.fixtureTitle} />;
+};
