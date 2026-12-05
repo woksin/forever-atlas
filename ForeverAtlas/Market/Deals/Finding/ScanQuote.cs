@@ -15,6 +15,8 @@ internal record ScanQuote(
     int ItemId, long AskCopper, long? UnitsListed, DateTimeOffset ObservedAt, string Source, string FactType, bool IsFixture,
     bool IsStale, long? TypicalCopper, int SampleCount, string Confidence)
 {
+    internal PriceHistoryDepth? HistoryDepth { get; init; }
+
     internal static ScanQuote? From(int itemId, AuctionSourceObservation[]? sources, PriceSourceRule[]? order, bool demoWorkspace, DateTimeOffset now, TimeSpan maxAge)
     {
         var chosen = ChooseSource(sources ?? [], order, demoWorkspace, now, maxAge);
@@ -24,10 +26,12 @@ internal record ScanQuote(
         }
 
         var earlier = EarlierPrices(chosen);
+        var depth = PriceHistoryDepth.From(earlier.Select(point => point.ObservedAt));
         return new(
             itemId, chosen.MinAskCopper!.Value, chosen.Quantity, chosen.ObservedAt, chosen.ProviderId.Value, chosen.FactType,
-            chosen.IsFixture, IsStale(chosen, now, maxAge), RobustStatistics.Median(earlier, RobustStatistics.MinimumSamplesForReference), earlier.Length,
-            ItemPrice.ConfidenceOf(chosen.MinAskCopper, earlier.Length, chosen.Quantity));
+            chosen.IsFixture, IsStale(chosen, now, maxAge), depth.IsWarmingUp ? null : RobustStatistics.Median(
+                earlier.Select(point => point.MedianCopper!.Value).ToArray(), RobustStatistics.MinimumSamplesForReference), depth.Scans,
+            ItemPrice.ConfidenceOf(chosen.MinAskCopper, depth.Scans, chosen.Quantity)) { HistoryDepth = depth };
     }
 
     static AuctionSourceObservation? ChooseSource(
@@ -44,15 +48,15 @@ internal record ScanQuote(
         return ranked.OrderBy(source => IsStale(source, now, maxAge)).FirstOrDefault();
     }
 
-    static long[] EarlierPrices(AuctionSourceObservation chosen) =>
+    static PricePoint[] EarlierPrices(AuctionSourceObservation chosen) =>
         (chosen.Window ?? []).Where(point => point.ObservedAt < chosen.ObservedAt
                 && chosen.ObservedAt - point.ObservedAt <= ItemPrice.Horizon
                 && point.MedianCopper is > 0 and <= VendorFloorQuote.MaxSafeCopper)
-            .Select(point => point.MedianCopper!.Value).ToArray();
+            .ToArray();
 
     // An inferred time is the latest the scan can have happened, so it is never treated as fresh.
     static bool IsStale(AuctionSourceObservation source, DateTimeOffset now, TimeSpan maxAge) =>
         source.FactType == FactTypes.Inferred || now - source.ObservedAt > maxAge;
 
-    internal DealEvidence Evidence() => new(Source, FactType, ObservedAt, IsStale, IsFixture, SampleCount, Confidence, UnitsListed);
+    internal DealEvidence Evidence() => new(Source, FactType, ObservedAt, IsStale, IsFixture, SampleCount, Confidence, UnitsListed) { HistoryDepth = HistoryDepth };
 }

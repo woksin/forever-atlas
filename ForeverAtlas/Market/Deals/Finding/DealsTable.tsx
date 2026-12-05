@@ -8,6 +8,7 @@ import { Box, Button, Chip, Collapse, Link as MuiLink, Paper, Table, TableBody, 
 import { Link } from 'react-router-dom';
 import { scrollTableSx } from '../../../Design/responsive';
 import { formatCopper, formatRelative } from '../../../Design/format';
+import { PriceHistoryLabel } from '../../../Economy/Pricing/PriceHistoryLabel';
 import { StockDetails, StockSummary } from '../../../Inventory/Stock/Claims/StockEvidence';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { dealLabel, dealText } from '../dealText';
@@ -34,7 +35,7 @@ const Evidence = ({ deal }: { deal: MarketDeal }) => {
             {evidence.isStale && <Chip size='small' color='error' label={table.stale} />}
             {evidence.isFixture && <Chip size='small' color='warning' label={table.fixture} />}
             <Chip size='small' variant='outlined' label={format.fill(table.source, { source: evidence.source })} />
-            <Chip size='small' variant='outlined' label={format.fill(table.history, { count: evidence.sampleCount })} />
+            <PriceHistoryLabel depth={evidence.historyDepth} />
             {deal.kind !== 'below-vendor' && <Chip size='small' variant='outlined'
                 label={format.fill(table.confidence, { level: dealLabel(confidence, evidence.confidence) })} />}
         </Box>

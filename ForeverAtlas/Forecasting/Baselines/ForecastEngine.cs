@@ -1,3 +1,5 @@
+using ForeverAtlas.Economy.Pricing;
+
 namespace ForeverAtlas.Forecasting.Baselines;
 
 /// <summary>A priced point of a series.</summary>
@@ -75,6 +77,20 @@ public static class ForecastEngine
     public static TimeSpan StaleAfter(ForecastHorizon horizon) =>
         Max(TimeSpan.FromHours(6), Min(TimeSpan.FromHours(48), horizon.Duration() / 2));
 
+    static bool EnoughScanDays(ArraySegment<PricePoint> history)
+    {
+        var days = 0;
+        DateTime? previousDay = null;
+        foreach (var point in history)
+        {
+            var day = point.At.UtcDateTime.Date;
+            if (day == previousDay) continue;
+            if (++days >= PriceHistoryDepth.MinimumScanDays) return true;
+            previousDay = day;
+        }
+        return false;
+    }
+
     /// <summary>
     /// Builds the window a model may see at the cutoff. Nothing observed or verified after the cutoff gets in.
     /// </summary>
@@ -103,6 +119,12 @@ public static class ForecastEngine
         if (cutoff - history[^1].At > StaleAfter(horizon))
         {
             return ForecastUnavailableReason.StaleData;
+        }
+
+        // The window is sorted; stop as soon as it covers enough different UTC scan days.
+        if (!EnoughScanDays(history))
+        {
+            return ForecastUnavailableReason.InsufficientHistory;
         }
 
         var returns = HorizonLogReturns(history, horizon);

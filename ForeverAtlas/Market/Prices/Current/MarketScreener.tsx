@@ -6,6 +6,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Box, Checkbox, FormControlLabel, Paper, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TableSortLabel, Tabs, TextField, Typography } from '@mui/material';
 import { scrollTableSx } from '../../../Design/responsive';
 import { ItemPrice, PricesInMarket } from './Current';
+import { ReferencePrice } from './ReferencePrice';
 import { AlertChip } from './AlertChip';
 import { ScreenerView } from './ScreenerView';
 import { QueryState } from '../../../Design/QueryState';
@@ -162,7 +163,7 @@ export const MarketScreener = ({ marketKey, watchlist, renderWatch, itemWorkspac
                                             {' '}<AlertChip askCopper={price.askCopper} watched={watched.get(price.itemId)} />
                                         </TableCell>
                                         <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{price.askCopper == null ? <Typography variant='body2' color='text.secondary'>{text.screener.noneListed}</Typography> : formatPrice(price.askCopper)}</TableCell>
-                                        <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatPrice(price.referenceCopper)}</TableCell>
+                                        <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}><ReferencePrice price={price} /></TableCell>
                                         <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatQuantity(price.depthNearAskQuantity)}</TableCell>
                                         <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatQuantity(price.listings)}</TableCell>
                                         <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatPrice(price.spreadCopper)}</TableCell>

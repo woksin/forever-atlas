@@ -1,3 +1,5 @@
+using ForeverAtlas.Economy.Pricing;
+
 namespace ForeverAtlas.Market.Prices;
 
 /// <summary>
@@ -7,7 +9,7 @@ namespace ForeverAtlas.Market.Prices;
 public static class RobustStatistics
 {
     /// <summary>Fewest observations a reference median is computed from.</summary>
-    public const int MinimumSamplesForReference = 3;
+    public const int MinimumSamplesForReference = PriceHistoryDepth.MinimumScans;
 
     /// <summary>Fewest returns a volatility is computed from.</summary>
     public const int MinimumReturnsForVolatility = 8;

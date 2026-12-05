@@ -1,3 +1,6 @@
+using System.Reactive.Linq;
+using ForeverAtlas.Economy.Pricing;
+
 namespace ForeverAtlas.Market.Prices.Current;
 
 /// <summary>
@@ -30,6 +33,9 @@ public record ItemPrice(
     bool IsFixture,
     IEnumerable<PricePoint> Window)
 {
+    public PriceHistoryDepth? ReferenceHistoryDepth { get; init; }
+    public PriceHistoryDepth? AskHistoryDepth { get; init; }
+
     /// <summary>Method label of the reference price, shown beside it and kept with every quote.</summary>
     public const string MedianOfWindow = "median-of-7d-snapshot-medians-v1";
 
@@ -44,13 +50,34 @@ public record ItemPrice(
     static readonly TimeSpan _weekTolerance = TimeSpan.FromHours(24);
 
     public static ISubject<IEnumerable<ItemPrice>> PricesInMarket(MarketKey marketKey, IReadModels rm) =>
-        rm.Observe<ItemPrice>(price => price.MarketKey == marketKey);
+        rm.Observe<ItemPrice>(price => price.MarketKey == marketKey).Select(WithoutThinReferences).AsLiveQuery();
 
     public static ISubject<IEnumerable<ItemPrice>> PriceForItem(MarketKey marketKey, int itemId, IReadModels rm)
     {
         var id = MarketItemId.For(marketKey, itemId);
-        return rm.Observe<ItemPrice>(price => price.Id == id);
+        return rm.Observe<ItemPrice>(price => price.Id == id).Select(WithoutThinReferences).AsLiveQuery();
     }
+
+    internal PriceHistoryDepth HistoryDepth() => FactType == FactTypes.Inferred
+        ? PriceHistoryDepth.Empty : DepthOf(Window ?? []);
+
+    internal long? SupportedReference() => HistoryDepth().IsWarmingUp ? null : ReferenceCopper;
+
+    static IEnumerable<ItemPrice> WithoutThinReferences(IEnumerable<ItemPrice> prices) => prices.Select(price =>
+    {
+        var reference = price.HistoryDepth();
+        var ask = price.FactType == FactTypes.Inferred ? PriceHistoryDepth.Empty : PriceHistoryDepth.From((price.Window ?? [])
+            .Where(point => !point.IsInferred && point.AskCopper is > 0).Select(point => point.ObservedAt));
+        return price with
+        {
+            ReferenceCopper = reference.IsWarmingUp ? null : price.ReferenceCopper,
+            ReferenceHistoryDepth = reference,
+            AskHistoryDepth = ask
+        };
+    });
+
+    static PriceHistoryDepth DepthOf(IEnumerable<PricePoint> window) =>
+        PriceHistoryDepth.From(window.Where(point => !point.IsInferred && point.MedianCopper is > 0).Select(point => point.ObservedAt));
 
     public static ItemPrice? Reduce(MarketSnapshotsObserved observed, ItemPrice? current, EventContext context)
     {
@@ -73,7 +100,10 @@ public record ItemPrice(
 
         var merged = PriceSeries.Merge(
             current?.Window ?? Enumerable.Empty<PricePoint>(),
-            incoming.Select(snapshot => new PricePoint(snapshot.ObservedAt, snapshot.MinAskCopper, snapshot.MedianAskCopper ?? snapshot.MinAskCopper)),
+            incoming.Select(snapshot => new PricePoint(snapshot.ObservedAt, snapshot.MinAskCopper, snapshot.MedianAskCopper ?? snapshot.MinAskCopper)
+            {
+                IsInferred = observed.FactType == FactTypes.Inferred
+            }),
             point => point.ObservedAt);
         var latestAt = merged[^1].ObservedAt;
         var window = merged.Where(point => point.ObservedAt >= latestAt - Horizon).ToArray();
@@ -81,7 +111,7 @@ public record ItemPrice(
         var newest = incoming[^1];
         var newestIsLatest = newest.ObservedAt == latestAt;
 
-        var marks = window.Where(point => point.MedianCopper is not null).Select(point => point.MedianCopper!.Value).ToArray();
+        var marks = window.Where(point => point.MedianCopper is > 0).Select(point => point.MedianCopper!.Value).ToArray();
         var depthNearAsk = newestIsLatest ? NearAsk(newest) : current?.DepthNearAskQuantity;
         var listings = newestIsLatest ? newest.Listings : current?.Listings;
         var quantity = newestIsLatest ? newest.Quantity : current?.AvailableQuantity;
@@ -93,7 +123,9 @@ public record ItemPrice(
             observed.ItemName,
             ItemCategories.Normalize(observed.Category),
             latest.AskCopper,
-            RobustStatistics.Median(marks, RobustStatistics.MinimumSamplesForReference),
+            DepthOf(window).IsWarmingUp ? null : RobustStatistics.Median(
+                window.Where(point => !point.IsInferred && point.MedianCopper is > 0).Select(point => point.MedianCopper!.Value),
+                RobustStatistics.MinimumSamplesForReference),
             MedianOfWindow,
             depthNearAsk,
             listings,
@@ -146,4 +178,7 @@ public record ItemPrice(
 /// One observation in the rolling window. <paramref name="MedianCopper"/> is the quantity-weighted median ask of that snapshot,
 /// or the minimum ask when the provider reported no median. Null means nothing was listed or reported.
 /// </summary>
-public record PricePoint(DateTimeOffset ObservedAt, long? AskCopper, long? MedianCopper);
+public record PricePoint(DateTimeOffset ObservedAt, long? AskCopper, long? MedianCopper)
+{
+    public bool IsInferred { get; init; }
+}

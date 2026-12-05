@@ -34,7 +34,7 @@ export const pricesText = defineTranslations('en', {
         columns: {
             itemName: { label: 'Item', hint: 'Item name' },
             askCopper: { label: 'Ask', hint: 'Lowest unit price listed at the latest observation' },
-            referenceCopper: { label: 'Reference', hint: 'Median of the snapshot medians over the last 7 days; needs at least 3 priced snapshots' },
+            referenceCopper: { label: 'Reference', hint: 'Median of the snapshot medians over the last 7 days; needs at least 3 priced scans on 3 different UTC days' },
             depthNearAskQuantity: { label: 'Near ask', hint: 'Units listed within 5% above the ask, when the source reported the book' },
             listings: { label: 'Listings', hint: 'Auctions listed at the latest observation' },
             spreadCopper: { label: 'Spread', hint: 'Latest snapshot median minus the ask' },
@@ -170,7 +170,7 @@ export const pricesText = defineTranslations('en', {
             columns: {
                 itemName: { label: 'Vare', hint: 'Varenavn' },
                 askCopper: { label: 'Salgspris', hint: 'Laveste enhetspris til salgs ved siste observasjon' },
-                referenceCopper: { label: 'Referanse', hint: 'Median av øyeblikksbildenes medianer de siste 7 dagene; krever minst 3 prisede øyeblikksbilder' },
+                referenceCopper: { label: 'Referanse', hint: 'Median av øyeblikksbildenes medianer de siste 7 dagene; krever minst 3 skanninger med pris på 3 forskjellige UTC-dager' },
                 depthNearAskQuantity: { label: 'Nær salgspris', hint: 'Enheter til salgs innenfor 5 % over salgsprisen, når kilden rapporterte ordreboken' },
                 listings: { label: 'Oppføringer', hint: 'Auksjoner til salgs ved siste observasjon' },
                 spreadCopper: { label: 'Spenn', hint: 'Siste median fra øyeblikksbilde minus salgsprisen' },

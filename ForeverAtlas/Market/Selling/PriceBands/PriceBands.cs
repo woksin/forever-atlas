@@ -1,5 +1,7 @@
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Economy.Pricing;
+using ForeverAtlas.Market.Prices.Current;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Market.Auctions.Monitoring;
@@ -56,7 +58,10 @@ public record ObservedListingLog(CharacterId Id, WorkspaceId WorkspaceId, bool I
 }
 
 /// <summary>Outcomes whose listing price fell in one band. The rate is null below the minimum sample.</summary>
-public record PriceBandOutcomes(string Band, int Sold, int Expired, int Cancelled, int SampleSize, decimal? SellThrough);
+public record PriceBandOutcomes(string Band, int Sold, int Expired, int Cancelled, int SampleSize, decimal? SellThrough)
+{
+    public PriceHistoryDepth? HistoryDepth { get; init; }
+}
 
 /// <summary>
 /// Sell-through of one item by listing price relative to the market value when the listing was observed.
@@ -67,6 +72,8 @@ public record ItemPriceBandHistory(
     int WindowDays, int MinimumOutcomes, int MatchWindowHours, int MarketValueMaxAgeHours, int LowerPercent, int UpperPercent,
     int Outcomes, int PriceUnknown, int NoMarketValue, PriceBandOutcomes[] Bands)
 {
+    public PriceHistoryDepth? WarmingUpDepth { get; init; }
+
     public const string Below = "below";
     public const string Near = "near";
     public const string Above = "above";
@@ -92,7 +99,7 @@ public record ItemPriceBandHistory(
                 (evidence, logs, characters, histories) =>
                     Summarize(itemId, AuctionOutcomeHistory.Select(evidence, new(null, itemId), clock.GetUtcNow()),
                         new(logs, characters, histories.Recent, histories.Aggregated)))
-                .Scan((previous, current) => previous.Bands.SequenceEqual(current.Bands) &&
+                .Scan((previous, current) => previous.Bands.SequenceEqual(current.Bands) && previous.WarmingUpDepth == current.WarmingUpDepth &&
                     (previous.Outcomes, previous.PriceUnknown, previous.NoMarketValue) == (current.Outcomes, current.PriceUnknown, current.NoMarketValue)
                         ? previous : current)
                 .DistinctUntilChanged()
@@ -166,12 +173,16 @@ public record ItemPriceBandHistory(
 
     static PriceBandOutcomes Count(string band, IEnumerable<Observation> rows)
     {
-        var counts = rows.CountBy(row => row.Kind).ToDictionary(pair => pair.Key, pair => pair.Value);
+        var evidence = rows.ToArray();
+        var counts = evidence.CountBy(row => row.Kind).ToDictionary(pair => pair.Key, pair => pair.Value);
         var sold = counts.GetValueOrDefault(AuctionMailKind.Sale);
         var expired = counts.GetValueOrDefault(AuctionMailKind.Expired);
         var cancelled = counts.GetValueOrDefault(AuctionMailKind.Cancelled);
         var sample = sold + expired + cancelled;
-        return new(band, sold, expired, cancelled, sample, sample >= AuctionOutcomeHistory.Minimum ? (decimal)sold / sample : null);
+        return new(band, sold, expired, cancelled, sample, sample >= AuctionOutcomeHistory.Minimum ? (decimal)sold / sample : null)
+        {
+            HistoryDepth = evidence.Select(row => row.Depth).OrderBy(depth => depth.Scans).ThenBy(depth => depth.Days).FirstOrDefault()
+        };
     }
 
     internal static ItemPriceBandHistory Summarize(int itemId, AuctionOutcomeHistory.OutcomeSelection selection, ListingEvidence listed)
@@ -187,6 +198,7 @@ public record ItemPriceBandHistory(
         var banded = new List<Observation>();
         var priceUnknown = 0;
         var noMarketValue = 0;
+        PriceHistoryDepth? warmingUp = null;
 
         // Listings and outcomes are compared within one character and one source, as the outcome counts are.
         foreach (var group in outcomes.Select(entry => entry.Row).GroupBy(row => (row.CharacterId, row.IsJournalator)))
@@ -201,12 +213,24 @@ public record ItemPriceBandHistory(
             {
                 var bands = candidates.Select(listing => listing.Band).Distinct().ToArray();
                 if (overClaimed || bands.Length != 1) priceUnknown++;
-                else if (bands[0] is not { } band) noMarketValue++;
-                else banded.Add(new(outcome.Kind, band));
+                else if (bands[0] is not { } band)
+                {
+                    noMarketValue++;
+                    var thin = candidates.Select(listing => listing.Depth).OfType<PriceHistoryDepth>()
+                        .Where(depth => depth.IsWarmingUp).OrderByDescending(depth => depth.Scans).ThenByDescending(depth => depth.Days).FirstOrDefault();
+                    if (thin is not null && (warmingUp is null || thin.Scans > warmingUp.Scans)) warmingUp = thin;
+                }
+                else
+                {
+                    var depth = candidates.Select(listing => listing.Depth).OfType<PriceHistoryDepth>()
+                        .OrderBy(depth => depth.Scans).ThenBy(depth => depth.Days).First();
+                    banded.Add(new(outcome.Kind, band, depth));
+                }
             }
         }
 
-        return Result(banded.Count + priceUnknown + noMarketValue, priceUnknown, noMarketValue, banded);
+        var result = Result(banded.Count + priceUnknown + noMarketValue, priceUnknown, noMarketValue, banded);
+        return result with { Bands = banded.Count == 0 && warmingUp is not null ? [] : result.Bands, WarmingUpDepth = warmingUp };
     }
 
     static IEnumerable<Listing> Listings(int itemId, ListingEvidence listed, IEnumerable<AuctionOutcomeHistory.LoggedPosting> postings)
@@ -220,18 +244,34 @@ public record ItemPriceBandHistory(
             .Select(posting => (Id: posting.CharacterId, posting.Quantity, posting.BuyoutCopper, ListedAt: posting.At, LastSeenAt: posting.At, IsJournalator: true));
         var aggregated = (listed.Aggregated ?? []).GroupBy(asks => asks.MarketKey)
             .ToDictionary(group => group.Key, group => group.SelectMany(asks => asks.Buckets).OrderBy(bucket => bucket.FirstObservedAt).ToArray());
-        return seen.Concat(posted).Select((row, index) => new Listing(
-            index, row.Id, row.Quantity, row.BuyoutCopper, row.ListedAt, row.LastSeenAt, row.IsJournalator,
-            markets.GetValueOrDefault(row.Id) is { } market
+        return seen.Concat(posted).Select((row, index) =>
+        {
+            var evidence = markets.GetValueOrDefault(row.Id) is { } market
                 ? BandAt((decimal)row.BuyoutCopper / row.Quantity, row.ListedAt, series.GetValueOrDefault(market) ?? [], aggregated.GetValueOrDefault(market) ?? [])
-                : null));
+                : default;
+            return new Listing(index, row.Id, row.Quantity, row.BuyoutCopper, row.ListedAt, row.LastSeenAt, row.IsJournalator, evidence.Band, evidence.Depth);
+        });
     }
 
     // A recent observation decides when there is one. Otherwise the bucket that replaced the pruned observations may.
-    static string? BandAt(decimal unitBuyout, DateTimeOffset at, HistoryPoint[] points, AnalyticalBucket[] buckets) =>
-        points.LastOrDefault(point => point.ObservedAt <= at) is { } point && at - point.ObservedAt <= _marketValueMaxAge
-            ? BandOf(unitBuyout, point.MinAskCopper is { } ask and > 0 ? ask : null)
-            : BandInBucket(unitBuyout, at, buckets);
+    static (string? Band, PriceHistoryDepth? Depth) BandAt(decimal unitBuyout, DateTimeOffset at, HistoryPoint[] points, AnalyticalBucket[] buckets)
+    {
+        var point = points.LastOrDefault(point => point.ObservedAt <= at);
+        var hasRecent = point is not null && at - point.ObservedAt <= _marketValueMaxAge;
+        var source = hasRecent ? point!.ProviderId : buckets.LastOrDefault(bucket => bucket.LastObservedAt <= at)?.ProviderId;
+        if (source is null) return (null, PriceHistoryDepth.Empty);
+
+        var from = at - ItemPrice.Horizon;
+        var raw = points.Where(row => row.ProviderId == source && row.ObservedAt >= from && row.ObservedAt <= at).ToArray();
+        var firstRaw = raw.FirstOrDefault()?.ObservedAt ?? DateTimeOffset.MaxValue;
+        var depth = PriceHistoryDepth.From(raw.Where(row => row.MinAskCopper is > 0).Select(row => new PriceScanDay(row.ObservedAt, 1))
+            .Concat(buckets.Where(bucket => bucket.ProviderId == source && bucket.Start >= from &&
+                bucket.LastObservedAt <= at && bucket.LastObservedAt < firstRaw).Select(bucket => new PriceScanDay(bucket.Start, bucket.Priced))));
+        var band = depth.IsWarmingUp ? null : hasRecent
+            ? BandOf(unitBuyout, point!.MinAskCopper)
+            : BandInBucket(unitBuyout, at, [.. buckets.Where(bucket => bucket.ProviderId == source)]);
+        return (band, depth);
+    }
 
     /// <summary>
     /// The band against a bucket of pruned observations. Which ask held at the listing is not known, only the range of the
@@ -276,7 +316,7 @@ public record ItemPriceBandHistory(
 
     sealed record Listing(
         int Index, CharacterId CharacterId, int Quantity, long BuyoutCopper, DateTimeOffset ListedAt, DateTimeOffset LastSeenAt,
-        bool IsJournalator, string? Band);
+        bool IsJournalator, string? Band, PriceHistoryDepth? Depth);
 
-    sealed record Observation(AuctionMailKind Kind, string Band);
+    sealed record Observation(AuctionMailKind Kind, string Band, PriceHistoryDepth Depth);
 }

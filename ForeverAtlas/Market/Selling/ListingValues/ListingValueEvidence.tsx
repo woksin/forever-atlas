@@ -1,13 +1,14 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { PriceHistoryLabel, type HistoryDepth } from '../../../Economy/Pricing/PriceHistoryLabel';
 import { useTranslation } from '@cratis/arc.react';
 import { TableCell, TableSortLabel, Typography } from '@mui/material';
 import { formatSignedCopper } from '../../../Design/Planning';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { listingValueText } from './listingValueText';
 
-type Value = { expectedCopper?: number | null; sampleSize: number; source: string; hasDeposit: boolean; proposedUnitCopper: number };
+type Value = { expectedCopper?: number | null; sampleSize: number; source: string; hasDeposit: boolean; proposedUnitCopper: number; historyDepth?: HistoryDepth | null };
 
 export const ListingValueEvidence = ({ value, showPrice }: { value?: Value | null; showPrice?: boolean }) => {
     const text = useTranslation(listingValueText);
@@ -24,6 +25,7 @@ export const ListingValueEvidence = ({ value, showPrice }: { value?: Value | nul
             {format.fill(text.evidence, { source: sources[value.source] ?? value.source, count: value.sampleSize })}
             {amount != null && !value.hasDeposit ? ` · ${text.depositUnknown}` : ''}
         </Typography>
+        <PriceHistoryLabel depth={value.historyDepth} />
         {showPrice && <Typography variant='caption' component='span' display='block' color='text.secondary'>
             {format.fill(text.unitPrice, { amount: formatSignedCopper(value.proposedUnitCopper, format.locale) })}
         </Typography>}

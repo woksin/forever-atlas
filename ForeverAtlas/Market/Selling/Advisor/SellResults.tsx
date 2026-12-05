@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { PriceHistoryLabel } from '../../../Economy/Pricing/PriceHistoryLabel';
 import { Guid } from '@cratis/fundamentals';
 import { useState, type ReactNode } from 'react';
 import { Box, Button, Chip, Paper, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
@@ -67,6 +68,7 @@ const PriceEvidence = ({ row }: { row: SellAdvice }) => {
         {row.auction ? <>
             {row.auction.isFixture && <Chip variant='outlined' color='warning' size='small' label={text.results.fixture} />}
             <Typography variant='body2'>{format.fill(text.results.askReference, { ask: copper(row.auction.askCopper), reference: copper(row.auction.referenceCopper), method: row.auction.referenceMethod })}</Typography>
+            <PriceHistoryLabel depth={row.auction.historyDepth} />
             <Typography variant='caption' display='block'>{format.fill(text.results.provenance, {
                 market: row.market ?? '', provider: row.auction.provider, factType: row.auction.factType,
                 confidence: confidenceLabel(row.auction.confidence), time: instant(row.auction.observedAt),

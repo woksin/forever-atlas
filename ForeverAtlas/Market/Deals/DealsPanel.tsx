@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { priceDepthText } from '../../Economy/Pricing/PriceHistoryLabel';
 import { useTranslation } from '@cratis/arc.react';
 import { Alert, Box, Button, Chip, Tooltip, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
@@ -47,6 +48,7 @@ export const DealsPanel = ({ workspaceId, marketKey }: { workspaceId: Guid; mark
     // Saved thresholds and exclusions arrive through the live preference query; the computed list follows them.
     useRefreshOn(JSON.stringify(preferences ?? null), () => { refresh(request); });
 
+    const depth = useTranslation(priceDepthText);
     const found = result.data;
     const deals = found?.deals ?? [];
     const kinds = found?.kinds ?? [];
@@ -60,6 +62,7 @@ export const DealsPanel = ({ workspaceId, marketKey }: { workspaceId: Guid; mark
     return <Box sx={{ display: 'grid', gap: 2 }}>
         <Typography variant='h2'>{panel.title}</Typography>
         <Alert severity='info'>{panel.explanation}</Alert>
+        {!!found?.warmingUpItems && <Typography variant='body2'>{format.fill(depth.warmingItems, { count: found.warmingUpItems })}</Typography>}
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
             {kinds.map(kind => {
                 const label = dealLabel(kindLabels, kind.kind);

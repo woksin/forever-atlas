@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useState } from 'react';
+import { PriceHistoryLabel } from '../../../Economy/Pricing/PriceHistoryLabel';
 import { useTranslation } from '@cratis/arc.react';
 import { Alert, Box, Chip, MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { ForecastForItem, ForecastSeries } from './Viewing';
@@ -102,6 +103,7 @@ export const ForecastPanel = () => {
                                 {view.isFixture && <Chip size='small' color='warning' variant='outlined' label={common.fixtureData} />}
                                 <Typography variant='body2' color='text.secondary'>{format.fill(forecast.source, { source: view.sourceLabel, cutoff: instant(view.cutoff), range: formatRange(instant(view.windowStart), instant(view.windowEnd), format.locale), observations: view.observations, missing: view.missingPrices })}</Typography>
                             </Box>
+                            <PriceHistoryLabel depth={view.historyDepth} />
                             <Alert severity='info'>{forecast.notAPromise}</Alert>
                             {view.unavailable !== ForecastUnavailableReason.none
                                 ? <Alert severity='warning'>{unavailableLabels[view.unavailable]}</Alert>

@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { PriceHistoryLabel } from '../../../Economy/Pricing/PriceHistoryLabel';
 import { Guid } from '@cratis/fundamentals';
 import { Alert, Box, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { scrollTableSx } from '../../../Design/responsive';
@@ -48,7 +49,7 @@ export const SourceComparisonPanel = ({ marketKey, itemId, workspaceId }: { mark
                     <TableBody>{quotes.map(quote => <TableRow key={`${quote.source}:${quote.isFixture}:${quote.basis}`}>
                         <TableCell component='th' scope='row'>{quote.source} {quote.isFixture && <FixtureChip />}</TableCell>
                         <TableCell>{quote.basis}</TableCell>
-                        <TableCell>{unitPrice(quote.unitCopper)}</TableCell>
+                        <TableCell>{!quote.historyDepth?.isWarmingUp && unitPrice(quote.unitCopper)}<PriceHistoryLabel depth={quote.historyDepth} /></TableCell>
                         <TableCell>{formatDateTime(quote.observedAt)}</TableCell>
                         <TableCell>{relativeAge(quote.ageSeconds)}</TableCell>
                         <TableCell>{quote.confidence}</TableCell>

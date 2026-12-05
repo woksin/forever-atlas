@@ -31,7 +31,10 @@ public class ItemPriceLookup(IReadModels readModels, TimeProvider clock) : IItem
             }
 
             quotes[itemId] = new(
-                itemId, price.AskCopper, price.ReferenceCopper, price.AvailableQuantity, price.ObservedAt, price.ProviderId.Value, price.IsFixture);
+                itemId, price.AskCopper, price.SupportedReference(), price.AvailableQuantity, price.ObservedAt, price.ProviderId.Value, price.IsFixture)
+            {
+                HistoryDepth = price.HistoryDepth()
+            };
         }
 
         return quotes;

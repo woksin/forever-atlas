@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { PriceHistoryLabel } from '../../../Economy/Pricing/PriceHistoryLabel';
 import { Box, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { scrollTableSx } from '../../../Design/responsive';
 import { Guid } from '@cratis/fundamentals';
@@ -102,7 +103,7 @@ export const PositionsTable = ({ workspaceId, marketKey, marks }: PositionsTable
                                     <TableCell align='right' sx={numeric}>{held ? formatPrice(Math.round(position.costBasisCopper / position.quantity)) : '—'}</TableCell>
                                     <TableCell align='right' sx={numeric}>{held ? formatPrice(position.costBasisCopper) : '—'}</TableCell>
                                     <TableCell align='right'><Signed copper={position.realizedProfitCopper} /></TableCell>
-                                    <TableCell align='right' sx={numeric}>{held ? (mark?.referenceCopper != null ? formatPrice(mark.referenceCopper) : text.common.unknown) : '—'}</TableCell>
+                                    <TableCell align='right' sx={numeric}>{held ? <>{mark?.referenceCopper != null ? formatPrice(mark.referenceCopper) : text.common.unknown}<PriceHistoryLabel depth={mark?.historyDepth} /></> : '—'}</TableCell>
                                     <TableCell align='right'>{held ? <Signed copper={unrealized} /> : '—'}</TableCell>
                                     <TableCell>{held && mark?.referenceCopper != null ? <FreshnessChip observedAt={mark.observedAt} /> : '—'}</TableCell>
                                     <TableCell align='right' sx={numeric}>{format.fill(labels.boughtSoldValue, { bought: formatQuantity(position.boughtQuantity), sold: formatQuantity(position.soldQuantity) })}</TableCell>

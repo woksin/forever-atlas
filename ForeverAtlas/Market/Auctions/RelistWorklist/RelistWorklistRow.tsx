@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { PriceHistoryLabel } from '../../../Economy/Pricing/PriceHistoryLabel';
 import { useTranslation } from '@cratis/arc.react';
 import { TableCell, TableRow, Typography } from '@mui/material';
 import type { ItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
@@ -34,9 +35,11 @@ const Band = ({ row }: { row: RelistEntry }) => {
     const percent = rate == null ? undefined : new Intl.NumberFormat(format.locale, { style: 'percent', maximumFractionDigits: 1 }).format(rate);
     return <>
         {band}
-        <Typography variant='body2' color='text.secondary'>
+        <PriceHistoryLabel depth={row.ask?.historyDepth} />
+        {row.ask?.historyDepth?.isWarmingUp !== true && <Typography variant='body2' color='text.secondary'>
             {percent == null || !outcomes ? auctions.row.unknown : format.fill(text.sample, { rate: percent, count: format.number(outcomes.sampleSize) })}
-        </Typography>
+            <PriceHistoryLabel depth={outcomes?.historyDepth} />
+        </Typography>}
     </>;
 };
 

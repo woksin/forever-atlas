@@ -1,4 +1,5 @@
 using ForeverAtlas.Content.Impact;
+using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Forecasting.Backtests;
 
 namespace ForeverAtlas.Forecasting.Baselines.Viewing;
@@ -109,6 +110,8 @@ public record ForecastView(
     IEnumerable<ForecastContentMarker> ContentMarkers,
     IEnumerable<PriceObservation> Series)
 {
+    public PriceHistoryDepth? HistoryDepth { get; init; }
+
     const int MaxSeriesPoints = 240;
     const int ShortHistoryReturns = 100;
     const double MissingShareLimit = 0.2;
@@ -133,6 +136,8 @@ public record ForecastView(
 
         var observations = history.Observations;
         var points = ForecastEngine.Points(observations);
+        var depth = PriceHistoryDepth.From(observations.Where(point => point.PriceCopper is > 0)
+            .Select(point => new PriceScanDay(point.ObservedAt, point.Aggregate?.Samples ?? 1)));
         var markers = ForecastMarkers.For(item, await ForecastMarkers.GetTimeline(market, readModels), catalog);
         var unavailable = ForecastEngine.Open(points, markers, cutoff, horizon, out var window);
 
@@ -186,7 +191,7 @@ public record ForecastView(
             reasons,
             models,
             markers.Where(marker => marker.KnownAt <= cutoff).Select(marker => new ForecastContentMarker(marker.Reference, marker.KnownAt, marker.EffectiveAt)).ToArray(),
-            SeriesFor(observations, cutoff, horizon));
+            SeriesFor(observations, cutoff, horizon)) { HistoryDepth = depth };
     }
 
     static ConfidenceReason[] ReasonsFor(ForecastWindow window, int observations, int priced, bool aggregated)

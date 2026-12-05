@@ -1,11 +1,13 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { PriceHistoryLabel } from '../Economy/Pricing/PriceHistoryLabel';
+import { useItemNames } from '../Inventory/ItemCatalog/Listing/ItemLabel';
 import { useSearchParams } from 'react-router-dom';
 import { useRevealLinkedRow } from '../Design/useRevealLinkedRow';
 import { useState } from 'react';
 import { EmptyState } from '../Design/EmptyState';
-import { Alert, Box, ButtonBase, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Alert, Box, ButtonBase, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
 import { useMessageFormat } from '../Localization/useMessageFormat';
@@ -15,6 +17,8 @@ import { MarketSelector } from '../Market/MarketSelector';
 import { type SelectedMarket, useSelectedMarket } from '../Market/useSelectedMarket';
 import { byListingValue, ListingValueEvidence, ListingValueHeading } from '../Market/Selling/ListingValues/ListingValueEvidence';
 import { listingValueText } from '../Market/Selling/ListingValues/listingValueText';
+import { WhoCanCraftPanel } from './Crafting/Crafters/WhoCanCraftPanel';
+import { craftersText } from './Crafting/Crafters/craftersText';
 import { ProductionPlanner } from './Production/Plan/ProductionPlanner';
 import { SavedPlansPanel } from './Production/Listing/SavedPlansPanel';
 import { NoHoldingsYet } from './Demo/Load/NoHoldingsYet';
@@ -135,6 +139,7 @@ const RecipeDetail = ({ recipe }: { recipe: RecipeComparison }) => {
             <VendorFloorEvidence quote={recipe.vendorFloor} />
             {cooldownNote()}
         </Typography>
+        <PriceHistoryLabel depth={recipe.marketHistoryDepth} />
         <TableContainer component={Paper} variant='outlined'>
             <Table size='small' aria-label={text.reagentsAria} sx={scrollTableSx}>
                 <TableHead>
@@ -225,7 +230,7 @@ const DisposalTable = ({ disposals }: { disposals: DisposalComparison[] }) => {
                         <TableCell>{disposal.name}</TableCell>
                         <TableCell>{disposal.ownedQuantity.toLocaleString(format.locale ?? 'en-US')}</TableCell>
                         <TableCell><Money copper={disposal.vendorCopper} /><VendorFloorEvidence quote={disposal.vendorFloor} /></TableCell>
-                        <TableCell><Money copper={disposal.auctionReferenceCopper} />{disposal.auctionObservedAt ? ` · ${observedLabel(disposal.auctionObservedAt, format.locale).toLowerCase()}` : ''}</TableCell>
+                        <TableCell><Money copper={disposal.auctionReferenceCopper} />{disposal.auctionObservedAt ? ` · ${observedLabel(disposal.auctionObservedAt, format.locale).toLowerCase()}` : ''}<PriceHistoryLabel depth={disposal.marketHistoryDepth} /></TableCell>
                         <TableCell><Money copper={disposal.disenchantExpectedCopper} /></TableCell>
                         <TableCell>{text.status[disposal.disenchantStatus] ?? disposal.disenchantStatus}</TableCell>
                         <TableCell>
@@ -286,6 +291,12 @@ const WorkshopView = ({ workspaceId }: { workspaceId: Guid }) => {
 
     const data = comparison.hasData ? comparison.data : undefined;
     const selected = data?.recipes.find(recipe => linkedRecipe ? String(recipe.recipeId) === linkedRecipe : recipe.recipeId === pickedId);
+    const [recipeSearch, setRecipeSearch] = useState('');
+    const craftingLabels = useTranslation(craftersText);
+    const search = recipeSearch.trim().toLocaleLowerCase();
+    const itemNames = useItemNames(workspaceId);
+    const matching = data?.recipes.filter(recipe => [recipe.recipeName, itemNames.get(recipe.outputItemId)?.name ?? recipe.outputName]
+        .some(name => name.toLocaleLowerCase().includes(search))) ?? [];
     const initialCrafter = linkedRecipe ? params.get('crafter') ?? undefined : undefined;
 
     return (
@@ -306,12 +317,15 @@ const WorkshopView = ({ workspaceId }: { workspaceId: Guid }) => {
                     <IdleCooldownPanel workspaceId={workspaceId} isDemo={data.isDemo} market={listingMarket.selected} revision={valuationRevision} />
                     <Panel title={text.craftOrBuy} aside={<Chip size='small' variant='outlined' label={format.fill(text.market, { market: data.marketKey })} />}>
                         <WorkshopListingMarket {...listingMarket} isDemo={data.isDemo} />
-                        <RecipesTable recipes={data.recipes} selectedId={selected?.recipeId} onSelect={select} />
+                        <TextField size='small' label={craftingLabels.filter} value={recipeSearch} onChange={event => setRecipeSearch(event.target.value)} />
+                        <RecipesTable recipes={matching} selectedId={selected?.recipeId} onSelect={select} />
+                        {search && matching.length === 0 && <Typography variant='body2'>{craftingLabels.noMatch}</Typography>}
                         <Typography variant='caption' color='text.secondary'>{text.selectHint}</Typography>
                     </Panel>
                     {selected && (
                         <Panel title={selected.recipeName} aside={<Chip size='small' variant='outlined' label={format.fill(text.makes, { quantity: selected.outputQuantity, output: selected.outputName })} />}>
                             <RecipeDetail recipe={selected} />
+                            <WhoCanCraftPanel key={selected.recipeId} workspaceId={workspaceId} recipeId={selected.recipeId} revision={revision} />
                             <Typography variant='h3' component='h3' sx={{ fontSize: 16, mt: 1 }}>{text.productionPlan}</Typography>
                             <ProductionPlanner key={`${selected.recipeId}:${initialCrafter ?? ''}`} initialCrafter={initialCrafter} workspaceId={workspaceId} recipeId={selected.recipeId} recipeName={selected.recipeName} marketKey={marketKey} producers={selected.producers} revision={revision} />
                         </Panel>

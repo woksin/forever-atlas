@@ -18,7 +18,7 @@ import { stockText } from './stockText';
 const label = (labels: Record<string, string>, key: string) => Object.prototype.hasOwnProperty.call(labels, key) ? labels[key] : key;
 
 // A stale high endpoint is a last-seen estimate, not a bound on physical stock.
-const freeLabel = (position: StockPosition, text: ReturnType<typeof stockText.forLocale>, format: ReturnType<typeof useMessageFormat>) => {
+export const freeLabel = (position: StockPosition, text: ReturnType<typeof stockText.forLocale>, format: ReturnType<typeof useMessageFormat>) => {
     if (position.freeMinimum == null) return text.unknown;
     const low = format.number(position.freeMinimum);
     if (position.freeMaximum == null) return format.fill(text.openRange, { low });
@@ -62,7 +62,7 @@ export const StockSummary = ({ position, sellQuantity }: { position: StockPositi
     </Box>;
 };
 
-const ClaimList = ({ claims }: { claims: ItemStock['claims'] }) => {
+export const ClaimList = ({ claims }: { claims: ItemStock['claims'] }) => {
     const text = useTranslation(stockText);
     const format = useMessageFormat();
     if (!claims.length) return <Typography variant='body2'>{text.noClaims}</Typography>;
@@ -80,7 +80,7 @@ const observationAge = (holding: StockObservation, evidence: ReturnType<typeof d
     return format.fill(evidence.observed, { time: formatRelative(holding.observedAt, new Date(), format.locale) });
 };
 
-const HoldingList = ({ holdings }: { holdings: ItemStock['holdings'] }) => {
+export const HoldingList = ({ holdings }: { holdings: ItemStock['holdings'] }) => {
     const text = useTranslation(stockText);
     const { evidence } = useTranslation(designText);
     const format = useMessageFormat();

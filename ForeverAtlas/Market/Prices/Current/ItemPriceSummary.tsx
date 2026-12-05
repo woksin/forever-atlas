@@ -4,6 +4,7 @@
 import { ReactNode } from 'react';
 import { Box, Paper, Typography } from '@mui/material';
 import { ItemPrice, PriceForItem } from './Current';
+import { ReferencePrice } from './ReferencePrice';
 import { AlertChip } from './AlertChip';
 import { QueryState } from '../../../Design/QueryState';
 import type { Guid } from '@cratis/fundamentals';
@@ -62,7 +63,7 @@ export const ItemPriceSummary = ({ marketKey, itemId, watched, actions, children
                     </Typography>
                     <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
                         <Metric label={text.summary.ask} value={price.askCopper == null ? text.screener.noneListed : formatPrice(price.askCopper)} hint={text.summary.askHint} />
-                        <Metric label={text.summary.reference} value={formatPrice(price.referenceCopper)} hint={format.fill(text.summary.referenceHint, { count: price.sampleCount })} />
+                        <Metric label={text.summary.reference} value={<ReferencePrice price={price} />} hint={text.screener.columns.referenceCopper.hint} />
                         <Metric label={text.summary.nearAsk} value={formatQuantity(price.depthNearAskQuantity)} hint={text.summary.nearAskHint} />
                         <Metric label={text.summary.listed} value={formatQuantity(price.availableQuantity)} hint={format.fill(text.summary.listedHint, { count: formatQuantity(price.listings) })} />
                         <Metric label={text.summary.spread} value={formatPrice(price.spreadCopper)} hint={text.summary.spreadHint} />

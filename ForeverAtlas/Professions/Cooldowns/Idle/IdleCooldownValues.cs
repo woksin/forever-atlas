@@ -51,7 +51,7 @@ internal sealed class IdleCooldownValues(IReadModels models, IItemPriceLookup? p
         foreach (var quote in quotes.Values.Where(quote => !quote.IsFixture && quote.ReferenceCopper is > 0 && quote.ObservedAt <= now))
         {
             var count = await SampleCount(MarketItemId.For(key, quote.ItemId).Value, quote);
-            references.Add(quote.ItemId, new(quote.ReferenceCopper!.Value, quote.Source, quote.ObservedAt!.Value, true, count));
+            references.Add(quote.ItemId, new(quote.ReferenceCopper!.Value, quote.Source, quote.ObservedAt!.Value, true, count) { HistoryDepth = quote.HistoryDepth });
         }
 
         return references;
@@ -87,13 +87,16 @@ internal sealed class IdleCooldownValues(IReadModels models, IItemPriceLookup? p
         if (price is null) return null;
         var minimum = Total(price.UnitCopper, output.Minimum);
         var maximum = Total(price.UnitCopper, output.Maximum);
-        return minimum is null && maximum is null ? null : new(minimum, maximum, price.Source, price.ObservedAt, price.IsAuction, price.SampleCount);
+        return minimum is null && maximum is null ? null : new(minimum, maximum, price.Source, price.ObservedAt, price.IsAuction, price.SampleCount) { HistoryDepth = price.HistoryDepth };
     }
 
     static long? Total(long unit, int? quantity) => quantity is > 0 && unit >= 0 && unit <= VendorFloorQuote.MaxSafeCopper / quantity.Value
         ? unit * quantity.Value : null;
 
-    sealed record OutputPrice(long UnitCopper, string Source, DateTimeOffset ObservedAt, bool IsAuction, int? SampleCount);
+    sealed record OutputPrice(long UnitCopper, string Source, DateTimeOffset ObservedAt, bool IsAuction, int? SampleCount)
+    {
+        internal PriceHistoryDepth? HistoryDepth { get; init; }
+    }
 }
 
 internal sealed record CraftOutput(int ItemId, int? Minimum, int? Maximum, DateTimeOffset ObservedAt);
