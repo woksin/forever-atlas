@@ -194,11 +194,40 @@ ns.On("AUCTION_HOUSE_CLOSED", function() auctionHouseOpen = false; refreshShoppi
 ns.On("PLAYER_ENTERING_WORLD", function() auctionHouseOpen = false; refreshShopping() end)
 ns.On("BAG_UPDATE_DELAYED", refreshShopping)
 
+local shoppingShown, checklistExpiresAt
+local function checklistPrice(price, text)
+    if not price then return text.priceInApp end
+    if price.totalCopper % price.units == 0 then return string.format(text.price, price.totalCopper / price.units) end
+    return string.format(text.priceLot, price.totalCopper, price.units)
+end
+
+local function drawOpportunityChecklist(view)
+    local rows, expiresAt = ns.CachedOpportunityChecklist()
+    checklistExpiresAt = expiresAt
+    if not expiresAt then return end
+    local text = L.opportunityChecklist
+    view.Title(text.title)
+    view.Secondary(text.notice)
+    for _, row in ipairs(rows) do
+        view.Text(string.format(text.item, ns.ItemLabel(row.itemId), row.itemId, row.units))
+        view.Secondary(checklistPrice(row.maxUnitPrice, text))
+        view.Secondary(string.format(text.evidence, text.bands[row.evidenceAgeBand], ns.AgendaTime(row.expiresAt)))
+    end
+end
+
+function ns.ShoppingCachesCurrent()
+    if shoppingShown and not ns.CachedShopping() then return false end
+    local now = checklistExpiresAt and ns.Now()
+    return not checklistExpiresAt or (now and now < checklistExpiresAt)
+end
+
 function panels.shopping(view)
+    drawOpportunityChecklist(view)
     local shopping = ns.CachedShopping()
+    shoppingShown = shopping ~= nil
     if not shopping then
         view.Secondary(L.shoppingUnavailable)
-        return
+        return checklistExpiresAt ~= nil
     end
     view.Title(string.format(L.shoppingCachedAt, ns.AgendaTime(shopping.generatedAt)))
     view.Secondary(L.shoppingCacheNotice)

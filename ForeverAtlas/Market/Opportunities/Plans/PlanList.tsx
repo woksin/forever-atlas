@@ -6,6 +6,7 @@ import type { Guid } from '@cratis/fundamentals';
 import { Box, Paper, Stack, Typography } from '@mui/material';
 import { useEffect, useState } from 'react';
 import { QueryState } from '../../../Design/QueryState';
+import { OpportunityChecklistDownload } from '../Checklist/OpportunityChecklistDownload';
 import { opportunitiesText } from '../opportunitiesText';
 import { useOpportunityFormat } from '../Screener/useOpportunityFormat';
 import { PlanActions } from './PlanActions';
@@ -44,5 +45,6 @@ export const PlanList = ({ workspaceId }: { workspaceId: Guid }) => {
                 </Paper>;
             })}
         </QueryState>
+        <OpportunityChecklistDownload workspaceId={workspaceId} />
     </Stack>;
 };

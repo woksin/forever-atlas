@@ -122,6 +122,17 @@ ns.L.sellHints = {
     next = "Neste tips",
 }
 
+ns.L.opportunityChecklist = {
+    title = "Sjekkliste for muligheter",
+    notice = "Kun manuell sjekk. Kontroller gjeldende auksjoner og stabelstørrelser selv.",
+    item = "%s (#%d) · %d stk.",
+    price = "Maks. enhetspris: %.0f kobber",
+    priceLot = "Maks. enhetspris: %.0f kobber per %.0f stk.",
+    priceInApp = "Pris: se appen",
+    evidence = "Datagrunnlagets alder ved eksport: %s · utløper %s",
+    bands = { ["under-hour"] = "Under én time", ["under-day"] = "1–24 timer", ["day-or-more"] = "Ett døgn eller mer" },
+}
+
 ns.L.noAdviceReason = "%s — %s."
 ns.L.adviceReasons = {
     invalidScope = "Ugyldig omfang for rådene", invalidTimestamps = "Ugyldige tidspunkter i rådene", unsupportedSchema = "Rådene bruker et skjema som ikke støttes",

@@ -220,6 +220,13 @@ export const opportunitiesText = defineTranslations('en', {
             InGameVerification: 'Verification in game',
         },
     },
+    checklist: {
+        title: 'Addon opportunity checklist',
+        description: 'Export up to 20 current plans for this character’s market. Check the live listings yourself; some prices are only available in the app.',
+        label: 'Download checklist for addon',
+        failure: 'Could not download the opportunity checklist.',
+        refused: 'The addon opportunity checklist could not be exported.',
+    },
     plans: {
         title: 'Opportunity plans',
         intro: 'Intentions only. Active plans claim free stock and gold until closed or their evidence expires. No purchases or sales are recorded.',
@@ -496,6 +503,13 @@ export const opportunitiesText = defineTranslations('en', {
                 Reentry: 'Eksisterende eksponering mot varen',
                 InGameVerification: 'Kontroll i spillet',
             },
+        },
+        checklist: {
+            title: 'Sjekkliste for tillegg',
+            description: 'Eksporter opptil 20 aktive planer for denne karakterens marked. Sjekk auksjonene selv. Noen priser vises bare i appen.',
+            label: 'Last ned sjekkliste for tillegg',
+            failure: 'Kunne ikke laste ned sjekklisten.',
+            refused: 'Kunne ikke eksportere sjekklisten for tillegget.',
         },
         plans: {
             title: 'Mulighetsplaner',
