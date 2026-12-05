@@ -4,16 +4,36 @@
 import { useContext } from 'react';
 import { Box, Button, Checkbox, FormControlLabel, FormGroup, Paper, Typography } from '@mui/material';
 import { useTranslation } from '@cratis/arc.react';
+import { Guid } from '@cratis/fundamentals';
 import { panelPadding, stackedFormSx } from '../Design/responsive';
 import { QueryState } from '../Design/QueryState';
+import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { NotificationDeliverySettings } from './Delivery/Preferences/NotificationDeliverySettings';
+import { NotificationDeliveryForWorkspace } from './Delivery/Preferences/Preferences';
 import { notificationsText } from './notificationsText';
 import { BrowserNotificationContext } from './BrowserNotificationContext';
 import { NotificationCategory } from './NotificationCategory';
 
+const DemoNotificationSettings = ({ workspaceId }: { workspaceId: Guid }) => {
+    const { settings: text } = useTranslation(notificationsText);
+    const [result] = NotificationDeliveryForWorkspace.use({ workspaceId });
+    const policy = result.data.find(row => row.id.toString() === workspaceId.toString());
+    return (
+        <Paper id='browser-notifications' variant='outlined' component='section' sx={{ p: panelPadding, display: 'grid', gap: 1 }}>
+            <Typography color='text.secondary'>{text.demoOnly}</Typography>
+            <Typography color='text.secondary'>{text.demoPolicy}</Typography>
+            <QueryState {...result}>
+                {policy && <NotificationDeliverySettings workspaceId={workspaceId} policy={policy} readOnly />}
+            </QueryState>
+        </Paper>
+    );
+};
+
 export const BrowserNotificationSettings = () => {
     const { settings: text, categories } = useTranslation(notificationsText);
+    const { selected } = useSelectedWorkspace();
     const notifications = useContext(BrowserNotificationContext);
+    if (selected?.isDemo) return <DemoNotificationSettings key={selected.id.toString()} workspaceId={selected.id} />;
     if (!notifications) return (
         <Typography id='browser-notifications' color='text.secondary'>{text.demoOnly}</Typography>
     );

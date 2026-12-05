@@ -22,10 +22,15 @@ public record LoadContentFixture
 {
     const string Reviewer = "Fixture reviewer";
 
-    public async Task<Result<ContentFixturePlan, ValidationResult>> Provide(IReadModels readModels, TimeProvider clock)
+    public async Task<Result<ContentFixturePlan, ValidationResult>> Provide(IReadModels readModels, TimeProvider clock) =>
+        await MissingSeeds(readModels, clock.GetUtcNow());
+
+    public IEnumerable<EventForEventSourceId> Handle(ContentFixturePlan plan) => plan.Events;
+
+    internal static async Task<ContentFixturePlan> MissingSeeds(IReadModels readModels, DateTimeOffset now)
     {
         var events = new List<EventForEventSourceId>();
-        foreach (var seed in Seeds(clock.GetUtcNow()))
+        foreach (var seed in Seeds(now))
         {
             if (await readModels.GetInstanceById<ContentTimelineEntry>(seed.FactId.Value) is null)
             {
@@ -35,8 +40,6 @@ public record LoadContentFixture
 
         return new ContentFixturePlan(events);
     }
-
-    public IEnumerable<EventForEventSourceId> Handle(ContentFixturePlan plan) => plan.Events;
 
     static IEnumerable<FixtureSeed> Seeds(DateTimeOffset now)
     {
