@@ -262,6 +262,32 @@ The optional `wantedItems` workspace snapshot section restores `WantedItemSet` e
 
 `GoalTree` folds `AccountGoalsRestored` by adding the goals back and replacing each listed dependent's dependency list, and `AccountGoalEditUndone` by writing the earlier target, owners and edit time. No event is deleted or rewritten by an undo, and observation events are never folded into `RecentChanges`. Not in export or import.
 
+## Undo for the remaining kinds (B-407, ADR 0202)
+
+| Event | Event source | Content |
+| --- | --- | --- |
+| `ReminderCreationUndone` (`reminder-creation-undone`) | `ReminderId` | None. The reminder leaves the `Reminder` read model. |
+| `ReminderChangeUndone` (`reminder-change-undone`) | `ReminderId` | `DateTimeOffset DueAt`, `DateTimeOffset? SnoozedUntil`: the reminder is open again with these. |
+| `WeekBlockRestored` (`week-block-restored`) | `WeekBlockId` | The fields of `WeekBlockPlaced` and `DateTimeOffset PlacedAt`. |
+| `MailRoutingRuleRestored` (`mail-routing-rule-restored`) | `MailRoutingRuleId` | The fields of `MailRoutingRuleDefined` and `DateTimeOffset DefinedAt`. |
+| `RestockProfileSaveUndone` (`restock-profile-save-undone`) | `RestockProfileId` | `WorkspaceId`, `CharacterId`, `RestockTarget[] Items`, `DateTimeOffset? SavedAt`. No `SavedAt` removes the profile. |
+| `StreamChangeUndone` (`stream-change-undone`) | The stream of the undone change | `long ChangeId` (sequence number of the event that made the undone change) |
+
+All six are appended only by `UndoChange` and `UndoChanges`.
+
+| Command | Appends |
+| --- | --- |
+| `UndoChange(WorkspaceId, long ChangeId, Guid? StreamId)` | With `StreamId`: the compensating event for the entry of that stream's `StreamChanges` (one of the events above, or `WeekBlockRemoved`, `WeekBlockMoved`, `MailRoutingRuleRemoved`, `MailRoutingRuleUpdated`, `ItemReserveSet`, `CharacterRolesSet`, `CharacterRestored`, `SellKeepItemChanged`), then `StreamChangeUndone`, both on that stream. Without it, as before; a character link entry appends `CharacterIdentitiesUnlinked` on the workspace stream, `CharacterIdentityReleased` on the alias and `ChangeUndone`. Also reads `WorkspaceContents`, and `CharacterDetail` and the `MailRoutingRule` count where the rule of the original command needs them. |
+| `UndoChanges(WorkspaceId, long[] ChangeIds, Guid[]? StreamIds)` | The same per change, newest first across streams, in one append. `StreamIds` names the streams whose journals are read. |
+
+| Read model | Fed by | Content |
+| --- | --- | --- |
+| `StreamChanges` | Reducer on each reminder, week block, mail routing rule, item reserve, restock profile, character and sell preferences stream: the player-entered events of that stream, the events above and `WorkspaceItemRemoved` | `ChangeStreamId`, `WorkspaceId?` (missing while no folded event named it), the last 10 entries (sequence number, time, kind, part touched, authored state before the change, label, owner, item, correlation ID) and the current authored state. |
+| `RecentChanges` | Also `CharacterIdentitiesLinked` and `CharacterIdentitiesUnlinked` | Entries gain `OtherCharacterId` (the kept character of a link). |
+| `RecentChangeRow` | Query only | Merges both, at most 100 rows, and gains `StreamId`, `Label` and `OtherCharacterId`. |
+
+`Reminder`, `WeekBlock`, `MailRoutingRule` and `RestockProfile` fold the new events of their own stream. No event is deleted or rewritten, and no observation event is folded into `StreamChanges`.
+
 ## Bulk edit and group undo (B-374, ADR 0189)
 
 No new event. A bulk edit issues the existing single-row commands (`EditAccountGoal`, `MarkAccountGoalCompletion`, `ArchiveAccountGoal`, `SetWantedItem`, `RemoveWantedItem`, `SaveRestockProfile`, `CompleteReminder`, `SnoozeReminder`) once per changed row. Deleting saved views in bulk is one write to browser storage.

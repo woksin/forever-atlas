@@ -121,7 +121,7 @@ local function reportDue(name)
 end
 
 local function command(message)
-    if not ns.db then ns.Report("SavedVariables unavailable or unsupported."); return end
+    if not ns.db then ns.Report(ns.L.chat.savedVariables); return end
     local word, argument = (ns.Value(message, "string") or ""):match("^%s*(%S*)%s*(.-)%s*$")
     word = word:lower()
     if word == "" then ns.Open("today")
@@ -137,7 +137,7 @@ local function register()
     local commands = ns.Value(SlashCmdList, "table")
     if not commands then return end
     if commands.FOREVERATLAS or SLASH_FOREVERATLAS1 or SLASH_FOREVERATLAS2 then
-        ns.Report("Slash command already registered; use the Forever Atlas minimap launcher.")
+        ns.Report(ns.L.chat.slashRegistered)
         return
     end
     local atlasAvailable = true
@@ -145,7 +145,7 @@ local function register()
         if type(name) == "string" and name:match("^SLASH_") and ns.Value(alias, "string") then
             local lower = alias:lower()
             if lower == "/fatlas" then
-                ns.Report("/fatlas already registered by another addon; use the Forever Atlas minimap launcher.")
+                ns.Report(ns.L.chat.slashTaken)
                 return
             end
             if lower == "/atlas" then atlasAvailable = false end
@@ -157,17 +157,6 @@ local function register()
 end
 
 ns.On("PLAYER_LOGIN", register)
-
-local function reportAgendaAtLogin()
-    if ns.db.settings.agendaLoginNotice ~= true then return end
-    local agenda, now = ns.CachedAgenda()
-    if not agenda then return end
-    local count = 0
-    for _, item in ipairs(agenda.items) do
-        if item.at > now and item.at <= now + 86400 and item.status ~= "stale" then count = count + 1 end
-    end
-    ns.Report(string.format(ns.L.agendaLoginMessage, count))
-end
 
 local function reportRaidPrepAtLogin()
     if ns.db.settings.raidPrepLoginNotice ~= true then return end
@@ -181,16 +170,11 @@ local function reportRaidPrepAtLogin()
     if count > 0 then ns.Report(string.format(ns.L.raidPrepLoginMessage, count)) end
 end
 
-local function reportAtLogin()
-    reportAgendaAtLogin()
-    reportRaidPrepAtLogin()
-end
-
 local enteredWorld = false
 ns.On("PLAYER_ENTERING_WORLD", function()
     if enteredWorld then return end
     enteredWorld = true
-    if ns.db.settings.agendaLoginNotice ~= true and ns.db.settings.raidPrepLoginNotice ~= true then return end
+    if ns.db.settings.raidPrepLoginNotice ~= true then return end
     -- Identity capture is normally queued on the same event; wait for it before matching the cache.
-    if not ns.Call(ns.Api(C_Timer, "After"), 1, reportAtLogin) then reportAtLogin() end
+    if not ns.Call(ns.Api(C_Timer, "After"), 1, reportRaidPrepAtLogin) then reportRaidPrepAtLogin() end
 end)

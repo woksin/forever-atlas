@@ -42,6 +42,7 @@ using ForeverAtlas.Progression.Raids.Plans;
 using ForeverAtlas.Today.Actions.Listing;
 using ForeverAtlas.Today.Sessions.Generate;
 using ForeverAtlas.Today.Sessions.LinkingFarmSession;
+using ForeverAtlas.Workspaces.Changes.Journal;
 
 namespace ForeverAtlas.Workspaces.Workspace.Deletion;
 
@@ -112,6 +113,8 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
         .. await Ids<ItemReserve>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<RestockProfile>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<MailRoutingRule>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        // A removed rule or block and an undone reminder have no row left; the changes recorded on their streams go too (ADR 0202).
+        .. await Ids<StreamChanges>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<AuctionMailOutcome>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<ReturnedAuctionMail>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<LedgerEntry>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),

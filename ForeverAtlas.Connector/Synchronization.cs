@@ -136,7 +136,9 @@ internal sealed class Synchronization(ConnectorSettings settings, string cursorP
             {
                 drift.Write(entry.Label);
                 var previous = cursor.GetValueOrDefault(entry.Key);
-                return await SaveCursor(cursor, entry.Key, new(previous?.Hash, previous?.SyncedAt, snapshot.Hash, drift), cancellationToken);
+                var saved = await SaveCursor(cursor, entry.Key, new(previous?.Hash, previous?.SyncedAt, snapshot.Hash, drift), cancellationToken);
+                await app.WriteClientChangeNotices(cancellationToken);
+                return saved;
             }
             var preview = await app.Preview(snapshot.Text, source.AccountToken, cancellationToken);
             await app.Import(preview, cancellationToken);

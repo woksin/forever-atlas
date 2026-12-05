@@ -28,6 +28,7 @@ local function registerBroker(saved, hidden)
     saved.hide = hidden or nil
     local data = ns.Read(ns.Api(broker, "NewDataObject"), "table", broker, brokerName, {
         type = "launcher", label = L.title, text = L.title, icon = "Interface\\Icons\\INV_Misc_Book_09", OnClick = open,
+        OnTooltipShow = ns.AtlasBrokerTooltip,
     })
     if data and ns.Call(minimapIcon.Register, minimapIcon, brokerName, data, saved) then return minimapIcon end
 end
@@ -76,7 +77,17 @@ local function createFallback()
         end
         stopDrag(self)
     end)
-    button:SetScript("OnHide", stopDrag)
+    local function hideTooltip(self)
+        if GameTooltip and GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+    end
+    button:SetScript("OnEnter", function(self)
+        if not GameTooltip then return end
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        ns.AtlasBrokerTooltip(GameTooltip)
+        GameTooltip:Show()
+    end)
+    button:SetScript("OnLeave", hideTooltip)
+    button:SetScript("OnHide", function(self) hideTooltip(self); stopDrag(self) end)
     return button
 end
 

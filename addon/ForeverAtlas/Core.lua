@@ -132,7 +132,7 @@ end
 local function handleEvent(frame, event, ...)
     if event == "ADDON_LOADED" and ns.Value(..., "string") == addonName and not ns.db then
         if not ns.Initialize() then
-            ns.Report("SavedVariables unavailable or unsupported; existing data was not changed.")
+            ns.Report(ns.L.chat.savedVariablesChanged)
             return
         end
         for watched in pairs(handlers) do ns.Call(frame.RegisterEvent, frame, watched) end

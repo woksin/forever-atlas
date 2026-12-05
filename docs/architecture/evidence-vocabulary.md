@@ -50,12 +50,16 @@ Date and page ranges now go through `formatRange` with the active locale: Foreca
 
 Exports: the Today advice Markdown and the other download files hold ISO instants and structured fields, not age or range sentences, so nothing needed to change. MCP results: structured fields (`OldestAgeSeconds`, `NewestAgeSeconds`, timestamps) are unchanged; the C# tool text holds no age or range sentence to migrate. Addon: `/atlas due` header and the stale report line use `ns.RelativeAge` (`3d ago`, `5h ago`, `just now`, matching `formatRelative`), strings in English and Norwegian Bokmål (`for 3 d. siden`). The stale report used to say `N days ago`.
 
+## Leftovers migrated (B-403, second part)
+
+The Today plan history `estimatedRange` sentence and the Recap highlight sentences (`previousRange`, `best`) now take one `{range}` placeholder filled by `formatRange` with the active locale; money ends are formatted as text first, so they read `a to b` / `a til b` as before. Recap dates read `a–b`. Text change: "Previous period" and the best-week line no longer say "through" / "til og med"; equal ends read as one value. Addon: `ns.Age` now returns `ns.RelativeAge` wording (`3d ago`, `for 3 d. siden`) instead of `00:12:00 ago` / `3d 4h ago`; the holdings tooltip "Also on" line and the data broker cache age use `ns.RelativeAge` too (the "ago" / "siden" word moved from the template into the age). The addon panel, tooltip, chat and Settings lines around the age were hardcoded English; they now come from the locale tables (`Locales/enUS.lua`, `Locales/nbNO.lua`) with format placeholders, so the age sits inside a Norwegian sentence in Norwegian. Left in English on purpose: the addon and item names, `Forever Atlas:` chat prefix, slash commands, raw codes shown as-is (reason codes, source, model, confidence, location labels, difficulty names), the `g`/`s`/`c` money units, and enUS-only strings that already lived in the locale tables (the four cache tooltip titles). Not run in game.
+
 ## Glossary links on chips
 
 The glossary hint now also sits on the estimate chip and the demo chip (`Design/Planning.tsx`, Progression demo chip) and on the Coverage stale chip, next to the completeness, freshness, confidence and fixture chips that already had it.
 
 ## Left over
 
-- Still as written: the Today `estimatedRange` sentence (it renders two money components, so it cannot take a string); the Recap highlight sentences (`previousRange`, `best`: `{start} through {end}`), which keep their inclusive wording; the addon's other age lines (`ns.Age`, `ns.Duration` as `3d 4h ago`, `hh:mm:ss`), which are a compact in-game style, not the sentence `/atlas due` and the stale report now use; and ISO file names (Trade performance CSV name).
+- Still as written: ISO file names (Trade performance CSV name), and the addon's true durations (`ns.Duration`: session elapsed time and the countdown in `Due in …`), which are lengths of time, not ages.
 - No lint or spec yet fails on a new literal age or range template (the second half of B-403).
 - The limits are constants, not yet player settings. Forecast staleness stays horizon-scaled and the sell and deals thresholds stay player settings.

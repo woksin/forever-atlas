@@ -14,13 +14,15 @@ export const useUndoChange = (workspaceId?: Guid) => {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string>();
 
-    const undo = async (changeId: number): Promise<boolean> => {
+    /** `streamId` is the row's own stream ID; a change on the workspace stream has none (ADR 0202). */
+    const undo = async (changeId: number, streamId?: Guid | null): Promise<boolean> => {
         if (!workspaceId || busy) return false;
         setBusy(true);
         setError(undefined);
         try {
             command.workspaceId = workspaceId;
             command.changeId = changeId;
+            command.streamId = streamId ?? undefined;
             const outcome = await command.execute();
             if (!outcome.isSuccess) {
                 setError(outcome.validationResults?.map(result => result.message).filter(Boolean).join(' ') || text.undoFailed);

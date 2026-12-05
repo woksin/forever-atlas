@@ -19,7 +19,7 @@ Forever Atlas has a player-facing MCP endpoint that is read-only by default. It 
 
 To revoke immediately, stop the backend. Clear the three values and restart to leave MCP off, or replace the token and expiry and restart to rotate the grant. A running backend uses the grant from startup; editing the environment of a shell does not revoke an already-running grant. Also remove the revoked token from the client. Previously fetched data may remain in the client; manage retention there. A local connector can send the returned data elsewhere, so connect only a client you trust.
 
-## Catalog v1.8
+## Catalog v1.9
 
 | Tool | Input | Result |
 | --- | --- | --- |
@@ -45,6 +45,7 @@ To revoke immediately, stop the backend. Clear the three values and restart to l
 | `what_changed_since` | `since`, optional `through` (UTC `yyyy-MM-ddTHH:mm:ss.fffZ`), optional `page` | Visit digest for the granted workspace: imports, timers, alerts, goal milestones, auction outcomes and mail warnings. The start is exclusive and the end is inclusive; if omitted, `through` defaults to server time. Use the returned `through` for subsequent pages. |
 | `list_data_gaps` | Optional `page` | Workspace-owned mapping, possible identity links, missing or stale coverage, uncatalogued IDs and older adapter files, with fix hints. Shared-market skipped rows are `unknown`. |
 | `get_lockout_matrix` | Optional `page` | Characters, lockout cells, and observed last-hour instance-entry counts in three paged lists. An absent cell is unknown, not unsaved. |
+| `get_raid_attendance` | `characterId`, optional `period` and `page` | Own-addon raid entries and saved raid lockouts for one character in the granted workspace. Period `0` starts at the current reset week; `1` through `99` walk back 12 weeks at a time. The response separates the paged `weeks` and `raids`, counts weeks without captures for the period, and identifies the unverified regional schedule. A week without a capture is unknown, never missed. |
 | `get_idle_cooldowns` | Optional `page` | Observed or inferred idle timers and gross per-craft ranges from workspace vendor floors only. Shared market values and estimates of missed crafts are not available. |
 | `get_alt_gold_distribution` | Optional `page` | Observed balances against stated reserves, alt-specific goal needs and suggested manual transfers in three paged lists. |
 | `get_goal_tree_gaps` | Optional `page` | Open and unknown goals, observed shortfalls or bounds, waiting-on goal IDs and next steps. |

@@ -1,7 +1,10 @@
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
+using Cratis.Chronicle.ReadModels;
 using Cratis.Monads;
+using ForeverAtlas.Characters.Identity;
+using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Collections.Goals.Progress;
 using ForeverAtlas.Goals.Gold.Progress;
 using ForeverAtlas.Goals.Tree;
@@ -14,8 +17,10 @@ using ForeverAtlas.Goals.Tree.Restoring;
 using ForeverAtlas.Market.Watchlist.ListingWantedItems;
 using ForeverAtlas.Market.Watchlist.RemovingWantedItem;
 using ForeverAtlas.Market.Watchlist.SettingWantedItem;
+using ForeverAtlas.Workspaces.Changes.Journal;
 using ForeverAtlas.Workspaces.Changes.Listing;
 using ForeverAtlas.Workspaces.Changes.Undoing;
+using ForeverAtlas.Workspaces.Workspace;
 
 namespace ForeverAtlas.Workspaces.Changes.UndoingGroup;
 
@@ -24,9 +29,11 @@ namespace ForeverAtlas.Workspaces.Changes.UndoingGroup;
 /// are undone newest first. Each one is decided with the same rules as <see cref="UndoChange"/>, against the state
 /// the compensations before it would leave. If any of them is refused, nothing is appended. There is no new event:
 /// the command appends the same compensating event and <see cref="ChangeUndone"/> per change, in one append.
+/// Changes recorded on streams of their own (ADR 0202) are looked up on the streams named in
+/// <see cref="StreamIds"/>, as their rows in the Recent changes list give them; a group may mix both.
 /// </summary>
 [Command]
-public record UndoChanges(WorkspaceId WorkspaceId, long[] ChangeIds) : ICanProvideEventSourceId
+public record UndoChanges(WorkspaceId WorkspaceId, long[] ChangeIds, Guid[]? StreamIds = null) : ICanProvideEventSourceId
 {
     /// <summary>
     /// Each undo adds one entry to the recent changes and can push the oldest one out. With at most half the list in a
@@ -38,41 +45,87 @@ public record UndoChanges(WorkspaceId WorkspaceId, long[] ChangeIds) : ICanProvi
 
     public async Task<Result<IEnumerable<EventForEventSourceId>, ValidationResult>> Handle(
         RecentChanges? changes, GoalTree? tree, WantedList? wanted, GoldGoalBook? goldGoals, CollectionGoalBook? collections,
-        IDecisionReads reads, TimeProvider clock)
+        WorkspaceContents? workspace, IDecisionReads reads, IReadModels models, TimeProvider clock)
     {
-        if (tree is { IsDeleted: true }) return Refuse("Choose an active workspace.", nameof(WorkspaceId));
-        if (changes is null) return Refuse("Those changes are no longer in the recent changes list.");
+        if (tree is { IsDeleted: true } || workspace is { IsDeleted: true }) return Refuse("Choose an active workspace.", nameof(WorkspaceId));
+
+        var undoReads = workspace is null ? null : new UndoReads(WorkspaceId, workspace, reads, models);
+        var journals = undoReads is null ? [] : await Journals(undoReads);
 
         long[] ids = [.. ChangeIds.Distinct().OrderByDescending(id => id)];
         if (ids.Length == 0) return Refuse("Choose at least one recent change.");
-        if (ids.Any(id => changes.Find(id) is null)) return Refuse("One of those changes is no longer in the recent changes list. Nothing was undone.");
+        if (ids.Any(id => changes?.Find(id) is null && !journals.Values.Any(candidate => candidate.Find(id) is not null)))
+            return Refuse("One of those changes is no longer in the recent changes list. Nothing was undone.");
 
         var now = clock.GetUtcNow();
-        var state = new Simulated(changes, tree ?? new GoalTree(WorkspaceId, [], false), wanted);
-        var sequence = (ulong)changes.Entries.Max(entry => entry.Id);
+        var state = new Simulated(
+            changes ?? new RecentChanges(WorkspaceId, [], [], []), tree ?? new GoalTree(WorkspaceId, [], false), wanted, workspace?.IdentityRoutes ?? []);
+        var sequence = (ulong)(changes?.Entries ?? []).Select(entry => entry.Id)
+            .Concat(journals.Values.SelectMany(candidate => candidate.Entries.Select(entry => entry.Id))).Max();
         var events = new List<EventForEventSourceId>();
+
+        // Characters are read through the group's reads when there are any, so an archive or link undone earlier
+        // in the group is seen by a later undo that needs the character active.
+        Func<Guid, Task<CharacterDetail?>> character = undoReads is null
+            ? async id => (await reads.Get<CharacterDetail>(id)).Instance
+            : undoReads.Character;
         foreach (var id in ids)
         {
             // Each undo adds an entry, which can push the oldest one out. A change that would be gone before its turn is not guessed at.
-            if (state.Changes.Find(id) is not { } change)
+            if (state.Changes.Find(id) is { } change)
+            {
+                var (compensation, problem) = await UndoChange.Decide(
+                    WorkspaceId, state.Changes, change, state.Tree, state.Wanted, goldGoals, collections, state.Routes, character, now);
+                if (compensation is null) return Refuse($"Nothing was undone. {problem}");
+
+                var undone = new ChangeUndone(change.Id);
+                state = state.After(compensation, Context(WorkspaceId, ++sequence, now)).After(undone, Context(WorkspaceId, ++sequence, now));
+                events.Add(new(WorkspaceId, compensation));
+                events.AddRange(UndoChange.Companions(WorkspaceId, compensation));
+
+                // The alias of an undone link is released on its own stream; later decisions see it active again.
+                if (undoReads is not null && compensation is CharacterIdentitiesUnlinked unlinked)
+                    await undoReads.Apply(unlinked.AliasCharacterId.Value, new CharacterIdentityReleased(WorkspaceId, unlinked.KeptCharacterId));
+
+                events.Add(new(WorkspaceId, undone));
+            }
+            else if (undoReads is not null && journals.Values.FirstOrDefault(candidate => candidate.Find(id) is not null) is { } journal)
+            {
+                var (compensation, problem) = await StreamUndo.Decide(journal, journal.Find(id)!, undoReads, now);
+                if (compensation is null) return Refuse($"Nothing was undone. {problem}");
+
+                var undone = new StreamChangeUndone(id);
+                journals[journal.Id.Value] = journal.After(compensation, Context(journal.Id, ++sequence, now))
+                    ?.After(undone, Context(journal.Id, ++sequence, now)) ?? journal;
+                await undoReads.Apply(journal.Id.Value, compensation);
+                events.Add(new(journal.Id, compensation));
+                events.Add(new(journal.Id, undone));
+            }
+            else
+            {
                 return Refuse("Nothing was undone. These changes are too old to undo together; undo them one by one under Recent changes.");
-
-            var (compensation, problem) = await UndoChange.Decide(
-                WorkspaceId, state.Changes, change, state.Tree, state.Wanted, goldGoals, collections, reads, now);
-            if (compensation is null) return Refuse($"Nothing was undone. {problem}");
-
-            var undone = new ChangeUndone(change.Id);
-            state = state.After(compensation, Context(++sequence, now)).After(undone, Context(++sequence, now));
-            events.Add(new(WorkspaceId, compensation));
-            events.Add(new(WorkspaceId, undone));
+            }
         }
 
         return Result<IEnumerable<EventForEventSourceId>, ValidationResult>.Success(events);
     }
 
+    // The journals of the named streams that belong to this workspace; any other stream is ignored.
+    async Task<Dictionary<Guid, StreamChanges>> Journals(UndoReads reads)
+    {
+        var journals = new Dictionary<Guid, StreamChanges>();
+        foreach (var streamId in (StreamIds ?? []).Distinct())
+        {
+            if (await reads.Journal(streamId) is { } found && RecentChangeRow.BelongsTo(found, WorkspaceId, reads.Workspace))
+                journals[streamId] = found;
+        }
+
+        return journals;
+    }
+
     // Only the order of the sequence numbers matters here; the real ones are assigned when the events are appended.
-    EventContext Context(ulong sequence, DateTimeOffset now) =>
-        EventContext.EmptyWithEventSourceId(WorkspaceId) with { SequenceNumber = sequence, Occurred = now };
+    static EventContext Context(EventSourceId stream, ulong sequence, DateTimeOffset now) =>
+        EventContext.EmptyWithEventSourceId(stream) with { SequenceNumber = sequence, Occurred = now };
 
     static ValidationResult Refuse(string message, string member = nameof(ChangeIds)) => ValidationResult.Error(message, [member]);
 
@@ -80,7 +133,7 @@ public record UndoChanges(WorkspaceId WorkspaceId, long[] ChangeIds) : ICanProvi
     /// The decision state as it will be once the events decided so far are appended. It is folded with the read
     /// models' own reducers, so the simulation cannot drift from what the append produces.
     /// </summary>
-    record Simulated(RecentChanges Changes, GoalTree Tree, WantedList? Wanted)
+    record Simulated(RecentChanges Changes, GoalTree Tree, WantedList? Wanted, IEnumerable<CharacterIdentityRoute> Routes)
     {
         internal Simulated After(object appended, EventContext context) => appended switch
         {
@@ -92,6 +145,11 @@ public record UndoChanges(WorkspaceId WorkspaceId, long[] ChangeIds) : ICanProvi
             AccountGoalsRestored restored => this with { Changes = RecentChanges.Reduce(restored, Changes, context), Tree = GoalTree.Reduce(restored, Tree, context) },
             WantedItemSet set => this with { Changes = RecentChanges.Reduce(set, Changes, context), Wanted = WantedList.Reduce(set, Wanted, context) },
             WantedItemRemoved removed => this with { Changes = RecentChanges.Reduce(removed, Changes, context), Wanted = WantedList.Reduce(removed, Wanted) },
+            CharacterIdentitiesUnlinked unlinked => this with
+            {
+                Changes = RecentChanges.Reduce(unlinked, Changes, context),
+                Routes = [.. Routes.Where(route => route.AliasCharacterId != unlinked.AliasCharacterId.Value)]
+            },
             ChangeUndone undone => this with { Changes = RecentChanges.Reduce(undone, Changes, context) },
             _ => throw new InvalidOperationException($"No simulation for {appended.GetType().Name}.")
         };
@@ -103,6 +161,9 @@ public class UndoChangesValidator : CommandValidator<UndoChanges>
     public UndoChangesValidator()
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
+        RuleFor(command => command.StreamIds)
+            .Must(ids => ids is null || ids.Length <= UndoChanges.MaximumChanges)
+            .WithMessage($"Name at most {UndoChanges.MaximumChanges} streams.");
         RuleFor(command => command.ChangeIds)
             .Must(ids => ids is { Length: > 0 and <= UndoChanges.MaximumChanges } && ids.All(id => id >= 0) && ids.Distinct().Count() == ids.Length)
             .WithMessage($"Choose between 1 and {UndoChanges.MaximumChanges} recent changes, each once.");

@@ -3,6 +3,7 @@
 
 import { useState } from 'react';
 import { useLocale, useTranslation } from '@cratis/arc.react';
+import { Guid } from '@cratis/fundamentals';
 import { Button } from '@mui/material';
 import { BulkEditBar } from '../../Design/BulkEdit/BulkEditBar';
 import { BulkEditDialog } from '../../Design/BulkEdit/BulkEditDialog';
@@ -10,6 +11,7 @@ import { BulkPreviewRow, BulkSelection, BulkStep, runBulkSteps } from '../../Des
 import { CharacterNames } from '../../Farming/useCharacterNames';
 import { formatInstant } from '../../Farming/money';
 import { fillTemplate } from '../../Localization/fillTemplate';
+import { useGroupUndoToast } from '../../Workspaces/Changes/GroupUndoToast';
 import { reminderDueAt } from '../agendaItems';
 import { agendaText } from '../agendaText';
 import { CompleteReminder } from './Completing/Completing';
@@ -22,6 +24,7 @@ type Planned = BulkPreviewRow & { reminder: Reminder };
 const dayMs = 24 * 3600000;
 
 interface ReminderBulkEditProps {
+    workspaceId: Guid;
     /** The open reminders shown in the agenda. Timers, mail and other observed rows are never offered here. */
     reminders: readonly Reminder[];
     selection: BulkSelection;
@@ -30,13 +33,14 @@ interface ReminderBulkEditProps {
 
 /**
  * Bulk changes to the ticked reminders: close them, or snooze them a day. Each one is saved with its existing
- * single-reminder command. Reminders are not covered by Undo, and the preview says so (ADR 0189).
+ * single-reminder command, and the whole step gets one Undo (ADR 0189, ADR 0202).
  */
-export const ReminderBulkEdit = ({ reminders, selection, characters }: ReminderBulkEditProps) => {
+export const ReminderBulkEdit = ({ workspaceId, reminders, selection, characters }: ReminderBulkEditProps) => {
     const { bulk: text, until } = useTranslation(agendaText);
     const locale = useLocale()?.formatLocale ?? 'en';
     const [complete] = CompleteReminder.use();
     const [snooze] = SnoozeReminder.use();
+    const undoToast = useGroupUndoToast(workspaceId);
     const [action, setAction] = useState<Action>();
     // Fixed when the preview opens, so the previewed time is the saved time.
     const [openedAt, setOpenedAt] = useState(0);
@@ -72,6 +76,11 @@ export const ReminderBulkEdit = ({ reminders, selection, characters }: ReminderB
             return complete.execute();
         },
     };
+    const apply = async () => {
+        const outcome = await runBulkSteps(rows.map(row => stepFor(row.reminder)), text.failed);
+        undoToast.expect(outcome.correlationIds);
+        return outcome;
+    };
     const open = (next: Action) => {
         setOpenedAt(Date.now());
         setAction(next);
@@ -87,8 +96,9 @@ export const ReminderBulkEdit = ({ reminders, selection, characters }: ReminderB
             <Button size='small' variant='outlined' onClick={() => open('snooze')}>{text.snooze}</Button>
         </BulkEditBar>
         {action && (
-            <BulkEditDialog title={action === 'close' ? text.closeTitle : text.snoozeTitle} rows={rows} undoable={false}
-                onApply={() => runBulkSteps(rows.map(row => stepFor(row.reminder)), text.failed)} onClose={close} />
+            <BulkEditDialog title={action === 'close' ? text.closeTitle : text.snoozeTitle} rows={rows} undoable
+                onApply={apply} onClose={close} />
         )}
+        {undoToast.element}
     </>;
 };

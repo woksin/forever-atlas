@@ -20,5 +20,51 @@ public enum RecentChangeKind
     WantedItemRemoved = 11,
 
     /// <summary>An edit that changed the deadline. Not undoable: writing the old deadline back would be a new deadline change for alerts.</summary>
-    GoalDeadlineChanged = 12
+    GoalDeadlineChanged = 12,
+
+    // The kinds below are recorded on streams of their own (ADR 0202), except the two character link kinds.
+    ReminderCreated = 13,
+    ReminderSnoozed = 14,
+
+    /// <summary>The player closed a reminder, or stopped a repeating one.</summary>
+    ReminderCompleted = 15,
+
+    /// <summary>An occurrence of a repeating reminder was marked done or skipped.</summary>
+    ReminderAdvanced = 16,
+
+    /// <summary>Only an undo puts a reminder back as it was.</summary>
+    ReminderPutBack = 17,
+
+    /// <summary>Only the undo of creating a reminder removes it.</summary>
+    ReminderRemoved = 18,
+    WeekBlockPlaced = 19,
+    WeekBlockMoved = 20,
+    WeekBlockRemoved = 21,
+
+    /// <summary>Only an undo restores a week block.</summary>
+    WeekBlockRestored = 22,
+    MailRuleDefined = 23,
+    MailRuleUpdated = 24,
+    MailRuleRemoved = 25,
+
+    /// <summary>Only an undo restores a mail routing rule.</summary>
+    MailRuleRestored = 26,
+
+    /// <summary>An item reserve was set, changed or cleared.</summary>
+    ItemReserveSet = 27,
+    RestockProfileSaved = 28,
+
+    /// <summary>Only an undo puts a restock profile back as it was.</summary>
+    RestockProfilePutBack = 29,
+    CharacterRolesSet = 30,
+    CharacterArchived = 31,
+
+    /// <summary>Not undoable: archiving again would stamp a new archive time.</summary>
+    CharacterRestored = 32,
+    CharacterLinked = 33,
+
+    /// <summary>Not undoable: linking again would stamp a new link time.</summary>
+    CharacterUnlinked = 34,
+    SellKeepAdded = 35,
+    SellKeepRemoved = 36
 }

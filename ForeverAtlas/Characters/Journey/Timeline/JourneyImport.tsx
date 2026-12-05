@@ -1,7 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { AdapterDriftNotice, useAdapterDriftCheck } from '../../../Accounts/Import/AdapterDrift/AdapterDriftNotice';
+import { useAdapterDriftCheck } from '../../../Accounts/Import/AdapterDrift/AdapterDriftNotice';
+import { ImportDriftNotices } from '../../../Accounts/Import/ImportDriftNotices';
 import { type ChangeEvent, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Alert, Box, Button, Typography } from '@mui/material';
@@ -118,7 +119,7 @@ export const JourneyImport = ({ characterId, workspaceId, isDemo }: Props) => {
 
     return (
         <Box sx={{ display: 'grid', gap: 1 }}>
-            <AdapterDriftNotice finding={drift.finding} />
+            <ImportDriftNotices finding={drift.finding} workspaceId={workspaceId} />
             <Typography color='text.secondary'>
                 {text.intro}
             </Typography>

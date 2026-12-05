@@ -63,7 +63,7 @@ export const useUndoToast = (workspaceId?: Guid) => {
             message={message}
             action={found && !undoing.error
                 ? <Button color='inherit' size='small' disabled={undoing.busy}
-                    onClick={() => { void undoing.undo(found.id).then(done => { if (done) cancel(); }); }}>{text.undo}</Button>
+                    onClick={() => { void undoing.undo(found.id, found.streamId).then(done => { if (done) cancel(); }); }}>{text.undo}</Button>
                 : undefined}
         />
     );

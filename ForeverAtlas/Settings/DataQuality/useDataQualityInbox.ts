@@ -11,6 +11,7 @@ import { dataQualityText } from './dataQualityText';
 import { DataQualityForWorkspace } from './Observing/Inbox';
 import { SharedMarketGaps } from './Observing/SharedMarketGaps';
 import { useAdapterDriftLabels } from '../../Accounts/Import/AdapterDrift/AdapterDriftNotice';
+import { useClientChangeLabels } from '../../Accounts/Import/ClientChanges/ClientChangeNotices';
 import { catalogIssues, coverageIssues, fileIssues, identityIssues, mappingIssues, skippedIssues } from './qualityIssues';
 
 const isAvailable = (result: { isSuccess: boolean; isAuthorized: boolean }) => result.isSuccess && result.isAuthorized;
@@ -25,14 +26,21 @@ export const useDataQualityInbox = (): DataQualityState => {
     const { coverage } = useTranslation(settingsText);
     const { fill, dateTime, locale } = useMessageFormat();
     const drift = useAdapterDriftLabels();
+    const clientChangeLabel = useClientChangeLabels();
     if (isLoading) return { issues: [], state: 'loading' };
     if (isFailed) return { issues: [], state: 'unavailable' };
     if (!workspaceId) return { issues: [], state: selected?.isDemo ? 'demo' : 'noWorkspace' };
     if ([inbox, market].some(result => result.isPerforming && !result.hasData)) return { issues: [], state: 'loading' };
     const data = isAvailable(inbox) ? inbox.data : undefined;
-    const state = data?.mapping && data.identity && data.coverage && data.catalog && data.adapterFiles && data.adapterDrift && isAvailable(market)
+    const evidence = data?.clientChanges;
+    const clientChanges = evidence?.workspaceId?.toString() === workspaceId.toString() ? evidence : undefined;
+    const state = data?.mapping && data.identity && data.coverage && data.catalog && data.adapterFiles && data.adapterDrift && clientChanges && isAvailable(market)
         ? 'ready' : 'unavailable';
     const format = { text, fill, dateTime };
+    const clientNotices = (clientChanges?.notices ?? []).map(notice => ({
+        id: `clientChange:${notice.characterId}`,
+        ...clientChangeLabel(notice),
+    }));
     const issues = [
         ...mappingIssues(data?.mapping ?? [], format),
         ...identityIssues(data?.identity ?? [], format),
@@ -46,9 +54,14 @@ export const useDataQualityInbox = (): DataQualityState => {
             action: drift.open,
             path: '/settings#addons',
         })),
+        ...clientNotices,
         ...skippedIssues(isAvailable(market) ? market.data : [], format),
     ];
-    return { state, issues: issues.map(issue => ({ ...issue, path: workspacePath(issue.path, workspaceId) })) };
+    return {
+        state,
+        issues: issues.map(issue => ({ ...issue, path: workspacePath(issue.path, workspaceId) })),
+        clientChanges: clientChanges && { workspaceId: clientChanges.workspaceId.toString(), notices: clientNotices },
+    };
 };
 
 const workspacePath = (path: string, workspaceId: Guid): string => {

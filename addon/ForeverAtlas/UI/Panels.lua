@@ -10,9 +10,9 @@ local function page(view, key, count, pageSize)
     local current = math.min(pages[key] or 1, maximum)
     pages[key] = current
     if maximum > 1 then
-        view.Secondary("Page " .. current .. " of " .. maximum)
-        if current > 1 then view.Action("Previous page", function() pages[key] = current - 1; ns.RefreshUI(true) end) end
-        if current < maximum then view.Action("Next page", function() pages[key] = current + 1; ns.RefreshUI(true) end) end
+        view.Secondary(string.format(L.paging.page, current, maximum))
+        if current > 1 then view.Action(L.paging.previous, function() pages[key] = current - 1; ns.RefreshUI(true) end) end
+        if current < maximum then view.Action(L.paging.next, function() pages[key] = current + 1; ns.RefreshUI(true) end) end
     end
     return (current - 1) * pageSize + 1, math.min(current * pageSize, count)
 end
@@ -23,17 +23,18 @@ end
 
 local function coverage(character, name)
     local observed = section(character, name)
-    if not observed then return "unknown" end
-    return observed.completeness .. " · " .. ns.Age(observed.observedAt)
+    if not observed then return L.completeness.unknown end
+    return (L.completeness[observed.completeness] or observed.completeness) .. " · " .. ns.Age(observed.observedAt)
 end
 
 local function exportState(view, advice)
-    local exported = ns.db.exportGeneration > 0 and ns.Age(ns.db.exportedAt) or "not prepared"
-    view.Secondary("Last export prepared: " .. exported .. " · generation " .. ns.db.exportGeneration)
+    local text = L.exportState
+    local exported = ns.db.exportGeneration > 0 and ns.Age(ns.db.exportedAt) or text.notPrepared
+    view.Secondary(string.format(text.export, exported, ns.db.exportGeneration))
     if not advice or not advice.generatedAt then
-        view.Secondary("Last companion import: " .. (advice and ns.Age(advice.importedAt) or "unknown"))
+        view.Secondary(string.format(text.import, advice and ns.Age(advice.importedAt) or text.unknown))
     end
-    view.Secondary("Last advice: " .. (advice and ns.Age(advice.generatedAt or advice.issuedAt) or "unavailable"))
+    view.Secondary(string.format(text.advice, advice and ns.Age(advice.generatedAt or advice.issuedAt) or text.unavailable))
 end
 
 local hubCaches = { "agenda", "shopping", "raidPrep", "sell", "route", "targets", "goals", "mail" }
@@ -61,32 +62,34 @@ function panels.hub(view)
 end
 
 local function recommendations(view, advice)
-    view.Title("Cached item recommendations · " .. advice.scope.market)
-    view.Secondary("Game build: " .. advice.scope.build)
-    if #advice.items == 0 then view.Secondary("No item recommendations in this cache.") end
+    local text = L.commandCenter
+    view.Title(string.format(text.itemsTitle, advice.scope.market))
+    view.Secondary(string.format(text.build, advice.scope.build))
+    if #advice.items == 0 then view.Secondary(text.noItems) end
     local first, last = page(view, "recommendations", #advice.items, 12)
     for i = first, last do
         local item = advice.items[i]
-        view.Title(i .. ". " .. item.title .. " (#" .. item.itemId .. ")")
+        view.Title(string.format(text.item, i, item.title, item.itemId))
         if item.note and item.note ~= "" then view.Text(item.note) end
-        if item.reasonCode then view.Secondary("Reason: " .. item.reasonCode) end
-        local copper = item.copper ~= nil and string.format("%.0f", item.copper) .. " (cached)" or "unavailable"
-        view.Secondary("Copper: " .. copper)
+        if item.reasonCode then view.Secondary(string.format(text.reasonCode, item.reasonCode)) end
+        local copper = item.copper ~= nil and string.format(text.copperCached, string.format("%.0f", item.copper)) or L.exportState.unavailable
+        view.Secondary(string.format(text.copper, copper))
     end
 end
 
 function panels.today(view)
     local advice, reason = ns.TodayAdvice()
-    view.Title("Command center")
+    local text = L.commandCenter
+    view.Title(text.title)
     exportState(view, advice)
     if not advice then
-        view.Text(L.noAdvice .. " — " .. reason .. ".")
-        view.Secondary("Local observations and the farm journal work without the companion.")
+        view.Text(string.format(L.noAdviceReason, L.noAdvice, reason))
+        view.Secondary(text.withoutCompanion)
         for _, row in ipairs({
-            { "bank", "Open your personal bank to observe its contents." },
-            { "mail", "Open your mailbox to observe attachments after the inbox updates." },
-            { "professions", "Open your own profession windows to observe skills and recipes." },
-            { "lockouts", "Open the game's raid information panel to refresh lockouts, where supported." },
+            { "bank", text.bank },
+            { "mail", text.mail },
+            { "professions", text.professions },
+            { "lockouts", text.lockouts },
         }) do
             if ns.Enabled(row[1]) and not section(ns.character, row[1]) then view.Text(row[2]) end
         end
@@ -96,15 +99,15 @@ function panels.today(view)
         recommendations(view, advice)
         return true -- Keep checking scope and expiry while these rows are visible.
     end
-    view.Title("Cached actions · " .. advice.scope.market)
-    view.Secondary(advice.source .. " · model " .. advice.model .. " · " .. advice.scope.gameBuild)
-    if #advice.actions == 0 then view.Secondary("No actions in this plan.") end
+    view.Title(string.format(text.actions, advice.scope.market))
+    view.Secondary(string.format(text.source, advice.source, advice.model, advice.scope.gameBuild))
+    if #advice.actions == 0 then view.Secondary(text.noActions) end
     for i, action in ipairs(advice.actions) do
         view.Title(i .. ". " .. action.title)
-        view.Text(action.reason .. " (" .. action.confidence .. " confidence; " .. action.reasonCode .. ")")
-        if action.prerequisite then view.Secondary("Prerequisite: " .. action.prerequisite) end
-        if action.assumption then view.Secondary("Assumes: " .. action.assumption) end
-        if action.alternative then view.Secondary("Alternative: " .. action.alternative) end
+        view.Text(string.format(text.reason, action.reason, action.confidence, action.reasonCode))
+        if action.prerequisite then view.Secondary(string.format(text.prerequisite, action.prerequisite)) end
+        if action.assumption then view.Secondary(string.format(text.assumes, action.assumption)) end
+        if action.alternative then view.Secondary(string.format(text.alternative, action.alternative)) end
     end
 end
 
@@ -268,17 +271,19 @@ end
 function panels.characters(view)
     local keys = ns.SortedCharacters()
     if #keys == 0 then view.Text(L.noCharacter); return end
-    view.Secondary("Only characters observed on this account. Unopened or inaccessible storage is not empty.")
+    local text = L.charactersPanel
+    view.Secondary(text.notice)
     local first, last = page(view, "characters", #keys, 20)
     for i = first, last do
         local key = keys[i]
         local character = ns.db.characters[key]
         local money = section(character, "money")
-        view.Title(ns.CharacterLabel(key) .. " · " .. (character.level and "Level " .. character.level or "Level unknown"))
-        view.Text((character.class or "Class unknown") .. " / " .. (character.faction or "Faction unknown") .. " · "
-            .. ns.Copper(money and money.copper) .. " observed · " .. ns.Age(money and money.observedAt))
-        view.Secondary("Seen " .. ns.Age(character.observedAt) .. " · Bags " .. coverage(character, "bags")
-            .. " · Bank " .. coverage(character, "bank") .. " · Mail " .. coverage(character, "mail"))
+        view.Title(string.format(text.title, ns.CharacterLabel(key),
+            character.level and string.format(text.level, character.level) or text.levelUnknown))
+        view.Text(string.format(text.summary, character.class or text.classUnknown, character.faction or text.factionUnknown,
+            ns.Copper(money and money.copper), ns.Age(money and money.observedAt)))
+        view.Secondary(string.format(text.seen, ns.Age(character.observedAt), coverage(character, "bags"),
+            coverage(character, "bank"), coverage(character, "mail")))
     end
 end
 
@@ -300,15 +305,16 @@ function panels.inventory(view)
         if next(item.owners) and inventoryMatch(itemId, query, numeric) then ids[#ids + 1] = itemId end
     end
     table.sort(ids)
-    view.Secondary("Observed bags, bank, mail and gear only. Use an item ID when the client hasn't cached a name.")
-    if #ids == 0 then view.Text("No matching observed items."); return end
+    local text = L.inventoryPanel
+    view.Secondary(text.notice)
+    if #ids == 0 then view.Text(text.none); return end
     local first, last = page(view, "inventory", #ids, 14)
     for i = first, last do
         local id = ids[i]
         local owners = index[id].owners
         local total = 0
         for _, owner in pairs(owners) do total = total + owner.quantity end
-        view.Title(ns.ItemLabel(id) .. " (#" .. id .. ") · " .. total .. " observed")
+        view.Title(string.format(text.item, ns.ItemLabel(id), id, total))
         local characterKeys = ns.SortedCharacters(owners)
         for j = 1, math.min(#characterKeys, 8) do
             local key = characterKeys[j]
@@ -316,25 +322,26 @@ function panels.inventory(view)
             local positions, seen = {}, {}
             for k = 1, math.min(#owner.locations, 5) do
                 local location = owner.locations[k]
-                positions[#positions + 1] = location.label .. " ×" .. location.quantity
+                positions[#positions + 1] = string.format(text.position, location.label, location.quantity)
                 local group = location.label:match("^([^:]+)")
                 if group then seen[group] = location.at end
             end
             local suffix = #owner.locations > 5 and " …" or ""
             local dates = {}
             for _, group in ipairs({ "bag", "bank", "mail", "equipped" }) do
-                if seen[group] then dates[#dates + 1] = group .. " " .. ns.Age(seen[group]) end
+                if seen[group] then dates[#dates + 1] = string.format(text.dated, text.groups[group], ns.Age(seen[group])) end
             end
-            view.Text(ns.CharacterLabel(key) .. " — " .. ns.ShortLocations(owner) .. " | " .. table.concat(positions, ", ") .. suffix)
+            view.Text(string.format(text.ownerRow, ns.CharacterLabel(key), ns.ShortLocations(owner), table.concat(positions, ", "), suffix))
             if #dates > 0 then view.Secondary(table.concat(dates, " · ")) end
         end
-        if #characterKeys > 8 then view.Secondary("More observed characters hold this item.") end
+        if #characterKeys > 8 then view.Secondary(text.more) end
     end
 end
 
 function panels.professions(view)
     local any, keys = false, {}
-    view.Secondary("Open your own profession windows to refresh. Observed recipe lists are partial, not availability guarantees.")
+    local text = L.professionsPanel
+    view.Secondary(text.notice)
     for _, key in ipairs(ns.SortedCharacters()) do
         local observed = section(ns.db.characters[key], "professions")
         if observed and observed.skills and #observed.skills > 0 then keys[#keys + 1] = key end
@@ -356,8 +363,7 @@ function panels.professions(view)
                 local summary = label .. " · " .. skill.skill .. (skill.maxSkill and "/" .. skill.maxSkill or "")
                 if book then
                     local expanded = openProfessionOwner == key and openProfession == skill.professionKey
-                    view.Action((expanded and "[-] " or "[+] ") .. summary .. " · " .. #book.recipes
-                        .. " recipes observed · " .. ns.Age(book.observedAt), function()
+                    view.Action(string.format(expanded and text.expanded or text.collapsed, summary, #book.recipes, ns.Age(book.observedAt)), function()
                         openProfessionOwner, openProfession = key, not expanded and skill.professionKey or nil
                         pages.recipes = 1
                         ns.RefreshUI()
@@ -366,79 +372,82 @@ function panels.professions(view)
                         local firstRecipe, lastRecipe = page(view, "recipes", #book.recipes, 25)
                         for j = firstRecipe, lastRecipe do
                             local recipe = book.recipes[j]
-                            local name = recipe.outputItemId and ns.ItemLabel(recipe.outputItemId) or "No known item output"
-                            view.Text("Recipe #" .. recipe.recipeId .. " · " .. name)
+                            local name = recipe.outputItemId and ns.ItemLabel(recipe.outputItemId) or text.noOutput
+                            view.Text(string.format(text.recipe, recipe.recipeId, name))
                         end
                     end
                 else
-                    view.Text(summary .. " · recipe list unknown")
+                    view.Text(string.format(text.listUnknown, summary))
                 end
             end
         end
     end
-    if not any then view.Text("No profession observations yet.") end
+    if not any then view.Text(text.none) end
 end
 
 local function timerState(timestamp, observed, unlocked)
     local now = ns.Now()
-    if unlocked then return "Not locked at observation" end
-    if not timestamp or not now or not observed then return "Ready time unknown" end
-    if timestamp <= observed then return "Ready at observation" end
-    if timestamp <= now then return "Inferred ready · verify in game" end
-    return "Due in " .. ns.Duration(timestamp - now) .. " (snapshot)"
+    local text = L.timersPanel
+    if unlocked then return text.notLocked end
+    if not timestamp or not now or not observed then return text.readyUnknown end
+    if timestamp <= observed then return text.readyAtObservation end
+    if timestamp <= now then return text.inferredReady end
+    return string.format(text.due, ns.Duration(timestamp - now))
 end
 
 function panels.timers(view)
     local any, rows = false, 0
-    view.Secondary("Current and alt snapshots. Reset and ready times are not guaranteed after the last observation.")
-    view.Action("Refresh this view (no game queries)", ns.RefreshUI)
+    local text = L.timersPanel
+    view.Secondary(text.notice)
+    view.Action(text.refresh, ns.RefreshUI)
     for _, key in ipairs(ns.SortedCharacters()) do
         local character = ns.db.characters[key]
         local lockouts, recipes = section(character, "lockouts"), section(character, "recipes")
         if lockouts or recipes then
             any = true
             view.Title(ns.CharacterLabel(key))
-            view.Secondary("Lockouts: " .. coverage(character, "lockouts") .. " · Recipes: " .. coverage(character, "recipes"))
+            view.Secondary(string.format(text.coverage, coverage(character, "lockouts"), coverage(character, "recipes")))
             for _, instance in ipairs(lockouts and lockouts.instances or {}) do
-                view.Text(instance.name .. (instance.difficulty and " (" .. instance.difficulty .. ")" or "") .. " — "
-                    .. timerState(instance.resetsAt, lockouts.observedAt, instance.locked == false))
+                view.Text(string.format(text.row, instance.name .. (instance.difficulty and " (" .. instance.difficulty .. ")" or ""),
+                    timerState(instance.resetsAt, lockouts.observedAt, instance.locked == false)))
                 rows = rows + 1
                 if rows >= 160 then view.Secondary("More timers are stored in the local export."); return end
             end
-            if lockouts and #lockouts.instances == 0 then view.Secondary("No lockout rows in this snapshot.") end
+            if lockouts and #lockouts.instances == 0 then view.Secondary(text.noLockouts) end
             local known = 0
             for _, book in ipairs(recipes and recipes.books or {}) do
                 for _, recipe in ipairs(book.recipes) do
                     if recipe.readyAt then
                         local name = recipe.name or (recipe.outputItemId and ns.ItemLabel(recipe.outputItemId))
-                            or (recipe.recipeId and ("Recipe #" .. recipe.recipeId)) or "Unknown recipe"
-                        view.Text(name .. " — " .. timerState(recipe.readyAt, book.observedAt) .. " · " .. ns.Age(book.observedAt))
+                            or (recipe.recipeId and string.format(L.professionsPanel.recipeNumber, recipe.recipeId)) or L.professionsPanel.unknownRecipe
+                        view.Text(string.format(text.recipeRow, name, timerState(recipe.readyAt, book.observedAt), ns.Age(book.observedAt)))
                         rows, known = rows + 1, known + 1
                         if rows >= 160 then view.Secondary("More timers are stored in the local export."); return end
                     end
                 end
             end
-            if recipes and known == 0 then view.Secondary("No recipe cooldown times observed.") end
+            if recipes and known == 0 then view.Secondary(text.noCooldowns) end
         end
     end
-    if not any then view.Text("No timers observed. Open your profession or raid information panel to refresh.") end
+    if not any then view.Text(text.none) end
 end
 
 function panels.guide(view)
     local advice, status = ns.Advice()
-    view.Title("Guide / Shopping")
-    if not advice then view.Text(L.noAdvice .. " — " .. status .. "."); return end
-    view.Secondary("For " .. ns.CharacterLabel(ns.characterKey) .. " · " .. advice.scope.market .. " · " .. ns.Age(advice.issuedAt))
-    view.Secondary("Click a step to mark it manually. No purchase, movement or other game action will be performed.")
-    if #advice.steps == 0 then view.Text("No guide steps in this plan.") end
+    local text = L.guidePanel
+    view.Title(L.guide)
+    if not advice then view.Text(string.format(L.noAdviceReason, L.noAdvice, status)); return end
+    view.Secondary(string.format(text.scope, ns.CharacterLabel(ns.characterKey), advice.scope.market, ns.Age(advice.issuedAt)))
+    view.Secondary(text.notice)
+    if #advice.steps == 0 then view.Text(text.empty) end
     for i, step in ipairs(advice.steps) do
         local done = ns.GuideDone(advice.planId, step.id)
-        local detail = step.itemId and " — " .. step.quantity .. " × " .. ns.ItemLabel(step.itemId) or ""
-        view.Action((done and "[Done] " or "[ ] ") .. i .. ". " .. step.title .. detail, function()
+        local detail = step.itemId and string.format(text.detail, step.quantity, ns.ItemLabel(step.itemId)) or ""
+        view.Action(string.format(done and text.done or text.pending, i, step.title, detail), function()
             ns.ToggleGuideStep(step.id)
             ns.RefreshUI()
         end)
-        if step.prerequisite then view.Secondary("Prerequisite: " .. step.prerequisite) end
+        if step.prerequisite then view.Secondary(string.format(L.commandCenter.prerequisite, step.prerequisite)) end
     end
 end
 

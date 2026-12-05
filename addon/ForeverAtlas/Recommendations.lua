@@ -162,19 +162,19 @@ local function validateConnectorHeader(data, maxLifetime)
     local scope = shape(data.scope, connectorScopeKeys)
     if not scope or not workspaceId(scope.workspaceId) or not connectorText(scope.accountAlias, 120)
         or not connectorText(scope.characterKey, 120) or not connectorText(scope.market, 120)
-        or not connectorText(scope.build, 40) then return nil, "Invalid advice scope" end
+        or not connectorText(scope.build, 40) then return nil, ns.L.adviceReasons.invalidScope end
     local generated, expires = ns.Integer(data.generatedAt, 1, 253402300799), ns.Integer(data.expiresAt, 1, 253402300799)
     if not generated or not expires or expires <= generated or expires - generated > (maxLifetime or 7 * 86400) then
-        return nil, "Invalid advice timestamps"
+        return nil, ns.L.adviceReasons.invalidTimestamps
     end
     return true
 end
 
 local function validateConnector(data, validRow, maxItems, maxLifetime)
-    if not shape(data, connectorKeys) then return nil, "Unsupported advice schema" end
+    if not shape(data, connectorKeys) then return nil, ns.L.adviceReasons.unsupportedSchema end
     local valid, reason = validateConnectorHeader(data, maxLifetime)
     if not valid then return nil, reason end
-    if not array(data.items, maxItems or 200, validRow) then return nil, "Invalid advice content" end
+    if not array(data.items, maxItems or 200, validRow) then return nil, ns.L.adviceReasons.invalidContent end
     return data
 end
 
@@ -210,45 +210,46 @@ local scopeKeys = { accountToken = true, characterKey = true, market = true, gam
 local function validate()
     local data = ns.Value(raw, "table")
     if not data or getmetatable(data) ~= nil or ns.Integer(data.schema, 1, 1) ~= 1 then
-        return nil, "Unsupported advice schema"
+        return nil, ns.L.adviceReasons.unsupportedSchema
     end
-    if next(data) == "schema" and next(data, "schema") == nil then return nil, "No companion advice" end
+    if next(data) == "schema" and next(data, "schema") == nil then return nil, ns.L.adviceReasons.none end
     if data.generatedAt ~= nil then return validateConnector(data, validRecommendation) end
-    if not shape(data, rootKeys) then return nil, "Unsupported advice schema" end
+    if not shape(data, rootKeys) then return nil, ns.L.adviceReasons.unsupportedSchema end
     local scope = shape(data.scope, scopeKeys)
     if not scope or not text(scope, "accountToken", 128) or not text(scope, "characterKey", 128)
-        or not text(scope, "gameBuild", 80) or not text(scope, "market", 96) then return nil, "Invalid advice scope" end
+        or not text(scope, "gameBuild", 80) or not text(scope, "market", 96) then return nil, ns.L.adviceReasons.invalidScope end
     local issued, expires = ns.Integer(data.issuedAt, 1, 253402300799), ns.Integer(data.expiresAt, 1, 253402300799)
     if not issued or not expires or expires <= issued or expires - issued > 30 * 86400
-        or not optionalInt(data, "importedAt", 1, issued) then return nil, "Invalid advice timestamps" end
+        or not optionalInt(data, "importedAt", 1, issued) then return nil, ns.L.adviceReasons.invalidTimestamps end
     if not text(data, "source", 96) or not text(data, "model", 48) or not code(data.planId)
-        or not array(data.actions, 12, validAction) or not array(data.steps, 60, validStep) then return nil, "Invalid advice content" end
+        or not array(data.actions, 12, validAction) or not array(data.steps, 60, validStep) then return nil, ns.L.adviceReasons.invalidContent end
     local ids = {}
     for _, step in ipairs(data.steps) do
-        if ids[step.id] then return nil, "Duplicate guide step" end
+        if ids[step.id] then return nil, ns.L.adviceReasons.duplicateStep end
         ids[step.id] = true
     end
     local items = ns.Value(data.items, "table")
-    if not items or getmetatable(items) ~= nil then return nil, "Invalid item cache" end
+    if not items or getmetatable(items) ~= nil then return nil, ns.L.adviceReasons.invalidItemCache end
     local count = 0
     for itemId, row in pairs(items) do
         count = count + 1
-        if count > 1000 or not ns.Integer(itemId, 1) or not validItem(row) then return nil, "Invalid item cache" end
+        if count > 1000 or not ns.Integer(itemId, 1) or not validItem(row) then return nil, ns.L.adviceReasons.invalidItemCache end
     end
     return data
 end
 
-local scopeMismatch = "Advice belongs to another character, account or game build"
-local function connectorScopeProblem(scope, selectedCharacterKey)
+local function connectorScopeProblem(scope, selectedCharacterKey, matchesCharacter)
     -- The client loads SavedVariables for the active account. Import preserves the token and build,
     -- and Today emits the original character key (not its imported digest).
     local db = ns.Value(ForeverAtlasDB, "table")
     local account = db and db == ns.db and ns.Enabled("identity") and ns.Plain(db.accountToken, 128)
     local character = account and ns.LiveCharacterKey()
     local build = character and ns.LiveGameBuild()
-    if not build then return "Advice scope unavailable" end
-    if scope.accountAlias ~= account or scope.characterKey ~= (selectedCharacterKey or character) or scope.build ~= build then
-        return scopeMismatch
+    if not build then return ns.L.adviceReasons.scopeUnavailable end
+    local key = selectedCharacterKey or character
+    if scope.accountAlias ~= account or scope.build ~= build
+        or (matchesCharacter and not matchesCharacter(key)) or (not matchesCharacter and scope.characterKey ~= key) then
+        return ns.L.adviceReasons.scopeMismatch
     end
 end
 
@@ -268,7 +269,7 @@ local function readCache(key, raw, validateCache, scopeProblem)
             raw = nil
         end
         if not data then return unavailable end
-        if scopeProblem and scopeProblem(data.scope, characterKey) then return "scope" end
+        if scopeProblem and scopeProblem(data.scope, characterKey, data) then return "scope" end
         local now = ns.Now()
         if not now then return "clock", nil, data end
         if now < data.generatedAt then return "future", now, data end
@@ -288,7 +289,9 @@ local function readCache(key, raw, validateCache, scopeProblem)
 end
 
 local function scopedCache(key, raw, validateCache)
-    return readCache(key, raw, validateCache, connectorScopeProblem)
+    return readCache(key, raw, validateCache, function(scope, characterKey)
+        return connectorScopeProblem(scope, characterKey)
+    end)
 end
 
 -- Route exports are workspace-only and carry no character scope to match in the client.
@@ -308,22 +311,22 @@ local function scopedAdvice(includeRecommendations)
     if not checked then
         checked = true
         if raw == nil then
-            rejected = "No companion advice"
+            rejected = ns.L.adviceReasons.none
         else
             local ok, value, reason = pcall(validate)
-            if ok then dataset, rejected = value, reason else rejected = "Invalid advice content" end
+            if ok then dataset, rejected = value, reason else rejected = ns.L.adviceReasons.invalidContent end
         end
         raw = nil
     end
     if not dataset then return nil, rejected end
     local scope = dataset.scope
     if dataset.generatedAt then
-        if not includeRecommendations then return nil, "Connector recommendations do not include guide steps or market net prices" end
+        if not includeRecommendations then return nil, ns.L.adviceReasons.noGuideSteps end
         local problem = connectorScopeProblem(scope)
         if problem then return nil, problem end
     elseif not ns.db or not ns.Enabled("identity") or scope.accountToken ~= ns.db.accountToken
         or scope.characterKey ~= ns.characterKey or scope.gameBuild == "Unknown" or scope.gameBuild ~= ns.db.gameBuild then
-        return nil, scopeMismatch
+        return nil, ns.L.adviceReasons.scopeMismatch
     end
     return dataset
 end
@@ -332,8 +335,8 @@ local function advice(includeRecommendations)
     local data, reason = scopedAdvice(includeRecommendations)
     if not data then return nil, reason end
     local now = ns.Now()
-    if not now or (data.generatedAt or data.issuedAt) > now then return nil, "Advice clock unavailable or not yet valid" end
-    if data.expiresAt <= now then return nil, "Companion advice expired" end
+    if not now or (data.generatedAt or data.issuedAt) > now then return nil, ns.L.adviceReasons.clockUnavailable end
+    if data.expiresAt <= now then return nil, ns.L.adviceReasons.expired end
     if not data.generatedAt and not expiryScheduled then
         expiryScheduled = ns.Call(ns.Api(C_Timer, "After"), data.expiresAt - now + 1, function()
             if ns.RefreshUI then ns.RefreshUI() end
@@ -358,6 +361,7 @@ end
 
 local agendaKeys = { kind = true, label = true, at = true, status = true, source = true }
 local agendaStatuses = {
+    ["timer-due"] = { ["not-ready"] = true },
     ["profession-cooldown"] = { ["not-ready"] = true },
     ["lockout-reset"] = { locked = true },
     ["mail-expiry"] = { upcoming = true, stale = true },
@@ -365,27 +369,103 @@ local agendaStatuses = {
     ["gold-goal"] = { scheduled = true },
 }
 
-local function validateAgenda(raw)
-    local data = shape(raw, connectorKeys)
-    if not data or ns.Integer(data.schema, 1, 1) ~= 1 then return end
-    local valid = validateConnector(data, function(row)
-        if not shape(row, agendaKeys) then return false end
-        local kind, status = code(row.kind, 32), code(row.status, 32)
-        local statuses = kind and agendaStatuses[kind]
-        return statuses and status and statuses[status] and ns.Integer(row.at, data.generatedAt + 1, 253402300799)
-            and connectorText(row.label, 180) and connectorText(row.source, 120)
-    end)
-    if valid and valid.scope.market == "agenda" then return valid end
+local agendaV2Keys = { schema = true, scope = true, generatedAt = true, expiresAt = true, items = true, characters = true }
+local agendaV2ItemKeys = { kind = true, label = true, at = true, status = true, source = true, characterDigest = true, evidenceAt = true }
+local agendaCharacterKeys = { digest = true, name = true, checklist = true }
+local checklistKeys = { kind = true, stale = true, evidenceAt = true, label = true, at = true, free = true, total = true }
+local labelledChecklist = { cooldown = true, ["cooldown-inferred"] = true, timer = true, ["timer-inferred"] = true,
+    reminder = true, today = true, ["today-verify"] = true }
+local agendaCharacters = {}
+
+local function isDigest(value)
+    value = ns.Value(value, "string")
+    return value and #value == 32 and value:match("^[0-9a-f]+$")
 end
 
-local readAgenda, agendaState = scopedCache("agenda", rawAgenda, validateAgenda)
-ns.CachedAgenda = readAgenda
+local function validChecklist(row, generated)
+    if not shape(row, checklistKeys) or ns.Value(row.stale, "boolean") == nil or not optionalInt(row, "evidenceAt", 1, generated) then return end
+    local kind = code(row.kind, 32)
+    if kind and labelledChecklist[kind] then
+        return connectorText(row.label, 180) and row.at == nil and row.free == nil and row.total == nil
+    end
+    if row.label ~= nil then return end
+    if kind == "bags" then
+        local total = ns.Integer(row.total, 1, 3840)
+        return total and ns.Integer(row.free, 0, total) and row.at == nil
+    end
+    if row.free ~= nil or row.total ~= nil then return end
+    if kind == "mail" then return ns.Integer(row.at, 1, 253402300799) end
+    return (kind == "repair" or kind == "bags-unknown") and row.at == nil
+end
+
+local function validateAgenda(raw)
+    local data = ns.Value(raw, "table")
+    if not data or not ns.Integer(data.schema, 1, 2) then return end
+    local v2 = data.schema == 2
+    if not shape(data, v2 and agendaV2Keys or connectorKeys) or not validateConnectorHeader(data)
+        or data.scope.market ~= "agenda" then return end
+    local byDigest, rows = {}, 0
+    if v2 then
+        if not ns.CharacterDigest or not array(data.characters, 200, function(character)
+            if not shape(character, agendaCharacterKeys) or not isDigest(character.digest) or byDigest[character.digest]
+                or not connectorText(character.name, 120) or not array(character.checklist, 8, function(row)
+                    return validChecklist(row, data.generatedAt)
+                end) then return end
+            rows = rows + #character.checklist
+            byDigest[character.digest] = character
+            return rows <= 100
+        end) or not byDigest[ns.CharacterDigest(data.scope.characterKey)] then return end
+    end
+    if not array(data.items, 200 - rows, function(row)
+        if not shape(row, v2 and agendaV2ItemKeys or agendaKeys) then return end
+        local kind, status = code(row.kind, 32), code(row.status, 32)
+        local statuses = kind and agendaStatuses[kind]
+        if not (statuses and status and statuses[status] and ns.Integer(row.at, data.generatedAt + 1, 253402300799)
+            and connectorText(row.label, 180) and connectorText(row.source, 120)) then return end
+        if not v2 then return kind ~= "timer-due" end
+        if not optionalInt(row, "evidenceAt", 1, data.generatedAt) then return end
+        if row.characterDigest == nil then return kind == "reminder" or kind == "gold-goal" end
+        return isDigest(row.characterDigest) and byDigest[row.characterDigest] ~= nil
+    end) then return end
+    agendaCharacters = byDigest
+    return data
+end
+
+local function agendaScope(scope, characterKey, data)
+    local matches
+    if data.schema == 2 then matches = function(key) return agendaCharacters[ns.CharacterDigest(key)] ~= nil end end
+    return connectorScopeProblem(scope, characterKey, matches)
+end
+
+local readAgenda, agendaState = readCache("agenda", rawAgenda, validateAgenda, agendaScope)
 rawAgenda = nil
+
+local function characterAgenda(data, key)
+    if data.schema == 1 then return data end
+    local digest = ns.CharacterDigest(key or ns.LiveCharacterKey())
+    local character = agendaCharacters[digest]
+    if not character then return end
+    local items = {}
+    for _, row in ipairs(data.items) do
+        if not row.characterDigest or row.characterDigest == digest then items[#items + 1] = row end
+    end
+    return { generatedAt = data.generatedAt, expiresAt = data.expiresAt, items = items, checklist = character.checklist }
+end
+
+function ns.CachedAgenda()
+    local data, now = readAgenda()
+    if data then return characterAgenda(data), now end
+end
+
+function ns.AgendaOverview()
+    local data, now = readAgenda()
+    return data, now, agendaCharacters
+end
 
 -- Only the explicit due command can inspect a named local character or expired Agenda rows.
 function ns.AgendaForDue(characterKey)
     local status, now, matched = agendaState(characterKey)
-    if status == "ready" or status == "expired" then return matched, now end
+    if status == "ready" or status == "expired" then return characterAgenda(matched, characterKey), now end
 end
 
 local shoppingKeys = { itemId = true, name = true, quantity = true, observedQuantity = true, observedBagQuantity = true,

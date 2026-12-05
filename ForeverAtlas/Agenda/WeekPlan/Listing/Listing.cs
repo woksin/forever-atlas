@@ -2,6 +2,7 @@ using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Agenda.WeekPlan.Moving;
 using ForeverAtlas.Agenda.WeekPlan.Placing;
 using ForeverAtlas.Agenda.WeekPlan.Removing;
+using ForeverAtlas.Agenda.WeekPlan.Restoring;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 
@@ -46,6 +47,21 @@ public record WeekBlock(
         current is null ? null : current with { Day = moved.Day, StartMinute = moved.StartMinute, Minutes = moved.Minutes };
 
     public static WeekBlock? Reduce(WeekBlockRemoved removed, WeekBlock? current) => null;
+
+    // Undo of a removal (ADR 0202): the block is back as placed, with the time it was placed.
+    public static WeekBlock Reduce(WeekBlockRestored restored, WeekBlock? current, EventContext context) =>
+        current ?? new(
+            new WeekBlockId(Guid.Parse(context.EventSourceId.Value)),
+            restored.WorkspaceId,
+            restored.CharacterId,
+            restored.Kind,
+            restored.Title,
+            restored.Day,
+            restored.StartMinute,
+            restored.Minutes,
+            restored.Source,
+            restored.SourceId,
+            restored.PlacedAt);
 
     public static WeekBlock? Reduce(WorkspaceItemRemoved removed, WeekBlock? current) => null;
 }

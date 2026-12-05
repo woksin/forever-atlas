@@ -6,6 +6,7 @@ import { Alert, Chip, Paper, Stack, Table, TableBody, TableCell, TableContainer,
 import { Guid } from '@cratis/fundamentals';
 import { AddonCompatibilityForWorkspace } from './Report/Report';
 import { AdapterDriftNotice } from '../../Accounts/Import/AdapterDrift/AdapterDriftNotice';
+import { ClientChangeNotices } from '../../Accounts/Import/ClientChanges/ClientChangeNotices';
 import { AdapterDriftForWorkspace } from '../../Accounts/Import/AdapterDrift/Reporting/Reporting';
 import { AdapterStatus } from './AdapterStatus';
 import { InterfaceMatch } from './InterfaceMatch';
@@ -41,6 +42,7 @@ export const AddonCompatibilityPanel = ({ workspaceId }: { workspaceId?: string 
     const report = result.data[0];
     return (
         <Stack spacing={2}>
+            <ClientChangeNotices workspaceId={workspaceId} />
             {drift.isSuccess && drift.data.map(finding => <AdapterDriftNotice key={finding.adapterId} finding={finding} />)}
             <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
                 isEmpty={!report} emptyMessage={text.empty}>
