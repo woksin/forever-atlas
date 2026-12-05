@@ -4,7 +4,11 @@
 import type { RegionalReset } from '../Resets/Upcoming/Upcoming';
 import type { RaidPlan } from '../../Progression/Raids/Plans/Plans';
 import { TimerSource } from '../Timers/TimerSource';
-import { AgendaItem, stateLabels, timerKindLabels } from '../agendaItems';
+import { AgendaItem, timerKindLabel } from '../agendaItems';
+import { agendaText, AgendaText } from '../agendaText';
+import { fillTemplate } from '../../Localization/fillTemplate';
+
+const englishText = (): AgendaText => agendaText.forLocale('en');
 
 /** One read-only entry of the week. Status text is the owning feature's own wording; nothing is inferred here. */
 export interface WeekItem {
@@ -65,54 +69,54 @@ export const weekDates = (startDate: string): string[] => {
     return Array.from({ length: 7 }, (_, index) => new Date(Date.UTC(year, month - 1, day + index)).toISOString().slice(0, 10));
 };
 
-const sourceLabelOf = (item: AgendaItem): string => {
-    if (item.timer) return `${timerKindLabels[item.timer.kind]}${item.timer.source === TimerSource.observed ? ' (observed)' : ''}`;
-    if (item.type === 'mail') return 'Mail (snapshot)';
-    if (item.type === 'goldGoal') return 'Gold goal deadline';
-    if (item.type === 'repair') return 'Equipment audit (snapshot)';
-    return 'Reminder';
+const sourceLabelOf = (item: AgendaItem, text: AgendaText): string => {
+    if (item.timer) return `${timerKindLabel(text, item.timer.kind)}${item.timer.source === TimerSource.observed ? text.week.sources.observedSuffix : ''}`;
+    if (item.type === 'mail') return text.week.sources.mail;
+    if (item.type === 'goldGoal') return text.week.sources.goldGoal;
+    if (item.type === 'repair') return text.week.sources.repair;
+    return text.week.sources.reminder;
 };
 
-const statusLabelOf = (item: AgendaItem): string => {
-    const state = stateLabels[item.state];
-    if (item.mail) return `${state} · as of ${new Date(item.mail.observedAt).toLocaleString()}`;
-    return item.type === 'repair' ? `${state} · ${item.detail}` : state;
+const statusLabelOf = (item: AgendaItem, text: AgendaText, locale?: string): string => {
+    const state = text.states[item.state];
+    if (item.mail) return fillTemplate(text.week.status.asOf, { state, when: new Date(item.mail.observedAt).toLocaleString(locale) });
+    return item.type === 'repair' ? fillTemplate(text.week.status.detail, { state, detail: item.detail }) : state;
 };
 
-const fromAgenda = (item: AgendaItem, nameOf: (id?: string) => string): WeekItem | undefined => item.at && {
+const fromAgenda = (item: AgendaItem, nameOf: (id?: string) => string, text: AgendaText, locale?: string): WeekItem | undefined => item.at && {
     key: item.key,
     uid: item.key,
-    sourceLabel: sourceLabelOf(item),
+    sourceLabel: sourceLabelOf(item, text),
     title: item.title,
     at: item.at,
-    statusLabel: statusLabelOf(item),
+    statusLabel: statusLabelOf(item, text, locale),
     statusTone: toneOf[item.state],
     ownerKey: item.characterId ?? 'account',
     ownerTitle: nameOf(item.characterId),
 };
 
-const fromReset = (reset: RegionalReset, when: Date, which: string): WeekItem => ({
+const fromReset = (reset: RegionalReset, when: Date, which: string, text: AgendaText): WeekItem => ({
     key: `reset:${reset.region}:${reset.key}:${which}`,
     uid: `reset:${reset.region}:${reset.key}:${when.toISOString()}`,
-    sourceLabel: 'Regional reset',
+    sourceLabel: text.week.sources.reset,
     title: `${reset.label} (${reset.region})`,
     at: when,
-    statusLabel: reset.isVerified ? 'Verified' : 'Unverified placeholder',
+    statusLabel: reset.isVerified ? text.week.status.verified : text.week.status.unverified,
     statusTone: reset.isVerified ? 'success' : 'warning',
     unverified: !reset.isVerified,
     ownerKey: `region:${reset.region}`,
-    ownerTitle: `Regional resets · ${reset.region}`,
+    ownerTitle: fillTemplate(text.week.regionalOwner, { region: reset.region.toString() }),
 });
 
-const fromRaid = (plan: RaidPlan, nameOf: (id?: string) => string): WeekItem[] => {
+const fromRaid = (plan: RaidPlan, nameOf: (id?: string) => string, text: AgendaText): WeekItem[] => {
     const characters = [...plan.characters].map(character => character.toString());
     return (characters.length > 0 ? characters : [undefined]).map(character => ({
         key: `raid:${plan.id}:${character ?? 'account'}`,
         uid: `${plan.workspaceId}-${plan.id}@forever-atlas`,
-        sourceLabel: 'Raid plan',
+        sourceLabel: text.week.sources.raid,
         title: plan.contentName,
         at: new Date(plan.plannedAt),
-        statusLabel: plan.cancelled ? 'Cancelled' : 'Planned',
+        statusLabel: plan.cancelled ? text.week.status.cancelled : text.week.status.planned,
         statusTone: plan.cancelled ? 'default' : 'info',
         cancelled: plan.cancelled,
         raidPlanId: plan.id.toString(),
@@ -132,22 +136,24 @@ export const buildWeek = (
     resets: RegionalReset[],
     raids: readonly RaidPlan[],
     nameOf: (id?: string) => string,
+    text: AgendaText = englishText(),
+    locale?: string,
 ): Week => {
     const dates = weekDates(startDate);
     const unknown: Week['unknown'] = agenda
         .filter(item => !item.at)
-        .map(item => ({ key: item.key, sourceLabel: sourceLabelOf(item), title: item.title, statusLabel: statusLabelOf(item), ownerTitle: nameOf(item.characterId) }));
+        .map(item => ({ key: item.key, sourceLabel: sourceLabelOf(item, text), title: item.title, statusLabel: statusLabelOf(item, text, locale), ownerTitle: nameOf(item.characterId) }));
     for (const reset of resets) {
-        if (!reset.nextAt) unknown.push({ key: `reset:${reset.region}:${reset.key}`, sourceLabel: 'Regional reset', title: `${reset.label} (${reset.region})`, statusLabel: reset.isVerified ? 'Verified' : 'Unverified placeholder', ownerTitle: `Regional resets · ${reset.region}` });
+        if (!reset.nextAt) unknown.push({ key: `reset:${reset.region}:${reset.key}`, sourceLabel: text.week.sources.reset, title: `${reset.label} (${reset.region})`, statusLabel: reset.isVerified ? text.week.status.verified : text.week.status.unverified, ownerTitle: fillTemplate(text.week.regionalOwner, { region: reset.region.toString() }) });
     }
 
     const items: WeekItem[] = [
-        ...agenda.map(item => fromAgenda(item, nameOf)).filter((item): item is WeekItem => !!item),
+        ...agenda.map(item => fromAgenda(item, nameOf, text, locale)).filter((item): item is WeekItem => !!item),
         ...resets.flatMap(reset => [
-            ...(reset.previousAt ? [fromReset(reset, new Date(reset.previousAt), 'previous')] : []),
-            ...(reset.nextAt ? [fromReset(reset, new Date(reset.nextAt), 'next')] : []),
+            ...(reset.previousAt ? [fromReset(reset, new Date(reset.previousAt), 'previous', text)] : []),
+            ...(reset.nextAt ? [fromReset(reset, new Date(reset.nextAt), 'next', text)] : []),
         ]),
-        ...raids.flatMap(plan => fromRaid(plan, nameOf)),
+        ...raids.flatMap(plan => fromRaid(plan, nameOf, text)),
     ].sort((left, right) => left.at.getTime() - right.at.getTime());
 
     const days: WeekDay[] = dates.map(date => {

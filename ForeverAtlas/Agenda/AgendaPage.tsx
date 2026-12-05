@@ -3,6 +3,7 @@
 
 import { useMemo, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
+import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Alert, Box, Button, Chip, Link, Paper, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { CharactersInWorkspace } from '../Characters/Roster/Directory/Directory';
@@ -18,7 +19,9 @@ import { WorldBuffsSection } from './WorldBuffs/WorldBuffsSection';
 import { SetTimerForm } from './Timers/Setting/SetTimerForm';
 import { CreateReminderForm } from './Reminders/Creating/CreateReminderForm';
 import { RegionalResets } from './Resets/Upcoming/RegionalResets';
-import { AgendaItem, AgendaState, formatUntil, groupByCharacter, groupByTime, stateLabels } from './agendaItems';
+import { AgendaItem, AgendaState, formatUntil, groupByCharacter, groupByTime } from './agendaItems';
+import { agendaText, AgendaText } from './agendaText';
+import { fillTemplate } from '../Localization/fillTemplate';
 import { useNow } from './useNow';
 import { QueryState } from '../Design/QueryState';
 import { formatRelative } from '../Design/format';
@@ -40,19 +43,19 @@ const stateColors: Record<AgendaState, 'success' | 'info' | 'default' | 'warning
     behind: 'warning',
 };
 
-const agendaDetail = (item: AgendaItem, now: Date) => {
+const agendaDetail = (item: AgendaItem, now: Date, text: AgendaText, locale: string) => {
     if (item.type === 'repair') return item.detail;
     const timer = item.timer;
-    const detail = timer?.isProfessionRecord ? 'Profession cooldown group' : item.detail;
-    const when = item.at ? `${formatInstant(item.at)} (${formatUntil(item.at, now)})` : 'ready time unknown';
+    const detail = timer?.isProfessionRecord ? text.row.professionGroup : item.detail;
+    const when = item.at ? `${formatInstant(item.at, text.until.unknown, locale)} (${formatUntil(item.at, now, text.until)})` : text.row.readyUnknown;
     if (!timer) return `${detail} · ${when}`;
     if (timer.source === TimerSource.observed) {
-        const difficulty = timer.difficulty ? ` · ${timer.difficulty}` : '';
-        return `${detail}${difficulty} · ${when} · observed by ${timer.provenance ?? 'an import'} ${formatRelative(timer.recordedAt, now)}`;
+        const difficulty = timer.difficulty ? fillTemplate(text.row.difficulty, { difficulty: timer.difficulty }) : '';
+        return `${detail}${difficulty} · ${when} · ${fillTemplate(text.row.observedBy, { provenance: timer.provenance ?? text.row.defaultProvenance, when: formatRelative(timer.recordedAt, now, locale) })}`;
     }
-    const source = timer.isProfessionRecord ? 'recorded by hand in Professions' : 'entered by hand';
-    const superseded = timer.supersededByObserved ? ' · an observed lockout for this instance is shown too and wins over this entry' : '';
-    return `${detail} · ${when} · ${source} ${formatRelative(timer.recordedAt, now)}${superseded}`;
+    const source = fillTemplate(timer.isProfessionRecord ? text.row.recordedInProfessions : text.row.enteredByHand, { when: formatRelative(timer.recordedAt, now, locale) });
+    const superseded = timer.supersededByObserved ? text.row.superseded : '';
+    return `${detail} · ${when} · ${source}${superseded}`;
 };
 
 const AgendaRow = ({ item, now, owner }: { item: AgendaItem; now: Date; owner?: string }) => {
@@ -60,6 +63,8 @@ const AgendaRow = ({ item, now, owner }: { item: AgendaItem; now: Date; owner?: 
     const [snooze] = SnoozeReminder.use();
     const [complete] = CompleteReminder.use();
     const runner = useCommandRunner();
+    const text = useTranslation(agendaText);
+    const locale = useLocale()?.formatLocale ?? 'en';
 
     const snoozeFor = (hours: number) => runner.run(() => {
         snooze.reminderId = item.reminder!.id as never;
@@ -69,22 +74,22 @@ const AgendaRow = ({ item, now, owner }: { item: AgendaItem; now: Date; owner?: 
 
     return (
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', py: 0.75, borderTop: 1, borderColor: 'divider' }}>
-            <Chip size='small' variant='outlined' color={stateColors[item.state]} label={stateLabels[item.state]} sx={{ minWidth: 110 }} />
+            <Chip size='small' variant='outlined' color={stateColors[item.state]} label={text.states[item.state]} sx={{ minWidth: 110 }} />
             <Box sx={{ flexGrow: 1, minWidth: 220 }}>
                 <Typography>{owner ? `${owner} · ` : ''}{item.title}</Typography>
                 <Typography variant='caption' color='text.secondary' component='div'>
-                    {agendaDetail(item, now)}
+                    {agendaDetail(item, now, text, locale)}
                 </Typography>
             </Box>
-            {item.timer && !item.timer.isProfessionRecord && item.timer.source !== TimerSource.observed && <Button size='small' disabled={runner.busy} onClick={() => runner.run(() => { remove.timerId = item.timer!.id as never; return remove.execute(); })}>Remove</Button>}
+            {item.timer && !item.timer.isProfessionRecord && item.timer.source !== TimerSource.observed && <Button size='small' disabled={runner.busy} onClick={() => runner.run(() => { remove.timerId = item.timer!.id as never; return remove.execute(); })}>{text.row.remove}</Button>}
             {item.reminder && (
                 <>
-                    <Button size='small' disabled={runner.busy} onClick={() => snoozeFor(1)}>Snooze 1h</Button>
-                    <Button size='small' disabled={runner.busy} onClick={() => snoozeFor(24)}>Snooze 1d</Button>
-                    <Button size='small' variant='outlined' disabled={runner.busy} onClick={() => runner.run(() => { complete.reminderId = item.reminder!.id as never; return complete.execute(); })}>Done</Button>
+                    <Button size='small' disabled={runner.busy} onClick={() => snoozeFor(1)}>{text.row.snooze1h}</Button>
+                    <Button size='small' disabled={runner.busy} onClick={() => snoozeFor(24)}>{text.row.snooze1d}</Button>
+                    <Button size='small' variant='outlined' disabled={runner.busy} onClick={() => runner.run(() => { complete.reminderId = item.reminder!.id as never; return complete.execute(); })}>{text.row.done}</Button>
                 </>
             )}
-            {item.type === 'goldGoal' && <Button size='small' component={RouterLink} to='/ledger'>Open gold goals</Button>}
+            {item.type === 'goldGoal' && <Button size='small' component={RouterLink} to='/ledger'>{text.row.openGoldGoals}</Button>}
             {runner.error && <Typography variant='caption' color='error' sx={{ width: '100%' }}>{runner.error}</Typography>}
         </Box>
     );
@@ -92,6 +97,8 @@ const AgendaRow = ({ item, now, owner }: { item: AgendaItem; now: Date; owner?: 
 
 const Agenda = ({ workspaceId }: { workspaceId: string }) => {
     const [directory] = CharactersInWorkspace.use({ workspaceId: workspaceId as never });
+    const text = useTranslation(agendaText);
+    const { page } = text;
     const characters = useCharacterNames(workspaceId);
     const now = useNow();
     const { items: allItems, timers, reminders, equipment } = useAgendaItems(workspaceId, now);
@@ -99,36 +106,33 @@ const Agenda = ({ workspaceId }: { workspaceId: string }) => {
 
     const filter = useCharacterFilter(characters);
     const items = useMemo(() => filter.characterId ? allItems.filter(item => item.characterId === filter.characterId) : allItems, [allItems, filter.characterId]);
-    const groups = grouping === 'time' ? groupByTime(items, now) : groupByCharacter(items, id => characters.nameOf(id));
+    const groups = grouping === 'time' ? groupByTime(items, now, text) : groupByCharacter(items, id => characters.nameOf(id));
     const regions = useMemo(() => [...new Set(directory.data.map(character => character.region.toString()))], [directory.data]);
 
     return (
         <>
             <Alert severity='info'>
-                Timers reflect what you recorded in Agenda or Professions, not live game data. A Professions record takes precedence over
-                an Agenda cooldown with the same character and shared group. "Ready (inferred)" means the ready time passed after your last
-                entry; "Stale" means more than seven days have passed since the later of the ready time and the recorded time.
-                Repair needs reflect the last equipment snapshot and your repair threshold preference; these snapshots go stale after seven days.
+                {page.timersNote}
             </Alert>
-            <Link component={RouterLink} to='/agenda/week' sx={{ alignSelf: 'flex-start' }}>See the next seven days</Link>
+            <Link component={RouterLink} to='/agenda/week' sx={{ alignSelf: 'flex-start' }}>{page.weekLink}</Link>
             <Paper variant='outlined' component='section' aria-labelledby='agenda-list-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'center' }}>
-                    <Typography id='agenda-list-title' variant='h2' component='h2' sx={{ flexGrow: 1 }}>Cooldowns, lockouts and reminders</Typography>
-                    <ToggleButtonGroup size='small' exclusive value={grouping} onChange={(_, value) => value && setGrouping(value)} aria-label='Group agenda by'>
-                        <ToggleButton value='time'>By time</ToggleButton>
-                        <ToggleButton value='character'>By character</ToggleButton>
+                    <Typography id='agenda-list-title' variant='h2' component='h2' sx={{ flexGrow: 1 }}>{page.listTitle}</Typography>
+                    <ToggleButtonGroup size='small' exclusive value={grouping} onChange={(_, value) => value && setGrouping(value)} aria-label={page.groupBy}>
+                        <ToggleButton value='time'>{page.byTime}</ToggleButton>
+                        <ToggleButton value='character'>{page.byCharacter}</ToggleButton>
                     </ToggleButtonGroup>
                 </Box>
                 <CharacterFilterSelect characters={characters} filter={filter} />
-                {!equipment.isAuthorized && <Alert severity='warning'>You are not authorized to view equipment observations.</Alert>}
-                {equipment.isAuthorized && !equipment.isSuccess && !equipment.isPerforming && <Alert severity='error'>Equipment observations could not be loaded.</Alert>}
+                {!equipment.isAuthorized && <Alert severity='warning'>{page.equipmentUnauthorized}</Alert>}
+                {equipment.isAuthorized && !equipment.isSuccess && !equipment.isPerforming && <Alert severity='error'>{page.equipmentFailed}</Alert>}
                 <QueryState
                     isPerforming={timers.isPerforming || reminders.isPerforming}
                     hasData={timers.hasData && reminders.hasData}
                     isAuthorized={timers.isAuthorized && reminders.isAuthorized}
                     isSuccess={timers.isSuccess && reminders.isSuccess}
                     isEmpty={items.length === 0}
-                    emptyMessage='Nothing tracked yet. Add a cooldown, a lockout or a reminder below.'>
+                    emptyMessage={page.empty}>
                     {groups.map(group => (
                         <Box key={group.key} component='section' aria-label={group.title} sx={{ mt: 1 }}>
                             <Typography variant='subtitle2' component='h3' color='text.secondary'>{group.title}</Typography>
@@ -138,15 +142,15 @@ const Agenda = ({ workspaceId }: { workspaceId: string }) => {
                 </QueryState>
             </Paper>
             <Paper variant='outlined' component='section' aria-labelledby='agenda-add-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <Typography id='agenda-add-title' variant='h2' component='h2'>Add to the agenda</Typography>
+                <Typography id='agenda-add-title' variant='h2' component='h2'>{page.addTitle}</Typography>
                 {characters.options.length === 0
-                    ? <Typography color='text.secondary'>Cooldowns and lockouts belong to a character. Import an account or load the demo workspace first.</Typography>
+                    ? <Typography color='text.secondary'>{page.noCharacters}</Typography>
                     : <SetTimerForm workspaceId={workspaceId} characters={characters} />}
                 <CreateReminderForm workspaceId={workspaceId} characters={characters} />
             </Paper>
             <AgendaDownload workspaceId={workspaceId} />
             <RaidPrepDownload workspaceId={workspaceId} />
-            <Link component={RouterLink} to='/settings#browser-notifications' sx={{ alignSelf: 'flex-start' }}>Browser notification settings</Link>
+            <Link component={RouterLink} to='/settings#browser-notifications' sx={{ alignSelf: 'flex-start' }}>{page.notificationSettings}</Link>
             <InstanceTracker workspaceId={workspaceId} characters={characters} now={now} />
             <WorldBuffsSection workspaceId={workspaceId} characters={characters} now={now} />
             <RegionalResets regions={regions} now={now} />
@@ -155,13 +159,14 @@ const Agenda = ({ workspaceId }: { workspaceId: string }) => {
 };
 
 export const AgendaPage = () => {
+    const { page } = useTranslation(agendaText);
     const { selected, isLoading } = useSelectedWorkspace();
     return (
         <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Typography variant='h1' component='h1'>Agenda</Typography>
+            <Typography variant='h1' component='h1'>{page.title}</Typography>
             {selected
                 ? <Agenda key={selected.id.toString()} workspaceId={selected.id.toString()} />
-                : <Typography color='text.secondary'>{isLoading ? 'Loading…' : 'No workspace yet.'}</Typography>}
+                : <Typography color='text.secondary'>{isLoading ? page.loading : page.noWorkspace}</Typography>}
         </Box>
     );
 };
