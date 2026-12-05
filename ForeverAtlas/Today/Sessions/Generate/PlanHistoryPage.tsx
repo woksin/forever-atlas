@@ -9,6 +9,7 @@ import { Money, Panel } from '../../../Design/Planning';
 import { QueryState } from '../../../Design/QueryState';
 import { useSelectedWorkspace } from '../../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { useNow } from '../../../Agenda/useNow';
+import { FarmSessionEvidence } from '../LinkingFarmSession/FarmSessionEvidence';
 
 export const PlanHistoryPage = () => {
     const { planId } = useParams();
@@ -39,14 +40,20 @@ export const RecordedEvidencePage = () => {
     const valid = !!recommendationId && /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(recommendationId);
     const [query] = RecordedEvidence.when(!!selected && valid).use(selected && valid ? { workspaceId: selected.id, recommendationId: Guid.parse(recommendationId!) } : undefined);
     const row = query.data[0];
+    const isFarm = row?.kind === 'farm';
+    const evidenceWorkspace = selected?.isDemo === false && String(row?.workspaceId) === String(selected.id) ? selected : undefined;
     if (!valid) return <Alert severity='warning'>Invalid recommendation ID.</Alert>;
     return <QueryState isAuthorized={query.isAuthorized} isSuccess={query.isSuccess} hasData={query.hasData} isPerforming={query.isPerforming} isEmpty={!row} emptyMessage='No recorded recommendation with this ID in the selected workspace.'>
-        {row && <Panel title='Recorded decision'>
-            <Typography>{row.activityKey} · {row.reasonCode} · {row.modelVersion}</Typography>
-            <Typography>Expected outcome: <Money copper={row.expectedCopper} /> · {row.minutes} min · {row.confidence}</Typography>
-            <Typography>Evaluated {new Date(row.evaluatedAt).toLocaleString()}; valid until {new Date(row.validUntil).toLocaleString()}.</Typography>
-            <Alert severity='info'>Original source payloads are not retained with this decision. Current prices are not historical evidence.</Alert>
-            <Button component={Link} to={`/today/plan/${row.planId}`}>Saved plan</Button>
-        </Panel>}
+        {row && <Box sx={{ display: 'grid', gap: 2 }}>
+            <Panel title='Recorded decision'>
+                <Typography>{row.activityKey} · {row.reasonCode} · {row.modelVersion}</Typography>
+                <Typography>{isFarm ? 'Original estimate' : 'Expected outcome'}: <Money copper={row.expectedCopper} /> · {row.minutes} min · {row.confidence}</Typography>
+                <Typography>Evaluated {new Date(row.evaluatedAt).toLocaleString()}; valid until {new Date(row.validUntil).toLocaleString()}.</Typography>
+                <Alert severity='info'>Original source payloads are not retained with this decision. Current prices are not historical evidence.</Alert>
+                <Button component={Link} to={`/today/plan/${row.planId}`}>Saved plan</Button>
+            </Panel>
+            {isFarm && evidenceWorkspace &&
+                <FarmSessionEvidence key={`${evidenceWorkspace.id}:${row.id}`} workspaceId={evidenceWorkspace.id} recommendationId={row.id} />}
+        </Box>}
     </QueryState>;
 };
