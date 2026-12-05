@@ -24,6 +24,7 @@ using ForeverAtlas.Today.Planning;
 using ForeverAtlas.Today.Preferences.Setting;
 using ForeverAtlas.Workshop.Comparison.Compare;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace;
 
 namespace ForeverAtlas.Today.Advice.Current;
 
@@ -114,6 +115,7 @@ public record TodayAdvice(
     /// <param name="rm">Chronicle read models.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="priceLookups">Registered price sources.</param>
+    /// <param name="vendorPrices">Workspace-scoped observed vendor floors.</param>
     /// <param name="catalog">The content impact relations used to flag candidates touched by verified content facts.</param>
     /// <returns>The advice.</returns>
     public static async Task<TodayAdvice> AdviceForWorkspace(
@@ -122,6 +124,7 @@ public record TodayAdvice(
         IReadModels rm,
         TimeProvider clock,
         IEnumerable<IItemPriceLookup> priceLookups,
+        IVendorPriceLookup vendorPrices,
         IContentImpactCatalog catalog)
     {
         var lookups = priceLookups.ToArray();
@@ -129,9 +132,10 @@ public record TodayAdvice(
         var now = snapshot.Now;
         var key = string.IsNullOrWhiteSpace(marketKey) ? PriceBook.DefaultMarketKey : marketKey.Trim();
         var market = MarketOf(key, await rm.Current<SourceHealth>(), now);
-        var comparison = await WorkshopComparison.CompareForWorkspace(workspaceId, key, rm, clock, lookups);
+        var comparison = await WorkshopComparison.CompareWithVendorFloorsForWorkspace(workspaceId, key, rm, clock, lookups, vendorPrices);
         var matrix = await ProfessionMatrix.MatrixForWorkspace(workspaceId, rm, clock);
-        var timers = TimerRules.ToAgenda((await rm.Current<CharacterTimer>(timer => timer.WorkspaceId == workspaceId)).Where(timer => !timer.IsRemoved), now).ToArray();
+        var timerRows = (await rm.Current<CharacterTimer>(timer => timer.WorkspaceId == workspaceId)).Where(timer => !timer.IsRemoved).ToArray();
+        var timers = TimerRules.ToAgenda(timerRows, now).ToArray();
         var reminders = await rm.Current<Reminder>(reminder => reminder.WorkspaceId == workspaceId);
         var sessions = (await rm.Current<FarmSession>(session => session.WorkspaceId == workspaceId)).Select(FarmSessionMath.ToView).ToArray();
         var entries = await rm.Current<LedgerEntry>(entry => entry.WorkspaceId == workspaceId);
@@ -143,12 +147,16 @@ public record TodayAdvice(
         var states = await rm.Current<ActivityState>(state => state.WorkspaceId == workspaceId);
         var behindGoldGoalScopes = await GoldGoalOverview.BehindGoalScopes(workspaceId, rm, entries, sessions, now);
 
+        var workspace = workspaceId is null ? null : await rm.GetInstanceById<WorkspaceContents>(workspaceId.Value);
+        var isDemo = snapshot.IsDemo || workspace is { IsDemo: true };
+        var newer = workspace is { IsDeleted: false } ? await WorkspaceAdvice.Load(workspace, key, snapshot, timerRows, rm, clock) : [];
         var characters = snapshot.Characters.ToDictionary(character => character.Id);
         ActivityCandidate[] candidates =
         [
             .. CandidateSources.Crafts(comparison, market, now, snapshot),
-            .. CandidateSources.Disposals(comparison, market, now, snapshot),
-            .. CandidateSources.Cooldowns(matrix),
+            .. isDemo ? CandidateSources.Disposals(comparison, market, now, snapshot) : [],
+            .. CandidateSources.Cooldowns(matrix, now),
+            .. newer,
             .. CandidateSources.Timers(timers, characters),
             .. CandidateSources.Reminders(reminders, characters, now),
             .. snapshot.Characters.Count == 0 ? Enumerable.Empty<ActivityCandidate>() : CandidateSources.Farms(FarmRouteLearning.Rank(sessions), snapshot.Characters, now),
@@ -202,7 +210,7 @@ public record TodayAdvice(
         ];
         return new(
             snapshot.Characters.Count > 0,
-            snapshot.IsDemo,
+            isDemo,
             now,
             Objectives.ModelVersion,
             new(key, market.HasData, market.IsFixture, market.DataAt, market.IsStale,

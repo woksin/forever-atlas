@@ -61,7 +61,8 @@ public record ExportRequest(Guid WorkspaceId, Guid CharacterId, string MarketKey
 // The exact local key is supplied in a POST body, never in a URL. Only a digest was imported.
 [ApiController]
 [Route("api/today/export/recommendations")]
-public class RecommendationsController(IReadModels models, TimeProvider clock, IEnumerable<IItemPriceLookup> prices, IContentImpactCatalog catalog) : ControllerBase
+public class RecommendationsController(IReadModels models, TimeProvider clock, IEnumerable<IItemPriceLookup> prices,
+    IVendorPriceLookup vendorPrices, IContentImpactCatalog catalog) : ControllerBase
 {
     const int SchemaVersion = 1;
     const int MaxItems = 200;
@@ -82,7 +83,7 @@ public class RecommendationsController(IReadModels models, TimeProvider clock, I
         var (identity, build, refusal) = await AddonExportScope.Resolve(models, workspaceId, characterId, request.CharacterKey);
         if (refusal is not null) return Refuse(refusal);
 
-        var advice = await TodayAdvice.AdviceForWorkspace(workspaceId, request.MarketKey, models, clock, prices, catalog);
+        var advice = await TodayAdvice.AdviceForWorkspace(workspaceId, request.MarketKey, models, clock, prices, vendorPrices, catalog);
         var scope = new RecommendationScope(request.WorkspaceId, identity!.AccountToken.Value, request.CharacterKey, advice.Strip.MarketKey, build!.Value);
         var rejections = new List<string>();
         AddonExportScope.Require(rejections, "scope.accountAlias", scope.AccountAlias, 120);

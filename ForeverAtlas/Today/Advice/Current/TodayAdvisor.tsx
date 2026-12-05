@@ -14,6 +14,7 @@ import { ActivityTable, EvidenceDrawer, HeroAction, SessionPlanPanel } from './A
 import { RestoreButton } from '../../Actions/ActivityActions';
 import { ActivityStatesInWorkspace } from '../../Actions/Listing/Listing';
 import { GoalsPanel } from '../../Preferences/Setting/GoalsPanel';
+import { AdviceDownload } from '../../Export/Advice/AdviceDownload';
 import { RecommendationDownload } from '../../Export/Recommendations/RecommendationDownload';
 import { PreferencesForWorkspace } from '../../Preferences/Setting/Setting';
 import { useAccountRevision } from '../../../Inventory/Holdings/useAccountRevision';
@@ -178,6 +179,7 @@ export const TodayAdvisor = ({ workspaceId }: { workspaceId: Guid }) => {
                     )}
                     {(!data.hasCharacters || !hero || data.collectionSteps.some(step => !step.isDone)) && <CollectionSteps steps={data.collectionSteps} />}
                     {data.hasCharacters && <SessionPlanPanel plan={data.plan} />}
+                    <AdviceDownload advice={data} />
                     {data.hasCharacters && <RecommendationDownload key={`${workspaceId}:${marketKey}`} workspaceId={workspaceId} marketKey={marketKey} />}
                     {activities.length > 0 && (
                         <Panel title={`Ranked actions (${filtered.length} of ${activities.length})`}>

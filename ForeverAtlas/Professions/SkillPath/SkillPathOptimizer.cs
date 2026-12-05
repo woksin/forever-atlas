@@ -31,9 +31,10 @@ public static class SkillPathOptimizer
     public static SkillPathRoute Plan(SkillPathRequest request, CraftCosting costing) =>
         Plan(request, costing, SyntheticCatalog.RecipesOf(request.ProfessionKey));
 
-    internal static SkillPathRoute Plan(SkillPathRequest request, CraftCosting costing, IEnumerable<CatalogRecipe> recipes)
+    internal static SkillPathRoute Plan(SkillPathRequest request, CraftCosting costing, IEnumerable<CatalogRecipe> recipes,
+        Func<CatalogRecipe, decimal>? recovery = null)
     {
-        var candidates = Candidates(recipes, costing).ToArray();
+        var candidates = Candidates(recipes, costing, recovery ?? Recovery).ToArray();
         var known = candidates.Where(candidate => request.KnownRecipeIds.Contains(candidate.Recipe.RecipeId)).ToArray();
         var learnable = request.IncludeLearnable
             ? candidates
@@ -62,15 +63,16 @@ public static class SkillPathOptimizer
     /// Every recipe of the profession that can be costed and repeated. Cooldown recipes cannot be repeated for skill.
     /// </summary>
     public static IEnumerable<(CatalogRecipe Recipe, decimal Gross, decimal Recovery)> Candidates(string professionKey, CraftCosting costing) =>
-        Candidates(SyntheticCatalog.RecipesOf(professionKey), costing);
+        Candidates(SyntheticCatalog.RecipesOf(professionKey), costing, Recovery);
 
-    static IEnumerable<(CatalogRecipe Recipe, decimal Gross, decimal Recovery)> Candidates(IEnumerable<CatalogRecipe> recipes, CraftCosting costing)
+    static IEnumerable<(CatalogRecipe Recipe, decimal Gross, decimal Recovery)> Candidates(
+        IEnumerable<CatalogRecipe> recipes, CraftCosting costing, Func<CatalogRecipe, decimal> recovery)
     {
         foreach (var recipe in recipes.Where(recipe => recipe.CooldownGroup is null))
         {
             if (costing.CostOf(recipe) is { } gross)
             {
-                yield return (recipe, gross, Recovery(recipe));
+                yield return (recipe, gross, recovery(recipe));
             }
         }
     }
