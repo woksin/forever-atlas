@@ -25,6 +25,8 @@ export const useSellLabels = () => {
         bigCopper: (value: bigint) => `${(value / 10000n).toLocaleString(locale)}g ${value % 10000n / 100n}s ${value % 100n}c`,
         /** Empty when the instant is missing. */
         instant: (value?: Date | string | null) => value == null ? '' : market.dateTime(value),
+        outcomeSource: ({ usesJournalator, usesAtlasMail }: { usesJournalator: boolean; usesAtlasMail: boolean }) =>
+            usesJournalator && usesAtlasMail ? text.outcomes.bothSources : usesJournalator ? text.outcomes.journalator : text.outcomes.atlasMail,
         locationLabel: (location: string) => lookup(text.location as Record<string, string>, location),
         confidenceLabel: (level: string) => lookup({ low: text.settings.thresholds.low, medium: text.settings.thresholds.medium, high: text.settings.thresholds.high }, level),
     };

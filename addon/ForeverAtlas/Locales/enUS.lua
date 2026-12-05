@@ -35,7 +35,7 @@ ns.L = {
         sections = {
             identity = "Saved characters (identity)", bags = "Bags", bank = "Bank", equipment = "Equipment",
             money = "Money", currencies = "Currencies", stats = "Stats", talents = "Talents", professions = "Professions",
-            recipes = "Recipe books, recipes and reagents", mail = "Mailbox", outgoingMail = "Sent mail", auctionMail = "Auction invoices",
+            recipes = "Recipe books, recipes and reagents", mail = "Mailbox", outgoingMail = "Sent mail", auctionMail = "Auction mail",
             auctions = "Owned auctions", lockouts = "Saved lockouts", worldBuffs = "World buffs",
             instanceEntries = "Instance entries", playedTime = "Played time", quests = "Quests", reputation = "Reputation",
             foreverProgression = "Forever progression", mounts = "Mounts", clientBuild = "Client probe", items = "Item catalog",
