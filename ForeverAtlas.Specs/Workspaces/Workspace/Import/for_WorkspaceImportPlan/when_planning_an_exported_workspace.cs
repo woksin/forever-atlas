@@ -6,6 +6,7 @@ using ForeverAtlas.Inventory.MailRouting.Defining;
 using ForeverAtlas.Inventory.Restock.Profile;
 using ForeverAtlas.Market.Deals.Excluding;
 using ForeverAtlas.Market.Deals.Setting;
+using ForeverAtlas.Notifications.Delivery.GoalDeadline;
 using ForeverAtlas.Notifications.Delivery.Preferences;
 using ForeverAtlas.Progression.Gear.GearSets.Importing;
 using ForeverAtlas.Workspaces;
