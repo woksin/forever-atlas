@@ -8,11 +8,14 @@ import { QueryResultWithState } from '@cratis/arc/queries';
 import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directory';
 import { useGoalDeadlineNotifications } from '../../Goals/Notifications/useGoalDeadlineNotifications';
 import { BrowserNotificationContext } from '../../Notifications/BrowserNotificationContext';
+import type { NotificationCandidate } from '../../Notifications/NotificationCandidate';
 import { NotificationCategory } from '../../Notifications/NotificationCategory';
 import { useAgendaItems } from '../useAgendaItems';
 import { useNow } from '../useNow';
 import { notificationsFor } from './agendaNotifications';
 import { agendaText } from '../agendaText';
+import { prepWindowText } from '../EventPrep/prepWindowText';
+import { prepDueAt, prepEndsAt, usePrepWindows } from '../EventPrep/Listing/usePrepWindows';
 
 const rowsIn = <T extends { workspaceId: Guid }>(result: QueryResultWithState<T[]>, workspaceId: Guid): T[] =>
     result.isSuccess && result.isAuthorized
@@ -21,6 +24,8 @@ const rowsIn = <T extends { workspaceId: Guid }>(result: QueryResultWithState<T[
 
 export const AgendaNotificationSource = ({ workspaceId }: { workspaceId: Guid }) => {
     const text = useTranslation(agendaText);
+    const prep = useTranslation(prepWindowText);
+    const { windows } = usePrepWindows(workspaceId);
     const announce = useContext(BrowserNotificationContext)?.announce;
     const [directory] = CharactersInWorkspace.use({ workspaceId });
     const now = useNow();
@@ -40,6 +45,18 @@ export const AgendaNotificationSource = ({ workspaceId }: { workspaceId: Guid })
             .filter(item => !item.characterId || !demoIds.has(item.characterId));
         announce?.(NotificationCategory.Agenda, notificationsFor(items, now, since, id => id ? names.get(id) ?? text.notifications.unknownCharacter : text.notifications.account, text));
     }, [announce, text, directory, agendaItems, now, workspaceId]);
+
+    useEffect(() => {
+        const at = now.getTime();
+        const candidates = windows.flatMap((window): NotificationCandidate[] => {
+            const due = prepDueAt(window);
+            const end = prepEndsAt(window);
+            return due <= at && at < end
+                ? [{ key: `prep-window:${window.id}@${due}`, title: prep.notification, body: window.details.title, validUntil: end }]
+                : [];
+        });
+        announce?.(NotificationCategory.Agenda, candidates, 'event-prep');
+    }, [announce, now, prep, windows]);
 
     return null;
 };

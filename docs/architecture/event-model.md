@@ -247,6 +247,16 @@ Design: [ADR 0165](../decisions/0165-recurring-custom-reminders.md).
 
 `CreateRecurringReminder` and `AdvanceReminder` append the new facts. The existing `ReminderSnoozed` (`reminder-snoozed`) has an optional `OccurrenceDueAt` guard used for recurring snoozes only; old payloads still apply to one-off reminders. `ReminderCreated` and `ReminderCompleted` remain unchanged; the latter also closes a series on Stop repeating. A missing optional `Recurrence` in the `Reminder` read model or portable export means one-off. `RemindersInWorkspace` joins the live character directory and excludes missing or retired owners without altering history. There is no clock-driven append.
 
+## Event prep windows (B-435, ADR 0222)
+
+| Event | Event source | Payload and effect |
+| --- | --- | --- |
+| `PrepWindowCreated` (`prep-window-created`) | `WorkspaceId` | `PrepWindowId WindowId`, `PrepWindowDetails Details`. Adds the window if its key is absent. |
+| `PrepWindowEdited` (`prep-window-edited`) | `WorkspaceId` | Same payload; replaces details only for an existing window. |
+| `PrepWindowRemoved` (`prep-window-removed`) | `WorkspaceId` | `PrepWindowId WindowId`. Removes the window. |
+
+`PrepWindowDetails` carries the title, UTC start and end, place, lead hours, wanted item IDs, optional player note and optional copied unverified `CalendarSighting`. `PrepWindowBook` folds those events in the workspace stream and is removed by `WorkspaceDeleted`. Create and edit validate the intervals, new wanted selections and calendar provenance against the workspace. No reminder occurrence, price, price note interpretation or inferred event schedule is persisted. The optional `prepWindows` workspace snapshot section validates dates, fields, bounds and unique IDs before restore; restore appends creates and guarded merge appends only new IDs. The snapshot omits removed windows and the edit trail; the offline deployment backup retains the event store and read-model sink. See [ADR 0222](../decisions/0222-event-prep-window.md).
+
 ## Market wanted items (B-364, ADR 0170)
 
 | Event | Event source | Payload |

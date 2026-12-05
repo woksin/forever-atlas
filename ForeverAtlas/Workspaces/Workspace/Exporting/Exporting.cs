@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.ClientObservations;
+using ForeverAtlas.Agenda.EventPrep.Listing;
 using ForeverAtlas.Agenda.Pvp.NoteSetting;
 using ForeverAtlas.Agenda.WorldBuffs.Observing;
 using ForeverAtlas.Characters.Deaths.Observing;
@@ -343,6 +344,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             GdkpCash: gdkpCash.Length == 0 ? null : gdkpCash,
             PvpBonusWeekNote: PvpBonusWeekNoteExport.From(await readModels.GetInstanceById<PvpBonusWeekNote>(workspaceId).WaitAsync(cancellationToken)),
             CombatLogs: combatLogs.Length == 0 ? null : combatLogs,
+            PrepWindows: PrepWindowExport.From(await readModels.GetInstanceById<PrepWindowBook>(workspaceId).WaitAsync(cancellationToken)),
             // The sections above name characters by workspace identity; this is what lets an import find them again.
             CharacterIdentities: characters.Count == 0 ? null
                 : [.. characters.Select(character => new ExportedCharacterIdentity(character.Id.Value, character.AccountAlias ?? alias, CharacterKey(character)))]);
@@ -574,7 +576,8 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PlaceNoteExport[]? PlaceNotes = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GdkpCashExport[]? GdkpCash = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PvpBonusWeekNoteExport? PvpBonusWeekNote = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CombatLogCapture[]? CombatLogs = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CombatLogCapture[]? CombatLogs = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PrepWindowExport[]? PrepWindows = null);
 
 public record RestockTemplateExport(Guid Id, string Name, string? Class, CharacterRole? Role, RestockTemplateTarget[] Items, DateTimeOffset SavedAt)
 {
