@@ -4,6 +4,7 @@
 import { Alert, Stack, Typography } from '@mui/material';
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
+import { useSearchParams } from 'react-router-dom';
 import { useNow } from '../../Agenda/useNow';
 import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directory';
 import { useAccessibility } from '../../Design/AccessibilityContext';
@@ -24,7 +25,14 @@ import { raidPrepText } from './raidPrepText';
 const planAllowsRestock = (plan: RaidPlan | undefined, characterId: string): boolean => !!plan && !plan.cancelled &&
     (plan.characters.length === 0 || plan.characters.some(character => character.toString() === characterId));
 
-const WorkspaceRaidPrep = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: boolean }) => {
+interface WorkspaceRaidPrepProps {
+    workspaceId: Guid;
+    isDemo: boolean;
+    requestedCharacterId?: string;
+    requestedPlanId?: string;
+}
+
+const WorkspaceRaidPrep = ({ workspaceId, isDemo, requestedCharacterId, requestedPlanId }: WorkspaceRaidPrepProps) => {
     const { page: text } = useTranslation(raidPrepText);
     const args = { workspaceId };
     const [prep] = RaidPrepInWorkspace.use(args);
@@ -43,7 +51,8 @@ const WorkspaceRaidPrep = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo:
 
     return (
         <>
-            <GroupRunPrepCard workspaceId={workspaceId} roster={roster} raids={raids} prep={prep} names={names} now={now} isDemo={isDemo} />
+            <GroupRunPrepCard workspaceId={workspaceId} roster={roster} raids={raids} prep={prep} names={names} now={now} isDemo={isDemo}
+                requestedCharacterId={requestedCharacterId} requestedPlanId={requestedPlanId} />
             {!isDemo && <GuildPointsSummary workspaceId={workspaceId} characters={characters} />}
             <QueryState {...prep} isEmpty={!overview} emptyMessage={text.noData}>
                 {overview && <>
@@ -76,10 +85,14 @@ const WorkspaceRaidPrep = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo:
 export const RaidPrepPage = () => {
     const { page: text } = useTranslation(raidPrepText);
     const { selected, isLoading, isFailed } = useSelectedWorkspace();
+    const [params] = useSearchParams();
+    const characterId = params.get('character') ?? undefined;
+    const raidPlanId = params.get('plan') ?? undefined;
     return (
         <Stack component='section' spacing={2.5}>
             <Typography component='h1' variant='h1'>{text.title}</Typography>
-            {selected ? <WorkspaceRaidPrep key={selected.id.toString()} workspaceId={selected.id} isDemo={selected.isDemo} /> : isFailed
+            {selected ? <WorkspaceRaidPrep key={`${selected.id}:${characterId ?? ''}:${raidPlanId ?? ''}`} workspaceId={selected.id} isDemo={selected.isDemo}
+                requestedCharacterId={characterId} requestedPlanId={raidPlanId} /> : isFailed
                 ? <Alert severity='error'>{text.workspacesFailed}</Alert>
                 : <Typography color='text.secondary'>{isLoading ? text.loading : text.chooseWorkspace}</Typography>}
         </Stack>

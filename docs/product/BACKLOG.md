@@ -58,7 +58,7 @@ Ordering inside a priority follows milestone order. "Blocked by" names the main 
 | B-104 | Portfolio and trading views, sell-through, expiry estimates | M4 | §11.6 | B-017 |
 | B-105 | Calendar and notifications: quiet hours, grouping, OS notifications, addon timer export | M4 | §11.14 | B-016 |
 | B-106 | Gear compare, weight sets, upgrade candidates, acquisition costs | M7 | §11.11 | Catalog versions |
-| B-107 | Raid readiness, prep checklist, lockouts, ICS export | M7 | §11.13 | B-016 |
+| B-107 | Raid readiness, prep checklist, lockouts, ICS export — **implemented, unverified** ([ADR 0261](../decisions/0261-raid-readiness-and-ics.md)). Raid plans link to per-character prep; the reset calendar and local ICS use dated observations. Live catalog and attunement coverage are separate work. | M7 | §11.13 | B-016 |
 | B-108 | Quest, reputation and attunement import sections | M7 | §11.12, §11.13 | B-003 |
 | B-109 | Reputation goals and estimates | M7 | §11.13 | B-108 |
 | B-110 | Content timeline, verified facts, reschedules, impact graph | M8 | §11.15 | B-008 |

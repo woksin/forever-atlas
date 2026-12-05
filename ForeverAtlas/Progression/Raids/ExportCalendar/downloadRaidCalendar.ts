@@ -20,14 +20,41 @@ const eventLines = (plan: RaidPlan, isDemo: boolean): string[] => {
     ];
 };
 
-/** Download a local snapshot of the selected raid plans. */
-export const downloadRaidCalendar = (plans: readonly RaidPlan[], isDemo: boolean): void => {
-    const lines = [
+interface RaidCalendarSelection {
+    workspaceKey: string;
+    plans: readonly RaidPlan[];
+    resets: readonly Date[];
+    isDemo: boolean;
+    resetSummary: string;
+    stamp: Date;
+}
+
+const resetLines = (at: Date, selection: RaidCalendarSelection): string[] => {
+    const start = utcDateTime(at);
+    // A reset is an instant, not a duration or a recurring schedule. Do not include imported free text or a roster.
+    return [
+        'BEGIN:VEVENT',
+        `UID:${selection.workspaceKey}-reset-${start}@forever-atlas`,
+        `DTSTAMP:${utcDateTime(selection.stamp)}`,
+        `DTSTART:${start}`,
+        `SUMMARY:${escapeText(selection.isDemo ? `[Demo] ${selection.resetSummary}` : selection.resetSummary)}`,
+        'TRANSP:TRANSPARENT',
+        'END:VEVENT',
+    ];
+};
+
+/** Download a local snapshot of selected raid plans and observed resets from one workspace. */
+export const downloadRaidCalendar = (selection: RaidCalendarSelection): void => {
+    const { plans, resets, workspaceKey, isDemo, stamp } = selection;
+    const plannedEvents = plans.filter(plan => plan.workspaceId.toString() === workspaceKey).flatMap(plan => eventLines(plan, isDemo));
+    const resetEvents = resets.filter(at => at > stamp).flatMap(at => resetLines(at, selection));
+    if (!plannedEvents.length && !resetEvents.length) throw new Error('No current calendar selection');
+    downloadCalendarLines([
         'BEGIN:VCALENDAR',
         'VERSION:2.0',
         'PRODID:-//Forever Atlas//Raid Plans//EN',
-        ...plans.flatMap(plan => eventLines(plan, isDemo)),
+        ...plannedEvents,
+        ...resetEvents,
         'END:VCALENDAR',
-    ];
-    downloadCalendarLines(lines, isDemo ? 'forever-atlas-demo-raids.ics' : 'forever-atlas-raids.ics');
+    ], isDemo ? 'forever-atlas-demo-raids.ics' : 'forever-atlas-raids.ics');
 };
