@@ -3,6 +3,7 @@ using ForeverAtlas.Farming.Sessions;
 using ForeverAtlas.Farming.Sessions.Journal;
 using ForeverAtlas.Ledger.AuctionMail;
 using ForeverAtlas.Ledger.Entries;
+using ForeverAtlas.Ledger.Journalator;
 using ForeverAtlas.Ledger.Statement;
 using ForeverAtlas.Ledger.Trades;
 using ForeverAtlas.Workspaces;
@@ -36,8 +37,9 @@ public record ReconciliationView(
                 rm.Observe<PositionCashFlows>(flows => flows.WorkspaceId == workspaceId),
                 rm.Observe<LedgerReconciliation>(reconciliation => reconciliation.WorkspaceId == workspaceId),
                 rm.Observe<AuctionMailOutcome>(outcome => outcome.WorkspaceId == workspaceId),
-                (entries, sessions, trades, reconciliation, auctionMail) =>
-                    ReconciliationMath.Build(workspaceId, entries, sessions.Select(FarmSessionMath.ToView), trades, reconciliation.FirstOrDefault(), auctionMail))
+                rm.Observe<JournalatorLogBook>(book => book.Id == workspaceId),
+                (entries, sessions, trades, reconciliation, auctionMail, journalator) =>
+                    ReconciliationMath.Build(workspaceId, entries, sessions.Select(FarmSessionMath.ToView), trades, reconciliation.FirstOrDefault(), auctionMail, journalator.FirstOrDefault()?.Logs))
             .AsLiveQuery();
 }
 
@@ -57,9 +59,10 @@ public static class ReconciliationMath
         IEnumerable<FarmSessionView> sessions,
         IEnumerable<PositionCashFlows> trades,
         LedgerReconciliation? reconciliation,
-        IEnumerable<AuctionMailOutcome>? auctionMail = null)
+        IEnumerable<AuctionMailOutcome>? auctionMail = null,
+        IEnumerable<JournalatorCharacterLog>? journalator = null)
     {
-        var lines = LedgerMath.Lines(entries, sessions, trades, reconciliation, auctionMail).Where(line => !line.IsSample).ToArray();
+        var lines = LedgerMath.Lines(entries, sessions, trades, reconciliation, auctionMail, journalator).Where(line => !line.IsSample).ToArray();
         var byKey = lines.DistinctBy(line => line.Key).ToDictionary(line => line.Key);
         var links = reconciliation?.Links
             .Where(link => byKey.TryGetValue(link.SecondaryKey, out var secondary) && secondary.Status == LedgerLineStatus.LinkedDuplicate)

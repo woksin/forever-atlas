@@ -14,6 +14,7 @@ import { ReconciliationPanel } from './Reconciliation/Candidates/ReconciliationP
 import { GoldGoalsPanel } from '../Goals/Gold/GoldGoalsPanel';
 import { GoldHistoryPanel } from '../Goals/Gold/History/GoldHistoryPanel';
 import { TransferButton } from './Reconciliation/Transfers/TransferButton';
+import { JournalatorEvidencePanel } from './Journalator/JournalatorEvidencePanel';
 import { categoryLabels, originLabels, statusLabels } from './labels';
 import { QueryState } from '../Design/QueryState';
 import { useCharacterNames } from '../Farming/useCharacterNames';
@@ -66,7 +67,7 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
     return (
         <>
             <Alert severity='info'>
-                The ledger holds realized cash only: entries you recorded, the coin, sales and costs of farm sessions, your manual market trades and the auction sales and purchases the addon read from your mailbox. A sale that was still pending in the mailbox is listed but not counted. A cash flow you link as a duplicate or mark as an internal transfer is listed but not counted. The estimated value of
+                The ledger holds realized cash only: entries you recorded, the coin, sales and costs of farm sessions, your manual market trades and the auction sales and purchases the addon read from your mailbox. Imported Journalator sales and purchases can count when they do not overlap with Atlas mail. A sale that was still pending in the mailbox is listed but not counted. A cash flow you link as a duplicate or mark as an internal transfer is listed but not counted. The estimated value of
                 unsold farm loot is shown beside it and is never added to a realized total. It is not a reconciliation against your in-game gold.
             </Alert>
             <CharacterFilterSelect characters={characters} filter={filter} />
@@ -167,6 +168,7 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                     </>
                 )}
             </QueryState>
+            <JournalatorEvidencePanel statement={statement} characterId={filter.characterId} characters={characters} />
             <GoldGoalsPanel workspaceId={workspaceId} characters={characters} />
             <GoldHistoryPanel workspaceId={workspaceId} characters={characters} />
             <ReconciliationPanel workspaceId={workspaceId} characters={characters} />

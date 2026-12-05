@@ -28,6 +28,7 @@ export const originLabels: Record<LedgerOrigin, string> = {
     [LedgerOrigin.farmSession]: 'Farm session',
     [LedgerOrigin.marketTrade]: 'Market trade',
     [LedgerOrigin.auctionMail]: 'Auction mail',
+    [LedgerOrigin.journalator]: 'Journalator',
 };
 
 export const statusLabels: Record<LedgerLineStatus, string> = {

@@ -8,5 +8,6 @@ public enum LedgerOrigin
     ManualEntry = 0,
     FarmSession = 1,
     MarketTrade = 2,
-    AuctionMail = 3
+    AuctionMail = 3,
+    Journalator = 4
 }

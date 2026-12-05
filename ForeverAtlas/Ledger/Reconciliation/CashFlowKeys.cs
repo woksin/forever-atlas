@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace ForeverAtlas.Ledger.Reconciliation;
 
 /// <summary>
-/// The stable keys of ledger lines (<c>entry:</c>, <c>farm:</c> and <c>trade:</c> followed by the source id) and of candidate pairs.
+/// The stable keys of ledger lines (a source prefix followed by the source id and, where needed, a line index) and of candidate pairs.
 /// A decision about a key that names no line of the workspace has no effect on the ledger.
 /// </summary>
 public static partial class CashFlowKeys
@@ -14,6 +14,8 @@ public static partial class CashFlowKeys
 
     internal static string Mail(Guid invoiceId) => $"mail:{invoiceId:N}";
 
+    internal static string Journalator(Guid rowId) => $"journalator:{rowId:N}";
+
     public static bool IsValid(string? key) =>
         key is { Length: <= MaxLength } && KeyPattern().IsMatch(key);
 
@@ -21,6 +23,6 @@ public static partial class CashFlowKeys
     public static string PairKey(string first, string second) =>
         string.CompareOrdinal(first, second) <= 0 ? $"{first}|{second}" : $"{second}|{first}";
 
-    [GeneratedRegex("^((entry|mail):[0-9a-f]{32}|(farm|trade):[0-9a-f]{32}:[0-9]{1,9})$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex("^((entry|mail|journalator):[0-9a-f]{32}|(farm|trade):[0-9a-f]{32}:[0-9]{1,9})$", RegexOptions.CultureInvariant)]
     private static partial Regex KeyPattern();
 }

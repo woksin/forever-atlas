@@ -1,3 +1,4 @@
+using ForeverAtlas.Accounts.Import.Journalator;
 using ForeverAtlas.Accounts.Import.SavedVariables;
 
 namespace ForeverAtlas.Settings.Addons;
@@ -45,7 +46,9 @@ public static class AddonCatalog
         (["TradeSkillMaster"], new("TradeSkillMaster", "Auction and economy", "Rule-based posting, crafting queues and a gold ledger.", AdapterStatus.None, "Terms unreviewed; no adapter before a terms review", Market, "B-325")),
         (["Auctioneer"], new("Auctioneer Suite", "Auction and economy", "Classic-era scan, appraise and post.", AdapterStatus.None, "Unverified", Market)),
         (["AHDB"], new("Auction House DataBase", "Auction and economy", "Full scans and price history.", AdapterStatus.None, "Unverified", Market)),
-        (["Journalator"], new("Journalator", "Ledger", "Ledger of auction sales, vendor trades, crafting orders, loot and mail; Atlas's ledger is manual plus farm cash.", AdapterStatus.Planned, "MIT (GitHub API)", null, "B-102")),
+        (["Journalator"], new("Journalator", "Ledger", "Legacy uncompressed auction sales, purchases, postings and failures; Atlas auction mail takes precedence. Current archives are not supported.",
+            AdapterStatus.Supported, "MIT (upstream LICENSE at tag 0.48); no addon code or assets reused.", null, "B-102", "/settings#import-journalator",
+            JournalatorFile.Revision, JournalatorFile.Schema)),
         (["Questie", "Questie_Forever"], new("Questie", "Questing", "Imports Questie's completion flags only, without active log, names or timestamps.",
             AdapterStatus.Supported, "Mixed contributor permissions; GPLv3 where covered, otherwise treat as All Rights Reserved. No upstream content reused.",
             Guides, "B-315", "/settings#import-quests", QuestProgressFile.QuestieRevision, "QuestieConfig.char[character].complete[questId] = true")),
