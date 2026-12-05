@@ -29,7 +29,7 @@ export const AppShell = ({ workspaceSelector, workspaceContext, demoBadge }: App
         <Box sx={{ display: 'flex', minHeight: '100vh' }}>
             <Box component='a' href='#main-content' sx={{ position: 'absolute', left: -9999, '&:focus': { left: 8, top: 8, zIndex: 10, p: 1, bgcolor: 'background.paper' } }}>{shell.skipToContent}</Box>
             {compact ? (
-                <Drawer open={drawerOpen} onClose={() => setDrawerOpen(false)} slotProps={{ paper: { sx: { width: atlasLayout.sidebar, backgroundImage: 'none' } } }}>
+                <Drawer open={drawerOpen} onClose={() => setDrawerOpen(false)} slotProps={{ paper: { sx: { width: atlasLayout.sidebar, maxWidth: '85vw', backgroundImage: 'none' } } }}>
                     <Sidebar onNavigate={() => setDrawerOpen(false)} />
                 </Drawer>
             ) : (
@@ -39,7 +39,7 @@ export const AppShell = ({ workspaceSelector, workspaceContext, demoBadge }: App
             )}
             <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Topbar showMenuButton={compact} onMenuClick={() => setDrawerOpen(true)} workspaceSelector={workspaceSelector} workspaceContext={workspaceContext} demoBadge={demoBadge} />
-                <Box component='main' id='main-content' tabIndex={-1} sx={{ maxWidth: atlasLayout.maximumContentWidth, mx: 'auto', px: { xs: 2, md: 3.5 }, pt: 3.25, pb: 5, '&:focus': { outline: 'none' } }}>
+                <Box component='main' id='main-content' tabIndex={-1} sx={{ maxWidth: atlasLayout.maximumContentWidth, mx: 'auto', px: { xs: 2, md: 3.5 }, pt: { xs: 2, md: 3.25 }, pb: { xs: 3, md: 5 }, '&:focus': { outline: 'none' } }}>
                     <BrowserNotifications>
                         <Outlet />
                     </BrowserNotifications>
