@@ -3,6 +3,10 @@
 
 import { useState } from 'react';
 import { Guid } from '@cratis/fundamentals';
+import { useTranslation } from '@cratis/arc.react';
+import { useMessageFormat } from '../../Localization/useMessageFormat';
+import { designText } from '../../Design/designText';
+import { goalsText } from '../goalsText';
 import { Alert, Box, Button, Chip, LinearProgress, MenuItem, Paper, TextField, Typography } from '@mui/material';
 import { QueryState } from '../../Design/QueryState';
 import { formatRelative } from '../../Design/format';
@@ -16,14 +20,14 @@ import { SetGoldGoal } from './Setting/Setting';
 import { panelPadding } from '../../Design/responsive';
 import { stackedFormSx } from '../../Design/responsive';
 
-const statusLabels: Record<GoldGoalStatus, string> = {
-    [GoldGoalStatus.unknown]: 'Gold not observed',
-    [GoldGoalStatus.reached]: 'Reached',
-    [GoldGoalStatus.overdue]: 'Deadline passed',
-    [GoldGoalStatus.noPace]: 'No rising pace recorded',
-    [GoldGoalStatus.onTrack]: 'On track at recorded pace',
-    [GoldGoalStatus.behind]: 'Behind at recorded pace',
-    [GoldGoalStatus.projected]: 'Projected from recorded pace',
+const statusKeys: Record<GoldGoalStatus, 'unknown' | 'reached' | 'overdue' | 'noPace' | 'onTrack' | 'behind' | 'projected'> = {
+    [GoldGoalStatus.unknown]: 'unknown',
+    [GoldGoalStatus.reached]: 'reached',
+    [GoldGoalStatus.overdue]: 'overdue',
+    [GoldGoalStatus.noPace]: 'noPace',
+    [GoldGoalStatus.onTrack]: 'onTrack',
+    [GoldGoalStatus.behind]: 'behind',
+    [GoldGoalStatus.projected]: 'projected',
 };
 
 const statusColors: Record<GoldGoalStatus, 'default' | 'success' | 'warning' | 'error' | 'info'> = {
@@ -71,59 +75,65 @@ interface Draft {
 const emptyDraft: Draft = { name: '', target: '', characterId: '', deadline: '', paceWindowDays: '14', dailyMinutes: '' };
 
 const MeasuredFarmPace = ({ farmEstimate, paceWindowDays }: Pick<GoldGoalProgress, 'farmEstimate' | 'paceWindowDays'>) => {
+    const { gold: text } = useTranslation(goalsText);
+    const format = useMessageFormat();
     const rate = farmEstimate
-        ? `${formatRate(farmEstimate.medianRealizedCopperPerHour)} median realized across ${farmEstimate.sessionCount} ended session${farmEstimate.sessionCount === 1 ? '' : 's'}`
-        : 'unknown (no measured sessions in scope)';
+        ? format.fill(farmEstimate.sessionCount === 1 ? text.farmMeasuredOne : text.farmMeasuredMany, { rate: formatRate(farmEstimate.medianRealizedCopperPerHour, undefined, format.locale), count: farmEstimate.sessionCount })
+        : text.farmUnknown;
     const hours = farmEstimate?.activeHoursToTarget;
     return (
         <Typography variant='body2'>
-            Measured farm pace (alternative, not added to ledger pace): {rate} in the last {paceWindowDays} days
-            {hours != null && ` · about ${hours.toLocaleString()} active farming hours to target at that rate`}
+            {format.fill(text.farmPace, { rate, days: paceWindowDays })}
+            {hours != null && format.fill(text.farmHours, { hours: format.number(hours) })}
         </Typography>
     );
 };
 
 const GoalRow = ({ goal, characters, busy, onEdit, onClose }: { goal: GoldGoalProgress; characters: CharacterNames; busy: boolean; onEdit: () => void; onClose: () => void }) => {
+    const { gold: text } = useTranslation(goalsText);
+    const { evidence } = useTranslation(designText);
+    const format = useMessageFormat();
+    const locale = format.locale;
     const observed = goal.observedCopper;
     const percent = observed === undefined || observed === null ? undefined : Math.min(100, Math.floor((observed / goal.targetCopper) * 100));
-    const scope = goal.characterId ? characters.nameOf(goal.characterId) : 'All characters';
+    const scope = goal.characterId ? characters.nameOf(goal.characterId) : text.allCharacters;
     return (
         <Paper variant='outlined' component='li' sx={{ p: 1.5, display: 'flex', flexDirection: 'column', gap: 0.75, listStyle: 'none' }}>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
                 <Typography variant='h6' component='h3'>{goal.name}</Typography>
-                <Chip size='small' color={statusColors[goal.status]} label={statusLabels[goal.status]} />
+                <Chip size='small' color={statusColors[goal.status]} label={text[statusKeys[goal.status]] ?? ''} />
                 <Typography color='text.secondary'>{scope}</Typography>
             </Box>
             <Typography>
-                {formatOptionalCopper(observed)} observed of {formatSignedCopper(goal.targetCopper)}
-                {percent !== undefined && ` (${percent}%)`}
-                {goal.remainingCopper !== undefined && goal.remainingCopper !== null && goal.remainingCopper > 0 && ` · ${formatSignedCopper(goal.remainingCopper)} to go`}
+                {format.fill(text.observedOfTarget, { observed: formatOptionalCopper(observed, evidence.unknown, locale), target: formatSignedCopper(goal.targetCopper, false, locale) })}
+                {percent !== undefined && format.fill(text.percentSuffix, { percent })}
+                {goal.remainingCopper !== undefined && goal.remainingCopper !== null && goal.remainingCopper > 0 && format.fill(text.toGo, { amount: formatSignedCopper(goal.remainingCopper, false, locale) })}
             </Typography>
-            {percent !== undefined && <LinearProgress variant='determinate' value={percent} aria-label={`${goal.name}: ${percent}% of target observed`} />}
-            {goal.characterMissing && <Typography variant='caption' color='text.secondary'>This character is no longer in the workspace, so its gold is unknown.</Typography>}
+            {percent !== undefined && <LinearProgress variant='determinate' value={percent} aria-label={format.fill(text.progressLabel, { name: goal.name, percent })} />}
+            {goal.characterMissing && <Typography variant='caption' color='text.secondary'>{text.characterMissing}</Typography>}
             {goal.unobservedCharacters > 0 && !goal.characterMissing && (
                 <Typography variant='caption' color='text.secondary'>
-                    {goal.unobservedCharacters} character{goal.unobservedCharacters === 1 ? ' has' : 's have'} no observed gold and add{goal.unobservedCharacters === 1 ? 's' : ''} nothing; the observed sum is a lower bound.
+                    {format.fill(goal.unobservedCharacters === 1 ? text.unobservedOne : text.unobservedMany, { count: goal.unobservedCharacters })}
                 </Typography>
             )}
-            {goal.oldestGoldObservedAt && <Typography variant='caption' color='text.secondary'>Oldest gold observation in scope: {formatRelative(goal.oldestGoldObservedAt)}. Import again to refresh.</Typography>}
+            {goal.oldestGoldObservedAt && <Typography variant='caption' color='text.secondary'>{format.fill(text.oldestObservation, { when: formatRelative(goal.oldestGoldObservedAt, undefined, locale) })}</Typography>}
             <Typography variant='body2'>
-                Recorded pace: {goal.paceCopperPerDay === undefined || goal.paceCopperPerDay === null
-                    ? `unknown (no counted ledger cash flow in the last ${goal.paceWindowDays} days)`
-                    : `${formatSignedCopper(goal.paceCopperPerDay, true)}/day from ${goal.paceCashFlows} ledger cash flow${goal.paceCashFlows === 1 ? '' : 's'} in the last ${goal.paceWindowDays} days`}
-                {goal.projectedAt && ` · reached around ${formatInstant(goal.projectedAt)} if that pace holds`}
+                {goal.paceCopperPerDay === undefined || goal.paceCopperPerDay === null
+                    ? format.fill(text.paceUnknown, { days: goal.paceWindowDays })
+                    : format.fill(goal.paceCashFlows === 1 ? text.paceKnownOne : text.paceKnownMany, { pace: formatSignedCopper(goal.paceCopperPerDay, true, locale), flows: goal.paceCashFlows, days: goal.paceWindowDays })}
+                {goal.projectedAt && format.fill(text.projectedAt, { when: formatInstant(goal.projectedAt, undefined, locale) })}
             </Typography>
             <MeasuredFarmPace farmEstimate={goal.farmEstimate} paceWindowDays={goal.paceWindowDays} />
             {goal.deadline && (
                 <Typography variant='body2'>
-                    Deadline {formatInstant(goal.deadline)}
-                    {goal.requiredCopperPerDay !== undefined && goal.requiredCopperPerDay !== null && ` · needs ${formatSignedCopper(goal.requiredCopperPerDay)}/day`}
-                    {goal.requiredCopperPerHour !== undefined && goal.requiredCopperPerHour !== null && ` (${formatRate(goal.requiredCopperPerHour)} at ${goal.dailyMinutes} min of play a day)`}
+                    {format.fill(text.deadline, { when: formatInstant(goal.deadline, undefined, locale) })}
+                    {goal.requiredCopperPerDay !== undefined && goal.requiredCopperPerDay !== null && format.fill(text.needsPerDay, { amount: formatSignedCopper(goal.requiredCopperPerDay, false, locale) })}
+                    {goal.requiredCopperPerHour !== undefined && goal.requiredCopperPerHour !== null && format.fill(text.needsPerHour, { rate: formatRate(goal.requiredCopperPerHour, undefined, locale), minutes: goal.dailyMinutes ?? '' })}
                 </Typography>
             )}
             <Box sx={{ display: 'flex', gap: 1 }}>
-                <Button size='small' disabled={busy} onClick={onEdit} aria-label={`Edit gold goal ${goal.name}`}>Edit</Button>
-                <Button size='small' disabled={busy} onClick={onClose} aria-label={`Stop tracking gold goal ${goal.name}`}>Stop tracking</Button>
+                <Button size='small' disabled={busy} onClick={onEdit} aria-label={format.fill(text.editLabel, { name: goal.name })}>{text.edit}</Button>
+                <Button size='small' disabled={busy} onClick={onClose} aria-label={format.fill(text.stopLabel, { name: goal.name })}>{text.stopTracking}</Button>
             </Box>
         </Paper>
     );
@@ -134,6 +144,9 @@ const GoalRow = ({ goal, characters, busy, onEdit, onClose }: { goal: GoldGoalPr
  * realized ledger. All sums, rates and dates come from the server.
  */
 export const GoldGoalsPanel = ({ workspaceId, characters }: { workspaceId: string; characters: CharacterNames }) => {
+    const { gold: text } = useTranslation(goalsText);
+    const { evidence } = useTranslation(designText);
+    const format = useMessageFormat();
     const [result] = GoldGoalsInWorkspace.use({ workspaceId: Guid.parse(workspaceId) });
     const [setGoal] = SetGoldGoal.use();
     const [closeGoal] = CloseGoldGoal.use();
@@ -163,7 +176,7 @@ export const GoldGoalsPanel = ({ workspaceId, characters }: { workspaceId: strin
             setGoal.paceWindowDays = windowDays;
             setGoal.dailyMinutes = dailyMinutes;
             return setGoal.execute();
-        }, 'The gold goal could not be saved.');
+        }, text.saveFailed);
         if (done) setDraft(emptyDraft);
     };
 
@@ -181,26 +194,24 @@ export const GoldGoalsPanel = ({ workspaceId, characters }: { workspaceId: strin
         closeGoal.workspaceId = Guid.parse(workspaceId);
         closeGoal.goalId = goal.goalId;
         return closeGoal.execute();
-    }, 'The gold goal could not be closed.');
+    }, text.closeFailed);
 
     return (
         <Paper variant='outlined' component='section' aria-labelledby='gold-goals-title' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            <Typography id='gold-goals-title' variant='h2' component='h2'>Gold goals</Typography>
-            <Typography color='text.secondary'>
-                Progress compares your target with the gold last observed by an import. Pace is the realized ledger net over the window you choose, so it only knows the cash flows recorded here. A projected date is arithmetic on that history, not a forecast.
-            </Typography>
+            <Typography id='gold-goals-title' variant='h2' component='h2'>{text.title}</Typography>
+            <Typography color='text.secondary'>{text.intro}</Typography>
             <QueryState isPerforming={result.isPerforming} hasData={result.hasData && !!overview} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
                 {overview && (
                     <>
                         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
-                            {overview.containsDemoData && <Chip size='small' variant='outlined' label='Demo data' />}
+                            {overview.containsDemoData && <Chip size='small' variant='outlined' label={text.demoData} />}
                             <Typography>
-                                Observed gold across {overview.charactersInWorkspace} character{overview.charactersInWorkspace === 1 ? '' : 's'}: {formatOptionalCopper(overview.observedAccountCopper)}
-                                {overview.unobservedCharacters > 0 && ` (${overview.unobservedCharacters} without an observation)`}
+                                {format.fill(text.observedAcross, { count: overview.charactersInWorkspace, characters: overview.charactersInWorkspace === 1 ? text.characterOne : text.characterMany, gold: formatOptionalCopper(overview.observedAccountCopper, evidence.unknown, format.locale) })}
+                                {overview.unobservedCharacters > 0 && format.fill(text.withoutObservation, { count: overview.unobservedCharacters })}
                             </Typography>
                         </Box>
                         {goals.length === 0
-                            ? <Typography color='text.secondary'>No gold goals yet.</Typography>
+                            ? <Typography color='text.secondary'>{text.noGoals}</Typography>
                             : (
                                 <Box component='ul' sx={{ m: 0, p: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
                                     {goals.map(goal => <GoalRow key={goal.goalId.toString()} goal={goal} characters={characters} busy={runner.busy} onEdit={() => edit(goal)} onClose={() => close(goal)} />)}
@@ -209,19 +220,19 @@ export const GoldGoalsPanel = ({ workspaceId, characters }: { workspaceId: strin
                     </>
                 )}
             </QueryState>
-            <Typography variant='h6' component='h3'>{draft.goalId ? 'Edit gold goal' : 'Set a gold goal'}</Typography>
+            <Typography variant='h6' component='h3'>{draft.goalId ? text.editTitle : text.setTitle}</Typography>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start', ...stackedFormSx }}>
-                <TextField size='small' label='Goal name' value={draft.name} onChange={e => change({ name: e.target.value })} sx={{ minWidth: 200 }} slotProps={{ htmlInput: { maxLength: 80 } }} />
-                <TextField size='small' label='Target (gold)' value={draft.target} onChange={e => change({ target: e.target.value })} error={!!draft.target && (targetCopper === undefined || targetCopper <= 0)} helperText='For example 1000 or 12.5' sx={{ width: 170 }} />
-                <TextField select size='small' label='Counts gold of' value={draft.characterId} onChange={e => change({ characterId: e.target.value })} sx={{ minWidth: 180 }}>
-                    <MenuItem value=''>All characters</MenuItem>
+                <TextField size='small' label={text.goalName} value={draft.name} onChange={e => change({ name: e.target.value })} sx={{ minWidth: 200 }} slotProps={{ htmlInput: { maxLength: 80 } }} />
+                <TextField size='small' label={text.target} value={draft.target} onChange={e => change({ target: e.target.value })} error={!!draft.target && (targetCopper === undefined || targetCopper <= 0)} helperText={text.targetHelp} sx={{ width: 170 }} />
+                <TextField select size='small' label={text.countsGoldOf} value={draft.characterId} onChange={e => change({ characterId: e.target.value })} sx={{ minWidth: 180 }}>
+                    <MenuItem value=''>{text.allCharacters}</MenuItem>
                     {characters.options.map(option => <MenuItem key={option.id} value={option.id}>{option.name}</MenuItem>)}
                 </TextField>
-                <TextField size='small' type='date' label='Deadline (optional)' value={draft.deadline} onChange={e => change({ deadline: e.target.value })} slotProps={{ inputLabel: { shrink: true } }} />
-                <TextField size='small' type='number' label='Pace window (days)' value={draft.paceWindowDays} onChange={e => change({ paceWindowDays: e.target.value })} helperText='1 to 90' slotProps={{ htmlInput: { min: 1, max: 90 } }} sx={{ width: 170 }} />
-                <TextField size='small' type='number' label='Play time a day (min, optional)' value={draft.dailyMinutes} onChange={e => change({ dailyMinutes: e.target.value })} helperText='Used for the needed gold per hour' slotProps={{ htmlInput: { min: 1, max: 1440 } }} sx={{ width: 230 }} />
-                <Button variant='contained' disabled={runner.busy || !valid} onClick={save}>{draft.goalId ? 'Save changes' : 'Set gold goal'}</Button>
-                {draft.goalId && <Button disabled={runner.busy} onClick={() => setDraft(emptyDraft)}>Cancel</Button>}
+                <TextField size='small' type='date' label={text.deadlineOptional} value={draft.deadline} onChange={e => change({ deadline: e.target.value })} slotProps={{ inputLabel: { shrink: true } }} />
+                <TextField size='small' type='number' label={text.paceWindow} value={draft.paceWindowDays} onChange={e => change({ paceWindowDays: e.target.value })} helperText={text.paceWindowHelp} slotProps={{ htmlInput: { min: 1, max: 90 } }} sx={{ width: 170 }} />
+                <TextField size='small' type='number' label={text.dailyMinutes} value={draft.dailyMinutes} onChange={e => change({ dailyMinutes: e.target.value })} helperText={text.dailyMinutesHelp} slotProps={{ htmlInput: { min: 1, max: 1440 } }} sx={{ width: 230 }} />
+                <Button variant='contained' disabled={runner.busy || !valid} onClick={save}>{draft.goalId ? text.saveChanges : text.setGoal}</Button>
+                {draft.goalId && <Button disabled={runner.busy} onClick={() => setDraft(emptyDraft)}>{text.cancel}</Button>}
             </Box>
             {runner.error && <Alert severity='error'>{runner.error}</Alert>}
         </Paper>

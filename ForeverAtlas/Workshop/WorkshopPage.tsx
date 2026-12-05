@@ -258,10 +258,10 @@ const WorkshopView = ({ workspaceId }: { workspaceId: Guid }) => {
                     )}
                     <Panel title={text.craftOrBuy} aside={<Chip size='small' variant='outlined' label={format.fill(text.market, { market: data.marketKey })} />}>
                         <RecipesTable recipes={data.recipes} selectedId={selectedId} onSelect={setSelectedId} />
-                        <Typography variant='caption' color='text.secondary'>Select a recipe for its reagents, who can craft it and a production plan. Margins leave out auction fees and unsold items.</Typography>
+                        <Typography variant='caption' color='text.secondary'>{text.selectHint}</Typography>
                     </Panel>
                     {selected && (
-                        <Panel title={selected.recipeName} aside={<Chip size='small' variant='outlined' label={`Makes ${selected.outputQuantity} × ${selected.outputName}`} />}>
+                        <Panel title={selected.recipeName} aside={<Chip size='small' variant='outlined' label={format.fill(text.makes, { quantity: selected.outputQuantity, output: selected.outputName })} />}>
                             <RecipeDetail recipe={selected} />
                             <Typography variant='h3' component='h3' sx={{ fontSize: 16, mt: 1 }}>{text.productionPlan}</Typography>
                             <ProductionPlanner key={selected.recipeId} workspaceId={workspaceId} recipeId={selected.recipeId} recipeName={selected.recipeName} marketKey={marketKey} producers={selected.producers} revision={revision} />

@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { Alert, Stack, Typography } from '@mui/material';
-import { useTranslation } from '@cratis/arc.react';
+import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { useNow } from '../../Agenda/useNow';
 import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directory';
@@ -26,6 +26,7 @@ const WorkspaceRaidPrep = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo:
     const [roster] = CharactersInWorkspace.use(args);
     const [raids] = RaidPlansInWorkspace.use(args);
     const { preferences } = useAccessibility();
+    const locale = useLocale()?.formatLocale;
     const now = useNow();
     const names = useItemNames(isDemo ? undefined : workspaceId);
     const overview = prep.data.find(data => data.workspaceId.toString() === workspaceId.toString());
@@ -52,7 +53,7 @@ const WorkspaceRaidPrep = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo:
                 {overview.checklists.map(checklist => {
                     const linked = checklist.assignment.raidPlanId;
                     const plan = linked && plansById.get(linked.toString());
-                    const raid = plan ? fillTemplate(text.raid, { content: plan.contentName, when: formatDateTime(plan.plannedAt, preferences.timeFormat), cancelled: plan.cancelled ? text.cancelled : '' }) : linked ? text.linkedUnavailable : undefined;
+                    const raid = plan ? fillTemplate(text.raid, { content: plan.contentName, when: formatDateTime(plan.plannedAt, preferences.timeFormat, locale), cancelled: plan.cancelled ? text.cancelled : '' }) : linked ? text.linkedUnavailable : undefined;
                     return <RaidPrepChecklistView key={checklist.assignment.id.toString()} workspaceId={workspaceId} checklist={checklist} names={names}
                         character={charactersById.get(checklist.assignment.characterId.toString()) ?? text.unknownCharacter} raid={raid} now={now} />;
                 })}

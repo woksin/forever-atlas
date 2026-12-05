@@ -3,7 +3,7 @@
 
 import { FormEvent, useId, useState } from 'react';
 import { Alert, Button, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
-import { useTranslation } from '@cratis/arc.react';
+import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { useAccessibility } from '../../../Design/AccessibilityContext';
 import { formatDateTime } from '../../../Design/DisplayPreferences';
@@ -24,6 +24,7 @@ export const RaidPrepAssignmentForm = ({ workspaceId, templates, characters, rai
     const { assign: text } = useTranslation(raidPrepText);
     const titleId = useId();
     const { preferences } = useAccessibility();
+    const locale = useLocale()?.formatLocale;
     const [command, setValues] = AssignRaidPrep.use();
     const runner = useCommandRunner();
     const [templateId, setTemplateId] = useState('');
@@ -73,7 +74,7 @@ export const RaidPrepAssignmentForm = ({ workspaceId, templates, characters, rai
                         sx={{ minWidth: 180 }}>
                         <MenuItem value=''>{text.noRaid}</MenuItem>
                         {eligibleRaids.map(raid => <MenuItem key={raid.id.toString()} value={raid.id.toString()}>
-                            {fillTemplate(text.raidLine, { content: raid.contentName, when: formatDateTime(raid.plannedAt, preferences.timeFormat) })}
+                            {fillTemplate(text.raidLine, { content: raid.contentName, when: formatDateTime(raid.plannedAt, preferences.timeFormat, locale) })}
                         </MenuItem>)}
                     </TextField>
                     <Button type='submit' variant='contained' disabled={!valid || runner.busy}>{text.submit}</Button>

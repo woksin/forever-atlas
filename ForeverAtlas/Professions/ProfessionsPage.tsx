@@ -4,6 +4,9 @@
 import { useState } from 'react';
 import { Alert, Box, ButtonBase, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
+import { useTranslation } from '@cratis/arc.react';
+import { useMessageFormat } from '../Localization/useMessageFormat';
+import { professionsText } from './professionsText';
 import { MatrixCharacter, MatrixForWorkspace, MatrixProfession, ProfessionMatrix } from './Matrix/Overview/Overview';
 import { ManualProfessionForm } from './Matrix/ManualEntry/ManualProfessionForm';
 import { RecipeTable } from './Recipes/MarkKnown/RecipeTable';
@@ -32,28 +35,33 @@ interface Selection {
 }
 
 const ProfessionCell = ({ profession, isSelected, onSelect }: { profession?: MatrixProfession; isSelected: boolean; onSelect: () => void }) => {
-    if (!profession) return <TableCell><Typography variant='body2' color='text.secondary'>Unknown</Typography></TableCell>;
+    const { common, page: text } = useTranslation(professionsText);
+    const format = useMessageFormat();
+    if (!profession) return <TableCell><Typography variant='body2' color='text.secondary'>{common.unknown}</Typography></TableCell>;
     return (
         <TableCell sx={{ bgcolor: isSelected ? 'action.selected' : undefined }}>
             <ButtonBase onClick={onSelect} aria-current={isSelected ? 'true' : undefined} sx={{ display: 'block', width: '100%', textAlign: 'left', font: 'inherit' }}>
-                <Typography variant='body2' component='span' display='block'>{profession.isSkillKnown ? profession.skill : 'Unknown'} / {profession.maxSkill ?? 'unknown max'}</Typography>
+                <Typography variant='body2' component='span' display='block'>{format.fill(common.level, { skill: profession.isSkillKnown ? profession.skill : common.unknown, max: profession.maxSkill ?? common.unknownMax })}</Typography>
                 <Box component='span' sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', my: 0.5 }}>
-                    <Chip size='small' variant='outlined' label={profession.source === 'manual' ? 'Manual entry' : 'Imported'} />
+                    <Chip size='small' variant='outlined' label={profession.source === 'manual' ? common.manualEntry : common.imported} />
                     <KnowledgeChip knowledge={profession.knowledge} />
                 </Box>
-                <Typography variant='caption' component='span' display='block' color='text.secondary'>{profession.knownRecipeCount} of {profession.catalogRecipeCount} catalog recipes known · {observedLabel(profession.recordedAt).toLowerCase()}</Typography>
+                <Typography variant='caption' component='span' display='block' color='text.secondary'>{format.fill(text.catalogRecipesKnown, { known: profession.knownRecipeCount, total: profession.catalogRecipeCount, observed: observedLabel(profession.recordedAt, format.locale).toLowerCase() })}</Typography>
             </ButtonBase>
         </TableCell>
     );
 };
 
-const MatrixTable = ({ matrix, selection, onSelect }: { matrix: ProfessionMatrix; selection?: Selection; onSelect: (selection: Selection) => void }) => (
+const MatrixTable = ({ matrix, selection, onSelect }: { matrix: ProfessionMatrix; selection?: Selection; onSelect: (selection: Selection) => void }) => {
+    const { common, page: text } = useTranslation(professionsText);
+    const format = useMessageFormat();
+    return (
     <TableContainer component={Paper} variant='outlined'>
-        <Table size='small' aria-label='Profession matrix' sx={scrollTableSx}>
+        <Table size='small' aria-label={text.matrixLabel} sx={scrollTableSx}>
             <TableHead>
                 <TableRow>
-                    <TableCell>Character</TableCell>
-                    <TableCell>Imported professions</TableCell>
+                    <TableCell>{common.character}</TableCell>
+                    <TableCell>{common.importedProfessions}</TableCell>
                     {matrix.professionKeys.map(key => <TableCell key={key} sx={{ textTransform: 'capitalize' }}>{key}</TableCell>)}
                 </TableRow>
             </TableHead>
@@ -63,7 +71,7 @@ const MatrixTable = ({ matrix, selection, onSelect }: { matrix: ProfessionMatrix
                         <TableCell component='th' scope='row'>{character.characterName}</TableCell>
                         <TableCell>
                             <CompletenessChip completeness={character.importCompleteness} />
-                            <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{observedLabel(character.importObservedAt)}</Typography>
+                            <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{observedLabel(character.importObservedAt, format.locale)}</Typography>
                         </TableCell>
                         {matrix.professionKeys.map(key => (
                             <ProfessionCell
@@ -78,12 +86,15 @@ const MatrixTable = ({ matrix, selection, onSelect }: { matrix: ProfessionMatrix
             </TableBody>
         </Table>
     </TableContainer>
-);
+    );
+};
 
 const ProfessionsView = ({ workspaceId }: { workspaceId: Guid }) => {
+    const { page: text } = useTranslation(professionsText);
     const [matrix, refresh] = MatrixForWorkspace.use({ workspaceId });
     const { revision } = useAccountRevision(workspaceId);
     const recipeRevision = useRecipeRevision(workspaceId);
+    const format = useMessageFormat();
     const [selection, setSelection] = useState<Selection>();
     const characters = useCharacterNames(workspaceId.toString());
     const filter = useCharacterFilter(characters);
@@ -114,31 +125,31 @@ const ProfessionsView = ({ workspaceId }: { workspaceId: Guid }) => {
                 <>
                     <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
                         {data.isDemo && <DemoChip />}
-                        <Typography variant='body2' color='text.secondary'>A profession that was neither imported nor recorded is unknown, not absent.</Typography>
+                        <Typography variant='body2' color='text.secondary'>{text.unknownNote}</Typography>
                     </Box>
                     <FixtureNotice version={data.catalogVersion} notice={data.catalogNotice} />
                     <CharacterFilterSelect characters={characters} filter={filter} />
-                    <Panel title='Profession matrix'>
+                    <Panel title={text.matrixTitle}>
                         <MatrixTable matrix={{ ...data, characters: shownCharacters }} selection={selection} onSelect={setSelection} />
-                        <Typography variant='caption' color='text.secondary'>Select a known profession to see its recipes. Specializations, trainers and recipe sources are not in the fixture catalog.</Typography>
+                        <Typography variant='caption' color='text.secondary'>{text.matrixHint}</Typography>
                     </Panel>
                     {selection && (
-                        <Panel title={`Recipes: ${selectedName ?? 'Unknown character'}, ${selection.professionKey}`}>
+                        <Panel title={format.fill(text.recipesTitle, { character: selectedName ?? text.unknownCharacter, profession: selection.professionKey })}>
                             <Alert severity='info' variant='outlined'>{data.chanceModel}</Alert>
                             {selectedRecipes.length > 0
                                 ? <RecipeTable recipes={selectedRecipes} />
-                                : <Typography color='text.secondary'>The catalog has no recipes for this profession.</Typography>}
+                                : <Typography color='text.secondary'>{text.noRecipes}</Typography>}
                         </Panel>
                     )}
                     <SecondarySkillsPanel workspaceId={workspaceId} revision={`${revision}|${recipeRevision}`} characterId={filter.characterId} />
-                    <Panel title='Cooldowns'>
+                    <Panel title={text.cooldownsTitle}>
                         <CooldownTable cooldowns={shownCooldowns} />
                     </Panel>
-                    <Panel title='Skill path'>
+                    <Panel title={text.skillPathTitle}>
                         <SkillPathPlanner workspaceId={workspaceId} options={known} revision={revision} />
                     </Panel>
-                    <Panel title='Record a profession manually'>
-                        <Typography variant='body2' color='text.secondary'>Use this when a profession was not imported. A manual entry is labelled as manual everywhere it is used.</Typography>
+                    <Panel title={text.manualTitle}>
+                        <Typography variant='body2' color='text.secondary'>{text.manualHint}</Typography>
                         <ManualProfessionForm characters={data.characters} professionKeys={[...new Set([...data.professionKeys, ...secondaryProfessionKeys])]} />
                     </Panel>
                 </>
@@ -148,11 +159,12 @@ const ProfessionsView = ({ workspaceId }: { workspaceId: Guid }) => {
 };
 
 export const ProfessionsPage = () => {
+    const { page: text } = useTranslation(professionsText);
     const { selected, isLoading } = useSelectedWorkspace();
     return (
         <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Typography variant='h1' component='h1'>Professions</Typography>
-            {selected ? <ProfessionsView key={selected.id.toString()} workspaceId={selected.id} /> : <Typography color='text.secondary'>{isLoading ? 'Loading…' : 'No workspace yet.'}</Typography>}
+            <Typography variant='h1' component='h1'>{text.title}</Typography>
+            {selected ? <ProfessionsView key={selected.id.toString()} workspaceId={selected.id} /> : <Typography color='text.secondary'>{isLoading ? text.loading : text.noWorkspace}</Typography>}
         </Box>
     );
 };

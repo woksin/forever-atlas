@@ -100,7 +100,7 @@ const Week = ({ workspaceId }: { workspaceId: Guid }) => {
                 {text.week.note}
             </Alert>
             <Paper variant='outlined' component='section' aria-labelledby='week-title' sx={{ p: { xs: 1.5, sm: 2 }, display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Typography id='week-title' variant='h2' component='h2'>Seven days</Typography>
+                <Typography id='week-title' variant='h2' component='h2'>{text.week.sevenDays}</Typography>
                 <CharacterFilterSelect characters={characters} filter={filter} />
                 {!equipment.isAuthorized && <Alert severity='warning'>{text.page.equipmentUnauthorized}</Alert>}
                 {equipment.isAuthorized && !equipment.isSuccess && !equipment.isPerforming && <Alert severity='error'>{text.page.equipmentFailed}</Alert>}
