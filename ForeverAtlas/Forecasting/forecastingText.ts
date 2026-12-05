@@ -98,6 +98,7 @@ export const forecastingText = defineTranslations('en', {
         metricsAria: 'Model metrics',
         headings: ['Model', 'Cutoffs', 'Series beating naive', 'Error', 'Naive error', 'Coverage', 'Verdict'],
         itemResult: '{item}: {evaluated} of {cutoffs} cutoffs evaluated; skipped {short} for short history, {stale} stale, {none} without observations, {missing} without a realized price.',
+        itemAggregated: ' {aggregated} of its observations are hourly or daily medians of pruned observations; they are never scored as realized prices.',
         itemNoHistory: '{item}: no price history found.',
     },
     basket: {
@@ -239,6 +240,7 @@ export const forecastingText = defineTranslations('en', {
             metricsAria: 'Modellmålinger',
             headings: ['Modell', 'Skjæringspunkter', 'Serier som slår naiv', 'Feil', 'Naiv feil', 'Dekning', 'Vurdering'],
             itemResult: '{item}: {evaluated} av {cutoffs} skjæringspunkter vurdert; hoppet over {short} for kort historikk, {stale} utdatert, {none} uten observasjoner, {missing} uten realisert pris.',
+            itemAggregated: ' {aggregated} av observasjonene er time- eller døgnmedianer av ryddede observasjoner; de vurderes aldri som realiserte priser.',
             itemNoHistory: '{item}: ingen prishistorikk funnet.',
         },
         basket: {

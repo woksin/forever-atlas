@@ -124,6 +124,7 @@ export const BacktestPanel = () => {
                             <Typography key={r.item.toString()} variant='caption' color='text.secondary'>
                                 {r.historyFound
                                     ? format.fill(backtest.itemResult, { item: r.itemName, evaluated: r.evaluated, cutoffs: r.cutoffs, short: r.insufficientHistory, stale: r.staleData, none: r.noObservations, missing: r.missingRealized })
+                                        + (r.aggregatedObservations ? format.fill(backtest.itemAggregated, { aggregated: r.aggregatedObservations }) : '')
                                     : format.fill(backtest.itemNoHistory, { item: r.itemName })}
                             </Typography>
                         ))}

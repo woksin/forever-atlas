@@ -236,14 +236,16 @@ public record ItemPriceBandHistory(
     /// <summary>
     /// The band against a bucket of pruned observations. Which ask held at the listing is not known, only the range of the
     /// bucket, so a band is given only when the lowest and the highest ask put the listing in the same band.
+    /// The bucket must be fully as-of the listing: every observation in it was made at or before the listing, so no ask
+    /// from after the listing can decide. Its last observation must have had an ask (a single observation without one
+    /// means no market value) and must be within the staleness limit. Anything else is "no market value".
     /// </summary>
     internal static string? BandInBucket(decimal unitBuyout, DateTimeOffset at, AnalyticalBucket[] buckets)
     {
         if (buckets.LastOrDefault(candidate => candidate.FirstObservedAt <= at) is not { LowCopper: { } low, HighCopper: { } high } bucket) return null;
 
-        // The oldest the deciding observation can be: the bucket's last one when the listing is later, otherwise its first.
-        var age = at >= bucket.LastObservedAt ? at - bucket.LastObservedAt : at - bucket.FirstObservedAt;
-        if (age > _marketValueMaxAge) return null;
+        var asOf = bucket.LastObservedAt <= at && bucket.LastPricedAt == bucket.LastObservedAt;
+        if (!asOf || at - bucket.LastObservedAt > _marketValueMaxAge) return null;
 
         var band = BandOf(unitBuyout, low);
         return band == BandOf(unitBuyout, high) ? band : null;

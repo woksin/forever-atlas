@@ -1,6 +1,10 @@
 namespace ForeverAtlas.Forecasting.Baselines;
 
-public readonly record struct PricePoint(DateTimeOffset At, double Price);
+/// <summary>A priced point of a series.</summary>
+/// <param name="At">When the price was observed. For an aggregated point, the last observation of its bucket.</param>
+/// <param name="Price">The price in copper.</param>
+/// <param name="Aggregated">True when the price is the median of a bucket of pruned observations, not a price that was observed at <paramref name="At"/>.</param>
+public readonly record struct PricePoint(DateTimeOffset At, double Price, bool Aggregated = false);
 
 /// <summary>
 /// A verified content change that touches the item. A model may use it only for cutoffs at or after <paramref name="KnownAt"/>.
@@ -53,11 +57,12 @@ public static class ForecastEngine
 
     /// <summary>
     /// Converts observations to priced points. Observations without a price are dropped, not treated as zero.
+    /// A point that stands for a bucket keeps that mark, so it is never scored as a realized price.
     /// </summary>
     /// <param name="observations">Observations ordered by time.</param>
     /// <returns>Priced points ordered by time.</returns>
     public static PricePoint[] Points(IEnumerable<PriceObservation> observations) =>
-        [.. observations.Where(observation => observation.PriceCopper is > 0).Select(observation => new PricePoint(observation.ObservedAt, observation.PriceCopper!.Value))];
+        [.. observations.Where(observation => observation.PriceCopper is > 0).Select(observation => new PricePoint(observation.ObservedAt, observation.PriceCopper!.Value, observation.Aggregate is not null))];
 
     /// <summary>How far short of a full horizon a realized observation may be and still count.</summary>
     /// <param name="horizon">The horizon.</param>
@@ -129,17 +134,18 @@ public static class ForecastEngine
 
     /// <summary>
     /// Finds the price realized one horizon after a cutoff: the latest observation after the cutoff that is no later
-    /// than the target and no more than the tolerance before it.
+    /// than the target and no more than the tolerance before it. An aggregated point is not a realized price: a bucket
+    /// median was never observed at that instant, so a target that falls on one counts as missing.
     /// </summary>
     /// <param name="points">All priced points, oldest first.</param>
     /// <param name="cutoff">The cutoff the forecast was made at.</param>
     /// <param name="horizon">The horizon.</param>
-    /// <returns>The realized point, or null when nothing was observed close enough to the target.</returns>
+    /// <returns>The realized point, or null when nothing was observed close enough to the target or only an aggregate was.</returns>
     public static PricePoint? Realized(PricePoint[] points, DateTimeOffset cutoff, ForecastHorizon horizon)
     {
         var target = cutoff + horizon.Duration();
         var index = UpperBound(points, target) - 1;
-        return index >= 0 && points[index].At > cutoff && points[index].At >= target - Tolerance(horizon) ? points[index] : null;
+        return index >= 0 && !points[index].Aggregated && points[index].At > cutoff && points[index].At >= target - Tolerance(horizon) ? points[index] : null;
     }
 
     /// <summary>Number of points at or before the instant.</summary>

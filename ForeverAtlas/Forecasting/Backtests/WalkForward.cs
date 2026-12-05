@@ -10,7 +10,7 @@ namespace ForeverAtlas.Forecasting.Backtests;
 /// <param name="InsufficientHistory">Cutoffs skipped because the history before them was too short.</param>
 /// <param name="StaleData">Cutoffs skipped because the latest observation before them was too old.</param>
 /// <param name="NoObservations">Cutoffs skipped because nothing was observed before them.</param>
-/// <param name="MissingRealized">Cutoffs skipped because no price was observed near the end of the horizon.</param>
+/// <param name="MissingRealized">Cutoffs skipped because no price was observed near the end of the horizon. A bucket median of pruned observations is not an observed price.</param>
 /// <param name="Scores">One score per model, baseline first.</param>
 public record WalkForwardResult(
     int Cutoffs,
@@ -24,7 +24,8 @@ public record WalkForwardResult(
 /// <summary>
 /// Chronological walk-forward evaluation. At each cutoff every model forecasts from <see cref="ForecastEngine.Open"/>,
 /// which admits only observations and content changes known at that cutoff; the price realized one horizon later is
-/// read afterwards and used for scoring only. All models are scored on the same cutoffs, so comparisons are paired.
+/// read afterwards and used for scoring only. An aggregated point may be part of the history a model sees, but it is
+/// never the realized price: such a cutoff is counted as missing its realized price. All models are scored on the same cutoffs, so comparisons are paired.
 /// </summary>
 public static class WalkForward
 {

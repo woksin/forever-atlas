@@ -33,6 +33,24 @@ public record BacktestFailed(BacktestFailureReason Reason);
 /// <summary>
 /// Result for one series. The window is the data that was actually available, which can be shorter than the period asked for.
 /// </summary>
+/// <param name="Item">The item.</param>
+/// <param name="ItemName">Display name of the item.</param>
+/// <param name="HistoryFound">False when the source had no history for the item.</param>
+/// <param name="WindowStart">First observation used.</param>
+/// <param name="WindowEnd">Last observation used.</param>
+/// <param name="Observations">Observations in the window, aggregated ones included.</param>
+/// <param name="MissingPrices">Observations without a price.</param>
+/// <param name="Cutoffs">Cutoffs attempted.</param>
+/// <param name="Evaluated">Cutoffs with forecasts and a realized price.</param>
+/// <param name="InsufficientHistory">Cutoffs skipped for short history.</param>
+/// <param name="StaleData">Cutoffs skipped for stale data.</param>
+/// <param name="NoObservations">Cutoffs skipped without observations.</param>
+/// <param name="MissingRealized">Cutoffs skipped without a realized price, also when only an aggregate was there.</param>
+/// <param name="Scores">One score per model.</param>
+/// <param name="AggregatedObservations">
+/// How many of the observations are hourly or daily medians of pruned observations. They can be part of a model's history
+/// but are never scored as realized prices. Null on results recorded before this was counted.
+/// </param>
 public record BacktestItemResult(
     PriceItemKey Item,
     string ItemName,
@@ -47,7 +65,8 @@ public record BacktestItemResult(
     int StaleData,
     int NoObservations,
     int MissingRealized,
-    IEnumerable<ModelScore> Scores);
+    IEnumerable<ModelScore> Scores,
+    int? AggregatedObservations = null);
 
 /// <summary>
 /// One model across all series of the run. Relative error is averaged over evaluated cutoffs so series with
