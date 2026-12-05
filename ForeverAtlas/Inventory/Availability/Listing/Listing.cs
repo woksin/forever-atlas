@@ -1,6 +1,7 @@
 using ForeverAtlas.Inventory.Availability.Policy;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Inventory.Availability.Listing;
 
@@ -9,6 +10,7 @@ namespace ForeverAtlas.Inventory.Availability.Listing;
 /// </summary>
 [ReadModel]
 [FromEvent<AvailabilityPolicySet>]
+[RemovedWith<WorkspaceItemRemoved>]
 public record WorkspaceAvailabilityPolicy(
     AvailabilityPolicyId Id,
     WorkspaceId WorkspaceId,

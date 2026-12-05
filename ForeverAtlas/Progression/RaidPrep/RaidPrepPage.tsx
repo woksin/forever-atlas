@@ -40,8 +40,8 @@ const WorkspaceRaidPrep = ({ workspaceId }: { workspaceId: Guid }) => {
                 </QueryState>
                 <Typography component='h2' variant='h2'>Character readiness</Typography>
                 <Typography variant='body2' color='text.secondary'>
-                    Readiness uses bags and bank snapshots up to seven days old; mail must be collected first. Locations may have been observed at different times.
-                    A shortage is confirmed only when bags, bank and mail are all fresh and complete.
+                    Readiness uses bags and bank snapshots up to seven days old; a fresh, non-COD mailbox counts for its own character when the workspace availability policy counts mail (Inventory), otherwise it must be collected first. Auction listings never count. Locations may have been observed at different times.
+                    A shortage is confirmed only when bags and bank (and mail, when the policy counts it) are fresh and complete.
                 </Typography>
                 {overview.checklists.length === 0 && <Typography color='text.secondary'>No checklists are assigned in this workspace yet.</Typography>}
                 {overview.checklists.map(checklist => {
