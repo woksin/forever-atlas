@@ -24,6 +24,7 @@ import { addonCostText } from '../../../Settings/Coverage/addonCostText';
 import { registerTalentsExportField } from '../TalentsExportFields';
 import { registerItemInfoExportField } from '../ItemInfoExportFields';
 import { registerBatch8ExportFields } from '../Batch8ExportFields';
+import { registerBatch9ExportFields } from '../Batch9ExportFields';
 import { registerSpecSnapshotExportField } from '../SpecSnapshotExportFields';
 import { ImportAccountExport } from '../Importing/Importing';
 import { CompletenessChip } from '../../../Design/CompletenessChip';
@@ -34,6 +35,7 @@ registerCollectionExportFields();
 registerItemInfoExportField();
 registerSpecSnapshotExportField();
 registerBatch8ExportFields();
+registerBatch9ExportFields();
 
 type Phase = 'idle' | 'previewing' | 'previewed' | 'importing' | 'done' | 'failed';
 type ImportSource = 'atlas' | 'alts' | 'portable' | 'auto';

@@ -1,3 +1,4 @@
+using ForeverAtlas.Progression.Quests.ItemNeeds;
 using ForeverAtlas.Workshop.Enchanting.Yields;
 using ForeverAtlas.Characters.Pets.Roster;
 using ForeverAtlas.Progression.Sightings.Observing;
@@ -104,6 +105,8 @@ public static class ImportTranslation
 
     static IEnumerable<object> OwnCharacterEvidenceOf(WorkspaceId workspaceId, ImportBatchId batchId, ExportedSections sections)
     {
+        if (sections.QuestItemNeeds is { } questItemNeeds && questItemNeeds.IsValid())
+            yield return new QuestItemNeedsObserved(batchId, questItemNeeds);
         if (sections.RareSightings is { } sightings && sightings.IsValid())
             yield return new RareSightingsObserved(batchId, sightings);
         if (sections.HunterPets is { } pets && pets.IsValid())

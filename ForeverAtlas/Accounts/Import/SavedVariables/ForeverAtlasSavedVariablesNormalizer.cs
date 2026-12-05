@@ -210,6 +210,7 @@ public static class ForeverAtlasSavedVariablesNormalizer
             },
             ObserverErrors: ReadObserverErrors(fields),
             OwnLoot: fields.Section("ownLoot", OwnLoot),
+            QuestItemNeeds: fields.Section("questItemNeeds", QuestItemNeedFields.Read),
             RareSightings: fields.Section("rareSightings", RareSightingFields.Read),
             HunterPets: fields.Section("hunterPets", HunterPetFields.Read),
             DisenchantYields: fields.Section("disenchantYields", DisenchantYieldFields.Read),

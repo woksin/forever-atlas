@@ -5,6 +5,7 @@ using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Inventory.MailRouting;
 using ForeverAtlas.Inventory.OutgoingMail.Transit;
 using ForeverAtlas.Inventory.Storage.Capacity;
+using ForeverAtlas.Progression.Quests.ItemNeeds;
 
 namespace ForeverAtlas.Inventory.Storage.Advising;
 
@@ -21,14 +22,16 @@ static class StorageAdvice
         var holders = characters.OrderBy(character => character.Name.Value, StringComparer.Ordinal).ThenBy(character => character.Id.Value)
             .Select(character => new StorageHolder(character, ObservedStock.Of(character, now, sent.GetValueOrDefault(character.Id)))).ToArray();
         var capacityByCharacter = capacities.ToDictionary(capacity => capacity.Id);
-        return new(isDemo, [.. holders.Select(holder => Describe(holder, catalog, commitments,
+        var vendorKeep = commitments.ProtectedItems.Concat(AltQuestItemObjective.From(holders.Select(holder => holder.Character), now)
+            .Where(row => row.ClaimsStock).Select(row => row.Objective.ItemId!.Value)).ToHashSet();
+        return new(isDemo, [.. holders.Select(holder => Describe(holder, catalog, vendorKeep,
             capacityByCharacter.GetValueOrDefault(holder.Character.Id), now))], Consolidate(holders, catalog, commitments));
     }
 
     static StorageCharacter Describe(StorageHolder holder, IReadOnlyDictionary<int, ItemInfoObservation> catalog,
-        StorageCommitments commitments, CharacterStorageCapacity? capacity, DateTimeOffset now)
+        IReadOnlySet<int> vendorKeep, CharacterStorageCapacity? capacity, DateTimeOffset now)
     {
-        var items = holder.Stock.ItemIds.Where(id => !commitments.ProtectedItems.Contains(id))
+        var items = holder.Stock.ItemIds.Where(id => !vendorKeep.Contains(id))
             .Select(id => VendorItem(id, holder.Stock.Quantity(id), catalog.GetValueOrDefault(id))).OfType<StorageVendorItem>().ToArray();
         var bags = StorageSpaces.DescribeBags(holder.Stock.Bags.Age, capacity?.Bags, now);
         var bank = StorageSpaces.Describe(holder.Stock.Bank.Age, capacity?.Bank, now);

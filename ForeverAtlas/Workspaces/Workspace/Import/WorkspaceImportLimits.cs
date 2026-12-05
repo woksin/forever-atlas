@@ -1,3 +1,4 @@
+using ForeverAtlas.Progression.Quests.ItemNeeds;
 using ForeverAtlas.Workshop.Enchanting.Yields;
 using ForeverAtlas.Characters.Pets.Roster;
 using ForeverAtlas.Progression.Sightings.Observing;
@@ -236,6 +237,7 @@ public static class WorkspaceImportLimits
             Under(Section("observerErrors"), "rows", ExportedObserverErrors.MaximumRows),
             Under(Section("talents"), "tabs", ExportedTalents.MaximumTabs),
             ([.. Section("talents"), "tabs", Any, "talents"], ObservedTalentTab.MaximumTalents),
+            Under(Section("questItemNeeds"), "rows", ExportedQuestItemNeeds.MaximumRows),
             Under(Section("rareSightings"), "rows", ExportedRareSightings.MaximumRows),
             ([.. Section("hunterPets"), "stable", "pets"], ExportedHunterPets.MaximumRows),
             Under(Section("disenchantYields"), "rows", ExportedDisenchantYields.MaximumRows),

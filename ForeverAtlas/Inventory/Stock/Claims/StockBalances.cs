@@ -50,9 +50,10 @@ internal sealed class StockBalances(StockHoldings holdings, StockClaimSources cl
         var held = observed.Sum(section => section.Quantity!.Value);
         var fresh = observed.Where(StockHoldings.IsFresh).Sum(section => section.Quantity!.Value);
         var complete = observed.Length == sections.Length && sections.All(StockHoldings.IsComplete);
-        var estimated = !complete || observed.Any(section => !StockHoldings.IsFresh(section));
-        return new(held, counted, Surplus(fresh, counted), complete ? Surplus(held, counted) : null,
-            Surplus(counted, held), Surplus(counted, fresh), estimated, itemClaims.Length > 0, isKeepListed);
+        var unknownQuestNeed = itemClaims.Any(claim => claim.Source == "questNeed" && claim.Quantity is null);
+        var estimated = unknownQuestNeed || !complete || observed.Any(section => !StockHoldings.IsFresh(section));
+        return new(held, counted, unknownQuestNeed ? null : Surplus(fresh, counted), complete && !unknownQuestNeed ? Surplus(held, counted) : null,
+            unknownQuestNeed ? null : Surplus(counted, held), unknownQuestNeed ? null : Surplus(counted, fresh), estimated, itemClaims.Length > 0, isKeepListed);
     }
 
     static long Surplus(long available, long needed) => Math.Max(0, available - needed);

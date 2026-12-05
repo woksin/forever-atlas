@@ -20,7 +20,9 @@ internal readonly record struct SellProtection(bool KeepList, string? PlanName, 
     /// <summary>Within the owning character's restock target (ADR 0125).</summary>
     internal bool Restock { get; init; }
 
-    internal bool IsProtected => KeepList || PlanName is not null || RaidPrep || Reserve || Restock || GearSet is not null;
+    internal bool QuestNeed { get; init; }
+
+    internal bool IsProtected => KeepList || PlanName is not null || RaidPrep || Reserve || Restock || QuestNeed || GearSet is not null;
 
     internal IEnumerable<string> Reasons()
     {
@@ -29,6 +31,7 @@ internal readonly record struct SellProtection(bool KeepList, string? PlanName, 
         if (RaidPrep) yield return "Required by a raid prep template or assignment.";
         if (Reserve) yield return "Protected by the workspace reserve (whole stack).";
         if (GearSet is not null) yield return $"In gear set {GearSet}.";
+        if (QuestNeed) yield return "Needed for an observed quest objective.";
         if (Restock) yield return "Restock target: kept up to this character's target quantity (whole stack).";
     }
 }

@@ -1,3 +1,4 @@
+using ForeverAtlas.Progression.Quests.ItemNeeds;
 using ForeverAtlas.Workshop.Enchanting.Yields;
 using ForeverAtlas.Characters.Pets.Roster;
 using ForeverAtlas.Progression.Sightings.Observing;
@@ -52,6 +53,7 @@ public record CharacterDetail(
     public ExportedCollectionIds? Titles { get; init; }
     public ExportedCollectionIds? Toys { get; init; }
     public CharacterRole[]? Roles { get; init; }
+    public ExportedQuestItemNeeds? QuestItemNeeds { get; init; }
     public ExportedRareSightings? RareSightings { get; init; }
     public ExportedHunterPets? HunterPets { get; init; }
     public ExportedDisenchantYields? DisenchantYields { get; init; }
@@ -212,6 +214,9 @@ public record CharacterDetail(
             observed.Completeness, observed.ObservedAt)
             ? current with { Equipment = new(observed.Completeness, observed.ObservedAt, observed.Slots, observed.EmptySlots) }
             : current;
+
+    public static CharacterDetail? Reduce(QuestItemNeedsObserved observed, CharacterDetail? current) =>
+        current is null ? null : current with { QuestItemNeeds = observed.Evidence.Merge(current.QuestItemNeeds) };
 
     public static CharacterDetail? Reduce(RareSightingsObserved observed, CharacterDetail? current) =>
         current is null ? null : current with { RareSightings = observed.Evidence.Merge(current.RareSightings) };

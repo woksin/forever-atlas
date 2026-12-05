@@ -40,6 +40,7 @@ Observers/Lockouts.lua
 Observers/WorldBuffs.lua
 Observers/RareSightings.lua
 Observers/HunterPets.lua
+Observers/QuestItemNeeds.lua
 Observers/InstanceRecaps.lua
 Observers/InstanceEntries.lua
 Observers/PlayersMet.lua
