@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useState } from 'react';
+import { useTranslation } from '@cratis/arc.react';
 import { Box, Button, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { SetActivityDuration } from './Adjusting/Adjusting';
@@ -11,6 +12,7 @@ import { SnoozeActivity } from './Snoozing/Snoozing';
 import { CompleteActivity } from './Completing/Completing';
 import { RestoreActivity } from './Restoring/Restoring';
 import { useCommandRunner } from '../../Design/useCommandRunner';
+import { todayText } from '../todayText';
 
 export interface ActivityActionsProps {
     workspaceId: Guid;
@@ -23,6 +25,7 @@ export interface ActivityActionsProps {
 
 /** Bookmark, snooze, dismiss and complete for one suggested activity. */
 export const ActivityActions = ({ workspaceId, activityKey, occurrenceKey, isBookmarked, onChanged }: ActivityActionsProps) => {
+    const { actions: text } = useTranslation(todayText);
     const [duration] = SetActivityDuration.use();
     const [minutes, setMinutes] = useState('');
     const [bookmark] = SetActivityBookmark.use();
@@ -30,7 +33,7 @@ export const ActivityActions = ({ workspaceId, activityKey, occurrenceKey, isBoo
     const [snooze] = SnoozeActivity.use();
     const [complete] = CompleteActivity.use();
     const [outcomeGold, setOutcomeGold] = useState('');
-    const runner = useCommandRunner('The action could not be recorded.');
+    const runner = useCommandRunner(text.failure);
 
     const run = (execute: () => Promise<{ isSuccess: boolean }>) => runner.run(execute).then(ok => { if (ok) onChanged(); });
     const target = <T extends { workspaceId: Guid; activityKey: string }>(command: T): T => {
@@ -49,16 +52,16 @@ export const ActivityActions = ({ workspaceId, activityKey, occurrenceKey, isBoo
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
                 <Button size='small' variant={isBookmarked ? 'contained' : 'outlined'} disabled={runner.busy} onClick={() => run(() => { target(bookmark).isBookmarked = !isBookmarked; return bookmark.execute(); })}>
-                    {isBookmarked ? 'Remove bookmark' : 'Bookmark'}
+                    {isBookmarked ? text.removeBookmark : text.bookmark}
                 </Button>
-                <Button size='small' disabled={runner.busy} onClick={() => snoozeFor(1)}>Snooze 1h</Button>
-                <Button size='small' disabled={runner.busy} onClick={() => snoozeFor(24)}>Snooze 1d</Button>
-                <Button size='small' disabled={runner.busy} onClick={() => run(() => target(dismiss).execute())}>Dismiss</Button>
+                <Button size='small' disabled={runner.busy} onClick={() => snoozeFor(1)}>{text.snoozeHour}</Button>
+                <Button size='small' disabled={runner.busy} onClick={() => snoozeFor(24)}>{text.snoozeDay}</Button>
+                <Button size='small' disabled={runner.busy} onClick={() => run(() => target(dismiss).execute())}>{text.dismiss}</Button>
             </Box>
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
                 <TextField
-                    size='small' label='Outcome in gold (optional)' value={outcomeGold} onChange={event => setOutcomeGold(event.target.value)}
-                    error={!outcomeIsValid} helperText={outcomeIsValid ? 'Your own figure; recorded as manual' : 'Enter a number'} sx={{ width: 240 }}
+                    size='small' label={text.outcomeLabel} value={outcomeGold} onChange={event => setOutcomeGold(event.target.value)}
+                    error={!outcomeIsValid} helperText={outcomeIsValid ? text.outcomeHelp : text.enterNumber} sx={{ width: 240 }}
                 />
                 <Button
                     size='small' variant='outlined' disabled={runner.busy || !outcomeIsValid}
@@ -68,14 +71,14 @@ export const ActivityActions = ({ workspaceId, activityKey, occurrenceKey, isBoo
                         return complete.execute();
                     })}
                 >
-                    Mark done
+                    {text.markDone}
                 </Button>
             </Box>
             <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-                <TextField size='small' label='Assumed minutes (1–480)' type='number' value={minutes} onChange={event => setMinutes(event.target.value)} />
+                <TextField size='small' label={text.assumedMinutes} type='number' value={minutes} onChange={event => setMinutes(event.target.value)} />
                 <Button size='small' disabled={runner.busy || (!!minutes && (!Number.isInteger(Number(minutes)) || Number(minutes) < 1 || Number(minutes) > 480))}
                     onClick={() => run(() => { target(duration).minutes = minutes ? Number(minutes) : undefined as never; return duration.execute(); })}>
-                    {minutes ? 'Change assumption' : 'Reset duration'}
+                    {minutes ? text.changeAssumption : text.resetDuration}
                 </Button>
             </Box>
             {runner.errors.map(error => <Typography key={error} variant='caption' color='error'>{error}</Typography>)}
@@ -85,14 +88,15 @@ export const ActivityActions = ({ workspaceId, activityKey, occurrenceKey, isBoo
 
 /** Brings one hidden activity back into the suggestions. */
 export const RestoreButton = ({ workspaceId, activityKey, onChanged }: { workspaceId: Guid; activityKey: string; onChanged: () => void }) => {
+    const { actions: text } = useTranslation(todayText);
     const [restore] = RestoreActivity.use();
-    const runner = useCommandRunner('The activity could not be restored.');
+    const runner = useCommandRunner(text.restoreFailure);
     return (
         <Button
             size='small' disabled={runner.busy}
             onClick={() => runner.run(() => { restore.workspaceId = workspaceId; restore.activityKey = activityKey; return restore.execute(); }).then(ok => { if (ok) onChanged(); })}
         >
-            Restore
+            {text.restore}
         </Button>
     );
 };
