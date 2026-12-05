@@ -1,6 +1,8 @@
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using ForeverAtlas.Collections.Goals.Progress;
+using ForeverAtlas.Goals.Gold.Progress;
 using ForeverAtlas.Goals.Tree;
 using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Workspaces.Workspace.Exporting;
@@ -20,11 +22,13 @@ public record PreviewWorkspaceMerge(WorkspaceId WorkspaceId, [property: NotAudit
 {
     [Unprotected("Preview is advisory and appends no events; the merge compares the file to the workspace again.")]
     public async Task<Result<WorkspaceMergePreview, ValidationResult>> Provide(
-        WorkspaceContents? contents, WorkspaceMergeLedger? ledger, GoalTree? tree, ForeverAtlasDbContext db, IReadModels rm, TimeProvider clock,
+        WorkspaceContents? contents, WorkspaceMergeLedger? ledger, GoalTree? tree, GoldGoalBook? goldGoals, CollectionGoalBook? collectionGoals,
+        ForeverAtlasDbContext db, IReadModels rm, TimeProvider clock,
         IOptions<JsonOptions> json, MarketProviderRegistry providers, CancellationToken cancellationToken)
     {
         var (merge, refusal) = await WorkspaceMerge.ReadAsync(
-            WorkspaceId, Content, contents, ledger, tree, new WorkspaceExportReader(db, rm, clock), json.Value.JsonSerializerOptions, providers, cancellationToken);
+            WorkspaceId, Content, new(contents, ledger, tree, goldGoals, collectionGoals), new WorkspaceExportReader(db, rm, clock),
+            json.Value.JsonSerializerOptions, providers, cancellationToken);
         if (merge is null) return ValidationResult.Error(refusal!, [nameof(Content)]);
 
         // What the suggested choices would leave out. Other choices can leave out more or less; the merge reports its own.

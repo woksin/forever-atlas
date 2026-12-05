@@ -1,6 +1,8 @@
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using ForeverAtlas.Collections.Goals.Progress;
+using ForeverAtlas.Goals.Gold.Progress;
 using ForeverAtlas.Goals.Tree;
 using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Workspaces.Workspace.Exporting;
@@ -12,7 +14,9 @@ namespace ForeverAtlas.Workspaces.Workspace.Import.Merging;
 /// <summary>
 /// Merges sections of a workspace export file into an existing workspace (ADR 0161). The file is compared to the
 /// workspace again, the chosen entries are appended together with a ledger entry, and nothing the workspace holds is
-/// removed. A refused merge records nothing.
+/// removed. A refused merge records nothing. The workspace index, the merge ledger and the three goal books are
+/// injected, so Chronicle guards the append against a change to any of them; everything else the comparison reads is
+/// an advisory snapshot.
 /// </summary>
 /// <param name="WorkspaceId">The workspace the file is merged into.</param>
 /// <param name="Content">The file's text. It is private and is not written to the audit trail.</param>
@@ -20,12 +24,18 @@ namespace ForeverAtlas.Workspaces.Workspace.Import.Merging;
 [Command]
 public record MergeWorkspaceExport(WorkspaceId WorkspaceId, [property: NotAudited] string Content, IEnumerable<WorkspaceMergeSectionChoice> Choices)
 {
+    [Unprotected("Characters, observations and settings are advisory snapshot inputs for the comparison; the injected workspace, merge ledger and goal book reads guard the append.")]
     public async Task<Result<WorkspaceMergePlan, ValidationResult>> Provide(
-        WorkspaceContents? contents, WorkspaceMergeLedger? ledger, GoalTree? tree, ForeverAtlasDbContext db, IReadModels rm, TimeProvider clock,
+        WorkspaceContents? contents, WorkspaceMergeLedger? ledger, GoalTree? tree, GoldGoalBook? goldGoals, CollectionGoalBook? collectionGoals,
+        ForeverAtlasDbContext db, IReadModels rm, TimeProvider clock,
         IOptions<JsonOptions> json, MarketProviderRegistry providers, CancellationToken cancellationToken)
     {
+        if (contents is not { IsDeleted: false })
+            return ValidationResult.Error("Choose an active workspace to merge the file into.", [nameof(WorkspaceId)]);
+
         var (merge, refusal) = await WorkspaceMerge.ReadAsync(
-            WorkspaceId, Content, contents, ledger, tree, new WorkspaceExportReader(db, rm, clock), json.Value.JsonSerializerOptions, providers, cancellationToken);
+            WorkspaceId, Content, new(contents, ledger, tree, goldGoals, collectionGoals), new WorkspaceExportReader(db, rm, clock),
+            json.Value.JsonSerializerOptions, providers, cancellationToken);
         if (merge is null) return ValidationResult.Error(refusal!, [nameof(Content)]);
 
         var choices = new Dictionary<string, WorkspaceMergeChoice>(StringComparer.Ordinal);

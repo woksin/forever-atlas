@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Collections.Goals.Progress;
 using ForeverAtlas.Goals.Gold;
 using ForeverAtlas.Goals.Gold.Progress;
 using ForeverAtlas.Goals.Tree;
@@ -85,6 +86,29 @@ internal sealed record WorkspaceMergeSeed(
     GoalTree Tree,
     bool KeepDealThresholds);
 
+/// <summary>
+/// What the merge reads of the workspace through the command pipeline. In the merge command these are injected, so
+/// Chronicle refuses the append when one of them changed after it was read.
+/// </summary>
+/// <param name="Contents">The workspace's index, or null when there is no such workspace.</param>
+/// <param name="Ledger">The files merged into the workspace before.</param>
+/// <param name="Tree">The workspace's goal tree.</param>
+/// <param name="GoldGoals">The workspace's open gold goals.</param>
+/// <param name="CollectionGoals">The workspace's collection goals.</param>
+internal sealed record WorkspaceMergeGuards(
+    WorkspaceContents? Contents, WorkspaceMergeLedger? Ledger, GoalTree? Tree, GoldGoalBook? GoldGoals, CollectionGoalBook? CollectionGoals)
+{
+    /// <summary>The goals as these models hold them, in place of what the advisory read of the workspace found.</summary>
+    /// <param name="live">The workspace as the export reader describes it.</param>
+    /// <returns>The same workspace with its three goal sections taken from the guarded models.</returns>
+    public WorkspaceExport Over(WorkspaceExport live) => live with
+    {
+        GoldGoals = [.. (GoldGoals?.Goals ?? []).OrderBy(goal => goal.SetAt).ThenBy(goal => goal.Id.Value).Select(GoldGoalExport.From)],
+        CollectionGoals = [.. (CollectionGoals?.Targets ?? []).OrderBy(target => target.Kind).ThenBy(target => target.CollectibleId.Value).Select(CollectionGoalExport.From)],
+        AccountGoals = [.. (Tree?.Goals ?? []).OrderBy(goal => goal.DefinedAt).ThenBy(goal => goal.Id.Value).Select(AccountGoalExport.From)]
+    };
+}
+
 /// <summary>What a merge records.</summary>
 /// <param name="Events">Every event of the merge, appended together. The last one is the ledger entry.</param>
 /// <param name="Sections">The sections that record something.</param>
@@ -164,25 +188,24 @@ internal sealed class WorkspaceMerge
     /// </summary>
     /// <param name="workspace">The existing workspace.</param>
     /// <param name="content">The file's text.</param>
-    /// <param name="contents">The workspace's index, or null when there is no such workspace.</param>
-    /// <param name="ledger">The files merged into the workspace before.</param>
-    /// <param name="tree">The workspace's goal tree.</param>
-    /// <param name="reader">Reads the workspace as the export describes it.</param>
+    /// <param name="guards">What the command pipeline read of the workspace. Its goals stand in for the reader's.</param>
+    /// <param name="reader">Reads the rest of the workspace as the export describes it. This read is advisory.</param>
     /// <param name="json">The serializer options the export was written with.</param>
     /// <param name="providers">The price sources this installation can rank.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>The comparison, or why there is none.</returns>
     public static async Task<(WorkspaceMerge? Merge, string? Refusal)> ReadAsync(
-        WorkspaceId workspace, string? content, WorkspaceContents? contents, WorkspaceMergeLedger? ledger, GoalTree? tree,
+        WorkspaceId workspace, string? content, WorkspaceMergeGuards guards,
         WorkspaceExportReader reader, JsonSerializerOptions json, MarketProviderRegistry providers, CancellationToken cancellationToken)
     {
+        var contents = guards.Contents;
         if (workspace is null || contents is null || contents.IsDeleted) return (null, "Choose an existing workspace to merge the file into.");
         // A demo workspace holds labelled demo data only; a player's file is not mixed into it.
         if (contents.IsDemo) return (null, "A demo workspace cannot take a merge. Choose a real workspace.");
         if (WorkspaceImportFile.Read(content, json, out var refusal) is not { } document) return (null, refusal);
         if (WorkspaceImportPlan.Build(document, WorkspaceImportReading.PreviewName, out refusal, providers) is null) return (null, refusal);
         if (await reader.ReadAsync(workspace.Value, cancellationToken) is not { } live) return (null, "Choose an existing workspace to merge the file into.");
-        return (new WorkspaceMerge(workspace, document, live, contents, tree, ledger, json), null);
+        return (new WorkspaceMerge(workspace, document, guards.Over(live), contents, guards.Tree, guards.Ledger, json), null);
     }
 
     /// <summary>The choices that add what is new and change nothing the workspace holds.</summary>
