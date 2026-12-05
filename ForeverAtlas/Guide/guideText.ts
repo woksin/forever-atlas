@@ -15,7 +15,7 @@ export const guideText = defineTranslations('en', {
 }, {
     nb: {
         page: {
-            title: 'Guide',
+            title: 'Veiledning',
             demoPrefix: 'Demoarbeidsområde. ',
             goalsNotice: 'Disse målene tilhører dette arbeidsområdet. Mål-ID-er har ingen verifisert kobling til mount-journalens ID-er. Like tall, også fixture-ID-er, bekrefter eller motsier ikke manuell fremgang.',
             loadingWorkspaces: 'Laster inn arbeidsområder…',
