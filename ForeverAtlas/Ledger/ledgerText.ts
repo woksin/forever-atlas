@@ -65,6 +65,7 @@ export const ledgerText = defineTranslations('en', {
     },
     record: {
         failed: 'The entry could not be recorded.',
+        recorded: 'Cash flow recorded.',
         character: 'Character',
         account: 'Account',
         direction: 'Direction',
@@ -96,12 +97,15 @@ export const ledgerText = defineTranslations('en', {
         linkedHeadings: ['Counted', 'Excluded duplicate', 'Linked', ''],
         noLongerRecorded: 'No longer recorded; the duplicate is counted again.',
         unlink: 'Unlink',
+        pairActionsAria: 'Actions for this candidate duplicate pair',
+        unlinkAria: 'Unlink: {line}',
         unlinkFailed: 'The cash flows could not be unlinked.',
     },
     transfer: {
         notTransfer: 'Not a transfer',
         internal: 'Internal transfer',
         failed: 'The transfer mark could not be changed.',
+        lineAria: '{action}: {line}',
     },
     journalator: {
         title: 'Journalator evidence',
@@ -173,6 +177,7 @@ export const ledgerText = defineTranslations('en', {
         },
         record: {
             failed: 'Oppføringen kunne ikke registreres.',
+            recorded: 'Kontantstrøm registrert.',
             character: 'Figur',
             account: 'Konto',
             direction: 'Retning',
@@ -204,12 +209,15 @@ export const ledgerText = defineTranslations('en', {
             linkedHeadings: ['Telt med', 'Utelatt duplikat', 'Koblet', ''],
             noLongerRecorded: 'Er ikke lenger registrert; duplikatet telles med igjen.',
             unlink: 'Fjern kobling',
+            pairActionsAria: 'Handlinger for dette kandidatparet av duplikater',
+            unlinkAria: 'Fjern kobling: {line}',
             unlinkFailed: 'Koblingen mellom kontantstrømmene kunne ikke fjernes.',
         },
         transfer: {
             notTransfer: 'Ikke en overføring',
             internal: 'Intern overføring',
             failed: 'Overføringsmarkeringen kunne ikke endres.',
+            lineAria: '{action}: {line}',
         },
         journalator: {
             title: 'Journalator-belegg',

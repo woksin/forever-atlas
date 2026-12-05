@@ -41,7 +41,7 @@ const CandidateActions = ({ workspaceId, first, second }: { workspaceId: string;
         return link.execute();
     }, text.linkFailed);
     return (
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+        <Box role='group' aria-label={text.pairActionsAria} sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
             <Button size='small' disabled={runner.busy} onClick={() => keep(first, second)}>{text.keepFirst}</Button>
             <Button size='small' disabled={runner.busy} onClick={() => keep(second, first)}>{text.keepSecond}</Button>
             <Button size='small' disabled={runner.busy} onClick={() => runner.run(() => {
@@ -50,7 +50,7 @@ const CandidateActions = ({ workspaceId, first, second }: { workspaceId: string;
                 dismiss.secondKey = second.key;
                 return dismiss.execute();
             }, text.dismissFailed)}>{text.different}</Button>
-            {runner.error && <Typography variant='caption' color='error' component='div'>{runner.error}</Typography>}
+            {runner.error && <Typography variant='caption' color='error' component='div' role='alert'>{runner.error}</Typography>}
         </Box>
     );
 };
@@ -58,15 +58,18 @@ const CandidateActions = ({ workspaceId, first, second }: { workspaceId: string;
 const UnlinkButton = ({ workspaceId, line }: { workspaceId: string; line: LedgerLine }) => {
     const { reconcile: text } = useTranslation(ledgerText);
     const [command] = UnlinkCashFlows.use();
+    const format = useMessageFormat();
+    const { categoryLabels, originLabels } = useLedgerLabels();
     const runner = useCommandRunner();
+    const lineLabel = `${originLabels[line.origin]}, ${categoryLabels[line.category]}, ${formatInstant(line.at)}`;
     return (
         <>
-            <Button size='small' disabled={runner.busy} onClick={() => runner.run(() => {
+            <Button size='small' aria-label={format.fill(text.unlinkAria, { line: lineLabel })} disabled={runner.busy} onClick={() => runner.run(() => {
                 command.workspaceId = Guid.parse(workspaceId) as never;
                 command.secondaryKey = line.key;
                 return command.execute();
             }, text.unlinkFailed)}>{text.unlink}</Button>
-            {runner.error && <Typography variant='caption' color='error' component='div'>{runner.error}</Typography>}
+            {runner.error && <Typography variant='caption' color='error' component='div' role='alert'>{runner.error}</Typography>}
         </>
     );
 };

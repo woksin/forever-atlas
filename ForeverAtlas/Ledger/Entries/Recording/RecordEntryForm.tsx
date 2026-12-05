@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useState } from 'react';
-import { Alert, Box, Button, MenuItem, TextField } from '@mui/material';
+import { Alert, Box, Button, MenuItem, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
 import { ledgerText } from '../../ledgerText';
@@ -28,10 +28,12 @@ export const RecordEntryForm = ({ workspaceId, characters }: { workspaceId: stri
     const [description, setDescription] = useState('');
     const amount = parseGoldToCopper(amountText);
     const happenedAt = fromLocalInput(whenText);
+    const [recorded, setRecorded] = useState(false);
     const valid = !!amount && !!happenedAt;
 
     const record = async () => {
         if (!valid) return;
+        setRecorded(false);
         const done = await runner.run(() => {
             command.workspaceId = Guid.parse(workspaceId) as never;
             command.characterId = (characterId ? Guid.parse(characterId) : undefined) as never;
@@ -43,6 +45,7 @@ export const RecordEntryForm = ({ workspaceId, characters }: { workspaceId: stri
             return command.execute();
         }, text.failed);
         if (done) {
+            setRecorded(true);
             setAmountText('');
             setDescription('');
         }
@@ -65,6 +68,7 @@ export const RecordEntryForm = ({ workspaceId, characters }: { workspaceId: stri
             <TextField size='small' type='datetime-local' label={text.happened} value={whenText} onChange={e => setWhenText(e.target.value)} error={!happenedAt} slotProps={{ inputLabel: { shrink: true } }} />
             <TextField size='small' label={text.description} value={description} onChange={e => setDescription(e.target.value)} sx={{ flexGrow: 1, minWidth: 200 }} slotProps={{ htmlInput: { maxLength: 300 } }} />
             <Button variant='contained' disabled={runner.busy || !valid} onClick={record}>{text.submit}</Button>
+            <Typography role='status' variant='body2' sx={{ width: '100%' }}>{recorded ? text.recorded : ''}</Typography>
             {runner.error && <Alert severity='error' sx={{ width: '100%' }}>{runner.error}</Alert>}
         </Box>
     );
