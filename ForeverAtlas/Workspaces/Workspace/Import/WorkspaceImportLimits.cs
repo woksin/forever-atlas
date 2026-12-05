@@ -161,6 +161,7 @@ public static class WorkspaceImportLimits
         (["characterGoldReserves"], MaxCharacters),
         (["productionPlans"], MaxProductionPlans),
         (["gdkpCash"], MaxGdkpCash),
+        (["opportunityLedgerLinks"], MaxEvents),
         (["opportunityPlans"], PlanInputs.MaxPlans),
         (["opportunityPlans", Any, "itemClaims"], PlanInputs.MaxItemClaims),
         (["ownMailTransfers"], MaxOwnMailTransfers),

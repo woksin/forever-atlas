@@ -37,6 +37,8 @@ using ForeverAtlas.Inventory.Storage.Capacity;
 using ForeverAtlas.Ledger;
 using ForeverAtlas.Ledger.Entries;
 using ForeverAtlas.Ledger.OwnTransfers;
+using ForeverAtlas.Ledger.Reconciliation;
+using ForeverAtlas.Ledger.Statement;
 using ForeverAtlas.Inventory.ItemCatalog;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Inventory.MailRouting;
@@ -375,7 +377,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         if (combatLogs.Length > CombatLogCapture.MaximumFiles)
             overLimitFound.Add(new(WorkspaceImportSections.CombatLogs, combatLogs.Length, CombatLogCapture.MaximumFiles));
 
-        var opportunityPlans = await OpportunityPlansAsync(id, cancellationToken);
+        var opportunityRows = (await OpportunityPlans.Read(id, readModels).WaitAsync(cancellationToken)).ToArray();
+        var opportunityPlans = ExportOpportunityPlans(opportunityRows);
         overLimitFound.AddRange(OpportunityPlanLimits(opportunityPlans?.Length ?? 0));
 
         FarmSessionExport[]? sessionExports = null;
@@ -387,6 +390,9 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             sessionExports = backup.Sessions;
             if (backup.OverLimit is { } limit) overLimitFound.Add(limit);
         }
+
+        var opportunityLinks = await OpportunityLedgerLinksAsync(id, opportunityRows, cancellationToken);
+        overLimitFound.AddRange(OpportunityLinkLimits(opportunityLinks?.Length ?? 0));
 
         var export = new WorkspaceExport(2, workspace.IsDemo, [.. accounts, .. catalogPages, .. timerPages, .. clientPages], dropTargets.Length == 0 ? null : dropTargets,
             gearSets.Length == 0 ? null : gearSets, restockProfiles.Length == 0 ? null : restockProfiles,
@@ -428,7 +434,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             CharacterIdentities: characters.Count == 0 ? null
                 : [.. characters.Select(character => new ExportedCharacterIdentity(character.Id.Value, character.AccountAlias ?? alias, CharacterKey(character)))],
             FarmSessions: sessionExports, OpportunityPlans: opportunityPlans,
-            OwnMailTransfers: ownMailTransfers.Length == 0 ? null : ownMailTransfers);
+            OwnMailTransfers: ownMailTransfers.Length == 0 ? null : ownMailTransfers, OpportunityLedgerLinks: opportunityLinks);
         return new(export, [.. overLimitFound]);
     }
 
@@ -442,6 +448,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             ? new(WorkspaceImportSections.FarmSessions, sessions.Length, WorkspaceImportLimits.MaxFarmSessions)
             : farmSessions is not null ? (await ReadFarmSessionsAsync(id, sessions, farmSessions, cancellationToken)).OverLimit : null;
         var keep = (await readModels.GetInstanceById<SellPreferences>(SellPreferencesId.For(id).Value))?.KeepItemIds.Length ?? 0;
+        var opportunityRows = (await OpportunityPlans.Read(id, readModels).WaitAsync(cancellationToken)).ToArray();
         return
         [
             .. new (string Section, int Count, int Limit)[]
@@ -455,9 +462,10 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
                 (WorkspaceImportSections.Watchlist, (await WatchedAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxWatchlistEntries),
                 (WorkspaceImportSections.WantedItems, (await WantedAsync(id, cancellationToken))?.Length ?? 0, WantedList.MaximumItems),
                 (WorkspaceImportSections.GearTargets, (await GearTargetsAsync(id, cancellationToken))?.Length ?? 0, GearTargetList.MaximumTargets),
-                (WorkspaceImportSections.OpportunityPlans, (await OpportunityPlansAsync(id, cancellationToken))?.Length ?? 0, PlanInputs.MaxPlans),
+                (WorkspaceImportSections.OpportunityPlans, opportunityRows.Length, PlanInputs.MaxPlans),
                 (WorkspaceImportSections.PlaceNotes, (await readModels.GetInstanceById<PlaceNoteBook>(workspaceId).WaitAsync(cancellationToken))?.Notes.Length ?? 0, PlaceNoteBook.MaximumNotes)
             }.Where(row => row.Count > row.Limit).Select(row => new ExportOverLimit(row.Section, row.Count, row.Limit)),
+            .. OpportunityLinkLimits((await EligibleOpportunityLinksAsync(id, opportunityRows, cancellationToken)).Length),
             .. RestockTemplateLimits(await RestockTemplatesAsync(id, cancellationToken)),
             .. ProductionPlanLimits(await ProductionPlansAsync(id, cancellationToken)),
             .. sessionLimit is { } limit ? new[] { limit } : Array.Empty<ExportOverLimit>()
@@ -467,12 +475,28 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
     static IEnumerable<ExportOverLimit> OpportunityPlanLimits(int count) => count > PlanInputs.MaxPlans
         ? [new(WorkspaceImportSections.OpportunityPlans, count, PlanInputs.MaxPlans)] : [];
 
-    async Task<OpportunityPlanExport[]?> OpportunityPlansAsync(WorkspaceId id, CancellationToken cancellationToken)
+    static OpportunityPlanExport[]? ExportOpportunityPlans(OpportunityPlans[] plans)
     {
-        var plans = await OpportunityPlans.Read(id, readModels).WaitAsync(cancellationToken);
         var rows = plans.OrderBy(plan => plan.AdoptedAt).ThenBy(plan => plan.CandidateKey, StringComparer.Ordinal)
             .Select(OpportunityPlanExport.From).ToArray();
         return rows.Length == 0 ? null : rows;
+    }
+
+    static IEnumerable<ExportOverLimit> OpportunityLinkLimits(int count) => count > WorkspaceImportLimits.MaxEvents
+        ? [new(WorkspaceImportSections.OpportunityLedgerLinks, count, WorkspaceImportLimits.MaxEvents)] : [];
+
+    async Task<OpportunityLedgerLinkExport[]> EligibleOpportunityLinksAsync(WorkspaceId id, OpportunityPlans[] plans, CancellationToken cancellationToken) =>
+        plans.Any(plan => plan.LedgerEntryIds.Length > 0)
+            ? OpportunityLedgerLinkExport.From(plans, await LedgerStatement.ReadLines(id, readModels, cancellationToken)) : [];
+
+    async Task<OpportunityLedgerLinkExport[]?> OpportunityLedgerLinksAsync(WorkspaceId id, OpportunityPlans[] plans, CancellationToken cancellationToken)
+    {
+        var links = await EligibleOpportunityLinksAsync(id, plans, cancellationToken);
+        if (links.Length == 0) return null;
+        if (!links.Any(link => link.LedgerEntryId.StartsWith("farm:", StringComparison.Ordinal))) return links;
+        var farmIndex = await readModels.GetInstanceById<FarmSessionBackupIndex>(id.Value).WaitAsync(cancellationToken);
+        var portable = (farmIndex?.Entries ?? []).ToDictionary(entry => entry.StreamId, entry => entry.SessionId);
+        return [.. links.Select(link => link with { LedgerEntryId = OpportunityLedgerLinkExport.FarmKey(link.LedgerEntryId, portable) })];
     }
 
     internal async Task<FarmSession[]> FarmSessionsAsync(WorkspaceId id, CancellationToken cancellationToken) =>
@@ -775,7 +799,24 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GuildPointExport[]? GuildPoints = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PlayWindowExport[]? PlayWindows = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] OpportunityPlanExport[]? OpportunityPlans = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] OwnMailTransferExport[]? OwnMailTransfers = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] OwnMailTransferExport[]? OwnMailTransfers = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] OpportunityLedgerLinkExport[]? OpportunityLedgerLinks = null);
+
+/// <summary>A plan and cash flow reference, never a second copy of the ledger fact.</summary>
+public record OpportunityLedgerLinkExport(string CandidateKey, string LedgerEntryId)
+{
+    internal static OpportunityLedgerLinkExport[] From(IEnumerable<OpportunityPlans> plans, IEnumerable<LedgerLine> lines)
+    {
+        var eligible = lines.Where(OpportunityLedgerCash.CanAttribute).Select(line => line.Key).ToHashSet(StringComparer.Ordinal);
+        return [.. plans.SelectMany(plan => plan.LedgerEntryIds.Where(eligible.Contains).Select(key => new OpportunityLedgerLinkExport(plan.CandidateKey, key)))
+            .OrderBy(link => link.CandidateKey, StringComparer.Ordinal).ThenBy(link => link.LedgerEntryId, StringComparer.Ordinal)];
+    }
+
+    internal static string FarmKey(string key, IReadOnlyDictionary<Guid, Guid> sessions) =>
+        key.Length >= 39 && key.StartsWith("farm:", StringComparison.Ordinal) && Guid.TryParseExact(key.AsSpan(5, 32), "N", out var stream) &&
+            sessions.TryGetValue(stream, out var portable) && int.TryParse(key.AsSpan(38), out var index)
+            ? CashFlowKeys.Farm(portable, index) : key;
+}
 
 public record OpportunityPlanExport(string CandidateKey, OpportunityPlanScenario Scenario,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTimeOffset? ValidUntil,

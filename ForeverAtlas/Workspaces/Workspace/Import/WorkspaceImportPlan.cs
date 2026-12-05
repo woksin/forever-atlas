@@ -102,6 +102,7 @@ public static class WorkspaceImportSections
 
     public const string FarmSessions = "farmSessions";
     public const string OpportunityPlans = "opportunityPlans";
+    public const string OpportunityLedgerLinks = "opportunityLedgerLinks";
 
     internal const string FarmSessionFacts = "farmSessionFacts";
 
@@ -147,6 +148,7 @@ public static class WorkspaceImportWarnings
 
     public const string GuildPointsCharacterUnavailable = "guildPointsCharacterUnavailable";
 
+    public const string OpportunityLedgerLinkUnavailable = "opportunityLedgerLinkUnavailable";
     public const string OpportunityPlanRestoredStale = "opportunityPlanRestoredStale";
     public const string OpportunityClaimCharacterUnavailable = "opportunityClaimCharacterUnavailable";
     public const string GearTargetCharacterUnavailable = "gearTargetCharacterUnavailable";
@@ -330,7 +332,7 @@ public sealed partial record WorkspaceImportPlan(
                 AddAccountGoals, AddReminders, AddSellPreferences, AddWatchlist, AddPriceSourcePreferences, AddPlanningPreferences,
                 AddLevelingPreferences, AddAccessibilityPreferences, AddGoalDeadlineLead, AddWeekBlocks, AddSectionSourcePreferences,
                 AddCharacterRoles, AddCharacterGoldReserves, AddProductionPlans, AddCurrencyHistory, AddGdkpCash, AddOwnMailTransfers, .. late, AddWantedItems, AddGearTargets, AddPlaceNotes, AddPvpBonusWeekNote,
-                AddCombatLogs, AddPrepWindows, AddFarmSessions, AddSoftReserves, AddGuildPoints, AddPlayWindows, AddOpportunityPlans
+                AddCombatLogs, AddPrepWindows, AddFarmSessions, AddSoftReserves, AddGuildPoints, AddPlayWindows, AddOpportunityPlans, AddOpportunityLedgerLinks
             ];
             return sections.Select(add => add() ?? TooManyEvents()).FirstOrDefault(refusal => refusal is not null);
         }

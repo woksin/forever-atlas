@@ -1,0 +1,37 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+using Cratis.Arc.Chronicle.Commands;
+using Cratis.Arc.Chronicle.ReadModels;
+using Cratis.Arc.Commands;
+using Cratis.Arc.Validation;
+using Cratis.Chronicle.Events.Constraints;
+using Cratis.Monads;
+using ForeverAtlas.Market.Opportunities.Plans.Linking;
+using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace;
+
+namespace ForeverAtlas.Market.Opportunities.Plans.Unlinking;
+
+[Command]
+public record UnlinkOpportunityLedgerEntry(WorkspaceId WorkspaceId, OpportunityPlanId PlanId, string LedgerEntryId) : ICanProvideEventSourceId
+{
+    public EventSourceId GetEventSourceId() => PlanId is null ? EventSourceId.Unspecified : PlanId;
+
+    public Result<IEnumerable<EventForEventSourceId>, ValidationResult> Handle(
+        [LookUpBy(nameof(WorkspaceId))] WorkspaceContents? workspace, OpportunityPlans? plan)
+    {
+        if (!PlanTransitions.OwnsPlan(workspace, WorkspaceId, plan, PlanId))
+            return ValidationResult.Error("Choose an opportunity plan in this workspace.", [nameof(PlanId)]);
+        if (!OpportunityLedgerCash.IsKey(LedgerEntryId))
+            return ValidationResult.Error("Choose a linked cash flow.", [nameof(LedgerEntryId)]);
+        return plan!.LedgerEntryIds.Contains(LedgerEntryId, StringComparer.Ordinal)
+            ? Result<IEnumerable<EventForEventSourceId>, ValidationResult>.Success([new(PlanId, new OpportunityPlanLedgerUnlinked(LedgerEntryId))])
+            : PlanTransitions.Unchanged();
+    }
+}
+
+/// <summary>Releases only the specified flow so the player can correct the attribution.</summary>
+[EventType("opportunity-plan-ledger-unlinked")]
+[RemoveConstraint(OpportunityPlanLedgerLinked.ConstraintName, Properties = [nameof(OpportunityPlanLedgerUnlinked.LedgerEntryId)])]
+public record OpportunityPlanLedgerUnlinked(string LedgerEntryId);

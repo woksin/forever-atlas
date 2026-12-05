@@ -10,6 +10,10 @@ public static partial class CashFlowKeys
 {
     public const int MaxLength = 100;
 
+    internal static string Farm(Guid sessionId, int index) => $"farm:{sessionId:N}:{index}";
+
+    internal static string Gdkp(Guid entryId) => $"gdkp:{entryId:N}";
+
     internal static string Trade(Guid positionId, int index) => $"trade:{positionId:N}:{index}";
 
     internal static string Mail(Guid invoiceId) => $"mail:{invoiceId:N}";

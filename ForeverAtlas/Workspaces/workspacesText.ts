@@ -133,6 +133,7 @@ export const workspacesText = defineTranslations('en', {
             prepWindows: 'Event prep windows',
             farmSessions: 'Farm sessions',
             opportunityPlans: 'Opportunity plans',
+            opportunityLedgerLinks: 'Opportunity ledger links',
             farmSessionFacts: 'Recorded farm session facts',
         },
         warnings: {
@@ -147,6 +148,7 @@ export const workspacesText = defineTranslations('en', {
             reminderCharacterNotFound: '{count} reminder(s) are left out: they are for a character that is not in the file.',
             weekBlockCharacterNotFound: '{count} planned week block(s) are left out: they are for a character that is not in the file.',
             wantedItemOwnerUnavailable: '{count} wanted item(s) are left out: their owner is missing or retired.',
+            opportunityLedgerLinkUnavailable: '{count} opportunity ledger link(s) were skipped because a plan or cash flow was unavailable, or the flow was already linked.',
             opportunityPlanRestoredStale: '{count} saved opportunity plan(s) will be restored as stale, without claiming stock or gold.',
             opportunityClaimCharacterUnavailable: '{count} opportunity item claim(s) are left out: their character is unavailable.',
             gearTargetCharacterUnavailable: '{count} gear target(s) are left out: their character is missing or retired.',
@@ -306,6 +308,7 @@ export const workspacesText = defineTranslations('en', {
                 prepWindows: 'Forberedelser til arrangementer',
                 farmSessions: 'Farmøkter',
                 opportunityPlans: 'Mulighetsplaner',
+                opportunityLedgerLinks: 'Hovedboktilknytninger for mulighetsplaner',
                 farmSessionFacts: 'Registrerte hendelser for farmøkter',
             },
             warnings: {
@@ -320,6 +323,7 @@ export const workspacesText = defineTranslations('en', {
                 reminderCharacterNotFound: '{count} påminnelse(r) utelates: de gjelder en karakter som ikke finnes i filen.',
                 weekBlockCharacterNotFound: '{count} planlagte ukeblokk(er) utelates: de gjelder en karakter som ikke finnes i filen.',
                 wantedItemOwnerUnavailable: '{count} ønsket/ønskede gjenstand(er) utelates: eieren mangler eller er tatt ut av den aktive karakterlisten.',
+                opportunityLedgerLinkUnavailable: '{count} hovedboktilknytninger ble hoppet over fordi en plan eller kontantstrøm manglet, eller kontantstrømmen allerede var tilknyttet.',
                 opportunityPlanRestoredStale: '{count} lagrede mulighetsplaner gjenopprettes som utdaterte, uten å sette av varer eller gull.',
                 opportunityClaimCharacterUnavailable: '{count} krav på varer utelates: figuren er ikke tilgjengelig.',
                 gearTargetCharacterUnavailable: '{count} utstyrsmål utelates: karakteren mangler eller er tatt ut av den aktive karakterlisten.',
