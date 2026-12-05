@@ -72,6 +72,9 @@ public static class WorkspaceImportWarnings
 
     /// <summary>An account goal sits under, or waits on, an account goal that was left out.</summary>
     public const string AccountGoalLinkedToLeftOut = "accountGoalLinkedToLeftOut";
+
+    /// <summary>An account goal measures a gold goal that was left out.</summary>
+    public const string AccountGoalGoldGoalLeftOut = "accountGoalGoldGoalLeftOut";
 }
 
 /// <summary>

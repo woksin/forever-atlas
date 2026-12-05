@@ -212,5 +212,8 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
     static bool ValidObservation(SectionCompleteness completeness, DateTimeOffset? observedAt) =>
         Enum.IsDefined(completeness) && (completeness != SectionCompleteness.Complete || observedAt.HasValue);
 
-    static bool WithinSectionLimit<T>(IEnumerable<T>? values) => values is null || values.Take(5001).Count() <= 5000;
+    /// <summary>Rows one section list may hold; the workspace import checks the same cap on the parsed file.</summary>
+    internal const int MaximumSectionRows = 5000;
+
+    static bool WithinSectionLimit<T>(IEnumerable<T>? values) => values is null || values.Take(MaximumSectionRows + 1).Count() <= MaximumSectionRows;
 }

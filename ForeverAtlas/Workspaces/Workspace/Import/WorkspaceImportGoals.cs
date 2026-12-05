@@ -9,8 +9,10 @@ using ForeverAtlas.Goals.Gold.Setting;
 using ForeverAtlas.Goals.Tree;
 using ForeverAtlas.Goals.Tree.Completing;
 using ForeverAtlas.Goals.Tree.Defining;
+using ForeverAtlas.Goals.Tree.Linking;
 using ForeverAtlas.Progression.Gear.GoalSetting;
 using ForeverAtlas.Progression.Reputation.GoalSetting;
+using ForeverAtlas.Workspaces.Workspace.Exporting;
 
 namespace ForeverAtlas.Workspaces.Workspace.Import;
 
@@ -21,6 +23,9 @@ public sealed partial record WorkspaceImportPlan
 {
     sealed partial class Builder
     {
+        // Gold goals left out for want of a character, so a tree measure that names one can be left out with it.
+        readonly HashSet<Guid> _skippedGoldGoals = [];
+
         GoldGoalId GoldGoalFor(Guid oldId) => new(ObservationIdentifier.For("imported-gold-goal", workspace, oldId.ToString("N")));
 
         AccountGoalId AccountGoalFor(Guid oldId) => new(ObservationIdentifier.For("imported-account-goal", workspace, oldId.ToString("N")));
@@ -45,6 +50,7 @@ public sealed partial record WorkspaceImportPlan
                 if (goal.CharacterId is not null && owner is null)
                 {
                     skipped++;
+                    _skippedGoldGoals.Add(goal.Id);
                     Warn(WorkspaceImportWarnings.GoalCharacterNotFound);
                     continue;
                 }
@@ -147,63 +153,109 @@ public sealed partial record WorkspaceImportPlan
                     return $"An account goal {Invalid}";
             }
 
-            // A link to a goal the file does not hold, or a goal that waits on itself, contradicts the file.
-            if (goals.Any(goal => (goal.ParentId is { } parent && !byId.ContainsKey(parent)) || goal.DependsOn.Any(dependency => !byId.ContainsKey(dependency))))
+            // A link to a goal the file does not hold contradicts the file. A measure names a gold goal the file holds, or it refuses.
+            var goldGoals = (export.GoldGoals ?? []).OfType<GoldGoalExport>().Select(gold => gold.Id).ToHashSet();
+            if (goals.Any(goal => (goal.ParentId is { } parent && !byId.ContainsKey(parent)) || goal.DependsOn.Any(dependency => !byId.ContainsKey(dependency)) ||
+                    (goal.Target is { Measure: GoalMeasure.Gold, GoldGoalId: { } gold } && !goldGoals.Contains(gold))))
                 return $"The account goals section {Invalid}";
 
-            // Parents and dependencies are replayed before the goals that name them. What cannot be placed is a cycle.
-            var remaining = goals.OrderBy(goal => goal.DefinedAt).ThenBy(goal => goal.Id).ToList();
-            var ordered = new List<AccountGoalExport>();
-            var placed = new HashSet<Guid>();
-            while (remaining.Count > 0)
+            // Two graphs, each checked as the goal tree checks it. Sitting under a goal: one parent, no loop, defined parents first.
+            var depths = new Dictionary<Guid, int>();
+            foreach (var goal in goals)
             {
-                var ready = remaining.Where(goal => (goal.ParentId is not { } parent || placed.Contains(parent)) && goal.DependsOn.All(placed.Contains)).ToList();
+                var depth = 0;
+                var seen = new HashSet<Guid> { goal.Id };
+                var step = goal;
+                while (step.ParentId is { } parent)
+                {
+                    if (!seen.Add(parent)) return $"The account goals section {Invalid}";
+                    step = byId[parent];
+                    depth++;
+                }
+
+                depths[goal.Id] = depth;
+            }
+
+            var byParent = goals.OrderBy(goal => depths[goal.Id]).ThenBy(goal => goal.DefinedAt).ThenBy(goal => goal.Id).ToList();
+
+            // Waiting on a goal: no loop, and a goal is linked after the goals it waits on. A parent may wait on its own child.
+            var byDependency = new List<AccountGoalExport>();
+            var linked = new HashSet<Guid>();
+            var pending = goals.OrderBy(goal => goal.DefinedAt).ThenBy(goal => goal.Id).ToList();
+            while (pending.Count > 0)
+            {
+                var ready = pending.Where(goal => goal.DependsOn.All(linked.Contains)).ToList();
                 if (ready.Count == 0) return $"The account goals section {Invalid}";
                 foreach (var goal in ready)
                 {
-                    ordered.Add(goal);
-                    placed.Add(goal.Id);
+                    byDependency.Add(goal);
+                    linked.Add(goal.Id);
                 }
 
-                remaining.RemoveAll(goal => placed.Contains(goal.Id));
+                pending.RemoveAll(goal => linked.Contains(goal.Id));
             }
 
-            // A goal for a character the file does not have is left out, and so is everything that sits under it or waits on it.
+            // The whole graph goes through the commands first. A character the file lacks stands in as a placeholder, so
+            // that leaving the goal out later cannot hide a problem with its target, links or depth.
+            var defineValidator = new DefineAccountGoalValidator();
+            var linkValidator = new LinkAccountGoalValidator();
+            var tree = new GoalTree(workspace, [], false);
+            var defined = new Dictionary<Guid, AccountGoalDefined>();
+            foreach (var goal in byParent)
+            {
+                var target = goal.Target is { Measure: GoalMeasure.Gold, GoldGoalId: { } gold } ? goal.Target with { GoldGoalId = GoldGoalFor(gold).Value } : goal.Target;
+                var define = new DefineAccountGoal(workspace, AccountGoalFor(goal.Id), goal.Name, target, goal.Owners.Select(owner => Character(owner) ?? CharacterId.New()).ToArray(),
+                    goal.Deadline, goal.ParentId is { } parentId ? AccountGoalFor(parentId) : null, null);
+                if (!defineValidator.Validate(define).IsValid || !define.Handle(tree).TryGetResult(out var recorded))
+                    return $"The account goal \"{Shown(goal.Name)}\" {Invalid}";
+                defined[goal.Id] = recorded;
+                tree = tree with { Goals = [.. tree.Goals, new AccountGoal(recorded.GoalId, recorded.Name, recorded.Target, recorded.Owners, recorded.Deadline, recorded.ParentId, [], goal.DefinedAt, null)] };
+            }
+
+            var links = new Dictionary<Guid, AccountGoalLinked>();
+            foreach (var goal in byDependency.Where(goal => goal.DependsOn.Length > 0))
+            {
+                var link = new LinkAccountGoal(workspace, AccountGoalFor(goal.Id), goal.ParentId is { } parentId ? AccountGoalFor(parentId) : null, goal.DependsOn.Select(AccountGoalFor).ToArray());
+                if (!linkValidator.Validate(link).IsValid || !link.Handle(tree).TryGetResult(out var recorded))
+                    return $"The account goal \"{Shown(goal.Name)}\" {Invalid}";
+                links[goal.Id] = recorded;
+                tree = tree with { Goals = [.. tree.Goals.Select(existing => existing.Id == recorded.GoalId ? existing with { ParentId = recorded.ParentId, DependsOn = recorded.DependsOn } : existing)] };
+            }
+
+            // Now the goals the file cannot place: for a character it lacks, or measuring a gold goal that was left out. What
+            // sits under or waits on a left-out goal goes with it, so the tree has no dangling link.
             var leftOut = new HashSet<Guid>();
-            foreach (var goal in ordered)
+            foreach (var goal in goals)
             {
                 if (goal.Owners.Any(owner => Character(owner) is null))
                 {
                     leftOut.Add(goal.Id);
                     Warn(WorkspaceImportWarnings.GoalCharacterNotFound);
                 }
-                else if ((goal.ParentId is { } parent && leftOut.Contains(parent)) || goal.DependsOn.Any(leftOut.Contains))
+                else if (goal.Target is { Measure: GoalMeasure.Gold, GoldGoalId: { } gold } && _skippedGoldGoals.Contains(gold))
                 {
                     leftOut.Add(goal.Id);
-                    Warn(WorkspaceImportWarnings.AccountGoalLinkedToLeftOut);
+                    Warn(WorkspaceImportWarnings.AccountGoalGoldGoalLeftOut);
                 }
             }
 
-            var validator = new DefineAccountGoalValidator();
-            var tree = new GoalTree(workspace, [], false);
-            foreach (var goal in ordered.Where(goal => !leftOut.Contains(goal.Id)))
+            for (var grew = true; grew;)
             {
-                // A measure that names a gold goal follows it to its new id. A goal the file no longer holds stays unresolved, as it was.
-                var target = goal.Target.Measure == GoalMeasure.Gold && goal.Target.GoldGoalId is { } gold && gold != Guid.Empty
-                    ? goal.Target with { GoldGoalId = GoldGoalFor(gold).Value }
-                    : goal.Target;
-                var id = AccountGoalFor(goal.Id);
-                var define = new DefineAccountGoal(workspace, id, goal.Name, target, goal.Owners.Select(owner => Character(owner)!).ToArray(), goal.Deadline,
-                    goal.ParentId is { } parentId ? AccountGoalFor(parentId) : null, goal.DependsOn.Select(AccountGoalFor).ToArray());
-                if (!validator.Validate(define).IsValid || !define.Handle(tree).TryGetResult(out var defined))
-                    return $"The account goal \"{Shown(goal.Name)}\" {Invalid}";
-                tree = tree with
+                grew = false;
+                foreach (var goal in goals.Where(candidate => !leftOut.Contains(candidate.Id) &&
+                    ((candidate.ParentId is { } parent && leftOut.Contains(parent)) || candidate.DependsOn.Any(leftOut.Contains))))
                 {
-                    Goals = [.. tree.Goals, new AccountGoal(defined.GoalId, defined.Name, defined.Target, defined.Owners, defined.Deadline, defined.ParentId, defined.DependsOn, goal.DefinedAt, null)]
-                };
-                Events.Add(At(new(workspace, defined), goal.DefinedAt));
-                if (goal.MarkedDoneAt is { } markedAt) Events.Add(At(new(workspace, new AccountGoalCompletionMarked(id, true)), markedAt));
+                    leftOut.Add(goal.Id);
+                    Warn(WorkspaceImportWarnings.AccountGoalLinkedToLeftOut);
+                    grew = true;
+                }
             }
+
+            // Replay order the reducer needs: every goal defined after its parent, then the dependencies, then the done marks.
+            foreach (var goal in byParent.Where(goal => !leftOut.Contains(goal.Id))) Events.Add(At(new(workspace, defined[goal.Id]), goal.DefinedAt));
+            foreach (var goal in byDependency.Where(goal => links.ContainsKey(goal.Id) && !leftOut.Contains(goal.Id))) Events.Add(At(new(workspace, links[goal.Id]), goal.DefinedAt));
+            foreach (var goal in byParent.Where(goal => goal.MarkedDoneAt is not null && !leftOut.Contains(goal.Id)))
+                Events.Add(At(new(workspace, new AccountGoalCompletionMarked(AccountGoalFor(goal.Id), true)), goal.MarkedDoneAt!.Value));
 
             if (goals.Length > 0) Sections.Add(new(WorkspaceImportSections.AccountGoals, goals.Length - leftOut.Count, leftOut.Count));
             return null;
