@@ -44,7 +44,7 @@ const stateColors: Record<AgendaState, 'success' | 'info' | 'default' | 'warning
 };
 
 const agendaDetail = (item: AgendaItem, now: Date, text: AgendaText, locale: string) => {
-    if (item.type === 'repair') return item.detail;
+    if (item.type === 'repair' || item.type === 'sentMail') return item.detail;
     const timer = item.timer;
     const detail = timer?.isProfessionRecord ? text.row.professionGroup : item.detail;
     const when = item.at ? `${formatInstant(item.at, text.until.unknown, locale)} (${formatUntil(item.at, now, text.until)})` : text.row.readyUnknown;

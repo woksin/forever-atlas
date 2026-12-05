@@ -23,9 +23,10 @@ public static class ActivityKinds
     public const string AlertHistory = "alert-history";
     public const string ProfessionTraining = "profession-training";
     public const string MarketDeal = "market-deal";
+    public const string MailCollection = "mail-collection";
 
     public static readonly string[] All =
-        [Craft, Sell, Cooldown, Farm, Timer, Reminder, CollectData, RefreshMarket, WatchAlert, GearUpgrade, InstanceCap, AlertHistory, ProfessionTraining, MarketDeal];
+        [Craft, Sell, Cooldown, Farm, Timer, Reminder, CollectData, RefreshMarket, WatchAlert, GearUpgrade, InstanceCap, AlertHistory, ProfessionTraining, MarketDeal, MailCollection];
 }
 
 /// <summary>
@@ -98,6 +99,9 @@ public record GoldRange(long LowCopper, long MidCopper, long HighCopper, string 
 /// </summary>
 public record EvidenceRef(string Source, string FactType, string Detail, DateTimeOffset? ObservedAt, bool IsFixture, bool IsStale = false, string? Link = null);
 
+/// <summary>Recorded contents of sends grouped by recipient, not a claim about delivery or income.</summary>
+public record MailCollectionDetails(long ItemCount, long MoneyCopper, DateTimeOffset LatestSentAt, DateTimeOffset? LastInboxObservedAt);
+
 /// <summary>
 /// A verified content fact that touches an activity through the content impact graph. A flag only: it never changes a score.
 /// </summary>
@@ -160,6 +164,8 @@ public record ActivityCandidate(
     public int? ItemId { get; init; }
 
     public int? Quantity { get; init; }
+
+    public MailCollectionDetails? MailCollection { get; init; }
 
     /// <summary>Gets the verified upcoming or recently effective content facts that touch the activity.</summary>
     public IReadOnlyList<ContentAffect> ContentAffects { get; init; } = [];
@@ -264,7 +270,10 @@ public record RankedActivity(
     int? ItemId,
     int? Quantity,
     bool HasPlayerText,
-    IEnumerable<ContentAffect> ContentAffectedBy);
+    IEnumerable<ContentAffect> ContentAffectedBy)
+{
+    public MailCollectionDetails? MailCollection { get; init; }
+}
 
 public record PlanStep(
     int Order,
@@ -295,6 +304,9 @@ public record SessionPlan(
     int StepsWithoutEstimate,
     IEnumerable<string> Notes);
 
-public record HiddenActivity(string Key, string Title, string Reason, DateTimeOffset? Until);
+public record HiddenActivity(string Key, string Title, string Reason, DateTimeOffset? Until)
+{
+    public string? MailRecipientName { get; init; }
+}
 
 public record PlanningResult(IReadOnlyList<RankedActivity> Activities, SessionPlan Plan, IReadOnlyList<HiddenActivity> Hidden);

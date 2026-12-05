@@ -9,11 +9,12 @@ import { readEquipmentAuditPreferences } from '../Characters/Equipment/Audit/equ
 import { TimersInWorkspace } from './Timers/Listing/Listing';
 import { RemindersInWorkspace } from './Reminders/Listing/Listing';
 import { MailExpiriesInWorkspace } from './Mailbox/Expiring/Expiring';
-import { toAgendaItems, toGoldGoalAgendaItems } from './agendaItems';
+import { SentMailInWorkspace } from './Mailbox/Sent/Sent';
+import { toAgendaItems, toGoldGoalAgendaItems, toSentMailAgendaItems } from './agendaItems';
 import { agendaText } from './agendaText';
 
 /**
- * The one composition of agenda items (timers, reminders, mail expiry, repair needs and gold goal deadlines) shared by
+ * The one composition of agenda items (timers, reminders, inbox expiries, sends, repairs and gold goals) shared by
  * the Agenda page, the week view and the browser notification source, so they cannot drift apart.
  */
 export const useAgendaItems = (workspaceId: { toString(): string }, now: Date) => {
@@ -23,12 +24,14 @@ export const useAgendaItems = (workspaceId: { toString(): string }, now: Date) =
     const [timers] = TimersInWorkspace.use(args);
     const [reminders] = RemindersInWorkspace.use(args);
     const [mail] = MailExpiriesInWorkspace.use(args);
+    const [sentMail] = SentMailInWorkspace.use(args);
     const [goldGoals] = GoldGoalsInWorkspace.use(args);
     const [equipment] = EquipmentInWorkspace.use(args);
     const [{ repairThreshold }] = useState(() => readEquipmentAuditPreferences(workspaceId.toString()));
     const items = useMemo(() => [
         ...toAgendaItems(timers.data, reminders.data, now, mail.data, equipment.data, repairThreshold, text, locale),
+        ...toSentMailAgendaItems(sentMail.data, text, locale),
         ...toGoldGoalAgendaItems(goldGoals.data[0]?.goals, text),
-    ], [timers.data, reminders.data, mail.data, equipment.data, repairThreshold, goldGoals.data, now, text, locale]);
+    ], [timers.data, reminders.data, mail.data, sentMail.data, equipment.data, repairThreshold, goldGoals.data, now, text, locale]);
     return { items, timers, reminders, mail, goldGoals, equipment };
 };

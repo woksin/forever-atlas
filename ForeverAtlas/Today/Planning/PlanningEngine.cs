@@ -55,7 +55,10 @@ public static class PlanningEngine
             }
             else
             {
-                hidden.Add(new(candidate.Key, candidate.Title, reason, until));
+                hidden.Add(new(candidate.Key, candidate.Title, reason, until)
+                {
+                    MailRecipientName = candidate.MailCollection is null ? null : candidate.CharacterName
+                });
             }
         }
 
@@ -81,7 +84,10 @@ public static class PlanningEngine
             entry.Candidate.Deadline, Math.Round(entry.Score, 4), entry.Components, entry.OnFrontier, entry.SupersededBy,
             context.Marks.TryGetValue(entry.Candidate.Key, out var mark) && mark.IsBookmarked, planned.Contains(entry.Candidate.Key),
             entry.Candidate.Evidence, entry.Candidate.Assumptions, entry.Candidate.Link, entry.Candidate.ItemId, entry.Candidate.Quantity,
-            entry.Candidate.HasPlayerText, entry.Candidate.ContentAffects)).ToArray();
+            entry.Candidate.HasPlayerText, entry.Candidate.ContentAffects)
+        {
+            MailCollection = entry.Candidate.MailCollection
+        }).ToArray();
         return new(activities, plan, hidden);
     }
 

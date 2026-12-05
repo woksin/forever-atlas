@@ -11,6 +11,7 @@ import { defaultRepairThreshold } from '../Characters/Equipment/Audit/equipmentP
 import type { CharacterEquipment } from '../Characters/Roster/Detail/EquipmentQuery';
 import { isStale } from '../Design/format';
 import { AgendaMailExpiry } from './Mailbox/Expiring/Expiring';
+import type { AgendaSentMail } from './Mailbox/Sent/Sent';
 import { TimerStatus } from './Timers/TimerStatus';
 import { TimerKind } from './Timers/TimerKind';
 import { agendaText, AgendaText } from './agendaText';
@@ -22,7 +23,7 @@ export type AgendaState = 'ready' | 'inferred' | 'notReady' | 'unknown' | 'stale
 
 export interface AgendaItem {
     key: string;
-    type: 'timer' | 'reminder' | 'mail' | 'goldGoal' | 'repair';
+    type: 'timer' | 'reminder' | 'mail' | 'sentMail' | 'goldGoal' | 'repair';
     characterId?: string;
     title: string;
     detail: string;
@@ -154,6 +155,17 @@ export const toAgendaItems = (
     })),
     ...equipment.flatMap(character => toRepairItem(character, repairThreshold, now, text, locale)),
 ];
+
+/** A send time is evidence, not an actionable expiry date. */
+export const toSentMailAgendaItems = (mail: AgendaSentMail[], text: AgendaText, locale?: string): AgendaItem[] =>
+    mail.map(send => ({
+        key: `sent-mail:${send.senderId}:${send.recordId}`,
+        type: 'sentMail',
+        characterId: send.recipientId.toString(),
+        title: text.items.sentMailTitle,
+        detail: `${fillTemplate(text.items.sentMailTime, { when: new Date(send.sentAt).toLocaleString(locale) })} · ${text.items.sentMailExpiryUnknown}`,
+        state: 'unknown',
+    }));
 
 export interface AgendaGroup {
     key: string;
