@@ -85,6 +85,7 @@ function ns.Initialize()
         end
     end
     ns.db = db
+    ns.InitializeOwnMailRoster()
     return true
 end
 

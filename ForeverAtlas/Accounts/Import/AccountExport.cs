@@ -85,7 +85,11 @@ public record ExportedSections(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedCollectionIds? Companions = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedCollectionIds? Titles = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedCollectionIds? Toys = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedGuildBank? GuildBank = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedGuildBank? GuildBank = null)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ExportedOwnMailTransfer[]? OwnMailTransfers { get; init; }
+}
 
 public record ExportedInventory(
     [property: JsonConverter(typeof(JsonStringEnumConverter<SectionCompleteness>))] SectionCompleteness Completeness,

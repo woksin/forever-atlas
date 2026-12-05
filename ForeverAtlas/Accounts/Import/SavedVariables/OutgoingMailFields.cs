@@ -14,15 +14,20 @@ static class OutgoingMailFields
         return normalized.IsValid() ? normalized : throw section.Invalid("records", "must be a valid partial log of sent mail");
     }
 
-    static ObservedOutgoingMail Record(SavedVariablesFields fields) => new()
+    static ObservedOutgoingMail Record(SavedVariablesFields fields)
     {
-        RecordId = fields.Text("recordId"),
-        RecipientName = fields.Text("recipientName"),
-        RecipientRealm = fields.OptionalText("recipientRealm"),
-        SentAt = fields.Timestamp("sentAt"),
-        MoneyCopper = fields.Int32("moneyCopper"),
-        CodCopper = fields.Int32("codCopper"),
-        Items = fields.Array("items", item => new OutgoingMailItem(item.PositiveInt32("itemId"), item.PositiveInt32("quantity")),
-            ObservedOutgoingMail.MaximumItems) ?? throw fields.Invalid("items", "must be an array")
-    };
+        fields.Ignore("recipientKey");
+        fields.Ignore("transferPending");
+        return new()
+        {
+            RecordId = fields.Text("recordId"),
+            RecipientName = fields.Text("recipientName"),
+            RecipientRealm = fields.OptionalText("recipientRealm"),
+            SentAt = fields.Timestamp("sentAt"),
+            MoneyCopper = fields.Int32("moneyCopper"),
+            CodCopper = fields.Int32("codCopper"),
+            Items = fields.Array("items", item => new OutgoingMailItem(item.PositiveInt32("itemId"), item.PositiveInt32("quantity")),
+                ObservedOutgoingMail.MaximumItems) ?? throw fields.Invalid("items", "must be an array")
+        };
+    }
 }

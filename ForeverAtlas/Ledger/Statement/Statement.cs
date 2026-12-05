@@ -5,6 +5,7 @@ using ForeverAtlas.Farming.Sessions.Journal;
 using ForeverAtlas.Ledger.AuctionMail;
 using ForeverAtlas.Ledger.Entries;
 using ForeverAtlas.Ledger.Journalator;
+using ForeverAtlas.Ledger.OwnTransfers;
 using ForeverAtlas.Ledger.Reconciliation;
 using ForeverAtlas.Ledger.Trades;
 using ForeverAtlas.Market.Portfolio;
@@ -64,8 +65,16 @@ public record LedgerStatement(
     public int TotalJournalatorEvidence { get; init; }
 
     public static ISubject<LedgerStatement> StatementForWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
+        ObserveWorkspaceWithTransfers(workspaceId, rm, (entries, sessions, trades, reconciliation, auctionMail, journalator, transfers) =>
+            LedgerMath.Build(workspaceId, entries, sessions, trades, reconciliation, auctionMail, journalator, transfers));
+
+    internal static ISubject<T> ObserveWorkspaceWithTransfers<T>(WorkspaceId workspaceId, IReadModels rm,
+        Func<IEnumerable<LedgerEntry>, IEnumerable<FarmSessionView>, IEnumerable<PositionCashFlows>, LedgerReconciliation?, IEnumerable<AuctionMailOutcome>, IEnumerable<JournalatorCharacterLog>, IEnumerable<OwnMailTransfer>, T> select) =>
         ObserveWorkspace(workspaceId, rm, (entries, sessions, trades, reconciliation, auctionMail, journalator) =>
-            LedgerMath.Build(workspaceId, entries, sessions, trades, reconciliation, auctionMail, journalator));
+                (entries, sessions, trades, reconciliation, auctionMail, journalator))
+            .CombineLatest(rm.Observe<OwnMailTransfer>(transfer => transfer.WorkspaceId == workspaceId),
+                (sources, transfers) => select(sources.entries, sources.sessions, sources.trades, sources.reconciliation, sources.auctionMail, sources.journalator, transfers))
+            .AsLiveQuery();
 
     internal static ISubject<T> ObserveWorkspace<T>(WorkspaceId workspaceId, IReadModels rm,
         Func<IEnumerable<LedgerEntry>, IEnumerable<FarmSessionView>, IEnumerable<PositionCashFlows>, LedgerReconciliation?, IEnumerable<AuctionMailOutcome>, IEnumerable<JournalatorCharacterLog>, T> select) =>
@@ -96,12 +105,13 @@ public static class LedgerMath
         IEnumerable<PositionCashFlows>? trades = null,
         LedgerReconciliation? reconciliation = null,
         IEnumerable<AuctionMailOutcome>? auctionMail = null,
-        IEnumerable<JournalatorCharacterLog>? journalator = null)
+        IEnumerable<JournalatorCharacterLog>? journalator = null,
+        IEnumerable<OwnMailTransfer>? ownTransfers = null)
     {
         var farmed = sessions.ToArray();
         var invoices = auctionMail?.ToArray() ?? [];
         var imported = JournalatorLedgerRows.Build(journalator ?? [], invoices);
-        var allLines = CollectLines(entries, farmed, trades ?? [], reconciliation, invoices, imported.Cash);
+        var allLines = CollectLines(entries, farmed, trades ?? [], reconciliation, invoices, imported.Cash, ownTransfers ?? []);
         // Only counted lines are in a total: a linked duplicate, an internal transfer or a pending sale is listed but never summed.
         var lines = allLines.Where(IsCounted).ToArray();
         var actualSessions = farmed.Where(session => !session.IsSample).ToArray();
@@ -156,10 +166,11 @@ public static class LedgerMath
         IEnumerable<PositionCashFlows> trades,
         LedgerReconciliation? reconciliation,
         IEnumerable<AuctionMailOutcome>? auctionMail = null,
-        IEnumerable<JournalatorCharacterLog>? journalator = null)
+        IEnumerable<JournalatorCharacterLog>? journalator = null,
+        IEnumerable<OwnMailTransfer>? ownTransfers = null)
     {
         var invoices = auctionMail?.ToArray() ?? [];
-        return CollectLines(entries, sessions, trades, reconciliation, invoices, JournalatorLedgerRows.Build(journalator ?? [], invoices).Cash);
+        return CollectLines(entries, sessions, trades, reconciliation, invoices, JournalatorLedgerRows.Build(journalator ?? [], invoices).Cash, ownTransfers ?? []);
     }
 
     static LedgerLine[] CollectLines(
@@ -168,7 +179,8 @@ public static class LedgerMath
         IEnumerable<PositionCashFlows> trades,
         LedgerReconciliation? reconciliation,
         IEnumerable<AuctionMailOutcome> auctionMail,
-        IEnumerable<LedgerLine> importedCash)
+        IEnumerable<LedgerLine> importedCash,
+        IEnumerable<OwnMailTransfer> ownTransfers)
     {
         LedgerLine[] raw =
         [
@@ -176,14 +188,15 @@ public static class LedgerMath
             .. sessions.SelectMany(FromSession),
             .. trades.SelectMany(FromTrades),
             .. FromAuctionMail(auctionMail),
-            .. importedCash
+            .. importedCash,
+            .. ownTransfers.SelectMany(FromOwnMailTransfer)
         ];
         if (reconciliation is null)
         {
             return raw;
         }
 
-        var byKey = raw.Where(line => !line.IsSample && line.Origin != LedgerOrigin.Gdkp).DistinctBy(line => line.Key).ToDictionary(line => line.Key);
+        var byKey = raw.Where(line => !line.IsSample && line.Origin is not (LedgerOrigin.Gdkp or LedgerOrigin.OwnMailTransfer)).DistinctBy(line => line.Key).ToDictionary(line => line.Key);
         var primaries = reconciliation.Links
             .Where(link => byKey.ContainsKey(link.PrimaryKey) && byKey.ContainsKey(link.SecondaryKey))
             .GroupBy(link => link.SecondaryKey)
@@ -192,7 +205,7 @@ public static class LedgerMath
 
         return [.. raw.Select(line =>
         {
-            // Pending sales are not cash yet. GDKP movements stay separate from reconciliation.
+            // Pending sales are not cash yet. GDKP and observed own mail stay separate from manual reconciliation.
             if (!CanReconcile(line))
             {
                 return line;
@@ -234,7 +247,21 @@ public static class LedgerMath
             estimates.TryGetValue(characterId?.Value ?? Guid.Empty, out var estimate) ? estimate : null);
     }
 
-    static bool CanReconcile(LedgerLine line) => !line.IsSample && line.Status != LedgerLineStatus.Pending && line.Origin != LedgerOrigin.Gdkp;
+    static bool CanReconcile(LedgerLine line) => !line.IsSample && line.Status != LedgerLineStatus.Pending &&
+        line.Origin is not (LedgerOrigin.Gdkp or LedgerOrigin.OwnMailTransfer);
+
+    static IEnumerable<LedgerLine> FromOwnMailTransfer(OwnMailTransfer transfer)
+    {
+        var receipt = transfer.Receipt;
+        var items = receipt.Items.Length == 0 ? null : string.Join(", ", receipt.Items.GroupBy(item => item.ItemId)
+            .OrderBy(group => group.Key).Select(group => FormattableString.Invariant($"{group.Sum(item => (long)item.Quantity)} × #{group.Key}")));
+        const string Provenance = "Both sending and inbox pickup were observed. This move between your own characters is not income or expense.";
+        var key = $"own-mail:{transfer.Id.Value:N}";
+        yield return new($"{key}:sent", LedgerOrigin.OwnMailTransfer, transfer.Id.Value, transfer.Sender, receipt.CompletedAt,
+            CashDirection.Expense, LedgerCategory.Mail, -receipt.Copper, items, Status: LedgerLineStatus.InternalTransfer, Provenance: Provenance);
+        yield return new($"{key}:received", LedgerOrigin.OwnMailTransfer, transfer.Id.Value, transfer.Recipient, receipt.CompletedAt,
+            CashDirection.Income, LedgerCategory.Mail, receipt.Copper, items, Status: LedgerLineStatus.InternalTransfer, Provenance: Provenance);
+    }
 
     static LedgerLine FromEntry(LedgerEntry entry) => new(
         entry.Category == LedgerCategory.Gdkp ? $"gdkp:{entry.Id.Value:N}" : $"entry:{entry.Id.Value:N}",

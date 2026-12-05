@@ -2,6 +2,7 @@ using System.Text.Json;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.ClientObservations;
 using ForeverAtlas.Accounts.Import.Importing;
+using ForeverAtlas.Ledger.OwnTransfers;
 using ForeverAtlas.Agenda.GuildPoints.Listing;
 using ForeverAtlas.Agenda.PlayWindows;
 using ForeverAtlas.Agenda.SoftReserves.Listing;
@@ -93,6 +94,9 @@ public static class WorkspaceImportLimits
     /// <summary>Active GDKP entries one file can restore (ADR 0208).</summary>
     public const int MaxGdkpCash = 5000;
 
+    /// <summary>Completed own mail transfers one backup can restore.</summary>
+    public const int MaxOwnMailTransfers = 5000;
+
     /// <summary>Most lines of one kind in a saved production plan: craft steps, transfers, purchases, notes, reagents or step inputs.</summary>
     public const int MaxProductionPlanLines = 5000;
 
@@ -149,6 +153,8 @@ public static class WorkspaceImportLimits
         (["characterGoldReserves"], MaxCharacters),
         (["productionPlans"], MaxProductionPlans),
         (["gdkpCash"], MaxGdkpCash),
+        (["ownMailTransfers"], MaxOwnMailTransfers),
+        (["ownMailTransfers", Any, "receipt", "items"], OwnMailReceipt.MaximumItems),
         (["farmSessions"], MaxFarmSessions),
         (["farmSessions", Any, "facts"], MaxFarmSessionFacts),
         (["farmSessions", Any, "facts", Any, "data", "valuation", "prices"], MaxFarmSessionFacts),

@@ -35,6 +35,7 @@ export const useLedgerLabels = () => {
         [LedgerOrigin.auctionMail]: origins.auctionMail,
         [LedgerOrigin.journalator]: origins.journalator,
         [LedgerOrigin.gdkp]: origins.gdkp,
+        [LedgerOrigin.ownMailTransfer]: origins.ownMailTransfer,
     };
     const statusLabels: Record<LedgerLineStatus, string> = {
         [LedgerLineStatus.counted]: statuses.counted,

@@ -86,6 +86,33 @@ export class ExportedProfessions {
     skills?: ObservedProfession[];
 }
 
+export class OwnMailItem {
+    @field(Number)
+    itemId!: number;
+    @field(Number)
+    quantity!: number;
+}
+
+export class OwnMailReceipt {
+    @field(String)
+    recordId!: string;
+    @field(Date)
+    sentAt!: Date;
+    @field(Date)
+    completedAt!: Date;
+    @field(Number)
+    copper!: number;
+    @field(OwnMailItem, true)
+    items!: OwnMailItem[];
+}
+
+export class ExportedOwnMailTransfer {
+    @field(String)
+    senderKey!: string;
+    @field(OwnMailReceipt)
+    receipt!: OwnMailReceipt;
+}
+
 export class ExportedSections {
     @field(ExportedInventory)
     bags?: ExportedInventory;
@@ -97,6 +124,8 @@ export class ExportedSections {
     professions?: ExportedProfessions;
     @field(ExportedCurrency)
     currency?: ExportedCurrency;
+    @field(ExportedOwnMailTransfer, true)
+    ownMailTransfers?: ExportedOwnMailTransfer[];
 }
 
 export class ExportedCharacter {

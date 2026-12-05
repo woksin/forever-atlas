@@ -64,6 +64,7 @@ public static class ForeverAtlasSavedVariablesNormalizer
         var calendar = ClientObservationFields.Calendar(root.OptionalObject("eventCalendar"));
         var capabilities = ClientObservationFields.Capabilities(root.OptionalObject("apiCapabilities"));
         var questList = TrainerAndQuestFields.QuestList(root.OptionalObject("watchedQuestList"));
+        root.Ignore("knownCharacters"); // Private login roster; only completed receipts leave the addon.
         root.WarnAboutUnknownFields();
         return new(1, $"addon:{deviceId}:{generation.ToString(CultureInfo.InvariantCulture)}", deviceId, alias,
             new("forever-atlas-addon", version, generation), new("Forever", GameRegion.Unknown, GameRuleset.Unknown, build),
@@ -216,6 +217,7 @@ public static class ForeverAtlasSavedVariablesNormalizer
             Companions: fields.Section("companions", CollectionIds),
             Titles: fields.Section("titles", CollectionIds),
             Toys: fields.Section("toys", CollectionIds));
+        sections = sections with { OwnMailTransfers = fields.Section("ownMailTransfers", OwnMailTransferFields.Read) };
         fields.WarnAboutUnknownFields();
         return sections;
     }

@@ -30,7 +30,9 @@ Observers/CoinMovement.lua
 Observers/RepairQuote.lua
 Observers/Money.lua
 Observers/Mail.lua
+Observers/OwnMailRoster.lua
 Observers/OutgoingMail.lua
+Observers/OwnMailReceipt.lua
 Observers/AuctionMail.lua
 Observers/Auctions.lua
 Observers/Professions.lua

@@ -183,7 +183,7 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                                                     <TableCell>{signed(line.signedCopper, true)}</TableCell>
                                                     <TableCell>
                                                         {line.origin === LedgerOrigin.manualEntry && <VoidButton line={line} />}
-                                                        {line.origin !== LedgerOrigin.gdkp && line.status !== LedgerLineStatus.pending && <TransferButton workspaceId={workspaceId} line={line} />}
+                                                        {![LedgerOrigin.gdkp, LedgerOrigin.ownMailTransfer].includes(line.origin) && line.status !== LedgerLineStatus.pending && <TransferButton workspaceId={workspaceId} line={line} />}
                                                     </TableCell>
                                                 </TableRow>
                                             ))}
