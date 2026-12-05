@@ -39,7 +39,8 @@ public record DataQualityInbox(MappingGap[]? Mapping, CharacterLinkSuggestion[]?
             // Readings contains only sections with exposed coverage. Like Data coverage, partial alone is not stale.
             var missing = reading.ObservedAt is null || reading.Completeness == SectionCompleteness.Unknown;
             var stale = reading.ObservedAt is { } at && now - at > TimeSpan.FromDays(Knowledge.StaleAfterDays);
-            return missing || stale ? new CoverageGap(character.CharacterId, character.Name, reading.Section, missing, reading.ObservedAt) : null;
+            return missing || stale ? new CoverageGap(character.CharacterId, character.Name, reading.Section, missing, reading.ObservedAt,
+                CaptureHints.StepFor(reading.Section), reading.AddonVersion) : null;
         }).OfType<CoverageGap>())];
 
     static CatalogGap[] CatalogGaps(IEnumerable<CharacterQualityEvidence> characters) =>
@@ -66,7 +67,8 @@ public record DataQualityInbox(MappingGap[]? Mapping, CharacterLinkSuggestion[]?
 }
 
 public record MappingGap(CharacterId CharacterId, string Name, DateTimeOffset LastObservedAt);
-public record CoverageGap(CharacterId CharacterId, string Name, string Section, bool Missing, DateTimeOffset? ObservedAt);
+public record CoverageGap(CharacterId CharacterId, string Name, string Section, bool Missing, DateTimeOffset? ObservedAt,
+    string Step, string? AddonVersion);
 public record CatalogGap(CharacterId CharacterId, string Name, string Kind, UncataloguedIds Ids);
 public record AdapterFileGap(string Folder, string Addon, string File, string Scope, string Account,
     DateTimeOffset Written, DateTimeOffset Newest, DateTimeOffset ScannedAt, string ImportPath);

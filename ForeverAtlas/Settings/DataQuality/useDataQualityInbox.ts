@@ -22,7 +22,7 @@ export const useDataQualityInbox = (): DataQualityState => {
     const [market] = SharedMarketGaps.when(!!args).use();
     const text = useTranslation(dataQualityText);
     const { coverage } = useTranslation(settingsText);
-    const { fill, dateTime } = useMessageFormat();
+    const { fill, dateTime, locale } = useMessageFormat();
     if (isLoading) return { issues: [], state: 'loading' };
     if (isFailed) return { issues: [], state: 'unavailable' };
     if (!workspaceId) return { issues: [], state: selected?.isDemo ? 'demo' : 'noWorkspace' };
@@ -34,7 +34,7 @@ export const useDataQualityInbox = (): DataQualityState => {
     const issues = [
         ...mappingIssues(data?.mapping ?? [], format),
         ...identityIssues(data?.identity ?? [], format),
-        ...coverageIssues(data?.coverage ?? [], coverage, format),
+        ...coverageIssues(data?.coverage ?? [], coverage, format, locale),
         ...catalogIssues(data?.catalog ?? [], format),
         ...fileIssues(data?.adapterFiles ?? [], format),
         ...skippedIssues(isAvailable(market) ? market.data : [], format),

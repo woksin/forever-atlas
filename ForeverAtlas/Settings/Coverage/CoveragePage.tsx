@@ -27,7 +27,8 @@ import { WithGlossary } from '../../Glossary/GlossaryHint';
 import { freshnessOf } from '../../Characters/Hub/freshness';
 import { ClientBuildProbe } from './ClientBuildProbe';
 import { AuctionatorConnectorCoverageForWorkspace } from './ConnectorScans/ConnectorScans';
-import { CoverageCell, CoverageSectionId, cellOf, coverageSections, isGap, summarize } from './coverage';
+import { CoverageCell, CoverageSectionId, captureDetail, captureStep, cellOf, coverageSections, isGap, summarize } from './coverage';
+import { DataQualityForWorkspace } from '../DataQuality/Observing/Inbox';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { settingsText } from '../settingsText';
 
@@ -189,6 +190,12 @@ export const CoveragePage = () => {
     const [history] = ImportHistory.when(!!workspaceId).use(workspaceId ? { workspaceId: Guid.parse(workspaceId) } : undefined);
     const [lockouts] = ObservedLockoutsInWorkspace.when(!!workspaceId).use(workspaceId ? { workspaceId: Guid.parse(workspaceId) } : undefined);
     const [matrix] = MatrixForWorkspace.when(!!workspaceId).use(workspaceId ? { workspaceId: Guid.parse(workspaceId) } : undefined);
+    // Capture gap hints share the data-quality inbox query, so the addon version here is the same one MCP list_data_gaps reports (B-393).
+    const [inbox] = DataQualityForWorkspace.when(!!workspaceId).use(workspaceId ? { workspaceId: Guid.parse(workspaceId) } : undefined);
+    const inboxGaps = new Map((inbox.hasData ? inbox.data.coverage ?? [] : []).map(gap => [`${gap.characterId}:${gap.section}`, gap] as const));
+    // undefined: the inbox does not list this section as a gap, so no version is claimed; null: listed, but the addon cannot say.
+    const versionFor = (characterId: string, section: string): string | null | undefined =>
+        inboxGaps.has(`${characterId}:${section}`) ? inboxGaps.get(`${characterId}:${section}`)?.addonVersion ?? null : undefined;
     const [cellsByCharacter, setCells] = useState<Record<string, CoverageCell[]>>({});
 
     const batchSources = useMemo(() => new Map((history.hasData ? history.data : []).map(batch =>
@@ -255,6 +262,11 @@ export const CoveragePage = () => {
                                                 <li key={cell.id}>
                                                     <strong>{sectionLabel(cell.id)}</strong>
                                                     {cell.freshness === 'none' ? text.unknown : cell.freshness === 'stale' ? text.stale : text.partial}: {format.fill(text.guidance, { action: format.fill(text.sections[cell.id].action, { name }) })}
+                                                    <Typography variant='caption' color='text.secondary' component='span' sx={{ display: 'block' }}>
+                                                        {format.fill(text.capture.afterStep, { step: format.fill(text.capture.steps[captureStep(cell.id)], { name }) })}
+                                                        {' '}
+                                                        {captureDetail(cell.observedAt, versionFor(character.id.toString(), cell.id), text.capture, format.fill, format.locale)}
+                                                    </Typography>
                                                 </li>
                                             ))}
                                         </Box>

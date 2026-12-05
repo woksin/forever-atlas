@@ -24,7 +24,7 @@ ns.L.stale = {
     noClock = "Kan ikke sjekke alderen på observasjonene: Klokken er utilgjengelig.",
     disabled = "Karakterobservasjon er slått av i innstillingene.",
     row = "%s (%s): %s",
-    unknown = "mangler gyldig observasjonstidspunkt", stale = "utdatert",
+    unknown = "mangler gyldig observasjonstidspunkt", stale = "utdatert", staleAge = "utdatert, registrert for %d dager siden",
     sections = {
         bags = "Vesker", bank = "Bank", mail = "Post", auctionMail = "Auksjonspost", equipment = "Utstyr",
         money = "Gullbeholdning", currencies = "Valutaer", professions = "Yrker", recipes = "Oppskrifter og nedkjølingstider",

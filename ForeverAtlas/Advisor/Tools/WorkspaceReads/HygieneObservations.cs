@@ -107,9 +107,20 @@ internal sealed partial class WorkspaceReads
     static HygieneFinding CoverageFinding(CoverageGap row, DateTimeOffset asOf) =>
         new($"coverage:{row.CharacterId.Value}:{row.Section}", row.Missing ? "missingCoverage" : "staleCoverage",
             row.Missing ? Knowledge.Unknown : Knowledge.Known, row.ObservedAt,
-            new { CharacterId = row.CharacterId.Value, Character = Clip(row.Name), row.Section },
+            new { CharacterId = row.CharacterId.Value, Character = Clip(row.Name), row.Section, row.Step, AddonVersion = row.AddonVersion is null ? "unknown" : Clip(row.AddonVersion) },
             [SourceAge($"Character coverage: {row.Section}", asOf, row.ObservedAt)],
-            "Follow the in-game refresh steps for this section under Settings → Data coverage, then import a new snapshot.");
+            $"In game: {StepText(row.Step)}, then log out or reload to write SavedVariables and import a new snapshot. Addon version is unknown when the addon is too old to say.");
+
+    static string StepText(string step) => step switch
+    {
+        "openTradeSkill" => "open each Trade Skill window once",
+        "openBank" => "open the bank",
+        "openMailbox" => "open the mailbox",
+        "openAuctions" => "open own auction listings",
+        "openRaidInfo" => "open the raid information panel",
+        "enableObserver" => "enable the observer in the addon settings",
+        _ => "log in with the addon enabled"
+    };
 
     static HygieneFinding CatalogFinding(CatalogGap row, DateTimeOffset asOf) =>
         new($"{row.Kind}:{row.CharacterId.Value}", "uncataloguedIds", Knowledge.Unknown, null,

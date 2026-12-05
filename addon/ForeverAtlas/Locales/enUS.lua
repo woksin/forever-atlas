@@ -20,7 +20,7 @@ ns.L = {
         noClock = "Cannot check observation age: clock unavailable.",
         disabled = "Character observation is disabled in Settings.",
         row = "%s (%s): %s",
-        unknown = "no usable observation time", stale = "stale",
+        unknown = "no usable observation time", stale = "stale", staleAge = "stale, captured %d days ago",
         sections = {
             bags = "Bags", bank = "Bank", mail = "Mail", auctionMail = "Auction mail", equipment = "Equipment",
             money = "Gold balance", currencies = "Currencies", professions = "Professions", recipes = "Recipes and cooldowns",
