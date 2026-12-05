@@ -2,17 +2,52 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
-import { DialogContent, List, ListItemButton, ListItemText, TextField, Typography } from '@mui/material';
+import { Box, Chip, DialogContent, List, ListItemButton, ListItemText, TextField, Typography } from '@mui/material';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useLocale, useTranslation } from '@cratis/arc.react';
+import { useTranslation } from '@cratis/arc.react';
 import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directory';
+import { useMessageFormat } from '../../Localization/useMessageFormat';
+import { SearchWorkspace } from '../../Workspaces/Search/Finding/Finding';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { layoutText } from '../layoutText';
 import { useNavigation } from '../navigation';
 
+type SearchText = ReturnType<typeof layoutText.forLocale>['search'];
+type Category = keyof SearchText['category'];
+
+interface PaletteResult {
+    key: string;
+    category: Category;
+    path: string;
+    params?: Record<string, string>;
+    label: string;
+    detail: string;
+    isSample?: boolean;
+}
+
+interface PaletteGroup {
+    category: Category;
+    results: PaletteResult[];
+    total: number;
+}
+
+/** Mirrors the bounds of the `SearchWorkspace` query; the server enforces them. */
+const minimumTermLength = 2;
+const maximumTermLength = 64;
+const debounceMilliseconds = 250;
+
+const useDebounced = (value: string) => {
+    const [debounced, setDebounced] = useState(value);
+    useEffect(() => {
+        const timer = window.setTimeout(() => setDebounced(value), debounceMilliseconds);
+        return () => window.clearTimeout(timer);
+    }, [value]);
+    return debounced;
+};
+
 export const PaletteSearch = ({ onNavigate }: { onNavigate: () => void }) => {
     const { search } = useTranslation(layoutText);
-    const locale = useLocale()?.formatLocale ?? 'en';
+    const format = useMessageFormat();
     const { shippedNavigationItems } = useNavigation();
     const pages = [...shippedNavigationItems, { path: '/welcome', label: search.welcome }];
     const { selected, isLoading, isFailed } = useSelectedWorkspace();
@@ -20,37 +55,103 @@ export const PaletteSearch = ({ onNavigate }: { onNavigate: () => void }) => {
     const [searchParams] = useSearchParams();
     const navigate = useNavigate();
     const [query, setQuery] = useState('');
-    const [highlightedPath, setHighlightedPath] = useState<string>();
+    const [highlightedKey, setHighlightedKey] = useState<string>();
     const activeOption = useRef<HTMLLIElement>(null);
     const listId = useId();
 
     const workspaceId = selected?.id.toString();
+    const serverTerm = useDebounced(query).trim().slice(0, maximumTermLength);
+    const isSearchable = !!selected && serverTerm.length >= minimumTermLength;
+    const [found] = SearchWorkspace.when(isSearchable).use(selected && isSearchable ? { workspaceId: selected.id, term: serverTerm } : undefined);
+
     const characters = workspaceId && directory.isAuthorized && directory.isSuccess
         ? directory.data.filter(character => character.workspaceId.toString() === workspaceId)
         : [];
     const term = query.trim().toLowerCase();
-    const results = [
-        ...pages.filter(page => page.label.toLowerCase().includes(term) || page.path.includes(term))
-            .map(page => ({ path: page.path, label: page.label, detail: search.page })),
-        ...characters.filter(character => character.name.toLowerCase().includes(term))
-            .map(character => ({
-                path: `/characters/${character.id}`,
-                label: character.name,
-                detail: [search.character, character.class, character.region, character.ruleset].filter(Boolean).join(' · '),
-            })),
-    ];
-    const activeIndex = Math.max(0, results.findIndex(result => result.path === highlightedPath));
+
+    const named = (names: string[], count: number) => {
+        const list = names.join(', ');
+        return count > names.length ? format.fill(search.detail.andMore, { names: list, count: count - names.length }) : list;
+    };
+    const join = (...parts: (string | undefined | null | false)[]) => parts.filter(Boolean).join(' · ');
+
+    // Only an answer for the term on screen is shown: an answer to an earlier term is not this term's result.
+    const isCurrentAnswer = isSearchable && found.isSuccess && !!found.data?.isSearched &&
+        found.data.term === serverTerm && serverTerm.toLowerCase() === term.slice(0, maximumTermLength);
+    const serverGroups: PaletteGroup[] = (isCurrentAnswer ? found.data.groups ?? [] : []).flatMap(group => {
+        const category = group.category as Category;
+        if (!(category in search.category)) return [];
+        const results = group.hits.map((hit): PaletteResult => {
+            const who = hit.characterCount > 0 ? named(hit.characters, hit.characterCount) : undefined;
+            const base = { key: hit.key, category, label: hit.name, isSample: hit.isSample };
+            switch (category) {
+                case 'item':
+                    return {
+                        ...base,
+                        path: who ? '/inventory' : `/market/items/${hit.itemId}`,
+                        detail: who
+                            ? join(format.fill(search.detail.heldBy, { characters: who }),
+                                hit.quantity !== undefined && hit.quantity !== null && format.fill(search.detail.observedQuantity, { count: Number(hit.quantity) }))
+                            : search.detail.notHeld,
+                    };
+                case 'recipe':
+                    return { ...base, path: '/professions', detail: join(hit.context, who && format.fill(search.detail.knownBy, { characters: who })) };
+                case 'goal':
+                    return { ...base, path: '/ledger', detail: join(search.detail.goldGoal, who && format.fill(search.detail.forCharacters, { characters: who })) };
+                case 'quest':
+                    return {
+                        ...base, path: '/progression', params: { tab: 'quests' },
+                        detail: join(hit.context, who && format.fill(search.detail.inJournalOf, { characters: who })),
+                    };
+                case 'reputation':
+                    return {
+                        ...base, path: '/progression', params: { tab: 'reputation' },
+                        detail: who ? format.fill(search.detail.observedFor, { characters: who }) : '',
+                    };
+                case 'watchlist':
+                    return {
+                        ...base, path: `/market/items/${hit.itemId}`, params: hit.context ? { market: hit.context } : undefined,
+                        detail: hit.context ? format.fill(search.detail.watchedIn, { market: hit.context }) : '',
+                    };
+                default:
+                    return { ...base, path: '/content', detail: '' };
+            }
+        });
+        return [{ category, results, total: group.total }];
+    });
+
+    const pageResults = pages.filter(page => page.label.toLowerCase().includes(term) || page.path.includes(term))
+        .map((page): PaletteResult => ({ key: `page:${page.path}`, category: 'page', path: page.path, label: page.label, detail: '' }));
+    const characterResults = characters.filter(character => character.name.toLowerCase().includes(term))
+        .map((character): PaletteResult => ({
+            key: `character:${character.id}`,
+            category: 'character',
+            path: `/characters/${character.id}`,
+            label: character.name,
+            detail: join(character.class, character.region, character.ruleset),
+            isSample: character.isDemo,
+        }));
+    const groups: PaletteGroup[] = [
+        { category: 'page' as const, results: pageResults, total: pageResults.length },
+        { category: 'character' as const, results: characterResults, total: characterResults.length },
+        ...serverGroups,
+    ].filter(group => group.results.length > 0);
+    const results = groups.flatMap(group => group.results);
+
+    const activeIndex = Math.max(0, results.findIndex(result => result.key === highlightedKey));
     const activeResult = results[activeIndex];
-    const activeId = activeResult ? `${listId}-${activeIndex}` : undefined;
+    const optionId = (result: PaletteResult) => `${listId}-${results.indexOf(result)}`;
+    const activeId = activeResult ? optionId(activeResult) : undefined;
 
     useEffect(() => {
         activeOption.current?.scrollIntoView({ block: 'nearest' });
-    }, [activeId, activeResult?.path]);
+    }, [activeId, activeResult?.key]);
 
-    const openResult = (path: string) => {
+    const openResult = (result: PaletteResult) => {
         const workspace = workspaceId ?? searchParams.get('workspace');
-        const search = workspace ? `?${new URLSearchParams({ workspace })}` : '';
-        navigate({ pathname: path, search });
+        const params = new URLSearchParams({ ...(workspace && { workspace }), ...result.params });
+        const query = params.toString();
+        navigate({ pathname: result.path, search: query ? `?${query}` : '' });
         onNavigate();
     };
 
@@ -59,10 +160,13 @@ export const PaletteSearch = ({ onNavigate }: { onNavigate: () => void }) => {
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             event.preventDefault();
             const step = event.key === 'ArrowDown' ? 1 : -1;
-            setHighlightedPath(results[(activeIndex + step + results.length) % results.length].path);
+            setHighlightedKey(results[(activeIndex + step + results.length) % results.length].key);
+        } else if (event.key === 'Home' || event.key === 'End') {
+            event.preventDefault();
+            setHighlightedKey(results[event.key === 'Home' ? 0 : results.length - 1].key);
         } else if (event.key === 'Enter') {
             event.preventDefault();
-            openResult(activeResult.path);
+            openResult(activeResult);
         }
     };
 
@@ -72,10 +176,13 @@ export const PaletteSearch = ({ onNavigate }: { onNavigate: () => void }) => {
     else if (isFailed || (selected && !directory.isSuccess)) characterStatus = search.failed;
     else if (!selected) characterStatus = search.selectWorkspace;
 
-    const count = new Intl.NumberFormat(locale, { useGrouping: false }).format(results.length);
+    let workspaceStatus = '';
+    if (selected && term.length < minimumTermLength) workspaceStatus = format.fill(search.hint, { count: minimumTermLength });
+    else if (selected && !isCurrentAnswer) workspaceStatus = isSearchable && !found.isPerforming && !found.isSuccess ? search.searchFailed : search.searching;
+
     const resultStatus = results.length > 0
-        ? (results.length === 1 ? search.oneResult : search.manyResults).replace('{count}', count)
-        : !characterStatus && search.noMatches;
+        ? format.fill(results.length === 1 ? search.oneResult : search.manyResults, { count: results.length })
+        : !characterStatus && (!workspaceStatus || term.length < minimumTermLength) && search.noMatches;
 
     return (
         <DialogContent>
@@ -85,7 +192,7 @@ export const PaletteSearch = ({ onNavigate }: { onNavigate: () => void }) => {
                 size='small'
                 label={search.inputLabel}
                 value={query}
-                onChange={event => { setQuery(event.target.value); setHighlightedPath(undefined); }}
+                onChange={event => { setQuery(event.target.value); setHighlightedKey(undefined); }}
                 slotProps={{ htmlInput: {
                     role: 'combobox',
                     autoComplete: 'off',
@@ -98,27 +205,53 @@ export const PaletteSearch = ({ onNavigate }: { onNavigate: () => void }) => {
                 sx={{ mt: 1 }}
             />
             <Typography role='status' variant='body2' color='text.secondary' sx={{ my: 1 }}>
-                {resultStatus}{' '}{characterStatus}
+                {[resultStatus, characterStatus, workspaceStatus].filter(Boolean).join(' ')}
             </Typography>
             {results.length > 0 && (
-                <List id={listId} role='listbox' aria-label={search.resultsLabel} disablePadding sx={{ maxHeight: 'min(45dvh, 24rem)', overflowY: 'auto' }}>
-                    {results.map(({ path, label, detail }, index) => (
-                        <ListItemButton
-                            component='li'
-                            role='option'
-                            key={path}
-                            id={`${listId}-${index}`}
-                            tabIndex={-1}
-                            aria-selected={index === activeIndex}
-                            selected={index === activeIndex}
-                            ref={index === activeIndex ? activeOption : undefined}
-                            onMouseDown={event => event.preventDefault()}
-                            onClick={() => openResult(path)}
-                        >
-                            <ListItemText primary={label} secondary={detail} />
-                        </ListItemButton>
-                    ))}
-                </List>
+                <Box id={listId} role='listbox' aria-label={search.resultsLabel} sx={{ maxHeight: 'min(45dvh, 24rem)', overflowY: 'auto' }}>
+                    {groups.map(group => {
+                        const headingId = `${listId}-${group.category}`;
+                        return (
+                            <Box key={group.category} role='group' aria-labelledby={headingId}>
+                                <Typography id={headingId} role='presentation' variant='overline' color='text.secondary' sx={{ display: 'block', px: 2, pt: 1 }}>
+                                    {search.category[group.category]}
+                                </Typography>
+                                <List role='presentation' disablePadding>
+                                    {group.results.map(result => {
+                                        const isActive = result === activeResult;
+                                        return (
+                                            <ListItemButton
+                                                component='li'
+                                                role='option'
+                                                key={result.key}
+                                                id={optionId(result)}
+                                                tabIndex={-1}
+                                                aria-selected={isActive}
+                                                selected={isActive}
+                                                ref={isActive ? activeOption : undefined}
+                                                onMouseDown={event => event.preventDefault()}
+                                                onClick={() => openResult(result)}
+                                                sx={{ gap: 1 }}
+                                            >
+                                                <ListItemText
+                                                    primary={result.label}
+                                                    secondary={result.detail || undefined}
+                                                    slotProps={{ primary: { noWrap: true }, secondary: { noWrap: true } }}
+                                                />
+                                                {result.isSample && <Chip size='small' variant='outlined' label={search.sampleData} sx={{ flexShrink: 0 }} />}
+                                            </ListItemButton>
+                                        );
+                                    })}
+                                </List>
+                                {group.total > group.results.length && (
+                                    <Typography role='presentation' variant='caption' color='text.secondary' sx={{ display: 'block', px: 2, pb: 0.5 }}>
+                                        {format.fill(search.moreInCategory, { shown: group.results.length, total: group.total })}
+                                    </Typography>
+                                )}
+                            </Box>
+                        );
+                    })}
+                </Box>
             )}
         </DialogContent>
     );

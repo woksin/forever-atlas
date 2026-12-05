@@ -1,7 +1,28 @@
-# Command palette
+# Command palette and workspace search
 
-Open **Search** in the top bar or press Ctrl+K / Cmd+K when not typing in a field. Use the arrow keys to move through results, Enter to open the highlighted result, and Escape to close. The dialog focuses the search field and returns focus on close.
+Open **Search** in the top bar or press Ctrl+K / Cmd+K when not typing in a field. Use the arrow keys (or Home / End) to move through results, Enter to open the highlighted result, and Escape to close. The dialog focuses the search field and returns focus on close.
 
-Search matches page labels and paths for shipped sidebar screens plus Welcome, and character names from the selected workspace's live `CharactersInWorkspace` directory. Matching is case-insensitive; a blank query lists the available pages and characters. Pages remain searchable while the directory loads or is unavailable. Character results open the existing detail page. Navigation carries the selected workspace in `?workspace=`, without copying filters from the previous page.
+Results are grouped by category. Two categories are matched in the browser and are available at once, also for a blank query:
 
-This is a navigation-only slice of the product specification's §11. Planned screens, items, quests, recipes, activities, other workspaces, and commands that change data are not indexed. The palette adds no backend or external search calls.
+- **Pages**: labels and paths of shipped sidebar screens plus Welcome.
+- **Characters**: names from the selected workspace's live `CharactersInWorkspace` directory. A result opens the character's detail page.
+
+From two typed characters the palette also asks the server, once per pause in typing, through `SearchWorkspace` (`ForeverAtlas/Workspaces/Search/Finding`, [ADR 0133](../../../docs/decisions/0133-global-search.md)):
+
+| Category | What is matched | Opens |
+|---|---|---|
+| Items | Names in the observed item catalog and of held items, or an exact item ID. Shows which characters hold it and the observed quantity. | Inventory, or the market item page when no character holds it |
+| Recipes | Recipes a character is recorded as knowing, with who knows them, and the synthetic fixture catalog's recipes | Professions |
+| Goals | Gold goal names | Ledger |
+| Quests | Quest names the addon exported for active quests, and the fixture catalog's quests | Progression → Quests |
+| Reputation | Faction names as the client showed them, and the fixture catalog's factions | Progression → Reputation |
+| Content timeline | The assertion text of timeline facts that are not rejected | Content |
+| Watchlist | Names of watched items, with the market scope | The market item page in that market scope |
+
+Matching is case-insensitive "contains" on the name. Names that start with the term come first. Each category shows at most 8 results and says how many matched. The term is cut to 64 characters.
+
+The search covers the selected workspace only. The server filters every workspace-scoped read by the workspace and reads per-character data only for that workspace's characters; an unknown or deleted workspace returns nothing. The content timeline and the fixture catalogs are shared reference data and are the same for every workspace.
+
+A result carries a **Sample data** chip when the workspace is a demo workspace or the name comes from a fixture catalog (every catalog quest, catalog recipe and catalog faction today). Navigation carries the selected workspace in `?workspace=`, without copying filters from the previous page.
+
+Not searched: collection goals and reputation goals by their own name (they carry only IDs), gear, raid plans, alerts, ledger entries, other workspaces, and commands that change data. Results open the screen that shows the entity; they do not yet select or filter it there.
