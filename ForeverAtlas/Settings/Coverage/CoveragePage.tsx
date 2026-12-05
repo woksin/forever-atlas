@@ -132,9 +132,12 @@ const AuctionatorConnectorRow = ({ workspaceId }: { workspaceId: string }) => {
     return (
         <TableRow>
             <TableCell>{text.auctionatorConnector}</TableCell>
-            <TableCell>{lastImportedAt
-                ? format.fill(text.lastAuctionatorConnectorImport, { when: format.dateTime(lastImportedAt) })
-                : text.noAuctionatorConnectorImport}</TableCell>
+            <TableCell>
+                {lastImportedAt
+                    ? format.fill(text.lastAuctionatorConnectorImport, { when: format.dateTime(lastImportedAt) })
+                    : text.noAuctionatorConnectorImport}
+                <Typography variant='body2' color='text.secondary'>{text.auctionatorConnectorHint}</Typography>
+            </TableCell>
         </TableRow>
     );
 };

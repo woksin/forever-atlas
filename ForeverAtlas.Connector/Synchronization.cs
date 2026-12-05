@@ -9,6 +9,7 @@ internal sealed record StableSnapshot(string Hash, string Text, DateTimeOffset F
 internal sealed class Synchronization(ConnectorSettings settings, string cursorPath, AppClient app)
 {
     readonly GeneratedCaches _caches = new(settings, cursorPath);
+    DateTimeOffset _nextWaitingCheck;
 
     internal static async Task<Dictionary<string, CursorEntry>> LoadCursor(string cursorPath, CancellationToken cancellationToken)
     {
@@ -19,10 +20,14 @@ internal sealed class Synchronization(ConnectorSettings settings, string cursorP
             ?? throw new InvalidDataException("The local cursor is invalid.");
     }
 
-    internal string Key(SavedFile source) => Hash(LocalFiles.Utf8.GetBytes(
-        $"{settings.LocalEndpoint()}\n{settings.WorkspaceId:N}\n{source.AccountToken:N}\n{settings.SourcePath(source)}"));
+    internal string Key(SavedFile source) => Key(settings, source, settings.SourcePath(source));
 
-    internal string AuctionatorKey(AuctionatorSource source, string path) => Hash(JsonSerializer.SerializeToUtf8Bytes(new
+    internal static string Key(ConnectorSettings settings, SavedFile source, string path) => Hash(LocalFiles.Utf8.GetBytes(
+        $"{settings.LocalEndpoint()}\n{settings.WorkspaceId:N}\n{source.AccountToken:N}\n{path}"));
+
+    internal string AuctionatorKey(AuctionatorSource source, string path) => AuctionatorKey(settings, source, path);
+
+    internal static string AuctionatorKey(ConnectorSettings settings, AuctionatorSource source, string path) => Hash(JsonSerializer.SerializeToUtf8Bytes(new
     {
         kind = "auctionator",
         endpoint = settings.LocalEndpoint(),
@@ -52,11 +57,11 @@ internal sealed class Synchronization(ConnectorSettings settings, string cursorP
         LocalFiles.VerifyNoLinks(cursorPath + ".lock");
         using var exclusive = new FileStream(cursorPath + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         var cursor = await LoadCursor(cursorPath, cancellationToken);
-        var watch = settings.Sources.Select(source => new WatchEntry(settings.SourcePath(source), Key(source), source, null))
+        var watch = settings.Sources.Select((source, index) => new WatchEntry(settings.SourcePath(source), Key(source), source, null) { Label = $"Source {index + 1}" })
             .Concat(settings.AuctionatorSources.Select(source =>
             {
                 var path = source.PathUnder(settings.WowRoots);
-                var entry = new WatchEntry(path, AuctionatorKey(source, path), null, source);
+                var entry = new WatchEntry(path, AuctionatorKey(source, path), null, source) { Label = $"Auctionator {source.Name}" };
                 // An existing file is not a new write just because the Connector started.
                 entry.MarkChecked(Stamp(path), 0);
                 return entry;
@@ -69,10 +74,21 @@ internal sealed class Synchronization(ConnectorSettings settings, string cursorP
                 if (entry.RetryAfter <= DateTimeOffset.UtcNow)
                     cursor = await Refresh(entry, changes, cursor, cancellationToken);
             }
+            ReportWaiting(watch, changes, cursor);
             await _caches.RefreshIfDue(app, cancellationToken);
             var wait = watch.Any(entry => entry.Failures > 0) ? TimeSpan.FromSeconds(2) : TimeSpan.FromMinutes(1);
             await changes.Wait(_caches.LimitWait(wait), cancellationToken);
         }
+    }
+
+    void ReportWaiting(WatchEntry[] watch, SourceChanges changes, Dictionary<string, CursorEntry> cursor)
+    {
+        var now = DateTimeOffset.UtcNow;
+        if (now < _nextWaitingCheck) return;
+        _nextWaitingCheck = now + GameWriteHint.QuietPeriod;
+        var gameAppearsRunning = GameWriteHint.LatestGameStart() is not null;
+        foreach (var entry in watch)
+            entry.ReportWaiting(gameAppearsRunning, cursor.GetValueOrDefault(entry.Key)?.SyncedAt, now, changes.Revision(entry.Path));
     }
 
     async Task<Dictionary<string, CursorEntry>> Refresh(WatchEntry entry, SourceChanges changes,
@@ -131,7 +147,11 @@ internal sealed class Synchronization(ConnectorSettings settings, string cursorP
 
     sealed record WatchEntry(string Path, string Key, SavedFile? Source, AuctionatorSource? Auctionator)
     {
-        (long, DateTime)? _lastStamp;
+        public required string Label { get; init; }
+
+        (long Length, DateTime LastWrite)? _lastStamp;
+        DateTimeOffset _lastObservedChange;
+        bool _waitingHintShown;
         long _revision;
         DateTimeOffset _recheckAfter;
 
@@ -148,12 +168,27 @@ internal sealed class Synchronization(ConnectorSettings settings, string cursorP
             return false;
         }
 
-        public void MarkChecked((long, DateTime) stamp, long revision)
+        public void MarkChecked((long Length, DateTime LastWrite) stamp, long revision)
         {
+            if (_lastStamp != stamp || _revision != revision)
+            {
+                _lastObservedChange = DateTimeOffset.UtcNow;
+                _waitingHintShown = false;
+            }
             _lastStamp = stamp;
             _revision = revision;
             _recheckAfter = DateTimeOffset.UtcNow.AddMinutes(1);
             Failures = 0;
+        }
+
+        public void ReportWaiting(bool gameAppearsRunning, DateTimeOffset? lastSync, DateTimeOffset now, long revision)
+        {
+            if (_waitingHintShown || Failures > 0) return;
+            if (revision != _revision || now - _lastObservedChange < GameWriteHint.QuietPeriod) return;
+            if (_lastStamp is not { Length: > 0 and <= LocalFiles.SnapshotLimit } stamp) return;
+            if (GameWriteHint.For(stamp.LastWrite, lastSync, now, gameAppearsRunning) is not { } hint) return;
+            _waitingHintShown = true;
+            Console.WriteLine($"{Label}: {hint}");
         }
 
         public void DelayRetry()
