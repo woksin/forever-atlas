@@ -7,6 +7,7 @@ using Cratis.Chronicle.ReadModels;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Economy.Pricing;
+using ForeverAtlas.Goals.Tree;
 using ForeverAtlas.Market;
 using ForeverAtlas.Market.Analytics;
 using ForeverAtlas.Market.Opportunities;
@@ -62,6 +63,8 @@ public class when_another_workspace_uses_the_same_market : Specification
         {
             models.GetInstanceById<WorkspaceContents>(character.WorkspaceId.Value)
                 .Returns(Task.FromResult<WorkspaceContents?>(new(character.WorkspaceId, false, [character.Id.Value], [])));
+            models.GetInstanceById<GoalTree>(character.WorkspaceId.Value)
+                .Returns(Task.FromResult<GoalTree?>(new(character.WorkspaceId, [], false)));
         }
         Rows(models, owner, other);
         Rows(models, new WorkspaceItemScan(WorkspaceScanItemId.For(owner.WorkspaceId, market, 414), owner.WorkspaceId, market, 414, []));

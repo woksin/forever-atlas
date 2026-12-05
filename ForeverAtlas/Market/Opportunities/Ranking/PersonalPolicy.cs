@@ -1,3 +1,4 @@
+using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Market.Deals.Finding;
 using ForeverAtlas.Market.Deals.Preferences;
 using ForeverAtlas.Market.Opportunities.Personal;
@@ -18,7 +19,7 @@ internal sealed record PersonalPolicy(long? ProgressionCopper, RiskLimits Limits
         var planning = await models.GetInstanceById<PlanningPreferences>(workspace.Value);
         var scans = await models.Current<WorkspaceItemScan>(row => row.WorkspaceId == workspace && row.MarketKey == market);
         var positions = await models.Current<Position>(row => row.WorkspaceId == workspace && row.MarketKey == market);
-        return new(await ProgressionProtection.Read(player, models), new(GoldFloorCopper: planning?.ReserveCopper),
+        return new(await ProgressionProtection.Read(workspace, player.IsDemo, player.AsOf, models), new(GoldFloorCopper: planning?.ReserveCopper),
             await SellPreferences.Load(workspace, models), await DealPreferences.Load(workspace, models),
             scans.ToDictionary(row => row.ItemId), positions.Where(row => row.Quantity > 0).Select(row => row.ItemId).ToHashSet());
     }

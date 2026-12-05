@@ -106,10 +106,10 @@ internal sealed class PersonalEvaluation(IBookHistory history, OpportunityFixtur
             new(book.Market, book.Item, book.Evidence.Source, book.Evidence.ObservedAt, book.Evidence.RetrievedAt, book.Evidence.ValidUntil,
                 null, purchaseDepth, option.Cost is not null && sameSnapshot), stock,
             option.Plan is { } plan ? new(plan.RecipeId, cooldowns.Length > 0 ? true : null) : null,
-            new(TransferFeasible: option.Cost is not null && sameSnapshot ? true : null, FeesValid: feeCheck,
-                HasModeledExit: null, ConfidenceAdequate: policy.Confidence(row.ItemNumber, strategy, book.Evidence, player.AsOf),
+            new(TransferFeasible: strategy == PersonalStrategy.SpeculativeBuy && option.Cost is not null && sameSnapshot ? true : null,
+                FeesValid: feeCheck, HasModeledExit: null, ConfidenceAdequate: policy.Confidence(row.ItemNumber, strategy, book.Evidence, player.AsOf),
                 ConcentrationAllowed: null, AvoidsEssentialMarketCornering: null,
-                IndependentOfSellerMisconduct: true, // Sensitivity uses only prices and costs, no seller behavior assumptions.
+                IndependentOfSellerMisconduct: null,
                 BuysLessThanRemainingSupply: depthUnits is { } supply && option.Units > 0 ? option.Units < supply : null,
                 HasOpenItemExposure: row.ItemNumber is { } item ? policy.OpenPositions.Contains(item) : null,
                 IndependentlyProfitableOnNewEvidence: null,
