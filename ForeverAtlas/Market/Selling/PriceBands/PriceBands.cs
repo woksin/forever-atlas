@@ -1,6 +1,7 @@
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Market.Auctions.Monitoring;
 using ForeverAtlas.Market.Prices.History;
 using ForeverAtlas.Market.Selling.Outcomes;
@@ -98,16 +99,37 @@ public record ItemPriceBandHistory(
         models.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId),
         Observable.Timer(TimeSpan.Zero, _reevaluateEvery),
         (characters, _) => characters.Select(OwnAuction.MarketOf).OfType<MarketKey>().Distinct().ToArray())
-        .Select(markets => Observable.FromAsync(async () =>
-        {
-            var found = new List<ItemPriceHistory>();
-            foreach (var market in markets)
-            {
-                if (await models.GetInstanceById<ItemPriceHistory>(MarketItemId.For(market, itemId).Value) is { IsFixture: false } history) found.Add(history);
-            }
-            return found.ToArray();
-        }))
+        .Select(markets => Observable.FromAsync(() => LoadHistories(markets, itemId, models)))
         .Switch();
+
+    static async Task<ItemPriceHistory[]> LoadHistories(IEnumerable<MarketKey> markets, int itemId, IReadModels models)
+    {
+        var found = new List<ItemPriceHistory>();
+        foreach (var market in markets)
+        {
+            if (await models.GetInstanceById<ItemPriceHistory>(MarketItemId.For(market, itemId).Value) is { IsFixture: false } history) found.Add(history);
+        }
+        return found.ToArray();
+    }
+
+    internal static async Task<Dictionary<int, PriceBandOutcomes[]>> ForItems(
+        WorkspaceId workspaceId, IReadOnlySet<int> itemIds, AuctionOutcomeHistory.OutcomeSelection selection, IReadModels models)
+    {
+        var result = new Dictionary<int, PriceBandOutcomes[]>();
+        if (itemIds.Count == 0) return result;
+
+        var logs = await models.Current<ObservedListingLog>(log => log.WorkspaceId == workspaceId && !log.IsSample);
+        var characters = await models.Current<CharacterDetail>(character => character.WorkspaceId == workspaceId && !character.IsDemo);
+        var markets = characters.Select(OwnAuction.MarketOf).OfType<MarketKey>().Distinct().ToArray();
+        var outcomes = selection.Outcomes.ToLookup(entry => entry.Item.Id);
+        var postings = selection.Postings.ToLookup(posting => posting.ItemId);
+        foreach (var itemId in itemIds)
+        {
+            var histories = await LoadHistories(markets, itemId, models);
+            result[itemId] = Summarize(outcomes[itemId], postings[itemId], itemId, new(logs, characters, histories)).Bands;
+        }
+        return result;
+    }
 
     static ItemPriceBandHistory Result(int outcomes, int priceUnknown, int noMarketValue, IEnumerable<Observation> banded)
     {
@@ -129,13 +151,20 @@ public record ItemPriceBandHistory(
     static ItemPriceBandHistory Summarize(AuctionOutcomeHistory.OutcomeEvidence evidence, int itemId, ListingEvidence listed, DateTimeOffset now)
     {
         var selection = AuctionOutcomeHistory.Select(evidence, new(null, itemId), now);
-        var listings = Listings(itemId, listed, selection.Postings).ToLookup(listing => (listing.CharacterId, listing.IsJournalator));
+        return Summarize(selection.Outcomes, selection.Postings, itemId, listed);
+    }
+
+    static ItemPriceBandHistory Summarize(
+        IEnumerable<AuctionOutcomeHistory.IdentifiedOutcome> outcomes, IEnumerable<AuctionOutcomeHistory.LoggedPosting> postings,
+        int itemId, ListingEvidence listed)
+    {
+        var listings = Listings(itemId, listed, postings).ToLookup(listing => (listing.CharacterId, listing.IsJournalator));
         var banded = new List<Observation>();
         var priceUnknown = 0;
         var noMarketValue = 0;
 
         // Listings and outcomes are compared within one character and one source, as the outcome counts are.
-        foreach (var group in selection.Outcomes.Select(entry => entry.Row).GroupBy(row => (row.CharacterId, row.IsJournalator)))
+        foreach (var group in outcomes.Select(entry => entry.Row).GroupBy(row => (row.CharacterId, row.IsJournalator)))
         {
             var claims = group.Select(outcome => (Outcome: outcome, Candidates: listings[group.Key].Where(listing => Fits(listing, outcome)).ToArray()))
                 .ToArray();
@@ -152,7 +181,7 @@ public record ItemPriceBandHistory(
             }
         }
 
-        return Result(selection.Outcomes.Length, priceUnknown, noMarketValue, banded);
+        return Result(banded.Count + priceUnknown + noMarketValue, priceUnknown, noMarketValue, banded);
     }
 
     static IEnumerable<Listing> Listings(int itemId, ListingEvidence listed, IEnumerable<AuctionOutcomeHistory.LoggedPosting> postings)
@@ -186,7 +215,7 @@ public record ItemPriceBandHistory(
             ? ask
             : null;
 
-    static string? BandOf(decimal unitBuyout, long? marketValue) => marketValue is not { } value ? null
+    internal static string? BandOf(decimal unitBuyout, long? marketValue) => marketValue is not { } value || value <= 0 ? null
         : unitBuyout * 100 <= (decimal)value * LowerBound ? Below
         : unitBuyout * 100 <= (decimal)value * UpperBound ? Near
         : Above;

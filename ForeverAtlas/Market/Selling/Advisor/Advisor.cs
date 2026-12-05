@@ -4,6 +4,7 @@ using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.Restock;
 using ForeverAtlas.Inventory.Restock.Listing;
 using ForeverAtlas.Market.Prices.Current;
+using ForeverAtlas.Market.Selling.ListingValues;
 using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Progression.Gear.GearSets;
 using ForeverAtlas.Progression.RaidPrep;
@@ -23,11 +24,23 @@ public record SellAdvice(
     SellQuote? Auction, SellFeeEvidence? Fees, SellVendorEvidence? Vendor, long? AuctionUnitCopper,
     long? AfterCutCopper, long? ProceedsCopper, DateTimeOffset? EvidenceExpiresAt)
 {
+    public ListingValue? SellThroughValue { get; init; }
+
     internal SellProtection Protection { get; init; }
     internal string? CacheReasonCode { get; init; }
 
-    public static Task<IEnumerable<SellAdvice>> SellOrKeep(WorkspaceId workspaceId, CharacterId? characterId, IReadModels models, TimeProvider clock) =>
-        Calculate(workspaceId, characterId, models, clock, allowFixture: true);
+    public static async Task<IEnumerable<SellAdvice>> SellOrKeep(WorkspaceId workspaceId, CharacterId? characterId, IReadModels models, TimeProvider clock)
+    {
+        var rows = (await Calculate(workspaceId, characterId, models, clock, allowFixture: true)).ToArray();
+        var quotes = rows.Select(ListingQuoteFor).ToArray();
+        var estimates = await ListingValueCalculator.ForQuotes(workspaceId, quotes, models, clock.GetUtcNow());
+        return rows.Select((row, index) => row with { SellThroughValue = estimates[index] }).ToArray();
+    }
+
+    static ListingQuote? ListingQuoteFor(SellAdvice row) => row is
+        { Decision: SellDecision.Post, Auction: { IsFixture: false } auction, AuctionUnitCopper: { } target, AfterCutCopper: { } afterCut }
+            ? new(row.ItemId, target, auction.AskCopper, afterCut, row.Fees?.DepositCopper)
+            : null;
 
     internal static async Task<IEnumerable<SellAdvice>> Calculate(
         WorkspaceId workspaceId, CharacterId? characterId, IReadModels models, TimeProvider clock, bool allowFixture)

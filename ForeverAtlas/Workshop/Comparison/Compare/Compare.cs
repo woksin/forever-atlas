@@ -1,6 +1,8 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Inventory.Holdings;
+using ForeverAtlas.Market;
+using ForeverAtlas.Market.Selling.ListingValues;
 using ForeverAtlas.Professions.Catalog;
 using ForeverAtlas.Professions.Matrix;
 using ForeverAtlas.Workspaces;
@@ -43,6 +45,17 @@ public record WorkshopComparison(
         WorkspaceId workspaceId, string marketKey, IReadModels rm, TimeProvider clock,
         IEnumerable<IItemPriceLookup> priceLookups, IVendorPriceLookup vendorPrices) =>
         Compare(workspaceId, marketKey, rm, clock, priceLookups, vendorPrices);
+
+    public static async Task<WorkshopComparison> CompareWithListingValuesForWorkspace(
+        WorkspaceId workspaceId, string marketKey, MarketKey? listingMarketKey, IReadModels rm, TimeProvider clock,
+        IEnumerable<IItemPriceLookup> priceLookups, IVendorPriceLookup vendorPrices)
+    {
+        var comparison = await CompareWithVendorFloorsForWorkspace(workspaceId, marketKey, rm, clock, priceLookups, vendorPrices);
+        if (comparison.IsDemo || listingMarketKey is null) return comparison;
+
+        var listingValues = new CraftListingValues(priceLookups, rm, clock);
+        return comparison with { Recipes = await listingValues.AddTo(comparison.Recipes, workspaceId, listingMarketKey) };
+    }
 
     static async Task<WorkshopComparison> Compare(
         WorkspaceId workspaceId,
@@ -306,6 +319,7 @@ public record RecipeComparison(
     IEnumerable<ReagentLine> Reagents)
 {
     public string CatalogSource { get; init; } = "synthetic";
+    public ListingValue? SellThroughValue { get; init; }
     public int? MaxOutputQuantity { get; init; }
     public IEnumerable<RecipeProvenance> Observations { get; init; } = [];
     public VendorFloorQuote? VendorFloor { get; init; }
