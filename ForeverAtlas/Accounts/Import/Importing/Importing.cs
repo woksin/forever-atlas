@@ -39,11 +39,11 @@ public record ImportAccountExport(WorkspaceId WorkspaceId, [property: NotAudited
     }
 
     public async Task<IEnumerable<EventForEventSourceId>> Handle(
-        ImportBatch? existing, ImportWorkspaceDecision workspace, IDecisionReads reads, CancellationToken cancellationToken, IHttpContextAccessor? requests = null)
+        ImportBatch? existing, ImportWorkspaceDecision workspace, IDecisionReads reads, CancellationToken cancellationToken, IHttpContextAccessor requests)
     {
         if (existing is not null) return [];
         var observations = Translate(workspace);
-        if (!BuffEvidence.CanReadPersonalLog(requests?.HttpContext))
+        if (!BuffEvidence.CanReadPersonalLog(requests.HttpContext))
             observations = observations.Where(observation => observation.Event is not PersonalWorldBuffGainsObserved);
         return await WithoutCompletedTransfers(observations, reads, cancellationToken);
     }

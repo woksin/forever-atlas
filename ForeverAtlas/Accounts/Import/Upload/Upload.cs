@@ -19,7 +19,7 @@ namespace ForeverAtlas.Accounts.Import.Upload;
 public record PreviewSavedVariables(WorkspaceId WorkspaceId, [property: NotAudited] string Content, Guid? AccountToken = null)
 {
     [Unprotected("Preview is advisory and appends no events; confirmation protects the import decision.")]
-    public async Task<Result<ImportPreview, ValidationResult>> Provide(IReadModels rm, CancellationToken cancellationToken, IHttpContextAccessor? requests = null)
+    public async Task<Result<ImportPreview, ValidationResult>> Provide(IReadModels rm, CancellationToken cancellationToken, IHttpContextAccessor requests)
     {
         var parsed = LuaDataParser.Parse(Content, LuaParseLimits.Default);
         if (parsed.Error is { } parseError)
@@ -59,7 +59,7 @@ public record PreviewSavedVariables(WorkspaceId WorkspaceId, [property: NotAudit
             return ValidationResult.Error(normalized.Errors[0], [nameof(Content)]);
         }
 
-        return await ImportPreview.Build(WorkspaceId, BuffEvidence.CanReadPersonalLog(requests?.HttpContext) ? export : BuffEvidence.WithoutPersonalLog(export),
+        return await ImportPreview.Build(WorkspaceId, BuffEvidence.CanReadPersonalLog(requests.HttpContext) ? export : BuffEvidence.WithoutPersonalLog(export),
             format, normalized.Warnings, rm, cancellationToken);
     }
 

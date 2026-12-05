@@ -13,12 +13,12 @@ namespace ForeverAtlas.Accounts.Import.Portable;
 public record PreviewPortableExport(WorkspaceId WorkspaceId, [property: NotAudited] AccountExport Export)
 {
     [Unprotected("Preview is advisory and appends no events; confirmation protects the import decision.")]
-    public async Task<Result<ImportPreview, ValidationResult>> Handle(IReadModels rm, CancellationToken cancellationToken, IHttpContextAccessor? requests = null)
+    public async Task<Result<ImportPreview, ValidationResult>> Handle(IReadModels rm, CancellationToken cancellationToken, IHttpContextAccessor requests)
     {
         var validation = await new ImportAccountExportValidator().ValidateAsync(new ImportAccountExport(WorkspaceId, Export), cancellationToken);
         if (!validation.IsValid)
             return ValidationResult.Error("The file is not a supported canonical account export.", [nameof(Export)]);
-        return await ImportPreview.Build(WorkspaceId, BuffEvidence.CanReadPersonalLog(requests?.HttpContext) ? Export : BuffEvidence.WithoutPersonalLog(Export),
+        return await ImportPreview.Build(WorkspaceId, BuffEvidence.CanReadPersonalLog(requests.HttpContext) ? Export : BuffEvidence.WithoutPersonalLog(Export),
             "Portable JSON", [], rm, cancellationToken);
     }
 }
