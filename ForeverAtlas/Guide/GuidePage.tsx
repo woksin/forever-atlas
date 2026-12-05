@@ -3,6 +3,7 @@
 
 import { Alert, Stack, Typography } from '@mui/material';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
+import { CollectionCoverage } from '../Collections/Catalog/Coverage/CollectionCoverage';
 import { CollectionGoalForm } from '../Collections/Goals/Setting/CollectionGoalForm';
 import { GoalProgress } from '../Collections/Goals/Progress/GoalProgress';
 import { OpportunityPlan } from '../Goals/Opportunities/Planning/OpportunityPlan';
@@ -14,6 +15,7 @@ export const GuidePage = () => {
         {selected ? <Stack spacing={3} key={selected.id.toString()}>
             <Alert severity='info'>{selected.isDemo && 'Demo workspace. '}These goals belong to this workspace. Collection ownership has not been imported. In-game account scope, availability and sources are unknown.</Alert>
             <GoalProgress workspaceId={selected.id} />
+            <CollectionCoverage workspaceId={selected.id} />
             <CollectionGoalForm workspaceId={selected.id} />
             <OpportunityPlan workspaceId={selected.id} />
         </Stack> : <Typography>{isLoading ? 'Loading workspaces…' : isFailed ? 'Workspaces could not be loaded.' : 'Choose or create a workspace to track goals.'}</Typography>}
