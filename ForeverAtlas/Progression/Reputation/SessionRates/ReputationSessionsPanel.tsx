@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Box, Button, MenuItem, TextField, Typography } from '@mui/material';
 import type { Guid } from '@cratis/fundamentals';
+import { formatRange } from '../../../Design/evidence';
 import { formatRelative } from '../../../Design/format';
 import { SetFarmSessionReputationGoal } from '../../../Farming/Sessions/SettingReputationGoal/SettingReputationGoal';
 import { fillTemplate } from '../../../Localization/fillTemplate';
@@ -46,10 +47,10 @@ export const ReputationSessionsPanel = ({ workspaceId, characterId, rate, availa
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
             <Typography variant='subtitle2' component='h4'>{text.title}</Typography>
             <Typography variant='body2'>{rate.perHour ? fillTemplate(text.rate, {
-                low: number.format(rate.perHour.low), high: number.format(rate.perHour.high), count: rate.sampleCount,
+                range: formatRange(number.format(rate.perHour.low), number.format(rate.perHour.high), locale), count: rate.sampleCount,
             }) : fillTemplate(text.belowMinimum, { count: rate.sampleCount, minimum: rate.minimumSamples })}</Typography>
             {!reached && <Typography variant='body2'>{rate.hoursToGoal ? fillTemplate(text.eta, {
-                low: number.format(rate.hoursToGoal.low), high: number.format(rate.hoursToGoal.high), when: age(rate.currentObservedAt),
+                range: formatRange(number.format(rate.hoursToGoal.low), number.format(rate.hoursToGoal.high), locale), when: age(rate.currentObservedAt),
             }) : text.etaUnknown}</Typography>}
             <Typography variant='caption' color='text.secondary'>{text.note}</Typography>
             {rate.linkedSessions.map(({ session, before, after, netReputation }) => (

@@ -1,4 +1,3 @@
-using ForeverAtlas.Staleness;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Agenda.Instances.Observing;
 using ForeverAtlas.Agenda.Instances.Tracking;
@@ -6,6 +5,7 @@ using ForeverAtlas.Agenda.Lockouts.Observing;
 using ForeverAtlas.Agenda.Timers;
 using ForeverAtlas.Agenda.Timers.Listing;
 using ForeverAtlas.Characters.Roster.Directory;
+using ForeverAtlas.Staleness;
 using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Agenda.Lockouts.Matrix;

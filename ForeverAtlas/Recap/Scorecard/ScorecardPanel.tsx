@@ -12,6 +12,7 @@ import { formatDuration, formatRate, formatSignedCopper } from '../../Farming/mo
 import { fillTemplate } from '../../Localization/fillTemplate';
 import { recapText } from '../recapText';
 import { AdviceWeek, LootWeek, ScorecardForWorkspace } from './Scorecard';
+import { formatRange } from '../../Design/evidence';
 
 type Format = (copper: number | undefined | null) => string;
 
@@ -41,7 +42,7 @@ export const ScorecardPanel = ({ workspaceId, timeZone }: { workspaceId: Guid; t
         value === undefined || value === null ? text.unknown : fillTemplate(text.percent, { value: whole.format(value) });
     // An unknown upper end stays open; it is never closed with the lower end.
     const range = (low: string, high: string | undefined, same: boolean) =>
-        high === undefined ? fillTemplate(text.atLeast, { low }) : same ? low : fillTemplate(text.range, { low, high });
+        high === undefined ? fillTemplate(text.atLeast, { low }) : same ? low : formatRange(low, high, locale);
     const known = (value: number | undefined | null) => value === undefined || value === null ? undefined : value;
 
     const adviceRow = (week: AdviceWeek) => {

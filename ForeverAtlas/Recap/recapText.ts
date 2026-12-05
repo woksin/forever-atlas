@@ -195,7 +195,6 @@ export const recapText = defineTranslations('en', {
         notEnough: 'Not enough evidence (fewer than {minimum})',
         week: 'Week of',
         unknown: 'Unknown',
-        range: '{low} to {high}',
         atLeast: 'at least {low} (unsold loot not fully priced)',
         percent: '{value}%',
         advice: {
@@ -416,7 +415,6 @@ export const recapText = defineTranslations('en', {
             notEnough: 'Ikke nok grunnlag (færre enn {minimum})',
             week: 'Uke fra',
             unknown: 'Ukjent',
-            range: '{low} til {high}',
             atLeast: 'minst {low} (usolgt loot er ikke fullt priset)',
             percent: '{value} %',
             advice: {

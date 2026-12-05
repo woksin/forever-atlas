@@ -28,6 +28,7 @@ import { DemoChip, EstimateChip, FixtureNotice, KnowledgeChip, Money, NoteList, 
 import { QueryState } from '../Design/QueryState';
 import { useRefreshOn } from '../Design/useRefreshOn';
 import { scrollTableSx } from '../Design/responsive';
+import { formatRange } from '../Design/evidence';
 
 const marketKey = 'default';
 const useSaleBasisLabel = () => {
@@ -101,7 +102,7 @@ const ObservationSummary = ({ recipe }: { recipe: RecipeComparison }) => {
     return (
         <Typography variant='body2' color='text.secondary'>
             {format.fill(text.observedBy, { observations: recipe.observations.map(row => `${row.characterName} (${format.dateTime(row.observedAt)})`).join(', ') })}
-            {variableOutput ? format.fill(text.variableOutput, { min: recipe.outputQuantity, max: recipe.maxOutputQuantity ?? 0 }) : ''}
+            {variableOutput ? format.fill(text.variableOutput, { range: formatRange(String(recipe.outputQuantity), String(recipe.maxOutputQuantity ?? 0), format.locale) }) : ''}
         </Typography>
     );
 };

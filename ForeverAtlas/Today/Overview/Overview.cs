@@ -1,8 +1,8 @@
-using ForeverAtlas.Staleness;
 using System.Reactive;
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Directory;
+using ForeverAtlas.Staleness;
 using ForeverAtlas.Workspaces;
 using Subject = System.Reactive.Subjects.Subject;
 

@@ -1,4 +1,5 @@
 using ForeverAtlas.Staleness;
+
 namespace ForeverAtlas.Market.Auctions.Monitoring;
 
 public enum AuctionComparison

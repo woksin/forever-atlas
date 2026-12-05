@@ -8,7 +8,7 @@ export const progressionText = defineTranslations('en', {
     common: {
         unknown: 'Unknown',
         timeUnknown: 'Time unknown',
-        minutesRange: '{low}–{high} min (estimate)',
+        minutesRange: '{range} min (estimate)',
         minutesSingle: '{minutes} min (estimate)',
         demoData: 'DEMO DATA',
         notAccepted: 'The change was not accepted.',
@@ -61,7 +61,7 @@ export const progressionText = defineTranslations('en', {
         common: {
             unknown: 'Ukjent',
             timeUnknown: 'Ukjent tid',
-            minutesRange: '{low}–{high} min (anslag)',
+            minutesRange: '{range} min (anslag)',
             minutesSingle: '{minutes} min (anslag)',
             demoData: 'DEMODATA',
             notAccepted: 'Endringen ble ikke godtatt.',

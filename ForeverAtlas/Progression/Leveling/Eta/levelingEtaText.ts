@@ -18,7 +18,7 @@ export const levelingEtaText = defineTranslations('en', {
     playedSample: '{count} completed levels sampled from /played snapshots.',
     calendarSample: '{count} completed levels sampled from Forever Atlas or AutoBiographer level-up moments.',
     insufficient: 'Not enough evidence. At least two timed level-ups are needed.',
-    range: '{low}–{high} (median {middle})',
+    range: '{range} (median {middle})',
     underMinute: 'Under 1 minute',
     method: 'Projects the pace of up to five recent completed levels. Assumes a similar pace and treats the current level as a full level; progress within it is not deducted.',
 }, {
@@ -37,7 +37,7 @@ export const levelingEtaText = defineTranslations('en', {
         playedSample: '{count} fullførte nivåer målt med /played-registreringer.',
         calendarSample: '{count} fullførte nivåer målt fra nivåopprykk i Forever Atlas eller AutoBiographer.',
         insufficient: 'Ikke nok data. Minst to nivåopprykk med målt varighet kreves.',
-        range: '{low}–{high} (median {middle})',
+        range: '{range} (median {middle})',
         underMinute: 'Under 1 minutt',
         method: 'Anslaget bruker tempoet fra opptil fem nylig fullførte nivåer. Det forutsetter lignende tempo og regner nåværende nivå som et helt nivå, uten å trekke fra fremgang på nivået.',
     },

@@ -9,6 +9,7 @@ import { Guid } from '@cratis/fundamentals';
 import { Activity, Gold, Plan, eligibilityColors, riskClass } from './adviceTypes';
 import { ActivityActions } from '../../Actions/ActivityActions';
 import { Money, NoteList, Panel, formatSignedCopper } from '../../../Design/Planning';
+import { formatRange } from '../../../Design/evidence';
 import { formatRelative } from '../../../Design/format';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { labelOf, todayText } from '../../todayText';
@@ -25,7 +26,7 @@ export const GoldRangeText = ({ gold, unknownReason }: { gold: Gold | undefined;
             <Box component='span' title={gold.basis}>
                 {gold.lowCopper === gold.highCopper
                     ? <>{signed(gold.midCopper)} <Typography component='span' variant='caption' color='text.secondary'>{text.pointEstimate}</Typography></>
-                    : <>{format.fill(text.range, { low: signed(gold.lowCopper), high: signed(gold.highCopper) })} <Typography component='span' variant='caption' color='text.secondary'>{format.fill(text.middle, { mid: signed(gold.midCopper) })}</Typography></>}
+                    : <>{formatRange(signed(gold.lowCopper), signed(gold.highCopper), format.locale)} <Typography component='span' variant='caption' color='text.secondary'>{format.fill(text.middle, { mid: signed(gold.midCopper) })}</Typography></>}
             </Box>
         )
         : <Box component='span' title={unknownReason}>{text.unknown}</Box>;
@@ -184,7 +185,7 @@ export const SessionPlanPanel = ({ plan, activities }: { plan: Plan; activities:
                 <Typography variant='body2' color='text.secondary' sx={{ mt: 1 }}>
                     {plan.midCopper == null
                         ? text.noGoldTotal
-                        : format.fill(text.sum, { low: signed(plan.lowCopper ?? 0), high: signed(plan.highCopper ?? 0), mid: signed(plan.midCopper) })}
+                        : format.fill(text.sum, { range: formatRange(signed(plan.lowCopper ?? 0), signed(plan.highCopper ?? 0), format.locale), mid: signed(plan.midCopper) })}
                     {plan.stepsWithoutEstimate > 0 && ` ${format.fill(text.withoutEstimate, { count: plan.stepsWithoutEstimate })}`}
                 </Typography>
             )}

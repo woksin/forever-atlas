@@ -4,6 +4,7 @@
 import { ReactNode } from 'react';
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Alert, Box, Chip, Paper, Typography } from '@mui/material';
+import { WithGlossary } from '../Glossary/GlossaryHint';
 import { formatCopper, formatRelative } from './format';
 import { designText } from './designText';
 
@@ -31,12 +32,12 @@ export const KnowledgeChip = ({ knowledge }: { knowledge: string | undefined }) 
 
 export const EstimateChip = ({ label }: { label?: string }) => {
     const { evidence } = useTranslation(designText);
-    return <Chip size='small' variant='outlined' color='info' label={label ?? evidence.estimate} />;
+    return <WithGlossary term='estimate'><Chip size='small' variant='outlined' color='info' label={label ?? evidence.estimate} /></WithGlossary>;
 };
 
 export const DemoChip = () => {
     const { evidence } = useTranslation(designText);
-    return <Chip size='small' color='warning' label={evidence.demo} />;
+    return <WithGlossary term='demo'><Chip size='small' color='warning' label={evidence.demo} /></WithGlossary>;
 };
 
 /** Evidence label for where a price comes from. */

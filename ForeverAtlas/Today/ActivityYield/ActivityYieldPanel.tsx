@@ -13,6 +13,7 @@ import { ActivityYieldForWorkspace } from './ActivityYield';
 import type { ActivityYieldComparison, ActivityYieldRow } from './ActivityYield';
 import { activityYieldText } from './activityYieldText';
 import { YieldActivity } from './YieldActivity';
+import { formatRange } from '../../Design/evidence';
 
 const periods = [7, 30, 90];
 
@@ -28,7 +29,7 @@ const YieldResults = ({ data }: { data: ActivityYieldComparison }) => {
     const gold = new Intl.NumberFormat(format.locale, { maximumFractionDigits: 2 });
 
     const observedRange = ({ lowCopperPerHour: low, highCopperPerHour: high }: ActivityYieldRow) =>
-        low == null || high == null ? text.insufficient : format.fill(text.range, { low: gold.format(low / 10000), high: gold.format(high / 10000) });
+        low == null || high == null ? text.insufficient : format.fill(text.range, { range: formatRange(gold.format(low / 10000), gold.format(high / 10000), format.locale) });
 
     return <>
         <Typography variant='body2' color='text.secondary'>

@@ -21,6 +21,7 @@ import { RestockInWorkspace, RestockOverview } from './Shortfall/Shortfall';
 import { inventoryText } from '../inventoryText';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { panelPadding, scrollTableSx } from '../../Design/responsive';
+import { formatRange } from '../../Design/evidence';
 
 type RestockCharacter = RestockOverview['characters'][number];
 type RestockLine = RestockCharacter['lines'][number];
@@ -59,7 +60,7 @@ const Consumption = ({ estimate }: { estimate: RestockLine['consumption'] }) => 
     const format = useMessageFormat();
     if (!estimate) return text.notEnoughSamples;
     const label = estimate.minimumPerWeek == null || estimate.maximumPerWeek == null ? text.notEnoughSamples
-        : format.fill(text.perWeek, { low: format.number(estimate.minimumPerWeek, 1), high: format.number(estimate.maximumPerWeek, 1) });
+        : format.fill(text.perWeek, { range: formatRange(format.number(estimate.minimumPerWeek, 1), format.number(estimate.maximumPerWeek, 1), format.locale) });
     return (
         <>
             {label}
@@ -79,7 +80,7 @@ const StockLifetime = ({ days, observed = false }: {
     const format = useMessageFormat();
     if (!days) return null;
     const label = days.maximum > 0 && days.maximum < 1 ? (observed ? text.observedUnderOneDay : text.targetUnderOneDay)
-        : format.fill(observed ? text.observedLifetime : text.targetLifetime, { low: Math.floor(days.minimum), high: Math.ceil(days.maximum) });
+        : format.fill(observed ? text.observedLifetime : text.targetLifetime, { range: formatRange(String(Math.floor(days.minimum)), String(Math.ceil(days.maximum)), format.locale) });
     return <Typography variant='body2' color='text.secondary'>{label}</Typography>;
 };
 
