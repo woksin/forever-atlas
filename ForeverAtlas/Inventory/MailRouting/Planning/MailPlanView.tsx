@@ -1,6 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useSearchParams } from 'react-router-dom';
+import { useRevealLinkedRow } from '../../../Design/useRevealLinkedRow';
 import { Alert, Box, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { useTranslation } from '@cratis/arc.react';
 import { Fragment } from 'react';
@@ -76,7 +78,9 @@ const MailLineChip = ({ line, capacity }: { line: Line; capacity: CapacityByDest
     return <Chip size='small' variant={isReady ? 'filled' : 'outlined'} color={isReady ? 'success' : 'warning'} label={label} />;
 };
 
-const Lines = ({ lines, names, label, capacity }: { lines: Line[]; names: ItemNames; label: string; capacity: CapacityByDestination }) => {
+const Lines = ({ lines, names, label, capacity, sourceId }: { lines: Line[]; names: ItemNames; label: string; capacity: CapacityByDestination; sourceId: string }) => {
+    const [params] = useSearchParams();
+    const reveal = useRevealLinkedRow();
     const { text, format, quantity, keepLabel, where } = useMailPlanText();
     return (
     <TableContainer>
@@ -94,7 +98,10 @@ const Lines = ({ lines, names, label, capacity }: { lines: Line[]; names: ItemNa
                 {lines.map(line => {
                     const status = Number(line.status);
                     const reserveLine = status === keptForReserve;
-                    return <TableRow key={`${line.itemId}:${status}`}>
+                    const linked = status === ready && params.get('source') === sourceId &&
+                        params.get('itemId') === String(line.itemId) && params.get('rule') === String(line.ruleId) &&
+                        params.get('destination') === String(line.destinationId);
+                    return <TableRow key={`${line.itemId}:${status}`} selected={linked} tabIndex={linked ? -1 : undefined} ref={linked ? reveal : undefined}>
                         <TableCell component='th' scope='row'><ItemLabel itemId={line.itemId} names={names} /></TableCell>
                         <TableCell align='right'>
                             {quantity(line.quantity)}
@@ -145,7 +152,7 @@ const SourceCard = ({ source, names, capacity }: { source: Source; names: ItemNa
             {tables.filter(table => table.lines.length > 0).map(table => (
                 <Fragment key={table.title}>
                     <Typography variant='subtitle2' component='h4'>{table.title}</Typography>
-                    <Lines lines={table.lines} names={names} capacity={capacity} label={format.fill(table.label, { name: source.characterName })} />
+                    <Lines sourceId={source.characterId.toString()} lines={table.lines} names={names} capacity={capacity} label={format.fill(table.label, { name: source.characterName })} />
                 </Fragment>
             ))}
             {source.lines.length === 0 && <Typography variant='body2' color='text.secondary'>{text.noMatch}</Typography>}

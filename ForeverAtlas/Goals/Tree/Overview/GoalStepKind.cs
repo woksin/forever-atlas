@@ -6,6 +6,7 @@ namespace ForeverAtlas.Goals.Tree.Overview;
 /// </summary>
 public enum GoalStepKind
 {
+    // Keep the earlier wire values; the overview now emits only the row-level kinds.
     ImportObservation = 0,
     SetGoldGoal = 1,
     ReviewGoldPace = 2,
@@ -18,5 +19,11 @@ public enum GoalStepKind
     CraftInWorkshop = 9,
     AddCollectionTarget = 10,
     PlanCollection = 11,
-    MarkDone = 12
+    MarkDone = 12,
+    ShoppingNeed = 13,
+    MailRoute = 14,
+    RestockTarget = 15,
+    Recipe = 16,
+    ProductionPlan = 17,
+    FarmRoute = 18
 }
