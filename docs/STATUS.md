@@ -228,6 +228,8 @@ Recorded evidence can explicitly link one compatible finished, non-sample farm s
 
 ## Track K — Collections and Guide (M10)
 
+**B-320 (adapter only)**: Guide previews and imports the supported Era/Forever AllTheThings collection caches. It shows the latest accepted file per user-entered account alias, with character/account category counts, saved IDs, and observation time. The MIT pin and exact fields were verified from upstream source; live client files, persistence, the generated Arc proxies and the UI are not built or tested. Catalog evaluation remains open. See the [integration notes](integrations/allthethings.md) and [ADR 0105](decisions/0105-att-collection-observations.md).
+
 `/guide` tracks workspace collection goals with manual acquisition, offers a labelled demo-only collectible source catalog, and plans shared runs against a single-session or seven-day time budget. The weekly plan uses user-selected dates and a time zone; each run is charged once and each goal is credited at most once. It fills days in order rather than optimizing the whole week.
 
 Guide also shows positive mount journal observations from compatible addon snapshots, grouped by account alias and observing character. Journal IDs are not mapped to goal IDs, so manual progress and the planner are unchanged. Live Forever client support remains unverified. Reset, cooldown, lockout, and deadline data do not inform the planner. Verified catalog sources, multi-character scheduling, broader progression and profession coverage, localization, accessibility auditing, and community contributions remain open. Not compiled or run; new Arc proxies still need generation.
