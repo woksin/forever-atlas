@@ -1,5 +1,10 @@
 # Forever Atlas addon changelog
 
+## Unreleased
+
+- Added the current character's completed quest IDs to the `quests` section where the client exposes completion history, capped at 20,000 IDs. The section stays partial.
+- Added the `questHistory` capability flag. The quest collection setting covers the quest log and completion history.
+
 ## 0.2.0
 
 - Added the draggable command center, character and inventory views, professions, timers, manual farm journal, shopping guide and settings.
