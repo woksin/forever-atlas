@@ -10,7 +10,7 @@ import { relistUnitCopper } from './relistPrice';
 
 const tsvCell = (value: string | number | undefined) => {
     const text = String(value ?? '').replace(/[\t\r\n]/g, ' ');
-    return /^\s*[=+\-@]/.test(text) ? `'${text}` : text;
+    return /^\s*[=+\-@＝＋－＠]/.test(text) ? `'${text}` : text;
 };
 
 interface RelistExportProps {

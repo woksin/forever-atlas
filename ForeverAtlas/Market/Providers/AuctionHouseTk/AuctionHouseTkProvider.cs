@@ -167,9 +167,11 @@ public class AuctionHouseTkProvider(HttpClient http, IOptions<AuctionHouseTkOpti
             return null;
         }
 
-        if (value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var seconds) && seconds > 0)
+        if (value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var seconds))
         {
-            return DateTimeOffset.FromUnixTimeSeconds(seconds);
+            return seconds > 0 && seconds <= DateTimeOffset.MaxValue.ToUnixTimeSeconds()
+                ? DateTimeOffset.FromUnixTimeSeconds(seconds)
+                : null;
         }
 
         return value.ValueKind == JsonValueKind.String && DateTimeOffset.TryParse(value.GetString(), out var parsed)

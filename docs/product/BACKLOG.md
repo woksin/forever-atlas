@@ -44,7 +44,7 @@ Ordering inside a priority follows milestone order. "Blocked by" names the main 
 | B-023 | Addon zip, hashes, fresh-install test, CurseForge release workflow with manual fallback | M6 | §14.1 | B-007 |
 | B-024 | Release site, user docs, privacy, known limitations. Source pages written (website/ with features, install, privacy, limitations and FAQ; docs/user/); not deployed, deployment needs owner approval; claims unverified against a build | M6 | §14.2, §21 | B-022 |
 | B-025 | Diagnostics, support bundle, observability baseline | M6 | §19 | B-001 |
-| B-026 | Security review against the §17 threat list; findings recorded | M6 | §17 | B-021 |
+| B-026 | Security review against the §17 threat list. [Implemented; static review and follow-ups recorded](../security/threat-review.md). Runtime verification pending. | M6 | §17 | B-021 |
 | B-027 | Playwright core routes at 1440/1024/390, keyboard, light/dark, no demo values in real mode | M6 | §18, §15.5 | B-018 |
 | B-028 | Self-hosted device pairing and revocation ([ADR 0265](../decisions/0265-device-pairing.md); Tier A verification pending) | M6 | §6.3, §7.2 | B-020 |
 
@@ -396,6 +396,21 @@ Source: scout research of popular Classic/Forever addons (UnitScan Hardcore, Jou
 | B-472 | [P3, S] Observed disenchant yield per item and enchanter alt (extends B-439). **Source implemented; input attribution API unverified** ([ADR 0271](../decisions/0271-addon-batch-8.md)). | M3 | §11.7 | B-439 |
 
 Non-negotiables carried from the spec: no automated buying/posting/cancelling, no price-floor defence or cornering features, no fabricated data, provider rights applied before persistence, all money math server-side in integer copper.
+
+## Security review follow-ups (B-026)
+
+| ID | Item | Milestone | Spec | Depends on |
+| --- | --- | --- | --- | --- |
+| B-473 | Workspace authorization coverage for Arc commands, queries and subscriptions and all custom HTTP routes; verify with two-workspace negative cases. | M6 | §17 | B-026 |
+| B-474 | Connector filesystem boundary and SavedVariables import resource-limit verification. | M6 | §17 | B-026 |
+| B-475 | Backup/restore and workspace import integrity, with isolated recovery and replay rehearsals. | M6 | §17 | B-020, B-026 |
+| B-476 | Classify private versus shareable exports and verify minimization and previews for player identifiers and free text. | M6 | §17 | B-026 |
+| B-477 | Device pairing transport and credential lifecycle verification. | M6 | §17 | B-026, B-028 |
+| B-478 | Release provenance, dependency pinning, SBOM/license/secret scanning and addon artifact verification. | M6 | §17 | B-023, B-026 |
+| B-479 | Define and rehearse supported workspace erasure, including derived stores, connector state and backup rotation. | M6 | §17 | B-020, B-026 |
+| B-480 | Verify secret and personal-data redaction across log sinks, diagnostics, crash reports and support ZIPs. | M6 | §17 | B-025, B-026 |
+| B-481 | Bound provider response processing and exercise schema, plausibility and provenance validation. | M6 | §17 | B-009, B-026 |
+| B-482 | Verify AI/MCP workspace isolation, disclosure and cost limits, and approval for proposed writes. | M6 | §17 | B-026, B-473 |
 
 ## Non-goals (§3, §22)
 

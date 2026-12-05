@@ -953,6 +953,10 @@ Inventory → Transfer checklist previews one item top-up for one recipient from
 ### Loopback boundary and support ZIP (B-021 / B-025)
 
 Settings → Diagnostics previews the entry list for a local, allowlisted support ZIP. It does not include workspace records, players-met or market data. The app adds port-aware Host checks, origin validation, a strict browser session with a CSRF header, and browser security headers. The native connector uses the local-session flow; MCP retains its independent token grant and catalog version. See [ADR 0258](decisions/0258-loopback-hardening-and-support-bundle.md) for existing guards, deployment constraints and outstanding runtime checks. Not built or run.
+### §17 security threat review (B-026)
+
+Implemented as a [static threat review](security/threat-review.md). The review adds spreadsheet export guards, a raid-readiness workspace check, and graceful rejection of out-of-range provider timestamps. Follow-ups B-473–B-482 remain open; this is not release clearance. No build, specs, or runtime checks were run.
+
 ## Character and market ruleset scope (B-443)
 
 2026-12-05 — Implemented, unverified. The addon reports Hardcore when the client exposes it. Characters keep their first known ruleset, with one-time assignment for unscoped characters. Identity links and character merges reject mismatched scopes, and Forever price imports use the five known codes. See [ADR 0257](decisions/0257-ruleset-scope.md). Integration and B-007/B-326 client verification are outstanding.

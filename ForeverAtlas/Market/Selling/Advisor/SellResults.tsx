@@ -27,7 +27,7 @@ const columns = ['Character', 'Item', 'Item ID', 'Quantity', 'Location', 'Stack 
 const cell = (value: unknown): string => {
     if (value == null) return '""';
     const raw = String(value);
-    const safe = typeof value === 'string' && /^[\s\uFEFF]*[=+\-@\t\r\n]/.test(raw) ? `'${raw}` : raw;
+    const safe = typeof value === 'string' && /^\s*[=+\-@＝＋－＠\t\r\n]/.test(raw) ? `'${raw}` : raw;
     return `"${safe.replace(/"/g, '""')}"`;
 };
 

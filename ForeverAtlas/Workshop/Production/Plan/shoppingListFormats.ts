@@ -22,8 +22,8 @@ const exportable = (lines: readonly ShoppingExportLine[]) => lines.filter(line =
 export const toPlainText = (lines: readonly ShoppingExportLine[]): string =>
     exportable(lines).map(line => `${line.name} x${line.quantity}`).join('\n');
 
-// A spreadsheet treats a cell starting with these as a formula.
-const formulaStart = /^[=+\-@\t\r]/;
+// Quoting alone does not stop spreadsheet formula interpretation of item names.
+const formulaStart = /^\s*[=+\-@＝＋－＠\t\r\n]/;
 
 const csvCell = (value: string): string => {
     const safe = formulaStart.test(value) ? `'${value}` : value;
