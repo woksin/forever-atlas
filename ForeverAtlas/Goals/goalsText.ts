@@ -191,7 +191,7 @@ export const goalsText = defineTranslations('en', {
         schedule: {
             title: 'Mulighetsplan over flere dager',
             intro: 'Sett budsjetter for sju påfølgende datoer. Dag 1 er startdatoen; skriv 0 for å hoppe over en dag.',
-            rules: 'Bruker dine manuelle rundeanslag og fyller hver dag i datorekkefølge, uten å optimalisere på tvers av uken. Tilbakestilling, nedkjøling, utestenging, frister og andre tidsbegrensninger i spillet støttes ikke. Planen tildeler ikke starttidspunkter og forutsier ikke dropp.',
+            rules: 'Bruker dine manuelle rundeanslag og fyller hver dag i datorekkefølge, uten å optimalisere på tvers av uken. Tilbakestilling, cooldown, lockout, frister og andre tidsbegrensninger i spillet støttes ikke. Planen tildeler ikke starttidspunkter og forutsier ikke dropp.',
             startDate: 'Startdato',
             timeZone: 'Tidssone',
             timeZoneHelp: 'For eksempel Europe/Paris.',
