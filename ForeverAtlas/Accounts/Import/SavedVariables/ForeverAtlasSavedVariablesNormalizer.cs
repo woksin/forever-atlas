@@ -185,7 +185,7 @@ public static class ForeverAtlasSavedVariablesNormalizer
 
     static ExportedInventory Inventory(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt) =>
         new(completeness, observedAt, fields.Array("items", item => new ObservedItem(
-            item.Int32("itemId"), item.Text("location"), item.PositiveInt32("quantity"))));
+            item.Int32("itemId"), item.Text("location"), item.PositiveInt32("quantity"), item.OptionalBoolean("suffixFree"))));
 
     // The addon reads at most 100 inbox rows and keeps at most 256 attachments, and marks anything it cut as partial.
     static ExportedInventory Mail(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt) =>
@@ -249,7 +249,7 @@ public static class ForeverAtlasSavedVariablesNormalizer
     {
         var item = new EquippedItem(fields.Int32("slot"), fields.Int32("itemId"),
             fields.OptionalInt32("durabilityCurrent"), fields.OptionalInt32("durabilityMaximum"),
-            fields.OptionalInt32("enchantId"), fields.OptionalInt32("itemLevel"));
+            fields.OptionalInt32("enchantId"), fields.OptionalInt32("itemLevel"), fields.OptionalBoolean("suffixFree"));
         return item.HasValidAuditFields()
             ? item
             : throw fields.Invalid("slot", "has invalid durability, enchant ID or item level");

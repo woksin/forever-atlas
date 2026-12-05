@@ -7,6 +7,7 @@ import { CharactersInWorkspace } from '../Characters/Roster/Directory/Directory'
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { HubOverview } from './Hub/Overview/HubOverview';
 import { GearTab } from './Gear/GearTab';
+import { UpgradeAdvisorTab } from './Gear/UpgradeAdvisor/Comparing/UpgradeAdvisorTab';
 import { LevelingTab } from './Leveling/LevelingTab';
 import { QuestsTab } from './Quests/QuestsTab';
 import { ReputationTab } from './Reputation/ReputationTab';
@@ -16,6 +17,7 @@ import { TrainingTab } from './Training/Needs/TrainingTab';
 const tabs = [
     { key: 'hub', label: 'Overview', perCharacter: false },
     { key: 'gear', label: 'Gear', perCharacter: true },
+    { key: 'upgrades', label: 'Upgrades', perCharacter: true },
     { key: 'leveling', label: 'Leveling', perCharacter: true },
     { key: 'quests', label: 'Quests & attunements', perCharacter: true },
     { key: 'reputation', label: 'Reputation', perCharacter: true },
@@ -61,6 +63,7 @@ export const ProgressionPage = () => {
                 <Typography color='text.secondary'>No characters yet. Load the demo workspace or import SavedVariables from Settings.</Typography>
             )}
             {selected && character && tab.key === 'gear' && <GearTab key={character.id.toString()} characterId={character.id} workspaceId={selected.id} />}
+            {selected && tab.key === 'upgrades' && <UpgradeAdvisorTab workspaceId={selected.id} characterId={character?.id} />}
             {selected && character && tab.key === 'leveling' && <LevelingTab key={character.id.toString()} characterId={character.id} />}
             {selected && character && tab.key === 'quests' && <QuestsTab key={character.id.toString()} characterId={character.id} />}
             {selected && character && tab.key === 'reputation' && <ReputationTab key={character.id.toString()} characterId={character.id} />}

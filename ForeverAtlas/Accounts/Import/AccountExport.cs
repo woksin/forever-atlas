@@ -93,7 +93,7 @@ public record ExportedCurrency(
 /// </summary>
 public record ObservedCurrency(int CurrencyId, string? Name, long Quantity);
 
-public record ObservedItem(int ItemId, string Location, int Quantity);
+public record ObservedItem(int ItemId, string Location, int Quantity, bool? SuffixFree = null);
 
 /// <summary>
 /// One own listing. A null buyout or expiry is unknown, never zero; the buyout is for the whole listing, not per unit.
@@ -106,7 +106,8 @@ public record EquippedItem(
     int? DurabilityCurrent = null,
     int? DurabilityMaximum = null,
     int? EnchantId = null,
-    int? ItemLevel = null)
+    int? ItemLevel = null,
+    bool? SuffixFree = null)
 {
     internal bool HasValidAuditFields() => EnchantId is not < 0 && ItemLevel is not <= 0 &&
         ((DurabilityCurrent is null && DurabilityMaximum is null) ||

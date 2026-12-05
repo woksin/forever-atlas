@@ -17,6 +17,7 @@ local function equipped(slot, itemId)
     local link = ns.Read(GetInventoryItemLink, "string", "player", slot)
     if link and ns.LinkID(link, "item") == itemId then
         row.enchantId = enchantId(link)
+        row.suffixFree = ns.ItemLinkSuffixFree(link, itemId)
         row.itemLevel = ns.Integer(ns.Read(GetDetailedItemLevelInfo, "number", link), 1)
     end
     return row

@@ -173,6 +173,30 @@ sealed class SavedVariablesFields(LuaTable table, string path, List<string> warn
         return [.. items.Values];
     }
 
+    internal KeyValuePair<string, decimal>[]? NamedNumbers(string field, int maximum, int bound)
+    {
+        var map = OptionalObject(field);
+        if (map is null)
+        {
+            return null;
+        }
+        if (map._remaining.Count > maximum)
+        {
+            throw Invalid(field, $"must contain no more than {maximum} entries");
+        }
+
+        return [.. map._remaining.Select(entry => entry is { Key: LuaString key, Value: LuaNumber number }
+            ? KeyValuePair.Create(key.Value, ReadBoundedNumber(number))
+            : throw Invalid(field, "must map string keys to numbers"))];
+
+        decimal ReadBoundedNumber(LuaNumber number)
+        {
+            if (number.Integer is { } integer && integer >= -bound && integer <= bound) return integer;
+            if (number.Fractional is { } fraction && fraction >= -bound && fraction <= bound) return (decimal)fraction;
+            throw Invalid(field, $"must contain numbers between {-bound} and {bound}");
+        }
+    }
+
     internal void Ignore(string field) => Take(field);
 
     internal void WarnAboutUnknownFields()
