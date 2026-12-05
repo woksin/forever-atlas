@@ -478,6 +478,7 @@ A read-through of the merged integration found no duplicate event type ids, dupl
 - Tracked, previously generated proxies (for example `Forecasting/Baselines/Viewing/Viewing.ts`, `Characters/Roster/Detail/Detail.ts`) predate queries that screens now import (`SearchSeries`, `CurrencyBalancesOnCharacter`, `CurrencyTotalsInWorkspace`). The next build regenerates them; if a name is missing afterwards, the query signature in C# is the cause.
 - Several record names exist in two namespaces (`CatalogItem`, `MarketKey`, `PlanId`, `UpgradeCandidate`, `AgendaTimer`). Only a file that imports both namespaces would be ambiguous; not checked beyond using-directives resolving to a declared namespace.
 - Symbol and member references between slices were checked only by namespace and type name, not by member signature.
+- Second static audit (after 35 slice merges since 37c292c, no build run): no conflict markers, duplicate ADR numbers, event type ids, type names per namespace, record parameter/member clashes, en/nb catalog gaps, Lua locale gaps, TOC omissions, or ambiguous same-name types were found. Two duplicate `responsive` import lines (GoldGoalsPanel.tsx, RecapPage.tsx) were merged into one. Hand-merged `PriceBands.cs` Summarize overloads, `Outcomes.cs` `MinimumOutcomes`, `RecapPage.tsx`, `recapPeriod.ts` and `PaletteSearch.tsx` were read and look consistent, but call-site signatures were not type-checked; the first real build may still surface errors there.
 
 ## Goals in workspace export and import (ADR 0136)
 
