@@ -37,6 +37,8 @@ Generated caches are bound to account, character and game build, and expire (for
 
 Bag gains and net purse movement are estimates of what was observed between snapshots. Moving items between storage can look like a gain. Timers whose time has passed are shown as inferred ready, not confirmed.
 
+Open your bags yourself before using a helper's slot highlight. To record played time, type `/played` in chat with **Played time and level snapshots** enabled.
+
 ## Optional quality-of-life features
 
 Go to **Settings → Quality of life**. Each setting is off by default. If Atlas detects a loaded addon with an overlapping feature, such as Postal, Leatrix Plus, Scrap or Vendor, it defers and tells you why in Settings.

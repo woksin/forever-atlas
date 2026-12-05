@@ -2,7 +2,7 @@ local _, ns = ...
 local maximumEntries = 200
 local maximumPending = 8
 local sectionVersion = 1
-local pending, sessionSeen = {}, false
+local pending = {}
 
 -- Level and experience as the client reports them now. An absent value is unknown, not zero.
 local function progress(entry, expectedLevel)
@@ -58,7 +58,7 @@ ns.On("PLAYER_LOGIN", function() stash({ reason = "login" }) end)
 ns.On("PLAYER_LEVEL_UP", function(level)
     stash({ reason = "levelUp", expectedLevel = ns.Integer(level, 1, 1000) })
 end)
--- Fired by the client after /played or any addon's RequestTimePlayed. Only then is played time known.
+-- Observe the client's response to the player's /played or a request from another addon.
 ns.On("TIME_PLAYED_MSG", function(total, level)
     total = ns.Integer(total, 0, 4294967295)
     if not total then return end
@@ -70,15 +70,4 @@ ns.Observe("playedTime", capture, "PLAYER_LOGIN", "PLAYER_LEVEL_UP")
 ns.On("PLAYER_LOGOUT", function()
     stash({ reason = "logout" })
     capture()
-end)
-
--- Opt-in and off by default. The request makes the client print its usual played-time lines; the chat frames are
--- not hooked or unregistered to hide them, because that would change frames this addon does not own.
-ns.On("PLAYER_ENTERING_WORLD", function(_, isReload)
-    if sessionSeen then return end
-    sessionSeen = true
-    if ns.Value(isReload, "boolean") == true then return end
-    if ns.db.settings.requestPlayedOnLogin == true and ns.Enabled("playedTime") then
-        ns.Call(RequestTimePlayed)
-    end
 end)

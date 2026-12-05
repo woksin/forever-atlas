@@ -13,6 +13,12 @@ Postal, Leatrix Plus, Scrap and Vendor show where inbox and merchant workflows c
 - **Repair estimate** displays the client's Repair All quote and whether it is above the player's warning threshold (1 gold by default). The threshold only changes the warning; it is not a spending limit. The player decides whether to use Blizzard's repair button.
 - **Base item level** remains an optional tooltip line. The existing cached vendor-price module is unchanged. Each helper is independently off by default. Atlas defers to known loaded overlapping addons and names the reason in Settings; it reads neither their preferences nor private data.
 
+## Existing addon audit
+
+In the pre-QoL addon (`56ec601`), the shared locator in `UI/SellSlots.lua:64` called `OpenBag` from the merchant, auction and mail helpers. It now only highlights slots in already-open bags and gives manual location guidance. `Observers/PlayedTime.lua:82` called `RequestTimePlayed` at login if opted in. It now only observes client replies; Settings directs the player to type `/played`.
+
+No auction, sale, mail, repair, movement or targeting action calls were found in the earlier addon. The outgoing-mail observer hooks the user's send without calling the action. The Route panel's explicit Add/Clear controls only manage local TomTom pins; they do not move or target anything in the game.
+
 ## Unverified parts
 
 No builds, tests, CI or live-client runs were performed for this slice. All game API reads are guarded; verify these specifics on Forever and any other supported Classic-era client:
