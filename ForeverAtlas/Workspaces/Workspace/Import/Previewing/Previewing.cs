@@ -18,11 +18,16 @@ public record PreviewWorkspaceImport([property: NotAudited] string Content)
     [Unprotected("Preview is advisory and appends no events; confirmation protects the import decision.")]
     public async Task<Result<WorkspaceImportPreview, ValidationResult>> Provide(IReadModels rm, IOptions<JsonOptions> json, MarketProviderRegistry providers, CancellationToken cancellationToken)
     {
-        if (WorkspaceImportReading.Plan(Content, WorkspaceImportReading.PreviewName, json.Value.JsonSerializerOptions, out var refusal, providers) is not { } plan)
+        if (WorkspaceImportFile.Read(Content, json.Value.JsonSerializerOptions, out var refusal) is not { } document)
             return ValidationResult.Error(refusal!, [nameof(Content)]);
 
         // A session read folds the workspace's events instead of waiting for its materialized row.
-        var existing = await rm.GetInstanceById<WorkspaceContents>(plan.WorkspaceId.Value, ReadModelSessionId.New()).WaitAsync(cancellationToken);
+        var workspace = WorkspaceImportPlan.WorkspaceFor(document.Fingerprint);
+        var existing = await rm.GetInstanceById<WorkspaceContents>(workspace.Value, ReadModelSessionId.New()).WaitAsync(cancellationToken);
+        var destination = new WorkspaceImportDestination(WorkspaceImportReading.PreviewName, existing);
+        if (WorkspaceImportPlan.BuildForDestination(document, destination, out refusal, providers) is not { } plan)
+            return ValidationResult.Error(refusal!, [nameof(Content)]);
+
         return new WorkspaceImportPreview(plan.WorkspaceId, WorkspaceImportReading.StateOf(existing), plan.Sections, plan.Warnings, plan.UnknownSections);
     }
 

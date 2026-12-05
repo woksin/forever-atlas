@@ -79,6 +79,9 @@ public static class WorkspaceImportLimits
     /// <summary>Most saved production plans in one file (ADR 0200). A workspace has no cap of its own; archived plans are not exported.</summary>
     public const int MaxProductionPlans = 1000;
 
+    /// <summary>Active GDKP entries one file can restore (ADR 0208).</summary>
+    public const int MaxGdkpCash = 5000;
+
     /// <summary>Most lines of one kind in a saved production plan: craft steps, transfers, purchases, notes, reagents or step inputs.</summary>
     public const int MaxProductionPlanLines = 5000;
 
@@ -124,6 +127,7 @@ public static class WorkspaceImportLimits
         (["characterRoles", Any, "roles"], CharacterRolesSet.MaximumRoles),
         (["characterGoldReserves"], MaxCharacters),
         (["productionPlans"], MaxProductionPlans),
+        (["gdkpCash"], MaxGdkpCash),
         (["productionPlans", Any, "stepInputs"], MaxProductionPlanLines),
         // A step is a purchase, a transfer or a craft, so there are at most three lists of them to tick off.
         (["productionPlans", Any, "completedSteps"], MaxProductionPlanLines * 3),

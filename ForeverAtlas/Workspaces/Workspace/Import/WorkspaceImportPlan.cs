@@ -79,6 +79,9 @@ public static class WorkspaceImportSections
     /// <summary>Retained currency balance observations, replayed with their observed times (ADR 0200).</summary>
     public const string CurrencyHistory = "currencyHistory";
 
+    /// <summary>Active manual GDKP movements (ADR 0208).</summary>
+    public const string GdkpCash = "gdkpCash";
+
     /// <summary>Player-entered place notes (ADR 0209).</summary>
     public const string PlaceNotes = "placeNotes";
 }
@@ -157,6 +160,8 @@ public static class WorkspaceImportWarnings
     public const string ProductionPlanCharacterRetired = "productionPlanCharacterRetired";
 
     /// <summary>Currency history is for a character the file does not identify.</summary>
+    public const string GdkpCashCharacterUnavailable = "gdkpCashCharacterUnavailable";
+
     public const string CurrencyHistoryCharacterNotFound = "currencyHistoryCharacterNotFound";
 
     /// <summary>
@@ -198,10 +203,14 @@ public sealed partial record WorkspaceImportPlan(
     /// <param name="refusal">Why the file was refused, when it was.</param>
     /// <param name="providers">The price sources this installation can rank. A file with a price source section is refused without them.</param>
     /// <returns>The plan, or null when the file was refused.</returns>
-    public static WorkspaceImportPlan? Build(WorkspaceImportDocument document, WorkspaceName name, out string? refusal, MarketProviderRegistry? providers = null)
+    public static WorkspaceImportPlan? Build(WorkspaceImportDocument document, WorkspaceName name, out string? refusal, MarketProviderRegistry? providers = null) =>
+        BuildForDestination(document, new WorkspaceImportDestination(name), out refusal, providers);
+
+    internal static WorkspaceImportPlan? BuildForDestination(WorkspaceImportDocument document, WorkspaceImportDestination destination, out string? refusal,
+        MarketProviderRegistry? providers)
     {
-        var builder = new Builder(WorkspaceFor(document.Fingerprint), document.Export, providers);
-        refusal = builder.Plan(name);
+        var builder = new Builder(WorkspaceFor(document.Fingerprint), document.Export, providers, indexedGdkpCashIds: destination.Existing?.GdkpCashIds);
+        refusal = builder.Plan(destination.Name);
         return refusal is null
             ? new WorkspaceImportPlan(builder.Workspace, builder.Events, [.. builder.Sections], [.. builder.Warnings.Select(pair => new WorkspaceImportWarning(pair.Key, pair.Value))], document.UnknownSections)
             : null;
@@ -235,20 +244,22 @@ public sealed partial record WorkspaceImportPlan(
     /// <returns>The plan, or null when the entries were refused.</returns>
     internal static WorkspaceImportPlan? BuildInto(WorkspaceExport export, WorkspaceMergeSeed seed, out string? refusal, MarketProviderRegistry? providers = null)
     {
-        var builder = new Builder(seed.Workspace, export, providers, seed);
+        var builder = new Builder(seed.Workspace, export, providers, seed, seed.GdkpCashIds);
         refusal = builder.Plan(WorkspaceImportReading.PreviewName);
         return refusal is null
             ? new WorkspaceImportPlan(builder.Workspace, builder.Events, [.. builder.Sections], [.. builder.Warnings.Select(pair => new WorkspaceImportWarning(pair.Key, pair.Value))], [])
             : null;
     }
 
-    sealed partial class Builder(WorkspaceId workspace, WorkspaceExport export, MarketProviderRegistry? providers, WorkspaceMergeSeed? seed = null)
+    sealed partial class Builder(WorkspaceId workspace, WorkspaceExport export, MarketProviderRegistry? providers, WorkspaceMergeSeed? seed = null,
+        Guid[]? indexedGdkpCashIds = null)
     {
         readonly MarketProviderRegistry? _providers = providers;
         readonly Dictionary<Guid, CharacterId> _characters = [];
         readonly Dictionary<string, HashSet<CharacterId>> _charactersByKey = new(StringComparer.Ordinal);
         readonly Dictionary<Guid, WorkspaceItemInfoEntry> _itemInfo = [];
         readonly HashSet<Guid> _lootWindows = [];
+        readonly HashSet<Guid> _indexedGdkpCash = [.. indexedGdkpCashIds ?? []];
         readonly HashSet<CharacterId> _present = [];
         // Links the player confirmed in the existing workspace (ADR 0160). A new workspace has none yet.
         readonly Func<CharacterId, CharacterId> _route = IdentityRoutes.Resolver(seed?.IdentityRoutes);
@@ -279,7 +290,7 @@ public sealed partial record WorkspaceImportPlan(
                 AddDealPreferences, AddNotificationDelivery, AddGoldGoals, AddCollectionGoals, AddReputationGoals, AddGearUpgradeGoals,
                 AddAccountGoals, AddReminders, AddSellPreferences, AddWatchlist, AddPriceSourcePreferences, AddPlanningPreferences,
                 AddLevelingPreferences, AddAccessibilityPreferences, AddGoalDeadlineLead, AddWeekBlocks, AddSectionSourcePreferences,
-                AddCharacterRoles, AddCharacterGoldReserves, AddProductionPlans, AddCurrencyHistory, .. late, AddWantedItems, AddPlaceNotes
+                AddCharacterRoles, AddCharacterGoldReserves, AddProductionPlans, AddCurrencyHistory, AddGdkpCash, .. late, AddWantedItems, AddPlaceNotes
             ];
             return sections.Select(add => add() ?? TooManyEvents()).FirstOrDefault(refusal => refusal is not null);
         }

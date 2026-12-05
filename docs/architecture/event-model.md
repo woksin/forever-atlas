@@ -311,6 +311,17 @@ No new event. A bulk edit issues the existing single-row commands (`EditAccountG
 
 No new event. `BacktestItemResult`, carried by `BacktestCompleted` (`backtest-completed`) and by the `BacktestRun` read model, gains an optional `int? AggregatedObservations`: how many of the item's observations were hourly or daily medians of pruned observations. The change is additive; events appended before it have no value and read as null. An aggregated observation can be part of the history a model sees, but it is never the realized price of a cutoff: such a cutoff is counted in `MissingRealized`.
 
+## Player-entered GDKP ledger (B-420)
+
+See [ADR 0208](../decisions/0208-manual-gdkp-ledger.md). These events record only the player's own gold movements, not bids or an observed balance change.
+
+| Event | Event source | Payload |
+| --- | --- | --- |
+| `GdkpCashRecorded` (`gdkp-cash-recorded`) | `LedgerEntryId` | `WorkspaceId`, optional `CharacterId`, `GdkpRaidName`, `GdkpRaidDate` (`yyyy-MM-dd`), `CashDirection`, positive `Copper` |
+| `GdkpCashRevised` (`gdkp-cash-revised`) | `LedgerEntryId` | optional `CharacterId`, `GdkpRaidName`, `GdkpRaidDate`, `CashDirection`, positive `Copper` |
+| `WorkspaceGdkpCashIndexed` (`workspace-gdkp-cash-indexed`) | `WorkspaceId` | `Guid EntryId`; appended with creation and used by workspace deletion |
+| `LedgerEntryVoided` (`ledger-entry-voided`, reused) | `LedgerEntryId` | None; the entry stays in history but is absent from active views, totals and workspace exports |
+
 ## Instance-entry cap settings (B-427, ADR 0207)
 
 `SetInstanceEntryCap` continues to append `InstanceEntryCapSet` (`instance-entry-cap-set`, `WorkspaceId`, `int EntriesPerHour`). `SetInstanceEntryDailyCap` appends `InstanceEntryDailyCapSet` (`instance-entry-daily-cap-set`, `WorkspaceId`, `int EntriesPerDay`). Both target `InstanceTrackerId.For(WorkspaceId)` and accept 1–100. The `InstanceEntryLog` reducer updates only the corresponding nullable limit; existing logs retain their hourly setting and have no daily setting. Workspace deletion already removes the tracker by this key. The settings and manual instance-entry log are not part of workspace export/import. Counts, reported defaults and the range are not persisted. See [ADR 0207](../decisions/0207-instance-entry-cap-range.md).

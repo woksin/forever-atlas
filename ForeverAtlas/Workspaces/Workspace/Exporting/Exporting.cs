@@ -12,6 +12,8 @@ using ForeverAtlas.Farming.DropAttempts;
 using ForeverAtlas.Farming.DropAttempts.Tracking;
 using ForeverAtlas.Farming.Places.Listing;
 using ForeverAtlas.Inventory.Holdings;
+using ForeverAtlas.Ledger;
+using ForeverAtlas.Ledger.Entries;
 using ForeverAtlas.Inventory.ItemCatalog;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Inventory.MailRouting;
@@ -266,6 +268,9 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         // Plans the player still works from, as last computed. An archived plan is not exported (ADR 0200).
         var plans = await ProductionPlansAsync(id, cancellationToken);
         overLimitFound.AddRange(ProductionPlanLimits(plans));
+        var gdkpCash = await GdkpCashAsync(id, cancellationToken);
+        if (gdkpCash.Length > WorkspaceImportLimits.MaxGdkpCash)
+            overLimitFound.Add(new(WorkspaceImportSections.GdkpCash, gdkpCash.Length, WorkspaceImportLimits.MaxGdkpCash));
         var currencyHistory = new List<CurrencyHistoryExport>();
         foreach (var character in characters.OrderBy(character => character.Id.Value))
         {
@@ -307,6 +312,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             ProductionPlans: plans.Length == 0 ? null : plans,
             CurrencyHistory: currencyHistory.Count == 0 ? null : [.. currencyHistory],
             PlaceNotes: placeNotes,
+            GdkpCash: gdkpCash.Length == 0 ? null : gdkpCash,
             // The sections above name characters by workspace identity; this is what lets an import find them again.
             CharacterIdentities: characters.Count == 0 ? null
                 : [.. characters.Select(character => new ExportedCharacterIdentity(character.Id.Value, character.AccountAlias ?? alias, CharacterKey(character)))]);
@@ -322,6 +328,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             .. new (string Section, int Count, int Limit)[]
             {
                 (WorkspaceImportSections.Reminders, (await OpenRemindersAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxReminders),
+                (WorkspaceImportSections.GdkpCash, (await GdkpCashAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxGdkpCash),
                 (WorkspaceImportSections.WeekBlocks, (await WeekBlocksAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxWeekBlocks),
                 (WorkspaceImportSections.SellPreferences, keep, WorkspaceImportLimits.MaxSellKeepItems),
                 (WorkspaceImportSections.Watchlist, (await WatchedAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxWatchlistEntries),
@@ -332,6 +339,10 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             .. ProductionPlanLimits(await ProductionPlansAsync(id, cancellationToken))
         ];
     }
+
+    async Task<GdkpCashExport[]> GdkpCashAsync(WorkspaceId id, CancellationToken cancellationToken) =>
+        [.. (await readModels.Current<LedgerEntry>(entry => entry.WorkspaceId == id && entry.Category == LedgerCategory.Gdkp && !entry.IsVoided)
+            .WaitAsync(cancellationToken)).OrderBy(entry => entry.HappenedAt).ThenBy(entry => entry.Id.Value).Select(GdkpCashExport.From)];
 
     async Task<SavedPlanExport[]> ProductionPlansAsync(WorkspaceId id, CancellationToken cancellationToken) =>
         [.. (await readModels.Current<SavedPlan>(plan => plan.WorkspaceId == id).WaitAsync(cancellationToken))
@@ -470,6 +481,7 @@ public record ExportOverLimit(string Section, int Count, int Limit);
 /// <param name="ProductionPlans">Saved production plans that are not archived, as last computed (ADR 0200). Absent when there are none.</param>
 /// <param name="CurrencyHistory">Retained dated currency balance observations per character (ADR 0200). Absent when there are none.</param>
 /// <param name="PlaceNotes">Player-entered place notes (ADR 0209). Absent when there are none.</param>
+/// <param name="GdkpCash">Active manual GDKP movements (ADR 0208). Absent when there are none.</param>
 public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] AccountExports, DropTargetExport[]? DropTargets = null, ExportedGearSets[]? GearSets = null, RestockProfileExport[]? RestockProfiles = null,
     MailRoutingRuleExport[]? MailRoutingRules = null,
     DealPreferencesExport? DealPreferences = null,
@@ -497,7 +509,8 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] RestockTemplateExport[]? RestockTemplates = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SavedPlanExport[]? ProductionPlans = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CurrencyHistoryExport[]? CurrencyHistory = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PlaceNoteExport[]? PlaceNotes = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PlaceNoteExport[]? PlaceNotes = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GdkpCashExport[]? GdkpCash = null);
 
 public record RestockTemplateExport(Guid Id, string Name, string? Class, CharacterRole? Role, RestockTemplateTarget[] Items, DateTimeOffset SavedAt)
 {

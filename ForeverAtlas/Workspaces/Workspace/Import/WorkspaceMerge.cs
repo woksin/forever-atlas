@@ -97,6 +97,7 @@ public static class WorkspaceMergeWarnings
 /// <param name="KeepDealThresholds">The workspace's deal thresholds stay; only excluded items are added.</param>
 /// <param name="IdentityRoutes">Links the player confirmed in the workspace (ADR 0160); observations of a linked alias are recorded on the kept character.</param>
 /// <param name="ArchivedCharacters">Characters the workspace holds as archived, so nothing that needs an active character is placed on one (ADR 0191).</param>
+/// <param name="GdkpCashIds">GDKP entry streams the workspace has already indexed, including removed entries.</param>
 internal sealed record WorkspaceMergeSeed(
     WorkspaceId Workspace,
     string Salt,
@@ -110,7 +111,8 @@ internal sealed record WorkspaceMergeSeed(
     GoalTree Tree,
     bool KeepDealThresholds,
     CharacterIdentityRoute[]? IdentityRoutes = null,
-    Guid[]? ArchivedCharacters = null);
+    Guid[]? ArchivedCharacters = null,
+    Guid[]? GdkpCashIds = null);
 
 /// <summary>
 /// What the merge reads of the workspace through the command pipeline. In the merge command these are injected, so
@@ -404,7 +406,7 @@ internal sealed class WorkspaceMerge
             _workspace, salt, _liveCharacters, _contents.ItemInfo ?? [], _contents.LootWindowIds ?? [], _heldGoldGoals,
             [.. (_file.GoldGoals ?? []).Select(goal => goal.Id)], draft.GoldGoalsAdded ? Array.Empty<Guid>() : _newGoldGoals.ToArray(), _heldAccountGoals, _tree,
             draft.KeepDealThresholds, _contents.IdentityRoutes,
-            [.. _archivedHere]);
+            [.. _archivedHere], _contents.GdkpCashIds);
         if (WorkspaceImportPlan.BuildInto(export, seed, out refusal, providers) is not { } plan) return null;
 
         // The ledger names what the builder wrote, not what was chosen: an entry it left out is counted as left out.
@@ -652,6 +654,7 @@ internal sealed class WorkspaceMerge
         CompareGoals();
         ComparePreferences();
         ComparePlayerEntries();
+        CompareGdkpCash();
         ComparePlaceNotes();
         CompareIdentityDecisions();
     }
@@ -861,6 +864,15 @@ internal sealed class WorkspaceMerge
         Rows(WorkspaceImportSections.SectionSourcePreferences, _settings, _file.SectionSourcePreferences, _live.SectionSourcePreferences,
             (pin, side) => Text(side.Who(pin.CharacterId), pin.Section), (pin, _) => pin.Source,
             (draft, taken) => draft.Export = draft.Export with { SectionSourcePreferences = taken }, WorkspaceImportLimits.MaxSectionSourcePreferences);
+    }
+
+    void CompareGdkpCash()
+    {
+        // Pair equal movements before comparing changed amounts, preserving separately recorded rows with the same raid/date.
+        Rows(WorkspaceImportSections.GdkpCash, _entries, _file.GdkpCash, _live.GdkpCash,
+            (row, side) => Text(side.Who(row.CharacterId), row.RaidDate, Normalised(row.Raid), row.Direction),
+            (row, _) => Text(row.Raid.Trim(), row.Copper),
+            (draft, taken) => draft.Export = draft.Export with { GdkpCash = taken }, WorkspaceImportLimits.MaxGdkpCash);
     }
 
     // The player-entered sections B-388 added (ADR 0191).

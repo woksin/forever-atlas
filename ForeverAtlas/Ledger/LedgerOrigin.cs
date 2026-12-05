@@ -9,5 +9,6 @@ public enum LedgerOrigin
     FarmSession = 1,
     MarketTrade = 2,
     AuctionMail = 3,
-    Journalator = 4
+    Journalator = 4,
+    Gdkp = 5
 }
