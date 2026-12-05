@@ -28,25 +28,4 @@ public static class PlannedSources
             "Blizzard Entertainment",
             "Register an application, confirm the endpoints and terms, then add an adapter."),
         "No adapter. Endpoint availability for this game version is not confirmed.");
-
-    public static readonly SourceDescriptor AuctionatorScan = new(
-        "auctionator-scan",
-        "Auctionator scan import",
-        "Local SavedVariables file",
-        FactTypes.Observed,
-        "none",
-        IsFixture: false,
-        HasAdapter: false,
-        [new(SourceCapabilities.LocalScanImport, false, "Import the player's own in-game scan with its market context and scan time.")],
-        new(
-            Enabled: false,
-            TermsStatuses.Unreviewed,
-            TermsReviewedOn: null,
-            "None. The file is the player's own local data.",
-            "Manual import only.",
-            "Whenever the player scans in game.",
-            "Local only.",
-            "Auctionator",
-            "Pin the addon's saved data format and add an import adapter."),
-        "No adapter. A scan is only as fresh as the player's last visit to the auction house.");
 }

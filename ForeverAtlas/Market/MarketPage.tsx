@@ -13,6 +13,7 @@ import { MarketScreener } from './Prices/Current/MarketScreener';
 import { usePrices } from './Prices/Current/usePrices';
 import { SourceHealthPanel } from './Sources/Health/SourceHealthPanel';
 import { RefreshSourceButton } from './Sources/Refreshing/RefreshSourceButton';
+import { AuctionatorScanImportPanel } from './Sources/ScanImporting/AuctionatorScanImportPanel';
 import { SourcePolicyList } from './Sources/Registry/SourcePolicyList';
 import { AlertInbox } from './Watchlist/AlertInbox/AlertInbox';
 import { useWatchlist } from './Watchlist/Listing/useWatchlist';
@@ -20,6 +21,7 @@ import { WatchToggle } from './Watchlist/WatchToggle';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 
 const fixtureProviderId = 'fixture';
+const auctionatorScanProviderId = 'auctionator-scan';
 
 enum MarketTab {
     Screener = 'screener',
@@ -70,8 +72,8 @@ export const MarketPage = () => {
                     {!isFailed && !isLoading && !market && (
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, maxWidth: 640 }}>
                             <Typography color='text.secondary'>
-                                No market data has been loaded. No third-party market source is enabled, so the only data available is the built-in offline fixture:
-                                synthetic prices for a demo market, clearly labelled wherever they appear.
+                                No market data has been loaded. No third-party market source is enabled. You can import your own Auctionator scan from the Sources tab,
+                                or load the built-in offline fixture: synthetic prices for a demo market, clearly labelled wherever they appear.
                             </Typography>
                             <RefreshSourceButton providerId={fixtureProviderId} label='Load fixture market data' busyLabel='Loading fixture…' variant='contained' />
                         </Box>
@@ -120,7 +122,9 @@ export const MarketPage = () => {
                     <Box component='section' aria-labelledby='policy-title'>
                         <Typography id='policy-title' variant='h6' component='h2' sx={{ mb: 1 }}>Source registry and policy</Typography>
                         <SourcePolicyList renderAction={(providerId, isFixture) => (
-                            <RefreshSourceButton providerId={providerId} label={isFixture ? 'Load or extend fixture data' : 'Refresh now'} />
+                            providerId === auctionatorScanProviderId
+                                ? <AuctionatorScanImportPanel />
+                                : <RefreshSourceButton providerId={providerId} label={isFixture ? 'Load or extend fixture data' : 'Refresh now'} />
                         )} />
                     </Box>
                 </Box>

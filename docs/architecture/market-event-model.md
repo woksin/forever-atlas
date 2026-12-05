@@ -16,7 +16,7 @@ All market code is in `ForeverAtlas/Market/`. The shared pricing contract is in 
 
 | Event | Stream | Meaning |
 |---|---|---|
-| `MarketSnapshotsObserved` | item | One provider retrieval with one or more timestamped snapshots. |
+| `MarketSnapshotsObserved` | item | One provider retrieval with one or more timestamped snapshots. Its fact type is the source's, except for an Auctionator scan entry dated only by file time, which is `inferred`. |
 | `MarketBatchIngested` | source | A market was retrieved: counts, latest data time, rejected rows. |
 | `MarketRefreshFailed` | source | A provider call failed, with a failure class. |
 | `ItemAddedToWatchlist`, `ItemRemovedFromWatchlist`, `WatchlistAlertThresholdSet` | watchlist entry | Watchlist changes. |
@@ -28,9 +28,15 @@ All market code is in `ForeverAtlas/Market/`. The shared pricing contract is in 
 | Command | Slice |
 |---|---|
 | `RefreshMarketData(ProviderId)` | `Market/Sources/Refreshing` |
+| `PreviewAuctionatorScan(Content, FileModifiedAt)` (appends nothing) | `Market/Sources/ScanPreviewing` |
+| `ImportAuctionatorScan(Content, FileModifiedAt, Mappings)` | `Market/Sources/ScanImporting` |
 | `AddWatchlistItem`, `RemoveWatchlistItem`, `SetWatchlistAlertThreshold` | `Market/Watchlist/Adding`, `Removing`, `AlertThreshold` |
 | `DismissWatchlistAlert` | `Market/Watchlist/DismissingAlert` |
 | `RecordManualTrade` | `Market/Portfolio/Trading` |
+
+## Local scan import
+
+`ImportAuctionatorScan` is the second way market data enters, beside `RefreshMarketData`. It appends the same two events through the same validation and translation, to the same item and source streams, with provider id `auctionator-scan`. The market scope of each batch comes only from the user's mapping in the command. File content is not audited or stored. An `inferred` observation time is an upper bound: the screener, item page and scenario panel never show it as fresh and the alert inbox treats it as too old to alert. See [Auctionator scan import](../integrations/auctionator-scan.md).
 
 ## Read models and queries
 

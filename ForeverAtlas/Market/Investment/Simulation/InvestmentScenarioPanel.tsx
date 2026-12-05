@@ -21,7 +21,7 @@ const ScenarioEntry = ({ price }: { price: ItemPrice }) => {
                         Market {price.marketKey} · source {price.providerId} ({price.factType}) · observed{' '}
                         <time dateTime={new Date(price.observedAt).toISOString()}>{formatDateTime(price.observedAt)}</time>
                     </Typography>
-                    <FreshnessChip observedAt={price.observedAt} />
+                    <FreshnessChip observedAt={price.observedAt} factType={price.factType} />
                     {price.isFixture && <FixtureChip />}
                 </Box>
             )}

@@ -9,11 +9,12 @@ Spec §9 asks for market data from permitted sources, with provenance and a per-
 ## Decision
 
 - A market source is an `IMarketProvider` with a `SourceDescriptor`: evidence type, schema version, capabilities and a policy (enabled, terms status and review date, authorization, rate limit, update interval, retention, attribution, remediation). Capabilities are separate interfaces (`IMarketDiscovery`, `IMarketSnapshots`), so a source implements only what it can do. `MarketProviderRegistry` lists every source, including those with no adapter.
-- `RefreshMarketData` is the only way data enters. It refuses an unknown, disabled or incapable source without calling it. A provider failure is classified (`unavailable`, `rate-limited`, `unauthorized`, `schema-changed`, `no-data`, `not-supported`) and recorded as a `MarketRefreshFailed` fact for the source health view.
+- `RefreshMarketData` is the only way provider-fetched data enters (a local scan import is the one exception, below). It refuses an unknown, disabled or incapable source without calling it. A provider failure is classified (`unavailable`, `rate-limited`, `unauthorized`, `schema-changed`, `no-data`, `not-supported`) and recorded as a `MarketRefreshFailed` fact for the source health view.
 - Provider output is untrusted. `MarketBatchValidation` drops rows with implausible ids, prices, quantities or timestamps and counts them. A dropped or missing value is never replaced with a default.
 - **Offline fixture** (`fixture`): a built-in synthetic provider with 57 items across materials, consumables, gear and recipes, two houses in a ruleset named `Demo`, and eight days of two-hourly snapshots with an ask book on the latest one. It includes coverage gaps and snapshots with nothing listed on purpose. It is deterministic per item, market and time slot. Every event and read model carries `IsFixture`, and every screen labels it.
 - **AuctionHouse.tk.gg** (`auctionhouse-tk`): an adapter skeleton exists behind `Market:Providers:AuctionHouseTk`. It is off unless `Enabled` is true **and** `TermsReviewedOn` holds the date a person reviewed the terms. No market is fetched unless its provider key is listed in `Markets`.
-- Blizzard's developer API and an Auctionator scan import are listed in the registry as planned sources with no adapter.
+- Blizzard's developer API is listed in the registry as a planned source with no adapter.
+- **Amended for B-311.** The Auctionator scan (`auctionator-scan`) is a registered, enabled local source with no discovery or fetch capability. Its data enters through `ImportAuctionatorScan`, a second entry point beside `RefreshMarketData`, because a refresh has no file and no user mapping to work from. It reuses the same validation, translation and events. The file layout is unverified; see [Auctionator scan import](../integrations/auctionator-scan.md).
 
 ## What is not verified
 

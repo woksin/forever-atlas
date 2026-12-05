@@ -32,7 +32,8 @@ internal static class AlertRules
             return AlertState.FutureObservation;
         }
 
-        if (now - price.ObservedAt > _freshFor)
+        // An inferred time is the latest the price can have been observed, not when it was: it is never recent enough to alert.
+        if (now - price.ObservedAt > _freshFor || price.FactType == FactTypes.Inferred)
         {
             return AlertState.OldObservation;
         }
