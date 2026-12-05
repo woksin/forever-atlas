@@ -13,6 +13,7 @@ import { subjectKindLabels } from '../../labels';
 import { runCommand } from '../../runCommand';
 import { contentText } from '../../contentText';
 import { useSelectedWorkspace } from '../../../Workspaces/Workspace/Listing/useSelectedWorkspace';
+import { stackedFormSx } from '../../../Design/responsive';
 
 interface EvidenceDraft {
     kind: CorrectionEvidenceKind;
@@ -61,22 +62,22 @@ export const ProposeCorrectionForm = () => {
     };
 
     return (
-        <Box component='form' onSubmit={submit} sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, maxWidth: 640 }}>
+        <Box component='form' onSubmit={submit} sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, maxWidth: 640, ...stackedFormSx }}>
             <Typography variant='h6' component='h2'>{text.proposeTitle}</Typography>
-            <Box sx={{ display: 'flex', gap: 1.5 }}>
-                <TextField select size='small' label={text.rowType} value={kind} onChange={e => setKind(Number(e.target.value))} sx={{ width: 170 }}>
+            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1.5, ...stackedFormSx }}>
+                <TextField select size='small' label={text.rowType} value={kind} onChange={e => setKind(Number(e.target.value))} sx={{ width: { xs: '100%', sm: 170 } }}>
                     {(Object.entries(subjectKindLabels(labels.subjectKind)) as [string, string][]).map(([option, label]) => <MenuItem key={option} value={Number(option)}>{label}</MenuItem>)}
                 </TextField>
                 <TextField size='small' label={text.rowKey} required value={key} onChange={e => setKey(e.target.value)} helperText={text.rowKeyHelp} sx={{ flex: 1 }} />
             </Box>
-            <Box sx={{ display: 'flex', gap: 1.5 }}>
-                <TextField size='small' label={text.field} required value={fieldKey} onChange={e => setFieldKey(e.target.value)} slotProps={{ htmlInput: { maxLength: 40 } }} sx={{ width: 170 }} />
+            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1.5, ...stackedFormSx }}>
+                <TextField size='small' label={text.field} required value={fieldKey} onChange={e => setFieldKey(e.target.value)} slotProps={{ htmlInput: { maxLength: 40 } }} sx={{ width: { xs: '100%', sm: 170 } }} />
                 <TextField size='small' label={text.proposedValue} required value={value} onChange={e => setValue(e.target.value)} slotProps={{ htmlInput: { maxLength: 200 } }} sx={{ flex: 1 }} />
             </Box>
             <Typography variant='subtitle2' component='h3'>{text.evidenceTitle}</Typography>
             {evidence.map((item, index) => (
-                <Box key={index} sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-                    <TextField select size='small' label={text.type} value={item.kind} onChange={e => updateEvidence(index, { kind: Number(e.target.value) })} sx={{ width: 210 }}>
+                <Box key={index} sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
+                    <TextField select size='small' label={text.type} value={item.kind} onChange={e => updateEvidence(index, { kind: Number(e.target.value) })} sx={{ width: { xs: '100%', sm: 210 } }}>
                         {(Object.entries(evidenceKindLabels(labels.evidenceKind)) as [string, string][]).map(([option, label]) => <MenuItem key={option} value={Number(option)}>{label}</MenuItem>)}
                     </TextField>
                     <TextField
@@ -93,7 +94,7 @@ export const ProposeCorrectionForm = () => {
             <Box><Button size='small' startIcon={<MdAdd />} disabled={evidence.length >= 5} onClick={() => setEvidence(current => [...current, emptyEvidence()])}>{text.addEvidence}</Button></Box>
             <Box><Button type='submit' variant='contained' disabled={busy || !selected}>{busy ? common.proposing : text.submit}</Button></Box>
             {error && <Alert severity='error'>{error}</Alert>}
-            {saved && <Alert severity='success'>{text.saved}</Alert>}
+            {saved && <Alert severity='success' role='status'>{text.saved}</Alert>}
         </Box>
     );
 };

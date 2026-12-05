@@ -8,6 +8,7 @@ import { Guid } from '@cratis/fundamentals';
 import { runCommand } from '../../runCommand';
 import { contentText } from '../../contentText';
 import { CancelRelease } from './Cancellation';
+import { stackedFormSx } from '../../../Design/responsive';
 
 export const CancelReleaseButton = ({ factId, reviewer }: { factId: string; reviewer: string }) => {
     const { cancel } = useTranslation(contentText);
@@ -30,7 +31,7 @@ export const CancelReleaseButton = ({ factId, reviewer }: { factId: string; revi
     };
 
     return (
-        <Box component='form' onSubmit={submit} sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+        <Box component='form' onSubmit={submit} sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', ...stackedFormSx }}>
             <TextField required size='small' label={cancel.reason} value={reason} onChange={e => setReason(e.target.value)} slotProps={{ htmlInput: { maxLength: 500 } }} />
             <Button type='submit' variant='outlined' color='error' disabled={busy || !reason.trim() || !reviewer.trim()}>{cancel.submit}</Button>
             {error && <Alert severity='error' sx={{ flexBasis: '100%' }}>{error}</Alert>}

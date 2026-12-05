@@ -11,6 +11,7 @@ import { ContentSubjectKind } from '../../ContentSubjectKind';
 import { subjectKindLabels } from '../../labels';
 import { contentText, ContentText } from '../../contentText';
 import { QueryState } from '../../../Design/QueryState';
+import { panelPadding, scrollTableSx } from '../../../Design/responsive';
 
 const relationLabels = (text: ContentText['impact']['relations']): Record<ImpactRelationKind, string> => ({
     [ImpactRelationKind.inputOf]: text.inputOf,
@@ -73,7 +74,7 @@ export const ContentImpactView = ({ factId }: { factId: string }) => {
                         {groups.map(group => {
                             const nodes = impact.nodes.filter(node => node.kind === group.kind);
                             return (
-                                <Paper key={group.kind} variant='outlined' sx={{ p: 2, flex: '1 1 220px' }}>
+                                <Paper key={group.kind} variant='outlined' sx={{ p: panelPadding, flex: '1 1 220px' }}>
                                     <Typography variant='overline' color='text.secondary'>{group.title} ({nodes.length})</Typography>
                                     {nodes.length === 0
                                         ? <Typography variant='body2' color='text.secondary'>{text.noneReached}</Typography>
@@ -84,14 +85,14 @@ export const ContentImpactView = ({ factId }: { factId: string }) => {
                     </Box>
                     {impact.edges.length > 0 && (
                         <TableContainer component={Paper} variant='outlined'>
-                            <Table size='small' aria-label={text.relationsWalked}>
+                            <Table size='small' aria-label={text.relationsWalked} sx={scrollTableSx}>
                                 <TableHead>
                                     <TableRow>{[text.from, text.relation, text.to].map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
                                 </TableHead>
                                 <TableBody>
                                     {impact.edges.map(edge => (
                                         <TableRow key={`${edge.from}>${edge.to}>${edge.relation}`}>
-                                            <TableCell>{subjectKinds[edge.fromKind]}: {names.get(`${edge.fromKind}:${edge.from}`) ?? edge.from}</TableCell>
+                                            <TableCell component='th' scope='row'>{subjectKinds[edge.fromKind]}: {names.get(`${edge.fromKind}:${edge.from}`) ?? edge.from}</TableCell>
                                             <TableCell>{relations[edge.relation] ?? text.relations.fallback}</TableCell>
                                             <TableCell>{subjectKinds[edge.toKind]}: {names.get(`${edge.toKind}:${edge.to}`) ?? edge.to}</TableCell>
                                         </TableRow>

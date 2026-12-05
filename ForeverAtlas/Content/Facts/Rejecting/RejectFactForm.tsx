@@ -10,6 +10,7 @@ import { FactRejectionReason } from '../../FactRejectionReason';
 import { rejectionReasonLabels } from '../../labels';
 import { runCommand } from '../../runCommand';
 import { contentText } from '../../contentText';
+import { stackedFormSx } from '../../../Design/responsive';
 
 /** Rejects a tentative fact with a reason; the fact stays on the timeline as rejected. */
 export const RejectFactForm = ({ factId, reviewer }: { factId: string; reviewer: string }) => {
@@ -30,8 +31,8 @@ export const RejectFactForm = ({ factId, reviewer }: { factId: string; reviewer:
     };
 
     return (
-        <Box component='form' onSubmit={submit} sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-            <TextField select size='small' label={reject.reason} value={reason} onChange={e => setReason(Number(e.target.value))} sx={{ minWidth: 240 }}>
+        <Box component='form' onSubmit={submit} sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', ...stackedFormSx }}>
+            <TextField select size='small' label={reject.reason} value={reason} onChange={e => setReason(Number(e.target.value))} sx={{ minWidth: { sm: 240 } }}>
                 {(Object.entries(rejectionReasonLabels(labels.rejectionReason)) as [string, string][]).map(([value, label]) => <MenuItem key={value} value={Number(value)}>{label}</MenuItem>)}
             </TextField>
             <Button type='submit' variant='outlined' color='error' disabled={busy || !reviewer.trim()}>{reject.submit}</Button>

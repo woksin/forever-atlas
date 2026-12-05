@@ -9,6 +9,7 @@ import { VerifyContentFact } from './Verifying';
 import { parseUtcInput } from '../../labels';
 import { runCommand } from '../../runCommand';
 import { contentText } from '../../contentText';
+import { stackedFormSx } from '../../../Design/responsive';
 
 export interface VerifyFactFormProps {
     factId: string;
@@ -36,7 +37,7 @@ export const VerifyFactForm = ({ factId, reviewer, proposedEffectiveAt }: Verify
     };
 
     return (
-        <Box component='form' onSubmit={submit} sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+        <Box component='form' onSubmit={submit} sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', ...stackedFormSx }}>
             <TextField size='small' label={verify.effectiveAt} type='datetime-local' value={effectiveAt} onChange={e => setEffectiveAt(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
             <Button type='submit' variant='contained' color='success' disabled={busy || !reviewer.trim()}>{verify.submit}</Button>
             {error && <Alert severity='error' sx={{ flexBasis: '100%' }}>{error}</Alert>}

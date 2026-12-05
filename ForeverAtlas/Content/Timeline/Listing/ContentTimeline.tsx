@@ -4,13 +4,14 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { fillTemplate } from '../../../Localization/fillTemplate';
-import { Box, Link, MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { Box, Button, Link, MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { AllAnnouncements, ContentAnnouncement, ContentTimelineEntry, Timeline } from './Listing';
 import { ContentFactStatus } from '../../ContentFactStatus';
 import { FactStatusChip, FixtureChip } from '../../FactStatusChip';
 import { factKindLabels, factStatusLabels, formatInstant } from '../../labels';
 import { contentText } from '../../contentText';
 import { QueryState } from '../../../Design/QueryState';
+import { scrollTableSx, stackedFormSx } from '../../../Design/responsive';
 
 export interface ContentTimelineProps {
     onOpenFact: (factId: string) => void;
@@ -62,7 +63,7 @@ export const ContentTimeline = ({ onOpenFact }: ContentTimelineProps) => {
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
+            <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', ...stackedFormSx }}>
                 <TextField size='small' label={text.search} value={search} onChange={e => setSearch(e.target.value)} sx={{ minWidth: 220 }} />
                 <TextField select size='small' label={text.region} value={region} onChange={e => setRegion(e.target.value)} sx={{ minWidth: 140 }}>
                     <MenuItem value={all}>{text.allRegions}</MenuItem>
@@ -83,7 +84,7 @@ export const ContentTimeline = ({ onOpenFact }: ContentTimelineProps) => {
                 emptyMessage={text.empty}>
                 {rows.length === 0 ? <Typography color='text.secondary'>{text.noMatch}</Typography> : (
                     <TableContainer component={Paper} variant='outlined'>
-                        <Table size='small' aria-label={text.tableLabel}>
+                        <Table size='small' aria-label={text.tableLabel} sx={scrollTableSx}>
                             <TableHead>
                                 <TableRow>
                                     {[text.effectiveUtc, text.status, text.kind, text.assertion, text.scope, text.source, text.published].map(h => <TableCell key={h}>{h}</TableCell>)}
@@ -94,7 +95,7 @@ export const ContentTimeline = ({ onOpenFact }: ContentTimelineProps) => {
                                     const id = fact.id.toString();
                                     const tentativeDate = fact.status === ContentFactStatus.tentative && fact.proposedEffectiveAt != null;
                                     return (
-                                        <TableRow key={id} hover tabIndex={0} sx={{ cursor: 'pointer' }} onClick={() => onOpenFact(id)} onKeyDown={e => { if (e.key === 'Enter') onOpenFact(id); }}>
+                                        <TableRow key={id} hover>
                                             <TableCell sx={{ whiteSpace: 'nowrap' }}>
                                                 {tentativeDate ? fillTemplate(text.proposedDate, { date: formatInstant(fact.proposedEffectiveAt, common.unknown) }) : formatInstant(fact.effectiveAt, common.unknown)}
                                                 {fact.previousEffectiveAt != null && <Typography variant='caption' color='text.secondary' component='div'>{fillTemplate(text.was, { date: formatInstant(fact.previousEffectiveAt, common.unknown) })}</Typography>}
@@ -102,10 +103,13 @@ export const ContentTimeline = ({ onOpenFact }: ContentTimelineProps) => {
                                             <TableCell><FactStatusChip status={fact.status} /></TableCell>
                                             <TableCell>{kinds[fact.kind] ?? common.unknown}</TableCell>
                                             <TableCell>
-                                                <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>{fact.assertion}{fact.isFixture && <FixtureChip />}</Box>
+                                                <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+                                                    <Button size='small' sx={{ textAlign: 'left', textTransform: 'none' }} onClick={() => onOpenFact(id)}>{fact.assertion}</Button>
+                                                    {fact.isFixture && <FixtureChip />}
+                                                </Box>
                                             </TableCell>
                                             <TableCell>{source ? `${source.region} · ${source.ruleset}` : common.unknown}</TableCell>
-                                            <TableCell onClick={e => e.stopPropagation()}><SourceLink source={source} /></TableCell>
+                                            <TableCell><SourceLink source={source} /></TableCell>
                                             <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatInstant(source?.publishedAt, common.unknown)}</TableCell>
                                         </TableRow>
                                     );
