@@ -5,7 +5,7 @@ using ForeverAtlas.Workspaces;
 namespace ForeverAtlas.Inventory.Transfers.Plan;
 
 [ReadModel]
-public record DirectTransferPlan(string? Refusal, int Reserve, long Shortage, int OmittedSources, long OmittedTentativeQuantity, IEnumerable<DirectTransferSource> Sources)
+public record DirectTransferPlan(string? Refusal, int Reserve, long Shortage, int OmittedSources, long OmittedTentativeQuantity, IEnumerable<DirectTransferSource> Sources, long RecipientMailbox = 0)
 {
     const int MaxSources = 50;
 
@@ -19,9 +19,10 @@ public record DirectTransferPlan(string? Refusal, int Reserve, long Shortage, in
         if (!characters.TryGetValue(recipientId, out var recipient))
             return new("The recipient is not observed in this workspace.", 0, 0, 0, 0, []);
 
-        // Sources are bags and bank only (IsTransferable): mail is not yet collected and an auction listing is not available.
+        // Sources are other characters' bags and bank only (IsAvailableTo for another character, ADR 0027): their mail needs
+        // its own transfer step and an auction listing is not available.
         var sources = snapshot.Holdings
-            .Where(h => h.ItemId == itemId && h.IsTransferable && h.CharacterId != recipientId)
+            .Where(h => h.ItemId == itemId && h.CharacterId != recipientId && snapshot.IsAvailableTo(h, recipientId))
             .Select(h => new DirectTransferSource(h.CharacterId, h.CharacterName, h.Location, h.Quantity, h.Knowledge, h.ObservedAt,
                 string.Join(" ", TransferScope.Blockers(characters[h.CharacterId], recipient)), 0))
             .OrderByDescending(source => source.IsCandidate)
@@ -42,7 +43,11 @@ public record DirectTransferPlan(string? Refusal, int Reserve, long Shortage, in
             visible.Add(source with { TentativeQuantity = tentative });
         }
 
-        return new(null, reserve, shortage, Math.Max(0, sources.Length - MaxSources), remaining, visible);
+        // Already with the recipient (fresh, non-COD mail by policy): shown, not subtracted from the requested additional copies.
+        var inRecipientMailbox = snapshot.Holdings
+            .Where(h => h.ItemId == itemId && h.CharacterId == recipientId && h.Location == InventoryLocation.Mail && snapshot.IsAvailableStock(h))
+            .Sum(h => h.Quantity);
+        return new(null, reserve, shortage, Math.Max(0, sources.Length - MaxSources), remaining, visible, inRecipientMailbox);
     }
 }
 

@@ -61,7 +61,7 @@ public record SkillPathPlan(
             return Empty(key, goal, targetSkill, "The skill of this character in this profession is unknown. Import it or record it manually.");
         }
 
-        var prices = await PriceBook.Load(priceLookups, marketKey, snapshot.TransferableTotals());
+        var prices = await PriceBook.Load(priceLookups, marketKey, snapshot.AvailableTotals());
         var costing = new CraftCosting(prices);
         var request = new SkillPathRequest(key, profession.Skill, targetSkill, profession.KnownRecipeIds, includeLearnable, goal);
         var route = SkillPathOptimizer.Plan(request, costing);

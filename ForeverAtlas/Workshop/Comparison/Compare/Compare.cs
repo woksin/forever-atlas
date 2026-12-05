@@ -43,7 +43,7 @@ public record WorkshopComparison(
     {
         var snapshot = await AccountSnapshot.Load(workspaceId, rm, clock);
         var state = await ProfessionState.Load(workspaceId, snapshot, rm);
-        var prices = await PriceBook.Load(priceLookups, marketKey, snapshot.TransferableTotals());
+        var prices = await PriceBook.Load(priceLookups, marketKey, snapshot.AvailableTotals());
         var costing = new CraftCosting(prices);
         var recipes = SyntheticCatalog.Recipes.Select(recipe => RecipeFrom(recipe, snapshot, state, costing)).ToArray();
         var disposalIds = SyntheticCatalog.Items
@@ -111,9 +111,7 @@ public record WorkshopComparison(
         state.Professions.Where(profession => profession.ProfessionKey == recipe.ProfessionKey).Select(profession =>
         {
             var cooldown = recipe.CooldownGroup is null ? null : state.CooldownOf(profession.CharacterId, recipe.CooldownGroup);
-            var hasMaterials = recipe.Reagents.All(reagent => snapshot.Holdings
-                .Where(holding => holding.CharacterId == profession.CharacterId && holding.IsTransferable && holding.ItemId == reagent.ItemId)
-                .Sum(holding => holding.Quantity) >= reagent.Quantity);
+            var hasMaterials = recipe.Reagents.All(reagent => snapshot.AvailableTo(profession.CharacterId, reagent.ItemId) >= reagent.Quantity);
             return new RecipeProducer(
                 profession.CharacterId, profession.CharacterName, profession.Skill, profession.Source, profession.Knowledge,
                 profession.Knows(recipe.RecipeId), profession.Skill >= recipe.RequiredSkill, hasMaterials,

@@ -19,6 +19,7 @@ const TransferResult = ({ request, revision }: { request: PlanDirectTransferPara
             {result.hasData && (plan.refusal ? <Alert severity='warning'>{plan.refusal}</Alert> : <>
                 <Alert severity='warning'>No transfer is confirmed. Bind status of each copy and permission to mail or trade with the recipient are unobserved. Verify both in game. Nothing will be sent.</Alert>
                 <Typography variant='body2'>Reserve target: {plan.reserve}. Short by {plan.shortage} of {request.quantity} requested, counting only fresh, matching bag and bank stock on other characters after reserve. Unknown or partial locations may hold more.</Typography>
+                {plan.recipientMailbox > 0 && <Typography variant='body2'>{plan.recipientMailbox} already in the recipient's mailbox (snapshot). Collect them in game; they are not subtracted from the copies requested.</Typography>}
                 {plan.sources.length === 0 && <Typography variant='body2'>No bag or bank copies observed on other characters.</Typography>}
                 {plan.sources.map(source => <Typography key={`${source.characterId}:${source.location}`} variant='body2'>
                     {source.characterName} · {source.location}: {source.observedQuantity} observed ({source.knowledge}, {observedLabel(source.observedAt)}).
