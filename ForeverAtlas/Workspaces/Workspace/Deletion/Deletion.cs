@@ -18,6 +18,7 @@ using ForeverAtlas.Inventory.MailRouting.Listing;
 using ForeverAtlas.Inventory.OutgoingMail.Transit;
 using ForeverAtlas.Inventory.Storage.Capacity;
 using ForeverAtlas.Inventory.Reservations.Listing;
+using ForeverAtlas.Inventory.Restock;
 using ForeverAtlas.Inventory.Restock.Listing;
 using ForeverAtlas.Ledger.AuctionMail;
 using ForeverAtlas.Progression.Leveling.PlayedTime;
@@ -59,9 +60,12 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
             .Select(character => character.Id).ToArrayAsync(cancellationToken);
         var batches = await db.ImportBatches.Where(batch => batch.WorkspaceId == WorkspaceId)
             .Select(batch => batch.Id).ToArrayAsync(cancellationToken);
+        var characterIds = contents.CharacterIds.Union(characters.Select(id => id.Value)).ToArray();
         IEnumerable<Guid> indexed =
         [
-            .. contents.CharacterIds, .. characters.Select(id => id.Value),
+            .. characterIds,
+            // A raid prep copy may have appended a restock profile that has not projected yet.
+            .. characterIds.Select(id => RestockProfileId.For(WorkspaceId, new(id)).Value),
             .. contents.BatchIds, .. batches.Select(id => id.Value),
             .. contents.ProductionPlanIds ?? [],
             .. contents.LootWindowIds ?? [],

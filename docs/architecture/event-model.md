@@ -88,6 +88,14 @@ A raid plan stores the planned instant in UTC; the time zone is display metadata
 | `RaidPlan`, `RaidReadiness`, `ContentJournal` | Raid plans, per-character readiness, and content history. |
 | `ProgressionOverview` | Hub cards and upcoming raids across characters. |
 
+## Raid prep to restock (B-361, ADR 0167)
+
+| Command | Existing event | Event source |
+| --- | --- | --- |
+| `AddRaidPrepToRestock` | `restock-profile-saved` (`WorkspaceId`, `CharacterId`, full merged `Items`) | `RestockProfileId.For(workspace, character)` |
+
+On the player's request, a checklist assignment's item requirements become stock targets for its character. A higher existing target wins; rows and notes for other items are preserved. Repeating the copy when all targets are covered appends nothing. There is no new event type or requirement-to-profile link. `RestockProfile` is the same reducer used by the manual editor and optional workspace `restockProfiles` export/import. `workspace-item-removed` removes it on deletion. Readiness, observations, and calculated shortfalls are read-side evidence, not events.
+
 ## Agenda week plan (B-349, ADR 0158)
 
 A planned block is the player's intention for a day. Each block is its own event source (`WeekBlockId`). `Day` is a calendar date written `yyyy-MM-dd` and `StartMinute` a wall-clock minute, both in the player's own local time; neither is an instant. No event here is an observation of the game, and none says an activity was done.

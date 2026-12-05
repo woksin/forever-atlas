@@ -65,6 +65,13 @@ export const raidPrepText = defineTranslations('en', {
         noRaid: ' · No linked raid plan',
         manualChecks: 'Manual checks',
     },
+    restock: {
+        add: 'Add items to Restock',
+        help: 'Use these item quantities as stock targets for this character. Higher targets and other items are kept.',
+        saved: 'These items are covered by the character’s Restock targets.',
+        open: 'See shortfalls and observation age in Restock',
+        failure: 'The items could not be added. Check that the character is still eligible and the profile stays within 100 items and 1,000,000 units per item.',
+    },
     template: {
         itemRow: 'Item row {number}',
         itemId: 'Item ID',
@@ -165,6 +172,13 @@ export const raidPrepText = defineTranslations('en', {
             role: ' · Rolle: {role}',
             noRaid: ' · Ingen koblet raidplan',
             manualChecks: 'Manuelle avkrysninger',
+        },
+        restock: {
+            add: 'Legg til gjenstander i Påfyll',
+            help: 'Bruk disse antallene som lagermål for denne karakteren. Høyere mål og andre gjenstander beholdes.',
+            saved: 'Disse gjenstandene er dekket av karakterens påfyllsmål.',
+            open: 'Se underskudd og hvor gamle observasjonene er i Påfyll',
+            failure: 'Gjenstandene kunne ikke legges til. Sjekk at karakteren fortsatt kan bruke sjekklisten, og at profilen har høyst 100 gjenstander og 1 000 000 enheter per gjenstand.',
         },
         template: {
             itemRow: 'Gjenstandsrad {number}',
