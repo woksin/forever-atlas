@@ -6,6 +6,8 @@ import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Box, Button, MenuItem, TextField, Typography } from '@mui/material';
 import type { Guid } from '@cratis/fundamentals';
 import { formatRange } from '../../../Design/evidence';
+import type { BuildMarker } from '../../../Accounts/Import/BuildMarkers/BuildMarkers';
+import { BuildMarkerNotes } from '../../../Accounts/Import/BuildMarkers/BuildMarkerNotes';
 import { formatRelative } from '../../../Design/format';
 import { SetFarmSessionReputationGoal } from '../../../Farming/Sessions/SettingReputationGoal/SettingReputationGoal';
 import { fillTemplate } from '../../../Localization/fillTemplate';
@@ -19,10 +21,22 @@ type Props = {
     rate: ReputationGoalSessionRate;
     available: ReputationSessionOption[];
     reached: boolean;
+    markers: readonly BuildMarker[];
+};
+
+const evidenceWindow = (sessions: ReputationGoalSessionRate['linkedSessions']) => {
+    let from = Infinity;
+    let through = -Infinity;
+    for (const { before, after, netReputation } of sessions) {
+        if (netReputation == null || !before || !after) continue;
+        from = Math.min(from, new Date(before).getTime());
+        through = Math.max(through, new Date(after).getTime());
+    }
+    return from <= through ? { from, through } : undefined;
 };
 
 /** Links farm journal entries and explains which standing observations support the range. */
-export const ReputationSessionsPanel = ({ workspaceId, characterId, rate, available, reached }: Props) => {
+export const ReputationSessionsPanel = ({ workspaceId, characterId, rate, available, reached, markers }: Props) => {
     const { sessions: text } = useTranslation(reputationText);
     const locale = useLocale()?.formatLocale;
     const number = new Intl.NumberFormat(locale, { maximumSignificantDigits: 3 });
@@ -30,6 +44,7 @@ export const ReputationSessionsPanel = ({ workspaceId, characterId, rate, availa
     const [command] = SetFarmSessionReputationGoal.use();
     const { run, error, busy } = useRun();
     const selected = available.find(session => String(session.id) === sessionId);
+    const window = evidenceWindow(rate.linkedSessions);
     const age = (when?: Date | null) => when ? formatRelative(when, new Date(), locale) : text.noObservation;
     const sessionLabel = (session: ReputationSessionOption) => fillTemplate(text.sessionLabel, {
         when: formatInstant(session.startedAt, undefined, locale),
@@ -53,6 +68,7 @@ export const ReputationSessionsPanel = ({ workspaceId, characterId, rate, availa
                 range: formatRange(number.format(rate.hoursToGoal.low), number.format(rate.hoursToGoal.high), locale), when: age(rate.currentObservedAt),
             }) : text.etaUnknown}</Typography>}
             <Typography variant='caption' color='text.secondary'>{text.note}</Typography>
+            {window && <BuildMarkerNotes markers={markers} {...window} />}
             {rate.linkedSessions.map(({ session, before, after, netReputation }) => (
                 <Box key={String(session.id)} sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
                     <Typography variant='body2'>

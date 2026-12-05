@@ -23,6 +23,8 @@ import { fillTemplate } from '../../../Localization/fillTemplate';
 import { farmingText, type FarmingText } from '../../farmingText';
 import { cashKindLabels, costCategoryLabels, saleChannelLabels, valueBasisLabels } from './labels';
 import { panelPadding, scrollTableSx } from '../../../Design/responsive';
+import type { BuildMarker } from '../../../Accounts/Import/BuildMarkers/BuildMarkers';
+import { BuildMarkerNotes } from '../../../Accounts/Import/BuildMarkers/BuildMarkerNotes';
 
 const SellLoot = ({ session, line }: { session: FarmSessionView; line: FarmLootView }) => {
     const [sale] = RecordFarmLootSale.use();
@@ -154,10 +156,10 @@ const SessionDetail = ({ session, names, minimum }: { session: FarmSessionView; 
     );
 };
 
-type SessionListProps = { sessions: FarmSessionView[]; characters: CharacterNames; names?: ItemNames; floors?: readonly SessionVendorFloor[] };
+type SessionListProps = { sessions: FarmSessionView[]; characters: CharacterNames; names?: ItemNames; floors?: readonly SessionVendorFloor[]; markers?: readonly BuildMarker[] };
 
 /** Ended sessions, newest first. Realized and estimated figures sit in separate columns. */
-export const SessionList = ({ sessions, characters, names, floors }: SessionListProps) => {
+export const SessionList = ({ sessions, characters, names, floors, markers }: SessionListProps) => {
     const ended = sessions.filter(session => session.state === FarmSessionState.ended);
     const samples = ended.some(session => session.source !== FarmSessionSource.manual)
         ? ended.filter(session => session.isSample)
@@ -165,7 +167,7 @@ export const SessionList = ({ sessions, characters, names, floors }: SessionList
 
     return (
         <>
-            <SessionTable sessions={samples.length > 0 ? ended.filter(session => !session.isSample) : ended} characters={characters} names={names} floors={floors} />
+            <SessionTable sessions={samples.length > 0 ? ended.filter(session => !session.isSample) : ended} characters={characters} names={names} floors={floors} markers={markers} />
             {samples.length > 0 && <SessionTable sessions={samples} characters={characters} samples />}
         </>
     );
@@ -195,7 +197,13 @@ const realizedNetLabel = (session: FarmSessionView, unknown: string, locale?: st
     session.source === FarmSessionSource.lootAppraiserReloaded && session.cash.length === 0
         ? unknown : formatSignedCopper(session.realizedNetCopper, false, locale);
 
-const SessionTable = ({ sessions, characters, names, floors, samples = false }: SessionListProps & { samples?: boolean }) => {
+const SessionRateMarkers = ({ session, markers }: { session: FarmSessionView; markers?: readonly BuildMarker[] }) => {
+    if (session.isSample || !markers?.length || !session.endedAt) return null;
+    if (session.realizedCopperPerHour == null && session.expectedCopperPerHour == null) return null;
+    return <BuildMarkerNotes markers={markers} from={new Date(session.startedAt).getTime()} through={new Date(session.endedAt).getTime()} />;
+};
+
+const SessionTable = ({ sessions, characters, names, floors, markers, samples = false }: SessionListProps & { samples?: boolean }) => {
     const [expanded, setExpanded] = useState<string>();
     const { common, sessionList: text } = useTranslation(farmingText);
     const locale = useLocale()?.formatLocale;
@@ -226,7 +234,10 @@ const SessionTable = ({ sessions, characters, names, floors, samples = false }: 
                                                 {session.unpricedLootLines > 0 && <Chip size='small' color='warning' variant='outlined' label={fillTemplate(text.unpriced, { count: session.unpricedLootLines })} sx={{ ml: 1 }} />}
                                             </TableCell>
                                             <TableCell>{formatRate(session.realizedCopperPerHour, common.unknown, locale)}</TableCell>
-                                            <TableCell>{formatRate(session.expectedCopperPerHour, common.unknown, locale)}</TableCell>
+                                            <TableCell>
+                                                {formatRate(session.expectedCopperPerHour, common.unknown, locale)}
+                                                <SessionRateMarkers session={session} markers={markers} />
+                                            </TableCell>
                                             <TableCell><Button size='small' aria-expanded={isOpen} onClick={() => setExpanded(isOpen ? undefined : id)}>{isOpen ? text.hide : text.details}</Button></TableCell>
                                         </TableRow>
                                         {isOpen && (

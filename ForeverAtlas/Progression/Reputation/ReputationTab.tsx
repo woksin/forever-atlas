@@ -9,6 +9,7 @@ import { ReputationForCharacter } from './Progress/Progress';
 import { SetReputationGoal } from './GoalSetting/GoalSetting';
 import { CloseReputationGoal } from './GoalClosing/GoalClosing';
 import { ReputationSessionsPanel } from './SessionRates/ReputationSessionsPanel';
+import { useBuildMarkers } from '../../Accounts/Import/BuildMarkers/useBuildMarkers';
 import { ReputationSessionRatesForCharacter } from './SessionRates/SessionRates';
 import { CompletenessChip } from '../../Design/CompletenessChip';
 import { QueryState } from '../../Design/QueryState';
@@ -56,6 +57,7 @@ export const ReputationTab = ({ workspaceId, characterId }: { workspaceId: Guid;
     const [result, perform] = ReputationForCharacter.use({ characterId });
     const [sessionRates] = ReputationSessionRatesForCharacter.use({ workspaceId, characterId });
     const sessionData = sessionRates.data?.[0];
+    const markers = useBuildMarkers(sessionData?.goals.length ? workspaceId : undefined);
     const refresh = useCallback(() => { perform({ characterId }); }, [perform, characterId]);
     const [setGoal] = SetReputationGoal.use();
     const [closeGoal] = CloseReputationGoal.use();
@@ -111,7 +113,7 @@ export const ReputationTab = ({ workspaceId, characterId }: { workspaceId: Guid;
                                             isAuthorized={sessionRates.isAuthorized} isSuccess={sessionRates.isSuccess}>
                                             {sessionRate && sessionData && (
                                                 <ReputationSessionsPanel workspaceId={workspaceId} characterId={characterId} rate={sessionRate}
-                                                    available={sessionData.availableSessions} reached={faction.goalReached} />
+                                                    available={sessionData.availableSessions} reached={faction.goalReached} markers={markers} />
                                             )}
                                         </QueryState>
                                     )}

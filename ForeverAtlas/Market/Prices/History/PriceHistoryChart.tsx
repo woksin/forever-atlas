@@ -6,10 +6,14 @@ import { Box, ToggleButton, ToggleButtonGroup, Typography, useTheme } from '@mui
 import { HistoryPoint } from './History';
 import { ChartRange } from './ChartRange';
 import { usePricesLabels } from '../usePricesLabels';
+import type { BuildMarker } from '../../../Accounts/Import/BuildMarkers/BuildMarkers';
+import { BuildMarkerLines } from '../../../Accounts/Import/BuildMarkers/BuildMarkerLines';
+import { BuildMarkerNotes } from '../../../Accounts/Import/BuildMarkers/BuildMarkerNotes';
 
 export interface PriceHistoryChartProps {
     points: HistoryPoint[];
     isFixture: boolean;
+    markers: readonly BuildMarker[];
 }
 
 const width = 880;
@@ -53,7 +57,7 @@ const runsOf = (samples: Sample[], maxGapMs: number): { time: number; value: num
 };
 
 /** Price history as plain SVG: minimum ask and snapshot median over time, with gaps left open. */
-export const PriceHistoryChart = ({ points, isFixture }: PriceHistoryChartProps) => {
+export const PriceHistoryChart = ({ points, isFixture, markers }: PriceHistoryChartProps) => {
     const theme = useTheme();
     const { text, format, price: formatPrice, dateTime: formatDateTime } = usePricesLabels();
     const [range, setRange] = useState(ChartRange.Week);
@@ -132,6 +136,8 @@ export const PriceHistoryChart = ({ points, isFixture }: PriceHistoryChartProps)
                                 <text x={margin.left - 8} y={model.y(tick) + 4} textAnchor='end' fontSize={11} fill={theme.palette.text.secondary}>{formatPrice(tick)}</text>
                             </g>
                         ))}
+                        <BuildMarkerLines markers={markers} from={model.start} through={model.end} x={model.x}
+                            top={margin.top} bottom={height - margin.bottom} />
                         <text x={margin.left} y={height - 10} fontSize={11} fill={theme.palette.text.secondary}>{formatDateTime(new Date(model.start))}</text>
                         <text x={width - margin.right} y={height - 10} textAnchor='end' fontSize={11} fill={theme.palette.text.secondary}>{formatDateTime(new Date(model.end))}</text>
                         {!model.empty && (
@@ -152,6 +158,7 @@ export const PriceHistoryChart = ({ points, isFixture }: PriceHistoryChartProps)
                         {format.fill(text.chart.note, { count: model.visible.length })}
                         {isFixture ? text.chart.fixtureNote : ''}
                     </Typography>
+                    <BuildMarkerNotes markers={markers} from={model.start} through={model.end} />
                 </>
             )}
         </Box>

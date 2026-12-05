@@ -14,6 +14,11 @@ import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { formatCopper } from '../../../Design/format';
 import { formatInstant } from '../../../Content/labels';
 import { QueryState } from '../../../Design/QueryState';
+import type { BuildMarker } from '../../../Accounts/Import/BuildMarkers/BuildMarkers';
+import { BuildMarkerLines } from '../../../Accounts/Import/BuildMarkers/BuildMarkerLines';
+import { BuildMarkerNotes } from '../../../Accounts/Import/BuildMarkers/BuildMarkerNotes';
+import { useBuildMarkers } from '../../../Accounts/Import/BuildMarkers/useBuildMarkers';
+import { useSelectedWorkspace } from '../../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 
 interface Point { at: number; price: number | null }
 
@@ -22,7 +27,7 @@ const height = 220;
 const pad = 36;
 
 /** Plot observed prices as dots so gaps are not interpolated, with the chosen model's band at the horizon end. */
-const BandChart = ({ series, cutoff, horizonHours, band, describedBy }: { series: Point[]; cutoff: number; horizonHours: number; describedBy?: string; band?: { q10: number; q50: number; q90: number } }) => {
+const BandChart = ({ series, cutoff, horizonHours, band, describedBy, markers }: { series: Point[]; cutoff: number; horizonHours: number; describedBy?: string; band?: { q10: number; q50: number; q90: number }; markers: readonly BuildMarker[] }) => {
     const { forecast: text } = useTranslation(forecastingText);
     const { locale } = useMessageFormat();
     const priced = series.filter((p): p is { at: number; price: number } => p.price !== null);
@@ -38,6 +43,7 @@ const BandChart = ({ series, cutoff, horizonHours, band, describedBy }: { series
     const last = priced[priced.length - 1];
     return (
         <svg viewBox={`0 0 ${width} ${height}`} role='img' aria-label={text.chartAria} aria-describedby={describedBy} style={{ width: '100%', maxWidth: width }}>
+            <BuildMarkerLines markers={markers} from={x0} through={last.at} x={x} top={pad} bottom={height - pad} />
             {priced.map(point => <circle key={point.at} cx={x(point.at)} cy={y(point.price)} r={2} fill='currentColor' />)}
             {band && (
                 <g>
@@ -63,6 +69,8 @@ export const ForecastPanel = () => {
     const [result] = ForecastForItem.when(!!chosen).use(chosen ? { market: chosen.market as never, item: chosen.item as never, horizon } : undefined);
     const data = result.data;
     const view = data && chosen && data.market === chosen.market && data.item === chosen.item && data.horizon === horizon ? data : undefined;
+    const { selected: workspace } = useSelectedWorkspace();
+    const markers = useBuildMarkers(view && !view.isFixture ? workspace?.id : undefined);
     const models = view ? [...view.models] : [];
     const shown = models.find(m => !m.isBaseline && m.quantiles) ?? models.find(m => m.quantiles);
 
@@ -97,10 +105,13 @@ export const ForecastPanel = () => {
                                     cutoff={new Date(view.cutoff).getTime()}
                                     horizonHours={horizon}
                                     describedBy='forecast-chart-summary'
+                                    markers={markers}
                                     band={shown?.quantiles ? { q10: shown.quantiles.q10, q50: shown.quantiles.q50, q90: shown.quantiles.q90 } : undefined} />
                                 <Typography id='forecast-chart-summary' variant='caption' color='text.secondary'>
                                     {view.lastPriceCopper == null ? forecast.lastPriceUnknown : format.fill(forecast.lastPrice, { price: money(view.lastPriceCopper), time: instant(view.lastPricedAt) })}{shown ? format.fill(forecast.band, { name: shown.name }) : ''}
                                 </Typography>
+                                {view.windowStart && view.windowEnd && <BuildMarkerNotes markers={markers}
+                                    from={new Date(view.windowStart).getTime()} through={new Date(view.windowEnd).getTime()} />}
                             </Paper>
                             <TableContainer component={Paper} variant='outlined'>
                                 <Table size='small' aria-label={forecast.modelsAria}>

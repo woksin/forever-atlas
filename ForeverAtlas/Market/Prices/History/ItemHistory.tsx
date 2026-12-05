@@ -3,6 +3,8 @@
 
 import { useEffect, useRef } from 'react';
 import { Box, Typography } from '@mui/material';
+import type { Guid } from '@cratis/fundamentals';
+import { useBuildMarkers } from '../../../Accounts/Import/BuildMarkers/useBuildMarkers';
 import { HistoryForItem } from './History';
 import { DepthView } from './DepthView';
 import { PriceHistoryChart } from './PriceHistoryChart';
@@ -13,15 +15,17 @@ import { QueryState } from '../../../Design/QueryState';
 export interface ItemHistoryProps {
     marketKey: string;
     itemId: number;
+    workspaceId?: Guid;
     /** Latest known observation time of the item. The history is read again when it changes. */
     latestObservedAt?: Date;
 }
 
 /** Price history, ask depth and provider coverage of one item in one market scope. */
-export const ItemHistory = ({ marketKey, itemId, latestObservedAt }: ItemHistoryProps) => {
+export const ItemHistory = ({ marketKey, itemId, workspaceId, latestObservedAt }: ItemHistoryProps) => {
     const { text } = usePricesLabels();
     const [result, perform] = HistoryForItem.use({ marketKey, itemId });
     const history = result.data;
+    const markers = useBuildMarkers(history && !history.isFixture ? workspaceId : undefined);
     const stamp = latestObservedAt ? new Date(latestObservedAt).getTime() : undefined;
     const loadedStamp = useRef(stamp);
 
@@ -40,7 +44,7 @@ export const ItemHistory = ({ marketKey, itemId, latestObservedAt }: ItemHistory
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                     <Box component='section' aria-labelledby='history-title'>
                         <Typography id='history-title' variant='h6' component='h2' sx={{ mb: 1 }}>{text.history.priceHistory}</Typography>
-                        <PriceHistoryChart points={history.points} isFixture={history.isFixture} />
+                        <PriceHistoryChart points={history.points} isFixture={history.isFixture} markers={markers} />
                     </Box>
                     <Box component='section' aria-labelledby='depth-title'>
                         <Typography id='depth-title' variant='h6' component='h2' sx={{ mb: 1 }}>{text.history.depth}</Typography>
