@@ -3,7 +3,6 @@
 
 import { formatRange } from '../../Design/evidence';
 import { formatRelative } from '../../Design/format';
-import { LoginPriority } from './LoginPriority';
 import type { LoginReason } from './LoginReason';
 import type { useLoginRoute } from './useLoginRoute';
 
@@ -11,12 +10,12 @@ type Route = ReturnType<typeof useLoginRoute>;
 type Stop = Route['stops'][number];
 
 export const reasonAge = (reason: LoginReason, { now, checklistText, format }: Route): string => {
-    const ageLabel = reason.adviceRank === undefined ? checklistText.evidenceAge : checklistText.oldestEvidenceAge;
+    const ageLabel = reason.oldestEvidence ? checklistText.oldestEvidenceAge : checklistText.evidenceAge;
     return reason.evidenceAt ? format.fill(ageLabel, { age: formatRelative(reason.evidenceAt, now, format.locale) }) : checklistText.unknownAge;
 };
 
 export const reasonWarning = (reason: LoginReason, { text }: Route): string | undefined =>
-    reason.stale ? text.stale : reason.priority === LoginPriority.Verify ? text.verify : undefined;
+    reason.stale ? text.stale : reason.verify ? text.verify : undefined;
 
 export const stopState = ({ stale, verifyOnly, fits }: Stop, { text }: Route): string | undefined =>
     stale ? text.stale : verifyOnly ? text.verify : fits === true ? text.inSession : fits === false ? text.later : undefined;

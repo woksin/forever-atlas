@@ -9,7 +9,7 @@ public class when_reviewing_screens_added_since_mcp_shipped : Specification
 {
     static readonly Screen[] _screens =
     [
-        new("Login route", "get_login_route", "Route reasons, source availability and time-budget ranking are composed across live React queries; share a server planner before exposing a twin."),
+        new("Login route", "get_login_route"),
         new("Lockout matrix", "get_lockout_matrix"),
         new("Group run prep", "get_group_run_prep", "The card joins run-selected data across React queries and uses browser-local equipment thresholds; share run selection and define an explicit threshold policy first."),
         new("Idle cooldowns", "get_idle_cooldowns"),

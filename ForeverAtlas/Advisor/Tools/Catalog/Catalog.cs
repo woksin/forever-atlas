@@ -2,10 +2,11 @@ namespace ForeverAtlas.Advisor.Tools.Catalog;
 
 internal static class ToolCatalog
 {
-    public const string Version = "1.8.0";
+    public const string Version = "1.9.0";
     public const string Characters = "list_characters";
     public const string Character = "get_character";
     public const string Inventory = "get_inventory_summary";
+    public const string LoginRoute = "get_login_route";
     public const string Today = "get_today_summary";
     public const string Imports = "get_import_history";
     public const string Currencies = "get_character_currencies";
@@ -37,6 +38,7 @@ internal static class ToolCatalog
         new("get_capability_catalog", "Advisor", "available"),
         new(Characters, "Characters", "available"), new(Character, "Characters", "available"),
         new(Inventory, "Characters", "available"), new(Today, "Today", "available"), new(Imports, "Accounts", "available"),
+        new(LoginRoute, "Today", "available"),
         new(Currencies, "Characters", "available"), new(MailInTransit, "Inventory", "available"), new(MailPlan, "Inventory", "available"),
         new(GoldGoals, "Goals", "available"), new(PlayedTime, "Progression", "available"), new(WorldBuffs, "Agenda", "available"),
         new(QuietHours, "Notifications", "available"), new(Search, "Workspaces", "available"),
