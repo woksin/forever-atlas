@@ -30,7 +30,7 @@ const SessionOutcome = ({ outcome, workspaceId, label }: { outcome: FarmSessionE
         <Typography variant='body2' color='text.secondary'>
             Observed net purse movement: {outcome.session.source === FarmSessionSource.addonTelemetry
                 ? 'See the addon observation in the journal notes. Purse movement is not profit.'
-                : 'Not tracked for manual sessions.'}
+                : outcome.session.source === FarmSessionSource.lootAppraiserReloaded ? 'Unknown.' : 'Not tracked for manual sessions.'}
         </Typography>
         <Button component={Link} to={`/farming?workspace=${workspaceId}`}>Farming journal</Button>
     </>
@@ -98,7 +98,8 @@ export const FarmSessionEvidence = ({ workspaceId, recommendationId }: FarmSessi
     const evidence = query.data;
     const label = (session: FarmSessionEvidenceOption) => {
         const character = session.characterId ? nameOf(session.characterId) : 'No recorded character';
-        const source = session.source === FarmSessionSource.addonTelemetry ? 'Addon' : 'Manual';
+        const source = session.source === FarmSessionSource.lootAppraiserReloaded
+            ? 'LootAppraiser Reloaded' : session.source === FarmSessionSource.addonTelemetry ? 'Addon' : 'Manual';
         return `${formatInstant(session.startedAt)} – ${formatInstant(session.endedAt)} · ${character} · ${session.route ?? 'No recorded route'} · ${source}`;
     };
 

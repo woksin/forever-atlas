@@ -11,6 +11,8 @@ public record RepriceFarmSessionLoot(FarmSessionId SessionId)
         {
             { State: FarmSessionState.Ended, Source: FarmSessionSource.AddonTelemetry } =>
                 ValidationResult.Error("The sample price table cannot value addon bag gains.", [nameof(SessionId)]),
+            { State: FarmSessionState.Ended, Source: FarmSessionSource.LootAppraiserReloaded } =>
+                ValidationResult.Error("The sample price table cannot value imported LootAppraiser sessions.", [nameof(SessionId)]),
             { State: FarmSessionState.Ended } =>
                 new FarmSessionLootRepriced(LootValuation.AgainstReferenceTable(session.Loot.Select(line => line.ItemId))),
             _ => ValidationResult.Error("Only an ended session can be repriced.", [nameof(SessionId)])

@@ -54,6 +54,11 @@ const SellLoot = ({ session, line }: { session: FarmSessionView; line: FarmLootV
     );
 };
 
+const importedValuationNotes: Partial<Record<FarmSessionSource, string>> = {
+    [FarmSessionSource.addonTelemetry]: 'Addon bag gains are unpriced. Net purse movement is shown in the notes, not included in recorded cash or treated as profit.',
+    [FarmSessionSource.lootAppraiserReloaded]: 'Imported LootAppraiser Reloaded observation. Any addon estimate in the notes is separate from recorded cash and Atlas loot valuations.',
+};
+
 const SessionDetail = ({ session }: { session: FarmSessionView }) => {
     const [reprice] = RepriceFarmSessionLoot.use();
     const runner = useCommandRunner();
@@ -63,12 +68,11 @@ const SessionDetail = ({ session }: { session: FarmSessionView }) => {
         return reprice.execute();
     }, 'The loot could not be repriced.');
 
+    const valuationNote = importedValuationNotes[session.source];
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, py: 1 }}>
-            {session.source === FarmSessionSource.addonTelemetry ? (
-                <Typography variant='body2' color='text.secondary'>
-                    Addon bag gains are unpriced. Net purse movement is shown in the notes, not included in recorded cash or treated as profit.
-                </Typography>
+            {valuationNote ? (
+                <Typography variant='body2' color='text.secondary'>{valuationNote}</Typography>
             ) : (
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
                     <Typography variant='body2' color='text.secondary'>
@@ -136,7 +140,7 @@ type SessionListProps = { sessions: FarmSessionView[]; characters: CharacterName
 /** Ended sessions, newest first. Realized and estimated figures sit in separate columns. */
 export const SessionList = ({ sessions, characters }: SessionListProps) => {
     const ended = sessions.filter(session => session.state === FarmSessionState.ended);
-    const samples = ended.some(session => session.source === FarmSessionSource.addonTelemetry)
+    const samples = ended.some(session => session.source !== FarmSessionSource.manual)
         ? ended.filter(session => session.isSample)
         : [];
 
@@ -147,6 +151,28 @@ export const SessionList = ({ sessions, characters }: SessionListProps) => {
         </>
     );
 };
+
+const importedSourceLabels: Partial<Record<FarmSessionSource, string>> = {
+    [FarmSessionSource.addonTelemetry]: 'Addon',
+    [FarmSessionSource.lootAppraiserReloaded]: 'LootAppraiser Reloaded',
+};
+
+const SessionIdentityCells = ({ session, characters }: { session: FarmSessionView; characters: CharacterNames }) => {
+    const sourceLabel = importedSourceLabels[session.source];
+    const character = session.source === FarmSessionSource.lootAppraiserReloaded ? 'Not linked' : characters.nameOf(session.characterId);
+    return <>
+        <TableCell>
+            {formatInstant(session.startedAt)}
+            {session.isSample && <Chip size='small' variant='outlined' label='Sample data' sx={{ ml: 1 }} />}
+            {sourceLabel && <Chip size='small' variant='outlined' label={sourceLabel} sx={{ ml: 1 }} />}
+        </TableCell>
+        <TableCell>{character}</TableCell>
+    </>;
+};
+
+const realizedNetLabel = (session: FarmSessionView) =>
+    session.source === FarmSessionSource.lootAppraiserReloaded && session.cash.length === 0
+        ? 'Unknown' : formatSignedCopper(session.realizedNetCopper);
 
 const SessionTable = ({ sessions, characters, samples = false }: SessionListProps & { samples?: boolean }) => {
     const [expanded, setExpanded] = useState<string>();
@@ -168,15 +194,10 @@ const SessionTable = ({ sessions, characters, samples = false }: SessionListProp
                                 return (
                                     <Fragment key={id}>
                                         <TableRow>
-                                            <TableCell>
-                                                {formatInstant(session.startedAt)}
-                                                {session.isSample && <Chip size='small' variant='outlined' label='Sample data' sx={{ ml: 1 }} />}
-                                                {session.source === FarmSessionSource.addonTelemetry && <Chip size='small' variant='outlined' label='Addon' sx={{ ml: 1 }} />}
-                                            </TableCell>
-                                            <TableCell>{characters.nameOf(session.characterId)}</TableCell>
+                                            <SessionIdentityCells session={session} characters={characters} />
                                             <TableCell>{session.routeName ?? 'No route'}</TableCell>
                                             <TableCell>{formatDuration(session.activeSeconds)}</TableCell>
-                                            <TableCell>{formatSignedCopper(session.realizedNetCopper)}</TableCell>
+                                            <TableCell>{realizedNetLabel(session)}</TableCell>
                                             <TableCell>
                                                 {formatOptionalCopper(session.provisionalLootCopper)}
                                                 {session.unpricedLootLines > 0 && <Chip size='small' color='warning' variant='outlined' label={`${session.unpricedLootLines} unpriced`} sx={{ ml: 1 }} />}

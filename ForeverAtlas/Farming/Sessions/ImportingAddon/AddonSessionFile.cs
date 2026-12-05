@@ -24,14 +24,15 @@ sealed record AddonSessionFile(IReadOnlyList<AddonFarmSessionReport> Sessions, I
         }
 
         var assignments = parsed.Values!;
-        if (assignments.ContainsKey("AltsForeverDB") || assignments.GetValueOrDefault("ForeverAtlasDB") is not LuaTable table)
-        {
-            return ValidationResult.Error("Choose the ForeverAtlas.lua SavedVariables file.", ["Content"]);
-        }
-
         try
         {
-            return Read(workspaceId, table);
+            var roots = (assignments.ContainsKey("AltsForeverDB"), assignments.GetValueOrDefault("ForeverAtlasDB"), assignments.GetValueOrDefault("LALootDB"));
+            return roots switch
+            {
+                (false, LuaTable atlas, null) => Read(workspaceId, atlas),
+                (false, null, LuaTable lootAppraiser) => LootAppraiserSessionHistory.Read(workspaceId, lootAppraiser),
+                _ => ValidationResult.Error("Choose the ForeverAtlas.lua or LootAppraiserReloaded.lua SavedVariables file.", ["Content"])
+            };
         }
         catch (InvalidSavedVariablesException invalid)
         {
@@ -56,14 +57,7 @@ sealed record AddonSessionFile(IReadOnlyList<AddonFarmSessionReport> Sessions, I
             warnings.Add("The active or paused addon session is not imported. End it in the addon and save a new file.");
         }
 
-        var reports = root.Array("sessions", ReadRow, HistoryLimit) ?? [];
-        var groups = reports.OfType<AddonFarmSessionReport>().GroupBy(report => report.SourceSessionKey).ToArray();
-        if (groups.Any(group => group.Count() > 1))
-        {
-            warnings.Add("Repeated session identities in this file were skipped.");
-        }
-
-        return new([.. groups.Where(group => group.Count() == 1).Select(group => group.Single())], warnings);
+        return FromReports(root.Array("sessions", ReadRow, HistoryLimit) ?? [], warnings);
 
         AddonFarmSessionReport? ReadRow(SavedVariablesFields row)
         {
@@ -86,6 +80,17 @@ sealed record AddonSessionFile(IReadOnlyList<AddonFarmSessionReport> Sessions, I
                 return null;
             }
         }
+    }
+
+    internal static AddonSessionFile FromReports(IEnumerable<AddonFarmSessionReport?> reports, List<string> warnings)
+    {
+        var groups = reports.OfType<AddonFarmSessionReport>().GroupBy(report => report.SourceSessionKey).ToArray();
+        if (groups.Any(group => group.Count() > 1))
+        {
+            warnings.Add("Repeated session identities in this file were skipped.");
+        }
+
+        return new([.. groups.Where(group => group.Count() == 1).Select(group => group.Single())], warnings);
     }
 
     static AddonFarmSessionReport ReadSession(SavedVariablesFields row, string sourceKey, CharacterId characterId, string characterName)

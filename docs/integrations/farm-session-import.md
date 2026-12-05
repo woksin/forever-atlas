@@ -1,19 +1,25 @@
 # Import addon farm sessions
 
-The Farming journal can import completed manual sessions from `ForeverAtlas.lua`. The contract is the schema written by [`Schema.lua`](../../addon/ForeverAtlas/Schema.lua) and [`Sessions.lua`](../../addon/ForeverAtlas/Sessions.lua), not a `farmSessions` export section.
+The Farming journal can import completed manual sessions from `ForeverAtlas.lua` or saved session history from `LootAppraiserReloaded.lua`. For the Atlas addon, the contract is the schema written by [`Schema.lua`](../../addon/ForeverAtlas/Schema.lua) and [`Sessions.lua`](../../addon/ForeverAtlas/Sessions.lua), not a `farmSessions` export section. [ADR 0035](../decisions/0035-c-pinned-farm-session-imports.md) pins the third-party schemas and explains why Gathering and Kiwi Farm are not importable.
 
-## Preview and confirm
+## Preview and confirm Forever Atlas sessions
 
 1. End the session in the addon and let the game write its SavedVariables (log out, reload the UI, or exit). Use the account-level `ForeverAtlas.lua`, not per-character SavedVariables or `AltsForever.lua`.
 2. Import account observations using the existing account flow in a real workspace. The session's exact account and character identity must already be indexed in that workspace; a matching display name alone is not enough.
 3. Select that workspace, open **Farming → Import addon farm sessions**, and choose `ForeverAtlas.lua`. Preview lists supported completed sessions, shows why any rows were skipped, and flags sessions already in the journal or whose characters aren't in the workspace. Choosing the file does not write any events.
 4. Select **Import session** on an eligible row and confirm that session. The server checks the file and workspace again. The live journal shows the accepted session without a page reload. To import another session, confirm its row separately. If you switched workspaces or imported missing account observations, select the file again in the target workspace.
 
-### API handoff
+## Preview and confirm LootAppraiser Reloaded sessions
+
+1. Save the session to LootAppraiser Reloaded's history, then let the game write the account-level `LootAppraiserReloaded.lua` file. A save while running captures timings and an estimate only through the saved end time.
+2. In a real workspace, open **Farming → Import addon farm sessions** and choose that file. The preview labels the addon, reported player, timings and any supported estimate. A reported player name is not linked to an Atlas character.
+3. Confirm one session at a time. The live journal labels the imported source. Open the session's details for the addon-reported estimate and its rate per active hour, when available; neither is recorded as cash or Atlas loot valuation. If the addon saves the same session again, Atlas keeps the first imported observation.
+
+## API handoff
 
 The panel uses the Arc-generated proxies for `PreviewAddonFarmSessions` (`POST /api/farming/sessions/previewing-addon`) and `ImportAddonFarmSession` (`POST /api/farming/sessions/importing-addon`). Preview sends `workspaceId` and `content` (the UTF-8 Lua file as a JSON string), returning `sessions` and `warnings`. A row gives its `sessionId`, `report`, `characterInWorkspace`, and `alreadyImported`. Import resubmits `workspaceId` and `content` plus the selected `sessionId`. Preview is advisory, not authorization to write. The existing `SessionsInWorkspace` observable is the source of journal updates.
 
-The identity is derived from the workspace, addon source, exact `accountToken`, `deviceId` and session `id`. File order, export generation, character display names and file path don't affect it. Reimport is a no-op; Chronicle's protected session read guards against concurrent double appends. If a concurrent write is refused, preview again before retrying. Reimport does not apply edits or undo facts that have since been recorded in Farming.
+The identity is derived from the workspace, addon source and stable row identifiers. Atlas uses exact `accountToken`, `deviceId` and session `id` for its own addon; LootAppraiser Reloaded uses exact `player`, `id` and `startTime`. File order, file path and changes to a saved row's estimate do not affect identity. Reimport is a no-op; Chronicle's protected session read guards against concurrent double appends. If a concurrent write is refused, preview again before retrying. Reimport does not apply edits or undo facts that have since been recorded in Farming.
 
 ## Supported SavedVariables data
 
@@ -43,7 +49,7 @@ Invalid session rows are skipped with warnings. Repeated valid identities in a f
 
 ## Limits
 
-- The Farming panel imports one session per confirmation. There is no bulk confirmation, automatic import or connector workflow. Characters not indexed in the workspace must first be imported through the existing account flow.
+- The Farming panel imports one session per confirmation. There is no bulk confirmation, automatic import or connector workflow. For `ForeverAtlas.lua`, characters not indexed in the workspace must first be imported through the existing account flow.
 - `AddonTelemetry` sessions have no route, no synthetic items or prices, no automatic sales, and no valuation at end. Synthetic repricing is disabled for them. The journal's recorded net reflects only actual entries, such as the reported manual cost and any later manually recorded sales; it does not include observed purse movement or estimate overall profit.
 - Real sessions cannot be imported into demo or deleted workspaces. If a workspace already has samples, the journal shows them in a separate table from imported sessions. Samples never fill missing data.
-- Retention is determined by the addon's 30-session history. Old v1 files that predate session recording cannot reconstruct earlier activity.
+- Retention for `ForeverAtlas.lua` is determined by the addon's 30-session history. Old v1 files that predate session recording cannot reconstruct earlier activity. LootAppraiser Reloaded imports only v2 history (`LALootDB.global.sessions`), bounded to 500 rows; it does not infer sessions from older exports.

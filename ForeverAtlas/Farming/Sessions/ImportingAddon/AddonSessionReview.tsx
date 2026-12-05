@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { Alert, Box, Button, Typography } from '@mui/material';
+import { FarmSessionSource } from '../../FarmSessionSource';
 import { formatInstant, formatOptionalCopper } from '../../money';
 import type { AddonFarmSessionPreview, AddonFarmSessionPreviewRow } from '../PreviewingAddon/PreviewingAddon';
 
@@ -24,8 +25,8 @@ export const AddonSessionReview = ({ fileName, preview, journalSessionIds, accep
                 </Box>
             </Alert>
         )}
-        {preview.sessions.length === 0 ? <Alert severity='info'>No supported completed sessions were found in this file.</Alert> : (
-            <Box component='ul' aria-label='Completed addon sessions' sx={{ listStyle: 'none', display: 'grid', gap: 1.5, m: 0, p: 0 }}>
+        {preview.sessions.length === 0 ? <Alert severity='info'>No supported saved sessions were found in this file.</Alert> : (
+            <Box component='ul' aria-label='Saved addon sessions' sx={{ listStyle: 'none', display: 'grid', gap: 1.5, m: 0, p: 0 }}>
                 {preview.sessions.map(row => {
                     const id = row.sessionId.toString();
                     return (
@@ -54,6 +55,18 @@ type RowProps = {
 
 const SessionRow = (props: RowProps) => {
     const { report } = props.row;
+    if (report.source === FarmSessionSource.lootAppraiserReloaded) {
+        return (
+            <Box component='li' sx={{ display: 'grid', gap: 0.5, borderTop: 1, borderColor: 'divider', pt: 1.5 }}>
+                <Typography variant='subtitle2' component='h3'>LootAppraiser Reloaded · {report.characterName}</Typography>
+                <Typography variant='body2'>Started {formatInstant(report.startedAt)} · Saved through {formatInstant(report.endedAt)}</Typography>
+                <Typography variant='body2'>Reported active time: {report.activeSeconds.toLocaleString()} seconds</Typography>
+                <Typography variant='body2'>{report.observationNotes.join(' ')}</Typography>
+                <SessionImportAction {...props} />
+            </Box>
+        );
+    }
+
     const ended = formatInstant(report.endedAt);
 
     return (
@@ -84,7 +97,7 @@ const SessionRow = (props: RowProps) => {
 
 const SessionImportAction = ({ row, imported, awaitingJournal, busy, onImport }: RowProps) => {
     if (imported) return <Typography variant='body2' color='text.secondary' role='status'>Already in this workspace’s journal.</Typography>;
-    if (!row.characterInWorkspace) {
+    if (row.report.source !== FarmSessionSource.lootAppraiserReloaded && !row.characterInWorkspace) {
         return <Alert severity='warning'>This character is not in this workspace. Import their account observations here first, then select the file again.</Alert>;
     }
     if (awaitingJournal) return <Typography role='status' variant='body2'>Import accepted. Waiting for the journal…</Typography>;

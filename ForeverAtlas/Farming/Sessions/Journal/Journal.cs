@@ -227,6 +227,7 @@ public static class FarmSessionMath
         long? provisional = valued ? loot.Sum(line => line.UnsoldEstimateCopper ?? 0) : null;
         var activeSeconds = ActiveSeconds(session);
         var rated = activeSeconds >= ShortestRatedSeconds;
+        var realizedRate = rated ? KnownRealizedRate(session, realized, activeSeconds!.Value) : null;
 
         return new(
             session.Id,
@@ -254,7 +255,7 @@ public static class FarmSessionMath
             session.ValuationAtEnd?.ValuedAt,
             session.LatestValuation?.ValuedAt,
             session.LatestValuation?.Valuation.PriceTableVersion,
-            rated ? PerHour(realized, activeSeconds!.Value) : null,
+            realizedRate,
             rated && provisional is not null ? PerHour(realized + provisional.Value, activeSeconds!.Value) : null,
             session.IsSample);
     }
@@ -262,6 +263,9 @@ public static class FarmSessionMath
     static long? ActiveSeconds(FarmSession session) => session.EndedAt is { } endedAt
         ? Math.Max(0, (long)(endedAt - session.StartedAt).TotalSeconds - session.InactiveSeconds)
         : null;
+
+    static long? KnownRealizedRate(FarmSession session, long realized, long activeSeconds) =>
+        session.Source == FarmSessionSource.LootAppraiserReloaded && !session.Cash.Any() ? null : PerHour(realized, activeSeconds);
 
     static long Sum(FarmSession session, FarmCashKind kind) =>
         session.Cash.Where(line => line.Kind == kind).Sum(line => line.Amount.Value);

@@ -34,7 +34,7 @@ public record ImportAddonFarmSession(WorkspaceId WorkspaceId, FarmSessionId Sess
         {
             return ValidationResult.Error("Select a completed session from the preview of this file in this workspace.", [nameof(SessionId)]);
         }
-        if (!selected.HasCharacterIn(workspace))
+        if (selected.CharacterId is not null && !selected.HasCharacterIn(workspace))
         {
             return ValidationResult.Error("Import this character's account observations into the workspace first.", [nameof(SessionId)]);
         }
@@ -44,7 +44,7 @@ public record ImportAddonFarmSession(WorkspaceId WorkspaceId, FarmSessionId Sess
 
     public IEnumerable<EventForEventSourceId> Handle(FarmSession? existing, AddonFarmSessionReport report) => existing is not null
         ? []
-        : LoggedSessionTranslation.Translate(SessionId, WorkspaceId, report.ToLoggedSession(), FarmSessionSource.AddonTelemetry, report.SourceSessionKey);
+        : LoggedSessionTranslation.Translate(SessionId, WorkspaceId, report.ToLoggedSession(), report.Source, report.SourceSessionKey);
 }
 
 public class ImportAddonFarmSessionValidator : CommandValidator<ImportAddonFarmSession>
