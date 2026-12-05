@@ -11,12 +11,16 @@ internal static class OpportunityTables
     internal const string Feature = "market_feature";
     internal const string Regime = "market_regime";
     internal const string Candidate = "opportunity_candidate";
+    internal const string ModelRun = "model_run";
+    internal const string BacktestOutcome = "backtest_outcome";
+    internal const string SellingEvidence = "opportunity_selling_evidence";
     internal const string RemovedWorkspace = "opportunity_removed_workspace";
 
     internal static IReadOnlyList<string> BookTables { get; } = Array.AsReadOnly(new[] { Observation, Level, Lot });
 
     internal static AnalyticsTableSet TableSet { get; } = new(
-        [Observation, Level, Lot, Feature, Regime, Candidate, RemovedWorkspace], BookSchema + DerivedSchema + DeletionGuards());
+        [Observation, Level, Lot, Feature, Regime, Candidate, RemovedWorkspace, ModelRun, BacktestOutcome, SellingEvidence],
+        BookSchema + DerivedSchema + BacktestSchema + DeletionGuards());
 
     const string ObservationIdentity = "workspace_id, market_key, item_id, source_id, snapshot_id";
     const string ItemIdentity = "workspace_id, market_key, item_id";
@@ -121,7 +125,37 @@ internal static class OpportunityTables
         CREATE INDEX IF NOT EXISTS opportunity_candidate_expiry ON {Candidate} (workspace_id, market_key, expires_at);
         """;
 
-    static string DeletionGuards() => string.Join("\n", new[] { Observation, Feature, Regime, Candidate }.Select(table => $"""
+    const string BacktestSchema = $"""
+        CREATE TABLE IF NOT EXISTS {ModelRun} (
+            run_key TEXT PRIMARY KEY NOT NULL,
+            workspace_id TEXT NOT NULL,
+            market_key TEXT NOT NULL,
+            item_id TEXT NOT NULL,
+            model_version TEXT NOT NULL,
+            source_id TEXT NOT NULL,
+            fixture_version TEXT NOT NULL,
+            scorecard_json TEXT NOT NULL
+        ) WITHOUT ROWID;
+        CREATE INDEX IF NOT EXISTS model_run_workspace ON {ModelRun} (workspace_id);
+        CREATE TABLE IF NOT EXISTS {BacktestOutcome} (
+            run_key TEXT NOT NULL REFERENCES {ModelRun} (run_key) ON DELETE CASCADE,
+            cutoff INTEGER NOT NULL,
+            snapshot_id TEXT NOT NULL,
+            status TEXT NOT NULL,
+            result_json TEXT NOT NULL,
+            PRIMARY KEY (run_key, cutoff)
+        ) WITHOUT ROWID;
+        CREATE TABLE IF NOT EXISTS {SellingEvidence} (
+            workspace_id TEXT NOT NULL,
+            source_id TEXT NOT NULL,
+            evidence_id TEXT NOT NULL,
+            ingested_at INTEGER NOT NULL,
+            PRIMARY KEY (workspace_id, source_id, evidence_id)
+        ) WITHOUT ROWID;
+        CREATE INDEX IF NOT EXISTS opportunity_selling_evidence_cutoff ON {SellingEvidence} (workspace_id, ingested_at);
+        """;
+
+    static string DeletionGuards() => string.Join("\n", new[] { Observation, Feature, Regime, Candidate, ModelRun, SellingEvidence }.Select(table => $"""
         CREATE TRIGGER IF NOT EXISTS {table}_skip_removed_workspace BEFORE INSERT ON {table}
         WHEN EXISTS (SELECT 1 FROM {RemovedWorkspace} WHERE workspace_id = NEW.workspace_id)
         BEGIN SELECT RAISE(IGNORE); END;

@@ -7,11 +7,38 @@ import { Alert, Box, Button, Drawer, Stack, Typography } from '@mui/material';
 import { useEffect, useId, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { QueryState } from '../../../Design/QueryState';
-import { GenericOpportunitiesInMarket, type OpportunityCandidate } from '../Candidates/Candidates';
+import { GenericOpportunitiesInMarket, type OpportunityCalibration, type OpportunityCandidate } from '../Candidates/Candidates';
 import { opportunitiesText } from '../opportunitiesText';
 import { useOpportunityFormat } from './useOpportunityFormat';
 
 const closePath = '/market?tab=opportunities';
+
+const CalibrationEvidence = ({ calibration }: { calibration: OpportunityCalibration }) => {
+    const text = useTranslation(opportunitiesText);
+    const { format, label } = useOpportunityFormat();
+    const score = calibration.scorecard;
+    const metric = (value?: number | null) => value == null ? text.unknown : format.number(value, 2);
+
+    return <Box component='section'>
+        <Typography variant='h4'>{text.calibrationTitle}</Typography>
+        <Typography variant='body2'>{label(text.calibrationStatuses, calibration.status)}</Typography>
+        {score && <Stack spacing={0.5} sx={{ mt: 1 }}>
+            <Typography variant='body2'>{format.fill(text.calibrationCutoffs, {
+                paired: format.number(score.paired), total: format.number(score.cutoffs), minimum: format.number(calibration.minimumPairedCutoffs),
+            })}</Typography>
+            <Typography variant='body2'>{format.fill(text.calibrationSkipped, {
+                warming: format.number(score.warmingUp), unfilled: format.number(score.unfilled), missing: format.number(score.missingRealized),
+            })}</Typography>
+            <Typography variant='body2'>{format.fill(text.calibrationRefillError, {
+                baseline: metric(score.refillV1Mae), replay: metric(score.refillReplayMae),
+            })}</Typography>
+            <Typography variant='body2'>{format.fill(text.calibrationSellError, {
+                baseline: metric(score.sellThroughV1Mae), replay: metric(score.sellThroughReplayMae),
+            })}</Typography>
+            <Typography variant='body2'>{score.improves ? text.calibrationImproves : text.calibrationNoImprovement}</Typography>
+        </Stack>}
+    </Box>;
+};
 
 const CandidateEvidence = ({ row }: { row: OpportunityCandidate }) => {
     const text = useTranslation(opportunitiesText);
@@ -77,6 +104,7 @@ const CandidateEvidence = ({ row }: { row: OpportunityCandidate }) => {
             </Typography>
         </Box>
         {row.itemNumber != null && <Button component={Link} to={`/market/items/${row.itemNumber}`}>{text.openItem}</Button>}
+        {row.calibration && <CalibrationEvidence calibration={row.calibration} />}
     </Stack>;
 };
 

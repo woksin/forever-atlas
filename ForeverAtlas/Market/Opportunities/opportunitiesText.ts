@@ -93,6 +93,19 @@ export const opportunitiesText = defineTranslations('en', {
         CandidateChanged: 'This evidence changed, expired or is outside the selected scope. Return to the list and refresh.',
         ExpiredEvidence: 'This observation expired. Return to the list and refresh.',
     },
+    calibrationTitle: 'Calibration and backtest',
+    calibrationStatuses: {
+        V1Only: 'V1 only. There is no permitted complete book history for calibration.',
+        FixtureOnly: 'Synthetic scorecard only. It does not change real market estimates.',
+        NoFixtureScore: 'No synthetic scorecard for this item.',
+        AnalyticsUnavailable: 'Local market analytics storage is unavailable.',
+    },
+    calibrationCutoffs: '{paired} of {total} cutoffs scored for both models; at least {minimum} are required.',
+    calibrationSkipped: 'Skipped: {warming} with too little history, {unfilled} without a complete buy, {missing} without a known outcome.',
+    calibrationRefillError: 'Refill mean absolute error (units): V1 {baseline}; replay {replay}.',
+    calibrationSellError: 'Sell-through mean absolute error (units): V1 {baseline}; replay {replay}.',
+    calibrationImproves: 'The replay had lower error on both synthetic measures.',
+    calibrationNoImprovement: 'The replay did not demonstrate improvement on both synthetic measures.',
 }, {
     nb: {
         title: 'Muligheter',
@@ -184,5 +197,18 @@ export const opportunitiesText = defineTranslations('en', {
             CandidateChanged: 'Datagrunnlaget er endret, utløpt eller utenfor valgt område. Gå tilbake og oppdater listen.',
             ExpiredEvidence: 'Observasjonen er utløpt. Gå tilbake og oppdater listen.',
         },
+        calibrationTitle: 'Kalibrering og historisk test',
+        calibrationStatuses: {
+            V1Only: 'Kun V1. Det finnes ingen tillatt, fullstendig ordrebokhistorikk for kalibrering.',
+            FixtureOnly: 'Kun syntetiske testresultater. De endrer ikke estimater for det virkelige markedet.',
+            NoFixtureScore: 'Ingen syntetiske testresultater for denne varen.',
+            AnalyticsUnavailable: 'Lokal lagring for markedsanalyse er ikke tilgjengelig.',
+        },
+        calibrationCutoffs: '{paired} av {total} tidspunkter ble vurdert for begge modellene. Minst {minimum} kreves.',
+        calibrationSkipped: 'Utelatt: {warming} med for lite historikk, {unfilled} uten fullført kjøp, {missing} uten kjent utfall.',
+        calibrationRefillError: 'Gjennomsnittlig absolutt feil for påfyll (enheter): V1 {baseline}; test {replay}.',
+        calibrationSellError: 'Gjennomsnittlig absolutt feil for salg (enheter): V1 {baseline}; test {replay}.',
+        calibrationImproves: 'Testen ga lavere feil på begge syntetiske mål.',
+        calibrationNoImprovement: 'Testen viste ikke forbedring på begge syntetiske mål.',
     },
 });

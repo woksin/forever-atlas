@@ -1,6 +1,7 @@
 using ForeverAtlas.Advisor.Providers.Configuration;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Market.Analytics;
+using ForeverAtlas.Market.Opportunities.Backtesting;
 using ForeverAtlas.Market.Opportunities.Features;
 using ForeverAtlas.Market.Opportunities.Fixture;
 using ForeverAtlas.Market.Opportunities.History;
@@ -23,9 +24,10 @@ public sealed class GenericOpportunities
     readonly OpportunityFixtureSource _fixture;
     readonly IReadModels _models;
     readonly TimeProvider _clock;
+    readonly OpportunityBacktests _backtests;
 
     internal GenericOpportunities(MarketAnalyticsStore analytics, CandidateStore store, IMarketFeatures features, IBookHistory history,
-        OpportunityFixtureSource fixture, IReadModels models, TimeProvider clock)
+        OpportunityFixtureSource fixture, IReadModels models, TimeProvider clock, OpportunityBacktests backtests)
     {
         _analytics = analytics;
         _store = store;
@@ -34,6 +36,7 @@ public sealed class GenericOpportunities
         _fixture = fixture;
         _models = models;
         _clock = clock;
+        _backtests = backtests;
     }
 
     internal async Task<GenericOpportunityPage> Find(WorkspaceId workspace, MarketKey market, int page, string? strategy, string? sort,
@@ -80,7 +83,8 @@ public sealed class GenericOpportunities
             var selected = rows.SingleOrDefault(row => row.Id == candidateId);
             if (selected is null || expectedVersion is not null && selected.Version != expectedVersion)
                 return Empty(OpportunityStatus.Stale, "CandidateChanged");
-            return new(nameof(OpportunityStatus.Available), null, [selected], false);
+            var calibration = await _backtests.Describe(selected, cancellationToken);
+            return new(nameof(OpportunityStatus.Available), null, [selected with { Calibration = calibration }], false);
         }
         var filtered = rows.Where(row => strategy is null || row.Strategy == strategy);
         var ordered = sort switch
@@ -135,9 +139,12 @@ internal static class CandidateServices
     internal static IServiceCollection AddOpportunityCandidates(this IServiceCollection services)
     {
         services.AddSingleton<CandidateStore>();
+        services.AddSingleton<BacktestStore>();
+        services.AddSingleton<OpportunityBacktests>();
         services.AddTransient(provider => new GenericOpportunities(provider.GetRequiredService<MarketAnalyticsStore>(),
             provider.GetRequiredService<CandidateStore>(), provider.GetRequiredService<IMarketFeatures>(), provider.GetRequiredService<IBookHistory>(),
-            provider.GetRequiredService<OpportunityFixtureSource>(), provider.GetRequiredService<IReadModels>(), provider.GetRequiredService<TimeProvider>()));
+            provider.GetRequiredService<OpportunityFixtureSource>(), provider.GetRequiredService<IReadModels>(), provider.GetRequiredService<TimeProvider>(),
+            provider.GetRequiredService<OpportunityBacktests>()));
         return services;
     }
 }
