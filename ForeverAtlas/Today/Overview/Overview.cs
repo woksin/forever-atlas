@@ -1,3 +1,4 @@
+using ForeverAtlas.Staleness;
 using System.Reactive;
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
@@ -17,8 +18,8 @@ public record AccountSummary(
     bool IsDemo,
     DateTimeOffset? LatestObservationAt)
 {
-    // A character observation is stale once it is more than seven days old.
-    const int StaleAfterDays = 7;
+    // A character observation is stale once it is more than seven days old; see StalenessLimits.
+    const int StaleAfterDays = StalenessLimits.CharacterSectionDays;
 
     public static ISubject<AccountSummary> SummaryForWorkspace(WorkspaceId workspaceId, IReadModels rm, TimeProvider clock) =>
         Subject.Create<AccountSummary>(Observer.Create<AccountSummary>(_ => { }), CharacterDirectoryEntry.CharactersInWorkspace(workspaceId, rm)

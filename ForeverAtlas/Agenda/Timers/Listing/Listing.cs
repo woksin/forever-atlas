@@ -1,3 +1,4 @@
+using ForeverAtlas.Staleness;
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Agenda.Lockouts.Observing;
@@ -179,7 +180,7 @@ public record AgendaTimer(
 public static class TimerRules
 {
     // After this long without a new record, a passed ready time no longer says the timer is still unused.
-    public static readonly TimeSpan StaleAfter = TimeSpan.FromDays(7);
+    public static readonly TimeSpan StaleAfter = StalenessLimits.RecordedTimer;
 
     public static TimerStatus Classify(DateTimeOffset? readyAt, DateTimeOffset recordedAt, DateTimeOffset now)
     {

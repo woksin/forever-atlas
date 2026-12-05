@@ -1,3 +1,4 @@
+using ForeverAtlas.Staleness;
 using System.Globalization;
 using ForeverAtlas.Market.Prices.Current;
 using ForeverAtlas.Market.Providers.Fixture;
@@ -8,7 +9,7 @@ namespace ForeverAtlas.Market.Watchlist;
 internal static class AlertRules
 {
     // Two fixture snapshot intervals, matching the Market price freshness display.
-    static readonly TimeSpan _freshFor = TimeSpan.FromHours(4);
+    static readonly TimeSpan _freshFor = StalenessLimits.MarketFresh;
     internal static readonly TimeSpan SnoozeFor = TimeSpan.FromHours(24);
 
     internal static bool HasThreshold(WatchlistEntry entry) => entry.AlertBelowCopper is not null || entry.AlertAboveCopper is not null;

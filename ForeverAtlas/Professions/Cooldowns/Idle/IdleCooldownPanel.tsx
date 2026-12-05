@@ -5,6 +5,7 @@ import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { useNow } from '../../../Agenda/useNow';
+import { formatRange } from '../../../Design/evidence';
 import { formatCopper, formatRelative } from '../../../Design/format';
 import { Panel } from '../../../Design/Planning';
 import { QueryState } from '../../../Design/QueryState';
@@ -21,7 +22,7 @@ const useValueLabel = () => {
     return ({ minimumCopper, maximumCopper }: IdleCraftValue): string => {
         const low = minimumCopper == null ? null : formatCopper(minimumCopper, format.locale);
         const high = maximumCopper == null ? null : formatCopper(maximumCopper, format.locale);
-        if (low !== null && high !== null) return low === high ? low : format.fill(text.range, { low, high });
+        if (low !== null && high !== null) return formatRange(low, high, format.locale);
         if (low !== null) return format.fill(text.minimum, { amount: low });
         if (high !== null) return format.fill(text.maximum, { amount: high });
         return text.unknown;

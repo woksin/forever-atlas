@@ -1,3 +1,4 @@
+using ForeverAtlas.Staleness;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Agenda.Instances.Observing;
 using ForeverAtlas.Agenda.Instances.Tracking;
@@ -12,7 +13,7 @@ namespace ForeverAtlas.Agenda.Lockouts.Matrix;
 sealed class MatrixEvidence
 {
     static readonly TimeSpan _soon = TimeSpan.FromHours(24);
-    static readonly TimeSpan _unsavedFreshness = TimeSpan.FromHours(24);
+    static readonly TimeSpan _unsavedFreshness = StalenessLimits.UnsavedLockout;
     readonly CharacterDirectoryEntry[] _active;
     readonly Dictionary<CharacterId, CharacterDirectoryEntry> _owners;
     readonly Dictionary<CharacterId, CharacterObservedLockouts> _lists;
