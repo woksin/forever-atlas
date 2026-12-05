@@ -5,7 +5,7 @@ import { ChangeEvent, useState } from 'react';
 import { Alert, Box, Button, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { AuctionatorMarketPreview, AuctionatorScanPreview, PreviewAuctionatorScan } from '../ScanPreviewing/ScanPreviewing';
 import { AuctionatorMarketMapping, ImportAuctionatorScan } from './ScanImporting';
-import { formatDateTime } from '../../marketFormat';
+import { useSourcesLabels } from '../useSourcesLabels';
 
 const maxFileBytes = 16 * 1024 * 1024;
 
@@ -33,17 +33,10 @@ const isComplete = (draft: ScopeDraft | undefined): draft is ScopeDraft =>
 
 const isStarted = (draft: ScopeDraft | undefined) => !!draft && (!!draft.region.trim() || !!draft.ruleset.trim() || !!draft.house.trim());
 
-const refusal = (outcome: { isAuthorized: boolean; isValid: boolean; validationResults: { message?: string }[] }, fallback: string) => {
-    if (!outcome.isAuthorized) return 'You are not authorized to import market data.';
+const refusal = (outcome: { isAuthorized: boolean; isValid: boolean; validationResults: { message?: string }[] }, fallback: string, notAuthorized: string) => {
+    if (!outcome.isAuthorized) return notAuthorized;
     if (!outcome.isValid) return outcome.validationResults.map(result => result.message).filter(Boolean).join(' ') || fallback;
     return fallback;
-};
-
-const datingText = (market: AuctionatorMarketPreview, determinable: boolean) => {
-    if (!determinable || market.itemsDatedByScanDay === 0) return 'File time only. The scans may be older, so these prices are never shown as fresh.';
-    const range = `${formatDateTime(market.oldestObservedAt)} to ${formatDateTime(market.newestObservedAt)}`;
-    const undated = market.pricedItems - market.itemsDatedByScanDay;
-    return undated > 0 ? `${range} by scan day (day precision); ${undated} item(s) by file time only.` : `${range} by scan day (day precision).`;
 };
 
 /**
@@ -51,6 +44,14 @@ const datingText = (market: AuctionatorMarketPreview, determinable: boolean) => 
  * to a market by hand, then import. No market scope is suggested from the addon's key.
  */
 export const AuctionatorScanImportPanel = () => {
+    const { text: sources, format, dateTime: formatDateTime } = useSourcesLabels();
+    const text = sources.scanImport;
+    const datingText = (market: AuctionatorMarketPreview, determinable: boolean) => {
+        if (!determinable || market.itemsDatedByScanDay === 0) return text.fileTimeOnly;
+        const range = format.fill(text.range, { from: formatDateTime(market.oldestObservedAt), to: formatDateTime(market.newestObservedAt) });
+        const undated = market.pricedItems - market.itemsDatedByScanDay;
+        return undated > 0 ? format.fill(text.byScanDayWithUndated, { range, undated }) : format.fill(text.byScanDay, { range });
+    };
     const [previewCommand] = PreviewAuctionatorScan.use();
     const [importCommand] = ImportAuctionatorScan.use();
     const [file, setFile] = useState<ChosenFile>();
@@ -71,7 +72,7 @@ export const AuctionatorScanImportPanel = () => {
         if (!chosen) return;
         reset();
         if (chosen.size > maxFileBytes) {
-            setMessage({ severity: 'error', text: 'Choose a file no larger than 16 MiB.' });
+            setMessage({ severity: 'error', text: text.tooLarge });
             return;
         }
         setBusy(true);
@@ -86,10 +87,10 @@ export const AuctionatorScanImportPanel = () => {
                 setFile({ name: chosen.name, content, modifiedAt });
                 setPreview(outcome.response);
             } else {
-                setMessage({ severity: 'error', text: refusal(outcome, 'The file could not be read.') });
+                setMessage({ severity: 'error', text: refusal(outcome, text.readFailed, text.notAuthorized) });
             }
         } catch {
-            setMessage({ severity: 'error', text: 'The file could not be read.' });
+            setMessage({ severity: 'error', text: text.readFailed });
         } finally {
             setBusy(false);
         }
@@ -121,20 +122,20 @@ export const AuctionatorScanImportPanel = () => {
             const result = await importCommand.execute();
             const outcome = result.response;
             if (!result.isSuccess || !outcome) {
-                setMessage({ severity: 'error', text: refusal(result, 'The scan could not be imported.') });
+                setMessage({ severity: 'error', text: refusal(result, text.importFailed, text.notAuthorized) });
                 return;
             }
             const parts = [
-                `Stored minimum buyouts for ${outcome.items} item(s) in ${outcome.markets} market(s).`,
-                outcome.itemsDatedByFileTime > 0 ? `${outcome.itemsDatedByFileTime} dated by file time only.` : '',
-                outcome.rejectedRows > 0 ? `${outcome.rejectedRows} unusable row(s) were rejected.` : '',
-                outcome.skippedItemKeys > 0 ? `${outcome.skippedItemKeys} item key(s) that are not plain item ids were skipped.` : '',
-                outcome.unmappedMarkets > 0 ? `${outcome.unmappedMarkets} key(s) were left unmapped and not imported.` : '',
+                format.fill(text.stored, { items: outcome.items, markets: outcome.markets }),
+                outcome.itemsDatedByFileTime > 0 ? format.fill(text.datedByFile, { count: outcome.itemsDatedByFileTime }) : '',
+                outcome.rejectedRows > 0 ? format.fill(text.rejected, { count: outcome.rejectedRows }) : '',
+                outcome.skippedItemKeys > 0 ? format.fill(text.skippedKeys, { count: outcome.skippedItemKeys }) : '',
+                outcome.unmappedMarkets > 0 ? format.fill(text.unmapped, { count: outcome.unmappedMarkets }) : '',
             ];
             setMessage({ severity: outcome.items > 0 ? 'success' : 'warning', text: parts.filter(Boolean).join(' ') });
             reset();
         } catch {
-            setMessage({ severity: 'error', text: 'The scan could not be imported.' });
+            setMessage({ severity: 'error', text: text.importFailed });
         } finally {
             setBusy(false);
         }
@@ -142,45 +143,40 @@ export const AuctionatorScanImportPanel = () => {
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, alignItems: 'flex-start', width: '100%' }}>
-            <Typography variant='body2' color='text.secondary'>
-                Choose Auctionator.lua from your account&apos;s SavedVariables folder after scanning in game and logging out. The file is read once and not kept.
-                Only minimum buyouts (asks) are imported, never sales.
-            </Typography>
+            <Typography variant='body2' color='text.secondary'>{text.instructions}            </Typography>
             <Button variant='outlined' component='label' disabled={busy}>
-                {busy ? 'Working…' : 'Choose Auctionator.lua'}
+                {busy ? text.working : text.choose}
                 <input type='file' accept='.lua' hidden onChange={onFile} />
             </Button>
             {message && <Alert severity={message.severity} role='status'>{message.text}</Alert>}
             {file && preview && (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, width: '100%' }}>
                     <Typography variant='body2'>
-                        <strong>{file.name}</strong> · {preview.label} · schema {preview.schemaVersion} · file time {formatDateTime(file.modifiedAt)}
+                        <strong>{file.name}</strong> · {preview.label} · {format.fill(text.fileLine, { schema: preview.schemaVersion, time: formatDateTime(file.modifiedAt) })}
                     </Typography>
                     {preview.warnings.map(warning => <Alert key={warning} severity='info'>{warning}</Alert>)}
-                    <Alert severity='warning'>
-                        Enter the region, ruleset and house for each key you want to import. Nothing is derived from the key&apos;s text; a key left blank is not imported.
-                    </Alert>
+                    <Alert severity='warning'>{text.enterScope}                    </Alert>
                     <TableContainer>
-                        <Table size='small' aria-label='Realm and faction keys in the file'>
+                        <Table size='small' aria-label={text.tableLabel}>
                             <TableHead>
                                 <TableRow>
-                                    <TableCell>Key in the file</TableCell>
-                                    <TableCell>Priced items</TableCell>
-                                    <TableCell>Observed</TableCell>
-                                    <TableCell>Market it belongs to</TableCell>
+                                    <TableCell>{text.keyInFile}</TableCell>
+                                    <TableCell>{text.pricedItems}</TableCell>
+                                    <TableCell>{text.observed}</TableCell>
+                                    <TableCell>{text.belongsTo}</TableCell>
                                 </TableRow>
                             </TableHead>
                             <TableBody>
                                 {preview.markets.map(market => (
                                     <TableRow key={market.providerMarketKey}>
-                                        <TableCell>{market.providerMarketKey || '(blank key)'}</TableCell>
+                                        <TableCell>{market.providerMarketKey || text.blankKey}</TableCell>
                                         {market.isReadable ? (
                                             <>
                                                 <TableCell>
                                                     {market.pricedItems}
                                                     {market.invalidRows + market.skippedItemKeys > 0 && (
                                                         <Typography variant='caption' color='text.secondary' component='div'>
-                                                            {market.invalidRows} unusable, {market.skippedItemKeys} not plain item ids
+                                                            {format.fill(text.unusable, { invalid: market.invalidRows, skipped: market.skippedItemKeys })}
                                                         </Typography>
                                                     )}
                                                 </TableCell>
@@ -191,10 +187,10 @@ export const AuctionatorScanImportPanel = () => {
                                                             <TextField
                                                                 key={part}
                                                                 size='small'
-                                                                label={part.charAt(0).toUpperCase() + part.slice(1)}
+                                                                label={text[part]}
                                                                 value={drafts[market.providerMarketKey]?.[part] ?? ''}
                                                                 onChange={event => setPart(market.providerMarketKey, part, event.target.value)}
-                                                                slotProps={{ htmlInput: { maxLength: 40, 'aria-label': `${part} for ${market.providerMarketKey}` } }}
+                                                                slotProps={{ htmlInput: { maxLength: 40, 'aria-label': format.fill(text.partLabel, { part: text[part], key: market.providerMarketKey }) } }}
                                                                 disabled={busy}
                                                             />
                                                         ))}
@@ -202,19 +198,19 @@ export const AuctionatorScanImportPanel = () => {
                                                 </TableCell>
                                             </>
                                         ) : (
-                                            <TableCell colSpan={3}>Not readable: {market.unreadableReason}</TableCell>
+                                            <TableCell colSpan={3}>{format.fill(text.notReadable, { reason: market.unreadableReason })}</TableCell>
                                         )}
                                     </TableRow>
                                 ))}
                             </TableBody>
                         </Table>
                     </TableContainer>
-                    {halfMapped && <Typography variant='body2' color='warning.main'>A key with only part of its market filled in will not be imported.</Typography>}
+                    {halfMapped && <Typography variant='body2' color='warning.main'>{text.halfMapped}</Typography>}
                     <Box sx={{ display: 'flex', gap: 1 }}>
                         <Button variant='contained' onClick={importScan} disabled={busy || mapped.length === 0}>
-                            {busy ? 'Importing…' : `Import ${mapped.length} mapped key(s)`}
+                            {busy ? text.importing : format.fill(text.importMapped, { count: mapped.length })}
                         </Button>
-                        <Button onClick={reset} disabled={busy}>Discard</Button>
+                        <Button onClick={reset} disabled={busy}>{text.discard}</Button>
                     </Box>
                 </Box>
             )}

@@ -49,7 +49,7 @@ export const ConfidenceChip = ({ confidence }: { confidence: string }) => {
     const { text, format } = useMarketFormat();
     const key = (confidence in confidenceColor ? confidence : 'none') as 'high' | 'medium' | 'low' | 'none';
     return (
-        <Tooltip title={text.confidence[`${key}Why`]}>
+        <Tooltip title={text.confidence[`${key}Why` as const]}>
             <Chip size='small' variant='outlined' color={confidenceColor[key]} label={format.fill(text.confidence.label, { level: text.confidence[key] })} />
         </Tooltip>
     );
