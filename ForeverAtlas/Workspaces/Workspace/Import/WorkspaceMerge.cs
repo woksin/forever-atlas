@@ -6,6 +6,7 @@ using ForeverAtlas.Accounts.Import.ClientObservations;
 using ForeverAtlas.Agenda.EventPrep.Listing;
 using ForeverAtlas.Agenda.GuildPoints.Listing;
 using ForeverAtlas.Agenda.SoftReserves.Listing;
+using ForeverAtlas.Agenda.PlayWindows.Setting;
 using ForeverAtlas.Agenda.Pvp.NoteSetting;
 using ForeverAtlas.Accounts.Import.Importing;
 using ForeverAtlas.Characters.Identity;
@@ -159,7 +160,7 @@ internal sealed record WorkspaceMergeGuards(
     NotificationDeliveryPreferences? Delivery, PlanningPreferences? Planning, AccessibilityPreferences? Accessibility, GoalDeadlineLead? DeadlineLead,
     WantedList? Wanted, CharacterIdentityLedger? Identities, RestockTemplateBook? RestockTemplates, PlaceNoteBook? Places = null,
     PvpBonusWeekNote? BonusWeekNote = null, GearTargetList? GearTargets = null, PrepWindowBook? PrepWindows = null, FarmSessionBackupIndex? FarmSessions = null, SoftReserveBook? SoftReserves = null,
-    GuildPointsBook? GuildPoints = null)
+    GuildPointsBook? GuildPoints = null, PlayWindowAvailability? PlayWindows = null)
 {
     /// <summary>
     /// The goals and the workspace-wide settings as these models hold them, in place of what the advisory read of
@@ -186,6 +187,7 @@ internal sealed record WorkspaceMergeGuards(
         PrepWindows = PrepWindowExport.From(PrepWindows),
         SoftReserves = SoftReserveExport.From(SoftReserves),
         GuildPoints = GuildPointExport.From(GuildPoints),
+        PlayWindows = PlayWindowExport.From(PlayWindows),
         CharacterIdentityDecisions = Decisions(live.CharacterIdentityDecisions?.Archived),
         RestockTemplates = RestockTemplates?.Templates is { Length: > 0 } templates
             ? [.. templates.OrderBy(template => template.Id.Value).Select(RestockTemplateExport.From)]
@@ -1000,6 +1002,8 @@ internal sealed class WorkspaceMerge
             (draft, lead) => draft.Export = draft.Export with { GoalDeadlineLead = lead });
         One(WorkspaceImportSections.PvpBonusWeekNote, _settings, _file.PvpBonusWeekNote, _live.PvpBonusWeekNote, note => note with { Text = note.Text.Trim() },
             (draft, note) => draft.Export = draft.Export with { PvpBonusWeekNote = note });
+        One(WorkspaceImportSections.PlayWindows, _settings, _file.PlayWindows is { Length: > 0 } stated ? stated : null, _live.PlayWindows, PlayWindowExport.Ordered,
+            (draft, windows) => draft.Export = draft.Export with { PlayWindows = windows });
 
         Rows(WorkspaceImportSections.SectionSourcePreferences, _settings, _file.SectionSourcePreferences, _live.SectionSourcePreferences,
             (pin, side) => Text(side.Who(pin.CharacterId), pin.Section), (pin, _) => pin.Source,

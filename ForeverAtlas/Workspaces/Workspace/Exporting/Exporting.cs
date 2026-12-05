@@ -14,6 +14,7 @@ using ForeverAtlas.Agenda.SoftReserves.Listing;
 using ForeverAtlas.Progression.Quests.Watching;
 using ForeverAtlas.Progression.Training.Visits;
 using ForeverAtlas.Workshop.Crafting.VendorSightings;
+using ForeverAtlas.Agenda.PlayWindows.Setting;
 using ForeverAtlas.Agenda.Pvp.NoteSetting;
 using ForeverAtlas.Agenda.WorldBuffs.Observing;
 using ForeverAtlas.Characters.Deaths.Observing;
@@ -413,6 +414,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             PrepWindows: PrepWindowExport.From(await readModels.GetInstanceById<PrepWindowBook>(workspaceId).WaitAsync(cancellationToken)),
             SoftReserves: SoftReserveExport.From(await readModels.GetInstanceById<SoftReserveBook>(workspaceId).WaitAsync(cancellationToken)),
             GuildPoints: GuildPointExport.From(await readModels.GetInstanceById<GuildPointsBook>(workspaceId).WaitAsync(cancellationToken)),
+            PlayWindows: PlayWindowExport.From(await readModels.GetInstanceById<PlayWindowAvailability>(workspaceId).WaitAsync(cancellationToken)),
             // The sections above name characters by workspace identity; this is what lets an import find them again.
             CharacterIdentities: characters.Count == 0 ? null
                 : [.. characters.Select(character => new ExportedCharacterIdentity(character.Id.Value, character.AccountAlias ?? alias, CharacterKey(character)))],
@@ -693,6 +695,7 @@ public record ExportOverLimit(string Section, int Count, int Limit);
 /// <param name="GearTargets">Player-entered gear targets (ADR 0221). Absent when there are none.</param>
 /// <param name="FarmSessions">Own-character farm sessions and their recorded facts, when present.</param>
 /// <param name="GuildPoints">Player-entered guild points history (ADR 0254). Absent when empty.</param>
+/// <param name="PlayWindows">The player's stated weekly play windows (ADR 0262). Absent when none are stated.</param>
 public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] AccountExports, DropTargetExport[]? DropTargets = null, ExportedGearSets[]? GearSets = null, RestockProfileExport[]? RestockProfiles = null,
     MailRoutingRuleExport[]? MailRoutingRules = null,
     DealPreferencesExport? DealPreferences = null,
@@ -728,7 +731,8 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PrepWindowExport[]? PrepWindows = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] FarmSessionExport[]? FarmSessions = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SoftReserveExport[]? SoftReserves = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GuildPointExport[]? GuildPoints = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GuildPointExport[]? GuildPoints = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PlayWindowExport[]? PlayWindows = null);
 
 public record RestockTemplateExport(Guid Id, string Name, string? Class, CharacterRole? Role, RestockTemplateTarget[] Items, DateTimeOffset SavedAt)
 {

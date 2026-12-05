@@ -26,7 +26,8 @@ type BlockKind = typeof blockKinds[number];
 
 const placeholderWorkshopMinutes = 30;
 const sourceText = (source: string, text: PlanText): string =>
-    source === 'today-plan' ? text.sources.todayPlan : source === 'workshop-plan' ? text.sources.workshopPlan : text.sources.manual;
+    source === 'today-plan' ? text.sources.todayPlan : source === 'workshop-plan' ? text.sources.workshopPlan
+        : source === 'goal-schedule' ? text.sources.goalSchedule : text.sources.manual;
 const kindText = (kind: string, text: PlanText): string => text.kinds[(blockKinds as readonly string[]).includes(kind) ? kind as BlockKind : 'other'];
 const minutesOf = (value: string): number | undefined => {
     const minutes = Number(value);

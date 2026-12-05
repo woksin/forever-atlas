@@ -89,7 +89,7 @@ Ordering inside a priority follows milestone order. "Blocked by" names the main 
 | B-210 | Goal tree and opportunity planning | M10 | §11.16 | B-018 |
 | B-211 | Secondary and class professions where verified | M10 | §11.7 | B-014 |
 | B-212 | Rich routes, TomTom waypoint export, existing leveling addon link | M10 | §11.12 | B-202 |
-| B-213 | Multi-goal, multi-day scheduling | M10 | §12.6 | B-210 |
+| B-213 | Multi-goal, multi-day scheduling. Delivery note (implemented, unverified: no build, test or browser run): `/agenda/week` has a goal schedule proposal. The player states weekly play windows (new event `play-windows-set`); open leaf goals are ordered by dependencies, then earliest deadline, then tree order, and placed in the free time of those windows around planned blocks, with the reason per block. Durations come from gold goal farm estimates and collection block lengths, else the player enters minutes or the goal stays unscheduled. Accepting places ordinary week blocks with source `goal-schedule`. See [ADR 0262](../decisions/0262-multi-day-scheduling.md). | M10 | §12.6 | B-210 |
 | B-214 | Accessibility audit and fixes (keyboard, screen reader, contrast, motion) | M10 | §15.5 | B-027 |
 | B-215 | Localization infrastructure and locale fallback | M10 | §11.16 | None |
 | B-216 | Catalog coverage report | M10 | §11.15 | B-201 |

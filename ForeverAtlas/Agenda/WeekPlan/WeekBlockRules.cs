@@ -21,13 +21,16 @@ public static class WeekBlockRules
     /// <summary>The block was placed from a saved Workshop production plan.</summary>
     public const string WorkshopPlan = "workshop-plan";
 
+    /// <summary>The block was added from the goal schedule proposal (ADR 0262); its source id is the account goal.</summary>
+    public const string GoalSchedule = "goal-schedule";
+
     public const int MaximumTitleLength = 120;
     public const int MinimumMinutes = 5;
     public const int MaximumMinutes = 720;
     public const int LastStartMinute = 1439;
 
     public static readonly string[] Kinds = [Farm, Craft, Other];
-    public static readonly string[] Sources = [Manual, TodayPlan, WorkshopPlan];
+    public static readonly string[] Sources = [Manual, TodayPlan, WorkshopPlan, GoalSchedule];
 
     /// <summary>Whether the text is a calendar date written as yyyy-MM-dd.</summary>
     /// <param name="day">The text to check.</param>

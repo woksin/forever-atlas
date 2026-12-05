@@ -189,13 +189,15 @@ A planned block is the player's intention for a day. Each block is its own event
 | Event | Appended by | Payload | Meaning |
 |---|---|---|---|
 | `workspace-week-block-indexed` | `PlaceWeekBlock` (also workspace import), on the workspace stream | `BlockId` | The block belongs to the workspace. `WorkspaceContents.WeekBlockIds` keeps the ids so deletion removes a block its read model has not projected yet. |
-| `week-block-placed` | `PlaceWeekBlock` (also workspace import) | `WorkspaceId`, `CharacterId?`, `Kind` (`farm`, `craft`, `other`), `Title`, `Day`, `StartMinute` (0–1439), `Minutes` (5–720), `Source` (`manual`, `today-plan`, `workshop-plan`), `SourceId?` | The player put a block on a day. `SourceId` points at the saved Today recommendation or Workshop plan it was placed from, for display only. |
+| `week-block-placed` | `PlaceWeekBlock` (also workspace import) | `WorkspaceId`, `CharacterId?`, `Kind` (`farm`, `craft`, `other`), `Title`, `Day`, `StartMinute` (0–1439), `Minutes` (5–720), `Source` (`manual`, `today-plan`, `workshop-plan`, `goal-schedule`), `SourceId?` | The player put a block on a day. `SourceId` points at the saved Today recommendation or Workshop plan it was placed from, for display only. For `goal-schedule` (ADR 0262) it is the account goal, and the schedule proposal counts the block against that goal's duration. |
 | `week-block-moved` | `MoveWeekBlock` | `Day`, `StartMinute`, `Minutes` | The player changed the day, start or length. |
 | `week-block-removed` | `RemoveWeekBlock` | none | The player took the block off the week. It does not mean done. |
+| `play-windows-set` | `SetPlayWindows` (also workspace import), on the workspace stream | `Windows`: `Weekday` (0–6, Sunday 0), `StartMinute` (0–1439), `Minutes` (15 up to the end of the day) | The player stated when they can usually play, replacing any earlier statement (ADR 0262). Empty clears it. Local clock time, not an instant. |
 
 | Read model | Purpose |
 |---|---|
 | `WeekBlock` | Reducer per block; query `WeekBlocksInWorkspace`. Removed by `week-block-removed` and by `workspace-item-removed` when the workspace is deleted. |
+| `PlayWindowAvailability` | Reducer per workspace; query `PlayWindowsInWorkspace`. Absent while no window is stated; removed by `workspace-deleted`. The goal schedule proposal itself is computed in the client and not stored. |
 
 `SavedRecommendation` gained the query `RecommendationsForPlan` (no event change) so the planner can tell which steps of a saved Today plan are farm or crafting steps.
 
