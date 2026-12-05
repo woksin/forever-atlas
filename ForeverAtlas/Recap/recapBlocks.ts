@@ -7,6 +7,11 @@ import { JourneyMoment, JourneyMomentKind } from '../Characters/Journey/JourneyM
 import { describeMoment } from '../Characters/Journey/Timeline/JourneyPanel';
 import { CharacterCurrencyHistory } from '../Characters/Roster/Currencies/History/History';
 import { CharacterDirectoryEntry } from '../Characters/Roster/Directory/Directory';
+import { GoldGoalStatus } from '../Goals/Gold/GoldGoalStatus';
+import { GoalKind } from '../Goals/Milestones/GoalKind';
+import { GoalMilestone } from '../Goals/Milestones/Listing/Listing';
+import { GoalState } from '../Goals/Tree/Overview/GoalState';
+import { AuctionOutcomePeriod } from '../Market/Selling/Outcomes/Outcomes';
 import { formatDuration, formatRate, formatSignedCopper } from '../Farming/money';
 import { FarmSessionView } from '../Farming/Sessions/Journal/Journal';
 import { CashDirection } from '../Ledger/CashDirection';
@@ -332,5 +337,67 @@ export const mailInTransitBlock = ({ text, locale }: RecapContext, mail: InTrans
             items: item.items.reduce((sum, row) => sum + row.quantity, 0).toLocaleString(locale),
         })),
         note: text.transit.note,
+    };
+};
+
+interface GoalStateRead { goalId: { toString(): string }; state?: GoalState; status?: GoldGoalStatus }
+
+/**
+ * Goals added, reached, marked done, or past their deadline and still open in the period. "Reached" is the time the app
+ * first saw the goal reached (a goal's state is composed on read), never when it happened and never the player's mark;
+ * a goal reached without a recorded sighting has no time and is counted apart. Archived or closed goals are gone from the lists.
+ */
+export const goalsBlock = ({ text }: RecapContext, milestones: GoalMilestone[], tree: GoalStateRead[], gold: GoalStateRead[], inPeriod: InPeriod, formatAt: FormatAt): RecapBlock => {
+    const stateOf = (milestone: GoalMilestone): 'open' | 'done' | 'unknown' => {
+        const read = (milestone.kind === GoalKind.gold ? gold : tree).find(item => item.goalId.toString() === milestone.goalId.toString());
+        if (!read) return 'unknown';
+        if (milestone.kind === GoalKind.gold) return read.status === GoldGoalStatus.reached ? 'done' : read.status === GoldGoalStatus.unknown ? 'unknown' : 'open';
+        return read.state === GoalState.reached || read.state === GoalState.markedDone ? 'done' : read.state === GoalState.open ? 'open' : 'unknown';
+    };
+    const kindName = (milestone: GoalMilestone) => milestone.kind === GoalKind.gold ? text.goals.gold : text.goals.account;
+    const line = (milestone: GoalMilestone, event: string, at: Date | null | undefined) =>
+        fillTemplate(text.goals.row, { kind: kindName(milestone), name: milestone.name, event, at: at ? formatAt(at) : text.common.unknown });
+    const entries = milestones.flatMap(milestone => {
+        const found: { at: Date; row: string }[] = [];
+        if (milestone.reachedObservedAt && inPeriod(milestone.reachedObservedAt)) found.push({ at: milestone.reachedObservedAt, row: line(milestone, text.goals.reached, milestone.reachedObservedAt) });
+        if (milestone.markedDoneAt && inPeriod(milestone.markedDoneAt)) found.push({ at: milestone.markedDoneAt, row: line(milestone, text.goals.markedDone, milestone.markedDoneAt) });
+        if (milestone.deadline && inPeriod(milestone.deadline)) {
+            const state = stateOf(milestone);
+            if (state !== 'done') found.push({ at: milestone.deadline, row: line(milestone, state === 'open' ? text.goals.deadlineOpen : text.goals.deadlineUnknown, milestone.deadline) });
+        }
+        if (inPeriod(milestone.definedAt)) found.push({ at: milestone.definedAt, row: line(milestone, text.goals.added, milestone.definedAt) });
+        return found;
+    }).sort((left, right) => +new Date(left.at) - +new Date(right.at));
+    const untimed = milestones.filter(milestone => milestone.reachedObservedAt == null && milestone.markedDoneAt == null && stateOf(milestone) === 'done').length;
+    return {
+        title: text.goals.title,
+        source: text.goals.source,
+        empty: entries.length === 0,
+        summary: entries.length ? fillTemplate(text.goals.summary, { count: entries.length }) : undefined,
+        rows: entries.map(entry => entry.row),
+        note: `${text.goals.note}${untimed ? fillTemplate(text.goals.untimed, { count: untimed }) : ''}`,
+    };
+};
+
+/** Sold, expired and cancelled counts per item for the period. A rate needs the server's minimum number of outcomes. */
+export const auctionOutcomesBlock = ({ text, locale }: RecapContext, outcomes: AuctionOutcomePeriod | undefined): RecapBlock => {
+    const rows = outcomes?.rows ?? [];
+    const minimum = outcomes?.minimumOutcomes ?? 10;
+    const percent = (value: number) => (value).toLocaleString(locale, { style: 'percent', maximumFractionDigits: 0 });
+    return {
+        title: text.auctions.title,
+        source: text.auctions.source,
+        empty: rows.length === 0 && !outcomes?.inputError,
+        summary: rows.length ? fillTemplate(text.auctions.summary, {
+            sold: rows.reduce((sum, row) => sum + row.sold, 0), expired: rows.reduce((sum, row) => sum + row.expired, 0),
+            cancelled: rows.reduce((sum, row) => sum + row.cancelled, 0), items: rows.length,
+        }) : undefined,
+        rows: rows.map(row => fillTemplate(text.auctions.row, {
+            item: row.itemName ?? (row.itemId == null ? text.auctions.unnamed : fillTemplate(text.auctions.fallback, { id: row.itemId })),
+            sold: row.sold, expired: row.expired, cancelled: row.cancelled,
+            sources: [row.usesJournalator && text.auctions.journalator, row.usesAtlasMail && text.auctions.atlasMail].filter(Boolean).join(' + '),
+            rate: row.sampleSize >= minimum ? fillTemplate(text.auctions.rate, { rate: percent(row.sellThrough) }) : fillTemplate(text.auctions.noRate, { minimum }),
+        })),
+        note: outcomes?.inputError ?? (outcomes?.isDemo ? text.auctions.demo : text.auctions.note),
     };
 };

@@ -151,8 +151,8 @@ public static class ForeverAtlasSavedVariablesNormalizer
         }
 
         var sections = new ExportedSections(
-            fields.Section("bags", Inventory),
-            fields.Section("bank", Inventory),
+            fields.Section("bags", (section, completeness, at) => Inventory(section, completeness, at, InventoryContainer.Bags)),
+            fields.Section("bank", (section, completeness, at) => Inventory(section, completeness, at, InventoryContainer.Bank)),
             fields.Section("equipment", Equipment),
             fields.Section("professions", Professions),
             fields.Section("money", Currency),
@@ -228,11 +228,18 @@ public static class ForeverAtlasSavedVariablesNormalizer
         return snapshot.IsPositiveSnapshot() ? snapshot : throw fields.Invalid("mounts", "requires a dated partial snapshot with 1 to 512 distinct positive journal IDs");
     }
 
-    static ExportedInventory Inventory(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt) =>
-        new(completeness, observedAt, fields.Array("items", item => new ObservedItem(
+    static ExportedInventory Inventory(
+        SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt, InventoryContainer section)
+    {
+        var version = fields.OptionalInt32("version");
+        var items = fields.Array("items", item => new ObservedItem(
             item.Int32("itemId"), item.Text("location"), item.PositiveInt32("quantity"), item.OptionalBoolean("suffixFree"),
             // Absent on older addons and on clients that do not report binding: unknown, never unbound.
-            item.OptionalBoolean("bound"))));
+            item.OptionalBoolean("bound")));
+        var capacity = version == 2 ? StorageCapacityFields.Read(fields) : null;
+        var inventory = new ExportedInventory(completeness, observedAt, items, Capacity: capacity);
+        return inventory.HasValidCapacity(section) ? inventory : throw fields.Invalid("capacity", "must contain valid dated container observations");
+    }
 
     // The addon reads at most 100 inbox rows and keeps at most 256 attachments, and marks anything it cut as partial.
     static ExportedInventory Mail(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt) =>
@@ -256,32 +263,57 @@ public static class ForeverAtlasSavedVariablesNormalizer
             instance.OptionalBoolean("locked") ?? throw instance.Invalid("locked", "must be a boolean"),
             instance.OptionalBoolean("extended"), instance.OptionalBoolean("raid"), instance.OptionalTimestamp("resetsAt")), MaximumLockouts));
 
-    // The addon keeps at most 100 invoice records. It never writes a player name; a sale without deposit and cut is not accepted.
-    static ExportedAuctionMail AuctionMail(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt) =>
-        new(completeness, observedAt, fields.Array("records", record =>
-        {
-            var observed = new ObservedAuctionMailRecord(
-                record.Text("id"),
-                record.Text("kind") switch
-                {
-                    "sale" => AuctionMailKind.Sale,
-                    "purchase" => AuctionMailKind.Purchase,
-                    _ => throw record.Invalid("kind", "must be sale or purchase")
-                },
-                record.OptionalBoolean("pending") ?? false,
-                record.OptionalText("itemName"),
-                record.OptionalInt32("itemId"),
-                record.OptionalInt32("quantity"),
-                record.Integer("bidCopper"),
-                record.OptionalInteger("buyoutCopper"),
-                record.OptionalInteger("depositCopper"),
-                record.OptionalInteger("feeCopper"),
-                record.Timestamp("firstSeenAt"),
-                record.OptionalTimestamp("expiresAt"));
-            return observed.IsValid()
-                ? observed
-                : throw record.Invalid("id", "is not a valid auction invoice: a sale needs a positive price, a deposit and a cut that leave positive proceeds; a purchase needs a positive price only");
-        }, ExportedAuctionMail.MaximumRecords));
+    static ExportedAuctionMail? AuctionMail(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt)
+    {
+        var version = fields.OptionalInt32("version") ?? 1;
+        if (version is not (1 or ExportedAuctionMail.CurrentVersion)) return null;
+
+        var invoices = fields.Array("records", AuctionInvoice, ExportedAuctionMail.MaximumRecords);
+        var returns = version == ExportedAuctionMail.CurrentVersion
+            ? fields.Array("returns", AuctionReturn, ExportedAuctionMail.MaximumRecords - (invoices?.Length ?? 0))
+            : null;
+        return new(completeness, observedAt, invoices) { Version = version, Returns = returns };
+    }
+
+    static ObservedAuctionMailRecord AuctionInvoice(SavedVariablesFields record)
+    {
+        var observed = new ObservedAuctionMailRecord(
+            record.Text("id"),
+            record.Text("kind") switch
+            {
+                "sale" => AuctionMailKind.Sale,
+                "purchase" => AuctionMailKind.Purchase,
+                _ => throw record.Invalid("kind", "must be sale or purchase")
+            },
+            record.OptionalBoolean("pending") ?? false,
+            record.OptionalText("itemName"),
+            record.OptionalInt32("itemId"),
+            record.OptionalInt32("quantity"),
+            record.Integer("bidCopper"),
+            record.OptionalInteger("buyoutCopper"),
+            record.OptionalInteger("depositCopper"),
+            record.OptionalInteger("feeCopper"),
+            record.Timestamp("firstSeenAt"),
+            record.OptionalTimestamp("expiresAt"));
+        return observed.IsValid()
+            ? observed
+            : throw record.Invalid("id", "is not a valid auction invoice: a sale needs a positive price, a deposit and a cut that leave positive proceeds; a purchase needs a positive price only");
+    }
+
+    static ObservedAuctionReturn AuctionReturn(SavedVariablesFields record)
+    {
+        var observed = new ObservedAuctionReturn(
+            record.Text("id"),
+            record.Text("kind") switch
+            {
+                "expired" => AuctionMailKind.Expired,
+                "cancelled" => AuctionMailKind.Cancelled,
+                _ => throw record.Invalid("kind", "must be expired or cancelled")
+            },
+            record.OptionalText("itemName"), record.OptionalInt32("itemId"),
+            record.Timestamp("firstSeenAt"), record.Timestamp("expiresAt"));
+        return observed.IsValid() ? observed : throw record.Invalid("id", "is not a valid auction return");
+    }
 
     static ExportedEquipment Equipment(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt)
     {

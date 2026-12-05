@@ -6,7 +6,7 @@ This optional, local-only handoff is separate from SavedVariables. The game load
 
 Only an authorized local companion may replace the already declared file, under the installed `Interface/AddOns/ForeverAtlas/Generated/` directory. Use a bounded typed serializer (literal strings, booleans, numbers and tables; one assignment), not downloaded Lua or templated user/provider code. Verify installation path, reject traversal/symlinks, verify selected account and character mapping, sanitize and cap all values, write atomically, and leave SavedVariables, TOC and other addons alone. Never store secrets, arbitrary commands, URLs to execute, or macros in this file. Verify app/update artifacts separately. The game treats TOC-listed Lua as executable code before Atlas sees the table: **the loader's contract validation is not a sandbox, signature, or protection from a compromised installer.** Restore the shipped fallback or reinstall from a trusted package on suspicion of file tampering.
 
-Reload normally to pick up a new dataset if supported by the client; a first install or changed TOC can require a full restart. There is no file polling, automatic reload or live network bridge. Only the scoped plan shape can supply a confirmed `importedAt`.
+You can opt in to [Connector cache refresh during `sync`](connector.md#refresh-generated-caches-during-sync) for an existing local export. This only replaces the file on disk. The addon picks it up on login or `/reload`; a first install or changed TOC can require a full restart. There is no in-game file polling, automatic reload or live network bridge. Only the scoped plan shape can supply a confirmed `importedAt`.
 
 ## Connector item recommendations
 

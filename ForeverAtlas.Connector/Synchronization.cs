@@ -8,6 +8,8 @@ internal sealed record StableSnapshot(string Hash, string Text, DateTimeOffset F
 
 internal sealed class Synchronization(ConnectorSettings settings, string cursorPath, AppClient app)
 {
+    readonly GeneratedCaches _caches = new(settings, cursorPath);
+
     internal static async Task<Dictionary<string, CursorEntry>> LoadCursor(string cursorPath, CancellationToken cancellationToken)
     {
         LocalFiles.VerifyNoLinks(cursorPath);
@@ -67,7 +69,9 @@ internal sealed class Synchronization(ConnectorSettings settings, string cursorP
                 if (entry.RetryAfter <= DateTimeOffset.UtcNow)
                     cursor = await Refresh(entry, changes, cursor, cancellationToken);
             }
-            await changes.Wait(watch.Any(entry => entry.Failures > 0) ? TimeSpan.FromSeconds(2) : TimeSpan.FromMinutes(1), cancellationToken);
+            await _caches.RefreshIfDue(app, cancellationToken);
+            var wait = watch.Any(entry => entry.Failures > 0) ? TimeSpan.FromSeconds(2) : TimeSpan.FromMinutes(1);
+            await changes.Wait(_caches.LimitWait(wait), cancellationToken);
         }
     }
 
@@ -113,6 +117,7 @@ internal sealed class Synchronization(ConnectorSettings settings, string cursorP
         foreach (var expired in next.OrderByDescending(pair => pair.Value.SyncedAt).Skip(256).ToArray()) next.Remove(expired.Key);
         await LocalFiles.Replace(cursorPath, JsonSerializer.Serialize(next, ConnectorSettings.Json), cancellationToken);
         if (entry.Auctionator is null) Console.WriteLine("SavedVariables sync completed.");
+        await _caches.Refresh(app, cancellationToken);
         return next;
     }
 

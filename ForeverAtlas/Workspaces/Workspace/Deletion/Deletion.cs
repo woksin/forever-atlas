@@ -15,6 +15,7 @@ using ForeverAtlas.Inventory.Availability;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.MailRouting.Listing;
 using ForeverAtlas.Inventory.OutgoingMail.Transit;
+using ForeverAtlas.Inventory.Storage.Capacity;
 using ForeverAtlas.Inventory.Reservations.Listing;
 using ForeverAtlas.Inventory.Restock.Listing;
 using ForeverAtlas.Ledger.AuctionMail;
@@ -23,6 +24,7 @@ using ForeverAtlas.Ledger.Entries;
 using ForeverAtlas.Ledger.Reconciliation;
 using ForeverAtlas.Market.Deals.Preferences;
 using ForeverAtlas.Market.Portfolio.Positions;
+using ForeverAtlas.Market.Selling.Outcomes;
 using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Market.Sources.Preferences;
 using ForeverAtlas.Market.Sources.WorkspaceScans;
@@ -89,6 +91,7 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
         // Currency balances are part of CharacterDetail; include a row even if its directory entry is missing.
         .. await Ids<CharacterDetail>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterOutgoingMail>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        .. await Ids<CharacterStorageCapacity>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<Reminder>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterTimer>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<KnowledgeCorrection>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
@@ -99,6 +102,7 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
         .. await Ids<RestockProfile>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<MailRoutingRule>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<AuctionMailOutcome>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        .. await Ids<ReturnedAuctionMail>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<LedgerEntry>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<Position>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<WatchlistEntry>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),

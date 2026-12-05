@@ -13,7 +13,7 @@ internal static class Recommendations
         "The Forever Atlas manifest does not declare the generated recommendations file.",
         "Use a current schema-1 document matching the configured recommendation scope and limits.");
 
-    internal static Task Write(ConnectorSettings settings, string input, CancellationToken cancellationToken) =>
+    internal static Task<bool> Write(ConnectorSettings settings, string input, CancellationToken cancellationToken) =>
         _file.Write<RecommendationDocument>(settings, settings.RecommendationsInputRoot, input,
             (document, now) => IsValid(document, settings, now), Render, cancellationToken);
 

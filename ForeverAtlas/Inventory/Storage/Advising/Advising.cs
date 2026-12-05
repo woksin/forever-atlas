@@ -7,6 +7,7 @@ using ForeverAtlas.Inventory.MailRouting.Listing;
 using ForeverAtlas.Inventory.OutgoingMail.Transit;
 using ForeverAtlas.Inventory.Reservations.Listing;
 using ForeverAtlas.Inventory.Restock.Listing;
+using ForeverAtlas.Inventory.Storage.Capacity;
 using ForeverAtlas.Progression.Gear.GearSets;
 using ForeverAtlas.Workshop.Production.Listing;
 using ForeverAtlas.Workspaces;
@@ -49,18 +50,22 @@ public record StorageOverview(bool IsDemo, StorageCharacter[] Characters, Storag
         return Observable.CombineLatest(
             models.Observe<CharacterDetail>(character => character.WorkspaceId == id && character.IsDemo == workspace.IsDemo),
             models.Observe<CharacterOutgoingMail>(mail => mail.WorkspaceId == id),
+            models.Observe<CharacterStorageCapacity>(capacity => capacity.WorkspaceId == id),
             ItemInfo.ItemInfoInWorkspace(id, models),
             commitments,
             Observable.Timer(TimeSpan.Zero, TimeSpan.FromHours(1)),
-            (characters, outgoing, items, needs, _) => (IEnumerable<StorageOverview>)
-                [StorageAdvice.Compose(workspace.IsDemo, characters, outgoing, items, needs, clock.GetUtcNow())]);
+            (characters, outgoing, capacity, items, needs, _) => (IEnumerable<StorageOverview>)
+                [StorageAdvice.Compose(workspace.IsDemo, characters, outgoing, capacity, items, needs, clock.GetUtcNow())]);
     }
 }
 
 public record StorageCharacter(
     CharacterId CharacterId, string Name, StorageSpace Bags, StorageSpace Bank, long? VendorTotalCopper, StorageVendorItem[] VendorItems);
 
-public record StorageSpace(ObservedSectionAge Age, int? Capacity, int? FreeSlots);
+public record StorageSpace(ObservedSectionAge Age, int? Capacity, int? FreeSlots,
+    ObservedSectionAge CapacityAge, StorageSpecialContainer[] SpecialContainers);
+
+public record StorageSpecialContainer(int Id, int? BagSubclass, int Capacity, int? FreeSlots);
 
 public record StorageVendorItem(
     int ItemId, string? ItemName, long Quantity, bool IsCandidate, int? Quality, long? UnitCopper, long? ValueCopper, DateTimeOffset? CatalogObservedAt);

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Record bag and bank capacity, free slots, and equipped bag types where the client reports them. Bank capacity is captured only while the bank is open. The version 2 sections keep existing occupied-slot stack counts without adding another slot list. Live Forever behavior is unverified.
+
 - Added opt-in read-only inbox totals, COD and expiry warnings, grey-item advice with Sell v2 and Never sell protections, a repair estimate with a warning threshold, and base item level in tooltips. Loaded overlapping addons take precedence. The player performs all transactions in Blizzard's UI. Live Forever behavior is unverified.
 
 - Added a read-only Goals tab and Hub cache status for open account goals owned by the current character or shared across the workspace. Shows exported progress, deadlines, owners and plain-text next steps; nothing is updated or performed in game. Live Forever behavior is unverified.

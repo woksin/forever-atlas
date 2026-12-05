@@ -1,6 +1,6 @@
 # Forever Atlas Connector (M1)
 
-The optional `ForeverAtlas.Connector` console app targets .NET 11. Start the app in local mode and select a workspace in `/welcome`; it shows the workspace ID. The companion never links to game memory, calls game APIs, logs into a game account, forces a reload, or uploads files off the local machine. Log out or reload manually to flush SavedVariables. The game may continue to show an earlier generated recommendation file until the next reload.
+The optional `ForeverAtlas.Connector` console app targets .NET 11. Start the app in local mode and select a workspace in `/welcome`; it shows the workspace ID. The companion never links to game memory, calls game APIs, logs into a game account, forces a reload, or uploads files off the local machine. Log out or reload manually to flush SavedVariables. The game reads generated caches on login or `/reload`, not while the Connector is replacing them.
 
 ## Local pairing and use
 
@@ -54,9 +54,27 @@ Auctionator is a separate opt-in source for market asks only. In the app's **Mar
 
 Automatic and manual imports use the same [unverified Auctionator layout](auctionator-scan.md). The Connector cannot read unknown variants or import sales. Local cursor deduplication does not protect a retry if the app accepted the import but the Connector stopped before saving the cursor.
 
+## Refresh generated caches during sync
+
+Cache refresh is off by default. Export JSON from the app as usual, then save each export to a trusted local directory. Set `addonDirectory` and each cache's usual input root and scope (where required). Add the relative export path under that cache's input root to `cacheRefreshInputs` in `connector.json`:
+
+```json
+{
+  "cacheRefreshMinutes": 10,
+  "cacheRefreshInputs": {
+    "recommendations": "recommendations.json",
+    "route": "forever-atlas-route.json"
+  }
+}
+```
+
+The cache names are `agenda`, `goals`, `mail`, `raidprep`, `recommendations`, `route`, `sell`, `shopping`, and `targets`. Omit a name or set it to `null` to skip that cache. `cacheRefreshMinutes` defaults to 10 and must be a whole number of at least 1. Restart `sync` after changing the configuration. At startup, after each accepted import, and on the interval when idle, `sync` confirms the paired workspace is non-demo and passes the selected files to the same writers used by `write-*`. Each writer still requires its configured scope, size limits and a current export. An unavailable app or workspace skips cache refresh. A missing, expired or refused export leaves the previous cache in place and does not stop the other writers or imports.
+
+Refresh copies current exports; it does not request new exports, change their expiry, or automate anything in game. Export again to update stale or changed plans. If the rendered bytes match the installed cache, no file is replaced. `status` and `doctor` show the last recorded replacement for every cache (including standalone writes) for this configuration and addon directory. An unchanged or failed refresh does not advance that time. The standalone commands still work offline. Use `/reload` or log in to pick up changes; the addon does not poll the files.
+
 ## Generated recommendations
 
-`write-recommendations --from <relative-json>` is separate from sync. Set `recommendationsInputRoot` to an absolute input directory and `addonDirectory` to the installed `ForeverAtlas` directory. The addon TOC must already declare `Generated/Recommendations.lua`. Set `recommendationsScope` in config to the exact intended `scope` object. Input is schema 1 JSON: `schema`, integer Unix `generatedAt` and `expiresAt` (future, within seven days of generation), `scope` (`workspaceId`, `accountAlias`, `characterKey`, `market`, `build`), and `items` (up to 200 entries, each with `itemId`, `title`, optional `note`, `copper` and `reasonCode`). The renderer emits one fixed table assignment with quoted Lua byte literals and atomic replacement, never functions, bytecode or commands. It writes no other addon files. This is an offline writer, not a recommendation generator or delivery acknowledgement. After writing, reload manually and open **Today** (`/fatlas`) on the intended account and character. The addon shows [cached item recommendations](addon-generated-data-v1.md#connector-item-recommendations) only when the local account token, current character key, live build and time match. It does not treat these rows as guide steps or tooltip prices. The write–reload–display flow has not been verified in a live Forever client.
+`write-recommendations --from <relative-json>` writes a cache once without running sync. Set `recommendationsInputRoot` to an absolute input directory and `addonDirectory` to the installed `ForeverAtlas` directory. The addon TOC must already declare `Generated/Recommendations.lua`. Set `recommendationsScope` in config to the exact intended `scope` object. Input is schema 1 JSON: `schema`, integer Unix `generatedAt` and `expiresAt` (future, within seven days of generation), `scope` (`workspaceId`, `accountAlias`, `characterKey`, `market`, `build`), and `items` (up to 200 entries, each with `itemId`, `title`, optional `note`, `copper` and `reasonCode`). The renderer emits one fixed table assignment with quoted Lua byte literals and atomic replacement, never functions, bytecode or commands. It writes no other addon files. This is an offline writer, not a recommendation generator or delivery acknowledgement. After writing, reload manually and open **Today** (`/fatlas`) on the intended account and character. The addon shows [cached item recommendations](addon-generated-data-v1.md#connector-item-recommendations) only when the local account token, current character key, live build and time match. It does not treat these rows as guide steps or tooltip prices. The write–reload–display flow has not been verified in a live Forever client.
 
 ## Cached agenda
 
@@ -64,7 +82,7 @@ Automatic and manual imports use the same [unverified Auctionator layout](auctio
 
 ## Cached waypoint route
 
-`write-route --from <relative-json>` writes `Generated/Route.lua` with the guarded offline writer, separate from sync. Set `routeInputRoot` to an absolute input directory and match `workspaceId` to the app export. See the [Route contract](addon-route-v1.md) for limits, setup and the manual TomTom handoff.
+`write-route --from <relative-json>` writes `Generated/Route.lua` once with the guarded offline writer. Set `routeInputRoot` to an absolute input directory and match `workspaceId` to the app export. See the [Route contract](addon-route-v1.md) for limits, setup and the manual TomTom handoff.
 
 ## Cached restock and drop targets
 
@@ -74,7 +92,7 @@ Use `write-goals --from goals.json` with the [Goals export](addon-goals-v1.md). 
 
 ## Cached mail plan
 
-`write-mail --from <relative-json>` writes only `Generated/Mail.lua` with the guarded offline writer, separate from sync. Set `mailInputRoot` to an approved absolute input directory and `mailScope` to the exact scoped export for the configured workspace. The [mail plan contract](addon-mail-v1.md) describes setup, limits, and the manual mailbox handoff. The writer accepts schema 1 and schema 2; schema 2 adds keep, reserve, plan-need and outgoing-mail details. Keep the file private: it contains character names and may contain plan names and reserve earmarks.
+`write-mail --from <relative-json>` writes only `Generated/Mail.lua` with the guarded offline writer. Set `mailInputRoot` to an approved absolute input directory and `mailScope` to the exact scoped export for the configured workspace. The [mail plan contract](addon-mail-v1.md) describes setup, limits, and the manual mailbox handoff. The writer accepts schema 1 and schema 2; schema 2 adds keep, reserve, plan-need and outgoing-mail details. Keep the file private: it contains character names and may contain plan names and reserve earmarks.
 
 ## Addon compatibility report (B-312)
 

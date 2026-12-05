@@ -9,8 +9,8 @@ No active observer writes an unbounded list on this baseline. The item catalog h
 | Section | Writer | Maximum entries | Automatic retention |
 | --- | --- | --- | --- |
 | `characters`, `ForeverAtlasCharacterToken` | `Identity.lua`, `Schema.lua` | 200 keys; one fallback token per character | Refresh fixed identity fields; refuse a new key at the cap, never evict identity. |
-| `bags` | `Bags.lua` | 480 item slots, with binding fields where known | Replace the snapshot; cap the scan and mark partial when cut off. |
-| `bank` | `Bank.lua`, shared container reader | 480 item slots | Replace on a successful capture while open; same partial behavior as bags. |
+| `bags` | `Bags.lua` | 480 item slots, with binding fields where known, plus up to six capacity rows | Replace the snapshot; cap the item scan and mark it partial when cut off. Slot stack counts use the existing item rows. |
+| `bank` | `Bank.lua`, shared container reader | 480 item slots plus up to eight capacity rows | Replace on a successful capture while open; same partial behavior as bags. |
 | `equipment` | `Equipment.lua` | 31 combined occupied and known-empty slots | Replace the snapshot; inventory indices 0–30. |
 | `money` | `Money.lua` | 1 purse snapshot | Replace on successful read. |
 | `currencies` | `Money.lua` | 200 visible list positions; at most 200 distinct rows, optional name up to 200 bytes | Replace the partial snapshot from the capped visible list. No capture without supported readers; no history or header expansion. |
@@ -20,7 +20,7 @@ No active observer writes an unbounded list on this baseline. The item catalog h
 | `recipes` | `Professions.lua` | 8 books × 320 recipes × 32 reagents | Replace the matching book; drop oldest scanned books first. Capped scans within a book, no retained per-recipe history. |
 | `mail` | `Mail.lua` | 256 attachment item rows and 100 optional mail summaries | Replace while open; above-cap or unreadable attachment rows make inventory partial. |
 | `outgoingMail` | `OutgoingMail.lua`, `StorageBudget.lua` | 64 successful sends per character × 12 attachments | Drop oldest sends at the cap; prune rows older than 30 days on send, login and export. One draft is held in memory and only a confirmed send is saved. |
-| `auctionMail` | `AuctionMail.lua` | 100 personal invoices | Append newly seen invoice IDs and drop the oldest captures first. Collected invoices stay until dropped; this is not the inbox snapshot. |
+| `auctionMail` | `AuctionMail.lua` | 100 combined invoices and unsold returns | Append newly seen mail IDs and drop the oldest captures first. Collected mail stays until dropped; this is not the inbox snapshot. |
 | `auctions` | `Auctions.lua` | 150 own listings | Replace from the open owner view, with partial coverage if cut off. |
 | `lockouts` | `Lockouts.lua` | 100 instance rows | Replace on saved-instance refresh; no history of resets. |
 | `worldBuffs` | `WorldBuffs.lua` | 40 matching aura rows at most | Replace from 40 scanned aura positions. Buff expiry is a reading, not automatic storage pruning. |

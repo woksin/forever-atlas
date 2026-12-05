@@ -9,6 +9,7 @@ namespace ForeverAtlas.Accounts.Import.Demo;
 internal static class DemoObservations
 {
     internal const string Instance = "Fixture Sunken Hall";
+    const int SampleBuckle = 9951004;
     const int SampleToken = 9952001;
     const string Realm = "Sample Observatory";
 
@@ -24,7 +25,9 @@ internal static class DemoObservations
                     Stats: [new("ITEM_MOD_STAMINA_SHORT", 2)]),
                 new(Robe, now.AddHours(-5), "Demo quilted robe", RequiredLevel: 20, EquipSlot: "INVTYPE_ROBE",
                     Stats: [new("ITEM_MOD_STAMINA_SHORT", 5)]),
-                new(Wand, now.AddHours(-2), "Sample driftwood wand", EquipSlot: "INVTYPE_RANGEDRIGHT")
+                new(Wand, now.AddHours(-2), "Sample driftwood wand", EquipSlot: "INVTYPE_RANGEDRIGHT"),
+                new(SampleBuckle, now.AddHours(-2), "Sample cracked buckle", Quality: 0, VendorSellCopper: 7),
+                new(BoltOfMageweave, now.AddHours(-2), "Bolt of Mageweave", StackSize: 10)
             ],
             WorldBuffTimers = new([new("sample-buff-drop", KnownWorldBuffs.Songflower, "picked", now.AddMinutes(-40), Realm, "Horde")])
         };
@@ -55,7 +58,7 @@ internal static class DemoObservations
             [
                 new(SilkCloth, "bag:0:1", 20, Bound: false), new(MageweaveCloth, "bag:0:2", 20, Bound: false),
                 new(BoltOfMageweave, "bag:0:3", 4, Bound: false), new(SilkenThread, "bag:0:4", 6),
-                new(BlackMageweaveVest, "bag:0:5", 1, Bound: false)
+                new(BlackMageweaveVest, "bag:0:5", 1, Bound: false), new(SampleBuckle, "bag:0:6", 3, Bound: false)
             ]),
             Bank = new(SectionCompleteness.Complete, at, [new(SilkCloth, "bank:-1:1", 10)]),
             Equipment = new(SectionCompleteness.Partial, at, [new(1, 1234), new(5, Vest, 21, 40, ItemLevel: 16, SuffixFree: true)], [17]),
@@ -90,7 +93,8 @@ internal static class DemoObservations
             [
                 new(Robe, "bag:0:1", 1, SuffixFree: true, Bound: false),
                 new(SilkCloth, "bag:0:2", 18, Bound: false), new(SilkCloth, "bag:0:3", 4, Bound: true),
-                new(SilkCloth, "bag:0:4", 3), new(MageweaveCloth, "bag:0:5", 20, Bound: false)
+                new(SilkCloth, "bag:0:4", 3), new(MageweaveCloth, "bag:0:5", 20, Bound: false),
+                new(BoltOfMageweave, "bag:0:6", 1, Bound: false)
             ]),
             CurrencyBalances = new(SectionCompleteness.Complete, at, [new(SampleToken, "Sample Token", 0, 100)]),
             OutgoingMail = new(ExportedOutgoingMail.CurrentVersion, SectionCompleteness.Partial, at,
