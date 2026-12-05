@@ -260,6 +260,8 @@ Settings previews `DataStore.lua` with any of the five supported module files. I
 
 Track implementation pending integration verification. Advisor chat stays off until a workspace provider is configured. It previews the selected observations for explicit consent, then returns an AI interpretation with deterministic evidence. Application MCP is independently opt-in, read-only by default and scoped to one workspace; see [local client setup](integrations/mcp.md). Tools read existing workspace projections; demo rows retain their demo flag. Later-module capabilities are listed as planned, not stubbed. Streaming, conversation persistence/export, MCP client management and automated trust-boundary coverage are deferred. No builds, tests or live provider/MCP calls were run on this track.
 
+B-114 extends the read-only MCP catalog with character currencies, outgoing mail in transit, mail routing plans, gold goals, played time and leveling pace, world buffs, notification quiet hours and workspace search. All use the server-validated workspace grant. Scoping specs were added but not run; build and MCP protocol behavior are unverified. **Follow-up: scan workspace ownership.** Deal finding stays unavailable in MCP because imported scans are keyed by market and cannot be attributed to the granted workspace.
+
 B-303 adds **Assistant proposals** in `/advisor`: separately opt in to local MCP proposals for one Agenda reminder or manual collection goal at a time. Approve the exact preview to run the existing command, reject it, or let it expire after 24 hours. See [ADR 0081](decisions/0081-h-mcp-write-proposals.md). Build, protocol, SQLite replay and approval behavior are unverified.
 ## M7 — Progression
 

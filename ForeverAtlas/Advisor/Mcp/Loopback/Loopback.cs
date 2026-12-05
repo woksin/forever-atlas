@@ -41,7 +41,7 @@ internal sealed class McpGrant(WorkspaceId workspaceId, byte[] tokenHash, DateTi
 }
 
 [McpServerToolType]
-internal sealed class LocalMcpTools(IHttpContextAccessor accessor)
+internal sealed partial class LocalMcpTools(IHttpContextAccessor accessor)
 {
     [McpServerTool(Name = "get_capability_catalog", ReadOnly = true, Destructive = false, OpenWorld = false, UseStructuredContent = true)]
     [Description("List the versioned Forever Atlas capabilities, including enabled proposal tools and planned tools that are not callable.")]
@@ -81,8 +81,16 @@ internal sealed class LocalMcpTools(IHttpContextAccessor accessor)
     Task<ToolPage<T>> Paged<T>(string tool, int page, CancellationToken token,
         Func<WorkspaceReads, WorkspaceToolScope, CancellationToken, Task<ToolPage<T>>> read) =>
         Read(tool, page.ToString(CultureInfo.InvariantCulture), token,
-            (tools, scope, deadline) => page is >= 0 and <= WorkspaceReads.MaxPage ? read(tools, scope, deadline) :
-                throw new McpException("Page must be between 0 and 99."), result => result.Items.Length);
+            (tools, scope, deadline) =>
+            {
+                ValidatePage(page);
+                return read(tools, scope, deadline);
+            }, result => result.Items.Length);
+
+    static void ValidatePage(int page)
+    {
+        if (page is < 0 or > WorkspaceReads.MaxPage) throw new McpException("Page must be between 0 and 99.");
+    }
 
     async Task<T> Read<T>(string tool, string input, CancellationToken token,
         Func<WorkspaceReads, WorkspaceToolScope, CancellationToken, Task<T>> read, Func<T, int> count)

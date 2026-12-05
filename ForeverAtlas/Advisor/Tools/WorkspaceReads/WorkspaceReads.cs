@@ -17,8 +17,11 @@ internal static class WorkspaceToolAccess
             ? new(workspaceId) : null;
 }
 
-internal sealed class WorkspaceReads(ForeverAtlasDbContext db, TimeProvider clock)
+internal sealed partial class WorkspaceReads(ForeverAtlasDbContext db, TimeProvider clock, IReadModels models)
 {
+    readonly IReadModels _models = models;
+    readonly TimeProvider _clock = clock;
+
     public const int PageSize = 20;
     public const int MaxPage = 99;
     public const string RosterSource = "Forever Atlas character observations";
@@ -50,7 +53,7 @@ internal sealed class WorkspaceReads(ForeverAtlasDbContext db, TimeProvider cloc
         if (characters.Length > maxSummaryRows)
             throw new InvalidOperationException("Workspace is too large for an advisor summary.");
         token.ThrowIfCancellationRequested();
-        return AccountSummary.FromCharacters(characters, clock.GetUtcNow());
+        return AccountSummary.FromCharacters(characters, _clock.GetUtcNow());
     }
 
     public async Task<ToolPage<ImportObservation>> Imports(WorkspaceToolScope scope, int page, CancellationToken token)
