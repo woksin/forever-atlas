@@ -193,11 +193,11 @@ export const raidPrepText = defineTranslations('en', {
             newTemplate: 'Ny mal',
         },
         download: {
-            title: 'Eksport av raidforberedelser til tillegget',
-            description: 'Last ned én karakters tildelte sjekklister, lagerobservasjoner og manuelle avkrysninger. Hold filen privat. Bruk Connector for å skrive den til tillegget, og last deretter spillet på nytt manuelt.',
+            title: 'Eksport av raidforberedelser til addonen',
+            description: 'Last ned én karakters tildelte sjekklister, lagerobservasjoner og manuelle avkrysninger. Hold filen privat. Bruk Connector for å skrive den til addonen, og last deretter spillet på nytt manuelt.',
             label: 'Last ned JSON for raidforberedelser',
             failure: 'Kunne ikke laste ned raidforberedelser. Sjekk at den lokale appen kjører, og prøv igjen.',
-            refusal: 'Raidforberedelser avviste eksporten. Sjekk valgt karakter og lokal tilleggsnøkkel.',
+            refusal: 'Raidforberedelser avviste eksporten. Sjekk valgt karakter og lokal addonnøkkel.',
         },
         signal: {
             incompleteOne: 'Raidforberedelsene er ufullstendige for {count} kommende raidplan.',

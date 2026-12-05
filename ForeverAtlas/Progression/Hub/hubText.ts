@@ -42,7 +42,7 @@ export const hubText = defineTranslations('en', {
             gear: 'Utstyr: {upgrades} · {goals} åpne mål',
             upgradeSlots: '{count} plasser med en oppgradering',
             attunements: 'Attunements: {done} av {total} fullført',
-            reputation: 'Ryktemål: {done} av {total} nådd',
+            reputation: 'Omdømmemål: {done} av {total} nådd',
             training: 'Treningsoppføringer som oppfyller kravene: {count}',
             nextSteps: 'Neste steg',
             openGear: 'Utstyr',

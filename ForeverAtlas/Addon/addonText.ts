@@ -31,7 +31,7 @@ export const addonText = defineTranslations('en', {
         form: {
             importFirst: 'Importer først en karakter fra Forever Atlas SavedVariables.',
             character: 'Karakter',
-            characterKey: 'Lokal addon-nøkkel for karakteren',
+            characterKey: 'Lokal addonnøkkel for karakteren',
             characterKeyHelp: 'Bruk den nøyaktige nøkkelen under ForeverAtlasDB.characters i din lokale SavedVariables-fil, ikke karakternavnet.',
             preparing: 'Forbereder JSON …',
         },
@@ -43,11 +43,11 @@ export const addonText = defineTranslations('en', {
             emptyFile: '{feature} returnerte en tom fil for {dataset}.',
         },
         targets: {
-            title: 'Eksport av addon-mål',
-            description: 'Last ned påfyllingsmål og registrerte forsøk på åpne dropp-mål for én importert karakter. Enhver droppsjanse er ditt eget anslag. Hold filen privat. Kjør Connector write-targets --from targets.json, og last deretter spillet på nytt manuelt.',
+            title: 'Eksport av addonmål',
+            description: 'Last ned påfyllsmål og registrerte forsøk på åpne dropp-mål for én importert karakter. Enhver droppsjanse er ditt eget anslag. Hold filen privat. Kjør Connector write-targets --from targets.json, og last deretter spillet på nytt manuelt.',
             download: 'Send til addon',
             failure: 'Kunne ikke laste ned mål. Sjekk at den lokale appen kjører, og prøv igjen.',
-            refused: 'Eksporten ble avvist. Sjekk karakteren og den lokale addon-nøkkelen.',
+            refused: 'Eksporten ble avvist. Sjekk karakteren og den lokale addonnøkkelen.',
         },
     },
 });

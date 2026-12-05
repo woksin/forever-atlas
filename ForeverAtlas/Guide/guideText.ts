@@ -17,7 +17,7 @@ export const guideText = defineTranslations('en', {
         page: {
             title: 'Veiledning',
             demoPrefix: 'Demoarbeidsområde. ',
-            goalsNotice: 'Disse målene tilhører dette arbeidsområdet. Mål-ID-er har ingen verifisert kobling til mount-journalens ID-er. Like tall, også fixture-ID-er, bekrefter eller motsier ikke manuell fremgang.',
+            goalsNotice: 'Disse målene tilhører dette arbeidsområdet. Mål-ID-er har ingen verifisert kobling til mountjournalens ID-er. Like tall, også testdata-ID-er, bekrefter eller motsier ikke manuell fremgang.',
             loadingWorkspaces: 'Laster inn arbeidsområder…',
             workspacesFailed: 'Arbeidsområdene kunne ikke lastes inn.',
             chooseWorkspace: 'Velg eller opprett et arbeidsområde for å følge mål.',

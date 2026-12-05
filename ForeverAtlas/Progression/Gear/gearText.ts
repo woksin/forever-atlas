@@ -249,7 +249,7 @@ export const gearText = defineTranslations('en', {
             unknownAddon: 'Ukjent addon',
             notFound: '{count} ikke funnet',
             saved: 'Lagret i addonen: {when} · importert {imported}',
-            timeUnknown: 'ukjent tidspunkt (addon-filen registrerer det ikke)',
+            timeUnknown: 'ukjent tidspunkt (addonfilen registrerer det ikke)',
             slotsOf: 'Plasser i utstyrssettet {name}',
             gearSet: 'Utstyrssett {name}',
             slot: 'Plass',

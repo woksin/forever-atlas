@@ -78,7 +78,7 @@ export const collectionsText = defineTranslations('en', {
         coverage: {
             title: 'Kildedekning',
             empty: 'Ingen samleobjektkilder er katalogisert for dette arbeidsområdet. Du kan fortsatt følge ID-er manuelt.',
-            fixture: 'Syntetisk fixture · ',
+            fixture: 'Syntetiske testdata · ',
         },
         progress: {
             title: 'Fulgte mål',
@@ -118,15 +118,15 @@ export const collectionsText = defineTranslations('en', {
             accountCache: 'Kontocache',
         },
         mounts: {
-            title: 'Observerte mount-journaler',
+            title: 'Observerte mountjournaler',
             notice: 'Hver liste viser hva journalen til én karakter rapporterte som samlet. Eierskapsomfanget er ukjent; en ID som mangler i en liste er ikke bevis på at du mangler mounten.',
-            empty: 'Ingen positive mount-observasjoner er importert for dette arbeidsområdet.',
-            fixture: 'Syntetisk fixture · ',
+            empty: 'Ingen positive mountobservasjoner er importert for dette arbeidsområdet.',
+            fixture: 'Syntetiske testdata · ',
             summary: '{name} · kontoalias {alias} · {count} observert',
             observer: 'Observatørnøkkel: {key} · Delvis observasjon: {time}',
             unknown: 'ukjent',
             timeUnknown: 'tid ukjent',
-            ids: 'Mount-journal-ID-er: {ids}',
+            ids: 'Mountjournal-ID-er: {ids}',
         },
     },
 });
