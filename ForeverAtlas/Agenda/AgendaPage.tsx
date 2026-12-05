@@ -4,9 +4,13 @@
 import { useMemo, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { useLocale, useTranslation } from '@cratis/arc.react';
+import { Guid } from '@cratis/fundamentals';
 import { Alert, Box, Button, Chip, Link, Paper, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { CharactersInWorkspace } from '../Characters/Roster/Directory/Directory';
+import { forActiveGoalOwners, treeGoalProgress, workspaceGoalOverview } from '../Goals/goalProgress';
+import { GoalTreeInWorkspace } from '../Goals/Tree/Overview/Overview';
+import { goalTreeText } from '../Goals/Tree/goalTreeText';
 import { useAgendaItems } from './useAgendaItems';
 import { AgendaDownload } from './Export/Upcoming/AgendaDownload';
 import { RaidPrepDownload } from '../Progression/RaidPrep/Export/RaidPrepDownload';
@@ -21,12 +25,13 @@ import { CreateReminderForm } from './Reminders/Creating/CreateReminderForm';
 import { RegionalResets } from './Resets/Upcoming/RegionalResets';
 import { AgendaItem, AgendaState, formatUntil, groupByCharacter, groupByTime } from './agendaItems';
 import { agendaText, AgendaText } from './agendaText';
+import { toAccountGoalAgendaItems } from './goalAgendaItems';
 import { fillTemplate } from '../Localization/fillTemplate';
 import { useNow } from './useNow';
 import { QueryState } from '../Design/QueryState';
 import { designText } from '../Design/designText';
 import { formatRelative } from '../Design/format';
-import { useCharacterNames } from '../Farming/useCharacterNames';
+import { type CharacterNames, useCharacterNames } from '../Farming/useCharacterNames';
 import { useCharacterFilter } from '../Characters/Filter/useCharacterFilter';
 import { CharacterFilterSelect } from '../Characters/Filter/CharacterFilterSelect';
 import { useCommandRunner } from '../Farming/useCommandRunner';
@@ -59,7 +64,12 @@ const agendaDetail = (item: AgendaItem, now: Date, text: AgendaText, locale: str
     return `${detail} · ${when} · ${source}${superseded}`;
 };
 
-const AgendaRow = ({ item, now, owner }: { item: AgendaItem; now: Date; owner?: string }) => {
+const agendaOwner = (item: AgendaItem, characters: CharacterNames) =>
+    item.ownerIds && item.ownerIds.length > 1
+        ? item.ownerIds.map(owner => characters.nameOf(owner)).join(', ')
+        : characters.nameOf(item.characterId);
+
+const AgendaRow = ({ item, now, owner, workspaceId }: { item: AgendaItem; now: Date; owner?: string; workspaceId: string }) => {
     const [remove] = RemoveCharacterTimer.use();
     const [snooze] = SnoozeReminder.use();
     const [complete] = CompleteReminder.use();
@@ -75,7 +85,7 @@ const AgendaRow = ({ item, now, owner }: { item: AgendaItem; now: Date; owner?: 
 
     return (
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', py: 0.75, borderTop: 1, borderColor: 'divider' }}>
-            <Chip size='small' variant='outlined' color={stateColors[item.state]} label={text.states[item.state]} sx={{ minWidth: { xs: 0, sm: 110 } }} />
+            <Chip size='small' variant='outlined' color={stateColors[item.state]} label={item.stateLabel ?? text.states[item.state]} sx={{ minWidth: { xs: 0, sm: 110 } }} />
             <Box sx={{ flexGrow: 1, minWidth: { xs: 0, sm: 220 }, flexBasis: { xs: '100%', sm: 'auto' }, overflowWrap: 'anywhere' }}>
                 <Typography>{owner ? `${owner} · ` : ''}{item.title}</Typography>
                 <Typography variant='caption' color='text.secondary' component='div'>
@@ -91,23 +101,36 @@ const AgendaRow = ({ item, now, owner }: { item: AgendaItem; now: Date; owner?: 
                 </>
             )}
             {item.type === 'goldGoal' && <Button size='small' component={RouterLink} to='/ledger'>{text.row.openGoldGoals}</Button>}
+            {item.type === 'accountGoal' && <Button size='small' component={RouterLink} to={`/goals?workspace=${workspaceId}`}>{text.row.openAccountGoals}</Button>}
             {runner.error && <Typography variant='caption' color='error' sx={{ width: '100%' }}>{runner.error}</Typography>}
         </Box>
     );
 };
 
 const Agenda = ({ workspaceId }: { workspaceId: string }) => {
-    const [directory] = CharactersInWorkspace.use({ workspaceId: workspaceId as never });
+    const id = Guid.parse(workspaceId);
+    const [directory] = CharactersInWorkspace.use({ workspaceId: id });
+    const [trees] = GoalTreeInWorkspace.use({ workspaceId: id });
+    const { state: goalStates } = useTranslation(goalTreeText);
     const text = useTranslation(agendaText);
     const { page } = text;
     const { emptyState } = useTranslation(designText);
     const characters = useCharacterNames(workspaceId);
     const now = useNow();
-    const { items: allItems, timers, reminders, equipment } = useAgendaItems(workspaceId, now);
+    const { items: agendaItems, timers, reminders, equipment } = useAgendaItems(id, now);
+    const tree = workspaceGoalOverview(trees, id);
+    const activeIds = useMemo(() => new Set(directory.data
+        .filter(owner => owner.workspaceId.toString() === workspaceId)
+        .map(owner => owner.id.toString())), [directory.data, workspaceId]);
+    const allItems = useMemo(() => [
+        ...agendaItems.filter(item => item.type !== 'goldGoal' || !item.characterId || activeIds.has(item.characterId)),
+        ...toAccountGoalAgendaItems(forActiveGoalOwners(tree?.goals.map(treeGoalProgress) ?? [], activeIds), now, text, goalStates),
+    ], [agendaItems, tree, activeIds, now, text, goalStates]);
     const [grouping, setGrouping] = useState<'time' | 'character'>('time');
 
     const filter = useCharacterFilter(characters);
-    const items = useMemo(() => filter.characterId ? allItems.filter(item => item.characterId === filter.characterId) : allItems, [allItems, filter.characterId]);
+    const { characterId } = filter;
+    const items = characterId ? allItems.filter(item => item.characterId === characterId || item.ownerIds?.includes(characterId)) : allItems;
     const groups = grouping === 'time' ? groupByTime(items, now, text) : groupByCharacter(items, id => characters.nameOf(id));
     const regions = useMemo(() => [...new Set(directory.data.map(character => character.region.toString()))], [directory.data]);
 
@@ -126,11 +149,13 @@ const Agenda = ({ workspaceId }: { workspaceId: string }) => {
                     </ToggleButtonGroup>
                 </Box>
                 <CharacterFilterSelect characters={characters} filter={filter} />
+                {!trees.isAuthorized && <Alert severity='warning'>{page.accountGoalsUnauthorized}</Alert>}
+                {trees.isAuthorized && !trees.isSuccess && !trees.isPerforming && <Alert severity='error'>{page.accountGoalsFailed}</Alert>}
                 {!equipment.isAuthorized && <Alert severity='warning'>{page.equipmentUnauthorized}</Alert>}
                 {equipment.isAuthorized && !equipment.isSuccess && !equipment.isPerforming && <Alert severity='error'>{page.equipmentFailed}</Alert>}
                 <QueryState
-                    isPerforming={timers.isPerforming || reminders.isPerforming}
-                    hasData={timers.hasData && reminders.hasData}
+                    isPerforming={timers.isPerforming || reminders.isPerforming || (allItems.length === 0 && trees.isPerforming)}
+                    hasData={timers.hasData && reminders.hasData && (allItems.length > 0 || !trees.isPerforming)}
                     isAuthorized={timers.isAuthorized && reminders.isAuthorized}
                     isSuccess={timers.isSuccess && reminders.isSuccess}
                     isEmpty={items.length === 0}
@@ -140,7 +165,9 @@ const Agenda = ({ workspaceId }: { workspaceId: string }) => {
                     {groups.map(group => (
                         <Box key={group.key} component='section' aria-label={group.title} sx={{ mt: 1 }}>
                             <Typography variant='subtitle2' component='h3' color='text.secondary'>{group.title}</Typography>
-                            {group.items.map(item => <AgendaRow key={item.key} item={item} now={now} owner={grouping === 'time' ? characters.nameOf(item.characterId) : undefined} />)}
+                            {group.items.map(item => <AgendaRow
+                                key={item.key} item={item} now={now} workspaceId={workspaceId}
+                                owner={grouping === 'time' ? agendaOwner(item, characters) : undefined} />)}
                         </Box>
                     ))}
                 </QueryState>

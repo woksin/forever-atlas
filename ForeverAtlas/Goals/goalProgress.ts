@@ -45,6 +45,14 @@ export const treeGoalProgress = (goal: GoalView): GoalProgress => ({
     reachedByObservation: goal.reachedByObservation,
 });
 
+/** Preserve workspace-wide scope, but never treat a retired-only assignment as workspace-wide. */
+export const forActiveGoalOwners = (goals: readonly GoalProgress[], activeIds: ReadonlySet<string>): GoalProgress[] =>
+    goals.flatMap(goal => {
+        if (goal.ownerIds.length === 0) return [goal];
+        const ownerIds = goal.ownerIds.filter(id => activeIds.has(id));
+        return ownerIds.length > 0 ? [{ ...goal, ownerIds }] : [];
+    });
+
 export const goldGoalProgress = (goal: GoldGoalProgress): GoalProgress => ({
     key: goalKey(GoalKind.gold, goal.goalId),
     name: goal.name,
