@@ -113,7 +113,7 @@ public record AddonRecommendationsExport(
         IEnumerable<IItemPriceLookup> priceLookups)
     {
         var lookups = priceLookups.ToArray();
-        var advice = await TodayAdvice.AdviceForWorkspace(workspaceId, marketKey, 0, string.Empty, rm, clock, lookups);
+        var advice = await TodayAdvice.AdviceForWorkspace(workspaceId, marketKey, rm, clock, lookups);
         var identity = (await rm.Current<CharacterAddonIdentity>(candidate => candidate.WorkspaceId == workspaceId)).FirstOrDefault(candidate => candidate.Id == characterId);
         var rejections = new List<string>();
         var omissions = new List<string>();

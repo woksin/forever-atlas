@@ -56,7 +56,7 @@ public record TodayMetrics(
     int BlockedActions);
 
 /// <summary>
-/// The goals and constraints this advice was computed with, after one-off overrides.
+/// The goals and constraints this advice was computed with: the saved ones, or the defaults when none are saved.
 /// </summary>
 public record AppliedPreferences(
     string Objective,
@@ -69,8 +69,7 @@ public record AppliedPreferences(
     double ProgressWeight,
     double RiskWeight,
     double PreferenceWeight,
-    bool IsSaved,
-    bool IsOverridden);
+    bool IsSaved);
 
 /// <summary>
 /// One step towards having enough data for advice, and whether it is already done.
@@ -105,8 +104,6 @@ public record TodayAdvice(
     /// </summary>
     /// <param name="workspaceId">Workspace to advise.</param>
     /// <param name="marketKey">Market the prices are read from; empty reads the default price book.</param>
-    /// <param name="minutes">Time budget for this request, or 0 to use the saved one.</param>
-    /// <param name="objective">Objective for this request, or empty to use the saved one.</param>
     /// <param name="rm">Chronicle read models.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="priceLookups">Registered price sources.</param>
@@ -114,8 +111,6 @@ public record TodayAdvice(
     public static async Task<TodayAdvice> AdviceForWorkspace(
         WorkspaceId workspaceId,
         string marketKey,
-        int minutes,
-        string objective,
         IReadModels rm,
         TimeProvider clock,
         IEnumerable<IItemPriceLookup> priceLookups)
@@ -152,7 +147,7 @@ public record TodayAdvice(
             .. CandidateSources.LedgerItems(statement)
         ];
 
-        var applied = Apply(saved, PlanningPreferences.Default(workspaceId), minutes, objective);
+        var applied = Apply(saved ?? PlanningPreferences.Default(workspaceId), saved is not null);
         var knownCurrency = snapshot.Characters
             .Where(character => character.Currency is { Completeness: SectionCompleteness.Complete, Copper: not null })
             .Select(character => character.Currency!.Copper!.Value)
@@ -251,25 +246,18 @@ public record TodayAdvice(
         return quotes;
     }
 
-    static AppliedPreferences Apply(PlanningPreferences? saved, PlanningPreferences defaults, int minutes, string objective)
-    {
-        var preferences = saved ?? defaults;
-        var overrideMinutes = minutes > 0;
-        var overrideObjective = !string.IsNullOrWhiteSpace(objective) && Objectives.All.Contains(objective);
-        return new(
-            overrideObjective ? objective : preferences.Objective,
-            overrideMinutes ? Math.Clamp(minutes, PlanningPreferences.MinimumMinutes, PlanningPreferences.MaximumMinutes) : preferences.AvailableMinutes,
-            preferences.ReserveCopper,
-            preferences.MaxRisk,
-            preferences.AvoidedKinds,
-            preferences.PreferredKinds,
-            preferences.GoldWeight,
-            preferences.ProgressWeight,
-            preferences.RiskWeight,
-            preferences.PreferenceWeight,
-            saved is not null,
-            overrideMinutes || overrideObjective);
-    }
+    static AppliedPreferences Apply(PlanningPreferences preferences, bool isSaved) => new(
+        Objectives.All.Contains(preferences.Objective) ? preferences.Objective : Objectives.Balanced,
+        Math.Clamp(preferences.AvailableMinutes, PlanningPreferences.MinimumMinutes, PlanningPreferences.MaximumMinutes),
+        preferences.ReserveCopper,
+        preferences.MaxRisk,
+        preferences.AvoidedKinds,
+        preferences.PreferredKinds,
+        preferences.GoldWeight,
+        preferences.ProgressWeight,
+        preferences.RiskWeight,
+        preferences.PreferenceWeight,
+        isSaved);
 
     // Why the next action ranks above the two after it: the score term that differs most, in each direction.
     static IEnumerable<string> Compare(RankedActivity hero, IEnumerable<RankedActivity> others)
