@@ -2,7 +2,7 @@ namespace ForeverAtlas.Advisor.Tools.Catalog;
 
 internal static class ToolCatalog
 {
-    public const string Version = "1.9.0";
+    public const string Version = "1.10.0";
     public const string Characters = "list_characters";
     public const string Character = "get_character";
     public const string Inventory = "get_inventory_summary";
@@ -32,6 +32,7 @@ internal static class ToolCatalog
     public const string LevelingQueue = "get_alt_leveling_queue";
     public const string RestockGaps = "get_restock_gaps";
     public const string ActivityYield = "get_activity_yield";
+    public const string PlaceNotes = "list_place_notes";
 
     public static CatalogEntry[] Entries =>
     [
@@ -55,6 +56,7 @@ internal static class ToolCatalog
         .. Planned("Agenda", "get_ready_cooldowns", "get_agenda"),
         .. Planned("Market", "discover_markets", "get_market_overview", "get_item_history", "get_market_depth", "get_source_health"),
         .. Planned("Workshop", "compare_item_dispositions"),
+        new(PlaceNotes, "Farming", "available"),
         .. Planned("Farming", "rank_farming_activities"),
         .. Planned("Content", "get_content_timeline", "analyze_content_impact"),
         .. Planned("Forecasting", "forecast_price", "backtest_strategy", "simulate_investment"),

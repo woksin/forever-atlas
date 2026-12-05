@@ -7,6 +7,8 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { useItemNames } from '../Inventory/ItemCatalog/Listing/ItemLabel';
+import { placeNotesLink } from './Places/attachmentLinks';
+import { placeNotesText } from './Places/placeNotesText';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { AddonSessionImportPanel } from './Sessions/ImportingAddon/AddonSessionImportPanel';
 import { ActiveSessionPanel } from './Sessions/Journal/ActiveSessionPanel';
@@ -69,10 +71,12 @@ const FarmingLab = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: bool
 export const FarmingPage = () => {
     const { selected, isLoading } = useSelectedWorkspace();
     const { common, page } = useTranslation(farmingText);
+    const places = useTranslation(placeNotesText);
     return (
         <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Typography variant='h1' component='h1'>{page.title}</Typography>
             {selected && <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                <Button component={Link} variant='outlined' to={placeNotesLink(selected.id.toString())}>{places.title}</Button>
                 <Button component={Link} variant='outlined' to={`/farming/loot-log?workspace=${selected.id}`}>{page.lootLog}</Button>
                 <Button component={Link} variant='outlined' to={`/farming/drop-attempts?workspace=${selected.id}`}>{page.dropAttempts}</Button>
             </Box>}

@@ -10,6 +10,7 @@ using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Characters.Roster.Roles;
 using ForeverAtlas.Farming.DropAttempts;
 using ForeverAtlas.Farming.DropAttempts.Tracking;
+using ForeverAtlas.Farming.Places.Listing;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.ItemCatalog;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
@@ -273,6 +274,11 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
                 currencyHistory.Add(history);
         }
 
+        var placeNotes = PlaceNoteExport.From(await readModels.GetInstanceById<PlaceNoteBook>(workspaceId).WaitAsync(cancellationToken),
+            accountGoals.Select(goal => goal.Id));
+        if (placeNotes is { Length: > PlaceNoteBook.MaximumNotes })
+            overLimitFound.Add(new(WorkspaceImportSections.PlaceNotes, placeNotes.Length, PlaceNoteBook.MaximumNotes));
+
         var export = new WorkspaceExport(2, workspace.IsDemo, [.. accounts, .. catalogPages, .. timerPages], dropTargets.Length == 0 ? null : dropTargets,
             gearSets.Length == 0 ? null : gearSets, restockProfiles.Length == 0 ? null : restockProfiles,
             mailRoutingRules.Length == 0 ? null : mailRoutingRules,
@@ -300,6 +306,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             CharacterGoldReserves: CharacterGoldReserveExport.From(characters),
             ProductionPlans: plans.Length == 0 ? null : plans,
             CurrencyHistory: currencyHistory.Count == 0 ? null : [.. currencyHistory],
+            PlaceNotes: placeNotes,
             // The sections above name characters by workspace identity; this is what lets an import find them again.
             CharacterIdentities: characters.Count == 0 ? null
                 : [.. characters.Select(character => new ExportedCharacterIdentity(character.Id.Value, character.AccountAlias ?? alias, CharacterKey(character)))]);
@@ -318,7 +325,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
                 (WorkspaceImportSections.WeekBlocks, (await WeekBlocksAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxWeekBlocks),
                 (WorkspaceImportSections.SellPreferences, keep, WorkspaceImportLimits.MaxSellKeepItems),
                 (WorkspaceImportSections.Watchlist, (await WatchedAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxWatchlistEntries),
-                (WorkspaceImportSections.WantedItems, (await WantedAsync(id, cancellationToken))?.Length ?? 0, WantedList.MaximumItems)
+                (WorkspaceImportSections.WantedItems, (await WantedAsync(id, cancellationToken))?.Length ?? 0, WantedList.MaximumItems),
+                (WorkspaceImportSections.PlaceNotes, (await readModels.GetInstanceById<PlaceNoteBook>(workspaceId).WaitAsync(cancellationToken))?.Notes.Length ?? 0, PlaceNoteBook.MaximumNotes)
             }.Where(row => row.Count > row.Limit).Select(row => new ExportOverLimit(row.Section, row.Count, row.Limit)),
             .. RestockTemplateLimits(await RestockTemplatesAsync(id, cancellationToken)),
             .. ProductionPlanLimits(await ProductionPlansAsync(id, cancellationToken))
@@ -461,6 +469,7 @@ public record ExportOverLimit(string Section, int Count, int Limit);
 /// <param name="RestockTemplates">Player-defined class and role templates (ADR 0185). Absent when there are none.</param>
 /// <param name="ProductionPlans">Saved production plans that are not archived, as last computed (ADR 0200). Absent when there are none.</param>
 /// <param name="CurrencyHistory">Retained dated currency balance observations per character (ADR 0200). Absent when there are none.</param>
+/// <param name="PlaceNotes">Player-entered place notes (ADR 0209). Absent when there are none.</param>
 public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] AccountExports, DropTargetExport[]? DropTargets = null, ExportedGearSets[]? GearSets = null, RestockProfileExport[]? RestockProfiles = null,
     MailRoutingRuleExport[]? MailRoutingRules = null,
     DealPreferencesExport? DealPreferences = null,
@@ -487,7 +496,8 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CharacterGoldReserveExport[]? CharacterGoldReserves = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] RestockTemplateExport[]? RestockTemplates = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SavedPlanExport[]? ProductionPlans = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CurrencyHistoryExport[]? CurrencyHistory = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CurrencyHistoryExport[]? CurrencyHistory = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PlaceNoteExport[]? PlaceNotes = null);
 
 public record RestockTemplateExport(Guid Id, string Name, string? Class, CharacterRole? Role, RestockTemplateTarget[] Items, DateTimeOffset SavedAt)
 {
