@@ -191,7 +191,7 @@ export const TodayAdvisor = ({ workspaceId }: { workspaceId: Guid }) => {
         (eligibility === 'all' || activity.eligibility === eligibility) && matchesCharacter(activity));
 
     return <>
-        <LoginRoute key={workspaceId.toString()} workspaceId={workspaceId} roster={roster} advice={advice} now={now} />
+        <LoginRoute key={workspaceId.toString()} workspaceId={workspaceId} marketKey={marketKey} />
         <QueryState isPerforming={advice.isPerforming} hasData={advice.hasData} isAuthorized={advice.isAuthorized} isSuccess={advice.isSuccess}>
             {data && (
                 <>

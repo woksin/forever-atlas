@@ -18,9 +18,9 @@ Catalog 1.8 adds the following read-only twins. Each uses the screen's query or 
 
 The tools use the same `Read` gate as [B-386](0183-mcp-hygiene-reads.md) and retain [ADR 0080](0080-h-advisor-trust-boundaries.md): the bearer grant identifies the workspace; there is no workspace argument or write path. Use the existing deadline, validation, grant-salted audit hash and 20-row pages. Each row has a reference ID and knowledge state. Clip text and fence it under `untrustedObservations`, `untrustedDetails` and `untrustedSources`. Evidence labels, oldest/newest timestamps and their ages use the `explain_figure` format. Null means undated or unsupported, not zero. No events or persisted read models are added.
 
-## Deferred screens
+## Original deferrals
 
-- **Login route:** The React route composes separate live roster, agenda, storage, auction/relist and Today advice queries, tracks unavailable sources, then ranks/selects stops and fits a time budget. Porting just the ranking would change what qualifies as evidence. Move the source composition and route planner together before exposing a twin.
+- **Login route** (since implemented by [ADR 0203](0203-today-login-route-mcp.md)): The React route composed separate live roster, agenda, storage, auction/relist and Today advice queries, tracked unavailable sources, then ranked stops and fit a time budget. Porting just the ranking would change what qualifies as evidence, so the deferral required moving source composition and planning together.
 - **Group run prep:** The card joins the selected character/run with raid assignments, lockouts, restock, equipment and money. Equipment warnings use browser-local thresholds. A read only of the existing server checklists would omit parts of the card; first move the composition server-side and define how a tool selects a run and gets an explicit threshold policy.
 
-The parity spec inventories all nine screens and records the deferrals. Deferred tools are not registered.
+The parity spec inventories all nine screens and records remaining deferrals. Deferred tools are not registered.

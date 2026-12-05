@@ -17,7 +17,7 @@ public record RelistEntry(
 public record RelistWorklist(RelistEntry[] Rows, int EndingSoonHours, int SellThroughWindowDays, int MinimumOutcomes)
 {
     const int EndingSoonHoursThreshold = 4;
-    const string ScheduledEndPassed = "scheduledEndPassed";
+    internal const string ScheduledEndPassed = "scheduledEndPassed";
     const string Undercut = "undercut";
     const string EndingSoon = "endingSoon";
     static readonly TimeSpan _bandReadTimeout = TimeSpan.FromSeconds(15);

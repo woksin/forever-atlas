@@ -13,6 +13,7 @@ using ForeverAtlas.Agenda.Mailbox.Expiring;
 using ForeverAtlas.Agenda.WorldBuffs.Observing;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Characters.Roster.Directory;
+using ForeverAtlas.Content.Fixture;
 using ForeverAtlas.Content.Timeline.Listing;
 using ForeverAtlas.Farming.Sessions.Journal;
 using ForeverAtlas.Goals.Gold.Progress;
@@ -130,7 +131,7 @@ public abstract class two_workspaces : Specification
             .AddLogging()
             .AddSingleton(_models)
             .AddSingleton<TimeProvider>(_clock)
-            .AddScoped(_ => new WorkspaceReads(null!, _clock, _models, new ObservedVendorPriceLookup(_models)));
+            .AddScoped(_ => new WorkspaceReads(null!, _clock, _models, new ObservedVendorPriceLookup(_models), [], new FixtureContentImpactCatalog()));
         if (auditLogger is not null) registrations.AddSingleton(auditLogger);
         await using var services = registrations.BuildServiceProvider();
         var http = new DefaultHttpContext { RequestServices = services };
