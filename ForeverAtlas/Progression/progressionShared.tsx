@@ -5,6 +5,7 @@ import { ReactNode, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Alert, Box, Chip, Paper, Typography } from '@mui/material';
 import { formatRange } from '../Design/evidence';
+import { WithGlossary } from '../Glossary/GlossaryHint';
 import { formatCopper } from '../Design/format';
 import { fillTemplate } from '../Localization/fillTemplate';
 import { progressionText, ProgressionText } from './progressionText';
@@ -84,7 +85,7 @@ export const CatalogNotice = ({ catalog }: { catalog?: CatalogVersionLike }) => 
 
 export const DemoChip = ({ isDemo }: { isDemo?: boolean }) => {
     const { common } = useTranslation(progressionText);
-    return isDemo ? <Chip size='small' color='warning' label={common.demoData} /> : null;
+    return isDemo ? <WithGlossary term='demo'><Chip size='small' color='warning' label={common.demoData} /></WithGlossary> : null;
 };
 
 export const Notes = ({ title, items, severity = 'info' }: { title: string; items?: string[]; severity?: 'info' | 'warning' }) => {

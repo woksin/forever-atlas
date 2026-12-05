@@ -27,17 +27,29 @@ Not in the table, on purpose: forecast staleness (`ForecastEngine.StaleAfter`) s
 
 | Screen | Age | Range | Staleness |
 | --- | --- | --- | --- |
-| Today (overview, advice, login route, mail collection, activity yield) | `formatRelative` | own `{low}–{high}` / `{low} to {high}` templates | `isStale`, 7 days (server counts the same) |
+| Today (overview, advice, login route, mail collection, activity yield) | `formatRelative` | `formatRange` | `isStale`, 7 days (server counts the same) |
 | Agenda (timers, mail, lockouts, world buffs, repair items) | `formatRelative` | none | 7 d; mailbox 3 d; unsaved lockouts 24 h |
-| Inventory (holdings, mail routing, restock) | `formatRelative` | own `{low}–{high}` templates (units/week, days) | 7 d (`Knowledge`) |
-| Market (prices, deals, selling, sources, watchlist) | `formatRelative` | own templates (`{from} to {to}`) | 4 h fresh, 24 h stale; deals and sell thresholds are settings |
+| Inventory (holdings, mail routing, restock) | `formatRelative` | `formatRange` (units per week, lifetime days) | 7 d (`Knowledge`) |
+| Market (prices, deals, selling, sources, watchlist) | `formatRelative` | `formatRange` (scan import dates) | 4 h fresh, 24 h stale; deals and sell thresholds are settings |
 | Characters hub, Coverage | `formatRelative` | none | 7 d (`freshnessOf`) |
-| Progression (gear, leveling, quests, reputation, raid prep, training) | `formatRelative` | **migrated**: played-time pace dates use `formatRange`; minutes/reputation ranges keep own templates | 7 d |
-| Professions (cooldowns, skill path) | `formatRelative` | **migrated**: idle value range and skill chance range use `formatRange` | 7 d |
-| Goals, Recap, Forecasting, Workshop | `formatRelative` (Recap uses dates) | own templates | forecasts: horizon-scaled |
+| Progression (gear, leveling, quests, reputation, raid prep, training) | `formatRelative` | `formatRange` (pace dates, minutes, reputation rate and ETA, leveling pace) | 7 d |
+| Professions (cooldowns, skill path) | `formatRelative` | `formatRange` (idle value, skill chance) | 7 d |
+| Goals, Recap, Forecasting, Workshop | `formatRelative` (Recap uses dates) | `formatRange` (Goals, Recap, Workshop); Forecasting date sentences unchanged | forecasts: horizon-scaled |
 
-Migrated in this change: the 7-day limit in `isStale`, the Market freshness limits, and all server constants in the table. Ranges migrated: idle cooldown values, skill path chances, played-time pace dates (no `{low} – {high}` with spaces any more).
+Migrated: the 7-day limit in `isStale`, the Market freshness limits, and all server constants in the table. Every value range that screens build (see below) now goes through `formatRange`; ages all go through `formatRelative`; nothing else on the frontend holds its own staleness limit (`mailExpiryWindowMs` is an expiry-soon window, not a staleness limit).
 
-## Remaining ad hoc formatting (follow-up)
+## Ranges now on `formatRange`
 
-These range templates still live in per-screen text files and read acceptably, but are not yet routed through `formatRange`: Today (`todayText` range, estimated range), Goals, Recap, Inventory (`perWeek`, lifetime days), Reputation rate and ETA, Leveling ETA, Progression minutes, Login route minutes, Activity yield gold per hour, Workshop variable output, Market sources date range. They carry unit words in the template, so moving them needs a translated-template variant of `formatRange`. Exports, MCP results and the in-game addon line were not audited and are not changed.
+Idle cooldown values, skill path chances, played-time pace dates, Today (gold range, plan sum, activity yield per hour, login route minutes), Goals gold feasibility (pace and rates), Recap scorecard, Inventory restock (units per week, lifetime days), Reputation rate and ETA, Leveling pace range, Progression minutes, Workshop variable output, and the Market scan import date range. Their text templates keep the unit words (`{range} min`, `{range} gold/h`) and receive the formatted range.
+
+Text changes: two equal ends now read as one value everywhere; values with ordinary spaces (prices, durations, dates) read `a to b` / `a til b`, compact numbers `a–b`.
+
+## Glossary links on chips
+
+The glossary hint now also sits on the estimate chip and the demo chip (`Design/Planning.tsx`, Progression demo chip) and on the Coverage stale chip, next to the completeness, freshness, confidence and fixture chips that already had it.
+
+## Left over
+
+- Sentence ranges that are not value ranges stay as written: dates (`from {from} to {to}` in Forecasting summaries, Journey import, Trade performance), page ranges (`{from}–{to} of {total}` in Quests), Recap period labels and the Today `estimatedRange` sentence (it renders two money components, so it cannot take a string).
+- Exports, MCP results and the addon line were not audited.
+- The limits are constants, not yet player settings. Forecast staleness stays horizon-scaled and the sell and deals thresholds stay player settings.

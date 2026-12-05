@@ -23,6 +23,7 @@ import { scrollTableSx } from '../../Design/responsive';
 import { QueryState } from '../../Design/QueryState';
 import { CompletenessChip } from '../../Design/CompletenessChip';
 import { formatRelative } from '../../Design/format';
+import { WithGlossary } from '../../Glossary/GlossaryHint';
 import { freshnessOf } from '../../Characters/Hub/freshness';
 import { ClientBuildProbe } from './ClientBuildProbe';
 import { AuctionatorConnectorCoverageForWorkspace } from './ConnectorScans/ConnectorScans';
@@ -38,7 +39,7 @@ const CoverageChip = ({ cell, clientBuild }: { cell: CoverageCell; clientBuild?:
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25, alignItems: 'flex-start' }}>
             <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
                 <CompletenessChip completeness={cell.completeness} />
-                {cell.freshness === 'stale' && <Chip size='small' color='warning' label={text.staleChip} />}
+                {cell.freshness === 'stale' && <WithGlossary term='stale'><Chip size='small' color='warning' label={text.staleChip} /></WithGlossary>}
             </Box>
             {cell.freshness !== 'none' && <Typography variant='caption' color='text.secondary'>{formatRelative(cell.observedAt as Date | string, undefined, locale)}</Typography>}
             {cell.source && <Typography variant='caption' color='text.secondary'>{cell.source}</Typography>}
