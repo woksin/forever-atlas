@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { EmptyState } from '../Design/EmptyState';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Box, Button, Chip, MenuItem, Paper, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, MenuItem, Paper, Tab, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { inventoryText } from './inventoryText';
 import { useInventoryLabels } from './useInventoryLabels';
@@ -29,7 +29,8 @@ import { useRefreshOn } from '../Design/useRefreshOn';
 import { useCharacterNames } from '../Farming/useCharacterNames';
 import { useCharacterFilter } from '../Characters/Filter/useCharacterFilter';
 import { CharacterFilterSelect } from '../Characters/Filter/CharacterFilterSelect';
-import { scrollTableSx, stackedFormSx } from '../Design/responsive';
+import { stackedFormSx } from '../Design/responsive';
+import { CardTable } from '../Design/CardTable';
 
 type Row = InventoryOverview['rows'][number];
 type Total = InventoryOverview['totals'][number];
@@ -51,7 +52,7 @@ const HoldingsTable = ({ rows, names, selectedItemId, onSelect }: { rows: Row[];
     const { text, format, qty, locationLabel, listingLabel, bindingLabel, transferableLabel } = useInventoryLabels();
     return (
     <TableContainer component={Paper} variant='outlined'>
-        <Table size='small' aria-label={text.holdings.aria} sx={scrollTableSx}>
+        <CardTable size='small' aria-label={text.holdings.aria}>
             <TableHead>
                 <TableRow>
                     {text.holdings.headings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}
@@ -74,7 +75,7 @@ const HoldingsTable = ({ rows, names, selectedItemId, onSelect }: { rows: Row[];
                     </TableRow>
                 ))}
             </TableBody>
-        </Table>
+        </CardTable>
     </TableContainer>
     );
 };
@@ -84,7 +85,7 @@ const TotalsTable = ({ totals, names, selectedItemId, onSelect }: { totals: Tota
     const atLeast = (total: Total, value: number) => total.isLowerBound ? format.fill(text.totals.atLeast, { value: qty(value) }) : qty(value);
     return (
     <TableContainer component={Paper} variant='outlined'>
-        <Table size='small' aria-label={text.totals.aria} sx={scrollTableSx}>
+        <CardTable size='small' aria-label={text.totals.aria}>
             <TableHead>
                 <TableRow>
                     {text.totals.headings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}
@@ -109,7 +110,7 @@ const TotalsTable = ({ totals, names, selectedItemId, onSelect }: { totals: Tota
                     </TableRow>
                 ))}
             </TableBody>
-        </Table>
+        </CardTable>
     </TableContainer>
     );
 };
@@ -118,7 +119,7 @@ const SourcesTable = ({ locations }: { locations: Location[] }) => {
     const { text, format, locationLabel } = useInventoryLabels();
     return (
     <TableContainer component={Paper} variant='outlined'>
-        <Table size='small' aria-label={text.sources.aria} sx={scrollTableSx}>
+        <CardTable size='small' aria-label={text.sources.aria}>
             <TableHead>
                 <TableRow>
                     {text.sources.headings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}
@@ -138,7 +139,7 @@ const SourcesTable = ({ locations }: { locations: Location[] }) => {
                     </TableRow>
                 ))}
             </TableBody>
-        </Table>
+        </CardTable>
     </TableContainer>
     );
 };
@@ -147,7 +148,7 @@ const CurrenciesTable = ({ currencies }: { currencies: Currency[] }) => {
     const { text, format, qty } = useInventoryLabels();
     return (
     <TableContainer component={Paper} variant='outlined'>
-        <Table size='small' aria-label={text.currencies.aria} sx={scrollTableSx}>
+        <CardTable size='small' aria-label={text.currencies.aria}>
             <TableHead>
                 <TableRow>
                     {text.currencies.headings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}
@@ -166,7 +167,7 @@ const CurrenciesTable = ({ currencies }: { currencies: Currency[] }) => {
                     </TableRow>
                 ))}
             </TableBody>
-        </Table>
+        </CardTable>
     </TableContainer>
     );
 };
