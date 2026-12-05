@@ -7,7 +7,6 @@ import type { Guid } from '@cratis/fundamentals';
 import { Box, Button, Chip, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
 import { ObservedLockoutsInWorkspace } from '../../../Agenda/Lockouts/Observing/Observing';
 import { TimersInWorkspace } from '../../../Agenda/Timers/Listing/Listing';
-import { readEquipmentAuditPreferences } from '../../../Characters/Equipment/Audit/equipmentPreferences';
 import { EquipmentInWorkspace } from '../../../Characters/Roster/Detail/EquipmentQuery';
 import type { CharacterDirectoryEntry } from '../../../Characters/Roster/Directory/Directory';
 import { useSpecSnapshot } from '../../../Characters/Talents/SpecSnapshot/useSpecSnapshot';
@@ -18,6 +17,8 @@ import { QueryState } from '../../../Design/QueryState';
 import type { ItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { RestockInWorkspace } from '../../../Inventory/Restock/Shortfall/Shortfall';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
+import { useEvidenceAgeLimits } from '../../../Design/EvidenceAgeContext';
+import { useEquipmentWarnings } from '../../../Settings/EquipmentWarnings/useEquipmentWarnings';
 import { PreferencesForWorkspace } from '../../../Today/Preferences/Setting/Setting';
 import type { RaidPlan } from '../../Raids/Plans/Plans';
 import type { RaidPrepOverview } from '../Readiness/Readiness';
@@ -127,7 +128,7 @@ const usePrepSections = ({ workspaceId, prep, names }: WorkspaceEvidence, { char
     const spec = useSpecSnapshot(workspaceId, character.id, view.now);
     const workspace = workspaceId.toString();
     const id = character.id.toString();
-    const [equipmentPreferences] = useState(() => readEquipmentAuditPreferences(workspace));
+    const { query: warnings, policy } = useEquipmentWarnings(workspaceId);
     const level = character.level == null ? text.unknown : format.number(character.level);
     return [
         { title: text.level, lines: [`${level} · ${snapshotAge({ observedAt: character.lastObservedAt }, view)}`] },
@@ -142,7 +143,8 @@ const usePrepSections = ({ workspaceId, prep, names }: WorkspaceEvidence, { char
             .filter(row => row.characterId.toString() === id).flatMap(profile => restockLines(profile, names, view)) ?? []) },
         { title: text.gear, note: text.gearNote, lines: evidenceLines(equipment, text, text.unknown, rows => {
             const character = rows.find(row => row.id.toString() === id);
-            return [...gearLines(character?.equipment, equipmentPreferences, view), repairQuoteLabel(character?.repairQuote, view.now, format.locale)];
+            const issue = readIssue(warnings, text);
+            return [...(issue ? [issue] : gearLines(character?.equipment, policy, view)), repairQuoteLabel(character?.repairQuote, view.now, format.locale)];
         }) },
         { title: text.cooldowns, lines: lookup.timerIssue ? [lookup.timerIssue] : nonEmpty(cooldownLines(lookup.timers, view), text.noCooldowns) },
     ];
@@ -167,7 +169,8 @@ const CharacterPrep = ({ character, ...evidence }: WorkspaceEvidence & { charact
     const text = useTranslation(groupRunPrepText);
     const format = useMessageFormat();
     const { raids, workspaceId, now, isDemo } = evidence;
-    const view = { now, text, format };
+    const ageLimits = useEvidenceAgeLimits();
+    const view = { now, text, format, ageLimits };
     const [runKey, setRunKey] = useState(general);
     const id = character.id.toString();
     const lookup = useRunLookup(workspaceId, id, view);

@@ -2,45 +2,27 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { stackedFormSx } from '../../Design/responsive';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
+import type { Guid } from '@cratis/fundamentals';
 import { Link as RouterLink } from 'react-router-dom';
 import { Alert, Box, Button, FormControlLabel, FormHelperText, MenuItem, Stack, Switch, TextField, Typography } from '@mui/material';
 import { useAccessibility } from '../../Design/AccessibilityContext';
-import { RowDensity } from '../../Design/DevicePreferences';
-import { ContrastPreference, DisplayPreferences, MotionPreference, TimePreference, formatDateTime, textScaleSteps } from '../../Design/DisplayPreferences';
+import { ContrastPreference, DisplayPreferences, MotionPreference, RowDensity, TimePreference, defaultDisplayPreferences, formatDateTime, textScaleSteps } from '../../Design/DisplayPreferences';
 import { useCommandRunner } from '../../Farming/useCommandRunner';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { settingsText } from '../settingsText';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
-import { SetAccessibilityPreferences } from './Preferences/Preferences';
-import { contrastToServer, motionToServer, timeToServer } from './preferenceMapping';
+import { QueryState } from '../../Design/QueryState';
+import { ResetAccessibilityPreferences } from './Resetting/Resetting';
+import { AccessibilityForWorkspace, SetAccessibilityPreferences } from './Preferences/Preferences';
+import { contrastToServer, densityToServer, displayFromServer, motionToServer, timeToServer } from './preferenceMapping';
 
-const AccessibilityForm = ({ workspaceId, initial }: { workspaceId: string; initial: DisplayPreferences }) => {
+const DisplayFields = ({ draft, change }: { draft: DisplayPreferences; change: (patch: Partial<DisplayPreferences>) => void }) => {
     const { accessibility: text } = useTranslation(settingsText);
     const format = useMessageFormat();
-    const [command] = SetAccessibilityPreferences.use();
-    const runner = useCommandRunner();
-    const [draft, setDraft] = useState(initial);
-    const [saved, setSaved] = useState(false);
-    // The stored preferences can arrive after the form first renders, and change when saved.
-    useEffect(() => setDraft(initial), [initial]);
-    const change = (patch: Partial<DisplayPreferences>) => { setDraft(current => ({ ...current, ...patch })); setSaved(false); };
-
-    const save = async () => {
-        const done = await runner.run(() => {
-            command.workspaceId = workspaceId as never;
-            command.reducedMotion = motionToServer[draft.reducedMotion];
-            command.contrast = contrastToServer[draft.contrast];
-            command.textScalePercent = draft.textScalePercent;
-            command.timeFormat = timeToServer[draft.timeFormat];
-            return command.execute();
-        }, text.saveFailed);
-        setSaved(done);
-    };
-
     return (
-        <Stack spacing={2.5} sx={{ maxWidth: 520, ...stackedFormSx }}>
+        <>
             <TextField select label={text.motion} value={draft.reducedMotion} onChange={e => change({ reducedMotion: e.target.value as MotionPreference })}
                 helperText={text.motionHelp}>
                 <MenuItem value='system'>{text.followSystem}</MenuItem>
@@ -62,32 +44,84 @@ const AccessibilityForm = ({ workspaceId, initial }: { workspaceId: string; init
                 <MenuItem value='hour24'>{text.hour24}</MenuItem>
                 <MenuItem value='hour12'>{text.hour12}</MenuItem>
             </TextField>
-            <Box sx={stackedFormSx}><Button variant='contained' disabled={runner.busy} onClick={save}>{text.save}</Button></Box>
-            <Box role='status'>{saved && <Alert severity='success'>{text.saved}</Alert>}</Box>
-            {runner.error && <Alert severity='error'>{runner.error}</Alert>}
-        </Stack>
+            <TextField select label={text.device.density} value={draft.rowDensity} onChange={e => change({ rowDensity: e.target.value as RowDensity })}
+                helperText={text.device.densityHelp}>
+                <MenuItem value='standard'>{text.device.densityStandard}</MenuItem>
+                <MenuItem value='compact'>{text.device.densityCompact}</MenuItem>
+                <MenuItem value='relaxed'>{text.device.densityRelaxed}</MenuItem>
+            </TextField>
+            <Box>
+                <FormControlLabel label={text.device.chipIcons}
+                    control={<Switch checked={draft.chipIcons} onChange={e => change({ chipIcons: e.target.checked })} />} />
+                <FormHelperText>{text.device.chipIconsHelp}</FormHelperText>
+            </Box>
+        </>
+    );
+};
+
+const WorkspaceForm = ({ workspaceId }: { workspaceId: Guid }) => {
+    const { accessibility: text } = useTranslation(settingsText);
+    const [query] = AccessibilityForWorkspace.use({ workspaceId });
+    const [command] = SetAccessibilityPreferences.use();
+    const [resetCommand] = ResetAccessibilityPreferences.use();
+    const runner = useCommandRunner();
+    const stored = query.data[0];
+    const initial = useMemo(() => stored ? displayFromServer(stored) : defaultDisplayPreferences, [stored]);
+    const [draft, setDraft] = useState(initial);
+    const [saved, setSaved] = useState(false);
+    useEffect(() => setDraft(initial), [initial]);
+    const change = (patch: Partial<DisplayPreferences>) => { setDraft(current => ({ ...current, ...patch })); setSaved(false); };
+
+    const save = async () => {
+        const done = await runner.run(() => {
+            command.workspaceId = workspaceId;
+            command.reducedMotion = motionToServer[draft.reducedMotion];
+            command.contrast = contrastToServer[draft.contrast];
+            command.textScalePercent = draft.textScalePercent;
+            command.timeFormat = timeToServer[draft.timeFormat];
+            command.rowDensity = densityToServer[draft.rowDensity];
+            command.chipIcons = draft.chipIcons;
+            return command.execute();
+        }, text.saveFailed);
+        setSaved(done);
+    };
+
+    const reset = async () => {
+        setSaved(false);
+        const done = await runner.run(() => {
+            resetCommand.workspaceId = workspaceId;
+            return resetCommand.execute();
+        }, text.saveFailed);
+        if (done) setDraft(defaultDisplayPreferences);
+    };
+
+    return (
+        <QueryState {...query} isEmpty={false}>
+            <Stack spacing={2.5} sx={{ maxWidth: 520, ...stackedFormSx }}>
+                <DisplayFields draft={draft} change={change} />
+                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+                    <Button variant='contained' disabled={runner.busy} onClick={save}>{text.save}</Button>
+                    <Button disabled={runner.busy || !stored} onClick={reset}>{text.resetWorkspace}</Button>
+                </Stack>
+                <Box role='status'>{saved && <Alert severity='success'>{text.saved}</Alert>}</Box>
+                {runner.error && <Alert severity='error'>{runner.error}</Alert>}
+            </Stack>
+        </QueryState>
     );
 };
 
 const DeviceForm = () => {
     const { accessibility: { device: text } } = useTranslation(settingsText);
-    const { device, setDevice } = useAccessibility();
-
+    const { device, preferences, resolved, setDevice } = useAccessibility();
     return (
         <Stack spacing={2.5} sx={{ maxWidth: 520, ...stackedFormSx }} component='section' aria-label={text.title}>
             <Typography variant='h2' component='h2'>{text.title}</Typography>
             <Typography color='text.secondary'>{text.intro}</Typography>
-            <TextField select label={text.density} value={device.rowDensity} onChange={e => setDevice({ ...device, rowDensity: e.target.value as RowDensity })}
-                helperText={text.densityHelp}>
-                <MenuItem value='standard'>{text.densityStandard}</MenuItem>
-                <MenuItem value='compact'>{text.densityCompact}</MenuItem>
-                <MenuItem value='relaxed'>{text.densityRelaxed}</MenuItem>
-            </TextField>
-            <Box>
-                <FormControlLabel label={text.chipIcons}
-                    control={<Switch checked={device.chipIcons} onChange={e => setDevice({ ...device, chipIcons: e.target.checked })} />} />
-                <FormHelperText>{text.chipIconsHelp}</FormHelperText>
-            </Box>
+            {device ? <>
+                <Alert severity='info'>{text.active}</Alert>
+                <DisplayFields draft={preferences} change={patch => setDevice({ ...device, ...patch })} />
+                <Box><Button variant='outlined' onClick={() => setDevice(undefined)}>{text.reset}</Button></Box>
+            </> : <Box><Button variant='outlined' onClick={() => setDevice({ ...preferences, contrast: resolved.highContrast ? 'high' : 'standard' })}>{text.enable}</Button></Box>}
         </Stack>
     );
 };
@@ -95,8 +129,7 @@ const DeviceForm = () => {
 export const AccessibilitySettingsPage = () => {
     const { accessibility: text } = useTranslation(settingsText);
     const { selected } = useSelectedWorkspace();
-    const { preferences } = useAccessibility();
-    const workspaceId = selected?.id.toString();
+    const workspaceId = selected?.id;
 
     return (
         <Stack spacing={2.5}>
@@ -104,7 +137,7 @@ export const AccessibilitySettingsPage = () => {
             <Box><Button component={RouterLink} to='/settings'>{text.back}</Button></Box>
             <Typography color='text.secondary'>{text.intro}</Typography>
             {workspaceId
-                ? <AccessibilityForm key={workspaceId} workspaceId={workspaceId} initial={preferences} />
+                ? <WorkspaceForm key={workspaceId.toString()} workspaceId={workspaceId} />
                 : <Alert severity='info'>{text.noWorkspace}</Alert>}
             <DeviceForm />
             <Typography variant='body2' color='text.secondary'>{text.languageNote}</Typography>

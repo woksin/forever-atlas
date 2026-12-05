@@ -8,7 +8,7 @@ import { useInstanceCapText } from '../../Agenda/Instances';
 import { useMailboxGoldLabel } from '../../Agenda/Mailbox/Waiting/MailboxGoldPanel';
 import { useHearthLabel } from '../../Characters/Travel/Hearth/HearthReading';
 import { loginChecklistText } from '../../Characters/LoginChecklist/loginChecklistText';
-import { readEquipmentAuditPreferences } from '../../Characters/Equipment/Audit/equipmentPreferences';
+import { useEquipmentWarnings } from '../../Settings/EquipmentWarnings/useEquipmentWarnings';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { useMailCollectionText } from '../Advice/Current/useMailCollectionText';
 import { todayText } from '../todayText';
@@ -33,7 +33,7 @@ export const useLoginRoute = ({ workspaceId, marketKey }: LoginRouteInputs) => {
     const capText = useInstanceCapText();
     const mailboxGoldLabel = useMailboxGoldLabel();
     const hearthLabel = useHearthLabel();
-    const { repairThreshold } = readEquipmentAuditPreferences(workspaceId.toString());
+    const { policy: { repairThreshold } } = useEquipmentWarnings(workspaceId);
     const [query] = LoginRouteInWorkspace.use({ workspaceId, marketKey, repairThreshold });
     const unavailable = !query.isAuthorized || (!query.isPerforming && !query.isSuccess);
     const loading = query.isAuthorized && query.isPerforming && !query.hasData;

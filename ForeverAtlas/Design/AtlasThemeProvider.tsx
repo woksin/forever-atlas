@@ -8,7 +8,7 @@ import { ThemeMode } from './ThemeMode';
 import { ThemeModeContext } from './ThemeModeContext';
 import { AccessibilityContext } from './AccessibilityContext';
 import { DisplayPreferences, defaultDisplayPreferences, resolveDisplay } from './DisplayPreferences';
-import { DevicePreferences, readDevicePreferences, writeDevicePreferences } from './DevicePreferences';
+import { readDevicePreferences, writeDevicePreferences } from './DevicePreferences';
 import { createAtlasTheme } from './theme';
 
 const storageKey = 'forever-atlas.theme-mode';
@@ -35,18 +35,19 @@ const useOsPreference = (query: string): boolean =>
  * Owns the persisted colour mode (dark by default), provides the matching MUI theme and
  * mirrors the mode onto the document root for atlas.css and the Cratis Components tokens.
  * Also applies the selected workspace's accessibility preferences (text scale, contrast, reduced
- * motion); without them it follows the OS. Row density and chip icons are stored per device in localStorage.
+ * motion); without them it follows the OS. Device overrides, when present, take precedence.
  */
 export const AtlasThemeProvider = ({ children }: { children: ReactNode }) => {
     const [mode, setMode] = useState<ThemeMode>(readStoredMode);
     const [applied, apply] = useState<DisplayPreferences>();
-    const [device, setDeviceState] = useState<DevicePreferences>(readDevicePreferences);
+    const [device, setDeviceState] = useState(readDevicePreferences);
     const osReducedMotion = useOsPreference('(prefers-reduced-motion: reduce)');
     const osMoreContrast = useOsPreference('(prefers-contrast: more)');
-    const preferences = applied ?? defaultDisplayPreferences;
+    const preferences = useMemo(() => ({ ...(applied ?? defaultDisplayPreferences), ...device }), [applied, device]);
+    const explicitContrast = applied !== undefined || device?.contrast !== undefined;
     const resolved = useMemo(
-        () => resolveDisplay(preferences, applied !== undefined, osReducedMotion, osMoreContrast),
-        [preferences, applied, osReducedMotion, osMoreContrast]);
+        () => resolveDisplay(preferences, explicitContrast, osReducedMotion, osMoreContrast),
+        [preferences, explicitContrast, osReducedMotion, osMoreContrast]);
 
     useLayoutEffect(() => {
         const root = document.documentElement;
@@ -68,11 +69,11 @@ export const AtlasThemeProvider = ({ children }: { children: ReactNode }) => {
 
     useLayoutEffect(() => {
         const root = document.documentElement;
-        root.dataset.density = device.rowDensity;
-        root.dataset.chipIcons = device.chipIcons ? 'on' : 'off';
-    }, [device]);
+        root.dataset.density = preferences.rowDensity;
+        root.dataset.chipIcons = preferences.chipIcons ? 'on' : 'off';
+    }, [preferences.rowDensity, preferences.chipIcons]);
 
-    const setDevice = useCallback((next: DevicePreferences) => { setDeviceState(next); writeDevicePreferences(next); }, []);
+    const setDevice = useCallback((next: Partial<DisplayPreferences> | undefined) => { setDeviceState(next); writeDevicePreferences(next); }, []);
 
     const toggle = useCallback(() => setMode(m => (m === ThemeMode.Dark ? ThemeMode.Light : ThemeMode.Dark)), []);
     const theme = useMemo(() => createAtlasTheme(mode, resolved), [mode, resolved]);

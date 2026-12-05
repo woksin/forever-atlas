@@ -4,6 +4,8 @@
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
 import type { ExportedSpecSnapshot } from '../../../Accounts/Import/SpecSnapshotExportFields';
+import { assessEvidenceAge, evidenceAgeMarkers } from '../../../Design/evidence';
+import { useEvidenceAgeLimits } from '../../../Design/EvidenceAgeContext';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { SpecSnapshotForCharacter } from './SpecSnapshotQuery';
 import { specSnapshotText } from './specSnapshotText';
@@ -24,10 +26,13 @@ export const useSpecSnapshot = (workspaceId: Guid, characterId: Guid, now = new 
     const text = useTranslation(specSnapshotText);
     const format = useMessageFormat();
     const [result] = SpecSnapshotForCharacter.use({ workspaceId, characterId });
+    const limits = useEvidenceAgeLimits();
     const title = text.title;
     if (!result.hasData && result.isPerforming) return { title, line: text.loading };
     if (!result.isAuthorized || !result.isSuccess) return { title, line: text.unavailable };
     const snapshot = result.data?.find(row => row.workspaceId.toString() === workspaceId.toString() &&
         row.id.toString() === characterId.toString())?.snapshot;
-    return { title, line: snapshot ? describeReading(snapshot, now, format, text) : text.unknownSnapshot };
+    if (!snapshot) return { title, line: text.unknownSnapshot };
+    const age = assessEvidenceAge(snapshot.observedAt, 'characterSection', limits, now);
+    return { title, line: [describeReading(snapshot, now, format, text), ...evidenceAgeMarkers(age, format.locale)].join(' · ') };
 };

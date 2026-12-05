@@ -1,11 +1,11 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import { GoldGoalsInWorkspace } from '../Goals/Gold/Progress/Progress';
 import { EquipmentInWorkspace } from '../Characters/Roster/Detail/EquipmentQuery';
-import { readEquipmentAuditPreferences } from '../Characters/Equipment/Audit/equipmentPreferences';
+import { useEquipmentWarnings } from '../Settings/EquipmentWarnings/useEquipmentWarnings';
 import { TimersInWorkspace } from './Timers/Listing/Listing';
 import { RemindersInWorkspace } from './Reminders/Listing/Listing';
 import { MailExpiriesInWorkspace } from './Mailbox/Expiring/Expiring';
@@ -22,7 +22,7 @@ export const useCharacterAgendaItems = (workspaceId: { toString(): string }, now
     const [reminders] = RemindersInWorkspace.use(args);
     const [mail] = MailExpiriesInWorkspace.use(args);
     const [equipment] = EquipmentInWorkspace.use(args);
-    const [{ repairThreshold }] = useState(() => readEquipmentAuditPreferences(workspaceId.toString()));
+    const { policy: { repairThreshold } } = useEquipmentWarnings(args.workspaceId);
     const items = useMemo(() => toAgendaItems(timers.data, reminders.data, now, mail.data, equipment.data, repairThreshold, text, locale),
         [timers.data, reminders.data, mail.data, equipment.data, repairThreshold, now, text, locale]);
     return { items, timers, reminders, mail, equipment };

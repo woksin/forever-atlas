@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { assessEvidenceAge, evidenceAgeMarkers, type EvidenceAgeHours } from '../../Design/evidence';
 import type { CharacterLinkSuggestion } from '../../Characters/Identity/Review/Review';
 import type { useMessageFormat } from '../../Localization/useMessageFormat';
 import type { settingsText } from '../settingsText';
@@ -36,15 +37,17 @@ export const identityIssues = (suggestions: CharacterLinkSuggestion[], { text, f
         };
     });
 
-export const coverageIssues = (gaps: CoverageGap[], coverage: CoverageText, { text, fill }: IssueFormat, locale = 'en'): QualityIssue[] =>
+export const coverageIssues = (gaps: CoverageGap[], coverage: CoverageText, { text, fill }: IssueFormat, locale = 'en', limits?: EvidenceAgeHours): QualityIssue[] =>
     gaps.map(gap => {
         const section = coverage.sections[gap.section as keyof CoverageText['sections']];
+        const age = assessEvidenceAge(gap.observedAt, gap.section === 'mail' ? 'mailbox' : 'characterSection', limits);
         return {
             id: `coverage:${gap.characterId}:${gap.section}`,
             title: fill(gap.missing ? text.missing : text.stale, { character: gap.name, section: section.label }),
             description: [
                 fill(coverage.capture.afterStep, { step: fill(coverage.capture.steps[gap.step as keyof CoverageText['capture']['steps']], { name: gap.name }) }),
                 captureDetail(gap.observedAt, gap.addonVersion ?? null, coverage.capture, fill, locale),
+                ...evidenceAgeMarkers(age, locale),
             ].join(' '),
             action: text.openCoverage,
             path: '/settings/coverage',

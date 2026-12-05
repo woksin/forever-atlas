@@ -1,3 +1,4 @@
+using ForeverAtlas.Settings.Accessibility.Resetting;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 
@@ -13,11 +14,13 @@ public record SetAccessibilityPreferences(
     ReducedMotion ReducedMotion,
     ContrastLevel Contrast,
     int TextScalePercent,
-    TimeFormat TimeFormat)
+    TimeFormat TimeFormat,
+    RowDensity? RowDensity = null,
+    bool? ChipIcons = null)
 {
     public static readonly int[] TextScaleSteps = [100, 125, 150, 175, 200];
 
-    public AccessibilityPreferencesSet Handle() => new(ReducedMotion, Contrast, TextScalePercent, TimeFormat);
+    public AccessibilityPreferencesSet Handle() => new(ReducedMotion, Contrast, TextScalePercent, TimeFormat, RowDensity: RowDensity, ChipIcons: ChipIcons);
 }
 
 public class SetAccessibilityPreferencesValidator : CommandValidator<SetAccessibilityPreferences>
@@ -30,6 +33,7 @@ public class SetAccessibilityPreferencesValidator : CommandValidator<SetAccessib
         RuleFor(command => command.TextScalePercent).Must(percent => SetAccessibilityPreferences.TextScaleSteps.Contains(percent))
             .WithMessage("Choose a text scale of 100, 125, 150, 175 or 200 percent.");
         RuleFor(command => command.TimeFormat).IsInEnum();
+        RuleFor(command => command.RowDensity).IsInEnum();
     }
 }
 
@@ -37,20 +41,24 @@ public class SetAccessibilityPreferencesValidator : CommandValidator<SetAccessib
 /// A workspace's accessibility display preferences were set.
 /// </summary>
 [EventType("accessibility-preferences-set")]
-public record AccessibilityPreferencesSet(ReducedMotion ReducedMotion, ContrastLevel Contrast, int TextScalePercent, TimeFormat TimeFormat);
+public record AccessibilityPreferencesSet(ReducedMotion ReducedMotion, ContrastLevel Contrast, int TextScalePercent, TimeFormat TimeFormat,
+    RowDensity? RowDensity = null, bool? ChipIcons = null);
 
 /// <summary>
 /// The current accessibility preferences of a workspace. A workspace that never set them has no row; the
 /// interface then follows the operating system.
 /// </summary>
 [ReadModel]
-public record AccessibilityPreferences(WorkspaceId Id, ReducedMotion ReducedMotion, ContrastLevel Contrast, int TextScalePercent, TimeFormat TimeFormat)
+public record AccessibilityPreferences(WorkspaceId Id, ReducedMotion ReducedMotion, ContrastLevel Contrast, int TextScalePercent, TimeFormat TimeFormat,
+    RowDensity? RowDensity = null, bool? ChipIcons = null)
 {
     public static AccessibilityPreferences? Reduce(WorkspaceDeleted removed, AccessibilityPreferences? current) => null;
+
+    public static AccessibilityPreferences? Reduce(AccessibilityPreferencesReset reset, AccessibilityPreferences? current) => null;
 
     public static ISubject<IEnumerable<AccessibilityPreferences>> AccessibilityForWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<AccessibilityPreferences>(preferences => preferences.Id == workspaceId);
 
     public static AccessibilityPreferences Reduce(AccessibilityPreferencesSet set, AccessibilityPreferences? current, EventContext context) =>
-        new(new(Guid.Parse(context.EventSourceId.Value)), set.ReducedMotion, set.Contrast, set.TextScalePercent, set.TimeFormat);
+        new(new(Guid.Parse(context.EventSourceId.Value)), set.ReducedMotion, set.Contrast, set.TextScalePercent, set.TimeFormat, RowDensity: set.RowDensity, ChipIcons: set.ChipIcons);
 }

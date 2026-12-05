@@ -24,6 +24,8 @@ import { DataQualityProvider } from './Settings/DataQuality/DataQualityProvider'
 import { dataQualityPath } from './Settings/DataQuality/DataQualityContext';
 import { AccessibilitySettingsPage } from './Settings/Accessibility/AccessibilitySettingsPage';
 import { AccessibilitySync } from './Settings/Accessibility/AccessibilitySync';
+import { MigrateEquipmentWarnings } from './Settings/EquipmentWarnings/MigrateEquipmentWarnings';
+import { EvidenceAgeProvider } from './Settings/Evidence/EvidenceAgeProvider';
 import { MarketPage } from './Market/MarketPage';
 import { MarketItemPage } from './Market/MarketItemPage';
 import { MarketIndexPage } from './Market/MarketIndexPage';
@@ -53,11 +55,14 @@ function App() {
         <DialogComponents confirmation={ConfirmationDialog} busyIndicator={BusyIndicatorDialog}>
             <BrowserRouter>
                 <AccessibilitySync />
+                <MigrateEquipmentWarnings />
                 <Routes>
                     <Route element={
-                        <DataQualityProvider>
-                            <AppShell workspaceSelector={<WorkspaceSelector />} workspaceContext={<WorkspaceContext />} demoBadge={<DemoBadge />} />
-                        </DataQualityProvider>
+                        <EvidenceAgeProvider>
+                            <DataQualityProvider>
+                                <AppShell workspaceSelector={<WorkspaceSelector />} workspaceContext={<WorkspaceContext />} demoBadge={<DemoBadge />} />
+                            </DataQualityProvider>
+                        </EvidenceAgeProvider>
                     }>
                         <Route path='/' element={<Navigate to='/today' replace />} />
                         <Route path='/today' element={<TodayPage />} />

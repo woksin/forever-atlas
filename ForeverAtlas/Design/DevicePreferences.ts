@@ -1,39 +1,34 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-export type RowDensity = 'standard' | 'compact' | 'relaxed';
-
-/** Display preferences kept on this device only (localStorage); they never reach the server or an event. */
-export interface DevicePreferences {
-    rowDensity: RowDensity;
-    /** When true, status chips also carry an icon so no state depends on colour alone. */
-    chipIcons: boolean;
-}
-
-/** The unchanged appearance, used when nothing is stored or the stored value is unreadable. */
-export const defaultDevicePreferences: DevicePreferences = { rowDensity: 'standard', chipIcons: false };
+import { type DisplayPreferences, type RowDensity, textScaleSteps } from './DisplayPreferences';
 
 export const rowDensities: readonly RowDensity[] = ['standard', 'compact', 'relaxed'];
 
 const storageKey = 'forever-atlas.device-display';
 
-export const readDevicePreferences = (): DevicePreferences => {
+/** Earlier versions stored only density and chip icons; keep those as partial device overrides. */
+export const readDevicePreferences = (): Partial<DisplayPreferences> | undefined => {
     try {
-        const raw = window.localStorage.getItem(storageKey);
-        if (!raw) return defaultDevicePreferences;
-        const parsed = JSON.parse(raw) as Partial<DevicePreferences> | null;
-        return {
-            rowDensity: rowDensities.includes(parsed?.rowDensity as RowDensity) ? parsed!.rowDensity as RowDensity : defaultDevicePreferences.rowDensity,
-            chipIcons: parsed?.chipIcons === true,
-        };
+        const parsed = JSON.parse(window.localStorage.getItem(storageKey) ?? 'null') as Partial<DisplayPreferences> | null;
+        if (!parsed) return undefined;
+        const preferences: Partial<DisplayPreferences> = {};
+        if (parsed.rowDensity && rowDensities.includes(parsed.rowDensity)) preferences.rowDensity = parsed.rowDensity;
+        if (typeof parsed.chipIcons === 'boolean') preferences.chipIcons = parsed.chipIcons;
+        if (parsed.reducedMotion === 'system' || parsed.reducedMotion === 'on' || parsed.reducedMotion === 'off') preferences.reducedMotion = parsed.reducedMotion;
+        if (parsed.contrast === 'standard' || parsed.contrast === 'high') preferences.contrast = parsed.contrast;
+        if (parsed.textScalePercent !== undefined && textScaleSteps.includes(parsed.textScalePercent)) preferences.textScalePercent = parsed.textScalePercent;
+        if (parsed.timeFormat === 'system' || parsed.timeFormat === 'hour12' || parsed.timeFormat === 'hour24') preferences.timeFormat = parsed.timeFormat;
+        return Object.keys(preferences).length ? preferences : undefined;
     } catch {
-        return defaultDevicePreferences;
+        return undefined;
     }
 };
 
-export const writeDevicePreferences = (preferences: DevicePreferences): void => {
+export const writeDevicePreferences = (preferences: Partial<DisplayPreferences> | undefined): void => {
     try {
-        window.localStorage.setItem(storageKey, JSON.stringify(preferences));
+        if (preferences) window.localStorage.setItem(storageKey, JSON.stringify(preferences));
+        else window.localStorage.removeItem(storageKey);
     } catch {
         // Storage can be unavailable (private mode); the choice then lasts for the session only.
     }

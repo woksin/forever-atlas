@@ -1,17 +1,17 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useState } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Button, TextField, Typography } from '@mui/material';
+import { Box, Button, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { SectionCompleteness } from '../../Accounts/Import/SectionCompleteness';
 import { QueryState } from '../../Design/QueryState';
 import { EquipmentInWorkspace } from '../Roster/Detail/EquipmentQuery';
 import type { EquippedSlot, EquipmentSection, RepairQuote } from '../Roster/Detail/EquipmentQuery';
 import { formatDurability, lowestDurability, observedDurability } from '../Equipment/Audit/equipmentAudit';
-import { defaultRepairThreshold, parseEnchantSlots, parseRepairThreshold, readEquipmentAuditPreferences, saveEquipmentAuditPreferences } from '../Equipment/Audit/equipmentPreferences';
-import type { EquipmentAuditPreferences } from '../Equipment/Audit/equipmentPreferences';
+import { useEquipmentWarnings } from '../../Settings/EquipmentWarnings/useEquipmentWarnings';
+import { workspaceSettingsText } from '../../Settings/workspaceSettingsText';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { charactersText, type CharactersText } from '../charactersText';
 import { HubProps, HubRows, HubSection } from './HubSection';
@@ -23,47 +23,6 @@ type Format = ReturnType<typeof useMessageFormat>;
 
 const auditSlots = (slots: readonly number[], text: AuditText, format: Format): string =>
     slots.map(slot => format.fill(text.slot, { slot })).join(', ');
-
-interface AuditPreferencesProps {
-    workspaceId: string;
-    saved: EquipmentAuditPreferences;
-    onSaved: (preferences: EquipmentAuditPreferences) => void;
-}
-
-const AuditPreferences = ({ workspaceId, saved, onSaved }: AuditPreferencesProps) => {
-    const { hub: { equipment: text } } = useTranslation(charactersText);
-    const format = useMessageFormat();
-    const [threshold, setThreshold] = useState(String(saved.repairThreshold));
-    const [enchantSlots, setEnchantSlots] = useState(saved.enchantSlots.join(', '));
-    const [saveFailed, setSaveFailed] = useState(false);
-    const repairThreshold = parseRepairThreshold(threshold);
-    const parsedSlots = parseEnchantSlots(enchantSlots);
-
-    return (
-        <Box component='form' sx={{ display: 'grid', gap: 1 }} onSubmit={event => {
-            event.preventDefault();
-            if (repairThreshold === undefined || parsedSlots === undefined) return;
-            const preferences = { repairThreshold, enchantSlots: parsedSlots };
-            try {
-                saveEquipmentAuditPreferences(workspaceId, preferences);
-                onSaved(preferences);
-                setSaveFailed(false);
-            } catch {
-                setSaveFailed(true);
-            }
-        }}>
-            <Typography variant='caption' color='text.secondary'>{text.preferencesNote}</Typography>
-            <TextField size='small' label={text.repairThreshold} value={threshold}
-                onChange={event => setThreshold(event.target.value)} error={repairThreshold === undefined}
-                helperText={format.fill(text.repairHelp, { default: defaultRepairThreshold })} slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 3 } }} />
-            <TextField size='small' label={text.enchantSlots} value={enchantSlots}
-                onChange={event => setEnchantSlots(event.target.value)} error={parsedSlots === undefined}
-                helperText={text.enchantHelp} slotProps={{ htmlInput: { maxLength: 128 } }} />
-            <Button type='submit' size='small' sx={{ justifySelf: { sm: 'start' } }} disabled={repairThreshold === undefined || parsedSlots === undefined}>{text.save}</Button>
-            {saveFailed && <Typography variant='caption' color='error' role='alert'>{text.saveFailed}</Typography>}
-        </Box>
-    );
-};
 
 const DurabilityAudit = ({ slots, threshold }: { slots: readonly EquippedSlot[]; threshold: number }) => {
     const { hub: { equipment: text } } = useTranslation(charactersText);
@@ -110,7 +69,8 @@ const ObservedEquipment = ({ slots }: { slots: readonly EquippedSlot[] }) => {
 const EquipmentAudit = ({ workspaceId, equipment, repairQuote }: { workspaceId: string; equipment?: EquipmentSection; repairQuote?: RepairQuote }) => {
     const { hub: { equipment: text } } = useTranslation(charactersText);
     const format = useMessageFormat();
-    const [preferences, setPreferences] = useState(() => readEquipmentAuditPreferences(workspaceId));
+    const { equipment: settings } = useTranslation(workspaceSettingsText);
+    const { policy: preferences } = useEquipmentWarnings(Guid.parse(workspaceId));
     const slots = equipment?.slots ?? [];
     const empty = equipment?.emptySlots;
     return (
@@ -118,7 +78,7 @@ const EquipmentAudit = ({ workspaceId, equipment, repairQuote }: { workspaceId: 
             observedAt={equipment?.observedAt} howToImport={text.howToImport}
             footer={<>
                 <Typography variant='body2'>{repairQuoteLabel(repairQuote, new Date(), format.locale)}</Typography>
-                <AuditPreferences workspaceId={workspaceId} saved={preferences} onSaved={setPreferences} />
+                <Button size='small' component={RouterLink} to='/settings#group-run-equipment-warnings' sx={{ alignSelf: 'flex-start' }}>{settings.title}</Button>
             </>}>
             {equipment?.completeness === SectionCompleteness.partial && <Typography variant='caption' color='text.secondary'>{text.partial}</Typography>}
             <DurabilityAudit slots={slots} threshold={preferences.repairThreshold} />

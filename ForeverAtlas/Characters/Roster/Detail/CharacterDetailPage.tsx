@@ -15,7 +15,8 @@ import { SectionSourcesPanel } from '../Sources/SectionSourcesPanel';
 import { JourneyPanel } from '../../Journey/Timeline/JourneyPanel';
 import { HearthPanel } from '../../Travel/Hearth/HearthReading';
 import { CharacterHubSections } from '../../Hub/CharacterHubSections';
-import { freshnessOf } from '../../Hub/freshness';
+import { assessEvidenceAge, evidenceAgeMarkers } from '../../../Design/evidence';
+import { useEvidenceAgeLimits } from '../../../Design/EvidenceAgeContext';
 import { SectionCompleteness } from '../../../Accounts/Import/SectionCompleteness';
 import { CompletenessChip } from '../../../Design/CompletenessChip';
 import { QueryState } from '../../../Design/QueryState';
@@ -35,17 +36,18 @@ const SectionCard = ({ title, completeness, observedAt, detail, howToRefresh }: 
     const { detail: text } = useTranslation(charactersText);
     const format = useMessageFormat();
     const unknown = completeness === undefined || completeness === SectionCompleteness.unknown;
-    const stale = !unknown && freshnessOf(observedAt, completeness) === 'stale';
+    const age = assessEvidenceAge(observedAt, 'characterSection', useEvidenceAgeLimits());
+    const evidence = format.fill(text.observed, { time: observedAt ? formatRelative(observedAt, undefined, format.locale) : text.never });
     return (
         <Paper variant='outlined' sx={{ p: { xs: 1.5, sm: 2 }, flex: { xs: '1 1 100%', sm: '1 1 260px' } }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
                 <Typography variant='h6' component='h2'>{title}</Typography>
                 <Box sx={{ display: 'flex', gap: 0.5 }}>
-                    {stale && <Chip size='small' color='warning' label={text.stale} />}
+                    {!unknown && age.stale && <Chip size='small' color='warning' label={text.stale} />}
                     <CompletenessChip completeness={completeness} />
                 </Box>
             </Box>
-            <Typography variant='body2' color='text.secondary'>{format.fill(text.observed, { time: observedAt ? formatRelative(observedAt, undefined, format.locale) : text.never })}</Typography>
+            <Typography variant='body2' color='text.secondary'>{[evidence, ...evidenceAgeMarkers(age, format.locale)].join(' · ')}</Typography>
             {detail && <Typography variant='body2' sx={{ mt: 0.5 }}>{detail}</Typography>}
             {unknown && <Typography variant='body2' color='text.secondary' sx={{ mt: 1 }}>{howToRefresh}</Typography>}
         </Paper>

@@ -4,7 +4,9 @@ import { scrollTableSx } from '../../../Design/responsive';
 import { Guid } from '@cratis/fundamentals';
 import { QueryState } from '../../../Design/QueryState';
 import { isItemIdLabel, ItemLabel, type ItemNames, useItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
-import { freshnessOf } from '../../marketFormat';
+import { evidenceAgeMarkers } from '../../../Design/evidence';
+import { useEvidenceAgeLimits } from '../../../Design/EvidenceAgeContext';
+import { marketEvidenceAge } from '../../marketFormat';
 import { usePortfolioLabels } from '../usePortfolioLabels';
 import { CurrentManualHolding, ItemTradingPerformance, RealizedAuctionSales, TradePerformance, TradePerformanceInWorkspace } from './TradePerformance';
 import { downloadTradingCsv } from './tradePerformanceCsv';
@@ -33,6 +35,7 @@ const SalesCells = ({ sales }: { sales?: RealizedAuctionSales }) => {
 const HoldingCells = ({ holding }: { holding?: CurrentManualHolding }) => {
     const { text, format, price: formatPrice, quantity: formatQuantity, dateTime: formatDateTime, freshnessLabels } = usePortfolioLabels();
     const referenceAt = holding?.referenceObservedAt;
+    const { freshness, assessment } = marketEvidenceAge(referenceAt, undefined, useEvidenceAgeLimits());
     return (
         <>
             <TableCell align='right'>{formatQuantity(holding?.quantity)}</TableCell>
@@ -41,8 +44,8 @@ const HoldingCells = ({ holding }: { holding?: CurrentManualHolding }) => {
                 {holding && holding.unrealizedCopper == null ? text.common.unknown : formatPrice(holding?.unrealizedCopper)}
                 {referenceAt && <Typography variant='caption' display='block' color='text.secondary'>
                     {format.fill(text.performance.reference, {
-                        prefix: holding?.isFixture ? text.performance.fixturePrefix : '', state: freshnessLabels[freshnessOf(referenceAt)], time: formatDateTime(referenceAt),
-                    })}
+                        prefix: holding?.isFixture ? text.performance.fixturePrefix : '', state: freshnessLabels[freshness], time: formatDateTime(referenceAt),
+                    })}{evidenceAgeMarkers(assessment, format.locale).map(marker => ` · ${marker}`).join('')}
                 </Typography>}
             </TableCell>
         </>

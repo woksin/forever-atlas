@@ -7,6 +7,7 @@ using ForeverAtlas.Agenda.Lockouts.Observing;
 using ForeverAtlas.Agenda.Timers;
 using ForeverAtlas.Agenda.Timers.Listing;
 using ForeverAtlas.Characters.Roster.Directory;
+using ForeverAtlas.Settings.Evidence.Preferences;
 using ForeverAtlas.Staleness;
 using ForeverAtlas.Workspaces;
 
@@ -15,15 +16,16 @@ namespace ForeverAtlas.Agenda.Lockouts.Matrix;
 sealed class MatrixEvidence
 {
     static readonly TimeSpan _soon = TimeSpan.FromHours(24);
-    static readonly TimeSpan _unsavedFreshness = StalenessLimits.UnsavedLockout;
+    readonly TimeSpan _unsavedFreshness;
     readonly CharacterDirectoryEntry[] _active;
     readonly Dictionary<CharacterId, CharacterDirectoryEntry> _owners;
     readonly Dictionary<CharacterId, CharacterObservedLockouts> _lists;
     readonly DateTimeOffset _now;
 
-    public MatrixEvidence(IEnumerable<CharacterDirectoryEntry> roster, IEnumerable<CharacterObservedLockouts> snapshots, DateTimeOffset now)
+    public MatrixEvidence(IEnumerable<CharacterDirectoryEntry> roster, IEnumerable<CharacterObservedLockouts> snapshots, DateTimeOffset now, TimeSpan? unsavedFreshness = null)
     {
         _now = now;
+        _unsavedFreshness = unsavedFreshness ?? StalenessLimits.UnsavedLockout;
         _active = roster.Where(row => row.RetiredAt is null && row.ArchivedAt is null && !row.IsLinkedAlias)
             .OrderBy(row => row.Name.Value, StringComparer.OrdinalIgnoreCase).ThenBy(row => row.Id.Value).ToArray();
         _owners = _active.ToDictionary(row => row.Id);
@@ -38,9 +40,10 @@ sealed class MatrixEvidence
             rm.Observe<CharacterTimer>(timer => timer.WorkspaceId == workspaceId && !timer.IsRemoved && timer.Source == TimerSource.Manual &&
                 (timer.Kind == TimerKind.RaidLockout || timer.Kind == TimerKind.DungeonLockout)),
             ObserveEntries(workspaceId, rm),
+            EvidenceAgeLimits.EvidenceAgeLimitsInWorkspace(workspaceId, rm),
             Observable.Timer(TimeSpan.Zero, TimeSpan.FromMinutes(1)),
-            (roster, snapshots, timers, entries, _) =>
-                new MatrixEvidence(roster, snapshots, clock.GetUtcNow()).Compose(workspaceId, timers, entries.Logs, entries.Settings));
+            (roster, snapshots, timers, entries, ageLimits, _) =>
+                new MatrixEvidence(roster, snapshots, clock.GetUtcNow(), ageLimits.FirstOrDefault() is { } age ? TimeSpan.FromHours(age.Limits.UnsavedLockout) : null).Compose(workspaceId, timers, entries.Logs, entries.Settings));
 
     static IObservable<(IEnumerable<CharacterInstanceEntries> Logs, InstanceEntryLog? Settings)> ObserveEntries(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<CharacterInstanceEntries>(entries => entries.WorkspaceId == workspaceId)
@@ -91,7 +94,8 @@ sealed class MatrixEvidence
         var at = CompleteAt(list);
         var evidence = at is null ? MatrixLockoutEvidence.UndatedImport : MatrixLockoutEvidence.Observed;
         return new(Key(row.Name, kind, row.DifficultyId, row.Difficulty), row.Name.Trim(), Clean(row.Difficulty),
-            new(list.Id, ImportedState(row, at), evidence, at, row.ResetsAt, at is null ? null : list.Source));
+            new(list.Id, ImportedState(row, at), evidence, at, row.ResetsAt, at is null ? null : list.Source)
+            { UnsavedEvidence = !row.Locked && row.Extended != true });
     }
 
     MatrixLockoutState ImportedState(ObservedLockout row, DateTimeOffset? at)
@@ -120,7 +124,7 @@ sealed class MatrixEvidence
         var unsaved = IsFresh(at) && context.HasRegionAndSource && anchors.TryGetValue(context, out var anchor) && at >= anchor &&
             !list.Instances.Any(row => Normalize(row.Name) == key.Name);
         return new(owner.Id, unsaved ? MatrixLockoutState.Unsaved : MatrixLockoutState.Unknown,
-            MatrixLockoutEvidence.Observed, at, null, list.Source);
+            MatrixLockoutEvidence.Observed, at, null, list.Source) { UnsavedEvidence = true };
     }
 
     bool IsFresh(DateTimeOffset? at) => at >= _now - _unsavedFreshness;

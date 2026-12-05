@@ -1,6 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { assessEvidenceAge, evidenceAgeMarkers } from '../../Design/evidence';
+import { useEvidenceAgeLimits } from '../../Design/EvidenceAgeContext';
 import { useEffect, useMemo, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
@@ -39,6 +41,7 @@ import { ObserverErrorLedger, ObserverGapHint, useObserverErrors } from './Obser
 const CoverageChip = ({ cell, clientBuild }: { cell: CoverageCell; clientBuild?: CharacterDetail['clientBuild'] }) => {
     const { coverage: text } = useTranslation(settingsText);
     const { locale } = useMessageFormat();
+    const age = assessEvidenceAge(cell.observedAt, cell.id === 'mail' ? 'mailbox' : 'characterSection', useEvidenceAgeLimits());
     if (cell.freshness === undefined) return <Chip size='small' variant='outlined' label={text.notExposed} />;
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25, alignItems: 'flex-start' }}>
@@ -46,7 +49,7 @@ const CoverageChip = ({ cell, clientBuild }: { cell: CoverageCell; clientBuild?:
                 <CompletenessChip completeness={cell.completeness} />
                 {cell.freshness === 'stale' && <WithGlossary term='stale'><Chip size='small' color='warning' label={text.staleChip} /></WithGlossary>}
             </Box>
-            {cell.freshness !== 'none' && <Typography variant='caption' color='text.secondary'>{formatRelative(cell.observedAt as Date | string, undefined, locale)}</Typography>}
+            {cell.freshness !== 'none' && <Typography variant='caption' color='text.secondary'>{[formatRelative(cell.observedAt as Date | string, undefined, locale), ...evidenceAgeMarkers(age, locale)].join(' · ')}</Typography>}
             {cell.source && <Typography variant='caption' color='text.secondary'>{cell.source}</Typography>}
             {cell.id === 'clientBuild' && <ClientBuildProbe build={clientBuild} />}
         </Box>
@@ -90,7 +93,8 @@ const CoverageRow = ({ character, lockouts, professions, batchSources, onCells }
         .sort((a, b) => new Date(b!.importedAt).getTime() - new Date(a!.importedAt).getTime())[0];
     // Provenance is the character's latest import batch, not a per-section record.
     const source = latest?.source;
-    const cells = useMemo<CoverageCell[]>(() => [
+    const ageLimits = useEvidenceAgeLimits();
+    const cells = useMemo<CoverageCell[]>(() => ([
         cellOf('bags', c?.bags, source),
         cellOf('bank', c?.bank, source),
         cellOf('mail', c?.mail, source),
@@ -108,7 +112,11 @@ const CoverageRow = ({ character, lockouts, professions, batchSources, onCells }
         cellOf('clientBuild', clientBuild, source),
         cellOf('mounts', c?.mounts, source),
         ...foreverCells(mechanics),
-    ], [c, clientBuild, journal, talents.data, reputation.data, lockouts, professions, source, mechanics]);
+    ] as CoverageCell[]).map<CoverageCell>(cell => {
+        if (!cell.freshness || cell.freshness === 'none') return cell;
+        const age = assessEvidenceAge(cell.observedAt, cell.id === 'mail' ? 'mailbox' : 'characterSection', ageLimits);
+        return { ...cell, freshness: age.stale ? 'stale' : 'fresh' };
+    }), [c, clientBuild, journal, talents.data, reputation.data, lockouts, professions, source, mechanics, ageLimits]);
     const key = JSON.stringify(cells);
     useEffect(() => onCells(id, cells), [key]); // eslint-disable-line react-hooks/exhaustive-deps
     return (

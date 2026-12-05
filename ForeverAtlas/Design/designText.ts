@@ -30,6 +30,8 @@ export const designText = defineTranslations('en', {
         unknown: 'Unknown',
         known: 'Known',
         stale: 'Stale',
+        olderThanDefault: 'Older than default',
+        customLimit: 'Custom age limit',
         estimate: 'Estimate',
         demo: 'Demo data',
         observed: 'Observed {time}',
@@ -89,6 +91,8 @@ export const designText = defineTranslations('en', {
             observed: 'Observert {time}',
             neverObserved: 'Aldri observert',
             rangeTo: 'til',
+            olderThanDefault: 'Eldre enn standardgrensen',
+            customLimit: 'Egendefinert aldersgrense',
         },
         priceBasis: {
             'vendor': 'Forhandler (syntetisk katalog)',

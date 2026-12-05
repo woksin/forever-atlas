@@ -12,6 +12,7 @@ import { formatDurability, lowestDurability, observedDurability } from '../../..
 import type { EquipmentAuditPreferences } from '../../../Characters/Equipment/Audit/equipmentPreferences';
 import type { EquipmentSection } from '../../../Characters/Roster/Detail/EquipmentQuery';
 import { formatRelative, isStale } from '../../../Design/format';
+import { assessEvidenceAge, evidenceAgeMarkers, type EvidenceAgeHours, type EvidenceSource } from '../../../Design/evidence';
 import { isItemIdLabel, type ItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import type { RestockCharacter, RestockLine } from '../../../Inventory/Restock/Shortfall/Shortfall';
 import type { useMessageFormat } from '../../../Localization/useMessageFormat';
@@ -37,6 +38,7 @@ export const evidenceLines = <T>(result: PrepRead<T>, text: Text, empty: string,
 
 export interface Presentation {
     now: Date;
+    ageLimits?: EvidenceAgeHours;
     text: Text;
     format: ReturnType<typeof useMessageFormat>;
 }
@@ -46,11 +48,16 @@ type Snapshot = { observedAt?: Instant; completeness?: SectionCompleteness | nul
 
 const joinEvidence = (...parts: (string | undefined | false)[]): string => parts.filter(Boolean).join(' · ');
 
-export const snapshotAge = ({ observedAt, completeness }: Snapshot, { now, text, format }: Presentation): string => joinEvidence(
-    observedAt ? formatRelative(observedAt, now, format.locale) : text.unknownAge,
-    completeness === SectionCompleteness.partial && text.partial,
-    !!observedAt && isStale(observedAt, now) && text.stale,
-);
+export const snapshotAge = ({ observedAt, completeness }: Snapshot, { now, text, format, ageLimits }: Presentation,
+    source: EvidenceSource = 'characterSection'): string => {
+    const age = assessEvidenceAge(observedAt, source, ageLimits, now);
+    return joinEvidence(
+        observedAt ? formatRelative(observedAt, now, format.locale) : text.unknownAge,
+        completeness === SectionCompleteness.partial && text.partial,
+        age.stale && text.stale,
+        ...evidenceAgeMarkers(age, format.locale),
+    );
+};
 
 const itemLabel = (id: number, fallback: string, names: ItemNames, { text, format }: Presentation): string =>
     names.get(id)?.name ?? (isItemIdLabel(id, fallback) ? format.fill(text.itemId, { id }) : fallback);
@@ -60,7 +67,8 @@ type StockTarget = { itemId: number; itemName: string; target: number };
 const stockLine = ({ itemId, itemName, target }: StockTarget, state: string, names: ItemNames, view: Presentation) =>
     view.format.fill(view.text.stockLine, { item: itemLabel(itemId, itemName, names, view), target, state });
 
-const locationAge = (label: string, snapshot: Snapshot, view: Presentation): string => `${label}: ${snapshotAge(snapshot, view)}`;
+const locationAge = (location: string, snapshot: Snapshot, view: Presentation): string =>
+    `${labelOfLocation(location, view.text)}: ${snapshotAge(snapshot, view, location === 'mail' ? 'mailbox' : 'characterSection')}`;
 
 const raidStockState = (item: RaidPrepItemReadiness, { now, text, format }: Presentation): string => {
     const hasAgedStock = item.holdings.some(({ quantity, observedAt }) => !!quantity && !!observedAt && isStale(observedAt, now));
@@ -76,7 +84,7 @@ export const checklistLines = (checklist: RaidPrepChecklist, names: ItemNames, v
     return checklist.items.map(item => joinEvidence(
         heading,
         stockLine({ ...item, target: item.requiredQuantity }, raidStockState(item, view), names, view),
-        ...item.holdings.map(holding => locationAge(labelOfLocation(holding.location, text), holding, view)),
+        ...item.holdings.map(holding => locationAge(holding.location, holding, view)),
     ));
 };
 
@@ -102,7 +110,7 @@ export const restockLines = (profile: RestockCharacter, names: ItemNames, view: 
     const stale = profile.isStale || [bags, bank].some(section => section.observedAt && isStale(section.observedAt, now));
     return [
         joinEvidence(format.fill(text.savedAt, { age: formatRelative(savedAt, now, format.locale) }),
-            locationAge(text.bags, bags, view), locationAge(text.bank, bank, view)),
+            locationAge('bags', bags, view), locationAge('bank', bank, view)),
         ...profile.lines.map(line => stockLine({ ...line, target: line.targetQuantity }, restockState(line, stale, view), names, view)),
     ];
 };
@@ -146,12 +154,12 @@ export const observedLockoutLines = (name: string, lockouts: CharacterObservedLo
     lockouts?.instances.filter(instance => instanceKey(instance.name) === instanceKey(name)).map(instance => joinEvidence(
         instance.name, instance.difficulty ?? (instance.difficultyId != null ? view.format.fill(view.text.difficultyId, { id: instance.difficultyId }) : undefined),
         instance.locked || instance.extended ? view.text.locked : view.text.notLocked,
-        resetLabel(instance.resetsAt, view), snapshotAge(lockouts, view), lockouts.completeness === SectionCompleteness.partial && view.text.partialLockoutAge,
+        resetLabel(instance.resetsAt, view), snapshotAge(lockouts, view, instance.locked || instance.extended ? 'characterSection' : 'unsavedLockout'), lockouts.completeness === SectionCompleteness.partial && view.text.partialLockoutAge,
     )) ?? [];
 
 export const manualLockoutLines = (name: string, timers: AgendaTimer[], view: Presentation): string[] =>
     timers.filter(timer => isManualLockout(timer) && instanceKey(timer.label) === instanceKey(name)).map(timer =>
-        joinEvidence(timer.label, view.text.manualLockout, resetLabel(timer.readyAt, view), snapshotAge({ observedAt: timer.recordedAt }, view)));
+        joinEvidence(timer.label, view.text.manualLockout, resetLabel(timer.readyAt, view), snapshotAge({ observedAt: timer.recordedAt }, view, 'recordedTimer')));
 
 const cooldownState = (timer: AgendaTimer, { now, text, format }: Presentation): string => {
     if (!timer.recordedAt || isStale(timer.recordedAt, now)) return text.unknown;
@@ -168,4 +176,4 @@ const cooldownState = (timer: AgendaTimer, { now, text, format }: Presentation):
 export const cooldownLines = (timers: AgendaTimer[], view: Presentation): string[] => timers
     .filter(timer => timer.kind === TimerKind.professionCooldown)
     .map(timer => joinEvidence(timer.label, cooldownState(timer, view), timer.source === TimerSource.manual && view.text.manual,
-        snapshotAge({ observedAt: timer.recordedAt }, view)));
+        snapshotAge({ observedAt: timer.recordedAt }, view, 'recordedTimer')));

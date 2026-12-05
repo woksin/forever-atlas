@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useEvidenceAgeLimits } from '../../Design/EvidenceAgeContext';
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
@@ -25,6 +26,7 @@ export const useDataQualityInbox = (): DataQualityState => {
     const text = useTranslation(dataQualityText);
     const { coverage } = useTranslation(settingsText);
     const { fill, dateTime, locale } = useMessageFormat();
+    const ageLimits = useEvidenceAgeLimits();
     const drift = useAdapterDriftLabels();
     const clientChangeLabel = useClientChangeLabels();
     if (isLoading) return { issues: [], state: 'loading' };
@@ -44,7 +46,7 @@ export const useDataQualityInbox = (): DataQualityState => {
     const issues = [
         ...mappingIssues(data?.mapping ?? [], format),
         ...identityIssues(data?.identity ?? [], format),
-        ...coverageIssues(data?.coverage ?? [], coverage, format, locale),
+        ...coverageIssues(data?.coverage ?? [], coverage, format, locale, ageLimits),
         ...catalogIssues(data?.catalog ?? [], format),
         ...fileIssues(data?.adapterFiles ?? [], format),
         ...(data?.adapterDrift ?? []).map(finding => ({
