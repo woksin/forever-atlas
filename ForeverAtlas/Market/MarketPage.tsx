@@ -43,6 +43,8 @@ enum MarketTab {
     Index = 'index',
 }
 
+const deepLinkedTabs = [MarketTab.Sources, MarketTab.Sell, MarketTab.Deals, MarketTab.MyAuctions];
+
 const WorkspaceAuctions = ({ workspaceId }: { workspaceId?: string }) => {
     const { text } = useMarketFormat();
     return workspaceId
@@ -58,7 +60,7 @@ export const MarketPage = () => {
     const { markets, selected: market, select, isLoading, isFailed } = useSelectedMarket();
     const [params] = useSearchParams();
     const requestedTab = params.get('tab');
-    const [tab, setTab] = useState(requestedTab === MarketTab.Sources || requestedTab === MarketTab.Sell || requestedTab === MarketTab.Deals ? requestedTab : MarketTab.Screener);
+    const [tab, setTab] = useState(() => deepLinkedTabs.find(tab => tab === requestedTab) ?? MarketTab.Screener);
     const usesSelectedMarket = tab !== MarketTab.MyAuctions && tab !== MarketTab.Sell;
     const workspaceId = workspace?.id.toString();
     const watchlist = useWatchlist(workspaceId, market?.key);

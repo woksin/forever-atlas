@@ -69,6 +69,9 @@ const agendaRow = (item: AgendaItem, character: string, presentation: Presentati
     }
 };
 
+export const agendaChecklistRow = (item: AgendaItem, presentation: Presentation): ChecklistRow | undefined =>
+    item.characterId ? agendaRow(item, encodeURIComponent(item.characterId), presentation) : undefined;
+
 export const agendaChecklistRows = (items: AgendaItem[], characterId: string, presentation: Presentation): ChecklistRow[] => {
     const character = encodeURIComponent(characterId);
     return items.filter(item => item.characterId === characterId).flatMap(item => agendaRow(item, character, presentation) ?? []);
@@ -88,12 +91,14 @@ const countBagSlots = (bags: DatedStorageCapacity | undefined) => {
     return total > 0 && free >= 0 && free <= total ? { free, total } : undefined;
 };
 
-export const bagChecklistRows = (bags: DatedStorageCapacity | undefined, { now, text, format }: Presentation): ChecklistRow[] => {
+export const bagChecklistRows = (
+    bags: DatedStorageCapacity | undefined, { now, text, format }: Presentation, { includeUnknown = true } = {},
+): ChecklistRow[] => {
     const evidenceAt = bags?.observedAt ?? undefined;
     const stale = isOld(evidenceAt, now);
     const row = { key: 'bags', page: 'storage' as const, to: '/inventory/storage', evidenceAt, stale };
     const slots = countBagSlots(bags);
-    if (!slots) return [{ ...row, title: text.unknownBags }];
+    if (!slots) return includeUnknown ? [{ ...row, title: text.unknownBags }] : [];
     const needsVerification = stale || !evidenceAt;
     if (!needsVerification && slots.free > lowBagSlots) return [];
     return [{ ...row, title: format.fill(needsVerification ? text.checkBags : text.bags, slots) }];
