@@ -1,3 +1,4 @@
+using ForeverAtlas.Characters.Preparation;
 using System.Reactive.Linq;
 using System.Reactive.Threading.Tasks;
 using Cratis.Arc.Chronicle.Commands;
@@ -18,7 +19,7 @@ namespace ForeverAtlas.Accounts.Import.Upload;
 public record PreviewSavedVariables(WorkspaceId WorkspaceId, [property: NotAudited] string Content, Guid? AccountToken = null)
 {
     [Unprotected("Preview is advisory and appends no events; confirmation protects the import decision.")]
-    public async Task<Result<ImportPreview, ValidationResult>> Provide(IReadModels rm, CancellationToken cancellationToken)
+    public async Task<Result<ImportPreview, ValidationResult>> Provide(IReadModels rm, CancellationToken cancellationToken, IHttpContextAccessor? requests = null)
     {
         var parsed = LuaDataParser.Parse(Content, LuaParseLimits.Default);
         if (parsed.Error is { } parseError)
@@ -58,7 +59,8 @@ public record PreviewSavedVariables(WorkspaceId WorkspaceId, [property: NotAudit
             return ValidationResult.Error(normalized.Errors[0], [nameof(Content)]);
         }
 
-        return await ImportPreview.Build(WorkspaceId, export, format, normalized.Warnings, rm, cancellationToken);
+        return await ImportPreview.Build(WorkspaceId, BuffEvidence.CanReadPersonalLog(requests?.HttpContext) ? export : BuffEvidence.WithoutPersonalLog(export),
+            format, normalized.Warnings, rm, cancellationToken);
     }
 
     public ImportPreview Handle(ImportPreview preview) => preview;
@@ -118,6 +120,8 @@ public record ImportPreview(AccountExport Export, bool AlreadyImported, IEnumera
         .. sections.Lockouts is { } lockouts ? new[] { new ImportPreviewSection("Instance lockouts", lockouts.Completeness, lockouts.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. sections.InstanceEntries is { } entries ? new[] { new ImportPreviewSection("Instance entries", entries.Completeness, entries.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. sections.WorldBuffs is { } buffs ? new[] { new ImportPreviewSection("World buffs (as observed)", buffs.Completeness, buffs.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
+        .. sections.ActiveBuffs is { } active ? new[] { new ImportPreviewSection("activeBuffs", active.Completeness, active.ObservedAt) } : [],
+        .. sections.PersonalWorldBuffs is { Supported: true } log ? new[] { new ImportPreviewSection("personalWorldBuffs", log.Completeness, log.ObservedAt) } : [],
         .. sections.XpGains is { } xp ? new[] { new ImportPreviewSection("xpGains", xp.Completeness, xp.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. sections.Deaths is { } deaths ? new[] { new ImportPreviewSection("deaths", deaths.Completeness, deaths.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. sections.PlayedTime is { } playedTime ? new[] { new ImportPreviewSection("Played time and level snapshots", playedTime.Completeness, playedTime.ObservedAt) } : Array.Empty<ImportPreviewSection>(),

@@ -1,3 +1,4 @@
+using ForeverAtlas.Characters.Preparation;
 using ForeverAtlas.Progression.Quests.RewardChoices;
 using ForeverAtlas.Farming.Gathering.Observing;
 using ForeverAtlas.Progression.Quests.ItemNeeds;
@@ -52,8 +53,14 @@ public static class ImportTranslation
                 character.Ruleset ?? export.Game.Ruleset, character.ObservedAt, isDemo));
             // Own-character evidence must stay on its exact source character, not a different routed record.
             if (!isDemo && id == sourceId && ExportedOwnLoot.FromSupportedSource(export.Source.Id))
+            {
                 foreach (var fact in OwnCharacterEvidenceOf(workspaceId, batchId, character.Sections))
                     yield return new(id, fact);
+                if (character.Sections.ActiveBuffs is { } snapshot && snapshot.IsValid())
+                    yield return new(id, new ActiveBuffsObserved(workspaceId, batchId, snapshot));
+                if (viaConnector != true && character.Sections.PersonalWorldBuffs is { } log && log.IsValid())
+                    yield return new(id, new PersonalWorldBuffGainsObserved(workspaceId, batchId, log));
+            }
             var (companions, titles, toys) = CollectionIds(character.Sections, export.Source.Id);
             if (companions is not null || titles is not null || toys is not null)
                 yield return new(id, new CharacterCollectionsObserved(batchId, companions, titles, toys));
