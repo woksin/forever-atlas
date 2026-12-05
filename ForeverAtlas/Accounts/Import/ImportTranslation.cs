@@ -82,7 +82,7 @@ public static class ImportTranslation
             yield return new OutgoingMailObserved(workspaceId, batchId, export.Source.Id, outgoing.ObservedAt, outgoing.Records);
         if (sections.ClientBuild is { } clientBuild)
             yield return new ClientBuildObserved(batchId, clientBuild);
-        if (export.Source.Id.Value != "forever-atlas-addon") yield break;
+        if (export.Source.Id.Value is not ("forever-atlas-addon" or AccountExport.WorkspaceSnapshotSource)) yield break;
         if (sections.Hearth is { } hearth && hearth.IsValid())
             yield return new CharacterHearthObserved(workspaceId, batchId, hearth);
         if (sections.FlightMaps is { } maps && ExportedFlightMap.ValidCollection(maps))

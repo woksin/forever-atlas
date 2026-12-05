@@ -175,6 +175,8 @@ public static class WorkspaceImportLimits
             ([.. Section("professions"), "skills", Any, "knownRecipeIds"], Rows),
             Under(Section("currency"), "currencies", ExportedCurrencyBalances.MaximumBalances),
             Under(Section("currencyBalances"), "balances", ExportedCurrencyBalances.MaximumBalances),
+            (Section("flightMaps"), ExportedFlightMap.MaximumZones),
+            ([.. Section("flightMaps"), Any, "nodes"], ExportedFlightMap.MaximumNodes),
             Under(Section("quests"), "completed", Rows),
             Under(Section("quests"), "active", Rows),
             Under(Section("quests"), "activeNames", Rows),
