@@ -12,6 +12,8 @@ import { MyAuctions } from './Auctions/Monitoring/MyAuctions';
 import { RelistWorklistPanel } from './Auctions/RelistWorklist/RelistWorklistPanel';
 import { DealsPanel } from './Deals/DealsPanel';
 import { MarketOpportunitiesLink } from './Opportunities/Lab/PriceGapLab';
+import { opportunitiesText } from './Opportunities/opportunitiesText';
+import { OpportunityScreener } from './Opportunities/Screener/OpportunityScreener';
 import { MarketSelector } from './MarketSelector';
 import { FixtureChip } from './MarketChips';
 import { useSelectedMarket } from './useSelectedMarket';
@@ -53,9 +55,10 @@ enum MarketTab {
     Portfolio = 'portfolio',
     Sources = 'sources',
     Index = 'index',
+    Opportunities = 'opportunities',
 }
 
-const deepLinkedTabs = [MarketTab.Sources, MarketTab.Sell, MarketTab.Deals, MarketTab.MyAuctions, MarketTab.Wanted, MarketTab.TradeChat];
+const deepLinkedTabs = [MarketTab.Sources, MarketTab.Sell, MarketTab.Deals, MarketTab.MyAuctions, MarketTab.Wanted, MarketTab.TradeChat, MarketTab.Opportunities];
 
 const WorkspaceAuctions = ({ workspaceId }: { workspaceId?: string }) => {
     const { text } = useMarketFormat();
@@ -70,7 +73,7 @@ const WorkspaceAuctions = ({ workspaceId }: { workspaceId?: string }) => {
 };
 
 /** Market terminal: the screener of one market scope and the health and policy of every source behind it. */
-export const MarketPage = () => {
+export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) => {
     const { text: marketLabels } = useMarketFormat();
     const text = marketLabels.page;
     const wanted = useTranslation(wantedText);
@@ -78,7 +81,8 @@ export const MarketPage = () => {
     const { markets, selected: market, select, isLoading, isFailed } = useSelectedMarket();
     const [params] = useSearchParams();
     const tradeChat = useTranslation(tradeChatText);
-    const requestedTab = params.get('tab');
+    const opportunity = useTranslation(opportunitiesText);
+    const requestedTab = opportunityId ? MarketTab.Opportunities : params.get('tab');
     const [tab, setTab] = useState(() => deepLinkedTabs.find(tab => tab === requestedTab) ?? MarketTab.Screener);
     const usesSelectedMarket = tab !== MarketTab.MyAuctions && tab !== MarketTab.Sell && tab !== MarketTab.Wanted && tab !== MarketTab.TradeChat;
     const workspaceId = workspace?.id.toString();
@@ -120,6 +124,7 @@ export const MarketPage = () => {
                 <Tab value={MarketTab.Portfolio} label={text.tabs.portfolio} />
                 <Tab value={MarketTab.Sources} label={text.tabs.sources} />
                 <Tab value={MarketTab.Index} label={text.tabs.index} component={Link} to='/market/index' />
+                <Tab value={MarketTab.Opportunities} label={opportunity.title} />
             </Tabs>
 
             {tab === MarketTab.Screener && (
@@ -145,6 +150,11 @@ export const MarketPage = () => {
                     )}
                 </>
             )}
+
+            {tab === MarketTab.Opportunities && (market && workspace
+                ? <OpportunityScreener key={`${workspace.id}:${market.key}:${opportunityId ?? ''}:${params.get('v') ?? ''}`}
+                    workspaceId={workspace.id} marketKey={market.key} candidateId={opportunityId} expectedVersion={params.get('v') ?? undefined} />
+                : <EmptyState reason='noImport' message={opportunity.selectScope} />)}
 
             {tab === MarketTab.MyAuctions && <WorkspaceAuctions workspaceId={workspaceId} />}
 

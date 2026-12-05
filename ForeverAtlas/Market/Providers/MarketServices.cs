@@ -1,4 +1,5 @@
 using ForeverAtlas.Economy.Pricing;
+using ForeverAtlas.Market.Opportunities.Candidates;
 using ForeverAtlas.Market.Opportunities.Features;
 using ForeverAtlas.Market.Opportunities.Fixture;
 using ForeverAtlas.Market.Opportunities.History;
@@ -39,6 +40,7 @@ public static class MarketServices
             .Validate(parameters => parameters.IsValid);
         services.AddSingleton<FeatureStore>();
         services.AddTransient<IMarketFeatures, MarketFeatures>();
+        services.AddOpportunityCandidates();
 
         services.TryAddTransient<IItemPriceLookup, ItemPriceLookup>();
         return services;
