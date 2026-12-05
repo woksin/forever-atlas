@@ -7,7 +7,9 @@ namespace ForeverAtlas.Inventory.Holdings;
 
 /// <summary>
 /// One holding: a quantity of an item one character has in one location. Sections are disjoint, so an item
-/// is counted once, where it was observed; equipped copies are never part of the transferable quantity.
+/// is counted once, where it was observed. Only bags and bank are usable stock; equipped copies, mail not yet
+/// collected and items in an own auction listing are held apart and never enter transferable or workshop stock.
+/// An auction listing holding is one listing; its buyout (for the whole listing) and expiry are null when unknown.
 /// </summary>
 public record Holding(
     CharacterId CharacterId,
@@ -19,9 +21,13 @@ public record Holding(
     int Stacks,
     string Knowledge,
     SectionCompleteness Completeness,
-    DateTimeOffset? ObservedAt)
+    DateTimeOffset? ObservedAt,
+    long? BuyoutCopper = null,
+    DateTimeOffset? ExpiresAt = null)
 {
-    public bool IsTransferable => Location != InventoryLocation.Equipped;
+    // The one rule used by the transfer planner, direct transfers, workshop stock and totals. Mail is not yet
+    // collected (it must be taken from the mailbox first) and a listed item is not in the character's hands.
+    public bool IsTransferable => Location is InventoryLocation.Bags or InventoryLocation.Bank;
 }
 
 /// <summary>
@@ -47,7 +53,7 @@ public record AccountSnapshot(
     public int ReserveFor(int itemId) => Reserves.FirstOrDefault(reserve => reserve.ItemId == itemId)?.Quantity ?? 0;
 
     /// <summary>
-    /// Transferable quantity per item across the workspace: bags and bank, known or stale, before reserves.
+    /// Transferable quantity per item across the workspace: bags and bank, known or stale, before reserves. Mail and auction listings are excluded.
     /// </summary>
     public IReadOnlyDictionary<int, long> TransferableTotals() => Holdings
         .Where(holding => holding.IsTransferable)
@@ -58,8 +64,27 @@ public record AccountSnapshot(
     [
         .. FromSection(character, InventoryLocation.Bags, character.Bags, now),
         .. FromSection(character, InventoryLocation.Bank, character.Bank, now),
+        .. FromSection(character, InventoryLocation.Mail, character.Mail, now),
+        .. FromAuctions(character, now),
         .. FromEquipment(character, now)
     ];
+
+    static IEnumerable<Holding> FromAuctions(CharacterDetail character, DateTimeOffset now)
+    {
+        if (character.Auctions is not { Listings: not null } auctions || auctions.Completeness == SectionCompleteness.Unknown)
+        {
+            return [];
+        }
+
+        var knowledge = Knowledge.Of(auctions.Completeness, auctions.ObservedAt, now);
+        return auctions.Listings
+            .Where(listing => listing.Quantity > 0)
+            .OrderBy(listing => listing.ItemId)
+            .ThenBy(listing => listing.AuctionId)
+            .Select(listing => new Holding(character.Id, character.Name.Value, character.Faction, listing.ItemId,
+                InventoryLocation.AuctionListing, listing.Quantity, 1, knowledge, auctions.Completeness, auctions.ObservedAt,
+                listing.BuyoutCopper, listing.ExpiresAt));
+    }
 
     static IEnumerable<Holding> FromSection(CharacterDetail character, string location, InventorySection? section, DateTimeOffset now)
     {

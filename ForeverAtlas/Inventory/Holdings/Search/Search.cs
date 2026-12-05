@@ -18,13 +18,14 @@ public record InventoryOverview(
     IEnumerable<LocationStatus> Locations,
     IEnumerable<CurrencyRow> Currencies)
 {
-    const string MailNote = "Mail is not part of the current addon export, so mailbox contents are unknown.";
+    const string MailGap = "Mail was not observed for this character: snapshots from before mail export, or a mailbox never opened. Its contents are unknown, not empty.";
+    const string AuctionGap = "Own auction listings were not observed for this character. They are unknown, not none.";
     const string NeverObserved = "Never observed. Open it in game and export again.";
 
     public static async Task<InventoryOverview> InventoryForWorkspace(WorkspaceId workspaceId, IReadModels rm, TimeProvider clock)
     {
         var snapshot = await AccountSnapshot.Load(workspaceId, rm, clock);
-        var rows = snapshot.Holdings.Select(RowFrom).ToArray();
+        var rows = snapshot.Holdings.Select(holding => RowFrom(holding, snapshot.Now)).ToArray();
         return new(
             snapshot.IsDemo,
             SyntheticCatalog.Version,
@@ -34,13 +35,26 @@ public record InventoryOverview(
             [.. snapshot.Characters.Select(character => CurrencyOf(character, snapshot.Now))]);
     }
 
-    static InventoryRow RowFrom(Holding holding)
+    static InventoryRow RowFrom(Holding holding, DateTimeOffset now)
     {
         var item = SyntheticCatalog.Item(holding.ItemId);
         return new(
             holding.CharacterId, holding.CharacterName, holding.ItemId, item?.Name, holding.Location, holding.Quantity, holding.Stacks,
             holding.Knowledge, holding.Completeness, holding.ObservedAt, holding.IsTransferable, item?.VendorSellCopper,
-            [.. SyntheticCatalog.RecipesUsing(holding.ItemId).Select(recipe => recipe.Name)]);
+            [.. SyntheticCatalog.RecipesUsing(holding.ItemId).Select(recipe => recipe.Name)],
+            holding.BuyoutCopper, TimeLeftOf(holding, now));
+    }
+
+    // The auction house buckets: short under 30 minutes, medium under 2 hours, long under 12 hours, otherwise very long.
+    // An expiry already passed says only that the listing is over; whether it sold or expired is not observed.
+    static string? TimeLeftOf(Holding holding, DateTimeOffset now)
+    {
+        if (holding.ExpiresAt is not { } expiresAt) return null;
+        var left = expiresAt - now;
+        return left <= TimeSpan.Zero ? "ended" :
+            left < TimeSpan.FromMinutes(30) ? "short" :
+            left < TimeSpan.FromHours(2) ? "medium" :
+            left < TimeSpan.FromHours(12) ? "long" : "veryLong";
     }
 
     static ItemTotal[] TotalsOf(AccountSnapshot snapshot)
@@ -62,10 +76,12 @@ public record InventoryOverview(
             var reserved = reserve?.Quantity ?? 0;
             return new ItemTotal(
                 itemId, SyntheticCatalog.ItemName(itemId), known, stale,
-                held[itemId].Where(holding => !holding.IsTransferable).Sum(holding => holding.Quantity),
+                held[itemId].Where(holding => holding.Location == InventoryLocation.Equipped).Sum(holding => holding.Quantity),
                 known + stale, reserved, reserve?.Earmark ?? string.Empty,
                 Math.Max(0, known + stale - reserved), Math.Max(0, reserved - known - stale), isLowerBound,
-                held[itemId].Select(holding => holding.CharacterId).Distinct().Count());
+                held[itemId].Select(holding => holding.CharacterId).Distinct().Count(),
+                held[itemId].Where(holding => holding.Location == InventoryLocation.Mail).Sum(holding => holding.Quantity),
+                held[itemId].Where(holding => holding.Location == InventoryLocation.AuctionListing).Sum(holding => holding.Quantity));
         })];
     }
 
@@ -74,7 +90,8 @@ public record InventoryOverview(
         yield return StatusOf(character, InventoryLocation.Bags, character.Bags?.Completeness, character.Bags?.ObservedAt, snapshot);
         yield return StatusOf(character, InventoryLocation.Bank, character.Bank?.Completeness, character.Bank?.ObservedAt, snapshot);
         yield return StatusOf(character, InventoryLocation.Equipped, character.Equipment?.Completeness, character.Equipment?.ObservedAt, snapshot);
-        yield return new(character.Id, character.Name.Value, InventoryLocation.Mail, SectionCompleteness.Unknown, null, Knowledge.Unknown, 0, MailNote);
+        yield return StatusOf(character, InventoryLocation.Mail, character.Mail?.Completeness, character.Mail?.ObservedAt, snapshot);
+        yield return StatusOf(character, InventoryLocation.AuctionListing, character.Auctions?.Completeness, character.Auctions?.ObservedAt, snapshot);
     }
 
     static LocationStatus StatusOf(
@@ -85,7 +102,12 @@ public record InventoryOverview(
         AccountSnapshot snapshot)
     {
         var knowledge = Knowledge.Of(completeness, observedAt, snapshot.Now);
-        var note = knowledge == Knowledge.Unknown ? NeverObserved :
+        var note = knowledge == Knowledge.Unknown ? location switch
+            {
+                InventoryLocation.Mail => MailGap,
+                InventoryLocation.AuctionListing => AuctionGap,
+                _ => NeverObserved
+            } :
             completeness == SectionCompleteness.Partial ? "Partially observed: quantities are a lower bound." :
             knowledge == Knowledge.Stale ? $"Observed more than {Knowledge.StaleAfterDays} days ago." : string.Empty;
         return new(
@@ -116,10 +138,13 @@ public record InventoryRow(
     DateTimeOffset? ObservedAt,
     bool IsTransferable,
     long? VendorSellCopper,
-    IEnumerable<string> UsedInRecipes);
+    IEnumerable<string> UsedInRecipes,
+    long? BuyoutCopper = null,
+    string? TimeLeft = null);
 
 /// <summary>
-/// Account-wide quantity of one item. Equipped copies are reported apart and never counted as transferable.
+/// Account-wide quantity of one item. Equipped copies, mail not yet collected and items in own auction listings
+/// are reported apart and never counted as transferable, so a listed or mailed item is not counted as stock twice.
 /// </summary>
 public record ItemTotal(
     int ItemId,
@@ -133,7 +158,9 @@ public record ItemTotal(
     long AvailableAfterReserve,
     long ReserveShortfall,
     bool IsLowerBound,
-    int HolderCount);
+    int HolderCount,
+    long MailQuantity = 0,
+    long ListedQuantity = 0);
 
 public record LocationStatus(
     CharacterId CharacterId,

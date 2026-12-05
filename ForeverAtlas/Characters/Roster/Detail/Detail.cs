@@ -26,7 +26,9 @@ public record CharacterDetail(
     CurrencySnapshot? Currency = null,
     AccountAlias? AccountAlias = null,
     SourceCharacterKey? SourceCharacterKey = null,
-    ExportedMountJournal? Mounts = null)
+    ExportedMountJournal? Mounts = null,
+    InventorySection? Mail = null,
+    AuctionSection? Auctions = null)
 {
     public static async Task<CharacterDetail?> CharacterById(CharacterId id, IReadModels rm) =>
         await rm.GetInstanceById<CharacterDetail>(id.Value);
@@ -75,8 +77,16 @@ public record CharacterDetail(
         {
             InventoryContainer.Bags when ShouldReplace(current.Bags, observed) => current with { Bags = InventoryFrom(observed) },
             InventoryContainer.Bank when ShouldReplace(current.Bank, observed) => current with { Bank = InventoryFrom(observed) },
+            InventoryContainer.Mail when ShouldReplace(current.Mail, observed) => current with { Mail = InventoryFrom(observed) },
             _ => current
         };
+
+    public static CharacterDetail? Reduce(AuctionListingsObserved observed, CharacterDetail? current) =>
+        current is not null && SectionMerge.ShouldReplace(current.Auctions?.Completeness, current.Auctions?.ObservedAt,
+            observed.Completeness, observed.ObservedAt)
+            ? current with { Auctions = new(observed.Completeness, observed.ObservedAt,
+                observed.Completeness == SectionCompleteness.Unknown ? null : observed.Listings) }
+            : current;
 
     public static CharacterDetail? Reduce(EquipmentObserved observed, CharacterDetail? current) =>
         current is not null && SectionMerge.ShouldReplace(current.Equipment?.Completeness, current.Equipment?.ObservedAt,
@@ -109,6 +119,8 @@ public record CharacterDetail(
 }
 
 public record InventorySection(SectionCompleteness Completeness, DateTimeOffset? ObservedAt, IEnumerable<ObservedItem>? Items);
+
+public record AuctionSection(SectionCompleteness Completeness, DateTimeOffset? ObservedAt, IEnumerable<ObservedAuctionListing>? Listings);
 
 public record EquipmentSection(SectionCompleteness Completeness, DateTimeOffset? ObservedAt, IEnumerable<EquippedItem> Slots);
 

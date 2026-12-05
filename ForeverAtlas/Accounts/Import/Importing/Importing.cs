@@ -63,6 +63,8 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
                     {
                         sections.RuleFor(value => value.Bags).Must(ValidInventory);
                         sections.RuleFor(value => value.Bank).Must(ValidInventory);
+                        sections.RuleFor(value => value.Mail).Must(ValidInventory);
+                        sections.RuleFor(value => value.Auctions).Must(ValidAuctions);
                         sections.RuleFor(value => value.Equipment).Must(ValidEquipment);
                         sections.RuleFor(value => value.Professions).Must(ValidProfessions);
                         sections.RuleFor(value => value.Mounts).Must(section => section is null || section.IsPositiveSnapshot());
@@ -77,6 +79,11 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
     static bool ValidInventory(ExportedInventory? section) => section is null ||
         (ValidObservation(section.Completeness, section.ObservedAt) && WithinSectionLimit(section.Items) &&
             (section.Items is null || section.Items.All(item => item is { Quantity: >= 0 })));
+
+    static bool ValidAuctions(ExportedAuctions? section) => section is null ||
+        (ValidObservation(section.Completeness, section.ObservedAt) && WithinSectionLimit(section.Listings) &&
+            (section.Listings is null || section.Listings.All(listing => listing is { ItemId: > 0, Quantity: > 0 } &&
+                listing.AuctionId is null or > 0 && listing.BuyoutCopper is null or > 0)));
 
     static bool ValidEquipment(ExportedEquipment? section) => section is null ||
         (ValidObservation(section.Completeness, section.ObservedAt) && WithinSectionLimit(section.Slots) &&

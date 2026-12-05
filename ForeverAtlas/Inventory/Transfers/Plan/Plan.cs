@@ -19,6 +19,7 @@ public record DirectTransferPlan(string? Refusal, int Reserve, long Shortage, in
         if (!characters.TryGetValue(recipientId, out var recipient))
             return new("The recipient is not observed in this workspace.", 0, 0, 0, 0, []);
 
+        // Sources are bags and bank only (IsTransferable): mail is not yet collected and an auction listing is not available.
         var sources = snapshot.Holdings
             .Where(h => h.ItemId == itemId && h.IsTransferable && h.CharacterId != recipientId)
             .Select(h => new DirectTransferSource(h.CharacterId, h.CharacterName, h.Location, h.Quantity, h.Knowledge, h.ObservedAt,

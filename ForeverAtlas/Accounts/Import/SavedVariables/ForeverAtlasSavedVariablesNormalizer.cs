@@ -8,6 +8,9 @@ public sealed record NormalizationResult(AccountExport? AccountExport, IReadOnly
 
 public static class ForeverAtlasSavedVariablesNormalizer
 {
+    const int MaximumMailItems = 256;
+    const int MaximumAuctionListings = 150;
+
     public static NormalizationResult Normalize(IReadOnlyDictionary<string, LuaValue> assignments)
     {
         var warnings = new List<string>();
@@ -98,7 +101,9 @@ public static class ForeverAtlasSavedVariablesNormalizer
             fields.Section("quests", Quests),
             fields.Section("reputation", Reputation),
             fields.Section("attunements", Attunements),
-            fields.Section("mounts", Mounts));
+            fields.Section("mounts", Mounts),
+            fields.Section("mail", Mail),
+            fields.Section("auctions", Auctions));
         fields.WarnAboutUnknownFields();
         return sections;
     }
@@ -112,6 +117,17 @@ public static class ForeverAtlasSavedVariablesNormalizer
     static ExportedInventory Inventory(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt) =>
         new(completeness, observedAt, fields.Array("items", item => new ObservedItem(
             item.Int32("itemId"), item.Text("location"), item.PositiveInt32("quantity"))));
+
+    // The addon reads at most 100 inbox rows and keeps at most 256 attachments, and marks anything it cut as partial.
+    static ExportedInventory Mail(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt) =>
+        new(completeness, observedAt, fields.Array("items", item => new ObservedItem(
+            item.PositiveInt32("itemId"), item.Text("location"), item.PositiveInt32("quantity")), MaximumMailItems));
+
+    // The addon lists at most 150 own auctions. A buyout or expiry it could not read stays null; zero is not accepted for either.
+    static ExportedAuctions Auctions(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt) =>
+        new(completeness, observedAt, fields.Array("listings", listing => new ObservedAuctionListing(
+            listing.PositiveInt32("itemId"), listing.PositiveInt32("quantity"), listing.OptionalPositiveInteger("auctionId"),
+            listing.OptionalPositiveInteger("buyoutCopper"), listing.OptionalTimestamp("expiresAt")), MaximumAuctionListings));
 
     static ExportedEquipment Equipment(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt) =>
         new(completeness, observedAt, fields.Array("slots", item => new EquippedItem(item.Int32("slot"), item.Int32("itemId"))));

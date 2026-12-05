@@ -32,6 +32,13 @@ sealed class SavedVariablesFields(LuaTable table, string path, List<string> warn
         _ => throw Invalid(field, "must be an integer")
     };
 
+    internal long? OptionalPositiveInteger(string field) => OptionalInteger(field) switch
+    {
+        null => null,
+        > 0 and var value => value,
+        _ => throw Invalid(field, "must be a positive integer when present")
+    };
+
     internal int PositiveInt32(string field) => Int32(field) is var value && value > 0
         ? value
         : throw Invalid(field, "must be a positive integer");
@@ -178,7 +185,7 @@ sealed class SavedVariablesFields(LuaTable table, string path, List<string> warn
 
     internal InvalidSavedVariablesException Invalid(string field, string explanation) => new($"{path}.{field} {explanation}.");
 
-    DateTimeOffset? OptionalTimestamp(string field)
+    internal DateTimeOffset? OptionalTimestamp(string field)
     {
         var timestamp = OptionalInteger(field);
         if (timestamp is null)

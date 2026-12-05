@@ -39,6 +39,16 @@ public static class ImportTranslation
             yield return new InventorySectionObserved(batchId, InventoryContainer.Bank, bank.Completeness, bank.ObservedAt, bank.Items ?? []);
         }
 
+        if (sections.Mail is { } mail)
+        {
+            yield return new InventorySectionObserved(batchId, InventoryContainer.Mail, mail.Completeness, mail.ObservedAt, mail.Items ?? []);
+        }
+
+        if (sections.Auctions is { } auctions)
+        {
+            yield return new AuctionListingsObserved(batchId, auctions.Completeness, auctions.ObservedAt, auctions.Listings ?? []);
+        }
+
         if (sections.Equipment is { } equipment)
         {
             yield return new EquipmentObserved(batchId, equipment.Completeness, equipment.ObservedAt, equipment.Slots ?? []);
