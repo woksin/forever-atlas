@@ -1,4 +1,5 @@
 using Cratis.Arc.Validation;
+using Cratis.Chronicle.ReadModels;
 using Cratis.Monads;
 using ForeverAtlas.Workspaces;
 
@@ -14,8 +15,11 @@ public record DismissDuplicateCandidate(WorkspaceId WorkspaceId, string FirstKey
         ? ReconciliationId.For(WorkspaceId)
         : EventSourceId.Unspecified;
 
-    public Result<DuplicateCandidateDismissed, ValidationResult> Handle(LedgerReconciliation? reconciliation)
+    public async Task<Result<DuplicateCandidateDismissed, ValidationResult>> Handle(LedgerReconciliation? reconciliation, IDecisionReads reads)
     {
+        if (!await CashFlowKeys.BelongTo(WorkspaceId, reads, FirstKey, SecondKey))
+            return ValidationResult.Error("Cash flow not found in this workspace.");
+
         if (FirstKey == SecondKey)
         {
             return ValidationResult.Error("A cash flow cannot be compared with itself.", [nameof(SecondKey)], state: "same-line");

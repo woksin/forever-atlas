@@ -37,12 +37,12 @@ export interface RaidCharacterOption {
 const browserZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone;
 const readinessColor = (state: unknown) => Number(state) === 1 ? 'success' as const : Number(state) === 2 ? 'error' as const : Number(state) === 3 ? 'info' as const : 'default' as const;
 
-const PlanReadiness = ({ raidPlanId }: { raidPlanId: Guid }) => {
+const PlanReadiness = ({ workspaceId, raidPlanId }: { workspaceId: Guid; raidPlanId: Guid }) => {
     const { readiness: text } = useTranslation(raidsText);
     const { common: shared } = useTranslation(progressionText);
     const labels = useProgressionLabels();
-    const [result, perform] = ReadinessForPlan.use({ raidPlanId });
-    const refresh = useCallback(() => { perform({ raidPlanId }); }, [perform, raidPlanId]);
+    const [result, perform] = ReadinessForPlan.use({ workspaceId, raidPlanId });
+    const refresh = useCallback(() => { perform({ workspaceId, raidPlanId }); }, [perform, raidPlanId, workspaceId]);
     const [acknowledge] = AcknowledgePrepItem.use();
     const { run, error, busy } = useRun(refresh);
     const data = result.data;
@@ -243,7 +243,7 @@ export const RaidsTab = ({ workspaceId, isDemo, characters }: { workspaceId: Gui
                                     <Checkbox label={text.includeInCalendar} aria-label={fillTemplate(text.includeInCalendarLabel, { content: plan.contentName, start })}
                                         checked={calendar.ids.has(id)} onChange={checked => selectForCalendar(id, checked)} />
                                 </Box>
-                                {open === id && <PlanReadiness key={`${id}-${readinessVersion}`} raidPlanId={plan.id} />}
+                                {open === id && <PlanReadiness key={`${id}-${readinessVersion}`} workspaceId={workspaceId} raidPlanId={plan.id} />}
                             </Paper>
                         );
                     })}

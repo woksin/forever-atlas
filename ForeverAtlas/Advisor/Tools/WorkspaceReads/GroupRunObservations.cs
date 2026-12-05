@@ -45,7 +45,7 @@ internal sealed partial class WorkspaceReads
     async Task<RaidPlan?> SelectedPlan(Guid? planId, CharacterId character, WorkspaceId workspace, CancellationToken token)
     {
         if (planId is null) return null;
-        var plan = await RaidPlan.RaidPlanById(new RaidPlanId(planId.Value), _models).WaitAsync(token);
+        var plan = await RaidPlan.RaidPlanById(workspace, new RaidPlanId(planId.Value), _models).WaitAsync(token);
         return plan is { Cancelled: false } && plan.WorkspaceId == workspace &&
             (!plan.Characters.Any() || plan.Characters.Contains(character)) ? plan : null;
     }
@@ -94,8 +94,8 @@ internal sealed partial class WorkspaceReads
     async Task<RunEquipmentObservation> RunGear(WorkspaceId workspace, CharacterId id, CancellationToken token)
     {
         var gear = await First(EquipmentWarningSettings.EquipmentWarningsInWorkspace(workspace, _models), token);
-        var equipment = await CharacterDetail.CharacterById(id, _models).WaitAsync(token);
-        return GearWarnings(gear.SingleOrDefault(), equipment?.WorkspaceId == workspace ? equipment : null);
+        var equipment = await CharacterDetail.CharacterById(workspace, id, _models).WaitAsync(token);
+        return GearWarnings(gear.SingleOrDefault(), equipment);
     }
 
     sealed record SelectedRunEvidence(string? Instance, SectionObservation Coverage, ObservedLockout[] Observed, AgendaTimer[] Manual, AgendaTimer[] Cooldowns)

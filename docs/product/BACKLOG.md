@@ -409,7 +409,7 @@ Non-negotiables carried from the spec: no automated buying/posting/cancelling, n
 
 | ID | Item | Milestone | Spec | Depends on |
 | --- | --- | --- | --- | --- |
-| B-473 | Workspace authorization coverage for Arc commands, queries and subscriptions and all custom HTTP routes; verify with two-workspace negative cases. | M6 | §17 | B-026 |
+| B-473 | Selected-workspace integrity for Arc commands, queries, subscriptions and custom HTTP routes. [ADR 0276](../decisions/0276-selected-workspace-integrity.md) preserves instance-wide owner and paired-device access; source changes and two-workspace specs are unverified. | M6 | §17 | B-026 |
 | B-474 | Partial: Connector handle/path verification and opened-stream size caps implemented; existing Lua depth, total-entry and string caps retained. Cross-platform filesystem verification, upload/normalization limits and parser fuzzing remain. | M6 | §17 | B-026 |
 | B-475 | Partial: Compose restore validates archive members and limits and verifies SHA-256 before staging. Server workspace import uses bounded JSON, not archives. Isolated recovery and workspace replay/merge rehearsals remain. | M6 | §17 | B-020, B-026 |
 | B-476 | Classify private versus shareable exports and verify minimization and previews for player identifiers and free text. | M6 | §17 | B-026 |
@@ -418,7 +418,7 @@ Non-negotiables carried from the spec: no automated buying/posting/cancelling, n
 | B-479 | Workspace erasure scope defined in [ADR 0280](../adr/0280-workspace-erasure.md). Open: verify historical stream ownership, prevent late writes and replay resurrection, prove derived-store removal, and implement the owner-only flow and separate Connector cleanup. | M6 | §17 | B-020, B-026 |
 | B-480 | Centralized redaction across app/Connector logs, diagnostics and crash exports; support ZIP allowlist and preview. Source and specs added; runtime verification pending. See the [sink inventory](../security/threat-review.md#b-480-diagnostic-sink-inventory). | M6 | §17 | B-025, B-026 |
 | B-481 | Bound provider response processing and exercise schema, plausibility and provenance validation. **Implemented in source**; specs and runtime verification pending. See [ADR 0278](../adr/0278-bounded-provider-responses.md). | M6 | §17 | B-009, B-026 |
-| B-482 | Verify AI/MCP workspace isolation, disclosure and cost limits, and approval for proposed writes. B-115/B-116 add consent, narrower egress and static coverage; build, spec execution and integration verification remain open. | M6 | §17 | B-026, B-473 |
+| B-482 | Verify AI/MCP workspace isolation, disclosure and cost limits, and approval for proposed writes. B-115/B-116 add consent, narrower egress and static coverage; build, spec execution and integration verification remain open. MCP is already grant-bound ([ADR 0276](../decisions/0276-selected-workspace-integrity.md)); verify joins and approval independently. | M6 | §17 | B-026, B-473 |
 
 ## Non-goals (§3, §22)
 

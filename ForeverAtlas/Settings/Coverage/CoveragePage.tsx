@@ -80,7 +80,7 @@ const foreverCells = (progress?: CharacterForeverProgression): CoverageCell[] =>
 /** One matrix row. Section times come from existing queries; the per-character ones are read here. */
 const CoverageRow = ({ character, lockouts, professions, batchSources, onCells }: RowProps) => {
     const id = character.id.toString();
-    const [detail] = CharacterById.use({ id: character.id });
+    const [detail] = CharacterById.use({ workspaceId: character.workspaceId, id: character.id });
     const [quests] = QuestJournalForCharacter.use({ characterId: character.id });
     const [talents] = TalentsForCharacter.use({ characterId: character.id });
     const [reputation] = ReputationStateForCharacter.use({ characterId: character.id });

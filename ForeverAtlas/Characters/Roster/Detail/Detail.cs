@@ -72,16 +72,18 @@ public record CharacterDetail(
         other.ClientBuild?.NormalizedRealm is { } otherRealm && !string.IsNullOrWhiteSpace(otherRealm) &&
         !string.Equals(realm, otherRealm, StringComparison.OrdinalIgnoreCase);
 
-    public static async Task<CharacterDetail?> CharacterById(CharacterId id, IReadModels rm) =>
-        await rm.GetInstanceById<CharacterDetail>(id.Value);
+    public static async Task<CharacterDetail?> CharacterById(WorkspaceId workspaceId, CharacterId id, IReadModels rm) =>
+        await rm.GetInstanceById<CharacterDetail>(id.Value) is { } character && character.WorkspaceId == workspaceId
+            ? character
+            : null;
 
     public static ISubject<IEnumerable<CharacterEquipment>> EquipmentInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId && (character.Equipment != null || character.RepairQuote != null))
             .Select(characters => characters.Select(character => new CharacterEquipment(character.Id, character.Equipment, character.RepairQuote)))
             .AsLiveQuery();
 
-    public static async Task<CurrencyBalanceSnapshot?> CurrencyBalancesOnCharacter(CharacterId id, IReadModels rm) =>
-        (await CharacterById(id, rm))?.ObservedBalances();
+    public static async Task<CurrencyBalanceSnapshot?> CurrencyBalancesOnCharacter(WorkspaceId workspaceId, CharacterId id, IReadModels rm) =>
+        (await CharacterById(workspaceId, id, rm))?.ObservedBalances();
 
     public static ISubject<IEnumerable<AccountCurrencyTotal>> CurrencyTotalsInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId && character.RetiredAt == null)

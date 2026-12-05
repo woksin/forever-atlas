@@ -1,4 +1,7 @@
 using Cratis.Arc.Chronicle.Commands;
+using Cratis.Arc.Commands;
+using Cratis.Arc.Validation;
+using Cratis.Monads;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Farming.Routes;
 using ForeverAtlas.Farming.Sessions.Ending;
@@ -9,6 +12,7 @@ using ForeverAtlas.Farming.Sessions.RecordingGold;
 using ForeverAtlas.Farming.Sessions.RecordingLoot;
 using ForeverAtlas.Farming.Sessions.Starting;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace;
 
 namespace ForeverAtlas.Farming.Sessions.Logging;
 
@@ -43,14 +47,21 @@ public record LogFarmSession(WorkspaceId WorkspaceId, LoggedFarmSession Session)
         ? FarmSessionId.For(WorkspaceId, FarmSessionSource.Manual, LoggedSessionTranslation.ManualKey(Session))
         : EventSourceId.Unspecified;
 
-    public IEnumerable<EventForEventSourceId> Handle(FarmSession? existing) => existing is not null
-        ? []
-        : LoggedSessionTranslation.Translate(
-            FarmSessionId.For(WorkspaceId, FarmSessionSource.Manual, LoggedSessionTranslation.ManualKey(Session)),
-            WorkspaceId,
-            Session,
-            FarmSessionSource.Manual,
-            null);
+    public Result<IEnumerable<EventForEventSourceId>, ValidationResult> Handle(
+        FarmSession? existing, [LookUpBy(nameof(WorkspaceId))] WorkspaceContents? workspace)
+    {
+        if (Session.CharacterId is not null && !WorkspaceContents.OwnsCharacter(workspace, Session.CharacterId))
+            return ValidationResult.Error("Character not found in this workspace.", ["Session.CharacterId"]);
+
+        return Result<IEnumerable<EventForEventSourceId>, ValidationResult>.Success(existing is not null
+            ? []
+            : LoggedSessionTranslation.Translate(
+                FarmSessionId.For(WorkspaceId, FarmSessionSource.Manual, LoggedSessionTranslation.ManualKey(Session)),
+                WorkspaceId,
+                Session,
+                FarmSessionSource.Manual,
+                null));
+    }
 }
 
 public class LogFarmSessionValidator : CommandValidator<LogFarmSession>

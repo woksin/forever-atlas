@@ -1,4 +1,5 @@
 using Cratis.Arc.Validation;
+using Cratis.Chronicle.ReadModels;
 using Cratis.Monads;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Inventory.MailRouting.Listing;
@@ -21,12 +22,14 @@ public record UpdateMailRoutingRule(
     int KeepOnSource,
     int Priority) : IMailRoutingRuleInput
 {
-    public Result<IEnumerable<MailRoutingRuleUpdated>, ValidationResult> Handle(MailRoutingRule? rule)
+    public async Task<Result<IEnumerable<MailRoutingRuleUpdated>, ValidationResult>> Handle(MailRoutingRule? rule, IDecisionReads reads)
     {
         if (rule is null)
         {
             return ValidationResult.Error("The routing rule does not exist.", [nameof(RuleId)]);
         }
+
+        if (await this.CheckWorkspace(rule.WorkspaceId, reads) is { } problem) return problem;
 
         var update = new MailRoutingRuleUpdated(this.NameOf(), Match, this.ItemIdsOf(), this.PlanIdOf(), DestinationId, KeepOnSource, Priority);
         return Result<IEnumerable<MailRoutingRuleUpdated>, ValidationResult>.Success(Unchanged(rule, update) ? [] : [update]);

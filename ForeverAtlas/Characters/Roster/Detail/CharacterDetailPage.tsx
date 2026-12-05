@@ -25,6 +25,7 @@ import { QueryState } from '../../../Design/QueryState';
 import { formatCopper, formatRelative } from '../../../Design/format';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { charactersText } from '../../charactersText';
+import { useSelectedWorkspace } from '../../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 
 interface SectionCardProps {
     title: string;
@@ -60,8 +61,10 @@ export const CharacterDetailPage = () => {
     const { detail: text } = useTranslation(charactersText);
     const format = useMessageFormat();
     const { id } = useParams();
-    const [result, reload] = CharacterById.when(!!id).use(id ? { id: Guid.parse(id) } : undefined);
-    const c = result.data;
+    const { selected } = useSelectedWorkspace();
+    const workspaceId = selected?.id;
+    const [result, reload] = CharacterById.when(!!workspaceId && !!id).use(workspaceId && id ? { workspaceId, id: Guid.parse(id) } : undefined);
+    const c = result.data?.workspaceId?.toString() === workspaceId?.toString() ? result.data : undefined;
     const professionSection = c?.professionSkillLines ?? c?.professions;
     const professionCount = c?.professionSkillLines?.lines.length ?? c?.professions?.skills.length;
     const stacks = (count: number, source?: string | null) => {
@@ -103,8 +106,8 @@ export const CharacterDetailPage = () => {
                         <Box><Button size='small' component={RouterLink} to='/settings/coverage'>{text.coverage}</Button></Box>
                         <ProfessionSkillLinesPanel workspaceId={c.workspaceId} characterId={c.id} />
                         {!c.isDemo && <GuildPointsPanel key={`guild-${c.id}`} workspaceId={c.workspaceId} characterId={c.id} canRecord={!c.retiredAt} />}
-                        <SectionSourcesPanel characterId={c.id} onChanged={() => reload(id ? { id: Guid.parse(id) } : undefined)} />
-                        <CurrencyBalancesPanel characterId={c.id} />
+                        <SectionSourcesPanel characterId={c.id} onChanged={() => reload({ workspaceId: c.workspaceId, id: c.id })} />
+                        <CurrencyBalancesPanel workspaceId={c.workspaceId} characterId={c.id} />
                         <MailboxGoldPanel workspaceId={c.workspaceId} characterId={c.id} />
                         <RaidAttendancePanel key={c.id.toString()} workspaceId={c.workspaceId} characterId={c.id} />
                         <CharacterHubSections characterId={c.id.toString()} workspaceId={c.workspaceId.toString()} characterName={c.name.toString()} />

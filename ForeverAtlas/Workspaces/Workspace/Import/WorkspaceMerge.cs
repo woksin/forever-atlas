@@ -371,7 +371,7 @@ internal sealed class WorkspaceMerge
         WorkspaceExportReader reader, IReadModels models, JsonSerializerOptions json, MarketProviderRegistry providers, CancellationToken cancellationToken)
     {
         var contents = guards.Contents;
-        if (workspace is null || contents is null || contents.IsDeleted) return (null, "Choose an existing workspace to merge the file into.");
+        if (workspace is null || contents is not { IsDeleted: false } || contents.Id != workspace) return (null, "Choose an existing workspace to merge the file into.");
         // A demo workspace holds labelled demo data only; a player's file is not mixed into it.
         if (contents.IsDemo) return (null, "A demo workspace cannot take a merge. Choose a real workspace.");
         if (WorkspaceImportFile.Read(content, json, out var refusal) is not { } document) return (null, refusal);

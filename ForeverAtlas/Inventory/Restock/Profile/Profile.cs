@@ -30,6 +30,11 @@ public record SaveRestockProfile(WorkspaceId WorkspaceId, CharacterId[] Characte
             return ValidationResult.Error("Choose an active workspace.", [nameof(WorkspaceId)]);
         }
 
+        if (CharacterIds.Any(id => !WorkspaceContents.OwnsCharacter(workspace, id)))
+        {
+            return ValidationResult.Error("Character not found in this workspace.", [nameof(CharacterIds)]);
+        }
+
         var items = Items.Select(item => item.ToTarget()).ToArray();
         return Result<IEnumerable<EventForEventSourceId>, ValidationResult>.Success([.. CharacterIds.Distinct()
             .Select(character => new EventForEventSourceId(

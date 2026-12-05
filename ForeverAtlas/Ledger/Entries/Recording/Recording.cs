@@ -1,5 +1,9 @@
+using Cratis.Arc.Commands;
+using Cratis.Arc.Validation;
+using Cratis.Monads;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace;
 
 namespace ForeverAtlas.Ledger.Entries.Recording;
 
@@ -16,10 +20,17 @@ public record RecordLedgerEntry(
     DateTimeOffset HappenedAt,
     string? Description)
 {
+    public Result<WorkspaceSelection, ValidationResult> Provide([LookUpBy(nameof(WorkspaceId))] WorkspaceContents? workspace) =>
+        CharacterId is null || WorkspaceContents.OwnsCharacter(workspace, CharacterId)
+            ? new WorkspaceSelection()
+            : ValidationResult.Error("Character not found in this workspace.", [nameof(CharacterId)]);
+
     // The events are addressed explicitly: the command also names a workspace and a character identity.
-    public (LedgerEntryId, IEnumerable<EventForEventSourceId>) Handle([GeneratedValue] LedgerEntryId id) =>
+    public (LedgerEntryId, IEnumerable<EventForEventSourceId>) Handle(WorkspaceSelection selection, [GeneratedValue] LedgerEntryId id) =>
         (id, [new(id, new LedgerEntryRecorded(
             WorkspaceId, CharacterId, Direction, Category, Amount, HappenedAt, string.IsNullOrWhiteSpace(Description) ? null : Description.Trim()))]);
+
+    public sealed record WorkspaceSelection;
 }
 
 public class RecordLedgerEntryValidator : CommandValidator<RecordLedgerEntry>

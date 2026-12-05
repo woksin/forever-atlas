@@ -97,7 +97,7 @@ public class WorkspaceExportController(
     public async Task<IActionResult> Limits(Guid workspaceId, CancellationToken cancellationToken)
     {
         if (!IsLoopbackRequest() || IsStressWorkspace(workspaceId)) return NotFound();
-        if (await readModels.GetInstanceById<Listing.Workspace>(workspaceId) is null) return NotFound();
+        if (!await _reader.IsActive(workspaceId)) return NotFound();
         return Ok(await _reader.OverLimitAsync(workspaceId, cancellationToken, _farmSessions));
     }
 
@@ -106,7 +106,7 @@ public class WorkspaceExportController(
     public async Task<IActionResult> Download(Guid workspaceId, CancellationToken cancellationToken, [FromQuery] string? locale = null)
     {
         if (!IsLoopbackRequest() || IsStressWorkspace(workspaceId)) return NotFound();
-        if (await readModels.GetInstanceById<Listing.Workspace>(workspaceId) is null) return NotFound();
+        if (!await _reader.IsActive(workspaceId)) return NotFound();
         // A file the import would refuse is not a backup. Nothing is cut to fit: the player is told what to trim.
         if (await _reader.OverLimitAsync(workspaceId, cancellationToken) is { Length: > 0 } overLimit) return Conflict(new { sections = overLimit });
         var read = await _reader.ReadAsync(workspaceId, cancellationToken, _farmSessions);
@@ -220,12 +220,17 @@ public class WorkspaceExportController(
 /// </summary>
 internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModels readModels, TimeProvider clock)
 {
+    internal async Task<bool> IsActive(Guid workspaceId) =>
+        await readModels.GetInstanceById<WorkspaceContents>(workspaceId) is { IsDeleted: false } &&
+        await readModels.GetInstanceById<Listing.Workspace>(workspaceId) is not null;
+
     /// <summary>The workspace's sections as exported now, and the sections found over an import's limit while reading them.</summary>
     internal async Task<WorkspaceExportRead> ReadAsync(Guid workspaceId, CancellationToken cancellationToken, FarmSessionBackupReader? farmSessions = null)
     {
         WorkspaceId id = workspaceId;
         var workspace = await readModels.GetInstanceById<Listing.Workspace>(workspaceId);
-        if (workspace is null) return WorkspaceExportRead.NotThere;
+        if (workspace is null || await readModels.GetInstanceById<WorkspaceContents>(workspaceId) is not { IsDeleted: false })
+            return WorkspaceExportRead.NotThere;
         var characterIds = await db.CharacterDirectory.Where(character => character.WorkspaceId == id)
             .Select(character => character.Id).ToArrayAsync(cancellationToken);
         var characters = new List<CharacterDetail>();
@@ -238,7 +243,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         }
 
         var catalog = await readModels.Current<ItemInfo>(item => item.WorkspaceId == id).WaitAsync(cancellationToken);
-        if (await readModels.GetInstanceById<Listing.Workspace>(workspaceId) is null) return WorkspaceExportRead.NotThere;
+        if (!await IsActive(workspaceId)) return WorkspaceExportRead.NotThere;
         var alias = new AccountAlias($"workspace-{workspaceId:N}");
         var worldBuffs = (await readModels.Current<CharacterWorldBuffs>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
             .ToDictionary(row => row.Id);

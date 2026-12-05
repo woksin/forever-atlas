@@ -1,6 +1,10 @@
 using Cratis.Arc.Chronicle.Commands;
+using Cratis.Arc.Commands;
+using Cratis.Arc.Validation;
+using Cratis.Monads;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace;
 
 namespace ForeverAtlas.Agenda.Timers.Setting;
 
@@ -22,14 +26,17 @@ public record SetCharacterTimer(
             ? TimerId.For(WorkspaceId, CharacterId, Kind, Label)
             : EventSourceId.Unspecified;
 
-    public CharacterTimerSet Handle() => new(
-        WorkspaceId,
-        CharacterId,
-        Kind,
-        Label.Trim(),
-        string.IsNullOrWhiteSpace(SharedGroup) ? null : SharedGroup.Trim(),
-        ReadyAt,
-        TimerSource.Manual);
+    public Result<CharacterTimerSet, ValidationResult> Handle([LookUpBy(nameof(WorkspaceId))] WorkspaceContents? workspace) =>
+        WorkspaceContents.OwnsCharacter(workspace, CharacterId)
+            ? new CharacterTimerSet(
+                WorkspaceId,
+                CharacterId,
+                Kind,
+                Label.Trim(),
+                string.IsNullOrWhiteSpace(SharedGroup) ? null : SharedGroup.Trim(),
+                ReadyAt,
+                TimerSource.Manual)
+            : ValidationResult.Error("Character not found in this workspace.", [nameof(CharacterId)]);
 }
 
 public class SetCharacterTimerValidator : CommandValidator<SetCharacterTimer>
