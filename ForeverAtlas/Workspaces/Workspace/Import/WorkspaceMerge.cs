@@ -870,12 +870,9 @@ internal sealed class WorkspaceMerge
             PlanKey,
             (plan, _) => Text(Instant(plan.SnapshotAt), plan.CompletedSteps.Order().ToArray()),
             (draft, taken) => draft.Export = draft.Export with { ProductionPlans = taken }, WorkspaceImportLimits.MaxProductionPlans,
-            rows =>
-            {
-                Differing(rows, plan => plan.Characters().Any(named => !_fileIdentities.ContainsKey(named) || (Lands(named) is var landing &&
-                    (landing.Routed || (landing.LiveId is { } landed && _archivedHere.Contains(landed))))));
-                rows.AddRange(plans.Where(repeatedPlans.Contains).Select(plan => new Matched<SavedPlanExport>(plan, RowState.Shadowed, null)));
-            });
+            // A new plan naming a character that is missing or retired stays a new row here, so it reaches the builder:
+            // the builder leaves it out and counts it in a warning, and the preview and the merge both report that.
+            rows => rows.AddRange(plans.Where(repeatedPlans.Contains).Select(plan => new Matched<SavedPlanExport>(plan, RowState.Shadowed, null))));
 
         // Roles and reserves are read per character, as an advisory snapshot: they are only added where the
         // character has none.

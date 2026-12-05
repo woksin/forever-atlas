@@ -203,6 +203,22 @@ public sealed partial record WorkspaceImportPlan(
     }
 
     /// <summary>
+    /// Whether importing the file into a new workspace would record more events than one import holds
+    /// (<see cref="WorkspaceImportLimits.MaxEvents"/>). The export asks before it hands a file out (ADR 0200): the
+    /// count is the builder's own, so the export and the import cannot disagree about it.
+    /// </summary>
+    /// <param name="document">The file as read.</param>
+    /// <param name="providers">The price sources this installation can rank.</param>
+    /// <returns>True when the import would refuse the file for its event count.</returns>
+    internal static bool ExceedsEventBudget(WorkspaceImportDocument document, MarketProviderRegistry? providers)
+    {
+        var builder = new Builder(WorkspaceFor(document.Fingerprint), document.Export, providers);
+        // The builder checks the budget after each section, so it only ever stops above the cap for that reason.
+        builder.Plan(WorkspaceImportReading.PreviewName);
+        return builder.Events.Count > WorkspaceImportLimits.MaxEvents;
+    }
+
+    /// <summary>
     /// Plans what a file adds to a workspace that already exists (ADR 0161). The file's sections have been reduced to the
     /// entries to record; <paramref name="seed"/> carries what the workspace already holds, so entries are placed among it.
     /// No workspace is created, and the plan's <see cref="WorkspaceId"/> is the existing workspace.

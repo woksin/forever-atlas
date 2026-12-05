@@ -47,11 +47,15 @@ public sealed partial record WorkspaceImportPlan
         }
 
         // Records one retained observation, unless it is the current one (already replayed by the character's own
-        // section) or it would stand in place of the current balances. False when it is left out.
+        // section) or it would stand in place of the current balances. False when it is left out. An observation
+        // with the time and source of the current one but other rows is not the current one: the history keeps the
+        // last such observation while the balances keep the first, so it is replayed when the balances stay as they are.
         bool Replayed(CharacterId character, ImportBatchId batch, CurrencyHistorySnapshot snapshot, ExportedCurrencyBalances? now)
         {
             var completeness = snapshot.IsComplete ? SectionCompleteness.Complete : SectionCompleteness.Partial;
-            if (now is not null && now.ObservedAt == snapshot.ObservedAt && now.Source == snapshot.Source && now.Completeness == completeness) return true;
+            if (now is not null && now.ObservedAt == snapshot.ObservedAt && now.Source == snapshot.Source && now.Completeness == completeness &&
+                SameRows(now.Balances, snapshot.Balances))
+                return true;
             if (now is null || SectionProvenanceMerge.ShouldReplace(now.Completeness, now.ObservedAt, now.Source, completeness, snapshot.ObservedAt, snapshot.Source))
             {
                 Warn(WorkspaceImportWarnings.CurrencyHistoryNewerThanBalances);
@@ -65,6 +69,11 @@ public sealed partial record WorkspaceImportPlan
             });
             return true;
         }
+
+        // The rows a history snapshot keeps of an observation: currency, name and quantity.
+        static bool SameRows(ObservedCurrencyBalance[]? current, CurrencyHistoryRow[] retained) =>
+            (current ?? []).Select(row => (row.CurrencyId, row.Name, row.Quantity)).Order()
+                .SequenceEqual(retained.Select(row => (row.CurrencyId, row.Name, row.Quantity)).Order());
 
         static bool ValidCurrencyHistory(CurrencyHistoryExport? history) =>
             history is { Snapshots: { Length: > 0 and <= CharacterCurrencyHistory.MaximumSnapshots } snapshots } && history.CharacterId != Guid.Empty &&

@@ -581,7 +581,8 @@ The workspace export has two new optional sections, `productionPlans` and `curre
 - **Currency history:** up to 32 dated observations per character, replayed in a new workspace with their observed times and sources. The balances a character holds now are never changed by the history.
 - **Merge:** saved plans merge as add-new only (same name, recipe, quantity, market and crafter is the same plan; a differing one keeps the workspace's), with the 1,000 plan cap shown in the preview and plans for retired characters left out. Currency history is not merged and is listed as such.
 - **Events:** no new event type. `PlanSaved` has one new optional property, `RestoredSnapshotAt`.
-- Older files without the sections import as before. Path caps are in `WorkspaceImportLimits`; the export is withheld above the plan caps.
+- Older files without the sections import as before. Path caps are in `WorkspaceImportLimits`; the export is withheld above the plan caps and when the file would record more than the 100,000 events one import holds.
+- After review: a history observation is only treated as already replayed when its rows match the current balances; a restored plan can be recomputed to clear its mark also when the fresh plan is identical; plan quantities, per-item totals and money are range-checked on import; a merge reports plans left out for a missing or retired character through the builder's warnings.
 
 Gaps: archived plans and the rename and recompute history are not exported. A mail routing rule that follows a saved plan is still left out by an import. A workspace's archived plan is not compared in a merge, so the file's copy of it is added as new.
 ## Workspace export completeness audit (ADR 0136)

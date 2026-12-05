@@ -32,10 +32,10 @@ const ReplacementPreview = ({ saved }: { saved: SavedPlan }) => {
     };
 
     return <QueryState {...result} isEmpty={result.hasData && !preview} emptyMessage={text.noPreview}>
-        {preview && (preview.fingerprint === saved.fingerprint
+        {preview && (preview.fingerprint === saved.fingerprint && !saved.isRestored
             ? <Typography>{text.noChanges}</Typography>
             : <>
-                <Alert severity='warning' variant='outlined'>{text.replaceWarning}</Alert>
+                <Alert severity='warning' variant='outlined'>{preview.fingerprint === saved.fingerprint ? text.confirmRestored : text.replaceWarning}</Alert>
                 <SnapshotDiff previous={saved.snapshot} next={preview.snapshot} />
                 <Box><Button variant='contained' disabled={result.isPerforming || runner.busy || runner.succeeded} onClick={() => { void apply(); }}>{text.replace}</Button></Box>
                 {runner.succeeded && <Typography role='status'>{text.accepted}</Typography>}

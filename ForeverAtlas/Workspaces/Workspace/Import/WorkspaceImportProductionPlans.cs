@@ -15,6 +15,13 @@ public sealed partial record WorkspaceImportPlan
         const int MaxPlanLabelLength = 1000;
         const int MaxPlanNoteLength = 8000;
 
+        // The planner stops at 50 million material units for a whole plan. A file may hold no quantity, and no total
+        // for one item, above this: sums over a plan's lines, and over every plan that needs an item, stay far from overflow.
+        const long MaxPlanUnits = 1_000_000_000_000;
+
+        // Likewise for money: no price or spend in a plan is beyond this many copper, in either direction.
+        const long MaxPlanCopper = 1_000_000_000_000_000;
+
         // A saved plan is restored as the advice it was on its saved date (ADR 0028, ADR 0200): the snapshot is recorded
         // as the file holds it, with the time it was computed, and nothing is priced again. Only the characters it
         // names are moved to their IDs in this workspace. A plan that names a character this workspace cannot place
@@ -100,7 +107,8 @@ public sealed partial record WorkspaceImportPlan
         };
 
         static bool ValidSummary(PlanSnapshot snapshot) =>
-            snapshot is { OutputItemId: null or > 0, OutputQuantity: null or >= 0, Plan: { RecipeId: >= 0, Quantity: >= 0 } computed } &&
+            snapshot is { OutputItemId: null or > 0, OutputQuantity: null or (>= 0 and <= MaxPlanUnits), Plan: { RecipeId: >= 0, Quantity: >= 0 and <= ProductionPlan.MaxQuantity } computed } &&
+            Money(computed.NewSpendCopper) && Money(computed.KnownSpendCopper) && Money(computed.EconomicCostCopper) &&
             NamesSomebodyOrNobody(snapshot.Inputs.CrafterId) && NamesSomebodyOrNobody(computed.ProducerId) &&
             Label(snapshot.OutputName) && Label(snapshot.CatalogVersion) && Label(computed.Status) &&
             Label(computed.RecipeName) && Label(computed.ProducerName) && Note(computed.ProducerReason);
@@ -108,27 +116,39 @@ public sealed partial record WorkspaceImportPlan
         static bool ValidLines(PlanSnapshot snapshot) =>
             snapshot.Plan.CraftSteps.All(ValidCraftStep) && snapshot.Plan.Transfers.All(ValidTransfer) && snapshot.Plan.Shopping.All(ValidPurchase) &&
             snapshot.Plan.Assumptions.All(Note) && snapshot.Plan.Blockers.All(Note) &&
-            snapshot.Reagents.All(reagent => reagent is { ItemId: > 0, Quantity: >= 0 } && Label(reagent.Name));
+            snapshot.Reagents.All(reagent => reagent is { ItemId: > 0, Quantity: >= 0 and <= MaxPlanUnits } && Label(reagent.Name)) &&
+            TotalsInRange(snapshot.Reagents.Select(reagent => (reagent.ItemId, reagent.Quantity)));
+
+        // What a plan needs of one item is the sum of its lines for that item: the step inputs, or the reagents of a
+        // plan saved before step inputs were recorded. Each line is in range here, so the sum cannot overflow.
+        static bool TotalsInRange(IEnumerable<(int ItemId, long Quantity)> lines) =>
+            lines.GroupBy(line => line.ItemId).All(item => item.Sum(line => line.Quantity) <= MaxPlanUnits);
 
         // Step indices address purchases, then transfers, then crafts, within this snapshot.
         static bool ValidStepReferences(SavedPlanExport plan)
         {
             var steps = plan.Snapshot.StepCount;
             return plan.CompletedSteps.All(step => step >= 0 && step < steps) && plan.CompletedSteps.Distinct().Count() == plan.CompletedSteps.Length &&
-                (plan.StepInputs ?? []).All(input => input is { StepIndex: >= 0, ItemId: > 0, Quantity: >= 0 } && input.StepIndex < steps);
+                (plan.StepInputs ?? []).All(input => input is { StepIndex: >= 0, ItemId: > 0, Quantity: >= 0 and <= MaxPlanUnits } && input.StepIndex < steps) &&
+                TotalsInRange((plan.StepInputs ?? []).Select(input => (input.ItemId, input.Quantity)));
         }
 
-        static bool ValidCraftStep(CraftStep? step) => step is { RecipeId: > 0, Crafts: >= 0 } && NamesSomebodyOrNobody(step.CrafterId) &&
+        static bool ValidCraftStep(CraftStep? step) => step is { RecipeId: > 0, Crafts: >= 0 and <= MaxPlanUnits } && NamesSomebodyOrNobody(step.CrafterId) &&
             Label(step.RecipeName) && Label(step.CrafterName) && Label(step.CatalogSource) && Note(step.Note);
 
-        static bool ValidTransfer(TransferLine? line) => line is { ItemId: > 0, Quantity: >= 0, FromCharacterId: not null } && NamesSomebodyOrNobody(line.FromCharacterId) &&
+        static bool ValidTransfer(TransferLine? line) => line is { ItemId: > 0, Quantity: >= 0 and <= MaxPlanUnits, FromCharacterId: not null } && NamesSomebodyOrNobody(line.FromCharacterId) &&
             Label(line.Name) && Label(line.FromName) && Label(line.ToName) && Label(line.Knowledge) && Note(line.Note);
 
-        static bool ValidPurchase(ShoppingLine? line) => line is { ItemId: > 0, Quantity: >= 0, UnknownRemainder: >= 0, AvailableQuantity: null or >= 0 } &&
+        static bool ValidPurchase(ShoppingLine? line) => line is
+            {
+                ItemId: > 0, Quantity: >= 0 and <= MaxPlanUnits, UnknownRemainder: >= 0 and <= MaxPlanUnits, AvailableQuantity: null or (>= 0 and <= MaxPlanUnits)
+            } && Money(line.UnitCopper) && Money(line.TotalCopper) &&
             Label(line.Name) && Label(line.Source) && Note(line.Note);
 
         // A character is named or it is not; the empty ID names nobody and is never written by the workshop.
         static bool NamesSomebodyOrNobody(CharacterId? character) => character is null || character.Value != Guid.Empty;
+
+        static bool Money(long? copper) => copper is null or (>= -MaxPlanCopper and <= MaxPlanCopper);
 
         static bool Label(string? text) => text is { Length: <= MaxPlanLabelLength };
 

@@ -28,6 +28,7 @@ using ForeverAtlas.Progression.Reputation.Progress;
 using ForeverAtlas.Agenda.Reminders.Listing;
 using ForeverAtlas.Agenda.WeekPlan.Listing;
 using ForeverAtlas.Market.Deals.Preferences;
+using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Market.Sources.Preferences;
 using ForeverAtlas.Market.Watchlist.Listing;
@@ -47,7 +48,7 @@ namespace ForeverAtlas.Workspaces.Workspace.Exporting;
 [ApiController]
 [Route("api/workspaces/{workspaceId:guid}/export")]
 public class WorkspaceExportController(
-    ForeverAtlasDbContext db, IReadModels readModels, TimeProvider clock, IOptions<JsonOptions> json) : ControllerBase
+    ForeverAtlasDbContext db, IReadModels readModels, TimeProvider clock, IOptions<JsonOptions> json, MarketProviderRegistry providers) : ControllerBase
 {
     readonly WorkspaceExportReader _reader = new(db, readModels, clock);
 
@@ -93,6 +94,13 @@ public class WorkspaceExportController(
             return DownloadRefusal(StatusCodes.Status413PayloadTooLarge, locale,
                 "The workspace export exceeds the 16 MiB import limit and cannot be downloaded.",
                 "Eksporten av arbeidsområdet overskrider importgrensen på 16 MiB og kan ikke lastes ned.");
+        // A file under the size limit can still hold more than one import records, as many small observations do.
+        // The import's own builder counts, on the bytes that would be downloaded.
+        if (WorkspaceImportFile.Read(System.Text.Encoding.UTF8.GetString(bytes), json.Value.JsonSerializerOptions, out _) is { } written &&
+            WorkspaceImportPlan.ExceedsEventBudget(written, providers))
+            return DownloadRefusal(StatusCodes.Status413PayloadTooLarge, locale,
+                $"The workspace export would record more than {WorkspaceImportLimits.MaxEvents} events, which is more than one import accepts, and cannot be downloaded. Archive saved production plans or remove characters you no longer need. Nothing is cut from the file.",
+                $"Eksporten av arbeidsområdet ville registrert mer enn {WorkspaceImportLimits.MaxEvents} hendelser, som er mer enn én import godtar, og kan ikke lastes ned. Arkiver lagrede produksjonsplaner eller fjern karakterer du ikke lenger trenger. Ingenting kuttes fra filen.");
         return File(bytes, "application/json", "forever-atlas-workspace.json");
     }
 
