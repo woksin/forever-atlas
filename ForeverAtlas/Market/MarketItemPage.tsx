@@ -4,6 +4,7 @@
 import { Link as RouterLink, useParams, useSearchParams } from 'react-router-dom';
 import { Alert, Box, Button, Typography } from '@mui/material';
 import { useSelectedMarket } from './useSelectedMarket';
+import { useMarketFormat } from './useMarketFormat';
 import { InvestmentScenarioPanel } from './Investment/Simulation/InvestmentScenarioPanel';
 import { ItemPriceSummary } from './Prices/Current/ItemPriceSummary';
 import { ItemHistory } from './Prices/History/ItemHistory';
@@ -16,6 +17,8 @@ import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelecte
 
 /** One item in one market scope: current price, history, depth, provider coverage and its watchlist alert. */
 export const MarketItemPage = () => {
+    const { text: marketLabels, format } = useMarketFormat();
+    const text = marketLabels.itemPage;
     const { itemId: itemIdText } = useParams();
     const [params] = useSearchParams();
     const { selected: workspace } = useSelectedWorkspace();
@@ -28,23 +31,23 @@ export const MarketItemPage = () => {
 
     return (
         <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Button component={RouterLink} to={back} sx={{ alignSelf: 'flex-start' }}>← Market</Button>
-            {itemId === 0 && <Alert severity='warning'>This is not a valid item address.</Alert>}
-            {isFailed && <Alert severity='error'>The markets could not be loaded. Try again shortly.</Alert>}
-            {!isFailed && !isLoading && !market && <Typography color='text.secondary'>No market data has been loaded. Load it from the Market screen.</Typography>}
+            <Button component={RouterLink} to={back} sx={{ alignSelf: 'flex-start' }}>{text.back}</Button>
+            {itemId === 0 && <Alert severity='warning'>{text.invalidAddress}</Alert>}
+            {isFailed && <Alert severity='error'>{marketLabels.page.marketsFailed}</Alert>}
+            {!isFailed && !isLoading && !market && <Typography color='text.secondary'>{text.noData}</Typography>}
             {itemId > 0 && itemId <= 2147483647 && workspace && (
                 <ItemVendorFloor key={`${workspace.id}:${itemId}`} workspaceId={workspace.id} itemId={itemId} />
             )}
             {itemId > 0 && market && (
                 <>
-                    {market.isFixture && <Alert severity='warning'>Synthetic fixture data for {market.label}. The prices are invented.</Alert>}
+                    {market.isFixture && <Alert severity='warning'>{format.fill(marketLabels.fixture.itemWarning, { market: market.label })}</Alert>}
                     <ItemPriceSummary
                         marketKey={market.key}
                         itemWorkspaceId={market.isFixture || workspace?.isDemo ? undefined : workspace?.id}
                         itemId={itemId}
                         watched={watched}
                         actions={workspaceId
-                            ? <WatchToggle workspaceId={workspaceId} marketKey={market.key} itemId={itemId} itemName={`item ${itemId}`} isWatched={!!watched} />
+                            ? <WatchToggle workspaceId={workspaceId} marketKey={market.key} itemId={itemId} itemName={format.fill(text.fallbackName, { id: itemId })} isWatched={!!watched} />
                             : undefined}
                     >
                         {(observedAt, price) => (
@@ -54,7 +57,7 @@ export const MarketItemPage = () => {
                                     price={price} requestedMarket={params.get('market')} isMarketSelectionFailed={isFailed} />
                                 {workspaceId && watched && (
                                     <Box component='section' aria-labelledby='alert-title'>
-                                        <Typography id='alert-title' variant='h6' component='h2' sx={{ mb: 1 }}>Watchlist alert</Typography>
+                                        <Typography id='alert-title' variant='h6' component='h2' sx={{ mb: 1 }}>{text.alertTitle}</Typography>
                                         <AlertThresholdEditor
                                             key={`${market.key}-${itemId}`}
                                             workspaceId={workspaceId} marketKey={market.key} itemId={itemId}

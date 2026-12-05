@@ -3,7 +3,7 @@
 
 import { ChangeEvent, useState } from 'react';
 import { Alert, Box, Button, Checkbox, FormControlLabel, MenuItem, TextField, Typography } from '@mui/material';
-import { formatDateTime } from '../../marketFormat';
+import { useSourcesLabels } from '../useSourcesLabels';
 import { PreviewSavedPrices, SavedPricesPreview } from '../SavedPricePreviewing/SavedPricePreviewing';
 import { ImportSavedPrices } from './SavedPriceImporting';
 
@@ -20,11 +20,13 @@ interface ChosenFile {
 const maxFileBytes = 16 * 1024 * 1024;
 const maxItems = 25000;
 const validScopePart = /^[a-z0-9][a-z0-9 -]{0,39}$/i;
-const validationMessage = (outcome: { isAuthorized: boolean; isValid: boolean; validationResults: { message?: string }[] }, fallback: string) =>
-    !outcome.isAuthorized ? 'You are not authorized to import market prices.'
+const validationMessage = (outcome: { isAuthorized: boolean; isValid: boolean; validationResults: { message?: string }[] }, fallback: string, notAuthorized: string) =>
+    !outcome.isAuthorized ? notAuthorized
         : !outcome.isValid ? outcome.validationResults.map(result => result.message).filter(Boolean).join(' ') || fallback : fallback;
 
 export const SavedPriceImportPanel = ({ sourceId }: SavedPriceImportPanelProps) => {
+    const { text: sources, format, dateTime: formatDateTime } = useSourcesLabels();
+    const text = sources.savedImport;
     const [previewCommand] = PreviewSavedPrices.use();
     const [importCommand] = ImportSavedPrices.use();
     const [file, setFile] = useState<ChosenFile>();
@@ -57,7 +59,7 @@ export const SavedPriceImportPanel = ({ sourceId }: SavedPriceImportPanelProps) 
         reset();
         setMessage(undefined);
         if (chosen.size > maxFileBytes) {
-            setMessage({ severity: 'error', text: 'Choose a SavedVariables file no larger than 16 MiB.' });
+            setMessage({ severity: 'error', text: text.tooLarge });
             return;
         }
         setBusy(true);
@@ -69,10 +71,10 @@ export const SavedPriceImportPanel = ({ sourceId }: SavedPriceImportPanelProps) 
             if (outcome.isSuccess && outcome.response) {
                 setFile({ name: chosen.name, content, preview: outcome.response });
             } else {
-                setMessage({ severity: 'error', text: validationMessage(outcome, 'The saved prices could not be read.') });
+                setMessage({ severity: 'error', text: validationMessage(outcome, text.readFailed, text.notAuthorized) });
             }
         } catch {
-            setMessage({ severity: 'error', text: 'The saved prices could not be read.' });
+            setMessage({ severity: 'error', text: text.readFailed });
         } finally {
             previewCommand.content = '';
             setBusy(false);
@@ -93,13 +95,13 @@ export const SavedPriceImportPanel = ({ sourceId }: SavedPriceImportPanelProps) 
             importCommand.confirmed = confirmed;
             const outcome = await importCommand.execute();
             if (outcome.isSuccess && outcome.response) {
-                setMessage({ severity: 'success', text: `Imported ${outcome.response.items} dated item asks; ${outcome.response.skippedRows} rows skipped.` });
+                setMessage({ severity: 'success', text: format.fill(text.imported, { items: outcome.response.items, skipped: outcome.response.skippedRows }) });
                 reset();
             } else {
-                setMessage({ severity: 'error', text: validationMessage(outcome, 'The saved prices could not be imported.') });
+                setMessage({ severity: 'error', text: validationMessage(outcome, text.importFailed, text.notAuthorized) });
             }
         } catch {
-            setMessage({ severity: 'error', text: 'The saved prices could not be imported.' });
+            setMessage({ severity: 'error', text: text.importFailed });
         } finally {
             importCommand.content = '';
             setBusy(false);
@@ -109,38 +111,38 @@ export const SavedPriceImportPanel = ({ sourceId }: SavedPriceImportPanelProps) 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             <Typography color='text.secondary'>
-                {classicEra ? 'Classic Era 1.15.9 only, with the Auctioneer compatibility fork v1.15.9.2. Not for WoW Forever.' : 'WoW Forever only, with Auction House DataBase v2.8.3.'}
-                {' Scan in game, log out or reload, then choose your own account-level SavedVariables file. Imported asks keep their scan time; they are not live prices or sales.'}
-                {!classicEra && ' Do not use files containing prices shared by other players or imported from elsewhere.'}
+                {classicEra ? text.classicOnly : text.foreverOnly}
+                {text.instructions}
+                {!classicEra && text.noShared}
             </Typography>
             <Box>
                 <Button component='label' variant='outlined' disabled={busy}>
-                    Choose {fileName}
+                    {format.fill(text.choose, { file: fileName })}
                     <input hidden type='file' accept='.lua' disabled={busy} onChange={event => void chooseFile(event)} />
                 </Button>
             </Box>
             {message && <Alert severity={message.severity}>{message.text}</Alert>}
             {file && <>
                 <Typography variant='body2'>{file.name} · {file.preview.label} · {file.preview.schema}</Typography>
-                <TextField select label='Auction-house key in the file' value={boardKey} disabled={busy}
+                <TextField select label={text.key} value={boardKey} disabled={busy}
                     onChange={event => { setBoardKey(event.target.value); setConfirmed(false); }}>
-                    <MenuItem value=''>Choose one key</MenuItem>
+                    <MenuItem value=''>{text.chooseKey}</MenuItem>
                     {file.preview.boards.map(candidate => <MenuItem key={candidate.key} value={candidate.key}>{candidate.key}</MenuItem>)}
                 </TextField>
                 {board && <>
                     <Typography variant='body2'>
-                        {board.items} item asks, observed {formatDateTime(board.oldestObservedAt)} to {formatDateTime(board.newestObservedAt)}. {board.skippedRows} rows skipped.
+                        {format.fill(text.summary, { items: board.items, from: formatDateTime(board.oldestObservedAt), to: formatDateTime(board.newestObservedAt), skipped: board.skippedRows })}
                     </Typography>
-                    {board.items > maxItems && <Alert severity='warning'>This key exceeds the 25,000 item import limit. No partial import is made.</Alert>}
+                    {board.items > maxItems && <Alert severity='warning'>{text.overLimit}</Alert>}
                     <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                        <TextField label='Market region' value={region} disabled={busy} onChange={event => { setRegion(event.target.value); setConfirmed(false); }} />
-                        <TextField label='Market ruleset' value={ruleset} disabled={busy} onChange={event => { setRuleset(event.target.value); setConfirmed(false); }}
-                            helperText={classicEra ? 'Use Classic Era followed by the realm name.' : 'Use the WoW Forever ruleset, such as PvE.'} />
-                        <TextField label='Market house' value={house} disabled={busy} onChange={event => { setHouse(event.target.value); setConfirmed(false); }} />
+                        <TextField label={text.region} value={region} disabled={busy} onChange={event => { setRegion(event.target.value); setConfirmed(false); }} />
+                        <TextField label={text.ruleset} value={ruleset} disabled={busy} onChange={event => { setRuleset(event.target.value); setConfirmed(false); }}
+                            helperText={classicEra ? text.rulesetClassic : text.rulesetForever} />
+                        <TextField label={text.house} value={house} disabled={busy} onChange={event => { setHouse(event.target.value); setConfirmed(false); }} />
                     </Box>
-                    <FormControlLabel label='This is my in-game scan from the supported addon version, and this file key belongs to the market I entered.'
+                    <FormControlLabel label={text.confirm}
                         control={<Checkbox checked={confirmed} disabled={busy} onChange={event => setConfirmed(event.target.checked)} />} />
-                    <Box><Button variant='contained' disabled={!canImport} onClick={() => void importPrices()}>Import dated asks</Button></Box>
+                    <Box><Button variant='contained' disabled={!canImport} onClick={() => void importPrices()}>{text.import}</Button></Box>
                 </>}
             </>}
         </Box>

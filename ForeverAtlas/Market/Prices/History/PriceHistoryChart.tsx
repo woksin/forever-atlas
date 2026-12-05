@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { Box, ToggleButton, ToggleButtonGroup, Typography, useTheme } from '@mui/material';
 import { HistoryPoint } from './History';
 import { ChartRange } from './ChartRange';
-import { formatDateTime, formatPrice } from '../../marketFormat';
+import { usePricesLabels } from '../usePricesLabels';
 
 export interface PriceHistoryChartProps {
     points: HistoryPoint[];
@@ -55,6 +55,7 @@ const runsOf = (samples: Sample[], maxGapMs: number): { time: number; value: num
 /** Price history as plain SVG: minimum ask and snapshot median over time, with gaps left open. */
 export const PriceHistoryChart = ({ points, isFixture }: PriceHistoryChartProps) => {
     const theme = useTheme();
+    const { text, format, price: formatPrice, dateTime: formatDateTime } = usePricesLabels();
     const [range, setRange] = useState(ChartRange.Week);
 
     const model = useMemo(() => {
@@ -100,27 +101,30 @@ export const PriceHistoryChart = ({ points, isFixture }: PriceHistoryChartProps)
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
-                <ToggleButtonGroup size='small' exclusive value={range} onChange={(_, next: ChartRange | null) => { if (next) setRange(next); }} aria-label='Chart range'>
-                    <ToggleButton value={ChartRange.Day}>24h</ToggleButton>
-                    <ToggleButton value={ChartRange.Week}>7d</ToggleButton>
-                    <ToggleButton value={ChartRange.All}>All</ToggleButton>
+                <ToggleButtonGroup size='small' exclusive value={range} onChange={(_, next: ChartRange | null) => { if (next) setRange(next); }} aria-label={text.chart.range}>
+                    <ToggleButton value={ChartRange.Day}>{text.chart.rangeDay}</ToggleButton>
+                    <ToggleButton value={ChartRange.Week}>{text.chart.rangeWeek}</ToggleButton>
+                    <ToggleButton value={ChartRange.All}>{text.chart.rangeAll}</ToggleButton>
                 </ToggleButtonGroup>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                    <Box sx={{ width: 18, height: 0, borderTop: `2px solid ${askColor}` }} /><Typography variant='caption'>Minimum ask</Typography>
+                    <Box sx={{ width: 18, height: 0, borderTop: `2px solid ${askColor}` }} /><Typography variant='caption'>{text.chart.minimumAsk}</Typography>
                 </Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                    <Box sx={{ width: 18, height: 0, borderTop: `2px dashed ${midColor}` }} /><Typography variant='caption'>Snapshot median</Typography>
+                    <Box sx={{ width: 18, height: 0, borderTop: `2px dashed ${midColor}` }} /><Typography variant='caption'>{text.chart.snapshotMedian}</Typography>
                 </Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                    <Box sx={{ width: 2, height: 10, bgcolor: 'warning.main' }} /><Typography variant='caption'>Observed, nothing listed</Typography>
+                    <Box sx={{ width: 2, height: 10, bgcolor: 'warning.main' }} /><Typography variant='caption'>{text.chart.nothingListed}</Typography>
                 </Box>
             </Box>
-            {!model ? <Typography color='text.secondary'>No history was observed for this item.</Typography> : (
+            {!model ? <Typography color='text.secondary'>{text.chart.noHistory}</Typography> : (
                 <>
                     <Box component='svg' viewBox={`0 0 ${width} ${height}`} role='img'
                         aria-label={model.empty
-                            ? 'Price history: nothing was listed in this range.'
-                            : `Price history${isFixture ? ' (fixture data)' : ''} from ${formatDateTime(new Date(model.start))} to ${formatDateTime(new Date(model.end))}: ${model.priced} priced observations between ${formatPrice(model.min)} and ${formatPrice(model.max)}.`}
+                            ? text.chart.ariaEmpty
+                            : format.fill(text.chart.aria, {
+                                fixture: isFixture ? text.chart.ariaFixture : '', start: formatDateTime(new Date(model.start)), end: formatDateTime(new Date(model.end)),
+                                count: model.priced, low: formatPrice(model.min), high: formatPrice(model.max),
+                            })}
                         sx={{ width: '100%', height: 'auto', maxHeight: 360, display: 'block' }}>
                         {!model.empty && model.ticks.map(tick => (
                             <g key={tick}>
@@ -137,17 +141,16 @@ export const PriceHistoryChart = ({ points, isFixture }: PriceHistoryChartProps)
                                 {model.lone.map(sample => <circle key={`${sample.time}-${sample.value}`} cx={model.x(sample.time)} cy={model.y(sample.value)} r={2.5} fill={askColor} />)}
                                 {model.unlisted.map(point => (
                                     <line key={point.time} x1={model.x(point.time)} x2={model.x(point.time)} y1={margin.top + plotHeight - 10} y2={margin.top + plotHeight} stroke={theme.palette.warning.main} strokeWidth={2}>
-                                        <title>{`${formatDateTime(new Date(point.time))}: observed, nothing listed`}</title>
+                                        <title>{format.fill(text.chart.unlistedPoint, { time: formatDateTime(new Date(point.time)) })}</title>
                                     </line>
                                 ))}
                             </>
                         )}
-                        {model.empty && <text x={width / 2} y={height / 2} textAnchor='middle' fontSize={13} fill={theme.palette.text.secondary}>Observed, but nothing was listed in this range</text>}
+                        {model.empty && <text x={width / 2} y={height / 2} textAnchor='middle' fontSize={13} fill={theme.palette.text.secondary}>{text.chart.emptyInRange}</text>}
                     </Box>
                     <Typography variant='caption' color='text.secondary'>
-                        {model.visible.length} observations in range. Breaks in a line are periods without a price: either nothing was listed or the source delivered nothing.
-                        Nothing is interpolated. The price axis is fitted to the observed range and does not start at zero.
-                        {isFixture ? ' This series is synthetic fixture data.' : ''}
+                        {format.fill(text.chart.note, { count: model.visible.length })}
+                        {isFixture ? text.chart.fixtureNote : ''}
                     </Typography>
                 </>
             )}

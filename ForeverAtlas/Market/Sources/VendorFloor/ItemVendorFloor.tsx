@@ -5,14 +5,16 @@ import { Guid } from '@cratis/fundamentals';
 import { Metric, Money } from '../../../Design/Planning';
 import { QueryState } from '../../../Design/QueryState';
 import { VendorFloorEvidence } from '../../../Economy/Pricing/VendorFloorEvidence';
+import { useSourcesLabels } from '../useSourcesLabels';
 import { VendorFloorForItem } from '../../../Inventory/ItemCatalog/VendorFloor/VendorFloor';
 
 export const ItemVendorFloor = ({ workspaceId, itemId }: { workspaceId: Guid; itemId: number }) => {
+    const { text } = useSourcesLabels();
     const [result] = VendorFloorForItem.use({ workspaceId, itemId });
     const quote = result.data[0]?.quote;
     return <QueryState {...result}>
         {result.hasData && <>
-            <Metric label='Vendor floor per unit' value={<Money copper={quote?.unitCopper} />} hint='NPC sell value in this workspace, not an auction quote.' />
+            <Metric label={text.vendor.perUnit} value={<Money copper={quote?.unitCopper} />} hint={text.vendor.hint} />
             <VendorFloorEvidence quote={quote} />
         </>}
     </QueryState>;

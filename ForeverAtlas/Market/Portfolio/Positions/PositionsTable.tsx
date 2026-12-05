@@ -7,7 +7,7 @@ import { PositionsInMarket } from './Positions';
 import { ReferenceMark } from '../ReferenceMark';
 import { QueryState } from '../../../Design/QueryState';
 import { FreshnessChip } from '../../MarketChips';
-import { formatPrice, formatQuantity } from '../../marketFormat';
+import { usePortfolioLabels } from '../usePortfolioLabels';
 
 export interface PositionsTableProps {
     workspaceId: string;
@@ -17,17 +17,22 @@ export interface PositionsTableProps {
 
 const numeric = { fontVariantNumeric: 'tabular-nums' } as const;
 
-const Signed = ({ copper }: { copper?: number }) => (
-    <Typography variant='body2' component='span' sx={{ ...numeric, color: copper == null || copper === 0 ? 'text.secondary' : copper > 0 ? 'success.main' : 'error.main' }}>
-        {copper == null ? 'Unknown' : `${copper > 0 ? '+' : ''}${formatPrice(copper)}`}
-    </Typography>
-);
+const Signed = ({ copper }: { copper?: number }) => {
+    const { text, price: formatPrice } = usePortfolioLabels();
+    return (
+        <Typography variant='body2' component='span' sx={{ ...numeric, color: copper == null || copper === 0 ? 'text.secondary' : copper > 0 ? 'success.main' : 'error.main' }}>
+            {copper == null ? text.common.unknown : `${copper > 0 ? '+' : ''}${formatPrice(copper)}`}
+        </Typography>
+    );
+};
 
 /**
  * Positions built from manual trade entries. Realized profit is a fact from those entries; the unrealized mark is an estimate
  * against a reference price and is kept in separate columns and a separate total.
  */
 export const PositionsTable = ({ workspaceId, marketKey, marks }: PositionsTableProps) => {
+    const { text, format, price: formatPrice, quantity: formatQuantity } = usePortfolioLabels();
+    const labels = text.positions;
     const [result] = PositionsInMarket.use({ workspaceId: Guid.parse(workspaceId), marketKey });
     const markOf = new Map(marks.map(mark => [mark.itemId, mark]));
     const rows = [...result.data].sort((a, b) => a.itemName.localeCompare(b.itemName)).map(position => {
@@ -46,46 +51,46 @@ export const PositionsTable = ({ workspaceId, marketKey, marks }: PositionsTable
     const anyFixture = heldRows.some(row => row.mark?.isFixture);
 
     return (
-        <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={rows.length === 0} emptyMessage='No trades recorded in this market yet.'>
+        <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={rows.length === 0} emptyMessage={labels.empty}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
                     <Paper variant='outlined' sx={{ p: 1.5, flex: '1 1 220px' }}>
-                        <Typography variant='caption' color='text.secondary' component='div'>Realized profit — from your entries</Typography>
+                        <Typography variant='caption' color='text.secondary' component='div'>{labels.realizedTitle}</Typography>
                         <Typography variant='h6' component='div'><Signed copper={realizedTotal} /></Typography>
-                        <Typography variant='caption' color='text.secondary'>Net proceeds minus the cost basis of what was sold.</Typography>
+                        <Typography variant='caption' color='text.secondary'>{labels.realizedNote}</Typography>
                     </Paper>
                     <Paper variant='outlined' sx={{ p: 1.5, flex: '1 1 220px' }}>
-                        <Typography variant='caption' color='text.secondary' component='div'>Capital tied up — cost basis held</Typography>
+                        <Typography variant='caption' color='text.secondary' component='div'>{labels.capitalTitle}</Typography>
                         <Typography variant='h6' component='div' sx={numeric}>{formatPrice(basisTotal)}</Typography>
-                        <Typography variant='caption' color='text.secondary'>Weighted-average cost of the units still held.</Typography>
+                        <Typography variant='caption' color='text.secondary'>{labels.capitalNote}</Typography>
                     </Paper>
                     <Paper variant='outlined' sx={{ p: 1.5, flex: '1 1 220px' }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                            <Typography variant='caption' color='text.secondary'>Unrealized mark</Typography>
-                            <Chip size='small' variant='outlined' label='ESTIMATE' />
-                            {anyFixture && <Chip size='small' color='warning' label='FIXTURE PRICES' />}
+                            <Typography variant='caption' color='text.secondary'>{labels.unrealizedTitle}</Typography>
+                            <Chip size='small' variant='outlined' label={labels.estimate} />
+                            {anyFixture && <Chip size='small' color='warning' label={labels.fixturePrices} />}
                         </Box>
-                        <Typography variant='h6' component='div'>{heldRows.length === 0 ? '—' : unmarked === heldRows.length ? 'Unknown' : <Signed copper={unrealizedKnown} />}</Typography>
+                        <Typography variant='h6' component='div'>{heldRows.length === 0 ? '—' : unmarked === heldRows.length ? text.common.unknown : <Signed copper={unrealizedKnown} />}</Typography>
                         <Typography variant='caption' color='text.secondary'>
-                            Against the 7-day reference median; not a sale price and before any fees.
-                            {unmarked > 0 && unmarked < heldRows.length ? ` Excludes ${unmarked} position(s) without a reference price.` : ''}
+                            {labels.unrealizedNote}
+                            {unmarked > 0 && unmarked < heldRows.length ? format.fill(labels.excludes, { count: unmarked }) : ''}
                         </Typography>
                     </Paper>
                 </Box>
                 <TableContainer component={Paper} variant='outlined'>
-                    <Table size='small' aria-label='Positions'>
+                    <Table size='small' aria-label={labels.tableLabel}>
                         <TableHead>
                             <TableRow>
-                                <TableCell>Item</TableCell>
-                                <TableCell align='right'>Held</TableCell>
-                                <TableCell align='right'>Average cost</TableCell>
-                                <TableCell align='right'>Cost basis</TableCell>
-                                <TableCell align='right'>Realized (fact)</TableCell>
-                                <TableCell align='right'>Reference (estimate)</TableCell>
-                                <TableCell align='right'>Unrealized (estimate)</TableCell>
-                                <TableCell>Reference age</TableCell>
-                                <TableCell align='right'>Bought / sold</TableCell>
-                                <TableCell align='right'>Fees entered</TableCell>
+                                <TableCell>{labels.headings.item}</TableCell>
+                                <TableCell align='right'>{labels.headings.held}</TableCell>
+                                <TableCell align='right'>{labels.headings.averageCost}</TableCell>
+                                <TableCell align='right'>{labels.headings.costBasis}</TableCell>
+                                <TableCell align='right'>{labels.headings.realized}</TableCell>
+                                <TableCell align='right'>{labels.headings.reference}</TableCell>
+                                <TableCell align='right'>{labels.headings.unrealized}</TableCell>
+                                <TableCell>{labels.headings.referenceAge}</TableCell>
+                                <TableCell align='right'>{labels.headings.boughtSold}</TableCell>
+                                <TableCell align='right'>{labels.headings.fees}</TableCell>
                             </TableRow>
                         </TableHead>
                         <TableBody>
@@ -96,19 +101,17 @@ export const PositionsTable = ({ workspaceId, marketKey, marks }: PositionsTable
                                     <TableCell align='right' sx={numeric}>{held ? formatPrice(Math.round(position.costBasisCopper / position.quantity)) : '—'}</TableCell>
                                     <TableCell align='right' sx={numeric}>{held ? formatPrice(position.costBasisCopper) : '—'}</TableCell>
                                     <TableCell align='right'><Signed copper={position.realizedProfitCopper} /></TableCell>
-                                    <TableCell align='right' sx={numeric}>{held ? (mark?.referenceCopper != null ? formatPrice(mark.referenceCopper) : 'Unknown') : '—'}</TableCell>
+                                    <TableCell align='right' sx={numeric}>{held ? (mark?.referenceCopper != null ? formatPrice(mark.referenceCopper) : text.common.unknown) : '—'}</TableCell>
                                     <TableCell align='right'>{held ? <Signed copper={unrealized} /> : '—'}</TableCell>
                                     <TableCell>{held && mark?.referenceCopper != null ? <FreshnessChip observedAt={mark.observedAt} /> : '—'}</TableCell>
-                                    <TableCell align='right' sx={numeric}>{formatQuantity(position.boughtQuantity)} / {formatQuantity(position.soldQuantity)}</TableCell>
+                                    <TableCell align='right' sx={numeric}>{format.fill(labels.boughtSoldValue, { bought: formatQuantity(position.boughtQuantity), sold: formatQuantity(position.soldQuantity) })}</TableCell>
                                     <TableCell align='right' sx={numeric}>{formatPrice(position.totalFeesCopper)}</TableCell>
                                 </TableRow>
                             ))}
                         </TableBody>
                     </Table>
                 </TableContainer>
-                <Typography variant='caption' color='text.secondary'>
-                    Cost basis method: weighted average. Positions come only from trades you enter here; nothing is read from the game or bought, posted or cancelled for you.
-                </Typography>
+                <Typography variant='caption' color='text.secondary'>{labels.method}                </Typography>
             </Box>
         </QueryState>
     );

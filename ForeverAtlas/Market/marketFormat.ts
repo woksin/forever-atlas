@@ -20,29 +20,29 @@ export const freshnessOf = (observedAt: Date | string | undefined, now: Date = n
 };
 
 /** Compact price: `12g 34s 56c`, dropping leading zero units. Missing stays missing; it is never shown as zero. */
-export const formatPrice = (copper: number | undefined | null): string => {
+export const formatPrice = (copper: number | undefined | null, locale = 'en-US'): string => {
     if (copper === undefined || copper === null) return '—';
     const sign = copper < 0 ? '−' : '';
     const value = Math.abs(Math.round(copper));
     const gold = Math.floor(value / 10000);
     const silver = Math.floor((value % 10000) / 100);
     const rest = value % 100;
-    if (gold > 0) return `${sign}${gold.toLocaleString('en-US')}g ${silver}s ${rest}c`;
+    if (gold > 0) return `${sign}${gold.toLocaleString(locale)}g ${silver}s ${rest}c`;
     if (silver > 0) return `${sign}${silver}s ${rest}c`;
     return `${sign}${rest}c`;
 };
 
-export const formatQuantity = (quantity: number | undefined | null): string =>
-    quantity === undefined || quantity === null ? '—' : quantity.toLocaleString('en-US');
+export const formatQuantity = (quantity: number | undefined | null, locale = 'en-US'): string =>
+    quantity === undefined || quantity === null ? '—' : quantity.toLocaleString(locale);
 
-export const formatPercent = (percent: number | undefined | null): string => {
+export const formatPercent = (percent: number | undefined | null, locale = 'en-US'): string => {
     if (percent === undefined || percent === null) return '—';
     const rounded = Math.round(percent * 10) / 10;
-    return `${rounded > 0 ? '+' : rounded < 0 ? '−' : ''}${Math.abs(rounded).toFixed(1)}%`;
+    return `${rounded > 0 ? '+' : rounded < 0 ? '−' : ''}${new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false }).format(Math.abs(rounded))}%`;
 };
 
-export const formatDateTime = (value: Date | string | undefined): string =>
-    value ? new Date(value).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Never';
+export const formatDateTime = (value: Date | string | undefined, locale?: string, never = 'Never'): string =>
+    value ? new Date(value).toLocaleString(locale, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : never;
 
 /** Parses `12g 34s 56c`, `12g`, `34s` or a plain copper number. Returns undefined when the text is not a price. */
 export const parsePrice = (text: string): number | undefined => {
