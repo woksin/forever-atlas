@@ -4,7 +4,8 @@
 import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Alert, Box, Chip, MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
-import { AvailableSeries, ForecastForItem } from './Viewing';
+import { ForecastForItem, ForecastSeries } from './Viewing';
+import { SeriesPicker } from './SeriesPicker';
 import { ForecastHorizon } from '../../ForecastHorizon';
 import { ForecastUnavailableReason } from '../ForecastUnavailableReason';
 import { forecastingText } from '../../forecastingText';
@@ -57,10 +58,8 @@ export const ForecastPanel = () => {
     const { confidenceLabels, confidenceReasonLabels, horizonLabels, percent, unavailableLabels, verdictLabels } = useForecastLabels();
     const instant = (value: Date | string | null | undefined) => value == null ? common.unknown : formatInstant(value);
     const money = (copper: number) => formatCopper(copper, format.locale);
-    const [seriesList] = AvailableSeries.use();
-    const [pick, setPick] = useState('');
+    const [chosen, setChosen] = useState<ForecastSeries>();
     const [horizon, setHorizon] = useState<ForecastHorizon>(ForecastHorizon.oneDay);
-    const chosen = seriesList.data.find(s => `${s.market}|${s.item}` === pick);
     const [result] = ForecastForItem.when(!!chosen).use(chosen ? { market: chosen.market as never, item: chosen.item as never, horizon } : undefined);
     const data = result.data;
     const view = data && chosen && data.market === chosen.market && data.item === chosen.item && data.horizon === horizon ? data : undefined;
@@ -69,16 +68,12 @@ export const ForecastPanel = () => {
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <QueryState isPerforming={seriesList.isPerforming} hasData={seriesList.hasData} isAuthorized={seriesList.isAuthorized} isSuccess={seriesList.isSuccess} isEmpty={seriesList.data.length === 0} emptyMessage={common.noSeries}>
-                <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
-                    <TextField select size='small' label={common.series} value={chosen ? pick : ''} onChange={e => setPick(e.target.value)} helperText={common.seriesHelp} sx={{ minWidth: 280 }}>
-                        {seriesList.data.map(s => <MenuItem key={`${s.market}|${s.item}`} value={`${s.market}|${s.item}`}>{format.fill(common.seriesOption, { item: s.itemName, market: s.marketName })}{s.isFixture ? common.fixtureSuffix : ''}</MenuItem>)}
-                    </TextField>
-                    <TextField select size='small' label={common.horizon} value={horizon} onChange={e => setHorizon(Number(e.target.value) as ForecastHorizon)} sx={{ minWidth: 140 }}>
-                        {(Object.entries(horizonLabels) as [string, string][]).map(([value, label]) => <MenuItem key={value} value={Number(value)}>{label}</MenuItem>)}
-                    </TextField>
-                </Box>
-            </QueryState>
+            <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'start' }}>
+                <SeriesPicker chosen={chosen} onChoose={setChosen} />
+                <TextField select size='small' label={common.horizon} value={horizon} onChange={e => setHorizon(Number(e.target.value) as ForecastHorizon)} sx={{ minWidth: 140 }}>
+                    {(Object.entries(horizonLabels) as [string, string][]).map(([value, label]) => <MenuItem key={value} value={Number(value)}>{label}</MenuItem>)}
+                </TextField>
+            </Box>
             {chosen && (
                 <QueryState isPerforming={result.isPerforming} hasData={!!view} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!view} emptyMessage={forecast.noHistory}>
                     {view && (

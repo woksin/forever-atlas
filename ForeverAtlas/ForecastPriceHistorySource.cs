@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using ForeverAtlas.Forecasting;
 using ForeverAtlas.Forecasting.Fixture;
 using ForeverAtlas.Market.Prices.History;
@@ -12,6 +13,13 @@ internal sealed class ForecastPriceHistorySource(MarketPriceHistorySource market
     /// <inheritdoc/>
     public async Task<IReadOnlyList<PriceSeriesDescriptor>> ListSeries(CancellationToken cancellationToken) =>
         [.. await market.ListSeries(cancellationToken), .. await fixture.ListSeries(cancellationToken)];
+
+    /// <inheritdoc/>
+    public async IAsyncEnumerable<PriceSeriesDescriptor> BrowseSeries([EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        await foreach (var series in fixture.BrowseSeries(cancellationToken)) yield return series;
+        await foreach (var series in market.BrowseSeries(cancellationToken)) yield return series;
+    }
 
     /// <inheritdoc/>
     public Task<PriceHistory?> GetHistory(PriceSeriesKey key, DateTimeOffset from, DateTimeOffset until, CancellationToken cancellationToken) =>

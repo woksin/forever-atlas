@@ -5,9 +5,11 @@ import { FormEvent, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Alert, Box, Button, Chip, MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { RequestBacktest } from './Requesting/Requesting';
-import { BacktestsInWorkspace } from './Listing/Listing';
+import { BacktestRun, BacktestsInWorkspace } from './Listing/Listing';
+import { CancelBacktest } from './Cancelling/Cancelling';
 import { BacktestStatus } from './Listing/BacktestStatus';
-import { AvailableSeries } from '../Baselines/Viewing/Viewing';
+import { ForecastSeries } from '../Baselines/Viewing/Viewing';
+import { SeriesPicker } from '../Baselines/Viewing/SeriesPicker';
 import { ForecastHorizon } from '../ForecastHorizon';
 import { NaiveVerdict } from '../Baselines/NaiveVerdict';
 import { forecastingText } from '../forecastingText';
@@ -28,15 +30,16 @@ export const BacktestPanel = () => {
     const instant = (value: Date | string | null | undefined) => value == null ? common.unknown : formatInstant(value);
     const { selected } = useSelectedWorkspace();
     const [command] = RequestBacktest.use();
-    const [seriesList] = AvailableSeries.use();
-    const [pick, setPick] = useState('');
+    const [cancelCommand] = CancelBacktest.use();
+    const [cancelling, setCancelling] = useState(false);
+    const [cancelError, setCancelError] = useState(false);
+    const [chosen, setChosen] = useState<ForecastSeries>();
     const [horizon, setHorizon] = useState<ForecastHorizon>(ForecastHorizon.oneDay);
     const [from, setFrom] = useState(toInput(new Date(Date.now() - 14 * 86400_000)));
     const [to, setTo] = useState(toInput(new Date()));
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string>();
     const [runs] = BacktestsInWorkspace.when(!!selected).use(selected ? { workspaceId: selected.id } : undefined);
-    const chosen = seriesList.data.find(s => `${s.market}|${s.item}` === pick);
 
     const submit = async (event: FormEvent) => {
         event.preventDefault();
@@ -54,17 +57,23 @@ export const BacktestPanel = () => {
         setBusy(false);
     };
 
+    const cancel = async (run: BacktestRun) => {
+        if (!selected || cancelling) return;
+        setCancelling(true);
+        cancelCommand.workspaceId = selected.id;
+        cancelCommand.backtestId = run.id;
+        setCancelError(!!await runCommand(cancelCommand, backtest.cancelFailed));
+        setCancelling(false);
+    };
+
     const sorted = [...runs.data].sort((a, b) => new Date(b.requestedAt).getTime() - new Date(a.requestedAt).getTime());
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Alert severity='info'>{backtest.intro}</Alert>
+            {cancelError && <Alert severity='error'>{backtest.cancelFailed}</Alert>}
             <Box component='form' onSubmit={submit} sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
-                <QueryState isPerforming={seriesList.isPerforming} hasData={seriesList.hasData} isAuthorized={seriesList.isAuthorized} isSuccess={seriesList.isSuccess} isEmpty={seriesList.data.length === 0} emptyMessage={common.noSeries}>
-                    <TextField select size='small' label={common.series} value={chosen ? pick : ''} onChange={e => setPick(e.target.value)} helperText={common.seriesHelp} sx={{ minWidth: 260 }}>
-                        {seriesList.data.map(s => <MenuItem key={`${s.market}|${s.item}`} value={`${s.market}|${s.item}`}>{format.fill(common.seriesOption, { item: s.itemName, market: s.marketName })}{s.isFixture ? common.fixtureSuffix : ''}</MenuItem>)}
-                    </TextField>
-                </QueryState>
+                <SeriesPicker chosen={chosen} onChoose={setChosen} />
                 <TextField select size='small' label={common.horizon} value={horizon} onChange={e => setHorizon(Number(e.target.value) as ForecastHorizon)} sx={{ minWidth: 130 }}>
                     {(Object.entries(horizonLabels) as [string, string][]).map(([value, label]) => <MenuItem key={value} value={Number(value)}>{label}</MenuItem>)}
                 </TextField>
@@ -78,10 +87,11 @@ export const BacktestPanel = () => {
                     <Paper key={run.id.toString()} variant='outlined' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
                             <Chip size='small' color={run.status === BacktestStatus.failed ? 'error' : run.status === BacktestStatus.completed ? 'success' : 'default'} label={statusLabels[run.status]} />
+                            {run.status === BacktestStatus.requested && <Button size='small' disabled={cancelling} onClick={() => void cancel(run)}>{backtest.cancel}</Button>}
                             {run.isFixture && <Chip size='small' color='warning' variant='outlined' label={common.fixtureData} />}
                             <Typography variant='body2'>{format.fill(backtest.summary, { horizon: horizonLabels[run.horizon], from: instant(run.from), to: instant(run.to), items: [...run.items].join(', '), requested: instant(run.requestedAt) })}</Typography>
                         </Box>
-                        <Typography variant='body2' color='text.secondary'>{format.fill(backtest.source, { source: run.sourceLabel ?? seriesList.data.find(s => s.market === run.market)?.marketName ?? run.market })}</Typography>
+                        <Typography variant='body2' color='text.secondary'>{format.fill(backtest.source, { source: run.sourceLabel ?? (chosen?.market === run.market ? chosen.marketName : run.market) })}</Typography>
                         {run.status === BacktestStatus.failed && run.failureReason != null && <Alert severity='warning'>{failureLabels[run.failureReason]}</Alert>}
                         {run.status === BacktestStatus.completed && (
                             <TableContainer>

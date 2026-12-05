@@ -14,6 +14,43 @@ public record ForecastSeries(MarketKey Market, string MarketName, PriceItemKey I
             .Select(series => new ForecastSeries(series.Market, series.MarketName, series.Item, series.ItemName, series.IsFixture));
 }
 
+/// <summary>A fixed-size page of matching series for the Forecasting pickers.</summary>
+[ReadModel]
+public record ForecastSeriesPage(ForecastSeries[] Series, string Term, int Page, bool HasNext)
+{
+    const int PageSize = 25;
+    const int MaxPage = 999;
+    const int MaxTermLength = 80;
+
+    public static async Task<ForecastSeriesPage> SearchSeries(string? term, int page, IPriceHistorySource prices)
+    {
+        var search = term?.Trim() ?? string.Empty;
+        search = search[..Math.Min(search.Length, MaxTermLength)];
+        page = Math.Clamp(page, 0, MaxPage);
+        var skip = page * PageSize;
+        var found = new List<ForecastSeries>(PageSize);
+        await foreach (var series in prices.BrowseSeries(CancellationToken.None))
+        {
+            if (!Matches(series, search)) continue;
+            if (skip > 0)
+            {
+                skip--;
+                continue;
+            }
+
+            if (found.Count == PageSize) return new([.. found], search, page, page < MaxPage);
+            found.Add(new(series.Market, series.MarketName, series.Item, series.ItemName, series.IsFixture));
+        }
+
+        return new([.. found], search, page, false);
+    }
+
+    static bool Matches(PriceSeriesDescriptor series, string term) =>
+        series.ItemName.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+        series.MarketName.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+        series.Item.Value.Contains(term, StringComparison.OrdinalIgnoreCase);
+}
+
 /// <summary>
 /// One model's forecast next to its record against naive on this series and horizon.
 /// </summary>

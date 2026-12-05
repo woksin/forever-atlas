@@ -19,6 +19,7 @@ type Age = Source['bags'];
 const ready = 0;
 const bindingUnknown = 1;
 const bound = 2;
+const keptForReserve = 5;
 
 /** Localized text of the mail plan. Statuses and keep reasons are indexed by the MailLineStatus and MailKeepReason enums. */
 const useMailPlanText = () => {
@@ -52,6 +53,14 @@ const useMailPlanText = () => {
     return { text, format, quantity, keepLabel, ageLabel, where };
 };
 
+const ReserveLocation = ({ line }: { line: Line }) => {
+    const { text, format, quantity } = useMailPlanText();
+    const bank = line.quantity - line.inBags;
+    if (bank <= 0) return text.reserve.bags;
+    if (line.inBags <= 0) return text.reserve.bank;
+    return format.fill(text.reserve.split, { bags: quantity(line.inBags), bank: quantity(bank) });
+};
+
 const Lines = ({ lines, names, label }: { lines: Line[]; names: ItemNames; label: string }) => {
     const { text, format, quantity, keepLabel, where } = useMailPlanText();
     return (
@@ -67,27 +76,30 @@ const Lines = ({ lines, names, label }: { lines: Line[]; names: ItemNames; label
                 </TableRow>
             </TableHead>
             <TableBody>
-                {lines.map(line => (
-                    <TableRow key={`${line.itemId}:${Number(line.status)}`}>
+                {lines.map(line => {
+                    const status = Number(line.status);
+                    const reserveLine = status === keptForReserve;
+                    return <TableRow key={`${line.itemId}:${status}`}>
                         <TableCell component='th' scope='row'><ItemLabel itemId={line.itemId} names={names} /></TableCell>
                         <TableCell align='right'>
                             {quantity(line.quantity)}
-                            {line.keptOnSource > 0 && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{keepLabel(line)}</Typography>}
+                            {!reserveLine && line.keptOnSource > 0 && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{keepLabel(line)}</Typography>}
                             {line.neededByPlan != null && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{format.fill(text.neededByPlan, { plan: line.planName, quantity: quantity(line.neededByPlan) })}</Typography>}
                         </TableCell>
-                        <TableCell>{where(line)}</TableCell>
+                        <TableCell>{reserveLine ? <ReserveLocation line={line} /> : where(line)}</TableCell>
                         <TableCell>
                             {line.destinationName}
                             {line.ruleName && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{format.fill(text.rule, { name: line.ruleName })}</Typography>}
                         </TableCell>
                         <TableCell>
-                            <Chip size='small' variant={Number(line.status) === ready ? 'filled' : 'outlined'} color={Number(line.status) === ready ? 'success' : 'warning'}
-                                label={text.statuses[Number(line.status)] ?? text.statusUnknown} />
-                            {line.reason && Number(line.status) !== bindingUnknown && Number(line.status) !== bound && <Typography variant='caption' sx={{ display: 'block' }}>{line.reason}</Typography>}
-                            {line.scopeBlockers && line.scopeBlockers !== line.reason && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{line.scopeBlockers}</Typography>}
+                            <Chip size='small' variant={status === ready ? 'filled' : 'outlined'} color={status === ready ? 'success' : 'warning'}
+                                label={reserveLine ? text.reserve.held : text.statuses[status] ?? text.statusUnknown} />
+                            {reserveLine && line.keepNote && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{line.keepNote}</Typography>}
+                            {line.reason && status !== bindingUnknown && status !== bound && <Typography variant='caption' sx={{ display: 'block' }}>{line.reason}</Typography>}
+                            {!reserveLine && line.scopeBlockers && line.scopeBlockers !== line.reason && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{line.scopeBlockers}</Typography>}
                         </TableCell>
-                    </TableRow>
-                ))}
+                    </TableRow>;
+                })}
             </TableBody>
         </Table>
     </TableContainer>
