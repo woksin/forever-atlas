@@ -11,3 +11,7 @@ Atlas reads `ATTAccountWideData[category][id]` and `ATTCharacterData[GUID][categ
 Expand a category to see the saved collected IDs. Account counts can overlap character counts. An absent character, category or ID does not prove non-collection, and an empty category means only that the file reports no collected IDs in that cache. Atlas does not cross-link to mount journal observations, change goals, infer percentages or use the ATT catalog.
 
 The file must be literal UTF-8 Lua, at most 16 MiB. [ADR 0105](../decisions/0105-att-collection-observations.md) lists the exact fields, accepted markers and parser limits.
+
+## Item sources and drops (B-322)
+
+Atlas does not bundle an ATT item-source database. The addon code is MIT at the pin above, but the Forever database includes item-to-creature links sourced from Wowhead, and redistribution rights for the proposed extract were not established. This does not affect collection imports. See [ADR 0110](../decisions/0110-att-item-source-licence.md) for the evidence and what would unblock the lookup.
