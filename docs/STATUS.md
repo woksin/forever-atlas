@@ -191,6 +191,8 @@ Track implementation pending integration verification. Advisor chat stays off un
 B-303 adds **Assistant proposals** in `/advisor`: separately opt in to local MCP proposals for one Agenda reminder or manual collection goal at a time. Approve the exact preview to run the existing command, reject it, or let it expire after 24 hours. See [ADR 0081](decisions/0081-h-mcp-write-proposals.md). Build, protocol, SQLite replay and approval behavior are unverified.
 ## M7 — Progression
 
+**B-322 (blocked)**: The pinned AllTheThings addon code is MIT, but redistribution rights for the proposed item-source extract were not established. No dataset or lookup ships. See [ADR 0110](decisions/0110-att-item-source-licence.md).
+
 **Not built, not tested, not verified.** Branch `track/progression` was written without running a build, specs, generated proxies or the UI. Treat it as unverified code.
 
 **What exists (code under `ForeverAtlas/Progression/`):**
