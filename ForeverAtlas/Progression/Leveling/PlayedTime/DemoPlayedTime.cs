@@ -5,20 +5,26 @@ namespace ForeverAtlas.Progression.Leveling.PlayedTime;
 /// <summary>Synthetic snapshots for the demo workspace. The numbers are invented and are not game data.</summary>
 public static class DemoPlayedTime
 {
-    /// <summary>Two sessions with a level-up and two played-time observations, ending at <paramref name="observedAt"/>.</summary>
+    /// <summary>Three level starts and played-time observations for two completed levels, ending at <paramref name="observedAt"/>.</summary>
     public static ExportedPlayedTime Leveling(string key, int level, DateTimeOffset observedAt)
     {
         var first = observedAt.AddDays(-2);
         var second = observedAt.AddHours(-3);
         ObservedProgressSnapshot[] snapshots =
         [
-            new($"{key}-1", ProgressSnapshotReason.Login, first, 1, level - 1, 9_000, 21_000),
-            new($"{key}-2", ProgressSnapshotReason.Played, first.AddMinutes(1), 2, level - 1, 9_050, 21_000, null, 90_000, 5_400),
-            new($"{key}-3", ProgressSnapshotReason.LevelUp, first.AddHours(2), 3, level, 300, 22_400),
-            new($"{key}-4", ProgressSnapshotReason.Logout, first.AddHours(3), 4, level, 4_800, 22_400),
-            new($"{key}-5", ProgressSnapshotReason.Login, second, 5, level, 4_800, 22_400, 3_000),
-            new($"{key}-6", ProgressSnapshotReason.Played, observedAt.AddMinutes(-5), 6, level, 15_200, 22_400, null, 111_240, 14_100),
-            new($"{key}-7", ProgressSnapshotReason.Logout, observedAt, 7, level, 15_600, 22_400)
+            new($"{key}-earlier-login", ProgressSnapshotReason.Login, first.AddHours(-27), 1, level - 3),
+            new($"{key}-earlier-up", ProgressSnapshotReason.LevelUp, first.AddDays(-1), 2, level - 2, 0, 20_000),
+            new($"{key}-earlier-played", ProgressSnapshotReason.Played, first.AddHours(-22), 3, level - 2, 10_000, 20_000, null, 80_000, 4_000),
+            new($"{key}-middle-login", ProgressSnapshotReason.Login, first.AddHours(-4), 4, level - 2, 14_000, 20_000),
+            new($"{key}-middle-up", ProgressSnapshotReason.LevelUp, first.AddHours(-2), 5, level - 1, 0, 21_000),
+            new($"{key}-middle-logout", ProgressSnapshotReason.Logout, first.AddHours(-1), 6, level - 1, 7_000, 21_000),
+            new($"{key}-1", ProgressSnapshotReason.Login, first, 7, level - 1, 9_000, 21_000),
+            new($"{key}-2", ProgressSnapshotReason.Played, first.AddMinutes(1), 8, level - 1, 9_050, 21_000, null, 90_000, 5_400),
+            new($"{key}-3", ProgressSnapshotReason.LevelUp, first.AddHours(2), 9, level, 300, 22_400),
+            new($"{key}-4", ProgressSnapshotReason.Logout, first.AddHours(3), 10, level, 4_800, 22_400),
+            new($"{key}-5", ProgressSnapshotReason.Login, second, 11, level, 4_800, 22_400, 3_000),
+            new($"{key}-6", ProgressSnapshotReason.Played, observedAt.AddMinutes(-5), 12, level, 15_200, 22_400, null, 111_240, 14_100),
+            new($"{key}-7", ProgressSnapshotReason.Logout, observedAt, 13, level, 15_600, 22_400)
         ];
         return new(ExportedPlayedTime.CurrentVersion, SectionCompleteness.Partial, observedAt, snapshots);
     }
