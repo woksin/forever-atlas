@@ -72,6 +72,7 @@ Optional and off by default. Details and consent rules are in [Privacy](privacy.
 | Setup, Coverage (`/settings/coverage`) | A checklist and a characters-by-sections coverage matrix |
 | Display, Accessibility (`/settings/accessibility`) | Theme, English or Norsk bokmal (partial: module text is not fully translated), reduced motion, contrast, text scale 100-200%, time format |
 | Browser notifications | Per browser and workspace, opt-in |
+| Players met | Off by default; separate workspace opt-in with 30-day history and deletion controls. Details in [Privacy](privacy.md#players-met) |
 | Diagnostics (`/settings/diagnostics`) | Health checks and a redacted support bundle you can read before saving; nothing is uploaded |
 | Backups | Instructions for the Connector WTF backup (see below). No in-app listing |
 | Workspace | Download a portable snapshot; import a snapshot into a new workspace after a preview, or merge it into the open workspace with a choice per section (nothing is removed) (restores characters as exported, item catalog, drop targets, gear sets, restock profiles, mail routing rules, deal and notification preferences, saved production plans with the prices of their saved date, currency history; not goals, ledger, loot log or sessions); confirmed workspace removal |

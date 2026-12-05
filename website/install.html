@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="How to install the Forever Atlas app, addon and Connector.">
+    <title>Install — Forever Atlas</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav aria-label="Site">
+        <a href="index.html">Home</a> · <a href="features.html">Features</a> · <a href="install.html">Install</a> · <a href="docs.html">Documentation</a> · <a href="privacy.html">Privacy</a> · <a href="limitations.html">Known limitations</a> · <a href="faq.html">FAQ</a>
+    </nav>
+    <header>
+        <p class="status">Developer preview</p>
+        <h1 class="page">Install</h1>
+    </header>
+    <main>
+            <p>No verified public download exists yet. Check the <a href="https://github.com/woksin/forever-atlas/releases">GitHub releases</a>, and compare each file against its entry in <code>SHA256SUMS</code> before use. There is no automatic updater or package signature. Platform and verification status is on the <a href="limitations.html">limitations page</a>.</p>
+        <section>
+            <h2>Option 1: self-hosted Compose bundle (Linux x64)</h2>
+            <p>The single-machine path. Not yet verified on a clean machine.</p>
+            <ol>
+                <li>You need Docker Engine 28+ with Compose v2, Node.js 24, OpenSSL 3 and a local filesystem.</li>
+                <li>Download <code>ForeverAtlas-self-host-linux-x64-&lt;version&gt;.tar.gz</code> and <code>SHA256SUMS</code>, check the hash, and extract into a private directory.</li>
+                <li>Create <code>.env</code> with your own secrets and local certificates, as in <a href="https://github.com/woksin/forever-atlas/blob/main/docs/operations/self-host.md">single-machine setup</a>.</li>
+                <li>Start with <code>node scripts/local.mjs start</code> and open <code>http://localhost:8080</code> (or your <code>FA_PORT</code>).</li>
+                <li>Keep it on loopback. Do not forward ports, share the data volume or put the app behind a public proxy. There is no user login, so anyone with local access to the port can use the app.</li>
+            </ol>
+            <p>Windows: no native installer. Docker Desktop with Linux containers and WSL2 may work but is unverified. macOS and ARM: no distribution.</p>
+        </section>
+        <section>
+            <h2>Option 2: local package from source (developers)</h2>
+            <p>Install the .NET 11 SDK, Docker and Node.js 24, then run <code>corepack enable</code>, <code>(cd ForeverAtlas &amp;&amp; yarn install --immutable)</code> and <code>dotnet run --project ForeverAtlas.Composition</code> from the repository root. Aspire runs a Chronicle development container and keeps SQLite data in <code>chronicle-data/</code>. Use it on a trusted machine. Details are in the <a href="https://github.com/woksin/forever-atlas/blob/main/README.md">README</a>. The combined source has not been built or run as a release.</p>
+        </section>
+        <section>
+            <h2>Addon</h2>
+            <ul>
+                <li><strong>From the zip:</strong> download <code>ForeverAtlas-&lt;version&gt;.zip</code> and check its hash. Close the game, extract the <code>ForeverAtlas</code> folder into the Forever client's <code>Interface/AddOns</code> so that <code>ForeverAtlas/ForeverAtlas.toc</code> exists, then enable it and log in. Run <code>/fatlas status</code>.</li>
+                <li><strong>From CurseForge:</strong> not available. There is no listing; publication needs approval and confirmed game-version metadata. This page will link it only after it is visible and tested.</li>
+                <li>The TOC interface number (<code>16001</code>) and the game APIs it uses are unverified in a live Forever client. Treat the addon as developer evaluation.</li>
+            </ul>
+            <p>The addon writes SavedVariables only when the client saves (logout or reload). To export, run <code>/fatlas export</code>, reload, and import <code>WTF/Account/&lt;account&gt;/SavedVariables/ForeverAtlas.lua</code> in the app after reading the preview.</p>
+        </section>
+        <section>
+            <h2>Connector (optional)</h2>
+            <p>Use <code>ForeverAtlas.Connector discover</code>, create a private <code>connector.json</code> with a loopback <code>appUrl</code>, preview with <code>import --dry-run 1</code> and then run <code>sync</code>. See the <a href="https://github.com/woksin/forever-atlas/blob/main/docs/integrations/connector.md">Connector guide</a> and <a href="https://github.com/woksin/forever-atlas/blob/main/docs/user/getting-started.md">getting started</a>.</p>
+        </section>
+    </main>
+    <footer>
+        <p><a href="https://github.com/woksin/forever-atlas">Source</a> · <a href="https://github.com/woksin/forever-atlas/issues">Support for non-sensitive issues</a> · <a href="https://github.com/woksin/forever-atlas/security">Report a vulnerability privately</a></p>
+        <p>Independent project, not endorsed by or affiliated with Blizzard Entertainment. World of Warcraft is a trademark of Blizzard Entertainment.</p>
+    </footer>
+</body>
+</html>
