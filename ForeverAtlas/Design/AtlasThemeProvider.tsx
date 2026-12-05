@@ -1,11 +1,13 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { ReactNode, useCallback, useLayoutEffect, useMemo, useState } from 'react';
+import { ReactNode, useCallback, useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { CssBaseline } from '@mui/material';
 import { ThemeProvider } from '@mui/material/styles';
 import { ThemeMode } from './ThemeMode';
 import { ThemeModeContext } from './ThemeModeContext';
+import { AccessibilityContext } from './AccessibilityContext';
+import { DisplayPreferences, defaultDisplayPreferences, resolveDisplay } from './DisplayPreferences';
 import { createAtlasTheme } from './theme';
 
 const storageKey = 'forever-atlas.theme-mode';
@@ -18,12 +20,31 @@ const readStoredMode = (): ThemeMode => {
     }
 };
 
+const subscribeTo = (query: string) => (notify: () => void) => {
+    const list = window.matchMedia(query);
+    list.addEventListener('change', notify);
+    return () => list.removeEventListener('change', notify);
+};
+
+/** Follows an OS-level media query such as prefers-reduced-motion. */
+const useOsPreference = (query: string): boolean =>
+    useSyncExternalStore(useMemo(() => subscribeTo(query), [query]), () => window.matchMedia(query).matches, () => false);
+
 /**
  * Owns the persisted colour mode (dark by default), provides the matching MUI theme and
  * mirrors the mode onto the document root for atlas.css and the Cratis Components tokens.
+ * Also applies the selected workspace's accessibility preferences (text scale, contrast, reduced
+ * motion); without them it follows the OS.
  */
 export const AtlasThemeProvider = ({ children }: { children: ReactNode }) => {
     const [mode, setMode] = useState<ThemeMode>(readStoredMode);
+    const [applied, apply] = useState<DisplayPreferences>();
+    const osReducedMotion = useOsPreference('(prefers-reduced-motion: reduce)');
+    const osMoreContrast = useOsPreference('(prefers-contrast: more)');
+    const preferences = applied ?? defaultDisplayPreferences;
+    const resolved = useMemo(
+        () => resolveDisplay(preferences, applied !== undefined, osReducedMotion, osMoreContrast),
+        [preferences, applied, osReducedMotion, osMoreContrast]);
 
     useLayoutEffect(() => {
         const root = document.documentElement;
@@ -37,16 +58,26 @@ export const AtlasThemeProvider = ({ children }: { children: ReactNode }) => {
         }
     }, [mode]);
 
+    useLayoutEffect(() => {
+        const root = document.documentElement;
+        root.dataset.motion = resolved.reduceMotion ? 'reduced' : 'full';
+        root.dataset.contrast = resolved.highContrast ? 'high' : 'standard';
+    }, [resolved]);
+
     const toggle = useCallback(() => setMode(m => (m === ThemeMode.Dark ? ThemeMode.Light : ThemeMode.Dark)), []);
-    const theme = useMemo(() => createAtlasTheme(mode), [mode]);
+    const theme = useMemo(() => createAtlasTheme(mode, resolved), [mode, resolved]);
     const value = useMemo(() => ({ mode, toggle }), [mode, toggle]);
+
+    const accessibility = useMemo(() => ({ preferences, resolved, apply }), [preferences, resolved]);
 
     return (
         <ThemeModeContext.Provider value={value}>
-            <ThemeProvider theme={theme}>
-                <CssBaseline />
-                {children}
-            </ThemeProvider>
+            <AccessibilityContext.Provider value={accessibility}>
+                <ThemeProvider theme={theme}>
+                    <CssBaseline />
+                    {children}
+                </ThemeProvider>
+            </AccessibilityContext.Provider>
         </ThemeModeContext.Provider>
     );
 };

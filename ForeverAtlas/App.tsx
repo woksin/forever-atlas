@@ -15,6 +15,8 @@ import { CharacterDetailPage } from './Characters/Roster/Detail/CharacterDetailP
 import { ContentPage } from './Content/ContentPage';
 import { WelcomePage } from './Onboarding/WelcomePage';
 import { SettingsPage } from './Settings/SettingsPage';
+import { AccessibilitySettingsPage } from './Settings/Accessibility/AccessibilitySettingsPage';
+import { AccessibilitySync } from './Settings/Accessibility/AccessibilitySync';
 import { MarketPage } from './Market/MarketPage';
 import { MarketItemPage } from './Market/MarketItemPage';
 import { MarketIndexPage } from './Market/MarketIndexPage';
@@ -34,6 +36,7 @@ function App() {
     return (
         <DialogComponents confirmation={ConfirmationDialog} busyIndicator={BusyIndicatorDialog}>
             <BrowserRouter>
+                <AccessibilitySync />
                 <Routes>
                     <Route element={<AppShell workspaceSelector={<WorkspaceSelector />} workspaceContext={<WorkspaceContext />} demoBadge={<DemoBadge />} />}>
                         <Route path='/' element={<Navigate to='/today' replace />} />
@@ -50,6 +53,7 @@ function App() {
                         <Route path='/welcome' element={<WelcomePage />} />
                         <Route path='/advisor' element={<AdvisorPage />} />
                         <Route path='/settings' element={<SettingsPage />} />
+                        <Route path='/settings/accessibility' element={<AccessibilitySettingsPage />} />
                         <Route path='/farming' element={<FarmingPage />} />
                         <Route path='/agenda' element={<AgendaPage />} />
                         <Route path='/agenda/week' element={<WeekPage />} />
