@@ -36,6 +36,46 @@ const minimumTermLength = 2;
 const maximumTermLength = 64;
 const debounceMilliseconds = 250;
 
+interface Hit {
+    context?: string | null;
+    itemId?: number | null;
+    quantity?: number | null;
+}
+
+type Fill = (template: string, values: Record<string, string | number>) => string;
+type Described = Pick<PaletteResult, 'path' | 'params' | 'detail'>;
+type Describe = (hit: Hit, who: string | undefined, text: SearchText['detail'], fill: Fill) => Described;
+
+const join = (...parts: (string | undefined | null | false)[]) => parts.filter(Boolean).join(' · ');
+
+const marketItemPath = (hit: Hit) => `/market/items/${hit.itemId}`;
+
+const describeItem: Describe = (hit, who, text, fill) => who
+    ? {
+        path: '/inventory',
+        detail: join(fill(text.heldBy, { characters: who }), typeof hit.quantity === 'number' && fill(text.observedQuantity, { count: hit.quantity })),
+    }
+    : { path: marketItemPath(hit), detail: text.notHeld };
+
+/** Where each server category opens and what its second line says. Pages and characters are matched in the browser. */
+const describeHit: Partial<Record<Category, Describe>> = {
+    item: describeItem,
+    recipe: (hit, who, text, fill) => ({ path: '/professions', detail: join(hit.context, who && fill(text.knownBy, { characters: who })) }),
+    goal: (_, who, text, fill) => ({ path: '/ledger', detail: join(text.goldGoal, who && fill(text.forCharacters, { characters: who })) }),
+    quest: (hit, who, text, fill) => ({
+        path: '/progression', params: { tab: 'quests' }, detail: join(hit.context, who && fill(text.inJournalOf, { characters: who })),
+    }),
+    reputation: (_, who, text, fill) => ({
+        path: '/progression', params: { tab: 'reputation' }, detail: who ? fill(text.observedFor, { characters: who }) : '',
+    }),
+    timeline: () => ({ path: '/content', detail: '' }),
+    watchlist: (hit, _, text, fill) => ({
+        path: marketItemPath(hit),
+        params: hit.context ? { market: hit.context } : undefined,
+        detail: hit.context ? fill(text.watchedIn, { market: hit.context }) : '',
+    }),
+};
+
 const useDebounced = (value: string) => {
     const [debounced, setDebounced] = useState(value);
     useEffect(() => {
@@ -73,49 +113,17 @@ export const PaletteSearch = ({ onNavigate }: { onNavigate: () => void }) => {
         const list = names.join(', ');
         return count > names.length ? format.fill(search.detail.andMore, { names: list, count: count - names.length }) : list;
     };
-    const join = (...parts: (string | undefined | null | false)[]) => parts.filter(Boolean).join(' · ');
 
     // Only an answer for the term on screen is shown: an answer to an earlier term is not this term's result.
     const isCurrentAnswer = isSearchable && found.isSuccess && !!found.data?.isSearched &&
         found.data.term === serverTerm && serverTerm.toLowerCase() === term.slice(0, maximumTermLength);
     const serverGroups: PaletteGroup[] = (isCurrentAnswer ? found.data.groups ?? [] : []).flatMap(group => {
         const category = group.category as Category;
-        if (!(category in search.category)) return [];
+        const describe = describeHit[category];
+        if (!describe) return [];
         const results = group.hits.map((hit): PaletteResult => {
             const who = hit.characterCount > 0 ? named(hit.characters, hit.characterCount) : undefined;
-            const base = { key: hit.key, category, label: hit.name, isSample: hit.isSample };
-            switch (category) {
-                case 'item':
-                    return {
-                        ...base,
-                        path: who ? '/inventory' : `/market/items/${hit.itemId}`,
-                        detail: who
-                            ? join(format.fill(search.detail.heldBy, { characters: who }),
-                                hit.quantity !== undefined && hit.quantity !== null && format.fill(search.detail.observedQuantity, { count: Number(hit.quantity) }))
-                            : search.detail.notHeld,
-                    };
-                case 'recipe':
-                    return { ...base, path: '/professions', detail: join(hit.context, who && format.fill(search.detail.knownBy, { characters: who })) };
-                case 'goal':
-                    return { ...base, path: '/ledger', detail: join(search.detail.goldGoal, who && format.fill(search.detail.forCharacters, { characters: who })) };
-                case 'quest':
-                    return {
-                        ...base, path: '/progression', params: { tab: 'quests' },
-                        detail: join(hit.context, who && format.fill(search.detail.inJournalOf, { characters: who })),
-                    };
-                case 'reputation':
-                    return {
-                        ...base, path: '/progression', params: { tab: 'reputation' },
-                        detail: who ? format.fill(search.detail.observedFor, { characters: who }) : '',
-                    };
-                case 'watchlist':
-                    return {
-                        ...base, path: `/market/items/${hit.itemId}`, params: hit.context ? { market: hit.context } : undefined,
-                        detail: hit.context ? format.fill(search.detail.watchedIn, { market: hit.context }) : '',
-                    };
-                default:
-                    return { ...base, path: '/content', detail: '' };
-            }
+            return { key: hit.key, category, label: hit.name, isSample: hit.isSample, ...describe(hit, who, search.detail, format.fill) };
         });
         return [{ category, results, total: group.total }];
     });
