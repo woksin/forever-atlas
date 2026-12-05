@@ -26,6 +26,7 @@ public static class MarketServices
         services.AddSingleton<IMarketProvider, AuctioneerScanProvider>();
         services.AddSingleton<IMarketProvider, AuctionHouseDatabaseScanProvider>();
         services.AddTransient<MarketProviderRegistry>();
+        services.AddSingleton<Analytics.MarketAnalyticsStore>();
 
         services.TryAddTransient<IItemPriceLookup, ItemPriceLookup>();
         return services;
