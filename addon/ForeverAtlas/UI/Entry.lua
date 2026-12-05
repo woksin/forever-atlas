@@ -1,15 +1,4 @@
 local _, ns = ...
-local launcher
-
-function ns.UpdateLauncher()
-    if not ns.db or ns.InCombat() then return end
-    if not launcher and Minimap and not ns.db.settings.hideLauncher then
-        launcher = ns.Button(Minimap, 28, 22, "FA", function() ns.Open("today") end)
-        launcher:SetFrameStrata("MEDIUM")
-        launcher:SetPoint("BOTTOMLEFT", Minimap, "BOTTOMLEFT", 1, 0)
-    end
-    if launcher then launcher:SetShown(not ns.db.settings.hideLauncher) end
-end
 
 local function command(message)
     if not ns.db then ns.Report("SavedVariables unavailable or unsupported."); return end
@@ -39,8 +28,6 @@ local function register()
 end
 
 ns.On("PLAYER_LOGIN", register)
-ns.On("PLAYER_LOGIN", ns.UpdateLauncher)
-ns.On("PLAYER_REGEN_ENABLED", ns.UpdateLauncher)
 
 local function reportAgendaAtLogin()
     if ns.db.settings.agendaLoginNotice ~= true then return end

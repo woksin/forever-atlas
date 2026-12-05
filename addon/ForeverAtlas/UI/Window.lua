@@ -4,7 +4,7 @@ local width, height = 616, 490
 local window, scroll, inner, header
 local buttons, rows = {}, {}
 local selected, used, top = "today", 0, 0
-local tabs = { "today", "agenda", "shopping", "raidPrep", "sell", "characters", "inventory", "professions", "timers", "session", "guide", "settings" }
+local tabs = { "today", "agenda", "shopping", "raidPrep", "sell", "characters", "inventory", "professions", "timers", "session", "guide", "settings", "hub" }
 local tabsPerRow = 5
 local contentTop = -70 - math.ceil(#tabs / tabsPerRow) * 28
 local colors = {
@@ -186,8 +186,9 @@ local adviceElapsed = 0
 local adviceReaders = { agenda = ns.CachedAgenda, shopping = ns.CachedShopping, raidPrep = ns.CachedRaidPrep, sell = ns.CachedSell }
 local function checkVisibleAdvice(self, elapsed)
     adviceElapsed = adviceElapsed + elapsed
-    if adviceElapsed < 1 then return end
+    if adviceElapsed < (selected == "hub" and 5 or 1) then return end
     adviceElapsed = 0
+    if selected == "hub" then ns.RefreshUI(); return end
     local read = adviceReaders[selected] or ns.TodayAdvice
     if read() then return end
     if ns.InCombat() then self:Hide() else ns.RefreshUI() end

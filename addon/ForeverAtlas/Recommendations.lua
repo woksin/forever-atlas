@@ -4,16 +4,12 @@ ForeverAtlasRecommendations = nil
 local checked, dataset, rejected, expiryScheduled = false, nil, nil, false
 local rawAgenda = ForeverAtlasAgenda
 ForeverAtlasAgenda = nil
-local agenda
 local rawShopping = ForeverAtlasShopping
 ForeverAtlasShopping = nil
-local shopping
 local rawRaidPrep = ForeverAtlasRaidPrep
 ForeverAtlasRaidPrep = nil
-local raidPrep
 local rawSell = ForeverAtlasSell
 ForeverAtlasSell = nil
-local sell
 
 local function shape(value, keys)
     value = ns.Value(value, "table")
@@ -210,6 +206,46 @@ local function connectorScopeProblem(scope)
     if scope.accountAlias ~= account or scope.characterKey ~= character or scope.build ~= build then return scopeMismatch end
 end
 
+local cacheSummaries = {}
+local function scopedCache(key, raw, validateCache)
+    local data, unavailable = nil, "missing"
+    local function state()
+        if raw ~= nil then
+            local value = ns.Value(raw, "table")
+            local empty = value and getmetatable(value) == nil and next(value) == "schema" and next(value, "schema") == nil
+                and ns.Integer(value.schema, 1, 1)
+            if not empty then
+                local ok, validated = pcall(validateCache, raw)
+                if ok then data = validated end
+                unavailable = "invalid"
+            end
+            raw = nil
+        end
+        if not data then return unavailable end
+        if connectorScopeProblem(data.scope) then return "scope" end
+        local now = ns.Now()
+        if not now then return "clock", nil, true end
+        if now < data.generatedAt then return "future", now, true end
+        if now >= data.expiresAt then return "expired", now, true end
+        return "ready", now, true
+    end
+    cacheSummaries[key] = function()
+        local status, _, matched = state()
+        -- Never expose metadata from a cache for another login.
+        if matched then return status, data.generatedAt, data.expiresAt end
+        return status
+    end
+    return function()
+        local status, now = state()
+        if status == "ready" then return data, now end
+    end
+end
+
+function ns.CacheSummary(key)
+    local summary = cacheSummaries[key]
+    if summary then return summary() end
+end
+
 local function advice(includeRecommendations)
     if not checked then
         checked = true
@@ -254,8 +290,8 @@ local agendaStatuses = {
     ["gold-goal"] = { scheduled = true },
 }
 
-local function validateAgenda()
-    local data = shape(rawAgenda, connectorKeys)
+local function validateAgenda(raw)
+    local data = shape(raw, connectorKeys)
     if not data or ns.Integer(data.schema, 1, 1) ~= 1 then return end
     local valid = validateConnector(data, function(row)
         if not shape(row, agendaKeys) then return false end
@@ -267,24 +303,16 @@ local function validateAgenda()
     if valid and valid.scope.market == "agenda" then return valid end
 end
 
-function ns.CachedAgenda()
-    if rawAgenda ~= nil then
-        local ok, validated = pcall(validateAgenda)
-        if ok then agenda = validated end
-        rawAgenda = nil
-    end
-    if not agenda or connectorScopeProblem(agenda.scope) then return end
-    local now = ns.Now()
-    if now and agenda.generatedAt <= now and now < agenda.expiresAt then return agenda, now end
-end
+ns.CachedAgenda = scopedCache("agenda", rawAgenda, validateAgenda)
+rawAgenda = nil
 
 local shoppingKeys = { itemId = true, name = true, quantity = true, observedQuantity = true, observedBagQuantity = true,
     maxUnitPriceCopper = true, source = true }
 local shoppingSources = { ["workshop-character"] = true, ["workshop-workspace"] = true }
 local maxSafeInteger = 9007199254740991
 
-local function validateShopping()
-    local data = shape(rawShopping, connectorKeys)
+local function validateShopping(raw)
+    local data = shape(raw, connectorKeys)
     if not data or ns.Integer(data.schema, 1, 1) ~= 1 then return end
     local seen = {}
     local valid = validateConnector(data, function(row)
@@ -302,20 +330,16 @@ local function validateShopping()
     if valid and valid.scope.market == "shopping" then return valid end
 end
 
+local readShopping = scopedCache("shopping", rawShopping, validateShopping)
+rawShopping = nil
 function ns.CachedShopping()
-    if rawShopping ~= nil then
-        local ok, validated = pcall(validateShopping)
-        if ok then shopping = validated end
-        rawShopping = nil
-    end
-    if not shopping or connectorScopeProblem(shopping.scope) then return end
-    local now = ns.Now()
-    if now and shopping.generatedAt <= now and now < shopping.expiresAt then return shopping end
+    local data = readShopping()
+    if data then return data end
 end
 
 local sellKeys = { itemId = true, name = true, quantity = true, action = true, unitCopper = true }
-local function validateSell()
-    local data = shape(rawSell, connectorKeys)
+local function validateSell(raw)
+    local data = shape(raw, connectorKeys)
     if not data or ns.Integer(data.schema, 1, 1) ~= 1 then return end
     local seen = {}
     local valid = validateConnector(data, function(row)
@@ -332,15 +356,11 @@ local function validateSell()
     if valid and valid.scope.market == "sell" then return valid end
 end
 
+local readSell = scopedCache("sell", rawSell, validateSell)
+rawSell = nil
 function ns.CachedSell()
-    if rawSell ~= nil then
-        local ok, validated = pcall(validateSell)
-        if ok then sell = validated end
-        rawSell = nil
-    end
-    if not sell or connectorScopeProblem(sell.scope) then return end
-    local now = ns.Now()
-    if now and sell.generatedAt <= now and now < sell.expiresAt then return sell end
+    local data = readSell()
+    if data then return data end
 end
 
 function ns.SellBagCount(itemId)
@@ -411,8 +431,8 @@ local function validPrepAssignment(assignment, generatedAt)
     if rows > 0 then return 1 + rows end
 end
 
-local function validateRaidPrep()
-    local data = shape(rawRaidPrep, connectorKeys)
+local function validateRaidPrep(raw)
+    local data = shape(raw, connectorKeys)
     if not data or ns.Integer(data.schema, 1, 1) ~= 1 then return end
     local rows = 0
     local valid = validateConnector(data, function(assignment)
@@ -424,29 +444,26 @@ local function validateRaidPrep()
     if valid and valid.scope.market == "raidprep" then return valid end
 end
 
-function ns.CachedRaidPrep()
-    if rawRaidPrep ~= nil then
-        local ok, validated = pcall(validateRaidPrep)
-        if ok then raidPrep = validated end
-        rawRaidPrep = nil
-    end
-    if not raidPrep or connectorScopeProblem(raidPrep.scope) then return end
-    local now = ns.Now()
-    if now and raidPrep.generatedAt <= now and now < raidPrep.expiresAt then return raidPrep, now end
-end
+ns.CachedRaidPrep = scopedCache("raidPrep", rawRaidPrep, validateRaidPrep)
+rawRaidPrep = nil
 
-function ns.RaidPrepRemaining(item)
+function ns.RaidPrepStock(itemId)
     if not ns.Enabled("bags") then return end
     local api = ns.Api(C_Item, "GetItemCount", GetItemCount)
-    local bags = ns.Integer(ns.Read(api, "number", item.itemId, false, false), 0, maxSafeInteger)
+    local bags = ns.Integer(ns.Read(api, "number", itemId, false, false), 0, maxSafeInteger)
     if bags == nil then return end
     if ns.Enabled("bank") then
         -- Same positional arguments as Shopping: includeBank and includeUses. A legacy client can ignore extra
         -- arguments without throwing; only claim bank coverage if toggling includeBank yields additional units.
-        local includingBank = ns.Integer(ns.Read(api, "number", item.itemId, true, false), 0, maxSafeInteger)
-        if includingBank and includingBank > bags then return math.max(0, item.requiredQuantity - includingBank), true end
+        local includingBank = ns.Integer(ns.Read(api, "number", itemId, true, false), 0, maxSafeInteger)
+        if includingBank and includingBank > bags then return includingBank, true end
     end
-    return math.max(0, item.requiredQuantity - bags), false
+    return bags, false
+end
+
+function ns.RaidPrepRemaining(item)
+    local stock, bank = ns.RaidPrepStock(item.itemId)
+    if stock then return math.max(0, item.requiredQuantity - stock), bank end
 end
 
 
