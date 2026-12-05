@@ -84,7 +84,8 @@ Nothing was added to the export or the plan. No new section, cap or event type; 
 | Production plan step inputs (`ProductionPlanStepInputsRecorded`) | No. They belong to a saved plan, and saved plans are not exported. They are also derived from the plan's preview, not entered by the player. |
 | Gold goals, collection, reputation and gear upgrade goals | Yes, the open goals (see "Goals" below). |
 | Goal tree (ADR 0143) | Yes, the goals in the tree now (see "Goals" below). |
-| Reminders, sell thresholds and keep items, watchlist, price source preferences, planning and leveling preferences, accessibility preferences, AI privacy settings | No. Candidates for a later section, one at a time. |
+| Reminders, sell thresholds and keep items, watchlist, price source preferences, planning and leveling preferences, accessibility preferences | Yes, the current state (see "Player settings" below). |
+| AI privacy settings and advisor credentials | No, by design. They are app-scoped and security-sensitive; a credential never leaves the machine in a file, and a file never changes consent. |
 | Crash report consent and reports | No, by design. They are app-scoped, not part of the workspace (ADR 0135). |
 
 Adding any of these follows the rule above: export first, then the section in `WorkspaceImportFile.HandledSections`, a cap in `WorkspaceImportLimits`, the plan, and the preview text in English and Norwegian Bokmål.
@@ -106,3 +107,19 @@ Five trailing sections, all optional and absent when empty: `goldGoals`, `collec
 **Replay order.** Tree goals are defined parent-first (no dependencies in the defined event), then `account-goal-linked` events carry each goal's dependencies, dependency-first, then the done marks, in the same append as the rest; the entered time is kept in `Occurred`.
 
 **Preview.** One line per goal kind with restored and skipped counts, and three warnings, in English and Norwegian Bokmål.
+
+## Player settings
+
+Seven more trailing sections, all optional and written only when non-empty: `reminders`, `sellPreferences`, `watchlist`, `priceSourcePreferences`, `planningPreferences`, `levelingPreferences`, `accessibilityPreferences`. Current state only: open reminders (a completed one is done; its snooze is kept), sell thresholds when they differ from the defaults plus the keep items (fee and vendor evidence are observed and not exported), each watched item with its alert band (alert history and dismissals are not), the ranked price sources (absent on the default ranking), the planning preferences as last set, each character's chosen leveling preferences (skipped and deferred steps are not) and the accessibility display preferences. Schema version stays 2; no event type changes; all seven are in `HandledSections`. AI privacy settings, advisor credentials and crash report consent are not exported (app-scoped and security-sensitive).
+
+**Caps** (on the parsed JSON before deserialization): 5000 reminders, 5000 keep items, 5000 watchlist entries, 32 price sources, the number of activity kinds for each planning kind list, and 5000 characters of leveling preferences. The 100 000 event cap applies.
+
+**Validation, before any entry is left out.** Reminders: `CreateReminderValidator`, and `SnoozeReminder.Handle` for a snooze (checked against the reminder's own creation time). Sell: `SetSellThresholdsValidator`, `SetSellKeepItemValidator`. Watchlist: `AddWatchlistItemValidator`, then `SetWatchlistAlertThresholdValidator` and `Handle` for the band. Price sources: `SetPriceSourcePreference.Provide` against this installation's provider registry, so a source it cannot rank refuses the file. Planning: `SetPlanningPreferencesValidator`. Leveling: `SetLevelingPreferencesValidator`. Accessibility: `SetAccessibilityPreferencesValidator`. The planning model version is the importing version's own.
+
+**Ids.** A reminder gets a new id derived from the new workspace and the old one. Watchlist and preference streams are derived from the new workspace. Characters (reminder owner, leveling preferences) go only through the existing character mapping. Item ids and market keys are game and market identifiers, not workspace ids, and are kept.
+
+**Refused files.** A duplicate reminder id, keep item, watchlist entry (same market and item) or leveling character; a repeated planning kind; a keep or watchlist item below 1; a price source the registry cannot rank; and anything a validator refuses. References to other entries in the file do not exist in these sections.
+
+**Left out, with a warning.** A reminder or leveling preference for a character the file does not identify is left out, as restock profiles are.
+
+**Preview.** One line per section with restored and skipped counts and two warnings, in English and Norwegian Bokmål.

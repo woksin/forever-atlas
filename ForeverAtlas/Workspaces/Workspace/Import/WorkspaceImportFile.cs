@@ -36,7 +36,10 @@ public static class WorkspaceImportFile
         nameof(WorkspaceExport.MailRoutingRules), nameof(WorkspaceExport.DealPreferences),
         nameof(WorkspaceExport.NotificationDelivery), nameof(WorkspaceExport.CharacterIdentities),
         nameof(WorkspaceExport.GoldGoals), nameof(WorkspaceExport.CollectionGoals), nameof(WorkspaceExport.ReputationGoals),
-        nameof(WorkspaceExport.GearUpgradeGoals), nameof(WorkspaceExport.AccountGoals)
+        nameof(WorkspaceExport.GearUpgradeGoals), nameof(WorkspaceExport.AccountGoals),
+        nameof(WorkspaceExport.Reminders), nameof(WorkspaceExport.SellPreferences), nameof(WorkspaceExport.Watchlist),
+        nameof(WorkspaceExport.PriceSourcePreferences), nameof(WorkspaceExport.PlanningPreferences),
+        nameof(WorkspaceExport.LevelingPreferences), nameof(WorkspaceExport.AccessibilityPreferences)
     ];
 
     /// <summary>

@@ -2,6 +2,7 @@ using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Chronicle.ReadModels;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using ForeverAtlas.Market.Providers;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
@@ -15,9 +16,9 @@ namespace ForeverAtlas.Workspaces.Workspace.Import.Previewing;
 public record PreviewWorkspaceImport([property: NotAudited] string Content)
 {
     [Unprotected("Preview is advisory and appends no events; confirmation protects the import decision.")]
-    public async Task<Result<WorkspaceImportPreview, ValidationResult>> Provide(IReadModels rm, IOptions<JsonOptions> json, CancellationToken cancellationToken)
+    public async Task<Result<WorkspaceImportPreview, ValidationResult>> Provide(IReadModels rm, IOptions<JsonOptions> json, MarketProviderRegistry providers, CancellationToken cancellationToken)
     {
-        if (WorkspaceImportReading.Plan(Content, WorkspaceImportReading.PreviewName, json.Value.JsonSerializerOptions, out var refusal) is not { } plan)
+        if (WorkspaceImportReading.Plan(Content, WorkspaceImportReading.PreviewName, json.Value.JsonSerializerOptions, out var refusal, providers) is not { } plan)
             return ValidationResult.Error(refusal!, [nameof(Content)]);
 
         // A session read folds the workspace's events instead of waiting for its materialized row.

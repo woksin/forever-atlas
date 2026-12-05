@@ -1,0 +1,210 @@
+using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Agenda.Reminders;
+using ForeverAtlas.Agenda.Reminders.Creating;
+using ForeverAtlas.Agenda.Reminders.Listing;
+using ForeverAtlas.Agenda.Reminders.Snoozing;
+using ForeverAtlas.Market;
+using ForeverAtlas.Market.Providers;
+using ForeverAtlas.Market.Selling.Keeping;
+using ForeverAtlas.Market.Selling.Preferences;
+using ForeverAtlas.Market.Selling.Thresholds;
+using ForeverAtlas.Market.Sources.Preferences;
+using ForeverAtlas.Market.Watchlist;
+using ForeverAtlas.Market.Watchlist.Adding;
+using ForeverAtlas.Market.Watchlist.AlertThreshold;
+using ForeverAtlas.Market.Watchlist.Listing;
+using ForeverAtlas.Progression.Leveling.Preferences;
+using ForeverAtlas.Settings.Accessibility.Preferences;
+using ForeverAtlas.Today.Preferences.Setting;
+
+namespace ForeverAtlas.Workspaces.Workspace.Import;
+
+// Player-authored settings (ADR 0136, amended). Each entry goes through the validator of the command the screen uses
+// and becomes the event that command records. Entries are validated before any is left out, so a character the file
+// cannot place never hides an invalid entry.
+public sealed partial record WorkspaceImportPlan
+{
+    sealed partial class Builder
+    {
+        // A snooze is checked against the moment the reminder was created, so the plan does not depend on the clock.
+        sealed class FixedClock(DateTimeOffset now) : TimeProvider
+        {
+            public override DateTimeOffset GetUtcNow() => now;
+        }
+
+        string? AddReminders()
+        {
+            if (export.Reminders is not { } reminders) return null;
+            if (reminders.Length > WorkspaceImportLimits.MaxReminders) return $"The reminders section {Invalid}";
+            int restored = 0, skipped = 0;
+            var validator = new CreateReminderValidator();
+            var seen = new HashSet<Guid>();
+            foreach (var reminder in reminders)
+            {
+                if (reminder is null || reminder.Id == Guid.Empty || reminder.CharacterId == Guid.Empty || reminder.CreatedAt == default || !seen.Add(reminder.Id))
+                    return $"A reminder {Invalid}";
+                var owner = Character(reminder.CharacterId);
+                var create = new CreateReminder(workspace, owner ?? (reminder.CharacterId is null ? null : CharacterId.New()), reminder.Text, reminder.DueAt);
+                if (!validator.Validate(create).IsValid) return $"The reminder \"{Shown(reminder.Text)}\" {Invalid}";
+                ReminderId id = ObservationIdentifier.For("imported-reminder", workspace, reminder.Id.ToString("N"));
+                ReminderSnoozed? snoozed = null;
+                if (reminder.SnoozedUntil is { } until)
+                {
+                    var open = new Reminder(id, workspace, owner, create.Text, reminder.DueAt, reminder.CreatedAt);
+                    if (!new SnoozeReminder(id, until).Handle(open, new FixedClock(reminder.CreatedAt)).TryGetResult(out var recorded))
+                        return $"The reminder \"{Shown(reminder.Text)}\" {Invalid}";
+                    snoozed = recorded;
+                }
+
+                if (reminder.CharacterId is not null && owner is null)
+                {
+                    skipped++;
+                    Warn(WorkspaceImportWarnings.ReminderCharacterNotFound);
+                    continue;
+                }
+
+                Events.AddRange(create.Handle(id).Item2.Select(@event => At(@event, reminder.CreatedAt)));
+                if (snoozed is not null) Events.Add(At(new(id, snoozed), reminder.CreatedAt));
+                restored++;
+            }
+
+            if (restored + skipped > 0) Sections.Add(new(WorkspaceImportSections.Reminders, restored, skipped));
+            return null;
+        }
+
+        string? AddSellPreferences()
+        {
+            if (export.SellPreferences is not { } sell) return null;
+            if (sell is not { KeepItemIds: { Length: <= WorkspaceImportLimits.MaxSellKeepItems } keep } || keep.Distinct().Count() != keep.Length ||
+                (sell.Thresholds is null && keep.Length == 0))
+                return $"The sell preferences section {Invalid}";
+            var id = SellPreferencesId.For(workspace);
+            var restored = 0;
+            if (sell.Thresholds is { } thresholds)
+            {
+                var set = new SetSellThresholds(workspace, thresholds.MaxAgeHours, thresholds.MinimumConfidence, thresholds.IncludeFixture);
+                if (!new SetSellThresholdsValidator().Validate(set).IsValid) return $"The sell thresholds {Invalid}";
+                Events.Add(set.Handle(id));
+                restored++;
+            }
+
+            var keepValidator = new SetSellKeepItemValidator();
+            foreach (var itemId in keep.Order())
+            {
+                var set = new SetSellKeepItem(workspace, itemId, true);
+                if (!keepValidator.Validate(set).IsValid) return $"A sell keep item {Invalid}";
+                Events.Add(set.Handle(id));
+                restored++;
+            }
+
+            Sections.Add(new(WorkspaceImportSections.SellPreferences, restored, 0));
+            return null;
+        }
+
+        string? AddWatchlist()
+        {
+            if (export.Watchlist is not { } entries) return null;
+            if (entries.Length > WorkspaceImportLimits.MaxWatchlistEntries) return $"The watchlist section {Invalid}";
+            var addValidator = new AddWatchlistItemValidator();
+            var thresholdValidator = new SetWatchlistAlertThresholdValidator();
+            var seen = new HashSet<Guid>();
+            foreach (var entry in entries)
+            {
+                if (entry is not { MarketKey: { Length: > 0 and <= WorkspaceImportLimits.MaxMarketKeyLength } market } || !IsCanonicalScope(market) || entry.AddedAt == default)
+                    return $"A watchlist entry {Invalid}";
+                var key = new MarketKey(market);
+                var add = new AddWatchlistItem(workspace, key, entry.ItemId);
+                if (!addValidator.Validate(add).IsValid) return $"A watchlist entry {Invalid}";
+                var id = WatchlistEntryId.For(workspace, key, entry.ItemId);
+                // The same item twice in one market would leave whichever band came last.
+                if (!seen.Add(id.Value)) return $"A watchlist entry {Invalid}";
+                Events.AddRange(add.Handle(null).Select(added => At(new(id, added), entry.AddedAt)));
+                if (entry.AlertBelowCopper is null && entry.AlertAboveCopper is null) continue;
+                var threshold = new SetWatchlistAlertThreshold(workspace, key, entry.ItemId, entry.AlertBelowCopper, entry.AlertAboveCopper);
+                var watched = new WatchlistEntry(id, workspace, key, entry.ItemId, null, null, entry.AddedAt);
+                if (!thresholdValidator.Validate(threshold).IsValid || !threshold.Handle(watched).TryGetResult(out var recorded))
+                    return $"A watchlist entry {Invalid}";
+                Events.Add(At(new(id, recorded), entry.AddedAt));
+            }
+
+            if (entries.Length > 0) Sections.Add(new(WorkspaceImportSections.Watchlist, entries.Length, 0));
+            return null;
+        }
+
+        // The scope key Forever Atlas writes: region/ruleset/house, each part non-empty, lower case and without spaces,
+        // as MarketKey.For makes it. Local price data is not needed: the key names a scope, it does not prove one.
+        static bool IsCanonicalScope(string key) =>
+            key.Split('/') is { Length: 3 } parts && parts.All(part => part.Length > 0 && part == MarketKey.For(part, part, part).Value.Split('/')[0] &&
+                !part.Any(character => char.IsWhiteSpace(character) || char.IsControl(character)));
+
+        string? AddPriceSourcePreferences()
+        {
+            if (export.PriceSourcePreferences is not { } preference) return null;
+            if (preference is not { Sources: { Length: > 0 and <= WorkspaceImportLimits.MaxPriceSources } sources } || _providers is null)
+                return $"The price source preferences section {Invalid}";
+            // The command's own check: distinct sources this installation can rank, each with a maximum age.
+            var set = new SetPriceSourcePreference(workspace, false, sources);
+            if (!set.Provide(new WorkspaceContents(workspace, false, [], []), _providers).TryGetResult(out var id))
+                return $"The price source preferences section {Invalid}";
+            Events.Add(set.Handle(id));
+            Sections.Add(new(WorkspaceImportSections.PriceSourcePreferences, sources.Length, 0));
+            return null;
+        }
+
+        string? AddPlanningPreferences()
+        {
+            if (export.PlanningPreferences is not { } planning) return null;
+            // The command keeps the first of a repeated kind, and the screen cannot put one kind in both lists (avoid and prefer).
+            if (planning is not { AvoidedKinds: not null, PreferredKinds: not null } || planning.SetAt == default ||
+                planning.AvoidedKinds.Distinct().Count() != planning.AvoidedKinds.Length ||
+                planning.PreferredKinds.Distinct().Count() != planning.PreferredKinds.Length ||
+                planning.AvoidedKinds.Intersect(planning.PreferredKinds).Any())
+                return $"The planning preferences section {Invalid}";
+            var set = new SetPlanningPreferences(workspace, planning.Objective, planning.AvailableMinutes, planning.ReserveCopper, planning.MaxRisk,
+                planning.AvoidedKinds, planning.PreferredKinds, planning.GoldWeight, planning.ProgressWeight, planning.RiskWeight,
+                planning.PreferenceWeight, planning.DemoteContentAffected);
+            if (!new SetPlanningPreferencesValidator().Validate(set).IsValid) return $"The planning preferences section {Invalid}";
+            Events.Add(At(new(workspace, set.Handle()), planning.SetAt));
+            Sections.Add(new(WorkspaceImportSections.PlanningPreferences, 1, 0));
+            return null;
+        }
+
+        string? AddLevelingPreferences()
+        {
+            if (export.LevelingPreferences is not { } preferences) return null;
+            int restored = 0, skipped = 0;
+            var validator = new SetLevelingPreferencesValidator();
+            var seen = new HashSet<Guid>();
+            foreach (var preference in preferences)
+            {
+                if (preference is null || preference.CharacterId == Guid.Empty || !seen.Add(preference.CharacterId))
+                    return $"A leveling preference {Invalid}";
+                var owner = Character(preference.CharacterId);
+                var set = new SetLevelingPreferences(owner ?? CharacterId.New(), preference.Style, preference.AvoidPvp, preference.Solo, preference.Horizon);
+                if (!validator.Validate(set).IsValid) return $"A leveling preference {Invalid}";
+                if (owner is null)
+                {
+                    skipped++;
+                    Warn(WorkspaceImportWarnings.LevelingCharacterNotFound);
+                    continue;
+                }
+
+                Events.Add(new(owner, set.Handle()));
+                restored++;
+            }
+
+            if (restored + skipped > 0) Sections.Add(new(WorkspaceImportSections.LevelingPreferences, restored, skipped));
+            return null;
+        }
+
+        string? AddAccessibilityPreferences()
+        {
+            if (export.AccessibilityPreferences is not { } accessibility) return null;
+            var set = new SetAccessibilityPreferences(workspace, accessibility.ReducedMotion, accessibility.Contrast, accessibility.TextScalePercent, accessibility.TimeFormat);
+            if (!new SetAccessibilityPreferencesValidator().Validate(set).IsValid) return $"The accessibility preferences section {Invalid}";
+            Events.Add(new(workspace, set.Handle()));
+            Sections.Add(new(WorkspaceImportSections.AccessibilityPreferences, 1, 0));
+            return null;
+        }
+    }
+}

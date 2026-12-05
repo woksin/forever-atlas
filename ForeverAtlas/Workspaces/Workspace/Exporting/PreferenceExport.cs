@@ -1,0 +1,74 @@
+using ForeverAtlas.Agenda.Reminders.Listing;
+using ForeverAtlas.Market.Selling.Preferences;
+using ForeverAtlas.Market.Sources.Preferences;
+using ForeverAtlas.Market.Watchlist.Listing;
+using ForeverAtlas.Progression.Leveling.Preferences;
+using ForeverAtlas.Progression.Leveling.Route;
+using ForeverAtlas.Settings.Accessibility;
+using ForeverAtlas.Settings.Accessibility.Preferences;
+using ForeverAtlas.Today.Preferences.Setting;
+
+namespace ForeverAtlas.Workspaces.Workspace.Exporting;
+
+// Player-authored settings (ADR 0136, amended). Each type is the current state only: what the player set last, not the
+// events that led there. Completed reminders, dismissed alerts and observed or derived values are not exported.
+
+/// <summary>An open reminder. A completed reminder is done and is not exported.</summary>
+public record ReminderExport(Guid Id, Guid? CharacterId, string Text, DateTimeOffset DueAt, DateTimeOffset CreatedAt, DateTimeOffset? SnoozedUntil)
+{
+    internal static ReminderExport From(Reminder reminder) =>
+        new(reminder.Id.Value, reminder.CharacterId?.Value, reminder.Text, reminder.DueAt, reminder.CreatedAt, reminder.SnoozedUntil);
+}
+
+/// <summary>The sell thresholds the player changed from the defaults, and the items to keep. Fees and vendor evidence are not exported.</summary>
+public record SellPreferencesExport(SellThresholdExport? Thresholds, int[] KeepItemIds)
+{
+    internal static SellPreferencesExport? From(SellPreferences? preferences)
+    {
+        if (preferences is null) return null;
+        var thresholds = preferences.Threshold == SellPreferences.Empty(preferences.Id).Threshold
+            ? null : new SellThresholdExport(preferences.Threshold.MaxAgeHours, preferences.Threshold.MinimumConfidence, preferences.Threshold.IncludeFixture);
+        return thresholds is null && preferences.KeepItemIds.Length == 0 ? null : new(thresholds, [.. preferences.KeepItemIds.Order()]);
+    }
+}
+
+public record SellThresholdExport(int MaxAgeHours, string MinimumConfidence, bool IncludeFixture);
+
+/// <summary>One watched item in one market scope, with its alert band. Alert history and dismissals are not exported.</summary>
+public record WatchlistEntryExport(string MarketKey, int ItemId, long? AlertBelowCopper, long? AlertAboveCopper, DateTimeOffset AddedAt)
+{
+    internal static WatchlistEntryExport From(WatchlistEntry entry) =>
+        new(entry.MarketKey.Value, entry.ItemId, entry.AlertBelowCopper, entry.AlertAboveCopper, entry.AddedAt);
+}
+
+/// <summary>The ranked price sources the player chose. Absent while the default ranking is in use.</summary>
+public record PriceSourcePreferenceExport(PriceSourceRule[] Sources)
+{
+    internal static PriceSourcePreferenceExport? From(PriceSourcePreference? preference) =>
+        preference is { Sources.Length: > 0 } ? new([.. preference.Sources]) : null;
+}
+
+/// <summary>The planning preferences the player set. The model version is the importing version's own.</summary>
+public record PlanningPreferencesExport(
+    string Objective, int AvailableMinutes, long ReserveCopper, double MaxRisk, string[] AvoidedKinds, string[] PreferredKinds,
+    double GoldWeight, double ProgressWeight, double RiskWeight, double PreferenceWeight, bool DemoteContentAffected, DateTimeOffset SetAt)
+{
+    internal static PlanningPreferencesExport? From(PlanningPreferences? preferences) => preferences is not { SetAt: { } setAt } ? null : new(
+        preferences.Objective, preferences.AvailableMinutes, preferences.ReserveCopper, preferences.MaxRisk, [.. preferences.AvoidedKinds],
+        [.. preferences.PreferredKinds], preferences.GoldWeight, preferences.ProgressWeight, preferences.RiskWeight, preferences.PreferenceWeight,
+        preferences.DemoteContentAffected, setAt);
+}
+
+/// <summary>One character's chosen leveling preferences. Skipped and deferred steps are not exported.</summary>
+public record LevelingPreferencesExport(Guid CharacterId, LevelingStyle Style, bool AvoidPvp, bool Solo, int Horizon)
+{
+    internal static LevelingPreferencesExport? From(Guid characterId, LevelingState? state) =>
+        state?.Chosen is { } chosen ? new(characterId, chosen.Style, chosen.AvoidPvp, chosen.Solo, chosen.Horizon) : null;
+}
+
+/// <summary>The accessibility display preferences of the workspace.</summary>
+public record AccessibilityPreferencesExport(ReducedMotion ReducedMotion, ContrastLevel Contrast, int TextScalePercent, TimeFormat TimeFormat)
+{
+    internal static AccessibilityPreferencesExport? From(AccessibilityPreferences? preferences) =>
+        preferences is null ? null : new(preferences.ReducedMotion, preferences.Contrast, preferences.TextScalePercent, preferences.TimeFormat);
+}

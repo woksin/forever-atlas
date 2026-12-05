@@ -8,6 +8,7 @@ using ForeverAtlas.Inventory.ItemCatalog;
 using ForeverAtlas.Inventory.MailRouting;
 using ForeverAtlas.Market.Deals.Preferences;
 using ForeverAtlas.Progression.Gear.GearSets;
+using ForeverAtlas.Today.Planning;
 
 namespace ForeverAtlas.Workspaces.Workspace.Import;
 
@@ -45,6 +46,21 @@ public static class WorkspaceImportLimits
     /// <summary>Open gear upgrade goals in the file: at most one per character and slot (19 slots).</summary>
     public const int MaxGearUpgradeGoals = 20_000;
 
+    /// <summary>Open reminders in the file. The command has no cap, so this one is the import's own.</summary>
+    public const int MaxReminders = 5000;
+
+    /// <summary>Items kept from selling. The command has no cap, so this one is the import's own.</summary>
+    public const int MaxSellKeepItems = 5000;
+
+    /// <summary>Watched items across all market scopes. The command has no cap, so this one is the import's own.</summary>
+    public const int MaxWatchlistEntries = 5000;
+
+    /// <summary>Ranked price sources; the registry holds far fewer providers than this.</summary>
+    public const int MaxPriceSources = 32;
+
+    /// <summary>Longest market key a watchlist entry may name (region, ruleset and auction house).</summary>
+    public const int MaxMarketKeyLength = 200;
+
     /// <summary>Events one import may append. The import is one append, so this bounds it.</summary>
     public const int MaxEvents = 100_000;
 
@@ -73,6 +89,13 @@ public static class WorkspaceImportLimits
         (["accountGoals"], GoalTree.MaximumGoals),
         (["accountGoals", Any, "owners"], GoalTree.MaximumOwners),
         (["accountGoals", Any, "dependsOn"], GoalTree.MaximumDependencies),
+        (["reminders"], MaxReminders),
+        (["sellPreferences", "keepItemIds"], MaxSellKeepItems),
+        (["watchlist"], MaxWatchlistEntries),
+        (["priceSourcePreferences", "sources"], MaxPriceSources),
+        (["planningPreferences", "avoidedKinds"], ActivityKinds.All.Length),
+        (["planningPreferences", "preferredKinds"], ActivityKinds.All.Length),
+        (["levelingPreferences"], MaxCharacters),
         (["dealPreferences", "excludedItemIds"], DealPreferences.MaximumExcludedItems),
         (["dealPreferences", "thresholds", "kinds"], MaxDealKinds)
     ];

@@ -21,7 +21,15 @@ using ForeverAtlas.Goals.Gold.Progress;
 using ForeverAtlas.Goals.Tree;
 using ForeverAtlas.Progression.Gear.Plan;
 using ForeverAtlas.Progression.Reputation.Progress;
+using ForeverAtlas.Agenda.Reminders.Listing;
 using ForeverAtlas.Market.Deals.Preferences;
+using ForeverAtlas.Market.Selling.Preferences;
+using ForeverAtlas.Market.Sources.Preferences;
+using ForeverAtlas.Market.Watchlist.Listing;
+using ForeverAtlas.Progression.Leveling.Route;
+using ForeverAtlas.Settings.Accessibility.Preferences;
+using ForeverAtlas.Today.Preferences.Setting;
+using ForeverAtlas.Workspaces.Workspace.Import;
 using ForeverAtlas.Notifications.Delivery.Preferences;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -33,13 +41,24 @@ namespace ForeverAtlas.Workspaces.Workspace.Exporting;
 public class WorkspaceExportController(
     ForeverAtlasDbContext db, IReadModels readModels, TimeProvider clock, IOptions<JsonOptions> json) : ControllerBase
 {
+    /// <summary>
+    /// The sections that hold more than an import accepts. The export is never truncated, so the page checks this first
+    /// and says what to trim; <see cref="Download"/> refuses the same workspace.
+    /// </summary>
+    [HttpGet("limits")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Limits(Guid workspaceId, CancellationToken cancellationToken)
+    {
+        if (!IsLoopbackRequest()) return NotFound();
+        if (await readModels.GetInstanceById<Listing.Workspace>(workspaceId) is null) return NotFound();
+        return Ok(await OverLimitAsync(workspaceId, cancellationToken));
+    }
+
     [HttpGet]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Download(Guid workspaceId, CancellationToken cancellationToken)
     {
-        if (!IsLocalHost(Request.Host.Host) || HttpContext.Connection.RemoteIpAddress is not { } client ||
-            (!IPAddress.IsLoopback(client) && !(client.IsIPv4MappedToIPv6 && IPAddress.IsLoopback(client.MapToIPv4()))))
-            return NotFound();
+        if (!IsLoopbackRequest()) return NotFound();
         WorkspaceId id = workspaceId;
         var workspace = await readModels.GetInstanceById<Listing.Workspace>(workspaceId);
         if (workspace is null) return NotFound();
@@ -54,6 +73,8 @@ public class WorkspaceExportController(
                 characters.Add(character);
         }
 
+        // A file the import would refuse is not a backup. Nothing is cut to fit: the player is told what to trim.
+        if (await OverLimitAsync(workspaceId, cancellationToken) is { Length: > 0 } overLimit) return Conflict(new { sections = overLimit });
         var catalog = await readModels.Current<ItemInfo>(item => item.WorkspaceId == id).WaitAsync(cancellationToken);
         if (await readModels.GetInstanceById<Listing.Workspace>(workspaceId) is null) return NotFound();
         var alias = new AccountAlias($"workspace-{workspaceId:N}");
@@ -109,6 +130,23 @@ public class WorkspaceExportController(
 
         var accountGoals = ((await readModels.GetInstanceById<GoalTree>(workspaceId))?.Goals ?? []).OrderBy(goal => goal.DefinedAt)
             .ThenBy(goal => goal.Id.Value).Select(AccountGoalExport.From).ToArray();
+        // Only what the player set and still has; completed reminders and alert history are not state to restore.
+        var reminders = (await OpenRemindersAsync(id, cancellationToken)).OrderBy(reminder => reminder.CreatedAt)
+            .ThenBy(reminder => reminder.Id.Value).Select(ReminderExport.From).ToArray();
+        var sellPreferences = SellPreferencesExport.From(await readModels.GetInstanceById<SellPreferences>(SellPreferencesId.For(id).Value));
+        var watchlist = (await WatchedAsync(id, cancellationToken)).OrderBy(entry => entry.MarketKey.Value, StringComparer.Ordinal).ThenBy(entry => entry.ItemId)
+            .Select(WatchlistEntryExport.From).ToArray();
+        var priceSources = PriceSourcePreferenceExport.From(await readModels.GetInstanceById<PriceSourcePreference>(PriceSourcePreferenceId.For(id).Value));
+        var planningPreferences = PlanningPreferencesExport.From(await readModels.GetInstanceById<PlanningPreferences>(workspaceId));
+        var accessibilityPreferences = AccessibilityPreferencesExport.From(await readModels.GetInstanceById<AccessibilityPreferences>(workspaceId));
+        var levelingPreferences = new List<LevelingPreferencesExport>();
+        foreach (var character in characters.OrderBy(character => character.Id.Value))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (LevelingPreferencesExport.From(character.Id.Value, await readModels.GetInstanceById<LevelingState>(character.Id.Value)) is { } leveling)
+                levelingPreferences.Add(leveling);
+        }
+
         var document = new WorkspaceExport(2, workspace.IsDemo, [.. accounts, .. catalogPages, .. timerPages], dropTargets.Length == 0 ? null : dropTargets,
             gearSets.Length == 0 ? null : gearSets, restockProfiles.Length == 0 ? null : restockProfiles,
             mailRoutingRules.Length == 0 ? null : mailRoutingRules,
@@ -119,6 +157,13 @@ public class WorkspaceExportController(
             ReputationGoals: reputationGoals.Count == 0 ? null : [.. reputationGoals],
             GearUpgradeGoals: gearUpgradeGoals.Count == 0 ? null : [.. gearUpgradeGoals],
             AccountGoals: accountGoals.Length == 0 ? null : accountGoals,
+            Reminders: reminders.Length == 0 ? null : reminders,
+            SellPreferences: sellPreferences,
+            Watchlist: watchlist.Length == 0 ? null : watchlist,
+            PriceSourcePreferences: priceSources,
+            PlanningPreferences: planningPreferences,
+            LevelingPreferences: levelingPreferences.Count == 0 ? null : [.. levelingPreferences],
+            AccessibilityPreferences: accessibilityPreferences,
             // The sections above name characters by workspace identity; this is what lets an import find them again.
             CharacterIdentities: characters.Count == 0 ? null
                 : [.. characters.Select(character => new ExportedCharacterIdentity(character.Id.Value, character.AccountAlias ?? alias, CharacterKey(character)))]);
@@ -126,6 +171,31 @@ public class WorkspaceExportController(
         if (result is not null) UseCanonicalCompleteness(result);
         return File(JsonSerializer.SerializeToUtf8Bytes(result), "application/json", "forever-atlas-workspace.json");
     }
+
+    async Task<ExportOverLimit[]> OverLimitAsync(Guid workspaceId, CancellationToken cancellationToken)
+    {
+        WorkspaceId id = workspaceId;
+        var keep = (await readModels.GetInstanceById<SellPreferences>(SellPreferencesId.For(id).Value))?.KeepItemIds.Length ?? 0;
+        return
+        [
+            .. new (string Section, int Count, int Limit)[]
+            {
+                (WorkspaceImportSections.Reminders, (await OpenRemindersAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxReminders),
+                (WorkspaceImportSections.SellPreferences, keep, WorkspaceImportLimits.MaxSellKeepItems),
+                (WorkspaceImportSections.Watchlist, (await WatchedAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxWatchlistEntries)
+            }.Where(row => row.Count > row.Limit).Select(row => new ExportOverLimit(row.Section, row.Count, row.Limit))
+        ];
+    }
+
+    async Task<Reminder[]> OpenRemindersAsync(WorkspaceId id, CancellationToken cancellationToken) =>
+        [.. (await readModels.Current<Reminder>(reminder => reminder.WorkspaceId == id).WaitAsync(cancellationToken))
+            .Where(reminder => reminder.CompletedAt is null).DistinctBy(reminder => reminder.Id)];
+
+    async Task<WatchlistEntry[]> WatchedAsync(WorkspaceId id, CancellationToken cancellationToken) =>
+        [.. (await readModels.Current<WatchlistEntry>(entry => entry.WorkspaceId == id).WaitAsync(cancellationToken)).DistinctBy(entry => entry.Id)];
+
+    bool IsLoopbackRequest() => IsLocalHost(Request.Host.Host) && HttpContext.Connection.RemoteIpAddress is { } client &&
+        (IPAddress.IsLoopback(client) || (client.IsIPv4MappedToIPv6 && IPAddress.IsLoopback(client.MapToIPv4())));
 
     static bool IsLocalHost(string host) => host.Equals("localhost", StringComparison.OrdinalIgnoreCase) || host is "127.0.0.1" or "[::1]" or "::1";
 
@@ -191,6 +261,9 @@ public class WorkspaceExportController(
     }
 }
 
+/// <summary>A section the workspace holds more of than an import accepts.</summary>
+public record ExportOverLimit(string Section, int Count, int Limit);
+
 /// <summary>
 /// The portable workspace file. Workspace import (ADR 0136) reads every section listed in
 /// <c>WorkspaceImportFile.HandledSections</c>; add a new section there when it is added here.
@@ -204,6 +277,13 @@ public class WorkspaceExportController(
 /// <param name="ReputationGoals">Open reputation goals per character. Absent when there are none.</param>
 /// <param name="GearUpgradeGoals">Open gear upgrade goals per character. Absent when there are none.</param>
 /// <param name="AccountGoals">The account goal tree as it stands now (ADR 0143). Absent when there are none.</param>
+/// <param name="Reminders">Open reminders. Absent when there are none.</param>
+/// <param name="SellPreferences">Sell thresholds changed from the defaults and the keep items. Absent when neither was set.</param>
+/// <param name="Watchlist">Watched items with their alert bands. Absent when none are watched.</param>
+/// <param name="PriceSourcePreferences">The ranked price sources. Absent while the default ranking is in use.</param>
+/// <param name="PlanningPreferences">The planning preferences. Absent when never set.</param>
+/// <param name="LevelingPreferences">Chosen leveling preferences per character. Absent when none were chosen.</param>
+/// <param name="AccessibilityPreferences">The accessibility display preferences. Absent when never set.</param>
 /// <param name="CharacterIdentities">The workspace identity of every exported character, so character ids in the other sections can be mapped on import. Absent in files written before ADR 0136.</param>
 public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] AccountExports, DropTargetExport[]? DropTargets = null, ExportedGearSets[]? GearSets = null, RestockProfileExport[]? RestockProfiles = null,
     MailRoutingRuleExport[]? MailRoutingRules = null,
@@ -214,7 +294,14 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CollectionGoalExport[]? CollectionGoals = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ReputationGoalExport[]? ReputationGoals = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GearUpgradeGoalExport[]? GearUpgradeGoals = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AccountGoalExport[]? AccountGoals = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AccountGoalExport[]? AccountGoals = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ReminderExport[]? Reminders = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SellPreferencesExport? SellPreferences = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WatchlistEntryExport[]? Watchlist = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PriceSourcePreferenceExport? PriceSourcePreferences = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PlanningPreferencesExport? PlanningPreferences = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] LevelingPreferencesExport[]? LevelingPreferences = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AccessibilityPreferencesExport? AccessibilityPreferences = null);
 
 public record ExportedGearSets(SourceCharacterKey CharacterKey, CharacterName CharacterName, GearSet[] Sets);
 
