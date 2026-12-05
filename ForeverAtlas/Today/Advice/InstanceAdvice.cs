@@ -1,9 +1,11 @@
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Agenda.Instances;
 using ForeverAtlas.Agenda.Instances.Observing;
 using ForeverAtlas.Agenda.Instances.Tracking;
 using ForeverAtlas.Agenda.Lockouts.Observing;
 using ForeverAtlas.Agenda.Timers;
 using ForeverAtlas.Agenda.Timers.Listing;
+using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Market;
@@ -27,31 +29,25 @@ internal static class InstanceAdvice
         var log = logs.FirstOrDefault();
         var history = await models.Current<CharacterInstanceEntries>(row => row.WorkspaceId == workspaceId);
         var aliases = agenda.Select(character => character.AccountAlias).OfType<AccountAlias>().ToHashSet();
-        var counts = AccountInstanceCapRules.Evaluate(history.Where(row => aliases.Contains(row.AccountAlias)),
-            log?.CapPerHour ?? InstanceCapRules.DefaultEntriesPerHour, now);
+        var counts = AccountInstanceCapRules.Evaluate(history.Where(row => aliases.Contains(row.AccountAlias)), log, now);
         var candidates = counts.Select(count =>
         {
             var next = agenda.Where(character => character.AccountAlias == count.AccountAlias)
                 .OrderBy(character => upcoming[character.Id].Min()).ThenBy(character => character.Id.Value).First();
-            var nextAgenda = upcoming[next.Id].Min();
             var key = ObservationIdentifier.For("today-instance-cap", workspaceId, count.AccountAlias.Value, count.Source.Value).ToString("N");
-            var label = $"{count.Source.Value} · {next.Name.Value}'s account";
-            var estimate = new CapEstimate(label, count.CapPerHour, count.EntriesInLastHour, count.NextSlotAt, count.ObservedAt,
-                log?.CapPerHour is null, IsManual: false);
-            return InstanceCandidate(key, estimate, nextAgenda, (now, isDemo));
+            var estimate = count.Estimate is { } comparison ? new LogEstimate(count.Source.Value, comparison, count.ObservedAt) : null;
+            return InstanceCandidate(key, estimate, upcoming[next.Id].Min(), isDemo, next);
         }).ToList();
-        if (log is not null && log.Entries.Any(entry => entry.EnteredAt <= now))
+        var lastEntry = (log?.Entries ?? []).Where(entry => entry.EnteredAt <= now).Max(entry => (DateTimeOffset?)entry.EnteredAt);
+        if (lastEntry is not null)
         {
-            var manual = InstanceCapRules.Evaluate(workspaceId, log, now);
-            var lastEntry = log.Entries.Where(entry => entry.EnteredAt <= now).Max(entry => (DateTimeOffset?)entry.EnteredAt);
-            var estimate = new CapEstimate("Manual workspace log", manual.CapPerHour, manual.EntriesInLastHour,
-                manual.NextSlotAt, lastEntry, manual.IsDefaultCap, IsManual: true);
-            candidates.Add(InstanceCandidate("manual", estimate, agenda.Min(character => upcoming[character.Id].Min()), (now, isDemo)));
+            var estimate = new LogEstimate("Manual workspace log", InstanceCapRules.CompareManualLog(log, now), lastEntry, IsManual: true);
+            candidates.Add(InstanceCandidate("manual", estimate, agenda.Min(character => upcoming[character.Id].Min()), isDemo));
         }
 
         if (candidates.Count == 0)
         {
-            candidates.Add(InstanceCandidate("unknown", null, agenda.Min(character => upcoming[character.Id].Min()), (now, isDemo)));
+            candidates.Add(InstanceCandidate("unknown", null, agenda.Min(character => upcoming[character.Id].Min()), isDemo));
         }
         return [.. candidates.OrderBy(candidate => candidate.Deadline).ThenBy(candidate => candidate.Key, StringComparer.Ordinal).Take(WorkspaceAdvice.MaxPerSource)];
     }
@@ -71,31 +67,34 @@ internal static class InstanceAdvice
             .ToLookup(entry => entry.Character, entry => entry.At);
     }
 
-    static ActivityCandidate InstanceCandidate(string key, CapEstimate? estimate, DateTimeOffset agendaAt, (DateTimeOffset Now, bool IsDemo) context) =>
-        new($"agenda:instance-cap:{key}", ActivityKinds.InstanceCap, "Agenda", estimate?.Title ?? "Check instance slots: no matching log", "INSTANCE_CAP_ESTIMATE",
-            $"An upcoming raid plan or lockout time makes the rolling-hour estimate relevant. Next agenda time: {agendaAt:u}.",
-            FormattableString.Invariant($"{agendaAt.UtcTicks}:{estimate?.Count}:{estimate?.Cap}:{estimate?.NextSlotAt?.UtcTicks}"), 5, AdvisorConfidence.Estimated)
+    static ActivityCandidate InstanceCandidate(string key, LogEstimate? estimate, DateTimeOffset agendaAt, bool isDemo, CharacterDetail? next = null) =>
+        new($"agenda:instance-cap:{key}", ActivityKinds.InstanceCap, "Agenda", "Check instance entry (unverified)", "INSTANCE_CAP_ESTIMATE",
+            $"An upcoming raid plan or lockout time makes the entry estimate relevant. Next agenda time: {agendaAt:u}.",
+            FormattableString.Invariant($"{agendaAt.UtcTicks}:{estimate?.Occurrence}"), 5, AdvisorConfidence.Estimated)
         {
+            CharacterId = next?.Id,
+            CharacterName = next?.Name.Value,
+            InstanceCap = estimate?.Comparison,
             Prerequisites = [new("Confirm entry in game", PrerequisiteStates.Unknown, "Entry logs may be partial, and this is not a forecast for the planned time.")],
             GoldUnknownReason = "Instance slots are not valued in gold.",
             Deadline = agendaAt,
             Risk = 0,
             RiskReason = "This is a check, not a recommendation to enter an instance.",
-            Evidence = [estimate?.Evidence(context.Now, context.IsDemo) ??
-                new("Agenda", FactTypes.Estimated, "No matching evidence for the upcoming characters.", null, context.IsDemo)],
+            Evidence = [estimate?.Evidence(isDemo) ??
+                new("Agenda", FactTypes.Estimated, "No matching evidence for the upcoming characters.", null, isDemo)],
             Assumptions = ["Sources are separate and may overlap. Do not add counts or assume a lower count guarantees entry.", WorkspaceAdvice.TimeAssumption],
             HasPlayerText = true,
             Link = "/agenda"
         };
 
-    sealed record CapEstimate(string Source, int Cap, int Count, DateTimeOffset? NextSlotAt, DateTimeOffset? ObservedAt, bool DefaultCap, bool IsManual)
+    sealed record LogEstimate(string Source, InstanceCapEstimate Comparison, DateTimeOffset? ObservedAt, bool IsManual = false)
     {
-        internal string Title => NextSlotAt is { } next ? $"{Source}: next instance slot estimated at {next:u}" :
-            $"{Source}: {Math.Max(0, Cap - Count)} estimated instance slots available now";
+        long? WaitUntil(DateTimeOffset? slot) => slot > Comparison.EvaluatedAt ? slot?.UtcTicks : null;
 
-        internal EvidenceRef Evidence(DateTimeOffset now, bool fixture) => new(
-            Source, fixture ? FactTypes.Fixture : IsManual ? FactTypes.Manual : FactTypes.Estimated,
-            $"{Count} of {Cap} entries in the last hour. {(DefaultCap ? "Default cap reported by Alts Forever (unverified)." : "Player-configured cap (unverified).")}",
-            ObservedAt, fixture, ObservedAt is null || ObservedAt < now - InstanceCapRules.Window || ObservedAt > now);
+        internal string Occurrence => FormattableString.Invariant(
+            $"{Comparison.EntriesInLastHour}:{Comparison.EntriesInLastDay}:{Comparison.Scenarios.Last().EntriesPerHour}:{Comparison.Scenarios.Last().EntriesPerDay}:{WaitUntil(Comparison.EarliestSlotAt)}:{WaitUntil(Comparison.LatestSlotAt)}:{Comparison.EarliestSlotAt is null}");
+
+        internal EvidenceRef Evidence(bool fixture) => new(Source, fixture ? FactTypes.Fixture : IsManual ? FactTypes.Manual : FactTypes.Estimated,
+            "Recorded entries only. All limits are unverified.", ObservedAt, fixture, Comparison.EarliestSlotAt is null);
     }
 }

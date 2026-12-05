@@ -1,3 +1,4 @@
+using ForeverAtlas.Agenda.Instances;
 using ForeverAtlas.Today.LoginRoute;
 
 namespace ForeverAtlas.Advisor.Tools.WorkspaceReads;
@@ -19,7 +20,7 @@ internal sealed partial class WorkspaceReads
     static LoginReasonObservation RouteReason(LoginRouteReason reason) => new(reason.Kind.ToString(), reason.At, reason.Verify,
         reason.Stale, reason.SomeUndated, reason.UsesFixture, reason.HasPlayerText ? null : ClipText(reason.Label),
         reason.FreeSlots, reason.TotalSlots, reason.Eligibility, reason.IsMailCollection, reason.OldestObservedAt,
-        reason.NewestObservedAt, reason.OldestAgeSeconds, reason.NewestAgeSeconds);
+        reason.NewestObservedAt, reason.OldestAgeSeconds, reason.NewestAgeSeconds) { InstanceCap = reason.InstanceCap };
 }
 
 internal sealed record LoginRouteObservation(int? AvailableMinutes, string[] UnavailableSources, ObservationPage<LoginStopObservation> Stops);
@@ -27,4 +28,7 @@ internal sealed record LoginStopObservation(Guid CharacterId, string Name, bool 
     int HighMinutes, bool? Fits, int ReasonCount, LoginReasonObservation[] Reasons);
 internal sealed record LoginReasonObservation(string Kind, DateTimeOffset? At, bool Verify, bool Stale, bool SomeUndated,
     bool UsesFixture, string? Label, int? FreeSlots, int? TotalSlots, string? Eligibility, bool IsMailCollection,
-    DateTimeOffset? OldestObservedAt, DateTimeOffset? NewestObservedAt, double? OldestAgeSeconds, double? NewestAgeSeconds);
+    DateTimeOffset? OldestObservedAt, DateTimeOffset? NewestObservedAt, double? OldestAgeSeconds, double? NewestAgeSeconds)
+{
+    public InstanceCapEstimate? InstanceCap { get; init; }
+}

@@ -4,8 +4,7 @@ using ForeverAtlas.Workspaces;
 namespace ForeverAtlas.Agenda.Instances.Capping;
 
 /// <summary>
-/// Sets how many instance entries per hour the tracker warns at. The real limit on Forever is not verified,
-/// so the player owns this number.
+/// Sets the player's unverified hourly instance-entry cap for comparison.
 /// </summary>
 [Command]
 public record SetInstanceEntryCap(WorkspaceId WorkspaceId, int EntriesPerHour) : ICanProvideEventSourceId

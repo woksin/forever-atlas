@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
+import { useInstanceCapText } from '../../../Agenda/Instances';
 import { useNow } from '../../../Agenda/useNow';
 import { LoginChecklist } from '../../../Characters/LoginChecklist/LoginChecklist';
 import { CharactersInWorkspace } from '../../../Characters/Roster/Directory/Directory';
@@ -105,13 +106,14 @@ const HiddenList = ({ workspaceId, hidden, onChanged }: { workspaceId: Guid; hid
     const { hidden: text, hiddenReason } = useTranslation(todayText);
     const format = useMessageFormat();
     const mail = useMailCollectionText();
+    const cap = useInstanceCapText();
     return hidden.length === 0 ? null : (
         <Panel title={format.fill(text.title, { count: hidden.length })}>
             {hidden.map(entry => {
                 const canRestore = entry.reason === 'dismissed' || entry.reason === 'snoozed' || entry.reason === 'completed';
                 return (
                     <Box key={entry.key} sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', py: 0.25 }}>
-                        <Typography variant='body2' sx={{ overflowWrap: 'anywhere' }}>{entry.mailRecipientName ? mail.title(entry.mailRecipientName) : entry.title}<RowEntityCards itemId={entry.itemId} characterId={entry.characterId} characterName={entry.mailRecipientName} title={entry.title} /></Typography>
+                        <Typography variant='body2' sx={{ overflowWrap: 'anywhere' }}>{entry.key.startsWith('agenda:instance-cap:') ? cap.title() : entry.mailRecipientName ? mail.title(entry.mailRecipientName) : entry.title}<RowEntityCards itemId={entry.itemId} characterId={entry.characterId} characterName={entry.mailRecipientName} title={entry.title} /></Typography>
                         <Chip size='small' variant='outlined' label={entry.until ? format.fill(text.until, { reason: labelOf(hiddenReason, entry.reason), time: format.dateTime(entry.until) }) : labelOf(hiddenReason, entry.reason)} />
                         {canRestore && <RestoreButton workspaceId={workspaceId} activityKey={entry.key} onChanged={onChanged} />}
                     </Box>

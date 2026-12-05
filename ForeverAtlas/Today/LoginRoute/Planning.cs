@@ -1,4 +1,7 @@
 using System.Reactive.Linq;
+using ForeverAtlas.Agenda.Instances;
+using ForeverAtlas.Agenda.Instances.Observing;
+using ForeverAtlas.Agenda.Instances.Tracking;
 using ForeverAtlas.Agenda.Mailbox.Expiring;
 using ForeverAtlas.Agenda.Reminders.Listing;
 using ForeverAtlas.Agenda.Timers.Listing;
@@ -63,6 +66,8 @@ public record LoginRoutePlan(DateTimeOffset AsOf, int? AvailableMinutes, LoginRo
             Changes(Read(() => CharacterProfessionRecords.ProfessionRecordsInWorkspace(workspaceId, models))),
             Changes(Read(() => ItemReserve.ReservesInWorkspace(workspaceId, models))),
             Changes(Read(() => WorkspaceAvailabilityPolicy.PolicyInWorkspace(workspaceId, models))),
+            Changes(Read(() => models.Observe<InstanceEntryLog>(log => log.WorkspaceId == workspaceId))),
+            Changes(Read(() => models.Observe<CharacterInstanceEntries>(row => row.WorkspaceId == workspaceId))),
             Changes(Read(() => ActivityState.ActivityStatesInWorkspace(workspaceId, models))),
             Changes(Read(() => PlanningPreferences.PreferencesForWorkspace(workspaceId, models))))
         .Throttle(TimeSpan.FromMilliseconds(50)).StartWith(0L)
@@ -88,4 +93,7 @@ public record LoginRouteStop(Guid CharacterId, string Name, bool IsDemo, bool Ve
 public record LoginRouteReason(string Key, LoginReasonKind Kind, string Link, DateTimeOffset? At, DateTimeOffset? EvidenceAt,
     DateTimeOffset? OldestObservedAt, DateTimeOffset? NewestObservedAt, double? OldestAgeSeconds, double? NewestAgeSeconds,
     bool Verify, bool Stale, bool SomeUndated, bool UsesFixture, string? Label, bool HasPlayerText, int? FreeSlots, int? TotalSlots,
-    string? Eligibility, bool IsMailCollection);
+    string? Eligibility, bool IsMailCollection)
+{
+    public InstanceCapEstimate? InstanceCap { get; init; }
+}

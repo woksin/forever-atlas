@@ -11,6 +11,7 @@ import { formatRelative } from '../../../Design/format';
 import { QueryState } from '../../../Design/QueryState';
 import { panelPadding } from '../../../Design/responsive';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
+import { InstanceCapSummary, useInstanceCapText } from '../../Instances';
 import { TimerKind } from '../../Timers/TimerKind';
 import { WeeklyLockoutsInWorkspace, type WeeklyLockoutMatrix } from './Matrix';
 import { MatrixLockoutEvidence } from './MatrixLockoutEvidence';
@@ -47,12 +48,14 @@ const LockoutStatus = ({ cell, now }: { cell?: MatrixLockoutCell; now: Date }) =
 const ObservedEntryCounts = ({ counts, now }: { counts: WeeklyLockoutMatrix['accountEntries']; now: Date }) => {
     const text = useTranslation(matrixText);
     const format = useMessageFormat();
+    const comparison = useInstanceCapText();
     return <Box>
         <Typography variant='subtitle2' component='h3'>{text.cap}</Typography>
         <Typography variant='body2' color='text.secondary'>{text.capNote}</Typography>
         {counts.length ? <ul>{counts.map(count => <li key={`${count.accountAlias}:${count.source}`}>
-            {format.fill(text.entries, { count: count.observedInLastHour, alias: count.accountAlias.toString().slice(-8), source: count.source.toString() })}
+            {format.fill(text.entries, { alias: count.accountAlias.toString().slice(-8), source: comparison.source(count.source.toString()) })}
             {' · '}{count.observedAt ? format.fill(text.entryAge, { age: formatRelative(count.observedAt, now, format.locale) }) : text.unknownEntryAge}
+            <InstanceCapSummary estimate={count.estimate} />
         </li>)}</ul> : <Typography variant='body2' color='text.secondary'>{text.noEntries}</Typography>}
     </Box>;
 };
