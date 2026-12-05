@@ -4,10 +4,23 @@ local function row(index)
     local modern = ns.Api(C_Reputation, "GetFactionDataByIndex")
     if modern then
         local data = ns.Read(modern, "table", index)
-        if data then return data.factionID, data.name, data.reaction, data.currentStanding end
+        if data then
+            return data.factionID, data.reaction, data.currentReactionThreshold, data.nextReactionThreshold, data.currentStanding
+        end
     else
-        local ok, name, _, standing, _, _, value, _, _, _, _, _, _, id = ns.Call(GetFactionInfo, index)
-        if ok then return id, name, standing, value end
+        local ok, _, _, standing, minimum, maximum, value, _, _, _, _, _, _, _, id = ns.Call(GetFactionInfo, index)
+        if ok then return id, standing, minimum, maximum, value end
+    end
+end
+
+local function progress(minimum, maximum, value)
+    minimum = ns.Integer(minimum, -2147483648)
+    maximum = ns.Integer(maximum, -2147483648)
+    value = ns.Integer(value, -2147483648)
+    -- The API exposes bar coordinates, not progress measured from the start of this standing.
+    if minimum and maximum and value and value >= minimum and value <= maximum then
+        local span = ns.Integer(maximum - minimum, 1)
+        if span then return value - minimum, span end
     end
 end
 
@@ -17,11 +30,13 @@ local function capture()
     if not count then return end
     local factions = {}
     for i = 1, math.min(count, 200) do
-        local id, name, standing, value = row(i)
+        local id, standing, minimum, maximum, value = row(i)
         id = ns.Integer(id, 1)
         if id then
-            factions[#factions + 1] = { factionId = id, name = ns.Plain(name, 96),
-                standing = ns.Integer(standing, 1, 8), value = ns.Integer(value, -2147483648) }
+            standing = ns.Integer(standing, 1, 8)
+            local withinStanding, span
+            if standing then withinStanding, span = progress(minimum, maximum, value) end
+            factions[#factions + 1] = { factionId = id, standing = standing, value = withinStanding, max = span }
         end
     end
     ns.SetSection("reputation", { completeness = "partial", factions = factions })

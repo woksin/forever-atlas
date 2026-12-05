@@ -156,6 +156,8 @@ sealed class SavedVariablesFields(LuaTable table, string path, List<string> warn
         return [.. items.Values];
     }
 
+    internal void Ignore(string field) => Take(field);
+
     internal void WarnAboutUnknownFields()
     {
         if (_remaining.Count == 0 || warnings.Count > MaximumWarnings)

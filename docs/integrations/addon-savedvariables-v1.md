@@ -39,7 +39,7 @@ ForeverAtlasDB = {
 | Root | `ForeverAtlasDB` is a literal table. `schema` must be the number `1`. `addonVersion` and `gameBuild` are source metadata. `accountToken` and `deviceId` are stable, locally generated identifiers, not credentials. `exportGeneration` is the integer generation counter. `exportedAt` is Unix seconds (UTC). |
 | `characters` | Table keyed by a player GUID when available, otherwise a randomly generated, persisted per-character token. The fallback token is stored separately in the game's per-character SavedVariables; it is used as a key, not read as an extra import file. |
 | Character | `name` and identity `observedAt`; `class`, `race`, `level` and `faction` may be absent. Missing or unknown `region` and `ruleset` normalize to `Unknown`. There is no realm inference or identity matching by character name. |
-| `sections` | Optional `bags`, `bank`, `equipment`, `professions`, and `money` tables. Each present section has `completeness` (`unknown`, `partial`, or `complete`). `observedAt` is the section's own Unix timestamp; it can be absent when unknown. |
+| `sections` | Optional `bags`, `bank`, `equipment`, `professions`, and `money` tables, plus the extensions below. Each present section has `completeness` (`unknown`, `partial`, or `complete`). `observedAt` is the section's own Unix timestamp; it is required for `complete` and optional otherwise. |
 | `bags` / `bank` | `items` entries have integer `itemId`, string `location` (for example `bag:0:1` or `bank:-1:1`), and positive integer `quantity`. No item links or secret values. |
 | `equipment` | `slots` entries have numeric `slot` and `itemId` only. |
 | `professions` | `skills` entries have `professionKey`, numeric `skill`, and optional `maxSkill`. The addon reports this section as partial. |
@@ -49,7 +49,7 @@ Absence is not an explicit unknown observation, and neither means known empty. A
 
 ## v1 optional extension: `quests`, `reputation`, `attunements`
 
-These three optional `sections` tables are read by the importer for Progression (M7). They do not change `schema`, which stays `1`. The addon does not export them yet; the importer accepts them when present. Each uses the same `completeness` and `observedAt` rules as the other sections, and absence emits nothing.
+The importer reads these three optional `sections` tables for Progression (M7). `schema` stays `1`, and absence emits nothing. The addon exports partial `quests` and `reputation` snapshots when it can read them. The following example shows importer input with synthetic fixture IDs and keys; it is not an example of addon-observed quest history or attunement state.
 
 ```lua
 quests = { completeness = "partial", observedAt = 1764849300,
@@ -64,9 +64,15 @@ attunements = { completeness = "partial", observedAt = 1764849300, attunements =
 
 | Section | Contract |
 | --- | --- |
-| `quests` | `completed` and `active` are optional arrays of nonnegative integer quest IDs (game IDs), indexed from 1, at most 50,000 entries each. Anything else is rejected. An omitted array stays unknown, not empty. |
+| `quests` | `completed` and `active` are optional arrays of nonnegative integer quest IDs (game IDs), indexed from 1, at most 50,000 entries each. Anything else is rejected. The normalizer leaves omitted arrays unset unless the legacy fallback below supplies `active`. Observation events carry empty lists for unset arrays, so use `partial` when coverage is incomplete. |
 | `reputation` | `factions` entries have integer `factionId`, optional `standing` (the game's standing 1 to 8: Hated, Hostile, Unfriendly, Neutral, Friendly, Honored, Revered, Exalted), and optional `value` and `max` (progress inside the current standing). A missing or out-of-range `standing` normalizes to Unknown. |
 | `attunements` | `attunements` entries have a string `key` and optional `state`: `complete`, `inProgress`, or anything else/absent as Unknown. |
+
+The addon scans up to 200 visible entries per list. `quests.active` reports visible quest log IDs, including quests ready to turn in. The addon omits `completed`: quest log status is not completion history. Older addon snapshots used `quests.quests` rows (`questId`, optional `complete`). In a partial section, the importer reads those IDs as active if `active` is absent; the rows must contain positive integer IDs, and the readiness flag is ignored. An explicit `active` array takes precedence, even when empty. Missing IDs in a partial snapshot are not evidence that a quest is incomplete.
+
+For reputation, the addon exports progress only when it can read a consistent current standing and bar range: `value` is the current bar position minus the lower threshold, and `max` is the span from lower to upper threshold. Both are omitted when these readings do not establish a range. Older rows may include an ignored `name` and a raw bar position in `value` without `max`. For v1 compatibility the number is still accepted and can be displayed as supplied. The importer cannot rebase it without thresholds, and the number alone cannot support a remaining-to-goal estimate. Capture a fresh snapshot for in-standing progress. Progression matches factions by numeric ID only: uncatalogued IDs remain uncatalogued, and fixture names and keys are not aliases for real factions.
+
+The addon does not export `attunements`: there is no supported attunement observation in this addon. The importer still accepts explicit attunement rows. A missing observation stays unknown; observed quest activity and manual quest-step marks do not establish attunement state.
 
 Import emits one event per present section (`QuestStateObserved`, `ReputationObserved`, `AttunementStateObserved`).
 
@@ -85,12 +91,10 @@ Addon 0.2 adds fields without changing schema number `1` or the original fields.
 | `mail` | `items`: v1 item rows with `mail:<inbox index>:<attachment index>` locations; mailbox open and inbox updated only. No sender, subject, body or mail gold. Inbox indices are snapshot positions, not persistent identities. |
 | `currencies` | `currencies`: `{ currencyId, quantity }` rows from the visible currency list, always partial. |
 | `recipes` | `books`: `{ professionKey, observedAt, name?, recipes }` per opened own profession; recipe rows `{ recipeId, outputItemId?, readyAt? }`. `readyAt` is derived from an available remaining-seconds observation. Missing means unknown, not ready. Book time is authoritative for that book. The section is partial and Classic profession keys can be localized. |
-| `reputation` | `factions`: `{ factionId, name?, standing?, value? }` for visible rows with IDs, partial. |
 | `lockouts` | `instances`: `{ name, difficultyId?, difficulty?, locked, extended?, raid?, resetsAt? }` from the client's saved instance refresh. No instance GUID or inferred reset time when the API omits it. |
 | `auctions` | `listings`: `{ itemId, quantity, auctionId?, buyoutCopper?, expiresAt? }` from a refresh of the open owner view only. `buyoutCopper` is the listing buyout, not a unit price or observed sale; absence or a disappearing row proves nothing about sales. |
 | `stats` | `values` with any available `strength`, `agility`, `stamina`, `intellect`, `spirit` and `maxHealth`. |
 | `talents` | `loadoutId?` or `ranks`: `{ tab, index, rank }` for supported positive Classic ranks. No inferred Forever Legacy ranks. |
-| `quests` | `quests`: `{ questId, complete? }` for visible IDs from the player's own log, partial. |
 
 `?` marks optional fields. Times are UTC Unix seconds. These are observations of client-exposed state, not evidence of universal coverage. Talents, reputation, currencies, recipes and quest rows can be filtered or withheld by the client. Bank is personal storage only; account-wide item totals can be incomplete, stale or overlap across differently timed snapshots. To avoid cutting coverage silently, bounded inventories/listings report partial when capped. `region` is set only for a recognized supported client region value; ruleset remains unknown without a verified API.
 

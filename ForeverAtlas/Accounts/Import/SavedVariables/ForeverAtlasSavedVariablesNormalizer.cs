@@ -111,8 +111,22 @@ public static class ForeverAtlasSavedVariablesNormalizer
         new(completeness, observedAt, fields.Array("skills", skill => new ObservedProfession(
             skill.Text("professionKey"), skill.Int32("skill"), skill.OptionalInt32("maxSkill"), [])));
 
-    static ExportedQuests Quests(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt) =>
-        new(completeness, observedAt, fields.Integers("completed"), fields.Integers("active"));
+    static ExportedQuests Quests(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt)
+    {
+        var completed = fields.Integers("completed");
+        var active = fields.Integers("active");
+        if (active is null && completeness == SectionCompleteness.Partial)
+        {
+            active = fields.Array("quests", quest =>
+            {
+                // Legacy rows came from the active log; the flag was readiness, not completion history.
+                quest.Ignore("complete");
+                return quest.PositiveInt32("questId");
+            });
+        }
+
+        return new(completeness, observedAt, completed, active);
+    }
 
     static ExportedReputation Reputation(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt) =>
         new(completeness, observedAt, fields.Array("factions", faction => new ObservedFaction(
