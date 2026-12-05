@@ -46,7 +46,7 @@ internal static class DemoMarket
             Quotes((BoltOfMageweave, "Bolt of Mageweave", ItemCategories.Material), (4_000, 3_900), scanAt),
             Quotes((SilkenThread, "Silken Thread", ItemCategories.Material), (650, 600), scanAt),
             Quotes((BlackMageweaveVest, "Black Mageweave Vest", ItemCategories.Gear), (36_000, 35_000), scanAt),
-            Quotes((Wand, "Sample driftwood wand", ItemCategories.Gear), (120, 30), scanAt)
+            Quotes((Wand, DemoObservations.WandName, ItemCategories.Gear), (120, 30), scanAt)
         ]);
         var source = new FixtureMarketProvider().Descriptor;
         foreach (var observation in MarketBatchTranslation.Translate(source, MarketBatchValidation.Validate(batch, now)))
