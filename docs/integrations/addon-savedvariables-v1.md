@@ -146,3 +146,16 @@ New Atlas data is bounded before export (200 character keys and a conservative 1
 | `enteredAtServer`, `enteredAtUtc` | Independent readings of `GetServerTime()` and `time()`, in Unix seconds. At least one must be present; no substitution is included in the SavedVariables record. The app normalizes the instants and prefers the server reading for its estimate. |
 
 The addon samples world/zone transitions into party and raid instances. The first sample establishes a baseline, so a login or reload inside an instance is not counted as a fresh entry. Re-entry may count; rapid or unobserved transitions may be missed. Collection uses the normal addon settings and export generation path. Unsupported section versions fail preview rather than being reinterpreted. No live Forever client capture or game limit is verified. See [ADR 0103](../decisions/0103-instance-entry-import-and-estimates.md).
+
+## Optional `foreverProgression` section, version 1
+
+`characters[key].sections.foreverProgression` has `version = 1`, `completeness = "partial"` and `observedAt` (Unix seconds of the latest section refresh). It contains at least one of the following independent readings. Each present reading has its own `observedAt` (Unix seconds); consumers use that time for freshness. Missing readings and unlisted IDs are unknown, not zero or incomplete.
+
+| Reading | Fields |
+| --- | --- |
+| `legacyPoints` | `pool` (account spendable pool at capture, including points spent on this character) and `spent` (points spent on this character); both non-negative integers. |
+| `wellRested` | `rank` (0–5), as reported by the Adventure trait node. |
+| `challenges` | `rows`: 1–512 distinct `achievementId` records, each with optional plain `title`, `completed` (character flag, boolean), and positive `rewardPoints`. Not all challenges are necessarily visible. |
+| `libraryBooks` | `rows`: 1–128 distinct completed `questId` records for independently corroborated library book quests. Empty or unavailable reads are not exported. |
+
+The addon reads only on clients exposing the verified Legacy feature marker. Turning off **Forever progression** stops capture without erasing prior readings. This does not change root schema `1` or the existing quest section. Unsupported section versions fail preview. See [ADR 0109](../decisions/0109-forever-progression-observers.md) for verified sources, caveats and the blocked quest classification.

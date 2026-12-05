@@ -6,6 +6,7 @@ import { Box, MenuItem, Tab, Tabs, TextField, Typography } from '@mui/material';
 import { CharactersInWorkspace } from '../Characters/Roster/Directory/Directory';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { HubOverview } from './Hub/Overview/HubOverview';
+import { ForeverProgressionPanel } from './ForeverMechanics/Observing/ForeverProgressionPanel';
 import { GearTab } from './Gear/GearTab';
 import { LevelingTab } from './Leveling/LevelingTab';
 import { QuestsTab } from './Quests/QuestsTab';
@@ -21,9 +22,10 @@ const tabs = [
     { key: 'reputation', label: 'Reputation', perCharacter: true },
     { key: 'raids', label: 'Raids', perCharacter: false },
     { key: 'training', label: 'Training', perCharacter: true },
+    { key: 'forever', label: 'Forever', perCharacter: true },
 ];
 
-/** Progression: hub overview plus per-character gear, leveling, quests, reputation and training, and workspace raid plans. */
+/** Progression: hub overview plus per-character gear, leveling, quests, reputation training and Forever observations, and workspace raid plans. */
 export const ProgressionPage = () => {
     const { selected } = useSelectedWorkspace();
     const [params, setParams] = useSearchParams();
@@ -65,6 +67,7 @@ export const ProgressionPage = () => {
             {selected && character && tab.key === 'quests' && <QuestsTab key={character.id.toString()} characterId={character.id} />}
             {selected && character && tab.key === 'reputation' && <ReputationTab key={character.id.toString()} characterId={character.id} />}
             {selected && character && tab.key === 'training' && <TrainingTab key={character.id.toString()} characterId={character.id} />}
+            {selected && character && tab.key === 'forever' && <ForeverProgressionPanel key={character.id.toString()} characterId={character.id} detailed />}
         </Box>
     );
 };

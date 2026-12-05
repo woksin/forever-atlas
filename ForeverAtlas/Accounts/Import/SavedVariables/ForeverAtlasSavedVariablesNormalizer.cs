@@ -125,7 +125,8 @@ public static class ForeverAtlasSavedVariablesNormalizer
             fields.Section("auctionMail", AuctionMail),
             fields.Section("clientBuild", ClientBuild),
             fields.Section("talents", Talents),
-            fields.Section("instanceEntries", InstanceEntries));
+            fields.Section("instanceEntries", InstanceEntries),
+            fields.Section("foreverProgression", ForeverProgressionSavedVariables.Read));
         fields.WarnAboutUnknownFields();
         return sections;
     }

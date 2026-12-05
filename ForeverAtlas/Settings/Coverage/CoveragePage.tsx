@@ -8,6 +8,8 @@ import { Guid } from '@cratis/fundamentals';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { CharactersInWorkspace, CharacterDirectoryEntry } from '../../Characters/Roster/Directory/Directory';
 import { CharacterById } from '../../Characters/Roster/Detail/Detail';
+import { SectionCompleteness } from '../../Accounts/Import/SectionCompleteness';
+import { CharacterForeverProgression, ForeverProgressionForCharacter } from '../../Progression/ForeverMechanics/Observing/Observing';
 import { TalentsForCharacter } from '../../Characters/Talents/Observing/TalentsQuery';
 import { ImportHistory } from '../../Accounts/Import/History/History';
 import { ObservedLockoutsInWorkspace } from '../../Agenda/Lockouts/Observing/Observing';
@@ -43,6 +45,19 @@ interface RowProps {
     onCells: (characterId: string, cells: CoverageCell[]) => void;
 }
 
+const foreverCells = (progress?: CharacterForeverProgression): CoverageCell[] => {
+    const evidence = progress?.evidence;
+    const origins = progress?.origins;
+    const cell = (id: CoverageCell['id'], reading?: { observedAt?: Date | string | null } | null, source?: string) =>
+        cellOf(id, reading && { completeness: SectionCompleteness.partial, observedAt: reading.observedAt, source });
+    return [
+        cell('legacyPoints', evidence?.legacyPoints, origins?.legacyPoints?.source?.toString()),
+        cell('wellRested', evidence?.wellRested, origins?.wellRested?.source?.toString()),
+        cell('legacyChallenges', evidence?.challenges, origins?.challenges?.source?.toString()),
+        cell('libraryBooks', evidence?.libraryBooks, origins?.libraryBooks?.source?.toString()),
+    ];
+};
+
 /** One matrix row. Section times come from existing queries; the per-character ones are read here. */
 const CoverageRow = ({ character, lockouts, professions, batchSources, onCells }: RowProps) => {
     const id = character.id.toString();
@@ -50,6 +65,8 @@ const CoverageRow = ({ character, lockouts, professions, batchSources, onCells }
     const [quests] = QuestJournalForCharacter.use({ characterId: character.id });
     const [talents] = TalentsForCharacter.use({ characterId: character.id });
     const [reputation] = ReputationStateForCharacter.use({ characterId: character.id });
+    const [forever] = ForeverProgressionForCharacter.use({ characterId: character.id });
+    const mechanics = forever.data?.[0];
     const journal = quests.data?.[0];
     const c = detail.data;
     const latest = (c?.batches ?? []).map(batch => batchSources.get(batch.toString())).filter(Boolean)
@@ -72,7 +89,8 @@ const CoverageRow = ({ character, lockouts, professions, batchSources, onCells }
         cellOf('currency', c?.currency, source),
         cellOf('clientBuild', c?.clientBuild, source),
         cellOf('mounts', c?.mounts, source),
-    ], [c, journal, talents.data, reputation.data, lockouts, professions, source]);
+        ...foreverCells(mechanics),
+    ], [c, journal, talents.data, reputation.data, lockouts, professions, source, mechanics]);
     const key = JSON.stringify(cells);
     useEffect(() => onCells(id, cells), [key]); // eslint-disable-line react-hooks/exhaustive-deps
     return (
@@ -86,7 +104,7 @@ const CoverageRow = ({ character, lockouts, professions, batchSources, onCells }
 };
 
 const thirdParty = [
-    { name: 'Alts Forever', note: 'Not exposed: the addon README states no Alts Forever import is included, so Atlas holds no observation of it.' },
+    { name: 'Alts Forever', note: 'Original-account Legacy points and Well Rested rank can be imported. Capture times are unknown; Alts Forever does not provide library books or challenge observations.' },
     { name: 'Syndicator', note: 'Not exposed: Atlas has no Syndicator adapter, so no observation time or completeness is recorded.' },
     { name: 'Questie / RestedXP', note: 'Partial quest completion evidence. These files have no quest observation time and do not count as client quest coverage.' },
     { name: 'AutoBiographer', note: 'Not exposed: journey moments are imported from the file you provide; no section observation time or completeness is recorded.' },

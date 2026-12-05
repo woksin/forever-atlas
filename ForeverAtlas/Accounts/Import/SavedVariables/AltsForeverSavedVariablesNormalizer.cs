@@ -57,8 +57,9 @@ public static class AltsForeverSavedVariablesNormalizer
         {
             var rulesets = Field(root, "rulesets") as LuaTable;
             var originalAccount = Text(root, "account");
+            var legacyPool = Integer(root, "legacyPool");
             var normalized = groups.Select(group => ReadCharacter(group.OrderByDescending(source => source.At)
-                .ThenBy(source => source.Key, StringComparer.Ordinal).First(), rulesets, originalAccount)).ToArray();
+                .ThenBy(source => source.Key, StringComparer.Ordinal).First(), rulesets, originalAccount, legacyPool)).ToArray();
             var alias = $"alts-{accountToken:N}";
             var exportedAt = normalized.Max(character => character.ObservedAt);
             return new(new(1, $"{alias}:{Hash(snapshot)}", alias, alias,
@@ -82,7 +83,7 @@ public static class AltsForeverSavedVariablesNormalizer
         return new(key, name, realm, identity, stamps.Max(), fields);
     }
 
-    static ExportedCharacter ReadCharacter(SourceCharacter source, LuaTable? rulesets, string? originalAccount)
+    static ExportedCharacter ReadCharacter(SourceCharacter source, LuaTable? rulesets, string? originalAccount, long? legacyPool)
     {
         var fields = source.Fields;
         var at = source.At!.Value;
@@ -97,7 +98,10 @@ public static class AltsForeverSavedVariablesNormalizer
             Equipment(fields, session), Professions(fields, session),
             money is >= 0 && session.HasValue ? new(SectionCompleteness.Complete, session, new Copper(money.Value)) : null,
             Lockouts: belongsToAccount ? Lockouts(fields) : null,
-            InstanceEntries: belongsToAccount ? InstanceEntries(fields) : null);
+            InstanceEntries: belongsToAccount ? InstanceEntries(fields) : null,
+            ForeverProgression: belongsToAccount
+                ? ForeverProgressionSavedVariables.FromAltsForever(legacyPool, Integer(fields, "legacySpent"), Integer(fields, "wellRested"))
+                : null);
         return new(Hash(source.Identity.ToUpperInvariant())[..32], source.Name, Text(fields, "class"), null, PositiveInt(fields, "level"), faction,
             at, sections, GameRegion.Unknown, ReadRuleset(source.Realm, rulesets));
     }

@@ -211,6 +211,10 @@ B-303 adds **Assistant proposals** in `/advisor`: separately opt in to local MCP
 - No specs recorded as run, no generated TypeScript proxy refresh, no UI check, no CodeScene result recorded here.
 - Event and read-model storage layout on SQLite is unverified.
 
+### Forever-only progression (B-321)
+
+Source-only: the addon exports versioned partial Legacy points, Well Rested rank, character challenge completion, and positive library-book quest evidence. Import preview, character detail, Progression and Data Coverage expose these observations with their recorded source and freshness. Original-account Alts Forever points and rank are accepted without a capture time. New-in-Forever classification is blocked on a verified list cleared for redistribution ([ADR 0109](decisions/0109-forever-progression-observers.md)). Live client capture, compilation, generated proxies, specs, frontend, replay and addon packaging are unverified.
+
 ### Addon reputation and client build (B-315, B-326)
 
 The addon exports partial, visible reputation standings, including rows without a faction ID. Progression lists those observations by standing without inferring identities or caps. The character detail read model records client build, realm, and the raw Hardcore flag when available; it does not infer a ruleset. Source only: compilation, generated proxies, replay, UI and live Forever APIs remain unverified.
