@@ -41,7 +41,8 @@ public static partial class AddonReportSanitizer
             .GroupBy(addon => addon.Folder, StringComparer.OrdinalIgnoreCase).Take(MaximumAddons)
             .Select(group => CleanAddon(group.First(), report)).OrderBy(addon => addon.Folder, StringComparer.OrdinalIgnoreCase).ToArray();
         return new(report.Schema, report.GeneratedAt, report.Truncated || (report.Schema == 2 && incoming.Length > addons.Length),
-            Math.Clamp(report.AccountCount, 0, 99), addons);
+            Math.Clamp(report.AccountCount, 0, 99), addons, OwnInstallIssues: OwnInstallIssue.Describe(report.OwnInstallIssues)
+                ?.Select(issue => issue.Code).ToArray());
     }
 
     /// <summary>

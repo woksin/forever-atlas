@@ -54,12 +54,12 @@ end)
 ns.Capability("requestTimePlayed", function() return type(RequestTimePlayed) == "function" end)
 
 -- These run before the queued capture below, which then reads the experience bar once the client has settled.
-ns.On("PLAYER_LOGIN", function() stash({ reason = "login" }) end)
-ns.On("PLAYER_LEVEL_UP", function(level)
+ns.ObserveEvent("playedTime", "PLAYER_LOGIN", function() stash({ reason = "login" }) end)
+ns.ObserveEvent("playedTime", "PLAYER_LEVEL_UP", function(level)
     stash({ reason = "levelUp", expectedLevel = ns.Integer(level, 1, 1000) })
 end)
 -- Fired by the client after /played or any addon's RequestTimePlayed. Only then is played time known.
-ns.On("TIME_PLAYED_MSG", function(total, level)
+ns.ObserveEvent("playedTime", "TIME_PLAYED_MSG", function(total, level)
     total = ns.Integer(total, 0, 4294967295)
     if not total then return end
     level = ns.Integer(level, 0, total)
@@ -67,14 +67,14 @@ ns.On("TIME_PLAYED_MSG", function(total, level)
     ns.QueueCategory("playedTime")
 end)
 ns.Observe("playedTime", capture, "PLAYER_LOGIN", "PLAYER_LEVEL_UP")
-ns.On("PLAYER_LOGOUT", function()
+ns.ObserveEvent("playedTime", "PLAYER_LOGOUT", function()
     stash({ reason = "logout" })
     capture()
 end)
 
 -- Opt-in and off by default. The request makes the client print its usual played-time lines; the chat frames are
 -- not hooked or unregistered to hide them, because that would change frames this addon does not own.
-ns.On("PLAYER_ENTERING_WORLD", function(_, isReload)
+ns.ObserveEvent("playedTime", "PLAYER_ENTERING_WORLD", function(_, isReload)
     if sessionSeen then return end
     sessionSeen = true
     if ns.Value(isReload, "boolean") == true then return end

@@ -50,4 +50,4 @@ ns.Capability("instanceEntries", function()
     return type(GetInstanceInfo) == "function" and (type(GetServerTime) == "function" or type(time) == "function")
 end)
 -- Keep the baseline even while collection is disabled. This does not add an OnUpdate or poll the client.
-ns.Observe("identity", capture, "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA")
+ns.ObserveAs("instanceEntries", "identity", capture, "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA")

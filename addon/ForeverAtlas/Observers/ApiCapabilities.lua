@@ -154,7 +154,7 @@ local function observerState(group)
     return samples[group]()
 end
 
-ns.On("PLAYER_LOGIN", function()
+ns.ObserveEvent("apiCapabilities", "PLAYER_LOGIN", function()
     if not ns.Enabled(category) then return end
     local readings = {}
     for group in pairs(samples) do readings[group] = observerState(group) end
@@ -163,7 +163,7 @@ end)
 
 local function on(event, ...)
     local groups = { ... }
-    ns.On(event, function()
+    ns.ObserveEvent("apiCapabilities", event, function()
         if not ns.Enabled(category) then return end
         local readings = {}
         for _, group in ipairs(groups) do readings[group] = observerState(group) end
@@ -181,6 +181,6 @@ on("OWNED_AUCTIONS_UPDATED", "auctions")
 on("TRADE_SKILL_SHOW", "professions", "recipes", "recipeCooldowns")
 on("CRAFT_SHOW", "professions", "recipes", "recipeCooldowns")
 on("UPDATE_INSTANCE_INFO", "lockouts")
-ns.On("TIME_PLAYED_MSG", function(total)
+ns.ObserveEvent("apiCapabilities", "TIME_PLAYED_MSG", function(total)
     ns.NoteApiCapability("requestTimePlayed", state(total, "number"))
 end)

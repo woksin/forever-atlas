@@ -13,6 +13,7 @@ import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelecte
 import { CharacterMapping } from './Setup/Mapping/CharacterMapping';
 import { SourceHealth } from './Setup/SourceHealth';
 import { GoalSetup } from './Presets/GoalSetup';
+import { OwnAddonInstallCheck } from '../Settings/Addons/Report/OwnAddonInstallCheck';
 
 type Source = 'atlas' | 'alts' | 'portable' | 'demo';
 
@@ -63,7 +64,10 @@ export const WelcomePage = () => {
                             <MenuItem value='atlas'>{text.sourceAtlas}</MenuItem><MenuItem value='alts'>{text.sourceAlts}</MenuItem>
                             <MenuItem value='portable'>{text.sourcePortable}</MenuItem><MenuItem value='demo'>{text.sourceDemo}</MenuItem>
                         </TextField>
-                        {source === 'atlas' && <Typography>{text.atlasHelp}</Typography>}
+                        {source === 'atlas' && <>
+                            <Typography>{text.atlasHelp}</Typography>
+                            <OwnAddonInstallCheck workspace={selected?.id} />
+                        </>}
                         {source === 'alts' && <Typography>{text.altsHelp}</Typography>}
                         {(source === 'atlas' || source === 'alts') && <ConnectorInstructions workspace={workspace} />}
                         {source === 'portable' && <Typography>{text.portableHelp}</Typography>}

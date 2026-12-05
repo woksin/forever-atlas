@@ -6,6 +6,7 @@ import { useTranslation } from '@cratis/arc.react';
 import { Link } from 'react-router-dom';
 import { useDataQuality } from './DataQualityContext';
 import { dataQualityText } from './dataQualityText';
+import { ObserverErrorsInInbox } from '../Coverage/ObserverErrors/ObserverErrorLedger';
 
 export const DataQualityPage = () => {
     const text = useTranslation(dataQualityText);
@@ -16,6 +17,7 @@ export const DataQualityPage = () => {
             <Typography color='text.secondary'>{text.intro}</Typography>
             {state === 'unavailable' && <Alert severity='warning'>{text.unavailable}</Alert>}
             {state === 'ready' && issues.length === 0 && <Typography>{text.empty}</Typography>}
+            <ObserverErrorsInInbox />
             {(state === 'loading' || state === 'noWorkspace' || state === 'demo') &&
                 <Typography role='status' color='text.secondary'>{text[state]}</Typography>}
             {issues.length > 0 && <Stack component='ul' gap={1} sx={{ listStyle: 'none', p: 0, m: 0 }}>

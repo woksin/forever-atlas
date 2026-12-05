@@ -47,6 +47,7 @@ using ForeverAtlas.Progression.Raids.Plans;
 using ForeverAtlas.Today.Actions.Listing;
 using ForeverAtlas.Today.Sessions.Generate;
 using ForeverAtlas.Today.Sessions.LinkingFarmSession;
+using ForeverAtlas.Settings.Coverage.ObserverErrors;
 using ForeverAtlas.Workspaces.Changes.Journal;
 using ForeverAtlas.Workspaces.Workspace.Import;
 
@@ -107,6 +108,7 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
         .. await Ids<CharacterGearSets>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         // Played time also lives on the character stream; this covers a character missing from the directory.
         .. await Ids<CharacterPlayedTime>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        .. await Ids<CharacterObserverErrors>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterExperience>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterDeaths>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterTrainerVisits>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),

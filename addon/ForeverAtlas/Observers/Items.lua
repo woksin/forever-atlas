@@ -192,7 +192,7 @@ function ns.ObserveItemInfo(sectionName, section, now)
 end
 
 ns.Capability("items", itemApi)
-ns.On("GET_ITEM_INFO_RECEIVED", function(value, success)
+ns.ObserveEvent("items", "GET_ITEM_INFO_RECEIVED", function(value, success)
     selectDatabase()
     local id = ns.Integer(value, 1)
     local entry = id and pending[id]

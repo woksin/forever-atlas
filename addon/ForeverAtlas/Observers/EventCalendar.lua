@@ -96,7 +96,7 @@ local function read(capture)
     return answered and "answered" or "empty"
 end
 
-ns.On("PLAYER_LOGIN", function()
+ns.ObserveEvent("eventCalendar", "PLAYER_LOGIN", function()
     local capture = ns.Enabled(category)
     if capture or ns.Enabled("apiCapabilities") then
         ns.NoteApiCapability("calendar", read(capture))

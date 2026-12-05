@@ -42,4 +42,4 @@ ns.Capability("flightMaps", function()
         and (ns.Value(GetRealZoneText, "function") or ns.Value(GetZoneText, "function"))
 end)
 -- Capture synchronously while the taxi slots refer to the map the player just opened.
-ns.On("TAXIMAP_OPENED", capture)
+ns.ObserveEvent("flightMaps", "TAXIMAP_OPENED", capture)

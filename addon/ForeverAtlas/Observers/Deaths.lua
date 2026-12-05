@@ -5,7 +5,7 @@ ns.Capability(category, function()
     return ns.Read(ns.Api(C_EventUtils, "IsEventValid"), "boolean", "PLAYER_DEAD") == true
 end)
 
-ns.On("PLAYER_DEAD", function()
+ns.ObserveEvent("deaths", "PLAYER_DEAD", function()
     if not ns.character or not ns.Enabled(category) then return end
     local at = ns.Now()
     if not at then return end

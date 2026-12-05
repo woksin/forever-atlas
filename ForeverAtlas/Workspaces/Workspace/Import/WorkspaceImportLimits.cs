@@ -211,6 +211,7 @@ public static class WorkspaceImportLimits
             Under(Section("lockouts"), "instances", 100),
             Under(Section("auctionMail"), "records", ExportedAuctionMail.MaximumRecords),
             Under(Section("specSnapshot"), "pointsByTree", ExportedSpecSnapshot.MaximumTrees),
+            Under(Section("observerErrors"), "rows", ExportedObserverErrors.MaximumRows),
             Under(Section("talents"), "tabs", ExportedTalents.MaximumTabs),
             ([.. Section("talents"), "tabs", Any, "talents"], ObservedTalentTab.MaximumTalents),
             Under(Section("instanceEntries"), "entries", ExportedInstanceEntries.MaximumEntries),

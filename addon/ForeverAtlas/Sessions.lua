@@ -16,12 +16,18 @@ function ns.ResetSession()
     bagBaseline, purseBaseline = nil, nil
 end
 
+local function captureSessionHoldings()
+    if ns.Enabled("bags") then ns.RunObserver("bags", ns.CaptureBags) end
+    local ok, copper
+    if ns.Enabled("money") then ok, copper = ns.RunObserver("money", ns.CaptureMoney) end
+    ns.SessionMoney(ok and copper or nil)
+end
+
 function ns.SuspendSession()
     local session = ns.ActiveSession()
     bagBaseline = nil
     if session and session.runningSince then
-        if ns.Enabled("bags") then ns.CaptureBags() end
-        ns.SessionMoney(ns.Enabled("money") and ns.CaptureMoney() or nil)
+        captureSessionHoldings()
         session.elapsedSeconds = ns.SessionElapsed(session)
         session.runningSince = nil
         ns.Journal("session-paused", "sessions")
@@ -40,8 +46,7 @@ local function begin(session, now)
     ns.Flush()
     ns.ResetSession()
     session.runningSince = now
-    if ns.Enabled("bags") then ns.CaptureBags() end
-    ns.SessionMoney(ns.Enabled("money") and ns.CaptureMoney() or nil)
+    captureSessionHoldings()
     ns.Journal("session-running", "sessions")
 end
 

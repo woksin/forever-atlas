@@ -77,6 +77,11 @@ The [addon storage-budget audit](integrations/addon-storage-budget.md) documents
 ### Calendar sightings and API probe (B-428, B-429)
 
 Guarded login calendar sightings appear as unverified dated reports on **Content → Timeline**, with the client-reported end and no schedule or prediction. Empty is unknown. **Settings → Data coverage** and the support bundle show the probe’s first/last observations by API group and state; the probe stores no achievement content. Both optional sections round-trip in workspace export, restore and merge. English and Norwegian Bokmål; MCP unchanged. Not built, tested or run; Arc proxy generation, import replay and live Forever behavior remain unverified. See [ADR 0216](decisions/0216-calendar-and-capability-probe.md).
+
+### Own addon diagnostics (B-451, B-452)
+
+Connector doctor checks the approved Forever install for nested folders, wrong game flavor, duplicate or misplaced copies, missing TOC and a first SavedVariables write. The inventory report surfaces the same English and Norwegian Bokmål guidance in onboarding, Data coverage and the redacted support bundle. The addon guards its observers; a bounded per-character ledger of fixed failure summaries is imported into Data coverage, the Data-quality inbox and support bundles, and goes with portable workspace snapshots. Older exports and reports may lack the diagnostics. No MCP changes. Not built or run; Arc proxies, import/restore and live client behavior remain unverified. See [ADR 0227](decisions/0227-own-addon-diagnostics.md).
+
 ### Durability, repair quote and bag vendor floor (B-408, B-409)
 
 [ADR 0211](decisions/0211-durability-repair-and-vendor-captures.md) records the guarded capture and comparison rules. The character equipment audit, group run prep and the login checklist's low-durability entry show the age and bracket of the last observed repair quote, or unknown. Inventory item detail and Market Deals compare owned bag and bank stacks' client-reported vendor floors with qualifying auction estimates and count stacks with unknown vendor price. The addon only reads. These are unverified client data; B-007, builds, specs and CI are pending for this slice.

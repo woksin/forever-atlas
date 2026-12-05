@@ -1,11 +1,11 @@
 local _, ns = ...
 local tradeOpen, craftOpen = false, false
 
-ns.On("TRADE_SKILL_SHOW", function() tradeOpen = true end)
-ns.On("TRADE_SKILL_CLOSE", function() tradeOpen = false end)
-ns.On("CRAFT_SHOW", function() craftOpen = true end)
-ns.On("CRAFT_CLOSE", function() craftOpen = false end)
-ns.On("PLAYER_ENTERING_WORLD", function() tradeOpen, craftOpen = false, false end)
+ns.ObserveEvent("professions", "TRADE_SKILL_SHOW", function() tradeOpen = true end)
+ns.ObserveEvent("professions", "TRADE_SKILL_CLOSE", function() tradeOpen = false end)
+ns.ObserveEvent("professions", "CRAFT_SHOW", function() craftOpen = true end)
+ns.ObserveEvent("professions", "CRAFT_CLOSE", function() craftOpen = false end)
+ns.ObserveEvent("professions", "PLAYER_ENTERING_WORLD", function() tradeOpen, craftOpen = false, false end)
 
 local function store(book)
     -- Replace only the profession just observed; do not erase other windows' snapshots.

@@ -7,10 +7,10 @@ local sameMailSeconds = 1800
 local logFields = { "records", "returns" }
 local kinds = { seller = "sale", buyer = "purchase", seller_temp_invoice = "sale" }
 
-ns.On("MAIL_SHOW", function() open, ready = true, false end)
-ns.On("MAIL_INBOX_UPDATE", function() if open then ready = true end end)
-ns.On("MAIL_CLOSED", function() open, ready = false, false end)
-ns.On("PLAYER_ENTERING_WORLD", function() open, ready = false, false end)
+ns.ObserveEvent("auctionMail", "MAIL_SHOW", function() open, ready = true, false end)
+ns.ObserveEvent("auctionMail", "MAIL_INBOX_UPDATE", function() if open then ready = true end end)
+ns.ObserveEvent("auctionMail", "MAIL_CLOSED", function() open, ready = false, false end)
+ns.ObserveEvent("auctionMail", "PLAYER_ENTERING_WORLD", function() open, ready = false, false end)
 
 local function hash(text)
     local value = 5381
@@ -193,4 +193,4 @@ ns.Capability("auctionInvoices", function()
         and (ns.Api(_G, "GetInboxInvoiceInfo") or (ns.Api(_G, "GetInboxItem")
             and (subjectPattern(AUCTION_EXPIRED_MAIL_SUBJECT) or subjectPattern(AUCTION_REMOVED_MAIL_SUBJECT))))
 end)
-ns.Observe("mail", capture, "MAIL_INBOX_UPDATE")
+ns.ObserveAs("auctionMail", "mail", capture, "MAIL_INBOX_UPDATE")

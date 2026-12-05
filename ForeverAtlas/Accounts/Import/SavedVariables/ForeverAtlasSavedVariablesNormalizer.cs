@@ -207,9 +207,48 @@ public static class ForeverAtlasSavedVariablesNormalizer
             WatchedQuests: questList is null || watchedIds is null ? null : questList with
             {
                 Rows = [.. readings.Where(row => watchedIds.Contains(row.QuestId))]
-            });
+            },
+            ObserverErrors: ReadObserverErrors(fields));
         fields.WarnAboutUnknownFields();
         return sections;
+    }
+
+    static ExportedObserverErrors? ReadObserverErrors(SavedVariablesFields fields)
+    {
+        try
+        {
+            return fields.Section("observerErrors", ObserverErrors);
+        }
+        catch (InvalidSavedVariablesException)
+        {
+            // An incompatible optional ledger must not prevent importing the character's observations.
+            return null;
+        }
+    }
+
+    static ExportedObserverErrors? ObserverErrors(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt)
+    {
+        var version = fields.OptionalInt32("version");
+        if (version != 1) return null;
+        if (completeness != SectionCompleteness.Partial || observedAt is not { } at) return null;
+
+        var parsed = fields.Array("rows", ObserverError, ExportedObserverErrors.MaximumRows);
+        var rows = (parsed ?? []).OfType<ObserverFailure>().Where(row => row.IsValid(at))
+            .DistinctBy(row => row.Observer, StringComparer.Ordinal).ToArray();
+        return rows.Length == 0 ? null : new ExportedObserverErrors(1, at, rows);
+    }
+
+    static ObserverFailure? ObserverError(SavedVariablesFields row)
+    {
+        try
+        {
+            return new ObserverFailure(row.Text("observer"), row.Text("message"), row.Int32("count"), row.Timestamp("firstAt"),
+                row.Timestamp("lastAt"), row.OptionalText("addonVersion"), row.OptionalText("clientBuild"));
+        }
+        catch (InvalidSavedVariablesException)
+        {
+            return null;
+        }
     }
 
     static ExportedRecipes? RecipeBooks(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt)

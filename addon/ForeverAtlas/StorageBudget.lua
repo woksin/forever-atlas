@@ -51,7 +51,7 @@ end
 local sectionOrder = {
     "bags", "bank", "equipment", "repairQuote", "money", "currencies", "stats", "talents", "specSnapshot", "professions", "recipes", "mail", "outgoingMail",
     "auctionMail", "auctions", "lockouts", "worldBuffs", "instanceEntries", "playedTime", "xpGains", "deaths", "quests", "watchedQuests", "trainerVisits", "reputation",
-    "foreverProgression", "pvpProgress", "mounts", "clientBuild", "hearth", "flightMaps", "addonCost",
+    "foreverProgression", "pvpProgress", "mounts", "clientBuild", "hearth", "flightMaps", "addonCost", "observerErrors",
 }
 local countsBySection = {
     bags = storageCount, bank = storageCount, equipment = fields("slots", "emptySlots"), flightMaps = nested("maps", "nodes"),
@@ -60,7 +60,7 @@ local countsBySection = {
     outgoingMail = nested("records", "items"),
     auctions = fields("listings"), lockouts = fields("instances"), worldBuffs = fields("buffs"),
     instanceEntries = fields("entries"), playedTime = fields("snapshots"), xpGains = fields("spans"), deaths = fields("records"), quests = fields("active", "activeNames", "completed"),
-    trainerVisits = nested("visits", "services"), watchedQuests = fields("rows"),
+    trainerVisits = nested("visits", "services"), watchedQuests = fields("rows"), observerErrors = fields("rows"),
     reputation = fields("factions", "standings"), foreverProgression = progressionCount, mounts = fields("ownedMountJournalIds"),
 }
 local rootOrder = { "items", "lootLog", "journal", "sessions", "eventCalendar", "apiCapabilities" }
@@ -112,7 +112,8 @@ end
 local logFields = { instanceEntries = { "entries", "enteredAtServer", "enteredAtUtc" },
     playedTime = { "snapshots", "at" }, xpGains = { "spans", "endedAt", "startedAt" }, recipes = { "books", "observedAt" },
     trainerVisits = { "visits", "at" }, watchedQuests = { "rows", "at" },
-    deaths = { "records", "at" }, outgoingMail = { "records", "sentAt" }, flightMaps = { "maps", "observedAt" } }
+    deaths = { "records", "at" }, outgoingMail = { "records", "sentAt" }, flightMaps = { "maps", "observedAt" },
+    observerErrors = { "rows", "lastAt" } }
 
 local function pruneRows(name, section, cutoff)
     local fields = logFields[name]
@@ -168,7 +169,7 @@ local function pruneProgression(section, cutoff)
 end
 
 local function removeSection(name, section, cutoff, now)
-    if name == "pvpProgress" and section.version ~= 1 then return false end
+    if (name == "pvpProgress" or name == "observerErrors") and section.version ~= 1 then return false end
     if not cutoff then
         if name ~= "playedTime" then return true end
         if section.version ~= 1 or #list(section.snapshots) == 0 then return false end
@@ -211,7 +212,7 @@ function ns.PruneOutgoingMail()
     if now and removeCharacterSections("outgoingMail", ns.OutgoingMailCutoff(now), now) then ns.Touch() end
 end
 
-ns.On("PLAYER_LOGIN", ns.PruneOutgoingMail)
+ns.ObserveEvent("outgoingMail", "PLAYER_LOGIN", ns.PruneOutgoingMail)
 
 local function removeClientRows(name, cutoff, field)
     local section = tableValue(ns.db[name])
