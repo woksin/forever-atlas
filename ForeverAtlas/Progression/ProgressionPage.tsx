@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useSearchParams } from 'react-router-dom';
+import { EmptyState } from '../Design/EmptyState';
 import { useTranslation } from '@cratis/arc.react';
 import { Box, MenuItem, Tab, Tabs, TextField, Typography } from '@mui/material';
 import { CharactersInWorkspace } from '../Characters/Roster/Directory/Directory';
@@ -62,13 +63,13 @@ export const ProgressionPage = () => {
             <Tabs value={tab.key} onChange={(_, value) => open(value)} variant='scrollable' aria-label={page.sections}>
                 {tabs.map(candidate => <Tab key={candidate.key} value={candidate.key} label={page.tabs[candidate.key]} />)}
             </Tabs>
-            {!selected && <Typography color='text.secondary'>{page.selectWorkspace}</Typography>}
+            {!selected && <EmptyState reason='noImport' message={page.selectWorkspace} />}
             {selected && tab.key === 'hub' && <HubOverview workspaceId={selected.id} onOpen={open} />}
             {selected && tab.key === 'raids' && (
                 <RaidsTab workspaceId={selected.id} isDemo={selected.isDemo} characters={characters.map(c => ({ id: c.id, name: String(c.name), isDemo: c.isDemo }))} />
             )}
             {selected && tab.perCharacter && !character && (
-                <Typography color='text.secondary'>{page.noCharacters}</Typography>
+                <EmptyState reason='noImport' message={page.noCharacters} />
             )}
             {selected && character && tab.key === 'gear' && <GearTab key={character.id.toString()} characterId={character.id} workspaceId={selected.id} />}
             {selected && character && tab.key === 'gear' && <GearSetsPanel key={`sets-${character.id.toString()}`} workspaceId={selected.id} characterId={character.id} />}

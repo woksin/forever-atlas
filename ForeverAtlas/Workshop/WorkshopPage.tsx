@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useState } from 'react';
+import { EmptyState } from '../Design/EmptyState';
 import { Alert, Box, ButtonBase, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
@@ -321,7 +322,7 @@ export const WorkshopPage = () => {
                     <SavedPlansPanel key={`saved:${selected.id}`} workspaceId={selected.id} />
                     <WorkshopView key={String(selected.id)} workspaceId={selected.id} />
                 </>
-            ) : <Typography color='text.secondary'>{isLoading ? text.loading : text.noWorkspace}</Typography>}
+            ) : isLoading ? <Typography color='text.secondary'>{text.loading}</Typography> : <EmptyState reason='noImport' message={text.noWorkspace} />}
         </Box>
     );
 };
