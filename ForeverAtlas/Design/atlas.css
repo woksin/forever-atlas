@@ -240,3 +240,29 @@ body {
         display: block !important;
     }
 }
+
+/*
+ * Row density (B-384). Set per device on the root as data-density; "standard" adds no rule, so the default
+ * appearance is unchanged. Chip icons (data-chip-icons) are rendered by the chips themselves.
+ */
+:root[data-density='compact'] .MuiTableCell-root {
+    padding-top: 2px;
+    padding-bottom: 2px;
+}
+
+:root[data-density='compact'] .MuiListItem-root,
+:root[data-density='compact'] .MuiListItemButton-root {
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+:root[data-density='relaxed'] .MuiTableCell-root {
+    padding-top: 14px;
+    padding-bottom: 14px;
+}
+
+:root[data-density='relaxed'] .MuiListItem-root,
+:root[data-density='relaxed'] .MuiListItemButton-root {
+    padding-top: 8px;
+    padding-bottom: 8px;
+}
