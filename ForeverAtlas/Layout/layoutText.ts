@@ -42,6 +42,7 @@ export const layoutText = defineTranslations('en', {
         content: 'Content',
         advisor: 'AI advisor',
         settings: 'Settings',
+        dataQuality: 'Data-quality inbox',
     },
     navTag: {
         optional: 'OPT',
@@ -141,6 +142,7 @@ export const layoutText = defineTranslations('en', {
             content: 'Innhold',
             advisor: 'KI-rådgiver',
             settings: 'Innstillinger',
+            dataQuality: 'Innboks for datakvalitet',
         },
         navTag: {
             optional: 'VALGFRI',

@@ -49,6 +49,5 @@ What genuinely remains:
 | Game data | Item, zone, NPC, faction, realm, provider and world-buff names are shown as observed or authored; they are not translated. |
 | Advisor internals | Provider prompts and MCP tool descriptions stay English. |
 | Addon (Lua) | `Locales/enUS.lua` only; no other pack, and the web language choice does not affect it. |
-| Stale copy | `settingsText.ts` `languageNote` still says the interface is English only; it predates the language picker and should be corrected. |
 
 Third-party control labels and any translation of game data are separate work.
