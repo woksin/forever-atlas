@@ -19,5 +19,8 @@ public enum MailLineStatus
     KeptForGearSet = 3,
 
     /// <summary>Faction, account, region or ruleset of the two characters differ or are unknown.</summary>
-    ScopeUnconfirmed = 4
+    ScopeUnconfirmed = 4,
+
+    /// <summary>The share of the workspace's reserve that stays on this source.</summary>
+    KeptForReserve = 5
 }

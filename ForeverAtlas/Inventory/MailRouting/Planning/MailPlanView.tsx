@@ -2,11 +2,14 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { Alert, Box, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { useTranslation } from '@cratis/arc.react';
 import { MailPlan } from './Planning';
+import { mailRoutingText } from '../mailRoutingText';
 import { SectionCompleteness } from '../../../Accounts/Import/SectionCompleteness';
 import { ItemLabel, type ItemNames } from '../../ItemCatalog/Listing/ItemLabel';
 import { DemoChip } from '../../../Design/Planning';
 import { formatRelative } from '../../../Design/format';
+import { useMessageFormat } from '../../../Localization/useMessageFormat';
 
 type Source = MailPlan['sources'][number];
 type Line = Source['lines'][number];
@@ -17,6 +20,7 @@ const statusLabels = ['Ready to mail', 'Binding unknown – check in game', 'Bou
 const ready = 0;
 const bindingUnknown = 1;
 const bound = 2;
+const keptForReserve = 5;
 
 /** Indexed by the MailKeepReason enum: which keep amount was the largest. */
 const keepReasons = ['', 'rule keep amount', 'workspace reserve', 'restock target of this character'];
@@ -43,8 +47,18 @@ const where = (line: Line) => {
     return line.inBags <= 0 ? 'Bank (withdraw first)' : `${quantity(line.inBags)} bags, ${quantity(inBank)} bank (withdraw first)`;
 };
 
-const Lines = ({ lines, names, label }: { lines: Line[]; names: ItemNames; label: string }) => (
-    <TableContainer>
+const ReserveLocation = ({ line }: { line: Line }) => {
+    const { reserve } = useTranslation(mailRoutingText);
+    const { fill } = useMessageFormat();
+    const bank = line.quantity - line.inBags;
+    if (bank === 0) return reserve.bags;
+    if (line.inBags === 0) return reserve.bank;
+    return fill(reserve.split, { bags: line.inBags, bank });
+};
+
+const Lines = ({ lines, names, label }: { lines: Line[]; names: ItemNames; label: string }) => {
+    const { reserve } = useTranslation(mailRoutingText);
+    return <TableContainer>
         <Table size='small' aria-label={label}>
             <TableHead>
                 <TableRow>
@@ -56,31 +70,34 @@ const Lines = ({ lines, names, label }: { lines: Line[]; names: ItemNames; label
                 </TableRow>
             </TableHead>
             <TableBody>
-                {lines.map(line => (
-                    <TableRow key={`${line.itemId}:${Number(line.status)}`}>
+                {lines.map(line => {
+                    const status = Number(line.status);
+                    const reserveLine = status === keptForReserve;
+                    return <TableRow key={`${line.itemId}:${status}`}>
                         <TableCell><ItemLabel itemId={line.itemId} names={names} /></TableCell>
                         <TableCell align='right'>
                             {quantity(line.quantity)}
-                            {line.keptOnSource > 0 && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{keepLabel(line)}</Typography>}
+                            {!reserveLine && line.keptOnSource > 0 && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{keepLabel(line)}</Typography>}
                             {line.neededByPlan != null && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>needed by plan {line.planName}: {quantity(line.neededByPlan)}</Typography>}
                         </TableCell>
-                        <TableCell>{where(line)}</TableCell>
+                        <TableCell>{reserveLine ? <ReserveLocation line={line} /> : where(line)}</TableCell>
                         <TableCell>
                             {line.destinationName}
                             {line.ruleName && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>Rule: {line.ruleName}</Typography>}
                         </TableCell>
                         <TableCell>
-                            <Chip size='small' variant={Number(line.status) === ready ? 'filled' : 'outlined'} color={Number(line.status) === ready ? 'success' : 'warning'}
-                                label={statusLabels[Number(line.status)] ?? 'Unknown'} />
-                            {line.reason && Number(line.status) !== bindingUnknown && Number(line.status) !== bound && <Typography variant='caption' sx={{ display: 'block' }}>{line.reason}</Typography>}
-                            {line.scopeBlockers && line.scopeBlockers !== line.reason && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{line.scopeBlockers}</Typography>}
+                            <Chip size='small' variant={status === ready ? 'filled' : 'outlined'} color={status === ready ? 'success' : 'warning'}
+                                label={reserveLine ? reserve.held : statusLabels[status] ?? 'Unknown'} />
+                            {reserveLine && line.keepNote && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{line.keepNote}</Typography>}
+                            {line.reason && status !== bindingUnknown && status !== bound && <Typography variant='caption' sx={{ display: 'block' }}>{line.reason}</Typography>}
+                            {!reserveLine && line.scopeBlockers && line.scopeBlockers !== line.reason && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{line.scopeBlockers}</Typography>}
                         </TableCell>
-                    </TableRow>
-                ))}
+                    </TableRow>;
+                })}
             </TableBody>
         </Table>
-    </TableContainer>
-);
+    </TableContainer>;
+};
 
 const SourceCard = ({ source, names }: { source: Source; names: ItemNames }) => {
     const toMail = source.lines.filter(line => Number(line.status) === ready);
@@ -109,6 +126,7 @@ const SourceCard = ({ source, names }: { source: Source; names: ItemNames }) => 
 
 /** The mail plan: per character, what its observed bags and bank hold that a rule sends elsewhere. */
 export const MailPlanView = ({ plan, names }: { plan: MailPlan; names: ItemNames }) => {
+    const { reserve } = useTranslation(mailRoutingText);
     const lines = plan.sources.flatMap(source => source.lines);
     const anyBindingUnknown = lines.some(line => Number(line.status) === bindingUnknown);
     return (
@@ -116,7 +134,7 @@ export const MailPlanView = ({ plan, names }: { plan: MailPlan; names: ItemNames
             <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
                 {plan.isDemo && <DemoChip />}
                 <Typography variant='body2' color='text.secondary'>
-                    Computed from observed bags and bank each time it is shown. Atlas mails nothing; follow it by hand. Items in mail, in auction listings or equipped are never sources. Each source keeps the largest of the rule's keep amount, the workspace reserve and its own restock target. A plan rule sends at most what the plan still needs after what the destination holds, handed out in the order the characters are listed. Postage is not shown: no cost is observed.
+                    Computed from observed bags and bank each time it is shown. Atlas mails nothing; follow it by hand. Items in mail, in auction listings or equipped are never sources. {reserve.explanation} A plan rule sends at most what the plan still needs after what the destination holds, handed out in the order the characters are listed. Postage is not shown: no cost is observed.
                 </Typography>
             </Box>
             {anyBindingUnknown && (
