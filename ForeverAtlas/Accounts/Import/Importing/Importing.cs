@@ -78,6 +78,8 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
     public ImportAccountExportValidator()
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
+        // Generated load data and a player's observations never share a workspace (ADR 0197).
+        RuleFor(command => command.WorkspaceId).Must(workspace => !Stress.StressWorkspace.Is(workspace)).WithMessage(Stress.StressWorkspace.Refusal);
         RuleFor(command => command.Export).NotNull().DependentRules(() =>
         {
             RuleFor(command => command.Export.SchemaVersion).Equal(1);

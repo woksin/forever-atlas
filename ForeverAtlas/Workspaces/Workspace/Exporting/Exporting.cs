@@ -57,7 +57,7 @@ public class WorkspaceExportController(
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Limits(Guid workspaceId, CancellationToken cancellationToken)
     {
-        if (!IsLoopbackRequest()) return NotFound();
+        if (!IsLoopbackRequest() || IsStressWorkspace(workspaceId)) return NotFound();
         if (await readModels.GetInstanceById<Listing.Workspace>(workspaceId) is null) return NotFound();
         return Ok(await _reader.OverLimitAsync(workspaceId, cancellationToken));
     }
@@ -66,7 +66,7 @@ public class WorkspaceExportController(
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Download(Guid workspaceId, CancellationToken cancellationToken, [FromQuery] string? locale = null)
     {
-        if (!IsLoopbackRequest()) return NotFound();
+        if (!IsLoopbackRequest() || IsStressWorkspace(workspaceId)) return NotFound();
         if (await readModels.GetInstanceById<Listing.Workspace>(workspaceId) is null) return NotFound();
         // A file the import would refuse is not a backup. Nothing is cut to fit: the player is told what to trim.
         if (await _reader.OverLimitAsync(workspaceId, cancellationToken) is { Length: > 0 } overLimit) return Conflict(new { sections = overLimit });
@@ -120,6 +120,9 @@ public class WorkspaceExportController(
         Content = locale == "nb" ? norwegian : english
     };
 
+
+    // A file of generated load data could be imported into a real workspace, so none is ever produced (ADR 0197).
+    static bool IsStressWorkspace(WorkspaceId workspaceId) => ForeverAtlas.Accounts.Import.Stress.StressWorkspace.Is(workspaceId);
 
     bool IsLoopbackRequest() => IsLocalHost(Request.Host.Host) && HttpContext.Connection.RemoteIpAddress is { } client &&
         (IPAddress.IsLoopback(client) || (client.IsIPv4MappedToIPv6 && IPAddress.IsLoopback(client.MapToIPv4())));
