@@ -68,12 +68,12 @@ public record WorkspaceSearch(string Term, bool IsDemo, bool IsSearched, int Min
 
         SearchGroup[] groups =
         [
-            Group(SearchCategories.Item, text, ItemHits(snapshot, itemNames, isDemo)),
+            Group(SearchCategories.Item, text, ItemHits(text, snapshot, itemNames, isDemo)),
             Group(SearchCategories.Recipe, text, RecipeHits(
                 await rm.Current<KnownRecipeObservation>(recipe => recipe.WorkspaceId == workspaceId), characters, isDemo)),
             Group(SearchCategories.Goal, text, GoalHits(
                 await rm.Current<GoldGoalBook>(book => book.Id == workspaceId), characters, isDemo)),
-            Group(SearchCategories.Quest, text, QuestHits(await rm.Current<QuestJournal>(), characters, isDemo)),
+            Group(SearchCategories.Quest, text, QuestHits(text, await rm.Current<QuestJournal>(), characters, isDemo)),
             Group(SearchCategories.Reputation, text, ReputationHits(await rm.Current<ReputationState>(), characters, isDemo)),
             Group(SearchCategories.Timeline, text, TimelineHits(await rm.Current<ContentTimelineEntry>())),
             Group(SearchCategories.Watchlist, text, WatchlistHits(
@@ -89,8 +89,7 @@ public record WorkspaceSearch(string Term, bool IsDemo, bool IsSearched, int Min
     static SearchGroup Group(string category, string term, IEnumerable<SearchHit> candidates)
     {
         var matches = candidates
-            .Where(hit => hit.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                (hit.ItemId is { } itemId && term == itemId.ToString(CultureInfo.InvariantCulture)))
+            .Where(hit => Matches(term, hit.Name, hit.ItemId))
             .OrderByDescending(hit => hit.Name.StartsWith(term, StringComparison.OrdinalIgnoreCase))
             .ThenBy(hit => hit.Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(hit => hit.Key, StringComparer.Ordinal)
@@ -98,21 +97,30 @@ public record WorkspaceSearch(string Term, bool IsDemo, bool IsSearched, int Min
         return new(category, [.. matches.Take(MaximumHitsPerCategory)], matches.Length);
     }
 
+    static bool Matches(string term, string name, int? itemId) =>
+        name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+        (itemId is { } id && term == id.ToString(CultureInfo.InvariantCulture));
+
     // Items the workspace has seen: the observed item catalog and everything held. The observed name wins; the synthetic
     // catalog name is a placeholder and marks the hit as a sample; an item with neither is only findable by its ID.
-    static IEnumerable<SearchHit> ItemHits(AccountSnapshot snapshot, Dictionary<int, string> itemNames, bool isDemo)
+    // Only items that match are turned into hits: naming the holders of every item on each keystroke is the costly part.
+    static IEnumerable<SearchHit> ItemHits(string term, AccountSnapshot snapshot, Dictionary<int, string> itemNames, bool isDemo)
     {
         var held = snapshot.Holdings.ToLookup(holding => holding.ItemId);
-        return itemNames.Keys.Union(held.Select(group => group.Key)).Select(itemId =>
-        {
-            var (name, isPlaceholder) = ItemName(itemId, itemNames);
-            var holders = held[itemId].Select(holding => holding.CharacterName);
-            return Hit($"item:{itemId}", name, null, holders, isDemo || isPlaceholder) with
+        return itemNames.Keys.Union(held.Select(group => group.Key))
+            .Select(itemId => (ItemId: itemId, Label: ItemName(itemId, itemNames)))
+            .Where(candidate => Matches(term, candidate.Label.Name, candidate.ItemId))
+            .Select(candidate =>
             {
-                ItemId = itemId,
-                Quantity = held[itemId].Sum(holding => holding.Quantity)
-            };
-        });
+                var itemId = candidate.ItemId;
+                var (name, isPlaceholder) = candidate.Label;
+                var holders = held[itemId].Select(holding => holding.CharacterName);
+                return Hit($"item:{itemId}", name, null, holders, isDemo || isPlaceholder) with
+                {
+                    ItemId = itemId,
+                    Quantity = held[itemId].Sum(holding => holding.Quantity)
+                };
+            });
     }
 
     static (string Name, bool IsPlaceholder) ItemName(int itemId, Dictionary<int, string> itemNames) =>
@@ -150,7 +158,7 @@ public record WorkspaceSearch(string Term, bool IsDemo, bool IsSearched, int Min
     // Quest names the client exported for this workspace's active quests, then the fixture catalog's quests, which are
     // always a sample. The characters are those of this workspace whose journal has the quest as active, completed or
     // manually marked.
-    static IEnumerable<SearchHit> QuestHits(IReadOnlyList<QuestJournal> journals, Dictionary<CharacterId, string> characters, bool isDemo)
+    static IEnumerable<SearchHit> QuestHits(string term, IReadOnlyList<QuestJournal> journals, Dictionary<CharacterId, string> characters, bool isDemo)
     {
         var own = journals.Where(journal => characters.ContainsKey(journal.Id)).ToArray();
         var observed = own.SelectMany(journal => journal.ActiveNames ?? [])
@@ -160,6 +168,7 @@ public record WorkspaceSearch(string Term, bool IsDemo, bool IsSearched, int Min
         var catalogued = FixtureCatalog.Quests.Where(quest => !observed.ContainsKey(quest.Key.Value)).ToArray();
         return observed.Select(quest => (Id: quest.Key, Name: quest.Value, Zone: (string?)null, IsSample: isDemo))
             .Concat(catalogued.Select(quest => (Id: quest.Key.Value, quest.Name, Zone: (string?)quest.Zone, IsSample: true)))
+            .Where(quest => Matches(term, quest.Name, null))
             .Select(quest => Hit(
                 $"quest:{quest.Id}", quest.Name, quest.Zone,
                 own.Where(journal => journal.ObservedActive.Contains(quest.Id) || journal.ObservedCompleted.Contains(quest.Id) ||

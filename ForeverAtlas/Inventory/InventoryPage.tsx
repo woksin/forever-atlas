@@ -31,6 +31,7 @@ import { useCharacterFilter } from '../Characters/Filter/useCharacterFilter';
 import { CharacterFilterSelect } from '../Characters/Filter/CharacterFilterSelect';
 import { stackedFormSx } from '../Design/responsive';
 import { CardTable } from '../Design/CardTable';
+import { RowWindowFooter, useRowWindow } from '../Design/RowWindow';
 import { EntityCardTrigger } from '../Layout/Cards/EntityCard';
 
 type Row = InventoryOverview['rows'][number];
@@ -51,7 +52,9 @@ const selectButtonSx = { minWidth: 0, p: 0, textAlign: 'left', textTransform: 'n
 
 const HoldingsTable = ({ rows, names, selectedItemId, onSelect }: { rows: Row[]; names?: ItemNames; selectedItemId?: number; onSelect: (itemId: number) => void }) => {
     const { text, format, qty, locationLabel, listingLabel, bindingLabel, transferableLabel } = useInventoryLabels();
+    const drawn = useRowWindow(rows);
     return (
+    <>
     <TableContainer component={Paper} variant='outlined'>
         <CardTable size='small' aria-label={text.holdings.aria}>
             <TableHead>
@@ -60,7 +63,7 @@ const HoldingsTable = ({ rows, names, selectedItemId, onSelect }: { rows: Row[];
                 </TableRow>
             </TableHead>
             <TableBody>
-                {rows.map((row, index) => (
+                {drawn.shown.map((row, index) => (
                     <TableRow key={`${row.characterId}:${row.location}:${row.itemId}:${index}`} hover selected={row.itemId === selectedItemId}>
                         <TableCell component='th' scope='row'><Button size='small' aria-pressed={row.itemId === selectedItemId} sx={selectButtonSx} onClick={() => onSelect(row.itemId)}><ItemLabel itemId={row.itemId} names={names} fallback={row.itemName} /></Button><EntityCardTrigger entity={{ kind: 'item', id: String(row.itemId) }} name={itemName(row.itemId, names, row.itemName)} /></TableCell>
                         <TableCell>{row.itemId}</TableCell>
@@ -78,13 +81,17 @@ const HoldingsTable = ({ rows, names, selectedItemId, onSelect }: { rows: Row[];
             </TableBody>
         </CardTable>
     </TableContainer>
+    <RowWindowFooter rows={drawn} />
+    </>
     );
 };
 
 const TotalsTable = ({ totals, names, selectedItemId, onSelect }: { totals: Total[]; names?: ItemNames; selectedItemId?: number; onSelect: (itemId: number) => void }) => {
     const { text, format, qty } = useInventoryLabels();
     const atLeast = (total: Total, value: number) => total.isLowerBound ? format.fill(text.totals.atLeast, { value: qty(value) }) : qty(value);
+    const drawn = useRowWindow(totals);
     return (
+    <>
     <TableContainer component={Paper} variant='outlined'>
         <CardTable size='small' aria-label={text.totals.aria}>
             <TableHead>
@@ -93,7 +100,7 @@ const TotalsTable = ({ totals, names, selectedItemId, onSelect }: { totals: Tota
                 </TableRow>
             </TableHead>
             <TableBody>
-                {totals.map(total => (
+                {drawn.shown.map(total => (
                     <TableRow key={total.itemId} hover selected={total.itemId === selectedItemId}>
                         <TableCell component='th' scope='row'><Button size='small' aria-pressed={total.itemId === selectedItemId} sx={selectButtonSx} onClick={() => onSelect(total.itemId)}><ItemLabel itemId={total.itemId} names={names} fallback={total.itemName} /></Button><EntityCardTrigger entity={{ kind: 'item', id: String(total.itemId) }} name={itemName(total.itemId, names, total.itemName)} /></TableCell>
                         <TableCell>{qty(total.knownQuantity)}</TableCell>
@@ -113,6 +120,8 @@ const TotalsTable = ({ totals, names, selectedItemId, onSelect }: { totals: Tota
             </TableBody>
         </CardTable>
     </TableContainer>
+    <RowWindowFooter rows={drawn} />
+    </>
     );
 };
 
