@@ -121,7 +121,7 @@ local function reportDue(name)
 end
 
 local function command(message)
-    if not ns.db then ns.Report("SavedVariables unavailable or unsupported."); return end
+    if not ns.db then ns.Report(ns.L.chat.savedVariables); return end
     local word, argument = (ns.Value(message, "string") or ""):match("^%s*(%S*)%s*(.-)%s*$")
     word = word:lower()
     if word == "" then ns.Open("today")
@@ -137,7 +137,7 @@ local function register()
     local commands = ns.Value(SlashCmdList, "table")
     if not commands then return end
     if commands.FOREVERATLAS or SLASH_FOREVERATLAS1 or SLASH_FOREVERATLAS2 then
-        ns.Report("Slash command already registered; use the Forever Atlas minimap launcher.")
+        ns.Report(ns.L.chat.slashRegistered)
         return
     end
     local atlasAvailable = true
@@ -145,7 +145,7 @@ local function register()
         if type(name) == "string" and name:match("^SLASH_") and ns.Value(alias, "string") then
             local lower = alias:lower()
             if lower == "/fatlas" then
-                ns.Report("/fatlas already registered by another addon; use the Forever Atlas minimap launcher.")
+                ns.Report(ns.L.chat.slashTaken)
                 return
             end
             if lower == "/atlas" then atlasAvailable = false end

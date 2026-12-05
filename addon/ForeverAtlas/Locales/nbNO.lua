@@ -104,3 +104,144 @@ ns.L.sellHints = {
     previous = "Forrige tips",
     next = "Neste tips",
 }
+
+ns.L.noAdviceReason = "%s — %s."
+ns.L.adviceReasons = {
+    invalidScope = "Ugyldig omfang for rådene", invalidTimestamps = "Ugyldige tidspunkter i rådene", unsupportedSchema = "Rådene bruker et skjema som ikke støttes",
+    invalidContent = "Ugyldig innhold i rådene", none = "Ingen råd fra følgeappen", duplicateStep = "Gjentatt guidetrinn",
+    invalidItemCache = "Ugyldig lagret gjenstandsliste", scopeUnavailable = "Omfanget for rådene er utilgjengelig",
+    scopeMismatch = "Rådene tilhører en annen karakter, konto eller spillbygg",
+    noGuideSteps = "Anbefalinger fra Connector inneholder ikke guidetrinn eller nettopriser for markedet",
+    clockUnavailable = "Klokken for rådene er utilgjengelig, eller rådene er ikke gyldige ennå", expired = "Rådene fra følgeappen er utløpt",
+}
+ns.L.ageUnknown = "ukjent"
+ns.L.currentSuffix = " (nåværende)"
+ns.L.unknownCharacter = "Ukjent karakter"
+ns.L.itemFallback = "Gjenstand #%s"
+ns.L.durationDays = "%dd %dt"
+ns.L.partialSources = "; delvise kilder"
+ns.L.locationNames = { bags = "vesker", bank = "bank", mail = "post", equipment = "utstyr" }
+ns.L.completeness = { complete = "komplett", partial = "delvis", unknown = "ukjent", disabled = "av", observed = "observert" }
+ns.L.paging = { page = "Side %s av %s", previous = "Forrige side", next = "Neste side" }
+ns.L.windowText = {
+    up = "Opp", down = "Ned", footer = "LAGREDE ØYEBLIKKSBILDER  /  DATAENE ER IKKE I SANNTID  /  /fatlas export",
+    afterCombat = "Åpne Forever Atlas etter kamp.", unavailable = "Forever Atlas-vinduet er utilgjengelig.",
+}
+ns.L.chat = {
+    noExport = "Ingen observerte karakterer, eller eksporttidspunktet er utilgjengelig.", writtenOnLogout = "dataene skrives ved utlogging eller /reload",
+    selectImport = "Velg ForeverAtlas.lua i følgeappens manuelle import. Ingen data er sendt.",
+    status = "skjema %d, generasjon %d, karakterer %d.", statusRow = "%s: %s (%s)", secondsOld = "%d s gammel", ageUnknown = "ukjent alder",
+    savedVariablesChanged = "SavedVariables er utilgjengelig eller støttes ikke; eksisterende data ble ikke endret.",
+    savedVariables = "SavedVariables er utilgjengelig eller støttes ikke.",
+    slashRegistered = "Skråstrekkommandoen er allerede registrert; bruk Forever Atlas-knappen ved minikartet.",
+    slashTaken = "/fatlas er allerede registrert av en annen addon; bruk Forever Atlas-knappen ved minikartet.",
+}
+ns.L.exportState = {
+    notPrepared = "ikke klargjort", unknown = "ukjent", unavailable = "utilgjengelig",
+    export = "Sist klargjorte eksport: %s · generasjon %s", import = "Siste import fra følgeappen: %s", advice = "Siste råd: %s",
+}
+ns.L.commandCenter = {
+    title = "Kommandosentral", withoutCompanion = "Lokale observasjoner og farmjournalen fungerer uten følgeappen.",
+    bank = "Åpne den personlige banken din for å observere innholdet.",
+    mail = "Åpne postkassen din for å observere vedlegg etter at innboksen er oppdatert.",
+    professions = "Åpne dine egne yrkesvinduer for å observere ferdigheter og oppskrifter.",
+    lockouts = "Åpne spillets raidinformasjonspanel for å oppdatere lockouts, der det støttes.",
+    actions = "Lagrede handlinger · %s", source = "%s · modell %s · %s", noActions = "Ingen handlinger i denne planen.",
+    reason = "%s (%s sikkerhet; %s)", prerequisite = "Forutsetning: %s", assumes = "Forutsetter: %s", alternative = "Alternativ: %s",
+    itemsTitle = "Lagrede gjenstandsanbefalinger · %s", build = "Spillbygg: %s", noItems = "Ingen gjenstandsanbefalinger i disse dataene.",
+    item = "%s. %s (#%s)", reasonCode = "Årsak: %s", copper = "Kobber: %s", copperCached = "%s (lagret)",
+}
+ns.L.charactersPanel = {
+    notice = "Bare karakterer observert på denne kontoen. Lagring som ikke er åpnet eller er utilgjengelig, er ikke tom.",
+    title = "%s · %s", level = "Nivå %s", levelUnknown = "Ukjent nivå",
+    summary = "%s / %s · %s observert · %s", classUnknown = "Ukjent klasse", factionUnknown = "Ukjent fraksjon",
+    seen = "Sett %s · Vesker %s · Bank %s · Post %s",
+}
+ns.L.inventoryPanel = {
+    notice = "Bare observerte vesker, bank, post og utstyr. Bruk gjenstands-ID når klienten ikke har lagret et navn.",
+    none = "Ingen observerte gjenstander samsvarer.", item = "%s (#%s) · %s observert", position = "%s ×%s", ownerRow = "%s — %s | %s%s",
+    more = "Flere observerte karakterer har denne gjenstanden.", dated = "%s %s",
+    groups = { bag = "veske", bank = "bank", mail = "post", equipped = "utstyrt" },
+}
+ns.L.professionsPanel = {
+    notice = "Åpne dine egne yrkesvinduer for å oppdatere. Observerte oppskriftslister er ufullstendige og ingen garanti for tilgjengelighet.",
+    expanded = "[-] %s · %s oppskrifter observert · %s", collapsed = "[+] %s · %s oppskrifter observert · %s",
+    recipe = "Oppskrift #%s · %s", recipeNumber = "Oppskrift #%s", noOutput = "Ingen kjent gjenstand som resultat",
+    listUnknown = "%s · ukjent oppskriftsliste", none = "Ingen yrkesobservasjoner ennå.", unknownRecipe = "Ukjent oppskrift",
+}
+ns.L.timersPanel = {
+    notice = "Øyeblikksbilder av denne og andre karakterer. Nullstilling og klartider er ikke garantert etter siste observasjon.",
+    refresh = "Oppdater denne visningen (ingen spillforespørsler)", coverage = "Lockouts: %s · Oppskrifter: %s", row = "%s — %s",
+    recipeRow = "%s — %s · %s", more = "Flere tidtakere er lagret i den lokale eksporten.",
+    noLockouts = "Ingen lockout-rader i dette øyeblikksbildet.", noCooldowns = "Ingen nedkjølingstider for oppskrifter observert.",
+    none = "Ingen tidtakere observert. Åpne yrkes- eller raidinformasjonspanelet for å oppdatere.",
+    notLocked = "Ikke låst ved observasjonen", readyUnknown = "Ukjent klartid", readyAtObservation = "Klar ved observasjonen",
+    inferredReady = "Antatt klar · sjekk i spillet", due = "Klar om %s (øyeblikksbilde)",
+}
+ns.L.guidePanel = {
+    scope = "For %s · %s · %s", notice = "Klikk på et trinn for å merke det manuelt. Ingen kjøp, bevegelser eller andre handlinger i spillet utføres.",
+    empty = "Ingen guidetrinn i denne planen.", done = "[Ferdig] %s. %s%s", pending = "[ ] %s. %s%s", detail = " — %s × %s",
+}
+ns.L.sessionPanel = {
+    search = "Søk etter gjenstander med navn eller gjenstands-ID", clear = "Tøm", cost = "Manuell kostnad (kobber)",
+    note = "Lokalt notat (ingen privat informasjon)", save = "Lagre", saved = "Detaljene er lagret for denne økten.",
+    invalid = "Bruk en hel, ikke-negativ kostnad og et vanlig notat, eller la feltene stå tomme.",
+    afterCombat = "Endre økten etter kamp.",
+    valueUnavailable = "Foreløpig verdi er utilgjengelig uten priser fra følgeappen for dette omfanget.",
+    valueOutOfRange = "Foreløpig verdi er utenfor visningsområdet.", valueNone = "Ingen lagret verdi for disse gjenstands-ID-ene.",
+    value = "Foreløpig bytteverdi, ikke realisert inntekt: %s · %s/%s rader med pris · %s · %s",
+    elapsed = "Medgått tid: %s · Observert rått gull (netto endring i pungen): %s",
+    gainsNote = "Veskegevinster kan inkludere handler, uttak eller flytting mellom lagringssteder. Kjøp påvirker pungen. Dette er ikke fortjeneste.",
+    manualCost = "Manuell kostnad (trekkes ikke fra automatisk): %s", noteRow = "Notat: %s",
+    gaps = "Noen observasjoner var utilgjengelige eller avkortet.", noGains = "Ingen veskegevinster observert.",
+    gainsUnknown = "Ukjente veskegevinster: Ingen sammenlignbare fulle øyeblikksbilder ennå.", lootRow = "%s × %s",
+    running = "Økten pågår", paused = "Økten er satt på pause", pause = "Pause", resume = "Fortsett", finish = "Avslutt og arkiver",
+    journal = "Farmjournal", pausedElsewhere = "Det finnes en pauset økt på %s. Fullfør den på den karakteren.",
+    start = "Start en økt", enable = "Slå på karakteridentitet og øktinnsamling i innstillingene for å starte.",
+    counted = "Bare tid mens økten pågår telles. Å laste inn på nytt eller logge ut setter økten på pause.",
+    last = "Sist fullført · %s · %s", earlier = "Tidligere økter lagret lokalt", earlierRow = "%s · %s · %s · %s",
+}
+ns.L.settingsPanel = {
+    syncTitle = "Lokal synkronisering og personvern",
+    syncNote = "Klienten skriver SavedVariables ved utlogging eller vanlig /reload. Addonen sender aldri data og utløser aldri en innlasting på nytt.",
+    prepare = "Klargjør eksport · /fatlas export", limitReached = "Lagringsgrensen er nådd. Noen nye observasjoner ble ikke lagret.",
+    captureFailed = "Noen klienthendelser eller observasjoner feilet. Rå API-feil logges ikke.",
+    windowTitle = "Vindu og startknapp", scale = "Ønsket skala: %.0f%% (tilpasses skjermen automatisk)",
+    decrease = "Reduser skala", increase = "Øk skala", showLauncher = "Vis knapp ved minikartet", hideLauncher = "Skjul knapp ved minikartet",
+    categories = "Observasjonskategorier",
+    categoriesNote = "Å slå av en kategori stopper nye observasjoner, men fjerner ikke tidligere øyeblikksbilder. Velg kategoriene som skal importeres i følgeappen.",
+    on = "På", off = "Av", suspended = "Satt på vent", state = "[%s] %s",
+    tooltips = "Tooltip-moduler", noHook = "Fant ingen støttet krok for gjenstands-tooltips i denne klienten.",
+    overlap = "Linjer som overlapper, viker for kjente innlastede addoner; ingen data fra tredjeparter leses.", deferred = "Overlatt til %s",
+    diagnostics = "Diagnostikk og tilbakestilling av data", hideDiagnostics = "Skjul diagnostikk av funksjoner", showDiagnostics = "Vis diagnostikk av funksjoner",
+    capability = "%s: %s", apiPresent = "API finnes", apiUnavailable = "utilgjengelig",
+    resetNote = "Dette sletter alle Atlas-observasjoner og -økter her og endrer importidentiteten. Kopier som allerede er importert, kan ikke slettes. Aktivert innsamling kan starte på nytt umiddelbart.",
+    confirmReset = "Bekreft tilbakestilling av alle lokale Atlas-observasjoner", cancelReset = "Avbryt tilbakestilling", reset = "Tilbakestill alle lokale observasjoner…",
+}
+ns.L.tooltipText = {
+    observedTotal = "Observert totalt: %s (øyeblikksbilder, kan være ufullstendig)", owner = "%s: %s (%s)",
+    moreLocations = "Flere plasseringer i Beholdningssøk", crafters = "Observerte produsenter: %s%s",
+    vendor = "Selger (lagret): %s", market = "Marked netto (estimat): %s", disenchant = "Disenchant (estimat): %s",
+    transfer = "Overføring: %s", reserved = "Reservert: %s", upgrade = "Oppgraderingstips (%s sikkerhet): %s",
+    cache = "Lagret · %s · %s · %s",
+}
+
+-- Titles of the observation categories and tooltip modules shown in Settings.
+local collectionTitles = {
+    identity = "Karakteridentitet (kreves for innsamling)", bags = "Vesker", bank = "Personlig bank",
+    mail = "Postvedlegg og auksjonsfakturaer", outgoingMail = "Sendt post", equipment = "Utstyr",
+    money = "Gullbeholdning", currencies = "Valutaer", professions = "Yrker, oppskrifter og nedkjølingstider",
+    stats = "Karakterstatistikk", talents = "Talentfaner, rangeringer og poeng", quests = "Oppdragslogg og IDer for fullførte oppdrag",
+    reputation = "Omdømme", lockouts = "Instans-lockouts", instanceEntries = "Instansinnganger",
+    worldBuffs = "Verdensforsterkninger på karakteren ved inn- og utlogging", auctions = "Egne auksjonsoppføringer",
+    items = "Gjenstandsdetaljer for observerte gjenstands-ID-er", foreverProgression = "Forever-progresjon",
+    lootLog = "Personlig byttelogg", playedTime = "Spilletid og nivåøyeblikksbilder",
+    mounts = "Innsamlede ID-er fra riddyrjournalen", clientBuild = "Klientbygg og realm", sessions = "Manuelle farmøkter",
+}
+for _, category in ipairs(ns.collectionOrder) do category[2] = collectionTitles[category[1]] or category[2] end
+local tooltipTitles = {
+    stock = "Observerte egne gjenstander etter karakter og plassering", vendor = "Lagret selgerverdi",
+    market = "Lagret netto markedsestimat", de = "Lagret disenchant-estimat", crafters = "Observerte produsenter",
+    transfer = "Lagret overføring og reservasjon", upgrade = "Lagret oppgraderingstips",
+}
+for _, module in ipairs(ns.tooltipOrder) do module[2] = tooltipTitles[module[1]] or module[2] end

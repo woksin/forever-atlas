@@ -81,18 +81,19 @@ end
 
 function ns.Panels.settings(view)
     local settings = ns.db.settings
-    view.Title("Local sync & privacy")
-    view.Secondary("The client writes SavedVariables on logout or normal /reload. The addon never sends data or triggers a reload.")
-    view.Action("Prepare export · /fatlas export", ns.Export)
+    local text = ns.L.settingsPanel
+    view.Title(text.syncTitle)
+    view.Secondary(text.syncNote)
+    view.Action(text.prepare, ns.Export)
     view.Action(ns.L.storage.title, ns.OpenStorageData)
-    if ns.limitReached then view.Secondary("The storage limit was reached. Some new observations were not saved.") end
-    if ns.captureFailed then view.Secondary("Some client events or observations failed. Raw API errors are not logged.") end
-    view.Title("Window & launcher")
+    if ns.limitReached then view.Secondary(text.limitReached) end
+    if ns.captureFailed then view.Secondary(text.captureFailed) end
+    view.Title(text.windowTitle)
     view.Secondary(ns.L.launcherControls)
-    view.Text(string.format("Preferred scale: %.0f%% (automatically fitted to the screen)", (settings.scale or 1) * 100))
-    view.Action("Decrease scale", function() setScale(-0.1) end)
-    view.Action("Increase scale", function() setScale(0.1) end)
-    view.Action(settings.hideLauncher and "Show minimap launcher" or "Hide minimap launcher", function()
+    view.Text(string.format(text.scale, (settings.scale or 1) * 100))
+    view.Action(text.decrease, function() setScale(-0.1) end)
+    view.Action(text.increase, function() setScale(0.1) end)
+    view.Action(settings.hideLauncher and text.showLauncher or text.hideLauncher, function()
         settings.hideLauncher = not settings.hideLauncher or nil
         ns.UpdateLauncher()
         refresh()
@@ -129,27 +130,27 @@ function ns.Panels.settings(view)
         refresh()
     end)
     qualityOfLife(view)
-    view.Title("Observation categories")
-    view.Secondary("Turning a category off stops new observations; it does not remove earlier snapshots. Select categories to import in the companion.")
+    view.Title(text.categories)
+    view.Secondary(text.categoriesNote)
     for _, category in ipairs(ns.collectionOrder) do
         local key, title = category[1], category[2]
-        local state = settings.disabled[key] and "Off" or (ns.Enabled(key) and "On" or "Suspended")
-        view.Action("[" .. state .. "] " .. title, function() toggle(key) end)
+        local state = settings.disabled[key] and text.off or (ns.Enabled(key) and text.on or text.suspended)
+        view.Action(string.format(text.state, state, title), function() toggle(key) end)
     end
-    view.Title("Tooltip modules")
-    if not ns.TooltipAvailable() then view.Secondary("No supported item tooltip hook was found on this client.") end
-    view.Secondary("Overlapping lines defer to known loaded addons; no third-party data is read.")
+    view.Title(text.tooltips)
+    if not ns.TooltipAvailable() then view.Secondary(text.noHook) end
+    view.Secondary(text.overlap)
     for _, module in ipairs(ns.tooltipOrder) do
         local key = module[1]
         local addon = ns.TooltipDeferral(key)
-        local state = settings.tooltips[key] == false and "Off" or (addon and "Deferred to " .. addon or "On")
-        view.Action("[" .. state .. "] " .. module[2], function()
+        local state = settings.tooltips[key] == false and text.off or (addon and string.format(text.deferred, addon) or text.on)
+        view.Action(string.format(text.state, state, module[2]), function()
             if settings.tooltips[key] == false then settings.tooltips[key] = nil else settings.tooltips[key] = false end
             refresh()
         end)
     end
-    view.Title("Diagnostics & data reset")
-    view.Action(settings.diagnostics and "Hide capability diagnostics" or "Show capability diagnostics", function()
+    view.Title(text.diagnostics)
+    view.Action(settings.diagnostics and text.hideDiagnostics or text.showDiagnostics, function()
         settings.diagnostics = not settings.diagnostics or nil
         refresh()
     end)
@@ -157,17 +158,17 @@ function ns.Panels.settings(view)
         local keys = {}
         for key in pairs(ns.capabilities) do keys[#keys + 1] = key end
         table.sort(keys)
-        for _, key in ipairs(keys) do view.Text(key .. ": " .. (ns.capabilities[key] and "API present" or "unavailable")) end
+        for _, key in ipairs(keys) do view.Text(string.format(text.capability, key, ns.capabilities[key] and text.apiPresent or text.apiUnavailable)) end
     end
     if confirmingReset then
-        view.Secondary("This clears all Atlas observations and sessions here, and changes the import identity. It cannot delete copies already imported. Enabled collection may begin again immediately.")
-        view.Action("Confirm reset of all local Atlas observations", function()
+        view.Secondary(text.resetNote)
+        view.Action(text.confirmReset, function()
             if ns.InCombat() then return end
             confirmingReset = false
             ns.Reset()
         end)
-        view.Action("Cancel reset", function() confirmingReset = false; ns.RefreshUI() end)
+        view.Action(text.cancelReset, function() confirmingReset = false; ns.RefreshUI() end)
     else
-        view.Action("Reset all local observations…", function() confirmingReset = true; ns.RefreshUI() end)
+        view.Action(text.reset, function() confirmingReset = true; ns.RefreshUI() end)
     end
 end

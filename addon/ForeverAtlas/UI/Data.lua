@@ -47,7 +47,7 @@ function ns.ItemName(id)
     return itemNames[id]
 end
 
-function ns.ItemLabel(id) return ns.ItemName(id) or "Item #" .. id end
+function ns.ItemLabel(id) return ns.ItemName(id) or string.format(ns.L.itemFallback, id) end
 
 function ns.SellHintLine(row, generatedAt)
     local strings = ns.L.sellHints
@@ -56,16 +56,16 @@ function ns.SellHintLine(row, generatedAt)
 end
 
 function ns.Copper(value)
-    if value == nil then return "Unknown" end
+    if value == nil then return ns.L.unknown end
     local absolute = math.abs(value)
-    return string.format("%s%dg %02ds %02dc", value < 0 and "-" or "", math.floor(absolute / 10000),
+    return string.format(ns.L.copperFormat, value < 0 and "-" or "", math.floor(absolute / 10000),
         math.floor(absolute / 100) % 100, absolute % 100)
 end
 
 -- A length of time (session elapsed, countdown to a due time), not an age: days and hours, or hh:mm:ss.
 function ns.Duration(seconds)
     seconds = math.max(0, seconds)
-    if seconds >= 86400 then return string.format("%dd %dh", math.floor(seconds / 86400), math.floor(seconds / 3600) % 24) end
+    if seconds >= 86400 then return string.format(ns.L.durationDays, math.floor(seconds / 86400), math.floor(seconds / 3600) % 24) end
     return string.format("%02d:%02d:%02d", math.floor(seconds / 3600), math.floor(seconds / 60) % 60, seconds % 60)
 end
 
@@ -82,22 +82,22 @@ end
 -- An age from a timestamp, in the same wording as ns.RelativeAge; "unknown" when it cannot be told.
 function ns.Age(timestamp)
     local now = ns.Now()
-    if not timestamp or not now or timestamp > now then return "unknown" end
+    if not timestamp or not now or timestamp > now then return ns.L.ageUnknown end
     return ns.RelativeAge(now - timestamp)
 end
 
 function ns.CharacterLabel(key)
     local character = ns.db.characters[key]
-    if not character then return "Unknown character" end
-    return character.name .. (key == ns.characterKey and " (current)" or "")
+    if not character then return ns.L.unknownCharacter end
+    return character.name .. (key == ns.characterKey and ns.L.currentSuffix or "")
 end
 
 function ns.ShortLocations(owner)
     local parts = {}
     for _, source in ipairs({ "bags", "bank", "mail", "equipment" }) do
-        if owner.groups[source] then parts[#parts + 1] = source .. " " .. owner.groups[source] end
+        if owner.groups[source] then parts[#parts + 1] = ns.L.locationNames[source] .. " " .. owner.groups[source] end
     end
-    return table.concat(parts, ", ") .. (owner.partial and "; partial sources" or "")
+    return table.concat(parts, ", ") .. (owner.partial and ns.L.partialSources or "")
 end
 
 function ns.SortedCharacters(source)

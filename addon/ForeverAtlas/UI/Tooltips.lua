@@ -8,16 +8,17 @@ local function allowed(module)
 end
 
 local function appendStock(lines, item)
+    local text = L.tooltipText
     local owners = ns.SortedCharacters(item.owners)
     if #owners == 0 then return end
     local total = 0
     for _, owner in pairs(item.owners) do total = total + owner.quantity end
-    lines[#lines + 1] = "Observed total: " .. total .. " (snapshots, may be incomplete)"
+    lines[#lines + 1] = string.format(text.observedTotal, total)
     for i = 1, math.min(6, #owners) do
         local key, owner = owners[i], item.owners[owners[i]]
-        lines[#lines + 1] = ns.CharacterLabel(key) .. ": " .. owner.quantity .. " (" .. ns.ShortLocations(owner) .. ")"
+        lines[#lines + 1] = string.format(text.owner, ns.CharacterLabel(key), owner.quantity, ns.ShortLocations(owner))
     end
-    if #owners > 6 then lines[#lines + 1] = "More locations in Inventory search" end
+    if #owners > 6 then lines[#lines + 1] = text.moreLocations end
 end
 
 local alsoOnLocations = { "bags", "bank", "mail", "auction" }
@@ -46,25 +47,25 @@ end
 local function appendCrafters(lines, item)
     local names, keys = {}, ns.SortedCharacters(item.crafters)
     for i = 1, math.min(#keys, 6) do names[#names + 1] = ns.CharacterLabel(keys[i]) end
-    if #names > 0 then lines[#lines + 1] = "Observed crafters: " .. table.concat(names, ", ") .. (#keys > 6 and " …" or "") end
+    if #names > 0 then lines[#lines + 1] = string.format(L.tooltipText.crafters, table.concat(names, ", "), #keys > 6 and " …" or "") end
 end
 
 local function appendAdvice(lines, advice, itemId)
     local row = advice and advice.items[itemId]
     if not row then return end
-    local before = #lines
-    if row.vendorCopper and allowed("vendor") then lines[#lines + 1] = "Vendor (cached): " .. ns.Copper(row.vendorCopper) end
-    if row.marketNetCopper and allowed("market") then lines[#lines + 1] = "Market net (estimate): " .. ns.Copper(row.marketNetCopper) end
-    if row.disenchantCopper and allowed("de") then lines[#lines + 1] = "Disenchant (estimate): " .. ns.Copper(row.disenchantCopper) end
+    local before, text = #lines, L.tooltipText
+    if row.vendorCopper and allowed("vendor") then lines[#lines + 1] = string.format(text.vendor, ns.Copper(row.vendorCopper)) end
+    if row.marketNetCopper and allowed("market") then lines[#lines + 1] = string.format(text.market, ns.Copper(row.marketNetCopper)) end
+    if row.disenchantCopper and allowed("de") then lines[#lines + 1] = string.format(text.disenchant, ns.Copper(row.disenchantCopper)) end
     if allowed("transfer") then
-        if row.transfer then lines[#lines + 1] = "Transfer: " .. row.transfer end
-        if row.reservation then lines[#lines + 1] = "Reserved: " .. row.reservation end
+        if row.transfer then lines[#lines + 1] = string.format(text.transfer, row.transfer) end
+        if row.reservation then lines[#lines + 1] = string.format(text.reserved, row.reservation) end
     end
     if row.upgrade and allowed("upgrade") then
-        lines[#lines + 1] = "Upgrade hint (" .. row.upgradeConfidence .. " confidence): " .. row.upgrade
+        lines[#lines + 1] = string.format(text.upgrade, row.upgradeConfidence, row.upgrade)
     end
     if #lines > before then
-        lines[#lines + 1] = "Cache · " .. advice.scope.market .. " · " .. advice.source .. " · " .. ns.Age(advice.issuedAt)
+        lines[#lines + 1] = string.format(text.cache, advice.scope.market, advice.source, ns.Age(advice.issuedAt))
     end
 end
 

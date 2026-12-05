@@ -4,18 +4,19 @@ function ns.Export()
     ns.QueueCategory("clientBuild")
     ns.Flush()
     if not ns.SealExport(true) then
-        ns.Report("No observed characters or export time unavailable.")
+        ns.Report(ns.L.chat.noExport)
         return
     end
-    ns.Report("data is written on logout or /reload")
-    ns.Report("Select ForeverAtlas.lua in the companion's manual import. No data has been sent.")
+    ns.Report(ns.L.chat.writtenOnLogout)
+    ns.Report(ns.L.chat.selectImport)
     if ns.RefreshUI then ns.RefreshUI() end
 end
 
 function ns.Status()
     local count = 0
     for _ in pairs(ns.db.characters) do count = count + 1 end
-    ns.Report(string.format("schema %d, generation %d, characters %d.", ns.db.schema, ns.db.exportGeneration, count))
+    local text = ns.L.chat
+    ns.Report(string.format(text.status, ns.db.schema, ns.db.exportGeneration, count))
     local now = ns.Now()
     for _, category in ipairs(ns.collectionOrder) do
         local name = category[1]
@@ -23,7 +24,8 @@ function ns.Status()
         local age = now and section and section.observedAt and math.max(0, now - section.observedAt)
         local state = ns.Enabled(name) and (section and section.completeness or "unknown") or "disabled"
         if name == "identity" and ns.character and ns.Enabled(name) then state = "observed" end
-        ns.Report(string.format("%s: %s (%s)", name, state, age and string.format("%ds old", age) or "age unknown"))
+        ns.Report(string.format(text.statusRow, name, ns.L.completeness[state] or state,
+            age and string.format(text.secondsOld, age) or text.ageUnknown))
     end
 end
 
