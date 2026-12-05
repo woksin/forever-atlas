@@ -168,6 +168,7 @@ public class WorkspaceExportController(
             PriceSourcePreferences: priceSources,
             PlanningPreferences: planningPreferences,
             LevelingPreferences: levelingPreferences.Count == 0 ? null : [.. levelingPreferences],
+            SectionSourcePreferences: characters.SelectMany(SectionSourcePreferenceExport.From).ToArray() is { Length: > 0 } pins ? pins : null,
             AccessibilityPreferences: accessibilityPreferences,
             GoalDeadlineLead: goalDeadlineLead,
             WeekBlocks: weekBlocks.Length == 0 ? null : weekBlocks,
@@ -297,6 +298,7 @@ public record ExportOverLimit(string Section, int Count, int Limit);
 /// <param name="AccessibilityPreferences">The accessibility display preferences. Absent when never set.</param>
 /// <param name="GoalDeadlineLead">The goal deadline notification lead days. Absent when the default applies.</param>
 /// <param name="WeekBlocks">Blocks the player planned on the Agenda week (ADR 0158). Absent when there are none.</param>
+/// <param name="SectionSourcePreferences">Pinned section sources per character (ADR 0151). Absent when nothing is pinned.</param>
 /// <param name="CharacterIdentities">The workspace identity of every exported character, so character ids in the other sections can be mapped on import. Absent in files written before ADR 0136.</param>
 public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] AccountExports, DropTargetExport[]? DropTargets = null, ExportedGearSets[]? GearSets = null, RestockProfileExport[]? RestockProfiles = null,
     MailRoutingRuleExport[]? MailRoutingRules = null,
@@ -316,7 +318,8 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] LevelingPreferencesExport[]? LevelingPreferences = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AccessibilityPreferencesExport? AccessibilityPreferences = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GoalDeadlineLeadExport? GoalDeadlineLead = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WeekBlockExport[]? WeekBlocks = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WeekBlockExport[]? WeekBlocks = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SectionSourcePreferenceExport[]? SectionSourcePreferences = null);
 
 public record ExportedGearSets(SourceCharacterKey CharacterKey, CharacterName CharacterName, GearSet[] Sets);
 

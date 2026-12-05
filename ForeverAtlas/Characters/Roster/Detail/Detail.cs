@@ -32,7 +32,8 @@ public record CharacterDetail(
     InventorySection? Mail = null,
     AuctionSection? Auctions = null,
     ExportedClientBuild? ClientBuild = null,
-    CurrencyBalanceSnapshot? CurrencyBalances = null)
+    CurrencyBalanceSnapshot? CurrencyBalances = null,
+    CharacterSectionSources? Sources = null)
 {
     public static async Task<CharacterDetail?> CharacterById(CharacterId id, IReadModels rm) =>
         await rm.GetInstanceById<CharacterDetail>(id.Value);
@@ -89,14 +90,52 @@ public record CharacterDetail(
         };
     }
 
-    public static CharacterDetail? Reduce(InventorySectionObserved observed, CharacterDetail? current) =>
-        current is null ? null : observed.Container switch
+    public static CharacterDetail? Reduce(InventorySectionObserved observed, CharacterDetail? current)
+    {
+        if (current is null) return null;
+        if (observed.Container == InventoryContainer.Mail)
         {
-            InventoryContainer.Bags when ShouldReplace(current.Bags, observed) => current with { Bags = InventoryFrom(observed) },
-            InventoryContainer.Bank when ShouldReplace(current.Bank, observed) => current with { Bank = InventoryFrom(observed) },
-            InventoryContainer.Mail when ShouldReplace(current.Mail, observed) => current with { Mail = InventoryFrom(observed) },
-            _ => current
-        };
+            return ShouldReplace(current.Mail, observed) ? current with { Mail = InventoryFrom(observed) } : current;
+        }
+
+        if (observed.Container is not (InventoryContainer.Bags or InventoryContainer.Bank)) return current;
+        var isBags = observed.Container == InventoryContainer.Bags;
+        var sources = current.CandidateSources();
+        var before = isBags ? sources.Bags : sources.Bank;
+        var after = SourceCandidates.Observe(before, InventoryFrom(observed), section => section.Source, ReplacesInventory);
+        return ReferenceEquals(before, after)
+            ? current
+            : current.WithSources(isBags ? sources with { Bags = after } : sources with { Bank = after });
+    }
+
+    /// <summary>
+    /// A pin changes which retained observation the character shows; it records and removes no observation (ADR 0151).
+    /// </summary>
+    public static CharacterDetail? Reduce(SectionSourcePreferenceSet set, CharacterDetail? current)
+    {
+        if (current is null) return null;
+        var sources = current.CandidateSources().WithPin(set.Section, set.Source);
+
+        // Balances an old projection still reads from the copper section stay with the source that observed them.
+        return (set.Section == SourcedSection.Gold ? current with { CurrencyBalances = current.ObservedBalances() } : current)
+            .WithSources(sources);
+    }
+
+    /// <summary>
+    /// The latest observation per source and the pins. A character that has one source per section and no pin stores
+    /// nothing extra: its sections are the candidates.
+    /// </summary>
+    internal CharacterSectionSources CandidateSources() => Sources ?? new(
+        Currency is null ? [] : [Currency], Professions is null ? [] : [Professions], Bags is null ? [] : [Bags], Bank is null ? [] : [Bank]);
+
+    CharacterDetail WithSources(CharacterSectionSources sources) => this with
+    {
+        Sources = sources.IsImplied ? null : sources,
+        Currency = sources.EffectiveGold,
+        Professions = sources.EffectiveProfessions,
+        Bags = sources.EffectiveBags,
+        Bank = sources.EffectiveBank
+    };
 
     public static CharacterDetail? Reduce(AuctionListingsObserved observed, CharacterDetail? current) =>
         current is not null && SectionProvenanceMerge.ShouldReplace(current.Auctions?.Completeness, current.Auctions?.ObservedAt,
@@ -111,11 +150,16 @@ public record CharacterDetail(
             ? current with { Equipment = new(observed.Completeness, observed.ObservedAt, observed.Slots, observed.EmptySlots) }
             : current;
 
-    public static CharacterDetail? Reduce(ProfessionsObserved observed, CharacterDetail? current) =>
-        current is not null && SectionMerge.ShouldReplace(current.Professions?.Completeness, current.Professions?.ObservedAt,
-            observed.Completeness, observed.ObservedAt)
-            ? current with { Professions = new(observed.Completeness, observed.ObservedAt, observed.Skills) }
-            : current;
+    public static CharacterDetail? Reduce(ProfessionsObserved observed, CharacterDetail? current)
+    {
+        if (current is null) return null;
+        var sources = current.CandidateSources();
+        var professions = SourceCandidates.Observe(
+            sources.Professions, new ProfessionsSection(observed.Completeness, observed.ObservedAt, observed.Skills, observed.Source),
+            section => section.Source,
+            (prior, incoming) => SectionMerge.ShouldReplace(prior?.Completeness, prior?.ObservedAt, incoming.Completeness, incoming.ObservedAt));
+        return ReferenceEquals(professions, sources.Professions) ? current : current.WithSources(sources with { Professions = professions });
+    }
 
     public static CharacterDetail? Reduce(MountJournalObserved observed, CharacterDetail? current) =>
         current is not null && SectionMerge.ShouldReplace(current.Mounts?.Completeness, current.Mounts?.ObservedAt,
@@ -131,12 +175,14 @@ public record CharacterDetail(
     {
         if (current is null) return null;
         var incoming = new CurrencySnapshot(observed.Completeness, observed.ObservedAt, observed.Copper, observed.Source, observed.Currencies);
-        var money = SectionProvenanceMerge.ShouldReplace(current.Currency?.Completeness, current.Currency?.ObservedAt,
-            current.Currency?.Source, incoming.Completeness, incoming.ObservedAt, incoming.Source) ? incoming : current.Currency;
+        var sources = current.CandidateSources();
+        var gold = SourceCandidates.Observe(sources.Gold, incoming, snapshot => snapshot.Source,
+            (prior, next) => SectionProvenanceMerge.ShouldReplace(prior?.Completeness, prior?.ObservedAt, prior?.Source,
+                next.Completeness, next.ObservedAt, next.Source));
         var balances = MergeBalances(current.ObservedBalances(), observed.HasIndependentBalances ? null : LegacyBalances(incoming));
-        return money == current.Currency && balances == current.CurrencyBalances
+        return ReferenceEquals(gold, sources.Gold) && balances == current.CurrencyBalances
             ? current
-            : current with { Currency = money, CurrencyBalances = balances };
+            : (current with { CurrencyBalances = balances }).WithSources(sources with { Gold = gold });
     }
 
     internal CurrencyBalanceSnapshot? ObservedBalances() => CurrencyBalances ?? LegacyBalances(Currency);
@@ -161,6 +207,10 @@ public record CharacterDetail(
         SectionProvenanceMerge.ShouldReplace(current?.Completeness, current?.ObservedAt, current?.Source,
             observed.Completeness, observed.ObservedAt, observed.Source);
 
+    static bool ReplacesInventory(InventorySection? current, InventorySection incoming) =>
+        SectionProvenanceMerge.ShouldReplace(current?.Completeness, current?.ObservedAt, current?.Source,
+            incoming.Completeness, incoming.ObservedAt, incoming.Source);
+
     static InventorySection InventoryFrom(InventorySectionObserved observed) =>
         new(observed.Completeness, observed.ObservedAt, observed.Completeness == SectionCompleteness.Unknown ? null : observed.Items, observed.Source);
 }
@@ -177,9 +227,66 @@ public record EquipmentSection(
     IEnumerable<EquippedItem> Slots,
     int[]? EmptySlots = null);
 
-public record ProfessionsSection(SectionCompleteness Completeness, DateTimeOffset? ObservedAt, IEnumerable<ObservedProfession> Skills);
+public record ProfessionsSection(SectionCompleteness Completeness, DateTimeOffset? ObservedAt, IEnumerable<ObservedProfession> Skills, string? Source = null);
 
 public record CurrencyBalanceSnapshot(SectionCompleteness Completeness, DateTimeOffset? ObservedAt, ObservedCurrencyBalance[] Balances, string? Source);
 
 public record CurrencySnapshot(SectionCompleteness Completeness, DateTimeOffset? ObservedAt, Copper? Copper,
     string? Source = null, IEnumerable<ObservedCurrency>? Currencies = null);
+
+/// <summary>
+/// What each source last said about the sections several sources observe, and which source the player pinned for
+/// each (ADR 0151). In every array the first entry is the one the merge rule chose.
+/// </summary>
+public record CharacterSectionSources(
+    CurrencySnapshot[] Gold,
+    ProfessionsSection[] Professions,
+    InventorySection[] Bags,
+    InventorySection[] Bank,
+    string? PinnedGold = null,
+    string? PinnedProfessions = null,
+    string? PinnedBags = null,
+    string? PinnedBank = null)
+{
+    /// <summary>Whether the character's own sections say all of this, so nothing needs to be stored beside them.</summary>
+    internal bool IsImplied => Gold.Length <= 1 && Professions.Length <= 1 && Bags.Length <= 1 && Bank.Length <= 1 &&
+        PinnedGold is null && PinnedProfessions is null && PinnedBags is null && PinnedBank is null;
+
+    internal CurrencySnapshot? EffectiveGold => SourceCandidates.Effective(Gold, PinnedGold, snapshot => snapshot.Source, IsUsable);
+
+    internal ProfessionsSection? EffectiveProfessions =>
+        SourceCandidates.Effective(Professions, PinnedProfessions, section => section.Source, IsUsable);
+
+    internal InventorySection? EffectiveBags => SourceCandidates.Effective(Bags, PinnedBags, section => section.Source, IsUsable);
+
+    internal InventorySection? EffectiveBank => SourceCandidates.Effective(Bank, PinnedBank, section => section.Source, IsUsable);
+
+    /// <summary>A copper amount that was observed. A source that saw no amount cannot be followed for gold.</summary>
+    internal static bool IsUsable(CurrencySnapshot snapshot) => snapshot is { Completeness: not SectionCompleteness.Unknown, Copper: not null };
+
+    internal static bool IsUsable(ProfessionsSection section) => section.Completeness != SectionCompleteness.Unknown;
+
+    internal static bool IsUsable(InventorySection section) => section is { Completeness: not SectionCompleteness.Unknown, Items: not null };
+
+    internal string? Pinned(SourcedSection section) => section switch
+    {
+        SourcedSection.Gold => PinnedGold,
+        SourcedSection.Professions => PinnedProfessions,
+        SourcedSection.Bags => PinnedBags,
+        SourcedSection.Bank => PinnedBank,
+        _ => null
+    };
+
+    internal CharacterSectionSources WithPin(SourcedSection section, string? source)
+    {
+        var pinned = string.IsNullOrWhiteSpace(source) ? null : source;
+        return section switch
+        {
+            SourcedSection.Gold => this with { PinnedGold = pinned },
+            SourcedSection.Professions => this with { PinnedProfessions = pinned },
+            SourcedSection.Bags => this with { PinnedBags = pinned },
+            SourcedSection.Bank => this with { PinnedBank = pinned },
+            _ => this
+        };
+    }
+}

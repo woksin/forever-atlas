@@ -2,12 +2,12 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useState, type ReactNode } from 'react';
-import { Box, Button, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Box, Button, Chip, Paper, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { useSellLabels } from '../useSellLabels';
 import { byListingValue, ListingValueEvidence, ListingValueHeading } from '../ListingValues/ListingValueEvidence';
-import { scrollTableSx } from '../../../Design/responsive';
 import { SellAdvice } from './Advisor';
 import { SellDecision } from './SellDecision';
+import { CardTable } from '../../../Design/CardTable';
 
 // The CSV is a data export and stays English.
 const csvDecisions = {
@@ -91,7 +91,7 @@ export const SellResults = ({ rows, observedEvidence }: { rows: SellAdvice[]; ob
             <Proceeds rows={rows} /><Button onClick={() => downloadCsv(rows)}>{text.results.exportCsv}</Button>
         </Box>
         <TableContainer component={Paper} variant='outlined'>
-            <Table size='small' aria-label={text.results.tableLabel} sx={scrollTableSx}>
+            <CardTable size='small' aria-label={text.results.tableLabel}>
                 <TableHead><TableRow>
                     {headings.map(header => <TableCell key={header}>{header}</TableCell>)}
                     <ListingValueHeading sorted={sortByValue} onToggle={() => setSortByValue(previous => !previous)} />
@@ -109,7 +109,7 @@ export const SellResults = ({ rows, observedEvidence }: { rows: SellAdvice[]; ob
                     </TableCell>
                     <TableCell><ListingValueEvidence value={row.sellThroughValue} /></TableCell>
                 </TableRow>)}</TableBody>
-            </Table>
+            </CardTable>
         </TableContainer>
     </Box>;
 };

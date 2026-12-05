@@ -124,7 +124,7 @@ public record GoldGoalOverview(
     public static ISubject<IEnumerable<GoldGoalOverview>> GoldGoalsInWorkspace(WorkspaceId workspaceId, IReadModels rm, TimeProvider clock) =>
         Observable.CombineLatest(
                 rm.Observe<GoldGoalBook>(book => book.Id == workspaceId && !book.IsDeleted),
-                rm.Observe<CharacterDirectoryEntry>(character => character.WorkspaceId == workspaceId),
+                PinnedSections.Observe(workspaceId, rm),
                 rm.Observe<LedgerEntry>(entry => entry.WorkspaceId == workspaceId),
                 rm.Observe<FarmSession>(session => session.WorkspaceId == workspaceId),
                 rm.Observe<PositionCashFlows>(flows => flows.WorkspaceId == workspaceId),
@@ -151,7 +151,7 @@ public record GoldGoalOverview(
         var datedGoals = book?.Goals.Where(goal => goal.Deadline > now).ToArray();
         if (datedGoals is not { Length: > 0 }) return [];
 
-        var characters = (await rm.Current<CharacterDirectoryEntry>(character => character.WorkspaceId == workspaceId)).ToArray();
+        var characters = await PinnedSections.Current(workspaceId, rm);
         var trades = await rm.Current<PositionCashFlows>(flows => flows.WorkspaceId == workspaceId);
         var reconciliation = (await rm.Current<LedgerReconciliation>(state => state.WorkspaceId == workspaceId)).FirstOrDefault();
         var mail = await rm.Current<AuctionMailOutcome>(outcome => outcome.WorkspaceId == workspaceId);

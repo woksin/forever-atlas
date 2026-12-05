@@ -2,12 +2,13 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useLocale, useTranslation } from '@cratis/arc.react';
-import { Alert, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Alert, Chip, Paper, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { UpcomingResets } from './Upcoming';
 import { QueryState } from '../../../Design/QueryState';
 import { formatInstant } from '../../../Farming/money';
 import { formatUntil } from '../../agendaItems';
 import { agendaText } from '../../agendaText';
+import { CardTable } from '../../../Design/CardTable';
 
 /**
  * Recurring regional resets. The schedule is a placeholder, so every row carries a "verify" marker.
@@ -27,7 +28,7 @@ export const RegionalResets = ({ regions, now }: { regions: string[]; now: Date 
             {known.length === 0 && result.hasData && <Typography variant='body2' color='text.secondary'>{text.noRegion}</Typography>}
             <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={result.data.length === 0} emptyMessage={text.empty}>
                 <TableContainer>
-                    <Table size='small' aria-label={text.title} sx={{ minWidth: 640, '& td:first-of-type, & th:first-of-type': { position: 'sticky', left: 0, zIndex: 1, bgcolor: 'background.paper' } }}>
+                    <CardTable size='small' aria-label={text.title} sx={{ minWidth: { sm: 640 }, '& td:first-of-type, & th:first-of-type': { position: { sm: 'sticky' }, left: 0, zIndex: 1, bgcolor: 'background.paper' } }}>
                         <TableHead>
                             <TableRow>{[text.columns.region, text.columns.reset, text.columns.next, text.columns.in, text.columns.rule, text.columns.status].map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
                         </TableHead>
@@ -43,7 +44,7 @@ export const RegionalResets = ({ regions, now }: { regions: string[]; now: Date 
                                 </TableRow>
                             ))}
                         </TableBody>
-                    </Table>
+                    </CardTable>
                 </TableContainer>
             </QueryState>
         </Paper>

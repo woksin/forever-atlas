@@ -35,7 +35,7 @@ internal sealed partial class WorkspaceReads(ForeverAtlasDbContext db, TimeProvi
 
     public async Task<CharacterObservation?> Character(WorkspaceToolScope scope, Guid characterId, CancellationToken token) =>
         await Roster(scope).SingleOrDefaultAsync(character => character.Id == new CharacterId(characterId), token) is { } character
-            ? Character(character) : null;
+            ? Character((await PinnedSections.Apply([character], scope.WorkspaceId, _models))[0]) : null;
 
     public async Task<ToolPage<InventoryObservation>> Inventory(WorkspaceToolScope scope, int page, CancellationToken token)
     {
@@ -53,7 +53,7 @@ internal sealed partial class WorkspaceReads(ForeverAtlasDbContext db, TimeProvi
         if (characters.Length > maxSummaryRows)
             throw new InvalidOperationException("Workspace is too large for an advisor summary.");
         token.ThrowIfCancellationRequested();
-        return AccountSummary.FromCharacters(characters, _clock.GetUtcNow());
+        return AccountSummary.FromCharacters(await PinnedSections.Apply(characters, scope.WorkspaceId, _models), _clock.GetUtcNow());
     }
 
     public async Task<ToolPage<ImportObservation>> Imports(WorkspaceToolScope scope, int page, CancellationToken token)
@@ -67,8 +67,10 @@ internal sealed partial class WorkspaceReads(ForeverAtlasDbContext db, TimeProvi
     IQueryable<CharacterDirectoryEntry> Roster(WorkspaceToolScope scope) =>
         db.CharacterDirectory.Where(character => character.WorkspaceId == scope.WorkspaceId);
 
-    Task<CharacterDirectoryEntry[]> ReadCharacterPage(WorkspaceToolScope scope, int page, CancellationToken token) =>
-        Roster(scope).OrderBy(character => character.Id).Skip(page * PageSize).Take(PageSize + 1).ToArrayAsync(token);
+    async Task<CharacterDirectoryEntry[]> ReadCharacterPage(WorkspaceToolScope scope, int page, CancellationToken token) =>
+        await PinnedSections.Apply(
+            await Roster(scope).OrderBy(character => character.Id).Skip(page * PageSize).Take(PageSize + 1).ToArrayAsync(token),
+            scope.WorkspaceId, _models);
 
     static CharacterObservation Character(CharacterDirectoryEntry character) => new(character.Id.Value,
         Clip(character.Name.Value), character.Level, character.LastObservedAt, character.IsDemo,

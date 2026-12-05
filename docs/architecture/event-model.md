@@ -61,6 +61,7 @@ Like inventory, one event per present section; an absent section emits none.
 | `SetReputationGoal` | `ReputationGoalSet` | `CharacterId` |
 | `CloseReputationGoal` | `ReputationGoalClosed` | `CharacterId` |
 | `SetLevelingPreferences` | `LevelingPreferencesSet` | `CharacterId` |
+| `PinSectionSource` | `SectionSourcePreferenceSet` | `CharacterId` |
 | `SkipLevelingStep` | `LevelingStepSkipped` | `CharacterId` |
 | `DeferLevelingStep` | `LevelingStepDeferred` | `CharacterId` |
 | `CreateRaidPlan` | `RaidPlanCreated` | new `RaidPlanId` |

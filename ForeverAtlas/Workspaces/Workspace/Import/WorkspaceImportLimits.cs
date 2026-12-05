@@ -27,6 +27,9 @@ public static class WorkspaceImportLimits
     /// <summary>Characters in the whole file, which also bounds every section that has one entry per character.</summary>
     public const int MaxCharacters = 5000;
 
+    /// <summary>Four sections per character can have a pinned source (ADR 0151).</summary>
+    public const int MaxSectionSourcePreferences = MaxCharacters * 4;
+
     public const int MaxDropTargets = 500;
 
     /// <summary>Hand-count rows of one drop target; the export writes one per character and day.</summary>
@@ -100,6 +103,7 @@ public static class WorkspaceImportLimits
         (["planningPreferences", "avoidedKinds"], ActivityKinds.All.Length),
         (["planningPreferences", "preferredKinds"], ActivityKinds.All.Length),
         (["levelingPreferences"], MaxCharacters),
+        (["sectionSourcePreferences"], MaxSectionSourcePreferences),
         (["dealPreferences", "excludedItemIds"], DealPreferences.MaximumExcludedItems),
         (["dealPreferences", "thresholds", "kinds"], MaxDealKinds)
     ];

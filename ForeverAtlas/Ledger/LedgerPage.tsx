@@ -5,7 +5,7 @@ import { ReactNode } from 'react';
 import { EmptyState } from '../Design/EmptyState';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Alert, Box, Button, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, Paper, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { LedgerLine, StatementForWorkspace } from './Statement/Statement';
 import { VoidLedgerEntry } from './Entries/Voiding/Voiding';
@@ -30,7 +30,8 @@ import { useCharacterFilter } from '../Characters/Filter/useCharacterFilter';
 import { CharacterFilterSelect } from '../Characters/Filter/CharacterFilterSelect';
 import { useCommandRunner } from '../Farming/useCommandRunner';
 import { formatInstant, formatOptionalCopper, formatSignedCopper } from '../Farming/money';
-import { panelPadding, scrollTableSx } from '../Design/responsive';
+import { panelPadding } from '../Design/responsive';
+import { CardTable } from '../Design/CardTable';
 
 const Figure = ({ label, value, note }: { label: string; value: string; note?: ReactNode }) => (
     <Paper variant='outlined' sx={{ p: 1.5, minWidth: 190, flexGrow: 1 }}>
@@ -116,7 +117,7 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                             <Typography id='ledger-characters-title' variant='h2' component='h2'>{text.perCharacter}</Typography>
                             {shownTotals.length === 0 ? <Typography color='text.secondary'>{text.noCashFlows}</Typography> : (
                                 <TableContainer>
-                                    <Table size='small' aria-label={text.totalsAria} sx={scrollTableSx}>
+                                    <CardTable size='small' aria-label={text.totalsAria}>
                                         <TableHead>
                                             <TableRow>{text.totalsHeadings.map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
                                         </TableHead>
@@ -131,7 +132,7 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                                                 </TableRow>
                                             ))}
                                         </TableBody>
-                                    </Table>
+                                    </CardTable>
                                 </TableContainer>
                             )}
                         </Paper>
@@ -155,7 +156,7 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                             <Typography id='ledger-lines-title' variant='h2' component='h2'>{text.realizedFlows}</Typography>
                             {shownLines.length === 0 ? <Typography color='text.secondary'>{text.nothingRecorded}</Typography> : (
                                 <TableContainer>
-                                    <Table size='small' aria-label={text.realizedFlows} sx={scrollTableSx}>
+                                    <CardTable size='small' aria-label={text.realizedFlows}>
                                         <TableHead>
                                             <TableRow>{text.flowHeadings.map((h, index) => <TableCell key={index}>{h}</TableCell>)}</TableRow>
                                         </TableHead>
@@ -184,7 +185,7 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                                                 </TableRow>
                                             ))}
                                         </TableBody>
-                                    </Table>
+                                    </CardTable>
                                 </TableContainer>
                             )}
                             {statement.totalLines > statement.lines.length && (

@@ -54,7 +54,7 @@ export const onboardingText = defineTranslations('en', {
         line: '{name}{demo} · Last successful import: {imported} · Snapshot: {snapshot}',
         connector: ' · Last connector import: {value}',
         noConnector: 'none recorded',
-        note: 'These are recorded imports, not live connection status. Use connector status for its last successful sync and doctor for local file checks.',
+        note: 'These are recorded imports, not live connection status. Run Connector doctor locally to check files and see the last successful sync per file. If WoW is open, log out or use /reload with sync running so the Connector can import the next SavedVariables change.',
     },
     mapping: {
         leaveUnknown: 'Leave unknown',
@@ -182,7 +182,7 @@ export const onboardingText = defineTranslations('en', {
             line: '{name}{demo} · Siste vellykkede import: {imported} · Øyeblikksbilde: {snapshot}',
             connector: ' · Siste Connector-import: {value}',
             noConnector: 'ingen registrert',
-            note: 'Dette er registrerte importer, ikke sanntidsstatus for tilkoblingen. Bruk Connectors status for siste vellykkede synkronisering, og doctor for kontroll av lokale filer.',
+            note: 'Dette er registrerte importer, ikke sanntidsstatus for tilkoblingen. Kjør Connector doctor lokalt for å kontrollere filene og se siste vellykkede synkronisering per fil. Hvis WoW er åpent, la sync kjøre og logg ut eller bruk /reload, slik at Connector kan importere neste endring i SavedVariables.',
         },
         mapping: {
             leaveUnknown: 'La stå ukjent',
