@@ -56,7 +56,7 @@ public static class ImportTranslation
         }
     }
 
-    static IEnumerable<object> SectionsOf(ImportBatchId batchId, SourceName source, ExportedSections sections)
+    internal static IEnumerable<object> SectionsOf(ImportBatchId batchId, SourceName source, ExportedSections sections)
     {
         if (sections.Bags is { } bags)
         {

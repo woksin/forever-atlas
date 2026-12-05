@@ -34,7 +34,12 @@ try
             {
                 Console.WriteLine(install.Install);
                 foreach (var account in install.Accounts) Console.WriteLine($"  Account: {account}");
-                foreach (var sourcePath in install.Sources) Console.WriteLine($"  SavedVariables: {sourcePath}");
+                foreach (var sourcePath in install.Sources)
+                {
+                    Console.WriteLine(Path.GetFileName(sourcePath) == "Syndicator.lua"
+                        ? $"  SavedVariables: {sourcePath} (not a sync source; import it in the app under Settings)"
+                        : $"  SavedVariables: {sourcePath}");
+                }
                 foreach (var addon in install.Addons) Console.WriteLine($"  {addon.Name}: {addon.Version ?? "unknown version"} ({addon.Compatibility})");
             }
             break;
