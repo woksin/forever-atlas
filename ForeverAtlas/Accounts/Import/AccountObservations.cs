@@ -63,7 +63,8 @@ public record ProfessionsObserved(
     ImportBatchId ImportBatchId,
     SectionCompleteness Completeness,
     DateTimeOffset? ObservedAt,
-    IEnumerable<ObservedProfession> Skills);
+    IEnumerable<ObservedProfession> Skills,
+    string? Source = null);
 
 [EventType("currency-observed")]
 public record CurrencyObserved(

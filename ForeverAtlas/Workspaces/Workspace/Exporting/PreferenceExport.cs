@@ -1,4 +1,6 @@
 using ForeverAtlas.Agenda.Reminders.Listing;
+using ForeverAtlas.Characters.Roster;
+using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Notifications.Delivery.GoalDeadline;
 using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Market.Sources.Preferences;
@@ -65,6 +67,18 @@ public record LevelingPreferencesExport(Guid CharacterId, LevelingStyle Style, b
 {
     internal static LevelingPreferencesExport? From(Guid characterId, LevelingState? state) =>
         state?.Chosen is { } chosen ? new(characterId, chosen.Style, chosen.AvoidPvp, chosen.Solo, chosen.Horizon) : null;
+}
+
+/// <summary>
+/// One pinned section source of a character (ADR 0151). The pin is the player's choice; the observations it chooses
+/// between are not exported, so in a restored workspace it takes effect when that source is imported again.
+/// </summary>
+public record SectionSourcePreferenceExport(Guid CharacterId, SourcedSection Section, string Source)
+{
+    internal static IEnumerable<SectionSourcePreferenceExport> From(CharacterDetail character) =>
+        character.Sources is not { } sources ? [] : Enum.GetValues<SourcedSection>()
+            .Where(section => sources.Pinned(section) is not null)
+            .Select(section => new SectionSourcePreferenceExport(character.Id.Value, section, sources.Pinned(section)!));
 }
 
 /// <summary>The workspace override for how many days before a deadline open goals raise a notification (default three, not exported when never set).</summary>

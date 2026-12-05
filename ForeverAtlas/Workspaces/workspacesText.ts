@@ -72,6 +72,7 @@ export const workspacesText = defineTranslations('en', {
             levelingPreferences: 'Leveling preferences',
             accessibilityPreferences: 'Accessibility preferences',
             goalDeadlineLead: 'Goal deadline notification lead time',
+            sectionSourcePreferences: 'Pinned sources for character sections',
         },
         warnings: {
             gearSetsCharacterNotFound: 'Gear sets for {count} character(s) are left out: the character is not in the file, or more than one account in the file has it.',
@@ -84,6 +85,7 @@ export const workspacesText = defineTranslations('en', {
             accountGoalLinkedToLeftOut: '{count} goal tree goal(s) are left out: they sit under, or wait on, a goal that was left out.',
             reminderCharacterNotFound: '{count} reminder(s) are left out: they are for a character that is not in the file.',
             levelingCharacterNotFound: '{count} leveling preference(s) are left out: they are for a character that is not in the file.',
+            sectionSourceCharacterNotFound: '{count} pinned source(s) are left out: they are for a character that is not in the file.',
         },
     },
 }, {
@@ -156,6 +158,7 @@ export const workspacesText = defineTranslations('en', {
                 levelingPreferences: 'Innstillinger for leveling',
                 accessibilityPreferences: 'Tilgjengelighetsinnstillinger',
                 goalDeadlineLead: 'Varslingstid før måldatoer',
+                sectionSourcePreferences: 'Festede kilder for karakterseksjoner',
             },
             warnings: {
                 gearSetsCharacterNotFound: 'Utstyrssett for {count} karakter(er) utelates: karakteren finnes ikke i filen, eller flere kontoer i filen har den.',
@@ -168,6 +171,7 @@ export const workspacesText = defineTranslations('en', {
                 accountGoalLinkedToLeftOut: '{count} mål i måltreet utelates: de ligger under, eller venter på, et mål som ble utelatt.',
                 reminderCharacterNotFound: '{count} påminnelse(r) utelates: de gjelder en karakter som ikke finnes i filen.',
                 levelingCharacterNotFound: '{count} innstilling(er) for leveling utelates: de gjelder en karakter som ikke finnes i filen.',
+                sectionSourceCharacterNotFound: '{count} festet/festede kilde(r) utelates: de gjelder en karakter som ikke finnes i filen.',
             },
         },
     },
