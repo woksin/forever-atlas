@@ -98,15 +98,7 @@ public record GoldGoalFeasibility(
         var dated = book?.Goals.Where(goal => goal.Deadline > now).OrderBy(goal => goal.SetAt).ToArray();
         if (dated is not { Length: > 0 }) return [];
 
-        var characters = await PinnedSections.Current(workspaceId, models);
-        var sessions = (await models.Current<FarmSession>(session => session.WorkspaceId == workspaceId)).Select(FarmSessionMath.ToView).ToArray();
-        var counted = GoldGoalMath.CountedLedgerLines(
-            await models.Current<LedgerEntry>(entry => entry.WorkspaceId == workspaceId),
-            sessions,
-            await models.Current<PositionCashFlows>(flows => flows.WorkspaceId == workspaceId),
-            (await models.Current<LedgerReconciliation>(state => state.WorkspaceId == workspaceId)).FirstOrDefault(),
-            await models.Current<AuctionMailOutcome>(outcome => outcome.WorkspaceId == workspaceId));
-
+        var (characters, sessions, counted) = await ReadPaceInputs(workspaceId, models);
         var open = dated
             .Select(goal => (Goal: goal, Progress: GoldGoalMath.Evaluate(goal, characters, counted, now)))
             .Where(entry => entry.Progress.RemainingCopper != 0)
@@ -116,6 +108,20 @@ public record GoldGoalFeasibility(
         var stock = await GoldFeasibilityMath.LiquidStacks(workspaceId, models, clock, now);
         var demo = workspace.IsDemo || characters.Any(character => character.IsDemo);
         return [.. open.Select(entry => GoldFeasibilityMath.Evaluate(workspaceId, entry.Goal, entry.Progress, counted, sessions, stock, demo, now))];
+    }
+
+    internal static async Task<(CharacterDirectoryEntry[] Characters, FarmSessionView[] Sessions, LedgerLine[] Counted)> ReadPaceInputs(
+        WorkspaceId workspaceId, IReadModels models)
+    {
+        var characters = await PinnedSections.Current(workspaceId, models);
+        var sessions = (await models.Current<FarmSession>(session => session.WorkspaceId == workspaceId)).Select(FarmSessionMath.ToView).ToArray();
+        var counted = GoldGoalMath.CountedLedgerLines(
+            await models.Current<LedgerEntry>(entry => entry.WorkspaceId == workspaceId),
+            sessions,
+            await models.Current<PositionCashFlows>(flows => flows.WorkspaceId == workspaceId),
+            (await models.Current<LedgerReconciliation>(state => state.WorkspaceId == workspaceId)).FirstOrDefault(),
+            await models.Current<AuctionMailOutcome>(outcome => outcome.WorkspaceId == workspaceId));
+        return (characters, sessions, counted);
     }
 }
 
@@ -173,9 +179,7 @@ public static class GoldFeasibilityMath
     // be read as days without income, which is not known.
     internal static LedgerPaceEvidence LedgerPace(GoldGoal goal, IReadOnlyCollection<LedgerLine> countedLines, DateTimeOffset now)
     {
-        var inScope = countedLines
-            .Where(line => line.At <= now && (goal.CharacterId is null || line.CharacterId == goal.CharacterId))
-            .ToArray();
+        var inScope = LedgerHistory(goal, countedLines, now).ToArray();
         var longest = now - TimeSpan.FromDays(_windows[^1]);
         var recent = inScope.Count(line => line.At > longest);
         if (inScope.Length == 0) return new(null, null, [], 0, 0, MinimumCashFlows, _windows[0]);
@@ -199,6 +203,9 @@ public static class GoldFeasibilityMath
             _windows[0]);
     }
 
+    internal static IEnumerable<LedgerLine> LedgerHistory(GoldGoal goal, IEnumerable<LedgerLine> countedLines, DateTimeOffset now) =>
+        countedLines.Where(line => line.At <= now && (goal.CharacterId is null || line.CharacterId == goal.CharacterId));
+
     internal static (GoldFeasibilityVerdict Verdict, long? ShortfallLow, long? ShortfallHigh) Verdict(long? required, LedgerPaceEvidence pace)
     {
         if (required is not { } need || pace is not { LowCopperPerDay: { } low, HighCopperPerDay: { } high })
@@ -209,16 +216,17 @@ public static class GoldFeasibilityMath
             : (GoldFeasibilityVerdict.Borderline, 0, need - low);
     }
 
-    internal static FarmRateEvidence FarmRates(GoldGoal goal, IEnumerable<FarmSessionView> sessions, long? required, DateTimeOffset now)
+    internal static IEnumerable<FarmSessionView> RatedSessions(GoldGoal goal, IEnumerable<FarmSessionView> sessions, DateTimeOffset now)
     {
         var windowStart = now - TimeSpan.FromDays(FarmWindowDays);
-        var rates = sessions
-            .Where(session => !session.IsSample && session is { State: FarmSessionState.Ended, EndedAt: { } endedAt } &&
-                endedAt > windowStart && endedAt <= now && (goal.CharacterId is null || session.CharacterId == goal.CharacterId))
-            .Select(session => session.RealizedCopperPerHour)
-            .OfType<long>()
-            .Order()
-            .ToArray();
+        return sessions.Where(session => !session.IsSample && session is
+            { State: FarmSessionState.Ended, EndedAt: { } endedAt, RealizedCopperPerHour: not null } &&
+            endedAt > windowStart && endedAt <= now && (goal.CharacterId is null || session.CharacterId == goal.CharacterId));
+    }
+
+    internal static FarmRateEvidence FarmRates(GoldGoal goal, IEnumerable<FarmSessionView> sessions, long? required, DateTimeOffset now)
+    {
+        var rates = RatedSessions(goal, sessions, now).Select(session => session.RealizedCopperPerHour!.Value).Order().ToArray();
         if (rates.Length < MinimumFarmSessions)
             return new(rates.Length, MinimumFarmSessions, FarmWindowDays, null, null, null, null, null);
 

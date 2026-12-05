@@ -279,6 +279,10 @@ B-114 extends the read-only MCP catalog with character currencies, outgoing mail
 
 MCP catalog 1.3 adds read-only deal comparisons from workspace-owned scans (superseding the earlier deal-finder restriction), the account goal tree and 30-day Journalator sell-through outcomes. Legacy unowned and other workspaces’ scans remain excluded. Rates require an identified item and at least ten outcomes; comparisons and rates are not profit forecasts. The tools use the validated grant and return clipped, paged observations. Shared content-timeline search results remain untrusted; search audit hashes are grant-salted. Deal-finder scoping specs were added but not run. Build and protocol behavior are unverified; see the [ADR 0082 addendum](decisions/0082-h-mcp-workspace-observations.md#addendum-catalog-13).
 
+B-354 adds four read-only MCP prompt templates and the fixed `atlas://workspace/summary` resource in catalog 1.5. Prompts fetch no data; the resource returns the first page of existing gold-goal and played-time observations from the validated grant. No new fixtures. Scoping spec added; build, specs and protocol behavior are unverified.
+
+B-355 adds `explain_figure` in catalog 1.6: one bounded explanation for a gold-goal ledger or farm component, a storage figure, leveling ETA or a Recap scorecard row. Shared-price quotes, sell-through-adjusted value and feasibility liquid stock are `unknown`; no shared-price read path changed. Added grant-isolation, price-boundary and invalid-ID audit specs; build, specs and protocol behavior are unverified.
+
 B-303 adds **Assistant proposals** in `/advisor`: separately opt in to local MCP proposals for one Agenda reminder or manual collection goal at a time. Approve the exact preview to run the existing command, reject it, or let it expire after 24 hours. See [ADR 0081](decisions/0081-h-mcp-write-proposals.md). Build, protocol, SQLite replay and approval behavior are unverified.
 ## M7 — Progression
 

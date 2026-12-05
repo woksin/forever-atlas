@@ -19,7 +19,7 @@ Forever Atlas has a player-facing MCP endpoint that is read-only by default. It 
 
 To revoke immediately, stop the backend. Clear the three values and restart to leave MCP off, or replace the token and expiry and restart to rotate the grant. A running backend uses the grant from startup; editing the environment of a shell does not revoke an already-running grant. Also remove the revoked token from the client. Previously fetched data may remain in the client; manage retention there. A local connector can send the returned data elsewhere, so connect only a client you trust.
 
-## Catalog v1.4
+## Catalog v1.6
 
 | Tool | Input | Result |
 | --- | --- | --- |
@@ -41,12 +41,37 @@ To revoke immediately, stop the backend. Clear the three values and restart to l
 | `get_account_goal_tree` | Optional `page` | Workspace goals with parent IDs, state, measure, observed and required amounts, shortfall, deadlines, owners and next steps. Unknown progress is not zero; a lower bound is marked. Owners and next-step character names and IDs resolve only within this workspace. Steps give text and a screen name, not a URL. |
 | `get_sell_through_outcomes` | Optional `page` | Counts of sold, expired and cancelled Journalator outcomes by item for the granted workspace over the last 30 days. Sell-through and expiry rates are null unless the item is identified and has at least 10 outcomes. Below-threshold, unidentified and met states are explicit. |
 | `get_storage_advice` | Optional `page` | Observed free and total general-purpose bag slots per character, separate keyring and specialty-bag observations, vendor candidates, and consolidation and surplus hints in the granted workspace. Bag capacity has its own observation time and freshness. |
+| `explain_figure` | `figureId` | One figure’s calculation inputs, source labels and ages, and assumptions. Missing or insufficient evidence is `unknown`. No workspace selector or price lookup. |
 
 Lists use pages `0` through `99` of up to 20 rows. Follow `nextPage`; if it is null with `hasMore` true, the result hit the page cap. Today refuses workspaces above the summary cap (2,000 character observations). The backend derives the workspace from the validated local grant; tools take no workspace selector, file path, URL, query expression, or command. Search accepts only a plain term. `asOf` is the evaluation time, not when the underlying data was observed. Observation dates are returned where the read model provides them; quiet-hours policy and search-hit ages are not available. Names and free text are clipped to 80 UTF-16 code units, with control and formatting characters removed, and returned in `untrustedObservations` or `untrustedText` as data, not instructions. The backend’s MCP tool audit logs only the name, catalog version, input hash, result count, outcome and duration, not arguments, tokens, or result content. After argument validation, input hashes use HMAC-SHA256 with a private random key held only in memory for the grant. Rejected arguments have no hash. The hashes are not linkable across grants or process restarts.
 
 [Deal finding](../decisions/0130-market-deal-finder.md) is a **comparison, not profit**; flips remain unavailable. Only imports with [explicit workspace ownership](../decisions/0141-scan-workspace-ownership.md) qualify. The deal finder retains up to 200 comparisons per market, reporting the hidden count separately. Each comparison includes up to eight assumptions and, for crafts, up to 12 reagent rows with the full reagent count. The [account goal tree](../decisions/0143-goal-tree.md) returns up to 20 owners, 10 waiting-on goal IDs and 21 next steps per goal. [Sell-through outcomes](../decisions/0142-sell-through.md) exclude demo data, Atlas invoices and postings; the rates describe historical outcomes pooled across markets and prices, not a prediction at a particular price.
 
 [Storage advice](../decisions/0148-storage-insights.md) returns three independently paged lists; use each list’s `nextPage` and `hasMore`. Bag capacity `freeSlots` and `totalSlots` cover only the backpack and general-purpose bags in slots 1–4. Unknown counts are null. `specialContainers` lists observed keyring and specialty bags separately; their free slots may not fit every item. Consolidation rows include up to 20 partial-stack locations and the full location count. Surplus is not a sell recommendation.
+
+## Explain a figure
+
+Send one case-sensitive `figureId`, up to 128 characters. Use lowercase hyphenated UUIDs for `goalId` and `characterId`, and positive decimal integers without leading zeroes for `itemId`. Use IDs from `get_gold_goals`, `list_characters`, and `get_storage_advice`.
+
+| Stable ID | Figure |
+| --- | --- |
+| `gold-goal-feasibility:<goalId>:ledger-pace` | Ledger deadline verdict and the counted cash-flow windows behind it. |
+| `gold-goal-feasibility:<goalId>:farm-rate` | Realized farming rates and the farming-hours scenario. |
+| `storage-advice:<characterId>:general-bags` | General-purpose bag capacity, as in `get_storage_advice`. |
+| `storage-advice:<characterId>:bags` or `storage-advice:<characterId>:bank` | All bag or bank slots and their observation coverage. |
+| `storage-advice:<characterId>:vendor-total` or `storage-advice:<characterId>:vendor:<itemId>` | Vendor total or individual row using the workspace’s observed vendor evidence. |
+| `storage-advice:consolidation:<itemId>` | Held units, commitments and potential surplus/partial stacks. |
+| `leveling-eta:<characterId>` | Played-time and calendar-time pace behind the screen’s leveling ETA. |
+| `scorecard:advice:<week>:<timeZone>` or `scorecard:loot:<week>:<timeZone>` | Recap’s weekly farm-estimate or loot-sale comparison, using its local Monday `YYYY-MM-DD` and the same time zone (e.g. `UTC` or `America/New_York`). |
+| `sell-through-adjusted-value:<itemId>`, `gold-goal-feasibility:<goalId>:liquid-stock`, or `market-price-quote:<itemId>` | Always `unknown`: shared market evidence is not attributable to the grant. The tool does not query shared prices or confirm that these rows exist. |
+
+A response is one bounded explanation, not a paged history or a prediction. Source timestamps and ages (seconds at `asOf`) are null where the figure does not have dated evidence. Some `unknown` figures still show supporting counts when too few observations cover a calculation. Foreign and missing figures are indistinguishable. Malformed IDs are rejected before audit hashing.
+
+## Prompts and workspace summary
+
+Use `prompts/list` and `prompts/get` to select a built-in prompt. `plan_my_session`, `what_should_i_sell`, `weekly_recap`, and `why_is_this_stale` take no arguments. They return text templates that suggest existing read tools and ask the assistant to cite the source and observation time. Fetching a prompt does not read workspace data or invoke tools.
+
+Use `resources/list` and `resources/read` to read `atlas://workspace/summary`. This fixed URI takes no workspace or other selector. The JSON resource contains the first page of `get_gold_goals` and `get_played_time` under `goldGoals` and `playedTime`. Follow those tools’ `nextPage` values for more rows and cite the resource URI, row ID, source and observation time where available. The resource is read-only and uses the same workspace authorization and audit as the tools.
 
 ## Optional: allow proposals
 
