@@ -11,5 +11,14 @@ Target width 390px (MASTER_SPEC §15.5). Approach: MUI breakpoints (`xs` < 600, 
 ## Pattern for remaining modules
 Below `sm` render stacked cards for tables that are read-oriented; otherwise wrap tables in `TableContainer` with horizontal scroll and a sticky first column; hide secondary columns; keep primary actions reachable (wrap, don't clip).
 
+## Round 2 (structural, unverified in a browser)
+Shared helpers in `Design/responsive.ts`: `panelPadding` (1.5 below `sm`), `scrollTableSx` (min width below `sm` plus sticky first column; tables sit in a horizontally scrolling `TableContainer`), `stackedFormSx` (text fields/buttons full width on `xs`).
+- **Agenda**: timer/reminder forms, instance tracker, world buffs, regional resets (scroll + sticky first column), Week view (form fields stack, rows wrap).
+- **Characters**: hub sections and detail cards (tighter padding, full-width cards on `xs`), journey panel, character filter select full width on `xs`.
+- **Ledger**: all tables scroll with sticky first column, panels and record form stack on `xs`.
+- **Economy**: only an evidence caption lives in this module; nothing to adapt.
+- **Workshop, Professions, Goals, Progression, Collections, Recap, Onboarding**: tables scroll with sticky first column, panel padding, forms/filters stack on `xs`; Progression hub grid no longer forces 320px columns; welcome source select full width on `xs`.
+- Tabs on Progression already scroll. The archive confirmation dialog comes from `@cratis/arc.react` and was not changed.
+
 ## Remaining (not yet adapted)
-Agenda forms (timer/reminder/instances/world buffs/resets), Week view, Character hub sections and detail, Ledger, Economy, Market, Workshop, Goals, Professions, Progression, Collections, Inventory, Recap, Settings, Onboarding. Layout was not verified in a browser (no builds/runs this round).
+Market, Inventory, Settings (localization work active there). Tables were not converted to stacked cards (horizontal scroll used); Progression raid-prep, gear and reputation tabs and the Goals opportunity planner were only given padding/form fixes. Layout was not verified in a browser (no builds/runs).
