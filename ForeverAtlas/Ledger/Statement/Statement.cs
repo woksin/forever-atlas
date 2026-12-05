@@ -63,26 +63,28 @@ public record LedgerStatement(
 /// </summary>
 public static class LedgerMath
 {
-    // The newest lines are listed; totals always cover every line.
+    // The newest lines are listed; totals cover all non-sample lines.
     const int ListedLines = 500;
 
     public static LedgerStatement Build(WorkspaceId workspaceId, IEnumerable<LedgerEntry> entries, IEnumerable<FarmSessionView> sessions)
     {
         var farmed = sessions.ToArray();
-        LedgerLine[] lines =
+        LedgerLine[] allLines =
         [
             .. entries.Where(entry => !entry.IsVoided).Select(FromEntry),
             .. farmed.SelectMany(FromSession)
         ];
+        var lines = allLines.Where(line => !line.IsSample).ToArray();
+        var actualSessions = farmed.Where(session => !session.IsSample).ToArray();
 
         // Only a valued session has an estimate; unvalued sessions leave it unknown rather than zero.
-        var estimates = farmed
+        var estimates = actualSessions
             .Where(session => session.ProvisionalLootCopper is not null)
             .GroupBy(session => session.CharacterId?.Value)
             .ToDictionary(group => group.Key ?? Guid.Empty, group => group.Sum(session => session.ProvisionalLootCopper!.Value));
 
         var characters = lines.Select(line => line.CharacterId?.Value)
-            .Concat(farmed.Select(session => session.CharacterId?.Value))
+            .Concat(actualSessions.Select(session => session.CharacterId?.Value))
             .Distinct()
             .Select(id => Totals(id is null ? null : new CharacterId(id.Value), lines.Where(line => line.CharacterId?.Value == id), estimates))
             .OrderByDescending(totals => totals.NetCopper)
@@ -100,9 +102,9 @@ public static class LedgerMath
             [.. lines.GroupBy(line => (line.Category, line.Direction))
                 .Select(group => new LedgerCategoryTotal(group.Key.Category, group.Key.Direction, group.Sum(line => Math.Abs(line.SignedCopper)), group.Count()))
                 .OrderByDescending(total => total.Copper)],
-            [.. lines.OrderByDescending(line => line.At).Take(ListedLines)],
-            lines.Length,
-            farmed.Sum(session => session.UnpricedLootLines),
+            [.. allLines.OrderByDescending(line => line.At).Take(ListedLines)],
+            allLines.Length,
+            actualSessions.Sum(session => session.UnpricedLootLines),
             farmed.Any(session => session.IsSample));
     }
 

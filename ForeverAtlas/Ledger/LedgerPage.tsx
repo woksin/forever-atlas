@@ -42,7 +42,7 @@ const SampleDataChip = ({ shown, totals = false }: { shown: boolean; totals?: bo
     return totals ? (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <Chip size='small' variant='outlined' label='Sample data' />
-            <Typography variant='caption' color='text.secondary'>Ledger totals include synthetic farm sessions.</Typography>
+            <Typography variant='caption' color='text.secondary'>Sample farm sessions are shown in the ledger but excluded from totals.</Typography>
         </Box>
     ) : <Chip size='small' variant='outlined' label='Sample data' sx={{ ml: 1 }} />;
 };
@@ -66,7 +66,7 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5 }} role='group' aria-label='Account totals'>
                             <Figure label='Realized income' value={formatSignedCopper(statement.account.incomeCopper)} />
                             <Figure label='Realized expenses' value={formatSignedCopper(statement.account.expenseCopper)} />
-                            <Figure label='Realized net' value={formatSignedCopper(statement.account.netCopper, true)} note={`${statement.totalLines} cash flows`} />
+                            <Figure label='Realized net' value={formatSignedCopper(statement.account.netCopper, true)} />
                             <Figure
                                 label='Unsold farm loot (estimate)'
                                 value={formatOptionalCopper(statement.account.estimatedUnsoldLootCopper)}
@@ -140,7 +140,7 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                                 </TableContainer>
                             )}
                             {statement.totalLines > statement.lines.length && (
-                                <Typography variant='caption' color='text.secondary'>Showing the newest {statement.lines.length} of {statement.totalLines}. Totals cover all of them.</Typography>
+                                <Typography variant='caption' color='text.secondary'>Showing the newest {statement.lines.length} of {statement.totalLines}. Totals cover all non-sample entries.</Typography>
                             )}
                         </Paper>
                     </>
