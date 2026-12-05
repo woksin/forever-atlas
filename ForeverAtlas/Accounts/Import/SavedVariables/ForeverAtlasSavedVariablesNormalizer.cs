@@ -1,3 +1,4 @@
+using ForeverAtlas.Progression.Instances.Recaps;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -210,6 +211,7 @@ public static class ForeverAtlasSavedVariablesNormalizer
             },
             ObserverErrors: ReadObserverErrors(fields),
             OwnLoot: fields.Section("ownLoot", OwnLoot),
+            InstanceRecaps: fields.Section("instanceRecaps", InstanceRecapFields.Read),
             RecipeVendorSightings: fields.Section("recipeVendorSightings", ProfessionEvidenceFields.VendorSightings),
             ProfessionSkillLines: fields.Section("professionSkillLines", ProfessionEvidenceFields.SkillLines),
             GuildBank: fields.Section("guildBank", GuildBankFields.Read));

@@ -1,3 +1,4 @@
+using ForeverAtlas.Progression.Instances.Recaps;
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Identity;
@@ -45,6 +46,7 @@ public record CharacterDetail(
     GameRuleset? ConflictingRuleset = null)
 {
     public CharacterRole[]? Roles { get; init; }
+    public ExportedInstanceRecaps? InstanceRecaps { get; init; }
     public ExportedRepairQuote? RepairQuote { get; init; }
     public ProfessionSkillLineSection? ProfessionSkillLines { get; init; }
     public long? GoldReserveCopper { get; init; }
@@ -201,6 +203,9 @@ public record CharacterDetail(
             observed.Completeness, observed.ObservedAt)
             ? current with { Equipment = new(observed.Completeness, observed.ObservedAt, observed.Slots, observed.EmptySlots) }
             : current;
+
+    public static CharacterDetail? Reduce(InstanceRecapsObserved observed, CharacterDetail? current) =>
+        current is null ? null : current with { InstanceRecaps = observed.Evidence.Merge(current.InstanceRecaps) };
 
     public static CharacterDetail? Reduce(RepairQuoteObserved observed, CharacterDetail? current) =>
         current is not null && (current.RepairQuote is null || observed.Quote.ObservedAt >= current.RepairQuote.ObservedAt)

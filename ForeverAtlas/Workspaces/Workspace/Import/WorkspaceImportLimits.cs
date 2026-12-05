@@ -1,3 +1,4 @@
+using ForeverAtlas.Progression.Instances.Recaps;
 using System.Text.Json;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.ClientObservations;
@@ -226,6 +227,7 @@ public static class WorkspaceImportLimits
             Under(Section("observerErrors"), "rows", ExportedObserverErrors.MaximumRows),
             Under(Section("talents"), "tabs", ExportedTalents.MaximumTabs),
             ([.. Section("talents"), "tabs", Any, "talents"], ObservedTalentTab.MaximumTalents),
+            Under(Section("instanceRecaps"), "rows", ExportedInstanceRecaps.MaximumRows),
             Under(Section("instanceEntries"), "entries", ExportedInstanceEntries.MaximumEntries),
             Under(Section("recipes"), "books", ExportedRecipes.MaximumBooks),
             ([.. Section("recipes"), "books", Any, "recipes"], ExportedRecipes.MaximumRecipes),

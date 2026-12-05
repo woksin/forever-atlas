@@ -2,6 +2,7 @@ using ForeverAtlas.Accounts.Import.AddonCost;
 using ForeverAtlas.Agenda.WorldBuffs;
 using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Farming.LootLog.OwnLoot;
+using ForeverAtlas.Progression.Instances.Recaps;
 using ForeverAtlas.Progression.Quests.Watching;
 using ForeverAtlas.Progression.Training.Visits;
 using ForeverAtlas.Professions.Cooldowns.Record;
@@ -44,6 +45,8 @@ public static class ImportTranslation
                 character.Class, character.Race, character.Level, character.Faction, character.Region ?? export.Game.Region,
                 character.Ruleset ?? export.Game.Ruleset, character.ObservedAt, isDemo));
             // Keep receipt evidence on its exact source character. A routed observation must not prove another record received loot.
+            if (!isDemo && character.Sections.InstanceRecaps is { } recaps && recaps.IsValid())
+                yield return new(id, new InstanceRecapsObserved(batchId, recaps));
             if (!isDemo && id == sourceId && character.Sections.OwnLoot is { } ownLoot &&
                 ExportedOwnLoot.FromSupportedSource(export.Source.Id) && ownLoot.IsValid())
                 yield return new(id, new OwnLootObserved(workspaceId, batchId, ownLoot));

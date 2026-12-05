@@ -16,17 +16,20 @@ local function ownItem(message)
     local id = ns.LinkID(link, "item")
     if not id then return end
     -- Only a full match to the client's self-only templates counts. No names or raw chat are retained.
-    if matches(message, LOOT_ITEM_SELF, link) then return id end
+    if matches(message, LOOT_ITEM_SELF, link) then return id, 1 end
     for digits in (message:sub(1, first - 1) .. " " .. message:sub(last + 1)):gmatch("%d+") do
         local count = ns.Integer(tonumber(digits), 1)
-        if count and matches(message, LOOT_ITEM_SELF_MULTIPLE, link, count) then return id end
+        if count and matches(message, LOOT_ITEM_SELF_MULTIPLE, link, count) then return id, math.min(count, 1000000) end
     end
 end
 
 ns.On("CHAT_MSG_LOOT", function(value)
     local message = ns.Value(value, "string")
-    if not message or #message > 2048 or not ns.Enabled(category) or not ns.character or ns.LiveCharacterKey() ~= ns.characterKey then return end
-    local id, now = ownItem(message), ns.Now()
+    if not message or #message > 2048 or (not ns.Enabled(category) and not ns.Enabled("instanceRecaps")) or not ns.character or ns.LiveCharacterKey() ~= ns.characterKey then return end
+    local id, count = ownItem(message)
+    if id then ns.ObserveInstanceLoot(id, count) end
+    if not ns.Enabled(category) then return end
+    local now = ns.Now()
     if not id or not now then return end
     local rows, old = { { itemId = id, at = now } }, ns.character.sections[category]
     if type(old) == "table" and old.version == 1 then

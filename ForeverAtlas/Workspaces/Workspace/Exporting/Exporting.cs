@@ -599,6 +599,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             Deaths: supplemental?.Deaths.GetValueOrDefault(character.Id) is { } deaths
                 ? new(ExportedDeaths.CurrentVersion, SectionCompleteness.Partial, deaths.ObservedAt, deaths.Records) : null,
             RepairQuote: character.RepairQuote,
+            InstanceRecaps: character.InstanceRecaps,
             PvpProgress: supplemental?.Pvp.GetValueOrDefault(character.Id),
             SpecSnapshot: supplemental?.Specs.GetValueOrDefault(character.Id),
             AddonCost: supplemental?.AddonCosts.GetValueOrDefault(character.Id),

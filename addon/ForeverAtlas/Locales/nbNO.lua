@@ -244,6 +244,7 @@ ns.L.qolRepairLimit = "Varselgrense for reparasjon: %d gull."
 ns.L.qolRepairDecrease = "Senk varselgrensen for reparasjon med 1 gull"
 ns.L.qolRepairIncrease = "Hev varselgrensen for reparasjon med 1 gull"
 ns.L.storage.sections.trainerVisits = "Trenerbesøk"
+ns.L.storage.sections.instanceRecaps = "Instansrunder"
 ns.L.storage.sections.ownLoot = "Eget mottatt bytte"
 ns.L.storage.sections.professionSkillLines = "Observerte yrkesferdigheter"
 ns.L.storage.sections.recipeVendorSightings = "Oppskrifter sett hos selgere"
@@ -289,7 +290,7 @@ local collectionTitles = {
     money = "Gullbeholdning", currencies = "Valutaer", professions = "Yrker, oppskrifter og nedkjølingstider",
     stats = "Karakterstatistikk", talents = "Talentfaner, rangeringer og poeng",
     specSnapshot = "Aktiv spesialisering og talentpoeng (ubekreftet)", quests = "Oppdragslogg og IDer for fullførte oppdrag",
-    reputation = "Omdømme", lockouts = "Instans-lockouts", instanceEntries = "Instansinnganger",
+    reputation = "Omdømme", lockouts = "Instans-lockouts", instanceEntries = "Instansinnganger", instanceRecaps = "Instansrunder",
     worldBuffs = "Verdensforsterkninger på karakteren ved inn- og utlogging", auctions = "Egne auksjonsoppføringer",
     items = "Gjenstandsdetaljer for observerte gjenstands-ID-er", foreverProgression = "Forever-progresjon",
     eventCalendar = "Kalenderobservasjoner ved innlogging (ubekreftet)", apiCapabilities = "Sjekk av klient-API-er (ubekreftet)",
