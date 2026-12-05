@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react';
 import { Box, Typography } from '@mui/material';
 import type { Guid } from '@cratis/fundamentals';
 import { useBuildMarkers } from '../../../Accounts/Import/BuildMarkers/useBuildMarkers';
-import { HistoryForItem } from './History';
+import { ChartHistoryForItem } from './ChartHistory';
 import { DepthView } from './DepthView';
 import { PriceHistoryChart } from './PriceHistoryChart';
 import { ProviderCoverageTable } from './ProviderCoverageTable';
@@ -23,7 +23,7 @@ export interface ItemHistoryProps {
 /** Price history, ask depth and provider coverage of one item in one market scope. */
 export const ItemHistory = ({ marketKey, itemId, workspaceId, latestObservedAt }: ItemHistoryProps) => {
     const { text } = usePricesLabels();
-    const [result, perform] = HistoryForItem.use({ marketKey, itemId });
+    const [result, perform] = ChartHistoryForItem.use({ marketKey, itemId });
     const history = result.data;
     const markers = useBuildMarkers(history && !history.isFixture ? workspaceId : undefined);
     const stamp = latestObservedAt ? new Date(latestObservedAt).getTime() : undefined;
@@ -44,7 +44,7 @@ export const ItemHistory = ({ marketKey, itemId, workspaceId, latestObservedAt }
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                     <Box component='section' aria-labelledby='history-title'>
                         <Typography id='history-title' variant='h6' component='h2' sx={{ mb: 1 }}>{text.history.priceHistory}</Typography>
-                        <PriceHistoryChart points={history.points} isFixture={history.isFixture} markers={markers} />
+                        <PriceHistoryChart points={history.points} buckets={history.buckets} isFixture={history.isFixture} markers={markers} />
                     </Box>
                     <Box component='section' aria-labelledby='depth-title'>
                         <Typography id='depth-title' variant='h6' component='h2' sx={{ mb: 1 }}>{text.history.depth}</Typography>
