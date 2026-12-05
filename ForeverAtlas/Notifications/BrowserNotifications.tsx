@@ -1,0 +1,35 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { ReactNode, useMemo } from 'react';
+import { Guid } from '@cratis/fundamentals';
+import { AgendaNotificationSource } from '../Agenda/Notifications/AgendaNotificationSource';
+import { UndercutNotificationSource } from '../Market/Auctions/Monitoring/UndercutNotificationSource';
+import { MarketAlertNotificationSource } from '../Market/Watchlist/AlertInbox/MarketAlertNotificationSource';
+import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
+import { BrowserNotificationContext } from './BrowserNotificationContext';
+import { NotificationCategory } from './NotificationCategory';
+import { useBrowserNotifications } from './useBrowserNotifications';
+
+const Sources = ({ workspaceId, categories }: { workspaceId: Guid; categories: Record<NotificationCategory, boolean> }) => (
+    <>
+        {categories[NotificationCategory.Agenda] && <AgendaNotificationSource workspaceId={workspaceId} />}
+        {categories[NotificationCategory.MarketAlerts] && <MarketAlertNotificationSource workspaceId={workspaceId} />}
+        {categories[NotificationCategory.Undercuts] && <UndercutNotificationSource workspaceId={workspaceId} />}
+    </>
+);
+
+export const BrowserNotifications = ({ children }: { children: ReactNode }) => {
+    const { selected: workspace } = useSelectedWorkspace();
+    const id = workspace?.isDemo === false ? workspace.id.toString() : undefined;
+    const workspaceId = useMemo(() => id ? Guid.parse(id) : undefined, [id]);
+    const notifications = useBrowserNotifications(workspaceId);
+    return (
+        <BrowserNotificationContext.Provider value={notifications}>
+            {workspaceId && notifications?.enabled && (
+                <Sources key={workspaceId.toString()} workspaceId={workspaceId} categories={notifications.categories} />
+            )}
+            {children}
+        </BrowserNotificationContext.Provider>
+    );
+};

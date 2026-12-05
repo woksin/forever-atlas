@@ -1,15 +1,11 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { NotificationCandidate } from '../../Notifications/NotificationCandidate';
 import { AgendaItem, formatUntil } from '../agendaItems';
 import { TimerStatus } from '../Timers/TimerStatus';
 
-export interface AgendaNotification {
-    /** Stable per occurrence, so the same fact is announced once. */
-    key: string;
-    title: string;
-    body: string;
-}
+export type AgendaNotification = NotificationCandidate;
 
 const mailWindowMs = 24 * 3600000;
 

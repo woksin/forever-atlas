@@ -12,9 +12,7 @@ import { readEquipmentAuditPreferences } from '../Characters/Equipment/Audit/equ
 import { TimersInWorkspace } from './Timers/Listing/Listing';
 import { RemindersInWorkspace } from './Reminders/Listing/Listing';
 import { MailExpiriesInWorkspace } from './Mailbox/Expiring/Expiring';
-import { AgendaNotificationSettings } from './Notifications/AgendaNotificationSettings';
 import { AgendaDownload } from './Export/Upcoming/AgendaDownload';
-import { useAgendaNotifications } from './Notifications/useAgendaNotifications';
 import { RemoveCharacterTimer } from './Timers/Removing/Removing';
 import { SnoozeReminder } from './Reminders/Snoozing/Snoozing';
 import { CompleteReminder } from './Reminders/Completing/Completing';
@@ -114,7 +112,6 @@ const Agenda = ({ workspaceId }: { workspaceId: string }) => {
         ...toGoldGoalAgendaItems(goldGoals.data[0]?.goals),
     ], [timers.data, reminders.data, mail.data, equipment.data, repairThreshold, goldGoals.data, now]);
     const items = useMemo(() => filter.characterId ? allItems.filter(item => item.characterId === filter.characterId) : allItems, [allItems, filter.characterId]);
-    const notifications = useAgendaNotifications(workspaceId, allItems, now, characters.nameOf);
     const groups = grouping === 'time' ? groupByTime(items, now) : groupByCharacter(items, id => characters.nameOf(id));
     const regions = useMemo(() => [...new Set(directory.data.map(character => character.region.toString()))], [directory.data]);
 
@@ -161,7 +158,7 @@ const Agenda = ({ workspaceId }: { workspaceId: string }) => {
                 <CreateReminderForm workspaceId={workspaceId} characters={characters} />
             </Paper>
             <AgendaDownload workspaceId={workspaceId} />
-            <AgendaNotificationSettings enabled={notifications.enabled} permission={notifications.permission} onEnable={notifications.enable} onDisable={notifications.disable} />
+            <Link component={RouterLink} to='/settings#browser-notifications' sx={{ alignSelf: 'flex-start' }}>Browser notification settings</Link>
             <InstanceTracker workspaceId={workspaceId} characters={characters} now={now} />
             <RegionalResets regions={regions} now={now} />
         </>
