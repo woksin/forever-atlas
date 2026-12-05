@@ -123,6 +123,12 @@ The local alert inbox supports acknowledgement and snooze. Forecasting can read 
 
 Settings → Browser notifications provides opt-in per browser and workspace, with separate switches for Agenda, Market alerts and Undercuts. The app watches while a tab is open, on any page, and skips demo and fixture data. Market notifications start after the initial read: new triggered alerts across real markets and listings that become undercut on a fresh comparison, at most once per listing and ask snapshot. Browser delivery and generated proxy compatibility are unverified.
 
+### MR-M1 — Book and scenario lab (B-460, unverified)
+
+Market → Opportunities → Price Gap Lab uses a fixed synthetic replay with exact divisible/whole-lot acquisition, unverified configurable fee/deposit assumptions, and server-calculated cash and inventory scenarios. Enable with `Market__Opportunities__EnableDemo=true`; default off. No live source, database writes, Chronicle events, game actions or MCP changes. See [ADR 0232](decisions/0232-synthetic-price-gap-lab.md) for the query contract and defaults.
+
+MR01–MR08/MR20/MR21 specs are written but unrun. Build, Arc proxy generation/review, backend specs, frontend checks and browser smoke/accessibility are deferred to the final integration gate. Live source rights, fees, execution rules and data coverage remain unverified.
+
 ### Claimed versus free stock (B-398)
 
 **Market → Deals** and **Sell advisor** show free bag and bank stock across active alts and warn before selling against claims. Expand an item to see holdings with observation ages and claims from Never sell, reserves, effective restock targets, unfinished crafts, wanted items and item-holding goals. Claims without quantities are named but not counted. Stale or incomplete inventory shows an estimated range or an unknown upper endpoint; over-claiming is shown separately. The workspace-scoped query derives the balance on read, with no new events or addon changes. Demo workspaces use only demo character observations. The B-392 card is not on this track. See [ADR 0195](decisions/0195-claimed-and-free-stock.md). Build, specs, proxy generation and app behavior are unverified.

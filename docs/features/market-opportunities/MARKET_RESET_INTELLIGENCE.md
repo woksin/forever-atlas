@@ -595,7 +595,7 @@ Property-based test invariants: acquisition cost nondecreasing with purchased qu
 
 **M0 — Integrate into actual repository.** Read master/installed profiles; confirm current framework APIs, existing market/ledger/catalog/account boundaries. Record capability/rights matrix, architecture decision and Screenplay scenarios where available. Add feature flag and synthetic fixture tests. Do not create another repository. If source missing, implement fixture-backed slices and report integration blocker.
 
-**M1 — Book and scenario lab.** Normalized exact-price depth, acquisition walker, fee/fallback calculator, unit tests MR01–MR08/MR20/MR21, Arc query and generated proxy, React route with real fixture-backed server results. Show unknown/stale and exact costs. No live-source claims. This is the first complete useful vertical slice.
+**M1 — Book and scenario lab.** Normalized exact-price depth, acquisition walker, fee/fallback calculator, unit tests MR01–MR08/MR20/MR21, Arc query and generated proxy, React route with real fixture-backed server results. Show unknown/stale and exact costs. No live-source claims. This is the first complete useful vertical slice. See [ADR 0232 — Synthetic Price Gap Lab](../../decisions/0232-synthetic-price-gap-lab.md) for the demo flag, implemented query contract, fee assumptions and verification status.
 
 **M2 — Generic candidates and anomaly detection.** One permitted validated provider or own scan source, snapshot pipeline, history/reference where rights allow, prefix/discount detection and reset episodes, source health and screener. If only summary data available, ship research/discount view without exact reset cost. Add dynamic integration tests and actual data-rights controls.
 
