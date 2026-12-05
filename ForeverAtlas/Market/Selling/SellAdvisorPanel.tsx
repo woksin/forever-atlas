@@ -47,7 +47,7 @@ export const SellAdvisorPanel = ({ workspaceId }: { workspaceId: Guid }) => {
     return <Box sx={{ display: 'grid', gap: 2 }}>
         <Typography variant='h2'>{text.panel.title}</Typography>
         <Alert severity='info'>{text.panel.note}</Alert>
-        <Box role='group' aria-label={text.panel.filters} sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', ...stackedFormSx, '& > .MuiTextField-root': { minWidth: { sm: 150 }, width: { xs: '100%', sm: 'auto' } } }}>
+        <Box role='group' aria-label={text.panel.filters} sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', ...stackedFormSx }}>
             <TextField select label={text.panel.character} value={characterId?.toString() ?? ''} onChange={event => setSelected(event.target.value)} sx={{ minWidth: { sm: 200 } }}>
                 <MenuItem value=''>{text.panel.allCharacters}</MenuItem>
                 {characters.data.map(character => <MenuItem key={character.id.toString()} value={character.id.toString()}>

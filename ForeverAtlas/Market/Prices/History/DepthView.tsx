@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { Box, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { scrollTableSx } from '../../../Design/responsive';
 import { DepthStep } from './History';
 import { FreshnessChip } from '../../MarketChips';
 import { usePricesLabels } from '../usePricesLabels';
@@ -34,7 +35,7 @@ export const DepthView = ({ depth, observedAt }: DepthViewProps) => {
                 <FreshnessChip observedAt={observedAt} />
             </Box>
             <TableContainer component={Paper} variant='outlined'>
-                <Table size='small' aria-label={text.depth.tableLabel}>
+                <Table size='small' aria-label={text.depth.tableLabel} sx={scrollTableSx}>
                     <TableHead>
                         <TableRow>
                             <TableCell align='right'>{text.depth.unitPrice}</TableCell>
@@ -49,7 +50,7 @@ export const DepthView = ({ depth, observedAt }: DepthViewProps) => {
                     <TableBody>
                         {depth.map(step => (
                             <TableRow key={step.unitPriceCopper}>
-                                <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatPrice(step.unitPriceCopper)}</TableCell>
+                                <TableCell component='th' scope='row' align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatPrice(step.unitPriceCopper)}</TableCell>
                                 <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatQuantity(step.quantity)}</TableCell>
                                 <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatQuantity(step.listings)}</TableCell>
                                 <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatQuantity(step.cumulativeQuantity)}</TableCell>

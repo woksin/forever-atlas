@@ -3,6 +3,7 @@
 
 import { ChangeEvent, useState } from 'react';
 import { Alert, Box, Button, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { scrollTableSx, stackedFormSx } from '../../../Design/responsive';
 import { AuctionatorMarketPreview, AuctionatorScanPreview, PreviewAuctionatorScan } from '../ScanPreviewing/ScanPreviewing';
 import { AuctionatorMarketMapping, ImportAuctionatorScan } from './ScanImporting';
 import { useSourcesLabels } from '../useSourcesLabels';
@@ -157,7 +158,7 @@ export const AuctionatorScanImportPanel = () => {
                     {preview.warnings.map(warning => <Alert key={warning} severity='info'>{warning}</Alert>)}
                     <Alert severity='warning'>{text.enterScope}                    </Alert>
                     <TableContainer>
-                        <Table size='small' aria-label={text.tableLabel}>
+                        <Table size='small' aria-label={text.tableLabel} sx={scrollTableSx}>
                             <TableHead>
                                 <TableRow>
                                     <TableCell>{text.keyInFile}</TableCell>
@@ -169,7 +170,7 @@ export const AuctionatorScanImportPanel = () => {
                             <TableBody>
                                 {preview.markets.map(market => (
                                     <TableRow key={market.providerMarketKey}>
-                                        <TableCell>{market.providerMarketKey || text.blankKey}</TableCell>
+                                        <TableCell component='th' scope='row'>{market.providerMarketKey || text.blankKey}</TableCell>
                                         {market.isReadable ? (
                                             <>
                                                 <TableCell>
@@ -206,7 +207,7 @@ export const AuctionatorScanImportPanel = () => {
                         </Table>
                     </TableContainer>
                     {halfMapped && <Typography variant='body2' color='warning.main'>{text.halfMapped}</Typography>}
-                    <Box sx={{ display: 'flex', gap: 1 }}>
+                    <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', ...stackedFormSx }}>
                         <Button variant='contained' onClick={importScan} disabled={busy || mapped.length === 0}>
                             {busy ? text.importing : format.fill(text.importMapped, { count: mapped.length })}
                         </Button>

@@ -5,6 +5,7 @@ import { useTranslation } from '@cratis/arc.react';
 import { Fragment, ReactNode, useState } from 'react';
 import { Box, Button, Chip, Collapse, Link as MuiLink, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { Link } from 'react-router-dom';
+import { scrollTableSx } from '../../../Design/responsive';
 import { formatCopper, formatRelative } from '../../../Design/format';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { dealLabel, dealText } from '../dealText';
@@ -49,7 +50,7 @@ const Reagents = ({ craft }: { craft: NonNullable<MarketDeal['craft']> }) => {
             })}
             {craft.knownBy.length > 0 && <> {format.fill(table.knownBy, { characters: craft.knownBy.join(', ') })}</>}
         </Typography>
-        <Table size='small' aria-label={format.fill(table.reagents, { recipe: craft.recipeName })} sx={{ maxWidth: 720 }}>
+        <Table size='small' aria-label={format.fill(table.reagents, { recipe: craft.recipeName })} sx={[scrollTableSx, { maxWidth: 720 }]}>
             <TableHead>
                 <TableRow>
                     <TableCell>{table.reagent}</TableCell><TableCell align='right'>{table.quantity}</TableCell>
@@ -59,7 +60,7 @@ const Reagents = ({ craft }: { craft: NonNullable<MarketDeal['craft']> }) => {
             <TableBody>
                 {craft.reagents.map(reagent => (
                     <TableRow key={reagent.itemId}>
-                        <TableCell>{reagent.itemName}</TableCell>
+                        <TableCell component='th' scope='row'>{reagent.itemName}</TableCell>
                         <TableCell align='right'>{format.number(reagent.quantity)}</TableCell>
                         <TableCell align='right'>{formatCopper(reagent.unitCopper, format.locale)}</TableCell>
                         <TableCell>
@@ -126,7 +127,7 @@ export const DealsTable = ({ deals, renderActions }: DealsTableProps) => {
     const [open, setOpen] = useState<string>();
     return (
         <TableContainer component={Paper} variant='outlined'>
-            <Table size='small' aria-label={table.name}>
+            <Table size='small' aria-label={table.name} sx={scrollTableSx}>
                 <TableHead>
                     <TableRow>
                         <TableCell>{table.item}</TableCell>
@@ -145,7 +146,7 @@ export const DealsTable = ({ deals, renderActions }: DealsTableProps) => {
                         return (
                             <Fragment key={key}>
                                 <TableRow>
-                                    <TableCell>
+                                    <TableCell component='th' scope='row'>
                                         <MuiLink component={Link} to={`/market/items/${deal.itemId}`}>{deal.itemName}</MuiLink>
                                         {deal.craft && <Typography variant='body2' color='text.secondary'>{format.fill(table.craft, { recipe: deal.craft.recipeName })}</Typography>}
                                     </TableCell>

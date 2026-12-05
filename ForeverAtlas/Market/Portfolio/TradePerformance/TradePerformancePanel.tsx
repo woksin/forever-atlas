@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Alert, Box, Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { scrollTableSx } from '../../../Design/responsive';
 import { Guid } from '@cratis/fundamentals';
 import { QueryState } from '../../../Design/QueryState';
 import { isItemIdLabel, ItemLabel, type ItemNames, useItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
@@ -75,7 +76,7 @@ const PerformanceTable = ({ data, names }: { data: TradePerformance; names?: Ite
     <>
         <Typography variant='caption' color='text.secondary'>{format.fill(text.performance.range, { from: data.fromDate, through: data.throughDate })}</Typography>
         <TableContainer component={Paper} variant='outlined' tabIndex={0} role='region' aria-labelledby='trade-performance-title'>
-            <Table size='small' aria-labelledby='trade-performance-title' sx={{ minWidth: 1220 }}>
+            <Table size='small' aria-labelledby='trade-performance-title' sx={[scrollTableSx, { minWidth: 1220 }]}>
                 <TableHead>
                     <TableRow>
                         <TableCell scope='col'>{text.performance.itemMarket}</TableCell>

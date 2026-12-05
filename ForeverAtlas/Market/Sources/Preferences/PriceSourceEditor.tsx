@@ -4,13 +4,14 @@
 import { useState } from 'react';
 import { Guid } from '@cratis/fundamentals';
 import { Alert, Box, Button, TextField, Typography } from '@mui/material';
+import { stackedFormSx } from '../../../Design/responsive';
 import { QueryState } from '../../../Design/QueryState';
 import { useCommandRunner } from '../../../Design/useCommandRunner';
 import { useSourcesLabels } from '../useSourcesLabels';
 import { PriceSourceOption, PriceSourceOptions, PriceSourcePreferenceForWorkspace, PriceSourceRule, SetPriceSourcePreference } from './Preferences';
 
 const defaultAgeHours = '24';
-const rowLayout = { display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' };
+const rowLayout = { display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center', ...stackedFormSx };
 
 interface DraftRule { providerId: string; hours: string }
 
@@ -33,7 +34,7 @@ const PreferenceRow = ({ rule, option, busy, first, last, onMove, onChange, onRe
     const name = option?.name ?? rule.providerId;
     return <Box component='li' sx={{ mb: 1 }}>
         <Box sx={rowLayout}>
-            <Typography sx={{ minWidth: 175 }}>{name}{option?.isFixture ? text.synthetic : ''}</Typography>
+            <Typography sx={{ minWidth: { sm: 175 } }}>{name}{option?.isFixture ? text.synthetic : ''}</Typography>
             <TextField type='number' size='small' label={format.fill(text.maxAge, { name })} value={rule.hours} disabled={busy}
                 error={!validAge(Number(rule.hours))} onChange={event => onChange(event.target.value)} />
             <Button aria-label={format.fill(text.moveUpLabel, { name })} disabled={busy || first} onClick={() => onMove(-1)}>{text.up}</Button>

@@ -4,6 +4,7 @@
 import { ReactNode, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Box, Checkbox, FormControlLabel, Paper, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TableSortLabel, Tabs, TextField, Typography } from '@mui/material';
+import { scrollTableSx } from '../../../Design/responsive';
 import { ItemPrice, PricesInMarket } from './Current';
 import { AlertChip } from './AlertChip';
 import { ScreenerView } from './ScreenerView';
@@ -122,7 +123,7 @@ export const MarketScreener = ({ marketKey, watchlist, renderWatch, itemWorkspac
                 })}
             </Tabs>
             <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
-                <TextField size='small' label={text.screener.search} value={search} onChange={event => setSearch(event.target.value)} sx={{ minWidth: 260 }} />
+                <TextField size='small' label={text.screener.search} value={search} onChange={event => setSearch(event.target.value)} sx={{ minWidth: { sm: 260 }, width: { xs: '100%', sm: 'auto' } }} />
                 <FormControlLabel control={<Checkbox checked={onlyListed} onChange={event => setOnlyListed(event.target.checked)} />} label={text.screener.onlyListed} />
                 <FormControlLabel control={<Checkbox checked={hideStale} onChange={event => setHideStale(event.target.checked)} />} label={text.screener.hideStale} />
                 <Typography variant='body2' color='text.secondary' aria-live='polite'>{format.fill(text.screener.count, { shown: rows.length, total: result.data.length })}</Typography>
@@ -130,7 +131,7 @@ export const MarketScreener = ({ marketKey, watchlist, renderWatch, itemWorkspac
             <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={result.data.length === 0} emptyMessage={text.screener.noPrices}>
                 {rows.length === 0 ? <Typography color='text.secondary'>{emptyMessage}</Typography> : (
                     <TableContainer component={Paper} variant='outlined'>
-                        <Table size='small' aria-label={text.screener.tableLabel}>
+                        <Table size='small' aria-label={text.screener.tableLabel} sx={scrollTableSx}>
                             <TableHead>
                                 <TableRow>
                                     {columns.map(column => (
@@ -148,7 +149,7 @@ export const MarketScreener = ({ marketKey, watchlist, renderWatch, itemWorkspac
                             <TableBody>
                                 {rows.map(({ price, name }) => (
                                     <TableRow key={price.itemId} hover tabIndex={0} sx={{ cursor: 'pointer' }} onClick={() => open(price.itemId)} onKeyDown={event => { if (event.key === 'Enter' && event.target === event.currentTarget) open(price.itemId); }}>
-                                        <TableCell>
+                                        <TableCell component='th' scope='row'>
                                             <Typography variant='body2'>{!price.isFixture && isItemIdLabel(price.itemId, price.itemName)
                                                 ? <ItemLabel itemId={price.itemId} names={names} fallback={price.itemName} />
                                                 : price.itemName}</Typography>

@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { scrollTableSx } from '../../../Design/responsive';
 import { AllSourceHealth, SourceHealth } from './Health';
 import { QueryState } from '../../../Design/QueryState';
 import { FixtureChip, FreshnessChip } from '../../MarketChips';
@@ -40,7 +41,7 @@ export const SourceHealthPanel = () => {
     return (
         <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={rows.length === 0} emptyMessage={text.health.empty}>
             <TableContainer component={Paper} variant='outlined'>
-                <Table size='small' aria-label={text.health.tableLabel}>
+                <Table size='small' aria-label={text.health.tableLabel} sx={scrollTableSx}>
                     <TableHead>
                         <TableRow>
                             {[text.health.headings.source, text.health.headings.market, text.health.headings.status, text.health.headings.latestData, text.health.headings.lastRefresh,
@@ -50,7 +51,7 @@ export const SourceHealthPanel = () => {
                     <TableBody>
                         {rows.map(source => (
                             <TableRow key={source.id.toString()}>
-                                <TableCell>{source.providerId} {source.isFixture && <FixtureChip />}</TableCell>
+                                <TableCell component='th' scope='row'>{source.providerId} {source.isFixture && <FixtureChip />}</TableCell>
                                 <TableCell>{marketLabel(source)}</TableCell>
                                 <TableCell><StatusChip source={source} /></TableCell>
                                 <TableCell><FreshnessChip observedAt={source.lastDataAt} /></TableCell>

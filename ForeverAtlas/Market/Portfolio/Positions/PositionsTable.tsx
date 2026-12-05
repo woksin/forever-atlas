@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { Box, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { scrollTableSx } from '../../../Design/responsive';
 import { Guid } from '@cratis/fundamentals';
 import { PositionsInMarket } from './Positions';
 import { ReferenceMark } from '../ReferenceMark';
@@ -78,7 +79,7 @@ export const PositionsTable = ({ workspaceId, marketKey, marks }: PositionsTable
                     </Paper>
                 </Box>
                 <TableContainer component={Paper} variant='outlined'>
-                    <Table size='small' aria-label={labels.tableLabel}>
+                    <Table size='small' aria-label={labels.tableLabel} sx={scrollTableSx}>
                         <TableHead>
                             <TableRow>
                                 <TableCell>{labels.headings.item}</TableCell>
@@ -96,7 +97,7 @@ export const PositionsTable = ({ workspaceId, marketKey, marks }: PositionsTable
                         <TableBody>
                             {rows.map(({ position, mark, held, unrealized }) => (
                                 <TableRow key={position.id.toString()}>
-                                    <TableCell>{position.itemName} <Typography variant='caption' color='text.secondary'>#{position.itemId}</Typography></TableCell>
+                                    <TableCell component='th' scope='row'>{position.itemName} <Typography variant='caption' color='text.secondary'>#{position.itemId}</Typography></TableCell>
                                     <TableCell align='right' sx={numeric}>{formatQuantity(position.quantity)}</TableCell>
                                     <TableCell align='right' sx={numeric}>{held ? formatPrice(Math.round(position.costBasisCopper / position.quantity)) : '—'}</TableCell>
                                     <TableCell align='right' sx={numeric}>{held ? formatPrice(position.costBasisCopper) : '—'}</TableCell>
