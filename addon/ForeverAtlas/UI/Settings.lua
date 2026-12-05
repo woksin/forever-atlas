@@ -19,7 +19,10 @@ local function toggle(category)
         if category == "identity" or category == "bags" or category == "money" or category == "sessions" then ns.PauseSession() end
         disabled[category] = true
     end
-    if category == "identity" or category == "bags" then ns.RefreshVendor() end
+    if category == "identity" or category == "bags" then
+        ns.RefreshVendor()
+        ns.RefreshAuctionPost()
+    end
     refresh()
 end
 
@@ -60,6 +63,12 @@ function ns.Panels.settings(view)
         if ns.InCombat() then return end
         settings.vendorHelper = settings.vendorHelper ~= true or nil
         ns.RefreshVendor()
+        refresh()
+    end)
+    view.Action(settings.auctionPostHelper == true and ns.L.auctionPostDisable or ns.L.auctionPostEnable, function()
+        if ns.InCombat() then return end
+        settings.auctionPostHelper = settings.auctionPostHelper ~= true or nil
+        ns.RefreshAuctionPost()
         refresh()
     end)
     view.Title("Observation categories")

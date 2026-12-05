@@ -1,50 +1,31 @@
 local _, ns = ...
-local L = ns.L
+local L, slots = ns.L, ns.SellSlots
+local call, read, paint, label = slots.Call, slots.Read, slots.Paint, slots.Label
 local pageSize, width = 5, 324
 local panel, merchantOpen, bagsChanged
 local rows, page, renderedCache = {}, 1, nil
 local highlighted
-
-local function call(widget, method, ...)
-    if widget then return ns.Call(widget[method], widget, ...) end
-end
-
-local function read(widget, method, kind)
-    if widget then return ns.Read(widget[method], kind, widget) end
-end
 
 local function currentCache()
     if ns.db and ns.db.settings.vendorHelper == true and ns.Enabled("bags") then return ns.CachedSell() end
 end
 
 local function matchingSlots(cache)
-    if not cache then return {}, L.sellUnavailable end
-    local bags = ns.ReadBags()
-    if not bags then return {}, L.sellBagsUnavailable end
-    local byId = {}
-    for _, decision in ipairs(cache.items) do
-        local actions = byId[decision.itemId] or {}
-        actions[decision.action] = decision
-        byId[decision.itemId] = actions
-    end
-    -- Advice is grouped by item ID, not slot. Protect all matching copies when actions disagree.
+    local matches, notice = slots.Matching(cache)
+    -- Protect all matching copies when actions disagree.
     local keep, review, vendor = {}, {}, {}
-    for _, item in ipairs(bags.items) do
-        local actions = byId[item.itemId]
-        if actions and (actions.keep or actions.vendor) then
-            local decision = actions.keep or actions.vendor
+    for _, item in ipairs(matches) do
+        local actions = item.actions
+        if actions.keep or actions.vendor then
+            item.decision = actions.keep or actions.vendor
+            item.hasPost = actions.post ~= nil
             local target = actions.keep and keep or actions.post and review or vendor
-            local bag, slot = item.location:match("^bag:(%d+):(%d+)$")
-            if bag and slot then
-                target[#target + 1] = { itemId = item.itemId, quantity = item.quantity, bag = tonumber(bag), slot = tonumber(slot),
-                    decision = decision, hasPost = actions.post ~= nil }
-            end
+            target[#target + 1] = item
         end
     end
     for _, item in ipairs(review) do keep[#keep + 1] = item end
     for _, item in ipairs(vendor) do keep[#keep + 1] = item end
-    local notice = bags.completeness ~= "complete" and L.vendorPartial or (#keep == 0 and L.vendorEmpty or nil)
-    return keep, notice
+    return keep, notice or (#keep == 0 and L.vendorEmpty or nil)
 end
 
 local function clearHighlight()
@@ -52,55 +33,16 @@ local function clearHighlight()
     if panel then call(panel.highlight, "Hide") end
 end
 
-local function slotButton(bag, slot)
-    local frameCount = ns.Integer(NUM_CONTAINER_FRAMES, 1, 64) or 13
-    local buttonCount = ns.Integer(MAX_CONTAINER_ITEMS, 1, 120) or 48
-    for index = 1, frameCount do
-        local name = "ContainerFrame" .. index
-        local frame = ns.Value(_G[name], "table")
-        if read(frame, "IsVisible", "boolean") and read(frame, "GetID", "number") == bag then
-            -- The button's numeric ID is its slot; its name can be in reverse order.
-            for i = 1, buttonCount do
-                local button = ns.Value(_G[name .. "Item" .. i], "table")
-                if read(button, "IsVisible", "boolean") and read(button, "GetID", "number") == slot then return button, frame end
-            end
-        end
-    end
-end
-
 local function locate(item)
     clearHighlight()
     if ns.InCombat() or not merchantOpen or not read(panel, "IsVisible", "boolean") then return end
-    local itemId, quantity = ns.ReadBagSlot(item.bag, item.slot)
-    if not renderedCache or currentCache() ~= renderedCache or itemId ~= item.itemId or quantity ~= item.quantity then
+    local sameSlot = slots.MatchesLiveSlot(item)
+    if not renderedCache or currentCache() ~= renderedCache or not sameSlot then
         ns.RefreshVendor()
         return
     end
-    local button, bagFrame = slotButton(item.bag, item.slot)
-    if not button and ns.Call(OpenBag, item.bag) then button, bagFrame = slotButton(item.bag, item.slot) end
-    if button and panel.highlight then
-        call(panel.highlight, "ClearAllPoints")
-        if call(panel.highlight, "SetAllPoints", button) and call(panel.highlight, "Show") then
-            highlighted = { button = button, frame = bagFrame, item = item }
-            call(panel.notice, "SetText", panel.status)
-            return
-        end
-    end
-    call(panel.notice, "SetText", L.vendorHighlightUnavailable)
-end
-
-local function paint(frame, r, g, b, a)
-    local texture = ns.Read(frame.CreateTexture, "table", frame, nil, "BACKGROUND")
-    return call(texture, "SetAllPoints", frame) and call(texture, "SetColorTexture", r, g, b, a)
-end
-
-local function label(parent, font, x, y, wrap)
-    local text = ns.Read(parent.CreateFontString, "table", parent, nil, "ARTWORK", font)
-    call(text, "SetPoint", "TOPLEFT", parent, "TOPLEFT", x, y)
-    call(text, "SetPoint", "TOPRIGHT", parent, "TOPRIGHT", -x, y)
-    call(text, "SetJustifyH", "LEFT")
-    call(text, "SetWordWrap", wrap)
-    return text
+    highlighted = slots.Highlight(panel.highlight, item)
+    call(panel.notice, "SetText", highlighted and panel.status or L.sellSlotHighlightUnavailable)
 end
 
 local function makeRow(frame, index)
@@ -117,15 +59,10 @@ local function makeRow(frame, index)
 end
 
 local function pageButton(frame, anchor, x, text, delta)
-    local button = ns.Read(CreateFrame, "table", "Button", nil, frame, "UIPanelButtonTemplate")
-    call(button, "SetPoint", anchor, frame, anchor, x, 7)
-    call(button, "SetSize", 120, 22)
-    call(button, "SetText", text)
-    call(button, "SetScript", "OnClick", function()
+    return slots.PageButton(frame, anchor, x, text, function()
         page = page + delta
         ns.RefreshVendor()
     end)
-    return button
 end
 
 local function update(self, elapsed)
@@ -134,10 +71,8 @@ local function update(self, elapsed)
     self.elapsed = 0
     if bagsChanged or currentCache() ~= renderedCache then
         ns.RefreshVendor()
-    elseif highlighted then
-        local item = highlighted.item
-        if not read(highlighted.button, "IsVisible", "boolean") or read(highlighted.button, "GetID", "number") ~= item.slot
-            or read(highlighted.frame, "GetID", "number") ~= item.bag then clearHighlight() end
+    elseif highlighted and not slots.HighlightVisible(highlighted) then
+        clearHighlight()
     end
 end
 
@@ -160,15 +95,10 @@ local function build(merchant)
         rows[i] = makeRow(frame, i)
         if not rows[i] then return end
     end
-    frame.previous = pageButton(frame, "BOTTOMLEFT", 8, L.vendorPrevious, -1)
-    frame.next = pageButton(frame, "BOTTOMRIGHT", -8, L.vendorNext, 1)
+    frame.previous = pageButton(frame, "BOTTOMLEFT", 8, L.sellSlotsPrevious, -1)
+    frame.next = pageButton(frame, "BOTTOMRIGHT", -8, L.sellSlotsNext, 1)
     if not (frame.previous and frame.next) then return end
-    local highlight = ns.Read(CreateFrame, "table", "Frame", nil, frame)
-    if highlight and paint(highlight, 1, 0.78, 0.16, 0.48) then
-        call(highlight, "SetFrameStrata", "TOOLTIP")
-        call(highlight, "Hide")
-        frame.highlight = highlight
-    end
+    frame.highlight = slots.HighlightOverlay(frame)
     frame.elapsed = 0
     call(frame, "SetScript", "OnUpdate", update)
     call(frame, "SetScript", "OnHide", clearHighlight)
@@ -180,10 +110,10 @@ local function showRow(row, item)
     if not item then call(row, "Hide"); return end
     local decision = item.decision
     local keep = decision.action == "keep"
-    local action = keep and L.vendorKeep or item.hasPost and L.vendorReview or L.vendorAction
+    local action = keep and L.sellSlotKeep or item.hasPost and L.vendorReview or L.vendorAction
     local detail = keep and string.format(L.vendorKeepDetail, item.quantity, decision.reason)
-        or string.format(L.vendorValue, item.quantity, decision.unitCopper)
-    call(row.title, "SetText", string.format(L.vendorRow, action, item.bag, item.slot, decision.name))
+        or string.format(L.sellSlotValue, item.quantity, decision.unitCopper)
+    call(row.title, "SetText", string.format(L.sellSlotRow, action, item.bag, item.slot, decision.name))
     call(row.detail, "SetText", detail)
     call(row, "Show")
 end
@@ -205,7 +135,7 @@ function ns.RefreshVendor()
     if ns.Enabled("bags") then
         items, notice = matchingSlots(renderedCache)
     else
-        items, notice = {}, L.vendorBagsDisabled
+        items, notice = {}, L.sellSlotsDisabled
     end
     page = math.max(1, math.min(page, math.ceil(#items / pageSize)))
     for i, row in ipairs(rows) do showRow(row, items[(page - 1) * pageSize + i]) end
