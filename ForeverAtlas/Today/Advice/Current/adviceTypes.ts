@@ -20,6 +20,9 @@ export const kindLabels: Record<string, string> = {
     'collect-data': 'Collecting data',
     'refresh-market': 'Refreshing market data',
     'watch-alert': 'Watchlist alerts',
+    'gear-upgrade': 'Gear upgrades',
+    'instance-cap': 'Instance cap estimates',
+    'alert-history': 'Alert history',
 };
 
 export const objectiveLabels: Record<string, string> = {

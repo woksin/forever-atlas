@@ -18,7 +18,12 @@ public static class ActivityKinds
     public const string RefreshMarket = "refresh-market";
     public const string WatchAlert = "watch-alert";
 
-    public static readonly string[] All = [Craft, Sell, Cooldown, Farm, Timer, Reminder, CollectData, RefreshMarket, WatchAlert];
+    public const string GearUpgrade = "gear-upgrade";
+    public const string InstanceCap = "instance-cap";
+    public const string AlertHistory = "alert-history";
+
+    public static readonly string[] All =
+        [Craft, Sell, Cooldown, Farm, Timer, Reminder, CollectData, RefreshMarket, WatchAlert, GearUpgrade, InstanceCap, AlertHistory];
 }
 
 /// <summary>
@@ -171,7 +176,7 @@ public record ObjectiveWeights(double GoldRate, double Progress, double Risk, do
 /// </summary>
 public static class Objectives
 {
-    public const string ModelVersion = "advisor-rank/2";
+    public const string ModelVersion = "advisor-rank/3";
 
     public const string LiquidGold = "liquid-gold";
     public const string Balanced = "balanced";

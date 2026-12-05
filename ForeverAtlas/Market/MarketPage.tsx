@@ -46,7 +46,8 @@ export const MarketPage = () => {
     const { selected: workspace } = useSelectedWorkspace();
     const { markets, selected: market, select, isLoading, isFailed } = useSelectedMarket();
     const [params] = useSearchParams();
-    const [tab, setTab] = useState(params.get('tab') === MarketTab.Sources ? MarketTab.Sources : MarketTab.Screener);
+    const requestedTab = params.get('tab');
+    const [tab, setTab] = useState(requestedTab === MarketTab.Sources || requestedTab === MarketTab.Sell ? requestedTab : MarketTab.Screener);
     const usesSelectedMarket = tab !== MarketTab.MyAuctions && tab !== MarketTab.Sell;
     const workspaceId = workspace?.id.toString();
     const watchlist = useWatchlist(workspaceId, market?.key);

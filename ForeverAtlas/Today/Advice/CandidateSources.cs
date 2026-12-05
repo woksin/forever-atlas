@@ -14,6 +14,7 @@ using ForeverAtlas.Market.Watchlist.Listing;
 using ForeverAtlas.Professions.Catalog;
 using ForeverAtlas.Professions.Matrix;
 using ForeverAtlas.Professions.Matrix.Overview;
+using ForeverAtlas.Professions.Matrix.Records;
 using ForeverAtlas.Today.Planning;
 using ForeverAtlas.Workshop.Comparison.Compare;
 
@@ -58,6 +59,7 @@ public static class CandidateSources
                 .OrderBy(candidate => candidate.CooldownStatus is ProfessionState.CooldownNone or ProfessionState.CooldownReady ? 0 : candidate.CooldownStatus == ProfessionState.CooldownUnknown ? 1 : 2)
                 .ThenByDescending(candidate => candidate.HasAllMaterials)
                 .ThenBy(candidate => candidate.CharacterName, StringComparer.Ordinal)
+                .ThenBy(candidate => candidate.CharacterId.Value)
                 .FirstOrDefault();
             if (producer is null && !recipe.Producers.Any())
             {
@@ -111,7 +113,9 @@ public static class CandidateSources
                 claims.Add(CooldownClaim(recipe.CooldownGroup, producer.CharacterId));
             }
 
-            var evidence = RecipeEvidence(recipe, comparison);
+            var evidence = RecipeEvidence(recipe, comparison, now);
+            if (!usesMarket && evidence.Any(fact => fact.IsStale))
+                prerequisites.Add(new("Current vendor sell price", PrerequisiteStates.Unknown, "Refresh the item catalog or confirm the NPC sell price in game."));
             if (usesMarket || needsPurchase)
             {
                 evidence.Add(MarketEvidence(market, recipe.BuyObservedAt, now, $"Reference and ask prices in market {comparison.MarketKey}."));
@@ -160,22 +164,30 @@ public static class CandidateSources
         return Top(candidates);
     }
 
-    static List<EvidenceRef> RecipeEvidence(RecipeComparison recipe, WorkshopComparison comparison)
+    static List<EvidenceRef> RecipeEvidence(RecipeComparison recipe, WorkshopComparison comparison, DateTimeOffset now)
     {
+        var evidence = new List<EvidenceRef>();
         if (recipe.CatalogSource == "observed" && recipe.Observations.FirstOrDefault() is { } observation)
         {
-            return
-            [
-                new("Workshop catalog", FactTypes.Fixture, "Vendor prices and other fixture values are not verified game data.", null, true),
-                new("Forever Atlas addon", FactTypes.Observed, $"Recipe and reagents observed by {observation.CharacterName}.", observation.ObservedAt, false)
-            ];
+            evidence.Add(new("Forever Atlas addon", FactTypes.Observed, $"Recipe and reagents observed by {observation.CharacterName}.", observation.ObservedAt, comparison.IsDemo));
+        }
+        else
+        {
+            evidence.Add(new("Workshop catalog", FactTypes.Fixture, $"Recipe and reagents from catalog {comparison.CatalogVersion}. {comparison.CatalogNotice}", null, true));
         }
 
-        return
-        [
-            new("Workshop catalog", FactTypes.Fixture, $"Recipe, reagents and vendor values from catalog {comparison.CatalogVersion}. {comparison.CatalogNotice}", null, true)
-        ];
+        if (recipe.VendorFloor is { } floor) evidence.Add(VendorEvidence(floor, now));
+        if (recipe.Reagents.Any(reagent => reagent.Basis is PriceBasis.Vendor or PriceBasis.OwnedFloor or PriceBasis.Craft))
+            evidence.Add(new("Reagent costing", FactTypes.Fixture, "Reagent costs may use synthetic vendor values.", null, true));
+        return evidence;
     }
+
+    static EvidenceRef VendorEvidence(VendorFloorQuote quote, DateTimeOffset now) => new(quote.Source,
+        quote.IsFixture ? FactTypes.Fixture : FactTypes.Observed, $"Vendor sell price: {quote.UnitCopper}c per unit, not a realized sale.",
+        quote.ObservedAt, quote.IsFixture, !quote.IsFixture && IsStale(quote.ObservedAt, now));
+
+    static bool IsStale(DateTimeOffset? observedAt, DateTimeOffset now) =>
+        observedAt is null || observedAt < now - CharacterHorizon || observedAt > now;
 
     public static IEnumerable<ActivityCandidate> Disposals(WorkshopComparison comparison, MarketState market, DateTimeOffset now, AccountSnapshot snapshot)
     {
@@ -201,8 +213,9 @@ public static class CandidateSources
             var evidence = new List<EvidenceRef>
             {
                 new("Inventory", FactTypes.Observed, $"{quantity} available units (bags, bank and fresh mailbox snapshot) above reservations.", snapshot.Holdings.Where(row => row.ItemId == disposal.ItemId && snapshot.IsAvailableStock(row)).Min(row => row.ObservedAt), comparison.IsDemo),
-                new("Workshop catalog", FactTypes.Fixture, $"Vendor and disenchant values from catalog {comparison.CatalogVersion}.", null, true)
+                new("Workshop catalog", FactTypes.Fixture, $"Item and disenchant assumptions from catalog {comparison.CatalogVersion}.", null, true)
             };
+            if (disposal.VendorFloor is { } floor) evidence.Add(VendorEvidence(floor, now));
             if (disposal.AuctionReferenceCopper is not null)
             {
                 evidence.Add(MarketEvidence(market, disposal.AuctionObservedAt, now, $"Auction reference price in market {comparison.MarketKey}."));
@@ -221,7 +234,7 @@ public static class CandidateSources
                 Gold = new((disposal.VendorCopper ?? best) * quantity, best * quantity, best * quantity,
                     disposal.VendorCopper is null ? "Point estimate at the best known gross value; the spread is unknown." : "Low: vendor value. Middle and high: best known gross value; auction fees are not deducted."),
                 Risk = vendorOnly ? 0 : 0.1,
-                RiskReason = vendorOnly ? "A vendor sale is certain." : "A listing may not sell.",
+                RiskReason = vendorOnly ? "Vendor value is not a realized sale." : "A listing may not sell.",
                 ClaimKeys = [$"item:{disposal.ItemId}:disposition"],
                 Evidence = evidence,
                 Assumptions = [.. disposal.Evidence, TimeAssumption, RiskAssumption],
@@ -234,15 +247,20 @@ public static class CandidateSources
         return Top(candidates);
     }
 
-    public static IEnumerable<ActivityCandidate> Cooldowns(ProfessionMatrix matrix)
+    public static IEnumerable<ActivityCandidate> Cooldowns(ProfessionMatrix matrix, DateTimeOffset now)
     {
         foreach (var cooldown in matrix.Cooldowns.Where(cooldown => cooldown.Status is ProfessionState.CooldownReady or ProfessionState.CooldownUnknown))
         {
             var unknown = cooldown.Status == ProfessionState.CooldownUnknown;
+            var imported = cooldown.Source == RecordedCooldown.Addon;
+            var stale = imported && IsStale(cooldown.RecordedAt, now);
+            var label = imported ? cooldown.Recipes.Order(StringComparer.Ordinal).FirstOrDefault() ?? cooldown.CooldownGroup : cooldown.CooldownGroup;
+            var verification = unknown ? $"Check the {label} cooldown on {cooldown.CharacterName} in game and record it under Professions." :
+                stale ? $"Check the {label} cooldown on {cooldown.CharacterName} in game and refresh the Professions record." : null;
             yield return new(
                 $"professions:cooldown:{cooldown.CooldownGroup}:{cooldown.CharacterId.Value:N}", ActivityKinds.Cooldown, "Professions",
-                $"Use the {cooldown.CooldownGroup} cooldown on {cooldown.CharacterName}",
-                unknown ? "COOLDOWN_UNKNOWN" : "COOLDOWN_READY",
+                $"Use the {label} cooldown on {cooldown.CharacterName}",
+                unknown ? "COOLDOWN_UNKNOWN" : imported ? "IMPORTED_COOLDOWN_READY" : "COOLDOWN_READY",
                 unknown ? "The cooldown was never recorded, so it is not known to be ready." : "The recorded cooldown has passed. An unused cooldown is lost time.",
                 cooldown.ReadyAt?.UtcTicks.ToString(CultureInfo.InvariantCulture) ?? "unrecorded", 5,
                 unknown ? AdvisorConfidence.Estimated : AdvisorConfidence.Inferred)
@@ -251,16 +269,17 @@ public static class CandidateSources
                 CharacterName = cooldown.CharacterName,
                 Prerequisites =
                 [
-                    new($"The {cooldown.CooldownGroup} cooldown is ready", unknown ? PrerequisiteStates.Unknown : PrerequisiteStates.Satisfied,
-                        unknown ? $"Check the {cooldown.CooldownGroup} cooldown on {cooldown.CharacterName} in game and record it under Professions." : null)
+                    new($"The {label} cooldown is ready", unknown || stale ? PrerequisiteStates.Unknown : PrerequisiteStates.Satisfied,
+                        verification)
                 ],
                 GoldUnknownReason = "The return depends on which recipe uses the cooldown; the craft suggestions carry the margin.",
                 ProgressPoints = 1,
                 Risk = 0.05,
                 RiskReason = "No known risk.",
                 ClaimKeys = [CooldownClaim(cooldown.CooldownGroup, cooldown.CharacterId)],
-                Evidence = [new("Professions", unknown ? FactTypes.Estimated : FactTypes.Inferred, unknown ? "No cooldown record." : $"Recorded ready time {cooldown.ReadyAt:u}; readiness is inferred from the clock.", cooldown.RecordedAt, matrix.IsDemo)],
-                Assumptions = [$"Recipes on this cooldown: {string.Join(", ", cooldown.Recipes)}.", TimeAssumption, RiskAssumption],
+                Evidence = [new(imported ? "Forever Atlas addon recipe scan" : "Professions", matrix.IsDemo ? FactTypes.Fixture : unknown ? FactTypes.Estimated : FactTypes.Inferred,
+                    unknown ? "No cooldown record." : $"Recorded ready time {cooldown.ReadyAt:u}; readiness is inferred from the clock and does not show any use since the record.", cooldown.RecordedAt, matrix.IsDemo, stale)],
+                Assumptions = [$"Recipes on this cooldown: {string.Join(", ", cooldown.Recipes.Order(StringComparer.Ordinal))}.", TimeAssumption, RiskAssumption],
                 Link = "/professions"
             };
         }

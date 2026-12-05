@@ -52,9 +52,10 @@ public record SavedSessionPlan(PlanId Id, WorkspaceId WorkspaceId, string Market
 [Command]
 public record GenerateSessionPlan(WorkspaceId WorkspaceId, string MarketKey)
 {
-    public async Task<IEnumerable<EventForEventSourceId>> Handle(IReadModels rm, TimeProvider clock, IEnumerable<IItemPriceLookup> lookups, IContentImpactCatalog catalog)
+    public async Task<IEnumerable<EventForEventSourceId>> Handle(IReadModels rm, TimeProvider clock, IEnumerable<IItemPriceLookup> lookups,
+        IVendorPriceLookup vendorPrices, IContentImpactCatalog catalog)
     {
-        var advice = await TodayAdvice.AdviceForWorkspace(WorkspaceId, MarketKey, rm, clock, lookups, catalog);
+        var advice = await TodayAdvice.AdviceForWorkspace(WorkspaceId, MarketKey, rm, clock, lookups, vendorPrices, catalog);
         var previous = (await rm.Current<SavedSessionPlan>(plan => plan.WorkspaceId == WorkspaceId && plan.MarketKey == MarketKey))
             .OrderByDescending(plan => plan.EvaluatedAt).ThenBy(plan => plan.Id.Value).FirstOrDefault();
         var id = new PlanId(Guid.NewGuid());

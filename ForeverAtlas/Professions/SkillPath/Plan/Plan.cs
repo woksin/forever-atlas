@@ -3,6 +3,7 @@ using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Professions.Catalog;
 using ForeverAtlas.Professions.Matrix;
+using ForeverAtlas.Workshop;
 using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Professions.SkillPath.Plan;
@@ -49,7 +50,8 @@ public record SkillPathPlan(
         string marketKey,
         IReadModels rm,
         TimeProvider clock,
-        IEnumerable<IItemPriceLookup> priceLookups)
+        IEnumerable<IItemPriceLookup> priceLookups,
+        IVendorPriceLookup vendorPrices)
     {
         var key = ProfessionKeys.Normalize(professionKey);
         var goal = objective == SkillPathOptimizer.GrossObjective ? SkillPathOptimizer.GrossObjective : SkillPathOptimizer.NetObjective;
@@ -67,7 +69,9 @@ public record SkillPathPlan(
         var catalog = state.Catalog.Recipes.Where(recipe => recipe.ProfessionKey == key).ToArray();
         // A difficulty color at one skill rank does not establish a skill-up curve at any future rank.
         var fixtures = catalog.Where(recipe => !recipe.IsObserved).ToArray();
-        var route = SkillPathOptimizer.Plan(request, costing, fixtures);
+        var floors = await WorkshopVendorFloors.Load(workspaceId, fixtures.Select(recipe => recipe.Output.ItemId), rm, vendorPrices);
+        decimal Recovery(CatalogRecipe recipe) => floors.GetValueOrDefault(recipe.Output.ItemId)?.TotalFor(recipe.Output.Quantity) ?? 0;
+        var route = SkillPathOptimizer.Plan(request, costing, fixtures, Recovery);
         var segments = SegmentsOf(route, profession).ToArray();
         var training = route.Learned.Sum(recipe => recipe.TrainingCostCopper ?? 0);
         var gross = segments.Sum(segment => segment.GrossSpendCopper);
@@ -80,8 +84,8 @@ public record SkillPathPlan(
             gross + training, recovery, gross + training - recovery, training, prices.HasMarketPrices,
             segments,
             [.. MaterialsOf(route, costing)],
-            [.. CandidatesOf(profession, costing, goal, fixtures)],
-            [.. AssumptionsOf(profession, prices, route)],
+            [.. CandidatesOf(profession, costing, goal, fixtures, Recovery)],
+            [.. AssumptionsOf(profession, prices, route), .. VendorEvidence(floors, snapshot.Now)],
             [.. GapsOf(profession, route, targetSkill, catalog, costing)]);
     }
 
@@ -137,13 +141,14 @@ public record SkillPathPlan(
     }
 
     static IEnumerable<SkillPathCandidate> CandidatesOf(
-        EffectiveProfession profession, CraftCosting costing, string objective, IEnumerable<CatalogRecipe> fixtures)
+        EffectiveProfession profession, CraftCosting costing, string objective, IEnumerable<CatalogRecipe> fixtures,
+        Func<CatalogRecipe, decimal> recoveryOf)
     {
         foreach (var recipe in fixtures)
         {
             var chance = SkillColor.Chance(recipe, profession.Skill);
             var gross = costing.CostOf(recipe);
-            var recovery = SkillPathOptimizer.Recovery(recipe);
+            var recovery = recoveryOf(recipe);
             var perPoint = gross is null || chance <= 0m || recipe.CooldownGroup is not null
                 ? (long?)null
                 : Copper(SkillPathOptimizer.Metric(objective, gross.Value, recovery) / chance);
@@ -161,7 +166,8 @@ public record SkillPathPlan(
         yield return SyntheticCatalog.Notice;
         yield return SkillColor.ChanceModel;
         yield return "Expected crafts are 1/chance per skill point, re-evaluated at every skill level. Replan after real skill-ups; the buffer covers about 90% of outcomes (normal approximation).";
-        yield return "Recovery counts only selling the crafted item to a vendor. Auction sales and disenchanting are not assumed.";
+        yield return "Recovery counts only quoted NPC sell prices. Unknown prices contribute no recovery to the estimate; auction sales and disenchanting are not assumed.";
+        yield return "Reagent costing and recipe skill-up thresholds can still use the synthetic catalog.";
         yield return prices.HasMarketPrices
             ? "Reagents are costed at the cheaper of vendor price and auction ask. An ask is not a guaranteed purchase price for the whole quantity."
             : "No market source is registered, so auction prices are unknown. Reagents without a vendor are valued at the vendor sale value of owned stock.";
@@ -181,6 +187,18 @@ public record SkillPathPlan(
             yield return "A recipe to learn has no known training cost; it is counted as zero.";
         }
     }
+
+    static IEnumerable<string> VendorEvidence(IReadOnlyDictionary<int, VendorFloorQuote> floors, DateTimeOffset now)
+    {
+        foreach (var quote in floors.Values.OrderBy(quote => quote.ItemId))
+        {
+            var source = quote.IsFixture ? $"fixture catalog {quote.Source} (synthetic)" : $"{quote.Source}, {ObservedVendorTime(quote.ObservedAt, now)}";
+            yield return $"Vendor recovery basis for item #{quote.ItemId}: {quote.UnitCopper}c per unit · {source}.";
+        }
+    }
+
+    static string ObservedVendorTime(DateTimeOffset? observedAt, DateTimeOffset now) => observedAt is null ? "observation time unknown; verify first" :
+        $"observed {observedAt:u}{(observedAt < now.AddDays(-Knowledge.StaleAfterDays) || observedAt > now ? " (stale or clock mismatch; verify first)" : "")}";
 
     static IEnumerable<string> GapsOf(EffectiveProfession profession, SkillPathRoute route, int targetSkill, CatalogRecipe[] catalog, CraftCosting costing)
     {
