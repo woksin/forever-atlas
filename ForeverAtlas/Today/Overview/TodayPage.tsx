@@ -50,7 +50,7 @@ export const TodayPage = () => {
                                 <MetricCard label='Stale characters' value={data.staleCount} subtitle='Last observed more than 7 days ago' />
                                 <MetricCard label='Unknown banks' value={data.charactersWithUnknownBank} subtitle='Bank never observed' />
                             </Box>
-                            <Alert severity='info'>Unopened banks and unknown sections stay unknown.</Alert>
+                            <Alert severity='info' action={<Button size='small' color='inherit' component={RouterLink} to='/settings/coverage'>Data coverage</Button>}>Unopened banks and unknown sections stay unknown.</Alert>
                         </>
                     )}
                 </QueryState>

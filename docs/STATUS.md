@@ -213,3 +213,7 @@ The character page now composes compact sections from existing read models: Toda
 ### Equipment audit
 
 The character hub shows lowest observed durability, slots below the repair threshold, confirmed empty slots, and missing enchants only for selected slots with a known zero enchant ID. Available raw item levels and enchant IDs are shown per equipped slot. The threshold defaults to 25%; it and the enchant slot list are browser-local preferences for the workspace. Agenda and its week view surface a character's observed “Repair needed” without scheduling a date, marked stale after seven days. Audit inputs come from the extended `EquipmentObserved` import; older snapshots leave the extra fields unknown. Not built, tested or verified in the live Forever client.
+
+### Data coverage
+
+`/settings/coverage` (linked from Settings, Today and the character page) shows characters × observed sections (bags, bank, mail, auctions, equipment, professions, lockouts, quests, reputation, currency, client build, mounts) with completeness, age, the character's latest import source and the seven day stale rule from `freshness.ts`, a workspace summary, and per-gap in-game guidance in the addon README's wording. It composes existing queries client-side; no backend change. Auction mail is shown as not exposed (only per-invoice records are kept, not the section's completeness or time). Alts Forever, Syndicator and AutoBiographer have no observation data; Auctionator shows market-feed freshness only. Source is per import batch, not per section. Not built, tested or verified.
