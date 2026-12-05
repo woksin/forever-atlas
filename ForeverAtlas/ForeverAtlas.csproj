@@ -27,6 +27,7 @@
 
     <ItemGroup>
         <PackageReference Include="Cratis" Version="25.20.1" />
+        <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.0" />
     </ItemGroup>
 
 

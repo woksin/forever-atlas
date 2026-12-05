@@ -1,10 +1,12 @@
 using Cratis.Arc;
 using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Forecasting;
+using ForeverAtlas.Advisor;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
+builder.AddAdvisor();
 builder.Services.TryAddSingleton(TimeProvider.System);
 builder.Services.AddMarket(builder.Configuration);
 builder.Services.AddContentForecastingFixtures();
@@ -23,6 +25,7 @@ builder.Services.AddSwaggerGen(options => options.AddConcepts());
 var app = builder.Build();
 
 app.UseRouting();
+app.MapAdvisor();
 
 app.UseDefaultFiles();
 app.UseStaticFiles();

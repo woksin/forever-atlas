@@ -7,6 +7,7 @@ import { BusyIndicatorDialog, ConfirmationDialog } from '@cratis/components/Dial
 import { AppShell } from './Layout/AppShell';
 import { PlannedPage } from './Layout/PlannedPage';
 import { navigationItems } from './Layout/navigation';
+import { AdvisorPage } from './Advisor/AdvisorPage';
 import { TodayPage } from './Today/Overview/TodayPage';
 import { CharactersPage } from './Characters/CharactersPage';
 import { CharacterDetailPage } from './Characters/Roster/Detail/CharacterDetailPage';
@@ -41,6 +42,7 @@ function App() {
                         <Route path='/market/items/:itemId' element={<MarketItemPage />} />
                         <Route path='/content' element={<ContentPage />} />
                         <Route path='/welcome' element={<WelcomePage />} />
+                        <Route path='/advisor' element={<AdvisorPage />} />
                         <Route path='/settings' element={<SettingsPage />} />
                         <Route path='/farming' element={<FarmingPage />} />
                         <Route path='/agenda' element={<AgendaPage />} />

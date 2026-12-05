@@ -1,0 +1,121 @@
+using System.ComponentModel;
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using ForeverAtlas.Advisor.Tools.Catalog;
+using ForeverAtlas.Advisor.Tools.WorkspaceReads;
+using ForeverAtlas.Today.Overview;
+using ForeverAtlas.Workspaces;
+using ModelContextProtocol;
+using ModelContextProtocol.Server;
+
+namespace ForeverAtlas.Advisor.Mcp.Loopback;
+
+internal sealed class McpGrant(WorkspaceId workspaceId, byte[] tokenHash, DateTimeOffset expiresAt)
+{
+    public WorkspaceId WorkspaceId { get; } = workspaceId;
+
+    public static McpGrant? Read(IConfigurationSection configuration, TimeProvider clock)
+    {
+        if (!Guid.TryParse(configuration["WorkspaceId"], out var id) || id == Guid.Empty) return null;
+        if (!DateTimeOffset.TryParse(configuration["ExpiresAt"], CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var expiry) ||
+            expiry - clock.GetUtcNow() > TimeSpan.FromDays(30)) return null;
+
+        var token = configuration["Token"];
+        if (token is null || Hash(token) is not { } hash) return null;
+        if (token.Select(char.ToUpperInvariant).Distinct().Count() < 16) return null;
+
+        return new(id, hash, expiry);
+    }
+
+    public bool Allows(HttpRequest request, TimeProvider clock)
+    {
+        var header = request.Headers.Authorization.ToString();
+        return expiresAt > clock.GetUtcNow() && header.Length == 71 && header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) &&
+            Hash(header[7..]) is { } candidate && CryptographicOperations.FixedTimeEquals(tokenHash, candidate);
+    }
+
+    static byte[]? Hash(string? hex) => hex?.Length == 64 && hex.All(Uri.IsHexDigit) ? SHA256.HashData(Convert.FromHexString(hex)) : null;
+}
+
+[McpServerToolType]
+internal sealed class LocalMcpTools(IHttpContextAccessor accessor)
+{
+    [McpServerTool(Name = "get_capability_catalog", ReadOnly = true, Destructive = false, OpenWorld = false, UseStructuredContent = true)]
+    [Description("List the versioned, read-only Forever Atlas capabilities, including planned tools that are not callable.")]
+    public Task<CatalogResponse> Catalog(CancellationToken token) => Read("get_capability_catalog", "", token, (_, _, _) =>
+        Task.FromResult(new CatalogResponse(ToolCatalog.Version, ToolCatalog.Entries)), result => result.Tools.Length);
+
+    [McpServerTool(Name = ToolCatalog.Characters, ReadOnly = true, Destructive = false, OpenWorld = false, UseStructuredContent = true)]
+    [Description("List observed characters in the credential's workspace, with per-section completeness and timestamps.")]
+    public Task<ToolPage<CharacterObservation>> Characters(CancellationToken token, [Description("Zero-based page, 0–99; up to 20 rows.")] int page = 0) =>
+        Paged(ToolCatalog.Characters, page, token, (tools, scope, deadline) => tools.Characters(scope, page, deadline));
+
+    [McpServerTool(Name = ToolCatalog.Character, ReadOnly = true, Destructive = false, OpenWorld = false, UseStructuredContent = true)]
+    [Description("Get one observed character by an ID returned by list_characters, scoped to this credential.")]
+    public Task<CharacterObservation> Character(Guid characterId, CancellationToken token) =>
+        Read(ToolCatalog.Character, characterId.ToString("N"), token, async (tools, scope, deadline) => characterId == Guid.Empty
+            ? throw new McpException("Invalid character ID.")
+            : await tools.Character(scope, characterId, deadline) ?? throw new McpException("Character not found in the authorized workspace."), _ => 1);
+
+    [McpServerTool(Name = ToolCatalog.Inventory, ReadOnly = true, Destructive = false, OpenWorld = false, UseStructuredContent = true)]
+    [Description("Summarize bag and bank observation coverage. Unknown does not mean empty. No item holdings are returned.")]
+    public Task<ToolPage<InventoryObservation>> Inventory(CancellationToken token, [Description("Zero-based page, 0–99; up to 20 rows.")] int page = 0) =>
+        Paged(ToolCatalog.Inventory, page, token, (tools, scope, deadline) => tools.Inventory(scope, page, deadline));
+
+    [McpServerTool(Name = ToolCatalog.Today, ReadOnly = true, Destructive = false, OpenWorld = false, UseStructuredContent = true)]
+    [Description("Read the deterministic Today account summary, including observed time and unknown counts.")]
+    public Task<TodayObservation> Today(CancellationToken token) => Read(ToolCatalog.Today, "", token, async (tools, scope, deadline) =>
+        new TodayObservation(WorkspaceReads.RosterSource, await tools.Today(scope, deadline)), _ => 1);
+
+    [McpServerTool(Name = ToolCatalog.Imports, ReadOnly = true, Destructive = false, OpenWorld = false, UseStructuredContent = true)]
+    [Description("List import metadata for the authorized workspace. No raw import contents are returned.")]
+    public Task<ToolPage<ImportObservation>> Imports(CancellationToken token, [Description("Zero-based page, 0–99; up to 20 rows.")] int page = 0) =>
+        Paged(ToolCatalog.Imports, page, token, (tools, scope, deadline) => tools.Imports(scope, page, deadline));
+
+    Task<ToolPage<T>> Paged<T>(string tool, int page, CancellationToken token,
+        Func<WorkspaceReads, WorkspaceToolScope, CancellationToken, Task<ToolPage<T>>> read) =>
+        Read(tool, page.ToString(CultureInfo.InvariantCulture), token,
+            (tools, scope, deadline) => page is >= 0 and <= WorkspaceReads.MaxPage ? read(tools, scope, deadline) :
+                throw new McpException("Page must be between 0 and 99."), result => result.Items.Length);
+
+    async Task<T> Read<T>(string tool, string input, CancellationToken token,
+        Func<WorkspaceReads, WorkspaceToolScope, CancellationToken, Task<T>> read, Func<T, int> count)
+    {
+        var http = accessor.HttpContext ?? throw new McpException("Not authorized.");
+        var clock = http.RequestServices.GetRequiredService<TimeProvider>();
+        var logger = http.RequestServices.GetRequiredService<ILogger<LocalMcpTools>>();
+        var started = clock.GetTimestamp();
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(input)));
+        var outcome = "Denied";
+        var itemCount = 0;
+        try
+        {
+            if (http.Features.Get<McpGrant>() is not { } grant || !grant.Allows(http.Request, clock)) throw new McpException("Not authorized.");
+            await using var services = http.RequestServices.CreateAsyncScope();
+            var models = services.ServiceProvider.GetRequiredService<IReadModels>();
+            if (await WorkspaceToolAccess.AuthorizeLocalWorkspace(grant.WorkspaceId, models) is not { } scope) throw new McpException("Not authorized.");
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token, http.RequestAborted);
+            deadline.CancelAfter(TimeSpan.FromSeconds(5));
+            outcome = "Invalid";
+            var result = await read(services.ServiceProvider.GetRequiredService<WorkspaceReads>(), scope, deadline.Token);
+            itemCount = count(result);
+            outcome = "Ok";
+            return result;
+        }
+        catch (McpException) { throw; }
+        catch (Exception)
+        {
+            outcome = "Error";
+            throw new McpException("The workspace observation could not be read.");
+        }
+        finally
+        {
+            logger.LogInformation("Local MCP {Tool} catalog {Version} input {InputHash}: {Outcome}, {Count} results in {DurationMs} ms.",
+                tool, ToolCatalog.Version, hash, outcome, itemCount, clock.GetElapsedTime(started).TotalMilliseconds);
+        }
+    }
+}
+
+public sealed record CatalogResponse(string CatalogVersion, CatalogEntry[] Tools);
+public sealed record TodayObservation(string Source, AccountSummary Observation);

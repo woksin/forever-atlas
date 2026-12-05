@@ -18,7 +18,7 @@ export const navigationItems: readonly NavItem[] = [
     { path: '/farming', label: 'Farming', group: NavGroup.Economy, icon: MdGrass },
     { path: '/ledger', label: 'Ledger', group: NavGroup.Economy, icon: MdAccountBalance },
     { path: '/content', label: 'Content', group: NavGroup.Intelligence, icon: MdArticle },
-    { path: '/advisor', label: 'AI advisor', group: NavGroup.Intelligence, icon: MdAutoAwesome, milestone: 'M9', description: 'Optional evidence-grounded assistant. The deterministic app works without it.', tag: 'OPT' },
+    { path: '/advisor', label: 'AI advisor', group: NavGroup.Intelligence, icon: MdAutoAwesome, tag: 'OPT' },
     { path: '/settings', label: 'Settings', group: NavGroup.Intelligence, icon: MdSettings },
 ];
 
