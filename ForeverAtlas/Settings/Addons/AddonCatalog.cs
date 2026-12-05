@@ -32,6 +32,7 @@ public static class AddonCatalog
     public const string Market = "market";
     public const string Guides = "guides";
     internal const string GatherMateImportPath = "/farming#import-gathermate2";
+    internal const string BagSyncImportPath = "/settings#import-bagsync";
 
     static readonly (string[] Folders, KnownAddon Addon)[] Entries =
     [
@@ -41,7 +42,7 @@ public static class AddonCatalog
         (["NovaInstanceTracker"], new("Nova Instance Tracker", "Lockouts and instance entries", "Imports dungeon and raid entries and saved lockouts from the pinned Forever release 2.38.", AdapterStatus.Supported, "Unverified; reference-only Wago release", null, "B-314", "/settings#import-atlas")),
         (["ForeverAlts"], new("Forever Alts", "Alts and inventory", "Character summary, gear, recipes, reputation and lockouts.", AdapterStatus.Planned, "MIT (two repositories exist; confirm which one is installed)", Inventory, "B-318")),
         (["Syndicator", "Baganator"], new("Syndicator / Baganator", "Bags and inventory", "Tracks bags, bank, mail, auctions, guild banks and gold for all characters.", AdapterStatus.Supported, "Unverified", Inventory, "B-313", "/settings#import-syndicator")),
-        (["BagSync"], new("BagSync", "Alts and inventory", "Item counts across characters, gold, currencies and professions.", AdapterStatus.Planned, "Unclassified on GitHub; read the LICENSE", Inventory, "B-313")),
+        (["BagSync"], new("BagSync", "Alts and inventory", "Item counts across characters, gold, currencies and professions.", AdapterStatus.Supported, "Unclassified on GitHub; read the LICENSE", Inventory, "B-313", BagSyncImportPath)),
         (["Altoholic", "Altoholic_Forever", "DataStore"], new("Altoholic (Forever edition)", "Alts and inventory", "Bags, gear, professions, reputations, quests and auctions through DataStore modules.", AdapterStatus.Supported,
             "All Rights Reserved (upstream notice); reference only", Inventory, null, "/settings#import-datastore",
             DataStoreFiles.Revision, "DataStore_CharacterIDs.Set/List; Containers_Characters.Containers and Containers_Banks slots; " +

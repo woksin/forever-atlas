@@ -1,4 +1,4 @@
-# ADR 0027: Save production plan snapshots and track manual progress
+# ADR 0028: Save production plan snapshots and track manual progress
 
 **Status:** Accepted. Extends [ADR 0026](0026-b-production-plan-is-advice.md); production is still advice to follow by hand.
 

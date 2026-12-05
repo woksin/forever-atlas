@@ -62,9 +62,9 @@ public class WorkspaceExportController(
         character.SourceCharacterKey ?? new SourceCharacterKey(character.Id.Value.ToString("N")),
         character.Name, character.Class, character.Race, character.Level, character.Faction, character.LastObservedAt,
         new(Bag(character.Bags), Bag(character.Bank),
-            character.Equipment is { } equipment ? new(equipment.Completeness, equipment.ObservedAt, equipment.Slots) : null,
+            character.Equipment is { } equipment ? new(equipment.Completeness, equipment.ObservedAt, equipment.Slots, equipment.EmptySlots) : null,
             character.Professions is { } professions ? new(professions.Completeness, professions.ObservedAt, professions.Skills) : null,
-            character.Currency is { } currency ? new(currency.Completeness, currency.ObservedAt, currency.Copper) : null,
+            character.Currency is { } currency ? new(currency.Completeness, currency.ObservedAt, currency.Copper, currency.Currencies) : null,
             Mounts: character.Mounts),
         character.Region, character.Ruleset);
 
