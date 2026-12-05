@@ -10,8 +10,8 @@ public record CollectionClaim(CollectionKind Kind, CollectibleId CollectibleId);
 [ReadModel]
 public record PlannedBlock(int? SharedRun, int Minutes, CollectionClaim[] Claims)
 {
-    public static ISubject<IEnumerable<PlannedBlock>> OpportunitiesInWorkspace(WorkspaceId workspaceId, int budgetMinutes, IReadModels rm) =>
+    public static ISubject<IEnumerable<PlannedBlock>> OpportunitiesInWorkspace(WorkspaceId workspaceId, int budgetMinutes, IReadModels rm, ICollectionBlockSource source) =>
         rm.Observe<CollectionGoalBook>(book => book.Id == workspaceId && !book.IsDeleted)
-            .Select(books => OpportunityPlanner.Plan(new ManualBlockSource(), books.SelectMany(book => book.Targets), budgetMinutes))
+            .Select(books => OpportunityPlanner.Plan(source, books.SelectMany(book => book.Targets), budgetMinutes))
             .AsLiveQuery();
 }
