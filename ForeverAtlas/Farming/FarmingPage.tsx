@@ -13,6 +13,7 @@ import { LoadSampleSessions } from './Sessions/Sampling/LoadSampleSessions';
 import { RouteRanking } from './Routes/Ranking/RouteRanking';
 import { GatherMateImport } from './GatherMate/Importing/GatherMateImport';
 import { GatherMateRanking } from './GatherMate/Density/GatherMateRanking';
+import { GatherMateWaypointExport } from './GatherMate/Waypoints/GatherMateWaypointExport';
 import { SessionsInWorkspace } from './Sessions/Journal/Journal';
 import { QueryState } from '../Design/QueryState';
 import { Metric, Money } from '../Design/Planning';
@@ -54,6 +55,7 @@ const FarmingLab = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: bool
             <RouteRanking workspaceId={workspaceId} />
             <GatherMateImport workspaceId={workspaceId} isDemo={isDemo} />
             <GatherMateRanking workspaceId={workspaceId} />
+            {!isDemo && <GatherMateWaypointExport workspaceId={workspaceId} />}
         </>
     );
 };
