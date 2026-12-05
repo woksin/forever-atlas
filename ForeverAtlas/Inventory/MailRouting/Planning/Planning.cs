@@ -5,6 +5,7 @@ using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.MailRouting.Listing;
 using ForeverAtlas.Inventory.Reservations.Listing;
 using ForeverAtlas.Inventory.Restock.Listing;
+using ForeverAtlas.Inventory.OutgoingMail.Transit;
 using ForeverAtlas.Market.Selling.Advisor;
 using ForeverAtlas.Professions.Catalog;
 using ForeverAtlas.Progression.Gear.GearSets;
@@ -33,8 +34,9 @@ public record MailPlan(bool IsDemo, IEnumerable<MailPlanSource> Sources, IEnumer
                 rm.Observe<CharacterGearSets>(sets => sets.WorkspaceId == workspaceId),
                 rm.Observe<ItemReserve>(reserve => reserve.WorkspaceId == workspaceId),
                 rm.Observe<RestockProfile>(profile => profile.WorkspaceId == workspaceId),
-                (rules, characters, plans, gearSets, reserves, restock) => (IEnumerable<MailPlan>)
-                    [MailPlanRules.Compose(new([.. rules], [.. characters], [.. plans], [.. gearSets], [.. reserves], [.. restock]), clock.GetUtcNow())])
+                rm.Observe<CharacterOutgoingMail>(mail => mail.WorkspaceId == workspaceId),
+                (rules, characters, plans, gearSets, reserves, restock, outgoing) => (IEnumerable<MailPlan>)
+                    [MailPlanRules.Compose(new([.. rules], [.. characters], [.. plans], [.. gearSets], [.. reserves], [.. restock], [.. outgoing]), clock.GetUtcNow())])
             .AsLiveQuery();
 }
 
@@ -47,7 +49,8 @@ sealed record MailPlanInputs(
     SavedPlan[] Plans,
     CharacterGearSets[] GearSets,
     ItemReserve[] Reserves,
-    RestockProfile[] RestockProfiles)
+    RestockProfile[] RestockProfiles,
+    CharacterOutgoingMail[] Outgoing)
 {
     internal static async Task<MailPlanInputs> Load(WorkspaceId workspace, IReadModels models) => new(
         [.. await models.Current<MailRoutingRule>(rule => rule.WorkspaceId == workspace)],
@@ -55,7 +58,8 @@ sealed record MailPlanInputs(
         [.. await models.Current<SavedPlan>(plan => plan.WorkspaceId == workspace)],
         [.. await models.Current<CharacterGearSets>(sets => sets.WorkspaceId == workspace)],
         [.. await models.Current<ItemReserve>(reserve => reserve.WorkspaceId == workspace)],
-        [.. await models.Current<RestockProfile>(profile => profile.WorkspaceId == workspace)]);
+        [.. await models.Current<RestockProfile>(profile => profile.WorkspaceId == workspace)],
+        [.. await models.Current<CharacterOutgoingMail>(mail => mail.WorkspaceId == workspace)]);
 }
 
 /// <summary>
@@ -74,12 +78,12 @@ public record MailPlanSource(
 /// </summary>
 /// <param name="Quantity">Observed in bags and bank, less what the source keeps, and for a plan rule at most what the plan still needs. A lower bound when a container is partial.</param>
 /// <param name="InBags">The part of the quantity observed in bags; the rest is in the bank and has to be withdrawn first.</param>
-/// <param name="KeptOnSource">What the source keeps, across all lines of the item: the largest of the rule's keep amount, the workspace reserve and the source's restock target. Bound stacks are kept first.</param>
+/// <param name="KeptOnSource">What the source keeps, across all lines of the item: the largest of the rule's keep amount, the source's share of the workspace reserve and the source's restock target. Bound stacks are kept first.</param>
 /// <param name="Status">Only <see cref="MailLineStatus.Ready"/> is a routing.</param>
 /// <param name="Reason">Why the line is not routed. Empty when it is.</param>
 /// <param name="ScopeBlockers">What is different or unknown between the two characters. Empty when their observed scope matches.</param>
 /// <param name="KeepReason">Which keep amount decided <paramref name="KeptOnSource"/>.</param>
-/// <param name="KeepNote">The earmark of the workspace reserve, when that decided. Otherwise empty.</param>
+/// <param name="KeepNote">The workspace reserve earmark, on the reserve line or when the reserve decided the keep amount. Otherwise empty.</param>
 /// <param name="PlanName">The saved production plan a plan rule follows. Empty for other rules.</param>
 /// <param name="NeededByPlan">What the plan still needs of the item at the destination: its reagent quantity less what the destination's observed bags and bank hold. Null for other rules.</param>
 public record MailPlanLine(
@@ -113,19 +117,19 @@ static class MailPlanRules
     internal static MailPlan Compose(MailPlanInputs inputs, DateTimeOffset now, CharacterId? sourceId = null)
     {
         var characters = inputs.Characters;
+        var outgoingById = inputs.Outgoing.ToDictionary(mail => mail.Id);
         var byId = characters.ToDictionary(character => character.Id);
-        var stock = characters.ToDictionary(character => character.Id, character => ObservedStock.Of(character, now));
+        var stock = characters.ToDictionary(character => character.Id, character => ObservedStock.Of(character, now, outgoingById.GetValueOrDefault(character.Id)));
         var problems = new List<MailRuleProblem>();
         var routes = Routes(inputs.Rules, stock, inputs.Plans, problems);
         var context = new Context(routes, byId,
             SellStock.GearSetItems(new AccountSnapshot(characters, [], [], now), inputs.GearSets),
-            inputs.Reserves.GroupBy(reserve => reserve.ItemId).ToDictionary(group => group.Key, group => group.MaxBy(reserve => reserve.Quantity)!),
+            inputs.Reserves.GroupBy(reserve => reserve.ItemId).ToDictionary(group => group.Key, group => new Reserve(group.MaxBy(reserve => reserve.Quantity)!)),
             inputs.RestockProfiles.SelectMany(profile => profile.Items.Select(item => (Key: (profile.CharacterId, item.ItemId), item.TargetQuantity)))
                 .GroupBy(target => target.Key).ToDictionary(group => group.Key, group => group.Max(target => target.TargetQuantity)));
         var isDemo = characters.Any(character => character.IsDemo);
 
-        // Every character is evaluated, in a fixed order, even when one source is asked for: what a plan still needs
-        // is handed out in that order, so a single source must see what the characters before it already send.
+        // Evaluate every character in the same order for both reserve and plan need, even when only one source is requested.
         var sources = routes.Count == 0 ? Array.Empty<MailPlanSource>() : characters
             .OrderBy(character => character.Name.Value, StringComparer.Ordinal).ThenBy(character => character.Id.Value)
             .Select(character =>
@@ -207,13 +211,19 @@ static class MailPlanRules
         var rule = route.Rule;
         var destination = context.Characters[rule.DestinationId];
         var blockers = string.Join(" ", TransferScope.Blockers(source, destination));
-        var kept = Keep.Of(rule, context.Reserves.GetValueOrDefault(itemId), context.RestockTargets.GetValueOrDefault((source.Id, itemId)));
+        var reserve = context.Reserves.GetValueOrDefault(itemId);
+        var reserved = reserve?.Take(stock.Quantity(itemId)) ?? 0;
+        var earmark = reserve?.Earmark ?? string.Empty;
+        var kept = Keep.Of(rule, reserved, earmark, context.RestockTargets.GetValueOrDefault((source.Id, itemId)));
         MailPlanLine? LineOf(long inBags, long quantity, MailLineStatus status, string reason) =>
             quantity > 0
                 ? new(itemId, quantity, Math.Min(quantity, inBags), kept.Quantity,
                     destination.Id, destination.Name.Value, rule.Id, rule.Name, status, reason, blockers,
-                    kept.Reason, kept.Note, route.PlanName, route.Needed)
+                    kept.Reason, status == MailLineStatus.KeptForReserve ? earmark : kept.Note, route.PlanName, route.Needed)
                 : null;
+
+        if (LineOf(BagsOfKeep(stock, itemId, reserved), reserved, MailLineStatus.KeptForReserve, string.Empty) is { } reservedLine)
+            yield return reservedLine;
 
         if (SellStock.GearSetOf(context.InGearSets, itemId, source.Id) is { } gearSet)
         {
@@ -233,6 +243,20 @@ static class MailPlanRules
         }
     }
 
+    static long BagsOfKeep(ObservedStock stock, int itemId, long keep)
+    {
+        long bags = 0;
+        foreach (var bound in _keptFirst)
+        {
+            if (keep <= 0) break;
+            var inBags = stock.Bags.Quantity(itemId, bound);
+            bags += Math.Min(keep, inBags);
+            keep -= inBags + stock.Bank.Quantity(itemId, bound);
+        }
+
+        return bags;
+    }
+
     static (MailLineStatus Status, string Reason) Judge(bool? bound, string scopeBlockers) => bound switch
     {
         null => (MailLineStatus.BindingUnknown, BindingUnknown),
@@ -245,8 +269,22 @@ static class MailPlanRules
         Dictionary<int, Route> Routes,
         Dictionary<CharacterId, CharacterDetail> Characters,
         Dictionary<int, (CharacterId Owner, string OwnerName, string Set)[]> InGearSets,
-        Dictionary<int, ItemReserve> Reserves,
+        Dictionary<int, Reserve> Reserves,
         Dictionary<(CharacterId CharacterId, int ItemId), int> RestockTargets);
+
+    sealed class Reserve(ItemReserve reserve)
+    {
+        int _remaining = reserve.Quantity;
+
+        internal string Earmark => reserve.Earmark;
+
+        internal int Take(long held)
+        {
+            var taken = (int)Math.Min(held, _remaining);
+            _remaining -= taken;
+            return taken;
+        }
+    }
 
     /// <summary>
     /// Where one item goes. For a plan rule it also holds what the plan still needs, which shrinks as sources are
@@ -276,12 +314,12 @@ static class MailPlanRules
     readonly record struct Keep(int Quantity, MailKeepReason Reason, string Note)
     {
         // The largest amount is kept. MaxBy returns the first of equal amounts, which gives the documented tie order.
-        internal static Keep Of(MailRoutingRule rule, ItemReserve? reserve, int restockTarget)
+        internal static Keep Of(MailRoutingRule rule, int reserved, string earmark, int restockTarget)
         {
             var kept = new Keep[]
             {
                 new(rule.KeepOnSource, MailKeepReason.Rule, string.Empty),
-                new(reserve?.Quantity ?? 0, MailKeepReason.Reserve, reserve?.Earmark ?? string.Empty),
+                new(reserved, MailKeepReason.Reserve, earmark),
                 new(restockTarget, MailKeepReason.RestockTarget, string.Empty)
             }.MaxBy(candidate => candidate.Quantity);
             return kept.Quantity > 0 ? kept : new(0, MailKeepReason.None, string.Empty);

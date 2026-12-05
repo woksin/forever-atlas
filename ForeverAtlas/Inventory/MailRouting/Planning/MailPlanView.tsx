@@ -2,113 +2,139 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { Alert, Box, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { useTranslation } from '@cratis/arc.react';
 import { MailPlan } from './Planning';
 import { SectionCompleteness } from '../../../Accounts/Import/SectionCompleteness';
 import { ItemLabel, type ItemNames } from '../../ItemCatalog/Listing/ItemLabel';
 import { DemoChip } from '../../../Design/Planning';
 import { formatRelative } from '../../../Design/format';
+import { useMessageFormat } from '../../../Localization/useMessageFormat';
+import { inventoryText } from '../../inventoryText';
+import { panelPadding, scrollTableSx } from '../../Design/responsive';
 
 type Source = MailPlan['sources'][number];
 type Line = Source['lines'][number];
 type Age = Source['bags'];
 
-/** Indexed by the MailLineStatus enum. Only 0 (ready) is a routing. */
-const statusLabels = ['Ready to mail', 'Binding unknown – check in game', 'Bound – cannot mail', 'Kept for a gear set', 'Check that mail can reach this character'];
 const ready = 0;
 const bindingUnknown = 1;
 const bound = 2;
+const keptForReserve = 5;
 
-/** Indexed by the MailKeepReason enum: which keep amount was the largest. */
-const keepReasons = ['', 'rule keep amount', 'workspace reserve', 'restock target of this character'];
+/** Localized text of the mail plan. Statuses and keep reasons are indexed by the MailLineStatus and MailKeepReason enums. */
+const useMailPlanText = () => {
+    const { mail: { plan: text } } = useTranslation(inventoryText);
+    const format = useMessageFormat();
+    const quantity = (value: number) => value.toLocaleString(format.locale ?? 'en-US');
 
-const quantity = (value: number) => value.toLocaleString('en-US');
+    const keepLabel = (line: Line) => {
+        const reason = text.keepReasons[Number(line.keepReason)] ?? '';
+        const kept = quantity(line.keptOnSource);
+        if (!reason) return format.fill(text.afterKeeping, { kept });
+        return line.keepNote
+            ? format.fill(text.afterKeepingReasonNote, { kept, reason, note: line.keepNote })
+            : format.fill(text.afterKeepingReason, { kept, reason });
+    };
 
-const keepLabel = (line: Line) => {
-    const reason = keepReasons[Number(line.keepReason)] ?? '';
-    const note = line.keepNote ? ` (${line.keepNote})` : '';
-    return `after keeping ${quantity(line.keptOnSource)}${reason ? `: ${reason}${note}` : ''}`;
+    /** The age of one observation. A container that was never observed, or has no date, stays unknown. */
+    const ageLabel = (age: Age): string => {
+        if (!age.isObserved) return text.ageNever;
+        const when = age.observedAt ? format.fill(text.ageObserved, { when: formatRelative(age.observedAt, undefined, format.locale) }) : text.ageNoDate;
+        const stale = age.knowledge === 'stale' ? text.ageStale : '';
+        return `${when}${stale}${age.completeness === SectionCompleteness.partial ? text.agePartial : ''}`;
+    };
+
+    const where = (line: Line) => {
+        const inBank = line.quantity - line.inBags;
+        if (inBank <= 0) return text.whereBags;
+        return line.inBags <= 0 ? text.whereBank : format.fill(text.whereBoth, { bags: quantity(line.inBags), bank: quantity(inBank) });
+    };
+
+    return { text, format, quantity, keepLabel, ageLabel, where };
 };
 
-/** The age of one observation. A container that was never observed, or has no date, stays unknown. */
-const ageLabel = (age: Age): string => {
-    if (!age.isObserved) return 'unknown – never observed';
-    const when = age.observedAt ? `observed ${formatRelative(age.observedAt)}` : 'observed, age unknown';
-    const stale = age.knowledge === 'stale' ? ', stale' : '';
-    return `${when}${stale}${age.completeness === SectionCompleteness.partial ? ', partial (quantities are a lower bound)' : ''}`;
+const ReserveLocation = ({ line }: { line: Line }) => {
+    const { text, format, quantity } = useMailPlanText();
+    const bank = line.quantity - line.inBags;
+    if (bank <= 0) return text.reserve.bags;
+    if (line.inBags <= 0) return text.reserve.bank;
+    return format.fill(text.reserve.split, { bags: quantity(line.inBags), bank: quantity(bank) });
 };
 
-const where = (line: Line) => {
-    const inBank = line.quantity - line.inBags;
-    if (inBank <= 0) return 'Bags';
-    return line.inBags <= 0 ? 'Bank (withdraw first)' : `${quantity(line.inBags)} bags, ${quantity(inBank)} bank (withdraw first)`;
-};
-
-const Lines = ({ lines, names, label }: { lines: Line[]; names: ItemNames; label: string }) => (
+const Lines = ({ lines, names, label }: { lines: Line[]; names: ItemNames; label: string }) => {
+    const { text, format, quantity, keepLabel, where } = useMailPlanText();
+    return (
     <TableContainer>
-        <Table size='small' aria-label={label}>
+        <Table size='small' aria-label={label} sx={scrollTableSx}>
             <TableHead>
                 <TableRow>
-                    <TableCell>Item</TableCell>
-                    <TableCell align='right'>Quantity</TableCell>
-                    <TableCell>Observed in</TableCell>
-                    <TableCell>Destination</TableCell>
-                    <TableCell>State</TableCell>
+                    <TableCell>{text.headings.item}</TableCell>
+                    <TableCell align='right'>{text.headings.quantity}</TableCell>
+                    <TableCell>{text.headings.observedIn}</TableCell>
+                    <TableCell>{text.headings.destination}</TableCell>
+                    <TableCell>{text.headings.state}</TableCell>
                 </TableRow>
             </TableHead>
             <TableBody>
-                {lines.map(line => (
-                    <TableRow key={`${line.itemId}:${Number(line.status)}`}>
-                        <TableCell><ItemLabel itemId={line.itemId} names={names} /></TableCell>
+                {lines.map(line => {
+                    const status = Number(line.status);
+                    const reserveLine = status === keptForReserve;
+                    return <TableRow key={`${line.itemId}:${status}`}>
+                        <TableCell component='th' scope='row'><ItemLabel itemId={line.itemId} names={names} /></TableCell>
                         <TableCell align='right'>
                             {quantity(line.quantity)}
-                            {line.keptOnSource > 0 && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{keepLabel(line)}</Typography>}
-                            {line.neededByPlan != null && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>needed by plan {line.planName}: {quantity(line.neededByPlan)}</Typography>}
+                            {!reserveLine && line.keptOnSource > 0 && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{keepLabel(line)}</Typography>}
+                            {line.neededByPlan != null && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{format.fill(text.neededByPlan, { plan: line.planName, quantity: quantity(line.neededByPlan) })}</Typography>}
                         </TableCell>
-                        <TableCell>{where(line)}</TableCell>
+                        <TableCell>{reserveLine ? <ReserveLocation line={line} /> : where(line)}</TableCell>
                         <TableCell>
                             {line.destinationName}
-                            {line.ruleName && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>Rule: {line.ruleName}</Typography>}
+                            {line.ruleName && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{format.fill(text.rule, { name: line.ruleName })}</Typography>}
                         </TableCell>
                         <TableCell>
-                            <Chip size='small' variant={Number(line.status) === ready ? 'filled' : 'outlined'} color={Number(line.status) === ready ? 'success' : 'warning'}
-                                label={statusLabels[Number(line.status)] ?? 'Unknown'} />
-                            {line.reason && Number(line.status) !== bindingUnknown && Number(line.status) !== bound && <Typography variant='caption' sx={{ display: 'block' }}>{line.reason}</Typography>}
-                            {line.scopeBlockers && line.scopeBlockers !== line.reason && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{line.scopeBlockers}</Typography>}
+                            <Chip size='small' variant={status === ready ? 'filled' : 'outlined'} color={status === ready ? 'success' : 'warning'}
+                                label={reserveLine ? text.reserve.held : text.statuses[status] ?? text.statusUnknown} />
+                            {reserveLine && line.keepNote && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{line.keepNote}</Typography>}
+                            {line.reason && status !== bindingUnknown && status !== bound && <Typography variant='caption' sx={{ display: 'block' }}>{line.reason}</Typography>}
+                            {!reserveLine && line.scopeBlockers && line.scopeBlockers !== line.reason && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{line.scopeBlockers}</Typography>}
                         </TableCell>
-                    </TableRow>
-                ))}
+                    </TableRow>;
+                })}
             </TableBody>
         </Table>
     </TableContainer>
-);
+    );
+};
 
 const SourceCard = ({ source, names }: { source: Source; names: ItemNames }) => {
+    const { text, format, ageLabel } = useMailPlanText();
     const toMail = source.lines.filter(line => Number(line.status) === ready);
     const notRouted = source.lines.filter(line => Number(line.status) !== ready);
     return (
-        <Paper component='article' variant='outlined' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
+        <Paper component='article' variant='outlined' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Typography variant='subtitle1' component='h3'>{source.characterName}</Typography>
-            <Typography variant='body2' color='text.secondary'>Bags: {ageLabel(source.bags)}. Bank: {ageLabel(source.bank)}.</Typography>
+            <Typography variant='body2' color='text.secondary'>{format.fill(text.sourceAges, { bags: ageLabel(source.bags), bank: ageLabel(source.bank) })}</Typography>
             {(!source.bags.isObserved || !source.bank.isObserved) && (
                 <Alert severity='warning' variant='outlined'>
-                    {!source.bags.isObserved && !source.bank.isObserved ? 'Bags and bank were' : !source.bags.isObserved ? 'Bags were' : 'The bank was'} never observed for this character, so matching items there are unknown, not absent.
+                    {!source.bags.isObserved && !source.bank.isObserved ? text.neverBoth : !source.bags.isObserved ? text.neverBags : text.neverBank}
                 </Alert>
             )}
             {toMail.length > 0 && <>
-                <Typography variant='subtitle2' component='h4'>To mail</Typography>
-                <Lines lines={toMail} names={names} label={`Items ${source.characterName} can mail`} />
+                <Typography variant='subtitle2' component='h4'>{text.toMail}</Typography>
+                <Lines lines={toMail} names={names} label={format.fill(text.toMailAria, { name: source.characterName })} />
             </>}
             {notRouted.length > 0 && <>
-                <Typography variant='subtitle2' component='h4'>Matched, not routed</Typography>
-                <Lines lines={notRouted} names={names} label={`Matched items of ${source.characterName} that are not routed`} />
+                <Typography variant='subtitle2' component='h4'>{text.notRouted}</Typography>
+                <Lines lines={notRouted} names={names} label={format.fill(text.notRoutedAria, { name: source.characterName })} />
             </>}
-            {source.lines.length === 0 && <Typography variant='body2' color='text.secondary'>No observed item here matches a rule.</Typography>}
+            {source.lines.length === 0 && <Typography variant='body2' color='text.secondary'>{text.noMatch}</Typography>}
         </Paper>
     );
 };
 
 /** The mail plan: per character, what its observed bags and bank hold that a rule sends elsewhere. */
 export const MailPlanView = ({ plan, names }: { plan: MailPlan; names: ItemNames }) => {
+    const { text } = useMailPlanText();
     const lines = plan.sources.flatMap(source => source.lines);
     const anyBindingUnknown = lines.some(line => Number(line.status) === bindingUnknown);
     return (
@@ -116,16 +142,16 @@ export const MailPlanView = ({ plan, names }: { plan: MailPlan; names: ItemNames
             <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
                 {plan.isDemo && <DemoChip />}
                 <Typography variant='body2' color='text.secondary'>
-                    Computed from observed bags and bank each time it is shown. Atlas mails nothing; follow it by hand. Items in mail, in auction listings or equipped are never sources. Each source keeps the largest of the rule's keep amount, the workspace reserve and its own restock target. A plan rule sends at most what the plan still needs after what the destination holds, handed out in the order the characters are listed. Postage is not shown: no cost is observed.
+                    {text.explanation}
                 </Typography>
             </Box>
             {anyBindingUnknown && (
                 <Alert severity='info' variant='outlined'>
-                    Binding is only known for bags and bank exported by the Forever Atlas addon on a game client that reports it. Stacks from any other source, or from an older export, are listed as “binding unknown – check in game” and are not marked ready to mail. Atlas does not guess binding from the item.
+                    {text.bindingUnknown}
                 </Alert>
             )}
             {plan.sources.length === 0
-                ? <Typography color='text.secondary'>No observed item matches a routing rule.</Typography>
+                ? <Typography color='text.secondary'>{text.noRules}</Typography>
                 : plan.sources.map(source => <SourceCard key={source.characterId.toString()} source={source} names={names} />)}
         </Box>
     );

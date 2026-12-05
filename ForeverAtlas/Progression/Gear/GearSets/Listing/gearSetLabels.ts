@@ -4,9 +4,9 @@
 /** Indexed by the GearSetAddon enum. */
 export const gearSetAddons = ['ItemRack', 'Outfitter'];
 
-/** Indexed by the GearSetItemPlace enum. */
-const places = ['Set leaves this slot empty', 'Equipped', 'In bags', 'In bank', 'In mail', 'Not found in observed bags/bank'];
+/** Indexed by the GearSetItemPlace enum: the localized labels in wire order. */
+export const placeLabels = (places: Record<string, string>): string[] => Object.values(places);
 
 export const notFoundPlace = 5;
 
-export const placeLabel = (place: unknown): string => places[Number(place)] ?? 'Unknown';
+export const placeLabel = (places: Record<string, string>, place: unknown, unknown: string): string => placeLabels(places)[Number(place)] ?? unknown;

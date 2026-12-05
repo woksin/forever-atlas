@@ -24,7 +24,7 @@ export const WorkspaceDeletion = ({ id, name }: { id: Guid; name: string }) => {
         setConfirmation('');
     };
     return (
-        <Stack gap={1.5} alignItems='start'>
+        <Stack gap={1.5} alignItems={{ xs: 'stretch', sm: 'start' }}>
             <Alert severity='warning'>{format.fill(text.warning, { name })}</Alert>
             <Typography variant='body2'>{text.erasure}</Typography>
             <TextField label={text.confirmLabel} size='small' value={confirmation} onChange={event => setConfirmation(event.target.value)} disabled={state === 'deleting' || state === 'done'} />

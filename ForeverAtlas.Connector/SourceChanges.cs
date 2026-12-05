@@ -8,16 +8,17 @@ internal sealed class SourceChanges : IDisposable
     readonly List<FileSystemWatcher> _watchers = [];
     readonly SemaphoreSlim _pending = new(0, 1);
 
-    internal SourceChanges(IEnumerable<string> paths)
+    internal SourceChanges(IEnumerable<(string Path, bool ReviseOnError)> sources)
     {
-        foreach (var path in paths.Distinct(LocalFiles.PathComparer)) Watch(path);
+        foreach (var group in sources.GroupBy(source => source.Path, LocalFiles.PathComparer))
+            Watch(group.Key, group.Any(source => source.ReviseOnError));
     }
 
     internal long Revision(string path) => _revisions.GetValueOrDefault(path);
 
     internal Task<bool> Wait(TimeSpan timeout, CancellationToken cancellationToken) => _pending.WaitAsync(timeout, cancellationToken);
 
-    void Watch(string path)
+    void Watch(string path, bool reviseOnError)
     {
         FileSystemWatcher? watcher = null;
         try
@@ -30,7 +31,7 @@ internal sealed class SourceChanges : IDisposable
             watcher.Created += (_, _) => Wake(path);
             watcher.Deleted += (_, _) => Wake(path);
             watcher.Renamed += (_, _) => Wake(path);
-            watcher.Error += (_, _) => Wake(path);
+            watcher.Error += (_, _) => Signal(path, reviseOnError);
             watcher.EnableRaisingEvents = true;
             _watchers.Add(watcher);
         }
@@ -41,9 +42,11 @@ internal sealed class SourceChanges : IDisposable
         }
     }
 
-    void Wake(string path)
+    void Wake(string path) => Signal(path, true);
+
+    void Signal(string path, bool revise)
     {
-        _revisions.AddOrUpdate(path, 1, (_, revision) => revision + 1);
+        if (revise) _revisions.AddOrUpdate(path, 1, (_, revision) => revision + 1);
         try { _pending.Release(); }
         catch (SemaphoreFullException) { }
         catch (ObjectDisposedException) { }

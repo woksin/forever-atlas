@@ -3,6 +3,7 @@
 
 import { MenuItem, TextField } from '@mui/material';
 import { MarketOption } from './MarketOption';
+import { useMarketFormat } from './useMarketFormat';
 
 export interface MarketSelectorProps {
     markets: MarketOption[];
@@ -11,17 +12,20 @@ export interface MarketSelectorProps {
 }
 
 /** Chooses the single market scope shown. Region, ruleset and house are always spelled out. */
-export const MarketSelector = ({ markets, selected, onSelect }: MarketSelectorProps) => (
+export const MarketSelector = ({ markets, selected, onSelect }: MarketSelectorProps) => {
+    const { text } = useMarketFormat();
+    return (
     <TextField
         select
         size='small'
-        label='Market (region · ruleset · house)'
+        label={text.selector.label}
         value={selected?.key ?? ''}
         onChange={event => onSelect(event.target.value)}
-        sx={{ minWidth: 280 }}
+        sx={{ minWidth: { sm: 280 }, width: { xs: '100%', sm: 'auto' } }}
     >
         {markets.map(market => (
-            <MenuItem key={market.key} value={market.key}>{market.label}{market.isFixture ? ' — fixture' : ''}</MenuItem>
+            <MenuItem key={market.key} value={market.key}>{market.label}{market.isFixture ? text.fixture.suffix : ''}</MenuItem>
         ))}
     </TextField>
-);
+    );
+};

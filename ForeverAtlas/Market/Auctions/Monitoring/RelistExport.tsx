@@ -3,6 +3,8 @@
 
 import { Button, Stack, Typography } from '@mui/material';
 import { useState } from 'react';
+import { stackedFormSx } from '../../../Design/responsive';
+import { useAuctionLabels } from './useAuctionLabels';
 import { OwnAuction } from './Monitoring';
 import { relistUnitCopper } from './relistPrice';
 
@@ -33,6 +35,7 @@ const toTsv = ({ rows, step }: RelistExportProps) => {
 };
 
 export const RelistExport = (props: RelistExportProps) => {
+    const { text } = useAuctionLabels();
     const [status, setStatus] = useState<string>();
     if (!props.rows.some(row => relistUnitCopper(row, props.step) !== undefined)) {
         return status ? <Typography variant='caption' role='status'>{status}</Typography> : null;
@@ -40,7 +43,7 @@ export const RelistExport = (props: RelistExportProps) => {
 
     const currentTsv = () => {
         const tsv = toTsv(props);
-        if (!tsv) setStatus('No suggestions are still current.');
+        if (!tsv) setStatus(text.relist.none);
         return tsv;
     };
 
@@ -49,9 +52,9 @@ export const RelistExport = (props: RelistExportProps) => {
         if (!tsv) return;
         try {
             await navigator.clipboard.writeText(tsv);
-            setStatus('Copied relist suggestions.');
+            setStatus(text.relist.copied);
         } catch {
-            setStatus('Could not copy relist suggestions. Download the TSV instead.');
+            setStatus(text.relist.copyFailed);
         }
     };
 
@@ -72,12 +75,12 @@ export const RelistExport = (props: RelistExportProps) => {
     };
 
     return (
-        <Stack spacing={1} aria-label='Export relist suggestions'>
-            <Stack direction='row' spacing={1} useFlexGap flexWrap='wrap'>
-                <Button size='small' variant='outlined' onClick={copy}>Copy suggestions as TSV</Button>
-                <Button size='small' variant='outlined' onClick={download}>Download TSV</Button>
+        <Stack spacing={1} role='group' aria-label={text.relist.group}>
+            <Stack direction='row' spacing={1} useFlexGap flexWrap='wrap' sx={stackedFormSx}>
+                <Button size='small' variant='outlined' onClick={copy}>{text.relist.copy}</Button>
+                <Button size='small' variant='outlined' onClick={download}>{text.relist.download}</Button>
             </Stack>
-            <Typography variant='caption' color='text.secondary'>Suggestions only, in copper. Character names are not included.</Typography>
+            <Typography variant='caption' color='text.secondary'>{text.relist.note}</Typography>
             {status && <Typography variant='caption' role='status'>{status}</Typography>}
         </Stack>
     );

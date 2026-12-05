@@ -94,6 +94,7 @@ public record ImportPreview(AccountExport Export, bool AlreadyImported, IEnumera
         new("Bags", sections.Bags?.Completeness ?? SectionCompleteness.Unknown, sections.Bags?.ObservedAt),
         new("Bank", sections.Bank?.Completeness ?? SectionCompleteness.Unknown, sections.Bank?.ObservedAt),
         new("Mail", sections.Mail?.Completeness ?? SectionCompleteness.Unknown, sections.Mail?.ObservedAt),
+        .. sections.OutgoingMail is { } outgoing ? new[] { new ImportPreviewSection("outgoingMail", outgoing.Completeness, outgoing.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         new("Auctions", sections.Auctions?.Completeness ?? SectionCompleteness.Unknown, sections.Auctions?.ObservedAt),
         .. sections.AuctionMail is { } auctionMail ? new[] { new ImportPreviewSection("Auction invoices", auctionMail.Completeness, auctionMail.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         new("Equipment", sections.Equipment?.Completeness ?? SectionCompleteness.Unknown, sections.Equipment?.ObservedAt),

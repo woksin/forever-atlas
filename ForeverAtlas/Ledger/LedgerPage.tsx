@@ -29,6 +29,7 @@ import { useCharacterFilter } from '../Characters/Filter/useCharacterFilter';
 import { CharacterFilterSelect } from '../Characters/Filter/CharacterFilterSelect';
 import { useCommandRunner } from '../Farming/useCommandRunner';
 import { formatInstant, formatOptionalCopper, formatSignedCopper } from '../Farming/money';
+import { panelPadding, scrollTableSx } from '../Design/responsive';
 
 const Figure = ({ label, value, note }: { label: string; value: string; note?: ReactNode }) => (
     <Paper variant='outlined' sx={{ p: 1.5, minWidth: 190, flexGrow: 1 }}>
@@ -110,11 +111,11 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                             <VendorFloorFigure workspaceId={workspaceId} />
                         </Box>
 
-                        <Paper variant='outlined' component='section' aria-labelledby='ledger-characters-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
+                        <Paper variant='outlined' component='section' aria-labelledby='ledger-characters-title' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Typography id='ledger-characters-title' variant='h2' component='h2'>{text.perCharacter}</Typography>
                             {shownTotals.length === 0 ? <Typography color='text.secondary'>{text.noCashFlows}</Typography> : (
                                 <TableContainer>
-                                    <Table size='small' aria-label={text.totalsAria}>
+                                    <Table size='small' aria-label={text.totalsAria} sx={scrollTableSx}>
                                         <TableHead>
                                             <TableRow>{text.totalsHeadings.map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
                                         </TableHead>
@@ -135,7 +136,7 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                         </Paper>
 
                         {statement.byCategory.length > 0 && (
-                            <Paper variant='outlined' component='section' aria-labelledby='ledger-categories-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
+                            <Paper variant='outlined' component='section' aria-labelledby='ledger-categories-title' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1 }}>
                                 <Typography id='ledger-categories-title' variant='h2' component='h2'>{text.byCategory}</Typography>
                                 <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
                                     {statement.byCategory.map(total => (
@@ -149,11 +150,11 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                             </Paper>
                         )}
 
-                        <Paper variant='outlined' component='section' aria-labelledby='ledger-lines-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
+                        <Paper variant='outlined' component='section' aria-labelledby='ledger-lines-title' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Typography id='ledger-lines-title' variant='h2' component='h2'>{text.realizedFlows}</Typography>
                             {shownLines.length === 0 ? <Typography color='text.secondary'>{text.nothingRecorded}</Typography> : (
                                 <TableContainer>
-                                    <Table size='small' aria-label={text.realizedFlows}>
+                                    <Table size='small' aria-label={text.realizedFlows} sx={scrollTableSx}>
                                         <TableHead>
                                             <TableRow>{text.flowHeadings.map((h, index) => <TableCell key={index}>{h}</TableCell>)}</TableRow>
                                         </TableHead>
@@ -196,7 +197,7 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
             <GoldGoalsPanel workspaceId={workspaceId} characters={characters} />
             <GoldHistoryPanel workspaceId={workspaceId} characters={characters} />
             <ReconciliationPanel workspaceId={workspaceId} characters={characters} />
-            <Paper variant='outlined' component='section' aria-labelledby='ledger-record-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <Paper variant='outlined' component='section' aria-labelledby='ledger-record-title' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 <Typography id='ledger-record-title' variant='h2' component='h2'>{text.recordTitle}</Typography>
                 <RecordEntryForm workspaceId={workspaceId} characters={characters} />
             </Paper>

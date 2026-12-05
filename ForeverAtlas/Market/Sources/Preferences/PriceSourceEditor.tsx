@@ -4,12 +4,14 @@
 import { useState } from 'react';
 import { Guid } from '@cratis/fundamentals';
 import { Alert, Box, Button, TextField, Typography } from '@mui/material';
+import { stackedFormSx } from '../../../Design/responsive';
 import { QueryState } from '../../../Design/QueryState';
 import { useCommandRunner } from '../../../Design/useCommandRunner';
+import { useSourcesLabels } from '../useSourcesLabels';
 import { PriceSourceOption, PriceSourceOptions, PriceSourcePreferenceForWorkspace, PriceSourceRule, SetPriceSourcePreference } from './Preferences';
 
 const defaultAgeHours = '24';
-const rowLayout = { display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' };
+const rowLayout = { display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center', ...stackedFormSx };
 
 interface DraftRule { providerId: string; hours: string }
 
@@ -27,25 +29,29 @@ interface PreferenceRowProps {
 }
 
 const PreferenceRow = ({ rule, option, busy, first, last, onMove, onChange, onRemove }: PreferenceRowProps) => {
+    const { text: sources, format } = useSourcesLabels();
+    const text = sources.preference;
     const name = option?.name ?? rule.providerId;
     return <Box component='li' sx={{ mb: 1 }}>
         <Box sx={rowLayout}>
-            <Typography sx={{ minWidth: 175 }}>{name}{option?.isFixture ? ' (synthetic)' : ''}</Typography>
-            <TextField type='number' size='small' label={`Max age (hours): ${name}`} value={rule.hours} disabled={busy}
+            <Typography sx={{ minWidth: { sm: 175 } }}>{name}{option?.isFixture ? text.synthetic : ''}</Typography>
+            <TextField type='number' size='small' label={format.fill(text.maxAge, { name })} value={rule.hours} disabled={busy}
                 error={!validAge(Number(rule.hours))} onChange={event => onChange(event.target.value)} />
-            <Button aria-label={`Move ${name} up`} disabled={busy || first} onClick={() => onMove(-1)}>Up</Button>
-            <Button aria-label={`Move ${name} down`} disabled={busy || last} onClick={() => onMove(1)}>Down</Button>
-            <Button aria-label={`Remove ${name}`} disabled={busy} onClick={onRemove}>Remove</Button>
+            <Button aria-label={format.fill(text.moveUpLabel, { name })} disabled={busy || first} onClick={() => onMove(-1)}>{text.up}</Button>
+            <Button aria-label={format.fill(text.moveDownLabel, { name })} disabled={busy || last} onClick={() => onMove(1)}>{text.down}</Button>
+            <Button aria-label={format.fill(text.removeLabel, { name })} disabled={busy} onClick={onRemove}>{text.remove}</Button>
         </Box>
     </Box>;
 };
 
 const PreferenceForm = ({ workspaceId, options, saved }: { workspaceId: Guid; options: PriceSourceOption[]; saved?: PriceSourceRule[] }) => {
+    const { text: sourceLabels, format } = useSourcesLabels();
+    const text = sourceLabels.preference;
     const [sources, setSources] = useState<DraftRule[]>(() => saved
         ? saved.map(rule => ({ providerId: rule.providerId, hours: String(rule.maxAgeHours) }))
         : options.filter(option => !option.isFixture).map(option => ({ providerId: option.providerId, hours: defaultAgeHours })));
     const [command] = SetPriceSourcePreference.use();
-    const { busy, errors, succeeded, run } = useCommandRunner('Could not save the price source preference.');
+    const { busy, errors, succeeded, run } = useCommandRunner(text.fallback);
     const save = (useDefault: boolean) => run(() => {
         command.workspaceId = workspaceId;
         command.useDefault = useDefault;
@@ -62,11 +68,8 @@ const PreferenceForm = ({ workspaceId, options, saved }: { workspaceId: Guid; op
     const available = options.filter(option => !sources.some(rule => rule.providerId === option.providerId));
 
     return <Box sx={{ display: 'grid', gap: 1 }}>
-        <Typography role='status'>{saved ? 'Using a custom price source order.' : 'Using default price selection. The draft below has not been applied.'}</Typography>
-        <Typography variant='body2' color='text.secondary'>
-            Workshop and skill paths use the first ranked source with a usable quote within its age limit. Unranked sources are not used in custom mode.
-            Vendor sell values and your own listings are separate evidence, not auction quotes. Adding the synthetic fixture explicitly allows it at that rank.
-        </Typography>
+        <Typography role='status'>{saved ? text.custom : text.default}</Typography>
+        <Typography variant='body2' color='text.secondary'>{text.explanation}        </Typography>
         <Box component='ol' sx={{ my: 0, pl: 3 }}>
             {sources.map((rule, index) => <PreferenceRow key={rule.providerId} rule={rule}
                 option={options.find(candidate => candidate.providerId === rule.providerId)} busy={busy}
@@ -76,17 +79,17 @@ const PreferenceForm = ({ workspaceId, options, saved }: { workspaceId: Guid; op
                 onRemove={() => setSources(current => current.filter(item => item.providerId !== rule.providerId))} />)}
         </Box>
         {available.length > 0 && <Box sx={rowLayout}>
-            <Typography variant='body2'>Unranked:</Typography>
+            <Typography variant='body2'>{text.unranked}</Typography>
             {available.map(option => <Button key={option.providerId} disabled={busy}
                 onClick={() => setSources(current => [...current, { providerId: option.providerId, hours: defaultAgeHours }])}>
-                Add {option.name}{option.isFixture ? ' (synthetic)' : ''}
+                {format.fill(text.add, { name: option.name })}{option.isFixture ? text.synthetic : ''}
             </Button>)}
         </Box>}
         <Box sx={rowLayout}>
-            <Button variant='contained' disabled={busy || !canSave} onClick={() => save(false)}>Save custom order</Button>
-            <Button disabled={busy || !saved} onClick={() => save(true)}>Restore default</Button>
+            <Button variant='contained' disabled={busy || !canSave} onClick={() => save(false)}>{text.saveCustom}</Button>
+            <Button disabled={busy || !saved} onClick={() => save(true)}>{text.restoreDefault}</Button>
         </Box>
-        {succeeded && <Typography variant='body2' role='status'>Preference change accepted.</Typography>}
+        {succeeded && <Typography variant='body2' role='status'>{text.accepted}</Typography>}
         {errors.map(error => <Alert key={error} severity='error'>{error}</Alert>)}
     </Box>;
 };

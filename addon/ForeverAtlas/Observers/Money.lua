@@ -13,27 +13,32 @@ end
 
 local function captureCurrencies()
     local size, modern, link = currencyAPIs()
+    local legacy = ns.Value(GetCurrencyListInfo, "function")
+    if not (modern or (legacy and link)) then return end
     local count = ns.Integer(ns.Read(size, "number"), 0)
     if not count then return end
     local currencies, seen = {}, {}
     for i = 1, math.min(count, 200) do
-        local id, quantity
+        local id, quantity, name, maxQuantity
         if modern then
             local info = ns.Read(modern, "table", i)
             if info and ns.Value(info.isHeader, "boolean") == false then
                 id = ns.Integer(info.currencyID, 1) or ns.LinkID(ns.Read(link, "string", i), "currency")
                 quantity = ns.Integer(info.quantity, 0)
+                name = ns.Plain(info.name, 200)
+                maxQuantity = ns.Integer(info.maxQuantity, 1)
             end
         else
-            local ok, _, header, _, _, _, amount = ns.Call(GetCurrencyListInfo, i)
+            local ok, label, header, _, _, _, amount = ns.Call(legacy, i)
             if ok and ns.Value(header, "boolean") == false then
                 id = ns.LinkID(ns.Read(link, "string", i), "currency")
                 quantity = ns.Integer(amount, 0)
+                name = ns.Plain(label, 200)
             end
         end
         if id and quantity and not seen[id] then
             seen[id] = true
-            currencies[#currencies + 1] = { currencyId = id, quantity = quantity }
+            currencies[#currencies + 1] = { currencyId = id, name = name, quantity = quantity, maxQuantity = maxQuantity }
         end
     end
     -- Only visible list rows are observed. Never expand headers to enumerate balances.

@@ -61,7 +61,7 @@ export const designText = defineTranslations('en', {
             'auction': 'Auksjon',
             'owned-vendor-floor': 'I beholdningen, verdsatt til salgspris hos forhandler',
             'craft': 'Laget av materialer',
-            'disenchant': 'Avfortrylling',
+            'disenchant': 'Disenchant',
         },
         fixture: {
             catalog: 'Katalog',

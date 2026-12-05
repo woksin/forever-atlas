@@ -6,6 +6,8 @@ import { Alert, Box, Button, MenuItem, TextField, Typography } from '@mui/materi
 import { Guid } from '@cratis/fundamentals';
 import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directory';
 import { QueryState } from '../../Design/QueryState';
+import { stackedFormSx } from '../../Design/responsive';
+import { useSellLabels } from './useSellLabels';
 import { useRefreshOn } from '../../Design/useRefreshOn';
 import { useAccountRevision } from '../../Inventory/Holdings/useAccountRevision';
 import { SavedPlansInWorkspace } from '../../Workshop/Production/Listing/Listing';
@@ -18,6 +20,7 @@ import { SellResults } from './Advisor/SellResults';
 import { SellDecision } from './Advisor/SellDecision';
 
 export const SellAdvisorPanel = ({ workspaceId }: { workspaceId: Guid }) => {
+    const { text, format } = useSellLabels();
     const [selected, setSelected] = useState('');
     const [decision, setDecision] = useState('');
     const [location, setLocation] = useState('');
@@ -42,30 +45,30 @@ export const SellAdvisorPanel = ({ workspaceId }: { workspaceId: Guid }) => {
         (!term || row.itemName.toLowerCase().includes(term) || String(row.itemId).includes(term)));
 
     return <Box sx={{ display: 'grid', gap: 2 }}>
-        <Typography variant='h2'>Sell or keep</Typography>
-        <Alert severity='info'>Review bag, bank and counted mail snapshots for the selected workspace. A recommendation is not a sale. Verify the exact stack, tradeability and fees in game. Refresh after importing prices or to recheck freshness.</Alert>
-        <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
-            <TextField select label='Character' value={characterId?.toString() ?? ''} onChange={event => setSelected(event.target.value)} sx={{ minWidth: 200 }}>
-                <MenuItem value=''>All characters</MenuItem>
+        <Typography variant='h2'>{text.panel.title}</Typography>
+        <Alert severity='info'>{text.panel.note}</Alert>
+        <Box role='group' aria-label={text.panel.filters} sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', ...stackedFormSx }}>
+            <TextField select label={text.panel.character} value={characterId?.toString() ?? ''} onChange={event => setSelected(event.target.value)} sx={{ minWidth: { sm: 200 } }}>
+                <MenuItem value=''>{text.panel.allCharacters}</MenuItem>
                 {characters.data.map(character => <MenuItem key={character.id.toString()} value={character.id.toString()}>
-                    {character.name} · {character.id.toString().slice(0, 8)}
+                    {format.fill(text.panel.characterOption, { name: character.name, id: character.id.toString().slice(0, 8) })}
                 </MenuItem>)}
             </TextField>
-            <TextField select label='Advice' value={decision} onChange={event => setDecision(event.target.value)} sx={{ minWidth: 150 }}>
-                <MenuItem value=''>All advice</MenuItem>
-                <MenuItem value={String(SellDecision.keep)}>Keep</MenuItem>
-                <MenuItem value={String(SellDecision.post)}>Post</MenuItem>
-                <MenuItem value={String(SellDecision.vendor)}>Vendor</MenuItem>
-                <MenuItem value={String(SellDecision.unknown)}>Unknown</MenuItem>
+            <TextField select label={text.panel.advice} value={decision} onChange={event => setDecision(event.target.value)} sx={{ minWidth: { sm: 150 } }}>
+                <MenuItem value=''>{text.panel.allAdvice}</MenuItem>
+                <MenuItem value={String(SellDecision.keep)}>{text.decision.keep}</MenuItem>
+                <MenuItem value={String(SellDecision.post)}>{text.decision.post}</MenuItem>
+                <MenuItem value={String(SellDecision.vendor)}>{text.decision.vendor}</MenuItem>
+                <MenuItem value={String(SellDecision.unknown)}>{text.decision.unknown}</MenuItem>
             </TextField>
-            <TextField select label='Stock location' value={location} onChange={event => setLocation(event.target.value)} sx={{ minWidth: 155 }}>
-                <MenuItem value=''>All locations</MenuItem>
-                <MenuItem value='bags'>Bags</MenuItem><MenuItem value='bank'>Bank</MenuItem><MenuItem value='mail'>Counted mail</MenuItem>
+            <TextField select label={text.panel.location} value={location} onChange={event => setLocation(event.target.value)} sx={{ minWidth: { sm: 155 } }}>
+                <MenuItem value=''>{text.panel.allLocations}</MenuItem>
+                <MenuItem value='bags'>{text.location.bags}</MenuItem><MenuItem value='bank'>{text.location.bank}</MenuItem><MenuItem value='mail'>{text.location.mail}</MenuItem>
             </TextField>
-            <TextField label='Item name or ID' value={item} onChange={event => setItem(event.target.value)} />
-            <Button disabled={advice.isPerforming} onClick={() => refresh(request)}>Refresh advice</Button>
+            <TextField label={text.panel.item} value={item} onChange={event => setItem(event.target.value)} />
+            <Button disabled={advice.isPerforming} onClick={() => refresh(request)}>{text.panel.refresh}</Button>
         </Box>
-        <QueryState {...advice} isEmpty={advice.hasData && visible.length === 0} emptyMessage='No observed stacks match these filters.'>
+        <QueryState {...advice} isEmpty={advice.hasData && visible.length === 0} emptyMessage={text.panel.empty}>
             <SellResults rows={visible} />
         </QueryState>
         <QueryState {...settings}>

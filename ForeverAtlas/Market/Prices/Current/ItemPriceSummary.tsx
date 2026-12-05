@@ -11,7 +11,7 @@ import { isItemIdLabel, ItemLabel, useItemNames } from '../../../Inventory/ItemC
 import { ConfidenceChip, FixtureChip, FreshnessChip } from '../../MarketChips';
 import { WatchedItem } from '../../WatchedItem';
 import { WhereToGetIt } from '../../../Farming/LootLog/Listing/WhereToGetIt';
-import { categoryLabel, formatDateTime, formatPercent, formatPrice, formatQuantity } from '../../marketFormat';
+import { usePricesLabels } from '../usePricesLabels';
 
 export interface ItemPriceSummaryProps {
     marketKey: string;
@@ -34,12 +34,13 @@ const Metric = ({ label, value, hint }: { label: string; value: ReactNode; hint:
 
 /** Live current price of one item in one market scope, with the method and evidence behind each number. */
 export const ItemPriceSummary = ({ marketKey, itemId, watched, actions, children, itemWorkspaceId }: ItemPriceSummaryProps) => {
+    const { text, format, price: formatPrice, quantity: formatQuantity, percent: formatPercent, dateTime: formatDateTime, categoryLabel, plainPercent } = usePricesLabels();
     const [result] = PriceForItem.when(!!marketKey && itemId > 0).use({ marketKey, itemId });
     const names = useItemNames(itemWorkspaceId);
     const price = result.data.find(price => price.marketKey === marketKey && price.itemId === itemId);
 
     return (
-        <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!price} emptyMessage='This item was never observed in this market.'>
+        <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!price} emptyMessage={text.summary.neverObserved}>
             {price && (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
@@ -53,20 +54,21 @@ export const ItemPriceSummary = ({ marketKey, itemId, watched, actions, children
                         {actions}
                     </Box>
                     <Typography variant='body2' color='text.secondary'>
-                        {categoryLabel(price.category)} · item #{price.itemId} · market {price.marketKey} · source {price.providerId} ({price.factType}) · observed {formatDateTime(price.observedAt)} · retrieved {formatDateTime(price.retrievedAt)}
+                        {format.fill(text.summary.details, {
+                            category: categoryLabel(price.category), id: price.itemId, market: price.marketKey, provider: price.providerId, factType: price.factType,
+                            observed: formatDateTime(price.observedAt), retrieved: formatDateTime(price.retrievedAt),
+                        })}
                     </Typography>
                     <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
-                        <Metric label='Ask' value={price.askCopper == null ? 'None listed' : formatPrice(price.askCopper)} hint='Lowest listed unit price' />
-                        <Metric label='Reference' value={formatPrice(price.referenceCopper)} hint={`7-day median of snapshot medians · ${price.sampleCount} priced snapshots`} />
-                        <Metric label='Near ask' value={formatQuantity(price.depthNearAskQuantity)} hint='Units within 5% above the ask' />
-                        <Metric label='Listed' value={formatQuantity(price.availableQuantity)} hint={`${formatQuantity(price.listings)} listings`} />
-                        <Metric label='Spread' value={formatPrice(price.spreadCopper)} hint='Snapshot median minus ask' />
-                        <Metric label='24h / 7d' value={`${formatPercent(price.change24hPercent)} / ${formatPercent(price.change7dPercent)}`} hint='Change of the snapshot median' />
-                        <Metric label='Volatility' value={price.volatilityPercent == null ? '—' : `${price.volatilityPercent.toFixed(1)}%`} hint='Robust, per snapshot, 7 days' />
+                        <Metric label={text.summary.ask} value={price.askCopper == null ? text.screener.noneListed : formatPrice(price.askCopper)} hint={text.summary.askHint} />
+                        <Metric label={text.summary.reference} value={formatPrice(price.referenceCopper)} hint={format.fill(text.summary.referenceHint, { count: price.sampleCount })} />
+                        <Metric label={text.summary.nearAsk} value={formatQuantity(price.depthNearAskQuantity)} hint={text.summary.nearAskHint} />
+                        <Metric label={text.summary.listed} value={formatQuantity(price.availableQuantity)} hint={format.fill(text.summary.listedHint, { count: formatQuantity(price.listings) })} />
+                        <Metric label={text.summary.spread} value={formatPrice(price.spreadCopper)} hint={text.summary.spreadHint} />
+                        <Metric label={text.summary.change} value={format.fill(text.summary.changeValue, { day: formatPercent(price.change24hPercent), week: formatPercent(price.change7dPercent) })} hint={text.summary.changeHint} />
+                        <Metric label={text.summary.volatility} value={price.volatilityPercent == null ? '—' : plainPercent(price.volatilityPercent)} hint={text.summary.volatilityHint} />
                     </Box>
-                    <Typography variant='caption' color='text.secondary'>
-                        A dash means the value is unknown: the source did not report it or too little was observed. Listed prices are asks, not completed sales.
-                    </Typography>
+                    <Typography variant='caption' color='text.secondary'>{text.summary.dashNote}                    </Typography>
                     {itemWorkspaceId && <WhereToGetIt key={itemId} workspaceId={itemWorkspaceId} itemId={itemId} />}
                     {children?.(price.observedAt, price)}
                 </Box>

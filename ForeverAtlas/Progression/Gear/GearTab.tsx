@@ -2,8 +2,10 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useCallback, useState } from 'react';
+import { useTranslation } from '@cratis/arc.react';
 import { Box, Button, Chip, Drawer, MenuItem, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
+import { fillTemplate } from '../../Localization/fillTemplate';
 import { UpgradesForCharacter } from './Upgrades/Upgrades';
 import { SelectTargetBuild } from './BuildSelection/BuildSelection';
 import { SetGearUpgradeGoal } from './GoalSetting/GoalSetting';
@@ -13,55 +15,66 @@ import { ActiveCatalog } from '../Catalog/Versions/Versions';
 import { CompletenessChip } from '../../Design/CompletenessChip';
 import { QueryState } from '../../Design/QueryState';
 import { formatRelative } from '../../Design/format';
+import { useMessageFormat } from '../../Localization/useMessageFormat';
 import {
-    CatalogNotice, DemoChip, Notes, Panel, RunError, acquisitionKinds, bindRules, confidences, copperOrUnknown, evidenceLabels, gearRoles, label,
-    minutesRange, prerequisiteStates, stateColor, transferStates, upgradeBuckets, useRun,
+    CatalogNotice, DemoChip, Notes, Panel, RunError, copperOrUnknown, label, minutesRange, stateColor, useProgressionLabels, useRun,
 } from '../progressionShared';
+import { progressionText } from '../progressionText';
+import { gearText, GearText } from './gearText';
+import { scrollTableSx } from '../../Design/responsive';
+import { stackedFormSx } from '../../Design/responsive';
 
 type Upgrades = NonNullable<ReturnType<typeof UpgradesForCharacter.use>[0]['data']>;
 type Slot = Upgrades['slots'][number];
 type Candidate = Slot['candidates'][number];
 
-const score = (value: number | undefined | null): string => value == null ? '—' : Number(value).toFixed(1);
-const signed = (value: number | undefined | null): string => value == null ? 'Unknown' : `${Number(value) > 0 ? '+' : ''}${Number(value).toFixed(1)}`;
-const percent = (value: number | undefined | null): string => value == null ? '' : ` (${(Number(value) * 100).toFixed(1)}% of slot)`;
+type Num = (value: number, fractionDigits?: number) => string;
+
+const score = (value: number | undefined | null, num: Num): string => value == null ? '—' : num(Number(value), 1);
+const signed = (value: number | undefined | null, num: Num, unknown: string): string => value == null ? unknown : `${Number(value) > 0 ? '+' : ''}${num(Number(value), 1)}`;
+const percent = (value: number | undefined | null, num: Num, text: GearText['tab']): string => value == null ? '' : fillTemplate(text.ofSlot, { percent: num(Number(value) * 100, 1) });
 const stats = (values: { stat: unknown; value: number }[], withSign = false): string =>
     values.length === 0 ? '—' : values.map(v => `${withSign && Number(v.value) > 0 ? '+' : ''}${v.value} ${String(v.stat)}`).join(', ');
 
-const PathsDrawer = ({ candidate, onClose }: { candidate?: Candidate; onClose: () => void }) => (
+const PathsDrawer = ({ candidate, onClose }: { candidate?: Candidate; onClose: () => void }) => {
+    const { paths, common } = useTranslation(gearText);
+    const { common: shared } = useTranslation(progressionText);
+    const labels = useProgressionLabels();
+    const { number } = useMessageFormat();
+    return (
     <Drawer anchor='right' open={!!candidate} onClose={onClose}>
         {candidate && (
-            <Box sx={{ width: { xs: '100vw', sm: 460 }, p: 2, display: 'flex', flexDirection: 'column', gap: 2 }} role='dialog' aria-label={`Acquisition of ${candidate.name}`}>
+            <Box sx={{ width: { xs: '100vw', sm: 460 }, p: 2, display: 'flex', flexDirection: 'column', gap: 2 }} role='dialog' aria-label={fillTemplate(paths.acquisitionOf, { name: candidate.name })}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <Typography variant='h6' component='h2'>{candidate.name}</Typography>
-                    <Button onClick={onClose}>Close</Button>
+                    <Button onClick={onClose}>{common.close}</Button>
                 </Box>
                 <Typography variant='body2' color='text.secondary'>
-                    {label(bindRules, candidate.bind)} · {candidate.provenance.source} · build {String(candidate.provenance.gameBuild)} · {candidate.provenance.licenseLabel}
+                    {fillTemplate(paths.provenance, { bind: label(labels.bindRules, candidate.bind, shared.unknown), source: candidate.provenance.source, build: String(candidate.provenance.gameBuild), license: candidate.provenance.licenseLabel })}
                 </Typography>
-                {candidate.heldByCharacter && <Chip size='small' color='success' label='Observed in this character’s possession' sx={{ alignSelf: 'flex-start' }} />}
-                {candidate.sourceUnknown && <Typography color='text.secondary'>Source unknown.</Typography>}
+                {candidate.heldByCharacter && <Chip size='small' color='success' label={paths.held} sx={{ alignSelf: 'flex-start' }} />}
+                {candidate.sourceUnknown && <Typography color='text.secondary'>{paths.sourceUnknown}</Typography>}
                 {candidate.paths.map(path => (
                     <Box key={path.pathKey} sx={{ borderTop: 1, borderColor: 'divider', pt: 1.5, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                         <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-                            <Typography variant='subtitle2'>{label(acquisitionKinds, path.kind)}</Typography>
-                            <Chip size='small' variant='outlined' label={label(evidenceLabels, path.evidence)} />
-                            {path.blocked && <Chip size='small' color='error' label='Not open now' />}
+                            <Typography variant='subtitle2'>{label(labels.acquisitionKinds, path.kind, shared.unknown)}</Typography>
+                            <Chip size='small' variant='outlined' label={label(labels.evidenceLabels, path.evidence, shared.unknown)} />
+                            {path.blocked && <Chip size='small' color='error' label={paths.blocked} />}
                         </Box>
                         <Typography variant='body2'>{path.description}</Typography>
                         {Number(path.kind) === 0 && (
                             <Typography variant='body2'>
                                 {path.dropChance != null
-                                    ? `Chance ${(Number(path.dropChance) * 100).toFixed(1)}% from ${path.sampleCount ?? 'unknown'} samples (confidence ${label(confidences, path.chanceConfidence).toLowerCase()}); about ${path.expectedAttempts} attempts on average`
-                                    : 'Chance unknown'}
-                                {path.attemptsPerWeek != null ? `; at most ${path.attemptsPerWeek} per week` : ''}
+                                    ? fillTemplate(paths.chance, { percent: number(Number(path.dropChance) * 100, 1), samples: path.sampleCount ?? paths.samplesUnknown, confidence: label(labels.confidences, path.chanceConfidence, shared.unknown).toLowerCase(), attempts: path.expectedAttempts ?? '' })
+                                    : paths.chanceUnknown}
+                                {path.attemptsPerWeek != null ? fillTemplate(paths.perWeek, { count: path.attemptsPerWeek }) : ''}
                             </Typography>
                         )}
-                        <Typography variant='body2'>{minutesRange(path.minutesLow, path.minutesHigh)} · Cost: {copperOrUnknown(path.costCopper)}{path.affordable === false ? ' (more than observed money)' : ''}</Typography>
+                        <Typography variant='body2'>{fillTemplate(paths.cost, { time: minutesRange(path.minutesLow, path.minutesHigh, shared), cost: copperOrUnknown(path.costCopper, shared.unknown) })}{path.affordable === false ? paths.unaffordable : ''}</Typography>
                         {path.prerequisites.map(p => (
                             <Box key={p.key} sx={{ display: 'flex', gap: 1, alignItems: 'baseline' }}>
-                                <Chip size='small' color={stateColor(p.state, 1, 2)} variant={Number(p.state) === 0 ? 'outlined' : 'filled'} label={label(prerequisiteStates, p.state)} />
-                                <Typography variant='body2'>{p.label} — {p.detail}</Typography>
+                                <Chip size='small' color={stateColor(p.state, 1, 2)} variant={Number(p.state) === 0 ? 'outlined' : 'filled'} label={label(labels.prerequisiteStates, p.state, shared.unknown)} />
+                                <Typography variant='body2'>{fillTemplate(paths.prerequisite, { label: p.label, detail: p.detail })}</Typography>
                             </Box>
                         ))}
                         {path.notes.map(note => <Typography key={note} variant='caption' color='text.secondary'>{note}</Typography>)}
@@ -70,10 +83,10 @@ const PathsDrawer = ({ candidate, onClose }: { candidate?: Candidate; onClose: (
                 ))}
                 {candidate.ownedByAlts.length > 0 && (
                     <Box sx={{ borderTop: 1, borderColor: 'divider', pt: 1.5 }}>
-                        <Typography variant='subtitle2'>Held by other characters</Typography>
+                        <Typography variant='subtitle2'>{paths.heldByOthers}</Typography>
                         {candidate.ownedByAlts.map(owned => (
                             <Typography key={`${owned.characterId}-${owned.where}`} variant='body2'>
-                                {String(owned.name)} ({owned.where}): {label(transferStates, owned.transfer)}. {owned.note}
+                                {fillTemplate(paths.heldBy, { name: String(owned.name), where: owned.where, transfer: label(labels.transferStates, owned.transfer, shared.unknown), note: owned.note })}
                             </Typography>
                         ))}
                     </Box>
@@ -81,19 +94,22 @@ const PathsDrawer = ({ candidate, onClose }: { candidate?: Candidate; onClose: (
             </Box>
         )}
     </Drawer>
-);
+    );
+};
 
 const BuildSelector = ({ characterId, workspaceId, current, onChanged }: { characterId: Guid; workspaceId: Guid; current?: Upgrades['weights']; onChanged: () => void }) => {
     const [catalog] = ActiveCatalog.use();
     const [custom] = WeightSetsInWorkspace.use({ workspaceId });
     const [select] = SelectTargetBuild.use();
+    const { build } = useTranslation(gearText);
+    const labels = useProgressionLabels();
     const { run, error, busy } = useRun(onChanged);
     const [role, setRole] = useState<number>(current ? Number(current.role) : 2);
     const [stage, setStage] = useState(current?.stage ?? 'Leveling');
     const [weightSet, setWeightSet] = useState(current?.key ?? '');
     const options = [
-        ...(catalog.data?.weightSets ?? []).map(set => ({ key: set.key, name: `${set.name} (fixture, v${set.version})`, version: set.version })),
-        ...custom.data.map(set => ({ key: set.id.toString(), name: `${set.name} (${set.sourceLabel}, v${set.version})`, version: set.version })),
+        ...(catalog.data?.weightSets ?? []).map(set => ({ key: set.key, name: fillTemplate(build.fixtureSet, { name: set.name, version: set.version }), version: set.version })),
+        ...custom.data.map(set => ({ key: set.id.toString(), name: fillTemplate(build.customSet, { name: set.name, source: set.sourceLabel, version: set.version }), version: set.version })),
     ];
     const chosen = options.find(option => option.key === weightSet);
 
@@ -109,15 +125,15 @@ const BuildSelector = ({ characterId, workspaceId, current, onChanged }: { chara
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
-                <TextField select size='small' label='Role' value={role} onChange={e => setRole(Number(e.target.value))} sx={{ minWidth: 130 }}>
-                    {gearRoles.map((name, index) => <MenuItem key={name} value={index}>{name}</MenuItem>)}
+            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center', ...stackedFormSx }}>
+                <TextField select size='small' label={build.role} value={role} onChange={e => setRole(Number(e.target.value))} sx={{ minWidth: 130 }}>
+                    {labels.gearRoles.map((name, index) => <MenuItem key={name} value={index}>{name}</MenuItem>)}
                 </TextField>
-                <TextField size='small' label='Stage' value={stage} onChange={e => setStage(e.target.value)} slotProps={{ htmlInput: { maxLength: 60 } }} />
-                <TextField select size='small' label='Weight set' value={chosen ? weightSet : ''} onChange={e => setWeightSet(e.target.value)} sx={{ minWidth: 260 }}>
+                <TextField size='small' label={build.stage} value={stage} onChange={e => setStage(e.target.value)} slotProps={{ htmlInput: { maxLength: 60 } }} />
+                <TextField select size='small' label={build.weightSet} value={chosen ? weightSet : ''} onChange={e => setWeightSet(e.target.value)} sx={{ minWidth: 260 }}>
                     {options.map(option => <MenuItem key={option.key} value={option.key}>{option.name}</MenuItem>)}
                 </TextField>
-                <Button variant='contained' onClick={submit} disabled={busy || !chosen || !stage.trim()}>Select build</Button>
+                <Button variant='contained' onClick={submit} disabled={busy || !chosen || !stage.trim()}>{build.select}</Button>
             </Box>
             <RunError error={error} />
         </Box>
@@ -126,6 +142,7 @@ const BuildSelector = ({ characterId, workspaceId, current, onChanged }: { chara
 
 const WeightEditor = ({ workspaceId }: { workspaceId: Guid }) => {
     const [catalog] = ActiveCatalog.use();
+    const { weights: text } = useTranslation(gearText);
     const [save] = SaveCustomStatWeights.use();
     const [name, setName] = useState('');
     const [values, setValues] = useState<Record<string, string>>({});
@@ -144,13 +161,13 @@ const WeightEditor = ({ workspaceId }: { workspaceId: Guid }) => {
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Typography variant='body2' color='text.secondary'>A custom weight set is your own data. Only the stats below are accepted, as plain numbers.</Typography>
+            <Typography variant='body2' color='text.secondary'>{text.intro}</Typography>
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                <TextField size='small' label='Name' value={name} onChange={e => setName(e.target.value)} slotProps={{ htmlInput: { maxLength: 80 } }} />
+                <TextField size='small' label={text.name} value={name} onChange={e => setName(e.target.value)} slotProps={{ htmlInput: { maxLength: 80 } }} />
                 {statKeys.map(stat => (
                     <TextField key={stat} size='small' type='number' label={stat} value={values[stat] ?? ''} onChange={e => setValues(previous => ({ ...previous, [stat]: e.target.value }))} sx={{ width: 120 }} />
                 ))}
-                <Button onClick={submit} disabled={busy || !name.trim() || weights.length === 0}>Save weight set</Button>
+                <Button onClick={submit} disabled={busy || !name.trim() || weights.length === 0}>{text.save}</Button>
             </Box>
             <RunError error={error} />
         </Box>
@@ -159,6 +176,10 @@ const WeightEditor = ({ workspaceId }: { workspaceId: Guid }) => {
 
 /** Slots, build selector, weights and the upgrade table of one character. */
 export const GearTab = ({ characterId, workspaceId }: { characterId: Guid; workspaceId: Guid }) => {
+    const { common, tab } = useTranslation(gearText);
+    const { common: shared } = useTranslation(progressionText);
+    const labels = useProgressionLabels();
+    const { number } = useMessageFormat();
     const [result, perform] = UpgradesForCharacter.use({ characterId });
     const refresh = useCallback(() => { perform({ characterId }); }, [perform, characterId]);
     const [setGoal] = SetGearUpgradeGoal.use();
@@ -182,48 +203,48 @@ export const GearTab = ({ characterId, workspaceId }: { characterId: Guid; works
     };
 
     return (
-        <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!data || !data.name} emptyMessage='Character not found.'>
+        <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!data || !data.name} emptyMessage={tab.notFound}>
             {data && (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <CatalogNotice catalog={data.catalog} />
-                    <Notes title='Unknown or blocking' items={data.blocking} severity='warning' />
-                    <Panel title='Target build' action={<DemoChip isDemo={data.isDemo} />}>
+                    <Notes title={tab.blocking} items={data.blocking} severity='warning' />
+                    <Panel title={tab.targetBuild} action={<DemoChip isDemo={data.isDemo} />}>
                         {data.weights ? (
                             <Typography variant='body2'>
-                                {label(gearRoles, data.weights.role)} · {data.weights.stage} · {data.weights.name} v{data.weights.version} ({data.weights.sourceLabel}; build {String(data.weights.gameBuild)}).
-                                Weights: {stats(data.weights.weights)}
+                                {fillTemplate(tab.buildLine, { role: label(labels.gearRoles, data.weights.role, shared.unknown), stage: data.weights.stage, name: data.weights.name, version: data.weights.version, source: data.weights.sourceLabel, build: String(data.weights.gameBuild) })}
+                                {' '}{fillTemplate(tab.weightsLine, { weights: stats(data.weights.weights) })}
                             </Typography>
-                        ) : <Typography color='text.secondary'>No target build selected. There are no universal weights; pick or enter a weight set.</Typography>}
+                        ) : <Typography color='text.secondary'>{tab.noBuild}</Typography>}
                         <BuildSelector key={data.weights?.key ?? 'none'} characterId={characterId} workspaceId={workspaceId} current={data.weights} onChanged={refresh} />
                         <WeightEditor workspaceId={workspaceId} />
                     </Panel>
-                    <Panel title='Slots and upgrades' action={
+                    <Panel title={tab.slotsTitle} action={
                         <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-                            <Typography variant='body2' color='text.secondary'>Equipment observed: {data.equipmentObservedAt ? formatRelative(data.equipmentObservedAt) : 'never'}</Typography>
+                            <Typography variant='body2' color='text.secondary'>{fillTemplate(tab.observed, { when: data.equipmentObservedAt ? formatRelative(data.equipmentObservedAt) : tab.never })}</Typography>
                             <CompletenessChip completeness={data.equipmentCompleteness} />
                         </Box>
                     }>
                         <RunError error={error} />
                         <TableContainer>
-                            <Table size='small' aria-label='Slots and upgrade candidates'>
+                            <Table size='small' aria-label={tab.tableLabel} sx={scrollTableSx}>
                                 <TableHead>
-                                    <TableRow>{['Slot', 'Item', 'Stats', 'Score', 'Change', 'Assessment', 'Sources', ''].map((h, i) => <TableCell key={i}>{h}</TableCell>)}</TableRow>
+                                    <TableRow>{[tab.columns.slot, tab.columns.item, tab.columns.stats, tab.columns.score, tab.columns.change, tab.columns.assessment, tab.columns.sources, ''].map((h, i) => <TableCell key={i}>{h}</TableCell>)}</TableRow>
                                 </TableHead>
                                 <TableBody>
                                     {data.slots.flatMap(slot => [
                                         <TableRow key={`slot-${slot.slot}`} sx={{ bgcolor: 'action.hover' }}>
-                                            <TableCell><strong>{slot.slotName}</strong></TableCell>
-                                            <TableCell>{slot.equipped ? slot.equipped.name : Number(data.equipmentCompleteness) === 2 ? 'Empty' : 'Not observed'}</TableCell>
+                                            <TableCell component='th' scope='row'><strong>{slot.slotName}</strong></TableCell>
+                                            <TableCell>{slot.equipped ? slot.equipped.name : Number(data.equipmentCompleteness) === 2 ? tab.empty : tab.notObserved}</TableCell>
                                             <TableCell>{slot.equipped ? stats(slot.equipped.stats) : '—'}</TableCell>
-                                            <TableCell>{score(slot.currentScore)}</TableCell>
-                                            <TableCell>Worn</TableCell>
+                                            <TableCell>{score(slot.currentScore, number)}</TableCell>
+                                            <TableCell>{tab.worn}</TableCell>
                                             <TableCell />
                                             <TableCell />
                                             <TableCell>
                                                 {slot.goalItem != null && (
                                                     <Box sx={{ display: 'flex', gap: 0.5 }}>
-                                                        <Button size='small' disabled={busy} onClick={() => close(slot, 0)}>Goal acquired</Button>
-                                                        <Button size='small' disabled={busy} onClick={() => close(slot, 1)}>Abandon goal</Button>
+                                                        <Button size='small' disabled={busy} onClick={() => close(slot, 0)}>{tab.goalAcquired}</Button>
+                                                        <Button size='small' disabled={busy} onClick={() => close(slot, 1)}>{tab.abandonGoal}</Button>
                                                     </Box>
                                                 )}
                                             </TableCell>
@@ -233,27 +254,27 @@ export const GearTab = ({ characterId, workspaceId }: { characterId: Guid; works
                                                 <TableCell />
                                                 <TableCell>
                                                     {candidate.name}
-                                                    {candidate.isGoal && <Chip size='small' color='info' label='Goal' sx={{ ml: 1 }} />}
-                                                    {candidate.heldByCharacter && <Chip size='small' color='success' variant='outlined' label='Held' sx={{ ml: 1 }} />}
+                                                    {candidate.isGoal && <Chip size='small' color='info' label={tab.goal} sx={{ ml: 1 }} />}
+                                                    {candidate.heldByCharacter && <Chip size='small' color='success' variant='outlined' label={tab.heldChip} sx={{ ml: 1 }} />}
                                                 </TableCell>
                                                 <TableCell>
                                                     {stats(candidate.stats)}
                                                     {candidate.statDeltas.length > 0 && <Typography variant='caption' color='text.secondary' component='div'>{stats(candidate.statDeltas, true)}</Typography>}
                                                 </TableCell>
-                                                <TableCell>{score(candidate.score)}</TableCell>
-                                                <TableCell>{signed(candidate.delta)}{percent(candidate.significance)}</TableCell>
+                                                <TableCell>{score(candidate.score, number)}</TableCell>
+                                                <TableCell>{signed(candidate.delta, number, common.unknown)}{percent(candidate.significance, number, tab)}</TableCell>
                                                 <TableCell>
-                                                    <Chip size='small' color={candidate.recommended ? 'success' : 'default'} variant={candidate.recommended ? 'filled' : 'outlined'} label={label(upgradeBuckets, candidate.bucket)} />
+                                                    <Chip size='small' color={candidate.recommended ? 'success' : 'default'} variant={candidate.recommended ? 'filled' : 'outlined'} label={label(labels.upgradeBuckets, candidate.bucket, shared.unknown)} />
                                                     {candidate.notRecommendedReasons.map(reason => <Typography key={reason} variant='caption' color='text.secondary' component='div'>{reason}</Typography>)}
                                                 </TableCell>
                                                 <TableCell>
-                                                    {candidate.sourceUnknown ? 'Source unknown' : candidate.paths.map(path => label(acquisitionKinds, path.kind)).join(', ')}
-                                                    {candidate.ownedByAlts.length > 0 && <Typography variant='caption' color='text.secondary' component='div'>Held by {candidate.ownedByAlts.map(o => String(o.name)).join(', ')}</Typography>}
+                                                    {candidate.sourceUnknown ? tab.sourceUnknown : candidate.paths.map(path => label(labels.acquisitionKinds, path.kind, shared.unknown)).join(', ')}
+                                                    {candidate.ownedByAlts.length > 0 && <Typography variant='caption' color='text.secondary' component='div'>{fillTemplate(tab.heldBy, { names: candidate.ownedByAlts.map(o => String(o.name)).join(', ') })}</Typography>}
                                                 </TableCell>
                                                 <TableCell>
                                                     <Box sx={{ display: 'flex', gap: 0.5 }}>
-                                                        <Button size='small' onClick={() => setOpen(candidate)}>Acquisition</Button>
-                                                        {!candidate.isGoal && <Button size='small' disabled={busy} onClick={() => goalFor(slot, candidate)}>Set goal</Button>}
+                                                        <Button size='small' onClick={() => setOpen(candidate)}>{tab.acquisition}</Button>
+                                                        {!candidate.isGoal && <Button size='small' disabled={busy} onClick={() => goalFor(slot, candidate)}>{tab.setGoal}</Button>}
                                                     </Box>
                                                 </TableCell>
                                             </TableRow>
@@ -263,7 +284,7 @@ export const GearTab = ({ characterId, workspaceId }: { characterId: Guid; works
                             </Table>
                         </TableContainer>
                     </Panel>
-                    <Notes title='Not modeled in the score' items={data.notModeled} />
+                    <Notes title={tab.notModeled} items={data.notModeled} />
                     <PathsDrawer candidate={open} onClose={() => setOpen(undefined)} />
                 </Box>
             )}

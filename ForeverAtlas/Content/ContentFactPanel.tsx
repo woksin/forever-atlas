@@ -1,6 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useTranslation } from '@cratis/arc.react';
+import { fillTemplate } from '../Localization/fillTemplate';
 import { Alert, Box, Chip, Divider, Paper, Typography } from '@mui/material';
 import { ContentTimelineEntry } from './Timeline/Listing/Listing';
 import { ContentFactKind } from './ContentFactKind';
@@ -11,7 +13,9 @@ import { VerifyFactForm } from './Facts/Verifying/VerifyFactForm';
 import { RejectFactForm } from './Facts/Rejecting/RejectFactForm';
 import { RescheduleReleaseForm } from './Timeline/Rescheduling/RescheduleReleaseForm';
 import { CancelReleaseButton } from './Timeline/Cancellation/CancelReleaseButton';
+import { contentText } from './contentText';
 import { drivesPlans, factKindLabels, formatInstant } from './labels';
+import { panelPadding } from '../Design/responsive';
 
 const reviewer = 'Local reviewer';
 
@@ -21,23 +25,24 @@ export interface ContentFactPanelProps {
 
 /** One fact: status, audit trail, review actions and its impact. */
 export const ContentFactPanel = ({ fact }: ContentFactPanelProps) => {
-    if (!fact) return <Typography color='text.secondary'>Select a fact on the timeline to see its audit trail and impact.</Typography>;
+    const { common, labels, factPanel } = useTranslation(contentText);
+    if (!fact) return <Typography color='text.secondary'>{factPanel.select}</Typography>;
     const factId = fact.id.toString();
     const proposed = fact.proposedEffectiveAt ? new Date(fact.proposedEffectiveAt).toISOString().slice(0, 16) : '';
 
     return (
-        <Paper variant='outlined' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Paper variant='outlined' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
                 <Typography variant='h6' sx={{ flex: 1 }}>{fact.assertion}</Typography>
-                <Chip size='small' variant='outlined' label={factKindLabels[fact.kind]} />
+                <Chip size='small' variant='outlined' label={factKindLabels(labels.factKind)[fact.kind]} />
                 <FactStatusChip status={fact.status} />
                 {fact.isFixture && <FixtureChip />}
             </Box>
-            <Typography variant='body2' color='text.secondary'>Effective: {formatInstant(fact.effectiveAt)} · Verified: {formatInstant(fact.verifiedAt)}</Typography>
+            <Typography variant='body2' color='text.secondary'>{fillTemplate(factPanel.effective, { effective: formatInstant(fact.effectiveAt, common.unknown), verified: formatInstant(fact.verifiedAt, common.unknown) })}</Typography>
             <Box>
-                <Typography variant='overline' color='text.secondary'>Audit</Typography>
+                <Typography variant='overline' color='text.secondary'>{factPanel.audit}</Typography>
                 {[...fact.audit].map((entry, index) => (
-                    <Typography key={index} variant='body2'>{formatInstant(entry.at)} · {entry.by} · action {entry.action}{entry.note ? ` · ${entry.note}` : ''}</Typography>
+                    <Typography key={index} variant='body2'>{fillTemplate(factPanel.auditEntry, { at: formatInstant(entry.at, common.unknown), by: entry.by, action: entry.action })}{entry.note ? ` · ${entry.note}` : ''}</Typography>
                 ))}
             </Box>
             {fact.status === ContentFactStatus.tentative && (
@@ -53,12 +58,13 @@ export const ContentFactPanel = ({ fact }: ContentFactPanelProps) => {
                 </Box>
             )}
             <Divider />
-            <Typography variant='subtitle1'>Impact</Typography>
+            <Typography variant='subtitle1'>{factPanel.impact}</Typography>
             <ContentImpactView factId={factId} />
         </Paper>
     );
 };
 
-export const FixtureNotice = () => (
-    <Alert severity='info'>Content facts here are synthetic fixture data for the demo, not real game announcements. Real facts are proposed from recorded source links and need human verification.</Alert>
-);
+export const FixtureNotice = () => {
+    const { factPanel } = useTranslation(contentText);
+    return <Alert severity='info'>{factPanel.fixtureNotice}</Alert>;
+};

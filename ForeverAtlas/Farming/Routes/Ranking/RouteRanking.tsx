@@ -1,65 +1,69 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { RankingForWorkspace } from './Ranking';
 import { FarmRankingConfidence } from '../FarmRankingConfidence';
 import { QueryState } from '../../../Design/QueryState';
 import { formatRate } from '../../money';
 import { formatRelative } from '../../../Design/format';
+import { fillTemplate } from '../../../Localization/fillTemplate';
+import { farmingText } from '../../farmingText';
+import { panelPadding, scrollTableSx } from '../../Design/responsive';
 
-const confidence: Record<FarmRankingConfidence, { label: string; color: 'default' | 'warning' | 'info' | 'success' }> = {
-    [FarmRankingConfidence.priorOnly]: { label: 'Untested benchmark', color: 'default' },
-    [FarmRankingConfidence.experimental]: { label: 'Experimental', color: 'warning' },
-    [FarmRankingConfidence.low]: { label: 'Low confidence', color: 'info' },
-    [FarmRankingConfidence.moderate]: { label: 'Moderate confidence', color: 'success' },
+const confidence: Record<FarmRankingConfidence, { key: 'priorOnly' | 'experimental' | 'low' | 'moderate'; color: 'default' | 'warning' | 'info' | 'success' }> = {
+    [FarmRankingConfidence.priorOnly]: { key: 'priorOnly', color: 'default' },
+    [FarmRankingConfidence.experimental]: { key: 'experimental', color: 'warning' },
+    [FarmRankingConfidence.low]: { key: 'low', color: 'info' },
+    [FarmRankingConfidence.moderate]: { key: 'moderate', color: 'success' },
 };
 
 /** Live route ranking: catalog benchmark as the prior, the workspace's own sessions as evidence. */
 export const RouteRanking = ({ workspaceId }: { workspaceId: string }) => {
     const [result] = RankingForWorkspace.use({ workspaceId: workspaceId as never });
+    const { common, routes } = useTranslation(farmingText);
+    const locale = useLocale()?.formatLocale;
 
     return (
-        <Paper variant='outlined' component='section' aria-labelledby='route-ranking-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Typography id='route-ranking-title' variant='h2' component='h2'>Route ranking</Typography>
+        <Paper variant='outlined' component='section' aria-labelledby='route-ranking-title' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Typography id='route-ranking-title' variant='h2' component='h2'>{routes.title}</Typography>
             <Typography variant='body2' color='text.secondary'>
-                The estimate starts at the catalog benchmark and moves towards the median of your own ended sessions of at least
-                ten minutes. The benchmark counts as two sessions. Measured rates include estimated unsold loot; the realized
-                median counts recorded cash only.
+                {routes.intro}
             </Typography>
-            <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={result.data.length === 0} emptyMessage='The route catalog is empty.'>
+            <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={result.data.length === 0} emptyMessage={routes.empty}>
                 <TableContainer>
-                    <Table size='small' aria-label='Route ranking'>
+                    <Table size='small' aria-label={routes.title} sx={scrollTableSx}>
                         <TableHead>
                             <TableRow>
-                                {['#', 'Route', 'Estimate', 'Confidence', 'Your sessions', 'Your median', 'Low / best', 'Realized median', 'Benchmark', 'Last run'].map(h => <TableCell key={h}>{h}</TableCell>)}
+                                {routes.columns.map(h => <TableCell key={h}>{h}</TableCell>)}
                             </TableRow>
                         </TableHead>
                         <TableBody>
                             {result.data.map(route => (
                                 <TableRow key={route.routeId.toString()}>
-                                    <TableCell>{route.rank}</TableCell>
+                                    <TableCell component='th' scope='row'>{route.rank}</TableCell>
                                     <TableCell>
                                         {route.name}
                                         <Typography variant='caption' color='text.secondary' component='div'>
-                                            {route.activity} · {route.area} · about {route.estimatedMinutes} min{route.requiredLevel ? ` · level ${route.requiredLevel}+` : ''}
+                                            {fillTemplate(routes.detail, { activity: route.activity, area: route.area, minutes: route.estimatedMinutes, level: route.requiredLevel ? fillTemplate(routes.level, { level: route.requiredLevel }) : '' })}
                                         </Typography>
                                         <Typography variant='caption' color='text.secondary' component='div'>{route.risks}</Typography>
                                     </TableCell>
-                                    <TableCell>{formatRate(route.estimateCopperPerHour)}</TableCell>
-                                    <TableCell><Chip size='small' variant='outlined' color={confidence[route.confidence].color} label={confidence[route.confidence].label} /></TableCell>
+                                    <TableCell>{formatRate(route.estimateCopperPerHour, common.unknown, locale)}</TableCell>
+                                    <TableCell><Chip size='small' variant='outlined' color={confidence[route.confidence].color} label={routes.confidence[confidence[route.confidence].key]} /></TableCell>
                                     <TableCell>
                                         {route.measuredSessions}
                                         {route.sessionsWithUnpricedLoot > 0 && <Typography variant='caption' color='text.secondary' component='div'>{route.sessionsWithUnpricedLoot} with unpriced loot</Typography>}
                                     </TableCell>
-                                    <TableCell>{route.measuredSessions > 0 ? formatRate(route.measuredMedianCopperPerHour) : '—'}</TableCell>
-                                    <TableCell>{route.measuredSessions >= 3 ? `${formatRate(route.measuredLowCopperPerHour)} / ${formatRate(route.measuredBestCopperPerHour)}` : 'Needs 3 sessions'}</TableCell>
-                                    <TableCell>{route.measuredSessions > 0 ? formatRate(route.realizedMedianCopperPerHour) : '—'}</TableCell>
+                                    <TableCell>{route.measuredSessions > 0 ? formatRate(route.measuredMedianCopperPerHour, common.unknown, locale) : '—'}</TableCell>
+                                    <TableCell>{route.measuredSessions >= 3 ? `${formatRate(route.measuredLowCopperPerHour, common.unknown, locale)} / ${formatRate(route.measuredBestCopperPerHour, common.unknown, locale)}` : routes.needsSessions}</TableCell>
+                                    <TableCell>{route.measuredSessions > 0 ? formatRate(route.realizedMedianCopperPerHour, common.unknown, locale) : '—'}</TableCell>
                                     <TableCell>
-                                        {formatRate(route.priorCopperPerHour)}
+                                        {formatRate(route.priorCopperPerHour, common.unknown, locale)}
                                         <Typography variant='caption' color='text.secondary' component='div'>{route.priorSource}</Typography>
                                     </TableCell>
-                                    <TableCell>{route.lastMeasuredAt ? formatRelative(route.lastMeasuredAt) : 'Never'}</TableCell>
+                                    <TableCell>{route.lastMeasuredAt ? formatRelative(route.lastMeasuredAt, undefined, locale) : common.never}</TableCell>
                                 </TableRow>
                             ))}
                         </TableBody>

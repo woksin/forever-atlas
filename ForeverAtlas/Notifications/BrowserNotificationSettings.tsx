@@ -4,6 +4,7 @@
 import { useContext } from 'react';
 import { Box, Button, Checkbox, FormControlLabel, FormGroup, Paper, Typography } from '@mui/material';
 import { useTranslation } from '@cratis/arc.react';
+import { panelPadding, stackedFormSx } from '../Design/responsive';
 import { QueryState } from '../Design/QueryState';
 import { NotificationDeliverySettings } from './Delivery/Preferences/NotificationDeliverySettings';
 import { notificationsText } from './notificationsText';
@@ -19,7 +20,7 @@ export const BrowserNotificationSettings = () => {
 
     const { enabled, permission, enable, disable, setCategory } = notifications;
     return (
-        <Paper id='browser-notifications' variant='outlined' component='section' aria-labelledby='browser-notifications-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
+        <Paper id='browser-notifications' variant='outlined' component='section' aria-labelledby='browser-notifications-title' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Typography id='browser-notifications-title' variant='h2' component='h2'>{text.title}</Typography>
             <Typography color='text.secondary'>
                 {text.offByDefault}
@@ -33,7 +34,7 @@ export const BrowserNotificationSettings = () => {
                         control={<Checkbox checked={notifications.categories[category]} onChange={(_, checked) => setCategory(category, checked)} />} />
                 ))}
             </FormGroup>
-            <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'center', ...stackedFormSx }}>
                 {enabled
                     ? <Button variant='outlined' onClick={disable}>{text.turnOff}</Button>
                     : <Button variant='contained' disabled={permission === 'unsupported' || permission === 'denied'} onClick={enable}>{text.turnOn}</Button>}

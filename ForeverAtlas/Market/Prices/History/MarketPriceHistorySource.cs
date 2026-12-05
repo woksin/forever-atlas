@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using ForeverAtlas.Forecasting;
 using ForeverAtlas.Market.Providers;
 using ForecastMarketKey = ForeverAtlas.Forecasting.MarketKey;
@@ -20,19 +21,37 @@ internal sealed class MarketPriceHistorySource(IReadModels readModels, MarketPro
         cancellationToken.ThrowIfCancellationRequested();
         return
         [
-            .. histories.SelectMany(history => history.Coverage
-                .Where(coverage => coverage.IsFixture == history.IsFixture)
-                .Select(coverage => new PriceSeriesDescriptor(
-                    SeriesMarket(history.MarketKey, coverage),
-                    SourceName(history.MarketKey, coverage.ProviderId),
-                    ItemKey(history.ItemId),
-                    history.ItemName,
-                    history.IsFixture)))
+            .. histories.SelectMany(SeriesOf)
                 .OrderBy(series => series.MarketName, StringComparer.Ordinal)
                 .ThenBy(series => series.ItemName, StringComparer.Ordinal)
                 .ThenBy(series => series.Item.Value, StringComparer.Ordinal)
         ];
     }
+
+    /// <inheritdoc/>
+    public async IAsyncEnumerable<PriceSeriesDescriptor> BrowseSeries([EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        const int batchSize = 64;
+        for (var skip = 0; ; skip += batchSize)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var histories = (await readModels.Materialized.GetInstances<ItemPriceHistory>(skip, batchSize)).ToArray();
+            foreach (var history in histories)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                foreach (var series in SeriesOf(history).OrderBy(series => series.Market.Value, StringComparer.Ordinal))
+                    yield return series;
+            }
+
+            if (histories.Length < batchSize) yield break;
+        }
+    }
+
+    IEnumerable<PriceSeriesDescriptor> SeriesOf(ItemPriceHistory history) =>
+        history.Coverage.Where(coverage => coverage.IsFixture == history.IsFixture)
+            .Select(coverage => new PriceSeriesDescriptor(
+                SeriesMarket(history.MarketKey, coverage), SourceName(history.MarketKey, coverage.ProviderId),
+                ItemKey(history.ItemId), history.ItemName, history.IsFixture));
 
     /// <inheritdoc/>
     public async Task<PriceHistory?> GetHistory(PriceSeriesKey key, DateTimeOffset from, DateTimeOffset until, CancellationToken cancellationToken)

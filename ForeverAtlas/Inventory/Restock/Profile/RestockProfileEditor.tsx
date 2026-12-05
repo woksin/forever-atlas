@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useState } from 'react';
+import { useTranslation } from '@cratis/arc.react';
 import { Alert, Autocomplete, Box, Button, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { Panel } from '../../../Design/Planning';
@@ -9,6 +10,8 @@ import { useCommandRunner } from '../../../Design/useCommandRunner';
 import type { CharacterNames } from '../../../Farming/useCharacterNames';
 import { type ItemNames, itemName } from '../../ItemCatalog/Listing/ItemLabel';
 import { SaveRestockProfile } from './Profile';
+import { inventoryText } from '../../inventoryText';
+import { useMessageFormat } from '../../../Localization/useMessageFormat';
 
 export interface RestockItemOption {
     itemId: number;
@@ -37,28 +40,34 @@ const draftsOf = (profile: RestockProfileSource | undefined): Draft[] => profile
     key: newKey(), itemId: String(line.itemId), itemName: line.itemName, quantity: String(line.targetQuantity), note: line.note ?? '',
 })) ?? [];
 
-const DraftRow = ({ draft, number, onChange, onRemove }: { draft: Draft; number: number; onChange: (change: Partial<Draft>) => void; onRemove: () => void }) => (
+const DraftRow = ({ draft, number, onChange, onRemove }: { draft: Draft; number: number; onChange: (change: Partial<Draft>) => void; onRemove: () => void }) => {
+    const { profile: text } = useTranslation(inventoryText);
+    const format = useMessageFormat();
+    return (
     <Box component='fieldset' sx={{ m: 0, p: 1.5, border: 1, borderColor: 'divider', borderRadius: 1, minWidth: 0 }}>
-        <Typography component='legend' variant='subtitle2'>Target {number}</Typography>
+        <Typography component='legend' variant='subtitle2'>{format.fill(text.target, { number })}</Typography>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'flex-start' }}>
-            <TextField size='small' label='Item ID' value={draft.itemId} required onChange={event => onChange({ itemId: event.target.value })}
-                error={!!draft.itemId && !positiveInteger(draft.itemId, 2_147_483_647)} slotProps={{ htmlInput: { inputMode: 'numeric' } }} sx={{ width: 130 }} />
-            <TextField size='small' label='Display name' value={draft.itemName} onChange={event => onChange({ itemName: event.target.value })}
-                helperText='Blank shows Item #ID.' slotProps={{ htmlInput: { maxLength: 120 } }} sx={{ flex: '1 1 200px' }} />
-            <TextField size='small' label='Target quantity' value={draft.quantity} required onChange={event => onChange({ quantity: event.target.value })}
-                error={!!draft.quantity && !positiveInteger(draft.quantity, 1_000_000)} slotProps={{ htmlInput: { inputMode: 'numeric' } }} sx={{ width: 150 }} />
-            <TextField size='small' label='Note (optional)' value={draft.note} onChange={event => onChange({ note: event.target.value })}
+            <TextField size='small' label={text.itemId} value={draft.itemId} required onChange={event => onChange({ itemId: event.target.value })}
+                error={!!draft.itemId && !positiveInteger(draft.itemId, 2_147_483_647)} slotProps={{ htmlInput: { inputMode: 'numeric' } }} sx={{ width: { xs: '100%', sm: 130 } }} />
+            <TextField size='small' label={text.displayName} value={draft.itemName} onChange={event => onChange({ itemName: event.target.value })}
+                helperText={text.displayNameHelp} slotProps={{ htmlInput: { maxLength: 120 } }} sx={{ flex: '1 1 200px' }} />
+            <TextField size='small' label={text.targetQuantity} value={draft.quantity} required onChange={event => onChange({ quantity: event.target.value })}
+                error={!!draft.quantity && !positiveInteger(draft.quantity, 1_000_000)} slotProps={{ htmlInput: { inputMode: 'numeric' } }} sx={{ width: { xs: '100%', sm: 150 } }} />
+            <TextField size='small' label={text.note} value={draft.note} onChange={event => onChange({ note: event.target.value })}
                 slotProps={{ htmlInput: { maxLength: 160 } }} sx={{ flex: '1 1 200px' }} />
-            <Button type='button' onClick={onRemove} aria-label={`Remove target ${number}`}>Remove</Button>
+            <Button type='button' onClick={onRemove} aria-label={format.fill(text.removeAria, { number })}>{text.remove}</Button>
         </Stack>
     </Box>
-);
+    );
+};
 
 const Editor = ({ workspaceId, characterId, characters, profile, options, names }: {
     workspaceId: Guid; characterId: string; characters: CharacterNames; profile?: RestockProfileSource; options: readonly RestockItemOption[]; names: ItemNames;
 }) => {
+    const { profile: text, common } = useTranslation(inventoryText);
+    const format = useMessageFormat();
     const [command, setValues] = SaveRestockProfile.use();
-    const { busy, succeeded, errors, run } = useCommandRunner('The restock profile could not be saved.');
+    const { busy, succeeded, errors, run } = useCommandRunner(text.saveFailed);
     const [drafts, setDrafts] = useState<Draft[]>(() => draftsOf(profile));
     const [alsoFor, setAlsoFor] = useState<string[]>([]);
     const [picked, setPicked] = useState<RestockItemOption | null>(null);
@@ -87,22 +96,22 @@ const Editor = ({ workspaceId, characterId, characters, profile, options, names 
             {drafts.map((draft, index) => <DraftRow key={draft.key} draft={draft} number={index + 1}
                 onChange={change => setDrafts(previous => previous.map(row => row.key === draft.key ? { ...row, ...change } : row))}
                 onRemove={() => setDrafts(previous => previous.filter(row => row.key !== draft.key))} />)}
-            {drafts.length === 0 && <Typography variant='body2' color='text.secondary'>No targets. Saving an empty list clears the profile.</Typography>}
+            {drafts.length === 0 && <Typography variant='body2' color='text.secondary'>{text.noTargets}</Typography>}
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'flex-start' }}>
                 <Autocomplete size='small' options={options.filter(option => !ids.includes(String(option.itemId)))} value={picked} getOptionLabel={label}
                     isOptionEqualToValue={(option, value) => option.itemId === value.itemId} disabled={busy || drafts.length >= maxRows}
                     onChange={(_, option) => { if (option) { add(option); } setPicked(null); }} sx={{ flex: '1 1 320px' }}
-                    renderInput={params => <TextField {...params} label='Add an observed item' helperText='From the observed item catalog and the items observed in your inventory.' />} />
-                <Button type='button' variant='outlined' disabled={busy || drafts.length >= maxRows} onClick={() => add()}>Add by item ID</Button>
+                    renderInput={params => <TextField {...params} label={text.addObserved} helperText={text.addObservedHelp} />} />
+                <Button type='button' variant='outlined' disabled={busy || drafts.length >= maxRows} onClick={() => add()}>{text.addById}</Button>
             </Stack>
-            <TextField select size='small' label='Also apply to' value={alsoFor} disabled={busy}
+            <TextField select size='small' label={text.alsoApply} value={alsoFor} disabled={busy}
                 onChange={event => setAlsoFor(typeof event.target.value === 'string' ? event.target.value.split(',') : event.target.value as unknown as string[])}
-                helperText='The same targets replace the profile of each character chosen here.' slotProps={{ select: { multiple: true } }} sx={{ maxWidth: 420 }}>
+                helperText={text.alsoApplyHelp} slotProps={{ select: { multiple: true } }} sx={{ maxWidth: 420 }}>
                 {characters.options.filter(option => option.id !== characterId).map(option => <MenuItem key={option.id} value={option.id}>{option.name}</MenuItem>)}
             </TextField>
-            {hasDuplicates && <Alert severity='warning' variant='outlined'>Each item can have one target.</Alert>}
-            <Box><Button variant='contained' onClick={save} disabled={busy || !valid}>{busy ? 'Saving…' : alsoFor.length > 0 ? `Save for ${alsoFor.length + 1} characters` : 'Save restock profile'}</Button></Box>
-            {succeeded && <Alert severity='success'>Restock profile recorded. The shortfall updates when it has been stored.</Alert>}
+            {hasDuplicates && <Alert severity='warning' variant='outlined'>{text.duplicate}</Alert>}
+            <Box><Button variant='contained' onClick={save} disabled={busy || !valid}>{busy ? common.saving : alsoFor.length > 0 ? format.fill(text.saveFor, { count: alsoFor.length + 1 }) : text.save}</Button></Box>
+            {succeeded && <Alert severity='success'>{text.recorded}</Alert>}
             {errors.map(error => <Alert key={error} severity='error'>{error}</Alert>)}
         </Stack>
     );
@@ -112,6 +121,7 @@ const Editor = ({ workspaceId, characterId, characters, profile, options, names 
 export const RestockProfileEditor = ({ workspaceId, characters, profiles, options, names, initialCharacterId }: {
     workspaceId: Guid; characters: CharacterNames; profiles: readonly RestockProfileSource[]; options: readonly RestockItemOption[]; names: ItemNames; initialCharacterId?: string;
 }) => {
+    const { profile: text } = useTranslation(inventoryText);
     const [chosen, setChosen] = useState<string>();
     const characterId = chosen ?? initialCharacterId ?? characters.options[0]?.id ?? '';
     const profile = profiles.find(candidate => candidate.characterId.toString() === characterId);
@@ -120,8 +130,8 @@ export const RestockProfileEditor = ({ workspaceId, characters, profiles, option
     const revision = profile?.lines.map(line => `${line.itemId}:${line.targetQuantity}:${line.itemName}:${line.note ?? ''}`).join('|') ?? '';
 
     return (
-        <Panel title='Restock profile'>
-            <TextField select size='small' label='Character' value={characterId} onChange={event => setChosen(event.target.value)} sx={{ maxWidth: 280 }}>
+        <Panel title={text.title}>
+            <TextField select size='small' label={text.character} value={characterId} onChange={event => setChosen(event.target.value)} sx={{ maxWidth: 280 }}>
                 {characters.options.map(option => <MenuItem key={option.id} value={option.id}>{option.name}</MenuItem>)}
             </TextField>
             {characterId && <Editor key={`${characterId}:${revision}`} workspaceId={workspaceId} characterId={characterId} characters={characters} profile={profile} options={options} names={names} />}

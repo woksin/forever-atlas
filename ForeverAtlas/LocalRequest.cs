@@ -13,6 +13,15 @@ internal static class LocalRequest
         Loopback(http.Connection.LocalIpAddress) && Loopback(http.Connection.RemoteIpAddress) &&
         ProviderDestination.IsLoopbackHost(http.Request.Host.Host.ToLowerInvariant()) && !HasForwardingHeaders(http.Request);
 
+    // Browser mutations require Origin; same-origin reads may legitimately omit it.
+    public static bool IsSameOrigin(HttpRequest request, bool requireOrigin = true)
+    {
+        var site = request.Headers["Sec-Fetch-Site"].ToString();
+        if (site.Length > 0 && site is not ("same-origin" or "none")) return false;
+        if (!requireOrigin && !request.Headers.ContainsKey("Origin")) return true;
+        return string.Equals(request.Headers.Origin.ToString(), $"{request.Scheme}://{request.Host}", StringComparison.OrdinalIgnoreCase);
+    }
+
     static bool HasForwardingHeaders(HttpRequest request) => request.Headers.ContainsKey("Forwarded") ||
         request.Headers.Keys.Any(header => header.StartsWith("X-Forwarded-", StringComparison.OrdinalIgnoreCase));
 

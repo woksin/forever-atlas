@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Accounts.Import;
@@ -71,4 +72,13 @@ public record CurrencyObserved(
     DateTimeOffset? ObservedAt,
     Copper? Copper,
     IEnumerable<ObservedCurrency>? Currencies = null,
-    string? Source = null);
+    string? Source = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool HasIndependentBalances = false);
+
+[EventType("currency-balances-observed")]
+public record CurrencyBalancesObserved(
+    ImportBatchId ImportBatchId,
+    SectionCompleteness Completeness,
+    DateTimeOffset? ObservedAt,
+    ObservedCurrencyBalance[] Balances,
+    string? Source);

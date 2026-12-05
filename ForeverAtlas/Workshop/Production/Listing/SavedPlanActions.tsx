@@ -10,6 +10,7 @@ import { ArchiveProductionPlan } from '../Archiving/Archiving';
 import { RenameProductionPlan } from '../Renaming/Renaming';
 import { SavedPlan } from './Listing';
 import { workshopText } from '../../workshopText';
+import { stackedFormSx } from '../../../Design/responsive';
 
 export const SavedPlanActions = ({ saved }: { saved: SavedPlan }) => {
     const { actions: text } = useTranslation(workshopText);
@@ -53,7 +54,7 @@ export const SavedPlanActions = ({ saved }: { saved: SavedPlan }) => {
     };
 
     return <>
-        <Box component='form' onSubmit={event => { event.preventDefault(); void renamePlan(); }} sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+        <Box component='form' onSubmit={event => { event.preventDefault(); void renamePlan(); }} sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1, ...stackedFormSx }}>
             <TextField size='small' label={text.planName} value={draft ?? saved.name} onChange={event => setDraft(event.target.value)} slotProps={{ htmlInput: { maxLength: 120 } }} />
             <Button type='submit' variant='outlined' disabled={busy || !draft?.trim() || draft.trim() === saved.name}>{text.rename}</Button>
             <Button type='button' onClick={() => { void archivePlan(); }} disabled={busy}>{text.archive}</Button>

@@ -19,11 +19,40 @@ The optional `ForeverAtlas.Connector` console app targets .NET 11. Start the app
    }
    ```
 
-   `appUrl` must be the actual loopback listener (`127.0.0.1` or `[::1]`), not a hostname. Use explicit, absolute roots and relative account paths. Only the two listed addon filenames may be read for import; backups are not automatically watched. `discover` also lists `Syndicator.lua` and `BagSync.lua` and the installed versions of those addons so the files are easy to find, but the connector never reads or sends them: the [Syndicator import](syndicator.md) and the [BagSync import](bagsync.md) need the character choices made in the app, so they are not sync sources and `sources` rejects them. File content is capped at 16 MiB. Treat explicitly configured directories as trusted against concurrent manipulation by another local process. The connector rejects links/reparse points and does not honor proxies, redirects or remote URLs. Prefer a single authoritative addon per character; same names in different sources are not automatically joined.
-3. Run `import --dry-run 1` (substitute a 1-based source number, or omit it if exactly one source is configured) to invoke the app's existing preview without recording an import or cursor. Output is a summary; use the app to review individual characters. Then run `sync` to opt in to automatic updates from exactly the configured sources. Sync pauses an unrecognized same-name conflict until a user reviews and confirms the correct source in the app. Ctrl+C stops sync. Restart after configuration edits; startup always rescans.
+   `appUrl` must be the actual loopback listener (`127.0.0.1` or `[::1]`), not a hostname. Use explicit, absolute roots and relative account paths. Only the two listed addon filenames are accepted in `sources`; use `auctionatorSources` for Auctionator. Backups are not automatically watched. `discover` also lists `Syndicator.lua` and `BagSync.lua` and the installed versions of those addons so the files are easy to find, but the connector never reads or sends them: the [Syndicator import](syndicator.md) and the [BagSync import](bagsync.md) need the character choices made in the app, so they are not sync sources and `sources` rejects them. File content is capped at 16 MiB. Treat explicitly configured directories as trusted against concurrent manipulation by another local process. The connector rejects links/reparse points and does not honor proxies, redirects or remote URLs. Prefer a single authoritative addon per character; same names in different sources are not automatically joined.
+3. Run `import --dry-run 1` (substitute a 1-based source number, or omit it if exactly one source is configured) to invoke the app's existing preview without recording an import or cursor. Output is a summary; use the app to review individual characters. Then run `sync` to opt in to automatic updates from exactly the configured sources. Sync pauses an unrecognized same-name conflict until a user reviews and confirms the correct source in the app. Ctrl+C stops sync. Restart after configuration edits; character sources are rescanned on startup.
 4. `status` reports local source availability and the last successful sync seen in the cursor. `doctor` checks configured pairing shape and readable source paths; it does not prove the service is online. `export-diagnostics` prints aggregate JSON only, with no paths, names, IDs, URLs, timestamps, raw content or exceptions. No telemetry is sent. Settings shows the last recorded import and last recorded connector import; duplicate snapshots already imported manually update the local cursor, not the app's import history.
 
-Sync uses a per-source file watcher, debounce, two bounded reads with a hash stability check, retry backoff, and a one-minute reconciliation scan. A cursor beside the configuration stores scoped hashes and timestamps, not raw content; it advances only after an accepted import or a confirmed duplicate. The existing app batch key protects retries if the process stops before saving its cursor. Back up or remove connector configuration and cursors separately from the server data. Stop sync before unlinking a source or deleting a workspace.
+Character sync uses a per-source file watcher, debounce, two bounded reads with a hash stability check, retry backoff, and a one-minute reconciliation scan. A cursor beside the configuration stores scoped hashes and timestamps, not raw content; it advances only after an accepted import or a confirmed duplicate. The existing app batch key protects retries if the process stops before saving its cursor. Back up or remove connector configuration and cursors separately from the server data. Stop sync before unlinking a source or deleting a workspace.
+
+## Watch Auctionator scans (B-311)
+
+Auctionator is a separate opt-in source for market asks only. In the app's **Market → Sources** preview, check the exact realm and faction key. Add a section like this to the private `connector.json`:
+
+```json
+{
+  "auctionatorSources": [
+    {
+      "name": "my-scan",
+      "root": 0,
+      "install": "_forever_",
+      "account": "SAMPLE",
+      "realmFactionKey": "Example Alliance",
+      "region": "EU",
+      "ruleset": "Forever",
+      "house": "Alliance"
+    }
+  ]
+}
+```
+
+`root` is a zero-based index into `wowRoots`. Omit `install` if that root already contains `WTF`. `account` is one folder name under `WTF/Account`; the Connector reads only its `SavedVariables/Auctionator.lua`, not a backup or per-character file. Each mapping needs a unique `name` (1–40 letters, digits, hyphens or underscores) and all market fields. The key must match a readable key in the file exactly. Nothing is inferred from the key or folder names. With only Auctionator configured, `sources` can be empty. Pair with an existing non-demo workspace.
+
+- `auctionator --dry-run my-scan` reads the current file and asks the local app what would be imported. It reports the mapped scope and item, skipped and rejected counts without recording prices, coverage or a cursor. The app must be online.
+- Start `sync` before logging out or reloading in game. An existing Auctionator file is not sent on startup. After a change, the Connector waits for at least 650 ms of quiet, bounds the read at 16 MiB, checks that the snapshot is stable and skips content matching the last accepted hash for that path, pairing and mapping. Use manual import for a scan already on disk if you do not plan another game write. The Connector never forces the game to save and does not know which process wrote the file.
+- `status` shows whether each named source file is available and when its cursor last advanced. **Settings → Data coverage** shows the last paired Connector import that stored usable asks; this is not the age of the prices.
+
+Automatic and manual imports use the same [unverified Auctionator layout](auctionator-scan.md). The Connector cannot read unknown variants or import sales. Local cursor deduplication does not protect a retry if the app accepted the import but the Connector stopped before saving the cursor.
 
 ## Generated recommendations
 

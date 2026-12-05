@@ -3,6 +3,7 @@
 
 import { useState } from 'react';
 import { Alert, Box, Button, MenuItem, Paper, TextField, Typography } from '@mui/material';
+import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { DefineDropTarget } from './Defining';
 import { AttemptBasis } from '../AttemptBasis';
@@ -10,8 +11,11 @@ import { parseEstimate } from '../Tracking/dropAttemptText';
 import { RankingForWorkspace } from '../../Routes/Ranking/Ranking';
 import { useCommandRunner } from '../../useCommandRunner';
 import { fromLocalInput } from '../../money';
+import { fillTemplate } from '../../../Localization/fillTemplate';
+import { farmingText } from '../../farmingText';
+import { panelPadding, stackedFormSx } from '../../Design/responsive';
 
-const row = { display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start' } as const;
+const row = { display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start', ...stackedFormSx } as const;
 const instanceListId = 'drop-target-observed-instances';
 
 /** Adds an item to hunt. The drop chance is optional and always the player's own estimate. */
@@ -19,6 +23,7 @@ export const DefineDropTargetForm = ({ workspaceId, observedInstances }: { works
     const [define] = DefineDropTarget.use();
     const [routes] = RankingForWorkspace.use({ workspaceId: workspaceId as never });
     const runner = useCommandRunner();
+    const { form } = useTranslation(farmingText).drop;
 
     const [itemId, setItemId] = useState('');
     const [name, setName] = useState('');
@@ -52,7 +57,7 @@ export const DefineDropTargetForm = ({ workspaceId, observedInstances }: { works
             define.estimatedChance = (estimate ?? undefined) as never;
             define.countFrom = countFrom as never;
             return define.execute();
-        }, 'The drop target could not be added.');
+        }, form.failed);
         if (done) {
             setItemId('');
             setName('');
@@ -61,45 +66,45 @@ export const DefineDropTargetForm = ({ workspaceId, observedInstances }: { works
     };
 
     return (
-        <Paper component='section' variant='outlined' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            <Typography variant='h2' component='h2' sx={{ fontSize: '1.1rem' }}>Hunt an item</Typography>
+        <Paper component='section' variant='outlined' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <Typography variant='h2' component='h2' sx={{ fontSize: '1.1rem' }}>{form.title}</Typography>
             <Box sx={row}>
-                <TextField label='Item ID' size='small' type='number' value={itemId} onChange={event => setItemId(event.target.value)}
+                <TextField label={form.itemId} size='small' type='number' value={itemId} onChange={event => setItemId(event.target.value)}
                     slotProps={{ htmlInput: { min: 1, max: 2147483647, step: 1 } }} />
-                <TextField label='Name' size='small' value={name} onChange={event => setName(event.target.value)}
-                    helperText='Mount, pet, recipe or rare drop' slotProps={{ htmlInput: { maxLength: 120 } }} />
+                <TextField label={form.name} size='small' value={name} onChange={event => setName(event.target.value)}
+                    helperText={form.nameHint} slotProps={{ htmlInput: { maxLength: 120 } }} />
             </Box>
             <Box sx={row}>
-                <TextField select label='What counts as an attempt' size='small' value={basis} sx={{ minWidth: 260 }}
+                <TextField select label={form.basis} size='small' value={basis} sx={{ minWidth: 260 }}
                     onChange={event => setBasis(Number(event.target.value) as AttemptBasis)}>
-                    <MenuItem value={AttemptBasis.instanceEntry}>Each entry into an instance</MenuItem>
-                    <MenuItem value={AttemptBasis.farmSession}>Each ended farm session on a route or area</MenuItem>
-                    <MenuItem value={AttemptBasis.manual}>Only attempts I add by hand</MenuItem>
+                    <MenuItem value={AttemptBasis.instanceEntry}>{form.basisInstance}</MenuItem>
+                    <MenuItem value={AttemptBasis.farmSession}>{form.basisSession}</MenuItem>
+                    <MenuItem value={AttemptBasis.manual}>{form.basisManual}</MenuItem>
                 </TextField>
                 {basis === AttemptBasis.instanceEntry && <>
-                    <TextField label='Instance name' size='small' value={instanceName} onChange={event => setInstanceName(event.target.value)}
-                        helperText='As it appears in your imported or logged instance entries'
+                    <TextField label={form.instanceName} size='small' value={instanceName} onChange={event => setInstanceName(event.target.value)}
+                        helperText={form.instanceHint}
                         slotProps={{ htmlInput: { list: instanceListId, maxLength: 120 } }} />
                     <datalist id={instanceListId}>{observedInstances.map(instance => <option key={instance} value={instance} />)}</datalist>
                 </>}
                 {basis === AttemptBasis.farmSession && (
-                    <TextField select label='Route or area' size='small' value={sessionTag} sx={{ minWidth: 260 }}
-                        onChange={event => setSessionTag(event.target.value)} helperText='The route catalog is a synthetic placeholder'>
-                        {routes.data.map(route => <MenuItem key={`route:${route.routeId}`} value={`route:${route.routeId}`}>Route: {route.name}</MenuItem>)}
-                        {areas.map(area => <MenuItem key={`area:${area}`} value={`area:${area}`}>Area: {area} (any route)</MenuItem>)}
+                    <TextField select label={form.routeOrArea} size='small' value={sessionTag} sx={{ minWidth: 260 }}
+                        onChange={event => setSessionTag(event.target.value)} helperText={form.routeHint}>
+                        {routes.data.map(route => <MenuItem key={`route:${route.routeId}`} value={`route:${route.routeId}`}>{fillTemplate(form.routeOption, { name: route.name })}</MenuItem>)}
+                        {areas.map(area => <MenuItem key={`area:${area}`} value={`area:${area}`}>{fillTemplate(form.areaOption, { area })}</MenuItem>)}
                     </TextField>
                 )}
             </Box>
             <Box sx={row}>
-                <TextField label='Your estimate, % per attempt (optional)' size='small' value={estimateText} sx={{ minWidth: 260 }}
+                <TextField label={form.estimate} size='small' value={estimateText} sx={{ minWidth: 260 }}
                     onChange={event => setEstimateText(event.target.value)} error={estimate === undefined}
-                    helperText={estimate === undefined ? 'Enter a percentage above 0 and up to 100, or leave empty.' : 'Leave empty if unknown. Atlas has no drop rates.'} />
-                <TextField label='Count from (optional)' size='small' type='datetime-local' value={countFromText}
+                    helperText={estimate === undefined ? form.estimateInvalid : form.estimateHint} />
+                <TextField label={form.countFrom} size='small' type='datetime-local' value={countFromText}
                     onChange={event => setCountFromText(event.target.value)} slotProps={{ inputLabel: { shrink: true } }}
-                    helperText='Empty counts all your recorded history' />
+                    helperText={form.countFromHint} />
             </Box>
             <Box sx={row}>
-                <Button variant='contained' disabled={runner.busy || !valid} onClick={submit}>Add target</Button>
+                <Button variant='contained' disabled={runner.busy || !valid} onClick={submit}>{form.submit}</Button>
             </Box>
             {runner.error && <Alert severity='error'>{runner.error}</Alert>}
         </Paper>

@@ -12,6 +12,7 @@ import { WhereToGetIt } from '../../../Farming/LootLog/Listing/WhereToGetIt';
 import { ShoppingExportLine } from './ShoppingExportLine';
 import { toCsv, toPlainText } from './shoppingListFormats';
 import { auctionatorFormatWarning, toAuctionatorImportString } from './auctionatorImportString';
+import { stackedFormSx } from '../../../Design/responsive';
 
 const fixtureFileTag = 'fixture';
 
@@ -54,7 +55,7 @@ export const ShoppingListExport = ({ lines, saved = false, workspaceId, fileTag 
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }} aria-label={text.ariaLabel}>
-            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
+            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center', ...stackedFormSx }}>
                 <TextField select label={text.checkSources} size='small' sx={{ minWidth: 200 }}
                     value={sourceLine ? sourceItemId : ''} onChange={event => setSourceItemId(event.target.value)}>
                     <MenuItem value=''>{text.chooseItem}</MenuItem>

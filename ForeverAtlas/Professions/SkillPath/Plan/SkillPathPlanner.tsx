@@ -4,11 +4,16 @@
 import { useState } from 'react';
 import { Alert, Box, Button, Checkbox, FormControlLabel, MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
+import { useTranslation } from '@cratis/arc.react';
+import { useMessageFormat } from '../../../Localization/useMessageFormat';
+import { professionsText } from '../../professionsText';
 import { PlanSkillPath, PlanSkillPathParameters, SkillPathPlan } from './Plan';
 import { SkillColorChip } from '../../Recipes/MarkKnown/RecipeTable';
 import { EstimateChip, Metric, Money, NoteList, basisLabel, percent } from '../../../Design/Planning';
 import { QueryState } from '../../../Design/QueryState';
 import { useRefreshOn } from '../../../Design/useRefreshOn';
+import { scrollTableSx } from '../../../Design/responsive';
+import { stackedFormSx } from '../../../Design/responsive';
 
 export interface SkillPathOption {
     characterId: Guid;
@@ -27,40 +32,43 @@ export interface SkillPathPlannerProps {
 
 const marketKey = 'default';
 const optionKey = (option: SkillPathOption) => `${option.characterId}:${option.professionKey}`;
-const crafts = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 1 });
-const chanceRange = (min: number, max: number) => min === max ? percent(min) : `${percent(min)}–${percent(max)}`;
+const chanceRange = (min: number, max: number, locale?: string) => min === max ? percent(min, locale) : `${percent(min, locale)}–${percent(max, locale)}`;
 
-const statusAlerts: Record<string, { severity: 'success' | 'warning' | 'error'; text: string }> = {
-    planned: { severity: 'success', text: 'A route to the target was found.' },
-    partial: { severity: 'warning', text: 'Only part of the way can be planned. See the gaps below.' },
-    unavailable: { severity: 'error', text: 'No route can be planned from what is known.' },
-};
+const statusSeverities: Record<string, 'success' | 'warning' | 'error'> = { planned: 'success', partial: 'warning', unavailable: 'error' };
 
 const PlanResult = ({ plan }: { plan: SkillPathPlan }) => {
-    const status = statusAlerts[plan.status] ?? statusAlerts.unavailable;
+    const { planner: text } = useTranslation(professionsText);
+    const format = useMessageFormat();
+    const crafts = (value: number) => new Intl.NumberFormat(format.locale, { maximumFractionDigits: 1 }).format(value);
+    const whole = (value: number) => new Intl.NumberFormat(format.locale).format(value);
+    const statusKey = plan.status in statusSeverities ? plan.status as keyof typeof statusSeverities : 'unavailable';
+    const status = { severity: statusSeverities[statusKey], text: text.statuses[statusKey as 'planned' | 'partial' | 'unavailable'] };
+    const reach = plan.characterName
+        ? format.fill(plan.reachedSkill < plan.targetSkill ? text.reachShort : text.reach, { character: plan.characterName, profession: plan.professionKey, current: plan.currentSkill, reached: plan.reachedSkill, target: plan.targetSkill })
+        : '';
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             <Alert severity={status.severity} variant='outlined'>
-                {status.text} {plan.characterName ? `${plan.characterName}, ${plan.professionKey}: ${plan.currentSkill} to ${plan.reachedSkill}${plan.reachedSkill < plan.targetSkill ? ` of the ${plan.targetSkill} asked for` : ''}.` : ''}
+                {status.text} {reach}
             </Alert>
-            <NoteList title='Gaps' notes={plan.gaps} severity='warning' />
+            <NoteList title={text.gaps} notes={plan.gaps} severity='warning' />
             {plan.segments.length > 0 && (
                 <>
                     <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
-                        <Metric label='Expected net cost' value={<Money copper={plan.expectedNetCostCopper} />} hint='Estimate: gross spend minus vendor recovery, plus training' />
-                        <Metric label='Expected gross spend' value={<Money copper={plan.expectedGrossSpendCopper} />} hint='Estimate: reagents before any recovery' />
-                        <Metric label='Expected recovery' value={<Money copper={plan.expectedRecoveryCopper} />} hint='Estimate: selling crafted items to a vendor' />
-                        <Metric label='Training cost' value={<Money copper={plan.trainingCostCopper} />} hint='Fixture catalog values for recipes to learn' />
-                        <Metric label='Expected crafts' value={crafts(plan.expectedCrafts)} hint='An expectation, not a count to follow' />
+                        <Metric label={text.netCost} value={<Money copper={plan.expectedNetCostCopper} />} hint={text.netCostHint} />
+                        <Metric label={text.grossSpend} value={<Money copper={plan.expectedGrossSpendCopper} />} hint={text.grossSpendHint} />
+                        <Metric label={text.recovery} value={<Money copper={plan.expectedRecoveryCopper} />} hint={text.recoveryHint} />
+                        <Metric label={text.trainingCost} value={<Money copper={plan.trainingCostCopper} />} hint={text.trainingCostHint} />
+                        <Metric label={text.expectedCrafts} value={crafts(plan.expectedCrafts)} hint={text.expectedCraftsHint} />
                     </Box>
                     <Typography variant='body2' color='text.secondary'>
-                        Optimized for {plan.objective === 'gross' ? 'lowest gross spend' : 'lowest net cost'}. {plan.usesMarketPrices ? 'Uses auction asks where they are cheaper than a vendor.' : 'No market prices: vendor prices and the vendor value of owned stock only.'}
+                        {format.fill(text.optimizedFor, { objective: plan.objective === 'gross' ? text.optimizedGross : text.optimizedNet })} {plan.usesMarketPrices ? text.usesMarket : text.noMarket}
                     </Typography>
                     <TableContainer component={Paper} variant='outlined'>
-                        <Table size='small' aria-label='Route segments'>
+                        <Table size='small' aria-label={text.segmentsLabel} sx={scrollTableSx}>
                             <TableHead>
                                 <TableRow>
-                                    {['Skill', 'Recipe', 'Skill-up chance', 'Expected crafts', 'With buffer', 'Gross spend', 'Recovery', 'Net cost', 'Net per point', 'To learn'].map(heading => <TableCell key={heading}>{heading}</TableCell>)}
+                                    {Object.values(text.segmentHeadings).map(heading => <TableCell key={heading}>{heading}</TableCell>)}
                                 </TableRow>
                             </TableHead>
                             <TableBody>
@@ -68,39 +76,39 @@ const PlanResult = ({ plan }: { plan: SkillPathPlan }) => {
                                     <TableRow key={`${segment.fromSkill}:${segment.recipeId}`}>
                                         <TableCell>{segment.fromSkill} → {segment.toSkill}</TableCell>
                                         <TableCell>{segment.recipeName}</TableCell>
-                                        <TableCell>{chanceRange(segment.minChance, segment.maxChance)}</TableCell>
+                                        <TableCell>{chanceRange(segment.minChance, segment.maxChance, format.locale)}</TableCell>
                                         <TableCell>{crafts(segment.expectedCrafts)}</TableCell>
                                         <TableCell>{segment.bufferedCrafts}</TableCell>
                                         <TableCell><Money copper={segment.grossSpendCopper} /></TableCell>
                                         <TableCell><Money copper={segment.recoveryCopper} /></TableCell>
                                         <TableCell><Money copper={segment.netCostCopper} /></TableCell>
                                         <TableCell><Money copper={segment.netCostPerPointCopper} /></TableCell>
-                                        <TableCell>{segment.isKnown ? 'Known' : <>Learn first: <Money copper={segment.trainingCostCopper} unknown='cost unknown' /></>}</TableCell>
+                                        <TableCell>{segment.isKnown ? text.known : format.parts(text.learnFirst, { cost: <Money copper={segment.trainingCostCopper} unknown={text.costUnknown} /> })}</TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>
                         </Table>
                     </TableContainer>
-                    <Typography variant='caption' color='text.secondary'>Replan after real skill-ups. Expected crafts follow the chance at each skill level; the buffer covers unlucky runs.</Typography>
+                    <Typography variant='caption' color='text.secondary'>{text.replan}</Typography>
                 </>
             )}
             {plan.materials.length > 0 && (
                 <TableContainer component={Paper} variant='outlined'>
-                    <Table size='small' aria-label='Expected materials'>
+                    <Table size='small' aria-label={text.materialsLabel} sx={scrollTableSx}>
                         <TableHead>
                             <TableRow>
-                                {['Material', 'Expected quantity', 'Owned (transferable)', 'Shortfall', 'Unit cost', 'Price basis'].map(heading => <TableCell key={heading}>{heading}</TableCell>)}
+                                {Object.values(text.materialHeadings).map(heading => <TableCell key={heading}>{heading}</TableCell>)}
                             </TableRow>
                         </TableHead>
                         <TableBody>
                             {plan.materials.map(material => (
                                 <TableRow key={material.itemId}>
                                     <TableCell>{material.name}</TableCell>
-                                    <TableCell>{material.expectedQuantity.toLocaleString('en-US')}</TableCell>
-                                    <TableCell>{material.ownedQuantity.toLocaleString('en-US')}</TableCell>
-                                    <TableCell>{material.shortfallQuantity.toLocaleString('en-US')}</TableCell>
+                                    <TableCell>{whole(material.expectedQuantity)}</TableCell>
+                                    <TableCell>{whole(material.ownedQuantity)}</TableCell>
+                                    <TableCell>{whole(material.shortfallQuantity)}</TableCell>
                                     <TableCell><Money copper={material.unitCopper} /></TableCell>
-                                    <TableCell>{basisLabel(material.basis)}</TableCell>
+                                    <TableCell>{basisLabel(material.basis, format.locale)}</TableCell>
                                 </TableRow>
                             ))}
                         </TableBody>
@@ -109,21 +117,21 @@ const PlanResult = ({ plan }: { plan: SkillPathPlan }) => {
             )}
             {plan.candidates.length > 0 && (
                 <Box>
-                    <Typography variant='subtitle2' color='text.secondary' sx={{ mb: 0.5 }}>Evidence: every recipe considered at the current skill</Typography>
+                    <Typography variant='subtitle2' color='text.secondary' sx={{ mb: 0.5 }}>{text.evidenceTitle}</Typography>
                     <TableContainer component={Paper} variant='outlined'>
-                        <Table size='small' aria-label='Recipes considered at the current skill'>
+                        <Table size='small' aria-label={text.candidatesLabel} sx={scrollTableSx}>
                             <TableHead>
                                 <TableRow>
-                                    {['Recipe', 'Known', 'Skill-up', 'Chance', 'Gross per craft', 'Recovery per craft', 'Net per craft', 'Per expected point', 'Note'].map(heading => <TableCell key={heading}>{heading}</TableCell>)}
+                                    {Object.values(text.candidateHeadings).map(heading => <TableCell key={heading}>{heading}</TableCell>)}
                                 </TableRow>
                             </TableHead>
                             <TableBody>
                                 {plan.candidates.map(candidate => (
                                     <TableRow key={candidate.recipeId}>
                                         <TableCell>{candidate.recipeName}</TableCell>
-                                        <TableCell>{candidate.isKnown ? 'Yes' : 'No'}</TableCell>
+                                        <TableCell>{candidate.isKnown ? text.yes : text.no}</TableCell>
                                         <TableCell><SkillColorChip color={candidate.color} /></TableCell>
-                                        <TableCell>{percent(candidate.skillUpChance)}</TableCell>
+                                        <TableCell>{percent(candidate.skillUpChance, format.locale)}</TableCell>
                                         <TableCell><Money copper={candidate.grossPerCraftCopper} /></TableCell>
                                         <TableCell><Money copper={candidate.recoveryPerCraftCopper} /></TableCell>
                                         <TableCell><Money copper={candidate.netPerCraftCopper} /></TableCell>
@@ -136,7 +144,7 @@ const PlanResult = ({ plan }: { plan: SkillPathPlan }) => {
                     </TableContainer>
                 </Box>
             )}
-            <NoteList title='Assumptions' notes={plan.assumptions} />
+            <NoteList title={text.assumptions} notes={plan.assumptions} />
         </Box>
     );
 };
@@ -153,6 +161,8 @@ const PlanQuery = ({ request, revision }: { request: PlanSkillPathParameters; re
 
 /** Asks for a skill path for one character and profession. Nothing is computed until the user asks. */
 export const SkillPathPlanner = ({ workspaceId, options, revision }: SkillPathPlannerProps) => {
+    const { planner: text } = useTranslation(professionsText);
+    const format = useMessageFormat();
     const [selected, setSelected] = useState('');
     const [target, setTarget] = useState('');
     const [includeLearnable, setIncludeLearnable] = useState(true);
@@ -169,23 +179,23 @@ export const SkillPathPlanner = ({ workspaceId, options, revision }: SkillPathPl
     };
 
     if (options.length === 0) {
-        return <Typography color='text.secondary'>No profession skill is known yet. Import professions or record one manually to plan a skill path.</Typography>;
+        return <Typography color='text.secondary'>{text.noSkills}</Typography>;
     }
 
     return (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, ...stackedFormSx }}>
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'flex-start' }}>
-                <TextField size='small' select label='Character and profession' value={selected} onChange={event => setSelected(event.target.value)} sx={{ width: 280 }}>
+                <TextField size='small' select label={text.characterAndProfession} value={selected} onChange={event => setSelected(event.target.value)} sx={{ width: 280 }}>
                     {options.map(candidate => <MenuItem key={optionKey(candidate)} value={optionKey(candidate)}>{candidate.characterName} — {candidate.professionKey} ({candidate.skill})</MenuItem>)}
                 </TextField>
-                <TextField size='small' label='Target skill' type='number' value={target} onChange={event => setTarget(event.target.value)} error={target !== '' && !targetIsValid} helperText={option?.maxSkill ? `Current maximum ${option.maxSkill}` : 'Current maximum unknown'} sx={{ width: 170 }} />
-                <TextField size='small' select label='Optimize for' value={objective} onChange={event => setObjective(event.target.value)} sx={{ width: 200 }}>
-                    <MenuItem value='net'>Lowest net cost</MenuItem>
-                    <MenuItem value='gross'>Lowest gross spend</MenuItem>
+                <TextField size='small' label={text.targetSkill} type='number' value={target} onChange={event => setTarget(event.target.value)} error={target !== '' && !targetIsValid} helperText={option?.maxSkill ? format.fill(text.currentMaximum, { max: option.maxSkill }) : text.currentMaximumUnknown} sx={{ width: 170 }} />
+                <TextField size='small' select label={text.optimizeFor} value={objective} onChange={event => setObjective(event.target.value)} sx={{ width: 200 }}>
+                    <MenuItem value='net'>{text.lowestNet}</MenuItem>
+                    <MenuItem value='gross'>{text.lowestGross}</MenuItem>
                 </TextField>
-                <FormControlLabel control={<Checkbox checked={includeLearnable} onChange={event => setIncludeLearnable(event.target.checked)} />} label='Include recipes to learn' />
-                <Button variant='contained' onClick={plan} disabled={!option || !targetIsValid}>Plan skill path</Button>
-                <EstimateChip label='Result is an estimate' />
+                <FormControlLabel control={<Checkbox checked={includeLearnable} onChange={event => setIncludeLearnable(event.target.checked)} />} label={text.includeLearnable} />
+                <Button variant='contained' onClick={plan} disabled={!option || !targetIsValid}>{text.plan}</Button>
+                <EstimateChip label={text.estimate} />
             </Box>
             {request && <PlanQuery key={`${request.characterId}:${request.professionKey}:${request.targetSkill}:${request.includeLearnable}:${request.objective}`} request={request} revision={revision} />}
         </Box>

@@ -2,61 +2,66 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { scrollTableSx } from '../../../Design/responsive';
 import { AllSourceHealth, SourceHealth } from './Health';
 import { QueryState } from '../../../Design/QueryState';
-import { formatRelative } from '../../../Design/format';
 import { FixtureChip, FreshnessChip } from '../../MarketChips';
+import { useSourcesLabels } from '../useSourcesLabels';
 
-const failureLabel: Record<string, string> = {
-    'disabled': 'Disabled',
-    'not-supported': 'Not supported',
-    'unavailable': 'Unreachable',
-    'rate-limited': 'Rate limited',
-    'unauthorized': 'Refused',
-    'schema-changed': 'Schema changed',
-    'no-data': 'No data',
+const failureKeys: Record<string, 'disabled' | 'notSupported' | 'unavailable' | 'rateLimited' | 'unauthorized' | 'schemaChanged' | 'noData'> = {
+    'disabled': 'disabled',
+    'not-supported': 'notSupported',
+    'unavailable': 'unavailable',
+    'rate-limited': 'rateLimited',
+    'unauthorized': 'unauthorized',
+    'schema-changed': 'schemaChanged',
+    'no-data': 'noData',
 };
 
 const StatusChip = ({ source }: { source: SourceHealth }) => {
+    const { text, format } = useSourcesLabels();
+    const failure = (failureClass?: string) => text.health.failure[failureKeys[failureClass ?? ''] ?? 'error'];
     if (source.consecutiveFailures > 0) {
-        return <Chip size='small' color='error' label={`Failing · ${failureLabel[source.lastFailureClass ?? ''] ?? 'Error'}`} />;
+        return <Chip size='small' color='error' label={format.fill(text.health.failing, { reason: failure(source.lastFailureClass) })} />;
     }
     return source.lastSuccessAt
-        ? <Chip size='small' color='success' variant='outlined' label='Last refresh OK' />
-        : <Chip size='small' variant='outlined' label='Never succeeded' />;
+        ? <Chip size='small' color='success' variant='outlined' label={text.health.lastOk} />
+        : <Chip size='small' variant='outlined' label={text.health.neverSucceeded} />;
 };
-
-const marketLabel = (source: SourceHealth): string =>
-    source.marketKey ? ([source.region, source.ruleset, source.house].filter(Boolean).join(' · ') || source.marketKey) : 'Before market discovery';
 
 /** Health and freshness of every source feed, per market: last success, last data, what it delivered and why it last failed. */
 export const SourceHealthPanel = () => {
+    const { text, format, relative } = useSourcesLabels();
+    const failureLabel = (failureClass?: string) => text.health.failure[failureKeys[failureClass ?? ''] ?? 'error'];
+    const marketLabel = (source: SourceHealth): string =>
+        source.marketKey ? ([source.region, source.ruleset, source.house].filter(Boolean).join(' · ') || source.marketKey) : text.health.beforeDiscovery;
     const [result] = AllSourceHealth.use();
     const rows = [...result.data].sort((a, b) => `${a.providerId}${a.marketKey}`.localeCompare(`${b.providerId}${b.marketKey}`));
 
     return (
-        <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={rows.length === 0} emptyMessage='No source has been refreshed yet.'>
+        <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={rows.length === 0} emptyMessage={text.health.empty}>
             <TableContainer component={Paper} variant='outlined'>
-                <Table size='small' aria-label='Source health'>
+                <Table size='small' aria-label={text.health.tableLabel} sx={scrollTableSx}>
                     <TableHead>
                         <TableRow>
-                            {['Source', 'Market', 'Status', 'Latest data', 'Last refresh', 'Items', 'Without ask', 'Rejected rows', 'Last failure'].map(h => <TableCell key={h}>{h}</TableCell>)}
+                            {[text.health.headings.source, text.health.headings.market, text.health.headings.status, text.health.headings.latestData, text.health.headings.lastRefresh,
+                                text.health.headings.items, text.health.headings.withoutAsk, text.health.headings.rejected, text.health.headings.lastFailure].map(h => <TableCell key={h}>{h}</TableCell>)}
                         </TableRow>
                     </TableHead>
                     <TableBody>
                         {rows.map(source => (
                             <TableRow key={source.id.toString()}>
-                                <TableCell>{source.providerId} {source.isFixture && <FixtureChip />}</TableCell>
+                                <TableCell component='th' scope='row'>{source.providerId} {source.isFixture && <FixtureChip />}</TableCell>
                                 <TableCell>{marketLabel(source)}</TableCell>
                                 <TableCell><StatusChip source={source} /></TableCell>
                                 <TableCell><FreshnessChip observedAt={source.lastDataAt} /></TableCell>
-                                <TableCell>{formatRelative(source.lastSuccessAt)}</TableCell>
+                                <TableCell>{relative(source.lastSuccessAt)}</TableCell>
                                 <TableCell align='right'>{source.itemCount ?? '—'}</TableCell>
                                 <TableCell align='right'>{source.itemsWithoutAsk ?? '—'}</TableCell>
                                 <TableCell align='right'>{source.rejectedRows ?? '—'}</TableCell>
                                 <TableCell>
                                     {source.lastFailureAt
-                                        ? <Typography variant='body2'>{failureLabel[source.lastFailureClass ?? ''] ?? 'Error'} · {formatRelative(source.lastFailureAt)}</Typography>
+                                        ? <Typography variant='body2'>{format.fill(text.health.failureLine, { reason: failureLabel(source.lastFailureClass), age: relative(source.lastFailureAt) })}</Typography>
                                         : '—'}
                                 </TableCell>
                             </TableRow>

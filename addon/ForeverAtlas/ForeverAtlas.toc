@@ -21,6 +21,7 @@ Observers/Bank.lua
 Observers/Equipment.lua
 Observers/Money.lua
 Observers/Mail.lua
+Observers/OutgoingMail.lua
 Observers/AuctionMail.lua
 Observers/Auctions.lua
 Observers/Professions.lua
@@ -52,8 +53,12 @@ UI/Window.lua
 UI/Panels.lua
 UI/Sell.lua
 UI/SellSlots.lua
+UI/QolControls.lua
 UI/Vendor.lua
+UI/VendorJunk.lua
+UI/VendorRepair.lua
 UI/Mail.lua
+UI/MailSummary.lua
 UI/AuctionPost.lua
 UI/Route.lua
 UI/Session.lua

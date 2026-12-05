@@ -40,7 +40,7 @@ export const WorldBuffsSection = ({ workspaceId, characters, now }: { workspaceI
         .sort((a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime());
 
     return (
-        <Paper variant='outlined' component='section' aria-labelledby='world-buffs-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Paper variant='outlined' component='section' aria-labelledby='world-buffs-title' sx={{ p: { xs: 1.5, sm: 2 }, display: 'flex', flexDirection: 'column', gap: 2, overflowWrap: 'anywhere' }}>
             <Typography id='world-buffs-title' variant='h2' component='h2'>{text.title}</Typography>
             <Typography color='text.secondary'>{text.note}</Typography>
             {observed.length === 0 && timers.length === 0 && (

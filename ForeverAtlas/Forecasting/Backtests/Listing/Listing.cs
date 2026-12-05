@@ -1,3 +1,4 @@
+using ForeverAtlas.Forecasting.Backtests.Cancelling;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 
@@ -7,11 +8,12 @@ public enum BacktestStatus
 {
     Requested,
     Completed,
-    Failed
+    Failed,
+    Cancelled
 }
 
 /// <summary>
-/// A backtest run with its request and, when finished, its metrics. Failed runs are kept and listed like any other.
+/// A backtest run with its request and, when finished, its metrics. Failed and cancelled runs remain visible.
 /// </summary>
 [ReadModel]
 public record BacktestRun(
@@ -63,6 +65,9 @@ public record BacktestRun(
             IsFixture = completed.IsFixture,
             SourceLabel = completed.SourceLabel
         };
+
+    public static BacktestRun? Reduce(BacktestCancelled cancelled, BacktestRun? current) =>
+        current is not { Status: BacktestStatus.Requested } ? current : current with { Status = BacktestStatus.Cancelled };
 
     public static BacktestRun? Reduce(BacktestFailed failed, BacktestRun? current) =>
         current is not { Status: BacktestStatus.Requested } ? current : current with

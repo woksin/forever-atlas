@@ -170,7 +170,9 @@ public static class ForeverAtlasSavedVariablesNormalizer
             fields.Section("recipes", RecipeBooks),
             fields.Section("foreverProgression", ForeverProgressionSavedVariables.Read),
             fields.Section("worldBuffs", WorldBuffsSection),
-            fields.Section("playedTime", PlayedTime));
+            fields.Section("playedTime", PlayedTime),
+            fields.Section("outgoingMail", OutgoingMailFields.Read),
+            fields.Section("currencies", CurrencyBalances));
         fields.WarnAboutUnknownFields();
         return sections;
     }
@@ -392,6 +394,14 @@ public static class ForeverAtlasSavedVariablesNormalizer
 
     // A standing the addon could not read, or one outside the game's 1 to 8 range, stays unknown.
     static ReputationStanding Standing(int? value) => value is >= 1 and <= 8 ? (ReputationStanding)value.Value : ReputationStanding.Unknown;
+
+    static ExportedCurrencyBalances CurrencyBalances(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt)
+    {
+        var rows = fields.Array("currencies", row => new ObservedCurrencyBalance(row.PositiveInt32("currencyId"),
+            row.OptionalText("name"), row.Integer("quantity"), row.OptionalInteger("maxQuantity")), ExportedCurrencyBalances.MaximumBalances);
+        var balances = new ExportedCurrencyBalances(completeness, observedAt, rows ?? []);
+        return balances.IsValid() ? balances : throw fields.Invalid("currencies", "must contain distinct observed balances with nonnegative amounts");
+    }
 
     static ExportedCurrency Currency(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt)
     {

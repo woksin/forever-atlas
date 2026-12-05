@@ -6,34 +6,35 @@ import { CorrectionAuditAction } from './CorrectionAuditAction';
 import { CorrectionEvidenceKind } from './CorrectionEvidenceKind';
 import { CorrectionRejectionReason } from './CorrectionRejectionReason';
 import { CorrectionStatus } from './CorrectionStatus';
+import type { ContentText } from '../contentText';
 
-export const correctionStatusLabels: Record<CorrectionStatus, string> = {
-    [CorrectionStatus.proposed]: 'Proposed',
-    [CorrectionStatus.accepted]: 'Accepted',
-    [CorrectionStatus.rejected]: 'Rejected',
-};
+export const correctionStatusLabels = (labels: ContentText['labels']['correctionStatus']): Record<CorrectionStatus, string> => ({
+    [CorrectionStatus.proposed]: labels.proposed,
+    [CorrectionStatus.accepted]: labels.accepted,
+    [CorrectionStatus.rejected]: labels.rejected,
+});
 
-export const evidenceKindLabels: Record<CorrectionEvidenceKind, string> = {
-    [CorrectionEvidenceKind.link]: 'Link',
-    [CorrectionEvidenceKind.personalObservation]: 'Personal observation',
-};
+export const evidenceKindLabels = (labels: ContentText['labels']['evidenceKind']): Record<CorrectionEvidenceKind, string> => ({
+    [CorrectionEvidenceKind.link]: labels.link,
+    [CorrectionEvidenceKind.personalObservation]: labels.personalObservation,
+});
 
-export const acceptanceReasonLabels: Record<CorrectionAcceptanceReason, string> = {
-    [CorrectionAcceptanceReason.confirmedByLink]: 'Confirmed by the linked source',
-    [CorrectionAcceptanceReason.confirmedInGame]: 'Confirmed in the game',
-    [CorrectionAcceptanceReason.matchesSeveralSources]: 'Matches several sources',
-};
+export const acceptanceReasonLabels = (labels: ContentText['labels']['acceptanceReason']): Record<CorrectionAcceptanceReason, string> => ({
+    [CorrectionAcceptanceReason.confirmedByLink]: labels.confirmedByLink,
+    [CorrectionAcceptanceReason.confirmedInGame]: labels.confirmedInGame,
+    [CorrectionAcceptanceReason.matchesSeveralSources]: labels.matchesSeveralSources,
+});
 
-export const correctionRejectionReasonLabels: Record<CorrectionRejectionReason, string> = {
-    [CorrectionRejectionReason.insufficientEvidence]: 'Insufficient evidence',
-    [CorrectionRejectionReason.contradictedByEvidence]: 'Contradicted by evidence',
-    [CorrectionRejectionReason.duplicate]: 'Duplicate',
-    [CorrectionRejectionReason.outOfScope]: 'Out of scope',
-    [CorrectionRejectionReason.other]: 'Other',
-};
+export const correctionRejectionReasonLabels = (labels: ContentText['labels']['correctionRejectionReason']): Record<CorrectionRejectionReason, string> => ({
+    [CorrectionRejectionReason.insufficientEvidence]: labels.insufficientEvidence,
+    [CorrectionRejectionReason.contradictedByEvidence]: labels.contradictedByEvidence,
+    [CorrectionRejectionReason.duplicate]: labels.duplicate,
+    [CorrectionRejectionReason.outOfScope]: labels.outOfScope,
+    [CorrectionRejectionReason.other]: labels.other,
+});
 
-export const auditActionLabels: Record<CorrectionAuditAction, string> = {
-    [CorrectionAuditAction.proposed]: 'Proposed',
-    [CorrectionAuditAction.accepted]: 'Accepted',
-    [CorrectionAuditAction.rejected]: 'Rejected',
-};
+export const auditActionLabels = (labels: ContentText['labels']['auditAction']): Record<CorrectionAuditAction, string> => ({
+    [CorrectionAuditAction.proposed]: labels.proposed,
+    [CorrectionAuditAction.accepted]: labels.accepted,
+    [CorrectionAuditAction.rejected]: labels.rejected,
+});

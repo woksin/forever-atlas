@@ -6,6 +6,7 @@ import { Alert, Box, Button, Checkbox, FormControl, FormControlLabel, FormGroup,
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { fillTemplate } from '../../../Localization/fillTemplate';
+import { stackedFormSx } from '../../../Design/responsive';
 import { notificationsText } from '../../notificationsText';
 import { DeliveryPolicy, groupingThreshold } from './DeliveryPolicy';
 import { SetNotificationDeliveryPreferences } from './Preferences';
@@ -54,7 +55,7 @@ export const NotificationDeliverySettings = ({ workspaceId, policy }: { workspac
             <Typography color='text.secondary'>{text.description}</Typography>
             <FormControlLabel label={text.quietEnabled} control={<Checkbox checked={draft.quietEnabled} disabled={saving}
                 onChange={(_, quietEnabled) => change({ quietEnabled })} />} />
-            <Stack direction={{ xs: 'column', sm: 'row' }} gap={1.5}>
+            <Stack direction={{ xs: 'column', sm: 'row' }} gap={1.5} sx={stackedFormSx}>
                 <TextField type='time' size='small' label={text.start} value={draft.start} required disabled={saving}
                     error={!validTimes} slotProps={{ inputLabel: { shrink: true } }} onChange={event => change({ start: event.target.value })} />
                 <TextField type='time' size='small' label={text.end} value={draft.end} required disabled={saving}

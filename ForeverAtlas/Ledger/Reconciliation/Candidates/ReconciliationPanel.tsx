@@ -15,6 +15,7 @@ import { QueryState } from '../../../Design/QueryState';
 import { CharacterNames } from '../../../Farming/useCharacterNames';
 import { useCommandRunner } from '../../../Farming/useCommandRunner';
 import { formatInstant, formatSignedCopper } from '../../../Farming/money';
+import { panelPadding, scrollTableSx } from '../../../Design/responsive';
 
 const LineSummary = ({ line, characters }: { line: LedgerLine; characters: CharacterNames }) => {
     const { categoryLabels, originLabels } = useLedgerLabels();
@@ -41,7 +42,7 @@ const CandidateActions = ({ workspaceId, first, second }: { workspaceId: string;
         return link.execute();
     }, text.linkFailed);
     return (
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+        <Box role='group' aria-label={text.pairActionsAria} sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
             <Button size='small' disabled={runner.busy} onClick={() => keep(first, second)}>{text.keepFirst}</Button>
             <Button size='small' disabled={runner.busy} onClick={() => keep(second, first)}>{text.keepSecond}</Button>
             <Button size='small' disabled={runner.busy} onClick={() => runner.run(() => {
@@ -50,7 +51,7 @@ const CandidateActions = ({ workspaceId, first, second }: { workspaceId: string;
                 dismiss.secondKey = second.key;
                 return dismiss.execute();
             }, text.dismissFailed)}>{text.different}</Button>
-            {runner.error && <Typography variant='caption' color='error' component='div'>{runner.error}</Typography>}
+            {runner.error && <Typography variant='caption' color='error' component='div' role='alert'>{runner.error}</Typography>}
         </Box>
     );
 };
@@ -58,15 +59,18 @@ const CandidateActions = ({ workspaceId, first, second }: { workspaceId: string;
 const UnlinkButton = ({ workspaceId, line }: { workspaceId: string; line: LedgerLine }) => {
     const { reconcile: text } = useTranslation(ledgerText);
     const [command] = UnlinkCashFlows.use();
+    const format = useMessageFormat();
+    const { categoryLabels, originLabels } = useLedgerLabels();
     const runner = useCommandRunner();
+    const lineLabel = `${originLabels[line.origin]}, ${categoryLabels[line.category]}, ${formatInstant(line.at)}`;
     return (
         <>
-            <Button size='small' disabled={runner.busy} onClick={() => runner.run(() => {
+            <Button size='small' aria-label={format.fill(text.unlinkAria, { line: lineLabel })} disabled={runner.busy} onClick={() => runner.run(() => {
                 command.workspaceId = Guid.parse(workspaceId) as never;
                 command.secondaryKey = line.key;
                 return command.execute();
             }, text.unlinkFailed)}>{text.unlink}</Button>
-            {runner.error && <Typography variant='caption' color='error' component='div'>{runner.error}</Typography>}
+            {runner.error && <Typography variant='caption' color='error' component='div' role='alert'>{runner.error}</Typography>}
         </>
     );
 };
@@ -80,7 +84,7 @@ export const ReconciliationPanel = ({ workspaceId, characters }: { workspaceId: 
     const ready = result.hasData && !!view?.candidates;
 
     return (
-        <Paper variant='outlined' component='section' aria-labelledby='ledger-reconcile-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
+        <Paper variant='outlined' component='section' aria-labelledby='ledger-reconcile-title' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Typography id='ledger-reconcile-title' variant='h2' component='h2'>{text.title}</Typography>
             <Typography variant='body2' color='text.secondary'>
                 {format.fill(text.intro, { window: view ? format.fill(text.window, { hours: view.windowHours }) : text.noWindow })}
@@ -90,7 +94,7 @@ export const ReconciliationPanel = ({ workspaceId, characters }: { workspaceId: 
                     <>
                         {view.candidates.length === 0 ? <Typography color='text.secondary'>{text.none}</Typography> : (
                             <TableContainer>
-                                <Table size='small' aria-label={text.candidatesAria}>
+                                <Table size='small' aria-label={text.candidatesAria} sx={scrollTableSx}>
                                     <TableHead>
                                         <TableRow>{text.candidateHeadings.map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
                                     </TableHead>
@@ -112,7 +116,7 @@ export const ReconciliationPanel = ({ workspaceId, characters }: { workspaceId: 
                             <>
                                 <Typography variant='h3' component='h3'>{text.linkedTitle}</Typography>
                                 <TableContainer>
-                                    <Table size='small' aria-label={text.linkedAria}>
+                                    <Table size='small' aria-label={text.linkedAria} sx={scrollTableSx}>
                                         <TableHead>
                                             <TableRow>{text.linkedHeadings.map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
                                         </TableHead>

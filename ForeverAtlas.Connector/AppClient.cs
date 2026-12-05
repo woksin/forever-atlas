@@ -26,6 +26,22 @@ internal sealed class AppClient(ConnectorSettings settings) : IDisposable
         await Send("/api/accounts/import/importing", new { settings.WorkspaceId, Export = preview.GetProperty("export"), ViaConnector = true }, cancellationToken);
     }
 
+    internal async Task<JsonElement> ImportAuctionator(AuctionatorSource source, StableSnapshot snapshot, bool dryRun, CancellationToken cancellationToken)
+    {
+        var outcome = await Send("/api/market/sources/scan-importing", new
+        {
+            Content = snapshot.Text,
+            snapshot.FileModifiedAt,
+            Mappings = new[] { source.Mapping() },
+            ConnectorWorkspaceId = settings.WorkspaceId,
+            DryRun = dryRun
+        }, cancellationToken);
+        if (outcome.ValueKind != JsonValueKind.Object || !outcome.TryGetProperty("items", out var items) ||
+            items.ValueKind != JsonValueKind.Number || !items.TryGetInt32(out _))
+            throw new InvalidDataException("The app did not return an Auctionator import outcome.");
+        return outcome;
+    }
+
     internal async Task ReportAddons(AddonReport report, CancellationToken cancellationToken) =>
         await Send("/api/settings/addons/report", new { settings.WorkspaceId, Report = report }, cancellationToken);
 

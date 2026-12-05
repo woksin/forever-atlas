@@ -56,7 +56,9 @@ public record ExportedSections(
     ExportedRecipes? Recipes = null,
     ExportedForeverProgression? ForeverProgression = null,
     ExportedWorldBuffs? WorldBuffs = null,
-    ExportedPlayedTime? PlayedTime = null);
+    ExportedPlayedTime? PlayedTime = null,
+    ExportedOutgoingMail? OutgoingMail = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedCurrencyBalances? CurrencyBalances = null);
 
 public record ExportedInventory(
     [property: JsonConverter(typeof(JsonStringEnumConverter<SectionCompleteness>))] SectionCompleteness Completeness,
@@ -97,9 +99,34 @@ public record ExportedCurrency(
     Copper? Copper,
     IEnumerable<ObservedCurrency>? Currencies = null);
 
-/// <summary>
-/// One currency balance as the source gave it. <paramref name="Name"/> is null when the source stores only the id; no name is invented.
-/// </summary>
+/// <summary>Non-copper balances, observed independently of a character's gold.</summary>
+public record ExportedCurrencyBalances(
+    [property: JsonConverter(typeof(JsonStringEnumConverter<SectionCompleteness>))] SectionCompleteness Completeness,
+    DateTimeOffset? ObservedAt,
+    ObservedCurrencyBalance[] Balances,
+    string? Source = null)
+{
+    public const int MaximumBalances = 500;
+
+    internal bool IsValid() => Enum.IsDefined(Completeness) &&
+        (Completeness != SectionCompleteness.Complete || ObservedAt.HasValue) &&
+        (Source is null or { Length: > 0 and <= 100 }) &&
+        Balances is not null && (Completeness != SectionCompleteness.Unknown || Balances.Length == 0) &&
+        ValidBalances(Balances);
+
+    static bool ValidBalances(ObservedCurrencyBalance[] balances) =>
+        balances.Length <= MaximumBalances &&
+        balances.All(balance => balance is { CurrencyId: > 0, Quantity: >= 0, MaxQuantity: null or >= 0, Name: null or { Length: <= 200 } }) &&
+        balances.Select(balance => balance.CurrencyId).Distinct().Count() == balances.Length;
+}
+
+/// <summary>One balance as the source gave it. Missing names and maximums are unknown.</summary>
+public record ObservedCurrencyBalance(int CurrencyId, string? Name, [property: JsonRequired] long Quantity, long? MaxQuantity = null)
+{
+    internal static ObservedCurrencyBalance FromLegacy(ObservedCurrency row) => new(row.CurrencyId, row.Name, row.Quantity);
+}
+
+/// <summary>The legacy non-copper currency row carried with the money observation.</summary>
 public record ObservedCurrency(int CurrencyId, string? Name, long Quantity);
 
 /// <summary>

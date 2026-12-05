@@ -78,7 +78,7 @@ export const workspacesText = defineTranslations('en', {
             ariaLabel: 'Arbeidsområde',
         },
         deletion: {
-            warning: 'Dette fjerner {name} og kontoprojeksjonene til arbeidsområdet fra Forever Atlas. Det sletter ikke historiske hendelser, sikkerhetskopier eller connector-konfigurasjon. Stopp synkroniseringen og fjern dette arbeidsområdets paring fra connectoren. Selve spillfilene slettes ikke.',
+            warning: 'Dette fjerner {name} og kontoprojeksjonene til arbeidsområdet fra Forever Atlas. Det sletter ikke historiske hendelser, sikkerhetskopier eller Connector-konfigurasjon. Stopp synkroniseringen og fjern dette arbeidsområdets paring fra Connector. Selve spillfilene slettes ikke.',
             erasure: 'For fullstendig sletting eksporterer du alt du vil beholde, og følger den dokumenterte prosessen for opprydding i det frakoblede lageret.',
             confirmLabel: 'Skriv DELETE for å bekrefte',
             delete: 'Slett arbeidsområde',

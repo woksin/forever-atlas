@@ -2,13 +2,17 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useState } from 'react';
+import { useTranslation } from '@cratis/arc.react';
 import { Box, MenuItem, TextField } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { MailRoutingMatch } from './MailRoutingMatch';
 import { SavedPlansInWorkspace } from '../../Workshop/Production/Listing/Listing';
 import type { CharacterNames } from '../../Farming/useCharacterNames';
+import { useMessageFormat } from '../../Localization/useMessageFormat';
+import { inventoryText } from '../inventoryText';
+import { stackedFormSx } from '../../Design/responsive';
 
-const row = { display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'flex-start' } as const;
+const row = { display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'flex-start', ...stackedFormSx } as const;
 const maxItems = 200;
 
 /** A routing rule as entered, ready to send. */
@@ -62,6 +66,8 @@ const wholeNumber = (text: string, max: number): number | undefined => {
  * every field is valid. Nothing is pre-filled with item ids: Atlas ships no item categories.
  */
 export const useRuleFields = (workspaceId: Guid, characters: CharacterNames, initial?: RuleInput) => {
+    const { fields: text } = useTranslation(inventoryText).mail;
+    const format = useMessageFormat();
     const [plans] = SavedPlansInWorkspace.use({ workspaceId });
     const [name, setName] = useState(initial?.name ?? '');
     const [match, setMatch] = useState<MailRoutingMatch>(initial?.match ?? MailRoutingMatch.item);
@@ -88,37 +94,37 @@ export const useRuleFields = (workspaceId: Guid, characters: CharacterNames, ini
     const fields = (
         <>
             <Box sx={row}>
-                <TextField select label='Matches' size='small' value={match} sx={{ minWidth: 260 }}
+                <TextField select label={text.matches} size='small' value={match} sx={{ minWidth: { sm: 260 } }}
                     onChange={event => setMatch(Number(event.target.value) as MailRoutingMatch)}>
-                    <MenuItem value={MailRoutingMatch.item}>One item ID</MenuItem>
-                    <MenuItem value={MailRoutingMatch.itemList}>A list of item IDs</MenuItem>
-                    <MenuItem value={MailRoutingMatch.savedPlanInputs}>Reagents of a saved production plan</MenuItem>
+                    <MenuItem value={MailRoutingMatch.item}>{text.matchItem}</MenuItem>
+                    <MenuItem value={MailRoutingMatch.itemList}>{text.matchList}</MenuItem>
+                    <MenuItem value={MailRoutingMatch.savedPlanInputs}>{text.matchPlan}</MenuItem>
                 </TextField>
                 {byPlan ? (
-                    <TextField select label='Saved production plan' size='small' value={planReady ? planId : ''} sx={{ minWidth: 260 }}
+                    <TextField select label={text.plan} size='small' value={planReady ? planId : ''} sx={{ minWidth: { sm: 260 } }}
                         onChange={event => setPlanId(event.target.value)}
-                        helperText={openPlans.length === 0 ? 'No saved plans yet. Save one in Workshop.' : 'Follows the plan when it is recomputed; sends at most what the plan still needs'}>
+                        helperText={openPlans.length === 0 ? text.noPlans : text.planHelp}>
                         {openPlans.map(plan => <MenuItem key={plan.id.toString()} value={plan.id.toString()}>{plan.name}</MenuItem>)}
                     </TextField>
                 ) : (
-                    <TextField label={match === MailRoutingMatch.item ? 'Item ID' : 'Item IDs'} size='small' value={itemsText}
+                    <TextField label={match === MailRoutingMatch.item ? text.itemId : text.itemIds} size='small' value={itemsText}
                         multiline={match === MailRoutingMatch.itemList} sx={{ flex: '1 1 260px' }}
                         onChange={event => setItemsText(event.target.value)} error={itemsText.trim() !== '' && !itemsReady}
-                        helperText={match === MailRoutingMatch.item ? 'The numeric item ID' : `Up to ${maxItems} IDs, separated by commas, spaces or new lines`} />
+                        helperText={match === MailRoutingMatch.item ? text.itemIdHelp : format.fill(text.itemIdsHelp, { max: maxItems })} />
                 )}
             </Box>
             <Box sx={row}>
-                <TextField select label='Mail to' size='small' value={destinationReady ? destinationId : ''} sx={{ minWidth: 220 }}
+                <TextField select label={text.mailTo} size='small' value={destinationReady ? destinationId : ''} sx={{ minWidth: { sm: 220 } }}
                     onChange={event => setDestinationId(event.target.value)}>
                     {characters.options.map(option => <MenuItem key={option.id} value={option.id}>{option.name} · {option.id.slice(0, 8)}</MenuItem>)}
                 </TextField>
-                <TextField label='Keep on each source' size='small' type='number' value={keepText} error={keep === undefined} sx={{ width: 190 }}
-                    onChange={event => setKeepText(event.target.value)} helperText='Units per item, 0 to 1,000,000'
+                <TextField label={text.keep} size='small' type='number' value={keepText} error={keep === undefined} sx={{ width: { xs: '100%', sm: 190 } }}
+                    onChange={event => setKeepText(event.target.value)} helperText={text.keepHelp}
                     slotProps={{ htmlInput: { min: 0, max: 1000000, step: 1 } }} />
-                <TextField label='Priority' size='small' type='number' value={priorityText} error={priority === undefined} sx={{ width: 190 }}
-                    onChange={event => setPriorityText(event.target.value)} helperText='0 to 1,000; the highest wins'
+                <TextField label={text.priority} size='small' type='number' value={priorityText} error={priority === undefined} sx={{ width: { xs: '100%', sm: 190 } }}
+                    onChange={event => setPriorityText(event.target.value)} helperText={text.priorityHelp}
                     slotProps={{ htmlInput: { min: 0, max: 1000, step: 1 } }} />
-                <TextField label='Label (optional)' size='small' value={name} onChange={event => setName(event.target.value)}
+                <TextField label={text.label} size='small' value={name} onChange={event => setName(event.target.value)}
                     slotProps={{ htmlInput: { maxLength: 120 } }} sx={{ flex: '1 1 200px' }} />
             </Box>
         </>

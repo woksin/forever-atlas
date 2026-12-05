@@ -1,6 +1,15 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { addonText } from '../addonText';
+
+let exportLocale = 'en';
+
+/** Sets the locale for the messages this module builds. The export form sets it before it starts a download. */
+export const setAddonExportLocale = (locale: string | undefined) => { exportLocale = locale ?? 'en'; };
+
+const fill = (template: string, values: Record<string, string | number>) => template.replace(/\{(\w+)\}/g, (match, name: string) => name in values ? String(values[name]) : match);
+
 /** Downloads the unchanged MVC file response. Returns refusal reasons without creating a file. */
 export const downloadAddonExport = async (
     endpoint: string,
@@ -10,6 +19,7 @@ export const downloadAddonExport = async (
     request: object,
     signal: AbortSignal
 ): Promise<string[]> => {
+    const { download: text } = addonText.forLocale(exportLocale);
     const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -26,15 +36,15 @@ export const downloadAddonExport = async (
             ? reasons
             : [refusal];
     }
-    if (response.status === 401 || response.status === 403) return [`You are not authorized to export ${dataset}.`];
-    if (!response.ok) return [`${feature} could not export ${dataset} (HTTP ${response.status}).`];
+    if (response.status === 401 || response.status === 403) return [fill(text.notAuthorized, { dataset })];
+    if (!response.ok) return [fill(text.couldNotExport, { feature, dataset, status: response.status })];
     if (response.status !== 200 || response.headers.get('Content-Type')?.split(';')[0]?.trim() !== 'application/json') {
-        return [`${feature} did not return ${dataset === 'agenda' ? 'an' : 'a'} ${dataset} JSON file.`];
+        return [fill(dataset === 'agenda' ? text.notJsonVowel : text.notJson, { feature, dataset })];
     }
 
     const file = await response.blob();
     if (signal.aborted) return [];
-    if (file.size === 0) return [`${feature} returned an empty ${dataset} file.`];
+    if (file.size === 0) return [fill(text.emptyFile, { feature, dataset })];
     const url = URL.createObjectURL(file);
     const link = document.createElement('a');
     link.href = url;

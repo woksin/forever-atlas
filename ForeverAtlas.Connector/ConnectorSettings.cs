@@ -10,6 +10,7 @@ internal sealed record ConnectorSettings
     public Guid WorkspaceId { get; init; }
     public string[] WowRoots { get; init; } = [];
     public SavedFile[] Sources { get; init; } = [];
+    public AuctionatorSource[] AuctionatorSources { get; init; } = [];
     public ApprovedFolder? AddonsInstall { get; init; }
     public string? AddonDirectory { get; init; }
     public string? RecommendationsInputRoot { get; init; }
@@ -37,8 +38,14 @@ internal sealed record ConnectorSettings
             settings.WowRoots.Any(string.IsNullOrWhiteSpace) || settings.Sources.Any(source => source is null) ||
             settings.WowRoots.Any(root => !Path.IsPathFullyQualified(root)))
             throw new InvalidDataException("Configure at most 16 explicit sources and absolute WoW roots.");
+        if (!ValidAuctionatorSources(settings.AuctionatorSources, settings.WowRoots.Length))
+            throw new InvalidDataException("Configure at most 16 uniquely named Auctionator sources with explicit market mappings.");
         return settings;
     }
+
+    static bool ValidAuctionatorSources(AuctionatorSource[]? sources, int rootCount) =>
+        sources is { Length: <= 16 } && sources.All(source => source is not null && source.IsConfigured(rootCount)) &&
+        sources.Select(source => source.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == sources.Length;
 
     internal Uri LocalEndpoint() => AppUrl is { IsAbsoluteUri: true, Scheme: "http" or "https", AbsolutePath: "/", Query.Length: 0, Fragment.Length: 0, UserInfo.Length: 0 } &&
         AppUrl.Host is "127.0.0.1" or "[::1]" && WorkspaceId != Guid.Empty

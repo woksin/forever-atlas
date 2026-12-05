@@ -4,7 +4,8 @@
 import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Alert, Box, Chip, MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
-import { AvailableSeries, ForecastForItem } from './Viewing';
+import { ForecastForItem, ForecastSeries } from './Viewing';
+import { SeriesPicker } from './SeriesPicker';
 import { ForecastHorizon } from '../../ForecastHorizon';
 import { ForecastUnavailableReason } from '../ForecastUnavailableReason';
 import { forecastingText } from '../../forecastingText';
@@ -21,7 +22,7 @@ const height = 220;
 const pad = 36;
 
 /** Plot observed prices as dots so gaps are not interpolated, with the chosen model's band at the horizon end. */
-const BandChart = ({ series, cutoff, horizonHours, band }: { series: Point[]; cutoff: number; horizonHours: number; band?: { q10: number; q50: number; q90: number } }) => {
+const BandChart = ({ series, cutoff, horizonHours, band, describedBy }: { series: Point[]; cutoff: number; horizonHours: number; describedBy?: string; band?: { q10: number; q50: number; q90: number } }) => {
     const { forecast: text } = useTranslation(forecastingText);
     const { locale } = useMessageFormat();
     const priced = series.filter((p): p is { at: number; price: number } => p.price !== null);
@@ -36,7 +37,7 @@ const BandChart = ({ series, cutoff, horizonHours, band }: { series: Point[]; cu
     const y = (v: number) => height - pad - ((v - lo) / span) * (height - pad * 2);
     const last = priced[priced.length - 1];
     return (
-        <svg viewBox={`0 0 ${width} ${height}`} role='img' aria-label={text.chartAria} style={{ width: '100%', maxWidth: width }}>
+        <svg viewBox={`0 0 ${width} ${height}`} role='img' aria-label={text.chartAria} aria-describedby={describedBy} style={{ width: '100%', maxWidth: width }}>
             {priced.map(point => <circle key={point.at} cx={x(point.at)} cy={y(point.price)} r={2} fill='currentColor' />)}
             {band && (
                 <g>
@@ -57,10 +58,8 @@ export const ForecastPanel = () => {
     const { confidenceLabels, confidenceReasonLabels, horizonLabels, percent, unavailableLabels, verdictLabels } = useForecastLabels();
     const instant = (value: Date | string | null | undefined) => value == null ? common.unknown : formatInstant(value);
     const money = (copper: number) => formatCopper(copper, format.locale);
-    const [seriesList] = AvailableSeries.use();
-    const [pick, setPick] = useState('');
+    const [chosen, setChosen] = useState<ForecastSeries>();
     const [horizon, setHorizon] = useState<ForecastHorizon>(ForecastHorizon.oneDay);
-    const chosen = seriesList.data.find(s => `${s.market}|${s.item}` === pick);
     const [result] = ForecastForItem.when(!!chosen).use(chosen ? { market: chosen.market as never, item: chosen.item as never, horizon } : undefined);
     const data = result.data;
     const view = data && chosen && data.market === chosen.market && data.item === chosen.item && data.horizon === horizon ? data : undefined;
@@ -69,16 +68,12 @@ export const ForecastPanel = () => {
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <QueryState isPerforming={seriesList.isPerforming} hasData={seriesList.hasData} isAuthorized={seriesList.isAuthorized} isSuccess={seriesList.isSuccess} isEmpty={seriesList.data.length === 0} emptyMessage={common.noSeries}>
-                <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
-                    <TextField select size='small' label={common.series} value={chosen ? pick : ''} onChange={e => setPick(e.target.value)} helperText={common.seriesHelp} sx={{ minWidth: 280 }}>
-                        {seriesList.data.map(s => <MenuItem key={`${s.market}|${s.item}`} value={`${s.market}|${s.item}`}>{format.fill(common.seriesOption, { item: s.itemName, market: s.marketName })}{s.isFixture ? common.fixtureSuffix : ''}</MenuItem>)}
-                    </TextField>
-                    <TextField select size='small' label={common.horizon} value={horizon} onChange={e => setHorizon(Number(e.target.value) as ForecastHorizon)} sx={{ minWidth: 140 }}>
-                        {(Object.entries(horizonLabels) as [string, string][]).map(([value, label]) => <MenuItem key={value} value={Number(value)}>{label}</MenuItem>)}
-                    </TextField>
-                </Box>
-            </QueryState>
+            <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'start' }}>
+                <SeriesPicker chosen={chosen} onChoose={setChosen} />
+                <TextField select size='small' label={common.horizon} value={horizon} onChange={e => setHorizon(Number(e.target.value) as ForecastHorizon)} sx={{ minWidth: 140 }}>
+                    {(Object.entries(horizonLabels) as [string, string][]).map(([value, label]) => <MenuItem key={value} value={Number(value)}>{label}</MenuItem>)}
+                </TextField>
+            </Box>
             {chosen && (
                 <QueryState isPerforming={result.isPerforming} hasData={!!view} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!view} emptyMessage={forecast.noHistory}>
                     {view && (
@@ -101,8 +96,9 @@ export const ForecastPanel = () => {
                                     series={view.series.map(o => ({ at: new Date(o.observedAt).getTime(), price: o.priceCopper ?? null }))}
                                     cutoff={new Date(view.cutoff).getTime()}
                                     horizonHours={horizon}
+                                    describedBy='forecast-chart-summary'
                                     band={shown?.quantiles ? { q10: shown.quantiles.q10, q50: shown.quantiles.q50, q90: shown.quantiles.q90 } : undefined} />
-                                <Typography variant='caption' color='text.secondary'>
+                                <Typography id='forecast-chart-summary' variant='caption' color='text.secondary'>
                                     {view.lastPriceCopper == null ? forecast.lastPriceUnknown : format.fill(forecast.lastPrice, { price: money(view.lastPriceCopper), time: instant(view.lastPricedAt) })}{shown ? format.fill(forecast.band, { name: shown.name }) : ''}
                                 </Typography>
                             </Paper>

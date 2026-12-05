@@ -17,6 +17,8 @@ import { ShoppingListExport } from './ShoppingListExport';
 import { ShoppingDownload } from './ShoppingDownload';
 import { QueryState } from '../../../Design/QueryState';
 import { useRefreshOn } from '../../../Design/useRefreshOn';
+import { scrollTableSx } from '../../../Design/responsive';
+import { stackedFormSx } from '../../../Design/responsive';
 
 export interface ProductionPlannerProps {
     workspaceId: Guid;
@@ -55,7 +57,7 @@ const PlanResult = ({ plan, workspaceId }: { plan: ProductionPlan; workspaceId: 
             )}
             {plan.craftSteps.length > 0 && (
                 <TableContainer component={Paper} variant='outlined'>
-                    <Table size='small' aria-label={text.stepsAria}>
+                    <Table size='small' aria-label={text.stepsAria} sx={scrollTableSx}>
                         <TableHead>
                             <TableRow>{text.stepHeadings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}</TableRow>
                         </TableHead>
@@ -76,7 +78,7 @@ const PlanResult = ({ plan, workspaceId }: { plan: ProductionPlan; workspaceId: 
             )}
             {plan.transfers.length > 0 && (
                 <TableContainer component={Paper} variant='outlined'>
-                    <Table size='small' aria-label={text.transfersAria}>
+                    <Table size='small' aria-label={text.transfersAria} sx={scrollTableSx}>
                         <TableHead>
                             <TableRow>{text.transferHeadings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}</TableRow>
                         </TableHead>
@@ -98,7 +100,7 @@ const PlanResult = ({ plan, workspaceId }: { plan: ProductionPlan; workspaceId: 
             )}
             {plan.shopping.length > 0 && (
                 <TableContainer component={Paper} variant='outlined'>
-                    <Table size='small' aria-label={text.shoppingAria}>
+                    <Table size='small' aria-label={text.shoppingAria} sx={scrollTableSx}>
                         <TableHead>
                             <TableRow>{text.shoppingHeadings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}</TableRow>
                         </TableHead>
@@ -169,7 +171,7 @@ export const ProductionPlanner = ({ workspaceId, recipeId, recipeName, marketKey
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'flex-start' }}>
+            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'flex-start', ...stackedFormSx }}>
                 <TextField size='small' label={format.fill(text.howMany, { recipe: recipeName })} type='number' value={quantity} onChange={event => setQuantity(event.target.value)} error={!isValid} helperText={isValid ? text.craftsHelper : text.quantityInvalid} sx={{ width: 240 }} />
                 <TextField select size='small' label={text.crafter} value={selectedCrafter ? crafterId : ''} onChange={event => setCrafterId(event.target.value)} sx={{ minWidth: 180 }}>
                     <MenuItem value=''>{text.chooseAuto}</MenuItem>

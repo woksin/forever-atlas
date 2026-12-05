@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using ForeverAtlas.Content.Fixture;
 
 namespace ForeverAtlas.Forecasting.Fixture;
@@ -29,6 +30,16 @@ public class FixturePriceHistorySource(TimeProvider clock) : IPriceHistorySource
     public Task<IReadOnlyList<PriceSeriesDescriptor>> ListSeries(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<PriceSeriesDescriptor>>(
             [.. _series.Select(series => new PriceSeriesDescriptor(Market, MarketName, series.Item, NameOf(series), true))]);
+
+    /// <inheritdoc/>
+    public async IAsyncEnumerable<PriceSeriesDescriptor> BrowseSeries([EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        foreach (var series in await ListSeries(cancellationToken))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            yield return series;
+        }
+    }
 
     /// <inheritdoc/>
     public Task<PriceHistory?> GetHistory(PriceSeriesKey key, DateTimeOffset from, DateTimeOffset until, CancellationToken cancellationToken)

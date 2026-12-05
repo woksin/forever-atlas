@@ -5,6 +5,13 @@ export type SupportBundle = { text: string; bytes: Uint8Array; recorded: boolean
 
 const options = { cache: 'no-store', redirect: 'error', mode: 'same-origin' } as const;
 
+/** The bundle request was refused; the page words the message for the active language. */
+export class BundleRequestError extends Error {
+    constructor(readonly status: number) {
+        super(`The support bundle could not be built (HTTP ${status}).`);
+    }
+}
+
 /** Health checks as the server redacted them. */
 export const readHealth = async (signal: AbortSignal): Promise<Record<string, unknown>> => {
     const response = await fetch('/api/diagnostics/health', { ...options, signal });
@@ -13,19 +20,25 @@ export const readHealth = async (signal: AbortSignal): Promise<Record<string, un
 };
 
 /** Fetches the exact bundle bytes once; the preview and the saved file are both made from these bytes. */
-export const buildBundle = async (signal: AbortSignal): Promise<SupportBundle> => {
-    const response = await fetch('/api/diagnostics/bundle', { ...options, method: 'POST', signal });
-    if (!response.ok) throw new Error(`The support bundle could not be built (HTTP ${response.status}).`);
+export const buildBundle = async (signal: AbortSignal, crashReports: string[] = []): Promise<SupportBundle> => {
+    const query = new URLSearchParams();
+    crashReports.forEach(id => query.append('crashReport', id));
+    const url = '/api/diagnostics/bundle' + (query.size ? `?${query}` : '');
+    const response = await fetch(url, { ...options, method: 'POST', signal });
+    if (!response.ok) throw new BundleRequestError(response.status);
     const bytes = new Uint8Array(await response.arrayBuffer());
     return { bytes, text: new TextDecoder().decode(bytes), recorded: response.headers.get('X-Diagnostics-Recorded') === 'true' };
 };
 
 /** Saves the previewed bytes locally without another request. */
-export const saveBundle = async (bundle: SupportBundle): Promise<void> => {
-    const url = URL.createObjectURL(new Blob([bundle.bytes as BlobPart], { type: 'application/json' }));
+export const saveBundle = async (bundle: SupportBundle): Promise<void> =>
+    saveDiagnosticsFile(bundle.bytes as BlobPart, 'forever-atlas-support-bundle.json');
+
+export const saveDiagnosticsFile = (payload: BlobPart, filename: string): void => {
+    const url = URL.createObjectURL(new Blob([payload], { type: 'application/json' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'forever-atlas-support-bundle.json';
+    link.download = filename;
     document.body.append(link);
     try {
         link.click();

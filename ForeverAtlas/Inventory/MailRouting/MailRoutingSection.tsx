@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useMemo } from 'react';
+import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { DefineMailRoutingRuleForm } from './Defining/DefineMailRoutingRuleForm';
 import { MailDownload } from './Export/MailDownload';
@@ -10,11 +11,13 @@ import { MailPlanForWorkspace } from './Planning/Planning';
 import { MailPlanView } from './Planning/MailPlanView';
 import type { ItemNames } from '../ItemCatalog/Listing/ItemLabel';
 import { Panel } from '../../Design/Planning';
+import { inventoryText } from '../inventoryText';
 import { QueryState } from '../../Design/QueryState';
 import type { CharacterNames } from '../../Farming/useCharacterNames';
 
 /** Routing rules and the mail plan they produce for the workspace. */
 export const MailRoutingSection = ({ workspaceId, characters, names }: { workspaceId: Guid; characters: CharacterNames; names: ItemNames }) => {
+    const { mail: text } = useTranslation(inventoryText);
     const [result] = MailPlanForWorkspace.use({ workspaceId });
     const plan = result.data[0];
     const problems = useMemo(
@@ -30,11 +33,11 @@ export const MailRoutingSection = ({ workspaceId, characters, names }: { workspa
     }, [names, plan]);
     return (
         <>
-            <Panel title='Mail routing rules'>
+            <Panel title={text.rulesTitle}>
                 <MailRoutingRules workspaceId={workspaceId} characters={characters} names={shownNames} problems={problems} />
                 <DefineMailRoutingRuleForm workspaceId={workspaceId} characters={characters} />
             </Panel>
-            <Panel title='Mail plan'>
+            <Panel title={text.planTitle}>
                 <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
                     {plan && <MailPlanView plan={plan} names={shownNames} />}
                 </QueryState>

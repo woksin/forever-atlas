@@ -6,5 +6,8 @@ public enum BacktestFailureReason
     NoPriceHistory,
 
     /// <summary>No cutoff fitted between the start of the period and one horizon before its end.</summary>
-    PeriodShorterThanHorizon
+    PeriodShorterThanHorizon,
+
+    /// <summary>The requested model versions are no longer available.</summary>
+    ModelVersionsUnavailable
 }

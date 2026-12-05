@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { Alert, Stack, Typography } from '@mui/material';
+import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { useNow } from '../../Agenda/useNow';
 import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directory';
@@ -9,19 +10,23 @@ import { useAccessibility } from '../../Design/AccessibilityContext';
 import { formatDateTime } from '../../Design/DisplayPreferences';
 import { QueryState } from '../../Design/QueryState';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
+import { fillTemplate } from '../../Localization/fillTemplate';
 import { useItemNames } from '../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { RaidPlansInWorkspace } from '../Raids/Plans/Plans';
 import { RaidPrepAssignmentForm } from './Assigning/RaidPrepAssignmentForm';
 import { RaidPrepChecklistView } from './Readiness/RaidPrepChecklistView';
 import { RaidPrepInWorkspace } from './Readiness/Readiness';
 import { RaidPrepTemplateForm } from './Templates/RaidPrepTemplateForm';
+import { raidPrepText } from './raidPrepText';
 
 const WorkspaceRaidPrep = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: boolean }) => {
+    const { page: text } = useTranslation(raidPrepText);
     const args = { workspaceId };
     const [prep] = RaidPrepInWorkspace.use(args);
     const [roster] = CharactersInWorkspace.use(args);
     const [raids] = RaidPlansInWorkspace.use(args);
     const { preferences } = useAccessibility();
+    const locale = useLocale()?.formatLocale;
     const now = useNow();
     const names = useItemNames(isDemo ? undefined : workspaceId);
     const overview = prep.data.find(data => data.workspaceId.toString() === workspaceId.toString());
@@ -32,7 +37,7 @@ const WorkspaceRaidPrep = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo:
     const plansById = new Map(plans.map(plan => [plan.id.toString(), plan]));
 
     return (
-        <QueryState {...prep} isEmpty={!overview} emptyMessage='No raid prep workspace data is available.'>
+        <QueryState {...prep} isEmpty={!overview} emptyMessage={text.noData}>
             {overview && <>
                 <QueryState {...roster}>
                     <RaidPrepTemplateForm workspaceId={workspaceId} templates={overview.templates} characters={characters} />
@@ -40,18 +45,17 @@ const WorkspaceRaidPrep = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo:
                         <RaidPrepAssignmentForm workspaceId={workspaceId} templates={overview.templates} characters={characters} raids={plans} />
                     </QueryState>
                 </QueryState>
-                <Typography component='h2' variant='h2'>Character readiness</Typography>
+                <Typography component='h2' variant='h2'>{text.readiness}</Typography>
                 <Typography variant='body2' color='text.secondary'>
-                    Readiness uses bags and bank snapshots up to seven days old; a fresh, non-COD mailbox counts for its own character when the workspace availability policy counts mail (Inventory), otherwise it must be collected first. Auction listings never count. Locations may have been observed at different times.
-                    A shortage is confirmed only when bags and bank (and mail, when the policy counts it) are fresh and complete.
+                    {text.policy}
                 </Typography>
-                {overview.checklists.length === 0 && <Typography color='text.secondary'>No checklists are assigned in this workspace yet.</Typography>}
+                {overview.checklists.length === 0 && <Typography color='text.secondary'>{text.noChecklists}</Typography>}
                 {overview.checklists.map(checklist => {
                     const linked = checklist.assignment.raidPlanId;
                     const plan = linked && plansById.get(linked.toString());
-                    const raid = plan ? `${plan.contentName} · ${formatDateTime(plan.plannedAt, preferences.timeFormat)}${plan.cancelled ? ' · Cancelled' : ''}` : linked ? 'Linked raid plan unavailable' : undefined;
+                    const raid = plan ? fillTemplate(text.raid, { content: plan.contentName, when: formatDateTime(plan.plannedAt, preferences.timeFormat, locale), cancelled: plan.cancelled ? text.cancelled : '' }) : linked ? text.linkedUnavailable : undefined;
                     return <RaidPrepChecklistView key={checklist.assignment.id.toString()} workspaceId={workspaceId} checklist={checklist} names={names}
-                        character={charactersById.get(checklist.assignment.characterId.toString()) ?? 'Unknown character'} raid={raid} now={now} />;
+                        character={charactersById.get(checklist.assignment.characterId.toString()) ?? text.unknownCharacter} raid={raid} now={now} />;
                 })}
             </>}
         </QueryState>
@@ -59,13 +63,14 @@ const WorkspaceRaidPrep = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo:
 };
 
 export const RaidPrepPage = () => {
+    const { page: text } = useTranslation(raidPrepText);
     const { selected, isLoading, isFailed } = useSelectedWorkspace();
     return (
         <Stack component='section' spacing={2.5}>
-            <Typography component='h1' variant='h1'>Raid prep</Typography>
+            <Typography component='h1' variant='h1'>{text.title}</Typography>
             {selected ? <WorkspaceRaidPrep key={selected.id.toString()} workspaceId={selected.id} isDemo={selected.isDemo} /> : isFailed
-                ? <Alert severity='error'>Workspaces could not be loaded.</Alert>
-                : <Typography color='text.secondary'>{isLoading ? 'Loading…' : 'Choose or create a workspace to plan raid prep.'}</Typography>}
+                ? <Alert severity='error'>{text.workspacesFailed}</Alert>
+                : <Typography color='text.secondary'>{isLoading ? text.loading : text.chooseWorkspace}</Typography>}
         </Stack>
     );
 };

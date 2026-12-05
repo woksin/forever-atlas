@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useState } from 'react';
-import { Alert, Box, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Alert, Box, ButtonBase, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
 import { useMessageFormat } from '../Localization/useMessageFormat';
@@ -19,6 +19,7 @@ import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelecte
 import { DemoChip, EstimateChip, FixtureNotice, KnowledgeChip, Money, NoteList, Panel, basisLabel, observedLabel } from '../Design/Planning';
 import { QueryState } from '../Design/QueryState';
 import { useRefreshOn } from '../Design/useRefreshOn';
+import { scrollTableSx } from '../Design/responsive';
 
 const marketKey = 'default';
 const useSaleBasisLabel = () => {
@@ -41,7 +42,7 @@ const RecipesTable = ({ recipes, selectedId, onSelect }: { recipes: RecipeCompar
     const format = useMessageFormat();
     return (
     <TableContainer component={Paper} variant='outlined'>
-        <Table size='small' aria-label={text.ariaLabel}>
+        <Table size='small' aria-label={text.ariaLabel} sx={scrollTableSx}>
             <TableHead>
                 <TableRow>
                     {text.headings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}
@@ -51,9 +52,12 @@ const RecipesTable = ({ recipes, selectedId, onSelect }: { recipes: RecipeCompar
                 {recipes.map(recipe => {
                     const able = recipe.producers.filter(producer => producer.knowsRecipe && producer.meetsSkill);
                     return (
-                        <TableRow key={recipe.recipeId} hover selected={recipe.recipeId === selectedId} tabIndex={0} sx={{ cursor: 'pointer' }} onClick={() => onSelect(recipe.recipeId)} onKeyDown={event => { if (event.key === 'Enter') onSelect(recipe.recipeId); }}>
+                        <TableRow key={recipe.recipeId} hover selected={recipe.recipeId === selectedId}>
                             <TableCell>
-                                {recipe.recipeName}{recipe.outputQuantity > 1 ? format.fill(text.makes, { quantity: recipe.outputQuantity }) : ''}
+                                <ButtonBase onClick={() => onSelect(recipe.recipeId)} aria-current={recipe.recipeId === selectedId ? 'true' : undefined}
+                                    sx={{ font: 'inherit', textAlign: 'left', textDecoration: 'underline' }}>
+                                    {recipe.recipeName}{recipe.outputQuantity > 1 ? format.fill(text.makes, { quantity: recipe.outputQuantity }) : ''}
+                                </ButtonBase>
                                 {' '}<Chip size='small' variant='outlined' label={recipe.catalogSource === 'observed' ? text.observed : text.synthetic} />
                             </TableCell>
                             <TableCell sx={{ textTransform: 'capitalize' }}>{recipe.professionKey} {recipe.catalogSource === 'synthetic' ? recipe.requiredSkill : ''}</TableCell>
@@ -116,7 +120,7 @@ const RecipeDetail = ({ recipe }: { recipe: RecipeComparison }) => {
             {cooldownNote()}
         </Typography>
         <TableContainer component={Paper} variant='outlined'>
-            <Table size='small' aria-label={text.reagentsAria}>
+            <Table size='small' aria-label={text.reagentsAria} sx={scrollTableSx}>
                 <TableHead>
                     <TableRow>{text.reagentHeadings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}</TableRow>
                 </TableHead>
@@ -137,7 +141,7 @@ const RecipeDetail = ({ recipe }: { recipe: RecipeComparison }) => {
             ? <Alert severity='warning' variant='outlined'>{format.fill(text.noProducers, { profession: recipe.professionKey })}</Alert>
             : (
                 <TableContainer component={Paper} variant='outlined'>
-                    <Table size='small' aria-label={text.producersAria}>
+                    <Table size='small' aria-label={text.producersAria} sx={scrollTableSx}>
                         <TableHead>
                             <TableRow>{text.producerHeadings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}</TableRow>
                         </TableHead>
@@ -193,7 +197,7 @@ const DisposalTable = ({ disposals }: { disposals: DisposalComparison[] }) => {
     const saleBasisLabel = useSaleBasisLabel();
     return (
     <TableContainer component={Paper} variant='outlined'>
-        <Table size='small' aria-label={text.ariaLabel}>
+        <Table size='small' aria-label={text.ariaLabel} sx={scrollTableSx}>
             <TableHead>
                 <TableRow>
                     {text.headings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}
@@ -254,10 +258,10 @@ const WorkshopView = ({ workspaceId }: { workspaceId: Guid }) => {
                     )}
                     <Panel title={text.craftOrBuy} aside={<Chip size='small' variant='outlined' label={format.fill(text.market, { market: data.marketKey })} />}>
                         <RecipesTable recipes={data.recipes} selectedId={selectedId} onSelect={setSelectedId} />
-                        <Typography variant='caption' color='text.secondary'>Select a recipe for its reagents, who can craft it and a production plan. Margins leave out auction fees and unsold items.</Typography>
+                        <Typography variant='caption' color='text.secondary'>{text.selectHint}</Typography>
                     </Panel>
                     {selected && (
-                        <Panel title={selected.recipeName} aside={<Chip size='small' variant='outlined' label={`Makes ${selected.outputQuantity} × ${selected.outputName}`} />}>
+                        <Panel title={selected.recipeName} aside={<Chip size='small' variant='outlined' label={format.fill(text.makes, { quantity: selected.outputQuantity, output: selected.outputName })} />}>
                             <RecipeDetail recipe={selected} />
                             <Typography variant='h3' component='h3' sx={{ fontSize: 16, mt: 1 }}>{text.productionPlan}</Typography>
                             <ProductionPlanner key={selected.recipeId} workspaceId={workspaceId} recipeId={selected.recipeId} recipeName={selected.recipeName} marketKey={marketKey} producers={selected.producers} revision={revision} />

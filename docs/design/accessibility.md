@@ -30,7 +30,18 @@ Contrast (computed against canvas/panel/elevated, standard palettes, dark and li
 | Today | Tables named; fields labelled; drawer now titled | Confirm the drawer returns focus to the row; `GoalsPanel` filter table needs header scope check |
 | Characters | Directory table named | Row click affordance needs keyboard check |
 | Agenda | Resets table named | Week view not audited in depth |
-| Economy (Ledger) | Tables named (Journalator fixed) | Chart/total alternatives not audited |
-| Settings | Tables named, accessibility page exists | Addon table row actions not audited |
-| Farming, Progression, Market, Workshop | Not touched (parallel tracks) | Full audit: labels, table names, charts' text alternatives, dialogs |
-| Content, Forecasting, Advisor, Ledger forms | Not in scope | Icon-only `IconButton`s in `PriceBasketForm`, `ProposeCorrectionForm`, `ProposeFactForm` need accessible-name check |
+| Economy | Only `VendorFloorEvidence` (plain text); no controls or charts | None found |
+| Ledger | Tables named; record form announces success (`role=status`); reconcile/unlink/transfer buttons named with their row; errors `role=alert` | Account totals chips rely on signed text (fine); no chart exists |
+| Workshop | Tables named; alerts/status regions already present; recipe row now Space-operable with `aria-current` | Recipe/Detail copy in `WorkshopPage` still hardcoded English ("Select a recipe…", "Makes …"); recipe row is a clickable `tr`, a real button/link in the name cell would be more robust |
+| Professions | Matrix cells Space-operable with `aria-current`; character names are row headers; recipe/cooldown row buttons named; new labels in `professionsText` (en + nb) | Rest of the module copy is hardcoded English (no catalog existed); recipe/chip status text is present but untranslated |
+| Forecasting | Chart `describedby` its price/band summary; index chart has the per-day table; icon button named; fields labelled | None found statically |
+| Settings | Tables named, accessibility page exists; sections are landmarks labelled by their heading; coverage and addon tables have row headers (character / add-on / source) | Addon table has no row actions; import panels (Accounts/Market) not re-audited |
+| Farming | Tables named, first column is a row header; route, gather, session loot/cash/list tables scroll; existing status regions and labelled buttons kept | No charts exist; add/remove buttons in loot lines already carry item names |
+| Progression | Body rows now have row headers (name/level/slot); tables, progress bars and status regions were already named | Chart/graph alternatives: none present; dialogs not audited |
+| Inventory | Clickable holdings/totals rows replaced with a real toggle button (`aria-pressed`) in the item cell; first column is a row header | Item quality colour is paired with item name text (not sole indicator); not browser-verified |
+| Notifications | Alert history list named; acknowledge success announced via `role=status`; existing alerts and fieldset legends kept | Browser permission flow not exercised |
+| Diagnostics | Loading and info messages are `role=status`; preview `pre` blocks are focusable named regions | None found statically |
+| Workspaces | Selector has an accessible name; deletion uses labelled field and alert/success alerts | None found statically |
+| Market | Tables named, with row headers on the first column (screener, positions, sources, depth, deals, own auctions, sell advice, scenario outcomes); filter groups labelled; keep-list chips use visible text labels | Not re-audited in a browser or with a screen reader; clickable screener rows remain keyboard-activated rows; import panels' file pickers not re-audited |
+| Content | Timeline rows no longer clickable `tr`s: the assertion is a real button; impact edge table has row headers; success messages `role=status`; evidence/subject remove icon buttons already named | Remove buttons share one name per row (no row number in catalog); Advisor not in scope |
+| Advisor | Not in scope | Not audited |

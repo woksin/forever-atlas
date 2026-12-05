@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { Alert, Box, Button } from '@mui/material';
 import { RefreshMarketData } from './Refreshing';
+import { useSourcesLabels } from '../useSourcesLabels';
 
 export interface RefreshSourceButtonProps {
     providerId: string;
@@ -12,19 +13,21 @@ export interface RefreshSourceButtonProps {
     variant?: 'contained' | 'outlined' | 'text';
 }
 
-const failureText: Record<string, string> = {
-    'disabled': 'This source is disabled. Its terms must be reviewed before it can be used.',
-    'unknown-provider': 'This source is not registered.',
-    'not-supported': 'This source cannot deliver market snapshots.',
-    'unavailable': 'The source could not be reached.',
-    'rate-limited': 'The source asked us to slow down. Try again later.',
-    'unauthorized': 'The source refused the request.',
-    'schema-changed': 'The source answered in a shape this version does not understand. Nothing was stored.',
-    'no-data': 'The source returned no market data.',
+const failureKeys: Record<string, 'disabled' | 'unknownProvider' | 'notSupported' | 'unavailable' | 'rateLimited' | 'unauthorized' | 'schemaChanged' | 'noData'> = {
+    'disabled': 'disabled',
+    'unknown-provider': 'unknownProvider',
+    'not-supported': 'notSupported',
+    'unavailable': 'unavailable',
+    'rate-limited': 'rateLimited',
+    'unauthorized': 'unauthorized',
+    'schema-changed': 'schemaChanged',
+    'no-data': 'noData',
 };
 
 /** Loads or refreshes market data from one registered source and says what was stored. */
 export const RefreshSourceButton = ({ providerId, label, busyLabel, variant = 'outlined' }: RefreshSourceButtonProps) => {
+    const { text: sources, format } = useSourcesLabels();
+    const text = sources.refresh;
     const [command] = RefreshMarketData.use();
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState<{ severity: 'success' | 'warning' | 'error'; text: string }>();
@@ -37,16 +40,17 @@ export const RefreshSourceButton = ({ providerId, label, busyLabel, variant = 'o
             const result = await command.execute();
             const outcome = result.response;
             if (!result.isSuccess || !outcome) {
-                setMessage({ severity: 'error', text: 'The market data could not be loaded.' });
+                setMessage({ severity: 'error', text: text.failed });
             } else if (!outcome.succeeded) {
-                const reason = failureText[outcome.failureClass ?? ''] ?? 'The source did not deliver usable data.';
-                setMessage({ severity: outcome.markets > 0 ? 'warning' : 'error', text: outcome.markets > 0 ? `${reason} ${outcome.markets} market(s) were still stored.` : reason });
+                const failureKey = failureKeys[outcome.failureClass ?? ''];
+                const reason = failureKey ? text.failure[failureKey] : text.failure.other;
+                setMessage({ severity: outcome.markets > 0 ? 'warning' : 'error', text: outcome.markets > 0 ? format.fill(text.stillStored, { reason, markets: outcome.markets }) : reason });
             } else {
-                const rejected = outcome.rejectedRows > 0 ? ` ${outcome.rejectedRows} implausible row(s) were rejected.` : '';
-                setMessage({ severity: 'success', text: `Stored ${outcome.snapshots.toLocaleString('en-US')} snapshots for ${outcome.items} item listings in ${outcome.markets} market(s).${rejected}` });
+                const rejected = outcome.rejectedRows > 0 ? format.fill(text.rejected, { count: outcome.rejectedRows }) : '';
+                setMessage({ severity: 'success', text: format.fill(text.stored, { snapshots: outcome.snapshots.toLocaleString(format.locale ?? 'en-US'), items: outcome.items, markets: outcome.markets }) + rejected });
             }
         } catch {
-            setMessage({ severity: 'error', text: 'The market data could not be loaded.' });
+            setMessage({ severity: 'error', text: text.failed });
         } finally {
             setBusy(false);
         }
@@ -54,7 +58,7 @@ export const RefreshSourceButton = ({ providerId, label, busyLabel, variant = 'o
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, alignItems: 'flex-start' }}>
-            <Button variant={variant} onClick={refresh} disabled={busy}>{busy ? (busyLabel ?? 'Loading…') : label}</Button>
+            <Button variant={variant} onClick={refresh} disabled={busy}>{busy ? (busyLabel ?? text.loading) : label}</Button>
             {message && <Alert severity={message.severity} role='status'>{message.text}</Alert>}
         </Box>
     );
