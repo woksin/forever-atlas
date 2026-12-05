@@ -118,6 +118,7 @@ export const workspacesText = defineTranslations('en', {
             productionPlanLines: 'The longest saved production plan',
             currencyHistory: 'Currency history',
             gdkpCash: 'GDKP payments and payouts',
+            placeNotes: 'Place notes',
         },
         warnings: {
             gearSetsCharacterNotFound: 'Gear sets for {count} character(s) are left out: the character is not in the file, or more than one account in the file has it.',
@@ -141,6 +142,7 @@ export const workspacesText = defineTranslations('en', {
             productionPlanCharacterNotFound: '{count} saved production plan(s) are left out: they name a character the file does not identify or that is not being imported.',
             productionPlanCharacterRetired: '{count} saved production plan(s) are left out: a character they name is archived or linked to another here, or this merge does that.',
             gdkpCashCharacterUnavailable: '{count} GDKP entry/entries are left out: their character could not be restored or is no longer on this roster.',
+            placeNoteGoalNotFound: '{count} place note(s) are left out because their attached goal was not restored or merged.',
             currencyHistoryCharacterNotFound: 'Currency history for {count} character(s) is left out: the file does not identify those characters.',
             currencyHistoryNewerThanBalances: '{count} currency history observation(s) are left out: they would replace the balances the file gives as current.',
             restockTemplateItemNotInCatalog: '{count} restock template(s) are left out: they name an item that is not in this workspace\'s item catalog. Merge the item catalog as well to bring them in.',
@@ -267,6 +269,7 @@ export const workspacesText = defineTranslations('en', {
                 productionPlanLines: 'Den lengste lagrede produksjonsplanen',
                 currencyHistory: 'Valutahistorikk',
                 gdkpCash: 'GDKP-innbetalinger og -utbetalinger',
+                placeNotes: 'Stedsnotater',
             },
             warnings: {
                 gearSetsCharacterNotFound: 'Utstyrssett for {count} karakter(er) utelates: karakteren finnes ikke i filen, eller flere kontoer i filen har den.',
@@ -290,6 +293,7 @@ export const workspacesText = defineTranslations('en', {
                 productionPlanCharacterNotFound: '{count} lagrede produksjonsplan(er) utelates: de nevner en karakter som filen ikke identifiserer, eller som ikke importeres.',
                 productionPlanCharacterRetired: '{count} lagrede produksjonsplan(er) utelates: en karakter de nevner er arkivert eller koblet til en annen her, eller denne flettingen gjør det.',
                 gdkpCashCharacterUnavailable: '{count} GDKP-post(er) utelates: karakteren kunne ikke gjenopprettes eller er ikke lenger på denne karakterlisten.',
+                placeNoteGoalNotFound: '{count} stedsnotat(er) utelates fordi målet de er knyttet til, ikke ble gjenopprettet eller slått sammen.',
                 currencyHistoryCharacterNotFound: 'Valutahistorikken til {count} karakter(er) utelates: filen identifiserer ikke karakterene.',
                 currencyHistoryNewerThanBalances: '{count} observasjon(er) i valutahistorikken utelates: de ville erstattet beholdningene filen oppgir som gjeldende.',
                 restockTemplateItemNotInCatalog: '{count} påfyllingsmal(er) utelates: de inneholder en gjenstand som ikke finnes i gjenstandskatalogen til dette arbeidsområdet. Flett også inn gjenstandskatalogen for å få dem med.',

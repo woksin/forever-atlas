@@ -7,6 +7,7 @@ using ForeverAtlas.Collections.Goals.Progress;
 using ForeverAtlas.Goals.Gold;
 using ForeverAtlas.Goals.Gold.Progress;
 using ForeverAtlas.Goals.Tree;
+using ForeverAtlas.Farming.Places.Listing;
 using ForeverAtlas.Inventory.MailRouting;
 using ForeverAtlas.Inventory.Restock.Templates.Listing;
 using ForeverAtlas.Market.Deals.Preferences;
@@ -129,10 +130,11 @@ internal sealed record WorkspaceMergeSeed(
 /// <param name="Wanted">The workspace's wanted items (ADR 0191).</param>
 /// <param name="Identities">The workspace's confirmed links and dismissed link suggestions (ADR 0191).</param>
 /// <param name="RestockTemplates">The workspace's restock templates (ADR 0185, ADR 0191).</param>
+/// <param name="Places">The workspace’s place note book (ADR 0209).</param>
 internal sealed record WorkspaceMergeGuards(
     WorkspaceContents? Contents, WorkspaceMergeLedger? Ledger, GoalTree? Tree, GoldGoalBook? GoldGoals, CollectionGoalBook? CollectionGoals,
     NotificationDeliveryPreferences? Delivery, PlanningPreferences? Planning, AccessibilityPreferences? Accessibility, GoalDeadlineLead? DeadlineLead,
-    WantedList? Wanted, CharacterIdentityLedger? Identities, RestockTemplateBook? RestockTemplates)
+    WantedList? Wanted, CharacterIdentityLedger? Identities, RestockTemplateBook? RestockTemplates, PlaceNoteBook? Places = null)
 {
     /// <summary>
     /// The goals and the workspace-wide settings as these models hold them, in place of what the advisory read of
@@ -153,6 +155,7 @@ internal sealed record WorkspaceMergeGuards(
             ? [.. wanted.OrderBy(item => item.OwnerId.Value).ThenBy(item => item.ItemId)
                 .Select(item => new WantedItemExport(item.OwnerId.Value, item.ItemId, item.TargetCopper, item.Note))]
             : null,
+        PlaceNotes = PlaceNoteExport.From(Places, (Tree?.Goals ?? []).Select(goal => goal.Id.Value)),
         CharacterIdentityDecisions = Decisions(live.CharacterIdentityDecisions?.Archived),
         RestockTemplates = RestockTemplates?.Templates is { Length: > 0 } templates
             ? [.. templates.OrderBy(template => template.Id.Value).Select(RestockTemplateExport.From)]
@@ -652,7 +655,34 @@ internal sealed class WorkspaceMerge
         ComparePreferences();
         ComparePlayerEntries();
         CompareGdkpCash();
+        ComparePlaceNotes();
         CompareIdentityDecisions();
+    }
+
+    void ComparePlaceNotes()
+    {
+        static string? Coordinate(decimal? value) => value?.ToString("G29", System.Globalization.CultureInfo.InvariantCulture);
+        static string Key(PlaceNoteExport note, Side side)
+        {
+            var details = note.Details.Normalized();
+            var attachment = details.Attachment;
+            return Text(Normalised(details.Zone.Value), Coordinate(details.X?.Value), Coordinate(details.Y?.Value), attachment?.Kind,
+                attachment?.GoalId is { } goal ? side.Path(goal) : Normalised(attachment?.Key));
+        }
+
+        var ids = (_live.PlaceNotes ?? []).Select(note => note.Id).ToHashSet();
+        Rows(WorkspaceImportSections.PlaceNotes, _entries, _file.PlaceNotes, _live.PlaceNotes, Key,
+            (note, _) => note.Details.Note.Value.Trim(),
+            (draft, taken) => draft.Export = draft.Export with { PlaceNotes = taken }, PlaceNoteBook.MaximumNotes,
+            rows =>
+            {
+                for (var index = 0; index < rows.Count; index++)
+                {
+                    var row = rows[index];
+                    var importedId = WorkspaceImportPlan.PlaceNoteFor(_workspace, _document.Fingerprint + row.Row.Id.ToString("N"));
+                    if (row.State != RowState.Identical && ids.Contains(importedId.Value)) rows[index] = row with { State = RowState.Shadowed };
+                }
+            });
     }
 
     void CompareObserved()

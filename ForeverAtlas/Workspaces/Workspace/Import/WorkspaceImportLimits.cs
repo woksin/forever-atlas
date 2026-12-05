@@ -5,6 +5,7 @@ using ForeverAtlas.Characters.Identity.Dismissing;
 using ForeverAtlas.Characters.Roster.Currencies.History;
 using ForeverAtlas.Characters.Roster.Roles;
 using ForeverAtlas.Farming.LootLog;
+using ForeverAtlas.Farming.Places.Listing;
 using ForeverAtlas.Goals.Gold.Progress;
 using ForeverAtlas.Goals.Tree;
 using ForeverAtlas.Inventory.ItemCatalog;
@@ -116,6 +117,7 @@ public static class WorkspaceImportLimits
         (["sellPreferences", "keepItemIds"], MaxSellKeepItems),
         (["watchlist"], MaxWatchlistEntries),
         (["wantedItems"], WantedList.MaximumItems),
+        (["placeNotes"], PlaceNoteBook.MaximumNotes),
         (["priceSourcePreferences", "sources"], MaxPriceSources),
         (["planningPreferences", "avoidedKinds"], ActivityKinds.All.Length),
         (["planningPreferences", "preferredKinds"], ActivityKinds.All.Length),

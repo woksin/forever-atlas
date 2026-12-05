@@ -78,7 +78,12 @@ public static class WorkspaceImportSections
 
     /// <summary>Retained currency balance observations, replayed with their observed times (ADR 0200).</summary>
     public const string CurrencyHistory = "currencyHistory";
+
+    /// <summary>Active manual GDKP movements (ADR 0208).</summary>
     public const string GdkpCash = "gdkpCash";
+
+    /// <summary>Player-entered place notes (ADR 0209).</summary>
+    public const string PlaceNotes = "placeNotes";
 }
 
 public static class WorkspaceImportWarnings
@@ -100,6 +105,8 @@ public static class WorkspaceImportWarnings
 
     /// <summary>A gold, reputation, gear upgrade or account goal is for a character the file does not have.</summary>
     public const string GoalCharacterNotFound = "goalCharacterNotFound";
+
+    public const string PlaceNoteGoalNotFound = "placeNoteGoalNotFound";
 
     /// <summary>An account goal sits under, or waits on, an account goal that was left out.</summary>
     public const string AccountGoalLinkedToLeftOut = "accountGoalLinkedToLeftOut";
@@ -283,7 +290,7 @@ public sealed partial record WorkspaceImportPlan(
                 AddDealPreferences, AddNotificationDelivery, AddGoldGoals, AddCollectionGoals, AddReputationGoals, AddGearUpgradeGoals,
                 AddAccountGoals, AddReminders, AddSellPreferences, AddWatchlist, AddPriceSourcePreferences, AddPlanningPreferences,
                 AddLevelingPreferences, AddAccessibilityPreferences, AddGoalDeadlineLead, AddWeekBlocks, AddSectionSourcePreferences,
-                AddCharacterRoles, AddCharacterGoldReserves, AddProductionPlans, AddCurrencyHistory, AddGdkpCash, .. late, AddWantedItems
+                AddCharacterRoles, AddCharacterGoldReserves, AddProductionPlans, AddCurrencyHistory, AddGdkpCash, .. late, AddWantedItems, AddPlaceNotes
             ];
             return sections.Select(add => add() ?? TooManyEvents()).FirstOrDefault(refusal => refusal is not null);
         }
