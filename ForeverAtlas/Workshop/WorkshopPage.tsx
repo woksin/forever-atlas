@@ -18,6 +18,7 @@ import { listingValueText } from '../Market/Selling/ListingValues/listingValueTe
 import { ProductionPlanner } from './Production/Plan/ProductionPlanner';
 import { SavedPlansPanel } from './Production/Listing/SavedPlansPanel';
 import { NoHoldingsYet } from './Demo/Load/NoHoldingsYet';
+import { IdleCooldownPanel } from '../Professions/Cooldowns/Idle/IdleCooldownPanel';
 import { useRecipeRevision } from '../Professions/Recipes/Observing/useRecipeRevision';
 import { useAccountRevision } from '../Inventory/Holdings/useAccountRevision';
 import { VendorFloorsInWorkspace } from '../Inventory/ItemCatalog/VendorFloor/VendorFloor';
@@ -279,7 +280,8 @@ const WorkshopView = ({ workspaceId }: { workspaceId: Guid }) => {
     };
 
     const vendorRevision = floors.data.map(({ quote }) => `${quote.itemId}:${quote.observedAt}:${quote.unitCopper}`).join('|');
-    useRefreshOn(`${revision}|${vendorRevision}`, refresh);
+    const valuationRevision = `${revision}|${vendorRevision}`;
+    useRefreshOn(valuationRevision, refresh);
 
     const data = comparison.hasData ? comparison.data : undefined;
     const selected = data?.recipes.find(recipe => linkedRecipe ? String(recipe.recipeId) === linkedRecipe : recipe.recipeId === pickedId);
@@ -300,6 +302,7 @@ const WorkshopView = ({ workspaceId }: { workspaceId: Guid }) => {
                             {text.noMarket}
                         </Alert>
                     )}
+                    <IdleCooldownPanel workspaceId={workspaceId} isDemo={data.isDemo} market={listingMarket.selected} revision={valuationRevision} />
                     <Panel title={text.craftOrBuy} aside={<Chip size='small' variant='outlined' label={format.fill(text.market, { market: data.marketKey })} />}>
                         <WorkshopListingMarket {...listingMarket} isDemo={data.isDemo} />
                         <RecipesTable recipes={data.recipes} selectedId={selected?.recipeId} onSelect={select} />
