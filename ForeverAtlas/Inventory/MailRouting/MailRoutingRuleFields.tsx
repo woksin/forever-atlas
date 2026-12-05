@@ -10,8 +10,9 @@ import { SavedPlansInWorkspace } from '../../Workshop/Production/Listing/Listing
 import type { CharacterNames } from '../../Farming/useCharacterNames';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { inventoryText } from '../inventoryText';
+import { stackedFormSx } from '../../Design/responsive';
 
-const row = { display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'flex-start' } as const;
+const row = { display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'flex-start', ...stackedFormSx } as const;
 const maxItems = 200;
 
 /** A routing rule as entered, ready to send. */
@@ -93,14 +94,14 @@ export const useRuleFields = (workspaceId: Guid, characters: CharacterNames, ini
     const fields = (
         <>
             <Box sx={row}>
-                <TextField select label={text.matches} size='small' value={match} sx={{ minWidth: 260 }}
+                <TextField select label={text.matches} size='small' value={match} sx={{ minWidth: { sm: 260 } }}
                     onChange={event => setMatch(Number(event.target.value) as MailRoutingMatch)}>
                     <MenuItem value={MailRoutingMatch.item}>{text.matchItem}</MenuItem>
                     <MenuItem value={MailRoutingMatch.itemList}>{text.matchList}</MenuItem>
                     <MenuItem value={MailRoutingMatch.savedPlanInputs}>{text.matchPlan}</MenuItem>
                 </TextField>
                 {byPlan ? (
-                    <TextField select label={text.plan} size='small' value={planReady ? planId : ''} sx={{ minWidth: 260 }}
+                    <TextField select label={text.plan} size='small' value={planReady ? planId : ''} sx={{ minWidth: { sm: 260 } }}
                         onChange={event => setPlanId(event.target.value)}
                         helperText={openPlans.length === 0 ? text.noPlans : text.planHelp}>
                         {openPlans.map(plan => <MenuItem key={plan.id.toString()} value={plan.id.toString()}>{plan.name}</MenuItem>)}
@@ -113,14 +114,14 @@ export const useRuleFields = (workspaceId: Guid, characters: CharacterNames, ini
                 )}
             </Box>
             <Box sx={row}>
-                <TextField select label={text.mailTo} size='small' value={destinationReady ? destinationId : ''} sx={{ minWidth: 220 }}
+                <TextField select label={text.mailTo} size='small' value={destinationReady ? destinationId : ''} sx={{ minWidth: { sm: 220 } }}
                     onChange={event => setDestinationId(event.target.value)}>
                     {characters.options.map(option => <MenuItem key={option.id} value={option.id}>{option.name} · {option.id.slice(0, 8)}</MenuItem>)}
                 </TextField>
-                <TextField label={text.keep} size='small' type='number' value={keepText} error={keep === undefined} sx={{ width: 190 }}
+                <TextField label={text.keep} size='small' type='number' value={keepText} error={keep === undefined} sx={{ width: { xs: '100%', sm: 190 } }}
                     onChange={event => setKeepText(event.target.value)} helperText={text.keepHelp}
                     slotProps={{ htmlInput: { min: 0, max: 1000000, step: 1 } }} />
-                <TextField label={text.priority} size='small' type='number' value={priorityText} error={priority === undefined} sx={{ width: 190 }}
+                <TextField label={text.priority} size='small' type='number' value={priorityText} error={priority === undefined} sx={{ width: { xs: '100%', sm: 190 } }}
                     onChange={event => setPriorityText(event.target.value)} helperText={text.priorityHelp}
                     slotProps={{ htmlInput: { min: 0, max: 1000, step: 1 } }} />
                 <TextField label={text.label} size='small' value={name} onChange={event => setName(event.target.value)}

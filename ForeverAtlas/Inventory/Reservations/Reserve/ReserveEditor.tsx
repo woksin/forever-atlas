@@ -8,6 +8,7 @@ import { Guid } from '@cratis/fundamentals';
 import { SetItemReserve } from './Reserve';
 import { useCommandRunner } from '../../../Design/useCommandRunner';
 import { inventoryText } from '../../inventoryText';
+import { stackedFormSx } from '../../../Design/responsive';
 
 export interface ReserveEditorProps {
     workspaceId: Guid;
@@ -40,8 +41,8 @@ export const ReserveEditor = ({ workspaceId, itemId, quantity, earmark }: Reserv
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'flex-start' }}>
-                <TextField size='small' label={text.amountLabel} type='number' value={amount} onChange={event => setAmount(event.target.value)} error={!isValid} helperText={isValid ? text.amountHelp : text.amountInvalid} sx={{ width: 190 }} />
+            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'flex-start', ...stackedFormSx }}>
+                <TextField size='small' label={text.amountLabel} type='number' value={amount} onChange={event => setAmount(event.target.value)} error={!isValid} helperText={isValid ? text.amountHelp : text.amountInvalid} sx={{ width: { xs: '100%', sm: 190 } }} />
                 <TextField size='small' label={text.earmarkLabel} value={label} onChange={event => setLabel(event.target.value)} slotProps={{ htmlInput: { maxLength: 120 } }} sx={{ flex: '1 1 220px' }} />
                 <Button variant='contained' onClick={save} disabled={busy || !isValid}>{busy ? common.saving : text.save}</Button>
             </Box>

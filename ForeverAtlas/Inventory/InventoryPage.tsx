@@ -3,7 +3,7 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Box, Chip, MenuItem, Paper, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, MenuItem, Paper, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { inventoryText } from './inventoryText';
 import { useInventoryLabels } from './useInventoryLabels';
@@ -26,6 +26,7 @@ import { useRefreshOn } from '../Design/useRefreshOn';
 import { useCharacterNames } from '../Farming/useCharacterNames';
 import { useCharacterFilter } from '../Characters/Filter/useCharacterFilter';
 import { CharacterFilterSelect } from '../Characters/Filter/CharacterFilterSelect';
+import { scrollTableSx, stackedFormSx } from './Design/responsive';
 
 type Row = InventoryOverview['rows'][number];
 type Total = InventoryOverview['totals'][number];
@@ -41,11 +42,13 @@ const matches = (text: string, ...values: (string | number | undefined)[]) => {
     return wanted === '' || values.some(value => value !== undefined && String(value).toLowerCase().includes(wanted));
 };
 
+const selectButtonSx = { minWidth: 0, p: 0, textAlign: 'left', textTransform: 'none', justifyContent: 'flex-start' } as const;
+
 const HoldingsTable = ({ rows, names, selectedItemId, onSelect }: { rows: Row[]; names?: ItemNames; selectedItemId?: number; onSelect: (itemId: number) => void }) => {
     const { text, format, qty, locationLabel, listingLabel, bindingLabel, transferableLabel } = useInventoryLabels();
     return (
     <TableContainer component={Paper} variant='outlined'>
-        <Table size='small' aria-label={text.holdings.aria}>
+        <Table size='small' aria-label={text.holdings.aria} sx={scrollTableSx}>
             <TableHead>
                 <TableRow>
                     {text.holdings.headings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}
@@ -53,8 +56,8 @@ const HoldingsTable = ({ rows, names, selectedItemId, onSelect }: { rows: Row[];
             </TableHead>
             <TableBody>
                 {rows.map((row, index) => (
-                    <TableRow key={`${row.characterId}:${row.location}:${row.itemId}:${index}`} hover selected={row.itemId === selectedItemId} tabIndex={0} sx={{ cursor: 'pointer' }} onClick={() => onSelect(row.itemId)} onKeyDown={event => { if (event.key === 'Enter') onSelect(row.itemId); }}>
-                        <TableCell><ItemLabel itemId={row.itemId} names={names} fallback={row.itemName} /></TableCell>
+                    <TableRow key={`${row.characterId}:${row.location}:${row.itemId}:${index}`} hover selected={row.itemId === selectedItemId}>
+                        <TableCell component='th' scope='row'><Button size='small' aria-pressed={row.itemId === selectedItemId} sx={selectButtonSx} onClick={() => onSelect(row.itemId)}><ItemLabel itemId={row.itemId} names={names} fallback={row.itemName} /></Button></TableCell>
                         <TableCell>{row.itemId}</TableCell>
                         <TableCell>{row.characterName}</TableCell>
                         <TableCell>{locationLabel(row.location)}</TableCell>
@@ -78,7 +81,7 @@ const TotalsTable = ({ totals, names, selectedItemId, onSelect }: { totals: Tota
     const atLeast = (total: Total, value: number) => total.isLowerBound ? format.fill(text.totals.atLeast, { value: qty(value) }) : qty(value);
     return (
     <TableContainer component={Paper} variant='outlined'>
-        <Table size='small' aria-label={text.totals.aria}>
+        <Table size='small' aria-label={text.totals.aria} sx={scrollTableSx}>
             <TableHead>
                 <TableRow>
                     {text.totals.headings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}
@@ -86,8 +89,8 @@ const TotalsTable = ({ totals, names, selectedItemId, onSelect }: { totals: Tota
             </TableHead>
             <TableBody>
                 {totals.map(total => (
-                    <TableRow key={total.itemId} hover selected={total.itemId === selectedItemId} tabIndex={0} sx={{ cursor: 'pointer' }} onClick={() => onSelect(total.itemId)} onKeyDown={event => { if (event.key === 'Enter') onSelect(total.itemId); }}>
-                        <TableCell><ItemLabel itemId={total.itemId} names={names} fallback={total.itemName} /></TableCell>
+                    <TableRow key={total.itemId} hover selected={total.itemId === selectedItemId}>
+                        <TableCell component='th' scope='row'><Button size='small' aria-pressed={total.itemId === selectedItemId} sx={selectButtonSx} onClick={() => onSelect(total.itemId)}><ItemLabel itemId={total.itemId} names={names} fallback={total.itemName} /></Button></TableCell>
                         <TableCell>{qty(total.knownQuantity)}</TableCell>
                         <TableCell>{qty(total.staleQuantity)}</TableCell>
                         <TableCell>{atLeast(total, total.transferableQuantity)}</TableCell>
@@ -112,7 +115,7 @@ const SourcesTable = ({ locations }: { locations: Location[] }) => {
     const { text, format, locationLabel } = useInventoryLabels();
     return (
     <TableContainer component={Paper} variant='outlined'>
-        <Table size='small' aria-label={text.sources.aria}>
+        <Table size='small' aria-label={text.sources.aria} sx={scrollTableSx}>
             <TableHead>
                 <TableRow>
                     {text.sources.headings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}
@@ -121,7 +124,7 @@ const SourcesTable = ({ locations }: { locations: Location[] }) => {
             <TableBody>
                 {locations.map(location => (
                     <TableRow key={`${location.characterId}:${location.location}`}>
-                        <TableCell>{location.characterName}</TableCell>
+                        <TableCell component='th' scope='row'>{location.characterName}</TableCell>
                         <TableCell>{locationLabel(location.location)}</TableCell>
                         <TableCell><CompletenessChip completeness={location.completeness} /></TableCell>
                         <TableCell><KnowledgeChip knowledge={location.knowledge} /></TableCell>
@@ -141,7 +144,7 @@ const CurrenciesTable = ({ currencies }: { currencies: Currency[] }) => {
     const { text, format, qty } = useInventoryLabels();
     return (
     <TableContainer component={Paper} variant='outlined'>
-        <Table size='small' aria-label={text.currencies.aria}>
+        <Table size='small' aria-label={text.currencies.aria} sx={scrollTableSx}>
             <TableHead>
                 <TableRow>
                     {text.currencies.headings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}
@@ -150,7 +153,7 @@ const CurrenciesTable = ({ currencies }: { currencies: Currency[] }) => {
             <TableBody>
                 {currencies.map(currency => (
                     <TableRow key={currency.characterId.toString()}>
-                        <TableCell>{currency.characterName}</TableCell>
+                        <TableCell component='th' scope='row'>{currency.characterName}</TableCell>
                         <TableCell><Money copper={currency.copper} /></TableCell>
                         <TableCell>{(currency.currencies ?? []).length === 0 ? text.common.dash : currency.currencies.map(entry => format.fill(text.currencies.entry, { name: entry.name ?? format.fill(text.currencies.fallbackName, { id: entry.currencyId }), quantity: qty(entry.quantity) })).join(', ')}</TableCell>
                         <TableCell><CompletenessChip completeness={currency.completeness} /></TableCell>
@@ -261,9 +264,9 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
                         <Typography variant='body2' color='text.secondary'>{text.view.observedNote}</Typography>
                     </Box>
                     <FixtureNotice version={data.catalogVersion} />
-                    <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
+                    <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', ...stackedFormSx }}>
                         <TextField size='small' label={text.view.searchLabel} value={search} onChange={event => setSearch(event.target.value)} sx={{ flex: '1 1 280px' }} />
-                        <TextField size='small' select label={text.view.stateLabel} value={state} onChange={event => setState(event.target.value)} sx={{ width: 180 }}>
+                        <TextField size='small' select label={text.view.stateLabel} value={state} onChange={event => setState(event.target.value)} sx={{ width: { xs: '100%', sm: 180 } }}>
                             <MenuItem value='any'>{text.view.stateAny}</MenuItem>
                             <MenuItem value='known'>{text.view.stateKnown}</MenuItem>
                             <MenuItem value='stale'>{text.view.stateStale}</MenuItem>

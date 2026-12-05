@@ -48,11 +48,11 @@ const DraftRow = ({ draft, number, onChange, onRemove }: { draft: Draft; number:
         <Typography component='legend' variant='subtitle2'>{format.fill(text.target, { number })}</Typography>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'flex-start' }}>
             <TextField size='small' label={text.itemId} value={draft.itemId} required onChange={event => onChange({ itemId: event.target.value })}
-                error={!!draft.itemId && !positiveInteger(draft.itemId, 2_147_483_647)} slotProps={{ htmlInput: { inputMode: 'numeric' } }} sx={{ width: 130 }} />
+                error={!!draft.itemId && !positiveInteger(draft.itemId, 2_147_483_647)} slotProps={{ htmlInput: { inputMode: 'numeric' } }} sx={{ width: { xs: '100%', sm: 130 } }} />
             <TextField size='small' label={text.displayName} value={draft.itemName} onChange={event => onChange({ itemName: event.target.value })}
                 helperText={text.displayNameHelp} slotProps={{ htmlInput: { maxLength: 120 } }} sx={{ flex: '1 1 200px' }} />
             <TextField size='small' label={text.targetQuantity} value={draft.quantity} required onChange={event => onChange({ quantity: event.target.value })}
-                error={!!draft.quantity && !positiveInteger(draft.quantity, 1_000_000)} slotProps={{ htmlInput: { inputMode: 'numeric' } }} sx={{ width: 150 }} />
+                error={!!draft.quantity && !positiveInteger(draft.quantity, 1_000_000)} slotProps={{ htmlInput: { inputMode: 'numeric' } }} sx={{ width: { xs: '100%', sm: 150 } }} />
             <TextField size='small' label={text.note} value={draft.note} onChange={event => onChange({ note: event.target.value })}
                 slotProps={{ htmlInput: { maxLength: 160 } }} sx={{ flex: '1 1 200px' }} />
             <Button type='button' onClick={onRemove} aria-label={format.fill(text.removeAria, { number })}>{text.remove}</Button>

@@ -18,6 +18,7 @@ import { RestockProfileEditor, type RestockItemOption } from './Profile/RestockP
 import { RestockInWorkspace, RestockOverview } from './Shortfall/Shortfall';
 import { inventoryText } from '../inventoryText';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
+import { panelPadding, scrollTableSx } from '../Design/responsive';
 
 type RestockCharacter = RestockOverview['characters'][number];
 type RestockLine = RestockCharacter['lines'][number];
@@ -57,7 +58,7 @@ const ShortfallTable = ({ character, names }: { character: RestockCharacter; nam
     const quantity = useQuantity();
     return (
     <TableContainer component={Paper} variant='outlined'>
-        <Table size='small' aria-label={format.fill(text.aria, { name: character.characterName })}>
+        <Table size='small' aria-label={format.fill(text.aria, { name: character.characterName })} sx={scrollTableSx}>
             <TableHead>
                 <TableRow>
                     {text.headings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}
@@ -66,7 +67,7 @@ const ShortfallTable = ({ character, names }: { character: RestockCharacter; nam
             <TableBody>
                 {character.lines.map(line => (
                     <TableRow key={line.itemId}>
-                        <TableCell><ItemLabel itemId={line.itemId} names={names} fallback={line.itemName} /></TableCell>
+                        <TableCell component='th' scope='row'><ItemLabel itemId={line.itemId} names={names} fallback={line.itemName} /></TableCell>
                         <TableCell>{line.itemId}</TableCell>
                         <TableCell>{quantity(line.targetQuantity)}</TableCell>
                         <TableCell>{quantity(line.bagQuantity)}</TableCell>
