@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useCallback, useId, useState } from 'react';
+import { EmptyState } from '../Design/EmptyState';
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Alert, Box, Button, Paper, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
@@ -18,26 +19,24 @@ import { AuctionOutcomesInPeriod } from '../Market/Selling/Outcomes/Outcomes';
 import { SessionsInWorkspace } from '../Farming/Sessions/Journal/Journal';
 import { SentMailInWorkspace } from '../Inventory/OutgoingMail/Sent/Sent';
 import { MailInTransitForWorkspace } from '../Inventory/OutgoingMail/Transit/Transit';
-import { RealizedLedgerInPeriod } from '../Ledger/Statement/Period/Period';
+import { RealizedLedgerReview } from '../Ledger/Statement/Review/Review';
 import { AlertsInWorkspace } from '../Notifications/AlertHistory/Listing/Listing';
 import { ProfessionRecordsInWorkspace } from '../Professions/Matrix/Records/Records';
 import { PlayedTimeInWorkspace } from '../Progression/Leveling/PlayedTime/PlayedTime';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { fillTemplate } from '../Localization/fillTemplate';
 import { JourneyRead, JourneyReadResult } from './JourneyRead';
-import { alertsBlock, auctionOutcomesBlock, cooldownBlock, currencyBlock, farmBlock, goalsBlock, goldBlock, importsBlock, journeyBlocks, ledgerBlock, mailInTransitBlock, playedTimeBlock, sentMailBlock, RecapBlock, RecapContext } from './recapBlocks';
+import { alertsBlock, auctionOutcomesBlock, cooldownBlock, currencyBlock, farmBlock, goalsBlock, goldBlock, importsBlock, journeyBlocks, ledgerBlock, mailInTransitBlock, playedTimeBlock, readStatus, sentMailBlock, RecapBlock, RecapContext } from './recapBlocks';
+import { recapHighlights } from './recapHighlights';
 import { recapMarkdown } from './recapMarkdown';
-import { containsInstant, recapPeriod, RecapPeriod } from './recapPeriod';
+import { containsInstant, formatInZone, recapPeriod, RecapPeriod } from './recapPeriod';
 import { useLedgerLabels } from '../Ledger/useLedgerLabels';
 import { notificationsText } from '../Notifications/notificationsText';
 import { recapText } from './recapText';
-import { panelPadding } from '../Design/responsive';
-import { stackedFormSx } from '../Design/responsive';
+import { ScorecardPanel } from './Scorecard/ScorecardPanel';
+import { panelPadding, stackedFormSx } from '../Design/responsive';
 
 type ReadStatus = RecapBlock['status'];
-
-const readStatus = (read: { isReady: boolean; isSuccess: boolean; isAuthorized: boolean }): ReadStatus =>
-    !read.isAuthorized || !read.isSuccess ? 'unavailable' : !read.isReady ? 'loading' : undefined;
 
 const combinedStatus = (...reads: Parameters<typeof readStatus>[]): ReadStatus =>
     reads.some(read => readStatus(read) === 'unavailable') ? 'unavailable' : reads.some(read => readStatus(read) === 'loading') ? 'loading' : undefined;
@@ -99,22 +98,14 @@ const useTimelines = (characters: CharacterDirectoryEntry[]) => {
     if (results.some(({ result }) => !result || result.status === 'loading')) status = 'loading';
     else if (results.some(({ result }) => result.status === 'unavailable')) status = 'unavailable';
     const moments = results.flatMap(({ character, result }) => result?.status === 'ready'
-        ? result.moments.map(moment => ({ name: character.name, moment })) : []);
+        ? result.moments.map(moment => ({ name: character.name, characterId: character.id.toString(), isDemo: character.isDemo, moment })) : []);
     return { report, status, moments };
-};
-
-const formatInZone = (locale: string | undefined, timeZone: string, timeFormat: 'system' | 'hour12' | 'hour24') => {
-    const dateTime = new Intl.DateTimeFormat(locale, {
-        dateStyle: 'medium', timeStyle: 'short', timeZone,
-        hour12: timeFormat === 'system' ? undefined : timeFormat === 'hour12',
-    });
-    return (date: Date) => dateTime.format(new Date(date));
 };
 
 type ContentProps = { workspaceId: Guid; period: RecapPeriod; now: Date; isDemo: boolean; copyOnly: boolean };
 
 const RecapContent = ({ workspaceId, period, now, isDemo, copyOnly }: ContentProps) => {
-    const [ledger] = RealizedLedgerInPeriod.use({ workspaceId, startDate: period.start, endDate: period.end, timeZoneId: period.timeZone });
+    const [ledger] = RealizedLedgerReview.use({ workspaceId, startDate: period.start, endDate: period.end, timeZoneId: period.timeZone });
     const [sessions] = SessionsInWorkspace.use({ workspaceId });
     const [directory] = CharactersInWorkspace.use({ workspaceId });
     const [cooldowns] = ProfessionRecordsInWorkspace.use({ workspaceId });
@@ -141,15 +132,23 @@ const RecapContent = ({ workspaceId, period, now, isDemo, copyOnly }: ContentPro
     const nameOf = (id: Guid | null | undefined) => id ? names.get(id.toString()) ?? text.common.unknownCharacter : text.common.account;
     const inPeriod = containsInstant(period, now);
     const formatAt = formatInZone(locale, period.timeZone, preferences.timeFormat);
-    const moments = timelines.moments.filter(({ moment }) => inPeriod(moment.occurredAt));
-    const journey = journeyBlocks(context, moments, formatAt).map(block => ({ ...block, status: directoryStatus ?? timelines.status }));
+    const journeyStatus = directoryStatus ?? timelines.status;
+    const journey = journeyBlocks(context, timelines.moments.filter(({ moment }) => inPeriod(moment.occurredAt)), formatAt)
+        .map(block => ({ ...block, status: journeyStatus }));
+    const playedCharacters = played.data?.characters ?? [];
 
     const blocks: RecapBlock[] = [
-        { ...ledgerBlock(context, ledger.data), status: readStatus(ledger) },
+        ...recapHighlights(context, period, now, isDemo, {
+            ledger: { data: ledger.data, status: readStatus(ledger) },
+            sessions: { data: sessions.data, status: readStatus(sessions) },
+            played: { data: playedCharacters, status: readStatus(played) },
+            journey: { data: timelines.moments, status: journeyStatus },
+        }),
+        { ...ledgerBlock(context, ledger.data?.current), status: readStatus(ledger) },
         { ...farmBlock(context, sessions.data, inPeriod, formatAt, nameOf), status: readStatus(sessions) },
         ...journey,
         { ...goldBlock(context, characters, period, inPeriod, formatAt), status: directoryStatus },
-        { ...playedTimeBlock(context, played.data?.characters ?? [], period, inPeriod, formatAt), status: readStatus(played) },
+        { ...playedTimeBlock(context, playedCharacters, period, inPeriod, formatAt), status: readStatus(played) },
         { ...currencyBlock(context, currencies.data, period, inPeriod, formatAt, nameOf), status: readStatus(currencies) },
         { ...sentMailBlock(context, sentMail.data, period, inPeriod, formatAt), status: readStatus(sentMail) },
         { ...mailInTransitBlock(context, inTransit.data, inPeriod, formatAt), status: readStatus(inTransit) },
@@ -166,6 +165,7 @@ const RecapContent = ({ workspaceId, period, now, isDemo, copyOnly }: ContentPro
             {copyOnly
                 ? blocks.some(block => block.status === 'loading') && <Typography role='status' color='text.secondary'>{text.section.loading}</Typography>
                 : blocks.map(block => <RecapSection key={block.title} block={block} />)}
+            {!copyOnly && <ScorecardPanel workspaceId={workspaceId} timeZone={period.timeZone} />}
         </>
     );
 };
@@ -210,7 +210,7 @@ export const RecapPage = () => {
                     <RecapFilters key={selected.id.toString()} workspaceId={selected.id} isDemo={selected.isDemo} />
                 </>
             ) : (
-                <Typography color='text.secondary'>{isLoading ? page.loadingWorkspaces : isFailed ? page.workspacesFailed : page.noWorkspace}</Typography>
+                isLoading || isFailed ? <Typography color='text.secondary'>{isLoading ? page.loadingWorkspaces : page.workspacesFailed}</Typography> : <EmptyState reason='noImport' message={page.noWorkspace} />
             )}
         </Box>
     );

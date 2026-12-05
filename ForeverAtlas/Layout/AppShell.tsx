@@ -8,6 +8,7 @@ import { useTheme } from '@mui/material/styles';
 import { Outlet } from 'react-router-dom';
 import { atlasLayout } from '../Design/tokens';
 import { BrowserNotifications } from '../Notifications/BrowserNotifications';
+import { VisitProvider } from '../Today/SinceLastVisit/VisitProvider';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 import { layoutText } from './layoutText';
@@ -33,7 +34,7 @@ const ShellContent = ({ workspaceSelector, workspaceContext, demoBadge }: AppShe
     const compact = useMediaQuery(theme.breakpoints.down('md'));
     const [drawerOpen, setDrawerOpen] = useState(false);
 
-    return (
+    const content = (
         <Box sx={{ display: 'flex', minHeight: '100vh' }}>
             <Box component='a' href='#main-content' sx={{ position: 'absolute', left: -9999, '&:focus': { left: 8, top: 8, zIndex: 10, p: 1, bgcolor: 'background.paper' } }}>{shell.skipToContent}</Box>
             {compact ? (
@@ -56,4 +57,5 @@ const ShellContent = ({ workspaceSelector, workspaceContext, demoBadge }: AppShe
             </Box>
         </Box>
     );
+    return <VisitProvider>{content}</VisitProvider>;
 };

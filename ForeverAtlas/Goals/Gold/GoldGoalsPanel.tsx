@@ -19,8 +19,7 @@ import { GoldGoalFeasibility } from './Feasibility/Feasibility';
 import { GoldGoalStatus } from './GoldGoalStatus';
 import { GoldGoalProgress, GoldGoalsInWorkspace } from './Progress/Progress';
 import { SetGoldGoal } from './Setting/Setting';
-import { panelPadding } from '../../Design/responsive';
-import { stackedFormSx } from '../../Design/responsive';
+import { panelPadding, stackedFormSx } from '../../Design/responsive';
 
 const statusKeys: Record<GoldGoalStatus, 'unknown' | 'reached' | 'overdue' | 'noPace' | 'onTrack' | 'behind' | 'projected'> = {
     [GoldGoalStatus.unknown]: 'unknown',

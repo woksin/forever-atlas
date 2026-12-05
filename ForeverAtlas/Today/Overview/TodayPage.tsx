@@ -7,6 +7,7 @@ import { useTranslation } from '@cratis/arc.react';
 import { Alert, Box, Button, Paper, Typography } from '@mui/material';
 import { SummaryForWorkspace } from './Overview';
 import { TodayAdvisor } from '../Advice/Current/TodayAdvisor';
+import { SinceLastVisitCard } from '../SinceLastVisit/SinceLastVisitCard';
 import { RaidPrepTodaySignal } from '../../Progression/RaidPrep/Summary/RaidPrepTodaySignal';
 import { DropAttemptsTodaySignal } from '../../Farming/DropAttempts/Tracking/DropAttemptsTodaySignal';
 import { RestockTodaySignal } from '../../Inventory/Restock/Shortfall/RestockTodaySignal';
@@ -15,6 +16,7 @@ import { MailRoutingTodaySignal } from '../../Inventory/MailRouting/WaitingPlans
 import { StorageTodaySignal } from '../../Inventory/Storage/TodaySignal/StorageTodaySignal';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { QueryState } from '../../Design/QueryState';
+import { EmptyState as SharedEmptyState } from '../../Design/EmptyState';
 import { formatCopper } from '../../Design/format';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { todayText } from '../todayText';
@@ -30,13 +32,11 @@ const MetricCard = ({ label, value, subtitle }: { label: string; value: ReactNod
 const EmptyState = () => {
     const { page } = useTranslation(todayText);
     return (
-        <Paper variant='outlined' sx={{ p: 3 }}>
-            <Typography sx={{ mb: 2 }}>{page.emptyMessage}</Typography>
-            <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', '& > *': { flex: { xs: '1 1 100%', sm: '0 0 auto' } } }}>
-                <Button variant='contained' component={RouterLink} to='/welcome?source=demo'>{page.loadDemo}</Button>
-                <Button variant='outlined' component={RouterLink} to='/welcome'>{page.importExport}</Button>
-            </Box>
-        </Paper>
+        <SharedEmptyState
+            reason='noImport'
+            message={page.emptyMessage}
+            action={{ label: page.importExport, to: '/welcome' }}
+            secondary={<Button variant='outlined' component={RouterLink} to='/welcome?source=demo'>{page.loadDemo}</Button>} />
     );
 };
 
@@ -50,6 +50,7 @@ export const TodayPage = () => {
     return (
         <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
             <Typography variant='h1' component='h1'>{page.title}</Typography>
+            {selected && <SinceLastVisitCard workspaceId={selected.id} />}
             {!selected ? (isLoading ? <Typography color='text.secondary'>{page.loading}</Typography> : <EmptyState />) : (
                 <QueryState isPerforming={summary.isPerforming} hasData={summary.hasData} isAuthorized={summary.isAuthorized} isSuccess={summary.isSuccess} isEmpty={!data || data.characterCount === 0} emptyMessage={<EmptyState />}>
                     {data && (

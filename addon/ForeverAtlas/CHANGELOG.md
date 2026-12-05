@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added the read-only **Forever Atlas** LibDataBroker feed (B-339) for cached Agenda counts or Today suggestions, with cache age, a short tooltip and a click to open the addon. It is available only when another addon provides LibStub and LibDataBroker-1.1. Live Forever and broker display behavior is unverified.
+
 - Added `/atlas stale` (also `/fatlas stale`) to show missing or more-than-seven-day-old observations for this character, with manual refresh guidance. The command only prints text; `/atlas` is registered only if free. Live Forever behavior is unverified.
 
 - Record bag and bank capacity, free slots, and equipped bag types where the client reports them. Bank capacity is captured only while the bank is open. The version 2 sections keep existing occupied-slot stack counts without adding another slot list. Live Forever behavior is unverified.

@@ -36,6 +36,9 @@ export interface RecapBlock {
     status?: 'loading' | 'unavailable';
 }
 
+export const readStatus = (read: { isReady: boolean; isSuccess: boolean; isAuthorized: boolean }): RecapBlock['status'] =>
+    !read.isAuthorized || !read.isSuccess ? 'unavailable' : !read.isReady ? 'loading' : undefined;
+
 /** Active-language catalog and number locale shared by every block builder. */
 export interface RecapContext {
     text: RecapText;
@@ -155,7 +158,7 @@ export const goldBlock = (context: RecapContext, characters: CharacterDirectoryE
     };
 };
 
-export const alertsBlock = ({ text, notificationCategories }: RecapContext, alerts: FiredAlert[], inPeriod: InPeriod, formatAt: FormatAt): RecapBlock => {
+export const alertsBlock = ({ text, notificationCategories }: Pick<RecapContext, 'text' | 'notificationCategories'>, alerts: FiredAlert[], inPeriod: InPeriod, formatAt: FormatAt): RecapBlock => {
     const fired = alerts.filter(alert => inPeriod(alert.firedAt));
     return {
         title: text.alerts.title,
@@ -213,7 +216,7 @@ export const playedTimeBlock = ({ text }: RecapContext, characters: CharacterPla
     };
 };
 
-export const importsBlock = ({ text }: RecapContext, batches: ImportBatch[], inPeriod: InPeriod, formatAt: FormatAt): RecapBlock => {
+export const importsBlock = ({ text }: Pick<RecapContext, 'text'>, batches: ImportBatch[], inPeriod: InPeriod, formatAt: FormatAt): RecapBlock => {
     const imported = batches.filter(batch => inPeriod(batch.importedAt));
     return {
         title: text.imports.title,
@@ -341,19 +344,24 @@ export const mailInTransitBlock = ({ text, locale }: RecapContext, mail: InTrans
 };
 
 interface GoalStateRead { goalId: { toString(): string }; state?: GoalState; status?: GoldGoalStatus }
+interface GoalStates { tree: GoalStateRead[]; gold: GoalStateRead[] }
+
+const goalState = (milestone: GoalMilestone, states?: GoalStates): 'open' | 'done' | 'unknown' => {
+    const goals = milestone.kind === GoalKind.gold ? states?.gold : states?.tree;
+    const read = goals?.find(item => item.goalId.toString() === milestone.goalId.toString());
+    if (!read) return 'unknown';
+    if (milestone.kind === GoalKind.gold) return read.status === GoldGoalStatus.reached ? 'done' : read.status === GoldGoalStatus.unknown ? 'unknown' : 'open';
+    return read.state === GoalState.reached || read.state === GoalState.markedDone ? 'done' : read.state === GoalState.open ? 'open' : 'unknown';
+};
 
 /**
  * Goals added, reached, marked done, or past their deadline and still open in the period. "Reached" is the time the app
  * first saw the goal reached (a goal's state is composed on read), never when it happened and never the player's mark;
- * a goal reached without a recorded sighting has no time and is counted apart. Archived or closed goals are gone from the lists.
+ * a goal reached without a recorded sighting has no time and is counted apart. Without current states only dated
+ * milestones are listed. Archived or closed goals are gone from the lists.
  */
-export const goalsBlock = ({ text }: RecapContext, milestones: GoalMilestone[], tree: GoalStateRead[], gold: GoalStateRead[], inPeriod: InPeriod, formatAt: FormatAt): RecapBlock => {
-    const stateOf = (milestone: GoalMilestone): 'open' | 'done' | 'unknown' => {
-        const read = (milestone.kind === GoalKind.gold ? gold : tree).find(item => item.goalId.toString() === milestone.goalId.toString());
-        if (!read) return 'unknown';
-        if (milestone.kind === GoalKind.gold) return read.status === GoldGoalStatus.reached ? 'done' : read.status === GoldGoalStatus.unknown ? 'unknown' : 'open';
-        return read.state === GoalState.reached || read.state === GoalState.markedDone ? 'done' : read.state === GoalState.open ? 'open' : 'unknown';
-    };
+export const goalMilestonesBlock = ({ text }: Pick<RecapContext, 'text'>, milestones: GoalMilestone[], inPeriod: InPeriod, formatAt: FormatAt, states?: GoalStates): RecapBlock => {
+    const stateOf = (milestone: GoalMilestone) => goalState(milestone, states);
     const kindName = (milestone: GoalMilestone) => milestone.kind === GoalKind.gold ? text.goals.gold : text.goals.account;
     const line = (milestone: GoalMilestone, event: string, at: Date | null | undefined) =>
         fillTemplate(text.goals.row, { kind: kindName(milestone), name: milestone.name, event, at: at ? formatAt(at) : text.common.unknown });
@@ -361,9 +369,10 @@ export const goalsBlock = ({ text }: RecapContext, milestones: GoalMilestone[], 
         const found: { at: Date; row: string }[] = [];
         if (milestone.reachedObservedAt && inPeriod(milestone.reachedObservedAt)) found.push({ at: milestone.reachedObservedAt, row: line(milestone, text.goals.reached, milestone.reachedObservedAt) });
         if (milestone.markedDoneAt && inPeriod(milestone.markedDoneAt)) found.push({ at: milestone.markedDoneAt, row: line(milestone, text.goals.markedDone, milestone.markedDoneAt) });
-        if (milestone.deadline && inPeriod(milestone.deadline)) {
+        const deadline = states ? milestone.deadline : undefined;
+        if (deadline && inPeriod(deadline)) {
             const state = stateOf(milestone);
-            if (state !== 'done') found.push({ at: milestone.deadline, row: line(milestone, state === 'open' ? text.goals.deadlineOpen : text.goals.deadlineUnknown, milestone.deadline) });
+            if (state !== 'done') found.push({ at: deadline, row: line(milestone, state === 'open' ? text.goals.deadlineOpen : text.goals.deadlineUnknown, deadline) });
         }
         if (inPeriod(milestone.definedAt)) found.push({ at: milestone.definedAt, row: line(milestone, text.goals.added, milestone.definedAt) });
         return found;
@@ -379,8 +388,11 @@ export const goalsBlock = ({ text }: RecapContext, milestones: GoalMilestone[], 
     };
 };
 
+export const goalsBlock = (context: RecapContext, milestones: GoalMilestone[], tree: GoalStateRead[], gold: GoalStateRead[], inPeriod: InPeriod, formatAt: FormatAt) =>
+    goalMilestonesBlock(context, milestones, inPeriod, formatAt, { tree, gold });
+
 /** Sold, expired and cancelled counts per item for the period. A rate needs the server's minimum number of outcomes. */
-export const auctionOutcomesBlock = ({ text, locale }: RecapContext, outcomes: AuctionOutcomePeriod | undefined): RecapBlock => {
+export const auctionOutcomesBlock = ({ text, locale }: Pick<RecapContext, 'text' | 'locale'>, outcomes: AuctionOutcomePeriod | undefined): RecapBlock => {
     const rows = outcomes?.rows ?? [];
     const minimum = outcomes?.minimumOutcomes ?? 10;
     const percent = (value: number) => (value).toLocaleString(locale, { style: 'percent', maximumFractionDigits: 0 });

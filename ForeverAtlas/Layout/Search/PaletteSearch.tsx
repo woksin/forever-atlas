@@ -7,6 +7,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
 import { CharacterDirectoryEntry } from '../../Characters/Roster/Directory/Directory';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
+import { useVisitDigest } from '../../Today/SinceLastVisit/visitContext';
 import { SearchWorkspace } from '../../Workspaces/Search/Finding/Finding';
 import { Workspace } from '../../Workspaces/Workspace/Listing/Listing';
 import { layoutText } from '../layoutText';
@@ -112,6 +113,7 @@ interface PaletteSearchProps {
 
 export const PaletteSearch = ({ selected, characters, characterStatus, actions, onAction, onNavigate }: PaletteSearchProps) => {
     const { search } = useTranslation(layoutText);
+    const visit = useVisitDigest();
     const format = useMessageFormat();
     const { shippedNavigationItems } = useNavigation();
     const savedViews = useSavedViews();
@@ -163,7 +165,8 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
             detail: view.unavailable ?? pages.find(page => page.path === view.path)?.label ?? '', disabledReason: view.unavailable,
         }));
 
-    const actionResults = actions.filter(action => action.label.toLowerCase().includes(term))
+    const hasDigest = !!visit && visit.workspaceId === workspaceId;
+    const actionResults = actions.filter(action => (action.id !== 'visitDigest' || hasDigest) && action.label.toLowerCase().includes(term))
         .map((action): PaletteResult => ({ key: `action:${action.id}`, action, label: action.label, detail: action.disabledReason ?? '' }));
     const pageResults = pages.filter(page => page.label.toLowerCase().includes(term) || page.path.includes(term))
         .map((page): PaletteResult => ({ key: `page:${page.path}`, path: page.path, label: page.label, detail: '' }));
@@ -208,7 +211,14 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
 
     const chooseResult = (result: PaletteResult) => {
         if (result.action) {
-            if (!result.action.disabledReason) onAction(result.action.id);
+            if (result.action.disabledReason) return;
+            if (result.action.id === 'visitDigest') {
+                visit?.reopen();
+                navigate({ pathname: '/today', search: workspaceId ? `?${new URLSearchParams({ workspace: workspaceId })}` : '' });
+                onNavigate();
+            } else {
+                onAction(result.action.id);
+            }
         } else if (workspaceId && result.itemId !== undefined) {
             setHighlightedKey(result.key);
             setExpanded({ workspaceId, key: result.key });

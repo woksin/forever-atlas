@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useState } from 'react';
+import { EmptyState } from '../Design/EmptyState';
 import { Alert, Box, Tab, Tabs, Typography } from '@mui/material';
 import { Link, useSearchParams } from 'react-router-dom';
 import { MyAuctions } from './Auctions/Monitoring/MyAuctions';
@@ -46,7 +47,7 @@ const WorkspaceAuctions = ({ workspaceId }: { workspaceId?: string }) => {
     const { text } = useMarketFormat();
     return workspaceId
         ? <MyAuctions key={workspaceId} workspaceId={workspaceId} />
-        : <Typography color='text.secondary'>{text.page.selectWorkspaceListings}</Typography>;
+        : <EmptyState reason='noImport' message={text.page.selectWorkspaceListings} />;
 };
 
 /** Market terminal: the screener of one market scope and the health and policy of every source behind it. */
@@ -124,24 +125,24 @@ export const MarketPage = () => {
 
             {tab === MarketTab.Sell && (workspace
                 ? <SellAdvisorPanel key={workspaceId} workspaceId={workspace.id} isDemo={workspace.isDemo} />
-                : <Typography color='text.secondary'>{text.selectWorkspaceSell}</Typography>)}
+                : <EmptyState reason='noImport' message={text.selectWorkspaceSell} />)}
 
             {tab === MarketTab.Deals && (
                 market && workspace
                     ? <DealsPanel key={`${workspaceId}:${market.key}`} workspaceId={workspace.id} marketKey={market.key} />
-                    : <Typography color='text.secondary'>{text.selectWorkspaceDeals}</Typography>
+                    : <EmptyState reason='noImport' message={text.selectWorkspaceDeals} />
             )}
 
             {tab === MarketTab.Alerts && (
                 market && workspaceId
                     ? <AlertInbox key={`${workspaceId}:${market.key}`} workspaceId={workspaceId} marketKey={market.key} />
-                    : <Typography color='text.secondary'>{text.selectWorkspaceAlerts}</Typography>
+                    : <EmptyState reason='noImport' message={text.selectWorkspaceAlerts} />
             )}
 
             {tab === MarketTab.Portfolio && (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                     {!market || !workspaceId
-                        ? <Typography color='text.secondary'>{text.selectWorkspaceTrades}</Typography>
+                        ? <EmptyState reason='noImport' message={text.selectWorkspaceTrades} />
                         : (
                             <>
                                 <Box component='section' aria-labelledby='positions-title'>
@@ -167,7 +168,7 @@ export const MarketPage = () => {
                     <Box component='section' aria-labelledby='source-preference-title'>
                         <Typography id='source-preference-title' variant='h6' component='h2' sx={{ mb: 1 }}>{text.sourceOrder}</Typography>
                         {workspace ? <PriceSourceEditor key={workspaceId} workspaceId={workspace.id} />
-                            : <Typography color='text.secondary'>{text.selectWorkspaceOrder}</Typography>}
+                            : <EmptyState reason='noImport' message={text.selectWorkspaceOrder} />}
                     </Box>
                     <Box component='section' aria-labelledby='health-title'>
                         <Typography id='health-title' variant='h6' component='h2' sx={{ mb: 1 }}>{text.sourceHealth}</Typography>
@@ -184,7 +185,7 @@ export const MarketPage = () => {
                     <Box component='section' aria-labelledby='vendor-floor-title'>
                         <Typography id='vendor-floor-title' variant='h6' component='h2' sx={{ mb: 1 }}>{text.vendorFloor}</Typography>
                         {workspace ? <VendorFloorSource key={workspace.id.toString()} workspaceId={workspace.id} />
-                            : <Typography color='text.secondary'>{text.selectWorkspaceVendor}</Typography>}
+                            : <EmptyState reason='noImport' message={text.selectWorkspaceVendor} />}
                     </Box>
                 </Box>
             )}

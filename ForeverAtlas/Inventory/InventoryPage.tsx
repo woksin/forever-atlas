@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useMemo, useState } from 'react';
+import { EmptyState } from '../Design/EmptyState';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
 import { Alert, Box, Button, Chip, MenuItem, Paper, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, TextField, Typography } from '@mui/material';
@@ -334,7 +335,7 @@ export const InventoryPage = () => {
     return (
         <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Typography variant='h1' component='h1'>{page.title}</Typography>
-            {selected ? <InventoryView key={selected.id.toString()} workspaceId={selected.id} /> : <Typography color='text.secondary'>{isLoading ? page.loading : page.noWorkspace}</Typography>}
+            {selected ? <InventoryView key={selected.id.toString()} workspaceId={selected.id} /> : isLoading ? <Typography color='text.secondary'>{page.loading}</Typography> : <EmptyState reason='noImport' message={page.noWorkspace} />}
         </Box>
     );
 };

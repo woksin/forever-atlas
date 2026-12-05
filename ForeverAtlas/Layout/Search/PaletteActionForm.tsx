@@ -69,6 +69,7 @@ const ActionFields = ({ action, workspace, characters, initialCharacterId, onDon
         case 'characterFilter': return <SwitchCharacterFilter workspaceId={workspaceId} characters={characters} onDone={onDone} />;
         case 'recap': return <RecapFilters workspaceId={workspace.id} isDemo={workspace.isDemo} copyOnly />;
         case 'ledgerEntry': return <RecordEntryForm {...form} autoFocus />;
+        case 'visitDigest': return null;
     }
 };
 

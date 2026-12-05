@@ -302,7 +302,7 @@ function ns.CacheSummary(key)
     if summary then return summary() end
 end
 
-local function advice(includeRecommendations)
+local function scopedAdvice(includeRecommendations)
     if not checked then
         checked = true
         if raw == nil then
@@ -314,7 +314,7 @@ local function advice(includeRecommendations)
         raw = nil
     end
     if not dataset then return nil, rejected end
-    local scope, now = dataset.scope, ns.Now()
+    local scope = dataset.scope
     if dataset.generatedAt then
         if not includeRecommendations then return nil, "Connector recommendations do not include guide steps or market net prices" end
         local problem = connectorScopeProblem(scope)
@@ -323,19 +323,36 @@ local function advice(includeRecommendations)
         or scope.characterKey ~= ns.characterKey or scope.gameBuild == "Unknown" or scope.gameBuild ~= ns.db.gameBuild then
         return nil, scopeMismatch
     end
-    if not now or (dataset.generatedAt or dataset.issuedAt) > now then return nil, "Advice clock unavailable or not yet valid" end
-    if dataset.expiresAt <= now then return nil, "Companion advice expired" end
-    if not dataset.generatedAt and not expiryScheduled then
-        expiryScheduled = ns.Call(ns.Api(C_Timer, "After"), dataset.expiresAt - now + 1, function()
+    return dataset
+end
+
+local function advice(includeRecommendations)
+    local data, reason = scopedAdvice(includeRecommendations)
+    if not data then return nil, reason end
+    local now = ns.Now()
+    if not now or (data.generatedAt or data.issuedAt) > now then return nil, "Advice clock unavailable or not yet valid" end
+    if data.expiresAt <= now then return nil, "Companion advice expired" end
+    if not data.generatedAt and not expiryScheduled then
+        expiryScheduled = ns.Call(ns.Api(C_Timer, "After"), data.expiresAt - now + 1, function()
             if ns.RefreshUI then ns.RefreshUI() end
         end)
     end
-    return dataset
+    return data
 end
 
 -- Guide and pricing readers use only the original scoped plan shape.
 function ns.Advice() return advice(false) end
 function ns.TodayAdvice() return advice(true) end
+
+-- Broker reader: for an expired, matching export, expose the generation time but not its items.
+function ns.CachedRecommendations()
+    local data = scopedAdvice(true)
+    if not data or not data.generatedAt then return end
+    local now = ns.Now()
+    if not now or now < data.generatedAt then return end
+    if now >= data.expiresAt then return nil, now, data.generatedAt end
+    return data, now
+end
 
 local agendaKeys = { kind = true, label = true, at = true, status = true, source = true }
 local agendaStatuses = {
