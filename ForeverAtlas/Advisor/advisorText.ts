@@ -125,7 +125,7 @@ export const advisorText = defineTranslations('en', {
 }, {
     nb: {
         page: {
-            title: 'AI-rådgiver',
+            title: 'KI-rådgiver',
             intro: 'Valgfri chat med bare lesetilgang. MCP-forslag endrer bare arbeidsområdet ditt etter godkjenning. Ingen handlinger utføres i spillet.',
             openToday: 'Åpne deterministisk I dag',
             loadingWorkspaces: 'Laster arbeidsområder …',
@@ -143,10 +143,10 @@ export const advisorText = defineTranslations('en', {
             tooLarge: 'Forespørselen er for stor. Bruk et kortere spørsmål eller færre dataklasser.',
         },
         dataClasses: {
-            characters: 'Figurer — navn, nivåer og hvor ferske observasjonene er',
-            inventory: 'Beholdning — figurnavn og dekning av sekker og bank, ikke innholdet i gjenstandene',
+            characters: 'Karakterer — navn, nivåer og hvor ferske observasjonene er',
+            inventory: 'Beholdning — karakternavn og dekning av vesker og bank, ikke innholdet i gjenstandene',
             today: 'I dag — kontosummer og antall ukjente eller foreldede',
-            imports: 'Importhistorikk — kildenavn, datoer og antall figurer, ikke rå filer',
+            imports: 'Importhistorikk — kildenavn, datoer og antall karakterer, ikke rå filer',
         },
         privacy: {
             title: 'Deling av data i arbeidsområdet',
@@ -225,7 +225,7 @@ export const advisorText = defineTranslations('en', {
             loadFailed: 'Kunne ikke laste forslag fra assistenten.',
             saveFailed: 'Kunne ikke lagre endringen.',
             createReminder: 'Opprett en Agenda-påminnelse',
-            reminderBody: 'Påminnelse for arbeidsområdet (ikke knyttet til en figur). Forfaller: {due} (UTC).',
+            reminderBody: 'Påminnelse for arbeidsområdet (ikke knyttet til en karakter). Forfaller: {due} (UTC).',
             trackGoal: 'Følg et manuelt samlemål',
             goalKind: 'Type: {name} ({kind}); samleobjekt-ID: {id}.',
             goalBlock: 'Blokk: {minutes} minutter. Ingen delt runde.',
