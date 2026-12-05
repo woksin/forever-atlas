@@ -26,6 +26,7 @@ public class AccountingCsvController(IReadModels models, TimeProvider clock) : C
     {
         if (await FindWorkspace(workspaceId, cancellationToken) is not { IsDeleted: false } contents) return NotFound();
         CharacterId? character = characterId is { } id ? new(id) : null;
+        if (character is not null && !WorkspaceContents.OwnsCharacter(contents, character)) return NotFound();
         WorkspaceId workspace = workspaceId;
         var lines = await LedgerStatement.ObserveWorkspaceWithTransfers(workspace, models,
                 (entries, sessions, trades, reconciliation, invoices, journalator, transfers) =>

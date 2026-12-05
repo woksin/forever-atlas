@@ -31,6 +31,11 @@ public record SaveProductionPlan(
             return ValidationResult.Error("Give the plan a name of 1 to 120 characters.", [nameof(Name)]);
         }
 
+        if (CrafterId is not null && !WorkspaceContents.OwnsCharacter(workspace, CrafterId))
+        {
+            return ValidationResult.Error("Crafter not found in this workspace.", [nameof(CrafterId)]);
+        }
+
         var inputs = new PlanInputs(RecipeId, Quantity, MarketKey, CrafterId);
         if (!inputs.IsValid || Fingerprint is not { Length: 64 })
         {

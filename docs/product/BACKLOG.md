@@ -401,7 +401,7 @@ Non-negotiables carried from the spec: no automated buying/posting/cancelling, n
 
 | ID | Item | Milestone | Spec | Depends on |
 | --- | --- | --- | --- | --- |
-| B-473 | Workspace authorization coverage for Arc commands, queries and subscriptions and all custom HTTP routes; verify with two-workspace negative cases. | M6 | §17 | B-026 |
+| B-473 | Selected-workspace integrity for Arc commands, queries, subscriptions and custom HTTP routes. [ADR 0276](../decisions/0276-selected-workspace-integrity.md) preserves instance-wide owner and paired-device access; source changes and two-workspace specs are unverified. | M6 | §17 | B-026 |
 | B-474 | Connector filesystem boundary and SavedVariables import resource-limit verification. | M6 | §17 | B-026 |
 | B-475 | Backup/restore and workspace import integrity, with isolated recovery and replay rehearsals. | M6 | §17 | B-020, B-026 |
 | B-476 | Classify private versus shareable exports and verify minimization and previews for player identifiers and free text. | M6 | §17 | B-026 |
@@ -410,7 +410,7 @@ Non-negotiables carried from the spec: no automated buying/posting/cancelling, n
 | B-479 | Define and rehearse supported workspace erasure, including derived stores, connector state and backup rotation. | M6 | §17 | B-020, B-026 |
 | B-480 | Verify secret and personal-data redaction across log sinks, diagnostics, crash reports and support ZIPs. | M6 | §17 | B-025, B-026 |
 | B-481 | Bound provider response processing and exercise schema, plausibility and provenance validation. | M6 | §17 | B-009, B-026 |
-| B-482 | Verify AI/MCP workspace isolation, disclosure and cost limits, and approval for proposed writes. | M6 | §17 | B-026, B-473 |
+| B-482 | Verify AI/MCP workspace isolation, disclosure and cost limits, and approval for proposed writes. MCP is already grant-bound ([ADR 0276](../decisions/0276-selected-workspace-integrity.md)); verify joins and approval independently. | M6 | §17 | B-026, B-473 |
 
 ## Non-goals (§3, §22)
 

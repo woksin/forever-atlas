@@ -1,6 +1,8 @@
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using ForeverAtlas.Goals.Gold.Progress;
+using ForeverAtlas.Goals.Tree;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
@@ -20,12 +22,18 @@ public record RecordGoalsReached(WorkspaceId WorkspaceId, GoalKind Kind, Guid[] 
 
     public EventSourceId GetEventSourceId() => WorkspaceId is null ? EventSourceId.Unspecified : WorkspaceId;
 
-    public Result<IEnumerable<GoalReachedObserved>, ValidationResult> Handle(GoalReachedLog? log, WorkspaceContents? workspace)
+    public Result<IEnumerable<GoalReachedObserved>, ValidationResult> Handle(GoalReachedLog? log, WorkspaceContents? workspace, GoalTree? tree, GoldGoalBook? goldGoals)
     {
         if (workspace is not { IsDeleted: false, IsDemo: false })
         {
             return ValidationResult.Error("Choose an active non-demo workspace.", [nameof(WorkspaceId)]);
         }
+
+        var available = Kind == GoalKind.Account
+            ? (tree?.Goals ?? []).Select(goal => goal.Id.Value).ToHashSet()
+            : (goldGoals?.Goals ?? []).Select(goal => goal.Id.Value).ToHashSet();
+        if (GoalIds.Any(id => !available.Contains(id)))
+            return ValidationResult.Error("Goal not found in this workspace.", [nameof(GoalIds)]);
 
         // Goals already recorded keep their first time; repeating them records nothing.
         var known = (log?.Entries ?? []).Where(entry => entry.Kind == Kind).Select(entry => entry.GoalId).ToHashSet();

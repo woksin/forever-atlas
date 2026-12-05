@@ -94,8 +94,8 @@ internal sealed partial class WorkspaceReads
     async Task<RunEquipmentObservation> RunGear(WorkspaceId workspace, CharacterId id, CancellationToken token)
     {
         var gear = await First(EquipmentWarningSettings.EquipmentWarningsInWorkspace(workspace, _models), token);
-        var equipment = await CharacterDetail.CharacterById(id, _models).WaitAsync(token);
-        return GearWarnings(gear.SingleOrDefault(), equipment?.WorkspaceId == workspace ? equipment : null);
+        var equipment = await CharacterDetail.CharacterById(workspace, id, _models).WaitAsync(token);
+        return GearWarnings(gear.SingleOrDefault(), equipment);
     }
 
     sealed record SelectedRunEvidence(string? Instance, SectionObservation Coverage, ObservedLockout[] Observed, AgendaTimer[] Manual, AgendaTimer[] Cooldowns)

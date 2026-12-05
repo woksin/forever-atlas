@@ -1,4 +1,5 @@
 using Cratis.Arc.Validation;
+using Cratis.Chronicle.ReadModels;
 using Cratis.Monads;
 using ForeverAtlas.Workspaces;
 
@@ -15,8 +16,11 @@ public record MarkInternalTransfer(WorkspaceId WorkspaceId, string LineKey) : IC
         ? ReconciliationId.For(WorkspaceId)
         : EventSourceId.Unspecified;
 
-    public Result<InternalTransferMarked, ValidationResult> Handle(LedgerReconciliation? reconciliation)
+    public async Task<Result<InternalTransferMarked, ValidationResult>> Handle(LedgerReconciliation? reconciliation, IDecisionReads reads)
     {
+        if (!await CashFlowKeys.BelongTo(WorkspaceId, reads, LineKey))
+            return ValidationResult.Error("Cash flow not found in this workspace.");
+
         if (reconciliation?.InternalTransfers.Contains(LineKey) == true)
         {
             return ValidationResult.Error("This cash flow is already marked as an internal transfer.", [nameof(LineKey)], state: "already-transfer");

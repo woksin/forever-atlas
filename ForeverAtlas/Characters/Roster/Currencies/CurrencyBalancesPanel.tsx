@@ -13,11 +13,11 @@ import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { charactersText } from '../../charactersText';
 import { CurrencyBalancesOnCharacter } from '../Detail/Detail';
 
-export const CurrencyBalancesPanel = ({ characterId }: { characterId: Guid }) => {
+export const CurrencyBalancesPanel = ({ workspaceId, characterId }: { workspaceId: Guid; characterId: Guid }) => {
     const { currencies: text } = useTranslation(charactersText);
     const format = useMessageFormat();
     const heading = useId();
-    const [result] = CurrencyBalancesOnCharacter.use({ id: characterId });
+    const [result] = CurrencyBalancesOnCharacter.use({ workspaceId, id: characterId });
     const snapshot = result.data;
     const hasBalances = snapshot?.completeness !== SectionCompleteness.unknown && !!snapshot?.balances?.length;
     const age = snapshot?.observedAt ? formatRelative(snapshot.observedAt, undefined, format.locale) : text.undated;

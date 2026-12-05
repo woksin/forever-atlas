@@ -54,7 +54,7 @@ public sealed partial record WorkspaceImportPlan
                 // An unmapped character is checked as some character, so a bad entry is refused, not half read.
                 var set = new SetGoldGoal(workspace, GoldGoalFor(goal.Id), goal.Name, goal.TargetCopper,
                     owner ?? (goal.CharacterId is null ? null : CharacterId.New()), goal.Deadline, goal.PaceWindowDays, goal.DailyMinutes);
-                if (!validator.Validate(set).IsValid || !set.Handle(new GoldGoalBook(workspace, [], false)).TryGetResult(out var recorded))
+                if (!validator.Validate(set).IsValid || !set.Decide(new GoldGoalBook(workspace, [], false)).TryGetResult(out var recorded))
                     return $"The gold goal \"{Shown(goal.Name)}\" {Invalid}";
                 if (goal.CharacterId is not null && owner is null)
                 {
