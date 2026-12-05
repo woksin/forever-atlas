@@ -77,6 +77,10 @@ public record GoalTree(WorkspaceId Id, AccountGoal[] Goals, bool IsDeleted)
     public static GoalTree Reduce(AccountGoalEdited edited, GoalTree? current, EventContext context) =>
         (current ?? Empty(context)).Change(edited.GoalId, goal => goal.WithEditedDetails(edited, context.Occurred));
 
+    // The deadline and its revision are untouched, and the edit time returns to what it was before the undone edit.
+    public static GoalTree Reduce(AccountGoalEditUndone undone, GoalTree? current, EventContext context) =>
+        (current ?? Empty(context)).Change(undone.GoalId, goal => goal with { Target = undone.Target, Owners = undone.Owners, LastEditedAt = undone.LastEditedAt });
+
     public static GoalTree Reduce(AccountGoalLinked linked, GoalTree? current, EventContext context) =>
         (current ?? Empty(context)).Change(linked.GoalId, goal => goal with { ParentId = linked.ParentId, DependsOn = linked.DependsOn });
 
@@ -129,6 +133,13 @@ public record GoalTree(WorkspaceId Id, AccountGoal[] Goals, bool IsDeleted)
 
         return found;
     }
+
+    /// <summary>
+    /// Whether the goal is in the tree with no sub-goals and no goal waiting on it, so it can leave without taking
+    /// anything else with it.
+    /// </summary>
+    internal bool StandsAlone(AccountGoalId id) =>
+        Find(id) is not null && !Goals.Any(goal => goal.ParentId == id || goal.DependsOn.Contains(id));
 
     /// <summary>
     /// How many goals sit above the given goal; a root has depth 0.

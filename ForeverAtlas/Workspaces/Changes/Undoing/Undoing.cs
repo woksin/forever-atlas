@@ -4,6 +4,8 @@ using Cratis.Arc.Validation;
 using Cratis.Chronicle.ReadModels;
 using Cratis.Monads;
 using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Collections.Goals.Progress;
+using ForeverAtlas.Goals.Gold.Progress;
 using ForeverAtlas.Goals.Tree;
 using ForeverAtlas.Goals.Tree.Archiving;
 using ForeverAtlas.Goals.Tree.Completing;
@@ -20,8 +22,9 @@ namespace ForeverAtlas.Workspaces.Changes.Undoing;
 
 /// <summary>
 /// Undoes one recent player-entered change (ADR 0179). Nothing is deleted: the command appends the event that
-/// writes the earlier authored state back, followed by <see cref="ChangeUndone"/>. It refuses when the change is
-/// no longer the latest one for its goal or wanted item, so an undo never overwrites a later entry.
+/// writes the earlier authored state back, followed by <see cref="ChangeUndone"/>. It refuses whenever the earlier
+/// state cannot be put back exactly: a later change touched a goal or wanted item involved, a link cannot be
+/// recovered, or a linked gold goal or collection target is gone. Nothing is reconstructed partially.
 /// </summary>
 [Command]
 public record UndoChange(WorkspaceId WorkspaceId, long ChangeId) : ICanProvideEventSourceId
@@ -29,7 +32,8 @@ public record UndoChange(WorkspaceId WorkspaceId, long ChangeId) : ICanProvideEv
     public EventSourceId GetEventSourceId() => WorkspaceId is null ? EventSourceId.Unspecified : WorkspaceId;
 
     public async Task<Result<IEnumerable<EventForEventSourceId>, ValidationResult>> Handle(
-        RecentChanges? changes, GoalTree? tree, WantedList? wanted, IDecisionReads reads, TimeProvider clock)
+        RecentChanges? changes, GoalTree? tree, WantedList? wanted, GoldGoalBook? goldGoals, CollectionGoalBook? collections,
+        IDecisionReads reads, TimeProvider clock)
     {
         if (tree is { IsDeleted: true }) return Refuse("Choose an active workspace.", nameof(WorkspaceId));
         if (changes?.Find(ChangeId) is not { } change) return Refuse("That change is no longer in the recent changes list.");
@@ -37,7 +41,7 @@ public record UndoChange(WorkspaceId WorkspaceId, long ChangeId) : ICanProvideEv
 
         var (compensation, problem) = change.Kind is RecentChangeKind.WantedItemAdded or RecentChangeKind.WantedItemChanged or RecentChangeKind.WantedItemRemoved
             ? await UndoWanted(change, wanted, reads)
-            : UndoGoal(change, tree ?? new GoalTree(WorkspaceId, [], false));
+            : UndoGoal(change, tree ?? new GoalTree(WorkspaceId, [], false), target => EditAccountGoal.HasLinkedTarget(target, goldGoals, collections));
         if (compensation is null) return Refuse(problem ?? "That change cannot be undone.");
 
         return Result<IEnumerable<EventForEventSourceId>, ValidationResult>.Success(
@@ -48,34 +52,50 @@ public record UndoChange(WorkspaceId WorkspaceId, long ChangeId) : ICanProvideEv
     {
         UndoAvailability.Available => null,
         UndoAvailability.Undone => "That change was already undone.",
-        UndoAvailability.Superseded => "A later change was made to the same goal or wanted item. Undo the later change first.",
-        UndoAvailability.NotSupported => "Clearing a done mark cannot be undone. Mark the goal done again instead.",
+        UndoAvailability.Superseded => "A later change was made to a goal or wanted item this change involves. Undo the later change first.",
+        UndoAvailability.NotSupported => "This kind of change cannot be undone here. Make the change by hand instead.",
         UndoAvailability.Expired => $"Only changes from the last {RecentChanges.UndoWindow.Days} days can be undone.",
         _ => "The goal or wanted item is no longer where this change left it."
     };
 
-    static (object? Compensation, string? Problem) UndoGoal(RecentChange change, GoalTree tree)
+    static (object? Compensation, string? Problem) UndoGoal(RecentChange change, GoalTree tree, Func<GoalTarget, bool> hasLinkedTarget)
     {
         if (change.GoalId is not { } goalId) return (null, null);
-        if (change.Kind == RecentChangeKind.GoalArchived)
-        {
-            var (restored, restoreProblem) = GoalRestoration.Decide(tree, goalId, change.PriorGoals, change.PriorDependents);
-            return (restored, restoreProblem);
-        }
+        if (change.Kind == RecentChangeKind.GoalArchived) return UndoArchive(change, goalId, tree, hasLinkedTarget);
 
-        if (tree.Find(goalId) is null) return (null, "That goal is archived. Restore it first.");
+        if (tree.Find(goalId) is not { } current) return (null, "That goal is archived. Restore it first.");
         var prior = change.PriorGoals.FirstOrDefault();
         return change.Kind switch
         {
-            RecentChangeKind.GoalDefined when tree.SubtreeOf(goalId).Count > 1 =>
-                (null, "Sub-goals were added under this goal. Archive the goal instead."),
-            RecentChangeKind.GoalDefined or RecentChangeKind.GoalRestored => (new AccountGoalArchived(goalId), null),
+            RecentChangeKind.GoalDefined when !tree.StandsAlone(goalId) =>
+                (null, "Sub-goals or dependencies were added to this goal. Archive the goal instead."),
+            RecentChangeKind.GoalDefined => (new AccountGoalArchived(goalId), null),
             RecentChangeKind.GoalRenamed when prior is not null => (new AccountGoalRenamed(goalId, prior.Name), null),
-            RecentChangeKind.GoalEdited when prior is not null => (new AccountGoalEdited(goalId, prior.Target, prior.Owners, prior.Deadline), null),
+            RecentChangeKind.GoalEdited when prior is not null => UndoEdit(current, prior, hasLinkedTarget),
             RecentChangeKind.GoalLinked when prior is not null => UndoLinks(tree, prior),
             RecentChangeKind.GoalMarkedDone => (new AccountGoalCompletionMarked(goalId, false), null),
             _ => (null, null)
         };
+    }
+
+    // A restored goal must still measure something the workspace holds, or the next export could not be imported.
+    static (object? Compensation, string? Problem) UndoArchive(
+        RecentChange change, AccountGoalId goalId, GoalTree tree, Func<GoalTarget, bool> hasLinkedTarget)
+    {
+        if (change.PriorGoals.FirstOrDefault(goal => !hasLinkedTarget(goal.Target)) is { } orphan)
+            return (null, $"“{orphan.Name}” is linked to a gold goal or collection target that is closed or no longer in this workspace. It cannot be restored; define the goal again instead.");
+
+        var (restored, problem) = GoalRestoration.Decide(tree, goalId, change.PriorGoals, change.PriorDependents);
+        return (restored, problem);
+    }
+
+    // The deadline is not written: an edit that changed it is not undoable, so the deadline revision stays as it is.
+    static (object? Compensation, string? Problem) UndoEdit(AccountGoal current, AccountGoal prior, Func<GoalTarget, bool> hasLinkedTarget)
+    {
+        if (current.Deadline != prior.Deadline) return (null, "The deadline changed with this edit. Edit the goal to set it back.");
+        if (prior.Target != current.Target && !hasLinkedTarget(prior.Target))
+            return (null, "The earlier target is linked to a gold goal or collection target that is closed or no longer in this workspace. Edit the goal instead.");
+        return (new AccountGoalEditUndone(prior.Id, prior.Target, prior.Owners, prior.LastEditedAt), null);
     }
 
     static (object? Compensation, string? Problem) UndoLinks(GoalTree tree, AccountGoal prior)

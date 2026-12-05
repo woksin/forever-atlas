@@ -12,8 +12,13 @@ public enum RecentChangeKind
     /// <summary>The done mark was cleared. Not undoable: the time of the earlier mark cannot be restored.</summary>
     GoalMarkCleared = 6,
     GoalArchived = 7,
+
+    /// <summary>Only an undo restores a goal, and the entry an undo creates is never undoable itself.</summary>
     GoalRestored = 8,
     WantedItemAdded = 9,
     WantedItemChanged = 10,
-    WantedItemRemoved = 11
+    WantedItemRemoved = 11,
+
+    /// <summary>An edit that changed the deadline. Not undoable: writing the old deadline back would be a new deadline change for alerts.</summary>
+    GoalDeadlineChanged = 12
 }

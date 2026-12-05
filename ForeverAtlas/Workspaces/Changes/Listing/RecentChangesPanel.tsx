@@ -25,6 +25,7 @@ const templateOf = (kind: RecentChangeKind, kinds: Text['kinds']): string => {
     case RecentChangeKind.goalDefined: return kinds.goalDefined;
     case RecentChangeKind.goalRenamed: return kinds.goalRenamed;
     case RecentChangeKind.goalEdited: return kinds.goalEdited;
+    case RecentChangeKind.goalDeadlineChanged: return kinds.goalDeadlineChanged;
     case RecentChangeKind.goalLinked: return kinds.goalLinked;
     case RecentChangeKind.goalMarkedDone: return kinds.goalMarkedDone;
     case RecentChangeKind.goalMarkCleared: return kinds.goalMarkCleared;

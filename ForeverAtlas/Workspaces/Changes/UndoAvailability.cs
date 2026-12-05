@@ -8,10 +8,10 @@ public enum UndoAvailability
     /// <summary>The change was already undone.</summary>
     Undone = 2,
 
-    /// <summary>A later change was made to the same goal or wanted item; that one has to be undone first.</summary>
+    /// <summary>A later change was made to a goal or wanted item this change involves; that one has to be undone first.</summary>
     Superseded = 3,
 
-    /// <summary>This kind of change has no exact inverse.</summary>
+    /// <summary>This kind of change has no exact inverse, or the entry is itself the result of an undo.</summary>
     NotSupported = 4,
 
     /// <summary>The change is older than the undo window.</summary>

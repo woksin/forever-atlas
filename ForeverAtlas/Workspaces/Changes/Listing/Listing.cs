@@ -19,12 +19,14 @@ namespace ForeverAtlas.Workspaces.Changes.Listing;
 /// <summary>
 /// One player-entered change with the authored state it replaced. <see cref="Id"/> is the sequence number of the
 /// event that made the change. The prior state is what an undo writes back; it is never an observation.
+/// <see cref="Touches"/> names every goal or wanted item whose state or links the change (and so its inverse)
+/// involves; a later change touching any of them makes this one stale.
 /// </summary>
 public record RecentChange(
     long Id,
     DateTimeOffset At,
     RecentChangeKind Kind,
-    string Target,
+    string[] Touches,
     AccountGoalId? GoalId,
     string? GoalName,
     CharacterId? OwnerId,
@@ -51,7 +53,7 @@ public record RecentChanges(WorkspaceId Id, RecentChange[] Entries, AccountGoal[
         var state = current ?? Empty(context);
         if (state.Tree().Find(defined.GoalId) is not null) return state;
         return state.WithGoals(GoalTree.Reduce(defined, state.Tree(), context))
-            .Add(GoalChange(context, RecentChangeKind.GoalDefined, defined.GoalId, defined.Name, []));
+            .Add(GoalChange(context, RecentChangeKind.GoalDefined, defined.GoalId, defined.Name, [], [defined.GoalId]));
     }
 
     public static RecentChanges Reduce(AccountGoalRenamed renamed, RecentChanges? current, EventContext context) =>
@@ -59,6 +61,9 @@ public record RecentChanges(WorkspaceId Id, RecentChange[] Entries, AccountGoal[
 
     public static RecentChanges Reduce(AccountGoalEdited edited, RecentChanges? current, EventContext context) =>
         GoalChanged(current, context, RecentChangeKind.GoalEdited, edited.GoalId, tree => GoalTree.Reduce(edited, tree, context));
+
+    public static RecentChanges Reduce(AccountGoalEditUndone undone, RecentChanges? current, EventContext context) =>
+        GoalChanged(current, context, RecentChangeKind.GoalEdited, undone.GoalId, tree => GoalTree.Reduce(undone, tree, context));
 
     public static RecentChanges Reduce(AccountGoalLinked linked, RecentChanges? current, EventContext context) =>
         GoalChanged(current, context, RecentChangeKind.GoalLinked, linked.GoalId, tree => GoalTree.Reduce(linked, tree, context));
@@ -77,7 +82,7 @@ public record RecentChanges(WorkspaceId Id, RecentChange[] Entries, AccountGoal[
         AccountGoal[] subtree = [.. before.Goals.Where(member => gone.Contains(member.Id))];
         AccountGoal[] dependents = [.. before.Goals.Where(member => !gone.Contains(member.Id) && member.DependsOn.Any(gone.Contains))];
         return state.WithGoals(GoalTree.Reduce(archived, before, context))
-            .Add(GoalChange(context, RecentChangeKind.GoalArchived, goal.Id, goal.Name, subtree) with { PriorDependents = dependents });
+            .Add(GoalChange(context, RecentChangeKind.GoalArchived, goal.Id, goal.Name, subtree, [.. gone, .. dependents.Select(dependent => dependent.Id)]) with { PriorDependents = dependents });
     }
 
     public static RecentChanges Reduce(AccountGoalsRestored restored, RecentChanges? current, EventContext context)
@@ -86,7 +91,8 @@ public record RecentChanges(WorkspaceId Id, RecentChange[] Entries, AccountGoal[
         var after = GoalTree.Reduce(restored, state.Tree(), context);
         return after.Find(restored.GoalId) is not { } goal
             ? state.WithGoals(after)
-            : state.WithGoals(after).Add(GoalChange(context, RecentChangeKind.GoalRestored, goal.Id, goal.Name, []));
+            : state.WithGoals(after).Add(GoalChange(context, RecentChangeKind.GoalRestored, goal.Id, goal.Name, [],
+                [.. restored.Goals.Select(member => member.GoalId), .. restored.Dependents.Select(dependent => dependent.GoalId)]));
     }
 
     public static RecentChanges Reduce(WantedItemSet set, RecentChanges? current, EventContext context)
@@ -106,14 +112,13 @@ public record RecentChanges(WorkspaceId Id, RecentChange[] Entries, AccountGoal[
             .Add(WantedChange(context, RecentChangeKind.WantedItemRemoved, removed.OwnerId, removed.ItemId, prior));
     }
 
-    // The undo command appends this right after its compensating event, so the newest entry for the same goal or
-    // wanted item is that compensation.
+    // The undo command appends this right after its compensating event, so the newest entry is that compensation.
     public static RecentChanges Reduce(ChangeUndone undone, RecentChanges? current, EventContext context)
     {
         var state = current ?? Empty(context);
         if (state.Find(undone.ChangeId) is not { } change) return state;
 
-        var compensation = state.Entries.LastOrDefault(entry => entry.Id > change.Id && entry.Target == change.Target && entry.UndoOf is null);
+        var compensation = state.Entries.LastOrDefault(entry => entry.Id > change.Id && entry.UndoOf is null);
         return state with
         {
             Entries =
@@ -131,21 +136,27 @@ public record RecentChanges(WorkspaceId Id, RecentChange[] Entries, AccountGoal[
     internal RecentChange? Find(long id) => Entries.FirstOrDefault(entry => entry.Id == id);
 
     /// <summary>
-    /// Whether the entry can be undone now. A change is undone only while it is the latest change to its goal or
-    /// wanted item, so that an undo never overwrites something the player entered afterwards.
+    /// Whether the entry can be undone now. A change is undone only while nothing it touches was changed afterwards,
+    /// so an undo never overwrites something the player entered later. An undone change and the entry its undo
+    /// created cancel out exactly, so neither counts as a later change. The entry an undo creates is never undoable.
     /// </summary>
     internal UndoAvailability AvailabilityOf(RecentChange change, DateTimeOffset now)
     {
         if (change.Undone) return UndoAvailability.Undone;
-        if (change.Kind == RecentChangeKind.GoalMarkCleared) return UndoAvailability.NotSupported;
+        if (change.UndoOf is not null || !HasInverse(change.Kind)) return UndoAvailability.NotSupported;
         if (now - change.At > UndoWindow) return UndoAvailability.Expired;
-        if (Entries.Any(later => later.Id > change.Id && later.Target == change.Target)) return UndoAvailability.Superseded;
+        if (Entries.Any(later => later.Id > change.Id && later is { Undone: false, UndoOf: null } && later.Touches.Intersect(change.Touches).Any()))
+            return UndoAvailability.Superseded;
         return TargetIsAsLeft(change) ? UndoAvailability.Available : UndoAvailability.TargetGone;
     }
 
+    static bool HasInverse(RecentChangeKind kind) =>
+        kind is not (RecentChangeKind.GoalMarkCleared or RecentChangeKind.GoalRestored or RecentChangeKind.GoalDeadlineChanged);
+
     bool TargetIsAsLeft(RecentChange change) => change.Kind switch
     {
-        RecentChangeKind.GoalArchived => change.GoalId is not null && Tree().Find(change.GoalId) is null,
+        RecentChangeKind.GoalArchived => !change.PriorGoals.Any(goal => Tree().Find(goal.Id) is not null),
+        RecentChangeKind.GoalDefined => change.GoalId is not null && Tree().StandsAlone(change.GoalId),
         RecentChangeKind.WantedItemRemoved => !HasWanted(change),
         RecentChangeKind.WantedItemAdded or RecentChangeKind.WantedItemChanged => HasWanted(change),
         _ => change.GoalId is not null && Tree().Find(change.GoalId) is not null
@@ -167,15 +178,21 @@ public record RecentChanges(WorkspaceId Id, RecentChange[] Entries, AccountGoal[
         var before = state.Tree();
         if (before.Find(goalId) is not { } prior) return state;
 
-        var after = apply(before);
-        return state.WithGoals(after).Add(GoalChange(context, kind, goalId, after.Find(goalId)?.Name ?? prior.Name, [prior]));
+        var tree = apply(before);
+        var after = tree.Find(goalId) ?? prior;
+        if (kind == RecentChangeKind.GoalEdited && after.Deadline != prior.Deadline) kind = RecentChangeKind.GoalDeadlineChanged;
+
+        // A link change also involves the goals at the other end of each dependency, before and after.
+        AccountGoalId[] touches = [goalId, .. prior.DependsOn.Union(after.DependsOn).Where(_ => kind == RecentChangeKind.GoalLinked)];
+        return state.WithGoals(tree).Add(GoalChange(context, kind, goalId, after.Name, [prior], touches));
     }
 
-    static RecentChange GoalChange(EventContext context, RecentChangeKind kind, AccountGoalId goalId, string name, AccountGoal[] prior) =>
-        new((long)context.SequenceNumber.Value, context.Occurred, kind, $"goal:{goalId.Value:N}", goalId, name, null, null, prior, [], null);
+    static RecentChange GoalChange(
+        EventContext context, RecentChangeKind kind, AccountGoalId goalId, string name, AccountGoal[] prior, IEnumerable<AccountGoalId> touches) =>
+        new((long)context.SequenceNumber.Value, context.Occurred, kind, [.. touches.Distinct().Select(id => $"goal:{id.Value:N}")], goalId, name, null, null, prior, [], null);
 
     static RecentChange WantedChange(EventContext context, RecentChangeKind kind, CharacterId ownerId, int itemId, WantedItem? prior) =>
-        new((long)context.SequenceNumber.Value, context.Occurred, kind, $"wanted:{ownerId.Value:N}:{itemId}", null, null, ownerId, itemId, [], [], prior);
+        new((long)context.SequenceNumber.Value, context.Occurred, kind, [$"wanted:{ownerId.Value:N}:{itemId}"], null, null, ownerId, itemId, [], [], prior);
 
     static RecentChanges Empty(EventContext context) => new(new WorkspaceId(Guid.Parse(context.EventSourceId.Value)), [], [], []);
 }
