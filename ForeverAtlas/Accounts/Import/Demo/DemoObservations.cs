@@ -1,0 +1,99 @@
+using ForeverAtlas.Market.Providers.Fixture;
+using static ForeverAtlas.Accounts.Import.DemoAccountFixture;
+using static ForeverAtlas.Professions.Catalog.SyntheticCatalog;
+
+namespace ForeverAtlas.Accounts.Import.Demo;
+
+/// <summary>Extra observations for the demo load command only. IDs and values added here are sample data.</summary>
+internal static class DemoObservations
+{
+    internal const string Instance = "Fixture Sunken Hall";
+    const int SampleToken = 9952001;
+    const string Realm = "Sample Observatory";
+
+    internal static AccountExport AddTo(AccountExport export)
+    {
+        var now = export.ExportedAt;
+        return export with
+        {
+            Characters = export.Characters.Select(character => Extend(character, now)).ToArray(),
+            Items =
+            [
+                new(Vest, now.AddHours(-2), "Demo cloth vest", RequiredLevel: 10, EquipSlot: "INVTYPE_CHEST",
+                    Stats: [new("ITEM_MOD_STAMINA_SHORT", 2)]),
+                new(Robe, now.AddHours(-5), "Demo quilted robe", RequiredLevel: 20, EquipSlot: "INVTYPE_ROBE",
+                    Stats: [new("ITEM_MOD_STAMINA_SHORT", 5)]),
+                new(SilkCloth, now.AddHours(-2), "Silk Cloth", StackSize: 20, VendorSellCopper: 150)
+            ],
+            WorldBuffTimers = new([new("sample-buff-drop", KnownWorldBuffs.Songflower, "picked", now.AddMinutes(-40), Realm, "Horde")])
+        };
+    }
+
+    static ExportedCharacter Extend(ExportedCharacter character, DateTimeOffset now)
+    {
+        if (character.SourceCharacterKey.Value is not (Aster or Ember)) return character;
+        var sections = character.SourceCharacterKey.Value == Aster ? Tailor(character, now) : Courier(character);
+        return character with
+        {
+            Faction = "Horde",
+            Region = FixtureMarketProvider.Region,
+            Ruleset = FixtureMarketProvider.Ruleset,
+            Sections = sections with
+            {
+                ClientBuild = new(SectionCompleteness.Partial, character.ObservedAt, null, null, null, null, Realm, null)
+            }
+        };
+    }
+
+    static ExportedSections Tailor(ExportedCharacter character, DateTimeOffset now)
+    {
+        var at = character.ObservedAt;
+        return character.Sections with
+        {
+            Bags = new(SectionCompleteness.Complete, at,
+            [
+                new(SilkCloth, "bag:0:1", 20, Bound: false), new(MageweaveCloth, "bag:0:2", 20, Bound: false),
+                new(BoltOfMageweave, "bag:0:3", 4, Bound: false), new(SilkenThread, "bag:0:4", 6),
+                new(BlackMageweaveVest, "bag:0:5", 1, Bound: false)
+            ]),
+            Equipment = new(SectionCompleteness.Partial, at, [new(1, 1234), new(5, Vest, 21, 40, ItemLevel: 16, SuffixFree: true)], [17]),
+            Professions = new(SectionCompleteness.Complete, at,
+            [
+                new(Tailoring, 225, 300, [BoltOfSilkRecipe, BoltOfMageweaveRecipe, BlackMageweaveVestRecipe]),
+                new(Alchemy, 240, 300, [TransmuteGoldRecipe]), new("cooking", 75, 75, [])
+            ]),
+            CurrencyBalances = new(SectionCompleteness.Partial, at.AddMinutes(-10), [new(SampleToken, "Sample Token", 24, 100)]),
+            Mail = new(SectionCompleteness.Partial, at, [new(SilkCloth, "mail:1:1", 5)], [new(now.AddHours(10), 1, null, false, null)]),
+            Auctions = new(SectionCompleteness.Partial, at, [new(BlackMageweaveVest, 1, 9952011, 36_000, now.AddHours(12))]),
+            Lockouts = new(SectionCompleteness.Complete, at, [new(Instance, null, null, true, false, false, now.AddHours(30))]),
+            Mounts = new(SectionCompleteness.Partial, at, [990001]), // Sample glider, FixtureCollectibleCatalog.
+            WorldBuffs = new(ExportedWorldBuffs.CurrentVersion, SectionCompleteness.Partial, at,
+                [new(null, KnownWorldBuffs.Songflower, "Sample songflower aura", 9_000)])
+        };
+    }
+
+    static ExportedSections Courier(ExportedCharacter character)
+    {
+        var at = character.ObservedAt;
+        return character.Sections with
+        {
+            Bags = new(SectionCompleteness.Complete, at,
+            [
+                new(Robe, "bag:0:1", 1, SuffixFree: true, Bound: false),
+                new(SilkCloth, "bag:0:2", 18, Bound: false), new(SilkCloth, "bag:0:3", 4, Bound: true),
+                new(SilkCloth, "bag:0:4", 3), new(MageweaveCloth, "bag:0:5", 20, Bound: false)
+            ]),
+            CurrencyBalances = new(SectionCompleteness.Complete, at, [new(SampleToken, "Sample Token", 0, 100)]),
+            OutgoingMail = new(ExportedOutgoingMail.CurrentVersion, SectionCompleteness.Partial, at,
+            [
+                new()
+                {
+                    RecordId = "sample-mail-1", RecipientName = "Demo Aster", RecipientRealm = Realm,
+                    SentAt = at.AddMinutes(-15), MoneyCopper = 0, CodCopper = 0, Items = [new(SilkCloth, 8)]
+                }
+            ]),
+            WorldBuffs = new(ExportedWorldBuffs.CurrentVersion, SectionCompleteness.Partial, at,
+                [new(null, KnownWorldBuffs.Songflower, "Sample songflower aura", 1200)])
+        };
+    }
+}

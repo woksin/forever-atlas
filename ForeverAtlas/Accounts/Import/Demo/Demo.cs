@@ -10,11 +10,13 @@ public record LoadDemoWorkspace
 {
     public (WorkspaceId, IEnumerable<EventForEventSourceId>) Handle([GeneratedValue] WorkspaceId id, TimeProvider clock)
     {
-        var export = DemoAccountFixture.Build(clock.GetUtcNow(), includeUpgradeGear: true);
+        var now = clock.GetUtcNow();
+        var export = DemoAccountFixture.Build(now, includeWorkspaceSamples: true);
         var items = (export.Items ?? []).Select(item => (Id: ItemInfoId.For(id, item.ItemId), Item: item)).ToArray();
         return (id, [new(id, new WorkspaceCreated("Demo workspace", true)), .. ImportTranslation.Translate(id, export, isDemo: true),
             WorkspaceImportIndexed.For(id, export),
             .. items.Select(item => new EventForEventSourceId(item.Id, new ItemInfoObserved(id, item.Item))),
-            new(id, new WorkspaceItemInfoIndexed([.. items.Select(item => new WorkspaceItemInfoEntry(item.Id.Value, item.Item.ObservedAt))]))]);
+            new(id, new WorkspaceItemInfoIndexed([.. items.Select(item => new WorkspaceItemInfoEntry(item.Id.Value, item.Item.ObservedAt))])),
+            .. DemoInventory.Events(id, now)]);
     }
 }
