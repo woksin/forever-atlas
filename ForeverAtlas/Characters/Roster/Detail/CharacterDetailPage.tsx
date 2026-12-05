@@ -6,6 +6,7 @@ import { Link as RouterLink, useParams } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
 import { Box, Button, Chip, Paper, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
+import { RaidAttendancePanel } from '../../../Agenda/Lockouts/Attendance/RaidAttendancePanel';
 import { ForeverProgressionPanel } from '../../../Progression/ForeverMechanics/Observing/ForeverProgressionPanel';
 import { CharacterById } from './Detail';
 import { CurrencyBalancesPanel } from '../Currencies/CurrencyBalancesPanel';
@@ -91,6 +92,7 @@ export const CharacterDetailPage = () => {
                         <Box><Button size='small' component={RouterLink} to='/settings/coverage'>{text.coverage}</Button></Box>
                         <SectionSourcesPanel characterId={c.id} onChanged={() => reload(id ? { id: Guid.parse(id) } : undefined)} />
                         <CurrencyBalancesPanel characterId={c.id} />
+                        <RaidAttendancePanel key={c.id.toString()} workspaceId={c.workspaceId} characterId={c.id} />
                         <CharacterHubSections characterId={c.id.toString()} workspaceId={c.workspaceId.toString()} characterName={c.name.toString()} />
                         <ForeverProgressionPanel characterId={c.id} />
                         <JourneyPanel characterId={c.id.toString()} workspaceId={c.workspaceId.toString()} isDemo={c.isDemo} />

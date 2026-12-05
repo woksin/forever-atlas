@@ -3,7 +3,7 @@ local previous
 local maximumEntries = 200
 local sectionVersion = 1
 
-local function record(name, instanceId, difficulty, difficultyId)
+local function record(name, instanceId, difficulty, difficultyId, raid)
     if not ns.Enabled("instanceEntries") or not ns.character then return end
     local server = ns.Integer(ns.Read(GetServerTime, "number"), 1, 253402300799)
     local utc = ns.Integer(ns.Read(time, "number"), 1, 253402300799)
@@ -19,7 +19,7 @@ local function record(name, instanceId, difficulty, difficultyId)
     end
     retained[#retained + 1] = {
         recordId = ns.RandomToken("entry", server or utc), name = name, instanceId = instanceId,
-        difficulty = difficulty, difficultyId = difficultyId, enteredAtServer = server, enteredAtUtc = utc,
+        difficulty = difficulty, difficultyId = difficultyId, raid = raid, enteredAtServer = server, enteredAtUtc = utc,
     }
     ns.SetSection("instanceEntries", { version = sectionVersion, completeness = "partial", entries = retained })
 end
@@ -43,7 +43,7 @@ local function capture()
         or (previous.difficultyId and difficultyId and previous.difficultyId ~= difficultyId)))
     -- First sample is a baseline, not proof of a new entry (login or reload inside an instance).
     previous = current
-    if entered then record(name, instanceId, difficulty, difficultyId) end
+    if entered then record(name, instanceId, difficulty, difficultyId, kind == "raid") end
 end
 
 ns.Capability("instanceEntries", function()

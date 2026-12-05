@@ -30,6 +30,10 @@ public record ObservedInstanceEntry(
 {
     static readonly DateTimeOffset _latestEntry = DateTimeOffset.MaxValue.AddHours(-1);
 
+    // Earlier exports recorded party and raid entries without distinguishing them.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Raid { get; init; }
+
     public DateTimeOffset EntryInstant() => (EnteredAtServer ?? EnteredAtUtc)?.ToUniversalTime() ?? default;
 
     internal bool IsValid() => !string.IsNullOrWhiteSpace(RecordId) && RecordId.Length <= 128 &&

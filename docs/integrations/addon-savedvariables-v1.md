@@ -185,6 +185,7 @@ The server keeps one observed outcome per workspace, character and mail record I
 | --- | --- |
 | `recordId` | Stable opaque token minted once at capture; retained across exports and used for per-character/per-source replay deduplication. |
 | `name`, `instanceId`, `difficulty`, `difficultyId` | Optional results of `GetInstanceInfo()`. The instance ID identifies the instance map, not a particular copy. An absent value is unknown. |
+| `raid` | Optional Boolean from the instance type at entry: `true` for a raid and `false` for a party. Absent on older rows; an unclassified entry is not attributed to a raid. |
 | `enteredAtServer`, `enteredAtUtc` | Independent readings of `GetServerTime()` and `time()`, in Unix seconds. At least one must be present; no substitution is included in the SavedVariables record. The app normalizes the instants and prefers the server reading for its estimate. |
 
 The addon samples world/zone transitions into party and raid instances. The first sample establishes a baseline, so a login or reload inside an instance is not counted as a fresh entry. Re-entry may count; rapid or unobserved transitions may be missed. Collection uses the normal addon settings and export generation path. Unsupported section versions fail preview rather than being reinterpreted. No live Forever client capture or game limit is verified. See [ADR 0103](../decisions/0103-instance-entry-import-and-estimates.md).
