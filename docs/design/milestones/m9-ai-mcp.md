@@ -1,6 +1,6 @@
 # M9 - AI advisor and application MCP
 
-Design for MASTER_SPEC §16 (AI architecture, provider gateway, grounded advice, MCP capability catalog), with §17 privacy and the A19/A20 criteria. Status: design only.
+Design for MASTER_SPEC §16 (AI architecture, provider gateway, grounded advice, MCP capability catalog), with §17 privacy and the A19/A20 criteria. Status: design; the local advisor, loopback MCP and B-303 proposal slice are implemented pending integration verification.
 
 The app must work identically with AI off. AI explains and synthesizes deterministic results; it does not compute prices, eligibility or drop rates and it cannot act.
 
@@ -14,11 +14,11 @@ There are two separate things, and they must not be mixed:
 1. Provider gateway with per-task provider selection, budgets and redaction; local model mode.
 2. Data-sharing consent and a preview before any cloud call.
 3. Evidence-grounded advisor chat with structured output validated server-side.
-4. Application MCP server, read-only, versioned catalog (below).
+4. Application MCP server, read-only by default, with a versioned catalog and a workspace opt-in for two proposal-only tools.
 5. Prompt-injection and cross-workspace safeguards with tests.
 6. Conversation storage with retention and deletion.
 
-Out of scope: write tools (optional later, narrow and approved), any in-game action, arbitrary web access, SQL, file or shell tools, remote MCP over the internet by default.
+Out of scope: direct MCP writes, any in-game action, arbitrary web access, SQL, file or shell tools, remote MCP over the internet by default.
 
 ## User journeys
 
@@ -82,7 +82,7 @@ High-volume `McpToolInvoked` events are batched or written to an operational aud
 
 ## Application MCP capability catalog (§16.2)
 
-Read-only, versioned (`catalogVersion`), typed inputs, bounded results (default page size 50, hard cap 200, response size cap), pagination, workspace authorization, audit, source timestamps in every result. Transport: stdio or authenticated loopback HTTP; remote HTTP/TLS only with scoped auth and explicit user action. A remote client cannot assume access to local loopback.
+Read-only by default, versioned (`catalogVersion`), typed inputs, bounded results (default page size 50, hard cap 200, response size cap), pagination, workspace authorization, audit, source timestamps in every result. Transport: stdio or authenticated loopback HTTP; remote HTTP/TLS only with scoped auth and explicit user action. A remote client cannot assume access to local loopback.
 
 | Tool | Reads from (module, milestone) | Notes |
 | --- | --- | --- |
@@ -113,7 +113,17 @@ Policy for all tools:
 - Private player notes, provider credentials and raw provider restricted data are never returned by default. Results obey the source policy: restricted price fields are returned only if the policy allows exposure to the local client.
 - Expensive operations are jobs with status and cancel tools; no blocking calls.
 - No tool takes a file path, SQL, URL or code. IDs are typed and validated; invalid or oversized queries return a typed error.
-- Optional write tools stay disabled by default. If added: narrowly scoped consent, idempotent approved command, listed in the catalog as `write`.
+### B-303: loopback MCP proposals
+
+The existing local bearer grant never authorizes workspace mutation. With **Assistant proposals** enabled for its workspace, `tools/list` and the capability catalog additionally list `propose_agenda_reminder` and `propose_collection_goal` as proposal-only writes. Their inputs are constrained to one reminder (trimmed text of up to 300 characters and an explicit-offset due time) or one manual goal (collection kind, collectible ID and estimated minutes), respectively.
+
+| State | Source | Behaviour |
+| --- | --- | --- |
+| `McpWriteProposalsSet` | `WorkspaceId` | Opt-in setting, false until enabled in the local UI. |
+| `McpWriteProposed` | `ProposalId` | Replays to a pending item; stores the exact normalized payload and the opaque MCP grant ID, not a secret. |
+| `McpWriteApproved` / `McpWriteRejected` | `ProposalId` | One decision. Approval commits with the existing Arc action's events; rejection executes no action. |
+
+The local inbox previews the committed proposal payload, with pending and decided/expired views. It can reject a pending item or approve it before its 24-hour expiry while enabled. No direct write, hosted access or built-in chat tool was added. See [ADR 0081](../../decisions/0081-h-mcp-write-proposals.md) and [local MCP setup](../../integrations/mcp.md).
 
 ## Safeguards
 
@@ -178,7 +188,7 @@ Proposed additions:
 | --- | --- |
 | Provider and MCP SDK APIs change | Verify actual versions; abstraction behind interfaces; contract tests with a fake provider. |
 | Not every endpoint supports tools or streaming | Capability probe per provider; degrade to non-streaming; document unsupported. |
-| Injection is never fully solvable | Defense by design: no write tools, no free text in actions, server validation, allowlists; do not rely on prompts. |
+| Injection is never fully solvable | Defense by design: no direct writes; propose only allow-listed and bounded actions, render input as data, require approval, and revalidate on execution. Do not rely on prompts. |
 | Cost surprises | Budgets, estimates where reported, hard caps. |
 | Audit volume | Batch or move to operational table; keep contract. |
 | Users assume zero retention | State plainly that external providers have their own policies and link them. |
@@ -197,4 +207,4 @@ Proposed additions:
 10. `Ai/Safeguards/InjectionCorpus`: test corpus and cross-workspace leakage tests running in CI.
 11. `Ai/Research/BoundedResearchTool`: allowlisted sources with attribution; output feeds M8 fact proposals only.
 12. `Settings/Ai/AiSettingsScreens`: providers, MCP, activity, conversations.
-13. Optional: local model setup guide (Ollama, LM Studio) and write-tool design note (not implemented).
+13. Optional: local model setup guide (Ollama, LM Studio). B-303 implements the narrow MCP proposal workflow above.

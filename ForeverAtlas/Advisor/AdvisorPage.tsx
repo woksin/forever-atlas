@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import { Alert, Button, Stack, Typography } from '@mui/material';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { AdvisorChat } from './Chat/GroundedChat/AdvisorChat';
+import { AssistantProposals } from './Mcp/Proposals/Inbox/AssistantProposals';
 import { AdvisorSetup } from './Providers/Configuration/AdvisorSetup';
 import { AdvisorPrivacy } from './Providers/Privacy/AdvisorPrivacy';
 import { advisorApi, advisorFailure, AdvisorStatus } from './advisorApi';
@@ -49,6 +50,7 @@ const WorkspaceAdvisor = ({ workspace }: { workspace: string }) => {
             </AdvisorSetup>
             {settings.provider && <AdvisorChat key={version} workspace={workspace} allowed={settings.allowed} setupBusy={busy} />}
         </> : busy && <Typography>Loading advisor settings…</Typography>}
+        {(settings || !busy) && <AssistantProposals workspace={workspace} />}
     </Stack>;
 };
 
@@ -57,7 +59,7 @@ export const AdvisorPage = () => {
     const workspace = selected?.id.toString();
     return <Stack spacing={2}>
         <Typography variant='h1'>AI advisor</Typography>
-        <Typography color='text.secondary'>Optional, read-only assistance. It never changes your workspace or takes game actions.</Typography>
+        <Typography color='text.secondary'>Optional, read-only chat. MCP proposals only change your workspace after approval. No game actions are taken.</Typography>
         <Button component={Link} to={workspace ? `/today?workspace=${workspace}` : '/today'} sx={{ alignSelf: 'start' }}>Open deterministic Today</Button>
         {workspace ? <WorkspaceAdvisor key={workspace} workspace={workspace} /> :
             <Typography>{isLoading ? 'Loading workspaces…' : isFailed ? 'Could not load workspaces.' : 'Select a workspace to set up the advisor.'}</Typography>}

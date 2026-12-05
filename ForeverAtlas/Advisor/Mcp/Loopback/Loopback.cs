@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using ForeverAtlas.Advisor.Mcp.Proposals.Proposing;
 using ForeverAtlas.Advisor.Tools.Catalog;
 using ForeverAtlas.Advisor.Tools.WorkspaceReads;
 using ForeverAtlas.Today.Overview;
@@ -14,6 +15,7 @@ namespace ForeverAtlas.Advisor.Mcp.Loopback;
 internal sealed class McpGrant(WorkspaceId workspaceId, byte[] tokenHash, DateTimeOffset expiresAt)
 {
     public WorkspaceId WorkspaceId { get; } = workspaceId;
+    public Guid PublicId { get; } = Guid.NewGuid();
 
     public static McpGrant? Read(IConfigurationSection configuration, TimeProvider clock)
     {
@@ -42,9 +44,12 @@ internal sealed class McpGrant(WorkspaceId workspaceId, byte[] tokenHash, DateTi
 internal sealed class LocalMcpTools(IHttpContextAccessor accessor)
 {
     [McpServerTool(Name = "get_capability_catalog", ReadOnly = true, Destructive = false, OpenWorld = false, UseStructuredContent = true)]
-    [Description("List the versioned, read-only Forever Atlas capabilities, including planned tools that are not callable.")]
-    public Task<CatalogResponse> Catalog(CancellationToken token) => Read("get_capability_catalog", "", token, (_, _, _) =>
-        Task.FromResult(new CatalogResponse(ToolCatalog.Version, ToolCatalog.Entries)), result => result.Tools.Length);
+    [Description("List the versioned Forever Atlas capabilities, including enabled proposal tools and planned tools that are not callable.")]
+    public Task<CatalogResponse> Catalog(CancellationToken token) => Read("get_capability_catalog", "", token, async (_, _, _) =>
+        new CatalogResponse(ToolCatalog.Version, await ProposalTools.Available(accessor.HttpContext)
+            ? [.. ToolCatalog.Entries, new(WriteToolArguments.Reminder, "Agenda", "write", false),
+                new(WriteToolArguments.Goal, "Guide", "write", false)]
+            : ToolCatalog.Entries), result => result.Tools.Length);
 
     [McpServerTool(Name = ToolCatalog.Characters, ReadOnly = true, Destructive = false, OpenWorld = false, UseStructuredContent = true)]
     [Description("List observed characters in the credential's workspace, with per-section completeness and timestamps.")]
