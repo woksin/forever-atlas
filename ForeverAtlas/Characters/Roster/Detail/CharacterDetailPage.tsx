@@ -19,6 +19,7 @@ import { HearthPanel } from '../../Travel/Hearth/HearthReading';
 import { CharacterHubSections } from '../../Hub/CharacterHubSections';
 import { assessEvidenceAge, evidenceAgeMarkers } from '../../../Design/evidence';
 import { useEvidenceAgeLimits } from '../../../Design/EvidenceAgeContext';
+import { LootAddonPanel } from '../../../Accounts/Import/LootAddons/Reading/LootAddonPanel';
 import { SectionCompleteness } from '../../../Accounts/Import/SectionCompleteness';
 import { CompletenessChip } from '../../../Design/CompletenessChip';
 import { QueryState } from '../../../Design/QueryState';
@@ -108,6 +109,7 @@ export const CharacterDetailPage = () => {
                         {!c.isDemo && <GuildPointsPanel key={`guild-${c.id}`} workspaceId={c.workspaceId} characterId={c.id} canRecord={!c.retiredAt} />}
                         <SectionSourcesPanel characterId={c.id} onChanged={() => reload({ workspaceId: c.workspaceId, id: c.id })} />
                         <CurrencyBalancesPanel workspaceId={c.workspaceId} characterId={c.id} />
+                        {!c.isDemo && <LootAddonPanel workspaceId={c.workspaceId} characterId={c.id} />}
                         <MailboxGoldPanel workspaceId={c.workspaceId} characterId={c.id} />
                         <RaidAttendancePanel key={c.id.toString()} workspaceId={c.workspaceId} characterId={c.id} />
                         <CharacterHubSections characterId={c.id.toString()} workspaceId={c.workspaceId.toString()} characterName={c.name.toString()} />

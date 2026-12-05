@@ -86,6 +86,7 @@ public static class WorkspaceImportSections
     /// <summary>Active manual GDKP movements (ADR 0208).</summary>
     public const string GdkpCash = "gdkpCash";
 
+    public const string LootAddonHistory = "lootAddonHistory";
     public const string OwnMailTransfers = "ownMailTransfers";
 
     public const string CombatLogs = "combatLogs";
@@ -331,7 +332,7 @@ public sealed partial record WorkspaceImportPlan(
                 AddDealPreferences, AddNotificationDelivery, AddGoldGoals, AddCollectionGoals, AddReputationGoals, AddGearUpgradeGoals,
                 AddAccountGoals, AddReminders, AddSellPreferences, AddWatchlist, AddPriceSourcePreferences, AddPlanningPreferences,
                 AddLevelingPreferences, AddAccessibilityPreferences, AddGoalDeadlineLead, AddWeekBlocks, AddSectionSourcePreferences,
-                AddCharacterRoles, AddCharacterGoldReserves, AddProductionPlans, AddCurrencyHistory, AddGdkpCash, AddOwnMailTransfers, .. late, AddWantedItems, AddGearTargets, AddPlaceNotes, AddPvpBonusWeekNote,
+                AddCharacterRoles, AddCharacterGoldReserves, AddProductionPlans, AddCurrencyHistory, AddGdkpCash, AddOwnMailTransfers, AddLootAddonHistory, .. late, AddWantedItems, AddGearTargets, AddPlaceNotes, AddPvpBonusWeekNote,
                 AddCombatLogs, AddPrepWindows, AddFarmSessions, AddSoftReserves, AddGuildPoints, AddPlayWindows, AddOpportunityPlans, AddOpportunityLedgerLinks
             ];
             return sections.Select(add => add() ?? TooManyEvents()).FirstOrDefault(refusal => refusal is not null);

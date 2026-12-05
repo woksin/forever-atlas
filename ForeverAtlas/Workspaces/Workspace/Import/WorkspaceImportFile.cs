@@ -44,7 +44,8 @@ public static class WorkspaceImportFile
         nameof(WorkspaceExport.CharacterIdentityDecisions), nameof(WorkspaceExport.CharacterRoles), nameof(WorkspaceExport.WantedItems), nameof(WorkspaceExport.CharacterGoldReserves),
         nameof(WorkspaceExport.ProductionPlans), nameof(WorkspaceExport.CurrencyHistory), nameof(WorkspaceExport.PlaceNotes), nameof(WorkspaceExport.GdkpCash), nameof(WorkspaceExport.PvpBonusWeekNote),
         nameof(WorkspaceExport.CombatLogs), nameof(WorkspaceExport.GearTargets), nameof(WorkspaceExport.PrepWindows), nameof(WorkspaceExport.FarmSessions), nameof(WorkspaceExport.OpportunityPlans), nameof(WorkspaceExport.SoftReserves),
-        nameof(WorkspaceExport.GuildPoints), nameof(WorkspaceExport.PlayWindows), nameof(WorkspaceExport.OwnMailTransfers), nameof(WorkspaceExport.OpportunityLedgerLinks)
+        nameof(WorkspaceExport.GuildPoints), nameof(WorkspaceExport.PlayWindows), nameof(WorkspaceExport.OwnMailTransfers), nameof(WorkspaceExport.OpportunityLedgerLinks),
+        nameof(WorkspaceExport.LootAddonHistory)
     ];
 
     /// <summary>
@@ -98,6 +99,8 @@ public static class WorkspaceImportFile
             if (export is null) return "The file is not a Forever Atlas workspace export.";
             if (export.SoftReserves is { } reserves && !SoftReserveExport.Valid(reserves))
                 return "The file contains invalid or duplicate soft reserves.";
+            if (export.LootAddonHistory is { } loot && !LootAddonExport.Valid(loot))
+                return "The file contains invalid or duplicate loot addon history.";
             if (export.GuildPoints is { } guildPoints && !GuildPointExport.Valid(guildPoints))
                 return "The file contains invalid or duplicate guild point entries.";
             document = new(export, UnknownSectionsAmong(names), FingerprintOf(content));

@@ -7,6 +7,7 @@ using Cratis.Chronicle.EventSequences;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.AddonCost;
 using ForeverAtlas.Accounts.Import.ClientObservations;
+using ForeverAtlas.Accounts.Import.LootAddons.Reading;
 using ForeverAtlas.Agenda.EventPrep.Listing;
 using ForeverAtlas.Agenda.Mailbox.Expiring;
 using ForeverAtlas.Agenda.GuildPoints.Listing;
@@ -167,10 +168,12 @@ public class WorkspaceExportController(
 
     static bool HasHistoricalCharacterReferences(WorkspaceExport document)
     {
-        if (document.FarmSessions is not { Length: > 0 } && document.OwnMailTransfers is not { Length: > 0 }) return true;
+        if (document.FarmSessions is not { Length: > 0 } && document.OwnMailTransfers is not { Length: > 0 } &&
+            document.LootAddonHistory is not { Length: > 0 }) return true;
         var characters = ExportedCharacterIds(document);
         return (document.FarmSessions ?? []).All(session => characters.Contains(session.CharacterId)) &&
-            (document.OwnMailTransfers ?? []).All(transfer => characters.Contains(transfer.Sender) && characters.Contains(transfer.Recipient));
+            (document.OwnMailTransfers ?? []).All(transfer => characters.Contains(transfer.Sender) && characters.Contains(transfer.Recipient)) &&
+            (document.LootAddonHistory ?? []).All(history => characters.Contains(history.CharacterId));
     }
 
     static HashSet<Guid> ExportedCharacterIds(WorkspaceExport document)
@@ -360,6 +363,9 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         // Plans the player still works from, as last computed. An archived plan is not exported (ADR 0200).
         var plans = await ProductionPlansAsync(id, cancellationToken);
         overLimitFound.AddRange(ProductionPlanLimits(plans));
+        var lootAddonHistory = await LootAddonHistoryAsync(id, cancellationToken);
+        if (lootAddonHistory.Length > WorkspaceImportLimits.MaxLootAddonCharacters)
+            overLimitFound.Add(new(WorkspaceImportSections.LootAddonHistory, lootAddonHistory.Length, WorkspaceImportLimits.MaxLootAddonCharacters));
         var ownMailTransfers = await OwnMailTransfersAsync(id, cancellationToken);
         overLimitFound.AddRange(OwnMailTransferLimits(ownMailTransfers.Length));
         var gdkpCash = await GdkpCashAsync(id, cancellationToken);
@@ -439,7 +445,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             CharacterIdentities: characters.Count == 0 ? null
                 : [.. characters.Select(character => new ExportedCharacterIdentity(character.Id.Value, character.AccountAlias ?? alias, CharacterKey(character)))],
             FarmSessions: sessionExports, OpportunityPlans: opportunityPlans,
-            OwnMailTransfers: ownMailTransfers.Length == 0 ? null : ownMailTransfers, OpportunityLedgerLinks: opportunityLinks);
+            OwnMailTransfers: ownMailTransfers.Length == 0 ? null : ownMailTransfers, OpportunityLedgerLinks: opportunityLinks,
+            LootAddonHistory: lootAddonHistory.Length == 0 ? null : lootAddonHistory);
         return new(export, [.. overLimitFound]);
     }
 
@@ -461,6 +468,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
                 (WorkspaceImportSections.Reminders, (await OpenRemindersAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxReminders),
                 (WorkspaceImportSections.CombatLogs, (await CombatLogsAsync(id, cancellationToken)).Length, CombatLogCapture.MaximumFiles),
                 (WorkspaceImportSections.GdkpCash, (await GdkpCashAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxGdkpCash),
+                (WorkspaceImportSections.LootAddonHistory, (await LootAddonHistoryAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxLootAddonCharacters),
                 (WorkspaceImportSections.OwnMailTransfers, (await OwnMailTransfersAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxOwnMailTransfers),
                 (WorkspaceImportSections.WeekBlocks, (await WeekBlocksAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxWeekBlocks),
                 (WorkspaceImportSections.SellPreferences, keep, WorkspaceImportLimits.MaxSellKeepItems),
@@ -525,6 +533,10 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
 
     static IEnumerable<ExportOverLimit> OwnMailTransferLimits(int count) =>
         count > WorkspaceImportLimits.MaxOwnMailTransfers ? [new(WorkspaceImportSections.OwnMailTransfers, count, WorkspaceImportLimits.MaxOwnMailTransfers)] : [];
+
+    async Task<LootAddonExport[]> LootAddonHistoryAsync(WorkspaceId id, CancellationToken cancellationToken) =>
+        [.. (await readModels.Current<CharacterLootAddonHistory>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
+            .OrderBy(row => row.Id.Value).Select(row => new LootAddonExport(row.Id.Value, row.Entries))];
 
     async Task<OwnMailTransferExport[]> OwnMailTransfersAsync(WorkspaceId id, CancellationToken cancellationToken) =>
         [.. (await readModels.Current<OwnMailTransfer>(transfer => transfer.WorkspaceId == id).WaitAsync(cancellationToken))
@@ -805,7 +817,8 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PlayWindowExport[]? PlayWindows = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] OpportunityPlanExport[]? OpportunityPlans = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] OwnMailTransferExport[]? OwnMailTransfers = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] OpportunityLedgerLinkExport[]? OpportunityLedgerLinks = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] OpportunityLedgerLinkExport[]? OpportunityLedgerLinks = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] LootAddonExport[]? LootAddonHistory = null);
 
 /// <summary>A plan and cash flow reference, never a second copy of the ledger fact.</summary>
 public record OpportunityLedgerLinkExport(string CandidateKey, string LedgerEntryId)

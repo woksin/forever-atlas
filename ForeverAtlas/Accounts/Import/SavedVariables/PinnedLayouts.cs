@@ -2,11 +2,11 @@ using Cratis.Arc.Validation;
 
 namespace ForeverAtlas.Accounts.Import.SavedVariables;
 
-/// <summary>Dispatches only to explicit, source-reviewed contracts. Does not discover or reinterpret fields.</summary>
+/// <summary>Dispatches only to explicit contracts pinned to an upstream version. Does not discover or reinterpret fields.</summary>
 static partial class PinnedLayouts
 {
     internal sealed record Layout(string Id, string Name, string[] Roots, Action<IReadOnlyDictionary<string, LuaValue>, List<LayoutDifference>> Check);
-    static readonly Lazy<Layout[]> _layouts = new(() => [.. AccountLayouts(), .. InventoryLayouts(), .. OtherLayouts()]);
+    static readonly Lazy<Layout[]> _layouts = new(() => [.. AccountLayouts(), .. InventoryLayouts(), .. OtherLayouts(), .. LootLayouts()]);
 
     internal static Layout? For(string id) => _layouts.Value.FirstOrDefault(layout => layout.Id == id);
 

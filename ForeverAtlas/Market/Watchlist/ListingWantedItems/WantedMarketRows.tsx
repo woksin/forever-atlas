@@ -7,6 +7,7 @@ import { QueryState } from '../../../Design/QueryState';
 import { ItemLabel, ItemNames, itemName } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { FixtureChip, FreshnessChip } from '../../MarketChips';
 import { ItemPrice, PricesInMarket } from '../../Prices/Current/Current';
+import { LootHistoryLink } from '../../../Accounts/Import/LootAddons/Reading/LootAddonPanel';
 import { useMarketFormat } from '../../useMarketFormat';
 import { wantedText } from '../wantedText';
 import { WantedItemStatus } from './ListingWantedItems';
@@ -17,6 +18,7 @@ interface WantedMarketRowsProps {
     names: ItemNames;
     isDemo: boolean;
     busy: boolean;
+    received: ReadonlyMap<string, ReadonlySet<number>>;
     onEdit: (row: WantedItemStatus) => void;
     onRemove: (row: WantedItemStatus) => void;
     /** The entries ticked for a bulk change. Every entry is the player's own; observed prices and holdings are not rows. */
@@ -38,7 +40,7 @@ const ObservedAsk = ({ observation, targetCopper }: { observation?: ItemPrice; t
     </Stack>;
 };
 
-export const WantedMarketRows = ({ marketKey, rows, names, isDemo, busy, onEdit, onRemove, selection }: WantedMarketRowsProps) => {
+export const WantedMarketRows = ({ marketKey, rows, names, isDemo, busy, received, onEdit, onRemove, selection }: WantedMarketRowsProps) => {
     const text = useTranslation(wantedText);
     const { format, price, relative } = useMarketFormat();
     const [result] = PricesInMarket.when(!!marketKey).use(marketKey ? { marketKey } : undefined);
@@ -59,6 +61,7 @@ export const WantedMarketRows = ({ marketKey, rows, names, isDemo, busy, onEdit,
                         <Typography variant='body2' color='text.secondary'>{row.ownerName ?? text.retired}</Typography>
                         <Stack direction='row' gap={1} flexWrap='wrap' alignItems='center'>
                             <Typography variant='body2'>{targetCopper == null ? text.noTarget : format.fill(text.targetLine, { price: price(targetCopper) })}</Typography>
+                            {received.get(row.wanted.ownerId.toString())?.has(itemId) && <LootHistoryLink workspaceId={row.workspaceId} characterId={row.wanted.ownerId} />}
                             {row.heldObserved && <Chip size='small' label={text.done}
                                 title={row.heldObservedAt ? format.fill(text.heldAge, { age: relative(row.heldObservedAt) }) : undefined} />}
                             {!row.ownerIsActive && row.ownerName && <Chip size='small' label={text.retired} />}
