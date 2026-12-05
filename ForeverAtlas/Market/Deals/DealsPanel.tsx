@@ -83,7 +83,7 @@ export const DealsPanel = ({ workspaceId, marketKey }: { workspaceId: Guid; mark
         {errors.map(error => <Alert key={error} severity='error'>{error}</Alert>)}
         <QueryState {...result} isEmpty={result.hasData && deals.length === 0}
             emptyMessage={panel.empty}>
-            <DealsTable deals={deals} renderActions={deal => <>
+            <DealsTable workspaceId={workspaceId} deals={deals} renderActions={deal => <>
                 <WatchToggle workspaceId={workspaceId.toString()} marketKey={marketKey} itemId={deal.itemId} itemName={deal.itemName} isWatched={watched.has(deal.itemId)} />
                 <Button size='small' color='inherit' disabled={busy} onClick={() => excludeItem(deal.itemId)} aria-label={format.fill(panel.excludeItem, { item: deal.itemName })}>
                     {panel.exclude}

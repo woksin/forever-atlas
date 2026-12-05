@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { Guid } from '@cratis/fundamentals';
 import { useState, type ReactNode } from 'react';
 import { Box, Button, Chip, Paper, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { useSellLabels } from '../useSellLabels';
@@ -8,6 +9,7 @@ import { byListingValue, ListingValueEvidence, ListingValueHeading } from '../Li
 import { SellAdvice } from './Advisor';
 import { SellDecision } from './SellDecision';
 import { CardTable } from '../../../Design/CardTable';
+import { StockDetails, StockSummary } from '../../../Inventory/Stock/Claims/StockEvidence';
 
 // The CSV is a data export and stays English.
 const csvDecisions = {
@@ -79,7 +81,13 @@ const PriceEvidence = ({ row }: { row: SellAdvice }) => {
     </>;
 };
 
-export const SellResults = ({ rows, observedEvidence }: { rows: SellAdvice[]; observedEvidence: (itemId: number) => ReactNode }) => {
+interface SellResultsProps {
+    workspaceId: Guid;
+    rows: SellAdvice[];
+    observedEvidence: (itemId: number) => ReactNode;
+}
+
+export const SellResults = ({ workspaceId, rows, observedEvidence }: SellResultsProps) => {
     const { text, format, copper, instant, locationLabel } = useSellLabels();
     const [sortByValue, setSortByValue] = useState(false);
     const decisions = {
@@ -100,7 +108,13 @@ export const SellResults = ({ rows, observedEvidence }: { rows: SellAdvice[]; ob
                     <TableCell component='th' scope='row' sx={{ fontWeight: 'normal' }}>{format.fill(text.results.stack, { item: row.itemName, quantity: row.quantity, id: row.itemId })}<Typography variant='caption' display='block'>
                         {row.characterName} · {locationLabel(row.location)} · {row.stockKnowledge} · {instant(row.stockObservedAt)}{row.stockSource && ` · ${row.stockSource}`}
                     </Typography></TableCell>
-                    <TableCell><strong>{decisions[row.decision]}</strong><Typography variant='body2'>{row.reasons.join(' ')}</Typography></TableCell>
+                    <TableCell>
+                        <strong>{decisions[row.decision]}</strong><Typography variant='body2'>{row.reasons.join(' ')}</Typography>
+                        {row.stock && <>
+                            <StockSummary position={row.stock} sellQuantity={row.quantity} />
+                            <StockDetails workspaceId={workspaceId} itemId={row.itemId} itemName={row.itemName} />
+                        </>}
+                    </TableCell>
                     <TableCell><PriceEvidence row={row} />{observedEvidence(row.itemId)}</TableCell>
                     <TableCell>{row.decision === SellDecision.keep ? text.results.notForSale : copper(row.proceedsCopper)}
                         {row.auctionUnitCopper != null && <Typography variant='caption' display='block'>{format.fill(text.results.askTarget, { price: copper(row.auctionUnitCopper) })}</Typography>}
