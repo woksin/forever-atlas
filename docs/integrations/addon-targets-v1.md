@@ -15,14 +15,16 @@ In **Inventory → Restock** or **Farming → Drop attempts**, select an importe
     "build": "example-build"
   },
   "restock": [{ "itemId": 1234, "name": "Example reagent", "targetQuantity": 20 }],
-  "drops": [{ "itemId": 5678, "name": "Example rare item", "attempts": 12, "userEstimatedChance": 0.02 }]
+  "drops": [{ "itemId": 5678, "name": "Example rare item", "attempts": 12, "userEstimatedChance": 0.02 }],
+  "wanted": [1234]
 }
 ```
 
 - Scope has the [Sell cache](addon-sell-v1.md) shape. The workspace must be explicit and non-demo, the character must be on its roster, and its Forever Atlas SavedVariables import must match the local key and have a known game build. `accountAlias` is the original local account token, not a display name. `market: "targets"` identifies the cache, not a market to query.
 - `restock` contains up to 100 rows for the selected character, one per item. `targetQuantity` is an integer from 1 to 1,000,000. This is the saved target, not a shortfall; observed stock, notes and shopping rows are not exported.
 - `drops` contains up to 300 open targets from the workspace. `attempts` is the nonnegative 32-bit count recorded for the selected character at export, not the workspace total. Attempts not attributed to a character are not included. Distinct targets for the same item stay separate. Optional `userEstimatedChance` is the player's own per-attempt estimate (fraction greater than zero and at most 1), never a measured or published drop rate. Omission means unknown.
-- Both lists are required and may be empty. Item IDs are positive 32-bit integers; names are plain text up to 180 UTF-16 code units with no WoW markup. Oversized exports are refused, not cut short. The JSON limit is 256 KiB. The two timestamps are UTC Unix seconds; the app sets expiry 24 hours after generation.
+- `wanted`, when present, is a list of up to 500 distinct positive 32-bit item IDs wanted for this character. No other wanted-item fields are exported. Missing means wanted status unknown; a present empty list means nothing was wanted at export. The optional quest reward values panel reads it without recommending a choice.
+- `restock` and `drops` are required and may be empty. Item IDs are positive 32-bit integers; names are plain text up to 180 UTF-16 code units with no WoW markup. Oversized exports are refused, not cut short. The JSON limit is 256 KiB. The two timestamps are UTC Unix seconds; the app sets expiry 24 hours after generation.
 
 ## Connector and addon handoff
 

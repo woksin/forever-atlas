@@ -11,6 +11,7 @@ local names = {
     { "Leatrix_Plus", "Leatrix Plus" }, { "Leatrix_Plus_Classic", "Leatrix Plus" },
     { "Scrap", "Scrap" }, { "Vendor", "Vendor" }, { "SellJunk", "SellJunk" },
     { "AutoVendor", "AutoVendor" }, { "AutoRepair", "AutoRepair" }, { "Dejunk", "Dejunk" },
+    { "QuestReward", "QuestReward" },
     { "TipTac", "TipTac" }, { "TinyTooltip", "TinyTooltip" }, { "TipTacReborn", "TipTac Reborn" },
     { "Bagnon_ItemLevel", "Bagnon ItemLevel" }, { "SpecBisTooltip", "SpecBisTooltip" },
 }
@@ -20,6 +21,7 @@ local overlapping = {
     mailSummary = { "Postal", "Leatrix Plus", "EasyMail" },
     vendorJunk = { "Leatrix Plus", "Scrap", "Vendor", "SellJunk", "AutoVendor", "Dejunk" },
     vendorRepair = { "Leatrix Plus", "Scrap", "Vendor", "AutoVendor", "AutoRepair" },
+    questRewards = { "QuestReward" },
     tooltipItemLevel = { "Leatrix Plus", "TipTac", "TinyTooltip", "TipTac Reborn", "Bagnon ItemLevel", "SpecBisTooltip" },
 }
 

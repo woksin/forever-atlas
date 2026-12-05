@@ -11,6 +11,7 @@ This is the design for the local account bridge. See [branch status](../STATUS.m
 | `CharacterObserved` | `CharacterId` | `WorkspaceId`, `ImportBatchId`, `AccountAlias`, `SourceCharacterKey`, `CharacterName`, `string? Class`, `string? Race`, `int? Level`, `string? Faction`, `GameRegion`, `GameRuleset`, `DateTimeOffset ObservedAt`, `bool IsDemo` |
 | `InventorySectionObserved` | `CharacterId` | `ImportBatchId`, `InventoryContainer Container`, `SectionCompleteness`, `DateTimeOffset? ObservedAt`, `IEnumerable<ObservedItem> Items` |
 | `RepairQuoteObserved` (`repair-quote-observed`) | `CharacterId` | `ImportBatchId`, `ExportedRepairQuote Quote` (`DateTimeOffset ObservedAt`, `long Copper`) |
+| `CharacterAddonCostObserved` (`character-addon-cost-observed`) | `CharacterId` | `WorkspaceId`, `ImportBatchId`, `ExportedAddonCost Reading`: `ObservedAt`, nullable `MemoryKiB`, `CpuMilliseconds` and `SavedVariablesEstimatedBytes` |
 | `CharacterSpecObserved` (`character-spec-observed`) | `CharacterId` | `WorkspaceId`, `ImportBatchId`, `ExportedSpecSnapshot` with partial completeness, `ObservedAt`, nullable client name, ordered tree indexes and nullable points, `Unverified: true` |
 | `EquipmentObserved` | `CharacterId` | `ImportBatchId`, `SectionCompleteness`, `DateTimeOffset? ObservedAt`, `IEnumerable<EquippedItem> Slots` |
 | `ProfessionsObserved` | `CharacterId` | `ImportBatchId`, `SectionCompleteness`, `DateTimeOffset? ObservedAt`, `IEnumerable<ObservedProfession> Skills` |
@@ -20,6 +21,8 @@ This is the design for the local account bridge. See [branch status](../STATUS.m
 | `PinnedAdapterImportAccepted` | `WorkspaceId` | `AdapterId` (only for adapters without a shared successful-import batch receipt) |
 
 The import records a present section as one event even when its completeness is explicitly unknown. An absent section emits no event. The optional spec snapshot is an exception: only a first reading or a newer, different reading emits `CharacterSpecObserved`. `WorkspaceImportIndexed` carries the optional changed spec index entries for protected import decisions. Inventory emits one event per container, not extra events for each item. Bags and bank `ObservedItem` now have optional `VendorSellCopper`; older event payloads replay with unknown prices. `EquipmentObserved` already carries per-slot durability and its observation time. `CharacterDetail` keeps the newest dated repair quote independently of equipment; imports lacking a quote leave the last quote in place. Staleness is a read-time calculation; it is not a fact to append.
+
+An Atlas account or workspace snapshot import can append a partial, unverified addon cost reading. No section means no event. `CharacterAddonCost` retains only the newest reading and is removed on `WorkspaceItemRemoved`; `AddonCostsInWorkspace` is live. Estimates and missing metrics are not performance verdicts. Quest reward values write no events. See [ADR 0225](../decisions/0225-own-addon-cost-quest-rewards-and-farm-sources.md).
 
 ## Unverified client observations (B-428, B-429)
 

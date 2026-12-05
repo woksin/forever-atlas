@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using ForeverAtlas.Accounts.Import.AddonCost;
 using ForeverAtlas.Advisor.Mcp.Proposals;
 using ForeverAtlas.Agenda.Instances;
 using ForeverAtlas.Agenda.Reminders.Listing;
@@ -105,6 +106,7 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
         .. await Ids<CharacterDeaths>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         // Currency balances, roles and gold reserves are part of CharacterDetail; include rows missing a directory entry.
         .. await Ids<CharacterDetail>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        .. await Ids<CharacterAddonCost>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<RestockHistory>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterOutgoingMail>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterStorageCapacity>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),

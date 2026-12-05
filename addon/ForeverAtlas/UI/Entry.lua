@@ -27,6 +27,7 @@ local staleSections = {
     { id = "pvpProgress" },
     { id = "mounts" },
     { id = "clientBuild" },
+    { id = "addonCost", action = "addonCost" },
     { id = "legacyPoints", section = "foreverProgression", reading = "legacyPoints", capability = "foreverLegacyPoints" },
     { id = "wellRested", section = "foreverProgression", reading = "wellRested", capability = "foreverWellRested" },
     { id = "legacyChallenges", section = "foreverProgression", reading = "challenges", capability = "foreverLegacyChallenges" },
@@ -130,6 +131,7 @@ local function command(message)
     if word == "" then ns.Open("today")
     elseif word == "status" then ns.Status()
     elseif word == "stale" then reportStale()
+    elseif word == "cost" then ns.ReportAddonCost()
     elseif word == "due" then reportDue(argument)
     elseif word == "session" then ns.Open("session")
     elseif word == "export" then ns.Export()

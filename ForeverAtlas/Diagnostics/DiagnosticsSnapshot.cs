@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using ForeverAtlas.Accounts.Import.AddonCost;
 using ForeverAtlas.Accounts.Import.ClientObservations;
 using ForeverAtlas.Accounts.Import.History;
 using ForeverAtlas.Advisor.Mcp.Loopback;
@@ -42,6 +43,7 @@ public sealed class DiagnosticsSnapshot(
             ["counts"] = await Check(() => Counts(cancellationToken)),
             ["imports"] = await Check(() => Imports(cancellationToken)),
             ["clientApiProbe"] = await Check(() => ClientApiProbe(cancellationToken)),
+            ["ownAddonCost"] = await Check(() => OwnAddonCost(cancellationToken)),
             ["connector"] = await Check(() => Connector(cancellationToken)),
             ["marketSources"] = await Check(() => MarketSources(includeFreeText)),
             ["features"] = await Check(Features),
@@ -128,6 +130,33 @@ public sealed class DiagnosticsSnapshot(
             ["workspaces"] = workspaces.Count(),
             ["demoWorkspaces"] = workspaces.Count(workspace => workspace.IsDemo),
             ["characters"] = await db.CharacterDirectory.CountAsync(cancellationToken)
+        };
+    }
+
+    async Task<JsonNode> OwnAddonCost(CancellationToken cancellationToken)
+    {
+        var page = (await readModels.Materialized.GetInstances<CharacterAddonCost>(0, MaxRows + 1).WaitAsync(cancellationToken)).ToArray();
+        var readings = new JsonArray();
+        foreach (var character in page.Take(MaxRows))
+        {
+            var reading = character.Reading;
+            if (!reading.IsValid()) continue;
+            readings.Add(new JsonObject
+            {
+                ["characterNumber"] = readings.Count + 1,
+                ["observedAt"] = reading.ObservedAt,
+                ["memoryKiB"] = JsonValue.Create(reading.MemoryKiB),
+                ["cpuMilliseconds"] = JsonValue.Create(reading.CpuMilliseconds),
+                ["savedVariablesEstimatedBytes"] = JsonValue.Create(reading.SavedVariablesEstimatedBytes)
+            });
+        }
+        return new JsonObject
+        {
+            ["status"] = readings.Count > 0 ? "partial" : "unknown",
+            ["unverified"] = true,
+            ["answer"] = "Unknown: these cached counters do not show whether Atlas is slowing the game down.",
+            ["truncated"] = page.Length > MaxRows,
+            ["readings"] = readings
         };
     }
 

@@ -32,6 +32,7 @@ No active observer writes an unbounded list on this baseline. The item catalog h
 | `foreverProgression` | `ForeverProgression.lua` | 1 legacy-points snapshot, 1 well-rested snapshot, 512 challenge rows and 38 allowlisted library-book rows | Replace each successfully read subsection independently. |
 | `mounts` | `Mounts.lua` | 512 owned journal IDs | Replace the partial snapshot from a bounded, deduplicated journal scan. |
 | `clientBuild` | `ClientBuild.lua` | 1 probe snapshot with fixed fields | Replace the probe; no version history. |
+| `addonCost` | `AddonCost.lua` | 1 dated partial reading per character, up to 3 scalar metrics | Replace on logout or `/fatlas cost`. The table-size estimate uses the existing depth/byte-bounded budget walk, not a serialization; above-budget readings omit that metric. |
 | `items` | `Items.lua` | 512 item IDs × up to 32 stat tokens, plus fixed metadata | Replace by item ID with newer observations; evict oldest first to admit a newer ID. The daily refresh interval is not an age limit. |
 | `lootLog` | `LootLog.lua` | 2,000 combined window, source and item rows; 128 combined rows per window | Evict whole windows oldest first by capture index. |
 | `journal` | `Schema.lua` | 120 markers | Drop oldest markers first; keep the device sequence. |

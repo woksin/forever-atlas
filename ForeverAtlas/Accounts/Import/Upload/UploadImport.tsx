@@ -16,12 +16,15 @@ import { ImportPreview, PreviewSavedVariables } from './Upload';
 import { PreviewPortableExport } from '../Portable/Portable';
 import { AccountExport } from '../AccountExport';
 import { ImportDiffPanel } from '../Diff/ImportDiffPanel';
+import { registerAddonCostExportField } from '../AddonCost/AddonCostExportFields';
+import { addonCostText } from '../../../Settings/Coverage/addonCostText';
 import { registerTalentsExportField } from '../TalentsExportFields';
 import { registerItemInfoExportField } from '../ItemInfoExportFields';
 import { registerSpecSnapshotExportField } from '../SpecSnapshotExportFields';
 import { ImportAccountExport } from '../Importing/Importing';
 import { CompletenessChip } from '../../../Design/CompletenessChip';
 
+registerAddonCostExportField();
 registerTalentsExportField();
 registerItemInfoExportField();
 registerSpecSnapshotExportField();
@@ -48,7 +51,9 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
     const outgoingMail = useTranslation(outgoingMailText);
     const pvp = useTranslation(pvpText);
     const spec = useTranslation(specSnapshotText);
+    const cost = useTranslation(addonCostText);
     const sectionTitles = new Map([
+        ['addonCost', cost.heading],
         ['outgoingMail', outgoingMail.title],
         ['auctionMail', text.auctionMail],
         ['xpGains', text.xpGains],

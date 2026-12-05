@@ -28,6 +28,7 @@ const qolOverlaps = [
     { folders: ['tiptac'], name: 'TipTac', helpers: 'itemLevel' },
     { folders: ['tiptacreborn'], name: 'TipTac Reborn', helpers: 'itemLevel' },
     { folders: ['tinytooltip'], name: 'TinyTooltip', helpers: 'itemLevel' },
+    { folders: ['questreward'], name: 'QuestReward', helpers: 'questRewards' },
 ] as const;
 
 /** The age of the newest SavedVariables file, from file timestamps only. */

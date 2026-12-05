@@ -2,7 +2,12 @@ local _, ns = ...
 -- Labels for navigation, collection and tooltip preferences; enUS is the fallback locale.
 ns.L = {
     title = "Forever Atlas", today = "Today", agenda = "Agenda", characters = "Characters", inventory = "Inventory search",
-    slashHelp = "Use /fatlas, /fatlas status, /fatlas stale, /fatlas due [character], /fatlas session, or /fatlas export.",
+    slashHelp = "Use /fatlas, /fatlas status, /fatlas stale, /fatlas cost, /fatlas due [character], /fatlas session, or /fatlas export.",
+    addonCost = {
+        notSaved = "No addon cost reading was saved.", unknown = "unknown",
+        row = "Partial, unverified reading: cached memory %s; cached total CPU %s; SavedVariables estimate %s.",
+        verdict = "Is Atlas slowing the game down? Unknown. These numbers alone cannot tell.",
+    },
     -- Same wording as the app's age formatter (formatRelative): largest whole unit, "just now" under a minute.
     relativeAge = { justNow = "just now", past = "%d%s ago", day = "d", hour = "h", minute = "m" },
     due = {
@@ -29,11 +34,13 @@ ns.L = {
             stats = "Character stats", talents = "Talents", specSnapshot = "Spec snapshot (unverified)", quests = "Quest log", questHistory = "Completed quests",
             reputation = "Reputation", lockouts = "Lockouts", auctions = "Auctions", worldBuffs = "World buffs",
             playedTime = "Level and experience snapshots", hearth = "Bind location and hearthstone", flightMaps = "Flight maps", mounts = "Mounts", clientBuild = "Client build",
+            addonCost = "Forever Atlas addon cost (unverified)",
             pvpProgress = "PvP rank and honor (unverified)",
             legacyPoints = "Legacy points", wellRested = "Well Rested", legacyChallenges = "Legacy challenges", libraryBooks = "Library books",
         },
         -- Match Settings → Data coverage guidance, adapted to the current character.
         actions = {
+            addonCost = "Use /fatlas cost on this character.",
             login = "Log in to this character with the addon enabled.",
             bank = "Open the personal bank on this character.",
             repairQuote = "Open a repairer on this character.",
@@ -118,7 +125,7 @@ ns.L = {
             recipes = "Recipe books, recipes and reagents", mail = "Mailbox", outgoingMail = "Sent mail", auctionMail = "Auction mail",
             auctions = "Owned auctions", lockouts = "Saved lockouts", worldBuffs = "World buffs",
             instanceEntries = "Instance entries", playedTime = "Played time", xpGains = "XP gain windows", deaths = "Death log", quests = "Quests", reputation = "Reputation",
-            foreverProgression = "Forever progression", hearth = "Bind location and hearthstone", flightMaps = "Flight maps", mounts = "Mounts", clientBuild = "Client probe", items = "Item catalog",
+            foreverProgression = "Forever progression", hearth = "Bind location and hearthstone", flightMaps = "Flight maps", mounts = "Mounts", clientBuild = "Client probe", items = "Item catalog", addonCost = "Forever Atlas addon cost (unverified)",
             pvpProgress = "PvP rank and honor (unverified)",
             lootLog = "Loot log", journal = "Observation journal", sessions = "Finished farm sessions",
             eventCalendar = "Unverified calendar sightings", apiCapabilities = "Unverified client API probe",
@@ -253,6 +260,12 @@ ns.L = {
     qolOptions = {
         { "mailSummary", "mailbox summary" }, { "vendorJunk", "merchant grey-item advice" },
         { "vendorRepair", "merchant repair estimate" }, { "tooltipItemLevel", "base item level in tooltips" },
+        { "questRewards", "quest reward values" },
+    },
+    questRewards = {
+        title = "Quest reward values · unverified", unavailable = "Reward choices are not available from this client.",
+        row = "%d. %s · vendor each: %s · %s", unnamed = "Reward", priceUnknown = "unknown",
+        wanted = "Wanted (as exported)", notWanted = "Not wanted (as exported)", wantedUnknown = "Wanted status unknown",
     },
     qolEnable = "Enable %s",
     qolDisable = "Disable %s",
@@ -491,7 +504,7 @@ ns.collectionOrder = {
     { "lootLog", "Personal loot log" },
     { "eventCalendar", "Calendar sightings at login (unverified)" }, { "apiCapabilities", "Client API probe (unverified)" },
     { "playedTime", "Played time and level snapshots" }, { "xpGains", "XP gains and pace" }, { "deaths", "Death log" },
-    { "mounts", "Collected mount journal IDs" }, { "clientBuild", "Client build and realm" }, { "sessions", "Manual farm sessions" },
+    { "mounts", "Collected mount journal IDs" }, { "clientBuild", "Client build and realm" }, { "addonCost", "Forever Atlas addon cost (unverified)" }, { "sessions", "Manual farm sessions" },
 }
 ns.tooltipOrder = {
     { "stock", "Observed own items by character and location" }, { "vendor", "Cached vendor value" },

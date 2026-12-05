@@ -68,6 +68,12 @@ Classic talent snapshots flow from the [addon SavedVariables export](integration
 
 The [addon storage-budget audit](integrations/addon-storage-budget.md) documents observer bounds and cache limits. **Settings → Data** counts local records on entry and offers confirmed age pruning and per-section clearing without resetting import identities or affecting installed caches. The item writer enforces its existing cap on the next write to an oversized inherited catalog. Live dialog, import replay and login/reload measurements are pending.
 
+### Own addon cost and quest reward values (B-431, B-438)
+
+- B-431: `/fatlas cost` (or `/atlas cost` when the alias is available) and logout sample Atlas's cached counters and a bounded SavedVariables size estimate. Data coverage and the redacted support bundle report the dated partial readings; workspace snapshots preserve them. The readings alone cannot say whether Atlas slows the game down.
+- B-438: enable Quest reward values in addon Settings. The panel shows cached unit vendor values and scoped wanted-list status, without recommending or choosing a reward. Export Addon targets and write it with Connector to refresh wanted status. No reward data is saved. Known exact-name overlap defers the panel.
+- B-439 remains open: confirm the source/receipt API, the gold/hour basis and workspace snapshot scope. B-431/B-438 were not built, tested or verified on Forever. See [ADR 0225](decisions/0225-own-addon-cost-quest-rewards-and-farm-sources.md).
+
 ### Calendar sightings and API probe (B-428, B-429)
 
 Guarded login calendar sightings appear as unverified dated reports on **Content → Timeline**, with the client-reported end and no schedule or prediction. Empty is unknown. **Settings → Data coverage** and the support bundle show the probe’s first/last observations by API group and state; the probe stores no achievement content. Both optional sections round-trip in workspace export, restore and merge. English and Norwegian Bokmål; MCP unchanged. Not built, tested or run; Arc proxy generation, import replay and live Forever behavior remain unverified. See [ADR 0216](decisions/0216-calendar-and-capability-probe.md).

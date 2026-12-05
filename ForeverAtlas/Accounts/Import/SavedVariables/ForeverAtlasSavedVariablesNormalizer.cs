@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using ForeverAtlas.Accounts.Import.AddonCost;
 
 namespace ForeverAtlas.Accounts.Import.SavedVariables;
 
@@ -195,6 +196,7 @@ public static class ForeverAtlasSavedVariablesNormalizer
             Hearth: fields.Section("hearth", TravelFields.Hearth),
             FlightMaps: fields.Section("flightMaps", TravelFields.FlightMaps),
             RepairQuote: fields.Section("repairQuote", RepairQuote),
+            AddonCost: fields.Section("addonCost", AddonCost),
             PvpProgress: fields.Section("pvpProgress", PvpProgressSavedVariables.Read),
             SpecSnapshot: fields.Section("specSnapshot", SpecSnapshot));
         fields.WarnAboutUnknownFields();
@@ -273,6 +275,16 @@ public static class ForeverAtlasSavedVariablesNormalizer
         var copper = item.OptionalInteger("vendorSellCopper");
         return copper is null or (>= 0 and <= ExportedRepairQuote.MaxClientCopper)
             ? copper : throw item.Invalid("vendorSellCopper", "must be a nonnegative safe integer");
+    }
+
+    static ExportedAddonCost AddonCost(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt)
+    {
+        if (fields.Integer("version") != 1) throw fields.Invalid("version", "must be 1");
+        if (completeness != SectionCompleteness.Partial) throw fields.Invalid("completeness", "must be partial");
+        if (fields.OptionalBoolean("unverified") != true) throw fields.Invalid("unverified", "must be true");
+        var reading = new ExportedAddonCost(observedAt ?? throw fields.Invalid("observedAt", "must date the cost reading"),
+            fields.OptionalNumber("memoryKiB"), fields.OptionalNumber("cpuMilliseconds"), fields.OptionalInteger("savedVariablesEstimatedBytes"));
+        return reading.IsValid() ? reading : throw fields.Invalid("addonCost", "must contain a dated reading within the supported metric ranges");
     }
 
     static ExportedRepairQuote? RepairQuote(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt)

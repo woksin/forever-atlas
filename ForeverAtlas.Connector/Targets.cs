@@ -21,7 +21,10 @@ internal static class Targets
         IsCurrent(document.Schema, document.GeneratedAt, document.ExpiresAt, now) &&
         document.ExpiresAt - document.GeneratedAt <= MaxLifetimeSeconds && ValidScope(document.Scope, settings) &&
         document.Restock.All(ValidRestock) && document.Restock.Select(row => row.ItemId).Distinct().Count() == document.Restock.Length &&
-        document.Drops.All(ValidDrop);
+        document.Drops.All(ValidDrop) && ValidWanted(document.Wanted);
+
+    static bool ValidWanted(int[]? wanted) => wanted is null ||
+        (wanted.Length <= 500 && wanted.All(id => id > 0) && wanted.Distinct().Count() == wanted.Length);
 
     static bool ValidScope(RecommendationScope? scope, ConnectorSettings settings) =>
         scope is { Market: "targets" } && MatchesScope(scope, settings.WorkspaceId, settings.TargetsScope) &&
@@ -45,11 +48,20 @@ internal static class Targets
             if (row.UserEstimatedChance is { } chance) lua.Append(FormattableString.Invariant($", userEstimatedChance = {chance:R}"));
             lua.Append(" },\n");
         }
-        return lua.Append("} }\n").ToString();
+        lua.Append('}');
+        if (document.Wanted is { } wanted) AppendWanted(lua, wanted);
+        return lua.Append(" }\n").ToString();
+    }
+
+    static void AppendWanted(StringBuilder lua, int[] wanted)
+    {
+        lua.Append(", wanted = {\n");
+        foreach (var id in wanted.Order()) lua.Append(FormattableString.Invariant($"  {id},\n"));
+        lua.Append('}');
     }
 
     [JsonNumberHandling(JsonNumberHandling.Strict)]
-    sealed record TargetsDocument(int Schema, long GeneratedAt, long ExpiresAt, RecommendationScope Scope, RestockRow[] Restock, DropRow[] Drops);
+    sealed record TargetsDocument(int Schema, long GeneratedAt, long ExpiresAt, RecommendationScope Scope, RestockRow[] Restock, DropRow[] Drops, int[]? Wanted = null);
 
     [JsonNumberHandling(JsonNumberHandling.Strict)]
     sealed record RestockRow(int ItemId, string Name, int TargetQuantity);

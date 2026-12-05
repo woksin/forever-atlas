@@ -21,7 +21,7 @@ export const addonText = defineTranslations('en', {
     },
     targets: {
         title: 'Addon targets export',
-        description: 'Download restock targets and recorded attempts at open drop targets for one imported character. Any drop chance is your estimate. Keep the file private. Run Connector write-targets --from targets.json, then reload the game manually.',
+        description: 'Download restock targets and recorded attempts at open drop targets, and item IDs on the wanted list for one imported character. Any drop chance is your estimate. Keep the file private. Run Connector write-targets --from targets.json, then reload the game manually.',
         download: 'Send to addon',
         failure: 'Could not download targets. Check that the local app is running and try again.',
         refused: 'The export was refused. Check the character and local addon key.',
@@ -44,7 +44,7 @@ export const addonText = defineTranslations('en', {
         },
         targets: {
             title: 'Eksport av addonmål',
-            description: 'Last ned påfyllsmål og registrerte forsøk på åpne dropp-mål for én importert karakter. Enhver droppsjanse er ditt eget anslag. Hold filen privat. Kjør Connector write-targets --from targets.json, og last deretter spillet på nytt manuelt.',
+            description: 'Last ned påfyllsmål, registrerte forsøk på åpne dropp-mål og gjenstands-ID-er på ønskelisten for én importert karakter. Enhver droppsjanse er ditt eget anslag. Hold filen privat. Kjør Connector write-targets --from targets.json, og last deretter spillet på nytt manuelt.',
             download: 'Send til addon',
             failure: 'Kunne ikke laste ned mål. Sjekk at den lokale appen kjører, og prøv igjen.',
             refused: 'Eksporten ble avvist. Sjekk karakteren og den lokale addonnøkkelen.',
