@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { GoalMeasure } from './GoalMeasure';
 import { GoalTreeInWorkspace } from './Overview/Overview';
 import { GoalStepKind } from './Overview/GoalStepKind';
 
@@ -62,4 +63,23 @@ export const subtreeIds = (goals: readonly GoalView[], rootId: string): Set<stri
         }
     }
     return found;
+};
+
+/** Keep the ancestor path to each matching item goal, without matching unobserved IDs or goal titles. */
+export const goalIdsForItemName = (goals: readonly GoalView[], names: ReadonlyMap<number, string>, term: string, locale?: string): Set<string> => {
+    const byId = new Map(goals.map(goal => [goal.goalId.toString(), goal]));
+    const visible = new Set<string>();
+    for (const goal of goals) {
+        const { measure, itemId } = goal.target;
+        if (measure !== GoalMeasure.itemsHeld || itemId == null) continue;
+        const name = names.get(itemId);
+        if (!name?.toLocaleLowerCase(locale).includes(term)) continue;
+
+        let match: GoalView | undefined = goal;
+        while (match && !visible.has(match.goalId.toString())) {
+            visible.add(match.goalId.toString());
+            match = match.parentId ? byId.get(match.parentId.toString()) : undefined;
+        }
+    }
+    return visible;
 };

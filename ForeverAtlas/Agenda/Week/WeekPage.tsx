@@ -10,7 +10,7 @@ import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSele
 import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directory';
 import { RaidPlansInWorkspace } from '../../Progression/Raids/Plans/Plans';
 import { useLinkedRaidPrep } from '../../Progression/RaidPrep/Summary/useLinkedRaidPrep';
-import { goldGoalProgress, treeGoalProgress, workspaceGoalOverview } from '../../Goals/goalProgress';
+import { forActiveGoalOwners, goldGoalProgress, treeGoalProgress, workspaceGoalOverview } from '../../Goals/goalProgress';
 import { GoalTreeInWorkspace } from '../../Goals/Tree/Overview/Overview';
 import { goalTreeText } from '../../Goals/Tree/goalTreeText';
 import { UpcomingResets } from '../Resets/Upcoming/Upcoming';
@@ -98,14 +98,19 @@ const Week = ({ workspaceId }: { workspaceId: Guid }) => {
 
     const zoneOk = isValidZone(timeZone);
     const dateOk = /^\d{4}-\d{2}-\d{2}$/.test(startDate) && !Number.isNaN(new Date(`${startDate}T00:00:00Z`).getTime());
-    const ready = timers.isSuccess && reminders.isSuccess && mail.isSuccess && !!tree && !!gold && raids.isSuccess && resets.isSuccess;
+    const ready = timers.isSuccess && reminders.isSuccess && mail.isSuccess && directory.isSuccess &&
+        !!tree && !!gold && raids.isSuccess && resets.isSuccess;
 
     const week = useMemo(() => {
         if (!zoneOk || !dateOk) return undefined;
         const regions = new Set(directory.data.map(character => character.region.toString()));
         const known = resets.data.filter(reset => regions.has(reset.region.toString()));
         const nameOf = (id?: string) => characters.nameOf(id);
-        const goals = [...(tree?.goals.map(treeGoalProgress) ?? []), ...(gold?.goals.map(goldGoalProgress) ?? [])];
+        const goals = forActiveGoalOwners(
+            [...(tree?.goals.map(treeGoalProgress) ?? []), ...(gold?.goals.map(goldGoalProgress) ?? [])],
+            new Set(directory.data
+                .filter(owner => owner.workspaceId.toString() === workspaceId.toString())
+                .map(owner => owner.id.toString())));
         const deadlines = goalWeekItems(goals, nameOf, filter.characterId, text, goalStates, locale);
         return buildWeek(
             startDate,

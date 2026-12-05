@@ -1,8 +1,7 @@
 namespace ForeverAtlas.Goals.Tree;
 
 /// <summary>
-/// What a goal is measured against. Every measure except <see cref="Manual"/> reads an existing read model;
-/// none of them carries game data of its own.
+/// What a goal is measured against. No measure carries game data of its own.
 /// </summary>
 public enum GoalMeasure
 {
@@ -25,5 +24,8 @@ public enum GoalMeasure
     ItemsHeld = 5,
 
     /// <summary>An existing collection target of the workspace and its acquired mark.</summary>
-    Collection = 6
+    Collection = 6,
+
+    /// <summary>At least one sub-goal exists and all direct sub-goals are done.</summary>
+    SubGoals = 7
 }

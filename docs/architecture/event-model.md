@@ -96,6 +96,10 @@ A raid plan stores the planned instant in UTC; the time zone is display metadata
 
 `Target` contains the measure and only that measure's fields. An empty owner list means workspace scope; a null deadline in the event clears the date. The command can also keep the current deadline unchanged. The event replaces these authored fields on the existing goal. It does not replace the goal's definition, links or completion mark. The event's recorded time supplies the edit audit line; the deadline revision advances only when the deadline changes. Neither is an observation or a new milestone. See [ADR 0164](../decisions/0164-edit-goal-details.md).
 
+## Goal tree checklist measure (B-358)
+
+`AccountGoalDefined` (`account-goal-defined`) and `AccountGoalEdited` (`account-goal-edited`) can carry `Target.Measure = SubGoals` (7). This target has no measure-specific fields. Older goals keep the measure already recorded. Checklist completion, deadlines as Agenda rows, and item-name matching are all derived on read; none introduces an event or records a game observation. The existing account-goal export/import carries the target, links, and player completion marks; workspace deletion still clears the workspace goal tree. See [ADR 0168](../decisions/0168-goal-tree-gaps.md).
+
 ## Agenda week plan (B-349, ADR 0158)
 
 A planned block is the player's intention for a day. Each block is its own event source (`WeekBlockId`). `Day` is a calendar date written `yyyy-MM-dd` and `StartMinute` a wall-clock minute, both in the player's own local time; neither is an instant. No event here is an observation of the game, and none says an activity was done.
