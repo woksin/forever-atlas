@@ -363,3 +363,12 @@ See [ADR 0208](../decisions/0208-manual-gdkp-ledger.md). These events record onl
 | `FarmSessionCoinMovementObserved` (`farm-session-coin-movement-observed`) | Farm session | Finished addon session only. Six bounded in/out copper buckets and a gap flag. `FarmSession` retains the observation separately from recorded cash; Activity Yield compares fully observed purse rates separately from realized cash. No transaction or ledger event is implied. |
 
 These addon API readings are unverified on Forever (B-007). The optional fields are absent on old exports, and replay does not infer any missing readings. See [ADR 0212](../decisions/0212-observed-travel-and-purse.md).
+
+## Combat log observations (B-426, ADR 0217)
+
+| Fact | Source | Payload / replay |
+|---|---|---|
+| `CombatLogImported` (`combat-log-imported`) | Deterministic workspace + raw file SHA-256 | Workspace, hash, time range of retained observations, partial flag; own-character death times/known zone and observed raid segments (instance, start and observed boundary where available, own character IDs, timed item uses, boss attempt times and known outcomes). No participant names or game GUIDs, raw file/lines, spell table, damage, healing, threat, or cause of death. |
+| `WorkspaceCombatLogIndexed` (`workspace-combat-log-indexed`) | `WorkspaceId` | Imports index the receipt stream in the same append, guarding deduplication, the receipt cap and deletion. |
+
+`CombatLogFile` folds each receipt once and is removed by `WorkspaceItemRemoved`. Raid attempt/use counts are computed on read; restock uses a separate dated positive sample and does not alter depletion estimates or targets. A workspace export carries the bounded facts only, with character IDs remapped on restore or merge. Exact-hash duplicates are not added. Forever's format is unverified (B-007); the parser fixture is synthetic.

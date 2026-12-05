@@ -23,6 +23,8 @@ using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Inventory.MailRouting;
 using ForeverAtlas.Inventory.MailRouting.Listing;
 using ForeverAtlas.Inventory.OutgoingMail.Transit;
+using ForeverAtlas.Progression.CombatLogs;
+using ForeverAtlas.Progression.CombatLogs.Listing;
 using ForeverAtlas.Progression.Gear.GearSets;
 using ForeverAtlas.Progression.Leveling.Experience;
 using ForeverAtlas.Progression.Leveling.PlayedTime;
@@ -300,6 +302,10 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         if (placeNotes is { Length: > PlaceNoteBook.MaximumNotes })
             overLimitFound.Add(new(WorkspaceImportSections.PlaceNotes, placeNotes.Length, PlaceNoteBook.MaximumNotes));
 
+        var combatLogs = await CombatLogsAsync(id, cancellationToken);
+        if (combatLogs.Length > CombatLogCapture.MaximumFiles)
+            overLimitFound.Add(new(WorkspaceImportSections.CombatLogs, combatLogs.Length, CombatLogCapture.MaximumFiles));
+
         var export = new WorkspaceExport(2, workspace.IsDemo, [.. accounts, .. catalogPages, .. timerPages, .. clientPages], dropTargets.Length == 0 ? null : dropTargets,
             gearSets.Length == 0 ? null : gearSets, restockProfiles.Length == 0 ? null : restockProfiles,
             mailRoutingRules.Length == 0 ? null : mailRoutingRules,
@@ -330,6 +336,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             PlaceNotes: placeNotes,
             GdkpCash: gdkpCash.Length == 0 ? null : gdkpCash,
             PvpBonusWeekNote: PvpBonusWeekNoteExport.From(await readModels.GetInstanceById<PvpBonusWeekNote>(workspaceId).WaitAsync(cancellationToken)),
+            CombatLogs: combatLogs.Length == 0 ? null : combatLogs,
             // The sections above name characters by workspace identity; this is what lets an import find them again.
             CharacterIdentities: characters.Count == 0 ? null
                 : [.. characters.Select(character => new ExportedCharacterIdentity(character.Id.Value, character.AccountAlias ?? alias, CharacterKey(character)))]);
@@ -345,6 +352,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             .. new (string Section, int Count, int Limit)[]
             {
                 (WorkspaceImportSections.Reminders, (await OpenRemindersAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxReminders),
+                (WorkspaceImportSections.CombatLogs, (await CombatLogsAsync(id, cancellationToken)).Length, CombatLogCapture.MaximumFiles),
                 (WorkspaceImportSections.GdkpCash, (await GdkpCashAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxGdkpCash),
                 (WorkspaceImportSections.WeekBlocks, (await WeekBlocksAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxWeekBlocks),
                 (WorkspaceImportSections.SellPreferences, keep, WorkspaceImportLimits.MaxSellKeepItems),
@@ -356,6 +364,10 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             .. ProductionPlanLimits(await ProductionPlansAsync(id, cancellationToken))
         ];
     }
+
+    async Task<CombatLogCapture[]> CombatLogsAsync(WorkspaceId id, CancellationToken cancellationToken) =>
+        [.. (await readModels.Current<CombatLogFile>(file => file.WorkspaceId == id).WaitAsync(cancellationToken))
+            .Select(file => file.Capture).OrderBy(capture => capture.Hash, StringComparer.Ordinal)];
 
     async Task<GdkpCashExport[]> GdkpCashAsync(WorkspaceId id, CancellationToken cancellationToken) =>
         [.. (await readModels.Current<LedgerEntry>(entry => entry.WorkspaceId == id && entry.Category == LedgerCategory.Gdkp && !entry.IsVoided)
@@ -521,6 +533,7 @@ public record ExportOverLimit(string Section, int Count, int Limit);
 /// <param name="PlaceNotes">Player-entered place notes (ADR 0209). Absent when there are none.</param>
 /// <param name="GdkpCash">Active manual GDKP movements (ADR 0208). Absent when there are none.</param>
 /// <param name="PvpBonusWeekNote">The optional player-entered holiday bonus week note (ADR 0214).</param>
+/// <param name="CombatLogs">Own-character combat log receipts (ADR 0217). Absent when there are none.</param>
 public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] AccountExports, DropTargetExport[]? DropTargets = null, ExportedGearSets[]? GearSets = null, RestockProfileExport[]? RestockProfiles = null,
     MailRoutingRuleExport[]? MailRoutingRules = null,
     DealPreferencesExport? DealPreferences = null,
@@ -550,7 +563,8 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CurrencyHistoryExport[]? CurrencyHistory = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PlaceNoteExport[]? PlaceNotes = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GdkpCashExport[]? GdkpCash = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PvpBonusWeekNoteExport? PvpBonusWeekNote = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PvpBonusWeekNoteExport? PvpBonusWeekNote = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CombatLogCapture[]? CombatLogs = null);
 
 public record RestockTemplateExport(Guid Id, string Name, string? Class, CharacterRole? Role, RestockTemplateTarget[] Items, DateTimeOffset SavedAt)
 {

@@ -14,6 +14,7 @@ using ForeverAtlas.Inventory.MailRouting;
 using ForeverAtlas.Inventory.Restock.Templates.Listing;
 using ForeverAtlas.Market.Deals.Preferences;
 using ForeverAtlas.Market.Watchlist.ListingWantedItems;
+using ForeverAtlas.Progression.CombatLogs;
 using ForeverAtlas.Progression.Gear.GearSets;
 using ForeverAtlas.Today.Planning;
 
@@ -129,6 +130,12 @@ public static class WorkspaceImportLimits
         (["characterGoldReserves"], MaxCharacters),
         (["productionPlans"], MaxProductionPlans),
         (["gdkpCash"], MaxGdkpCash),
+        (["combatLogs"], CombatLogCapture.MaximumFiles),
+        (["combatLogs", Any, "deaths"], CombatLogCapture.MaximumFacts),
+        (["combatLogs", Any, "raids"], CombatLogCapture.MaximumRaids),
+        (["combatLogs", Any, "raids", Any, "characterIds"], CombatLogCapture.MaximumCharacters),
+        (["combatLogs", Any, "raids", Any, "uses"], CombatLogCapture.MaximumFacts),
+        (["combatLogs", Any, "raids", Any, "attempts"], CombatLogCapture.MaximumFacts),
         (["productionPlans", Any, "stepInputs"], MaxProductionPlanLines),
         // A step is a purchase, a transfer or a craft, so there are at most three lists of them to tick off.
         (["productionPlans", Any, "completedSteps"], MaxProductionPlanLines * 3),

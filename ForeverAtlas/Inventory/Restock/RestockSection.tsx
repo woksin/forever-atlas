@@ -25,6 +25,7 @@ import { inventoryText } from '../inventoryText';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { panelPadding, scrollTableSx } from '../../Design/responsive';
 import { formatRange } from '../../Design/evidence';
+import { combatLogText } from '../../Progression/CombatLogs/combatLogText';
 import { EntityCardTrigger } from '../../Layout/Cards/EntityCard';
 
 type RestockCharacter = RestockOverview['characters'][number];
@@ -59,7 +60,7 @@ const StateChip = ({ line }: { line: RestockLine }) => {
             : <Chip size='small' variant='outlined' label={common.unknown} />;
 };
 
-const Consumption = ({ estimate }: { estimate: RestockLine['consumption'] }) => {
+const ConsumptionEstimate = ({ estimate }: { estimate: RestockLine['consumption'] }) => {
     const { restock: text } = useTranslation(inventoryText);
     const format = useMessageFormat();
     if (!estimate) return text.notEnoughSamples;
@@ -72,6 +73,20 @@ const Consumption = ({ estimate }: { estimate: RestockLine['consumption'] }) => 
                 {format.fill(text.sampleCount, { count: estimate.sampleCount })}
                 {estimate.excludedCount > 0 && ` · ${format.fill(text.excludedCount, { count: estimate.excludedCount })}`}
             </Typography>
+        </>
+    );
+};
+
+const Consumption = ({ line }: { line: RestockLine }) => {
+    const text = useTranslation(combatLogText);
+    const format = useMessageFormat();
+    const sample = line.measuredUse;
+    return (
+        <>
+            <ConsumptionEstimate estimate={line.consumption} />
+            {sample && <Typography variant='body2' color='text.secondary'>
+                {format.fill(text.measured, { count: sample.count, date: format.instant(sample.measuredAt), instance: sample.instance })}
+            </Typography>}
         </>
     );
 };
@@ -120,7 +135,7 @@ const ShortfallTable = ({ character, names, selection }: { character: RestockCha
                             {quantity(line.targetQuantity)}
                             <StockLifetime days={line.consumption?.targetDays} />
                         </TableCell>
-                        <TableCell><Consumption estimate={line.consumption} /></TableCell>
+                        <TableCell><Consumption line={line} /></TableCell>
                         <TableCell>{quantity(line.bagQuantity)}</TableCell>
                         <TableCell>{quantity(line.bankQuantity)}</TableCell>
                         <TableCell>{quantity(line.observedQuantity)}</TableCell>

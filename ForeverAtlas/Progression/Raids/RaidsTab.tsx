@@ -22,6 +22,7 @@ import {
 } from '../progressionShared';
 import { progressionText } from '../progressionText';
 import { raidsText } from './raidsText';
+import { CombatLogPanel } from '../CombatLogs/CombatLogPanel';
 import { scrollTableSx } from '../../Design/responsive';
 import { stackedFormSx } from '../../Design/responsive';
 
@@ -213,6 +214,7 @@ export const RaidsTab = ({ workspaceId, isDemo, characters }: { workspaceId: Gui
             <Panel title={text.planRun}>
                 <CreatePlan workspaceId={workspaceId} characters={characters} />
             </Panel>
+            {!isDemo && <CombatLogPanel key={workspaceId.toString()} workspaceId={workspaceId} characters={characters} />}
             <Panel title={text.plans}>
                 <RunError error={error} />
                 <QueryState isPerforming={plans.isPerforming} hasData={plans.hasData} isAuthorized={plans.isAuthorized} isSuccess={plans.isSuccess} isEmpty={sorted.length === 0} emptyMessage={text.noPlans}>
