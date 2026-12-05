@@ -7,8 +7,11 @@ import { Guid } from '@cratis/fundamentals';
 import { ImportPreview, PreviewSavedVariables } from './Upload';
 import { PreviewPortableExport } from '../Portable/Portable';
 import { AccountExport } from '../AccountExport';
+import { registerTalentsExportField } from '../TalentsExportFields';
 import { ImportAccountExport } from '../Importing/Importing';
 import { CompletenessChip } from '../../../Design/CompletenessChip';
+
+registerTalentsExportField();
 
 type Phase = 'idle' | 'previewing' | 'previewed' | 'importing' | 'done' | 'failed';
 type ImportSource = 'atlas' | 'alts' | 'portable' | 'auto';

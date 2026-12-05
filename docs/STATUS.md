@@ -43,6 +43,7 @@ The standalone addon source now includes guarded own-character observations, a b
 The [cached Agenda export](integrations/addon-agenda-v1.md) adds a per-character app download, guarded Connector write, and addon tab with the recorded times and provenance. It excludes guessed resets. The login count is opt-in. Build and live-client verification are pending.
 
 The [cached Shopping export](integrations/addon-shopping-v1.md) adds the in-game handoff for Workshop's B-316 shopping list. Export a character or workspace plan, write it with Connector, and reload manually. The Shopping tab shows what remains after net gains in the current character's bags; it never queries or buys from the auction house. Catalog data is still fixture-based. Build, packaging and live Forever verification are pending.
+Classic talent snapshots flow from the [addon SavedVariables export](integrations/addon-savedvariables-v1.md) to the character hub and data coverage matrix. Unknown points stay unknown and ranks are never inferred. Build, import, and live-client verification are pending.
 
 ## Track A — Market (M2)
 

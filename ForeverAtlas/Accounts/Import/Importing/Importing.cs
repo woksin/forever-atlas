@@ -71,6 +71,7 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
                         sections.RuleFor(value => value.Professions).Must(ValidProfessions);
                         sections.RuleFor(value => value.Lockouts).Must(ValidLockouts);
                         sections.RuleFor(value => value.Reputation).Must(ValidStandingRows);
+                        sections.RuleFor(value => value.Talents).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.ClientBuild).Must(ValidClientBuild);
                         sections.RuleFor(value => value.Mounts).Must(section => section is null || section.IsPositiveSnapshot());
                         sections.RuleFor(value => value.Currency).Must(ValidCurrency).WithState(_ => "currency-observation");

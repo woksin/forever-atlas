@@ -10,6 +10,7 @@ import { LockoutsSection } from './LockoutsSection';
 import { MailExpirySection } from './MailExpirySection';
 import { ProfessionsSection } from './ProfessionsSection';
 import { QuestsSection } from './QuestsSection';
+import { TalentsSection } from './TalentsSection';
 import { TodaySection } from './TodaySection';
 
 /** The per-character hub: compact sections, each linking to the page that owns its data. */
@@ -20,6 +21,7 @@ export const CharacterHubSections = ({ characterId, workspaceId, characterName }
         <EquipmentAuditSection characterId={characterId} workspaceId={workspaceId} />
         <ProfessionsSection characterId={characterId} workspaceId={workspaceId} />
         <QuestsSection characterId={characterId} />
+        <TalentsSection characterId={characterId} />
         <LockoutsSection characterId={characterId} workspaceId={workspaceId} />
         <InstanceEntriesSection characterId={characterId} workspaceId={workspaceId} />
         <MailExpirySection characterId={characterId} workspaceId={workspaceId} />
