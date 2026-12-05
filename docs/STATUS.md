@@ -87,6 +87,8 @@ Gaps:
 
 - Mail expiry reminders (B-324): the addon `mail` section may carry up to 100 `mails` rows (attachment count, `expiresAt` from days left, money, COD), never sender or subject, and omits the list when any header read fails. Agenda shows each character's earliest expiry as "Mail expires", with the observation time and COD. It is stale after 3 days or once the expiry passes, and also appears on `/agenda/week`. Browser notifications are opt-in through a button and stored per browser. What happens to returned mail on Forever is unverified. Not compiled; proxies need generation.
 
+- Auctionator prices (B-311): a user-chosen Auctionator SavedVariables file is previewed, then imported as aged asking-price snapshots (item id and minimum ask only) through the existing market validation and events. The format detector is labelled `unverified-0`. Rejected rows and skipped keys are counted. The user maps each realm key to region, ruleset and house, and nothing is inferred from the key. When scan days cannot be dated reliably, the file time is used and marked `inferred`, never fresh, and never alerts. Not compiled; two command proxies need generation.
+
 ## M8: content intelligence and forecasting (track G)
 
 Design: `docs/design/milestones/m8-content-forecasting.md`. ADR: `docs/decisions/0070-forecasting-price-source-decoupling.md`. Not built or run in this track; the parent integration build is the first compile.
