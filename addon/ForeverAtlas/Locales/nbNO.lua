@@ -226,6 +226,9 @@ ns.L.tooltipText = {
     cache = "Lagret · %s · %s · %s",
 }
 
+ns.L.storage.sections.eventCalendar = "Ubekreftede kalenderobservasjoner"
+ns.L.storage.sections.apiCapabilities = "Ubekreftet sjekk av klient-API-er"
+
 -- Titles of the observation categories and tooltip modules shown in Settings.
 local collectionTitles = {
     identity = "Karakteridentitet (kreves for innsamling)", bags = "Vesker", bank = "Personlig bank",
@@ -235,6 +238,7 @@ local collectionTitles = {
     reputation = "Omdømme", lockouts = "Instans-lockouts", instanceEntries = "Instansinnganger",
     worldBuffs = "Verdensforsterkninger på karakteren ved inn- og utlogging", auctions = "Egne auksjonsoppføringer",
     items = "Gjenstandsdetaljer for observerte gjenstands-ID-er", foreverProgression = "Forever-progresjon",
+    eventCalendar = "Kalenderobservasjoner ved innlogging (ubekreftet)", apiCapabilities = "Sjekk av klient-API-er (ubekreftet)",
     lootLog = "Personlig byttelogg", playedTime = "Spilletid og nivåøyeblikksbilder",
     mounts = "Innsamlede ID-er fra riddyrjournalen", clientBuild = "Klientbygg og realm", sessions = "Manuelle farmøkter",
 }

@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using ForeverAtlas.Accounts.Import.ClientObservations;
 using ForeverAtlas.Farming.LootLog;
 using ForeverAtlas.Inventory.ItemCatalog;
 
@@ -15,7 +16,9 @@ public record AccountExport(
     IEnumerable<ExportedCharacter> Characters,
     ItemInfoObservation[]? Items = null,
     LootLogExport? LootLog = null,
-    ExportedWorldBuffTimers? WorldBuffTimers = null)
+    ExportedWorldBuffTimers? WorldBuffTimers = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedEventCalendar? EventCalendar = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedApiCapabilities? ApiCapabilities = null)
 {
     internal const string WorkspaceSnapshotSource = "workspace-export";
 }

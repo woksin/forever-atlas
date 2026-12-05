@@ -2,6 +2,7 @@ using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using ForeverAtlas.Accounts.Import.ClientObservations;
 using ForeverAtlas.Accounts.Import.History;
 using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Farming.LootLog;
@@ -28,7 +29,7 @@ public record ImportAccountExport(WorkspaceId WorkspaceId, [property: NotAudited
             return ValidationResult.Error("Pair the connector with an existing workspace.", [nameof(WorkspaceId)]);
         if (ViaConnector is true && workspace?.IsDemo is true)
             return ValidationResult.Error("Choose a real workspace for connector imports.", [nameof(WorkspaceId)]);
-        return new ImportWorkspaceDecision(workspace is not null, workspace?.ItemInfo ?? [], workspace?.LootWindowIds ?? [], workspace?.IdentityRoutes);
+        return new ImportWorkspaceDecision(workspace is not null, workspace?.ItemInfo ?? [], workspace?.LootWindowIds ?? [], workspace?.IdentityRoutes, workspace?.ClientObservations);
     }
 
     public IEnumerable<EventForEventSourceId> Handle(ImportBatch? existing, ImportWorkspaceDecision workspace)
@@ -39,18 +40,28 @@ public record ImportAccountExport(WorkspaceId WorkspaceId, [property: NotAudited
         var translated = ImportTranslation.Translate(WorkspaceId, Export, isDemo: false, viaConnector: ViaConnector, route: route);
         var updates = NewItemObservations(workspace.ItemInfo);
         var loot = NewLootWindows(workspace.LootWindowIds);
-        var hasNewAccountObservations = updates.Length + loot.Length > 0;
-        if (workspace.ShouldIndex || hasNewAccountObservations)
+        var clientObservations = NewClientObservations(workspace).ToArray();
+        if (workspace.ShouldIndex || updates.Length + loot.Length + clientObservations.Length > 0)
             translated = translated.Append(WorkspaceImportIndexed.For(WorkspaceId, Export, route));
         if (updates.Length > 0)
         {
             translated = translated.Concat(updates.Select(update => new EventForEventSourceId(update.Id, new ItemInfoObserved(WorkspaceId, update.Item))))
                 .Append(new(WorkspaceId, new WorkspaceItemInfoIndexed([.. updates.Select(update => new WorkspaceItemInfoEntry(update.Id.Value, update.Item.ObservedAt))])));
         }
+        translated = translated.Concat(clientObservations);
         if (loot.Length == 0) return translated;
         var provenance = new LootLogProvenance(ImportBatchId.For(WorkspaceId, Export.BatchId), Export.Source.Id, Export.Source.Version, Export.Game.Build);
         return translated.Concat(loot.Select(entry => new EventForEventSourceId(entry.Id, new LootWindowObserved(WorkspaceId, entry.Window, provenance))))
             .Append(new(WorkspaceId, new WorkspaceLootWindowsIndexed([.. loot.Select(entry => entry.Id.Value)])));
+    }
+
+    IEnumerable<EventForEventSourceId> NewClientObservations(ImportWorkspaceDecision workspace)
+    {
+        var retained = workspace.ClientObservations ?? WorkspaceClientObservations.Empty;
+        if (retained.NewCalendar(Export.EventCalendar, workspace.IsMerge) is { } calendar)
+            yield return new(WorkspaceId, calendar);
+        if (retained.NewCapabilities(Export.ApiCapabilities) is { } capabilities)
+            yield return new(WorkspaceId, capabilities);
     }
 
     (ItemInfoId Id, ItemInfoObservation Item)[] NewItemObservations(WorkspaceItemInfoEntry[] itemInfo)
@@ -70,7 +81,8 @@ public record ImportAccountExport(WorkspaceId WorkspaceId, [property: NotAudited
     }
 
     public sealed record ImportWorkspaceDecision(
-        bool ShouldIndex, WorkspaceItemInfoEntry[] ItemInfo, Guid[] LootWindowIds, CharacterIdentityRoute[]? IdentityRoutes = null);
+        bool ShouldIndex, WorkspaceItemInfoEntry[] ItemInfo, Guid[] LootWindowIds, CharacterIdentityRoute[]? IdentityRoutes = null,
+        WorkspaceClientObservations? ClientObservations = null, bool IsMerge = false);
 }
 
 public class ImportAccountExportValidator : CommandValidator<ImportAccountExport>
@@ -92,6 +104,8 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
             RuleFor(command => command.Export.Items).Must(ValidItemInfo);
             RuleFor(command => command.Export.LootLog).Must((command, log) => ValidLootLog(command.Export, log));
             RuleFor(command => command.Export.WorldBuffTimers).Must(timers => timers is null || timers.IsValid());
+            RuleFor(command => command.Export.EventCalendar).Must(ValidCalendar);
+            RuleFor(command => command.Export.ApiCapabilities).Must(ValidCapabilities);
             RuleFor(command => command.Export.Characters)
                 .Must((command, characters) => ValidCharacterCount(command, characters))
                 .WithMessage("An account export must contain 1 to 200 characters.")
@@ -135,7 +149,7 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
     static bool ValidCharacterCount(ImportAccountExport command, IEnumerable<ExportedCharacter>? characters)
     {
         var count = characters?.Take(201).Count();
-        return count is >= 1 and <= 200 || (count == 0 && (IsCatalogPage(command) || IsWorldBuffTimerPage(command)));
+        return count is >= 1 and <= 200 || (count == 0 && (IsCatalogPage(command) || IsWorldBuffTimerPage(command) || IsClientObservationPage(command)));
     }
 
     static bool IsCatalogPage(ImportAccountExport command) => command.ViaConnector is not true &&
@@ -145,6 +159,14 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
     // World buff timer events belong to the account, so a file or snapshot page can carry them without a character.
     static bool IsWorldBuffTimerPage(ImportAccountExport command) => command.ViaConnector is not true &&
         command.Export.WorldBuffTimers?.Events?.Any() is true;
+
+    static bool IsClientObservationPage(ImportAccountExport command) => command.ViaConnector is not true &&
+        command.Export.Source?.Id?.Value == AccountExport.WorkspaceSnapshotSource &&
+        (command.Export.EventCalendar?.Rows is { Length: > 0 } || command.Export.ApiCapabilities?.Rows is { Length: > 0 });
+
+    static bool ValidCalendar(ExportedEventCalendar? calendar) => calendar is null || calendar.IsValid();
+
+    static bool ValidCapabilities(ExportedApiCapabilities? capabilities) => capabilities is null || capabilities.IsValid();
 
     static bool ValidItemInfo(ItemInfoObservation[]? items) => items is null ||
         (items.Length <= ItemInfoObservation.MaximumRows && items.All(item => item is not null && item.IsValid()) &&

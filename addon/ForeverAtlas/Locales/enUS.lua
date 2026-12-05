@@ -118,6 +118,7 @@ ns.L = {
             instanceEntries = "Instance entries", playedTime = "Played time", quests = "Quests", reputation = "Reputation",
             foreverProgression = "Forever progression", mounts = "Mounts", clientBuild = "Client probe", items = "Item catalog",
             lootLog = "Loot log", journal = "Observation journal", sessions = "Finished farm sessions",
+            eventCalendar = "Unverified calendar sightings", apiCapabilities = "Unverified client API probe",
             activeSession = "Active or paused farm session",
         },
     },
@@ -483,6 +484,7 @@ ns.collectionOrder = {
     { "items", "Item details for observed item IDs" },
     { "foreverProgression", "Forever progression" },
     { "lootLog", "Personal loot log" },
+    { "eventCalendar", "Calendar sightings at login (unverified)" }, { "apiCapabilities", "Client API probe (unverified)" },
     { "playedTime", "Played time and level snapshots" },
     { "mounts", "Collected mount journal IDs" }, { "clientBuild", "Client build and realm" }, { "sessions", "Manual farm sessions" },
 }

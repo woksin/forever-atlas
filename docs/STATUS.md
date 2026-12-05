@@ -68,6 +68,10 @@ Classic talent snapshots flow from the [addon SavedVariables export](integration
 
 The [addon storage-budget audit](integrations/addon-storage-budget.md) documents observer bounds and cache limits. **Settings → Data** counts local records on entry and offers confirmed age pruning and per-section clearing without resetting import identities or affecting installed caches. The item writer enforces its existing cap on the next write to an oversized inherited catalog. Live dialog, import replay and login/reload measurements are pending.
 
+### Calendar sightings and API probe (B-428, B-429)
+
+Guarded login calendar sightings appear as unverified dated reports on **Content → Timeline**, with the client-reported end and no schedule or prediction. Empty is unknown. **Settings → Data coverage** and the support bundle show the probe’s first/last observations by API group and state; the probe stores no achievement content. Both optional sections round-trip in workspace export, restore and merge. English and Norwegian Bokmål; MCP unchanged. Not built, tested or run; Arc proxy generation, import replay and live Forever behavior remain unverified. See [ADR 0216](decisions/0216-calendar-and-capability-probe.md).
+
 ### Observed item catalog
 
 The [item-info section](integrations/addon-savedvariables-v1.md#observed-item-information-section-version-2) captures bounded `GetItemInfo` results for item IDs already exported by the addon. Account imports retain the newest observation per item ID in the workspace. Inventory, Farming bag gains, Raid prep and Market ID-only labels can use the observed name and quality colour; missing names fall back to `Item #id` where no other label is available. Synthetic fixtures and profession recipes are unchanged. Client API behavior, import/replay and generated proxies have not been verified. Vendor sell copper is retained as metadata only; a distinct workspace-scoped vendor-floor quote would need a pricing contract that does not treat it as a market ask or reference price.

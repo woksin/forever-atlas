@@ -4,6 +4,7 @@ local scanLimit = 512
 local function capture()
     if not ns.capabilities.mounts or not ns.LiveCharacterKey() then return end
     local ids = ns.Read(ns.Api(C_MountJournal, "GetMountIDs"), "table")
+    ns.NoteApiReply("mounts", ids ~= nil and #ids > 0)
     if not ids then return end
     local info = ns.Api(C_MountJournal, "GetMountInfoByID")
     local owned, seen = {}, {}

@@ -6,6 +6,7 @@ import { Link as RouterLink } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
 import { Box, Button, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
+import { ApiCapabilityProbe } from './ApiCapabilityProbe';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { CharactersInWorkspace, CharacterDirectoryEntry } from '../../Characters/Roster/Directory/Directory';
 import { CharacterById, type CharacterDetail } from '../../Characters/Roster/Detail/Detail';
@@ -277,6 +278,7 @@ export const CoveragePage = () => {
                 </Box>
             </QueryState>
             {workspaceId && history.hasData && <CoverageImportDiff key={workspaceId} workspaceId={workspaceId} batches={history.data} />}
+            <ApiCapabilityProbe />
             <ThirdPartySources workspaceId={workspaceId} />
         </Box>
     );

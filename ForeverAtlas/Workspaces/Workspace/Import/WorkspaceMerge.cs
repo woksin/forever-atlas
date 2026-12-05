@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Accounts.Import.ClientObservations;
 using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Characters.Identity.Dismissing;
 using ForeverAtlas.Collections.Goals.Progress;
@@ -98,6 +99,7 @@ public static class WorkspaceMergeWarnings
 /// <param name="IdentityRoutes">Links the player confirmed in the workspace (ADR 0160); observations of a linked alias are recorded on the kept character.</param>
 /// <param name="ArchivedCharacters">Characters the workspace holds as archived, so nothing that needs an active character is placed on one (ADR 0191).</param>
 /// <param name="GdkpCashIds">GDKP entry streams the workspace has already indexed, including removed entries.</param>
+/// <param name="ClientObservations">Dated calendar sightings and API probe intervals already indexed.</param>
 internal sealed record WorkspaceMergeSeed(
     WorkspaceId Workspace,
     string Salt,
@@ -112,7 +114,8 @@ internal sealed record WorkspaceMergeSeed(
     bool KeepDealThresholds,
     CharacterIdentityRoute[]? IdentityRoutes = null,
     Guid[]? ArchivedCharacters = null,
-    Guid[]? GdkpCashIds = null);
+    Guid[]? GdkpCashIds = null,
+    WorkspaceClientObservations? ClientObservations = null);
 
 /// <summary>
 /// What the merge reads of the workspace through the command pipeline. In the merge command these are injected, so
@@ -392,13 +395,14 @@ internal sealed class WorkspaceMerge
         // A snapshot is one batch to the account importer. The file and the parts merged name the batch, so neither a
         // later merge of the other part of the same snapshot nor a later export lands on this batch's stream.
         var observed = string.Join('+', chosen.Select(section => section.Section).Where(code =>
-            code is WorkspaceImportSections.Characters or WorkspaceImportSections.ItemCatalog));
+            code is WorkspaceImportSections.Characters or WorkspaceImportSections.ItemCatalog or
+                WorkspaceImportSections.EventCalendar or WorkspaceImportSections.ApiCapabilities));
         var export = draft.Export with
         {
             AccountExports =
             [
                 .. draft.Export.AccountExports
-                    .Where(account => account.Characters.Any() || account.Items is { Length: > 0 })
+                    .Where(HasObservations)
                     .Select(account => account with { BatchId = $"merge:{salt}:{observed}:{account.BatchId}" })
             ]
         };
@@ -406,7 +410,7 @@ internal sealed class WorkspaceMerge
             _workspace, salt, _liveCharacters, _contents.ItemInfo ?? [], _contents.LootWindowIds ?? [], _heldGoldGoals,
             [.. (_file.GoldGoals ?? []).Select(goal => goal.Id)], draft.GoldGoalsAdded ? Array.Empty<Guid>() : _newGoldGoals.ToArray(), _heldAccountGoals, _tree,
             draft.KeepDealThresholds, _contents.IdentityRoutes,
-            [.. _archivedHere], _contents.GdkpCashIds);
+            [.. _archivedHere], _contents.GdkpCashIds, _contents.ClientObservations);
         if (WorkspaceImportPlan.BuildInto(export, seed, out refusal, providers) is not { } plan) return null;
 
         // The ledger names what the builder wrote, not what was chosen: an entry it left out is counted as left out.
@@ -427,8 +431,15 @@ internal sealed class WorkspaceMerge
         _ => new(section, choice, written?.Restored ?? 0, written?.Skipped ?? 0)
     };
 
-    static AccountExport Emptied(AccountExport account) =>
-        account with { Characters = Array.Empty<ExportedCharacter>(), Items = null, LootLog = null, WorldBuffTimers = null };
+    static bool HasObservations(AccountExport account) =>
+        account.Characters.Any() || account.Items is { Length: > 0 } || HasClientObservations(account);
+
+    static bool HasClientObservations(AccountExport account) => account.EventCalendar is not null || account.ApiCapabilities is not null;
+
+    static AccountExport Emptied(AccountExport account) => account with
+    {
+        Characters = Array.Empty<ExportedCharacter>(), Items = null, LootLog = null, WorldBuffTimers = null, EventCalendar = null, ApiCapabilities = null
+    };
 
     static bool Taken(RowState state, WorkspaceMergeChoice choice) => state == RowState.New ||
         (state == RowState.Conflicting && choice is WorkspaceMergeChoice.TakeIncoming or WorkspaceMergeChoice.Import);
@@ -650,6 +661,7 @@ internal sealed class WorkspaceMerge
     void Compare()
     {
         CompareObserved();
+        CompareClientObservations();
         CompareEntries();
         CompareGoals();
         ComparePreferences();
@@ -683,6 +695,46 @@ internal sealed class WorkspaceMerge
                     if (row.State != RowState.Identical && ids.Contains(importedId.Value)) rows[index] = row with { State = RowState.Shadowed };
                 }
             });
+    }
+
+    void CompareClientObservations()
+    {
+        var held = _contents.ClientObservations ?? WorkspaceClientObservations.Empty;
+        var calendar = _file.AccountExports.SelectMany(account => account.EventCalendar?.Rows ?? []).DistinctBy(row => row.Key);
+        Rows(WorkspaceImportSections.EventCalendar, _entries, calendar, held.Calendar,
+            (row, _) => Text(row.Key.Day, row.Kind, row.Title, row.ReportedEndAt.ToUniversalTime()), (_, _) => string.Empty,
+            (draft, rows) => AddPage(draft, new(ExportedEventCalendar.CurrentVersion, rows), null), ExportedEventCalendar.MaximumRows);
+
+        var capabilities = _file.AccountExports.SelectMany(account => account.ApiCapabilities?.Rows ?? []).GroupBy(row => row.Key)
+            .Select(rows => rows.Aggregate((first, next) => first.With(next)));
+        var intervals = held.Capabilities.ToDictionary(row => row.Key);
+        Rows(WorkspaceImportSections.ApiCapabilities, _observed, capabilities, held.Capabilities,
+            (row, _) => Text(row.Group, row.State), (row, _) =>
+                intervals.TryGetValue(row.Key, out var old) && !row.Extends(old) ? string.Empty : Text(row.FirstSeenAt, row.LastSeenAt),
+            (draft, rows) => AddPage(draft, null, new(ExportedApiCapabilities.CurrentVersion, rows)));
+
+        void AddPage(Draft draft, ExportedEventCalendar? sightings, ExportedApiCapabilities? probe)
+        {
+            var accounts = draft.Export.AccountExports;
+            var at = Array.FindIndex(accounts, HasClientObservations);
+            if (at >= 0)
+            {
+                var page = accounts[at];
+                accounts[at] = page with { EventCalendar = sightings ?? page.EventCalendar, ApiCapabilities = probe ?? page.ApiCapabilities };
+                return;
+            }
+            var source = _file.AccountExports.First(HasClientObservations);
+            draft.Export = draft.Export with
+            {
+                AccountExports = [.. accounts, Emptied(source) with
+                {
+                    BatchId = $"client-observations:{source.BatchId}",
+                    Source = source.Source with { Id = AccountExport.WorkspaceSnapshotSource },
+                    EventCalendar = sightings,
+                    ApiCapabilities = probe
+                }]
+            };
+        }
     }
 
     void CompareObserved()

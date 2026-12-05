@@ -56,10 +56,13 @@ public static class ForeverAtlasSavedVariablesNormalizer
         var characters = root.Characters();
         var items = ItemInfoFields.Normalize(root);
         var lootLog = LootLogFields.Normalize(root);
+        var calendar = ClientObservationFields.Calendar(root.OptionalObject("eventCalendar"));
+        var capabilities = ClientObservationFields.Capabilities(root.OptionalObject("apiCapabilities"));
         root.WarnAboutUnknownFields();
         return new(1, $"addon:{deviceId}:{generation.ToString(CultureInfo.InvariantCulture)}", deviceId, alias,
             new("forever-atlas-addon", version, generation), new("Forever", GameRegion.Unknown, GameRuleset.Unknown, build),
-            exportedAt, characters.Select(character => NormalizeCharacter(character.Key, character.Value)).ToArray(), items, lootLog);
+            exportedAt, characters.Select(character => NormalizeCharacter(character.Key, character.Value)).ToArray(), items, lootLog,
+            EventCalendar: calendar, ApiCapabilities: capabilities);
     }
 
     internal static SourceCharacterKey SourceKeyFor(string key) =>

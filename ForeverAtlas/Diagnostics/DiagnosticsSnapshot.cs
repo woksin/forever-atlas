@@ -2,12 +2,14 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using ForeverAtlas.Accounts.Import.ClientObservations;
 using ForeverAtlas.Accounts.Import.History;
 using ForeverAtlas.Advisor.Mcp.Loopback;
 using ForeverAtlas.Advisor.Providers.Configuration;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Diagnostics.Redaction;
 using ForeverAtlas.Market.Sources.Health;
+using ForeverAtlas.Workspaces.Workspace;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace ForeverAtlas.Diagnostics;
@@ -39,6 +41,7 @@ public sealed class DiagnosticsSnapshot(
             ["chronicle"] = await Check(() => Chronicle(cancellationToken)),
             ["counts"] = await Check(() => Counts(cancellationToken)),
             ["imports"] = await Check(() => Imports(cancellationToken)),
+            ["clientApiProbe"] = await Check(() => ClientApiProbe(cancellationToken)),
             ["connector"] = await Check(() => Connector(cancellationToken)),
             ["marketSources"] = await Check(() => MarketSources(includeFreeText)),
             ["features"] = await Check(Features),
@@ -126,6 +129,25 @@ public sealed class DiagnosticsSnapshot(
             ["demoWorkspaces"] = workspaces.Count(workspace => workspace.IsDemo),
             ["characters"] = await db.CharacterDirectory.CountAsync(cancellationToken)
         };
+    }
+
+    async Task<JsonNode> ClientApiProbe(CancellationToken cancellationToken)
+    {
+        var page = (await readModels.Materialized.GetInstances<WorkspaceContents>(0, MaxRows + 1).WaitAsync(cancellationToken)).ToArray();
+        var intervals = page.Take(MaxRows).Where(workspace => !workspace.IsDeleted && !workspace.IsDemo)
+            .SelectMany(workspace => workspace.ClientObservations?.Capabilities ?? []).Where(row => row.IsValid())
+            .GroupBy(row => row.Key).Select(rows => rows.Aggregate((first, next) => first.With(next)))
+            .OrderBy(row => row.Group, StringComparer.Ordinal).ThenBy(row => row.State, StringComparer.Ordinal);
+        var rows = new JsonArray();
+        foreach (var interval in intervals)
+            rows.Add(new JsonObject
+            {
+                ["group"] = interval.Group,
+                ["state"] = interval.State,
+                ["firstSeenAt"] = interval.FirstSeenAt,
+                ["lastSeenAt"] = interval.LastSeenAt
+            });
+        return new JsonObject { ["verified"] = false, ["truncated"] = page.Length > MaxRows, ["rows"] = rows };
     }
 
     async Task<JsonNode> Imports(CancellationToken cancellationToken)

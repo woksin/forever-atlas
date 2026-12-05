@@ -34,6 +34,8 @@ Observers/PlayedTime.lua
 Observers/Quests.lua
 Observers/ForeverProgression.lua
 Observers/Mounts.lua
+Observers/ApiCapabilities.lua
+Observers/EventCalendar.lua
 Sessions.lua
 StorageBudget.lua
 Export.lua

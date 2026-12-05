@@ -45,6 +45,7 @@ end
 local function readHistory()
     if not ns.capabilities.questHistory then return end
     local rows = ns.Read(historyApi(), "table")
+    ns.NoteApiReply("questHistory", rows ~= nil and next(rows) ~= nil)
     if not rows then return end
     local ids, seen, scanned = {}, {}, 0
     local modern = ns.Api(C_QuestLog, "GetAllCompletedQuestIDs")

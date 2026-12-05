@@ -45,24 +45,30 @@ local function captureModern(now, base)
     local book = { professionKey = "skill-line:" .. id, observedAt = now, name = ns.Plain(info.professionName, 96),
         rank = ns.Integer(info.skillLevel, 0), maxRank = ns.Integer(info.maxSkillLevel, 1) }
     local ids = ns.Read(ns.Api(trade, "GetAllRecipeIDs"), "table")
+    ns.NoteApiReply("recipes", ids ~= nil and #ids > 0)
     local readInfo = ns.Api(trade, "GetRecipeInfo")
     if ids and readInfo then
         local readSchematic = ns.Api(trade, "GetRecipeSchematic")
         local readCooldown = ns.Api(trade, "GetRecipeCooldown")
+        local cooldownAnswered, cooldownSampled = false, false
         book.recipes = {}
         for i = 1, math.min(#ids, 1024) do
             local idAtIndex = ns.Integer(ids[i], 1)
             local row = idAtIndex and ns.Read(readInfo, "table", idAtIndex)
             if row and ns.Value(row.learned, "boolean") == true then
                 local schematic = ns.Read(readSchematic, "table", idAtIndex, false)
+                local cooldown = ns.Read(readCooldown, "number", idAtIndex)
+                cooldownSampled = readCooldown ~= nil
+                cooldownAnswered = cooldownAnswered or cooldown ~= nil
                 book.recipes[#book.recipes + 1] = { recipeId = idAtIndex, name = ns.Plain(row.name, 192),
                     outputItemId = schematic and ns.Integer(schematic.outputItemID, 1),
                     minMade = schematic and ns.Integer(schematic.quantityMin, 1, 1000),
                     maxMade = schematic and ns.Integer(schematic.quantityMax, 1, 1000),
-                    readyAt = expiry(ns.Read(readCooldown, "number", idAtIndex), now) }
+                    readyAt = expiry(cooldown, now) }
                 if #book.recipes >= 320 then break end
             end
         end
+        if cooldownSampled then ns.NoteApiReply("recipeCooldowns", cooldownAnswered) end
     end
     store(book)
 end

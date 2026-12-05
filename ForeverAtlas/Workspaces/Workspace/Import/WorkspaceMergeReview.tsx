@@ -238,7 +238,10 @@ export const WorkspaceMergeReview = ({ workspace, content, preview: first, onClo
                                     onChange={event => { void choose(section.section, Number(event.target.value) as WorkspaceMergeChoice); }}
                                 >
                                     {section.choices.map(option => (
-                                        <MenuItem key={option} value={option}>{merging.choices[choiceKeys[option]]}</MenuItem>
+                                        <MenuItem key={option} value={option}>
+                                            {section.section === 'apiCapabilities' && option === WorkspaceMergeChoice.import
+                                                ? merging.choices.combineProbe : merging.choices[choiceKeys[option]]}
+                                        </MenuItem>
                                     ))}
                                 </Select>
                             </FormControl>
