@@ -111,9 +111,9 @@ const formatInZone = (locale: string | undefined, timeZone: string, timeFormat: 
     return (date: Date) => dateTime.format(new Date(date));
 };
 
-type ContentProps = { workspaceId: Guid; period: RecapPeriod; now: Date; isDemo: boolean };
+type ContentProps = { workspaceId: Guid; period: RecapPeriod; now: Date; isDemo: boolean; copyOnly: boolean };
 
-const RecapContent = ({ workspaceId, period, now, isDemo }: ContentProps) => {
+const RecapContent = ({ workspaceId, period, now, isDemo, copyOnly }: ContentProps) => {
     const [ledger] = RealizedLedgerInPeriod.use({ workspaceId, startDate: period.start, endDate: period.end, timeZoneId: period.timeZone });
     const [sessions] = SessionsInWorkspace.use({ workspaceId });
     const [directory] = CharactersInWorkspace.use({ workspaceId });
@@ -163,12 +163,14 @@ const RecapContent = ({ workspaceId, period, now, isDemo }: ContentProps) => {
         <>
             {characters.map(character => <JourneyRead key={character.id.toString()} id={character.id} report={timelines.report} />)}
             <CopyRecap key={`${period.start}/${period.end}/${period.timeZone}`} period={period} isDemo={isDemo} blocks={blocks} />
-            {blocks.map(block => <RecapSection key={block.title} block={block} />)}
+            {copyOnly
+                ? blocks.some(block => block.status === 'loading') && <Typography role='status' color='text.secondary'>{text.section.loading}</Typography>
+                : blocks.map(block => <RecapSection key={block.title} block={block} />)}
         </>
     );
 };
 
-const RecapFilters = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: boolean }) => {
+export const RecapFilters = ({ workspaceId, isDemo, copyOnly = false }: { workspaceId: Guid; isDemo: boolean; copyOnly?: boolean }) => {
     const now = useNow();
     const { page, period: periodText } = useTranslation(recapText);
     const [picked, setPicked] = useState('');
@@ -179,10 +181,9 @@ const RecapFilters = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: bool
     const invalidDate = zoneOk && !period;
     return (
         <>
-            <Typography>{page.intro}</Typography>
             {isDemo && <Alert severity='info'>{page.demo}</Alert>}
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'flex-start', ...stackedFormSx }}>
-                <TextField label={page.dateLabel} type='date' size='small' value={picked} onChange={event => setPicked(event.target.value)}
+                <TextField autoFocus={copyOnly} label={page.dateLabel} type='date' size='small' value={picked} onChange={event => setPicked(event.target.value)}
                     error={invalidDate} helperText={invalidDate ? page.dateInvalid : page.dateHint}
                     slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: today } }} />
                 <TextField label={page.timeZoneLabel} size='small' value={timeZone} onChange={event => setTimeZone(event.target.value.trim())}
@@ -191,7 +192,7 @@ const RecapFilters = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: bool
             </Box>
             {period && <>
                 <Typography role='status'>{fillTemplate(page.range, { label: period.label, start: period.start, end: period.end, timeZone: period.timeZone })}</Typography>
-                <RecapContent workspaceId={workspaceId} period={period} now={now} isDemo={isDemo} />
+                <RecapContent workspaceId={workspaceId} period={period} now={now} isDemo={isDemo} copyOnly={copyOnly} />
             </>}
         </>
     );
@@ -203,7 +204,12 @@ export const RecapPage = () => {
     return (
         <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Typography variant='h1' component='h1'>{page.title}</Typography>
-            {selected ? <RecapFilters key={selected.id.toString()} workspaceId={selected.id} isDemo={selected.isDemo} /> : (
+            {selected ? (
+                <>
+                    <Typography>{page.intro}</Typography>
+                    <RecapFilters key={selected.id.toString()} workspaceId={selected.id} isDemo={selected.isDemo} />
+                </>
+            ) : (
                 <Typography color='text.secondary'>{isLoading ? page.loadingWorkspaces : isFailed ? page.workspacesFailed : page.noWorkspace}</Typography>
             )}
         </Box>

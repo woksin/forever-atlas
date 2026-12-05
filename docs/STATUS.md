@@ -415,6 +415,10 @@ Select an item hit (click or Enter) to expand its answer in the palette. It list
 
 `WhereIsItem` is one on-demand, workspace-scoped query over existing read models and the pricing contract. It writes nothing and does not perform live price discovery. Copy is in `layoutText` (English, nb). Not built, tested or run; Arc generates the `Answer.ts` proxy during the integration build.
 
+### Command palette actions (B-328)
+
+Ctrl/Cmd+K now has a searchable **Actions** group. Enter opens the existing forms for adding a reminder or gold goal, logging a completed farm session, or recording a ledger entry. A valid character filter or character detail page prefills character scope; account-wide actions still work without a character. **Switch character filter** uses the page's filter where supported, or opens Inventory with that filter. **Copy recap** opens the existing date/time-zone and copy controls, with the existing sample-data label and copy status. Workspace-dependent actions show why they are disabled without a workspace; switching the filter also requires a character. Forms still require an explicit save, and no destructive action is exposed. English and Norwegian Bokmål; no new commands, events, or fixtures. Not built, tested, or run on this track.
+
 ## Workspace import (ADR 0136)
 
 Settings → Workspace data → **Import workspace…** reads a portable workspace file, shows what it would record (counts per section, warnings, sections this version does not know) and, on confirm, creates a **new** workspace and opens it. Nothing is merged into an existing workspace. Slice: `ForeverAtlas/Workspaces/Workspace/Import/` (`PreviewWorkspaceImport`, `ImportWorkspace`, `WorkspaceImportFile`, `WorkspaceImportPlan`).

@@ -15,13 +15,21 @@ import { useCommandRunner } from '../../../Farming/useCommandRunner';
 import { fromLocalInput, parseGoldToCopper, toLocalInput } from '../../../Farming/money';
 import { stackedFormSx } from '../../../Design/responsive';
 
+interface RecordEntryFormProps {
+    workspaceId: string;
+    characters: CharacterNames;
+    initialCharacterId?: string;
+    autoFocus?: boolean;
+    onSaved?: () => void;
+}
+
 /** Manual entry of a cash movement that actually happened. */
-export const RecordEntryForm = ({ workspaceId, characters }: { workspaceId: string; characters: CharacterNames }) => {
+export const RecordEntryForm = ({ workspaceId, characters, initialCharacterId = '', autoFocus, onSaved }: RecordEntryFormProps) => {
     const { record: text } = useTranslation(ledgerText);
     const { categoryLabels } = useLedgerLabels();
     const [command] = RecordLedgerEntry.use();
     const runner = useCommandRunner();
-    const [characterId, setCharacterId] = useState('');
+    const [characterId, setCharacterId] = useState(initialCharacterId);
     const [direction, setDirection] = useState<CashDirection>(CashDirection.income);
     const [category, setCategory] = useState<LedgerCategory>(LedgerCategory.other);
     const [amountText, setAmountText] = useState('');
@@ -49,6 +57,7 @@ export const RecordEntryForm = ({ workspaceId, characters }: { workspaceId: stri
             setRecorded(true);
             setAmountText('');
             setDescription('');
+            onSaved?.();
         }
     };
 
@@ -65,7 +74,7 @@ export const RecordEntryForm = ({ workspaceId, characters }: { workspaceId: stri
             <TextField select size='small' label={text.category} value={category} onChange={e => setCategory(Number(e.target.value) as LedgerCategory)} sx={{ minWidth: 170 }}>
                 {Object.entries(categoryLabels).map(([value, label]) => <MenuItem key={value} value={Number(value)}>{label}</MenuItem>)}
             </TextField>
-            <TextField size='small' label={text.amount} value={amountText} onChange={e => setAmountText(e.target.value)} error={!!amountText && !amount} sx={{ width: 140 }} helperText={text.amountHelp} slotProps={{ htmlInput: { inputMode: 'decimal' } }} />
+            <TextField autoFocus={autoFocus} size='small' label={text.amount} value={amountText} onChange={e => setAmountText(e.target.value)} error={!!amountText && !amount} sx={{ width: 140 }} helperText={text.amountHelp} slotProps={{ htmlInput: { inputMode: 'decimal' } }} />
             <TextField size='small' type='datetime-local' label={text.happened} value={whenText} onChange={e => setWhenText(e.target.value)} error={!happenedAt} slotProps={{ inputLabel: { shrink: true } }} />
             <TextField size='small' label={text.description} value={description} onChange={e => setDescription(e.target.value)} sx={{ flexGrow: 1, minWidth: 200 }} slotProps={{ htmlInput: { maxLength: 300 } }} />
             <Button variant='contained' disabled={runner.busy || !valid} onClick={record}>{text.submit}</Button>
