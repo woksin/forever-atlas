@@ -4,7 +4,7 @@
 import { ReactNode } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Button, Chip, Divider, Drawer, Link, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Box, Button, Chip, Divider, Drawer, Link, Paper, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { Activity, Gold, Plan, eligibilityColors, riskClass } from './adviceTypes';
 import { ActivityActions } from '../../Actions/ActivityActions';
@@ -13,6 +13,7 @@ import { formatRelative } from '../../../Design/format';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { labelOf, todayText } from '../../todayText';
 import { useMailCollectionText } from './useMailCollectionText';
+import { CardTable } from '../../../Design/CardTable';
 
 /** A gold range is always shown as low to high with its middle, never as one confident number. */
 export const GoldRangeText = ({ gold, unknownReason }: { gold: Gold | undefined; unknownReason?: string }) => {
@@ -101,7 +102,7 @@ export const ActivityTable = ({ activities, onSelect }: { activities: Activity[]
     const mail = useMailCollectionText();
     return (
         <TableContainer component={Paper} variant='outlined'>
-            <Table size='small' aria-label={text.ariaLabel}>
+            <CardTable size='small' aria-label={text.ariaLabel}>
                 <TableHead>
                     <TableRow>
                         <TableCell>{text.rank}</TableCell>
@@ -135,7 +136,7 @@ export const ActivityTable = ({ activities, onSelect }: { activities: Activity[]
                         );
                     })}
                 </TableBody>
-            </Table>
+            </CardTable>
         </TableContainer>
     );
 };
@@ -156,7 +157,7 @@ export const SessionPlanPanel = ({ plan, activities }: { plan: Plan; activities:
             {plan.steps.length === 0
                 ? <Typography variant='body2' color='text.secondary'>{text.nothingFits}</Typography>
                 : (
-                    <Table size='small' aria-label={text.ariaLabel}>
+                    <CardTable size='small' aria-label={text.ariaLabel}>
                         <TableHead>
                             <TableRow>
                                 <TableCell>{text.start}</TableCell>
@@ -177,7 +178,7 @@ export const SessionPlanPanel = ({ plan, activities }: { plan: Plan; activities:
                                 </TableRow>
                             ))}
                         </TableBody>
-                    </Table>
+                    </CardTable>
                 )}
             {plan.steps.length > 0 && (
                 <Typography variant='body2' color='text.secondary' sx={{ mt: 1 }}>
@@ -248,7 +249,7 @@ export const EvidenceDrawer = ({ workspaceId, activity, evaluatedAt, modelVersio
 
                     <Divider />
                     <Typography variant='subtitle2'>{format.fill(text.score, { score: format.number(activity.score, 2) })}</Typography>
-                    <Table size='small' aria-label={text.scoreTerms}>
+                    <CardTable size='small' aria-label={text.scoreTerms}>
                         <TableHead>
                             <TableRow>
                                 <TableCell>{text.term}</TableCell>
@@ -271,7 +272,7 @@ export const EvidenceDrawer = ({ workspaceId, activity, evaluatedAt, modelVersio
                                 </TableRow>
                             ))}
                         </TableBody>
-                    </Table>
+                    </CardTable>
                     <Typography variant='caption' color='text.secondary'>
                         {text.goldPerHourNote}
                     </Typography>
