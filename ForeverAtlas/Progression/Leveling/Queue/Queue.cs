@@ -5,6 +5,7 @@ using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Progression.Leveling.Eta;
 using ForeverAtlas.Progression.Leveling.Ordering;
 using ForeverAtlas.Progression.Leveling.PlayedTime;
+using ForeverAtlas.Progression.Training.Visits;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 
@@ -25,6 +26,8 @@ public record LevelingQueueOrder(WorkspaceId Id, CharacterId[] CharacterIds)
 public record LevelingQueueEntry(CharacterId CharacterId, CharacterName Name, LevelingEta Eta,
     DateTimeOffset? LevelObservedAt, long? TotalPlayedSeconds, DateTimeOffset? PlayedObservedAt)
 {
+    public TrainingBill? Bill { get; init; }
+
     public int? TargetLevel => Eta.Level is { } level ? Eta.LevelCap ?? level + 1 : null;
 
     public LevelPace? PlayedEstimate => LevelsRemaining is { } levels ? Eta.PlayedTime.ForLevels(levels) : null;
@@ -44,21 +47,25 @@ public record LevelingQueueEntry(CharacterId CharacterId, CharacterName Name, Le
             models.Observe<CharacterDirectoryEntry>(row => row.WorkspaceId == workspaceId && row.RetiredAt == null && ids.Contains(row.Id)),
             models.Observe<CharacterPlayedTime>(row => row.WorkspaceId == workspaceId && ids.Contains(row.Id)),
             models.Observe<CharacterJourney>(row => ids.Contains(row.Id)),
-            (characters, played, journeys) => Compose(ids, characters, played, journeys));
+            models.Observe<CharacterTrainerVisits>(row => row.WorkspaceId == workspaceId && ids.Contains(row.Id)),
+            (characters, played, journeys, trainers) => Compose(ids, characters, played, journeys, trainers));
 
     static IEnumerable<LevelingQueueEntry> Compose(CharacterId[] ids, IEnumerable<CharacterDirectoryEntry> characters,
-        IEnumerable<CharacterPlayedTime> played, IEnumerable<CharacterJourney> journeys)
+        IEnumerable<CharacterPlayedTime> played, IEnumerable<CharacterJourney> journeys, IEnumerable<CharacterTrainerVisits> trainers)
     {
         var byId = characters.ToDictionary(character => character.Id);
         var playedById = played.ToDictionary(row => row.Id);
         var journeysById = journeys.ToDictionary(row => row.Id);
-        return [.. ids.Where(byId.ContainsKey).Select(id => Entry(byId[id], playedById.GetValueOrDefault(id), journeysById.GetValueOrDefault(id)))];
+        var trainersById = trainers.ToDictionary(row => row.Id);
+        return [.. ids.Where(byId.ContainsKey).Select(id => Entry(byId[id], playedById.GetValueOrDefault(id),
+            journeysById.GetValueOrDefault(id), trainersById.GetValueOrDefault(id)))];
     }
 
-    static LevelingQueueEntry Entry(CharacterDirectoryEntry character, CharacterPlayedTime? played, CharacterJourney? journey)
+    static LevelingQueueEntry Entry(CharacterDirectoryEntry character, CharacterPlayedTime? played, CharacterJourney? journey, CharacterTrainerVisits? trainers)
     {
         var (eta, levelObservedAt) = LevelingEta.Evaluate(character, played, journey);
         var latest = played?.Snapshots.LastOrDefault(PlayedTimeRules.IsPlayedObservation);
-        return new(character.Id, character.Name, eta, levelObservedAt, latest?.TotalPlayedSeconds, latest?.At);
+        var entry = new LevelingQueueEntry(character.Id, character.Name, eta, levelObservedAt, latest?.TotalPlayedSeconds, latest?.At);
+        return entry with { Bill = entry.TargetLevel is { } target ? TrainingBill.For(target, trainers?.Evidence) : null };
     }
 }

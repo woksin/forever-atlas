@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using ForeverAtlas.Accounts.Import.AddonCost;
+using ForeverAtlas.Progression.Quests.Watching;
 
 namespace ForeverAtlas.Accounts.Import.SavedVariables;
 
@@ -59,17 +60,18 @@ public static class ForeverAtlasSavedVariablesNormalizer
         var lootLog = LootLogFields.Normalize(root);
         var calendar = ClientObservationFields.Calendar(root.OptionalObject("eventCalendar"));
         var capabilities = ClientObservationFields.Capabilities(root.OptionalObject("apiCapabilities"));
+        var questList = TrainerAndQuestFields.QuestList(root.OptionalObject("watchedQuestList"));
         root.WarnAboutUnknownFields();
         return new(1, $"addon:{deviceId}:{generation.ToString(CultureInfo.InvariantCulture)}", deviceId, alias,
             new("forever-atlas-addon", version, generation), new("Forever", GameRegion.Unknown, GameRuleset.Unknown, build),
-            exportedAt, characters.Select(character => NormalizeCharacter(character.Key, character.Value)).ToArray(), items, lootLog,
+            exportedAt, characters.Select(character => NormalizeCharacter(character.Key, character.Value, questList)).ToArray(), items, lootLog,
             EventCalendar: calendar, ApiCapabilities: capabilities);
     }
 
     internal static SourceCharacterKey SourceKeyFor(string key) =>
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key))).Substring(0, 32);
 
-    static ExportedCharacter NormalizeCharacter(string key, SavedVariablesFields fields)
+    static ExportedCharacter NormalizeCharacter(string key, SavedVariablesFields fields, ExportedWatchedQuests? questList)
     {
         var name = fields.Text("name");
         var @class = fields.OptionalText("class");
@@ -79,7 +81,7 @@ public static class ForeverAtlasSavedVariablesNormalizer
         var observedAt = fields.Timestamp("observedAt");
         var region = Region(fields.OptionalText("region"));
         var ruleset = Ruleset(fields.OptionalText("ruleset"));
-        var sections = NormalizeSections(fields.OptionalObject("sections"));
+        var sections = NormalizeSections(fields.OptionalObject("sections"), questList);
         fields.WarnAboutUnknownFields();
         return new(SourceKeyFor(key), name, @class, race, level, faction, observedAt, sections, region, ruleset);
     }
@@ -161,13 +163,15 @@ public static class ForeverAtlasSavedVariablesNormalizer
         _ => GameRuleset.Unknown
     };
 
-    static ExportedSections NormalizeSections(SavedVariablesFields? fields)
+    static ExportedSections NormalizeSections(SavedVariablesFields? fields, ExportedWatchedQuests? questList)
     {
         if (fields is null)
         {
-            return new();
+            return new(WatchedQuests: questList);
         }
 
+        var readings = fields.Section("watchedQuests", TrainerAndQuestFields.QuestReadings) ?? [];
+        var watchedIds = questList?.Watches.Select(watch => watch.QuestId).ToHashSet();
         var sections = new ExportedSections(
             fields.Section("bags", (section, completeness, at) => Inventory(section, completeness, at, InventoryContainer.Bags)),
             fields.Section("bank", (section, completeness, at) => Inventory(section, completeness, at, InventoryContainer.Bank)),
@@ -198,7 +202,12 @@ public static class ForeverAtlasSavedVariablesNormalizer
             RepairQuote: fields.Section("repairQuote", RepairQuote),
             AddonCost: fields.Section("addonCost", AddonCost),
             PvpProgress: fields.Section("pvpProgress", PvpProgressSavedVariables.Read),
-            SpecSnapshot: fields.Section("specSnapshot", SpecSnapshot));
+            SpecSnapshot: fields.Section("specSnapshot", SpecSnapshot),
+            TrainerVisits: fields.Section("trainerVisits", TrainerAndQuestFields.TrainerVisits),
+            WatchedQuests: questList is null || watchedIds is null ? null : questList with
+            {
+                Rows = [.. readings.Where(row => watchedIds.Contains(row.QuestId))]
+            });
         fields.WarnAboutUnknownFields();
         return sections;
     }

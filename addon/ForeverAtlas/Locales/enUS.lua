@@ -2,11 +2,15 @@ local _, ns = ...
 -- Labels for navigation, collection and tooltip preferences; enUS is the fallback locale.
 ns.L = {
     title = "Forever Atlas", today = "Today", agenda = "Agenda", characters = "Characters", inventory = "Inventory search",
-    slashHelp = "Use /fatlas, /fatlas status, /fatlas stale, /fatlas cost, /fatlas due [character], /fatlas session, or /fatlas export.",
+    slashHelp = "Use /fatlas, /fatlas status, /fatlas stale, /fatlas cost, /fatlas due [character], /fatlas session, /fatlas export, or /fatlas watch for quest help.",
     addonCost = {
         notSaved = "No addon cost reading was saved.", unknown = "unknown",
         row = "Partial, unverified reading: cached memory %s; cached total CPU %s; SavedVariables estimate %s.",
         verdict = "Is Atlas slowing the game down? Unknown. These numbers alone cannot tell.",
+    },
+    watch = {
+        help = "Watch: /fatlas watch 123, 456; label; optional group (quest links also work). To remove: /fatlas watch remove 123, 456. To see all: /fatlas watch list.",
+        limit = "You can watch up to 64 quest IDs.", saved = "Quest watch list saved.", empty = "No watched quests.",
     },
     -- Same wording as the app's age formatter (formatRelative): largest whole unit, "just now" under a minute.
     relativeAge = { justNow = "just now", past = "%d%s ago", day = "d", hour = "h", minute = "m" },
@@ -124,7 +128,7 @@ ns.L = {
             money = "Money", currencies = "Currencies", stats = "Stats", talents = "Talents", specSnapshot = "Spec snapshot (unverified)", professions = "Professions",
             recipes = "Recipe books, recipes and reagents", mail = "Mailbox", outgoingMail = "Sent mail", auctionMail = "Auction mail",
             auctions = "Owned auctions", lockouts = "Saved lockouts", worldBuffs = "World buffs",
-            instanceEntries = "Instance entries", playedTime = "Played time", xpGains = "XP gain windows", deaths = "Death log", quests = "Quests", reputation = "Reputation",
+            instanceEntries = "Instance entries", playedTime = "Played time", xpGains = "XP gain windows", deaths = "Death log", quests = "Quests", watchedQuests = "Watched quest readings", trainerVisits = "Trainer visits", reputation = "Reputation",
             foreverProgression = "Forever progression", hearth = "Bind location and hearthstone", flightMaps = "Flight maps", mounts = "Mounts", clientBuild = "Client probe", items = "Item catalog", addonCost = "Forever Atlas addon cost (unverified)",
             pvpProgress = "PvP rank and honor (unverified)",
             lootLog = "Loot log", journal = "Observation journal", sessions = "Finished farm sessions",
@@ -503,6 +507,7 @@ ns.collectionOrder = {
     { "pvpProgress", "PvP rank and honor (unverified)" },
     { "lootLog", "Personal loot log" },
     { "eventCalendar", "Calendar sightings at login (unverified)" }, { "apiCapabilities", "Client API probe (unverified)" },
+    { "watchedQuests", "Watched quest readings" }, { "trainerVisits", "Trainer visits" },
     { "playedTime", "Played time and level snapshots" }, { "xpGains", "XP gains and pace" }, { "deaths", "Death log" },
     { "mounts", "Collected mount journal IDs" }, { "clientBuild", "Client build and realm" }, { "addonCost", "Forever Atlas addon cost (unverified)" }, { "sessions", "Manual farm sessions" },
 }

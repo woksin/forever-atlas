@@ -1,5 +1,7 @@
 using ForeverAtlas.Market.Providers.Fixture;
 using ForeverAtlas.Progression.Leveling.PlayedTime;
+using ForeverAtlas.Progression.Quests.Watching;
+using ForeverAtlas.Progression.Training.Visits;
 using static ForeverAtlas.Accounts.Import.DemoAccountFixture;
 using static ForeverAtlas.Professions.Catalog.SyntheticCatalog;
 
@@ -45,10 +47,18 @@ internal static class DemoObservations
             Ruleset = FixtureMarketProvider.Ruleset,
             Sections = sections with
             {
-                ClientBuild = new(SectionCompleteness.Partial, character.ObservedAt, null, "sample-build-01", null, null, Realm, null)
+                ClientBuild = new(SectionCompleteness.Partial, character.ObservedAt, null, "sample-build-01", null, null, Realm, null),
+                WatchedQuests = SampleWatches(character, now)
             }
         };
     }
+
+    static ExportedWatchedQuests SampleWatches(ExportedCharacter character, DateTimeOffset now) => new(
+        ExportedWatchedQuests.CurrentVersion, SectionCompleteness.Partial, now.AddDays(-1), 1,
+        [new(9910006, "Sample archive fragments", "Sample vault key"), new(9910010, "Sample vault key", "Sample vault key")],
+        character.SourceCharacterKey.Value == Aster
+            ? [new(9910006, character.ObservedAt, "Sample Reach: Archive Fragments", true, true, false), new(9910010, character.ObservedAt, null, null, null, null)]
+            : [new(9910006, character.ObservedAt, null, false, false, true)]);
 
     static ExportedSections Tailor(ExportedCharacter character, DateTimeOffset now)
     {
@@ -76,6 +86,9 @@ internal static class DemoObservations
             Lockouts = new(SectionCompleteness.Complete, at, [new(Instance, null, null, true, false, false, now.AddHours(30))]),
             InstanceEntries = new(ExportedInstanceEntries.CurrentVersion, SectionCompleteness.Partial, now.AddMinutes(-4),
                 [new("sample-instance-1", Instance, null, null, null, null, now.AddMinutes(-32))]),
+            TrainerVisits = new(ExportedTrainerVisits.CurrentVersion, SectionCompleteness.Partial, at,
+                [new("Sample sewing trainer", at, 3, [new("Sample reinforced stitch", null, "available", 20, 500),
+                    new("Sample festival lining", "Rank 1", "unavailable", 30, 1200), new("Sample hem", null, "known", 10, 100)])]),
             Quests = new(SectionCompleteness.Partial, at, [9910001, 9910002, 9910005], [9910003, 9910006, 9910010],
                 [new(9910006, "Reach: Archive Fragments"), new(9910010, "Vault: A Key in Three Parts")]),
             Reputation = new(SectionCompleteness.Partial, at, [new(9920001, ReputationStanding.Friendly, 2100, 6000)]),

@@ -577,12 +577,13 @@ internal sealed class WorkspaceMerge
         return node?.ToJsonString() ?? "null";
     }
 
-    // For sampled counters and PvP, the reading's age is evidence even when the values did not change.
+    // For sampled counters, PvP, addon cost and trainer visits, the reading's age is evidence even when the values did not change.
     string CharacterObservation(ExportedCharacter row)
     {
         var content = Observation(row);
         if (row.Sections?.PvpProgress is { } pvp) content = Text(content, pvp.ObservedAt.UtcTicks);
-        return row.Sections?.AddonCost is { } cost ? Text(content, cost.ObservedAt.UtcTicks) : content;
+        if (row.Sections?.AddonCost is { } cost) content = Text(content, cost.ObservedAt.UtcTicks);
+        return row.Sections?.TrainerVisits is { } trainers ? Text(content, trainers.ObservedAt.UtcTicks) : content;
     }
 
     string Setting(object value) => JsonSerializer.Serialize(value, value.GetType(), _json);

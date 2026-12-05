@@ -134,6 +134,7 @@ local function command(message)
     elseif word == "cost" then ns.ReportAddonCost()
     elseif word == "due" then reportDue(argument)
     elseif word == "session" then ns.Open("session")
+    elseif word == "watch" then ns.WatchQuests(argument)
     elseif word == "export" then ns.Export()
     else ns.Report(ns.L.slashHelp) end
 end

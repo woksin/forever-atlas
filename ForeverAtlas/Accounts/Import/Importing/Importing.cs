@@ -109,7 +109,7 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
             RuleFor(command => command.Export.BatchId).NotEmpty();
             RuleFor(command => command.Export.AccountAlias).NotNull();
             RuleFor(command => command.Export.AccountAlias).Must(alias => HasSourceIdentity(alias?.Value))
-                .When(command => command.Export.Characters?.Any(character => character?.Sections is { Mounts: not null } or { InstanceEntries: not null } or { ForeverProgression: not null } or { PlayedTime: not null } or { OutgoingMail: not null } or { XpGains: not null } or { Deaths: not null } or { PvpProgress: not null }) is true);
+                .When(command => command.Export.Characters?.Any(character => character?.Sections is { Mounts: not null } or { InstanceEntries: not null } or { ForeverProgression: not null } or { PlayedTime: not null } or { OutgoingMail: not null } or { XpGains: not null } or { Deaths: not null } or { PvpProgress: not null } or { TrainerVisits: not null } or { WatchedQuests: not null }) is true);
             RuleFor(command => command.Export.Source).NotNull();
             RuleFor(command => command.Export.Game).NotNull();
             RuleFor(command => command.Export.Items).Must(ValidItemInfo);
@@ -124,7 +124,7 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
                 {
                     character.RuleFor(value => value.SourceCharacterKey).NotNull();
                     character.RuleFor(value => value.SourceCharacterKey).Must(key => HasSourceIdentity(key?.Value))
-                        .When(value => value?.Sections is { Mounts: not null } or { InstanceEntries: not null } or { ForeverProgression: not null } or { PlayedTime: not null } or { OutgoingMail: not null } or { XpGains: not null } or { Deaths: not null } or { PvpProgress: not null });
+                        .When(value => value?.Sections is { Mounts: not null } or { InstanceEntries: not null } or { ForeverProgression: not null } or { PlayedTime: not null } or { OutgoingMail: not null } or { XpGains: not null } or { Deaths: not null } or { PvpProgress: not null } or { TrainerVisits: not null } or { WatchedQuests: not null });
                     character.RuleFor(value => value.Name).NotNull();
                     character.RuleFor(value => value.Sections).NotNull().ChildRules(sections =>
                     {
@@ -148,6 +148,8 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
                         sections.RuleFor(value => value.PlayedTime).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.XpGains).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.Deaths).Must(section => section is null || section.IsValid());
+                        sections.RuleFor(value => value.TrainerVisits).Must(section => section is null || section.IsValid());
+                        sections.RuleFor(value => value.WatchedQuests).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.OutgoingMail).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.PvpProgress).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.Reputation).Must(ValidStandingRows);
