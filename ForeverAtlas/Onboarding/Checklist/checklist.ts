@@ -3,6 +3,7 @@
 
 import { AdapterStatus } from '../../Settings/Addons/AdapterStatus';
 import { InterfaceMatch } from '../../Settings/Addons/InterfaceMatch';
+import type { useMessageFormat } from '../../Localization/useMessageFormat';
 
 export type StepState = 'done' | 'todo' | 'na';
 
@@ -27,6 +28,12 @@ export interface ChecklistAddon {
     known?: { name: string; adapter: AdapterStatus | number; importPath?: string | null } | null;
 }
 
+/** The localized checklist copy and the formatter that fills its placeholders. */
+export interface ChecklistLocale {
+    text: Record<string, string>;
+    format: ReturnType<typeof useMessageFormat>;
+}
+
 export interface ChecklistInput {
     hasWorkspace: boolean;
     isDemo?: boolean;
@@ -40,7 +47,7 @@ export interface ChecklistInput {
 const isMissing = (value?: string) => value == null || value === '' || value === 'Unknown';
 
 /** Steps for each detected third-party addon; the adapter catalog on the server decides which have adapters. */
-export const addonSteps = (input: ChecklistInput): ChecklistStep[] => {
+export const addonSteps = (input: ChecklistInput, { text }: ChecklistLocale): ChecklistStep[] => {
     const seen = new Set<string>();
     const steps: ChecklistStep[] = [];
     for (const addon of input.report?.addons ?? []) {
@@ -50,50 +57,51 @@ export const addonSteps = (input: ChecklistInput): ChecklistStep[] => {
         const id = `addon-${addon.folder.toLowerCase()}`;
         if (known.adapter !== AdapterStatus.supported) {
             steps.push({ id, title: `${known.name}`, state: 'na',
-                why: known.adapter === AdapterStatus.planned ? 'Detected. An adapter is planned but not built.' : 'Detected. No adapter exists.',
-                next: 'No adapter: nothing to import from this addon.' });
+                why: known.adapter === AdapterStatus.planned ? text.addonPlanned : text.addonNoAdapter,
+                next: text.addonNoAdapterNext });
             continue;
         }
         const first = known.name.split(/[ /]/)[0].toLowerCase();
         const imported = input.imports.some(batch => !batch.isDemo && batch.sourceName.toLowerCase().includes(first));
         steps.push({ id, title: `${known.name}`, state: imported ? 'done' : 'todo',
-            why: imported ? 'Detected, adapter supported, and an import from it is recorded.' : 'Detected and its adapter is supported; no import from it is recorded yet (Auctionator scans and AutoBiographer journeys are not listed in import history).',
-            next: addon.hasFiles ? 'Import its SavedVariables.' : 'Log out of the game once so it writes its SavedVariables, then import.',
-            link: known.importPath ?? undefined, linkLabel: 'Open import' });
+            why: imported ? text.addonImported : text.addonNotImported,
+            next: addon.hasFiles ? text.addonImportNext : text.addonLogout,
+            link: known.importPath ?? undefined, linkLabel: text.addonOpenImport });
     }
     return steps;
 };
 
-export const buildChecklist = (input: ChecklistInput): ChecklistStep[] => {
+export const buildChecklist = (input: ChecklistInput, locale: ChecklistLocale): ChecklistStep[] => {
+    const { text, format } = locale;
     const addon = input.report?.addons.find(entry => entry.folder.toLowerCase() === 'foreveratlas');
     const real = input.imports.filter(batch => !batch.isDemo);
     const unmapped = input.characters.filter(c => isMissing(c.region) || isMissing(c.ruleset) || isMissing(c.faction)).length;
     const { fresh, total, characters } = input.coverage;
     return [
-        { id: 'workspace', title: 'Workspace exists', state: input.hasWorkspace ? 'done' : 'todo',
-            why: input.hasWorkspace ? 'A workspace is selected.' : 'No workspace exists.', next: input.hasWorkspace ? undefined : 'Finish the setup wizard.', link: input.hasWorkspace ? undefined : '/welcome', linkLabel: 'Open wizard' },
-        { id: 'connector', title: 'Connector paired or addon report received',
+        { id: 'workspace', title: text.workspaceTitle, state: input.hasWorkspace ? 'done' : 'todo',
+            why: input.hasWorkspace ? text.workspaceDone : text.workspaceTodo, next: input.hasWorkspace ? undefined : text.workspaceNext, link: input.hasWorkspace ? undefined : '/welcome', linkLabel: text.workspaceLink },
+        { id: 'connector', title: text.connectorTitle,
             state: input.report || input.imports.some(batch => batch.viaConnector) ? 'done' : 'todo',
-            why: input.report ? `An addon report was received (scanned ${new Date(input.report.scannedAt).toLocaleString()}).` : input.imports.some(batch => batch.viaConnector) ? 'A connector import is recorded.' : 'No addon report and no connector import yet. The connector is optional.',
-            next: input.report ? undefined : 'Run "addons --send" with the connector, or skip it and import files by hand.' },
-        { id: 'addon', title: 'Forever Atlas addon detected, Interface matches',
+            why: input.report ? format.fill(text.connectorReport, { time: format.dateTime(input.report.scannedAt) }) : input.imports.some(batch => batch.viaConnector) ? text.connectorImport : text.connectorNone,
+            next: input.report ? undefined : text.connectorNext },
+        { id: 'addon', title: text.addonTitle,
             state: !input.report ? 'todo' : addon && addon.interfaceMatch === InterfaceMatch.matches ? 'done' : 'todo',
-            why: !input.report ? 'No addon report to judge from.' : !addon ? 'The Forever Atlas addon was not found in the scanned folder.'
-                : addon.interfaceMatch === InterfaceMatch.matches ? `Found, and it declares Interface ${input.report.targetInterface}.` : 'Found, but it does not declare the target Interface (not a verified failure).',
-            next: !input.report ? 'Send an addon report.' : !addon ? 'Install the Forever Atlas addon.' : addon.interfaceMatch === InterfaceMatch.matches ? undefined : 'Update the addon.',
-            link: '/settings#addons', linkLabel: 'Open compatibility center' },
-        { id: 'import', title: 'First import done', state: real.length > 0 ? 'done' : 'todo',
-            why: real.length > 0 ? `${real.length} import(s) recorded.` : input.imports.length > 0 ? 'Only demo data is imported.' : 'Nothing is imported yet.',
-            next: real.length > 0 ? undefined : 'Import the addon file, or load the demo to explore.', link: '/settings#import-atlas', linkLabel: 'Open import' },
-        { id: 'mapping', title: 'Characters mapped', state: input.characters.length === 0 ? 'na' : unmapped === 0 ? 'done' : 'todo',
-            why: input.characters.length === 0 ? 'No characters yet.' : unmapped === 0 ? 'Region, ruleset and faction are known for every character.' : `${unmapped} of ${input.characters.length} character(s) have an unknown region, ruleset or faction.`,
-            next: unmapped > 0 ? 'Confirm only what you know; unknown stays unknown.' : undefined, link: unmapped > 0 ? '/settings#sources' : undefined, linkLabel: 'Map characters' },
-        ...addonSteps(input),
-        { id: 'notifications', title: 'Notifications opt-in', state: input.notifications === 'enabled' ? 'done' : input.notifications === 'unavailable' ? 'na' : 'todo',
-            why: input.notifications === 'enabled' ? 'Browser notifications are on for this workspace.' : input.notifications === 'unavailable' ? 'Not available in a demo workspace.' : 'Off by default; optional.',
-            next: input.notifications === 'disabled' ? 'Turn them on if you want agenda and market alerts.' : undefined, link: '/settings', linkLabel: 'Open Settings' },
-        { id: 'coverage', title: 'Data coverage', state: characters === 0 ? 'na' : total > 0 && fresh === total ? 'done' : 'todo',
-            why: characters === 0 ? 'No characters to cover.' : `${fresh} of ${total} bags, bank and currency sections are fresh on ${characters} character(s).`,
-            next: characters > 0 && fresh < total ? 'See per-section gaps and what to do in game.' : undefined, link: '/settings/coverage', linkLabel: 'Open data coverage' },
+            why: !input.report ? text.addonNoReport : !addon ? text.addonNotFound
+                : addon.interfaceMatch === InterfaceMatch.matches ? format.fill(text.addonMatches, { interface: input.report.targetInterface }) : text.addonMismatch,
+            next: !input.report ? text.addonSend : !addon ? text.addonInstall : addon.interfaceMatch === InterfaceMatch.matches ? undefined : text.addonUpdate,
+            link: '/settings#addons', linkLabel: text.addonLink },
+        { id: 'import', title: text.importTitle, state: real.length > 0 ? 'done' : 'todo',
+            why: real.length > 0 ? format.fill(text.importDone, { count: real.length }) : input.imports.length > 0 ? text.importDemoOnly : text.importNone,
+            next: real.length > 0 ? undefined : text.importNext, link: '/settings#import-atlas', linkLabel: text.importLink },
+        { id: 'mapping', title: text.mappingTitle, state: input.characters.length === 0 ? 'na' : unmapped === 0 ? 'done' : 'todo',
+            why: input.characters.length === 0 ? text.mappingNone : unmapped === 0 ? text.mappingAll : format.fill(text.mappingSome, { unmapped, total: input.characters.length }),
+            next: unmapped > 0 ? text.mappingNext : undefined, link: unmapped > 0 ? '/settings#sources' : undefined, linkLabel: text.mappingLink },
+        ...addonSteps(input, locale),
+        { id: 'notifications', title: text.notificationsTitle, state: input.notifications === 'enabled' ? 'done' : input.notifications === 'unavailable' ? 'na' : 'todo',
+            why: input.notifications === 'enabled' ? text.notificationsOn : input.notifications === 'unavailable' ? text.notificationsUnavailable : text.notificationsOff,
+            next: input.notifications === 'disabled' ? text.notificationsNext : undefined, link: '/settings', linkLabel: text.notificationsLink },
+        { id: 'coverage', title: text.coverageTitle, state: characters === 0 ? 'na' : total > 0 && fresh === total ? 'done' : 'todo',
+            why: characters === 0 ? text.coverageNone : format.fill(text.coverageSome, { fresh, total, characters }),
+            next: characters > 0 && fresh < total ? text.coverageNext : undefined, link: '/settings/coverage', linkLabel: text.coverageLink },
     ];
 };
