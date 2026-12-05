@@ -1,4 +1,6 @@
+using System.Text.Json.Serialization;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Accounts.Import.Importing;
 using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Workspaces.Workspace.Creation;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
@@ -7,7 +9,7 @@ namespace ForeverAtlas.Workspaces.Workspace;
 
 // This workspace-scoped index makes deletion and imports contend on the same decision source.
 [ReadModel]
-public record WorkspaceContents(WorkspaceId Id, bool IsDeleted, Guid[] CharacterIds, Guid[] BatchIds, bool IsDemo = false, Guid[]? ProductionPlanIds = null, WorkspaceItemInfoEntry[]? ItemInfo = null, Guid[]? LootWindowIds = null, Guid[]? WeekBlockIds = null, CharacterIdentityRoute[]? IdentityRoutes = null, Guid[]? RecurringReminderIds = null, Guid[]? GdkpCashIds = null)
+public record WorkspaceContents(WorkspaceId Id, bool IsDeleted, Guid[] CharacterIds, Guid[] BatchIds, bool IsDemo = false, Guid[]? ProductionPlanIds = null, WorkspaceItemInfoEntry[]? ItemInfo = null, Guid[]? LootWindowIds = null, Guid[]? WeekBlockIds = null, CharacterIdentityRoute[]? IdentityRoutes = null, Guid[]? RecurringReminderIds = null, Guid[]? GdkpCashIds = null, SpecSnapshotIndexEntry[]? SpecSnapshots = null)
 {
     public static WorkspaceContents Reduce(WorkspaceCreated created, WorkspaceContents? current, EventContext context) =>
         current ?? new(new(Guid.Parse(context.EventSourceId.Value)), false, [], [], created.IsDemo);
@@ -18,7 +20,8 @@ public record WorkspaceContents(WorkspaceId Id, bool IsDeleted, Guid[] Character
         return current.IsDeleted ? current : current with
         {
             CharacterIds = current.CharacterIds.Union(indexed.CharacterIds).ToArray(),
-            BatchIds = [.. current.BatchIds, indexed.BatchId.Value]
+            BatchIds = [.. current.BatchIds, indexed.BatchId.Value],
+            SpecSnapshots = SpecSnapshotChanges.Apply(current.SpecSnapshots, indexed.SpecSnapshots)
         };
     }
 
@@ -66,17 +69,19 @@ public record WorkspaceContents(WorkspaceId Id, bool IsDeleted, Guid[] Character
         current is { IsDeleted: false } ? current with { GdkpCashIds = [.. (current.GdkpCashIds ?? []).Union([indexed.EntryId])] } : current;
 
     public static WorkspaceContents? Reduce(WorkspaceDeleted deleted, WorkspaceContents? current) =>
-        current is null ? null : current with { IsDeleted = true, CharacterIds = [], BatchIds = [], ProductionPlanIds = [], ItemInfo = [], LootWindowIds = [], WeekBlockIds = [], IdentityRoutes = [], RecurringReminderIds = [], GdkpCashIds = [] };
+        current is null ? null : current with { IsDeleted = true, CharacterIds = [], BatchIds = [], ProductionPlanIds = [], ItemInfo = [], LootWindowIds = [], WeekBlockIds = [], IdentityRoutes = [], RecurringReminderIds = [], GdkpCashIds = [], SpecSnapshots = [] };
 }
 
 [EventType("workspace-import-indexed")]
-public record WorkspaceImportIndexed(ImportBatchId BatchId, Guid[] CharacterIds)
+public record WorkspaceImportIndexed(ImportBatchId BatchId, Guid[] CharacterIds,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SpecSnapshotIndexEntry[]? SpecSnapshots = null)
 {
     // The index names the streams the batch was recorded on, so a linked alias is indexed as its kept character.
-    internal static EventForEventSourceId For(WorkspaceId workspace, AccountExport export, Func<CharacterId, CharacterId>? route = null) => new(workspace,
+    internal static EventForEventSourceId For(WorkspaceId workspace, AccountExport export, Func<CharacterId, CharacterId>? route = null,
+        SpecSnapshotIndexEntry[]? specs = null) => new(workspace,
         new WorkspaceImportIndexed(ImportBatchId.For(workspace, export.BatchId), export.Characters
             .Select(character => (route ?? IdentityRoutes.None)(CharacterId.For(workspace, export.AccountAlias, character.SourceCharacterKey)).Value)
-            .Distinct().ToArray()));
+            .Distinct().ToArray(), specs));
 }
 
 [EventType("workspace-production-plan-indexed")]

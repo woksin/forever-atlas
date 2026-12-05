@@ -10,17 +10,20 @@ import { useTranslation } from '@cratis/arc.react';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { accountsText } from '../../accountsText';
 import { outgoingMailText } from '../../../Inventory/OutgoingMail/outgoingMailText';
+import { specSnapshotText } from '../../../Characters/Talents/SpecSnapshot/specSnapshotText';
 import { ImportPreview, PreviewSavedVariables } from './Upload';
 import { PreviewPortableExport } from '../Portable/Portable';
 import { AccountExport } from '../AccountExport';
 import { ImportDiffPanel } from '../Diff/ImportDiffPanel';
 import { registerTalentsExportField } from '../TalentsExportFields';
 import { registerItemInfoExportField } from '../ItemInfoExportFields';
+import { registerSpecSnapshotExportField } from '../SpecSnapshotExportFields';
 import { ImportAccountExport } from '../Importing/Importing';
 import { CompletenessChip } from '../../../Design/CompletenessChip';
 
 registerTalentsExportField();
 registerItemInfoExportField();
+registerSpecSnapshotExportField();
 
 type Phase = 'idle' | 'previewing' | 'previewed' | 'importing' | 'done' | 'failed';
 type ImportSource = 'atlas' | 'alts' | 'portable' | 'auto';
@@ -42,6 +45,8 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
     const { upload: text } = useTranslation(accountsText);
     const format = useMessageFormat();
     const outgoingMail = useTranslation(outgoingMailText);
+    const spec = useTranslation(specSnapshotText);
+    const sectionLabels: Readonly<Record<string, string>> = { outgoingMail: outgoingMail.title, auctionMail: text.auctionMail, specSnapshot: spec.preview };
     const drift = useAdapterDriftCheck();
     const [preview] = PreviewSavedVariables.use();
     const [previewPortable] = PreviewPortableExport.use();
@@ -167,7 +172,7 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
                             <Typography variant='body2' color='text.secondary'>{format.fill(text.observed, { time: format.dateTime(c.observedAt) })}</Typography>
                             {c.hasNameConflict && <Alert severity='warning'>{text.nameConflict}</Alert>}
                             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 0.5 }}>
-                                {c.sections.map(s => <Box key={s.name} sx={{ display: 'flex', gap: 0.5, alignItems: 'center' }}><Typography variant='body2'>{s.name === 'outgoingMail' ? outgoingMail.title : s.name === 'auctionMail' ? text.auctionMail : s.name}</Typography><CompletenessChip completeness={s.completeness} /></Box>)}
+                                {c.sections.map(s => <Box key={s.name} sx={{ display: 'flex', gap: 0.5, alignItems: 'center' }}><Typography variant='body2'>{sectionLabels[s.name] ?? s.name}</Typography><CompletenessChip completeness={s.completeness} /></Box>)}
                             </Box>
                         </Box>
                     ))}

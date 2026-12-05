@@ -37,7 +37,7 @@ export const CharacterHubSections = ({ characterId, workspaceId, characterName }
             <ProfessionsSection characterId={characterId} workspaceId={workspaceId} />
             <QuestsSection characterId={characterId} />
             <LevelingEtaPanel key={characterId} workspaceId={workspace} characterId={Guid.parse(characterId)} />
-            <TalentsSection characterId={characterId} />
+            <TalentsSection characterId={characterId} workspaceId={workspaceId} />
             <LockoutsSection characterId={characterId} workspaceId={workspaceId} />
             <InstanceEntriesSection characterId={characterId} workspaceId={workspaceId} />
             <MailExpirySection characterId={characterId} workspaceId={workspaceId} />

@@ -135,6 +135,16 @@ public static class ForeverAtlasSavedVariablesNormalizer
         return normalized.IsValid() ? normalized : throw section.Invalid("snapshots", "must be a valid partial log of level and played-time snapshots");
     }
 
+    static ExportedSpecSnapshot SpecSnapshot(SavedVariablesFields section, SectionCompleteness completeness, DateTimeOffset? observedAt)
+    {
+        var trees = section.IndexedRows("pointsByTree", (index, row) => new SpecTreePoints(
+            index <= ExportedSpecSnapshot.MaximumTrees ? (int)index : throw row.Invalid("index", "is outside the tree range"),
+            row.OptionalInt32("points")), ExportedSpecSnapshot.MaximumTrees);
+        var snapshot = new ExportedSpecSnapshot(completeness, observedAt.GetValueOrDefault(), section.OptionalText("name"),
+            trees ?? [], section.OptionalBoolean("unverified") is true);
+        return snapshot.IsValid() ? snapshot : throw section.Invalid("pointsByTree", "must be a dated, unverified spec or talent point reading");
+    }
+
     static GameRegion Region(string? value) => value switch
     {
         "US" or "EU" or "KR" or "TW" or "CN" or "OC" => value,
@@ -176,7 +186,8 @@ public static class ForeverAtlasSavedVariablesNormalizer
             fields.Section("worldBuffs", WorldBuffsSection),
             fields.Section("playedTime", PlayedTime),
             fields.Section("outgoingMail", OutgoingMailFields.Read),
-            fields.Section("currencies", CurrencyBalances));
+            fields.Section("currencies", CurrencyBalances),
+            fields.Section("specSnapshot", SpecSnapshot));
         fields.WarnAboutUnknownFields();
         return sections;
     }

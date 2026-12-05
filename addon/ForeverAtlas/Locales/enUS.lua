@@ -26,7 +26,7 @@ ns.L = {
         sections = {
             bags = "Bags", bank = "Bank", mail = "Mail", auctionMail = "Auction mail", equipment = "Equipment",
             money = "Gold balance", currencies = "Currencies", professions = "Professions", recipes = "Recipes and cooldowns",
-            stats = "Character stats", talents = "Talents", quests = "Quest log", questHistory = "Completed quests",
+            stats = "Character stats", talents = "Talents", specSnapshot = "Spec snapshot (unverified)", quests = "Quest log", questHistory = "Completed quests",
             reputation = "Reputation", lockouts = "Lockouts", auctions = "Auctions", worldBuffs = "World buffs",
             playedTime = "Level and experience snapshots", mounts = "Mounts", clientBuild = "Client build",
             legacyPoints = "Legacy points", wellRested = "Well Rested", legacyChallenges = "Legacy challenges", libraryBooks = "Library books",
@@ -112,7 +112,7 @@ ns.L = {
         noConfirmation = "Storage changes are unavailable without a confirmation dialog.",
         sections = {
             identity = "Saved characters (identity)", bags = "Bags", bank = "Bank", equipment = "Equipment",
-            money = "Money", currencies = "Currencies", stats = "Stats", talents = "Talents", professions = "Professions",
+            money = "Money", currencies = "Currencies", stats = "Stats", talents = "Talents", specSnapshot = "Spec snapshot (unverified)", professions = "Professions",
             recipes = "Recipe books, recipes and reagents", mail = "Mailbox", outgoingMail = "Sent mail", auctionMail = "Auction mail",
             auctions = "Owned auctions", lockouts = "Saved lockouts", worldBuffs = "World buffs",
             instanceEntries = "Instance entries", playedTime = "Played time", quests = "Quests", reputation = "Reputation",
@@ -477,7 +477,8 @@ ns.collectionOrder = {
     { "identity", "Character identity (required for collection)" },
     { "bags", "Bags" }, { "bank", "Personal bank" }, { "mail", "Mailbox attachments and auction invoices" }, { "outgoingMail", "Sent mail" }, { "equipment", "Equipment" },
     { "money", "Gold balance" }, { "currencies", "Currencies" }, { "professions", "Professions, recipes and cooldowns" },
-    { "stats", "Character stats" }, { "talents", "Talent tabs, ranks and points" }, { "quests", "Quest log and completed quest IDs" },
+    { "stats", "Character stats" }, { "talents", "Talent tabs, ranks and points" },
+    { "specSnapshot", "Active spec and talent points (unverified)" }, { "quests", "Quest log and completed quest IDs" },
     { "reputation", "Reputation" }, { "lockouts", "Instance lockouts" }, { "instanceEntries", "Instance entries" },
     { "worldBuffs", "World buffs on the character at login and logout" }, { "auctions", "Own auction listings" },
     { "items", "Item details for observed item IDs" },

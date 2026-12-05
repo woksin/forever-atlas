@@ -259,6 +259,7 @@ public sealed partial record WorkspaceImportPlan(
         readonly Dictionary<string, HashSet<CharacterId>> _charactersByKey = new(StringComparer.Ordinal);
         readonly Dictionary<Guid, WorkspaceItemInfoEntry> _itemInfo = [];
         readonly HashSet<Guid> _lootWindows = [];
+        SpecSnapshotIndexEntry[]? _specSnapshots;
         readonly HashSet<Guid> _indexedGdkpCash = [.. indexedGdkpCashIds ?? []];
         readonly HashSet<CharacterId> _present = [];
         // Links the player confirmed in the existing workspace (ADR 0160). A new workspace has none yet.
@@ -318,6 +319,7 @@ public sealed partial record WorkspaceImportPlan(
             foreach (var id in merge.ArchivedCharacters ?? []) _archived.Add(new CharacterId(id));
             foreach (var entry in merge.ItemInfo) _itemInfo[entry.Id] = entry;
             _lootWindows.UnionWith(merge.LootWindowIds);
+            _specSnapshots = merge.SpecSnapshots;
             _skippedGoldGoals.UnionWith(merge.WithheldGoldGoals);
         }
 
@@ -375,7 +377,7 @@ public sealed partial record WorkspaceImportPlan(
         {
             // The decision the importer would read from the workspace: what earlier snapshots in this file already indexed.
             // A merge also hands it the confirmed links, so observations of a linked alias are recorded on the kept character.
-            foreach (var @event in command.Handle(null, new(true, [.. _itemInfo.Values], [.. _lootWindows], seed?.IdentityRoutes)))
+            foreach (var @event in command.Handle(null, new(true, [.. _itemInfo.Values], [.. _lootWindows], seed?.IdentityRoutes, _specSnapshots)))
             {
                 Events.Add(@event);
                 Index(@event.Event);
@@ -401,6 +403,9 @@ public sealed partial record WorkspaceImportPlan(
         {
             switch (recorded)
             {
+                case WorkspaceImportIndexed indexed:
+                    _specSnapshots = SpecSnapshotChanges.Apply(_specSnapshots, indexed.SpecSnapshots);
+                    break;
                 case WorkspaceItemInfoIndexed indexed:
                     foreach (var entry in indexed.Items) _itemInfo[entry.Id] = entry;
                     break;

@@ -4,16 +4,18 @@
 import { useTranslation } from '@cratis/arc.react';
 import { Box, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
+import { useSpecSnapshot } from '../Talents/SpecSnapshot/useSpecSnapshot';
 import { TalentsForCharacter } from '../Talents/Observing/TalentsQuery';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { charactersText } from '../charactersText';
 import { freshnessOf } from './freshness';
 import { HubProps, HubRows, HubSection } from './HubSection';
 
-export const TalentsSection = ({ characterId }: Pick<HubProps, 'characterId'>) => {
+export const TalentsSection = ({ characterId, workspaceId }: HubProps) => {
     const { hub: { talents: text } } = useTranslation(charactersText);
     const format = useMessageFormat();
     const [result] = TalentsForCharacter.use({ characterId: Guid.parse(characterId) });
+    const spec = useSpecSnapshot(Guid.parse(workspaceId), Guid.parse(characterId));
     const snapshot = result.data?.[0];
     const tabs = (snapshot?.tabs ?? []).slice().sort((left, right) => left.index - right.index);
     const rankedTabs = tabs.map(tab => ({ ...tab, talents: (tab.talents ?? []).filter(talent => talent.rank > 0) }))
@@ -26,7 +28,8 @@ export const TalentsSection = ({ characterId }: Pick<HubProps, 'characterId'>) =
             isLoading={!result.hasData && result.isPerforming}
             freshness={freshnessOf(snapshot?.observedAt, snapshot?.completeness)}
             observedAt={snapshot?.observedAt}
-            howToImport={text.howToImport}>
+            howToImport={text.howToImport}
+            footer={<Typography variant='body2'>{spec.line}</Typography>}>
             <Typography variant='body2'>{format.fill(text.pointsPerTab, { points: spent })}</Typography>
             <Typography variant='body2'>{format.fill(text.unspent, { points: snapshot?.unspentPoints ?? text.unknown })}</Typography>
             {rankedTabs.length > 0 ? (

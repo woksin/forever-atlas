@@ -8,6 +8,7 @@ using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Characters.Roster.Currencies.History;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Characters.Roster.Roles;
+using ForeverAtlas.Characters.Talents.SpecSnapshot;
 using ForeverAtlas.Farming.DropAttempts;
 using ForeverAtlas.Farming.DropAttempts.Tracking;
 using ForeverAtlas.Farming.Places.Listing;
@@ -193,7 +194,9 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         var outgoing = (await readModels.Current<CharacterOutgoingMail>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
             .DistinctBy(row => row.Id).Select(row => (row.Id, Section: row.ExportAt(now)))
             .Where(row => row.Section is not null).ToDictionary(row => row.Id, row => row.Section!);
-        var supplemental = new SupplementalCharacterSections(playedTimes, outgoing);
+        var specs = (await readModels.Current<CharacterSpecSnapshot>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
+            .DistinctBy(row => row.Id).ToDictionary(row => row.Id, row => row.Snapshot);
+        var supplemental = new SupplementalCharacterSections(playedTimes, outgoing, specs);
         var accounts = characters.GroupBy(character => character.AccountAlias ?? alias)
             .SelectMany(account => account.Chunk(200).Select(batch => WithWorldBuffs(ExportAccount(account.Key, batch, supplemental: supplemental), batch, worldBuffs)));
         // Recorded timer events belong to an account, not a character, so each log is a page of its own.
@@ -396,7 +399,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             clock.GetUtcNow(), characters.Select(character => ExportCharacter(character, supplemental)).ToArray(), items);
 
     sealed record SupplementalCharacterSections(IReadOnlyDictionary<CharacterId, CharacterPlayedTime> Played,
-        IReadOnlyDictionary<CharacterId, ExportedOutgoingMail> Outgoing);
+        IReadOnlyDictionary<CharacterId, ExportedOutgoingMail> Outgoing,
+        IReadOnlyDictionary<CharacterId, ExportedSpecSnapshot> Specs);
 
     static SourceCharacterKey CharacterKey(CharacterDetail character) =>
         character.SourceCharacterKey ?? new SourceCharacterKey(character.Id.Value.ToString("N"));
@@ -413,7 +417,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
                 : new(ExportedPlayedTime.CurrentVersion, SectionCompleteness.Partial, played.ObservedAt, played.Snapshots),
             OutgoingMail: supplemental?.Outgoing.GetValueOrDefault(character.Id),
             CurrencyBalances: character.ObservedBalances() is { } balances
-                ? new(balances.Completeness, balances.ObservedAt, balances.Balances, balances.Source) : null),
+                ? new(balances.Completeness, balances.ObservedAt, balances.Balances, balances.Source) : null,
+            SpecSnapshot: supplemental?.Specs.GetValueOrDefault(character.Id)),
         character.Region, character.Ruleset);
 
     // The character rows are in batch order. Each observation keeps the source that first recorded it.
