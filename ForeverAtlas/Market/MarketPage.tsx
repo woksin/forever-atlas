@@ -137,7 +137,7 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
                             <Typography color='text.secondary'>
                                 {text.noData}
                             </Typography>
-                            <RefreshSourceButton providerId={fixtureProviderId} label={text.loadFixture} busyLabel={text.loadingFixture} variant='contained' />
+                            {workspace?.isDemo && <RefreshSourceButton providerId={fixtureProviderId} label={text.loadFixture} busyLabel={text.loadingFixture} variant='contained' />}
                         </Box>
                     )}
                     {market && (
