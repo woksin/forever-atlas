@@ -22,7 +22,7 @@ export const LockoutsSection = ({ characterId, workspaceId }: HubProps) => {
             freshness={freshnessOf(mine?.observedAt, mine?.completeness)}
             observedAt={mine?.observedAt}
             howToImport='No saved instances were imported. Log in with the addon enabled and export again.'
-            link={{ to: '/agenda', label: 'Open Agenda' }}>
+            link={{ to: `/agenda?character=${characterId}`, label: 'Open Agenda' }}>
             {rows.length === 0
                 ? <Typography variant='body2'>No saved instances at the last import.</Typography>
                 : (

@@ -25,7 +25,7 @@ export const ProfessionsSection = ({ characterId, workspaceId }: HubProps) => {
             freshness={freshness}
             observedAt={mine?.importObservedAt ?? undefined}
             howToImport='No professions were imported. Open your profession windows with the addon enabled, or enter skill on the Professions page.'
-            link={{ to: '/professions', label: 'Open Professions' }}>
+            link={{ to: `/professions?character=${characterId}`, label: 'Open Professions' }}>
             <HubRows label='Professions'>
                 {professions.slice(0, top).map(profession => (
                     <li key={profession.professionKey}>{profession.professionKey}: {profession.skill}{profession.maxSkill ? ` / ${profession.maxSkill}` : ''}</li>

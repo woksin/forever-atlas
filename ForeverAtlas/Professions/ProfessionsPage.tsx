@@ -16,6 +16,9 @@ import { CompletenessChip } from '../Design/CompletenessChip';
 import { DemoChip, FixtureNotice, KnowledgeChip, Panel, observedLabel } from '../Design/Planning';
 import { QueryState } from '../Design/QueryState';
 import { useRefreshOn } from '../Design/useRefreshOn';
+import { useCharacterNames } from '../Farming/useCharacterNames';
+import { useCharacterFilter } from '../Characters/Filter/useCharacterFilter';
+import { CharacterFilterSelect } from '../Characters/Filter/CharacterFilterSelect';
 
 interface Selection {
     characterId: string;
@@ -73,12 +76,17 @@ const ProfessionsView = ({ workspaceId }: { workspaceId: Guid }) => {
     const [matrix, refresh] = MatrixForWorkspace.use({ workspaceId });
     const { revision } = useAccountRevision(workspaceId);
     const [selection, setSelection] = useState<Selection>();
+    const characters = useCharacterNames(workspaceId.toString());
+    const filter = useCharacterFilter(characters);
 
     // Manual records and imports arrive live; the matrix is computed, so it is asked for again when either changes.
     useRefreshOn(revision, () => { refresh({ workspaceId }); });
 
     const data = matrix.hasData ? matrix.data : undefined;
-    const known = (data?.characters ?? []).flatMap(character => character.professions.map(profession => ({
+    const ofCharacter = (characterId: { toString(): string }) => !filter.characterId || characterId.toString() === filter.characterId;
+    const shownCharacters = (data?.characters ?? []).filter(character => ofCharacter(character.characterId));
+    const shownCooldowns = (data?.cooldowns ?? []).filter(cooldown => ofCharacter(cooldown.characterId));
+    const known = shownCharacters.flatMap(character => character.professions.map(profession => ({
         characterId: character.characterId,
         characterName: character.characterName,
         professionKey: profession.professionKey,
@@ -100,8 +108,9 @@ const ProfessionsView = ({ workspaceId }: { workspaceId: Guid }) => {
                         <Typography variant='body2' color='text.secondary'>A profession that was neither imported nor recorded is unknown, not absent.</Typography>
                     </Box>
                     <FixtureNotice version={data.catalogVersion} notice={data.catalogNotice} />
+                    <CharacterFilterSelect characters={characters} filter={filter} />
                     <Panel title='Profession matrix'>
-                        <MatrixTable matrix={data} selection={selection} onSelect={setSelection} />
+                        <MatrixTable matrix={{ ...data, characters: shownCharacters }} selection={selection} onSelect={setSelection} />
                         <Typography variant='caption' color='text.secondary'>Select a known profession to see its recipes. Specializations, trainers and recipe sources are not in the fixture catalog.</Typography>
                     </Panel>
                     {selection && (
@@ -113,7 +122,7 @@ const ProfessionsView = ({ workspaceId }: { workspaceId: Guid }) => {
                         </Panel>
                     )}
                     <Panel title='Cooldowns'>
-                        <CooldownTable cooldowns={data.cooldowns} />
+                        <CooldownTable cooldowns={shownCooldowns} />
                     </Panel>
                     <Panel title='Skill path'>
                         <SkillPathPlanner workspaceId={workspaceId} options={known} revision={revision} />

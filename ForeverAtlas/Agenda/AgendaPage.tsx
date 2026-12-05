@@ -24,6 +24,8 @@ import { useNow } from './useNow';
 import { QueryState } from '../Design/QueryState';
 import { formatRelative } from '../Design/format';
 import { useCharacterNames } from '../Farming/useCharacterNames';
+import { useCharacterFilter } from '../Characters/Filter/useCharacterFilter';
+import { CharacterFilterSelect } from '../Characters/Filter/CharacterFilterSelect';
 import { useCommandRunner } from '../Farming/useCommandRunner';
 import { formatInstant } from '../Farming/money';
 
@@ -95,8 +97,10 @@ const Agenda = ({ workspaceId }: { workspaceId: string }) => {
     const now = useNow();
     const [grouping, setGrouping] = useState<'time' | 'character'>('time');
 
-    const items = useMemo(() => toAgendaItems(timers.data, reminders.data, now, mail.data), [timers.data, reminders.data, mail.data, now]);
-    const notifications = useAgendaNotifications(workspaceId, items, now, characters.nameOf);
+    const filter = useCharacterFilter(characters);
+    const allItems = useMemo(() => toAgendaItems(timers.data, reminders.data, now, mail.data), [timers.data, reminders.data, mail.data, now]);
+    const items = useMemo(() => filter.characterId ? allItems.filter(item => item.characterId === filter.characterId) : allItems, [allItems, filter.characterId]);
+    const notifications = useAgendaNotifications(workspaceId, allItems, now, characters.nameOf);
     const groups = grouping === 'time' ? groupByTime(items, now) : groupByCharacter(items, id => characters.nameOf(id));
     const regions = useMemo(() => [...new Set(directory.data.map(character => character.region.toString()))], [directory.data]);
 
@@ -116,6 +120,7 @@ const Agenda = ({ workspaceId }: { workspaceId: string }) => {
                         <ToggleButton value='character'>By character</ToggleButton>
                     </ToggleButtonGroup>
                 </Box>
+                <CharacterFilterSelect characters={characters} filter={filter} />
                 <QueryState
                     isPerforming={timers.isPerforming || reminders.isPerforming}
                     hasData={timers.hasData && reminders.hasData}
