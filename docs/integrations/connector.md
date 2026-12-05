@@ -72,7 +72,7 @@ Use **Send to addon** on Restock or Drop attempts, then `write-targets --from ta
 
 ## Cached mail plan
 
-`write-mail --from <relative-json>` writes only `Generated/Mail.lua` with the guarded offline writer, separate from sync. Set `mailInputRoot` to an approved absolute input directory and `mailScope` to the exact scoped export for the configured workspace. The [mail plan contract](addon-mail-v1.md) describes setup, limits, and the manual mailbox handoff. Keep the file private: it contains character names.
+`write-mail --from <relative-json>` writes only `Generated/Mail.lua` with the guarded offline writer, separate from sync. Set `mailInputRoot` to an approved absolute input directory and `mailScope` to the exact scoped export for the configured workspace. The [mail plan contract](addon-mail-v1.md) describes setup, limits, and the manual mailbox handoff. The writer accepts schema 1 and schema 2; schema 2 adds keep, reserve, plan-need and outgoing-mail details. Keep the file private: it contains character names and may contain plan names and reserve earmarks.
 
 ## Addon compatibility report (B-312)
 

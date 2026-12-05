@@ -1,7 +1,7 @@
 local _, ns = ...
 local L, slots = ns.L, ns.SellSlots
 local call, read, label = slots.Call, slots.Read, slots.Label
-local width, pageSize = 392, 4
+local width, pageSize, rowHeight, panelHeight = 392, 4, 48, 338
 local panel, mailboxOpen, cache, bagsChanged
 local page = 1
 local highlighted
@@ -48,6 +48,10 @@ local function selectRow(row)
     if ns.InCombat() or not panel or not read(panel, "IsVisible", "boolean") then return end
     if not cache or activeCache() ~= cache then ns.RefreshMail(); return end
     clearSelection()
+    if row.status == "reserve-held" then
+        call(panel.notice, "SetText", "")
+        return
+    end
     local item = matchingSlot(readBags(), row)
     if item then highlighted = slots.Highlight(panel.overlay, item) end
     call(panel.notice, "SetText", highlighted and "" or L.mailSlotUnavailable)
@@ -60,18 +64,28 @@ local function selectRow(row)
     end
 end
 
-local function makeRow(frame, index)
+local function makeRow(frame, previous)
     local row = ns.Read(CreateFrame, "table", "Button", nil, frame)
     if not row then return end
-    call(row, "SetPoint", "TOPLEFT", frame, "TOPLEFT", 8, -51 - (index - 1) * 51)
-    call(row, "SetSize", width - 16, 48)
+    if previous then call(row, "SetPoint", "TOPLEFT", previous, "BOTTOMLEFT", 0, -3)
+    else call(row, "SetPoint", "TOPLEFT", frame, "TOPLEFT", 8, -51) end
+    call(row, "SetSize", width - 16, rowHeight)
     call(row, "SetHighlightTexture", "Interface\\Buttons\\UI-Listbox-Highlight2", "ADD")
     row.title = label(row, "GameFontNormal", 5, -3, false)
     row.detail = label(row, "GameFontHighlightSmall", 5, -18, false)
     row.bags = label(row, "GameFontHighlightSmall", 5, -32, false)
-    if not (row.title and row.detail and row.bags and slots.Paint(row, 0.16, 0.19, 0.22, 1)) then return end
+    row.context = label(row, "GameFontHighlightSmall", 5, -46, true)
+    if not (row.title and row.detail and row.bags and row.context and slots.Paint(row, 0.16, 0.19, 0.22, 1)) then return end
     call(row, "SetScript", "OnClick", function() if row.item then selectRow(row.item) end end)
     return row
+end
+
+local function footerLabel(frame, x, y, wrap)
+    local text = label(frame, "GameFontHighlightSmall", x, 0, wrap)
+    call(text, "ClearAllPoints")
+    call(text, "SetPoint", "TOPLEFT", frame, "BOTTOMLEFT", x, y)
+    call(text, "SetPoint", "TOPRIGHT", frame, "BOTTOMRIGHT", -x, y)
+    return text
 end
 
 local function editBox(frame)
@@ -80,7 +94,7 @@ local function editBox(frame)
     call(edit, "Hide")
     if not call(edit, "SetAutoFocus", false) then return end
     call(edit, "SetSize", 239, 22)
-    call(edit, "SetPoint", "TOPRIGHT", frame, "TOPRIGHT", -11, -285)
+    call(edit, "SetPoint", "TOPRIGHT", frame, "BOTTOMRIGHT", -11, 53)
     call(edit, "SetScript", "OnEditFocusGained", function(self) call(self, "HighlightText") end)
     local function release(self) call(self, "ClearFocus") end
     call(edit, "SetScript", "OnEscapePressed", release)
@@ -111,19 +125,19 @@ local function build(mailbox)
     if not frame then return end
     call(frame, "Hide")
     if not call(frame, "SetPoint", "TOPLEFT", mailbox, "TOPRIGHT", 4, -12) then return end
-    call(frame, "SetSize", width, 338)
+    call(frame, "SetSize", width, panelHeight)
     call(frame, "SetClampedToScreen", true)
     call(frame, "SetFrameStrata", "DIALOG")
     if not slots.Paint(frame, 0.08, 0.11, 0.14, 0.98) then return end
     local title = label(frame, "GameFontNormal", 10, -9, false)
     local intro = label(frame, "GameFontHighlightSmall", 10, -27, true)
-    frame.notice = label(frame, "GameFontHighlightSmall", 10, -259, true)
+    frame.notice = footerLabel(frame, 10, 79, true)
     if not (title and intro and frame.notice) then return end
     call(title, "SetText", L.mail)
     call(intro, "SetText", L.mailIntro)
     frame.rows = {}
     for i = 1, pageSize do
-        frame.rows[i] = makeRow(frame, i)
+        frame.rows[i] = makeRow(frame, frame.rows[i - 1])
         if not frame.rows[i] then return end
     end
     frame.previous = pageButton(frame, "BOTTOMLEFT", 8, L.mailPrevious, -1)
@@ -132,7 +146,7 @@ local function build(mailbox)
     frame.overlay = slots.HighlightOverlay(frame)
     frame.recipient = editBox(frame)
     if frame.recipient then
-        frame.copy = label(frame, "GameFontHighlightSmall", 10, -289, false)
+        frame.copy = footerLabel(frame, 10, 49, false)
         call(frame.copy, "SetText", L.mailCopy)
         call(frame.copy, "Hide")
     end
@@ -149,15 +163,38 @@ local function bagCounts()
     return counts, bags.completeness == "complete"
 end
 
+local function contextText(item)
+    local lines = {}
+    if item.keepNote then lines[#lines + 1] = string.format(L.mailKeepNote, item.keepNote)
+    elseif item.keepReason then lines[#lines + 1] = L.mailKeepReasons[item.keepReason] end
+    if item.neededByPlan ~= nil then
+        lines[#lines + 1] = item.planName and string.format(L.mailPlanNeed, item.planName, item.neededByPlan)
+            or string.format(L.mailUnnamedPlanNeed, item.neededByPlan)
+    end
+    if item.sentFromBags then lines[#lines + 1] = string.format(L.mailSentFromBags, item.sentFromBags) end
+    return table.concat(lines, "\n")
+end
+
 local function render(row, item, counts, complete)
     row.item = item
-    if not item then call(row, "Hide"); return end
+    if not item then call(row, "Hide"); return 0 end
     local count = counts and (counts[item.itemId] or 0)
     local live = count and string.format(complete and L.mailBagCount or L.mailBagPartial, count) or L.mailBagUnknown
+    local detail = item.status == "reserve-held" and string.format(L.mailReserveRow, item.quantity)
+        or string.format(L.mailRow, item.quantity, item.destination, L.mailStatuses[item.status])
+    local context = contextText(item)
     call(row.title, "SetText", item.name)
-    call(row.detail, "SetText", string.format(L.mailRow, item.quantity, item.destination, L.mailStatuses[item.status]))
+    call(row.detail, "SetText", detail)
     call(row.bags, "SetText", live)
+    call(row.context, "SetText", context)
     call(row, "Show")
+    local extra = 0
+    if context ~= "" then
+        local height = read(row.context, "GetStringHeight", "number")
+        extra = height and height > 0 and math.ceil(height) or 96
+    end
+    call(row, "SetHeight", rowHeight + extra)
+    return extra
 end
 
 function ns.RefreshMail()
@@ -179,7 +216,11 @@ function ns.RefreshMail()
     local counts, complete
     if #items > 0 then counts, complete = bagCounts() end
     page = math.max(1, math.min(page, math.ceil(#items / pageSize)))
-    for i, row in ipairs(panel.rows) do render(row, items[(page - 1) * pageSize + i], counts, complete) end
+    local height = panelHeight
+    for i, row in ipairs(panel.rows) do
+        height = height + render(row, items[(page - 1) * pageSize + i], counts, complete)
+    end
+    call(panel, "SetHeight", height)
     call(panel.notice, "SetText", not cache and L.mailUnavailable or #items == 0 and L.mailEmpty or "")
     call(panel.previous, "SetShown", page > 1)
     call(panel.next, "SetShown", page * pageSize < #items)

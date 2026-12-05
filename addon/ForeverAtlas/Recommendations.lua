@@ -469,17 +469,33 @@ function ns.CachedTargets()
 end
 
 local mailKeys = { destination = true, itemId = true, name = true, quantity = true, status = true }
+local mailV2Keys = { destination = true, itemId = true, name = true, quantity = true, status = true,
+    keepReason = true, keepNote = true, planName = true, neededByPlan = true, sentFromBags = true }
 local mailStatuses = { ready = true, bound = true, ["binding-unknown"] = true }
+local mailKeepReasons = { rule = true, reserve = true, restock = true }
+
+local function validMailDetails(row, status)
+    local keep = row.keepReason
+    if ns.IsSecret(keep) or (keep ~= nil and not mailKeepReasons[ns.Value(keep, "string")])
+        or (status == "reserve-held" and keep ~= "reserve") then return false end
+    return not ns.IsSecret(row.keepNote) and (row.keepNote == nil or (keep == "reserve" and connectorText(row.keepNote, 111)))
+        and optionalInt(row, "neededByPlan", 0, maxSafeInteger) and not ns.IsSecret(row.planName)
+        and (row.planName == nil or (row.neededByPlan ~= nil and connectorText(row.planName, 64)))
+        and optionalInt(row, "sentFromBags", 1, maxSafeInteger)
+end
+
 local function validateMail(raw)
     local data = shape(raw, connectorKeys)
-    if not data or not ns.Integer(data.schema, 1, 1) then return end
+    local schema = data and ns.Integer(data.schema, 1, 2)
+    if not schema then return end
     local seen = {}
     local valid = validateConnector(data, function(row)
-        if not shape(row, mailKeys) then return false end
+        if not shape(row, schema == 1 and mailKeys or mailV2Keys) then return false end
         local id = ns.Integer(row.itemId, 1, 2147483647)
         local status = ns.Value(row.status, "string")
-        if not id or not status or not mailStatuses[status] or not ns.Integer(row.quantity, 1, maxSafeInteger)
-            or not connectorText(row.destination, 120) or not connectorText(row.name, 180) then return false end
+        if not id or not status or not (mailStatuses[status] or (schema == 2 and status == "reserve-held"))
+            or not ns.Integer(row.quantity, 1, maxSafeInteger) or not connectorText(row.destination, 120)
+            or not connectorText(row.name, 180) or (schema == 2 and not validMailDetails(row, status)) then return false end
         local key = status .. ":" .. id
         if seen[key] then return false end
         seen[key] = true
