@@ -9,6 +9,7 @@ import { WorkspaceDeletion } from '../Workspaces/Workspace/Deletion/WorkspaceDel
 import { Box, Button, Typography } from '@mui/material';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { UploadImport } from '../Accounts/Import/Upload/UploadImport';
+import { SyndicatorImport } from '../Accounts/Import/Syndicator/SyndicatorImport';
 import { LoadDemoButton } from '../Accounts/Import/Demo/LoadDemoButton';
 import { LoadWorkshopDemoButton } from '../Workshop/Demo/Load/LoadWorkshopDemoButton';
 import { ImportHistoryList } from '../Accounts/Import/History/ImportHistoryList';
@@ -35,6 +36,9 @@ export const SettingsPage = () => {
                 <Box><Button component={RouterLink} to='/welcome'>Open setup wizard</Button></Box>
                 <Typography color='text.secondary'>Import the SavedVariables file written by the ForeverAtlas addon. You see a preview before anything is recorded.</Typography>
                 <UploadImport key={workspaceId} workspaceId={workspaceId} />
+            </Section>
+            <Section title='Syndicator inventory'>
+                <SyndicatorImport key={workspaceId} workspaceId={workspaceId} />
             </Section>
             <Section title='Demo'>
                 <Typography color='text.secondary'>Loads clearly labelled sample characters into a separate demo workspace.</Typography>
