@@ -39,6 +39,9 @@ public static class WorkspaceImportSections
     public const string Characters = "characters";
     public const string ItemCatalog = "itemCatalog";
     public const string WorldBuffTimers = "worldBuffTimers";
+
+    /// <summary>Loot log observations. A new-workspace import restores them with the account snapshots; only a merge names them, as not merged (ADR 0161).</summary>
+    public const string LootLog = "lootLog";
     public const string DropTargets = "dropTargets";
     public const string GearSets = "gearSets";
     public const string RestockProfiles = "restockProfiles";

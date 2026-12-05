@@ -30,7 +30,7 @@ export interface MergePreview {
 }
 
 interface MergeResult {
-    sections: { section: string; entries: number }[];
+    sections: { section: string; entries: number; skipped: number }[];
     warnings: { code: string; count: number }[];
     notMergedSections: string[];
 }
@@ -117,10 +117,15 @@ export const WorkspaceMergeReview = ({ workspace, content, preview, onClose }: W
             <Stack spacing={1} alignItems='flex-start' component='section' aria-label={merging.done}>
                 <Alert severity='success' role='status'>{merging.done}</Alert>
                 <Box component='ul' sx={{ m: 0, pl: 3 }}>
-                    {result.sections.map(entry => (
+                    {result.sections.filter(entry => entry.entries > 0).map(entry => (
                         <li key={entry.section}>{format.fill(merging.merged, { section: sectionName(entry.section), count: entry.entries })}</li>
                     ))}
                 </Box>
+                {result.sections.filter(entry => entry.skipped > 0).map(entry => (
+                    <Alert key={entry.section} severity='warning'>
+                        {format.fill(merging.skipped, { section: sectionName(entry.section), count: entry.skipped })}
+                    </Alert>
+                ))}
                 {warnings(result.warnings)}
                 {notMerged(result.notMergedSections)}
                 <Button onClick={onClose}>{text.cancel}</Button>

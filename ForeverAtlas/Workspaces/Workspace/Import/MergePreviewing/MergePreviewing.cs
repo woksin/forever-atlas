@@ -5,6 +5,10 @@ using ForeverAtlas.Collections.Goals.Progress;
 using ForeverAtlas.Goals.Gold.Progress;
 using ForeverAtlas.Goals.Tree;
 using ForeverAtlas.Market.Providers;
+using ForeverAtlas.Notifications.Delivery.GoalDeadline;
+using ForeverAtlas.Notifications.Delivery.Preferences;
+using ForeverAtlas.Settings.Accessibility.Preferences;
+using ForeverAtlas.Today.Preferences.Setting;
 using ForeverAtlas.Workspaces.Workspace.Exporting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -23,11 +27,13 @@ public record PreviewWorkspaceMerge(WorkspaceId WorkspaceId, [property: NotAudit
     [Unprotected("Preview is advisory and appends no events; the merge compares the file to the workspace again.")]
     public async Task<Result<WorkspaceMergePreview, ValidationResult>> Provide(
         WorkspaceContents? contents, WorkspaceMergeLedger? ledger, GoalTree? tree, GoldGoalBook? goldGoals, CollectionGoalBook? collectionGoals,
+        NotificationDeliveryPreferences? delivery, PlanningPreferences? planning, AccessibilityPreferences? accessibility, GoalDeadlineLead? deadlineLead,
         ForeverAtlasDbContext db, IReadModels rm, TimeProvider clock,
         IOptions<JsonOptions> json, MarketProviderRegistry providers, CancellationToken cancellationToken)
     {
         var (merge, refusal) = await WorkspaceMerge.ReadAsync(
-            WorkspaceId, Content, new(contents, ledger, tree, goldGoals, collectionGoals), new WorkspaceExportReader(db, rm, clock),
+            WorkspaceId, Content, new(contents, ledger, tree, goldGoals, collectionGoals, delivery, planning, accessibility, deadlineLead),
+            new WorkspaceExportReader(db, rm, clock),
             json.Value.JsonSerializerOptions, providers, cancellationToken);
         if (merge is null) return ValidationResult.Error(refusal!, [nameof(Content)]);
 

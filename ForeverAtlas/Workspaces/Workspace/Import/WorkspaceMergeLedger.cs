@@ -15,15 +15,14 @@ public record WorkspaceExportMerged(string Fingerprint, WorkspaceMergedSection[]
 /// <param name="Section">Stable section code, see <see cref="WorkspaceImportSections"/>.</param>
 /// <param name="Choice">What the player chose for the section.</param>
 /// <param name="Entries">How many entries the merge wrote.</param>
-/// <param name="Skipped">How many chosen entries were left out, for example for want of a character. While this is not zero the section can be merged again.</param>
+/// <param name="Skipped">How many chosen entries were left out, for example for want of a character. They are not merged later from this file: the player adds them by hand, or merges a new export.</param>
 public record WorkspaceMergedSection(string Section, WorkspaceMergeChoice Choice, int Entries, int Skipped = 0);
 
 /// <summary>A file that was merged into the workspace.</summary>
 /// <param name="Fingerprint">SHA-256 of the file's text.</param>
-/// <param name="Sections">The sections that were merged with nothing left out. These are not merged again.</param>
+/// <param name="Sections">The sections a merge of the file wrote an entry for. These are closed for the file and are not merged again.</param>
 /// <param name="MergedAt">When the file was last merged.</param>
-/// <param name="Merges">How many merges of the file wrote something. It is part of the ids a later merge derives.</param>
-public record WorkspaceMergedFile(string Fingerprint, string[] Sections, DateTimeOffset MergedAt, int Merges = 1);
+public record WorkspaceMergedFile(string Fingerprint, string[] Sections, DateTimeOffset MergedAt);
 
 /// <summary>
 /// Which export files were merged into a workspace, newest last. The merge reads it to make a repeated merge of the
@@ -38,21 +37,18 @@ public record WorkspaceMergeLedger(WorkspaceId Id, WorkspaceMergedFile[] Files)
     public static WorkspaceMergeLedger Reduce(WorkspaceExportMerged merged, WorkspaceMergeLedger? current, EventContext context)
     {
         current ??= new(new(Guid.Parse(context.EventSourceId.Value)), []);
-        // A section that left entries out stays open, so those entries can be merged once what they wait for is there.
-        var sections = merged.Sections.Where(section => section.Skipped == 0).Select(section => section.Section).ToArray();
+        // One written entry closes the section for the file, also when other entries of it were left out: there is no
+        // partial retry, so an id derived from the file is only ever written once. A section that wrote nothing stays open.
+        var sections = merged.Sections.Where(section => section.Entries > 0).Select(section => section.Section).ToArray();
         var earlier = current.Files.FirstOrDefault(file => file.Fingerprint == merged.Fingerprint);
-        var file = new WorkspaceMergedFile(merged.Fingerprint, [.. (earlier?.Sections ?? []).Union(sections, StringComparer.Ordinal)], context.Occurred, (earlier?.Merges ?? 0) + 1);
+        var file = new WorkspaceMergedFile(merged.Fingerprint, [.. (earlier?.Sections ?? []).Union(sections, StringComparer.Ordinal)], context.Occurred);
         return current with { Files = [.. current.Files.Where(other => other.Fingerprint != merged.Fingerprint).Append(file).TakeLast(MaximumFiles)] };
     }
 
     public static WorkspaceMergeLedger? Reduce(WorkspaceDeleted deleted, WorkspaceMergeLedger? current) =>
         current is null ? null : current with { Files = [] };
 
-    /// <summary>How many earlier merges of a file wrote something to this workspace.</summary>
-    /// <param name="fingerprint">The file's fingerprint.</param>
-    public int MergesOf(string fingerprint) => Files.FirstOrDefault(file => file.Fingerprint == fingerprint)?.Merges ?? 0;
-
-    /// <summary>Whether a section of a file was merged into this workspace before with nothing left out.</summary>
+    /// <summary>Whether a merge of a file wrote an entry of a section to this workspace before.</summary>
     /// <param name="fingerprint">The file's fingerprint.</param>
     /// <param name="section">The section code.</param>
     public bool Holds(string fingerprint, string section) =>

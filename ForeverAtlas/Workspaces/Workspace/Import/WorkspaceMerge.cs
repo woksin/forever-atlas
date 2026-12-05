@@ -9,7 +9,11 @@ using ForeverAtlas.Goals.Tree;
 using ForeverAtlas.Inventory.MailRouting;
 using ForeverAtlas.Market.Deals.Preferences;
 using ForeverAtlas.Market.Providers;
+using ForeverAtlas.Notifications.Delivery.GoalDeadline;
+using ForeverAtlas.Notifications.Delivery.Preferences;
 using ForeverAtlas.Progression.Gear.GearSets;
+using ForeverAtlas.Settings.Accessibility.Preferences;
+using ForeverAtlas.Today.Preferences.Setting;
 using ForeverAtlas.Workspaces.Workspace.Exporting;
 
 namespace ForeverAtlas.Workspaces.Workspace.Import;
@@ -29,7 +33,10 @@ public enum WorkspaceMergeChoice
     /// <summary>Settings: add what the workspace does not have and keep its own where the two differ.</summary>
     KeepCurrent = 3,
 
-    /// <summary>Settings: add what the workspace does not have and take the file's where the two differ.</summary>
+    /// <summary>
+    /// Settings: add what the workspace does not have and take the file's where the two differ. Offered only for a
+    /// setting the merge command reads as a guarded model, so the workspace's value cannot change unseen before the append.
+    /// </summary>
     TakeIncoming = 4
 }
 
@@ -58,16 +65,13 @@ public static class WorkspaceMergeWarnings
 
     /// <summary>The file has characters without an account alias, so they cannot be matched to the workspace's.</summary>
     public const string FileCharacterWithoutAccount = "mergeFileCharacterWithoutAccount";
-
-    /// <summary>An account's world buff timer log would hold more events than it keeps, so the oldest would be dropped unseen.</summary>
-    public const string WorldBuffTimersOverCap = "mergeWorldBuffTimersOverCap";
 }
 
 /// <summary>
 /// What an existing workspace holds, for placing a file's entries among it (ADR 0161).
 /// </summary>
 /// <param name="Workspace">The existing workspace.</param>
-/// <param name="Salt">Added to derived ids: the file's fingerprint and how many merges of it wrote something before, so neither a later file nor a retry lands on an earlier entry's stream.</param>
+/// <param name="Salt">Added to derived ids: the file's fingerprint, so an entry of a later file never lands on an earlier entry's stream. A section is merged from a file once, so the same id is never written twice.</param>
 /// <param name="Characters">The workspace's characters by account alias and source key.</param>
 /// <param name="ItemInfo">Catalog observations the workspace has indexed.</param>
 /// <param name="LootWindowIds">Loot windows the workspace has indexed.</param>
@@ -101,14 +105,26 @@ internal sealed record WorkspaceMergeSeed(
 /// <param name="Tree">The workspace's goal tree.</param>
 /// <param name="GoldGoals">The workspace's open gold goals.</param>
 /// <param name="CollectionGoals">The workspace's collection goals.</param>
+/// <param name="Delivery">The workspace's notification delivery settings.</param>
+/// <param name="Planning">The workspace's planning preferences.</param>
+/// <param name="Accessibility">The workspace's accessibility preferences.</param>
+/// <param name="DeadlineLead">The workspace's goal deadline lead.</param>
 internal sealed record WorkspaceMergeGuards(
-    WorkspaceContents? Contents, WorkspaceMergeLedger? Ledger, GoalTree? Tree, GoldGoalBook? GoldGoals, CollectionGoalBook? CollectionGoals)
+    WorkspaceContents? Contents, WorkspaceMergeLedger? Ledger, GoalTree? Tree, GoldGoalBook? GoldGoals, CollectionGoalBook? CollectionGoals,
+    NotificationDeliveryPreferences? Delivery, PlanningPreferences? Planning, AccessibilityPreferences? Accessibility, GoalDeadlineLead? DeadlineLead)
 {
-    /// <summary>The goals as these models hold them, in place of what the advisory read of the workspace found.</summary>
+    /// <summary>
+    /// The goals and the workspace-wide settings as these models hold them, in place of what the advisory read of
+    /// the workspace found. Only a setting taken from here offers to replace the workspace's value with the file's.
+    /// </summary>
     /// <param name="live">The workspace as the export reader describes it.</param>
-    /// <returns>The same workspace with its three goal sections taken from the guarded models.</returns>
+    /// <returns>The same workspace with its goal sections and guarded settings taken from the guarded models.</returns>
     public WorkspaceExport Over(WorkspaceExport live) => live with
     {
+        NotificationDelivery = Delivery is null ? null : NotificationDeliveryExport.From(Delivery),
+        PlanningPreferences = PlanningPreferencesExport.From(Planning),
+        AccessibilityPreferences = AccessibilityPreferencesExport.From(Accessibility),
+        GoalDeadlineLead = GoalDeadlineLeadExport.From(DeadlineLead),
         GoldGoals = [.. (GoldGoals?.Goals ?? []).OrderBy(goal => goal.SetAt).ThenBy(goal => goal.Id.Value).Select(GoldGoalExport.From)],
         CollectionGoals = [.. (CollectionGoals?.Targets ?? []).OrderBy(target => target.Kind).ThenBy(target => target.CollectibleId.Value).Select(CollectionGoalExport.From)],
         AccountGoals = [.. (Tree?.Goals ?? []).OrderBy(goal => goal.DefinedAt).ThenBy(goal => goal.Id.Value).Select(AccountGoalExport.From)]
@@ -134,7 +150,11 @@ internal sealed class WorkspaceMerge
     const char Separator = '\u001f';
     static readonly WorkspaceMergeChoice[] _observed = [WorkspaceMergeChoice.Skip, WorkspaceMergeChoice.Import];
     static readonly WorkspaceMergeChoice[] _entries = [WorkspaceMergeChoice.Skip, WorkspaceMergeChoice.AddNew];
-    static readonly WorkspaceMergeChoice[] _settings = [WorkspaceMergeChoice.Skip, WorkspaceMergeChoice.KeepCurrent, WorkspaceMergeChoice.TakeIncoming];
+    // A setting the comparison reads as an advisory snapshot only adds what the workspace lacks: replacing a value
+    // that may have changed since it was read would overwrite an edit unseen.
+    static readonly WorkspaceMergeChoice[] _settings = [WorkspaceMergeChoice.Skip, WorkspaceMergeChoice.KeepCurrent];
+    // The workspace's value comes from a model the merge command guards (see WorkspaceMergeGuards), so it can be replaced.
+    static readonly WorkspaceMergeChoice[] _guardedSettings = [WorkspaceMergeChoice.Skip, WorkspaceMergeChoice.KeepCurrent, WorkspaceMergeChoice.TakeIncoming];
 
     readonly WorkspaceId _workspace;
     readonly WorkspaceImportDocument _document;
@@ -180,11 +200,15 @@ internal sealed class WorkspaceMerge
     public string[] UnknownSections => _document.UnknownSections;
 
     /// <summary>
-    /// Sections the file holds that a new-workspace import restores and a merge does not take in this version: planned
-    /// week blocks, and character links, dismissed link suggestions and archived characters.
+    /// Sections the file holds that a new-workspace import restores and a merge does not take in this version: the
+    /// observation logs a workspace keeps a fixed number of events of (world buff timers and the loot log; these come
+    /// in again through the SavedVariables import), planned week blocks, and character links, dismissed link
+    /// suggestions and archived characters.
     /// </summary>
     public string[] NotMergedSections =>
     [
+        .. _file.AccountExports.Any(account => account.WorldBuffTimers?.Events?.Any() == true) ? new[] { WorkspaceImportSections.WorldBuffTimers } : [],
+        .. _file.AccountExports.Any(account => account.LootLog is { Windows.Length: > 0 }) ? new[] { WorkspaceImportSections.LootLog } : [],
         .. _file.WeekBlocks is { Length: > 0 } ? new[] { WorkspaceImportSections.WeekBlocks } : [],
         .. _file.CharacterIdentityDecisions is { Links.Length: > 0 } or { Dismissed.Length: > 0 } or { Archived.Length: > 0 }
             ? new[] { WorkspaceImportSections.CharacterIdentityDecisions } : []
@@ -197,7 +221,7 @@ internal sealed class WorkspaceMerge
     public WorkspaceMergeSection[] Sections =>
     [
         .. _parts.Select(part => new WorkspaceMergeSection(part.Section, part.New, part.Identical, part.Conflicting, part.Choices, Suggested(part),
-            Held(part), part.Blocked || part.Over))
+            Held(part), part.Blocked))
     ];
 
     /// <summary>
@@ -283,7 +307,6 @@ internal sealed class WorkspaceMerge
         _ when !part.Choices.Contains(choice) => $"The section \"{part.Section}\" cannot be merged that way. Nothing was merged.",
         _ when Held(part) => $"The section \"{part.Section}\" of this file was merged into this workspace before. Skip it to merge the rest.",
         { Blocked: true } => $"The section \"{part.Section}\" cannot be merged into this workspace. Skip it to merge the rest.",
-        { Over: true } => $"The section \"{part.Section}\" would hold more entries for one account than a workspace keeps. Skip it to merge the rest.",
         _ when part.Live + part.New > part.Cap =>
             $"The section \"{part.Section}\" would hold {part.Live + part.New} entries, and a workspace holds at most {part.Cap}. Skip it to merge the rest.",
         _ => null
@@ -291,19 +314,19 @@ internal sealed class WorkspaceMerge
 
     WorkspaceMergePlan? Build(Draft draft, List<(string Section, WorkspaceMergeChoice Choice)> chosen, MarketProviderRegistry? providers, out string? refusal)
     {
-        // Every merge of a file that wrote something is counted, and the count is part of every id this merge derives.
-        // A retry of a section that left entries out therefore never lands on a stream an earlier merge wrote.
-        var salt = $"{_document.Fingerprint}#{_ledger?.MergesOf(_document.Fingerprint) ?? 0}";
-        // A snapshot is one batch to the account importer. The file, the merge and the parts merged name the batch, so
-        // neither a later merge of another part of the same snapshot nor a later export lands on this batch's stream.
+        // The file's fingerprint is part of every id this merge derives. A section that wrote an entry is closed for
+        // the file (see the ledger), so an id derived from a file is written once and never again.
+        var salt = _document.Fingerprint;
+        // A snapshot is one batch to the account importer. The file and the parts merged name the batch, so neither a
+        // later merge of the other part of the same snapshot nor a later export lands on this batch's stream.
         var observed = string.Join('+', chosen.Select(section => section.Section).Where(code =>
-            code is WorkspaceImportSections.Characters or WorkspaceImportSections.ItemCatalog or WorkspaceImportSections.WorldBuffTimers));
+            code is WorkspaceImportSections.Characters or WorkspaceImportSections.ItemCatalog));
         var export = draft.Export with
         {
             AccountExports =
             [
                 .. draft.Export.AccountExports
-                    .Where(account => account.Characters.Any() || account.Items is { Length: > 0 } || account.WorldBuffTimers is not null)
+                    .Where(account => account.Characters.Any() || account.Items is { Length: > 0 })
                     .Select(account => account with { BatchId = $"merge:{salt}:{observed}:{account.BatchId}" })
             ]
         };
@@ -427,7 +450,7 @@ internal sealed class WorkspaceMerge
         _ when part.Blocked || Held(part) || part.Live + part.New > part.Cap => WorkspaceMergeChoice.Skip,
         _ when part.Choices == _observed && part.New + part.Conflicting > 0 => WorkspaceMergeChoice.Import,
         _ when part.Choices == _entries && part.New > 0 => WorkspaceMergeChoice.AddNew,
-        _ when part.Choices == _settings && part.New > 0 => WorkspaceMergeChoice.KeepCurrent,
+        _ when (part.Choices == _settings || part.Choices == _guardedSettings) && part.New > 0 => WorkspaceMergeChoice.KeepCurrent,
         _ => WorkspaceMergeChoice.Skip
     };
 
@@ -450,8 +473,7 @@ internal sealed class WorkspaceMerge
 
     void Rows<T>(
         string section, WorkspaceMergeChoice[] choices, IEnumerable<T>? incoming, IEnumerable<T>? live, Func<T, Side, string> key, Func<T, Side, string> content,
-        Action<Draft, T[]> write, int cap = int.MaxValue, Action<List<Matched<T>>>? matched = null, bool blocked = false,
-        Func<List<Matched<T>>, bool>? over = null)
+        Action<Draft, T[]> write, int cap = int.MaxValue, Action<List<Matched<T>>>? matched = null, bool blocked = false)
         where T : class
     {
         if (incoming is null) return;
@@ -461,14 +483,14 @@ internal sealed class WorkspaceMerge
         matched?.Invoke(rows);
         _parts.Add(new(
             section, choices, rows.Count(row => row.State == RowState.New), rows.Count(row => row.State == RowState.Identical),
-            rows.Count(row => row.State == RowState.Conflicting), held.Length, cap, blocked, over?.Invoke(rows) ?? false,
+            rows.Count(row => row.State == RowState.Conflicting), held.Length, cap, blocked,
             (draft, choice) => write(draft, [.. rows.Where(row => Taken(row.State, choice)).Select(row => row.Row)])));
     }
 
     // One entry for the whole workspace: new when the workspace never set it.
-    void One<T>(string section, T? incoming, T? live, Func<T, object> compared, Action<Draft, T> write)
+    void One<T>(string section, WorkspaceMergeChoice[] choices, T? incoming, T? live, Func<T, object> compared, Action<Draft, T> write)
         where T : class =>
-        Rows(section, _settings, incoming is null ? null : new[] { incoming }, live is null ? [] : new[] { live }, (_, _) => string.Empty,
+        Rows(section, choices, incoming is null ? null : new[] { incoming }, live is null ? [] : new[] { live }, (_, _) => string.Empty,
             (row, _) => Setting(compared(row)), (draft, taken) => write(draft, taken[0]));
 
     void Compare()
@@ -485,10 +507,6 @@ internal sealed class WorkspaceMerge
             account.Characters.Select(character => new CharacterRow(index, account.AccountAlias.Value, character)));
         static IEnumerable<ItemRow> Items(WorkspaceExport export) => export.AccountExports.SelectMany((account, index) =>
             (account.Items ?? []).Select(item => new ItemRow(index, item)));
-        static IEnumerable<TimerRow> Timers(WorkspaceExport export) => export.AccountExports.SelectMany((account, index) =>
-            (account.WorldBuffTimers?.Events ?? []).Select(timer => new TimerRow(index, account.AccountAlias.Value, timer)))
-            // The log keeps one event per source and record id, so a repeated key is the same event read again.
-            .DistinctBy(row => (row.Alias, row.Timer.Source, row.Timer.RecordId));
 
         // A character without an account alias is exported under a stand-in alias that names its workspace, and the
         // account importer would make a second character of it. Characters are then not merged at all.
@@ -509,21 +527,8 @@ internal sealed class WorkspaceMerge
         Rows(WorkspaceImportSections.ItemCatalog, _observed, Items(_file), Items(_live),
             (row, _) => row.Item.ItemId.ToString(System.Globalization.CultureInfo.InvariantCulture), (row, _) => Observation(row.Item),
             (draft, taken) => Accounts(draft, taken, row => row.Account, (account, rows) => account with { Items = [.. rows.Select(row => row.Item)] }));
-        // A timer event has no version of its own: an account's log holds its source and record id or it does not,
-        // and the log keeps the event it already has. The log keeps a fixed number of events per account and drops the
-        // oldest past it, so a merge that would go past it for any account is refused rather than lose events unseen.
-        var liveTimers = Timers(_live).GroupBy(row => row.Alias, StringComparer.Ordinal).ToDictionary(account => account.Key, account => account.Count(), StringComparer.Ordinal);
-        Rows(WorkspaceImportSections.WorldBuffTimers, _observed, Timers(_file), Timers(_live),
-            (row, _) => Text(row.Alias, row.Timer.Source, row.Timer.RecordId), (_, _) => string.Empty,
-            (draft, taken) => Accounts(draft, taken, row => row.Account,
-                (account, rows) => account with { WorldBuffTimers = new(rows.Select(row => row.Timer).ToArray()) }),
-            over: rows =>
-            {
-                var accountsOver = rows.Where(row => row.State == RowState.New).GroupBy(row => row.Row.Alias, StringComparer.Ordinal)
-                    .Count(account => liveTimers.GetValueOrDefault(account.Key) + account.Count() > ExportedWorldBuffTimers.MaximumEvents);
-                if (accountsOver > 0) _warnings.Add(new(WorkspaceMergeWarnings.WorldBuffTimersOverCap, accountsOver));
-                return accountsOver > 0;
-            });
+        // World buff timers and the loot log are not merged in this version: a workspace keeps a fixed number of
+        // their events per account, and the SavedVariables import brings them in again (see NotMergedSections).
 
         static void Accounts<T>(Draft draft, T[] taken, Func<T, int> account, Func<AccountExport, T[], AccountExport> put)
         {
@@ -582,7 +587,7 @@ internal sealed class WorkspaceMerge
                 };
             }, Market.Deals.Preferences.DealPreferences.MaximumExcludedItems + 1);
 
-        One(WorkspaceImportSections.NotificationDelivery, _file.NotificationDelivery, _live.NotificationDelivery, delivery => delivery,
+        One(WorkspaceImportSections.NotificationDelivery, _guardedSettings, _file.NotificationDelivery, _live.NotificationDelivery, delivery => delivery,
             (draft, delivery) => draft.Export = draft.Export with { NotificationDelivery = delivery });
     }
 
@@ -657,9 +662,9 @@ internal sealed class WorkspaceMerge
             (entry, _) => Text(entry.MarketKey, entry.ItemId), (entry, _) => Text(entry.AlertBelowCopper, entry.AlertAboveCopper),
             (draft, taken) => draft.Export = draft.Export with { Watchlist = taken }, WorkspaceImportLimits.MaxWatchlistEntries);
 
-        One(WorkspaceImportSections.PriceSourcePreferences, _file.PriceSourcePreferences, _live.PriceSourcePreferences, sources => sources,
+        One(WorkspaceImportSections.PriceSourcePreferences, _settings, _file.PriceSourcePreferences, _live.PriceSourcePreferences, sources => sources,
             (draft, sources) => draft.Export = draft.Export with { PriceSourcePreferences = sources });
-        One(WorkspaceImportSections.PlanningPreferences, _file.PlanningPreferences, _live.PlanningPreferences, planning => planning with { SetAt = default },
+        One(WorkspaceImportSections.PlanningPreferences, _guardedSettings, _file.PlanningPreferences, _live.PlanningPreferences, planning => planning with { SetAt = default },
             (draft, planning) => draft.Export = draft.Export with { PlanningPreferences = planning });
 
         Rows(WorkspaceImportSections.LevelingPreferences, _settings, _file.LevelingPreferences, _live.LevelingPreferences,
@@ -667,9 +672,9 @@ internal sealed class WorkspaceMerge
             (preference, _) => Text(preference.Style, preference.AvoidPvp, preference.Solo, preference.Horizon),
             (draft, taken) => draft.Export = draft.Export with { LevelingPreferences = taken });
 
-        One(WorkspaceImportSections.AccessibilityPreferences, _file.AccessibilityPreferences, _live.AccessibilityPreferences, accessibility => accessibility,
+        One(WorkspaceImportSections.AccessibilityPreferences, _guardedSettings, _file.AccessibilityPreferences, _live.AccessibilityPreferences, accessibility => accessibility,
             (draft, accessibility) => draft.Export = draft.Export with { AccessibilityPreferences = accessibility });
-        One(WorkspaceImportSections.GoalDeadlineLead, _file.GoalDeadlineLead, _live.GoalDeadlineLead, lead => lead,
+        One(WorkspaceImportSections.GoalDeadlineLead, _guardedSettings, _file.GoalDeadlineLead, _live.GoalDeadlineLead, lead => lead,
             (draft, lead) => draft.Export = draft.Export with { GoalDeadlineLead = lead });
 
         Rows(WorkspaceImportSections.SectionSourcePreferences, _settings, _file.SectionSourcePreferences, _live.SectionSourcePreferences,
@@ -681,14 +686,12 @@ internal sealed class WorkspaceMerge
         where T : class;
 
     sealed record Part(
-        string Section, WorkspaceMergeChoice[] Choices, int New, int Identical, int Conflicting, int Live, int Cap, bool Blocked, bool Over,
+        string Section, WorkspaceMergeChoice[] Choices, int New, int Identical, int Conflicting, int Live, int Cap, bool Blocked,
         Action<Draft, WorkspaceMergeChoice> Write);
 
     sealed record CharacterRow(int Account, string Alias, ExportedCharacter Character);
 
     sealed record ItemRow(int Account, Inventory.ItemCatalog.ItemInfoObservation Item);
-
-    sealed record TimerRow(int Account, string Alias, ObservedWorldBuffTimer Timer);
 
     sealed record GearRow(ExportedGearSets Owner, GearSetAddon Source, GearSet[] Sets);
 
