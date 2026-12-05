@@ -6,3 +6,12 @@ export enum NotificationCategory {
     MarketAlerts = 'market-alerts',
     Undercuts = 'undercuts',
 }
+
+export const notificationCategoryLabel = (category: string): string => {
+    switch (category) {
+        case NotificationCategory.Agenda: return 'Agenda';
+        case NotificationCategory.MarketAlerts: return 'Market alerts';
+        case NotificationCategory.Undercuts: return 'Undercuts';
+        default: return category;
+    }
+};

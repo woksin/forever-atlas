@@ -11,6 +11,8 @@ import { FarmSessionView } from '../Farming/Sessions/Journal/Journal';
 import { CashDirection } from '../Ledger/CashDirection';
 import { categoryLabels } from '../Ledger/labels';
 import { LedgerPeriod } from '../Ledger/Statement/Period/Period';
+import { FiredAlert } from '../Notifications/AlertHistory/Listing/Listing';
+import { notificationCategoryLabel } from '../Notifications/NotificationCategory';
 import { CharacterProfessionRecords } from '../Professions/Matrix/Records/Records';
 import { RecapPeriod } from './recapPeriod';
 
@@ -123,11 +125,15 @@ export const goldBlock = (characters: CharacterDirectoryEntry[], period: RecapPe
     };
 };
 
-export const marketBlock: RecapBlock = {
-    title: 'Market alerts fired',
-    source: 'Market watchlist alert inbox; evaluates current conditions, not a firing log.',
-    empty: true,
-    note: 'An active threshold or a dismissal does not tell us which alerts fired during the week.',
+export const alertsBlock = (alerts: FiredAlert[], inPeriod: InPeriod, formatAt: FormatAt): RecapBlock => {
+    const fired = alerts.filter(alert => inPeriod(alert.firedAt));
+    return {
+        title: 'Alerts fired',
+        source: 'Workspace alert history; browser alerts recorded while Forever Atlas was open.',
+        empty: fired.length === 0,
+        rows: fired.map(alert => `${formatAt(alert.firedAt)} · ${notificationCategoryLabel(alert.kind)} · ${alert.title}: ${alert.detail}`),
+        note: 'Past alerts were not backfilled. Alerts that were not dispatched or could not be saved are not counted.',
+    };
 };
 
 export const cooldownBlock = (records: CharacterProfessionRecords[], inPeriod: InPeriod, formatAt: FormatAt, nameOf: NameOf): RecapBlock => {

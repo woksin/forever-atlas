@@ -8,5 +8,6 @@ export interface NotificationCandidate {
     subjectKey?: string;
     title: string;
     body: string;
+    characterId?: string;
     validUntil?: number;
 }

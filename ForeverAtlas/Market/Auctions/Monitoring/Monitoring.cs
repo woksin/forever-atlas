@@ -19,7 +19,8 @@ public record OwnListing(
     decimal? UnitBuyoutCopper,
     DateTimeOffset? ObservedAt,
     DateTimeOffset? ExpiresAt,
-    bool IsDemo);
+    bool IsDemo,
+    CharacterId CharacterId);
 
 /// <summary>The latest retained snapshot for the same item and market, even if it is not comparable.</summary>
 public record RetainedAsk(string ItemName, long? UnitCopper, DateTimeOffset ObservedAt, ProviderId ProviderId, string FactType, bool IsFixture);
@@ -80,7 +81,7 @@ public record OwnAuction(OwnListing Listing, RetainedAsk? Ask, AuctionComparison
             .Select(row => new OwnListing(
                 $"{character.Id.Value}:{row.listing.AuctionId}:{row.index}", character.Name.Value, row.listing.AuctionId?.ToString(CultureInfo.InvariantCulture),
                 market, row.listing.ItemId, row.listing.Quantity, row.listing.BuyoutCopper,
-                (decimal?)row.listing.BuyoutCopper / row.listing.Quantity, section.ObservedAt, row.listing.ExpiresAt, character.IsDemo));
+                (decimal?)row.listing.BuyoutCopper / row.listing.Quantity, section.ObservedAt, row.listing.ExpiresAt, character.IsDemo, character.Id));
     }
 
     static MarketKey? MarketOf(CharacterDetail character) =>

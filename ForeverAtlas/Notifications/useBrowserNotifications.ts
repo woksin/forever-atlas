@@ -3,6 +3,7 @@
 
 import { useLayoutEffect, useMemo, useReducer, useRef } from 'react';
 import { Guid } from '@cratis/fundamentals';
+import { useRecordAlert } from './AlertHistory/Recording/useRecordAlert';
 import { NotificationCategory } from './NotificationCategory';
 import { browserPermission, isNotificationPreferenceChange, readBrowserPreferences, setCategoryEnabled, setOptIn } from './browserNotificationPreferences';
 import { createDispatcher } from './dispatchNotifications';
@@ -11,7 +12,8 @@ import { createDispatcher } from './dispatchNotifications';
 export const useBrowserNotifications = (workspaceId?: Guid) => {
     const [, refresh] = useReducer((revision: number) => revision + 1, 0);
     const activeWorkspace = useRef<Guid | undefined>(undefined);
-    const announce = useMemo(() => workspaceId && createDispatcher(workspaceId, () => activeWorkspace.current === workspaceId), [workspaceId]);
+    const { record, failedWorkspaces } = useRecordAlert();
+    const announce = useMemo(() => workspaceId && createDispatcher(workspaceId, () => activeWorkspace.current === workspaceId, record), [workspaceId, record]);
 
     useLayoutEffect(() => {
         if (!workspaceId) return;
@@ -31,6 +33,7 @@ export const useBrowserNotifications = (workspaceId?: Guid) => {
     if (!workspaceId || !announce) return null;
     return {
         ...readBrowserPreferences(workspaceId),
+        historyWriteFailed: failedWorkspaces.has(workspaceId.toString()),
         announce,
         enable: async () => {
             if (browserPermission() === 'unsupported') return;

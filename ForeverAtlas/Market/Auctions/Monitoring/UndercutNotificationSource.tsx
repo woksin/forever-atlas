@@ -30,6 +30,7 @@ const toCandidate = (row: OwnAuction, now: number): NotificationCandidate[] => {
         subjectKey,
         title: 'Auction undercut',
         body: `${listing.characterName} · ${ask.itemName} · Lowest ask: ${formatPrice(ask.unitCopper)} per unit`,
+        characterId: listing.characterId.toString(),
         validUntil: Math.min(observedAt + freshForMs, listing.observedAt.getTime() + freshForMs, expiresAt),
     }];
 };

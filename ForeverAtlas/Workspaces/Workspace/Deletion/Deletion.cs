@@ -1,6 +1,7 @@
 using Cratis.Arc.Validation;
 using Cratis.Monads;
 using ForeverAtlas.Inventory.Availability;
+using ForeverAtlas.Notifications.AlertHistory.Recording;
 
 namespace ForeverAtlas.Workspaces.Workspace.Deletion;
 
@@ -8,7 +9,7 @@ namespace ForeverAtlas.Workspaces.Workspace.Deletion;
 public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
 {
     public async Task<Result<WorkspaceRemoval, ValidationResult>> Provide(
-        WorkspaceContents? contents, ForeverAtlasDbContext db, CancellationToken cancellationToken)
+        WorkspaceContents? contents, WorkspaceAlertIndex? alerts, ForeverAtlasDbContext db, CancellationToken cancellationToken)
     {
         if (contents is null || contents.IsDeleted || Confirmation != "DELETE")
         {
@@ -22,6 +23,7 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
             .Select(batch => batch.Id).ToArrayAsync(cancellationToken);
         return new WorkspaceRemoval(contents.CharacterIds.Union(characters.Select(id => id.Value))
             .Union(contents.BatchIds).Union(batches.Select(id => id.Value))
+            .Union(alerts?.AlertIds ?? [])
             .Append(AvailabilityPolicyId.For(WorkspaceId).Value).Distinct().ToArray());
     }
 

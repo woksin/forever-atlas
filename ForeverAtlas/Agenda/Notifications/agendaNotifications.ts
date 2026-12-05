@@ -17,27 +17,31 @@ const mailWindowMs = 24 * 3600000;
 export const notificationsFor = (items: AgendaItem[], now: Date, previousCheck: Date, nameOf: (id?: string) => string): AgendaNotification[] =>
     items.flatMap((item): AgendaNotification[] => {
         const owner = item.characterId ? `${nameOf(item.characterId)} · ` : '';
+        const candidate = (occurrence: string | number, title: string, detail: string): AgendaNotification => ({
+            key: `${item.key}@${occurrence}`, title, body: `${owner}${detail}`, characterId: item.characterId,
+        });
         if (item.type === 'repair') {
             // No time of its own: announced once per equipment snapshot (the detail carries its observation time), never from a stale one.
-            return item.state === 'stale' ? [] : [{ key: `${item.key}@${item.detail}`, title: 'Repair needed', body: `${owner}${item.detail}` }];
+            return item.state === 'stale' ? [] : [candidate(item.detail, 'Repair needed', item.detail)];
         }
         if (!item.at) return [];
+        const at = item.at.getTime();
         if (item.type === 'goldGoal') {
-            const until = item.at.getTime() - now.getTime();
+            const until = at - now.getTime();
             return until > 0 && until <= mailWindowMs
-                ? [{ key: `${item.key}@${item.at.getTime()}`, title: 'Gold goal deadline soon', body: `${owner}${item.title} · ${formatUntil(item.at, now)}` }]
+                ? [candidate(at, 'Gold goal deadline soon', `${item.title} · ${formatUntil(item.at, now)}`)]
                 : [];
         }
         if (item.reminder) {
-            return item.at <= now ? [{ key: `${item.key}@${item.at.getTime()}`, title: 'Reminder due', body: `${owner}${item.title}` }] : [];
+            return item.at <= now ? [candidate(at, 'Reminder due', item.title)] : [];
         }
         if (item.mail) {
-            const until = item.at.getTime() - now.getTime();
+            const until = at - now.getTime();
             return !item.mail.isStale && until > 0 && until <= mailWindowMs
-                ? [{ key: `${item.key}@${item.at.getTime()}`, title: 'Mail expires soon', body: `${owner}${formatUntil(item.at, now)} (as of the last import; returned-to-sender behaviour is unverified)` }]
+                ? [candidate(at, 'Mail expires soon', `${formatUntil(item.at, now)} (as of the last import; returned-to-sender behaviour is unverified)`)]
                 : [];
         }
         const becameReady = item.timer && !item.timer.heldBySharedGroup && item.timer.status !== TimerStatus.stale
             && item.at <= now && item.at > previousCheck;
-        return becameReady ? [{ key: `${item.key}@${item.at.getTime()}`, title: 'Cooldown ready', body: `${owner}${item.title}` }] : [];
+        return becameReady ? [candidate(at, 'Cooldown ready', item.title)] : [];
     });

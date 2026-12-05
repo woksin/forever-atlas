@@ -16,12 +16,14 @@ const deliver = async (candidate: NotificationCandidate, key: string, canDeliver
     if (!(await claimNotification(key))) return;
     if (!canDeliver() || !isCurrent(candidate)) return;
     new Notification(candidate.title, { body: candidate.body, tag: key });
+    return new Date();
 };
 
 const wasAnnouncedByAgenda = (history: Set<string>, category: NotificationCategory, candidate: NotificationCandidate) =>
     category === NotificationCategory.Agenda && history.has(candidate.key);
 
-export const createDispatcher = (workspaceId: Guid, isActiveWorkspace: () => boolean) => {
+export const createDispatcher = (workspaceId: Guid, isActiveWorkspace: () => boolean,
+    record: (workspaceId: Guid, category: NotificationCategory, candidate: NotificationCandidate, firedAt: Date) => void) => {
     const legacyAgendaHistory = readLegacyAgendaHistory(workspaceId.toString());
     const attempted = new Set<string>();
 
@@ -33,7 +35,9 @@ export const createDispatcher = (workspaceId: Guid, isActiveWorkspace: () => boo
             const key = JSON.stringify([workspaceId.toString(), category, candidate.key]);
             if (attempted.has(key)) continue;
             attempted.add(key);
-            void deliver(candidate, key, canDeliver).catch(() => { /* The browser may reject delivery even with permission. */ });
+            void deliver(candidate, key, canDeliver).then(firedAt => {
+                if (firedAt) record(workspaceId, category, candidate, firedAt);
+            }).catch(() => { /* The browser may reject delivery even with permission. */ });
         }
     };
 };
