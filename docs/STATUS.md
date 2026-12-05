@@ -137,7 +137,7 @@ Track implementation pending integration verification. `/advisor` stays off unti
 - Gear: custom stat weight sets, target build selection/retirement, upgrade goals, gear plan, upgrade candidates and slot comparison (weighted-sum score, buckets, unknown stays null), and an acquisition graph.
 - Quests and attunements: quest journal and log, manual completion, attunement progress and chains.
 - Reputation goals and progress; leveling route with preferences, skip and defer; training needs.
-- Raids: plans (create, reschedule, cancel), prep acknowledgement, readiness, content journal; hub overview.
+- Raids: plans (create, reschedule, cancel), prep acknowledgement, readiness, content journal; hub overview. Selected plans download as a local `.ics` snapshot with UTC start times, stable event IDs and cancellation status. It does not sync later changes or include resets; calendar-client import is unverified.
 - `ProgressionPage` with hub, gear, leveling, quests, reputation, raids and training tabs (unbuilt).
 - Additive import: optional `quests`, `reputation` and `attunements` sections in the addon v1 normalizer, three observation events, and demo fixture data.
 
@@ -148,6 +148,12 @@ Track implementation pending integration verification. `/advisor` stays off unti
 - Scores omit set bonuses, enchants and gems, talents, caps, weapon skill, conditional effects and simulation.
 - No specs recorded as run, no generated TypeScript proxy refresh, no UI check, no CodeScene result recorded here.
 - Event and read-model storage layout on SQLite is unverified.
+## M8 — Content and forecasting
+
+Content has a manual timeline and fact review (propose, verify, reject, reschedule, cancel), with fixture impact relations. Workspace search covers existing read models. On the Market item page, baseline forecasts and bounded walk-forward backtests can use retained scoped asks, not executed sales. Backtests finish in the request; they are not background jobs.
+
+The Market item page also offers an unsaved investment what-if. It shows the source and age of the latest scoped ask and compares user-entered downside, base and upside exit prices after expenses and fees. It assumes all units can trade at those prices; it does not model market depth, estimate sale likelihood or affect Today rankings. A fixed-basket index, saving scenarios, and verification with live data remain open. The combined integration has not been built or run.
+
 ### Track I — alpha delivery
 
 Added single-machine Compose packaging, publish profiles, a local launcher, stopped-volume backup and isolated restore, opt-in app readiness, release workflow and [operator guides](operations/README.md). The static site is not deployed. Tag builds stage a draft prerelease; CurseForge is separate and off until authorized and verified. No build, app, release workflow, fresh install or restore drill was run for this track. Demo data remains synthetic. The package is a developer preview with public security, platform and live-client verification still outstanding.
