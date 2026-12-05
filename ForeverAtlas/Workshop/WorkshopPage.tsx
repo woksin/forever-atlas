@@ -6,6 +6,7 @@ import { Alert, Box, Chip, Paper, Table, TableBody, TableCell, TableContainer, T
 import { Guid } from '@cratis/fundamentals';
 import { CompareForWorkspace, CooldownChoice, DisposalComparison, RecipeComparison } from './Comparison/Compare/Compare';
 import { ProductionPlanner } from './Production/Plan/ProductionPlanner';
+import { SavedPlansPanel } from './Production/Listing/SavedPlansPanel';
 import { NoHoldingsYet } from './Demo/Load/NoHoldingsYet';
 import { useAccountRevision } from '../Inventory/Holdings/useAccountRevision';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
@@ -202,7 +203,7 @@ const WorkshopView = ({ workspaceId }: { workspaceId: Guid }) => {
                         <Panel title={selected.recipeName} aside={<Chip size='small' variant='outlined' label={`Makes ${selected.outputQuantity} × ${selected.outputName}`} />}>
                             <RecipeDetail recipe={selected} />
                             <Typography variant='h3' component='h3' sx={{ fontSize: 16, mt: 1 }}>Production plan</Typography>
-                            <ProductionPlanner key={selected.recipeId} workspaceId={workspaceId} recipeId={selected.recipeId} recipeName={selected.recipeName} marketKey={marketKey} revision={revision} />
+                            <ProductionPlanner key={selected.recipeId} workspaceId={workspaceId} recipeId={selected.recipeId} recipeName={selected.recipeName} marketKey={marketKey} producers={selected.producers} revision={revision} />
                         </Panel>
                     )}
                     {data.cooldownGroups.length > 0 && (
@@ -228,7 +229,12 @@ export const WorkshopPage = () => {
     return (
         <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Typography variant='h1' component='h1'>Workshop</Typography>
-            {selected ? <WorkshopView key={selected.id.toString()} workspaceId={selected.id} /> : <Typography color='text.secondary'>{isLoading ? 'Loading…' : 'No workspace yet.'}</Typography>}
+            {selected ? (
+                <>
+                    <SavedPlansPanel key={`saved:${selected.id}`} workspaceId={selected.id} />
+                    <WorkshopView key={String(selected.id)} workspaceId={selected.id} />
+                </>
+            ) : <Typography color='text.secondary'>{isLoading ? 'Loading…' : 'No workspace yet.'}</Typography>}
         </Box>
     );
 };

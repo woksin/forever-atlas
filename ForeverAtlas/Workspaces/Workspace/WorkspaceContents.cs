@@ -6,7 +6,7 @@ namespace ForeverAtlas.Workspaces.Workspace;
 
 // This workspace-scoped index makes deletion and imports contend on the same decision source.
 [ReadModel]
-public record WorkspaceContents(WorkspaceId Id, bool IsDeleted, Guid[] CharacterIds, Guid[] BatchIds, bool IsDemo = false)
+public record WorkspaceContents(WorkspaceId Id, bool IsDeleted, Guid[] CharacterIds, Guid[] BatchIds, bool IsDemo = false, Guid[]? ProductionPlanIds = null)
 {
     public static WorkspaceContents Reduce(WorkspaceCreated created, WorkspaceContents? current, EventContext context) =>
         current ?? new(new(Guid.Parse(context.EventSourceId.Value)), false, [], [], created.IsDemo);
@@ -21,8 +21,13 @@ public record WorkspaceContents(WorkspaceId Id, bool IsDeleted, Guid[] Character
         };
     }
 
+    public static WorkspaceContents? Reduce(WorkspaceProductionPlanIndexed indexed, WorkspaceContents? current) =>
+        current is { IsDeleted: false }
+            ? current with { ProductionPlanIds = [.. (current.ProductionPlanIds ?? []).Union([indexed.PlanId])] }
+            : current;
+
     public static WorkspaceContents? Reduce(WorkspaceDeleted deleted, WorkspaceContents? current) =>
-        current is null ? null : current with { IsDeleted = true, CharacterIds = [], BatchIds = [] };
+        current is null ? null : current with { IsDeleted = true, CharacterIds = [], BatchIds = [], ProductionPlanIds = [] };
 }
 
 [EventType("workspace-import-indexed")]
@@ -32,3 +37,6 @@ public record WorkspaceImportIndexed(ImportBatchId BatchId, Guid[] CharacterIds)
         new WorkspaceImportIndexed(ImportBatchId.For(workspace, export.BatchId), export.Characters
             .Select(character => CharacterId.For(workspace, export.AccountAlias, character.SourceCharacterKey).Value).ToArray()));
 }
+
+[EventType("workspace-production-plan-indexed")]
+public record WorkspaceProductionPlanIndexed(Guid PlanId);

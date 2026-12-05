@@ -25,7 +25,7 @@ const download = (text: string, fileName: string, type: string): void => {
 };
 
 /** Copies or downloads the shopping list (already after reserves and observed stock) as text, CSV or an Auctionator import string. */
-export const ShoppingListExport = ({ lines }: { lines: readonly ShoppingExportLine[] }) => {
+export const ShoppingListExport = ({ lines, saved = false }: { lines: readonly ShoppingExportLine[]; saved?: boolean }) => {
     const [status, setStatus] = useState<string>();
     const [showAuctionator, setShowAuctionator] = useState(false);
     const text = toPlainText(lines);
@@ -59,7 +59,7 @@ export const ShoppingListExport = ({ lines }: { lines: readonly ShoppingExportLi
                 </Box>
             )}
             <Typography variant='caption' color='text.secondary'>
-                Item names come from the synthetic fixture catalog and are not verified game data. The list covers what is still to buy after reserves and observed transferable stock. The CSV max unit price is in copper and is filled only from a fresh auction ask; otherwise it is empty. Character names are never included. Nothing is bought for you.
+                Item names come from the synthetic fixture catalog and are not verified game data. {saved ? 'This is the saved shopping list, including any steps already checked off.' : 'The list covers what is still to buy after reserves and observed transferable stock.'} The CSV max unit price is in copper and is filled only from a fresh auction ask; otherwise it is empty. Character names are never included. Nothing is bought for you.
             </Typography>
             {status && <Typography variant='caption' role='status'>{status}</Typography>}
         </Box>

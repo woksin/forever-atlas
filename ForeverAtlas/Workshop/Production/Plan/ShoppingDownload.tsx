@@ -5,9 +5,11 @@ import { useState } from 'react';
 import { MenuItem, TextField } from '@mui/material';
 import { AddonExportForm } from '../../../Addon/Export/AddonExportForm';
 import { downloadAddonExport } from '../../../Addon/Export/downloadAddonExport';
-import { PlanProductionParameters } from './Plan';
+import { Guid } from '@cratis/fundamentals';
 
-export const ShoppingDownload = ({ request }: { request: PlanProductionParameters }) => {
+type ShoppingDownloadRequest = { workspaceId: Guid; recipeId: number; quantity: number; marketKey: string };
+
+export const ShoppingDownload = ({ request }: { request: ShoppingDownloadRequest }) => {
     const [planScope, setPlanScope] = useState('workspace');
 
     return (

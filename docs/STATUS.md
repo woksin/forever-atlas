@@ -137,7 +137,7 @@ What is implemented:
 
 - **Inventory** (`/inventory`): holdings per character and location with known, stale and unknown states; bags, bank, equipped and mail views; account totals with lower-bound marking; currency per character; observation state per location; reserve and earmark per item (`SetItemReserve`).
 - **Professions** (`/professions`): matrix of imported and manual skills; catalog recipes with skill-up colour and assumed chance; mark a recipe known; record a cooldown; record a profession manually; skill path optimizer v1 with segments, materials, candidates, assumptions and gaps.
-- **Workshop** (`/workshop`): craft or buy per recipe with reagents and who can craft; production plan with craft steps, transfers, shopping list, blockers and assumptions; shared cooldown choice; vendor, auction or disenchant comparison.
+- **Workshop** (`/workshop`): craft or buy per recipe with reagents and who can craft; production plan with craft steps, transfers, shopping list, blockers and assumptions; shared cooldown choice; vendor, auction or disenchant comparison. Save a named plan for the selected workspace and reopen it from **Saved plans**. Detail shows manual checklist progress, blockers recorded at snapshot time and current bags/bank observations on purchase and reagent rows. Preview the diff before replacing the snapshot; replacement clears manual checks. Plans can be renamed or archived.
 - **Demo**: `LoadWorkshopDemo` creates a "Workshop demo" workspace with four synthetic characters, one manual profession, one reserve and one waiting cooldown. It is also offered from Settings and from each empty screen.
 
 What is demo or fixture data:
@@ -153,11 +153,11 @@ Known gaps:
 - Matching scope is a prerequisite, not permission: per-copy binding, recipient restrictions, realm/mail eligibility, travel time, delivery delay and postage are not verified. No stack splitting, sending, or market depth on the item detail.
 - Specializations, trainers and recipe sources are not modelled; cooldowns are user-recorded only.
 - Skill path: owned stock, reserves and market depth do not constrain the route; net and gross objectives only.
-- Production plans are not stored and have no progress; reserves are per item, not per character or goal.
-- The production plan's shopping list exports as text, CSV (max unit price only from an ask observed in the last 24 hours) or an Auctionator import string whose format is assumed and unverified for Forever. Names come from the synthetic catalog; no purchase automation.
+- Reserves are per workspace/item only; they do not allocate stock to saved plans, characters or goals. Holdings hints are observations, not proof of completion or stock allocation.
+- Computed and saved shopping lists export as text, CSV (max unit price only from an ask no more than 24 hours old at export time) or an Auctionator import string whose format is assumed and unverified for Forever. Names come from the synthetic catalog; no purchase automation.
 - No specs for the optimizer, costing, reserve rules or reducers.
 
-Decisions: ADR 0020–0026.
+Decisions: ADR 0020–0027. Saved plans were source-reviewed only; proxy generation, SQLite replay/deletion and the browser/export flow have not been verified.
 
 ## Track E — M1 connector and setup
 

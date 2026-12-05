@@ -31,6 +31,7 @@ import { RecapPage } from './Recap/RecapPage';
 import { InventoryPage } from './Inventory/InventoryPage';
 import { ProfessionsPage } from './Professions/ProfessionsPage';
 import { WorkshopPage } from './Workshop/WorkshopPage';
+import { SavedPlanPage } from './Workshop/Production/Listing/SavedPlanPage';
 import { ProgressionPage } from './Progression/ProgressionPage';
 import { RaidPrepPage } from './Progression/RaidPrep/RaidPrepPage';
 import { WorkspaceSelector } from './Workspaces/Workspace/Listing/WorkspaceSelector';
@@ -71,6 +72,7 @@ function App() {
                         <Route path='/inventory' element={<InventoryPage />} />
                         <Route path='/professions' element={<ProfessionsPage />} />
                         <Route path='/workshop' element={<WorkshopPage />} />
+                        <Route path='/workshop/plans/:planId' element={<SavedPlanPage />} />
                         {plannedNavigationItems.map(item => (
                             <Route key={item.path} path={item.path} element={<PlannedPage title={item.label} milestone={item.milestone!} description={item.description!} />} />
                         ))}

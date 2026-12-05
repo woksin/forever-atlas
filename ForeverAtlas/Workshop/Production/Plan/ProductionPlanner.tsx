@@ -2,9 +2,12 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useState } from 'react';
-import { Alert, Box, Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
-import { PlanProduction, PlanProductionParameters, ProductionPlan } from './Plan';
+import { ProductionPlan } from './Plan';
+import { RecipeProducer } from '../../Comparison/Compare/Compare';
+import { PreviewProductionPlan, PreviewProductionPlanParameters } from '../Previewing/Previewing';
+import { SavePlanForm } from '../Saving/SavePlanForm';
 import { EstimateChip, KnowledgeChip, Metric, Money, NoteList, basisLabel, observedLabel } from '../../../Design/Planning';
 import { ShoppingListExport } from './ShoppingListExport';
 import { ShoppingDownload } from './ShoppingDownload';
@@ -16,6 +19,7 @@ export interface ProductionPlannerProps {
     recipeId: number;
     recipeName: string;
     marketKey: string;
+    producers: readonly RecipeProducer[];
     /** Changes when holdings, professions or reserves change, so a shown plan is recomputed. */
     revision: string;
 }
@@ -115,35 +119,51 @@ const PlanResult = ({ plan }: { plan: ProductionPlan }) => {
     );
 };
 
-const PlanQuery = ({ request, revision }: { request: PlanProductionParameters; revision: string }) => {
-    const [plan, refresh] = PlanProduction.use(request);
+const PlanQuery = ({ request, revision }: { request: PreviewProductionPlanParameters; revision: string }) => {
+    const [result, refresh] = PreviewProductionPlan.use(request);
     useRefreshOn(revision, () => { refresh(request); });
+    const preview = result.data[0];
     return (
-        <QueryState isPerforming={plan.isPerforming} hasData={plan.hasData} isAuthorized={plan.isAuthorized} isSuccess={plan.isSuccess}>
-            {plan.hasData && <>
-                <PlanResult plan={plan.data} />
+        <QueryState {...result} isEmpty={result.hasData && !preview} emptyMessage='No plan could be computed for this workspace.'>
+            {preview && <>
+                <PlanResult plan={preview.snapshot.plan} />
                 <ShoppingDownload request={request} />
             </>}
+            {preview?.snapshot.plan.producerId && (
+                <SavePlanForm request={request} fingerprint={preview.fingerprint} disabled={result.isPerforming} />
+            )}
         </QueryState>
     );
 };
 
 /** Asks for a production plan for a quantity of the selected recipe. */
-export const ProductionPlanner = ({ workspaceId, recipeId, recipeName, marketKey, revision }: ProductionPlannerProps) => {
+export const ProductionPlanner = ({ workspaceId, recipeId, recipeName, marketKey, producers, revision }: ProductionPlannerProps) => {
     const [quantity, setQuantity] = useState('1');
-    const [request, setRequest] = useState<PlanProductionParameters>();
-
+    const [crafterId, setCrafterId] = useState('');
+    const [request, setRequest] = useState<PreviewProductionPlanParameters>();
+    const [requestVersion, setRequestVersion] = useState(0);
+    const eligible = producers.filter(producer => producer.knowsRecipe && producer.meetsSkill);
+    const selectedCrafter = eligible.find(producer => String(producer.characterId) === crafterId);
     const value = Number(quantity);
     const isValid = quantity.trim() !== '' && Number.isInteger(value) && value >= 1 && value <= 10000;
+
+    const plan = () => {
+        setRequest({ workspaceId, recipeId, quantity: value, marketKey, crafterId: selectedCrafter?.characterId });
+        setRequestVersion(version => version + 1);
+    };
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'flex-start' }}>
                 <TextField size='small' label={`How many ${recipeName}`} type='number' value={quantity} onChange={event => setQuantity(event.target.value)} error={!isValid} helperText={isValid ? 'Crafts of this recipe' : 'A whole number from 1 to 10,000'} sx={{ width: 240 }} />
-                <Button variant='contained' onClick={() => setRequest({ workspaceId, recipeId, quantity: value, marketKey })} disabled={!isValid}>Plan production</Button>
+                <TextField select size='small' label='Crafter' value={selectedCrafter ? crafterId : ''} onChange={event => setCrafterId(event.target.value)} sx={{ minWidth: 180 }}>
+                    <MenuItem value=''>Choose automatically</MenuItem>
+                    {eligible.map(producer => <MenuItem key={String(producer.characterId)} value={String(producer.characterId)}>{producer.characterName}</MenuItem>)}
+                </TextField>
+                <Button variant='contained' onClick={plan} disabled={!isValid}>Plan production</Button>
                 <EstimateChip label='Result is an estimate' />
             </Box>
-            {request && <PlanQuery key={`${request.recipeId}:${request.quantity}`} request={request} revision={revision} />}
+            {request && <PlanQuery key={requestVersion} request={request} revision={revision} />}
         </Box>
     );
 };
