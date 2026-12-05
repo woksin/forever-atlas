@@ -393,6 +393,8 @@ B-386 adds `what_changed_since` and `list_data_gaps` in catalog 1.7. The Today d
 B-303 adds **Assistant proposals** in `/advisor`: separately opt in to local MCP proposals for one Agenda reminder or manual collection goal at a time. Approve the exact preview to run the existing command, reject it, or let it expire after 24 hours. See [ADR 0081](decisions/0081-h-mcp-write-proposals.md). Build, protocol, SQLite replay and approval behavior are unverified.
 B-394 adds seven screen reads in MCP catalog 1.8: weekly lockouts, idle cooldowns, alt gold distribution, goal tree gaps, the saved alt leveling queue, effective restock gaps (including templates), and activity yield. They use the existing read grant and return bounded observations with dated evidence where available. Idle cooldown values use workspace vendor evidence only. B-394 originally deferred login route and group run prep until their React-only planning or preference-dependent logic could be shared; see [ADR 0196](decisions/0196-mcp-screen-coverage-parity.md). Catalog parity and effective-restock grant specs were written but not run; build, generated proxy and protocol behavior are unverified.
 
+B-486 closes the group run prep deferral in catalog 1.16.0. It uses the B-401 workspace policy and returns dated plan, checklist stock and timer evidence under the existing grant. Added parity and foreign-character/plan specs; build, specs and live MCP behavior were not run on this track. See [ADR 0286](adr/0286-group-run-prep-and-ruleset-filters.md).
+
 ## M7 — Progression
 
 **B-322 (blocked)**: The pinned AllTheThings addon code is MIT, but redistribution rights for the proposed item-source extract were not established. No dataset or lookup ships. See [ADR 0110](decisions/0110-att-item-source-licence.md).
@@ -971,6 +973,8 @@ Implemented as a [static threat review](security/threat-review.md). The review a
 ## Character and market ruleset scope (B-443)
 
 2026-12-05 — Implemented, unverified. The addon reports Hardcore when the client exposes it. Characters keep their first known ruleset, with one-time assignment for unscoped characters. Identity links and character merges reject mismatched scopes, and Forever price imports use the five known codes. See [ADR 0257](decisions/0257-ruleset-scope.md). Integration and B-007/B-326 client verification are outstanding.
+
+Follow-up: Ledger statement totals, lines, imported evidence and CSV, plus the gold goals list and observed balance, can be filtered by ruleset. Unassigned ledger entries and account-wide goals remain in All rulesets. Filters are available in Norwegian Bokmål and English. See [ADR 0286](adr/0286-group-run-prep-and-ruleset-filters.md). Build, proxy generation, specs and browser behavior remain unverified.
 
 ## Catalog coverage report (B-216)
 

@@ -23,7 +23,7 @@ public class AccountingCsvController(IReadModels models, TimeProvider clock) : C
     static readonly TimeSpan _snapshotTimeout = TimeSpan.FromSeconds(15);
 
     [HttpGet("ledger.csv")]
-    public async Task<IActionResult> Ledger(Guid workspaceId, [FromQuery] Guid? characterId, CancellationToken cancellationToken)
+    public async Task<IActionResult> Ledger(Guid workspaceId, [FromQuery] Guid? characterId, CancellationToken cancellationToken, [FromQuery] string? ruleset = null)
     {
         if (await FindWorkspace(workspaceId, cancellationToken) is not { IsDeleted: false } contents) return NotFound();
         CharacterId? character = characterId is { } id ? new(id) : null;
@@ -33,6 +33,8 @@ public class AccountingCsvController(IReadModels models, TimeProvider clock) : C
         var lines = await LedgerStatement.ObserveWorkspaceWithTransfers(workspace, models,
                 (entries, sessions, trades, reconciliation, invoices, journalator, transfers) =>
                     LedgerMath.Lines(entries, sessions, trades, reconciliation, invoices, journalator, transfers))
+            .CombineLatest(LedgerStatement.ObserveRulesetCharacters(workspace, models, ruleset is null ? null : new GameRuleset(ruleset)),
+                (rows, scope) => rows.Where(line => LedgerMath.InRuleset(line.CharacterId, scope)))
             .FirstAsync().Timeout(_snapshotTimeout).ToTask(cancellationToken);
 
         var now = clock.GetUtcNow();

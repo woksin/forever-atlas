@@ -22,6 +22,6 @@ The tools use the same `Read` gate as [B-386](0183-mcp-hygiene-reads.md) and ret
 ## Original deferrals
 
 - **Login route** (since implemented by [ADR 0203](0203-today-login-route-mcp.md)): The React route composed separate live roster, agenda, storage, auction/relist and Today advice queries, tracked unavailable sources, then ranked stops and fit a time budget. Porting just the ranking would change what qualifies as evidence, so the deferral required moving source composition and planning together.
-- **Group run prep:** The card joins the selected character/run with raid assignments, lockouts, restock, equipment and money. Equipment warnings use browser-local thresholds. A read only of the existing server checklists would omit parts of the card; first move the composition server-side and define how a tool selects a run and gets an explicit threshold policy.
+- **Group run prep** (since implemented as B-486 by [ADR 0286](../adr/0286-group-run-prep-and-ruleset-filters.md)): The card joins the selected character/run with raid assignments, lockouts, restock, equipment and money. Equipment warnings use browser-local thresholds. A read only of the existing server checklists would omit parts of the card; first move the composition server-side and define how a tool selects a run and gets an explicit threshold policy.
 
-The original parity spec inventories the nine B-394 screens and records remaining deferrals. Deferred tools are not registered.
+The original parity spec inventoried the nine B-394 screens and recorded deferrals. With both deferrals implemented, it now checks that all nine twins are available and workspace-bound.

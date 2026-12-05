@@ -11,7 +11,7 @@ public class when_reviewing_screens_added_since_mcp_shipped : Specification
     [
         new("Login route", "get_login_route"),
         new("Lockout matrix", "get_lockout_matrix"),
-        new("Group run prep", "get_group_run_prep", "The card joins run-selected data across React queries and uses browser-local equipment thresholds; share run selection and define an explicit threshold policy first."),
+        new("Group run prep", ToolCatalog.GroupRunPrep),
         new("Idle cooldowns", "get_idle_cooldowns"),
         new("Alt gold distribution", "get_alt_gold_distribution"),
         new("Goal tree gaps", "get_goal_tree_gaps"),
@@ -37,10 +37,9 @@ public class when_reviewing_screens_added_since_mcp_shipped : Specification
     }
 
     [Fact]
-    public void should_have_an_available_read_only_twin_or_a_recorded_deferral_for_each_screen() =>
-        _screens.Where((screen, index) => _coverage[index] != (screen.Deferral is null, screen.Deferral is null, false) ||
-            (screen.Deferral is not null && string.IsNullOrWhiteSpace(screen.Deferral)))
+    public void should_have_a_workspace_bound_read_only_twin_for_each_screen() =>
+        _screens.Where((_, index) => _coverage[index] != (true, true, false))
             .Select(screen => screen.Name).ShouldBeEmpty();
 
-    sealed record Screen(string Name, string Tool, string? Deferral = null);
+    sealed record Screen(string Name, string Tool);
 }

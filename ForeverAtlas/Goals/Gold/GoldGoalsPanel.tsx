@@ -6,6 +6,7 @@ import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { designText } from '../../Design/designText';
+import { RulesetFilterSelect } from '../../Characters/Filter/RulesetFilterSelect';
 import { goalsText } from '../goalsText';
 import { Alert, Box, Button, Chip, LinearProgress, MenuItem, Paper, TextField, Typography } from '@mui/material';
 import { QueryState } from '../../Design/QueryState';
@@ -152,7 +153,8 @@ const GoldGoalList = ({ workspaceId, characters, runner, onEdit }: GoldGoalListP
     const { gold: text } = useTranslation(goalsText);
     const { evidence } = useTranslation(designText);
     const format = useMessageFormat();
-    const [result] = GoldGoalsInWorkspace.use({ workspaceId: Guid.parse(workspaceId) });
+    const [ruleset, setRuleset] = useState<string>();
+    const [result] = GoldGoalsInWorkspace.use({ workspaceId: Guid.parse(workspaceId), ruleset });
     const [closeGoal] = CloseGoldGoal.use();
     const overview = result.data?.[0];
     const goals = overview?.goals ?? [];
@@ -165,7 +167,7 @@ const GoldGoalList = ({ workspaceId, characters, runner, onEdit }: GoldGoalListP
         return closeGoal.execute();
     }, text.closeFailed);
 
-    return (
+    const results = (
         <QueryState isPerforming={result.isPerforming} hasData={result.hasData && !!overview} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
             {overview && (
                 <>
@@ -177,7 +179,7 @@ const GoldGoalList = ({ workspaceId, characters, runner, onEdit }: GoldGoalListP
                         </Typography>
                     </Box>
                     {goals.length === 0
-                        ? <Typography color='text.secondary'>{text.noGoals}</Typography>
+                        ? <Typography color='text.secondary'>{ruleset ? text.noRulesetGoals : text.noGoals}</Typography>
                         : (
                             <Box component='ul' sx={{ m: 0, p: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
                                 {goals.map(goal => <GoalRow key={goal.goalId.toString()} goal={goal} feasibility={feasibility.get(goal.goalId.toString())} characters={characters} busy={runner.busy} onEdit={() => onEdit(goal)} onClose={() => close(goal)} />)}
@@ -186,6 +188,15 @@ const GoldGoalList = ({ workspaceId, characters, runner, onEdit }: GoldGoalListP
                 </>
             )}
         </QueryState>
+    );
+    return (
+        <>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
+                <RulesetFilterSelect ruleset={ruleset} set={setRuleset} />
+                {ruleset && <Typography variant='caption' color='text.secondary'>{text.rulesetFilterNote}</Typography>}
+            </Box>
+            {results}
+        </>
     );
 };
 

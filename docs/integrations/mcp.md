@@ -19,7 +19,7 @@ Forever Atlas has a player-facing MCP endpoint that is read-only by default. It 
 
 To revoke immediately, stop the backend. Clear the three values and restart to leave MCP off, or replace the token and expiry and restart to rotate the grant. A running backend uses the grant from startup; editing the environment of a shell does not revoke an already-running grant. Also remove the revoked token from the client. Previously fetched data may remain in the client; manage retention there. A local connector can send the returned data elsewhere, so connect only a client you trust.
 
-## Catalog v1.15.0
+## Catalog v1.16.0
 
 | Tool | Input | Result |
 | --- | --- | --- |
@@ -53,7 +53,7 @@ To revoke immediately, stop the backend. Clear the three values and restart to l
 | `list_data_gaps` | Optional `page` | Workspace-owned mapping, possible identity links, missing or stale coverage, uncatalogued IDs and older adapter files, with fix hints. Shared-market skipped rows are `unknown`. |
 | `get_lockout_matrix` | Optional `page` | Characters, lockout cells, and observed last-hour instance-entry counts in three paged lists. An absent cell is unknown, not unsaved. |
 | `get_raid_attendance` | `characterId`, optional `period` and `page` | Own-addon raid entries and saved raid lockouts for one character in the granted workspace. Period `0` starts at the current reset week; `1` through `99` walk back 12 weeks at a time. The response separates the paged `weeks` and `raids`, counts weeks without captures for the period, and identifies the unverified regional schedule. A week without a capture is unknown, never missed. |
-| `get_group_run_prep` | `characterId`, optional `raidPlanId` (non-cancelled plan) or `instance`, optional `page` | Observed gear, checklist stock, restock targets, lockouts, cooldowns, spec and money evidence for a character in the granted workspace. The tool uses and returns the workspace repair and enchant thresholds; there is no per-call threshold. Each list uses pages of up to 20 observations. See [ADR 0253](../decisions/0253-workspace-settings-thresholds-accessibility-staleness.md). |
+| `get_group_run_prep` | `characterId`, optional `raidPlanId` (non-cancelled plan) or `instance` (exact recorded name, case-insensitive), optional `page` | Observed gear, checklist stock, restock targets, lockouts, cooldowns, spec and money evidence for a character in the granted workspace. Omitting both run selectors returns general preparation. The tool returns dated plan, checklist and timer references where available and uses the workspace repair and enchant policy; there is no per-call threshold. Each list uses pages of up to 20 observations. See [ADR 0286](../adr/0286-group-run-prep-and-ruleset-filters.md). |
 | `get_idle_cooldowns` | Optional `page` | Observed or inferred idle timers and gross per-craft ranges from workspace vendor floors only. Shared market values and estimates of missed crafts are not available. |
 | `get_alt_gold_distribution` | Optional `page` | Observed balances against stated reserves, alt-specific goal needs and suggested manual transfers in three paged lists. |
 | `get_goal_tree_gaps` | Optional `page` | Open and unknown goals, observed shortfalls or bounds, waiting-on goal IDs and next steps. |
