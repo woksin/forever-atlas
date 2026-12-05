@@ -79,9 +79,6 @@ public sealed record WorkspaceImportPlan(
     WorkspaceImportWarning[] Warnings,
     string[] UnknownSections)
 {
-    /// <summary>Most account snapshots and catalog pages one file may hold.</summary>
-    public const int MaxAccountExports = 1024;
-
     const string Invalid = "is not something Forever Atlas would have exported, so nothing was imported.";
 
     /// <summary>The workspace a file is imported into. Importing the same file again finds this workspace instead of making another.</summary>
@@ -113,6 +110,8 @@ public sealed record WorkspaceImportPlan(
         readonly Dictionary<Guid, WorkspaceItemInfoEntry> _itemInfo = [];
         readonly HashSet<Guid> _lootWindows = [];
         readonly HashSet<CharacterId> _present = [];
+        readonly Dictionary<Guid, CharacterId?> _keyedByOldId = [];
+        readonly HashSet<CharacterId> _identified = [];
         int _items;
         int _timers;
 
@@ -124,15 +123,24 @@ public sealed record WorkspaceImportPlan(
         public string? Plan(WorkspaceName name)
         {
             Events.Add(new(workspace, new WorkspaceCreated(name, false)));
-            return AddAccounts() ?? AddIdentities() ?? AddDropTargets() ?? AddGearSets() ?? AddRestockProfiles() ??
-                AddMailRoutingRules() ?? AddDealPreferences() ?? AddNotificationDelivery();
+            Func<string?>[] sections =
+            [
+                AddAccounts, AddIdentities, AddDropTargets, AddGearSets, AddRestockProfiles, AddMailRoutingRules,
+                AddDealPreferences, AddNotificationDelivery
+            ];
+            return sections.Select(add => add() ?? TooManyEvents()).FirstOrDefault(refusal => refusal is not null);
         }
+
+        // The import is one append; the sections that can grow check this as they go, every section when it is done.
+        string? TooManyEvents() => Events.Count > WorkspaceImportLimits.MaxEvents
+            ? $"The file would record more than {WorkspaceImportLimits.MaxEvents} events, which is more than one import can hold. Nothing was imported."
+            : null;
 
         // Observed facts go through the account importer unchanged: what it would refuse, the workspace import refuses.
         string? AddAccounts()
         {
             var accounts = export.AccountExports;
-            if (accounts is null || accounts.Length > MaxAccountExports) return $"The account snapshots section {Invalid}";
+            if (accounts is null || accounts.Length > WorkspaceImportLimits.MaxAccountExports) return $"The account snapshots section {Invalid}";
             var validator = new ImportAccountExportValidator();
             var batches = new HashSet<string>(StringComparer.Ordinal);
             for (var index = 0; index < accounts.Length; index++)
@@ -140,8 +148,10 @@ public sealed record WorkspaceImportPlan(
                 var command = new ImportAccountExport(workspace, accounts[index]);
                 if (!Importable(validator, command) || !batches.Add(command.Export.BatchId)) return $"Account snapshot {index + 1} {Invalid}";
                 AddAccount(command);
+                if (TooManyEvents() is { } tooMany) return tooMany;
             }
 
+            if (_present.Count > WorkspaceImportLimits.MaxCharacters) return $"The account snapshots section {Invalid}";
             Sections.Add(new(WorkspaceImportSections.Characters, _present.Count, 0));
             if (_items > 0) Sections.Add(new(WorkspaceImportSections.ItemCatalog, _items, 0));
             if (_timers > 0) Sections.Add(new(WorkspaceImportSections.WorldBuffTimers, _timers, 0));
@@ -168,8 +178,10 @@ public sealed record WorkspaceImportPlan(
                 _present.Add(id);
                 if (!_charactersByKey.TryGetValue(key.Value, out var sameKey)) _charactersByKey[key.Value] = sameKey = [];
                 sameKey.Add(id);
-                // A character first seen without a source key is exported under its old workspace identity.
-                if (Guid.TryParseExact(key.Value, "N", out var oldId)) _characters[oldId] = id;
+                // A character first seen without a source key is exported under its old workspace identity. When two
+                // accounts in the file carry that key the old identity stands for neither.
+                if (Guid.TryParseExact(key.Value, "N", out var oldId) && !_keyedByOldId.TryAdd(oldId, id) && _keyedByOldId[oldId] != id)
+                    _keyedByOldId[oldId] = null;
             }
         }
 
@@ -189,26 +201,39 @@ public sealed record WorkspaceImportPlan(
             }
         }
 
-        // Ids in the other sections are the old workspace's. Only characters that are in this file get a new id.
+        // Ids in the other sections are the old workspace's. Only characters that are in this file get a new id, and
+        // the file must say one thing: an old id that stands for two characters, or two old ids for one, refuses it.
         string? AddIdentities()
         {
+            var named = new HashSet<Guid>();
             foreach (var identity in export.CharacterIdentities ?? [])
             {
-                if (identity is not { AccountAlias.Value: not null, CharacterKey.Value: not null } || identity.CharacterId == Guid.Empty)
+                if (identity is not { AccountAlias.Value: not null, CharacterKey.Value: not null } || identity.CharacterId == Guid.Empty ||
+                    !named.Add(identity.CharacterId))
                     return $"The character identities section {Invalid}";
                 var id = CharacterId.For(workspace, identity.AccountAlias, identity.CharacterKey);
-                if (_charactersByKey.TryGetValue(identity.CharacterKey.Value, out var known) && known.Contains(id))
-                    _characters[identity.CharacterId] = id;
+                if (!_present.Contains(id)) continue;
+                var keyedAsAnother = _keyedByOldId.TryGetValue(identity.CharacterId, out var keyed) && keyed != id;
+                if (keyedAsAnother || !_identified.Add(id)) return $"The character identities section {Invalid}";
+                _characters[identity.CharacterId] = id;
             }
 
             return null;
         }
 
-        CharacterId? Character(Guid? oldId) => oldId is { } id && _characters.TryGetValue(id, out var mapped) ? mapped : null;
+        // Without an identity row, the old id a character was exported under still names it, unless a row gave that
+        // character to another old id.
+        CharacterId? Character(Guid? oldId)
+        {
+            if (oldId is not { } old) return null;
+            if (_characters.TryGetValue(old, out var mapped)) return mapped;
+            return _keyedByOldId.GetValueOrDefault(old) is { } keyed && !_identified.Contains(keyed) ? keyed : null;
+        }
 
         string? AddDropTargets()
         {
             if (export.DropTargets is not { } targets) return null;
+            if (targets.Length > WorkspaceImportLimits.MaxDropTargets) return $"The drop targets section {Invalid}";
             var seen = new HashSet<Guid>();
             var validator = new DefineDropTargetValidator();
             foreach (var target in targets)
@@ -220,13 +245,9 @@ public sealed record WorkspaceImportPlan(
                 if (!validator.Validate(define).IsValid) return $"The drop target \"{Shown(target.Name)}\" {Invalid}";
                 DropTargetId id = ObservationIdentifier.For("imported-drop-target", workspace, target.Id.ToString("N"));
                 Events.AddRange(define.Handle(id).Item2.Select(@event => At(@event, target.DefinedAt)));
-                // An entry is one character's hand count for one day; a later day may hold a correction below zero.
-                const int most = int.MaxValue / 2;
-                if (target.ManualAttempts.Any(attempts => attempts is null || attempts.Count == 0 || attempts.Count is < -most or > most) ||
-                    target.ManualAttempts.Sum(attempts => (long)attempts.Count) is < 0 or > most)
-                    return $"The drop target \"{Shown(target.Name)}\" {Invalid}";
-                Events.AddRange(target.ManualAttempts.Select(attempts =>
-                    new EventForEventSourceId(id, new DropAttemptsRecorded(KnownOrNobody(attempts.CharacterId), attempts.Count)) { Occurred = attempts.At }));
+                if (PlanManualAttempts(id, target.ManualAttempts) is not { } attempts) return $"The drop target \"{Shown(target.Name)}\" {Invalid}";
+                Events.AddRange(attempts);
+                if (TooManyEvents() is { } tooMany) return tooMany;
 
                 if (target.ManuallyObtainedAt is { } obtainedAt)
                     Events.Add(new(id, new DropTargetMarkedObtained(KnownOrNobody(target.ManuallyObtainedBy), obtainedAt)) { Occurred = obtainedAt });
@@ -236,6 +257,34 @@ public sealed record WorkspaceImportPlan(
 
             if (targets.Length > 0) Sections.Add(new(WorkspaceImportSections.DropTargets, targets.Length, 0));
             return null;
+        }
+
+        // Null when the rows are not ones the screen could have produced. The read model keeps one row per character and
+        // UTC day, so that is what is recorded: rows are summed per character as mapped here (unidentified characters
+        // count together, as nobody's) and day, and each character's running total must stay within what
+        // RecordDropAttempts allows after every day. A correction can therefore not borrow from another character.
+        EventForEventSourceId[]? PlanManualAttempts(DropTargetId id, DropTargetManualAttemptsExport[] rows)
+        {
+            const int most = int.MaxValue / 2;
+            if (rows.Length > WorkspaceImportLimits.MaxAttemptRowsPerDropTarget ||
+                rows.Any(row => row is null || row.Count == 0 || row.Count is < -most or > most))
+                return null;
+
+            // At most 5000 rows of at most 2^30 each: the sums cannot leave a long.
+            var days = rows.Select(row => (Character: KnownOrNobody(row.CharacterId), row.At, row.Count))
+                .GroupBy(row => (row.Character, Day: row.At.UtcDateTime.Date))
+                .Select(day => (day.Key.Character, At: day.Max(row => row.At), Count: day.Sum(row => (long)row.Count)))
+                .OrderBy(day => day.At).ToArray();
+            var totals = new Dictionary<Guid, long>();
+            foreach (var (character, _, count) in days)
+            {
+                var by = character?.Value ?? Guid.Empty;
+                var total = totals[by] = totals.GetValueOrDefault(by) + count;
+                if (count is < -most or > most || total is < 0 or > most) return null;
+            }
+
+            return [.. days.Where(day => day.Count != 0).Select(day =>
+                new EventForEventSourceId(id, new DropAttemptsRecorded(day.Character, (int)day.Count)) { Occurred = day.At })];
         }
 
         // The count and the mark are the player's own and are kept; only who they were for is lost.
@@ -286,6 +335,7 @@ public sealed record WorkspaceImportPlan(
             int restored = 0, skipped = 0;
             var validator = new SaveRestockProfileValidator();
             var seen = new HashSet<Guid>();
+            var owners = new HashSet<CharacterId>();
             foreach (var profile in profiles)
             {
                 if (profile is not { Items: not null } || profile.Items.Any(item => item is null) || !seen.Add(profile.CharacterId))
@@ -302,6 +352,8 @@ public sealed record WorkspaceImportPlan(
                     continue;
                 }
 
+                // A character has one profile; two profiles for one character would leave whichever came last.
+                if (!owners.Add(owner)) return $"The restock profiles section {Invalid}";
                 Events.Add(new(RestockProfileId.For(workspace, owner), new RestockProfileSaved(workspace, owner, [.. items.Select(item => item.ToTarget())])) { Occurred = profile.SavedAt });
                 restored++;
             }

@@ -1,0 +1,80 @@
+using System.Text.Json;
+using ForeverAtlas.Inventory.MailRouting;
+using ForeverAtlas.Market.Deals.Preferences;
+using ForeverAtlas.Progression.Gear.GearSets;
+
+namespace ForeverAtlas.Workspaces.Workspace.Import;
+
+/// <summary>
+/// How much one workspace export file may hold (ADR 0136). Every array section has a cap, and the caps are checked on
+/// the parsed JSON before any section is turned into objects, so an oversized section is never materialized.
+/// </summary>
+public static class WorkspaceImportLimits
+{
+    /// <summary>Account snapshots, catalog pages and timer pages together.</summary>
+    public const int MaxAccountExports = 1024;
+
+    /// <summary>Characters in one account snapshot, as the account importer allows.</summary>
+    public const int MaxCharactersPerAccountExport = 200;
+
+    /// <summary>Characters in the whole file, which also bounds every section that has one entry per character.</summary>
+    public const int MaxCharacters = 5000;
+
+    public const int MaxDropTargets = 500;
+
+    /// <summary>Hand-count rows of one drop target; the export writes one per character and day.</summary>
+    public const int MaxAttemptRowsPerDropTarget = 5000;
+
+    public const int MaxRestockItemsPerProfile = 100;
+
+    /// <summary>Deal kinds a thresholds entry may name.</summary>
+    public const int MaxDealKinds = 32;
+
+    /// <summary>Events one import may append. The import is one append, so this bounds it.</summary>
+    public const int MaxEvents = 100_000;
+
+    const string Any = "*";
+
+    // Parents come before their children, so a child is only walked under a parent that passed its own cap.
+    static readonly (string[] Path, int Cap)[] _caps =
+    [
+        (["accountExports"], MaxAccountExports),
+        (["accountExports", Any, "characters"], MaxCharactersPerAccountExport),
+        (["characterIdentities"], MaxCharacters),
+        (["dropTargets"], MaxDropTargets),
+        (["dropTargets", Any, "manualAttempts"], MaxAttemptRowsPerDropTarget),
+        (["gearSets"], MaxCharacters),
+        (["gearSets", Any, "sets"], GearSetFile.MaxSets),
+        (["gearSets", Any, "sets", Any, "slots"], GearSetFile.HighestSlot + 1),
+        (["restockProfiles"], MaxCharacters),
+        (["restockProfiles", Any, "items"], MaxRestockItemsPerProfile),
+        (["mailRoutingRules"], MailRoutingLimits.MaxRulesPerWorkspace),
+        (["mailRoutingRules", Any, "itemIds"], MailRoutingLimits.MaxItemsPerRule),
+        (["dealPreferences", "excludedItemIds"], DealPreferences.MaximumExcludedItems),
+        (["dealPreferences", "thresholds", "kinds"], MaxDealKinds)
+    ];
+
+    /// <summary>The first section of the file that holds more than is imported, or null when every section is within its cap.</summary>
+    /// <param name="root">The file's root object.</param>
+    public static string? Exceeded(JsonElement root)
+    {
+        foreach (var (path, cap) in _caps)
+        {
+            if (Lengths(root, path, 0).Any(length => length > cap)) return string.Join('.', path.Where(part => part != Any));
+        }
+
+        return Lengths(root, ["accountExports", Any, "characters"], 0).Sum(length => (long)length) > MaxCharacters ? "accountExports.characters" : null;
+    }
+
+    // Every property that the reader could bind to the name is followed, so a second spelling of a name is counted too.
+    static IEnumerable<int> Lengths(JsonElement node, string[] path, int index)
+    {
+        if (index == path.Length) return node.ValueKind == JsonValueKind.Array ? [node.GetArrayLength()] : [];
+        if (path[index] == Any)
+            return node.ValueKind == JsonValueKind.Array ? node.EnumerateArray().SelectMany(child => Lengths(child, path, index + 1)) : [];
+        return node.ValueKind == JsonValueKind.Object
+            ? node.EnumerateObject().Where(property => property.Name.Equals(path[index], StringComparison.OrdinalIgnoreCase))
+                .SelectMany(property => Lengths(property.Value, path, index + 1))
+            : [];
+    }
+}

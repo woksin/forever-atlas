@@ -37,7 +37,8 @@ public class an_exported_workspace : Specification
         [new(1, "workspace-snapshot:one", "workspace-snapshot", Alias, new("test", "1", 1),
             new("Forever", GameRegion.Unknown, GameRuleset.Unknown, GameBuild.Unknown), ObservedAt,
             [
-                new(BankerKey, "Fixture Banker", "Priest", null, 12, null, ObservedAt, new()),
+                new(BankerKey, "Fixture Banker", "Priest", null, 12, null, ObservedAt,
+                    new(CurrencyBalances: new(SectionCompleteness.Partial, ObservedAt, [new(1901, "Fixture token", 7)]))),
                 new("farmer-key", "Fixture Farmer", "Hunter", null, 60, null, ObservedAt, new())
             ])],
         DropTargets:

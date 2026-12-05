@@ -12,7 +12,7 @@ static class WorkspaceImportReading
 
     internal static WorkspaceImportState StateOf(WorkspaceContents? existing) => existing switch
     {
-        null => WorkspaceImportState.New,
+        null => WorkspaceImportState.NotImported,
         { IsDeleted: true } => WorkspaceImportState.ImportedThenDeleted,
         _ => WorkspaceImportState.AlreadyImported
     };

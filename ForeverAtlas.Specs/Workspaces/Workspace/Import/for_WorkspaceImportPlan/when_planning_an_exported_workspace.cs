@@ -34,6 +34,10 @@ public class when_planning_an_exported_workspace : given.an_exported_workspace
         .ShouldContainOnly("Fixture Banker", "Fixture Farmer");
 
     [Fact]
+    public void should_restore_observed_currency_balances_through_the_account_importer() => Recorded<CurrencyBalancesObserved>().Single()
+        .Balances.ShouldContainOnly(new ObservedCurrencyBalance(1901, "Fixture token", 7));
+
+    [Fact]
     public void should_restore_the_drop_target_as_entered() => Recorded<DropTargetDefined>().Single()
         .ShouldEqual(new DropTargetDefined(_plan!.WorkspaceId, 13335, "Fixture mount", AttemptBasis.Manual, null, null, null, 0.01, null));
 

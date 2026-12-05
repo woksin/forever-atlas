@@ -1,6 +1,5 @@
 using System.Threading.RateLimiting;
 using ForeverAtlas.Advisor.Mcp.Loopback;
-using Microsoft.AspNetCore.Http.Features;
 
 namespace ForeverAtlas.Advisor;
 
@@ -85,14 +84,8 @@ internal sealed class AdvisorBoundary(McpGrant? grant, TimeProvider clock) : IDi
 
     static int CheckBody(HttpContext http)
     {
-        if (!HttpMethods.IsPost(http.Request.Method)) return 0;
-        if (!http.Request.HasJsonContentType()) return StatusCodes.Status415UnsupportedMediaType;
-
         const int bodyLimit = 12_288;
-        if (http.Request.ContentLength > bodyLimit || http.Features.Get<IHttpMaxRequestBodySizeFeature>() is not { IsReadOnly: false } body)
-            return StatusCodes.Status413PayloadTooLarge;
-        body.MaxRequestBodySize = bodyLimit;
-        return 0;
+        return HttpMethods.IsPost(http.Request.Method) ? LocalRequest.LimitJsonBody(http, bodyLimit) : 0;
     }
 
     RateLimiter? SelectBudget(bool mcp, bool paid) => mcp ? _mcpBudget : paid ? _modelBudget : null;

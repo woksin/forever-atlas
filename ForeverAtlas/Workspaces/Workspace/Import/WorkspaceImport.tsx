@@ -157,7 +157,7 @@ export const WorkspaceImport = ({ onImported }: WorkspaceImportProps) => {
                             <Button onClick={() => setReview(undefined)}>{text.cancel}</Button>
                         </Stack>
                     </>}
-                    {preview.state === WorkspaceImportState.new && <>
+                    {preview.state === WorkspaceImportState.notImported && <>
                         <TextField
                             label={text.nameLabel}
                             value={name}

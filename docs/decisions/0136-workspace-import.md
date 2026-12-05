@@ -54,3 +54,12 @@ Hand-counted drop attempts and obtained marks are the player's own numbers; they
 - The whole import is one append. A file near the size cap produces a large append; the account importer has the same property per batch.
 - Server refusal messages are English, as in the other import slices; the screen's own text is localized.
 - The statements "workspace import does not restore…" in ADRs 0130 and 0134 and in the gear set, restock and mail routing notes are superseded by this ADR.
+
+## Amendments after review
+
+- **Transport.** Both commands sit behind `WorkspaceImportBoundary`, a middleware registered before the command endpoints. It matches the slice's route prefix and, before the body is read, requires POST, a direct loopback connection (`LocalRequest.IsDirectLoopback`), this app's own origin (`LocalRequest.IsSameOrigin`) and a JSON body of at most twice the file cap plus 4 KB (`LocalRequest.LimitJsonBody`, which the advisor boundary now calls too). Like the export download, import is therefore unavailable through a proxy or a container bridge.
+- **Caps before objects.** `WorkspaceImportLimits` caps every array section on the parsed JSON before deserialization: 1024 account snapshots, 200 characters per snapshot and 5000 in the file, 5000 identities, gear set lists and restock profiles, 500 drop targets with 5000 attempt rows each, 200 gear sets of 20 slots, 100 restock items, 500 mail rules of 200 items, 500 excluded deal items, 32 deal kinds. A plan of more than 100 000 events is refused. Arrays nested inside an account snapshot are bounded by the account importer's validator and the file size.
+- **Drop attempts.** Rows are summed per mapped character and UTC day and recorded as one event per character and day, in time order. Each character's running total must stay between zero and the limit `RecordDropAttempts` enforces after every day, so one character's correction cannot be offset by another's and the read model's daily sum cannot overflow.
+- **Identities.** A repeated old character id, two old ids for one character, or an identity that contradicts the id a character was exported under refuses the file. Two restock profiles resolving to one character refuse the file.
+- **Sections added to the export since (ADR 0132, 0139).** Outgoing mail and currency balances are per-character observed sections inside the account snapshots; they are restored as exported through the account importer. No user-authored top-level section was added.
+

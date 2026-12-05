@@ -81,6 +81,8 @@ public static class WorkspaceImportFile
             if (version < 1) return "The file is not a Forever Atlas workspace export.";
             if (Section(root, nameof(WorkspaceExport.IsDemo)) is not null and not { ValueKind: JsonValueKind.False })
                 return "Demo workspaces are not imported. Load the demo workspace again instead.";
+            if (WorkspaceImportLimits.Exceeded(root) is { } oversized)
+                return $"The section {oversized} holds more than can be imported, so nothing was imported.";
             var export = root.Deserialize<WorkspaceExport>(new JsonSerializerOptions(options) { PropertyNameCaseInsensitive = true });
             if (export is null) return "The file is not a Forever Atlas workspace export.";
             document = new(export, UnknownSectionsAmong(names), FingerprintOf(content));

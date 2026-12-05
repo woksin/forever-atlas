@@ -1,5 +1,6 @@
 using System.Net;
 using ForeverAtlas.Advisor.Providers.Configuration;
+using Microsoft.AspNetCore.Http.Features;
 
 namespace ForeverAtlas;
 
@@ -20,6 +21,19 @@ internal static class LocalRequest
         if (site.Length > 0 && site is not ("same-origin" or "none")) return false;
         if (!requireOrigin && !request.Headers.ContainsKey("Origin")) return true;
         return string.Equals(request.Headers.Origin.ToString(), $"{request.Scheme}://{request.Host}", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Requires a JSON body no larger than <paramref name="limit"/> and makes the server stop reading past it.
+    /// Call before the body is read. Returns 0 when accepted, otherwise the status to refuse with.
+    /// </summary>
+    public static int LimitJsonBody(HttpContext http, long limit)
+    {
+        if (!http.Request.HasJsonContentType()) return StatusCodes.Status415UnsupportedMediaType;
+        if (http.Request.ContentLength > limit || http.Features.Get<IHttpMaxRequestBodySizeFeature>() is not { IsReadOnly: false } body)
+            return StatusCodes.Status413PayloadTooLarge;
+        body.MaxRequestBodySize = limit;
+        return 0;
     }
 
     static bool HasForwardingHeaders(HttpRequest request) => request.Headers.ContainsKey("Forwarded") ||

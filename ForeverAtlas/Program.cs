@@ -11,6 +11,7 @@ using ForeverAtlas.Advisor;
 using ForeverAtlas.Diagnostics.Crashes;
 using ForeverAtlas.Diagnostics.Crashes.Capture;
 using ForeverAtlas.Settings.Addons;
+using ForeverAtlas.Workspaces.Workspace.Import;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -45,6 +46,8 @@ var app = builder.Build();
 app.UseMiddleware<CrashCaptureMiddleware>();
 app.UseRouting();
 app.MapAdvisor();
+// Before the command endpoints, so an import request is refused before its body is read.
+app.Use(WorkspaceImportBoundary.Invoke);
 
 app.UseDefaultFiles();
 app.UseStaticFiles();
