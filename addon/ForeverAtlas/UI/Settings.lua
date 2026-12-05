@@ -19,6 +19,7 @@ local function toggle(category)
         if category == "identity" or category == "bags" or category == "money" or category == "sessions" then ns.PauseSession() end
         disabled[category] = true
     end
+    if category == "identity" or category == "bags" then ns.RefreshVendor() end
     refresh()
 end
 
@@ -54,6 +55,12 @@ function ns.Panels.settings(view)
         settings.raidPrepLoginNotice = settings.raidPrepLoginNotice ~= true or nil
         ns.Touch()
         ns.RefreshUI()
+    end)
+    view.Action(settings.vendorHelper == true and ns.L.vendorDisable or ns.L.vendorEnable, function()
+        if ns.InCombat() then return end
+        settings.vendorHelper = settings.vendorHelper ~= true or nil
+        ns.RefreshVendor()
+        refresh()
     end)
     view.Title("Observation categories")
     view.Secondary("Turning a category off stops new observations; it does not remove earlier snapshots. Select categories to import in the companion.")

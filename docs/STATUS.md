@@ -48,6 +48,8 @@ The [cached Raid prep export](integrations/addon-raidprep-v1.md) adds the Agenda
 
 Atlas hub summarizes the Agenda, Shopping, Raid prep and Sell caches (including age and expiry for matching caches) and the last local SavedVariables export generation. A toggleable, draggable minimap launcher opens the hub or Settings, using LibDataBroker and LibDBIcon when both are already available and the built-in button otherwise. The existing item tooltip hook shows bounded, configurable raid prep and shopping needs plus Keep/Post/Vendor actions from current caches; hover with Shift to expand raid prep needs. The [Sell export](integrations/addon-sell-v1.md) writes schema 2 with compact Keep reasons and Post/Vendor reason codes; the Connector and addon can still read schema 1. Live Forever behavior is unverified.
 
+The opt-in merchant Sell helper displays live Vendor and Keep bag matches from a valid, character-matched Sell export (no fixture values). It shows cached per-unit Vendor values and highlights a slot for manual inspection; it cannot transact. Keep takes precedence when cache actions disagree, since the export has no slot identity. Atlas hub now also reports Route cache status, age and expiry. Merchant events, bag slot highlighting and legacy API fallbacks still need live Forever verification.
+
 Classic talent snapshots flow from the [addon SavedVariables export](integrations/addon-savedvariables-v1.md) to the character hub and data coverage matrix. Unknown points stay unknown and ranks are never inferred. Build, import, and live-client verification are pending.
 
 ### Observed item catalog
