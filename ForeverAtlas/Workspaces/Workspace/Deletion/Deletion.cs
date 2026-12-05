@@ -19,6 +19,7 @@ using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Market.Watchlist;
 using ForeverAtlas.Market.Watchlist.Listing;
 using ForeverAtlas.Notifications.AlertHistory.Recording;
+using ForeverAtlas.Progression.Gear.GearSets;
 using ForeverAtlas.Progression.Gear.UpgradeScales;
 using ForeverAtlas.Professions.Recipes.Observing;
 using ForeverAtlas.Progression.Gear.WeightSets;
@@ -68,6 +69,8 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
         InstanceTrackerId.For(WorkspaceId).Value,
         ReconciliationId.For(WorkspaceId).Value,
         .. await Ids<McpWriteProposal>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        // Gear sets live on the character stream, which is already indexed; this also covers a character missing from the directory.
+        .. await Ids<CharacterGearSets>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<Reminder>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterTimer>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<KnowledgeCorrection>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),

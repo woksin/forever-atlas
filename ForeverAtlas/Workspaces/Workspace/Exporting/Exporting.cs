@@ -6,6 +6,7 @@ using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.ItemCatalog;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
+using ForeverAtlas.Progression.Gear.GearSets;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
@@ -45,7 +46,11 @@ public class WorkspaceExportController(
         // Catalog observations belong to the workspace, not a particular character or account.
         var catalogPages = catalog.Select(row => row.Observation).OrderBy(item => item.ItemId)
             .Chunk(ItemInfoObservation.MaximumRows).Select(items => ExportAccount(alias, [], items));
-        var document = new WorkspaceExport(2, workspace.IsDemo, [.. accounts, .. catalogPages]);
+        var gearSets = (await readModels.Current<CharacterGearSets>(sets => sets.WorkspaceId == id).WaitAsync(cancellationToken))
+            .Join(characters, sets => sets.Id, character => character.Id,
+                (sets, character) => new ExportedGearSets(CharacterKey(character), character.Name, [.. sets.Sets]))
+            .Where(row => row.Sets.Length > 0).OrderBy(row => row.CharacterKey.Value, StringComparer.Ordinal).ToArray();
+        var document = new WorkspaceExport(2, workspace.IsDemo, [.. accounts, .. catalogPages], gearSets.Length == 0 ? null : gearSets);
         var result = JsonSerializer.SerializeToNode(document, json.Value.JsonSerializerOptions);
         if (result is not null) UseCanonicalCompleteness(result);
         return File(JsonSerializer.SerializeToUtf8Bytes(result), "application/json", "forever-atlas-workspace.json");
@@ -58,8 +63,11 @@ public class WorkspaceExportController(
             new(AccountExport.WorkspaceSnapshotSource, "1", 0), new("Forever", GameRegion.Unknown, GameRuleset.Unknown, "Unknown"),
             clock.GetUtcNow(), characters.Select(ExportCharacter).ToArray(), items);
 
+    static SourceCharacterKey CharacterKey(CharacterDetail character) =>
+        character.SourceCharacterKey ?? new SourceCharacterKey(character.Id.Value.ToString("N"));
+
     static ExportedCharacter ExportCharacter(CharacterDetail character) => new(
-        character.SourceCharacterKey ?? new SourceCharacterKey(character.Id.Value.ToString("N")),
+        CharacterKey(character),
         character.Name, character.Class, character.Race, character.Level, character.Faction, character.LastObservedAt,
         new(Bag(character.Bags), Bag(character.Bank),
             character.Equipment is { } equipment ? new(equipment.Completeness, equipment.ObservedAt, equipment.Slots) : null,
@@ -88,4 +96,7 @@ public class WorkspaceExportController(
     }
 }
 
-public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] AccountExports);
+/// <param name="GearSets">Imported gear sets per character, keyed like the characters in the account exports. Absent when there are none. Importing a workspace export does not read it.</param>
+public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] AccountExports, ExportedGearSets[]? GearSets = null);
+
+public record ExportedGearSets(SourceCharacterKey CharacterKey, CharacterName CharacterName, GearSet[] Sets);
