@@ -7,6 +7,7 @@ import { Guid } from '@cratis/fundamentals';
 import { InventoryForWorkspace, InventoryOverview } from './Holdings/Search/Search';
 import { useAccountRevision } from './Holdings/useAccountRevision';
 import { DirectTransferPlanner } from './Transfers/Plan/DirectTransferPlanner';
+import { AvailabilityPolicyEditor } from './Availability/Policy/AvailabilityPolicyEditor';
 import { ReserveEditor } from './Reservations/Reserve/ReserveEditor';
 import { NoHoldingsYet } from '../Workshop/Demo/Load/NoHoldingsYet';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
@@ -97,7 +98,7 @@ const TotalsTable = ({ totals, selectedItemId, onSelect }: { totals: Total[]; se
         <Table size='small' aria-label='Account totals and reserves'>
             <TableHead>
                 <TableRow>
-                    {['Item', 'Known', 'Stale', 'Transferable', 'Equipped (not transferable)', 'In mail (not collected)', 'In auction listings (not available)', 'Reserve', 'Earmarked for', 'Available after reserve', 'Holders'].map(heading => <TableCell key={heading}>{heading}</TableCell>)}
+                    {['Item', 'Known', 'Stale', 'Transferable', 'Equipped (not transferable)', 'In mail (not collected)', 'Of which counted: in mailbox (snapshot)', 'In auction listings (not available)', 'Recoverable listings (lower confidence)', 'Reserve', 'Earmarked for', 'Available after reserve', 'Holders'].map(heading => <TableCell key={heading}>{heading}</TableCell>)}
                 </TableRow>
             </TableHead>
             <TableBody>
@@ -109,7 +110,9 @@ const TotalsTable = ({ totals, selectedItemId, onSelect }: { totals: Total[]; se
                         <TableCell>{total.isLowerBound ? 'At least ' : ''}{total.transferableQuantity.toLocaleString('en-US')}</TableCell>
                         <TableCell>{total.equippedQuantity.toLocaleString('en-US')}</TableCell>
                         <TableCell>{total.mailQuantity.toLocaleString('en-US')}</TableCell>
+                        <TableCell>{total.mailboxAvailableQuantity.toLocaleString('en-US')}</TableCell>
                         <TableCell>{total.listedQuantity.toLocaleString('en-US')}</TableCell>
+                        <TableCell>{total.recoverableListingQuantity > 0 ? total.recoverableListingQuantity.toLocaleString('en-US') : '—'}</TableCell>
                         <TableCell>{total.reserveQuantity > 0 ? total.reserveQuantity.toLocaleString('en-US') : '—'}{total.reserveShortfall > 0 && <Chip size='small' color='warning' label={`Short by ${total.reserveShortfall}`} sx={{ ml: 1 }} />}</TableCell>
                         <TableCell>{total.earmark || '—'}</TableCell>
                         <TableCell>{total.isLowerBound ? 'At least ' : ''}{total.availableAfterReserve.toLocaleString('en-US')}</TableCell>
@@ -202,6 +205,8 @@ const ItemDetail = ({ workspaceId, itemId, rows, total, recipients, revision }: 
                 <Typography variant='body2'>
                     Observed in bags and banks across the workspace: {total.isLowerBound ? 'at least ' : ''}{total.transferableQuantity.toLocaleString('en-US')}
                     {total.staleQuantity > 0 ? `, of which ${total.staleQuantity.toLocaleString('en-US')} stale` : ''}.
+                    {total.mailboxAvailableQuantity > 0 ? ` Plus ${total.mailboxAvailableQuantity.toLocaleString('en-US')} in mailbox (snapshot), available to the receiving character.` : ''}
+                    {total.recoverableListingQuantity > 0 ? ` ${total.recoverableListingQuantity.toLocaleString('en-US')} more in unsold listings could be recovered, at lower confidence; they are not available.` : ''}
                     {total.isLowerBound ? ' Some bags or banks are unknown or partial, so more may exist.' : ''}
                 </Typography>
             )}
@@ -258,14 +263,15 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
                         </TextField>
                     </Box>
                     <CharacterFilterSelect characters={characters} filter={filter} />
+                    <AvailabilityPolicyEditor workspaceId={workspaceId} />
                     <Tabs value={tab} onChange={(_, value: TabKey) => setTab(value)} variant='scrollable' aria-label='Inventory views'>
                         {tabs.map(entry => <Tab key={entry.key} value={entry.key} label={entry.label} />)}
                     </Tabs>
                     {(tab === 'mail' || tab === 'auction') && (
                         <Alert severity='info' variant='outlined'>
                             {tab === 'mail'
-                                ? 'Mail attachments still have to be collected, so they are listed here but are not available stock.'
-                                : 'Items in your own auction listings are held by the auction house, so they are listed here but are not available stock. A listing that disappears is not evidence of a sale.'} Auction escrow, account storage and guild storage are not otherwise observed and are never counted.
+                                ? 'Mail attachments still have to be collected. A fresh, non-COD mailbox snapshot counts as available to its own character only when the setting below allows it; it is never available to other characters without a transfer step.'
+                                : 'Items in your own auction listings are held by the auction house, so they are never available stock. They are counted only as a separate recoverable quantity when the setting below allows it, and no plan uses it. A listing that disappears is not evidence of a sale.'} Auction escrow, account storage and guild storage are not otherwise observed and are never counted.
                         </Alert>
                     )}
                     {(tab === 'bags' || tab === 'bank' || tab === 'equipped' || tab === 'mail' || tab === 'auction') && unknownForTab.length > 0 && (

@@ -74,14 +74,17 @@ public record InventoryOverview(
             var stale = transferable.Where(holding => holding.Knowledge == Knowledge.Stale).Sum(holding => holding.Quantity);
             var reserve = snapshot.Reserves.FirstOrDefault(candidate => candidate.ItemId == itemId);
             var reserved = reserve?.Quantity ?? 0;
+            var breakdown = snapshot.BreakdownOf(itemId);
+            var available = known + stale + breakdown.Mailbox;
             return new ItemTotal(
                 itemId, SyntheticCatalog.ItemName(itemId), known, stale,
                 held[itemId].Where(holding => holding.Location == InventoryLocation.Equipped).Sum(holding => holding.Quantity),
                 known + stale, reserved, reserve?.Earmark ?? string.Empty,
-                Math.Max(0, known + stale - reserved), Math.Max(0, reserved - known - stale), isLowerBound,
+                Math.Max(0, available - reserved), Math.Max(0, reserved - available), isLowerBound,
                 held[itemId].Select(holding => holding.CharacterId).Distinct().Count(),
                 held[itemId].Where(holding => holding.Location == InventoryLocation.Mail).Sum(holding => holding.Quantity),
-                held[itemId].Where(holding => holding.Location == InventoryLocation.AuctionListing).Sum(holding => holding.Quantity));
+                held[itemId].Where(holding => holding.Location == InventoryLocation.AuctionListing).Sum(holding => holding.Quantity),
+                breakdown.Mailbox, breakdown.Recoverable);
         })];
     }
 
@@ -145,8 +148,9 @@ public record InventoryRow(
     string? TimeLeft = null);
 
 /// <summary>
-/// Account-wide quantity of one item. Equipped copies, mail not yet collected and items in own auction listings
-/// are reported apart and never counted as transferable, so a listed or mailed item is not counted as stock twice.
+/// Account-wide quantity of one item. Equipped copies, mail and items in own auction listings are reported apart and
+/// are never transferable. <c>AvailableAfterReserve</c> follows the shared availability rule (ADR 0027): bags, bank and
+/// counted mailbox attachments. Recoverable listings are a separate lower-confidence quantity, never part of it.
 /// </summary>
 public record ItemTotal(
     int ItemId,
@@ -162,7 +166,9 @@ public record ItemTotal(
     bool IsLowerBound,
     int HolderCount,
     long MailQuantity = 0,
-    long ListedQuantity = 0);
+    long ListedQuantity = 0,
+    long MailboxAvailableQuantity = 0,
+    long RecoverableListingQuantity = 0);
 
 public record LocationStatus(
     CharacterId CharacterId,

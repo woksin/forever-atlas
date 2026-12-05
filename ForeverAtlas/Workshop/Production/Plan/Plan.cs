@@ -68,7 +68,7 @@ public record ProductionPlan(
 
         var snapshot = await loadSnapshot();
         var state = await ProfessionState.Load(workspaceId, snapshot, rm);
-        var prices = await PriceBook.Load(priceLookups, marketKey, snapshot.TransferableTotals());
+        var prices = await PriceBook.Load(priceLookups, marketKey, snapshot.AvailableTotals());
         var blockers = new List<string>();
         var producer = ChooseProducer(recipe, snapshot, state, blockers, out var reason);
         if (producer is null)
@@ -122,9 +122,7 @@ public record ProductionPlan(
             .Select(profession => (
                 Profession: profession,
                 Cooldown: state.CooldownStatus(profession.CharacterId, recipe.CooldownGroup, snapshot.Now),
-                Held: recipe.Reagents.Sum(reagent => Math.Min(reagent.Quantity, snapshot.Holdings
-                    .Where(holding => holding.CharacterId == profession.CharacterId && holding.IsTransferable && holding.ItemId == reagent.ItemId)
-                    .Sum(holding => holding.Quantity)))))
+                Held: recipe.Reagents.Sum(reagent => Math.Min(reagent.Quantity, snapshot.AvailableTo(profession.CharacterId, reagent.ItemId)))))
             .OrderBy(entry => entry.Cooldown is ProfessionState.CooldownNone or ProfessionState.CooldownReady ? 0 :
                 entry.Cooldown == ProfessionState.CooldownUnknown ? 1 : 2)
             .ThenByDescending(entry => entry.Held)
@@ -160,6 +158,16 @@ public record ProductionPlan(
         yield return prices.HasMarketPrices
             ? "Auction lines use the lowest ask and the listed quantity. Beyond the listed quantity the price is unknown."
             : "No market source is registered, so anything without a vendor price has an unknown cost.";
+        if (snapshot.Holdings.Any(holding => holding.Location == InventoryLocation.Mail && snapshot.IsAvailableStock(holding)))
+        {
+            yield return "Mail attachments count as available to the character that holds them when the mail snapshot is fresh and not cash on delivery (in mailbox (snapshot)). Collect them first; they are not offered to other characters.";
+        }
+
+        if (snapshot.EffectivePolicy.CountUnsoldListings)
+        {
+            yield return "Unsold own auction listings may be recoverable but are never used by this plan; they may sell.";
+        }
+
         yield return "Transfers are suggestions to mail or trade by hand. Mail time, postage and faction rules are not verified for this game build.";
         if (snapshot.Holdings.Any(holding => holding.Knowledge == Knowledge.Stale))
         {
@@ -172,10 +180,11 @@ public record ProductionPlan(
     /// </summary>
     sealed class Workings(AccountSnapshot snapshot, ProfessionState state, CraftCosting costing, EffectiveProfession producer)
     {
-        // Workshop stock is bags and bank only (IsTransferable). Mail is not yet collected and own auction listings are not
-        // available, so neither counts as stock, and a listed or mailed item is never counted twice.
+        // Workshop stock is the shared availability rule (ADR 0027): bags and bank anywhere, plus the producer's own fresh
+        // non-COD mailbox by policy. Another character's mailbox needs a transfer step, so it is never drawn from, and own
+        // auction listings are never stock; an item is never counted twice.
         readonly Dictionary<(CharacterId Character, int ItemId), long> _stock = snapshot.Holdings
-            .Where(holding => holding.IsTransferable)
+            .Where(holding => snapshot.IsAvailableTo(holding, producer.CharacterId))
             .GroupBy(holding => (holding.CharacterId, holding.ItemId))
             .ToDictionary(group => group.Key, group => group.Sum(holding => holding.Quantity));
 

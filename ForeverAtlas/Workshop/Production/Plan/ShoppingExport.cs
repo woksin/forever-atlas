@@ -65,7 +65,7 @@ public class ShoppingExportController(IReadModels models, TimeProvider clock, IE
         var (plan, prices) = await ProductionPlan.Calculate(input, models, priceLookups, () => Task.FromResult(snapshot));
         if (plan.Status == ProductionPlan.Blocked) return UnprocessableEntity(plan.Blockers.ToArray());
 
-        var stock = new ExportStock(snapshot.Now, snapshot.TransferableTotals(), ObservedBags(snapshot, shopper));
+        var stock = new ExportStock(snapshot.Now, snapshot.AvailableTotals(), ObservedBags(snapshot, shopper));
         var items = ExportItems(plan.Shopping, prices!, stock, $"workshop-{request.PlanScope}");
         return Download(scope, snapshot.Now.ToUnixTimeSeconds(), items);
     }
