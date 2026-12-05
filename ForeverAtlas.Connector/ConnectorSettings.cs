@@ -14,6 +14,8 @@ internal sealed record ConnectorSettings
     public string? AddonDirectory { get; init; }
     public string? RecommendationsInputRoot { get; init; }
     public RecommendationScope? RecommendationsScope { get; init; }
+    public string? AgendaInputRoot { get; init; }
+    public RecommendationScope? AgendaScope { get; init; }
 
     internal static async Task<ConnectorSettings> Load(string path, CancellationToken cancellationToken)
     {

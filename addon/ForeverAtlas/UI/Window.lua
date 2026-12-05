@@ -4,7 +4,7 @@ local width, height = 616, 490
 local window, scroll, inner, header
 local buttons, rows = {}, {}
 local selected, used, top = "today", 0, 0
-local tabs = { "today", "characters", "inventory", "professions", "timers", "session", "guide", "settings" }
+local tabs = { "today", "agenda", "characters", "inventory", "professions", "timers", "session", "guide", "settings" }
 local colors = {
     title = { 0.89, 0.72, 0.43 }, text = { 0.91, 0.94, 0.97 }, secondary = { 0.69, 0.76, 0.83 },
     status = { 0.47, 0.82, 0.72 },
@@ -155,8 +155,8 @@ local function build()
     local close = ns.Button(banner, 24, 24, "×", function() window:Hide() end)
     close:SetPoint("TOPRIGHT", -9, -8)
     for i, tab in ipairs(tabs) do
-        local button = ns.Button(window, 144, 24, L[tab], function() ns.Open(tab) end)
-        button:SetPoint("TOPLEFT", 13 + (i - 1) % 4 * 149, -66 - math.floor((i - 1) / 4) * 28)
+        local button = ns.Button(window, 114, 24, L[tab], function() ns.Open(tab) end)
+        button:SetPoint("TOPLEFT", 13 + (i - 1) % 5 * 119, -66 - math.floor((i - 1) / 5) * 28)
         buttons[tab] = button
     end
     scroll = CreateFrame("ScrollFrame", nil, window)
@@ -184,7 +184,8 @@ local function checkVisibleAdvice(self, elapsed)
     adviceElapsed = adviceElapsed + elapsed
     if adviceElapsed < 1 then return end
     adviceElapsed = 0
-    if ns.TodayAdvice() then return end
+    local read = selected == "agenda" and ns.CachedAgenda or ns.TodayAdvice
+    if read() then return end
     if ns.InCombat() then self:Hide() else ns.RefreshUI() end
 end
 

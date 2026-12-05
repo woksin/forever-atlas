@@ -45,6 +45,10 @@ function ns.Panels.settings(view)
         ns.UpdateLauncher()
         refresh()
     end)
+    view.Action(settings.agendaLoginNotice == true and ns.L.agendaLoginDisable or ns.L.agendaLoginEnable, function()
+        settings.agendaLoginNotice = settings.agendaLoginNotice ~= true or nil
+        refresh()
+    end)
     view.Title("Observation categories")
     view.Secondary("Turning a category off stops new observations; it does not remove earlier snapshots. Select categories to import in the companion.")
     for _, category in ipairs(ns.collectionOrder) do

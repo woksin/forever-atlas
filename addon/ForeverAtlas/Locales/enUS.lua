@@ -1,8 +1,26 @@
 local _, ns = ...
 -- Labels for navigation, collection and tooltip preferences; enUS is the fallback locale.
 ns.L = {
-    title = "Forever Atlas", today = "Today", characters = "Characters", inventory = "Inventory search",
+    title = "Forever Atlas", today = "Today", agenda = "Agenda", characters = "Characters", inventory = "Inventory search",
     professions = "Professions", timers = "Timers", session = "Farm session", guide = "Guide / Shopping", settings = "Settings",
+    agendaUnavailable = "Cached agenda unavailable",
+    agendaCachedAt = "Cached agenda · generated %s",
+    agendaCacheNotice = "Times use your client's local clock. Status and source are as exported, not live.",
+    agendaEmpty = "No upcoming items in this export.",
+    agendaRow = "%s · %s · %s · %s",
+    agendaTimeFormat = "%Y-%m-%d %H:%M",
+    agendaTimeFallback = "%s (UTC epoch seconds)",
+    agendaLoginEnable = "Enable cached agenda login notice",
+    agendaLoginDisable = "Disable cached agenda login notice",
+    agendaLoginMessage = "%d agenda items due within 24h",
+    agendaKinds = {
+        ["profession-cooldown"] = "Profession cooldown", ["lockout-reset"] = "Lockout reset",
+        ["mail-expiry"] = "Mail expiry", reminder = "Reminder", ["gold-goal"] = "Gold goal deadline",
+    },
+    agendaStatuses = {
+        ["not-ready"] = "Not ready", locked = "Locked", upcoming = "Upcoming", stale = "Stale snapshot",
+        snoozed = "Snoozed", scheduled = "Scheduled",
+    },
     unknown = "Unknown", noCharacter = "No current character observation", noAdvice = "Companion advice unavailable",
 }
 ns.collectionOrder = {

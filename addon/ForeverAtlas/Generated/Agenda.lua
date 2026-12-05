@@ -1,0 +1,1 @@
+ForeverAtlasAgenda = { schema = 1 }

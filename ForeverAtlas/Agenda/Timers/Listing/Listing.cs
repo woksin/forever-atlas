@@ -91,7 +91,7 @@ public record AgendaTimer(
                 (timers, records, characters, observed, _) => ComposeTimeline(timers, records, characters, observed, clock.GetUtcNow()))
             .AsLiveQuery();
 
-    static IEnumerable<AgendaTimer> ComposeTimeline(
+    internal static IEnumerable<AgendaTimer> ComposeTimeline(
         IEnumerable<CharacterTimer> timers,
         IEnumerable<CharacterProfessionRecords> records,
         IEnumerable<CharacterDirectoryEntry> characters,

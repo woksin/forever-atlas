@@ -41,3 +41,23 @@ end
 ns.On("PLAYER_LOGIN", register)
 ns.On("PLAYER_LOGIN", ns.UpdateLauncher)
 ns.On("PLAYER_REGEN_ENABLED", ns.UpdateLauncher)
+
+local function reportAgendaAtLogin()
+    if ns.db.settings.agendaLoginNotice ~= true then return end
+    local agenda, now = ns.CachedAgenda()
+    if not agenda then return end
+    local count = 0
+    for _, item in ipairs(agenda.items) do
+        if item.at > now and item.at <= now + 86400 and item.status ~= "stale" then count = count + 1 end
+    end
+    ns.Report(string.format(ns.L.agendaLoginMessage, count))
+end
+
+local enteredWorld = false
+ns.On("PLAYER_ENTERING_WORLD", function()
+    if enteredWorld then return end
+    enteredWorld = true
+    if ns.db.settings.agendaLoginNotice ~= true then return end
+    -- Identity capture is normally queued on the same event; wait for it before matching the cache.
+    if not ns.Call(ns.Api(C_Timer, "After"), 1, reportAgendaAtLogin) then reportAgendaAtLogin() end
+end)

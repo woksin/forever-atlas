@@ -10,6 +10,7 @@ import { TimersInWorkspace } from './Timers/Listing/Listing';
 import { RemindersInWorkspace } from './Reminders/Listing/Listing';
 import { MailExpiriesInWorkspace } from './Mailbox/Expiring/Expiring';
 import { AgendaNotificationSettings } from './Notifications/AgendaNotificationSettings';
+import { AgendaDownload } from './Export/Upcoming/AgendaDownload';
 import { useAgendaNotifications } from './Notifications/useAgendaNotifications';
 import { RemoveCharacterTimer } from './Timers/Removing/Removing';
 import { SnoozeReminder } from './Reminders/Snoozing/Snoozing';
@@ -143,6 +144,7 @@ const Agenda = ({ workspaceId }: { workspaceId: string }) => {
                     : <SetTimerForm workspaceId={workspaceId} characters={characters} />}
                 <CreateReminderForm workspaceId={workspaceId} characters={characters} />
             </Paper>
+            <AgendaDownload workspaceId={workspaceId} />
             <AgendaNotificationSettings enabled={notifications.enabled} permission={notifications.permission} onEnable={notifications.enable} onDisable={notifications.disable} />
             <InstanceTracker workspaceId={workspaceId} characters={characters} now={now} />
             <RegionalResets regions={regions} now={now} />

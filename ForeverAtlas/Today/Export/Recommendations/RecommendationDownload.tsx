@@ -1,63 +1,15 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Alert, Box, Button, MenuItem, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
-import { CharactersInWorkspace } from '../../../Characters/Roster/Directory/Directory';
-import { Panel } from '../../../Design/Planning';
-import { QueryState } from '../../../Design/QueryState';
+import { AddonExportForm } from '../../../Addon/Export/AddonExportForm';
 import { downloadRecommendations } from './downloadRecommendations';
 
-export const RecommendationDownload = ({ workspaceId, marketKey }: { workspaceId: Guid; marketKey: string }) => {
-    const [roster] = CharactersInWorkspace.use({ workspaceId });
-    const [character, setCharacter] = useState('');
-    const [characterKey, setCharacterKey] = useState('');
-    const [errors, setErrors] = useState<string[]>([]);
-    const [busy, setBusy] = useState(false);
-    const request = useRef<AbortController | null>(null);
-    const characters = roster.data.filter(entry => !entry.isDemo);
-    const characterId = characters.some(entry => entry.id.toString() === character) ? character : '';
-
-    useEffect(() => () => request.current?.abort(), []);
-
-    const submit = async (event: FormEvent) => {
-        event.preventDefault();
-        if (!characterId || !characterKey || request.current) return;
-        const controller = new AbortController();
-        request.current = controller;
-        setBusy(true);
-        setErrors([]);
-        try {
-            const refusals = await downloadRecommendations({ workspaceId: workspaceId.toString(), characterId, marketKey, characterKey }, controller.signal);
-            if (!controller.signal.aborted) setErrors(refusals);
-        } catch {
-            if (!controller.signal.aborted) setErrors(['Could not download recommendations. Check that the local app is running and try again.']);
-        } finally {
-            request.current = null;
-            if (!controller.signal.aborted) setBusy(false);
-        }
-    };
-
-    return (
-        <Panel title='Recommendation export'>
-            <QueryState {...roster} isEmpty={characters.length === 0} emptyMessage='Import a character from Forever Atlas SavedVariables first.'>
-                <Typography variant='body2' color='text.secondary'>Market: {marketKey}. This file is for Connector; it does not update the game, and the current addon cannot display this format.</Typography>
-                <Box component='form' onSubmit={submit} sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, alignItems: 'flex-start', mt: 1.5 }}>
-                    <TextField select required size='small' label='Character' value={characterId} disabled={busy}
-                        onChange={event => { setCharacter(event.target.value); setCharacterKey(''); setErrors([]); }} sx={{ minWidth: 220 }}>
-                        {characters.map(entry => <MenuItem key={entry.id.toString()} value={entry.id.toString()}>{entry.name.toString()}</MenuItem>)}
-                    </TextField>
-                    <TextField required size='small' label='Local addon character key' value={characterKey} disabled={busy} autoComplete='off'
-                        slotProps={{ htmlInput: { spellCheck: false } }}
-                        onChange={event => { setCharacterKey(event.target.value); setErrors([]); }} fullWidth
-                        helperText='Use the exact key under ForeverAtlasDB.characters in your local SavedVariables file, not the character name.' />
-                    <Button type='submit' variant='outlined' disabled={busy || !characterId || !characterKey}>
-                        {busy ? 'Preparing JSON…' : 'Download recommendations JSON'}
-                    </Button>
-                    {errors.length > 0 && <Alert severity='error'>{errors.join(' ')}</Alert>}
-                </Box>
-            </QueryState>
-        </Panel>
-    );
-};
+export const RecommendationDownload = ({ workspaceId, marketKey }: { workspaceId: Guid; marketKey: string }) => (
+    <AddonExportForm workspaceId={workspaceId}
+        title='Recommendation export'
+        description={`Market: ${marketKey}. This file is for Connector; it does not update the game, and the current addon cannot display this format.`}
+        downloadLabel='Download recommendations JSON'
+        failureMessage='Could not download recommendations. Check that the local app is running and try again.'
+        download={(characterId, characterKey, signal) => downloadRecommendations({ workspaceId: workspaceId.toString(), characterId, marketKey, characterKey }, signal)} />
+);
