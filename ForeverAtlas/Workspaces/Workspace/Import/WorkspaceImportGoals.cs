@@ -206,7 +206,7 @@ public sealed partial record WorkspaceImportPlan
                 var target = goal.Target is { Measure: GoalMeasure.Gold, GoldGoalId: { } gold } ? goal.Target with { GoldGoalId = GoldGoalFor(gold).Value } : goal.Target;
                 var define = new DefineAccountGoal(workspace, AccountGoalFor(goal.Id), goal.Name, target, goal.Owners.Select(owner => Character(owner) ?? CharacterId.New()).ToArray(),
                     goal.Deadline, goal.ParentId is { } parentId ? AccountGoalFor(parentId) : null, null);
-                if (!defineValidator.Validate(define).IsValid || !define.Handle(tree).TryGetResult(out var recorded))
+                if (!defineValidator.Validate(define).IsValid || !define.DecideDefinition(tree).TryGetResult(out var recorded))
                     return $"The account goal \"{Shown(goal.Name)}\" {Invalid}";
                 defined[goal.Id] = recorded;
                 tree = tree with { Goals = [.. tree.Goals, new AccountGoal(recorded.GoalId, recorded.Name, recorded.Target, recorded.Owners, recorded.Deadline, recorded.ParentId, [], goal.DefinedAt, null)] };

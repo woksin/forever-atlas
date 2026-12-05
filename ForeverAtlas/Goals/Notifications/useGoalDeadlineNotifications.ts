@@ -11,8 +11,11 @@ import { NotificationCategory } from '../../Notifications/NotificationCategory';
 import { notificationsText } from '../../Notifications/notificationsText';
 import type { GoldGoalOverview } from '../Gold/Progress/Progress';
 import { GoalTreeInWorkspace } from '../Tree/Overview/Overview';
-import { goldGoalProgress, treeGoalProgress, workspaceGoalOverview } from '../goalProgress';
+import { type GoalProgress, goldGoalProgress, treeGoalProgress, workspaceGoalOverview } from '../goalProgress';
 import { goalDeadlineNotificationsFor } from './goalDeadlineNotifications';
+
+const playerGoalProgress = <T>(overview: { containsDemoData: boolean; goals: T[] } | undefined, toProgress: (goal: T) => GoalProgress) =>
+    overview?.containsDemoData ? [] : overview?.goals.map(toProgress);
 
 export const useGoalDeadlineNotifications = (workspaceId: Guid, now: Date, goldGoals: QueryResultWithState<GoldGoalOverview[]>) => {
     const announce = useContext(BrowserNotificationContext)?.announce;
@@ -22,11 +25,18 @@ export const useGoalDeadlineNotifications = (workspaceId: Guid, now: Date, goldG
     const [trees] = GoalTreeInWorkspace.use({ workspaceId });
     const tree = workspaceGoalOverview(trees, workspaceId);
     const gold = workspaceGoalOverview(goldGoals, workspaceId);
-    const treeProgress = useMemo(() => tree?.containsDemoData ? [] : tree?.goals.map(treeGoalProgress), [tree]);
-    const goldProgress = useMemo(() => gold?.containsDemoData ? [] : gold?.goals.map(goldGoalProgress), [gold]);
+    const treeProgress = useMemo(() => playerGoalProgress(tree, treeGoalProgress), [tree]);
+    const goldProgress = useMemo(() => playerGoalProgress(gold, goldGoalProgress), [gold]);
 
     useEffect(() => {
-        const current = [...(treeProgress ?? []), ...(goldProgress ?? [])];
-        announce?.(NotificationCategory.Agenda, goalDeadlineNotificationsFor(current, Date.now(), leadDays, text, locale));
+        const checkedAt = Date.now();
+        if (treeProgress) {
+            const deadlines = goalDeadlineNotificationsFor(treeProgress, checkedAt, leadDays, text, locale);
+            announce?.(NotificationCategory.Agenda, deadlines, 'goal-tree-deadlines');
+        }
+        if (goldProgress) {
+            const deadlines = goalDeadlineNotificationsFor(goldProgress, checkedAt, leadDays, text, locale);
+            announce?.(NotificationCategory.Agenda, deadlines);
+        }
     }, [announce, now, leadDays, text, locale, treeProgress, goldProgress]);
 };

@@ -3,7 +3,6 @@ using Cratis.Arc.Validation;
 using Cratis.Chronicle.ReadModels;
 using Cratis.Monads;
 using ForeverAtlas.Accounts.Import;
-using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Collections.Goals.Progress;
 using ForeverAtlas.Goals.Gold;
 using ForeverAtlas.Goals.Gold.Progress;
@@ -37,7 +36,7 @@ public record EditAccountGoal(
             return ValidationResult.Error("Choose a target in this workspace.", [nameof(Target)]);
 
         var owners = NormalizeOwners(Owners);
-        if (await ValidateOwners(owners, goal, reads) is { } error) return error;
+        if (await ValidateOwners(owners, reads) is { } ownerProblem) return ownerProblem;
 
         return Changes(goal, target, owners);
     }
@@ -56,20 +55,11 @@ public record EditAccountGoal(
     static CharacterId[] NormalizeOwners(IEnumerable<CharacterId>? owners) =>
         [.. (owners ?? []).Where(owner => owner is not null && owner != CharacterId.NotSet).Distinct()];
 
-    async Task<ValidationResult?> ValidateOwners(CharacterId[] owners, AccountGoal goal, IDecisionReads reads)
+    async Task<ValidationResult?> ValidateOwners(CharacterId[] owners, IDecisionReads reads)
     {
         if (owners.Length > GoalTree.MaximumOwners) return ValidationResult.Error($"A goal has at most {GoalTree.MaximumOwners} owner characters.", [nameof(Owners)]);
         if (Target.NeedsOwner && owners.Length == 0) return ValidationResult.Error("Choose the character this goal is for.", [nameof(Owners)]);
-
-        // The roster can change after definition. Existing selections can be kept or removed.
-        foreach (var owner in owners.Except(goal.Owners))
-        {
-            var character = (await reads.Get<CharacterDirectoryEntry>(owner.Value)).Instance;
-            if (character?.WorkspaceId != WorkspaceId)
-                return ValidationResult.Error("Choose owner characters in this workspace.", [nameof(Owners)]);
-        }
-
-        return null;
+        return await GoalOwnerRoster.Validate(WorkspaceId, owners, reads);
     }
 
     static bool HasLinkedTarget(GoalTarget target, GoldGoalBook? goldGoals, CollectionGoalBook? collections) => target switch

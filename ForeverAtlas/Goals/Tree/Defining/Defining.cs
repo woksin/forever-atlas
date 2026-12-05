@@ -1,5 +1,6 @@
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Validation;
+using Cratis.Chronicle.ReadModels;
 using Cratis.Monads;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Workspaces;
@@ -24,7 +25,16 @@ public record DefineAccountGoal(
     // Goals are facts of the workspace; the goal tree reducer keys on the workspace's event source.
     public EventSourceId GetEventSourceId() => WorkspaceId is null ? EventSourceId.Unspecified : WorkspaceId;
 
-    public Result<AccountGoalDefined, ValidationResult> Handle(GoalTree? tree)
+    public async Task<Result<AccountGoalDefined, ValidationResult>> Handle(GoalTree? tree, IDecisionReads reads)
+    {
+        var decision = DecideDefinition(tree);
+        if (!decision.TryGetResult(out var defined)) return decision;
+        if (await GoalOwnerRoster.Validate(WorkspaceId, defined.Owners, reads) is { } rosterProblem) return rosterProblem;
+        return decision;
+    }
+
+    // Import checks owners against the new roster it is about to create, not the existing directory.
+    internal Result<AccountGoalDefined, ValidationResult> DecideDefinition(GoalTree? tree)
     {
         if (tree is { IsDeleted: true }) return ValidationResult.Error("Choose an active workspace.", [nameof(WorkspaceId)]);
         if (tree?.Find(GoalId) is not null) return ValidationResult.Error("That goal already exists.", [nameof(GoalId)]);
