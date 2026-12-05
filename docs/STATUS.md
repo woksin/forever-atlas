@@ -560,6 +560,7 @@ A merge into the open workspace now also takes planned week blocks, character ro
 - **Identity decisions:** add new only, never suggested. Nothing is unlinked, restored or re-pointed. A decision that contradicts a link the workspace holds is shown as differing and not recorded. `CharacterIdentityLedger` is injected.
 - Entries land on the character the workspace resolves through confirmed links. Caps refuse the section as over limit (500 wanted items, 30 templates, 5,000 dismissed suggestions, the week block import limit).
 - No new events. Six new left-out warning codes, shown in English and Norwegian.
+- After review: the preview is planned by the same code as the merge for the choices shown (`WorkspaceMerge.Read`; `PreviewWorkspaceMerge` takes optional `Choices` and the screen asks again on each change), so it reports what is written and left out per section. A section over its cap is marked and offers only skip. Repeated week blocks in a file are one entry. A merge resolves its identity decisions first and enters nothing for a character it retires. No link from or to an archived character. A file holding a linked alias and its kept character is no longer refused.
 
 Gaps: not built, tested or run; no specs (the merge has no spec harness yet). Roles, reserves and archive marks are not guarded reads, so a value set between the read and the append can be replaced for that character. Differing roles, reserves and week blocks cannot be taken from the file.
 

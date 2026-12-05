@@ -67,6 +67,22 @@ A section that would pass its cap is refused as over limit and can be skipped: 5
 - Roles, reserves, wanted items and templates are keyed by character, by owner and item, and by template id. Writing one again replaces the same entry.
 - Links, dismissals and archive marks the workspace holds compare as identical and are not written again.
 
+### Preview and apply share one plan
+
+The preview is planned by the code that applies the merge. `WorkspaceMerge.Read` runs the same `Planned` step as `MergeWorkspaceExport` for the choices shown and reports, per section, what that plan records (`Writes`) and leaves out (`LeftOut`), with the plan's warnings. `PreviewWorkspaceMerge` takes optional `Choices`; without them it previews the suggested choices. The screen asks again whenever the player changes a choice and waits for the answer before it lets the player merge.
+
+So these are never counted as written: a wanted item or template whose catalog import is skipped, a row for a character the same merge archives or links away, and a repeated week block. The new, already there and different counts still describe the comparison; "this choice records" describes the merge.
+
+A choice the merge would refuse for its own section (not offered, merged before, blocked, over its cap) is previewed as skip. If the plan as a whole would be refused, the preview carries the refusal and the screen does not offer to merge.
+
+### Review changes
+
+- **Week blocks:** blocks of the file with the same character, day, start minute, kind and title are one entry. The first stands; the others are shown as differing and never recorded.
+- **Linked alias and kept character in one file:** both identity rows map to the kept character. The confirmed link explains it, so the file is not refused.
+- **Order:** a merge resolves the identity decisions it takes before the other sections. Week blocks, roles, gold reserves and wanted items for a character that this merge archives or links away are left out with the retired warnings. A new-workspace import keeps its order.
+- **Archived ends:** a link from or to a character the workspace archived is shown as differing and is not recorded.
+- **Caps in the preview:** a section whose held plus incoming entries pass its cap is marked `OverLimit` with its `Limit`, and offers only skip. The merge still refuses such a choice as a whole.
+
 ### Still not merged
 
 World buff timer events and loot log observations. A workspace keeps a fixed number of these per account and drops the oldest past that, so a merge could lose events unseen. They come in again through the SavedVariables import. The preview and the result still name them.
