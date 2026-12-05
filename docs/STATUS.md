@@ -1,29 +1,29 @@
-# M0–M1 branch status
+# Forever Atlas integration status
 
-Forever Atlas is on `m0-m1-foundation`. The goal is to prove a local loop from demo or manual SavedVariables import to the roster and account overview, including replay safety and persistence. Implementation is not evidence that the loop works.
+This page describes the code on `integration`, not a release. The foundation covers the local loop from demo or manual SavedVariables import to the roster and account overview. Later milestone features and their gaps are listed below. Verification of an earlier revision does not cover the current combined branch.
 
-| Work | Branch status |
+| Foundation work | Source present on integration |
 | --- | --- |
-| M0 scaffold and verification foundation (WP0) | Cratis Aspire scaffold with SQLite; solution and executable spec project are present. See verification results for run status. |
-| Workspace, import and character domain slices (WP1) | In progress; includes guarded import idempotency, section merge, read models and demo data. |
-| Lua data parser and normalization (WP2) | In progress; includes bounded literal parsing, addon v1 normalization and manual import preview. |
-| App shell and renderer (WP3) | In progress; includes navigation, theme and Cratis Components renderer integration. |
-| Addon, packaging, CI and docs (WP4) | The addon source, packager, Linux workflow and format documentation are present. The addon is unverified in a live Forever client. CI configuration is not a recorded CI run. |
-| Account and character screens (WP5) | In progress; includes Today, roster, detail, import and Settings screens. |
+| M0 scaffold and verification foundation (WP0) | Cratis Aspire scaffold with SQLite, solution and executable spec project. |
+| Workspace, import and character domain slices (WP1) | Guarded import idempotency, section merge, read models and demo data. |
+| Lua data parser and normalization (WP2) | Bounded literal parsing, addon v1 normalization and manual import preview. |
+| App shell and renderer (WP3) | Navigation, theme and Cratis Components renderer integration. |
+| Addon, packaging, CI and docs (WP4) | Addon source, packager, Linux workflow and format documentation. Live Forever client compatibility is unverified. |
+| Account and character screens (WP5) | Today, roster, detail, import and Settings screens. |
 
 ## Baseline versions
 
 | Tool or dependency | Version |
 | --- | --- |
 | Cratis / Arc EF integration | 25.20.1 |
-| Chronicle client | 19.208.0 |
+| Chronicle Aspire / testing packages | 19.210.0 / 19.208.0 |
 | Cratis CLI / templates | 3.167.0 / 1.9.2 |
 | Target framework / local SDK | `net11.0` / `11.0.100` |
 | CI Node.js | 24 with the Yarn version in `ForeverAtlas/package.json` |
 
 ## Verification results
 
-**Pending — parent integration verification.** Record commands, exit codes and manual observations here before describing the branch as working.
+**Current combined integration is unverified.** The following checks remain outstanding for this revision:
 
 - Release build, generated proxy drift check, executable specs, frontend build and lint.
 - Addon package, archive contents, checksum, Lua syntax and workflow lint.
