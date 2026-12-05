@@ -77,7 +77,8 @@ Gaps:
 - No specs for these modules.
 - No bulk or automatic addon session import. The workspace must already contain the character's account observations.
 - No automatic cooldown or lockout import; Agenda reads manual entries from Agenda and recorded cooldowns from Professions.
-- No market prices; no realized auction sales from another source; no reconciliation of the ledger against observed gold.
+- Ledger reconciliation (A16): suggested duplicate pairs across manual entries, farm-session cash and Market manual trades (same direction and amount, compatible character, within 48 hours). The user links a pair (choosing the counted line) or dismisses it; nothing merges automatically. Lines can be marked as internal transfers between owned characters and leave income and expense totals. Two specs were added but not run.
+- No realized auction sales from the addon or mail yet; no reconciliation of the ledger against observed gold.
 - Reminders do not notify outside the open page.
 - `/agenda/week` shows seven local days in a chosen IANA time zone, combining timers, reminders, regional resets (still unverified placeholders) and raid plans from their owning features. It can download the week as an `.ics` snapshot; no sync.
 ## M8: content intelligence and forecasting (track G)
