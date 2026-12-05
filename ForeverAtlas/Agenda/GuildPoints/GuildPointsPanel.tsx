@@ -4,7 +4,6 @@ import type { Guid } from '@cratis/fundamentals';
 import { Alert, Button, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { QueryState } from '../../Design/QueryState';
 import { useCommandRunner } from '../../Design/useCommandRunner';
-import { useNow } from '../useNow';
 import { GuildPointKind } from './GuildPointKind';
 import { GuildPointLine, guildPointEntryKey, pointKindKey, pointKinds } from './GuildPointLine';
 import { GuildPointsHistory } from './Listing/Listing';
@@ -47,14 +46,13 @@ const GuildPointsForm = ({ workspaceId, characterId }: { workspaceId: Guid; char
 
 export const GuildPointsPanel = ({ workspaceId, characterId, canRecord }: { workspaceId: Guid; characterId: Guid; canRecord: boolean }) => {
     const text = useTranslation(guildPointsText);
-    const now = useNow();
     const [result] = GuildPointsHistory.use({ workspaceId, characterId });
     return <Stack component='section' spacing={1.5}>
         <Typography component='h2' variant='h6'>{text.history}</Typography>
         <Typography variant='body2' color='text.secondary'>{text.help}</Typography>
         {canRecord && <GuildPointsForm workspaceId={workspaceId} characterId={characterId} />}
         <QueryState {...result} isEmpty={!result.data.length} emptyMessage={text.empty}>
-            {result.data.map(entry => <GuildPointLine key={guildPointEntryKey(entry)} entry={entry} now={now} />)}
+            {result.data.map(entry => <GuildPointLine key={guildPointEntryKey(entry)} entry={entry} />)}
         </QueryState>
     </Stack>;
 };

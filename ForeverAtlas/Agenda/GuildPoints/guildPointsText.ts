@@ -11,6 +11,7 @@ export const guildPointsText = defineTranslations('en', {
     failed: 'Could not record the balance. Check that this character is active and the guild points history is not full.',
     balance: '{guild} · {kind}: {value} · entered {age}',
     expired: 'Expired',
+    futureDated: 'Date in the future',
     empty: 'No guild points have been recorded for this character.',
     kinds: { dkp: 'DKP', epgp: 'EPGP', priority: 'Priority points' },
 }, {
@@ -25,6 +26,7 @@ export const guildPointsText = defineTranslations('en', {
         failed: 'Kunne ikke registrere saldoen. Sjekk at karakteren er aktiv og at historikken for laugspoeng ikke er full.',
         balance: '{guild} · {kind}: {value} · skrevet inn {age}',
         expired: 'Utløpt',
+        futureDated: 'Datoen ligger i fremtiden',
         empty: 'Det er ikke registrert laugspoeng for denne karakteren.',
         kinds: { dkp: 'DKP', epgp: 'EPGP', priority: 'Prioritetspoeng' },
     },
