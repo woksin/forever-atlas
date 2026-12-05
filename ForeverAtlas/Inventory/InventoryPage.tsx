@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { EmptyState } from '../Design/EmptyState';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
@@ -34,7 +34,7 @@ import { useCharacterFilter } from '../Characters/Filter/useCharacterFilter';
 import { CharacterFilterSelect } from '../Characters/Filter/CharacterFilterSelect';
 import { stackedFormSx } from '../Design/responsive';
 import { CardTable } from '../Design/CardTable';
-import { RowWindowFooter, useRowWindow } from '../Design/RowWindow';
+import { useDebounced } from '../Design/useDebounced';
 import { EntityCardTrigger } from '../Layout/Cards/EntityCard';
 
 type Row = InventoryOverview['rows'][number];
@@ -46,16 +46,26 @@ const tabKeys = ['all', 'bags', 'bank', 'equipped', 'mail', 'auction', 'totals',
 
 type TabKey = typeof tabKeys[number];
 
-const matches = (text: string, ...values: (string | number | undefined)[]) => {
-    const wanted = text.trim().toLowerCase();
-    return wanted === '' || values.some(value => value !== undefined && String(value).toLowerCase().includes(wanted));
+const pageSize = 100;
+const guidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+const InventoryPager = ({ page, count, setOffset }: { page: InventoryOverview; count: number; setOffset: (offset: number) => void }) => {
+    const { text, format } = useInventoryLabels();
+    return (
+        <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1, mt: 1 }}>
+            <Typography role='status' variant='body2' color='text.secondary'>
+                {format.fill(text.view.showing, { shown: count, total: page.totalRowCount })}
+            </Typography>
+            <Button size='small' disabled={page.offset === 0} onClick={() => setOffset(Math.max(0, page.offset - pageSize))}>{text.view.previousPage}</Button>
+            <Button size='small' disabled={page.offset + count >= page.totalRowCount || count === 0} onClick={() => setOffset(page.offset + pageSize)}>{text.view.nextPage}</Button>
+        </Box>
+    );
 };
 
 const selectButtonSx = { minWidth: 0, p: 0, textAlign: 'left', textTransform: 'none', justifyContent: 'flex-start' } as const;
 
 const HoldingsTable = ({ rows, names, selectedItemId, onSelect }: { rows: Row[]; names?: ItemNames; selectedItemId?: number; onSelect: (itemId: number) => void }) => {
     const { text, format, qty, locationLabel, listingLabel, bindingLabel, transferableLabel } = useInventoryLabels();
-    const drawn = useRowWindow(rows);
     return (
     <>
     <TableContainer component={Paper} variant='outlined'>
@@ -66,7 +76,7 @@ const HoldingsTable = ({ rows, names, selectedItemId, onSelect }: { rows: Row[];
                 </TableRow>
             </TableHead>
             <TableBody>
-                {drawn.shown.map((row, index) => (
+                {rows.map((row, index) => (
                     <TableRow key={`${row.characterId}:${row.location}:${row.itemId}:${index}`} hover selected={row.itemId === selectedItemId}>
                         <TableCell component='th' scope='row'><Button size='small' aria-pressed={row.itemId === selectedItemId} sx={selectButtonSx} onClick={() => onSelect(row.itemId)}><ItemLabel itemId={row.itemId} names={names} fallback={row.itemName} /></Button><EntityCardTrigger entity={{ kind: 'item', id: String(row.itemId) }} name={itemName(row.itemId, names, row.itemName)} /></TableCell>
                         <TableCell>{row.itemId}</TableCell>
@@ -84,7 +94,6 @@ const HoldingsTable = ({ rows, names, selectedItemId, onSelect }: { rows: Row[];
             </TableBody>
         </CardTable>
     </TableContainer>
-    <RowWindowFooter rows={drawn} />
     </>
     );
 };
@@ -92,7 +101,6 @@ const HoldingsTable = ({ rows, names, selectedItemId, onSelect }: { rows: Row[];
 const TotalsTable = ({ totals, names, selectedItemId, onSelect }: { totals: Total[]; names?: ItemNames; selectedItemId?: number; onSelect: (itemId: number) => void }) => {
     const { text, format, qty } = useInventoryLabels();
     const atLeast = (total: Total, value: number) => total.isLowerBound ? format.fill(text.totals.atLeast, { value: qty(value) }) : qty(value);
-    const drawn = useRowWindow(totals);
     return (
     <>
     <TableContainer component={Paper} variant='outlined'>
@@ -103,7 +111,7 @@ const TotalsTable = ({ totals, names, selectedItemId, onSelect }: { totals: Tota
                 </TableRow>
             </TableHead>
             <TableBody>
-                {drawn.shown.map(total => (
+                {totals.map(total => (
                     <TableRow key={total.itemId} hover selected={total.itemId === selectedItemId}>
                         <TableCell component='th' scope='row'><Button size='small' aria-pressed={total.itemId === selectedItemId} sx={selectButtonSx} onClick={() => onSelect(total.itemId)}><ItemLabel itemId={total.itemId} names={names} fallback={total.itemName} /></Button><EntityCardTrigger entity={{ kind: 'item', id: String(total.itemId) }} name={itemName(total.itemId, names, total.itemName)} /></TableCell>
                         <TableCell>{qty(total.knownQuantity)}</TableCell>
@@ -123,7 +131,6 @@ const TotalsTable = ({ totals, names, selectedItemId, onSelect }: { totals: Tota
             </TableBody>
         </CardTable>
     </TableContainer>
-    <RowWindowFooter rows={drawn} />
     </>
     );
 };
@@ -241,8 +248,24 @@ const ItemDetail = ({ workspaceId, itemId, names, rows, total, recipients, revis
     );
 };
 
+const SelectedItem = ({ workspaceId, itemId, names, recipients, revision }: { workspaceId: Guid; itemId: number; names?: ItemNames; recipients: Location[]; revision: string }) => {
+    const [offset, setOffset] = useState(0);
+    const args = { workspaceId, itemId, offset, limit: pageSize };
+    const [result, refresh] = InventoryForWorkspace.use(args);
+    useRefreshOn(revision, () => { refresh(args); });
+    return (
+        <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
+            {result.hasData && result.data && <>
+                <ItemDetail workspaceId={workspaceId} itemId={itemId} names={names} rows={result.data.rows} total={result.data.totals[0]} recipients={recipients} revision={revision} />
+                <InventoryPager page={result.data} count={result.data.rows.length} setOffset={setOffset} />
+            </>}
+        </QueryState>
+    );
+};
+
 const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
-    const [overview, refresh] = InventoryForWorkspace.use({ workspaceId });
+    const summaryArgs = { workspaceId, view: 'summary', offset: 0, limit: 1 };
+    const [overview, refresh] = InventoryForWorkspace.use(summaryArgs);
     const { text, format, locationLabel } = useInventoryLabels();
     const tabs = tabKeys.map(key => ({ key, label: text.tabs[key] }));
     const { revision } = useAccountRevision(workspaceId);
@@ -259,24 +282,35 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
     const characters = useCharacterNames(workspaceId.toString());
     const filter = useCharacterFilter(characters);
 
-    // Imports and reserves arrive live; the overview is computed, so it is asked for again when either changes.
-    useRefreshOn(revision, () => { refresh({ workspaceId }); });
+    const term = useDebounced(search.trim().slice(0, 128), 100);
+    const showsRows = tab === 'all' || tab === 'bags' || tab === 'bank' || tab === 'equipped' || tab === 'mail' || tab === 'auction';
+    const hasPage = showsRows || tab === 'totals' || tab === 'restock';
+    const characterId = showsRows && filter.characterId && guidPattern.test(filter.characterId) ? Guid.parse(filter.characterId) : undefined;
+    const pageKey = JSON.stringify([tab, term, state, filter.characterId]);
+    const [position, setPosition] = useState({ key: pageKey, offset: 0 });
+    const setOffset = (offset: number) => setPosition({ key: pageKey, offset });
+    const args = {
+        workspaceId, characterId, view: showsRows ? 'holdings' : tab,
+        location: showsRows && tab !== 'all' ? tab : undefined,
+        knowledge: showsRows && state !== 'any' ? state : undefined,
+        term: term || undefined,
+        offset: position.key === pageKey ? position.offset : 0, limit: pageSize,
+    };
+    const [page, refreshPage] = InventoryForWorkspace.when(hasPage).use(args);
+
+    useRefreshOn(revision, () => {
+        refresh(summaryArgs);
+        if (hasPage) refreshPage(args);
+    });
 
     const data = overview.hasData ? overview.data : undefined;
     const names = useItemNames(data?.isDemo ? undefined : workspaceId);
-    const rows = useMemo(() => data?.rows ?? [], [data]);
-    const totals = useMemo(() => data?.totals ?? [], [data]);
     const locations = data?.locations ?? [];
-    const observedItems = useMemo(() => [...new Map(rows.map(row => [row.itemId, { itemId: row.itemId, name: row.itemName }])).values()], [rows]);
     const ofCharacter = (characterId: { toString(): string }) => !filter.characterId || characterId.toString() === filter.characterId;
     const shownLocations = locations.filter(location => ofCharacter(location.characterId));
     const shownCurrencies = (data?.currencies ?? []).filter(currency => ofCharacter(currency.characterId));
-    const visibleRows = rows.filter(row =>
-        ofCharacter(row.characterId) && (tab === 'all' || row.location === tab) &&
-        (state === 'any' || row.knowledge === state) &&
-        matches(search, names.get(row.itemId)?.name, row.itemName, row.itemId, row.characterName));
-    const visibleTotals = totals.filter(total => matches(search, names.get(total.itemId)?.name, total.itemName, total.itemId));
     const unknownForTab = shownLocations.filter(location => location.location === tab && location.knowledge === 'unknown');
+    const pageData = page.hasData ? page.data : undefined;
 
     const holdings = (
         <QueryState isPerforming={overview.isPerforming} hasData={overview.hasData} isAuthorized={overview.isAuthorized} isSuccess={overview.isSuccess}>
@@ -312,21 +346,28 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
                             {format.fill(text.view.unknownFor, { characters: unknownForTab.map(location => location.characterName).join(', '), location: locationLabel(tab).toLowerCase() })}
                         </Alert>
                     )}
-                    {(tab === 'all' || tab === 'bags' || tab === 'bank' || tab === 'equipped' || tab === 'mail' || tab === 'auction') && (
-                        visibleRows.length > 0
-                            ? <HoldingsTable rows={visibleRows} names={names} selectedItemId={selectedItemId} onSelect={setSelectedItemId} />
-                            : <Typography color='text.secondary'>{rows.length === 0 ? text.view.noHoldings : text.view.noMatches}</Typography>
+                    {hasPage && (
+                        <QueryState isPerforming={page.isPerforming} hasData={page.hasData} isAuthorized={page.isAuthorized} isSuccess={page.isSuccess}>
+                            {pageData && showsRows && <>
+                                {pageData.rows.length > 0
+                                    ? <HoldingsTable rows={pageData.rows} names={names} selectedItemId={selectedItemId} onSelect={setSelectedItemId} />
+                                    : <Typography color='text.secondary'>{data.hasHoldings ? text.view.noMatches : text.view.noHoldings}</Typography>}
+                                <InventoryPager page={pageData} count={pageData.rows.length} setOffset={setOffset} />
+                            </>}
+                            {pageData && tab === 'totals' && <>
+                                <Typography variant='body2' color='text.secondary'>{text.view.totalsIntro}</Typography>
+                                {filter.characterId && <Alert severity='info' variant='outlined'>{text.view.totalsUnfiltered}</Alert>}
+                                {pageData.totals.length > 0
+                                    ? <TotalsTable totals={pageData.totals} names={names} selectedItemId={selectedItemId} onSelect={setSelectedItemId} />
+                                    : <Typography color='text.secondary'>{text.view.noItems}</Typography>}
+                                <InventoryPager page={pageData} count={pageData.totals.length} setOffset={setOffset} />
+                            </>}
+                            {pageData && tab === 'restock' && <>
+                                <InventoryPager page={pageData} count={pageData.observedItems.length} setOffset={setOffset} />
+                                <RestockSection workspaceId={workspaceId} names={names} observedItems={pageData.observedItems} characters={characters} characterId={filter.characterId} />
+                            </>}
+                        </QueryState>
                     )}
-                    {tab === 'totals' && (
-                        <>
-                            <Typography variant='body2' color='text.secondary'>{text.view.totalsIntro}</Typography>
-                            {filter.characterId && <Alert severity='info' variant='outlined'>{text.view.totalsUnfiltered}</Alert>}
-                            {visibleTotals.length > 0
-                                ? <TotalsTable totals={visibleTotals} names={names} selectedItemId={selectedItemId} onSelect={setSelectedItemId} />
-                                : <Typography color='text.secondary'>{text.view.noItems}</Typography>}
-                        </>
-                    )}
-                    {tab === 'restock' && <RestockSection workspaceId={workspaceId} names={names} observedItems={observedItems} characters={characters} characterId={filter.characterId} />}
                     {tab === 'currencies' && <CurrenciesTable currencies={shownCurrencies} />}
                     {tab === 'sources' && (
                         <>
@@ -337,7 +378,7 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
                     {tab === 'routing' && <MailRoutingSection workspaceId={workspaceId} characters={characters} names={names} />}
                     {tab === 'checklist' && <TransferChecklistPanel workspaceId={workspaceId} characters={characters} names={names} />}
                     {selectedItemId !== undefined && tab !== 'currencies' && tab !== 'sources' && tab !== 'restock' && tab !== 'routing' && tab !== 'checklist' && (
-                        <ItemDetail names={names} recipients={locations.filter(location => location.location === 'bags')} revision={revision} workspaceId={workspaceId} itemId={selectedItemId} rows={rows.filter(row => row.itemId === selectedItemId)} total={totals.find(total => total.itemId === selectedItemId)} />
+                        <SelectedItem key={selectedItemId} names={names} recipients={locations.filter(location => location.location === 'bags')} revision={revision} workspaceId={workspaceId} itemId={selectedItemId} />
                     )}
                 </>
             )}

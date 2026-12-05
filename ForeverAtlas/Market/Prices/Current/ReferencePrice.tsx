@@ -5,7 +5,7 @@ import { PriceHistoryLabel } from '../../../Economy/Pricing/PriceHistoryLabel';
 import { usePricesLabels } from '../usePricesLabels';
 import type { ItemPrice } from './Current';
 
-export const ReferencePrice = ({ price }: { price: ItemPrice }) => {
+export const ReferencePrice = ({ price }: { price: Pick<ItemPrice, 'referenceCopper' | 'referenceHistoryDepth'> }) => {
     const { price: formatPrice } = usePricesLabels();
     return <>
         {price.referenceCopper != null && formatPrice(price.referenceCopper)}

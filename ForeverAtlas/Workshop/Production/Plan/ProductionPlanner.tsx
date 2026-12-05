@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useState } from 'react';
-import { Alert, Box, Button, MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, MenuItem, Paper, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
@@ -17,7 +17,7 @@ import { ShoppingListExport } from './ShoppingListExport';
 import { ShoppingDownload } from './ShoppingDownload';
 import { QueryState } from '../../../Design/QueryState';
 import { useRefreshOn } from '../../../Design/useRefreshOn';
-import { scrollTableSx } from '../../../Design/responsive';
+import { CardTable } from '../../../Design/CardTable';
 import { stackedFormSx } from '../../../Design/responsive';
 import { EntityCardTrigger } from '../../../Layout/Cards/EntityCard';
 
@@ -59,7 +59,7 @@ const PlanResult = ({ plan, workspaceId }: { plan: ProductionPlan; workspaceId: 
             )}
             {plan.craftSteps.length > 0 && (
                 <TableContainer component={Paper} variant='outlined'>
-                    <Table size='small' aria-label={text.stepsAria} sx={scrollTableSx}>
+                    <CardTable size='small' aria-label={text.stepsAria}>
                         <TableHead>
                             <TableRow>{text.stepHeadings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}</TableRow>
                         </TableHead>
@@ -75,12 +75,12 @@ const PlanResult = ({ plan, workspaceId }: { plan: ProductionPlan; workspaceId: 
                                 </TableRow>
                             ))}
                         </TableBody>
-                    </Table>
+                    </CardTable>
                 </TableContainer>
             )}
             {plan.transfers.length > 0 && (
                 <TableContainer component={Paper} variant='outlined'>
-                    <Table size='small' aria-label={text.transfersAria} sx={scrollTableSx}>
+                    <CardTable size='small' aria-label={text.transfersAria}>
                         <TableHead>
                             <TableRow>{text.transferHeadings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}</TableRow>
                         </TableHead>
@@ -97,12 +97,12 @@ const PlanResult = ({ plan, workspaceId }: { plan: ProductionPlan; workspaceId: 
                                 </TableRow>
                             ))}
                         </TableBody>
-                    </Table>
+                    </CardTable>
                 </TableContainer>
             )}
             {plan.shopping.length > 0 && (
                 <TableContainer component={Paper} variant='outlined'>
-                    <Table size='small' aria-label={text.shoppingAria} sx={scrollTableSx}>
+                    <CardTable size='small' aria-label={text.shoppingAria}>
                         <TableHead>
                             <TableRow>{text.shoppingHeadings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}</TableRow>
                         </TableHead>
@@ -121,7 +121,7 @@ const PlanResult = ({ plan, workspaceId }: { plan: ProductionPlan; workspaceId: 
                                 </TableRow>
                             ))}
                         </TableBody>
-                    </Table>
+                    </CardTable>
                 </TableContainer>
             )}
             {plan.shopping.length > 0 && <ShoppingListExport lines={plan.shopping} workspaceId={workspaceId} />}

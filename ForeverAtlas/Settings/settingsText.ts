@@ -8,6 +8,8 @@ export const settingsText = defineTranslations('en', {
     page: {
         title: 'Settings',
         setup: 'Setup',
+        aiAdvisor: 'AI advisor',
+        aiAdvisorSelect: 'Select a workspace to configure its advisor.',
         importOnboarding: 'Import & onboarding',
         openWizard: 'Open setup wizard',
         importIntro: 'Import a SavedVariables file from Forever Atlas, Alts Forever, Nova Instance Tracker, NovaWorldBuffs or AltStable. You see a preview before anything is recorded.',
@@ -235,6 +237,8 @@ export const settingsText = defineTranslations('en', {
         page: {
             title: 'Innstillinger',
             setup: 'Oppsett',
+            aiAdvisor: 'AI-rådgiver',
+            aiAdvisorSelect: 'Velg et arbeidsområde for å konfigurere rådgiveren.',
             importOnboarding: 'Import og oppstart',
             openWizard: 'Åpne oppsettsveiviseren',
             importIntro: 'Importer en SavedVariables-fil fra Forever Atlas, Alts Forever, Nova Instance Tracker, NovaWorldBuffs eller AltStable. Du ser en forhåndsvisning før noe registreres.',

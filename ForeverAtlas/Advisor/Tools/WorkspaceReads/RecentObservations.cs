@@ -94,7 +94,7 @@ internal sealed partial class WorkspaceReads
 
     public async Task<SearchObservation> Search(WorkspaceToolScope scope, string term, CancellationToken token)
     {
-        var search = await WorkspaceSearch.SearchWorkspace(scope.WorkspaceId, term, _models, _clock).WaitAsync(token);
+        var search = await WorkspaceSearch.SearchWorkspace(scope.WorkspaceId, term, _models, _clock, _snapshots).WaitAsync(token);
         return new("Forever Atlas workspace search", _clock.GetUtcNow(), search.IsDemo, search.IsSearched,
             [.. search.Groups.Select(group => new SearchObservationGroup(group.Category, group.Total,
                 [.. group.Hits.Select(hit => new SearchObservationHit(Clip(hit.Key), Clip(hit.Name), ClipText(hit.Context),

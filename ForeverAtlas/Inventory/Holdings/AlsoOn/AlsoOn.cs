@@ -62,7 +62,7 @@ public class AlsoOnExportController(IReadModels models, TimeProvider clock) : Co
 
     async Task<CharacterDetail[]> AccountAlts(WorkspaceId workspace, CharacterId viewer, AccountAlias account, WorkspaceContents roster)
     {
-        var characters = await models.Current<CharacterDetail>(character => character.WorkspaceId == workspace);
+        var characters = await models.Current<CharacterDetail>(character => character.WorkspaceId == workspace && character.RetiredAt == null);
         return AlsoOnHoldings.CharactersFor(characters, viewer, account, roster.CharacterIds);
     }
 

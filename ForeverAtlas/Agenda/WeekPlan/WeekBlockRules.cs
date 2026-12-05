@@ -30,7 +30,7 @@ public static class WeekBlockRules
     public const int LastStartMinute = 1439;
 
     public static readonly string[] Kinds = [Farm, Craft, Other];
-    public static readonly string[] Sources = [Manual, TodayPlan, WorkshopPlan, GoalSchedule];
+    public static readonly string[] Sources = [Manual, TodayPlan, WorkshopPlan, GoalSchedule, "agenda-timer", "agenda-mail", "agenda-raid", "agenda-prep", "agenda-opportunity"];
 
     /// <summary>Whether the text is a calendar date written as yyyy-MM-dd.</summary>
     /// <param name="day">The text to check.</param>

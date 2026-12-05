@@ -84,7 +84,7 @@ export const ReputationTab = ({ workspaceId, characterId }: { workspaceId: Guid;
                     <ObservedStandings rows={data.standings} />
                     <CatalogNotice catalog={data.catalog} />
                     <Panel title={text.title} action={
-                        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+                        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
                             <DemoChip isDemo={data.isDemo} />
                             <Typography variant='body2' color='text.secondary'>{fillTemplate(text.observedAt, { when: data.observedAt ? formatRelative(data.observedAt) : text.never })}</Typography>
                             <CompletenessChip completeness={data.completeness} />
@@ -129,11 +129,11 @@ export const ReputationTab = ({ workspaceId, characterId }: { workspaceId: Guid;
                                     ))}
                                     {faction.sources.length === 0 && <Typography variant='body2' color='text.secondary'>{text.noSources}</Typography>}
                                     <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-                                        <TextField select size='small' label={text.target} value={target} onChange={e => setTargets(previous => ({ ...previous, [key]: Number(e.target.value) }))} sx={{ minWidth: 130 }}>
+                                        <TextField select size='small' label={text.target} value={target} onChange={e => setTargets(previous => ({ ...previous, [key]: Number(e.target.value) }))} sx={{ minWidth: 130, flex: { xs: '1 1 100%', sm: '0 0 auto' } }}>
                                             {goalTargets.map(value => <MenuItem key={value} value={value}>{labels.standings[value]}</MenuItem>)}
                                         </TextField>
-                                        <Button size='small' disabled={busy} onClick={() => set(faction.faction, target)}>{faction.goalTarget != null ? text.changeGoal : text.setGoal}</Button>
-                                        {faction.goalTarget != null && <Button size='small' disabled={busy} onClick={() => close(faction.faction)}>{text.closeGoal}</Button>}
+                                        <Button size='small' sx={{ minHeight: { xs: 44, sm: 'auto' } }} disabled={busy} onClick={() => set(faction.faction, target)}>{faction.goalTarget != null ? text.changeGoal : text.setGoal}</Button>
+                                        {faction.goalTarget != null && <Button size='small' sx={{ minHeight: { xs: 44, sm: 'auto' } }} disabled={busy} onClick={() => close(faction.faction)}>{text.closeGoal}</Button>}
                                     </Box>
                                 </Paper>
                             );

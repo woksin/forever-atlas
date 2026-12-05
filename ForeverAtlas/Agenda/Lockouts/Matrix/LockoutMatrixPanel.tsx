@@ -6,10 +6,11 @@ import { useEvidenceAgeLimits } from '../../../Design/EvidenceAgeContext';
 import { useId } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Box, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Box, Paper, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { characterRolesText } from '../../../Characters/Roster/Roles/characterRolesText';
 import { roleOptions } from '../../../Characters/Roster/Roles/roleOptions';
 import { formatRelative } from '../../../Design/format';
+import { CardTable } from '../../../Design/CardTable';
 import { QueryState } from '../../../Design/QueryState';
 import { panelPadding } from '../../../Design/responsive';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
@@ -73,7 +74,7 @@ const LockoutGrid = ({ matrix, now, heading }: { matrix: WeeklyLockoutMatrix; no
     return <>
         <Typography variant='body2' color='text.secondary'>{text.eligibility}</Typography>
         <TableContainer role='region' aria-labelledby={heading} tabIndex={0}>
-            <Table size='small' aria-labelledby={heading} sx={{ '& tr > :first-child': { position: 'sticky', left: 0, zIndex: 1, bgcolor: 'background.paper' } }}>
+            <CardTable size='small' aria-labelledby={heading} sx={{ '& tr > :first-child': { position: { sm: 'sticky' }, left: 0, zIndex: 1, bgcolor: 'background.paper' } }}>
                 <TableHead><TableRow>
                     <TableCell scope='col'>{text.instance}</TableCell>
                     {matrix.characters.map(character => <TableCell key={character.id.toString()} scope='col' sx={{ minWidth: 150 }}>
@@ -102,7 +103,7 @@ const LockoutGrid = ({ matrix, now, heading }: { matrix: WeeklyLockoutMatrix; no
                         </TableCell>)}
                     </TableRow>;
                 })}</TableBody>
-            </Table>
+            </CardTable>
         </TableContainer>
     </>;
 };

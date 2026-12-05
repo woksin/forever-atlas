@@ -1,3 +1,4 @@
+using ForeverAtlas.Characters.Preparation;
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -28,6 +29,8 @@ using ForeverAtlas.Characters.Travel.FlightMaps;
 using ForeverAtlas.Characters.Travel.Hearth;
 using ForeverAtlas.Farming.DropAttempts;
 using ForeverAtlas.Farming.DropAttempts.Tracking;
+using ForeverAtlas.Farming.LootLog;
+using ForeverAtlas.Farming.LootLog.Listing;
 using ForeverAtlas.Farming.LootLog.OwnLoot;
 using ForeverAtlas.Farming.Places.Listing;
 using ForeverAtlas.Farming.Sessions.Journal;
@@ -97,7 +100,7 @@ public class WorkspaceExportController(
     public async Task<IActionResult> Limits(Guid workspaceId, CancellationToken cancellationToken)
     {
         if (!IsLoopbackRequest() || IsStressWorkspace(workspaceId)) return NotFound();
-        if (await readModels.GetInstanceById<Listing.Workspace>(workspaceId) is null) return NotFound();
+        if (!await _reader.IsActive(workspaceId)) return NotFound();
         return Ok(await _reader.OverLimitAsync(workspaceId, cancellationToken, _farmSessions));
     }
 
@@ -106,13 +109,15 @@ public class WorkspaceExportController(
     public async Task<IActionResult> Download(Guid workspaceId, CancellationToken cancellationToken, [FromQuery] string? locale = null)
     {
         if (!IsLoopbackRequest() || IsStressWorkspace(workspaceId)) return NotFound();
-        if (await readModels.GetInstanceById<Listing.Workspace>(workspaceId) is null) return NotFound();
+        if (!await _reader.IsActive(workspaceId)) return NotFound();
         // A file the import would refuse is not a backup. Nothing is cut to fit: the player is told what to trim.
         if (await _reader.OverLimitAsync(workspaceId, cancellationToken) is { Length: > 0 } overLimit) return Conflict(new { sections = overLimit });
         var read = await _reader.ReadAsync(workspaceId, cancellationToken, _farmSessions);
         // A section may have grown past its limit since the limits were read above.
         if (read.OverLimit.Length > 0) return Conflict(new { sections = read.OverLimit });
         if (read.Export is not { } document) return NotFound();
+        if (!BuffEvidence.CanReadPersonalLog(HttpContext))
+            document = document with { AccountExports = document.AccountExports.Select(BuffEvidence.WithoutPersonalLog).ToArray() };
         return FileFor(document, locale);
     }
 
@@ -220,12 +225,17 @@ public class WorkspaceExportController(
 /// </summary>
 internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModels readModels, TimeProvider clock)
 {
+    internal async Task<bool> IsActive(Guid workspaceId) =>
+        await readModels.GetInstanceById<WorkspaceContents>(workspaceId) is { IsDeleted: false } &&
+        await readModels.GetInstanceById<Listing.Workspace>(workspaceId) is not null;
+
     /// <summary>The workspace's sections as exported now, and the sections found over an import's limit while reading them.</summary>
     internal async Task<WorkspaceExportRead> ReadAsync(Guid workspaceId, CancellationToken cancellationToken, FarmSessionBackupReader? farmSessions = null)
     {
         WorkspaceId id = workspaceId;
         var workspace = await readModels.GetInstanceById<Listing.Workspace>(workspaceId);
-        if (workspace is null) return WorkspaceExportRead.NotThere;
+        if (workspace is null || await readModels.GetInstanceById<WorkspaceContents>(workspaceId) is not { IsDeleted: false })
+            return WorkspaceExportRead.NotThere;
         var characterIds = await db.CharacterDirectory.Where(character => character.WorkspaceId == id)
             .Select(character => character.Id).ToArrayAsync(cancellationToken);
         var characters = new List<CharacterDetail>();
@@ -238,10 +248,12 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         }
 
         var catalog = await readModels.Current<ItemInfo>(item => item.WorkspaceId == id).WaitAsync(cancellationToken);
-        if (await readModels.GetInstanceById<Listing.Workspace>(workspaceId) is null) return WorkspaceExportRead.NotThere;
+        if (!await IsActive(workspaceId)) return WorkspaceExportRead.NotThere;
         var alias = new AccountAlias($"workspace-{workspaceId:N}");
         var worldBuffs = (await readModels.Current<CharacterWorldBuffs>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
             .ToDictionary(row => row.Id);
+        var preparation = (await readModels.Current<CharacterPreparation>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
+            .DistinctBy(row => row.Id).ToDictionary(row => row.Id);
         var playedTimes = (await readModels.Current<CharacterPlayedTime>(played => played.WorkspaceId == id).WaitAsync(cancellationToken))
             .DistinctBy(played => played.Id).ToDictionary(played => played.Id);
         var now = clock.GetUtcNow();
@@ -275,13 +287,14 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         var inventories = await ReadInventoryEvidence(id, cancellationToken);
         var supplemental = new SupplementalCharacterSections(Played: playedTimes, Outgoing: outgoing, Experience: experience,
             Deaths: deaths, Pvp: pvp, Specs: specs, Hearths: hearths, FlightMaps: flightMaps, AddonCosts: costs,
-            TrainerVisits: trainers, RecipeVendors: recipeVendors, WatchedQuests: watchedQuests, ObserverErrors: observerErrors, Inventories: inventories, OwnLoot: ownLoot);
+            TrainerVisits: trainers, RecipeVendors: recipeVendors, WatchedQuests: watchedQuests, ObserverErrors: observerErrors, Inventories: inventories, OwnLoot: ownLoot, Preparation: preparation);
         var accounts = characters.GroupBy(character => character.AccountAlias ?? alias)
             .SelectMany(account => account.Chunk(200).Select(batch => WithWorldBuffs(ExportAccount(account.Key, batch, supplemental: supplemental), batch, worldBuffs)));
         // Recorded timer events belong to an account, not a character, so each log is a page of its own.
         var timerPages = (await readModels.Current<WorldBuffTimerLog>(log => log.WorkspaceId == id).WaitAsync(cancellationToken))
             .Where(log => log.Events.Any()).OrderBy(log => log.AccountAlias.Value, StringComparer.Ordinal)
             .Select(log => ExportAccount(log.AccountAlias, []) with { WorldBuffTimers = new([.. log.Events]) });
+        var lootPages = LootPages(alias, await readModels.Current<LootWindow>(row => row.WorkspaceId == id).WaitAsync(cancellationToken));
         var client = (await readModels.GetInstanceById<WorkspaceContents>(workspaceId).WaitAsync(cancellationToken))?.ClientObservations;
         var clientPages = ClientObservationPage(alias, client);
         // Catalog observations belong to the workspace, not a particular character or account.
@@ -394,7 +407,10 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         var opportunityLinks = await OpportunityLedgerLinksAsync(id, opportunityRows, cancellationToken);
         overLimitFound.AddRange(OpportunityLinkLimits(opportunityLinks?.Length ?? 0));
 
-        var export = new WorkspaceExport(2, workspace.IsDemo, [.. accounts, .. catalogPages, .. timerPages, .. clientPages], dropTargets.Length == 0 ? null : dropTargets,
+        AccountExport[] pages = [.. accounts, .. catalogPages, .. timerPages, .. lootPages, .. clientPages];
+        if (pages.Length > WorkspaceImportLimits.MaxAccountExports)
+            overLimitFound.Add(new("accountExports", pages.Length, WorkspaceImportLimits.MaxAccountExports));
+        var export = new WorkspaceExport(2, workspace.IsDemo, pages, dropTargets.Length == 0 ? null : dropTargets,
             gearSets.Length == 0 ? null : gearSets, restockProfiles.Length == 0 ? null : restockProfiles,
             mailRoutingRules.Length == 0 ? null : mailRoutingRules,
             DealPreferences: dealPreferences is null ? null : new(dealPreferences.Thresholds, dealPreferences.ExcludedItemIds),
@@ -577,6 +593,40 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
     async Task<GearTargetExport[]?> GearTargetsAsync(WorkspaceId id, CancellationToken cancellationToken) =>
         GearTargetExport.From(await readModels.GetInstanceById<GearTargetList>(id.Value).WaitAsync(cancellationToken));
 
+    IEnumerable<AccountExport> LootPages(AccountAlias alias, IEnumerable<LootWindow> windows)
+    {
+        foreach (var source in windows.Where(row => row.Provenance.Source.Value == "forever-atlas-addon")
+            .GroupBy(row => (row.Provenance.Source, row.Provenance.AddonVersion, row.Provenance.GameBuild)))
+        {
+            var page = new List<LootWindowObservation>();
+            var rows = 0;
+            foreach (var window in source.OrderBy(row => row.Observation.RecordId, StringComparer.Ordinal).Select(row => row.Observation))
+            {
+                var weight = window.RowCount();
+                if (rows + weight > LootLogExport.MaximumRows && page.Count > 0)
+                {
+                    yield return Snapshot(page);
+                    page.Clear();
+                    rows = 0;
+                }
+                page.Add(window);
+                rows += weight;
+            }
+            if (page.Count > 0) yield return Snapshot(page);
+
+            AccountExport Snapshot(List<LootWindowObservation> observations)
+            {
+                var account = ExportAccount(alias, []);
+                return account with
+                {
+                    Source = account.Source with { Id = source.Key.Source, Version = source.Key.AddonVersion },
+                    Game = account.Game with { Build = source.Key.GameBuild },
+                    LootLog = new(LootLogExport.CurrentVersion, [.. observations])
+                };
+            }
+        }
+    }
+
     AccountExport[] ClientObservationPage(AccountAlias alias, WorkspaceClientObservations? observations)
     {
         if (observations is null || observations.Calendar.Length + observations.Capabilities.Length == 0) return [];
@@ -607,7 +657,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         IReadOnlyDictionary<CharacterId, ExportedWatchedQuests> WatchedQuests,
         IReadOnlyDictionary<CharacterId, ExportedObserverErrors> ObserverErrors,
         InventoryEvidence Inventories,
-        IReadOnlyDictionary<CharacterId, ExportedOwnLoot> OwnLoot);
+        IReadOnlyDictionary<CharacterId, ExportedOwnLoot> OwnLoot,
+        IReadOnlyDictionary<CharacterId, CharacterPreparation> Preparation);
 
     sealed record InventoryEvidence(
         IReadOnlyDictionary<CharacterId, CharacterStorageCapacity> Capacity,
@@ -658,6 +709,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             QuestItemNeeds: character.QuestItemNeeds,
             GatheringNodes: character.GatheringNodes,
             QuestRewardOffers: character.QuestRewardOffers,
+            ActiveBuffs: supplemental?.Preparation.GetValueOrDefault(character.Id)?.ActiveBuffs,
+            PersonalWorldBuffs: supplemental?.Preparation.GetValueOrDefault(character.Id)?.PersonalWorldBuffs,
             RareSightings: character.RareSightings,
             PvpProgress: supplemental?.Pvp.GetValueOrDefault(character.Id),
             SpecSnapshot: supplemental?.Specs.GetValueOrDefault(character.Id),

@@ -19,9 +19,11 @@ public record ProfessionMatrix(
     IEnumerable<MatrixRecipe> Recipes,
     IEnumerable<MatrixCooldown> Cooldowns)
 {
-    public static async Task<ProfessionMatrix> MatrixForWorkspace(WorkspaceId workspaceId, IReadModels rm, TimeProvider clock)
+    public static async Task<ProfessionMatrix> MatrixForWorkspace(WorkspaceId workspaceId, IReadModels rm, AccountSnapshots snapshots) =>
+        await Build(workspaceId, rm, await snapshots.Read(workspaceId, rm));
+
+    internal static async Task<ProfessionMatrix> Build(WorkspaceId workspaceId, IReadModels rm, AccountSnapshot snapshot)
     {
-        var snapshot = await AccountSnapshot.Load(workspaceId, rm, clock);
         var state = await ProfessionState.Load(workspaceId, snapshot, rm);
         var legacyKeys = snapshot.Characters.Any(character => character.ProfessionSkillLines is null) ? SyntheticCatalog.ProfessionKeys : [];
         var keys = legacyKeys.Union(state.Professions.Select(profession => profession.ProfessionKey)).Order(StringComparer.Ordinal);

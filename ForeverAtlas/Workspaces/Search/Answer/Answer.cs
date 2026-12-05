@@ -24,13 +24,13 @@ public record ItemAnswer
     public ItemAnswerAsk? Ask { get; init; }
 
     public static async Task<ItemAnswer?> WhereIsItem(
-        WorkspaceId workspaceId, int itemId, string? marketKey, IReadModels models, TimeProvider clock,
+        WorkspaceId workspaceId, int itemId, string? marketKey, IReadModels models, AccountSnapshots snapshots,
         IEnumerable<IItemPriceLookup> priceLookups)
     {
         if (itemId <= 0 || workspaceId is null || workspaceId.Value == Guid.Empty) return null;
         if (await models.GetInstanceById<WorkspaceContents>(workspaceId.Value) is not { IsDeleted: false } workspace) return null;
 
-        var snapshot = await AccountSnapshot.Load(workspaceId, models, clock);
+        var snapshot = await snapshots.Read(workspaceId, models);
         var sets = await models.Current<CharacterGearSets>(row => row.WorkspaceId == workspaceId);
         var sent = await models.Current<CharacterOutgoingMail>(row => row.WorkspaceId == workspaceId);
         var watched = await models.Current<WatchlistEntry>(row => row.WorkspaceId == workspaceId && row.ItemId == itemId);

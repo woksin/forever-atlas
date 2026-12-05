@@ -31,7 +31,7 @@ public record WatchlistAlert(
         Observable.CombineLatest(
                 rm.Observe<WorkspaceContents>(workspace => workspace.Id == workspaceId && !workspace.IsDeleted),
                 WatchlistEntry.WatchlistInMarket(workspaceId, marketKey, rm),
-                ItemPrice.PricesInMarket(marketKey, rm),
+                ItemPrice.ObservePricesInMarket(marketKey, rm),
                 rm.Observe<AlertDismissals>(state => state.WorkspaceId == workspaceId && state.MarketKey == marketKey),
                 Observable.Timer(TimeSpan.Zero, _reevaluateEvery),
                 (workspaces, entries, prices, dismissals, _) => workspaces.FirstOrDefault() is { } workspace

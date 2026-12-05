@@ -1,4 +1,6 @@
 using ForeverAtlas.Market.Opportunities.History;
+using ForeverAtlas.Market.Opportunities.Sources;
+using ForeverAtlas.Market.Providers;
 using Microsoft.Data.Sqlite;
 
 namespace ForeverAtlas.Market.Analytics;
@@ -9,7 +11,7 @@ namespace ForeverAtlas.Market.Analytics;
 /// events it is built from are never changed or removed here (ADR 0201).
 /// This type opens no other database and writes only its own tables. A prune deletes from two of them only.
 /// </summary>
-public sealed class MarketAnalyticsStore(IConfiguration configuration)
+public sealed partial class MarketAnalyticsStore(IConfiguration configuration)
 {
     internal const string ObservationsTable = "observations";
     internal const string AggregatesTable = "aggregates";
@@ -35,6 +37,8 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
             PRIMARY KEY (market_key, item_id, provider_id, is_fixture, observed_at)
         ) WITHOUT ROWID;
         CREATE INDEX IF NOT EXISTS observations_by_source ON {ObservationsTable} (provider_id, observed_at);
+        CREATE INDEX IF NOT EXISTS observations_by_source_day ON {ObservationsTable}
+            (provider_id, {ObservedDay}, market_key, item_id, is_fixture, observed_at);
         CREATE TABLE IF NOT EXISTS {AggregatesTable} (
             market_key TEXT NOT NULL,
             item_id INTEGER NOT NULL,
@@ -166,12 +170,21 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <param name="includeRaw">False to read only the buckets.</param>
     /// <returns>The series; empty when nothing is stored.</returns>
-    public async Task<AnalyticalSeries> Read(
+    public Task<AnalyticalSeries> Read(
         MarketKey market, int itemId, ProviderId? provider, bool isFixture, DateTimeOffset from, DateTimeOffset until, CancellationToken cancellationToken,
-        bool includeRaw = true)
+        bool includeRaw = true) => ReadSeries(market, itemId, provider, isFixture, from, until, cancellationToken, includeRaw, chartRawLimit: null);
+
+    internal Task<AnalyticalSeries> ReadForChart(
+        MarketKey market, int itemId, bool isFixture, DateTimeOffset until, int rawLimit, CancellationToken cancellationToken) =>
+        ReadSeries(market, itemId, null, isFixture, DateTimeOffset.MinValue, until, cancellationToken, includeRaw: true, chartRawLimit: rawLimit);
+
+    async Task<AnalyticalSeries> ReadSeries(
+        MarketKey market, int itemId, ProviderId? provider, bool isFixture, DateTimeOffset from, DateTimeOffset until, CancellationToken cancellationToken,
+        bool includeRaw, int? chartRawLimit)
     {
         if (!IsAvailable) return AnalyticalSeries.Empty;
 
+        var readingChart = chartRawLimit.HasValue;
         var fromMs = from.ToUnixTimeMilliseconds();
         var untilMs = until.ToUnixTimeMilliseconds();
         await using var connection = await OpenExisting(cancellationToken);
@@ -185,25 +198,29 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
             await using var query = connection.CreateCommand();
             query.Transaction = transaction;
             query.CommandText = $"""
-                SELECT observed_at, min_ask, provider_id FROM {ObservationsTable}
+                SELECT observed_at, min_ask, provider_id, median_ask FROM {ObservationsTable}
                 WHERE market_key = $market AND item_id = $item AND is_fixture = $fixture AND ($provider IS NULL OR provider_id = $provider)
                     AND observed_at >= $from AND observed_at <= $until
-                ORDER BY observed_at
+                ORDER BY observed_at {(readingChart ? "DESC LIMIT $rawLimit" : "ASC")}
                 """;
+            if (chartRawLimit is { } limit) query.Parameters.AddWithValue("$rawLimit", limit);
             AddSeries(query, market, itemId, provider, isFixture);
             query.Parameters.AddWithValue("$from", fromMs);
             query.Parameters.AddWithValue("$until", untilMs);
             await using var rows = await query.ExecuteReaderAsync(cancellationToken);
             while (await rows.ReadAsync(cancellationToken))
             {
-                raw.Add(new(Instant(rows.GetInt64(0)), rows.IsDBNull(1) ? null : rows.GetInt64(1), rows.GetString(2)));
+                raw.Add(new(Instant(rows.GetInt64(0)), rows.IsDBNull(1) ? null : rows.GetInt64(1), rows.GetString(2))
+                {
+                    MedianAskCopper = readingChart && !rows.IsDBNull(3) ? rows.GetInt64(3) : null
+                });
             }
         }
 
         var buckets = new List<AnalyticalBucket>();
         await using (var query = connection.CreateCommand())
         {
-            // Hourly first, so a day that still has hourly buckets does not also contribute its daily one.
+            // Existing readers prefer hourly. The chart reads both and checks whether hourly covers the full day.
             query.Transaction = transaction;
             query.CommandText = $"""
                 SELECT resolution, bucket_start, samples, priced, low, median, high, first_at, last_at, provider_id, first_priced_at, last_priced_at
@@ -223,7 +240,7 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
                 var start = rows.GetInt64(1);
                 var source = rows.GetString(9);
                 if (resolution == HourMs) hourlyDays.Add((source, BucketStart(start, DayMs)));
-                else if (hourlyDays.Contains((source, start))) continue;
+                else if (!readingChart && hourlyDays.Contains((source, start))) continue;
 
                 buckets.Add(new(
                     Instant(start), TimeSpan.FromMilliseconds(resolution), rows.GetInt32(2), rows.GetInt32(3),
@@ -233,7 +250,10 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
             }
         }
 
-        return new([.. raw], [.. buckets.OrderBy(bucket => bucket.LastObservedAt)]);
+        return new([.. raw], [.. buckets.OrderBy(bucket => bucket.LastObservedAt)])
+        {
+            PrunedThrough = readingChart ? await ReadWatermarks(connection, transaction, cancellationToken) : null
+        };
     }
 
     /// <summary>
@@ -376,7 +396,8 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
         mark.Transaction = transaction;
         mark.CommandText = $"""
             INSERT INTO {PrunedThroughTable} (provider_id, raw_before) VALUES ($provider, $before)
-            ON CONFLICT (provider_id) DO UPDATE SET raw_before = MAX(raw_before, excluded.raw_before)
+            ON CONFLICT (provider_id) DO UPDATE SET raw_before = excluded.raw_before
+            WHERE excluded.raw_before > raw_before
             """;
         mark.Parameters.AddWithValue("$provider", plan.ProviderId.Value);
         mark.Parameters.AddWithValue("$before", plan.RawBefore.ToUnixTimeMilliseconds());
@@ -426,11 +447,12 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
         }
     }
 
-    // Whole UTC days cross the raw cutoff together, so a day's buckets are computed once from all of its observations.
-    // A bucket that already exists gets late observations merged in; its median is then no longer known.
+    // Whole UTC days cross the raw cutoff together. Merging another set of priced rows (late or batched) loses the median.
     static async Task<(long Hourly, long Daily)> Compact(
-        SqliteConnection connection, SqliteTransaction transaction, PrunePlan plan, CancellationToken cancellationToken)
+        SqliteConnection connection, SqliteTransaction transaction, PrunePlan plan, CancellationToken cancellationToken, int? limit = null)
     {
+        if (!SourceRights.CanPersist(plan.ProviderId, SourceCapabilities.DerivedPersistence)) return (0, 0);
+
         await using var insert = connection.CreateCommand();
         insert.Transaction = transaction;
         insert.CommandText = $"""
@@ -459,11 +481,13 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
 
         await using var query = connection.CreateCommand();
         query.Transaction = transaction;
+        var observations = limit is null ? ObservationsTable : $"({RawRetentionBatch})";
         query.CommandText = $"""
-            SELECT market_key, item_id, is_fixture, observed_at, min_ask FROM {ObservationsTable}
+            SELECT market_key, item_id, is_fixture, observed_at, min_ask FROM {observations}
             WHERE provider_id = $provider AND observed_at < $before
             ORDER BY market_key, item_id, is_fixture, observed_at
             """;
+        if (limit is { } batchSize) query.Parameters.AddWithValue("$limit", batchSize);
         query.Parameters.AddWithValue("$provider", plan.ProviderId.Value);
         query.Parameters.AddWithValue("$before", plan.RawBefore.ToUnixTimeMilliseconds());
 
@@ -695,7 +719,10 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
 internal sealed record AnalyticsTableSet(IReadOnlyList<string> Tables, string Schema);
 
 /// <summary>One raw observation: the minimum ask a source reported at an instant. Null means no ask, never zero.</summary>
-public sealed record AnalyticalPoint(DateTimeOffset ObservedAt, long? MinAskCopper, ProviderId ProviderId);
+public sealed record AnalyticalPoint(DateTimeOffset ObservedAt, long? MinAskCopper, ProviderId ProviderId)
+{
+    internal long? MedianAskCopper { get; init; }
+}
 
 /// <summary>
 /// The minimum asks one source reported inside one hour or one UTC day, after the raw observations were pruned.
@@ -724,6 +751,8 @@ public sealed record AnalyticalBucket(
 public sealed record AnalyticalSeries(AnalyticalPoint[] Raw, AnalyticalBucket[] Buckets)
 {
     public static readonly AnalyticalSeries Empty = new([], []);
+
+    internal IReadOnlyDictionary<ProviderId, DateTimeOffset>? PrunedThrough { get; init; }
 
     public bool IsEmpty => Raw.Length == 0 && Buckets.Length == 0;
 }

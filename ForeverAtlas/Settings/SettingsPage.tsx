@@ -49,6 +49,7 @@ import { storageText } from './Storage/Overview/storageText';
 import { PlayersMetPanel } from '../Workspaces/PlayersMet/PlayersMetPanel';
 import { playersMetText } from '../Workspaces/PlayersMet/playersMetText';
 import { DevicePairingSettings } from '../Security/Pairing/DevicePairingSettings';
+import { AdvisorSettings } from '../Advisor/Providers/AdvisorSettings';
 import { hasDirectLoopbackSession } from '../Security/localSession';
 import { pairingText } from '../Security/Pairing/pairingText';
 
@@ -172,6 +173,9 @@ export const SettingsPage = () => {
                 <LocaleSetting />
                 <ShortcutSetting />
             </Section>
+            {hasDirectLoopbackSession() && <Section title={page.aiAdvisor} id='ai-advisor'>
+                {selected ? <AdvisorSettings key={selected.id.toString()} workspace={selected.id.toString()} /> : <Typography>{page.aiAdvisorSelect}</Typography>}
+            </Section>}
             {hasDirectLoopbackSession() && <Section title={pairing.heading}>
                 <DevicePairingSettings />
             </Section>}

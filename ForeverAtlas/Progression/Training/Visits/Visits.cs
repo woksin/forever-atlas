@@ -1,6 +1,7 @@
 using System.Reactive.Linq;
 using System.Text.Json.Serialization;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 
@@ -59,6 +60,11 @@ public record CharacterTrainerVisits(CharacterId Id, WorkspaceId WorkspaceId, Ex
         return current with { Evidence = latest with { Visits = [.. visits] } };
     }
 
+    internal static IObservable<IEnumerable<CharacterTrainerVisits>> ObserveFor(WorkspaceId workspace, CharacterId id, IReadModels models) =>
+        LinkedObservations.ObserveFor(id, models,
+            ids => models.Observe<CharacterTrainerVisits>(row => row.WorkspaceId == workspace && ids.Contains(row.Id)), row => row.Id,
+            rows => LinkedObservations.Latest(rows, row => row.Evidence.ObservedAt) is { } latest ? latest with { Id = id } : null);
+
     public static CharacterTrainerVisits? Reduce(WorkspaceItemRemoved removed, CharacterTrainerVisits? current) => null;
 }
 
@@ -66,7 +72,7 @@ public record CharacterTrainerVisits(CharacterId Id, WorkspaceId WorkspaceId, Ex
 public record TrainingVisitPlan(TrainingBill Bill, TrainerVisit[] Visits)
 {
     public static ISubject<IEnumerable<TrainingVisitPlan>> TrainingVisitPlanForCharacter(WorkspaceId workspaceId, CharacterId characterId, int targetLevel, IReadModels models) =>
-        models.Observe<CharacterTrainerVisits>(row => row.WorkspaceId == workspaceId && row.Id == characterId)
+        CharacterTrainerVisits.ObserveFor(workspaceId, characterId, models)
             .Select(rows => Compose(rows.FirstOrDefault()?.Evidence, targetLevel)).AsLiveQuery();
 
     static IEnumerable<TrainingVisitPlan> Compose(ExportedTrainerVisits? evidence, int targetLevel) => targetLevel is > 0 and <= 255

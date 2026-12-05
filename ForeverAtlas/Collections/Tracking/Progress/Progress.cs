@@ -24,7 +24,7 @@ public record CollectionProgress(
     public static ISubject<IEnumerable<CollectionProgress>> CollectionProgressInWorkspace(
         WorkspaceId workspaceId, IReadModels models, ICollectibleCatalogProvider catalog)
     {
-        var characters = models.Observe<CharacterDetail>(row => row.WorkspaceId == workspaceId && row.RetiredAt == null);
+        var characters = LinkedObservations.Observe(workspaceId, models);
         var recipes = models.Observe<KnownRecipeObservation>(row => row.WorkspaceId == workspaceId);
         var loot = models.Observe<CharacterOwnLoot>(row => row.WorkspaceId == workspaceId);
         var items = models.Observe<ItemInfo>(row => row.WorkspaceId == workspaceId);

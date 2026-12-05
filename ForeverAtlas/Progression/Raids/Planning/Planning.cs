@@ -1,6 +1,10 @@
+using Cratis.Arc.Commands;
+using Cratis.Arc.Validation;
+using Cratis.Monads;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace;
 
 namespace ForeverAtlas.Progression.Raids.Planning;
 
@@ -11,7 +15,12 @@ namespace ForeverAtlas.Progression.Raids.Planning;
 [Command]
 public record CreateRaidPlan(WorkspaceId WorkspaceId, ContentKey Content, DateTimeOffset PlannedAt, IEnumerable<CharacterId> Characters, string? TimeZoneId)
 {
-    public (RaidPlanId, IEnumerable<EventForEventSourceId>) Handle([GeneratedValue] RaidPlanId id) =>
+    public Result<WorkspaceSelection, ValidationResult> Provide([LookUpBy(nameof(WorkspaceId))] WorkspaceContents? workspace) =>
+        Characters.All(character => WorkspaceContents.OwnsCharacter(workspace, character))
+            ? new WorkspaceSelection()
+            : ValidationResult.Error("Character not found in this workspace.", [nameof(Characters)]);
+
+    public (RaidPlanId, IEnumerable<EventForEventSourceId>) Handle(WorkspaceSelection selection, [GeneratedValue] RaidPlanId id) =>
         (id,
         [
             new(id, new RaidPlanCreated(
@@ -24,6 +33,8 @@ public record CreateRaidPlan(WorkspaceId WorkspaceId, ContentKey Content, DateTi
                 FixtureCatalog.Build,
                 FixtureCatalog.Version.Version))
         ]);
+
+    public sealed record WorkspaceSelection;
 }
 
 public class CreateRaidPlanValidator : CommandValidator<CreateRaidPlan>

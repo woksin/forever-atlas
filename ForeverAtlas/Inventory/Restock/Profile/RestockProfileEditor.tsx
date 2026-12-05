@@ -14,6 +14,7 @@ import { type ItemNames, itemName } from '../../ItemCatalog/Listing/ItemLabel';
 import { RestockProfilesInWorkspace, type RestockProfile } from '../Listing/Listing';
 import { SaveRestockProfile } from './Profile';
 import { inventoryText } from '../../inventoryText';
+import { ClassSupplySuggestions } from '../ClassSupplies/ClassSupplySuggestions';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 
 export interface RestockItemOption {
@@ -75,8 +76,8 @@ const Editor = ({ workspaceId, characterId, characters, profile, options, names 
     const nameOf = (option: RestockItemOption) => itemName(option.itemId, names, option.name ?? undefined);
     const label = (option: RestockItemOption) => `${nameOf(option)} (${option.itemId})`;
 
-    const add = (option?: RestockItemOption) => setDrafts(previous => [...previous, {
-        key: newKey(), itemId: option ? String(option.itemId) : '', itemName: option ? nameOf(option) : '', quantity: '1', note: '',
+    const add = (option?: RestockItemOption, quantity = 1) => setDrafts(previous => [...previous, {
+        key: newKey(), itemId: option ? String(option.itemId) : '', itemName: option ? nameOf(option) : '', quantity: String(quantity), note: '',
     }]);
 
     const save = () => run(() => {
@@ -101,6 +102,8 @@ const Editor = ({ workspaceId, characterId, characters, profile, options, names 
                     renderInput={params => <TextField {...params} label={text.addObserved} helperText={text.addObservedHelp} />} />
                 <Button type='button' variant='outlined' disabled={busy || drafts.length >= maxRows} onClick={() => add()}>{text.addById}</Button>
             </Stack>
+            <ClassSupplySuggestions workspaceId={workspaceId} characterId={characterId} selectedIds={ids} disabled={busy || drafts.length >= maxRows}
+                onAdd={(itemId, name, quantity) => add({ itemId, name }, quantity)} />
             <TextField select size='small' label={text.alsoApply} value={alsoFor} disabled={busy}
                 onChange={event => setAlsoFor(typeof event.target.value === 'string' ? event.target.value.split(',') : event.target.value as unknown as string[])}
                 helperText={text.alsoApplyHelp} slotProps={{ select: { multiple: true } }} sx={{ maxWidth: 420 }}>

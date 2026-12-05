@@ -1,4 +1,5 @@
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 
@@ -18,7 +19,13 @@ public record CharacterGoldHistory(CharacterId Id, WorkspaceId WorkspaceId, bool
     const int MaximumPoints = 30;
 
     public static ISubject<IEnumerable<CharacterGoldHistory>> GoldHistoryInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
-        rm.Observe<CharacterGoldHistory>(history => history.WorkspaceId == workspaceId);
+        LinkedObservations.ObserveInWorkspace(workspaceId, rm,
+            rm.Observe<CharacterGoldHistory>(history => history.WorkspaceId == workspaceId), row => row.Id,
+            (id, rows) => rows.FirstOrDefault() is { } first ? first with
+            {
+                Id = id,
+                Points = [.. rows.SelectMany(row => row.Points).DistinctBy(point => point.ObservedAt).OrderBy(point => point.ObservedAt)]
+            } : null).AsLiveQuery();
 
     public static CharacterGoldHistory Reduce(CharacterObserved observed, CharacterGoldHistory? current, EventContext context) =>
         current ?? new(new CharacterId(Guid.Parse(context.EventSourceId.Value)), observed.WorkspaceId, observed.IsDemo, []);

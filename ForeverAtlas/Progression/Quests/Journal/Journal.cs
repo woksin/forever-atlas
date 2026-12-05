@@ -1,4 +1,5 @@
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Progression.Quests.ManualCompletion;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
@@ -24,7 +25,27 @@ public record QuestJournal(
     string? CompletedSource = null)
 {
     public static ISubject<IEnumerable<QuestJournal>> QuestJournalForCharacter(CharacterId characterId, IReadModels rm) =>
-        rm.Observe<QuestJournal>(journal => journal.Id == characterId);
+        LinkedObservations.ObserveFor(characterId, rm, ids => rm.Observe<QuestJournal>(row => ids.Contains(row.Id)), row => row.Id,
+            rows => Combine(characterId, rows)).AsLiveQuery();
+
+    static QuestJournal? Combine(CharacterId id, QuestJournal[] rows)
+    {
+        if (LinkedObservations.Latest(rows, row => row.ObservedAt) is not { } latest) return null;
+        var active = LinkedObservations.Latest(rows, row => row.ActiveObservedAt) ?? latest;
+        var completed = LinkedObservations.Latest(rows, row => row.CompletedObservedAt) ?? latest;
+        return latest with
+        {
+            Id = id,
+            ObservedActive = active.ObservedActive,
+            ActiveObservedAt = active.ActiveObservedAt,
+            ActiveNames = active.ActiveNames,
+            ActiveSource = active.ActiveSource,
+            ObservedCompleted = completed.ObservedCompleted,
+            CompletedObservedAt = completed.CompletedObservedAt,
+            CompletedSource = completed.CompletedSource,
+            Manual = rows.FirstOrDefault(row => row.Id == id)?.Manual ?? []
+        };
+    }
 
     public static QuestJournal? Reduce(WorkspaceItemRemoved removed, QuestJournal? current) => null;
 

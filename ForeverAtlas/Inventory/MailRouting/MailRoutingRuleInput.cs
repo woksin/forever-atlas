@@ -1,5 +1,9 @@
+using Cratis.Chronicle.ReadModels;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Workshop.Production;
+using ForeverAtlas.Workshop.Production.Listing;
+using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace;
 
 namespace ForeverAtlas.Inventory.MailRouting;
 
@@ -27,6 +31,17 @@ static class MailRoutingRuleInputs
 
     internal static PlanId? PlanIdOf(this IMailRoutingRuleInput input) =>
         input.Match == MailRoutingMatch.SavedPlanInputs ? input.PlanId : null;
+
+    internal static async Task<ValidationResult?> CheckWorkspace(
+        this IMailRoutingRuleInput input, WorkspaceId workspaceId, IDecisionReads reads)
+    {
+        var workspace = (await reads.Get<WorkspaceContents>(workspaceId.Value)).Instance;
+        if (!WorkspaceContents.OwnsCharacter(workspace, input.DestinationId))
+            return ValidationResult.Error("Character not found in this workspace.", [nameof(IMailRoutingRuleInput.DestinationId)]);
+        if (input.PlanIdOf() is { } planId && (await reads.Get<SavedPlan>(planId.Value)).Instance?.WorkspaceId != workspaceId)
+            return ValidationResult.Error("Plan not found in this workspace.", [nameof(IMailRoutingRuleInput.PlanId)]);
+        return null;
+    }
 
     internal static void RequireRuleInput<TCommand>(this CommandValidator<TCommand> validator)
         where TCommand : IMailRoutingRuleInput

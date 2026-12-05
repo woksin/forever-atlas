@@ -14,8 +14,7 @@ public static class PinnedSections
     public static IObservable<IEnumerable<CharacterDirectoryEntry>> Observe(WorkspaceId workspaceId, IReadModels rm) =>
         Observable.CombineLatest(
             rm.Observe<CharacterDirectoryEntry>(character => character.WorkspaceId == workspaceId && character.RetiredAt == null),
-            rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId &&
-                (character.Sources != null || character.Roles != null)),
+            rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId),
             (rows, characters) => (IEnumerable<CharacterDirectoryEntry>)Apply(rows, characters));
 
     public static async Task<CharacterDirectoryEntry[]> Current(WorkspaceId workspaceId, IReadModels rm) =>
@@ -23,17 +22,34 @@ public static class PinnedSections
 
     /// <summary>Applies the workspace's pins to rows that were read some other way.</summary>
     public static async Task<CharacterDirectoryEntry[]> Apply(IEnumerable<CharacterDirectoryEntry> rows, WorkspaceId workspaceId, IReadModels rm) =>
-        Apply(rows, await rm.Current<CharacterDetail>(character => character.WorkspaceId == workspaceId && character.Sources != null));
+        Apply(rows, await rm.Current<CharacterDetail>(character => character.WorkspaceId == workspaceId));
 
     public static CharacterDirectoryEntry[] Apply(IEnumerable<CharacterDirectoryEntry> rows, IEnumerable<CharacterDetail> characters)
     {
-        var preferences = characters.Where(character => character.Sources is not null || character.Roles is not null)
-            .ToDictionary(character => character.Id);
-        return [.. rows.Select(row => preferences.TryGetValue(row.Id, out var character) ? Apply(row, character) : row)];
+        var details = characters.ToDictionary(character => character.Id);
+        var aliases = details.Values.Where(character => character.LinkedInto is not null).ToLookup(character => character.LinkedInto);
+        return [.. rows.Select(row => !details.TryGetValue(row.Id, out var character) ? row :
+            aliases.Contains(row.Id) && row.RetiredAt is null ? ApplyLinked(row, LinkedObservations.Combine(character, aliases[row.Id])) : Apply(row, character))];
     }
 
     static CharacterDirectoryEntry Apply(CharacterDirectoryEntry row, CharacterDetail character) =>
         ApplyPins(ApplyRoles(row, character), character);
+
+    static CharacterDirectoryEntry ApplyLinked(CharacterDirectoryEntry row, CharacterDetail character) => ApplyRoles(row with
+    {
+        LastObservedAt = character.LastObservedAt,
+        Level = character.Level,
+        BagsCompleteness = character.Bags?.Completeness ?? row.BagsCompleteness,
+        BagsObservedAt = character.Bags?.ObservedAt ?? row.BagsObservedAt,
+        BagsSource = character.Bags?.Source ?? row.BagsSource,
+        BankCompleteness = character.Bank?.Completeness ?? row.BankCompleteness,
+        BankObservedAt = character.Bank?.ObservedAt ?? row.BankObservedAt,
+        BankSource = character.Bank?.Source ?? row.BankSource,
+        CurrencyCompleteness = character.Currency?.Completeness ?? row.CurrencyCompleteness,
+        CurrencyCopper = character.Currency is { } gold ? gold.Copper : row.CurrencyCopper,
+        CurrencyObservedAt = character.Currency?.ObservedAt ?? row.CurrencyObservedAt,
+        CurrencySource = character.Currency?.Source ?? row.CurrencySource
+    }, character);
 
     static CharacterDirectoryEntry ApplyRoles(CharacterDirectoryEntry row, CharacterDetail character) =>
         row.RetiredAt is null && character is { RetiredAt: null, Roles: { } roles } ? row with { Roles = roles } : row;

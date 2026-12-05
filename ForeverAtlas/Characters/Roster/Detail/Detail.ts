@@ -8,6 +8,7 @@ import { SectionCompleteness } from '../../../Accounts/Import/SectionCompletenes
 import { EquippedItem, ObservedItem, ObservedProfession } from '../../../Accounts/Import/AccountExport';
 
 export interface CharacterByIdParameters {
+    workspaceId: Guid;
     id: Guid;
 }
 
@@ -27,14 +28,17 @@ export class CharacterById extends QueryFor<CharacterDetail, CharacterByIdParame
 
     get requiredRequestParameters(): string[] {
         return [
+            'workspaceId',
             'id',
         ];
     }
 
     readonly parameterDescriptors: ParameterDescriptor[] = [
+        new ParameterDescriptor('workspaceId', Guid, false),
         new ParameterDescriptor('id', Guid, false),
     ];
 
+    workspaceId!: Guid;
     id!: Guid;
 
 
@@ -49,6 +53,76 @@ export class CharacterById extends QueryFor<CharacterDetail, CharacterByIdParame
     static when(condition: boolean): QueryWhen<CharacterById, CharacterDetail, CharacterByIdParameters> {
         return new QueryWhen<CharacterById, CharacterDetail, CharacterByIdParameters>(CharacterById, condition);
     }
+}
+
+export interface CurrencyBalancesOnCharacterParameters {
+    workspaceId: Guid;
+    id: Guid;
+}
+
+
+export class CurrencyBalancesOnCharacter extends QueryFor<CurrencyBalanceSnapshot, CurrencyBalancesOnCharacterParameters> {
+    static readonly sliceLocation: ArcSliceLocation = /*#__PURE__*/ new ArcSliceLocation('Characters', 'Roster', 'Detail');
+    static readonly part: PartIdentity = /*#__PURE__*/ new PartIdentity('ForeverAtlas.Characters.Roster.Detail.CharacterDetail', 'Characters', 'Roster', 'Detail');
+    readonly route: string = '/api/characters/roster/detail/currency-balances-on-character';
+    readonly queryName: string = 'ForeverAtlas.Characters.Roster.Detail.CharacterDetail.CurrencyBalancesOnCharacter';
+    readonly treatWarningsAsErrors: boolean = false;
+    readonly roles: string[] = [];
+    readonly defaultValue: CurrencyBalanceSnapshot = {} as CurrencyBalanceSnapshot;
+
+    constructor() {
+        super(CurrencyBalanceSnapshot, false);
+    }
+
+    get requiredRequestParameters(): string[] {
+        return [
+            'workspaceId',
+            'id',
+        ];
+    }
+
+    readonly parameterDescriptors: ParameterDescriptor[] = [
+        new ParameterDescriptor('workspaceId', Guid, false),
+        new ParameterDescriptor('id', Guid, false),
+    ];
+
+    workspaceId!: Guid;
+    id!: Guid;
+
+
+    static use(args?: CurrencyBalancesOnCharacterParameters): [QueryResultWithState<CurrencyBalanceSnapshot>, PerformQuery<CurrencyBalancesOnCharacterParameters>, SetSorting] {
+        return useQuery<CurrencyBalanceSnapshot, CurrencyBalancesOnCharacter, CurrencyBalancesOnCharacterParameters>(CurrencyBalancesOnCharacter, args);
+    }
+
+    static useSuspense(args?: CurrencyBalancesOnCharacterParameters): [QueryResultWithState<CurrencyBalanceSnapshot>, PerformQuery<CurrencyBalancesOnCharacterParameters>, SetSorting] {
+        return useSuspenseQuery<CurrencyBalanceSnapshot, CurrencyBalancesOnCharacter, CurrencyBalancesOnCharacterParameters>(CurrencyBalancesOnCharacter, args);
+    }
+
+    static when(condition: boolean): QueryWhen<CurrencyBalancesOnCharacter, CurrencyBalanceSnapshot, CurrencyBalancesOnCharacterParameters> {
+        return new QueryWhen<CurrencyBalancesOnCharacter, CurrencyBalanceSnapshot, CurrencyBalancesOnCharacterParameters>(CurrencyBalancesOnCharacter, condition);
+    }
+}
+
+export class ObservedCurrencyBalance {
+    @field(Number)
+    currencyId!: number;
+    @field(String)
+    name?: string;
+    @field(Number)
+    quantity!: number;
+    @field(Number)
+    maxQuantity?: number;
+}
+
+export class CurrencyBalanceSnapshot {
+    @field(Number)
+    completeness!: SectionCompleteness;
+    @field(Date)
+    observedAt?: Date;
+    @field(ObservedCurrencyBalance, true)
+    balances!: ObservedCurrencyBalance[];
+    @field(String)
+    source?: string;
 }
 
 export class CurrencySnapshot {

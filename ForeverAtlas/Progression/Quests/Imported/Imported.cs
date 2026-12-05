@@ -1,4 +1,5 @@
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Progression.Quests.Imported;
@@ -11,7 +12,9 @@ public record QuestCompletionsImported(ImportBatchId ImportBatchId, string Sourc
 public record ImportedQuestProgress(CharacterId Id, ImportedQuestSource[] Sources)
 {
     public static ISubject<IEnumerable<ImportedQuestProgress>> ImportedQuestsForCharacter(CharacterId characterId, IReadModels rm) =>
-        rm.Observe<ImportedQuestProgress>(progress => progress.Id == characterId);
+        LinkedObservations.ObserveFor(characterId, rm, ids => rm.Observe<ImportedQuestProgress>(row => ids.Contains(row.Id)), row => row.Id,
+            rows => rows.Length == 0 ? null : new(characterId, [.. rows.SelectMany(row => row.Sources)
+                .OrderByDescending(source => source.ImportedAt).DistinctBy(source => source.Source)])).AsLiveQuery();
 
     public static ImportedQuestProgress? Reduce(WorkspaceItemRemoved removed, ImportedQuestProgress? current) => null;
 

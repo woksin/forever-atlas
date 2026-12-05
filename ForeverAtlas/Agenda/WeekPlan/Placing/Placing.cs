@@ -1,6 +1,10 @@
 using Cratis.Arc.Validation;
+using Cratis.Chronicle.ReadModels;
 using Cratis.Monads;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Goals.Tree;
+using ForeverAtlas.Today.Sessions.Generate;
+using ForeverAtlas.Workshop.Production.Listing;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 
@@ -12,7 +16,7 @@ public record PlaceWeekBlock(
 {
     // The workspace read is injected so that placing contends with deletion on the workspace stream, as saving a
     // Workshop plan does.
-    public Result<ActiveWorkspace, ValidationResult> Provide(WorkspaceContents? workspace)
+    public async Task<Result<ActiveWorkspace, ValidationResult>> Provide(WorkspaceContents? workspace, IDecisionReads reads)
     {
         if (workspace is not { IsDeleted: false })
         {
@@ -20,13 +24,24 @@ public record PlaceWeekBlock(
         }
 
         // A block for a character outside the roster could not be exported and imported again.
-        if (CharacterId is not null && !workspace.CharacterIds.Contains(CharacterId.Value))
+        if (CharacterId is not null && !WorkspaceContents.OwnsCharacter(workspace, CharacterId))
         {
             return ValidationResult.Error("Choose a character of this workspace.", [nameof(CharacterId)]);
         }
 
+        if (SourceId is { } sourceId && !await SourceBelongsToWorkspace(sourceId, reads))
+            return ValidationResult.Error("Source not found in this workspace.", [nameof(SourceId)]);
+
         return new ActiveWorkspace(workspace.Id);
     }
+
+    async Task<bool> SourceBelongsToWorkspace(Guid sourceId, IDecisionReads reads) => Source switch
+    {
+        WeekBlockRules.WorkshopPlan => (await reads.Get<SavedPlan>(sourceId)).Instance?.WorkspaceId == WorkspaceId,
+        WeekBlockRules.TodayPlan => (await reads.Get<SavedRecommendation>(sourceId)).Instance?.WorkspaceId == WorkspaceId,
+        WeekBlockRules.GoalSchedule => (await reads.Get<GoalTree>(WorkspaceId.Value)).Instance?.Find(new AccountGoalId(sourceId)) is not null,
+        _ => false
+    };
 
     public (WeekBlockId, IEnumerable<EventForEventSourceId>) Handle(ActiveWorkspace workspace, [GeneratedValue] WeekBlockId id) => (id, Events(id));
 

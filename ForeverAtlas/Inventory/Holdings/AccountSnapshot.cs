@@ -53,7 +53,7 @@ public record AccountSnapshot(
     public static async Task<AccountSnapshot> Load(WorkspaceId workspaceId, IReadModels readModels, TimeProvider clock)
     {
         var now = clock.GetUtcNow();
-        var characters = await readModels.Current<CharacterDetail>(character => character.WorkspaceId == workspaceId && character.RetiredAt == null);
+        var characters = await LinkedObservations.Current(workspaceId, readModels);
         var reserves = await readModels.Current<ItemReserve>(reserve => reserve.WorkspaceId == workspaceId);
         var policies = await readModels.Current<WorkspaceAvailabilityPolicy>(policy => policy.WorkspaceId == workspaceId);
         var mailRows = await readModels.Current<CharacterObservedMail>(mail => mail.WorkspaceId == workspaceId);
@@ -65,7 +65,7 @@ public record AccountSnapshot(
         var policy = policies.FirstOrDefault() is { } chosen
             ? new AvailabilityPolicy(chosen.CountMailAttachments, chosen.CountUnsoldListings)
             : AvailabilityPolicy.Default;
-        var ordered = characters.OrderBy(character => character.Name.Value, StringComparer.Ordinal).ToArray();
+        var ordered = characters.OrderBy(character => character.Name.Value, StringComparer.Ordinal).ThenBy(character => character.Id.Value).ToArray();
         return new(ordered, reserves, [.. ordered.SelectMany(character => HoldingsOf(character, now, cashOnDelivery.Contains(character.Id)))], now, policy);
     }
 

@@ -21,7 +21,7 @@ public class when_reading_a_raid_plan_with_a_character_outside_its_workspace : S
         models.GetInstanceById<RaidPlan>(plan.Id.Value).Returns(Task.FromResult<RaidPlan?>(plan));
         models.GetInstanceById<CharacterDetail>(character.Id.Value).Returns(Task.FromResult<CharacterDetail?>(character));
 
-        var result = await RaidReadiness.ReadinessForPlan(plan.Id, models, TimeProvider.System);
+        var result = await RaidReadiness.ReadinessForPlan(workspace, plan.Id, models, TimeProvider.System);
 
         var readiness = result!.Characters.Single();
         readiness.Found.ShouldBeFalse();

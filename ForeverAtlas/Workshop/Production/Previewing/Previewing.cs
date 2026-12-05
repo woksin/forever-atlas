@@ -16,7 +16,8 @@ public record PlanPreview(PlanSnapshot Snapshot, string Fingerprint)
         IReadModels rm, TimeProvider clock, IEnumerable<IItemPriceLookup> prices)
     {
         var inputs = new PlanInputs(recipeId, quantity, marketKey, crafterId);
-        if (!inputs.IsValid || workspaceId is null || await rm.GetInstanceById<WorkspaceContents>(workspaceId.Value) is not { IsDeleted: false })
+        if (!inputs.IsValid || workspaceId is null || await rm.GetInstanceById<WorkspaceContents>(workspaceId.Value) is not { IsDeleted: false } workspace ||
+            (crafterId is not null && !WorkspaceContents.OwnsCharacter(workspace, crafterId)))
         {
             return [];
         }

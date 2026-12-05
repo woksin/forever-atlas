@@ -4,6 +4,7 @@ using Cratis.Monads;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Goals.Gold.Progress;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace;
 
 namespace ForeverAtlas.Goals.Gold.Setting;
 
@@ -26,7 +27,12 @@ public record SetGoldGoal(
     // Goals are facts of the workspace; the goal book reducer keys on the workspace's event source.
     public EventSourceId GetEventSourceId() => WorkspaceId is null ? EventSourceId.Unspecified : WorkspaceId;
 
-    public Result<GoldGoalSet, ValidationResult> Handle(GoldGoalBook? book)
+    public Result<GoldGoalSet, ValidationResult> Handle(GoldGoalBook? book, WorkspaceContents? workspace) =>
+        Character is null || WorkspaceContents.OwnsCharacter(workspace, Character)
+            ? Decide(book)
+            : ValidationResult.Error("Character not found in this workspace.", [nameof(CharacterId)]);
+
+    internal Result<GoldGoalSet, ValidationResult> Decide(GoldGoalBook? book)
     {
         if (book is { IsDeleted: true }) return ValidationResult.Error("Choose an active workspace.", [nameof(WorkspaceId)]);
         if (book?.Find(GoalId) is null && (book?.Goals.Length ?? 0) >= GoldGoalBook.MaximumGoals)
@@ -34,9 +40,10 @@ public record SetGoldGoal(
             return ValidationResult.Error("Close a gold goal before adding more.", [nameof(GoalId)]);
         }
 
-        var character = CharacterId is null || CharacterId == Accounts.Import.CharacterId.NotSet ? null : CharacterId;
-        return new GoldGoalSet(GoalId, Name.Trim(), TargetCopper, character, Deadline, PaceWindowDays, DailyMinutes);
+        return new GoldGoalSet(GoalId, Name.Trim(), TargetCopper, Character, Deadline, PaceWindowDays, DailyMinutes);
     }
+
+    CharacterId? Character => CharacterId == Accounts.Import.CharacterId.NotSet ? null : CharacterId;
 }
 
 public class SetGoldGoalValidator : CommandValidator<SetGoldGoal>

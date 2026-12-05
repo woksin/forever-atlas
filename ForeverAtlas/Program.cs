@@ -3,7 +3,9 @@ using ForeverAtlas;
 using ForeverAtlas.Collections.Catalog.Coverage;
 using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Goals.Opportunities.Planning;
+using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.ItemCatalog.VendorFloor;
+using ForeverAtlas.Market.Prices.Current;
 using ForeverAtlas.Market.Prices.History;
 using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Forecasting;
@@ -55,6 +57,8 @@ static async Task RunApplication(string[] commandLine)
     builder.Services.AddScoped<ForeverAtlas.Diagnostics.DiagnosticsSnapshot>();
     builder.Services.AddScoped<BundleContents>();
     builder.Services.TryAddSingleton(TimeProvider.System);
+    builder.Services.AddSingleton<AccountSnapshots>();
+    builder.Services.AddSingleton<ScreenerPriceView>();
     builder.Services.AddSingleton(services => new DevicePairing(lanAccess, services.GetRequiredService<TimeProvider>(),
         services.GetRequiredService<ILogger<DevicePairing>>()));
     builder.Services.AddSingleton<CrashReportStore>();

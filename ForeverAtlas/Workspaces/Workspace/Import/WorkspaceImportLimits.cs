@@ -1,3 +1,4 @@
+using ForeverAtlas.Characters.Preparation;
 using ForeverAtlas.Progression.Quests.RewardChoices;
 using ForeverAtlas.Farming.Gathering.Observing;
 using ForeverAtlas.Progression.Quests.ItemNeeds;
@@ -44,7 +45,7 @@ namespace ForeverAtlas.Workspaces.Workspace.Import;
 /// </summary>
 public static class WorkspaceImportLimits
 {
-    /// <summary>Account snapshots, catalog pages and timer pages together.</summary>
+    /// <summary>Account snapshots and catalog, timer, loot log and client observation pages together.</summary>
     public const int MaxAccountExports = 1024;
 
     /// <summary>Characters in one account snapshot, as the account importer allows.</summary>
@@ -263,6 +264,8 @@ public static class WorkspaceImportLimits
             ([.. Section("recipes"), "books", Any, "recipes"], ExportedRecipes.MaximumRecipes),
             ([.. Section("recipes"), "books", Any, "recipes", Any, "reagents"], ExportedRecipes.MaximumReagents),
             Under(Section("worldBuffs"), "buffs", ExportedWorldBuffs.MaximumBuffs),
+            Under(Section("activeBuffs"), "buffs", ExportedActiveBuffs.MaximumBuffs),
+            Under(Section("personalWorldBuffs"), "rows", ExportedPersonalWorldBuffs.MaximumRows),
             Under(Section("playedTime"), "snapshots", ExportedPlayedTime.MaximumEntries),
             Under(Section("xpGains"), "spans", ExportedXpGains.MaximumSpans),
             ([.. Section("xpGains"), "spans", Any, "gains"], ExportedXpGains.MaximumGainsPerSpan),

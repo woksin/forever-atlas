@@ -49,7 +49,7 @@ public record ItemPrice(
     static readonly TimeSpan _dayTolerance = TimeSpan.FromHours(6);
     static readonly TimeSpan _weekTolerance = TimeSpan.FromHours(24);
 
-    public static ISubject<IEnumerable<ItemPrice>> PricesInMarket(MarketKey marketKey, IReadModels rm) =>
+    internal static ISubject<IEnumerable<ItemPrice>> ObservePricesInMarket(MarketKey marketKey, IReadModels rm) =>
         rm.Observe<ItemPrice>(price => price.MarketKey == marketKey).Select(WithoutThinReferences).AsLiveQuery();
 
     public static ISubject<IEnumerable<ItemPrice>> PriceForItem(MarketKey marketKey, int itemId, IReadModels rm)

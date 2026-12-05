@@ -37,6 +37,7 @@ public static class MarketServices
         services.AddSingleton<IMarketProvider, AuctionHouseDatabaseScanProvider>();
         services.AddTransient<MarketProviderRegistry>();
         services.AddSingleton<Analytics.MarketAnalyticsStore>();
+        services.AddHostedService<Analytics.MarketRetentionService>();
         services.AddSingleton<AnalyticsBookHistory>();
         services.AddSingleton<IBookHistory>(provider => provider.GetRequiredService<AnalyticsBookHistory>());
         services.AddSingleton<OpportunityFixtureSource>();

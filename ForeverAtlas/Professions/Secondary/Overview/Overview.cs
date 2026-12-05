@@ -28,9 +28,9 @@ public record SecondarySkills(
         "The BagSync importer does not read professions."
     ];
 
-    public static async Task<SecondarySkills> SecondarySkillsForWorkspace(WorkspaceId workspaceId, IReadModels rm, TimeProvider clock)
+    public static async Task<SecondarySkills> SecondarySkillsForWorkspace(WorkspaceId workspaceId, IReadModels rm, AccountSnapshots snapshots)
     {
-        var snapshot = await AccountSnapshot.Load(workspaceId, rm, clock);
+        var snapshot = await snapshots.Read(workspaceId, rm);
         var state = await ProfessionState.Load(workspaceId, snapshot, rm);
         var skills = From(state).ToLookup(skill => skill.CharacterId);
         var reportedClassSkills = skills.SelectMany(group => group).Where(skill => skill.Category == SecondarySkillRules.ClassSkill)

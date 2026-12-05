@@ -41,8 +41,8 @@ public record RaidPlan(
     public static async Task<IReadOnlyList<RaidPlan>> In(WorkspaceId workspace, IReadModels rm) =>
         [.. (await rm.GetInstances<RaidPlan>()).Where(plan => plan.WorkspaceId == workspace).OrderBy(plan => plan.PlannedAt).ThenBy(plan => plan.Id.Value)];
 
-    public static async Task<RaidPlan?> RaidPlanById(RaidPlanId id, IReadModels rm) =>
-        await rm.GetInstanceById<RaidPlan>(id.Value);
+    public static async Task<RaidPlan?> RaidPlanById(WorkspaceId workspaceId, RaidPlanId id, IReadModels rm) =>
+        await rm.GetInstanceById<RaidPlan>(id.Value) is { } plan && plan.WorkspaceId == workspaceId ? plan : null;
 
     public static RaidPlan Reduce(RaidPlanCreated created, RaidPlan? current, EventContext context) =>
         current ?? new(

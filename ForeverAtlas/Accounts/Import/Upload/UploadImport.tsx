@@ -12,6 +12,7 @@ import { accountsText } from '../../accountsText';
 import { CharacterMapping } from '../../../Onboarding/Setup/Mapping/CharacterMapping';
 import { outgoingMailText } from '../../../Inventory/OutgoingMail/outgoingMailText';
 import { pvpText } from '../../../Progression/Pvp/pvpText';
+import { preparationText } from '../../../Characters/Preparation/preparationText';
 import { specSnapshotText } from '../../../Characters/Talents/SpecSnapshot/specSnapshotText';
 import { ImportPreview, PreviewSavedVariables } from './Upload';
 import { PreviewPortableExport } from '../Portable/Portable';
@@ -59,6 +60,7 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
     const outgoingMail = useTranslation(outgoingMailText);
     const pvp = useTranslation(pvpText);
     const spec = useTranslation(specSnapshotText);
+    const preparation = useTranslation(preparationText);
     const cost = useTranslation(addonCostText);
     const { kinds } = useTranslation(collectionProgressText);
     const sectionTitles = new Map([
@@ -72,6 +74,8 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
         ['deaths', text.deaths],
         ['pvpProgress', pvp.preview],
         ['specSnapshot', spec.preview],
+        ['activeBuffs', preparation.active],
+        ['personalWorldBuffs', preparation.history],
     ]);
     const drift = useAdapterDriftCheck();
     const [preview] = PreviewSavedVariables.use();

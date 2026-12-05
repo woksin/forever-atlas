@@ -1,4 +1,5 @@
 using Cratis.Arc.Validation;
+using Cratis.Chronicle.ReadModels;
 using Cratis.Monads;
 using ForeverAtlas.Workspaces;
 
@@ -15,8 +16,11 @@ public record LinkCashFlows(WorkspaceId WorkspaceId, string PrimaryKey, string S
         ? ReconciliationId.For(WorkspaceId)
         : EventSourceId.Unspecified;
 
-    public Result<CashFlowsLinked, ValidationResult> Handle(LedgerReconciliation? reconciliation)
+    public async Task<Result<CashFlowsLinked, ValidationResult>> Handle(LedgerReconciliation? reconciliation, IDecisionReads reads)
     {
+        if (!await CashFlowKeys.BelongTo(WorkspaceId, reads, PrimaryKey, SecondaryKey))
+            return ValidationResult.Error("Cash flow not found in this workspace.");
+
         if (PrimaryKey == SecondaryKey)
         {
             return ValidationResult.Error("A cash flow cannot be linked to itself.", [nameof(SecondaryKey)], state: "same-line");

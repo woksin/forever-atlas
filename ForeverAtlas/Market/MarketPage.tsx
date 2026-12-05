@@ -90,7 +90,7 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
     const watchlist = useWatchlist(workspaceId, market?.key);
     const watchedIds = new Set(watchlist.map(item => item.itemId));
     const screenerWatchlist = useScreenerWatchlist(watchlist, workspace, tab === MarketTab.Screener ? market : undefined);
-    const marks = usePrices(market?.key).map(price => ({
+    const marks = usePrices(workspace?.id, market?.key).map(price => ({
         itemId: price.itemId, itemName: price.itemName, referenceCopper: price.referenceCopper, historyDepth: price.referenceHistoryDepth ?? undefined, observedAt: price.observedAt, isFixture: price.isFixture,
     }));
 
@@ -137,11 +137,12 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
                             <Typography color='text.secondary'>
                                 {text.noData}
                             </Typography>
-                            <RefreshSourceButton providerId={fixtureProviderId} label={text.loadFixture} busyLabel={text.loadingFixture} variant='contained' />
+                            {workspace?.isDemo && <RefreshSourceButton providerId={fixtureProviderId} label={text.loadFixture} busyLabel={text.loadingFixture} variant='contained' />}
                         </Box>
                     )}
-                    {market && (
+                    {market && workspace && (
                         <MarketScreener
+                            workspaceId={workspace.id}
                             marketKey={market.key}
                             itemWorkspaceId={market.isFixture || workspace?.isDemo ? undefined : workspace?.id}
                             watchlist={screenerWatchlist}

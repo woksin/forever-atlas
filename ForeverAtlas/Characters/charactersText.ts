@@ -35,6 +35,7 @@ export const charactersText = defineTranslations('en', {
     filter: {
         character: 'Character',
         allCharacters: 'All characters',
+        allRulesets: 'All rulesets',
         showing: 'Showing {name}',
     },
     directory: {
@@ -380,6 +381,7 @@ export const charactersText = defineTranslations('en', {
         filter: {
             character: 'Karakter',
             allCharacters: 'Alle karakterer',
+            allRulesets: 'Alle regelsett',
             showing: 'Viser {name}',
         },
         directory: {

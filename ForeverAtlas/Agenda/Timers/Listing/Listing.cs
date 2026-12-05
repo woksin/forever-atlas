@@ -90,7 +90,7 @@ public record AgendaTimer(
                 rm.Observe<CharacterTimer>(timer => timer.WorkspaceId == workspaceId),
                 rm.Observe<CharacterProfessionRecords>(record => record.WorkspaceId == workspaceId),
                 rm.Observe<CharacterDirectoryEntry>(character => character.WorkspaceId == workspaceId),
-                rm.Observe<CharacterObservedLockouts>(lockouts => lockouts.WorkspaceId == workspaceId),
+                CharacterObservedLockouts.ObservedLockoutsInWorkspace(workspaceId, rm),
                 Observable.Timer(TimeSpan.Zero, _reevaluateEvery),
                 (timers, records, characters, observed, _) => ComposeTimeline(timers, records, characters, observed, clock.GetUtcNow()))
             .AsLiveQuery();
@@ -103,12 +103,14 @@ public record AgendaTimer(
         DateTimeOffset now)
     {
         // Profession records can outlive removed characters. Only show records for the current workspace roster.
-        var roster = characters.Select(character => (character.WorkspaceId, character.Id)).ToHashSet();
+        var directory = characters.ToArray();
+        var retired = directory.Where(character => character.RetiredAt is not null).Select(character => (character.WorkspaceId, character.Id)).ToHashSet();
+        var roster = directory.Where(character => character.RetiredAt is null).Select(character => (character.WorkspaceId, character.Id)).ToHashSet();
         var professionTimers = records.Where(record => roster.Contains((record.WorkspaceId, record.Id)))
             .SelectMany(record => record.Cooldowns.Select(cooldown => FromProfessionRecord(record, cooldown, now)))
             .ToArray();
         var recordedGroups = professionTimers.Select(timer => (timer.WorkspaceId, timer.CharacterId, timer.SharedGroup)).ToHashSet();
-        var agendaTimers = TimerRules.ToAgenda(timers.Where(timer => !timer.IsRemoved), now);
+        var agendaTimers = TimerRules.ToAgenda(timers.Where(timer => !timer.IsRemoved && !retired.Contains((timer.WorkspaceId, timer.CharacterId))), now);
 
         var observed = observedLockouts.Where(lockouts => roster.Contains((lockouts.WorkspaceId, lockouts.Id)))
             .SelectMany(lockouts => lockouts.Instances.Where(instance => instance.Locked || instance.Extended == true)

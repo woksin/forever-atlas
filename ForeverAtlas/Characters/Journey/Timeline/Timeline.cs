@@ -1,5 +1,6 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Journey.Importing;
+using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Characters.Journey.Timeline;
@@ -10,8 +11,20 @@ namespace ForeverAtlas.Characters.Journey.Timeline;
 [ReadModel]
 public record CharacterJourney(CharacterId Id, string? SourceId, IEnumerable<JourneyMoment> Moments)
 {
-    public static async Task<CharacterJourney?> JourneyForCharacter(CharacterId id, IReadModels rm) =>
-        await rm.GetInstanceById<CharacterJourney>(id.Value);
+    public static async Task<CharacterJourney?> JourneyForCharacter(CharacterId id, IReadModels rm)
+    {
+        var ids = await LinkedObservations.Members(id, rm);
+        var histories = (await Task.WhenAll(ids.Select(member => rm.GetInstanceById<CharacterJourney>(member.Value))))
+            .OfType<CharacterJourney>().ToArray();
+        return Combine(id, histories);
+    }
+
+    internal static CharacterJourney? Combine(CharacterId id, CharacterJourney[] histories) =>
+        histories.FirstOrDefault() is { } first ? first with
+        {
+            Id = id,
+            Moments = histories.SelectMany(row => row.Moments).DistinctBy(moment => moment.Key).OrderBy(moment => moment.OccurredAt).ToArray()
+        } : null;
 
     public static CharacterJourney? Reduce(WorkspaceItemRemoved removed, CharacterJourney? current) => null;
 

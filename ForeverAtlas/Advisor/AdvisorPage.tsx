@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Link } from 'react-router-dom';
 import { Alert, Button, Stack, Typography } from '@mui/material';
@@ -9,8 +9,6 @@ import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelecte
 import { ConversationHistory } from './Chat/Conversations/ConversationHistory';
 import { AdvisorChat } from './Chat/GroundedChat/AdvisorChat';
 import { AssistantProposals } from './Mcp/Proposals/Inbox/AssistantProposals';
-import { AdvisorSetup } from './Providers/Configuration/AdvisorSetup';
-import { AdvisorPrivacy } from './Providers/Privacy/AdvisorPrivacy';
 import { advisorApi, advisorFailure, AdvisorStatus } from './advisorApi';
 import { advisorText } from './advisorText';
 
@@ -19,44 +17,29 @@ const WorkspaceAdvisor = ({ workspace }: { workspace: string }) => {
     const [settings, setSettings] = useState<AdvisorStatus>();
     const [historyOpen, setHistoryOpen] = useState(false);
     const [historyRevision, setHistoryRevision] = useState(0);
-    const [version, setVersion] = useState(0);
+    const [attempt, setAttempt] = useState(0);
     const [busy, setBusy] = useState(true);
     const [message, setMessage] = useState<string>();
-    const lifetime = useRef<AbortController | null>(null);
     useEffect(() => {
         const controller = new AbortController();
-        lifetime.current = controller;
         void advisorApi.status(workspace, controller.signal).then(setSettings, error => {
             if (!controller.signal.aborted) setMessage(advisorFailure(error, text.loadFailed, failures));
         }).finally(() => { if (!controller.signal.aborted) setBusy(false); });
         return () => controller.abort();
-    }, [workspace]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [workspace, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    const update = async (save?: (signal: AbortSignal) => Promise<void>) => {
-        if (!lifetime.current || busy) return;
-        const { signal } = lifetime.current;
+    const reload = () => {
         setBusy(true);
         setMessage(undefined);
-        try {
-            if (save) await save(signal);
-            setSettings(await advisorApi.status(workspace, signal));
-            setVersion(previous => previous + 1);
-        } catch (error) {
-            if (!signal.aborted) setMessage(advisorFailure(error, text.updateFailed, failures));
-        } finally { if (!signal.aborted) setBusy(false); }
+        setAttempt(value => value + 1);
     };
-
     return <Stack spacing={2}>
-        {message && <Alert severity='error' action={<Button disabled={busy} onClick={() => void update()}>{text.reload}</Button>}>{message}</Alert>}
-        {settings ? <>
-            <AdvisorSetup key={version} status={settings} busy={busy}
-                onConfigure={input => void update(signal => advisorApi.configure(workspace, input, signal))}
-                onDisable={() => void update(signal => advisorApi.disable(workspace, signal))}>
-                <AdvisorPrivacy allowed={settings.allowed} busy={busy} onSave={allowed => void update(signal => advisorApi.privacy(workspace, allowed, signal))} />
-            </AdvisorSetup>
-            {settings.provider && <AdvisorChat key={version} workspace={workspace} allowed={settings.allowed} setupBusy={busy}
-                onSaved={() => setHistoryRevision(previous => previous + 1)} />}
-        </> : busy && <Typography>{text.loadingSettings}</Typography>}
+        {message && <Alert severity='error' action={<Button disabled={busy} onClick={reload}>{text.reload}</Button>}>{message}</Alert>}
+        {settings ? settings.provider && !settings.consentRequired
+            ? <AdvisorChat workspace={workspace} allowed={settings.allowed} provider={settings.provider} remainingToday={settings.remainingToday}
+                onSaved={() => setHistoryRevision(previous => previous + 1)} />
+            : <Alert severity='info'><Link to='/settings#ai-advisor'>{text.configureInSettings}</Link></Alert>
+            : busy && <Typography>{text.loadingSettings}</Typography>}
         <Button sx={{ alignSelf: 'start' }} disabled={busy} aria-expanded={historyOpen} onClick={() => setHistoryOpen(value => !value)}>
             {historyOpen ? conversations.hide : conversations.title}
         </Button>

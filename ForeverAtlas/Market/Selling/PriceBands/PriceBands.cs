@@ -94,7 +94,7 @@ public record ItemPriceBandHistory(
             : Observable.CombineLatest(
                 AuctionOutcomeHistory.Evidence(workspaceId, models),
                 models.Observe<ObservedListingLog>(log => log.WorkspaceId == workspaceId && !log.IsSample),
-                models.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId),
+                LinkedObservations.Observe(workspaceId, models),
                 Histories(workspaceId, itemId, models, analytics),
                 (evidence, logs, characters, histories) =>
                     Summarize(itemId, AuctionOutcomeHistory.Select(evidence, new(null, itemId), clock.GetUtcNow()),
@@ -107,7 +107,7 @@ public record ItemPriceBandHistory(
 
     // Read by key for the roster's markets only, on every tick: observing the series would load every item's history.
     static IObservable<MarketValues> Histories(WorkspaceId workspaceId, int itemId, IReadModels models, MarketAnalyticsStore analytics) => Observable.CombineLatest(
-        models.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId),
+        LinkedObservations.Observe(workspaceId, models),
         Observable.Timer(TimeSpan.Zero, _reevaluateEvery),
         (characters, _) => characters.Select(OwnAuction.MarketOf).OfType<MarketKey>().Distinct().ToArray())
         .Select(markets => Observable.FromAsync(() => LoadHistories(markets, itemId, models, analytics)))
@@ -152,7 +152,7 @@ public record ItemPriceBandHistory(
         if (itemIds.Count == 0) return result;
 
         var logs = await models.Current<ObservedListingLog>(log => log.WorkspaceId == workspaceId && !log.IsSample);
-        var characters = await models.Current<CharacterDetail>(character => character.WorkspaceId == workspaceId && !character.IsDemo);
+        var characters = await models.Current<CharacterDetail>(character => character.WorkspaceId == workspaceId && !character.IsDemo && character.RetiredAt == null);
         var markets = characters.Select(OwnAuction.MarketOf).OfType<MarketKey>().Distinct().ToArray();
         var outcomes = selection.Outcomes.ToLookup(entry => entry.Item.Id);
         var postings = selection.Postings.ToLookup(posting => posting.ItemId);

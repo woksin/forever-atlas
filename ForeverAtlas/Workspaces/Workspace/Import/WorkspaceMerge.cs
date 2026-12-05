@@ -19,6 +19,8 @@ using ForeverAtlas.Goals.Tree;
 using ForeverAtlas.Farming.Places.Listing;
 using ForeverAtlas.Inventory.MailRouting;
 using ForeverAtlas.Inventory.Restock.Templates.Listing;
+using ForeverAtlas.Farming.LootLog;
+using ForeverAtlas.Farming.LootLog.Listing;
 using ForeverAtlas.Ledger.Reconciliation;
 using ForeverAtlas.Ledger.Statement;
 using ForeverAtlas.Market.Deals.Preferences;
@@ -305,16 +307,12 @@ internal sealed class WorkspaceMerge
     public string[] UnknownSections => _document.UnknownSections;
 
     /// <summary>
-    /// Sections the file holds that a new-workspace import restores and a merge does not take: the observation logs a
-    /// workspace keeps a fixed number of events of (world buff timers and the loot log). These come in again through
-    /// the SavedVariables import (ADR 0161, ADR 0191). Currency history is not taken either (ADR 0200): the workspace
+    /// Sections a new-workspace import restores and a merge does not take. For currency history (ADR 0200), the workspace
     /// keeps a fixed number of observations per character and reads them unguarded, so replaying a file's into it
     /// could push out the workspace's own or replace the balances a character holds now.
     /// </summary>
     public string[] NotMergedSections =>
     [
-        .. _file.AccountExports.Any(account => account.WorldBuffTimers?.Events?.Any() == true) ? new[] { WorkspaceImportSections.WorldBuffTimers } : [],
-        .. _file.AccountExports.Any(account => account.LootLog is { Windows.Length: > 0 }) ? new[] { WorkspaceImportSections.LootLog } : [],
         .. _file.CurrencyHistory is { Length: > 0 } ? new[] { WorkspaceImportSections.CurrencyHistory } : [],
         .. _file.OwnMailTransfers is { Length: > 0 } ? new[] { WorkspaceImportSections.OwnMailTransfers } : []
     ];
@@ -371,7 +369,7 @@ internal sealed class WorkspaceMerge
         WorkspaceExportReader reader, IReadModels models, JsonSerializerOptions json, MarketProviderRegistry providers, CancellationToken cancellationToken)
     {
         var contents = guards.Contents;
-        if (workspace is null || contents is null || contents.IsDeleted) return (null, "Choose an existing workspace to merge the file into.");
+        if (workspace is null || contents is not { IsDeleted: false } || contents.Id != workspace) return (null, "Choose an existing workspace to merge the file into.");
         // A demo workspace holds labelled demo data only; a player's file is not mixed into it.
         if (contents.IsDemo) return (null, "A demo workspace cannot take a merge. Choose a real workspace.");
         if (WorkspaceImportFile.Read(content, json, out var refusal) is not { } document) return (null, refusal);
@@ -461,7 +459,8 @@ internal sealed class WorkspaceMerge
         // later merge of the other part of the same snapshot nor a later export lands on this batch's stream.
         var observed = string.Join('+', chosen.Select(section => section.Section).Where(code =>
             code is WorkspaceImportSections.Characters or WorkspaceImportSections.ItemCatalog or
-                WorkspaceImportSections.EventCalendar or WorkspaceImportSections.ApiCapabilities));
+                WorkspaceImportSections.EventCalendar or WorkspaceImportSections.ApiCapabilities or
+                WorkspaceImportSections.WorldBuffTimers or WorkspaceImportSections.LootLog));
         var export = draft.Export with
         {
             AccountExports =
@@ -502,7 +501,8 @@ internal sealed class WorkspaceMerge
     };
 
     static bool HasObservations(AccountExport account) =>
-        account.Characters.Any() || account.Items is { Length: > 0 } || HasClientObservations(account);
+        account.Characters.Any() || account.Items is { Length: > 0 } || HasClientObservations(account) ||
+        account.WorldBuffTimers is not null || account.LootLog is not null;
 
     static bool HasClientObservations(AccountExport account) => account.EventCalendar is not null || account.ApiCapabilities is not null;
 
@@ -767,6 +767,7 @@ internal sealed class WorkspaceMerge
     {
         CompareObserved();
         CompareClientObservations();
+        CompareObservationLogs();
         CompareEntries();
         CompareGoals();
         ComparePreferences();
@@ -925,6 +926,57 @@ internal sealed class WorkspaceMerge
         }
     }
 
+    void CompareObservationLogs()
+    {
+        static IEnumerable<TimerRow> Timers(WorkspaceExport export) => export.AccountExports.SelectMany((account, index) =>
+            (account.WorldBuffTimers?.Events ?? []).Select(timer => new TimerRow(index, account.AccountAlias, timer with
+            {
+                Source = account.Source.Id?.Value == AccountExport.WorkspaceSnapshotSource ? timer.Source ?? account.Source.Id : account.Source.Id
+            })));
+        static (AccountAlias, SourceName?, string) TimerKey(TimerRow row) => (row.Alias, row.Timer.Source, row.Timer.RecordId);
+
+        var live = Timers(_live).DistinctBy(TimerKey).ToArray();
+        var incoming = Timers(_file).DistinctBy(TimerKey).ToArray();
+        Rows(WorkspaceImportSections.WorldBuffTimers, _entries, incoming, live,
+            (row, _) => Text(row.Alias.Value, row.Timer.Source?.Value, row.Timer.RecordId), (row, _) => Setting(row.Timer),
+            (draft, taken) =>
+            {
+                foreach (var group in taken.GroupBy(row => row.Account))
+                {
+                    var page = draft.Export.AccountExports[group.Key];
+                    draft.Export.AccountExports[group.Key] = page with { WorldBuffTimers = new([.. group.Select(row => row.Timer)]) };
+                }
+            });
+
+        // The existing reducer evicts old timers at this cap. Refuse the whole section rather than losing any on merge.
+        if (incoming.Length > 0)
+        {
+            var keys = live.Select(TimerKey).ToHashSet();
+            var held = live.ToLookup(row => row.Alias);
+            var largest = incoming.Where(row => !keys.Contains(TimerKey(row))).GroupBy(row => row.Alias)
+                .Select(group => (Live: held[group.Key].Count(), Growth: group.Count()))
+                .OrderByDescending(account => account.Live + account.Growth).FirstOrDefault();
+            _parts[^1] = _parts[^1] with { Live = largest.Live, Growth = largest.Growth, Cap = ExportedWorldBuffTimers.MaximumEvents };
+        }
+
+        static IEnumerable<LootRow> Loot(WorkspaceExport export) => export.AccountExports.SelectMany((account, index) =>
+            (account.LootLog?.Windows ?? []).Select(window => new LootRow(index, window))).DistinctBy(row => row.Window.RecordId, StringComparer.Ordinal);
+        var indexed = (_contents.LootWindowIds ?? []).ToHashSet();
+        Rows(WorkspaceImportSections.LootLog, _entries, Loot(_file), Loot(_live), (row, _) => row.Window.RecordId,
+            (row, _) => Setting(row.Window), (draft, taken) =>
+            {
+                foreach (var group in taken.GroupBy(row => row.Account))
+                {
+                    var page = draft.Export.AccountExports[group.Key];
+                    draft.Export.AccountExports[group.Key] = page with { LootLog = new(LootLogExport.CurrentVersion, [.. group.Select(row => row.Window)]) };
+                }
+            }, matched: rows => Differing(rows, row => indexed.Contains(LootWindowId.For(_workspace, row.Window.RecordId).Value)));
+    }
+
+    sealed record TimerRow(int Account, AccountAlias Alias, ObservedWorldBuffTimer Timer);
+
+    sealed record LootRow(int Account, LootWindowObservation Window);
+
     void CompareObserved()
     {
         static IEnumerable<CharacterRow> Characters(WorkspaceExport export) => export.AccountExports.SelectMany((account, index) =>
@@ -958,8 +1010,6 @@ internal sealed class WorkspaceMerge
         Rows(WorkspaceImportSections.ItemCatalog, _observed, Items(_file), Items(_live),
             (row, _) => row.Item.ItemId.ToString(System.Globalization.CultureInfo.InvariantCulture), (row, _) => Observation(row.Item),
             (draft, taken) => Accounts(draft, taken, row => row.Account, (account, rows) => account with { Items = [.. rows.Select(row => row.Item)] }));
-        // World buff timers and the loot log are not merged in this version: a workspace keeps a fixed number of
-        // their events per account, and the SavedVariables import brings them in again (see NotMergedSections).
 
         static void Accounts<T>(Draft draft, T[] taken, Func<T, int> account, Func<AccountExport, T[], AccountExport> put)
         {

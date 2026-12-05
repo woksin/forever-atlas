@@ -1,4 +1,5 @@
 using Cratis.Arc.Validation;
+using Cratis.Chronicle.ReadModels;
 using Cratis.Monads;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Inventory.Holdings;
@@ -28,8 +29,10 @@ public record DefineMailRoutingRule(
     int Priority) : IMailRoutingRuleInput
 {
     // The count is read without a guard: two rules added at the same moment may pass the cap by one, which is harmless.
-    public async Task<Result<MailRoutingRuleRoom, ValidationResult>> Provide(IReadModels rm)
+    public async Task<Result<MailRoutingRuleRoom, ValidationResult>> Provide(IReadModels rm, IDecisionReads reads)
     {
+        if (await this.CheckWorkspace(WorkspaceId, reads) is { } problem) return problem;
+
         var count = (await rm.Current<MailRoutingRule>(rule => rule.WorkspaceId == WorkspaceId)).Count;
         return count >= MailRoutingLimits.MaxRulesPerWorkspace
             ? ValidationResult.Error(
