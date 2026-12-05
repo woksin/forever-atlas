@@ -1,19 +1,24 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { AddonExportForm } from '../../../Addon/Export/AddonExportForm';
 import { downloadAddonExport } from '../../../Addon/Export/downloadAddonExport';
+import { inventoryText } from '../../inventoryText';
 
-export const MailDownload = ({ workspaceId }: { workspaceId: Guid }) => (
+export const MailDownload = ({ workspaceId }: { workspaceId: Guid }) => {
+    const { mail: { export: text } } = useTranslation(inventoryText);
+    return (
     <AddonExportForm workspaceId={workspaceId}
-        title='Addon mail export'
-        description='Choose the source character and download its observed mail plan. Keep this file private. Write it with Connector, then reload the game manually. Atlas does not send mail.'
-        downloadLabel='Send to addon'
-        failureMessage='Could not download the mail plan. Check that the local app is running and try again.'
+        title={text.title}
+        description={text.description}
+        downloadLabel={text.downloadLabel}
+        failureMessage={text.failure}
         download={(characterId, characterKey, signal) => downloadAddonExport(
             '/api/inventory/mail-routing/export', 'Mail routing', 'mail',
-            'Mail routing refused the export. Check the source character and local addon key.',
+            text.refused,
             { workspaceId: workspaceId.toString(), characterId, characterKey }, signal
         )} />
-);
+    );
+};

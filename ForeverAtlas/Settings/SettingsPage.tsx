@@ -26,6 +26,7 @@ import { BrowserNotificationSettings } from '../Notifications/BrowserNotificatio
 import { SetupChecklist } from '../Onboarding/Checklist/SetupChecklist';
 import { LocaleSetting } from './Display/LocaleSetting';
 import { displayText } from './Display/displayText';
+import { settingsText } from './settingsText';
 import { BackupInstructions } from './Backups/BackupInstructions';
 
 const Section = ({ title, id, children }: { title: string; id?: string; children: ReactNode }) => (
@@ -39,6 +40,7 @@ export const SettingsPage = () => {
     const { selected, select } = useSelectedWorkspace();
     const { mode, toggle } = useThemeMode();
     const display = useTranslation(displayText);
+    const { page } = useTranslation(settingsText);
     const workspaceId = selected?.id.toString();
     const { hash } = useLocation();
     useEffect(() => {
@@ -47,82 +49,82 @@ export const SettingsPage = () => {
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <Typography variant='h1' component='h1'>Settings</Typography>
-            <Section title='Setup' id='setup'>
+            <Typography variant='h1' component='h1'>{page.title}</Typography>
+            <Section title={page.setup} id='setup'>
                 <SetupChecklist workspaceId={workspaceId} />
             </Section>
             <BrowserNotificationSettings />
-            <Section title='Import & onboarding' id='import-atlas'>
-                <Box><Button component={RouterLink} to='/welcome'>Open setup wizard</Button></Box>
-                <Typography color='text.secondary'>Import a SavedVariables file from Forever Atlas, Alts Forever, Nova Instance Tracker, NovaWorldBuffs or AltStable. You see a preview before anything is recorded.</Typography>
+            <Section title={page.importOnboarding} id='import-atlas'>
+                <Box><Button component={RouterLink} to='/welcome'>{page.openWizard}</Button></Box>
+                <Typography color='text.secondary'>{page.importIntro}</Typography>
                 <UploadImport key={workspaceId} workspaceId={workspaceId} />
             </Section>
-            <Section title='Syndicator inventory' id='import-syndicator'>
+            <Section title={page.syndicator} id='import-syndicator'>
                 <SyndicatorImport key={workspaceId} workspaceId={workspaceId} />
             </Section>
-            <Section title='BagSync inventory' id='import-bagsync'>
+            <Section title={page.bagSync} id='import-bagsync'>
                 <BagSyncImport key={workspaceId} workspaceId={workspaceId} />
             </Section>
-            <Section title='Altoholic / DataStore inventory' id='import-datastore'>
+            <Section title={page.dataStore} id='import-datastore'>
                 <DataStoreImport key={workspaceId} workspaceId={workspaceId} />
             </Section>
-            <Section title='Journalator auction log' id='import-journalator'>
+            <Section title={page.journalator} id='import-journalator'>
                 <JournalatorImport key={workspaceId} workspaceId={workspaceId} />
             </Section>
-            <Section title='Quest progress import' id='import-quests'>
+            <Section title={page.quests} id='import-quests'>
                 <QuestProgressImport key={workspaceId} workspaceId={workspaceId} />
             </Section>
-            <Section title='Demo'>
-                <Typography color='text.secondary'>Loads clearly labelled sample characters into a separate demo workspace.</Typography>
+            <Section title={page.demo}>
+                <Typography color='text.secondary'>{page.demoSample}</Typography>
                 <Box><LoadDemoButton onLoaded={select} /></Box>
-                <Typography color='text.secondary'>The workshop demo adds synthetic holdings, professions, a reserve and a cooldown for Inventory, Professions and Workshop.</Typography>
+                <Typography color='text.secondary'>{page.demoWorkshop}</Typography>
                 <Box><LoadWorkshopDemoButton onLoaded={select} /></Box>
             </Section>
-            <Section title='Import history'>
+            <Section title={page.importHistory}>
                 <ImportHistoryList workspaceId={workspaceId} />
             </Section>
-            <Section title='Auction House DataBase prices' id='import-ahdb'>
+            <Section title={page.ahdb} id='import-ahdb'>
                 <SavedPriceImportPanel key={workspaceId} sourceId='ahdb-scan' />
             </Section>
-            <Section title='Auctioneer scan prices' id='import-auctioneer'>
+            <Section title={page.auctioneer} id='import-auctioneer'>
                 <SavedPriceImportPanel key={workspaceId} sourceId='auctioneer-classic-era-scan' />
             </Section>
-            <Section title='Data coverage' id='coverage'>
-                <Typography color='text.secondary'>Which sections each character's imports observed, how complete and how old, with what to do in game for each gap.</Typography>
-                <Box><Button variant='outlined' component={RouterLink} to='/settings/coverage'>Open data coverage</Button></Box>
+            <Section title={page.coverage} id='coverage'>
+                <Typography color='text.secondary'>{page.coverageIntro}</Typography>
+                <Box><Button variant='outlined' component={RouterLink} to='/settings/coverage'>{page.openCoverage}</Button></Box>
             </Section>
-            <Section title='Sources & sync health' id='sources'>
+            <Section title={page.sources} id='sources'>
                 <SourceHealth workspace={selected?.id} />
                 <CharacterMapping key={workspaceId} workspace={selected?.id} />
             </Section>
-            <Section title='Workspace data'>
-                <Typography color='text.secondary'>Exports current account snapshots, not import history, notes or connector settings. Treat the download as private.</Typography>
+            <Section title={page.workspaceData}>
+                <Typography color='text.secondary'>{page.workspaceDataIntro}</Typography>
                 {selected && <>
-                    <Box><Button variant='outlined' component='a' href={`/api/workspaces/${selected.id}/export`}>Download canonical JSON</Button></Box>
+                    <Box><Button variant='outlined' component='a' href={`/api/workspaces/${selected.id}/export`}>{page.downloadJson}</Button></Box>
                     <WorkspaceDeletion key={workspaceId} id={selected.id} name={selected.name} />
                 </>}
             </Section>
-            <Section title='Addons' id='addons'>
-                <Typography color='text.secondary'>Which addons are installed, whether they declare the game's Interface number, how fresh their SavedVariables are and where Forever Atlas overlaps with them. Only addon metadata and file ages are read, never SavedVariables content.</Typography>
-                <Box><Button component={RouterLink} to='/settings/coverage'>View observed client facts in Data coverage</Button></Box>
+            <Section title={page.addons} id='addons'>
+                <Typography color='text.secondary'>{page.addonsIntro}</Typography>
+                <Box><Button component={RouterLink} to='/settings/coverage'>{page.viewClientFacts}</Button></Box>
                 <AddonCompatibilityPanel workspaceId={workspaceId} />
             </Section>
-            <Section title='Backups' id='backups'>
+            <Section title={page.backups} id='backups'>
                 <BackupInstructions />
             </Section>
-            <Section title='Diagnostics'>
-                <Typography color='text.secondary'>Health checks and a redacted support bundle you can preview before saving.</Typography>
-                <Box><Button variant='outlined' component={RouterLink} to='/settings/diagnostics'>Open diagnostics</Button></Box>
+            <Section title={page.diagnostics}>
+                <Typography color='text.secondary'>{page.diagnosticsIntro}</Typography>
+                <Box><Button variant='outlined' component={RouterLink} to='/settings/diagnostics'>{page.openDiagnostics}</Button></Box>
             </Section>
             <Section title={display.heading} id='display'>
                 <LocaleSetting />
             </Section>
-            <Section title='Theme'>
-                <Box><Button variant='outlined' onClick={toggle}>{mode === ThemeMode.Light ? 'Switch to dark theme' : 'Switch to light theme'}</Button></Box>
+            <Section title={page.theme}>
+                <Box><Button variant='outlined' onClick={toggle}>{mode === ThemeMode.Light ? page.switchToDark : page.switchToLight}</Button></Box>
             </Section>
-            <Section title='Accessibility'>
-                <Typography color='text.secondary'>Reduced motion, contrast, text size and time format for this workspace.</Typography>
-                <Box><Button variant='outlined' component={RouterLink} to='/settings/accessibility'>Open accessibility settings</Button></Box>
+            <Section title={page.accessibility}>
+                <Typography color='text.secondary'>{page.accessibilityIntro}</Typography>
+                <Box><Button variant='outlined' component={RouterLink} to='/settings/accessibility'>{page.openAccessibility}</Button></Box>
             </Section>
         </Box>
     );

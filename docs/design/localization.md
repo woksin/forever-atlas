@@ -59,6 +59,8 @@ Module progress on this track (catalog `<module>Text.ts`, English base and `nb`)
 
 - Done: Economy, Workshop, Accounts (import and upload screens), Onboarding, Workspaces, Diagnostics, Notifications (`notificationCategoryLabel` stays English for Recap).
 - Done: Ledger (`ledgerText.ts`, `useLedgerLabels.ts`; `LedgerPage.tsx` migrated, `labels.ts` removed; Recap and the character hub use the ledger and notification catalogs), Forecasting (`forecastingText.ts`, `useForecastLabels.ts`), Advisor UI text (`advisorText.ts`; provider prompts and MCP tool descriptions stay English).
-- Not started: Inventory, Settings, Market (Market Deals is owned elsewhere).
+- Done: Inventory (`inventoryText.ts`, `useInventoryLabels.ts`). Server-supplied text (refusals, notes, scope blockers, rule problems, source labels from C# read models and commands) is shown as the server sent it and is not translated client-side; only client-authored strings are in the catalog.
+- Done: Settings (`settingsText.ts`: page, backups, accessibility, addon compatibility, data coverage; language picker keeps `displayText.ts`). The accessibility page note that the interface language is English only is kept verbatim although it is now outdated.
+- Not started: Market (Market Deals is owned elsewhere).
 
 Server messages, third-party control labels, and game-data localization are separate work.

@@ -3,6 +3,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
+import { useTranslation } from '@cratis/arc.react';
 import { Box, Button, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
@@ -22,17 +23,21 @@ import { CompletenessChip } from '../../Design/CompletenessChip';
 import { formatRelative } from '../../Design/format';
 import { freshnessOf } from '../../Characters/Hub/freshness';
 import { ClientBuildProbe } from './ClientBuildProbe';
-import { CoverageCell, cellOf, coverageSections, guidanceFor, isGap, summarize } from './coverage';
+import { CoverageCell, CoverageSectionId, cellOf, coverageSections, isGap, summarize } from './coverage';
+import { useMessageFormat } from '../../Localization/useMessageFormat';
+import { settingsText } from '../settingsText';
 
 const CoverageChip = ({ cell, clientBuild }: { cell: CoverageCell; clientBuild?: CharacterDetail['clientBuild'] }) => {
-    if (cell.freshness === undefined) return <Chip size='small' variant='outlined' label='Not exposed' />;
+    const { coverage: text } = useTranslation(settingsText);
+    const { locale } = useMessageFormat();
+    if (cell.freshness === undefined) return <Chip size='small' variant='outlined' label={text.notExposed} />;
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25, alignItems: 'flex-start' }}>
             <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
                 <CompletenessChip completeness={cell.completeness} />
-                {cell.freshness === 'stale' && <Chip size='small' color='warning' label='Stale' />}
+                {cell.freshness === 'stale' && <Chip size='small' color='warning' label={text.staleChip} />}
             </Box>
-            {cell.freshness !== 'none' && <Typography variant='caption' color='text.secondary'>{formatRelative(cell.observedAt as Date | string)}</Typography>}
+            {cell.freshness !== 'none' && <Typography variant='caption' color='text.secondary'>{formatRelative(cell.observedAt as Date | string, undefined, locale)}</Typography>}
             {cell.source && <Typography variant='caption' color='text.secondary'>{cell.source}</Typography>}
             {cell.id === 'clientBuild' && <ClientBuildProbe build={clientBuild} />}
         </Box>
@@ -107,39 +112,41 @@ const CoverageRow = ({ character, lockouts, professions, batchSources, onCells }
 };
 
 const thirdParty = [
-    { name: 'Alts Forever', note: 'Original-account Legacy points and Well Rested rank can be imported. Capture times are unknown; Alts Forever does not provide library books or challenge observations.' },
-    { name: 'Syndicator', note: 'Not exposed: Atlas has no Syndicator adapter, so no observation time or completeness is recorded.' },
-    { name: 'Questie / RestedXP', note: 'Partial quest completion evidence. These files have no quest observation time and do not count as client quest coverage.' },
-    { name: 'AutoBiographer', note: 'Not exposed: journey moments are imported from the file you provide; no section observation time or completeness is recorded.' },
-    { name: 'LootAppraiser Reloaded', note: 'Saved sessions can be imported in Farming. No per-character coverage or completeness is recorded.' },
-    { name: 'Gathering', note: 'No session adapter: SavedVariables contain cumulative stats, not individual sessions.' },
-    { name: 'Kiwi Farm', note: 'No session adapter: finishing a session merges it into aggregate statistics.' },
-];
+    { name: 'Alts Forever', note: 'altsForever' },
+    { name: 'Syndicator', note: 'syndicator' },
+    { name: 'Questie / RestedXP', note: 'questie' },
+    { name: 'AutoBiographer', note: 'autoBiographer' },
+    { name: 'LootAppraiser Reloaded', note: 'lootAppraiser' },
+    { name: 'Gathering', note: 'gathering' },
+    { name: 'Kiwi Farm', note: 'kiwiFarm' },
+] as const;
 
 const ThirdPartySources = () => {
+    const { coverage: { thirdParty: text } } = useTranslation(settingsText);
+    const format = useMessageFormat();
     const [health] = AllSourceHealth.use();
     const auctionator = (health.hasData ? health.data : []).filter(source => source.providerId.toLowerCase().includes('auctionator'));
     return (
         <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Typography variant='h2' component='h2' sx={{ fontSize: 18 }}>Third-party sources</Typography>
+            <Typography variant='h2' component='h2' sx={{ fontSize: 18 }}>{text.title}</Typography>
             <TableContainer component={Paper} variant='outlined'>
-                <Table size='small' aria-label='Third-party sources'>
-                    <TableHead><TableRow><TableCell>Source</TableCell><TableCell>State</TableCell></TableRow></TableHead>
+                <Table size='small' aria-label={text.tableAria}>
+                    <TableHead><TableRow><TableCell>{text.source}</TableCell><TableCell>{text.state}</TableCell></TableRow></TableHead>
                     <TableBody>
-                        {auctionator.length === 0 && <TableRow><TableCell>Auctionator</TableCell><TableCell>No Auctionator scan has been ingested. Prices are market data for a scope, not per-character.</TableCell></TableRow>}
+                        {auctionator.length === 0 && <TableRow><TableCell>Auctionator</TableCell><TableCell>{text.noAuctionator}</TableCell></TableRow>}
                         {auctionator.map(source => {
                             const freshness = freshnessOf(source.lastDataAt);
                             return (
                                 <TableRow key={source.id.toString()}>
-                                    <TableCell>Auctionator{source.isFixture ? ' (fixture)' : ''}</TableCell>
+                                    <TableCell>Auctionator{source.isFixture ? text.fixture : ''}</TableCell>
                                     <TableCell>
-                                        {freshness === 'none' ? 'No data received' : <>{freshness === 'stale' ? 'Stale' : 'Fresh'} · data {formatRelative(source.lastDataAt)}</>}
-                                        {' '}· market scope {source.marketKey}; completeness is not recorded.
+                                        {freshness === 'none' ? text.noData : format.fill(freshness === 'stale' ? text.staleData : text.freshData, { when: formatRelative(source.lastDataAt, undefined, format.locale) })}
+                                        {format.fill(text.scope, { scope: source.marketKey })}
                                     </TableCell>
                                 </TableRow>
                             );
                         })}
-                        {thirdParty.map(source => <TableRow key={source.name}><TableCell>{source.name}</TableCell><TableCell>{source.note}</TableCell></TableRow>)}
+                        {thirdParty.map(source => <TableRow key={source.name}><TableCell>{source.name}</TableCell><TableCell>{text.notes[source.note]}</TableCell></TableRow>)}
                     </TableBody>
                 </Table>
             </TableContainer>
@@ -149,6 +156,9 @@ const ThirdPartySources = () => {
 
 /** Characters × sections: what the imports observed, how complete and how old, plus what to do in game for each gap. */
 export const CoveragePage = () => {
+    const { coverage: text } = useTranslation(settingsText);
+    const format = useMessageFormat();
+    const sectionLabel = (id: CoverageSectionId) => text.sections[id].label;
     const { selected } = useSelectedWorkspace();
     const workspaceId = selected?.id.toString();
     const [characters] = CharactersInWorkspace.when(!!workspaceId).use(workspaceId ? { workspaceId: workspaceId as never } : undefined);
@@ -158,7 +168,7 @@ export const CoveragePage = () => {
     const [cellsByCharacter, setCells] = useState<Record<string, CoverageCell[]>>({});
 
     const batchSources = useMemo(() => new Map((history.hasData ? history.data : []).map(batch =>
-        [batch.id.toString(), { source: `${batch.sourceName} ${batch.sourceVersion}${batch.isDemo ? ' (demo)' : ''}`, importedAt: batch.importedAt }] as const)), [history.data, history.hasData]);
+        [batch.id.toString(), { source: `${batch.sourceName} ${batch.sourceVersion}${batch.isDemo ? text.demoSuffix : ''}`, importedAt: batch.importedAt }] as const)), [history.data, history.hasData, text.demoSuffix]);
     const list = characters.hasData ? characters.data : [];
     const onCells = (characterId: string, cells: CoverageCell[]) => setCells(current => ({ ...current, [characterId]: cells }));
     const visible = Object.fromEntries(Object.entries(cellsByCharacter).filter(([id]) => list.some(character => character.id.toString() === id)));
@@ -167,20 +177,20 @@ export const CoveragePage = () => {
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             <Box>
-                <Typography variant='h1' component='h1'>Data coverage</Typography>
-                <Typography color='text.secondary'>Which sections each character's imports observed, how complete they are and how old. Stale means observed more than seven days ago. A previously observed section is a snapshot, not a live reading.</Typography>
-                <Typography color='text.secondary'>Client build shows only facts reported by the client. Atlas does not use these readings to assign a ruleset or flavor.</Typography>
+                <Typography variant='h1' component='h1'>{text.title}</Typography>
+                <Typography color='text.secondary'>{text.intro}</Typography>
+                <Typography color='text.secondary'>{text.clientBuildNote}</Typography>
             </Box>
-            <QueryState isPerforming={characters.isPerforming} hasData={characters.hasData} isAuthorized={characters.isAuthorized} isSuccess={characters.isSuccess} isEmpty={list.length === 0} emptyMessage='No characters yet. Load the demo workspace or import SavedVariables from Settings.'>
+            <QueryState isPerforming={characters.isPerforming} hasData={characters.hasData} isAuthorized={characters.isAuthorized} isSuccess={characters.isSuccess} isEmpty={list.length === 0} emptyMessage={text.empty}>
                 <Typography role='status' variant='h6' component='p'>
-                    {summary.fresh} of {summary.total} sections fresh on {list.length} {list.length === 1 ? 'character' : 'characters'}
+                    {format.fill(list.length === 1 ? text.summaryOne : text.summaryOther, { fresh: summary.fresh, total: summary.total, count: list.length })}
                 </Typography>
                 <TableContainer component={Paper} variant='outlined'>
-                    <Table size='small' aria-label='Data coverage'>
+                    <Table size='small' aria-label={text.tableAria}>
                         <TableHead>
                             <TableRow>
-                                <TableCell>Character</TableCell>
-                                {coverageSections.map(section => <TableCell key={section.id}>{section.label}</TableCell>)}
+                                <TableCell>{text.character}</TableCell>
+                                {coverageSections.map(section => <TableCell key={section.id}>{sectionLabel(section.id)}</TableCell>)}
                             </TableRow>
                         </TableHead>
                         <TableBody>
@@ -202,10 +212,10 @@ export const CoveragePage = () => {
                     </Table>
                 </TableContainer>
                 <Typography variant='caption' color='text.secondary'>
-                    Source is the character's latest import batch, not a per-section record. Auction mail is a log of invoices seen in the mailbox; Atlas keeps each invoice but not the section's completeness or observation time, so it is not exposed here.
+                    {text.sourceNote}
                 </Typography>
                 <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    <Typography variant='h2' component='h2' sx={{ fontSize: 18 }}>Gaps and what to do</Typography>
+                    <Typography variant='h2' component='h2' sx={{ fontSize: 18 }}>{text.gapsTitle}</Typography>
                     {list.map(character => {
                         const cells = visible[character.id.toString()] ?? [];
                         const gaps = cells.filter(isGap);
@@ -214,13 +224,13 @@ export const CoveragePage = () => {
                             <Box key={character.id.toString()}>
                                 <Typography variant='subtitle2' component='h3'>{name}</Typography>
                                 {gaps.length === 0
-                                    ? <Typography variant='body2' color='text.secondary'>No gaps in the exposed sections.</Typography>
+                                    ? <Typography variant='body2' color='text.secondary'>{text.noGaps}</Typography>
                                     : (
-                                        <Box component='ul' aria-label={`Gaps for ${name}`} sx={{ m: 0, pl: 2 }}>
+                                        <Box component='ul' aria-label={format.fill(text.gapsAria, { name })} sx={{ m: 0, pl: 2 }}>
                                             {gaps.map(cell => (
                                                 <li key={cell.id}>
-                                                    <strong>{coverageSections.find(section => section.id === cell.id)!.label}</strong>
-                                                    {cell.freshness === 'none' ? ' (unknown)' : cell.freshness === 'stale' ? ' (stale)' : ' (partial)'}: {guidanceFor(cell.id, name)}
+                                                    <strong>{sectionLabel(cell.id)}</strong>
+                                                    {cell.freshness === 'none' ? text.unknown : cell.freshness === 'stale' ? text.stale : text.partial}: {format.fill(text.guidance, { action: format.fill(text.sections[cell.id].action, { name }) })}
                                                 </li>
                                             ))}
                                         </Box>
