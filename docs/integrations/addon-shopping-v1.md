@@ -4,7 +4,7 @@ In **Workshop**, choose a recipe and quantity, run **Plan production**, then ope
 
 ## JSON from the app
 
-`POST /api/workshop/export/shopping` accepts `workspaceId`, `characterId` (the app's roster ID), `characterKey` (the local addon key), `recipeId`, `quantity` (number of crafts requested), `marketKey` (the Workshop market), and `planScope` (`character` or `workspace`). It returns a no-store `shopping.json` download. This example shows the shape, not a usable cache:
+`POST /api/workshop/export/shopping` accepts `workspaceId`, `characterId` (the app's roster ID), `characterKey` (the local addon key), `recipeId`, `quantity` (number of crafts requested), `marketKey` (the Workshop market), and `planScope` (`character` or `workspace`). An optional `includeRestock: true` adds the selected character's known restock shortfall (Inventory → Restock, [ADR 0125](../decisions/0125-restock-targets.md)) to the same list: summed into the plan row of the same item, or as a further row. Unknown shortfalls add nothing; the document format is unchanged. It returns a no-store `shopping.json` download. This example shows the shape, not a usable cache:
 
 ```json
 {

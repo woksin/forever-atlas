@@ -15,7 +15,10 @@ internal sealed record SellStack(CharacterDetail Character, int ItemId, int Numb
 /// <param name="GearSet">The gear set the item is in, named with its owner when that is another character. Null when it is in none.</param>
 internal readonly record struct SellProtection(bool KeepList, string? PlanName, bool RaidPrep, bool Reserve, string? GearSet = null)
 {
-    internal bool IsProtected => KeepList || PlanName is not null || RaidPrep || Reserve || GearSet is not null;
+    /// <summary>Within the owning character's restock target (ADR 0125).</summary>
+    internal bool Restock { get; init; }
+
+    internal bool IsProtected => KeepList || PlanName is not null || RaidPrep || Reserve || Restock || GearSet is not null;
 
     internal IEnumerable<string> Reasons()
     {
@@ -24,6 +27,7 @@ internal readonly record struct SellProtection(bool KeepList, string? PlanName, 
         if (RaidPrep) yield return "Required by a raid prep template or assignment.";
         if (Reserve) yield return "Protected by the workspace reserve (whole stack).";
         if (GearSet is not null) yield return $"In gear set {GearSet}.";
+        if (Restock) yield return "Restock target: kept up to this character's target quantity (whole stack).";
     }
 }
 

@@ -9,6 +9,7 @@ using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.ItemCatalog;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Progression.Gear.GearSets;
+using ForeverAtlas.Inventory.Restock.Listing;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
@@ -55,8 +56,11 @@ public class WorkspaceExportController(
             .Join(characters, sets => sets.Id, character => character.Id,
                 (sets, character) => new ExportedGearSets(CharacterKey(character), character.Name, [.. sets.Sets]))
             .Where(row => row.Sets.Length > 0).OrderBy(row => row.CharacterKey.Value, StringComparer.Ordinal).ToArray();
+        // Only the targets the player set; shortfalls are derived again from observations.
+        var restockProfiles = (await readModels.Current<RestockProfile>(profile => profile.WorkspaceId == id).WaitAsync(cancellationToken))
+            .Where(profile => profile.Items.Length > 0).OrderBy(profile => profile.CharacterId.Value).Select(RestockProfileExport.From).ToArray();
         var document = new WorkspaceExport(2, workspace.IsDemo, [.. accounts, .. catalogPages], dropTargets.Length == 0 ? null : dropTargets,
-            gearSets.Length == 0 ? null : gearSets);
+            gearSets.Length == 0 ? null : gearSets, restockProfiles.Length == 0 ? null : restockProfiles);
         var result = JsonSerializer.SerializeToNode(document, json.Value.JsonSerializerOptions);
         if (result is not null) UseCanonicalCompleteness(result);
         return File(JsonSerializer.SerializeToUtf8Bytes(result), "application/json", "forever-atlas-workspace.json");
@@ -103,6 +107,6 @@ public class WorkspaceExportController(
 }
 
 /// <param name="GearSets">Imported gear sets per character, keyed like the characters in the account exports. Absent when there are none. Importing a workspace export does not read it.</param>
-public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] AccountExports, DropTargetExport[]? DropTargets = null, ExportedGearSets[]? GearSets = null);
+public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] AccountExports, DropTargetExport[]? DropTargets = null, ExportedGearSets[]? GearSets = null, RestockProfileExport[]? RestockProfiles = null);
 
 public record ExportedGearSets(SourceCharacterKey CharacterKey, CharacterName CharacterName, GearSet[] Sets);

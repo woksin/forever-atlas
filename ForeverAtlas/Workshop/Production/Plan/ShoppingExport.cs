@@ -5,6 +5,7 @@ using ForeverAtlas.Addon.Export;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Inventory.Holdings;
+using ForeverAtlas.Inventory.Restock.Shortfall;
 using ForeverAtlas.Professions.Catalog;
 using ForeverAtlas.Today.Export.Recommendations;
 using ForeverAtlas.Workspaces;
@@ -12,7 +13,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ForeverAtlas.Workshop.Production.Plan;
 
-public record ShoppingExportRequest(Guid WorkspaceId, Guid CharacterId, string CharacterKey, int RecipeId, int Quantity, string MarketKey, string PlanScope, Guid? CrafterId = null);
+public record ShoppingExportRequest(Guid WorkspaceId, Guid CharacterId, string CharacterKey, int RecipeId, int Quantity, string MarketKey, string PlanScope, Guid? CrafterId = null, bool IncludeRestock = false);
 
 internal sealed record ShoppingDocument(int Schema, long GeneratedAt, long ExpiresAt, RecommendationScope Scope, ShoppingItem[] Items);
 
@@ -68,6 +69,8 @@ public class ShoppingExportController(IReadModels models, TimeProvider clock, IE
 
         var stock = new ExportStock(snapshot.Now, snapshot.AvailableTotals(), ObservedBags(snapshot, shopper));
         var items = ExportItems(plan.Shopping, prices!, stock, $"workshop-{request.PlanScope}");
+        if (request.IncludeRestock)
+            items = WithRestock(items, await RestockShopping.For(models, shopper, snapshot.Now), prices!, stock, $"workshop-{request.PlanScope}");
         return Download(scope, snapshot.Now.ToUnixTimeSeconds(), items);
     }
 
@@ -99,6 +102,20 @@ public class ShoppingExportController(IReadModels models, TimeProvider clock, IE
         lines.OrderBy(line => line.ItemId).Take(MaxItems + 1).Select(line => new ShoppingItem(
             line.ItemId, line.Name, line.Quantity, stock.Observed.GetValueOrDefault(line.ItemId),
             stock.Bags?.GetValueOrDefault(line.ItemId), FreshMaxPrice(prices.Purchase(line.ItemId), stock.Now), source)).ToArray();
+
+    // The shopper's restock shortfall (ADR 0125) joins the same list: it adds to a plan row of the same item, else it is a row of its own.
+    static ShoppingItem[] WithRestock(ShoppingItem[] items, IReadOnlyList<RestockShoppingLine> restock, PriceBook prices, ExportStock stock, string source)
+    {
+        var rows = items.ToDictionary(item => item.ItemId);
+        foreach (var line in restock)
+        {
+            rows[line.ItemId] = rows.TryGetValue(line.ItemId, out var planned)
+                ? planned with { Quantity = planned.Quantity + line.Quantity }
+                : new(line.ItemId, line.Name, line.Quantity, stock.Observed.GetValueOrDefault(line.ItemId),
+                    stock.Bags?.GetValueOrDefault(line.ItemId), FreshMaxPrice(prices.Purchase(line.ItemId), stock.Now), source);
+        }
+        return [.. rows.Values.OrderBy(item => item.ItemId).Take(MaxItems + 1)];
+    }
 
     static long? FreshMaxPrice(UnitPrice price, DateTimeOffset now) =>
         price is { Basis: PriceBasis.Auction, IsFixture: false, Copper: >= 0 and <= MaxSafeInteger, ObservedAt: { } at } &&
