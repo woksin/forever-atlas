@@ -71,6 +71,9 @@ The [addon storage-budget audit](integrations/addon-storage-budget.md) documents
 ### Calendar sightings and API probe (B-428, B-429)
 
 Guarded login calendar sightings appear as unverified dated reports on **Content → Timeline**, with the client-reported end and no schedule or prediction. Empty is unknown. **Settings → Data coverage** and the support bundle show the probe’s first/last observations by API group and state; the probe stores no achievement content. Both optional sections round-trip in workspace export, restore and merge. English and Norwegian Bokmål; MCP unchanged. Not built, tested or run; Arc proxy generation, import replay and live Forever behavior remain unverified. See [ADR 0216](decisions/0216-calendar-and-capability-probe.md).
+### Durability, repair quote and bag vendor floor (B-408, B-409)
+
+[ADR 0211](decisions/0211-durability-repair-and-vendor-captures.md) records the guarded capture and comparison rules. The character equipment audit, group run prep and the login checklist's low-durability entry show the age and bracket of the last observed repair quote, or unknown. Inventory item detail and Market Deals compare owned bag and bank stacks' client-reported vendor floors with qualifying auction estimates and count stacks with unknown vendor price. The addon only reads. These are unverified client data; B-007, builds, specs and CI are pending for this slice.
 
 ### Observed item catalog
 
@@ -812,3 +815,17 @@ Hardcoded English in the addon Today, Characters, Inventory, Professions, Timers
 ## Client change notices (B-430, ADR 0206)
 
 The Data-quality inbox, addon compatibility and import screens show which observer stopped reporting a realm name and the date of the first affected capture after its last good one. Old exports without a usable probe get a withheld comparison, not a change date. The notice explains why possible duplicate characters need review and does not change totals. The connector shows the app's notices in `status` and alongside drift when the app is available. The app and connector copy are in English and Norwegian Bokmål; MCP `list_data_gaps` includes the same findings. Uses existing capture events and import receipts; no new events. Other probe fields and patch attribution are out of scope. No builds, tests, runs, CI or specs; Arc query proxies need generation during integration.
+
+## PvP rank and honor progress (B-424, ADR 0214)
+
+Written end to end, pending verification. The addon captures available PvP readings as one unverified, optional snapshot per character. Progression compares alts and shows dated next-rank and weekly-cap distances only when the client reports the necessary values. Agenda uses the existing unverified regional reset rules when a client reset is absent and supports one optional player-entered holiday week note. Portable workspace backups restore both the latest capture per character and the note. A merge keeps the destination’s note if one exists. No thresholds, caps or holidays ship as fixtures. B-007 still needs to confirm API shapes, currencies, units and reset behavior on Forever. No build, tests or app run were performed for this track.
+## Observed XP and activity pace (B-417)
+
+The addon can export a bounded, partial XP log. Leveling ETA shows XP/hour by observed cause (ranges only with three usable samples) and can estimate the next level from a suitably recent observed XP bar. Rates use observed online time, not inferred time spent on an activity. Alt queue ranking still uses completed-level evidence. The Forever API and message formats await B-007; no new demo data or live checks were run.
+
+## Character death log (B-415)
+
+The bounded, partial addon death log appears on the character journey timeline and in linked finished farm session details. Time, level and zone are retained when the client exposes them. The current non-combat notification does not give a cause. No cause is stored, and the app shows it as unknown pending a verified non-combat source. Capture still awaits B-007. A missing record is not a confirmed zero. No retirement rule or sample backfill is included.
+## Observed travel and purse (B-410–412, ADR 0212)
+
+Implemented optional Forever Atlas addon observations and manual imports. Characters compares per-zone flight map readings across alts and distinguishes unknown maps from observed node names. The server login route and character detail show dated bind and estimated hearthstone readiness. Imported farm sessions show gold in/out by observed window (including Other), and Activity Yield presents fully observed purse rates separately from realized yield. English and Norwegian Bokmål are supported. B-007 real-client verification remains open for travel APIs, event timing and purse attribution.

@@ -1,4 +1,5 @@
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Farming.Sessions.Journal;
 using ForeverAtlas.Farming.Sessions.Logging;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
@@ -19,6 +20,8 @@ public sealed record AddonFarmSessionReport(
     IReadOnlyList<string> ObservationNotes,
     FarmSessionSource Source = FarmSessionSource.AddonTelemetry)
 {
+    public ObservedCoinMovement? CoinMovement { get; init; }
+
     internal FarmSessionId IdIn(WorkspaceId workspaceId) => FarmSessionId.For(workspaceId, Source, SourceSessionKey);
 
     internal bool HasCharacterIn(WorkspaceContents workspace) => CharacterId is { } character && workspace.CharacterIds.Contains(character.Value);

@@ -200,9 +200,110 @@
         "sections"
       ]
     },
+    "pvpProgress": {
+      "type": "object",
+      "properties": {
+          "version": { "const": 1 },
+          "completeness": { "const": "partial" },
+          "observedAt": { "type": "string", "format": "date-time" },
+          "verified": { "const": false },
+          "rank": { "type": ["integer", "null"], "minimum": 0, "maximum": 14 },
+          "honor": { "type": ["integer", "null"], "minimum": 0, "maximum": 2147483647 },
+          "rankPoints": { "type": ["integer", "null"], "minimum": 0, "maximum": 2147483647 },
+          "weeklyHonor": { "type": ["integer", "null"], "minimum": 0, "maximum": 2147483647 },
+          "weeklyRankPoints": { "type": ["integer", "null"], "minimum": 0, "maximum": 2147483647 },
+          "nextRankThresholdMin": { "type": ["integer", "null"], "minimum": 0, "maximum": 2147483647 },
+          "nextRankThresholdMax": { "type": ["integer", "null"], "minimum": 0, "maximum": 2147483647 },
+          "weeklyCapMin": { "type": ["integer", "null"], "minimum": 0, "maximum": 2147483647 },
+          "weeklyCapMax": { "type": ["integer", "null"], "minimum": 0, "maximum": 2147483647 },
+          "weeklyResetsAt": { "type": ["string", "null"], "format": "date-time" }
+      },
+      "required": ["version", "completeness", "observedAt", "verified"],
+      "anyOf": [
+          { "required": ["honor"], "properties": { "honor": { "type": "integer" } } },
+          { "required": ["rankPoints"], "properties": { "rankPoints": { "type": "integer" } } },
+          { "required": ["rank"], "properties": { "rank": { "type": "integer" } } },
+          { "required": ["weeklyHonor"], "properties": { "weeklyHonor": { "type": "integer" } } },
+          { "required": ["weeklyRankPoints"], "properties": { "weeklyRankPoints": { "type": "integer" } } },
+          { "required": ["nextRankThresholdMin"], "properties": { "nextRankThresholdMin": { "type": "integer" } } },
+          { "required": ["weeklyCapMin"], "properties": { "weeklyCapMin": { "type": "integer" } } }
+      ],
+      "allOf": [
+          { "oneOf": [
+            { "properties": { "nextRankThresholdMin": { "type": "null" }, "nextRankThresholdMax": { "type": "null" } } },
+            { "required": ["nextRankThresholdMin", "nextRankThresholdMax"], "properties": { "nextRankThresholdMin": { "type": "integer" }, "nextRankThresholdMax": { "type": "integer" } } }
+          ] },
+          { "oneOf": [
+            { "properties": { "weeklyCapMin": { "type": "null" }, "weeklyCapMax": { "type": "null" } } },
+            { "required": ["weeklyCapMin", "weeklyCapMax"], "properties": { "weeklyCapMin": { "type": "integer" }, "weeklyCapMax": { "type": "integer" } } }
+          ] }
+      ]
+    },
     "sections": {
       "type": "object",
       "properties": {
+        "pvpProgress": {
+          "anyOf": [{ "$ref": "#/$defs/pvpProgress" }, { "type": "null" }]
+        },
+        "deaths": {
+          "type": ["object", "null"],
+          "properties": {
+            "version": { "const": 1 },
+            "completeness": { "enum": ["partial", "Partial"] },
+            "observedAt": { "type": "string", "format": "date-time" },
+            "records": {
+              "type": "array", "minItems": 1, "maxItems": 128,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "recordId": { "type": "string", "minLength": 1, "maxLength": 128 },
+                  "at": { "type": "string", "format": "date-time" },
+                  "level": { "type": ["integer", "null"], "minimum": 1, "maximum": 1000 },
+                  "zone": { "type": ["string", "null"], "minLength": 1, "maxLength": 96 }
+                },
+                "required": ["recordId", "at"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": ["version", "completeness", "observedAt", "records"]
+        },
+        "xpGains": {
+          "type": ["object", "null"],
+          "properties": {
+            "version": { "const": 1 },
+            "completeness": { "enum": ["partial", "Partial"] },
+            "observedAt": { "type": "string", "format": "date-time" },
+            "spans": {
+              "type": "array", "minItems": 1, "maxItems": 8,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "recordId": { "type": "string", "minLength": 1, "maxLength": 128 },
+                  "startedAt": { "type": "string", "format": "date-time" },
+                  "endedAt": { "type": ["string", "null"], "format": "date-time" },
+                  "gains": {
+                    "type": "array", "minItems": 1, "maxItems": 80,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "at": { "type": "string", "format": "date-time" },
+                        "xp": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+                        "cause": { "enum": ["other", "kill", "quest", "exploration", "Other", "Kill", "Quest", "Exploration"] },
+                        "restedXp": { "type": ["integer", "null"], "minimum": 1, "maximum": 2147483647 }
+                      },
+                      "required": ["at", "xp", "cause"],
+                      "if": { "properties": { "cause": { "enum": ["kill", "Kill"] } } },
+                      "else": { "properties": { "restedXp": { "type": "null" } } }
+                    }
+                  }
+                },
+                "required": ["recordId", "startedAt", "gains"]
+              }
+            }
+          },
+          "required": ["version", "completeness", "observedAt", "spans"]
+        },
         "outgoingMail": {
           "type": ["object", "null"],
           "properties": {
@@ -299,6 +400,14 @@
             }
           ]
         },
+        "repairQuote": {
+          "type": ["object", "null"],
+          "properties": {
+            "observedAt": { "type": "string", "format": "date-time" },
+            "copper": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+          },
+          "required": ["observedAt", "copper"]
+        },
         "professions": {
           "anyOf": [
             {
@@ -311,6 +420,35 @@
         },
         "currencyBalances": {
           "$ref": "#/$defs/currencyBalances"
+        },
+        "hearth": {
+          "type": ["object", "null"],
+          "properties": {
+            "observedAt": { "type": "string", "format": "date-time" },
+            "bindLocation": { "type": ["string", "null"], "minLength": 1, "maxLength": 128 },
+            "remainingSeconds": { "type": ["integer", "null"], "minimum": 0, "maximum": 86400 }
+          },
+          "required": ["observedAt"],
+          "anyOf": [
+            { "required": ["bindLocation"], "properties": { "bindLocation": { "type": "string" } } },
+            { "required": ["remainingSeconds"], "properties": { "remainingSeconds": { "type": "integer" } } }
+          ]
+        },
+        "flightMaps": {
+          "type": ["array", "null"],
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "properties": {
+              "zone": { "type": "string", "minLength": 1, "maxLength": 128 },
+              "observedAt": { "type": "string", "format": "date-time" },
+              "nodes": {
+                "type": "array", "maxItems": 128, "uniqueItems": true,
+                "items": { "type": "string", "minLength": 1, "maxLength": 128 }
+              }
+            },
+            "required": ["zone", "observedAt", "nodes"]
+          }
         },
         "currency": {
           "anyOf": [
@@ -353,8 +491,21 @@
         }
       },
       "if": {
-        "required": ["capacity"],
-        "properties": { "capacity": { "type": "object" } }
+        "anyOf": [
+          {
+            "required": ["capacity"],
+            "properties": { "capacity": { "type": "object" } }
+          },
+          {
+            "required": ["items"],
+            "properties": {
+              "items": { "type": "array", "contains": {
+                "required": ["vendorSellCopper"],
+                "properties": { "vendorSellCopper": { "type": "integer" } }
+              } }
+            }
+          }
+        ]
       },
       "then": {
         "required": ["observedAt"],
@@ -398,7 +549,8 @@
               "quantity": {
                 "type": "integer",
                 "minimum": 0
-              }
+              },
+              "vendorSellCopper": { "type": ["integer", "null"], "minimum": 0, "maximum": 9007199254740991 }
             },
             "required": [
               "itemId",

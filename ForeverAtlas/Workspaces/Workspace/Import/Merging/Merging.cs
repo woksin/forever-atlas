@@ -1,6 +1,7 @@
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using ForeverAtlas.Agenda.Pvp.NoteSetting;
 using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Collections.Goals.Progress;
 using ForeverAtlas.Goals.Gold.Progress;
@@ -24,8 +25,8 @@ namespace ForeverAtlas.Workspaces.Workspace.Import.Merging;
 /// workspace again, the chosen entries are appended together with a ledger entry, and nothing the workspace holds is
 /// removed. A refused merge records nothing. The workspace index, the merge ledger, the three goal books, the four
 /// workspace-wide settings a merge can replace (notification delivery, planning, accessibility, goal deadline lead),
-/// the wanted list, the identity ledger, the restock template book (ADR 0191) and the place note book (ADR 0209) are
-/// injected, so Chronicle guards the append against a change to any of them. Everything else the comparison reads is
+/// the wanted list, the identity ledger, the restock template book (ADR 0191), the place note book (ADR 0209) and the
+/// PvP bonus week note (ADR 0214) are injected, so Chronicle guards the append against a change to any of them. Everything else the comparison reads is
 /// an advisory snapshot, and a merge only ever adds to it.
 /// </summary>
 /// <param name="WorkspaceId">The workspace the file is merged into.</param>
@@ -34,19 +35,19 @@ namespace ForeverAtlas.Workspaces.Workspace.Import.Merging;
 [Command]
 public record MergeWorkspaceExport(WorkspaceId WorkspaceId, [property: NotAudited] string Content, IEnumerable<WorkspaceMergeSectionChoice> Choices)
 {
-    [Unprotected("Characters, observations and add-only settings are advisory snapshot inputs for the comparison; the injected workspace, merge ledger, goal book, replaceable setting, wanted list, identity ledger, restock template book and place note book reads guard the append.")]
+    [Unprotected("Characters, observations and add-only settings are advisory snapshot inputs for the comparison; the injected workspace, merge ledger, goal book, replaceable setting, wanted list, identity ledger, restock template book, place note book and PvP bonus week note reads guard the append.")]
     public async Task<Result<WorkspaceMergePlan, ValidationResult>> Provide(
         WorkspaceContents? contents, WorkspaceMergeLedger? ledger, GoalTree? tree, GoldGoalBook? goldGoals, CollectionGoalBook? collectionGoals,
         NotificationDeliveryPreferences? delivery, PlanningPreferences? planning, AccessibilityPreferences? accessibility, GoalDeadlineLead? deadlineLead,
         WantedList? wanted, CharacterIdentityLedger? identities, RestockTemplateBook? restockTemplates, PlaceNoteBook? places,
-        ForeverAtlasDbContext db, IReadModels rm, TimeProvider clock,
+        PvpBonusWeekNote? bonusWeekNote, ForeverAtlasDbContext db, IReadModels rm, TimeProvider clock,
         IOptions<JsonOptions> json, MarketProviderRegistry providers, CancellationToken cancellationToken)
     {
         if (contents is not { IsDeleted: false })
             return ValidationResult.Error("Choose an active workspace to merge the file into.", [nameof(WorkspaceId)]);
 
         var (merge, refusal) = await WorkspaceMerge.ReadAsync(
-            WorkspaceId, Content, new(contents, ledger, tree, goldGoals, collectionGoals, delivery, planning, accessibility, deadlineLead, wanted, identities, restockTemplates, places),
+            WorkspaceId, Content, new(contents, ledger, tree, goldGoals, collectionGoals, delivery, planning, accessibility, deadlineLead, wanted, identities, restockTemplates, places, BonusWeekNote: bonusWeekNote),
             new WorkspaceExportReader(db, rm, clock),
             json.Value.JsonSerializerOptions, providers, cancellationToken);
         if (merge is null) return ValidationResult.Error(refusal!, [nameof(Content)]);

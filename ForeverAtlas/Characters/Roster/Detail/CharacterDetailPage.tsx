@@ -12,6 +12,7 @@ import { CharacterById } from './Detail';
 import { CurrencyBalancesPanel } from '../Currencies/CurrencyBalancesPanel';
 import { SectionSourcesPanel } from '../Sources/SectionSourcesPanel';
 import { JourneyPanel } from '../../Journey/Timeline/JourneyPanel';
+import { HearthPanel } from '../../Travel/Hearth/HearthReading';
 import { CharacterHubSections } from '../../Hub/CharacterHubSections';
 import { freshnessOf } from '../../Hub/freshness';
 import { SectionCompleteness } from '../../../Accounts/Import/SectionCompleteness';
@@ -94,6 +95,7 @@ export const CharacterDetailPage = () => {
                         <CurrencyBalancesPanel characterId={c.id} />
                         <RaidAttendancePanel key={c.id.toString()} workspaceId={c.workspaceId} characterId={c.id} />
                         <CharacterHubSections characterId={c.id.toString()} workspaceId={c.workspaceId.toString()} characterName={c.name.toString()} />
+                        <HearthPanel characterId={c.id} workspaceId={c.workspaceId} />
                         <ForeverProgressionPanel characterId={c.id} />
                         <JourneyPanel characterId={c.id.toString()} workspaceId={c.workspaceId.toString()} isDemo={c.isDemo} />
                     </>

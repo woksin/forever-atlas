@@ -109,11 +109,14 @@ public record ImportPreview(AccountExport Export, bool AlreadyImported, IEnumera
         new("Currency", sections.Currency?.Completeness ?? SectionCompleteness.Unknown, sections.Currency?.ObservedAt),
         .. sections.Reputation is { Standings: not null } reputation ? new[] { new ImportPreviewSection("Reputation", reputation.Completeness, reputation.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. ForeverProgressionPreview.SectionsOf(sections.ForeverProgression),
+        .. sections.PvpProgress is { } pvp ? new[] { new ImportPreviewSection("pvpProgress", pvp.Completeness, pvp.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. sections.Talents is { } talents ? new[] { new ImportPreviewSection("Talents", talents.Completeness, talents.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. sections.ClientBuild is { } clientBuild ? new[] { new ImportPreviewSection("Client build", clientBuild.Completeness, clientBuild.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. sections.Lockouts is { } lockouts ? new[] { new ImportPreviewSection("Instance lockouts", lockouts.Completeness, lockouts.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. sections.InstanceEntries is { } entries ? new[] { new ImportPreviewSection("Instance entries", entries.Completeness, entries.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. sections.WorldBuffs is { } buffs ? new[] { new ImportPreviewSection("World buffs (as observed)", buffs.Completeness, buffs.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
+        .. sections.XpGains is { } xp ? new[] { new ImportPreviewSection("xpGains", xp.Completeness, xp.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
+        .. sections.Deaths is { } deaths ? new[] { new ImportPreviewSection("deaths", deaths.Completeness, deaths.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. sections.PlayedTime is { } playedTime ? new[] { new ImportPreviewSection("Played time and level snapshots", playedTime.Completeness, playedTime.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. sections.Mounts is { } mounts ? new[] { new ImportPreviewSection("Mount journal (positive evidence)", mounts.Completeness, mounts.ObservedAt) } : Array.Empty<ImportPreviewSection>()
     ];

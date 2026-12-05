@@ -10,6 +10,7 @@ This is the design for the local account bridge. See [branch status](../STATUS.m
 | `AccountExportImported` | `ImportBatchId` | `WorkspaceId`, `BatchKey`, `AccountAlias`, `SourceName`, `SourceVersion`, `long ExportGeneration`, `GameBuild`, `DateTimeOffset ExportedAt`, `int CharacterCount`, `bool IsDemo` |
 | `CharacterObserved` | `CharacterId` | `WorkspaceId`, `ImportBatchId`, `AccountAlias`, `SourceCharacterKey`, `CharacterName`, `string? Class`, `string? Race`, `int? Level`, `string? Faction`, `GameRegion`, `GameRuleset`, `DateTimeOffset ObservedAt`, `bool IsDemo` |
 | `InventorySectionObserved` | `CharacterId` | `ImportBatchId`, `InventoryContainer Container`, `SectionCompleteness`, `DateTimeOffset? ObservedAt`, `IEnumerable<ObservedItem> Items` |
+| `RepairQuoteObserved` (`repair-quote-observed`) | `CharacterId` | `ImportBatchId`, `ExportedRepairQuote Quote` (`DateTimeOffset ObservedAt`, `long Copper`) |
 | `EquipmentObserved` | `CharacterId` | `ImportBatchId`, `SectionCompleteness`, `DateTimeOffset? ObservedAt`, `IEnumerable<EquippedItem> Slots` |
 | `ProfessionsObserved` | `CharacterId` | `ImportBatchId`, `SectionCompleteness`, `DateTimeOffset? ObservedAt`, `IEnumerable<ObservedProfession> Skills` |
 | `CurrencyObserved` | `CharacterId` | `ImportBatchId`, `SectionCompleteness`, `DateTimeOffset? ObservedAt`, `Copper? Copper` |
@@ -17,7 +18,7 @@ This is the design for the local account bridge. See [branch status](../STATUS.m
 | `AdapterLayoutDriftDetected` | `WorkspaceId` | `AdapterId`, bounded `Differences[]` of fixed `Path`, `Expected`, `Actual` categories |
 | `PinnedAdapterImportAccepted` | `WorkspaceId` | `AdapterId` (only for adapters without a shared successful-import batch receipt) |
 
-The import records a present section as one event even when its completeness is explicitly unknown. An absent section emits no event. Inventory emits one event per container, not extra events for each item. Staleness is a read-time calculation; it is not a fact to append.
+The import records a present section as one event even when its completeness is explicitly unknown. An absent section emits no event. Inventory emits one event per container, not extra events for each item. Bags and bank `ObservedItem` now have optional `VendorSellCopper`; older event payloads replay with unknown prices. `EquipmentObserved` already carries per-slot durability and its observation time. `CharacterDetail` keeps the newest dated repair quote independently of equipment; imports lacking a quote leave the last quote in place. Staleness is a read-time calculation; it is not a fact to append.
 
 ## Unverified client observations (B-428, B-429)
 
@@ -124,6 +125,15 @@ A raid plan stores the planned instant in UTC; the time zone is display metadata
 | `TrainingNeeds` | Query: training needs per character. |
 | `RaidPlan`, `RaidReadiness`, `ContentJournal` | Raid plans, per-character readiness, and content history. |
 | `ProgressionOverview` | Hub cards and upcoming raids across characters. |
+
+## PvP progress (B-424, ADR 0214)
+
+| Event | Event source | Payload |
+| --- | --- | --- |
+| `PvpProgressObserved` (`pvp-progress-observed`) | `CharacterId` | `WorkspaceId`, `BatchId`, `Source`, `Progress` (version, partial completeness, capture time, unverified flag, optional rank, balances, weekly readings, threshold/cap bounds and reset instant). |
+| `PvpBonusWeekNoteSet` (`pvp-bonus-week-note-set`) | `WorkspaceId` | `ResetDate` (`yyyy-MM-dd`), `Text` (up to 300 characters). Both null clear the note. |
+
+`CharacterPvpProgress` retains the newest capture intact; a missing section emits no event. `WorkspaceItemRemoved` removes the character projection. The cross-alt query joins active workspace characters to these observations. The app computes distances and applies Agenda reset rules on read, without storing estimates. `SetPvpBonusWeekNote` is restricted to an active, non-demo workspace. `PvpBonusWeekNote` stores one optional player note and is removed by `WorkspaceDeleted`. Its contents never enter the PvP calculations. See [ADR 0214](../decisions/0214-pvp-progress-observations.md).
 
 ## Alt gold distribution (B-365, ADR 0173)
 
@@ -334,3 +344,20 @@ See [ADR 0208](../decisions/0208-manual-gdkp-ledger.md). These events record onl
 ## Instance-entry cap settings (B-427, ADR 0207)
 
 `SetInstanceEntryCap` continues to append `InstanceEntryCapSet` (`instance-entry-cap-set`, `WorkspaceId`, `int EntriesPerHour`). `SetInstanceEntryDailyCap` appends `InstanceEntryDailyCapSet` (`instance-entry-daily-cap-set`, `WorkspaceId`, `int EntriesPerDay`). Both target `InstanceTrackerId.For(WorkspaceId)` and accept 1–100. The `InstanceEntryLog` reducer updates only the corresponding nullable limit; existing logs retain their hourly setting and have no daily setting. Workspace deletion already removes the tracker by this key. The settings and manual instance-entry log are not part of workspace export/import. Counts, reported defaults and the range are not persisted. See [ADR 0207](../decisions/0207-instance-entry-cap-range.md).
+
+## Observed XP gains (B-417, ADR 0213)
+
+`XpGainsObserved` (`xp-gains-observed`) belongs to the character stream and carries `WorkspaceId`, `ImportBatchId`, section `ObservedAt` and bounded `ObservedXpSpan[]` evidence. `CharacterExperience` retains eight stretches by stable ID, preferring a closed stretch or one with more gains over an earlier export of it. Workspace deletion removes the read model. The live leveling ETA query combines it with the roster and played-time evidence; activity rates, sample counts and the supplemental next-level scenario are not events.
+
+## Observed deaths (B-415, ADR 0213)
+
+`DeathsObserved` (`deaths-observed`) belongs to the character stream and carries `WorkspaceId`, `ImportBatchId`, section `ObservedAt` and bounded `ObservedDeath[]` records without a cause field. `CharacterDeaths` retains the latest 128 records by stable ID, independent of any `JourneyMomentsRecorded` from AutoBiographer. It is removed on workspace deletion. The timeline and linked farm session details query it by workspace and character; session counts are derived by timestamp, with no event or change to the farm session contract.
+## Observed travel and purse (B-410–412)
+
+| Fact | Stream | Evidence / read model |
+| --- | --- | --- |
+| `CharacterHearthObserved` (`character-hearth-observed`) | Character | Import batch and dated bind text / hearthstone remaining seconds, independently optional in one reading. `CharacterHearth` retains the newest reading. Characters and the server login-route planner use this unverified context; it does not rank stops. |
+| `CharacterFlightMapObserved` (`character-flight-map-observed`) | Character | Import batch and dated map reading per zone where opened; node names are positive evidence only. `CharacterFlightMaps` keeps the latest per zone for active-roster comparison. Missing character/zone pairs are unknown. |
+| `FarmSessionCoinMovementObserved` (`farm-session-coin-movement-observed`) | Farm session | Finished addon session only. Six bounded in/out copper buckets and a gap flag. `FarmSession` retains the observation separately from recorded cash; Activity Yield compares fully observed purse rates separately from realized cash. No transaction or ledger event is implied. |
+
+These addon API readings are unverified on Forever (B-007). The optional fields are absent on old exports, and replay does not infer any missing readings. See [ADR 0212](../decisions/0212-observed-travel-and-purse.md).

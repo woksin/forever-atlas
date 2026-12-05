@@ -9,6 +9,7 @@ end
 local function toggle(category)
     if ns.InCombat() then return end
     local disabled = ns.db.settings.disabled
+    if category == "identity" or category == "xpGains" then ns.ResetExperienceObservation() end
     if disabled[category] then
         disabled[category] = nil
         ns.QueueCategory(category)

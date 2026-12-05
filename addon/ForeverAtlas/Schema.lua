@@ -128,9 +128,10 @@ function ns.SetCharacter(key, fields)
     ns.Touch()
 end
 
-function ns.SetSection(name, section, category)
+-- Timed logs can use the same clock reading for the section and its newest record.
+function ns.SetSection(name, section, category, observedAt)
     if not ns.character or not ns.Enabled(category or name) then return end
-    local now = ns.Now()
+    local now = observedAt or ns.Now()
     if not now then return end
     local sections, storedSizes = ns.character.sections, sizes[ns.characterKey]
     local oldSection = sections[name]
@@ -191,7 +192,7 @@ function ns.Reset()
     ns.SetCapabilities(ns.capabilities)
     if ns.ResetSession then ns.ResetSession() end
     ns.QueueCategory("identity")
-    for _, category in ipairs({ "bags", "equipment", "money", "currencies", "stats", "quests", "mounts", "talents", "reputation", "lockouts", "worldBuffs", "clientBuild", "foreverProgression" }) do
+    for _, category in ipairs({ "bags", "equipment", "money", "hearth", "currencies", "stats", "quests", "mounts", "talents", "reputation", "lockouts", "worldBuffs", "clientBuild", "foreverProgression" }) do
         ns.QueueCategory(category)
     end
     ns.Flush()

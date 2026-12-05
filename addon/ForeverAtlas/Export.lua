@@ -2,6 +2,8 @@ local _, ns = ...
 
 function ns.Export()
     ns.QueueCategory("clientBuild")
+    ns.QueueCategory("hearth")
+    ns.QueueCategory("pvpProgress")
     ns.Flush()
     if not ns.SealExport(true) then
         ns.Report(ns.L.chat.noExport)

@@ -1,3 +1,4 @@
+using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 
 namespace ForeverAtlas.Agenda.Resets.Upcoming;
@@ -19,6 +20,11 @@ public record RegionalReset(
     string Source,
     string ScheduleVersion)
 {
+    public static ISubject<IEnumerable<RegionalReset>> PvpWeeklyResetWindows(TimeProvider clock) =>
+        Observable.Timer(TimeSpan.Zero, TimeSpan.FromMinutes(1))
+            .Select(_ => UpcomingResets(clock).Where(row => row.Cadence == ResetCadence.Weekly))
+            .AsLiveQuery();
+
     public static IEnumerable<RegionalReset> UpcomingResets(TimeProvider clock)
     {
         var now = clock.GetUtcNow();

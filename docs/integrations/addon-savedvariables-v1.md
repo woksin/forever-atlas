@@ -53,6 +53,12 @@ Absence is not an explicit unknown observation, and neither means known empty. A
 
 Equipment reads use the client’s equipped-slot bounds (at most 31 slots), with equipment changes, durability updates and merchant close coalesced by the observer queue. `complete` refers to slot occupancy, not coverage by the optional durability or item-link APIs. In a partial snapshot, unlisted slots are not known empty. Older exports without the audit fields remain valid; unknown durability and enchants are not interpreted as zero. Imports preserve these fields on the character's existing `EquipmentObserved` snapshot. Live Forever client behaviour has not been verified.
 
+## Repair quote and per-slot durability (B-408)
+
+The equipment timestamp dates every guarded durability reading in that snapshot. Updated captures mark the readings with `durabilityUnverified = true`. When the player opens a merchant that reports it can repair, the guarded `MERCHANT_SHOW` observer may write `repairQuote = { version = 1, completeness = "complete", observedAt = <Unix seconds>, copper = <total>, unverified = true }`. Copper is a nonnegative safe integer; zero is a valid observed quote if the client reports no repairs needed. An unavailable or inconsistent quote or a non-repair merchant leaves the previous quote untouched. One quote per character is retained. The addon never opens or interacts with merchants, submits a repair, or sells an item.
+
+In normalized account export JSON, this is optional `sections.repairQuote: { observedAt, copper }`; `observedAt` is an ISO instant after the Unix epoch. All such readings are treated as unverified client data regardless of the Lua markers. The app brackets the last quote for display, not the cost of present equipment damage. Without a quote the cost is unknown.
+
 ## Bags and bank capacity (section version 2)
 
 The root `schema` stays `1`. Captured `bags` and `bank` sections now write `version = 2` and may include `capacity` next to the existing `items`, `completeness` and `observedAt` fields. An absent version or version 1 is still an item observation. Unknown versions do not supply capacity. A bank capture runs only while the bank is open; an export with no bank capacity has no evidence of its size or free space.
@@ -68,6 +74,12 @@ capacity = { complete = false, containers = {
 - `slots` is bounded to `0`–`480` per row. `freeSlots`, when known, is `0`–`slots`; it comes from the existing slot scan or the guarded free-slot API. Unknown is omitted. `bagItemId` and `bagSubclass` are optional evidence for equipped bag objects; class-1 subclass `0` means a general-purpose bag. No bag subclass is inferred from its name or contents. Forever client reporting for the free-slot, equipped bag item, subclass and keyring APIs is unverified.
 - `capacity.complete` covers the container list, not the `items` or free-slot fields. A section total is known only with complete container coverage, and the free-slot total also requires a known `freeSlots` for each container. Capacity uses the enclosing section's timestamp, which is required when capacity is present. Bags and bank age independently.
 - An occupied slot already has its stack count in `items[].quantity` and its slot identity in `items[].location`. No duplicate stack array or empty-slot rows are written. The occupied-item scan remains capped at 480 slots per section. Keyring capacity does not add keyring items to storage holdings.
+
+## Vendor price in bag and bank snapshots (B-409)
+
+Version 2 `bags` and `bank` sections may add `items[].vendorSellCopper`, a nonnegative safe integer per item reported in `GetItemInfo`'s `sellPrice` result when item data is cached. The existing `quantity` gives the number of items in that stack and the section's `observedAt` dates the reading. With the item details observer and price API available, updated snapshots mark this data with `vendorPricesUnverified = true`. Zero is an explicit zero value; omission means unknown. No price is copied from another snapshot, location, or item catalog. When available, the cache probe skips uncached items; otherwise the guarded read only uses a price it receives immediately. Bank values are only captured while the personal bank is open.
+
+Normalized account export JSON uses the same optional `vendorSellCopper` item field on dated `bags` / `bank` sections of partial or complete coverage. Older snapshots without the field remain readable and their vendor prices are unknown. These prices do not supply the app's separate item catalog or auction flip floors.
 
 ## Optional v1 mount journal evidence
 
@@ -251,6 +263,23 @@ The app normalizes these rows into optional canonical `AccountExport.items`. Eac
 
 The addon reads only on clients exposing the verified Legacy feature marker. Turning off **Forever progression** stops capture without erasing prior readings. This does not change root schema `1` or the existing quest section. Unsupported section versions fail preview. See [ADR 0109](../decisions/0109-forever-progression-observers.md) for verified sources, caveats and the blocked quest classification.
 
+## Optional `pvpProgress` section, version 1
+
+A single dated capture lives in `characters[key].sections.pvpProgress`. Captures require `version = 1`, `completeness = "partial"`, `verified = false` and `observedAt` (Unix seconds in Lua, ISO 8601 in the account export). At least one reading must be present. Omitted fields are unknown; zero is recorded only when read from the client.
+
+| Optional fields | Meaning |
+| --- | --- |
+| `honor`, `rankPoints` | Observed PvP currency balances. |
+| `rank` | Reported rank, 0 (unranked) through 14. |
+| `weeklyHonor`, `weeklyRankPoints` | Honor and rank points reported for this week, separately from balances. |
+| `nextRankThresholdMin`, `nextRankThresholdMax` | Inclusive client-reported threshold bounds in rank points, both present or both omitted. An exact reading uses equal bounds. |
+| `weeklyCapMin`, `weeklyCapMax` | Inclusive client-reported weekly rank-point cap bounds, both present or both omitted. This is not the currency wallet limit. |
+| `weeklyResetsAt` | Client-reported next reset of the captured week, later than capture time (Unix seconds in Lua, ISO 8601 in the account export). |
+
+PvP values are nonnegative integers. The guarded probe tries named readings from candidate `C_PvP.GetPVPRankProgress`, direct or client-supplied currency IDs, and the named currency list (unique exact `Honor` / `Rank Points` labels as a best-effort fallback). `GetHonorCurrency` and `UnitPVPRank` with `GetPVPRankInfo` are fallback candidates for honor and rank respectively. The scalar legacy rank bar and positional legacy weekly statistics are not used. All API behavior and units are pending a B-007 client check. No rank threshold, cap, holiday week or bonus number is shipped or inferred from balance or currency limits.
+
+The category can be turned off and its snapshot cleared or pruned in addon settings. An older export without this section imports unchanged; a newer dated capture replaces the older capture in the app, without mixing measurements from different times. A portable workspace backup uses the same `sections.pvpProgress` shape in its account exports. Its optional top-level `pvpBonusWeekNote` is a single object with `resetDate` (`yyyy-MM-dd`) and `text` (nonblank, at most 300 characters); it is not part of the addon export. If it is absent, importing the backup does not create or clear a note. A merge keeps an existing note. See [ADR 0214](../decisions/0214-pvp-progress-observations.md).
+
 ## Personal loot log (section version 1)
 
 The root `schema` stays `1`. Older exports without `lootLog` or exports with an unsupported loot-log version add no loot observations. The addon settings category **Personal loot log** is on by default; disabling it stops new captures and retains earlier ones.
@@ -288,3 +317,20 @@ Only these Classic Era spell ids are recorded. Whether Forever has these buffs o
 | Sayge's Dark Fortune (Darkmoon Faire) | 23735, 23736, 23737, 23738, 23766, 23767, 23768, 23769 |
 
 The category can be turned off in the addon's settings (`worldBuffs`). See [ADR 0123](../decisions/0123-world-buff-observations.md).
+
+## Optional `xpGains` section, version 1
+
+`characters[key].sections.xpGains` has `version = 1`, `completeness = "partial"`, an `observedAt` epoch timestamp and `spans` (up to eight, oldest first). Each stretch has an opaque `recordId`, `startedAt`, an optional `endedAt` and `gains` (1–80 rows). All times are epoch seconds. The same stretch ID can be exported again with more gains or its end; an absent end never contributes to pace. An end is at least five minutes after the start. Settings → Data can clear the section or age-prune whole stretches by end time (start time for a fragment), without deleting app evidence.
+
+A gain is `{ at, xp, cause, restedXp? }`. `xp` is a positive change confirmed by the player's XP bar. `cause` is `kill`, `quest`, `exploration`, or `other`. The last includes bar changes not reconciled with a named source. `restedXp` is a positive separately stated portion of a `kill` gain, not extra XP or a rested balance. No chat text, kill/discovery names or quest IDs are exported. Live Forever capture is unverified (B-007). The root schema stays `1`; older exports without the section import unchanged. See [ADR 0213](../decisions/0213-observed-xp-and-deaths.md).
+
+## Optional `deaths` section, version 1
+
+`characters[key].sections.deaths` has `version = 1`, `completeness = "partial"`, an `observedAt` epoch timestamp and `records` (1–128, oldest first in SavedVariables). A record is `{ recordId, at, level?, zone? }`. `recordId` is opaque and stable across exports; `at` is epoch seconds from the death notification. Level and zone text are omitted if unreadable. No death cause is collected or exported: `PLAYER_DEAD` supplies none, and the observer does not inspect combat data. The app shows the cause as unknown. These are unverified client observations (B-007). Age pruning uses `at`. The section's absence is not proof of zero deaths, and older exports import unchanged. See [ADR 0213](../decisions/0213-observed-xp-and-deaths.md).
+## Optional travel and purse observations (B-410–412)
+
+All three additions are unverified against a live Forever client (B-007). Older files omit them. Unsupported section versions do not produce observations. The addon reads only; it does not use the hearthstone, take a flight, or operate a transaction window.
+
+- **`hearth`** is a character section `{ version = 1, completeness = "partial", observedAt, bindLocation?, remainingSeconds? }`. At least one reading is present. Bind text is the client's own plain text (128-byte cap). Remaining seconds are rounded up, from 0 to 86,400; zero is an explicit ready reading, not a missing API, item or result. Normalized JSON retains `observedAt` (ISO 8601), `bindLocation?`, and `remainingSeconds?` under `sections.hearth`. The client clock is sampled again when a supported observation refreshes. The app estimates readiness from the reading's age; it is not a live check.
+- **`flightMaps`** is a character section `{ version = 1, completeness = "partial", observedAt, maps }`. A map row is `{ zone, observedAt, nodes }`; saved node rows are `{ name }` and normalize to an array of strings. `sections.flightMaps` in normalized JSON is the map array, with ISO 8601 row timestamps. There are at most 64 zones per character and 128 distinct node names per map, with each zone/name limited to 128 plain bytes. A zone means the client-reported zone *where the player opened the map*, not the location of every node on the map. The addon records only names from slots explicitly reported as `CURRENT` or `REACHABLE`. No coordinates, routes or shipped node table. Missing character/zone pairs are unknown, whether never opened, unsupported, or not retained. Data pruning uses each map's individual `observedAt`.
+- **`coinMovements`** is optional on an addon session: `{ version = 1, partial, rows, recent? }`; one total row per kind `{ kind, inCopper, outCopper }` from `vendor`, `mailbox`, `trade`, `auctionHouse`, `questTurnIn`, and `other`. The addon buckets signed purse changes immediately at `PLAYER_MONEY`; changes without a single supported open window, including readings at session/window boundaries, go to `other`. Amounts in the totals are nonnegative safe Lua integers. The optional `recent` trail keeps only the last 32 nonzero movements as `{ kind, deltaCopper }` (signed); the session importer uses the full-session totals, not this trail. When complete, total in minus total out must match session `rawCopper`. `partial` or `moneyGap` means the available totals can undercount. No counterpart, item, or transaction identifiers are included. The existing finished-session import reads the optional data separately from account export JSON; duplicate session IDs and unsupported versions behave as before. Activity Yield compares net purse movement per active hour only for gap-free sessions, separately from realized profit and without ledger or committed-balance postings.

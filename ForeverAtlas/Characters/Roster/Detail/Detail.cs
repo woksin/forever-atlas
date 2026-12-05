@@ -43,6 +43,7 @@ public record CharacterDetail(
     CharacterId? LinkedInto = null)
 {
     public CharacterRole[]? Roles { get; init; }
+    public ExportedRepairQuote? RepairQuote { get; init; }
     public long? GoldReserveCopper { get; init; }
     public DateTimeOffset? GoldReserveSetAt { get; init; }
 
@@ -50,8 +51,8 @@ public record CharacterDetail(
         await rm.GetInstanceById<CharacterDetail>(id.Value);
 
     public static ISubject<IEnumerable<CharacterEquipment>> EquipmentInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
-        rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId && character.Equipment != null)
-            .Select(characters => characters.Select(character => new CharacterEquipment(character.Id, character.Equipment!)))
+        rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId && (character.Equipment != null || character.RepairQuote != null))
+            .Select(characters => characters.Select(character => new CharacterEquipment(character.Id, character.Equipment, character.RepairQuote)))
             .AsLiveQuery();
 
     public static async Task<CurrencyBalanceSnapshot?> CurrencyBalancesOnCharacter(CharacterId id, IReadModels rm) =>
@@ -191,6 +192,11 @@ public record CharacterDetail(
             ? current with { Equipment = new(observed.Completeness, observed.ObservedAt, observed.Slots, observed.EmptySlots) }
             : current;
 
+    public static CharacterDetail? Reduce(RepairQuoteObserved observed, CharacterDetail? current) =>
+        current is not null && (current.RepairQuote is null || observed.Quote.ObservedAt >= current.RepairQuote.ObservedAt)
+            ? current with { RepairQuote = observed.Quote }
+            : current;
+
     public static CharacterDetail? Reduce(ProfessionsObserved observed, CharacterDetail? current)
     {
         if (current is null) return null;
@@ -260,7 +266,7 @@ public record InventorySection(SectionCompleteness Completeness, DateTimeOffset?
 
 public record AuctionSection(SectionCompleteness Completeness, DateTimeOffset? ObservedAt, IEnumerable<ObservedAuctionListing>? Listings, string? Source = null);
 
-public record CharacterEquipment(CharacterId Id, EquipmentSection Equipment);
+public record CharacterEquipment(CharacterId Id, EquipmentSection? Equipment, ExportedRepairQuote? RepairQuote = null);
 
 public record EquipmentSection(
     SectionCompleteness Completeness,

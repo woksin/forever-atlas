@@ -8,7 +8,7 @@ import { formatRelative } from '../../Design/format';
 /** The addon sections Atlas observes per character, in matrix column order. */
 export type CoverageSectionId =
     | 'bags' | 'bank' | 'mail' | 'auctions' | 'auctionMail' | 'equipment' | 'professions' | 'lockouts'
-    | 'quests' | 'questHistory' | 'talents' | 'reputation' | 'currency' | 'clientBuild' | 'mounts'
+    | 'repairQuote' | 'quests' | 'questHistory' | 'talents' | 'reputation' | 'currency' | 'clientBuild' | 'mounts'
     | 'legacyPoints' | 'wellRested' | 'legacyChallenges' | 'libraryBooks';
 
 export interface CoverageSection {
@@ -25,6 +25,7 @@ export const coverageSections: readonly CoverageSection[] = [
     { id: 'auctions', exposed: true },
     { id: 'auctionMail', exposed: false },
     { id: 'equipment', exposed: true },
+    { id: 'repairQuote', exposed: true },
     { id: 'professions', exposed: true },
     { id: 'lockouts', exposed: true },
     { id: 'quests', exposed: true },
@@ -75,7 +76,7 @@ export const summarize = (cellsByCharacter: Record<string, CoverageCell[]>): Cov
     return { fresh: cells.filter(cell => cell.freshness === 'fresh').length, total: cells.length, characters: lists.length };
 };
 
-export type CaptureStep = 'openTradeSkill' | 'openBank' | 'openMailbox' | 'openAuctions' | 'openRaidInfo' | 'enableObserver' | 'logOut';
+export type CaptureStep = 'openTradeSkill' | 'openBank' | 'openMailbox' | 'openAuctions' | 'openRaidInfo' | 'openRepairer' | 'enableObserver' | 'logOut';
 
 /** Mirror of `CaptureHints.StepFor` on the server (B-393, ADR 0193); the inbox uses the server's step, Data coverage uses this one. */
 export const captureStep = (id: CoverageSectionId): CaptureStep => {
@@ -85,6 +86,7 @@ export const captureStep = (id: CoverageSectionId): CaptureStep => {
         case 'mail': case 'auctionMail': return 'openMailbox';
         case 'auctions': return 'openAuctions';
         case 'lockouts': return 'openRaidInfo';
+        case 'repairQuote': return 'openRepairer';
         case 'legacyPoints': case 'wellRested': case 'legacyChallenges': case 'libraryBooks': return 'enableObserver';
         default: return 'logOut';
     }
