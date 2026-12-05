@@ -888,3 +888,7 @@ Market reference prices, bands and forecasts show the depth of the underlying sc
 ## Bag families and gold waiting in mail (B-448, B-449, ADR 0231)
 
 Storage shows free slots by bag family, including unknown family; restock separates general and known specialty room. Mail routing and the login route do not count specialty slots as general-purpose. Character detail and the login route show observed inbox gold, its age and any reported expiry. Attached gold is not owned gold until it appears in a purse observation and is never added to net worth or goals from the inbox. Existing v1 inputs remain valid; workspace snapshots carry the dated evidence through export/import/merge and deletion. English and Norwegian Bokmål; new demo workspaces have synthetic bag-family and inbox-gold readings. Build, proxy generation and tests were not run; Forever API verification remains open (B-007). See [ADR 0231](decisions/0231-bag-families-and-inbox-gold.md).
+
+## Read-only workspace snapshot (B-453)
+
+Today can save a self-contained HTML copy of selected workspace sections (Today, Agenda, login route, saved shopping lists and raid prep). Exported evidence keeps its age or is labelled unknown; demo data is marked. Gold and ledger require a fresh opt-in for each file. See [ADR 0252](decisions/0252-read-only-html-snapshot.md). Build and offline browser behavior are unverified.
