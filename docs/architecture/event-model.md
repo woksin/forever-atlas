@@ -61,6 +61,7 @@ Like inventory, one event per present section; an absent section emits none.
 | `SetReputationGoal` | `ReputationGoalSet` | `CharacterId` |
 | `CloseReputationGoal` | `ReputationGoalClosed` | `CharacterId` |
 | `SetLevelingPreferences` | `LevelingPreferencesSet` | `CharacterId` |
+| `PinSectionSource` | `SectionSourcePreferenceSet` | `CharacterId` |
 | `SkipLevelingStep` | `LevelingStepSkipped` | `CharacterId` |
 | `DeferLevelingStep` | `LevelingStepDeferred` | `CharacterId` |
 | `CreateRaidPlan` | `RaidPlanCreated` | new `RaidPlanId` |
@@ -94,3 +95,22 @@ A raid plan stores the planned instant in UTC; the time zone is display metadata
 | `EditAccountGoal` | `AccountGoalEdited` (`account-goal-edited`) | `WorkspaceId` | `AccountGoalId GoalId`, `GoalTarget Target`, `CharacterId[] Owners`, `DateTimeOffset? Deadline` |
 
 `Target` contains the measure and only that measure's fields. An empty owner list means workspace scope; a null deadline in the event clears the date. The command can also keep the current deadline unchanged. The event replaces these authored fields on the existing goal. It does not replace the goal's definition, links or completion mark. The event's recorded time supplies the edit audit line; the deadline revision advances only when the deadline changes. Neither is an observation or a new milestone. See [ADR 0164](../decisions/0164-edit-goal-details.md).
+
+## Agenda week plan (B-349, ADR 0158)
+
+A planned block is the player's intention for a day. Each block is its own event source (`WeekBlockId`). `Day` is a calendar date written `yyyy-MM-dd` and `StartMinute` a wall-clock minute, both in the player's own local time; neither is an instant. No event here is an observation of the game, and none says an activity was done.
+
+| Event | Appended by | Payload | Meaning |
+|---|---|---|---|
+| `workspace-week-block-indexed` | `PlaceWeekBlock` (also workspace import), on the workspace stream | `BlockId` | The block belongs to the workspace. `WorkspaceContents.WeekBlockIds` keeps the ids so deletion removes a block its read model has not projected yet. |
+| `week-block-placed` | `PlaceWeekBlock` (also workspace import) | `WorkspaceId`, `CharacterId?`, `Kind` (`farm`, `craft`, `other`), `Title`, `Day`, `StartMinute` (0–1439), `Minutes` (5–720), `Source` (`manual`, `today-plan`, `workshop-plan`), `SourceId?` | The player put a block on a day. `SourceId` points at the saved Today recommendation or Workshop plan it was placed from, for display only. |
+| `week-block-moved` | `MoveWeekBlock` | `Day`, `StartMinute`, `Minutes` | The player changed the day, start or length. |
+| `week-block-removed` | `RemoveWeekBlock` | none | The player took the block off the week. It does not mean done. |
+
+| Read model | Purpose |
+|---|---|
+| `WeekBlock` | Reducer per block; query `WeekBlocksInWorkspace`. Removed by `week-block-removed` and by `workspace-item-removed` when the workspace is deleted. |
+
+`SavedRecommendation` gained the query `RecommendationsForPlan` (no event change) so the planner can tell which steps of a saved Today plan are farm or crafting steps.
+
+Workspace export writes the blocks as the optional `weekBlocks` section without `SourceId`; import replays them through `PlaceWeekBlockValidator` with new ids (ADR 0136 pattern).

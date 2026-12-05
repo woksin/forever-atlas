@@ -27,6 +27,9 @@ public static class WorkspaceImportLimits
     /// <summary>Characters in the whole file, which also bounds every section that has one entry per character.</summary>
     public const int MaxCharacters = 5000;
 
+    /// <summary>Four sections per character can have a pinned source (ADR 0151).</summary>
+    public const int MaxSectionSourcePreferences = MaxCharacters * 4;
+
     public const int MaxDropTargets = 500;
 
     /// <summary>Hand-count rows of one drop target; the export writes one per character and day.</summary>
@@ -48,6 +51,9 @@ public static class WorkspaceImportLimits
 
     /// <summary>Open reminders in the file. The command has no cap, so this one is the import's own.</summary>
     public const int MaxReminders = 5000;
+
+    /// <summary>Planned week blocks in the file. The command has no cap, so this one is the import's own.</summary>
+    public const int MaxWeekBlocks = 5000;
 
     /// <summary>Items kept from selling. The command has no cap, so this one is the import's own.</summary>
     public const int MaxSellKeepItems = 5000;
@@ -90,12 +96,14 @@ public static class WorkspaceImportLimits
         (["accountGoals", Any, "owners"], GoalTree.MaximumOwners),
         (["accountGoals", Any, "dependsOn"], GoalTree.MaximumDependencies),
         (["reminders"], MaxReminders),
+        (["weekBlocks"], MaxWeekBlocks),
         (["sellPreferences", "keepItemIds"], MaxSellKeepItems),
         (["watchlist"], MaxWatchlistEntries),
         (["priceSourcePreferences", "sources"], MaxPriceSources),
         (["planningPreferences", "avoidedKinds"], ActivityKinds.All.Length),
         (["planningPreferences", "preferredKinds"], ActivityKinds.All.Length),
         (["levelingPreferences"], MaxCharacters),
+        (["sectionSourcePreferences"], MaxSectionSourcePreferences),
         (["dealPreferences", "excludedItemIds"], DealPreferences.MaximumExcludedItems),
         (["dealPreferences", "thresholds", "kinds"], MaxDealKinds)
     ];

@@ -26,7 +26,7 @@ export const CharacterDirectory = ({ workspaceId }: CharacterDirectoryPageProps)
     const [result] = CharactersInWorkspace.when(!!workspaceId).use(workspaceId ? { workspaceId: workspaceId as never } : undefined);
 
     return (
-        <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={result.data.length === 0} emptyMessage={text.empty}>
+        <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={result.data.length === 0} emptyReason='noImport' emptyMessage={text.empty}>
             {stacked ? (
                 <Stack component='ul' aria-label={text.ariaLabel} spacing={1} sx={{ listStyle: 'none', m: 0, p: 0 }}>
                     {result.data.map(c => (

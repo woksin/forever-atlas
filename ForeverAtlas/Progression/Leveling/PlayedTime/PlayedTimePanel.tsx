@@ -9,21 +9,14 @@ import { formatRelative } from '../../../Design/format';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { DemoChip, Panel, formatInstant } from '../../progressionShared';
+import { formatPlayed } from '../formatPlayed';
 import { LevelingText, levelingText } from '../levelingText';
 import { CharacterPlayedTimeRow, LevelTimelineEntry, PlayedTimeInWorkspace } from './PlayedTime';
 import { scrollTableSx } from '../../../Design/responsive';
 
-type PlayedText = LevelingText['played'];
+export { formatPlayed } from '../formatPlayed';
 
-/** Played time as days, hours and minutes; unknown stays unknown. */
-export const formatPlayed = (seconds: number | undefined | null, text: PlayedText): string => {
-    if (seconds === undefined || seconds === null) return text.unknown;
-    const days = Math.floor(seconds / 86400);
-    const hours = Math.floor((seconds % 86400) / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    if (days > 0) return fillTemplate(text.days, { days, hours, minutes });
-    return hours > 0 ? fillTemplate(text.hours, { hours, minutes }) : fillTemplate(text.minutes, { minutes });
-};
+type PlayedText = LevelingText['played'];
 
 const EstimateChip = ({ text }: { text: PlayedText }) => <Chip size='small' variant='outlined' color='warning' label={text.estimate} />;
 

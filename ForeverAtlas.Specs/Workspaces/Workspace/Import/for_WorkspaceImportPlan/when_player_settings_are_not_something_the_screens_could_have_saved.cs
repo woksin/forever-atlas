@@ -1,3 +1,4 @@
+using ForeverAtlas.Characters.Roster;
 using ForeverAtlas.Workspaces.Workspace.Exporting;
 
 namespace ForeverAtlas.Specs.Workspaces.Workspace.Import.for_WorkspaceImportPlan;
@@ -18,7 +19,17 @@ public class when_player_settings_are_not_something_the_screens_could_have_saved
         { "a whitespace market key", export => export with { Watchlist = [new("   ", 13444, null, null, ObservedAt)] } },
         { "a market key with blank parts", export => export with { Watchlist = [new("//", 13444, null, null, ObservedAt)] } },
         { "a market key that is not in canonical form", export => export with { Watchlist = [new("EU/Era/ Alliance", 13444, null, null, ObservedAt)] } },
-        { "a market key with too few parts", export => export with { Watchlist = [new("eu/era", 13444, null, null, ObservedAt)] } }
+        { "a market key with too few parts", export => export with { Watchlist = [new("eu/era", 13444, null, null, ObservedAt)] } },
+        { "a pinned source without a section", export => export with { SectionSourcePreferences = [new(OldBankerId, null, "syndicator")] } },
+        { "a pinned source for a section that does not exist", export => export with { SectionSourcePreferences = [new(OldBankerId, (SourcedSection)9, "syndicator")] } },
+        { "a pin without a source", export => export with { SectionSourcePreferences = [new(OldBankerId, SourcedSection.Gold, "  ")] } },
+        { "a pinned source name with a control character", export => export with { SectionSourcePreferences = [new(OldBankerId, SourcedSection.Gold, "synd\nicator")] } },
+        { "a pinned source name that is too long", export => export with { SectionSourcePreferences = [new(OldBankerId, SourcedSection.Gold, new string('a', 101))] } },
+        { "a pin without a character", export => export with { SectionSourcePreferences = [new(Guid.Empty, SourcedSection.Gold, "syndicator")] } },
+        {
+            "two pins for one section of a character",
+            export => export with { SectionSourcePreferences = [new(OldBankerId, SourcedSection.Bags, "syndicator"), new(OldBankerId, SourcedSection.Bags, "bagsync")] }
+        }
     };
 
     [Theory]
@@ -44,5 +55,25 @@ public class when_player_settings_are_not_something_the_screens_could_have_saved
         Plan(Serialized());
 
         _plan.ShouldNotBeNull();
+    }
+
+    [Fact]
+    public void should_restore_a_pinned_source_named_as_the_live_command_accepts_it()
+    {
+        _export = _export with { SectionSourcePreferences = [new(OldBankerId, SourcedSection.Bank, " atlas ")] };
+
+        Plan(Serialized());
+
+        Recorded<SectionSourcePreferenceSet>().ShouldBe([new SectionSourcePreferenceSet(SourcedSection.Bank, " atlas ")]);
+    }
+
+    [Fact]
+    public void should_leave_out_a_pinned_source_for_a_character_that_is_not_in_the_file()
+    {
+        _export = _export with { SectionSourcePreferences = [new(Guid.NewGuid(), SourcedSection.Gold, "syndicator")] };
+
+        Plan(Serialized());
+
+        Recorded<SectionSourcePreferenceSet>().ShouldBeEmpty();
     }
 }

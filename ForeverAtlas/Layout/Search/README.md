@@ -1,10 +1,11 @@
 # Command palette and workspace search
 
-Open **Search** in the top bar or press Ctrl+K / Cmd+K when not typing in a field. Use the arrow keys (or Home / End) to move through results, Enter to open the highlighted result, and Escape to close. The dialog focuses the search field and returns focus on close.
+Open **Search** in the top bar or press Ctrl+K / Cmd+K (or `/` with character-key shortcuts enabled) when not typing in a field or using a dialog. Use the arrow keys (or Home / End) to move through results, Enter to open the highlighted result, and Escape to close. The dialog focuses the search field and returns focus on close. Expand **Keyboard shortcuts** below the results to see the [shortcut map](../Shortcuts/README.md).
 
-Results are grouped by category. Three categories are matched in the browser and are available at once, also for a blank query:
+Results are grouped by category. These categories are matched in the browser and are available at once, also for a blank query:
 
 - **Actions**: add a reminder or gold goal, log a completed farm session, record a ledger entry, switch the character filter, or copy a recap. Enter opens the form or controls in the palette dialog; it does not save or copy anything. Forms can prefill a character from the current filter or character detail page. Unavailable actions are shown with a reason and cannot be activated.
+- **Saved views**: named filters pinned in navigation for this workspace, stored in this browser. Unavailable character views are listed with a reason and cannot be opened.
 - **Pages**: labels and paths of shipped sidebar screens plus Welcome.
 - **Characters**: names from the selected workspace's live `CharactersInWorkspace` directory. A result opens the character's detail page.
 
@@ -24,6 +25,6 @@ Matching is case-insensitive "contains" on the name. Names that start with the t
 
 The search covers the selected workspace only. The server filters every workspace-scoped read by the workspace and reads per-character data only for that workspace's characters; an unknown or deleted workspace returns nothing. The content timeline and the fixture catalogs are shared reference data and are the same for every workspace.
 
-A result carries a **Sample data** chip when the workspace is a demo workspace or the name comes from a fixture catalog (every catalog quest, catalog recipe and catalog faction today). Navigation carries the selected workspace in `?workspace=`, without copying filters from the previous page.
+A result carries a **Sample data** chip when the workspace is a demo workspace or the name comes from a fixture catalog (every catalog quest, catalog recipe and catalog faction today). Navigation carries the selected workspace in `?workspace=`, without copying filters from the previous page. Saved views restore their own validated filters.
 
 Not searched: collection goals and reputation goals by their own name (they carry only IDs), gear, raid plans, alerts, ledger entries, and other workspaces. Search hits that navigate open the screen that shows the entity; they do not yet select or filter it there.

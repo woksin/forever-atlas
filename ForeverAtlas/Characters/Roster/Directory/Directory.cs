@@ -31,7 +31,7 @@ public record CharacterDirectoryEntry(
     string? CurrencySource = null)
 {
     public static ISubject<IEnumerable<CharacterDirectoryEntry>> CharactersInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
-        rm.Observe<CharacterDirectoryEntry>(character => character.WorkspaceId == workspaceId);
+        PinnedSections.Observe(workspaceId, rm).AsLiveQuery();
 
     public static CharacterDirectoryEntry? Reduce(WorkspaceItemRemoved removed, CharacterDirectoryEntry? current) => null;
 

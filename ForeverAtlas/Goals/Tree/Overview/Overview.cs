@@ -105,8 +105,8 @@ public record GoalTreeOverview(
                 rm.Observe<GoldGoalBook>(book => book.Id == workspaceId && !book.IsDeleted),
                 rm.Observe<CollectionGoalBook>(book => book.Id == workspaceId && !book.IsDeleted),
                 Observable.Timer(TimeSpan.Zero, _reevaluateEvery),
-                (trees, directory, _, _, gold, collections, _) =>
-                    new Authored(trees.FirstOrDefault(), directory.ToArray(), gold.FirstOrDefault(), collections.FirstOrDefault()))
+                (trees, directory, characters, _, gold, collections, _) =>
+                    new Authored(trees.FirstOrDefault(), PinnedSections.Apply(directory, characters), gold.FirstOrDefault(), collections.FirstOrDefault()))
             .Select(authored => Observable.FromAsync(() => Load(workspaceId, authored, rm, clock)))
             .Switch()
             .AsLiveQuery();

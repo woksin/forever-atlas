@@ -9,9 +9,12 @@ import { Outlet } from 'react-router-dom';
 import { atlasLayout } from '../Design/tokens';
 import { BrowserNotifications } from '../Notifications/BrowserNotifications';
 import { VisitProvider } from '../Today/SinceLastVisit/VisitProvider';
+import { BottomNavigation } from './BottomNavigation';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 import { layoutText } from './layoutText';
+import { SaveCurrentView } from './SavedViews/SaveCurrentView';
+import { SavedViewsProvider } from './SavedViews/SavedViewsProvider';
 
 export interface AppShellProps {
     workspaceSelector?: ReactNode;
@@ -20,10 +23,17 @@ export interface AppShellProps {
 }
 
 /** Layout route: sidebar (drawer below 1024px), topbar and the routed content. */
-export const AppShell = ({ workspaceSelector, workspaceContext, demoBadge }: AppShellProps) => {
+export const AppShell = (props: AppShellProps) => (
+    <SavedViewsProvider>
+        <ShellContent {...props} />
+    </SavedViewsProvider>
+);
+
+const ShellContent = ({ workspaceSelector, workspaceContext, demoBadge }: AppShellProps) => {
     const { shell } = useTranslation(layoutText);
     const theme = useTheme();
     const compact = useMediaQuery(theme.breakpoints.down('md'));
+    const narrow = useMediaQuery(theme.breakpoints.down('sm'));
     const [drawerOpen, setDrawerOpen] = useState(false);
 
     const content = (
@@ -39,13 +49,15 @@ export const AppShell = ({ workspaceSelector, workspaceContext, demoBadge }: App
                 </Box>
             )}
             <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Topbar showMenuButton={compact} onMenuClick={() => setDrawerOpen(true)} workspaceSelector={workspaceSelector} workspaceContext={workspaceContext} demoBadge={demoBadge} />
-                <Box component='main' id='main-content' tabIndex={-1} sx={{ maxWidth: atlasLayout.maximumContentWidth, mx: 'auto', px: { xs: 2, md: 3.5 }, pt: { xs: 2, md: 3.25 }, pb: { xs: 3, md: 5 }, '&:focus': { outline: 'none' } }}>
+                <Topbar showMenuButton={compact && !narrow} onMenuClick={() => setDrawerOpen(true)} workspaceSelector={workspaceSelector} workspaceContext={workspaceContext} demoBadge={demoBadge} />
+                <Box component='main' id='main-content' tabIndex={-1} sx={{ maxWidth: atlasLayout.maximumContentWidth, mx: 'auto', px: { xs: 2, md: 3.5 }, pt: { xs: 2, md: 3.25 }, pb: { xs: 3, md: 5 }, ...(narrow && { pb: 'calc(6rem + env(safe-area-inset-bottom))' }), '&:focus': { outline: 'none' } }}>
                     <BrowserNotifications>
+                        <SaveCurrentView />
                         <Outlet />
                     </BrowserNotifications>
                 </Box>
             </Box>
+            {narrow && <BottomNavigation onMore={() => setDrawerOpen(true)} moreOpen={drawerOpen} />}
         </Box>
     );
     return <VisitProvider>{content}</VisitProvider>;

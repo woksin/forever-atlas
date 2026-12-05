@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { Alert, Box, Button, Typography } from '@mui/material';
+import { EmptyState } from '../Design/EmptyState';
 import { Link } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
@@ -75,7 +76,7 @@ export const FarmingPage = () => {
             </Box>}
             {selected
                 ? <FarmingLab key={selected.id.toString()} workspaceId={selected.id.toString()} isDemo={selected.isDemo} />
-                : <Typography color='text.secondary'>{isLoading ? common.loading : page.noWorkspace}</Typography>}
+                : isLoading ? <Typography color='text.secondary'>{common.loading}</Typography> : <EmptyState reason='noImport' message={page.noWorkspace} />}
         </Box>
     );
 };

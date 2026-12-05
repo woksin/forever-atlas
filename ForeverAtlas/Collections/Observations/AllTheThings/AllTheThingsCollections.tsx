@@ -27,7 +27,7 @@ const Observations = ({ workspaceId }: { workspaceId: Guid }) => {
     const [query] = AttCollectionsInWorkspace.use({ workspaceId });
     const { allTheThings } = useTranslation(collectionsText);
     const locale = useLocale()?.formatLocale ?? 'en';
-    return <QueryState {...query} isEmpty={query.data.length === 0} emptyMessage={allTheThings.empty}>
+    return <QueryState {...query} isEmpty={query.data.length === 0} emptyReason='needsAddon' emptyMessage={allTheThings.empty}>
         {query.data.map(snapshot => <Paper variant='outlined' key={snapshot.id.toString()} sx={{ p: panelPadding }}>
             <Typography variant='h3' component='h3'>{snapshot.account}</Typography>
             <Typography color='text.secondary'>{fillTemplate(allTheThings.source, { source: snapshot.source, revision: snapshot.sourceRevision, time: new Date(snapshot.importedAt).toLocaleString(locale) })}</Typography>

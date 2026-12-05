@@ -6,7 +6,7 @@ namespace ForeverAtlas.Workspaces.Workspace;
 
 // This workspace-scoped index makes deletion and imports contend on the same decision source.
 [ReadModel]
-public record WorkspaceContents(WorkspaceId Id, bool IsDeleted, Guid[] CharacterIds, Guid[] BatchIds, bool IsDemo = false, Guid[]? ProductionPlanIds = null, WorkspaceItemInfoEntry[]? ItemInfo = null, Guid[]? LootWindowIds = null)
+public record WorkspaceContents(WorkspaceId Id, bool IsDeleted, Guid[] CharacterIds, Guid[] BatchIds, bool IsDemo = false, Guid[]? ProductionPlanIds = null, WorkspaceItemInfoEntry[]? ItemInfo = null, Guid[]? LootWindowIds = null, Guid[]? WeekBlockIds = null)
 {
     public static WorkspaceContents Reduce(WorkspaceCreated created, WorkspaceContents? current, EventContext context) =>
         current ?? new(new(Guid.Parse(context.EventSourceId.Value)), false, [], [], created.IsDemo);
@@ -39,8 +39,12 @@ public record WorkspaceContents(WorkspaceId Id, bool IsDeleted, Guid[] Character
     public static WorkspaceContents? Reduce(WorkspaceLootWindowsIndexed indexed, WorkspaceContents? current) =>
         current is { IsDeleted: false } ? current with { LootWindowIds = [.. (current.LootWindowIds ?? []).Union(indexed.Ids)] } : current;
 
+    // A removed block stays indexed: removing its stream again on deletion is harmless.
+    public static WorkspaceContents? Reduce(WorkspaceWeekBlockIndexed indexed, WorkspaceContents? current) =>
+        current is { IsDeleted: false } ? current with { WeekBlockIds = [.. (current.WeekBlockIds ?? []).Union([indexed.BlockId])] } : current;
+
     public static WorkspaceContents? Reduce(WorkspaceDeleted deleted, WorkspaceContents? current) =>
-        current is null ? null : current with { IsDeleted = true, CharacterIds = [], BatchIds = [], ProductionPlanIds = [], ItemInfo = [], LootWindowIds = [] };
+        current is null ? null : current with { IsDeleted = true, CharacterIds = [], BatchIds = [], ProductionPlanIds = [], ItemInfo = [], LootWindowIds = [], WeekBlockIds = [] };
 }
 
 [EventType("workspace-import-indexed")]
@@ -61,3 +65,7 @@ public record WorkspaceItemInfoEntry(Guid Id, DateTimeOffset ObservedAt);
 
 [EventType("workspace-loot-windows-indexed")]
 public record WorkspaceLootWindowsIndexed(Guid[] Ids);
+
+/// <summary>A planned week block (ADR 0158) belongs to the workspace, so deletion finds it without waiting for its read model.</summary>
+[EventType("workspace-week-block-indexed")]
+public record WorkspaceWeekBlockIndexed(Guid BlockId);
