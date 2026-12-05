@@ -11,6 +11,10 @@ This page describes the code on `integration`, not a release. The foundation cov
 | Addon, packaging, CI and docs (WP4) | Addon source, packager, Linux workflow and format documentation. Live Forever client compatibility is unverified. |
 | Account and character screens (WP5) | Today, roster, detail, import and Settings screens. |
 
+## Main demo workspace
+
+**Load demo** now seeds fictional currency, inventory and mail observations, progression and collections, Agenda and raid prep, farm and ledger history, Workshop, the synthetic deal market, read-only quiet hours, and the fixture content timeline. See the [route and Today advice coverage matrix](design/demo-coverage.md) for what each screen demonstrates and which flows still require user action or a real workspace. Existing demos are not backfilled; demo exports are still refused for real import, and demo notification delivery and history remain disabled. Build, specs and browser behavior are not verified.
+
 ## Baseline versions
 
 | Tool or dependency | Version |
