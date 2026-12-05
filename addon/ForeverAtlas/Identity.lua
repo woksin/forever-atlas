@@ -25,6 +25,10 @@ local function key(now)
     return token
 end
 
+local function ruleset()
+    return ns.Read(ns.Api(C_GameRules, "IsHardcoreActive"), "boolean") == true and "Hardcore" or "Unknown"
+end
+
 function ns.CaptureIdentity()
     local now = ns.Now()
     local name = ns.Plain(ns.Read(UnitName, "string", "player"), 128)
@@ -36,7 +40,7 @@ function ns.CaptureIdentity()
         level = ns.Integer(ns.Read(UnitLevel, "number", "player"), 1),
         faction = ns.Plain(ns.Read(UnitFactionGroup, "string", "player"), 32),
         region = regions[ns.Integer(ns.Read(GetCurrentRegion, "number"), 1, 5) or 0] or "Unknown",
-        ruleset = "Unknown", observedAt = now,
+        ruleset = ruleset(), observedAt = now,
     })
 end
 

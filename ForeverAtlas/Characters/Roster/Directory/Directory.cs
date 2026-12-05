@@ -61,8 +61,8 @@ public record CharacterDirectoryEntry(
 
     public static CharacterDirectoryEntry? Reduce(CharacterContextSet mapping, CharacterDirectoryEntry? current) => current is null ? null : current with
     {
-        Region = mapping.Region ?? current.Region,
-        Ruleset = mapping.Ruleset ?? current.Ruleset,
+        Region = current.Region == GameRegion.Unknown ? mapping.Region ?? current.Region : current.Region,
+        Ruleset = current.Ruleset == GameRuleset.Unknown ? mapping.Ruleset ?? current.Ruleset : current.Ruleset,
         Faction = mapping.Faction ?? current.Faction
     };
 
@@ -83,7 +83,7 @@ public record CharacterDirectoryEntry(
             Level = observed.Level,
             Faction = string.IsNullOrWhiteSpace(observed.Faction) || observed.Faction == "Unknown" ? current.Faction : observed.Faction,
             Region = observed.Region == GameRegion.Unknown ? current.Region : observed.Region,
-            Ruleset = observed.Ruleset == GameRuleset.Unknown ? current.Ruleset : observed.Ruleset,
+            Ruleset = current.Ruleset == GameRuleset.Unknown ? observed.Ruleset : current.Ruleset,
             LastObservedAt = observed.ObservedAt
         };
     }

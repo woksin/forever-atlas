@@ -13,6 +13,7 @@ import { RelistWorklistPanel } from './Auctions/RelistWorklist/RelistWorklistPan
 import { DealsPanel } from './Deals/DealsPanel';
 import { MarketOpportunitiesLink } from './Opportunities/Lab/PriceGapLab';
 import { MarketSelector } from './MarketSelector';
+import { UnscopedCharactersNotice } from './UnscopedCharactersNotice';
 import { FixtureChip } from './MarketChips';
 import { useSelectedMarket } from './useSelectedMarket';
 import { useMarketFormat } from './useMarketFormat';
@@ -91,6 +92,7 @@ export const MarketPage = () => {
 
     return (
         <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <UnscopedCharactersNotice workspaceId={workspace?.id} />
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
                 <Typography variant='h1' component='h1'>{text.title}</Typography>
                 <MarketOpportunitiesLink />

@@ -76,10 +76,10 @@ public record CharacterIdentityReview(CharacterLinkSuggestion[] Suggestions, Con
     }
 
     /// <summary>
-    /// Pairs that may be one character after a rename, realm transfer or faction change. Every rule must hold: both on
-    /// the roster, neither an alias, and the later one not already kept by a link; the same account; the same known class; the same known race unless the
-    /// faction changed; the same region and ruleset where both are known; a level that did not go down; and the earlier
-    /// entry last observed before the later one was first observed. Unknown is never taken as a match.
+    /// Pairs that may be one character after a rename or faction change. Every rule must hold: both on the roster,
+    /// neither an alias, and the later one not already kept by a link; the same account; the same known class; the same
+    /// known race unless the faction changed; equal rulesets and no known region or realm mismatch; a level that did
+    /// not go down; and the earlier entry last observed before the later one was first observed.
     /// </summary>
     /// <param name="characters">The workspace's characters.</param>
     /// <param name="ledger">The player's identity decisions.</param>
@@ -121,7 +121,7 @@ public record CharacterIdentityReview(CharacterLinkSuggestion[] Suggestions, Con
 
     static bool SameGame(CharacterDetail earlier, CharacterDetail later) =>
         (earlier.Region == GameRegion.Unknown || later.Region == GameRegion.Unknown || earlier.Region == later.Region) &&
-        (earlier.Ruleset == GameRuleset.Unknown || later.Ruleset == GameRuleset.Unknown || earlier.Ruleset == later.Ruleset);
+        earlier.Ruleset == later.Ruleset && !earlier.IsOnDifferentRealm(later);
 
     // One disappears before the other appears, and the level did not go down.
     static bool Continues(CharacterDetail earlier, CharacterDetail later) =>

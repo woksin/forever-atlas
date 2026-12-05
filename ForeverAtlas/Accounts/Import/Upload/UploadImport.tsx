@@ -9,6 +9,7 @@ import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { accountsText } from '../../accountsText';
+import { CharacterMapping } from '../../../Onboarding/Setup/Mapping/CharacterMapping';
 import { outgoingMailText } from '../../../Inventory/OutgoingMail/outgoingMailText';
 import { pvpText } from '../../../Progression/Pvp/pvpText';
 import { specSnapshotText } from '../../../Characters/Talents/SpecSnapshot/specSnapshotText';
@@ -186,7 +187,11 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
             {phase === 'failed' && <Alert severity='error'>{message}</Alert>}
             {phase === 'done' && <Alert severity='success'>{text.recorded}</Alert>}
             {phase === 'done' && !isPortable && workspaceId && result && (
-                <ImportDiffPanel key={result.export.batchId} workspaceId={workspaceId} batchKey={result.export.batchId} warnings={result.warnings} />
+                <>
+                    <ImportDiffPanel key={result.export.batchId} workspaceId={workspaceId} batchKey={result.export.batchId} warnings={result.warnings} />
+                    <Typography variant='subtitle1' component='h2'>{text.assignRuleset}</Typography>
+                    <CharacterMapping key={workspaceId} workspace={Guid.parse(workspaceId)} />
+                </>
             )}
             {(phase === 'previewed' || phase === 'importing') && result && (
                 <Paper variant='outlined' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>

@@ -20,7 +20,7 @@ public record SetCharacterContext(CharacterId CharacterId, Guid WorkspaceId, Gam
             return ValidationResult.Error("Choose at least one unknown context value.", [nameof(Region), nameof(Ruleset), nameof(Faction)]);
         if (Region is not null && (character.Region != GameRegion.Unknown || Region.Value is not ("US" or "EU" or "KR" or "TW" or "CN" or "OC")))
             return ValidationResult.Error("Choose a supported region for an unknown character region.", [nameof(Region)]);
-        if (Ruleset is not null && (character.Ruleset != GameRuleset.Unknown || Ruleset.Value is not ("PvE" or "PvP" or "RP" or "RP-PvP" or "Hardcore")))
+        if (Ruleset is not null && (character.Ruleset != GameRuleset.Unknown || !GameRuleset.Known.Contains(Ruleset.Value)))
             return ValidationResult.Error("Choose a supported ruleset for an unknown character ruleset.", [nameof(Ruleset)]);
         if (Faction is not null && (character.Faction is "Alliance" or "Horde" || Faction is not ("Alliance" or "Horde")))
             return ValidationResult.Error("Choose a supported faction for an unknown character faction.", [nameof(Faction)]);

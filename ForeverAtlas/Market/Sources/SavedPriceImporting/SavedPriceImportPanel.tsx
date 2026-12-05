@@ -11,6 +11,8 @@ import { useSourcesLabels } from '../useSourcesLabels';
 import { PreviewSavedPrices, SavedPricesPreview } from '../SavedPricePreviewing/SavedPricePreviewing';
 import { ImportSavedPrices } from './SavedPriceImporting';
 import { formatRange } from '../../../Design/evidence';
+import { useTranslation } from '@cratis/arc.react';
+import { onboardingText } from '../../../Onboarding/onboardingText';
 
 interface SavedPriceImportPanelProps {
     sourceId: 'ahdb-scan' | 'auctioneer-classic-era-scan';
@@ -33,6 +35,7 @@ const validationMessage = (outcome: { isAuthorized: boolean; isValid: boolean; v
 export const SavedPriceImportPanel = ({ sourceId, workspaceId }: SavedPriceImportPanelProps) => {
     const { text: sources, format, dateTime: formatDateTime } = useSourcesLabels();
     const text = sources.savedImport;
+    const { mapping: { rulesetLabels } } = useTranslation(onboardingText);
     const drift = useAdapterDriftCheck();
     const [previewCommand] = PreviewSavedPrices.use();
     const [importCommand] = ImportSavedPrices.use();
@@ -151,7 +154,9 @@ export const SavedPriceImportPanel = ({ sourceId, workspaceId }: SavedPriceImpor
                     <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', ...stackedFormSx }}>
                         <TextField label={text.region} value={region} disabled={busy} onChange={event => { setRegion(event.target.value); setConfirmed(false); }} />
                         <TextField label={text.ruleset} value={ruleset} disabled={busy} onChange={event => { setRuleset(event.target.value); setConfirmed(false); }}
-                            helperText={classicEra ? text.rulesetClassic : text.rulesetForever} />
+                            select={!classicEra} helperText={classicEra ? text.rulesetClassic : text.rulesetForever}>
+                            {!classicEra && Object.entries(rulesetLabels).map(([code, label]) => <MenuItem key={code} value={code}>{label}</MenuItem>)}
+                        </TextField>
                         <TextField label={text.house} value={house} disabled={busy} onChange={event => { setHouse(event.target.value); setConfirmed(false); }} />
                     </Box>
                     <FormControlLabel label={text.confirm}

@@ -9,6 +9,7 @@ This is the design for the local account bridge. See [branch status](../STATUS.m
 | `WorkspaceCreated` | `WorkspaceId` | `WorkspaceName Name`, `bool IsDemo` |
 | `AccountExportImported` | `ImportBatchId` | `WorkspaceId`, `BatchKey`, `AccountAlias`, `SourceName`, `SourceVersion`, `long ExportGeneration`, `GameBuild`, `DateTimeOffset ExportedAt`, `int CharacterCount`, `bool IsDemo` |
 | `CharacterObserved` | `CharacterId` | `WorkspaceId`, `ImportBatchId`, `AccountAlias`, `SourceCharacterKey`, `CharacterName`, `string? Class`, `string? Race`, `int? Level`, `string? Faction`, `GameRegion`, `GameRuleset`, `DateTimeOffset ObservedAt`, `bool IsDemo` |
+| `CharacterContextSet` (`character-context-set`) | `CharacterId` | Optional region, ruleset and faction. `SetCharacterContext` records a one-time ruleset assignment while the character's ruleset is `Unknown` ([ADR 0257](../decisions/0257-ruleset-scope.md)). |
 | `InventorySectionObserved` | `CharacterId` | `ImportBatchId`, `InventoryContainer Container`, `SectionCompleteness`, `DateTimeOffset? ObservedAt`, `IEnumerable<ObservedItem> Items` |
 | `RepairQuoteObserved` (`repair-quote-observed`) | `CharacterId` | `ImportBatchId`, `ExportedRepairQuote Quote` (`DateTimeOffset ObservedAt`, `long Copper`) |
 | `CharacterAddonCostObserved` (`character-addon-cost-observed`) | `CharacterId` | `WorkspaceId`, `ImportBatchId`, `ExportedAddonCost Reading`: `ObservedAt`, nullable `MemoryKiB`, `CpuMilliseconds` and `SavedVariablesEstimatedBytes` |

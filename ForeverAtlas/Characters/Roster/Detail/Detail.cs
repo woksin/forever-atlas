@@ -41,13 +41,19 @@ public record CharacterDetail(
     DateTimeOffset? FirstObservedAt = null,
     DateTimeOffset? RetiredAt = null,
     DateTimeOffset? ArchivedAt = null,
-    CharacterId? LinkedInto = null)
+    CharacterId? LinkedInto = null,
+    GameRuleset? ConflictingRuleset = null)
 {
     public CharacterRole[]? Roles { get; init; }
     public ExportedRepairQuote? RepairQuote { get; init; }
     public ProfessionSkillLineSection? ProfessionSkillLines { get; init; }
     public long? GoldReserveCopper { get; init; }
     public DateTimeOffset? GoldReserveSetAt { get; init; }
+
+    internal bool IsOnDifferentRealm(CharacterDetail other) =>
+        ClientBuild?.NormalizedRealm is { } realm && !string.IsNullOrWhiteSpace(realm) &&
+        other.ClientBuild?.NormalizedRealm is { } otherRealm && !string.IsNullOrWhiteSpace(otherRealm) &&
+        !string.Equals(realm, otherRealm, StringComparison.OrdinalIgnoreCase);
 
     public static async Task<CharacterDetail?> CharacterById(CharacterId id, IReadModels rm) =>
         await rm.GetInstanceById<CharacterDetail>(id.Value);
@@ -89,8 +95,8 @@ public record CharacterDetail(
 
     public static CharacterDetail? Reduce(CharacterContextSet mapping, CharacterDetail? current) => current is null ? null : current with
     {
-        Region = mapping.Region ?? current.Region,
-        Ruleset = mapping.Ruleset ?? current.Ruleset,
+        Region = current.Region == GameRegion.Unknown ? mapping.Region ?? current.Region : current.Region,
+        Ruleset = current.Ruleset == GameRuleset.Unknown ? mapping.Ruleset ?? current.Ruleset : current.Ruleset,
         Faction = mapping.Faction ?? current.Faction
     };
 
@@ -127,7 +133,9 @@ public record CharacterDetail(
             Level = observed.Level,
             Faction = string.IsNullOrWhiteSpace(observed.Faction) || observed.Faction == "Unknown" ? current.Faction : observed.Faction,
             Region = observed.Region == GameRegion.Unknown ? current.Region : observed.Region,
-            Ruleset = observed.Ruleset == GameRuleset.Unknown ? current.Ruleset : observed.Ruleset,
+            Ruleset = current.Ruleset == GameRuleset.Unknown ? observed.Ruleset : current.Ruleset,
+            ConflictingRuleset = current.Ruleset != GameRuleset.Unknown && observed.Ruleset != GameRuleset.Unknown && current.Ruleset != observed.Ruleset
+                ? observed.Ruleset : null,
             AccountAlias = routed ? current.AccountAlias : observed.AccountAlias,
             SourceCharacterKey = routed ? current.SourceCharacterKey : observed.SourceCharacterKey,
             LastObservedAt = observed.ObservedAt

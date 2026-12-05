@@ -4,7 +4,7 @@
 import { ReactNode } from 'react';
 import { Link as RouterLink, useParams } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Button, Chip, Paper, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, Paper, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { GuildPointsPanel } from '../../../Agenda/GuildPoints/GuildPointsPanel';
 import { RaidAttendancePanel } from '../../../Agenda/Lockouts/Attendance/RaidAttendancePanel';
@@ -85,6 +85,9 @@ export const CharacterDetailPage = () => {
                                 region: c.region, ruleset: c.ruleset, time: formatRelative(c.lastObservedAt, undefined, format.locale),
                             })}
                         </Typography>
+                        {c.conflictingRuleset && <Alert severity='warning'>
+                            {format.fill(text.rulesetConflict, { observed: c.conflictingRuleset, ruleset: c.ruleset })}
+                        </Alert>}
                         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
                             {[['gear', text.tabGear], ['leveling', text.tabLeveling], ['quests', text.tabQuests], ['reputation', text.tabReputation], ['training', text.tabTraining]].map(([tab, label]) => (
                                 <Button key={tab} size='small' variant='outlined' component={RouterLink} to={`/progression?tab=${tab}&character=${c.id}`}>{label}</Button>
