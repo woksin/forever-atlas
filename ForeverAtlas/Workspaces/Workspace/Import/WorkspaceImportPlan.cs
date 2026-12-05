@@ -1,0 +1,382 @@
+using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Accounts.Import.Importing;
+using ForeverAtlas.Farming;
+using ForeverAtlas.Farming.DropAttempts;
+using ForeverAtlas.Farming.DropAttempts.Defining;
+using ForeverAtlas.Farming.DropAttempts.MarkingObtained;
+using ForeverAtlas.Farming.DropAttempts.RecordingAttempts;
+using ForeverAtlas.Inventory.ItemCatalog.Listing;
+using ForeverAtlas.Inventory.MailRouting;
+using ForeverAtlas.Inventory.MailRouting.Defining;
+using ForeverAtlas.Inventory.Restock;
+using ForeverAtlas.Inventory.Restock.Profile;
+using ForeverAtlas.Market.Deals.Excluding;
+using ForeverAtlas.Market.Deals.Preferences;
+using ForeverAtlas.Market.Deals.Setting;
+using ForeverAtlas.Notifications.Delivery.Preferences;
+using ForeverAtlas.Progression.Gear.GearSets;
+using ForeverAtlas.Progression.Gear.GearSets.Importing;
+using ForeverAtlas.Workspaces.Workspace.Creation;
+using ForeverAtlas.Workspaces.Workspace.Exporting;
+
+namespace ForeverAtlas.Workspaces.Workspace.Import;
+
+/// <summary>What one section of the file contributes to the new workspace.</summary>
+/// <param name="Section">Stable section code, see <see cref="WorkspaceImportSections"/>.</param>
+/// <param name="Restored">Entries that will be recorded.</param>
+/// <param name="Skipped">Entries left out; each one is explained by a warning.</param>
+public record WorkspaceImportSection(string Section, int Restored, int Skipped);
+
+/// <summary>Entries that are valid but cannot be restored in a new workspace.</summary>
+/// <param name="Code">Stable reason code, see <see cref="WorkspaceImportWarnings"/>.</param>
+/// <param name="Count">How many entries the reason applies to.</param>
+public record WorkspaceImportWarning(string Code, int Count);
+
+public static class WorkspaceImportSections
+{
+    public const string Characters = "characters";
+    public const string ItemCatalog = "itemCatalog";
+    public const string WorldBuffTimers = "worldBuffTimers";
+    public const string DropTargets = "dropTargets";
+    public const string GearSets = "gearSets";
+    public const string RestockProfiles = "restockProfiles";
+    public const string MailRoutingRules = "mailRoutingRules";
+    public const string DealPreferences = "dealPreferences";
+    public const string NotificationDelivery = "notificationDelivery";
+}
+
+public static class WorkspaceImportWarnings
+{
+    /// <summary>A gear set list names a character that is not in the file, or that more than one account in the file has.</summary>
+    public const string GearSetsCharacterNotFound = "gearSetsCharacterNotFound";
+
+    /// <summary>A restock profile belongs to a character the file does not identify.</summary>
+    public const string RestockCharacterNotFound = "restockCharacterNotFound";
+
+    /// <summary>A mail routing rule sends to a character the file does not identify.</summary>
+    public const string MailDestinationNotFound = "mailDestinationNotFound";
+
+    /// <summary>A mail routing rule follows a saved production plan; saved plans are not in the file.</summary>
+    public const string MailRuleNeedsSavedPlan = "mailRuleNeedsSavedPlan";
+
+    /// <summary>Hand-counted drop attempts or an obtained mark were kept, without the character the file does not identify.</summary>
+    public const string DropAttemptCharacterNotFound = "dropAttemptCharacterNotFound";
+}
+
+/// <summary>
+/// Everything one workspace export file records in a new workspace, decided before anything is appended (ADR 0136).
+/// The preview and the import build the same plan from the same file, so the preview shows exactly what is committed.
+/// </summary>
+/// <param name="WorkspaceId">The new workspace. It follows from the file, so the same file always names the same workspace.</param>
+/// <param name="Events">Every event of the import, appended together.</param>
+/// <param name="Sections">Counts per section, in file order.</param>
+/// <param name="Warnings">Why entries were left out.</param>
+/// <param name="UnknownSections">Sections of the file this version does not handle.</param>
+public sealed record WorkspaceImportPlan(
+    WorkspaceId WorkspaceId,
+    IReadOnlyList<EventForEventSourceId> Events,
+    WorkspaceImportSection[] Sections,
+    WorkspaceImportWarning[] Warnings,
+    string[] UnknownSections)
+{
+    /// <summary>Most account snapshots and catalog pages one file may hold.</summary>
+    public const int MaxAccountExports = 1024;
+
+    const string Invalid = "is not something Forever Atlas would have exported, so nothing was imported.";
+
+    /// <summary>The workspace a file is imported into. Importing the same file again finds this workspace instead of making another.</summary>
+    /// <param name="fingerprint">The file's fingerprint.</param>
+    public static WorkspaceId WorkspaceFor(string fingerprint) =>
+        new(ObservationIdentifier.For("workspace-import", WorkspaceId.NotSet, fingerprint));
+
+    /// <summary>
+    /// Plans the import. One invalid entry refuses the whole file; an entry that is valid but cannot be mapped to the
+    /// new workspace is left out and counted in a warning.
+    /// </summary>
+    /// <param name="document">The file as read.</param>
+    /// <param name="name">Name of the new workspace.</param>
+    /// <param name="refusal">Why the file was refused, when it was.</param>
+    /// <returns>The plan, or null when the file was refused.</returns>
+    public static WorkspaceImportPlan? Build(WorkspaceImportDocument document, WorkspaceName name, out string? refusal)
+    {
+        var builder = new Builder(WorkspaceFor(document.Fingerprint), document.Export);
+        refusal = builder.Plan(name);
+        return refusal is null
+            ? new WorkspaceImportPlan(builder.Workspace, builder.Events, [.. builder.Sections], [.. builder.Warnings.Select(pair => new WorkspaceImportWarning(pair.Key, pair.Value))], document.UnknownSections)
+            : null;
+    }
+
+    sealed class Builder(WorkspaceId workspace, WorkspaceExport export)
+    {
+        readonly Dictionary<Guid, CharacterId> _characters = [];
+        readonly Dictionary<string, HashSet<CharacterId>> _charactersByKey = new(StringComparer.Ordinal);
+        readonly Dictionary<Guid, WorkspaceItemInfoEntry> _itemInfo = [];
+        readonly HashSet<Guid> _lootWindows = [];
+        readonly HashSet<CharacterId> _present = [];
+        int _items;
+        int _timers;
+
+        public WorkspaceId Workspace => workspace;
+        public List<EventForEventSourceId> Events { get; } = [];
+        public List<WorkspaceImportSection> Sections { get; } = [];
+        public SortedDictionary<string, int> Warnings { get; } = new(StringComparer.Ordinal);
+
+        public string? Plan(WorkspaceName name)
+        {
+            Events.Add(new(workspace, new WorkspaceCreated(name, false)));
+            return AddAccounts() ?? AddIdentities() ?? AddDropTargets() ?? AddGearSets() ?? AddRestockProfiles() ??
+                AddMailRoutingRules() ?? AddDealPreferences() ?? AddNotificationDelivery();
+        }
+
+        // Observed facts go through the account importer unchanged: what it would refuse, the workspace import refuses.
+        string? AddAccounts()
+        {
+            var accounts = export.AccountExports;
+            if (accounts is null || accounts.Length > MaxAccountExports) return $"The account snapshots section {Invalid}";
+            var validator = new ImportAccountExportValidator();
+            var batches = new HashSet<string>(StringComparer.Ordinal);
+            for (var index = 0; index < accounts.Length; index++)
+            {
+                var command = new ImportAccountExport(workspace, accounts[index]);
+                if (!Importable(validator, command) || !batches.Add(command.Export.BatchId)) return $"Account snapshot {index + 1} {Invalid}";
+                AddAccount(command);
+            }
+
+            Sections.Add(new(WorkspaceImportSections.Characters, _present.Count, 0));
+            if (_items > 0) Sections.Add(new(WorkspaceImportSections.ItemCatalog, _items, 0));
+            if (_timers > 0) Sections.Add(new(WorkspaceImportSections.WorldBuffTimers, _timers, 0));
+            return null;
+        }
+
+        static bool Importable(ImportAccountExportValidator validator, ImportAccountExport command) =>
+            command.Export is not null && validator.Validate(command).IsValid && command.Export.AccountAlias.Value is not null &&
+            command.Export.Characters.All(character => character.SourceCharacterKey.Value is not null);
+
+        void AddAccount(ImportAccountExport command)
+        {
+            // The decision the importer would read from the workspace: what earlier snapshots in this file already indexed.
+            foreach (var @event in command.Handle(null, new(true, [.. _itemInfo.Values], [.. _lootWindows])))
+            {
+                Events.Add(@event);
+                Index(@event.Event);
+            }
+
+            _timers += command.Export.WorldBuffTimers?.Events.Count() ?? 0;
+            foreach (var key in command.Export.Characters.Select(character => character.SourceCharacterKey))
+            {
+                var id = CharacterId.For(workspace, command.Export.AccountAlias, key);
+                _present.Add(id);
+                if (!_charactersByKey.TryGetValue(key.Value, out var sameKey)) _charactersByKey[key.Value] = sameKey = [];
+                sameKey.Add(id);
+                // A character first seen without a source key is exported under its old workspace identity.
+                if (Guid.TryParseExact(key.Value, "N", out var oldId)) _characters[oldId] = id;
+            }
+        }
+
+        void Index(object recorded)
+        {
+            switch (recorded)
+            {
+                case WorkspaceItemInfoIndexed indexed:
+                    foreach (var entry in indexed.Items) _itemInfo[entry.Id] = entry;
+                    break;
+                case WorkspaceLootWindowsIndexed windows:
+                    _lootWindows.UnionWith(windows.Ids);
+                    break;
+                case ItemInfoObserved:
+                    _items++;
+                    break;
+            }
+        }
+
+        // Ids in the other sections are the old workspace's. Only characters that are in this file get a new id.
+        string? AddIdentities()
+        {
+            foreach (var identity in export.CharacterIdentities ?? [])
+            {
+                if (identity is not { AccountAlias.Value: not null, CharacterKey.Value: not null } || identity.CharacterId == Guid.Empty)
+                    return $"The character identities section {Invalid}";
+                var id = CharacterId.For(workspace, identity.AccountAlias, identity.CharacterKey);
+                if (_charactersByKey.TryGetValue(identity.CharacterKey.Value, out var known) && known.Contains(id))
+                    _characters[identity.CharacterId] = id;
+            }
+
+            return null;
+        }
+
+        CharacterId? Character(Guid? oldId) => oldId is { } id && _characters.TryGetValue(id, out var mapped) ? mapped : null;
+
+        string? AddDropTargets()
+        {
+            if (export.DropTargets is not { } targets) return null;
+            var seen = new HashSet<Guid>();
+            var validator = new DefineDropTargetValidator();
+            foreach (var target in targets)
+            {
+                if (target is not { Name: not null, ManualAttempts: not null } || target.Id == Guid.Empty || !seen.Add(target.Id))
+                    return $"A drop target {Invalid}";
+                var define = new DefineDropTarget(workspace, target.ItemId, target.Name, target.Basis, target.InstanceName,
+                    target.RouteId is null ? null : new FarmRouteId(target.RouteId), target.Area, target.EstimatedChance, target.CountFrom);
+                if (!validator.Validate(define).IsValid) return $"The drop target \"{Shown(target.Name)}\" {Invalid}";
+                DropTargetId id = ObservationIdentifier.For("imported-drop-target", workspace, target.Id.ToString("N"));
+                Events.AddRange(define.Handle(id).Item2.Select(@event => At(@event, target.DefinedAt)));
+                // An entry is one character's hand count for one day; a later day may hold a correction below zero.
+                const int most = int.MaxValue / 2;
+                if (target.ManualAttempts.Any(attempts => attempts is null || attempts.Count == 0 || attempts.Count is < -most or > most) ||
+                    target.ManualAttempts.Sum(attempts => (long)attempts.Count) is < 0 or > most)
+                    return $"The drop target \"{Shown(target.Name)}\" {Invalid}";
+                Events.AddRange(target.ManualAttempts.Select(attempts =>
+                    new EventForEventSourceId(id, new DropAttemptsRecorded(KnownOrNobody(attempts.CharacterId), attempts.Count)) { Occurred = attempts.At }));
+
+                if (target.ManuallyObtainedAt is { } obtainedAt)
+                    Events.Add(new(id, new DropTargetMarkedObtained(KnownOrNobody(target.ManuallyObtainedBy), obtainedAt)) { Occurred = obtainedAt });
+                else if (target.ManuallyObtainedBy is not null)
+                    return $"The drop target \"{Shown(target.Name)}\" {Invalid}";
+            }
+
+            if (targets.Length > 0) Sections.Add(new(WorkspaceImportSections.DropTargets, targets.Length, 0));
+            return null;
+        }
+
+        // The count and the mark are the player's own and are kept; only who they were for is lost.
+        CharacterId? KnownOrNobody(Guid? oldId)
+        {
+            var mapped = Character(oldId);
+            if (oldId is not null && mapped is null) Warn(WorkspaceImportWarnings.DropAttemptCharacterNotFound);
+            return mapped;
+        }
+
+        string? AddGearSets()
+        {
+            if (export.GearSets is not { } rows) return null;
+            int restored = 0, skipped = 0;
+            foreach (var row in rows)
+            {
+                if (row is not { CharacterKey.Value: not null, Sets: { Length: > 0 and <= GearSetFile.MaxSets } } || !row.Sets.All(ValidGearSet))
+                    return $"The gear sets section {Invalid}";
+                if (!_charactersByKey.TryGetValue(row.CharacterKey.Value, out var owners) || owners.Count != 1)
+                {
+                    skipped += row.Sets.Length;
+                    Warn(WorkspaceImportWarnings.GearSetsCharacterNotFound);
+                    continue;
+                }
+
+                // One observation per addon, as the gear set import records them; a later one replaces that addon's sets.
+                foreach (var source in row.Sets.GroupBy(set => set.Source).OrderBy(group => group.Key))
+                {
+                    Events.Add(new(owners.Single(), new GearSetsObserved(workspace, source.Key, source.Max(set => set.ObservedAt),
+                        [.. source.Select(set => new ObservedGearSet(set.Name, set.Slots))])) { Occurred = source.Max(set => set.ImportedAt) });
+                }
+
+                restored += row.Sets.Length;
+            }
+
+            if (restored + skipped > 0) Sections.Add(new(WorkspaceImportSections.GearSets, restored, skipped));
+            return null;
+        }
+
+        static bool ValidGearSet(GearSet? set) => set is { Name.Length: > 0 and <= GearSetFile.MaxNameLength, Slots.Length: > 0 and <= GearSetFile.HighestSlot + 1 } &&
+            Enum.IsDefined(set.Source) && !set.Name.Any(char.IsControl) &&
+            set.Slots.All(slot => slot is { Slot: >= 0 and <= GearSetFile.HighestSlot, ItemId: null or > 0 }) &&
+            set.Slots.Select(slot => slot.Slot).Distinct().Count() == set.Slots.Length;
+
+        string? AddRestockProfiles()
+        {
+            if (export.RestockProfiles is not { } profiles) return null;
+            int restored = 0, skipped = 0;
+            var validator = new SaveRestockProfileValidator();
+            var seen = new HashSet<Guid>();
+            foreach (var profile in profiles)
+            {
+                if (profile is not { Items: not null } || profile.Items.Any(item => item is null) || !seen.Add(profile.CharacterId))
+                    return $"The restock profiles section {Invalid}";
+                var items = profile.Items.Select(item => new RestockTargetInput(item.ItemId, item.ItemName, item.TargetQuantity, item.Note)).ToArray();
+                // The rows are checked even when the character is unknown, so a bad file is refused, not half read.
+                var owner = Character(profile.CharacterId);
+                if (!validator.Validate(new SaveRestockProfile(workspace, [owner ?? CharacterId.New()], items)).IsValid)
+                    return $"The restock profiles section {Invalid}";
+                if (owner is null)
+                {
+                    skipped++;
+                    Warn(WorkspaceImportWarnings.RestockCharacterNotFound);
+                    continue;
+                }
+
+                Events.Add(new(RestockProfileId.For(workspace, owner), new RestockProfileSaved(workspace, owner, [.. items.Select(item => item.ToTarget())])) { Occurred = profile.SavedAt });
+                restored++;
+            }
+
+            if (restored + skipped > 0) Sections.Add(new(WorkspaceImportSections.RestockProfiles, restored, skipped));
+            return null;
+        }
+
+        string? AddMailRoutingRules()
+        {
+            if (export.MailRoutingRules is not { } rules) return null;
+            if (rules.Length > MailRoutingLimits.MaxRulesPerWorkspace) return $"The mail routing rules section {Invalid}";
+            int restored = 0, skipped = 0;
+            var validator = new DefineMailRoutingRuleValidator();
+            var seen = new HashSet<Guid>();
+            foreach (var rule in rules)
+            {
+                if (rule is null || rule.Id == Guid.Empty || !seen.Add(rule.Id)) return $"A mail routing rule {Invalid}";
+                var destination = Character(rule.DestinationId);
+                var define = new DefineMailRoutingRule(workspace, rule.Name, rule.Match, rule.ItemIds,
+                    rule.PlanId is { } planId ? new Workshop.Production.PlanId(planId) : null, destination ?? CharacterId.New(), rule.KeepOnSource, rule.Priority);
+                if (rule.DestinationId == Guid.Empty || !validator.Validate(define).IsValid)
+                    return $"The mail routing rule \"{Shown(rule.Name)}\" {Invalid}";
+                if (rule.Match == MailRoutingMatch.SavedPlanInputs || destination is null)
+                {
+                    skipped++;
+                    Warn(rule.Match == MailRoutingMatch.SavedPlanInputs
+                        ? WorkspaceImportWarnings.MailRuleNeedsSavedPlan : WorkspaceImportWarnings.MailDestinationNotFound);
+                    continue;
+                }
+
+                MailRoutingRuleId id = ObservationIdentifier.For("imported-mail-routing-rule", workspace, rule.Id.ToString("N"));
+                Events.AddRange(define.Handle(new(MailRoutingLimits.MaxRulesPerWorkspace - restored), id).Item2.Select(@event => At(@event, rule.DefinedAt)));
+                restored++;
+            }
+
+            if (restored + skipped > 0) Sections.Add(new(WorkspaceImportSections.MailRoutingRules, restored, skipped));
+            return null;
+        }
+
+        string? AddDealPreferences()
+        {
+            if (export.DealPreferences is not { } preferences) return null;
+            if (preferences is not { Thresholds: { Kinds: not null } thresholds, ExcludedItemIds: { Length: <= Market.Deals.Preferences.DealPreferences.MaximumExcludedItems } excluded } ||
+                excluded.Any(itemId => itemId <= 0) || excluded.Distinct().Count() != excluded.Length)
+                return $"The deal preferences section {Invalid}";
+            var set = new SetDealThresholds(workspace, thresholds.BelowTypicalPercent, thresholds.MaxScanAgeHours, thresholds.ShowStale,
+                thresholds.MinimumHistorySamples, thresholds.MinimumConfidence, thresholds.MinimumProfitCopper, thresholds.Kinds);
+            if (!new SetDealThresholdsValidator().Validate(set).IsValid) return $"The deal preferences section {Invalid}";
+            var id = DealPreferencesId.For(workspace);
+            Events.Add(set.Handle(id));
+            Events.AddRange(excluded.Select(itemId => new SetDealItemExclusion(workspace, itemId, true).Handle(id)));
+            Sections.Add(new(WorkspaceImportSections.DealPreferences, 1 + excluded.Length, 0));
+            return null;
+        }
+
+        string? AddNotificationDelivery()
+        {
+            if (export.NotificationDelivery is not { } delivery) return null;
+            var set = new SetNotificationDeliveryPreferences(workspace, delivery.QuietEnabled, delivery.StartMinute, delivery.EndMinute,
+                delivery.DaysMask, delivery.GroupingEnabled);
+            if (!new SetNotificationDeliveryPreferencesValidator().Validate(set).IsValid) return $"The notification delivery section {Invalid}";
+            Events.Add(new(workspace, new NotificationDeliveryPreferencesSet(set.QuietEnabled, set.StartMinute, set.EndMinute, set.DaysMask, set.GroupingEnabled)));
+            Sections.Add(new(WorkspaceImportSections.NotificationDelivery, 1, 0));
+            return null;
+        }
+
+        void Warn(string code) => Warnings[code] = Warnings.GetValueOrDefault(code) + 1;
+
+        // Entered text keeps the time it was entered, as the read models show it.
+        static EventForEventSourceId At(EventForEventSourceId @event, DateTimeOffset occurred) =>
+            new(@event.EventSourceId, @event.Event) { Occurred = occurred };
+
+        // Refusals quote the file; keep the quote short and on one line.
+        static string Shown(string? text) =>
+            string.Concat((text ?? string.Empty).Where(character => !char.IsControl(character)).Take(60));
+    }
+}
