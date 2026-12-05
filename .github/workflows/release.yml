@@ -15,8 +15,7 @@ on:
         type: string
         required: true
 
-permissions:
-  contents: read
+permissions: {}
 
 defaults:
   run:
@@ -27,8 +26,11 @@ jobs:
     if: github.event_name == 'push' && !github.event.deleted
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    permissions:
+      contents: read
     outputs:
       tag: ${{ steps.version.outputs.tag }}
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -48,7 +50,10 @@ jobs:
           echo "version=${tag#alpha-v}" >> "$GITHUB_OUTPUT"
       - name: Build and run executable specs
         run: |
-          dotnet build ForeverAtlas.sln -c Release -p:CratisProxiesSkip=true
+          # See docs/operations/release.md for the integration lock-file bootstrap.
+          git ls-files --error-unmatch -- ForeverAtlas{,.Composition,.Connector,.Infrastructure,.Specs}/packages.lock.json >/dev/null
+          dotnet restore ForeverAtlas.sln --locked-mode
+          dotnet build ForeverAtlas.sln -c Release --no-restore -p:CratisProxiesSkip=true
           dotnet ForeverAtlas.Specs/bin/Release/net11.0/ForeverAtlas.Specs.dll
       - name: Build and lint the frontend
         working-directory: ForeverAtlas
@@ -61,8 +66,12 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          dotnet publish ForeverAtlas/ForeverAtlas.csproj -c Release -r linux-x64 --self-contained \
-            -p:PublishProfile=LinuxX64 -p:CratisProxiesSkip=true -p:Version="$VERSION" \
+          git ls-files --error-unmatch -- ForeverAtlas{,.Infrastructure}/packages.linux-x64.lock.json >/dev/null
+          dotnet restore ForeverAtlas/ForeverAtlas.csproj -r linux-x64 --locked-mode \
+            -p:SelfContained=true -p:Configuration=Release -p:PublishProfile=LinuxX64 \
+            -p:AtlasReleaseRid=linux-x64 -p:CratisProxiesSkip=true -p:Version="$VERSION"
+          dotnet publish ForeverAtlas/ForeverAtlas.csproj -c Release -r linux-x64 --self-contained --no-restore \
+            -p:AtlasReleaseRid=linux-x64 -p:PublishProfile=LinuxX64 -p:CratisProxiesSkip=true -p:Version="$VERSION" \
             -o "$PWD/artifacts/publish/linux-x64"
           test -s artifacts/publish/linux-x64/wwwroot/index.html
           docker build --platform linux/amd64 -f packaging/Dockerfile --target app -t "forever-atlas/app:$VERSION" .
@@ -74,17 +83,63 @@ jobs:
           docker save "forever-atlas/app:$VERSION" "forever-atlas/chronicle:$VERSION" \
             | gzip -n > "artifacts/bundle/forever-atlas-images-$VERSION.tar.gz"
           tar -C artifacts/bundle -czf "dist/ForeverAtlas-self-host-linux-x64-$VERSION.tar.gz" .
-      - name: Package the addon and compute release checksums
+      - name: Package and verify the addon
         run: |
           sudo apt-get update
-          sudo apt-get install -y lua5.1 zip
+          sudo apt-get install -y lua5.1 zip unzip
           command -v luac5.1
           bash scripts/package-addon.sh
+          node scripts/verify-addon.mjs dist/ForeverAtlas-[0-9]*.zip
+      - name: Publish the Windows x64 Connector developer preview
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          git ls-files --error-unmatch -- ForeverAtlas.Connector/packages.win-x64.lock.json >/dev/null
+          dotnet restore ForeverAtlas.Connector/ForeverAtlas.Connector.csproj -r win-x64 --locked-mode \
+            -p:SelfContained=true -p:Configuration=Release -p:AtlasReleaseRid=win-x64 -p:Version="$VERSION"
+          publish="$PWD/artifacts/publish/connector-win-x64"
+          dotnet publish ForeverAtlas.Connector/ForeverAtlas.Connector.csproj -c Release -r win-x64 --self-contained --no-restore \
+            -p:AtlasReleaseRid=win-x64 -p:Version="$VERSION" -o "$publish"
+          test -s "$publish/ForeverAtlas.Connector.exe"
+          cp LICENSE "$publish/"
+          archive="$PWD/dist/ForeverAtlasConnector-win-x64-$VERSION.zip"
+          (cd "$publish" && zip -r "$archive" .)
+      - name: Check dependency licenses including release restores
+        run: dotnet run --file scripts/check-dependency-licenses.cs -- ForeverAtlas/node_modules ForeverAtlas*/obj/project.assets.json
+      - name: Generate CycloneDX SBOMs
+        env:
+          SYFT_CHECK_FOR_APP_UPDATE: 'false'
+        run: |
+          tools=$(mktemp -d)
+          trap 'rm -rf -- "$tools"' EXIT
+          archive=syft_1.36.0_linux_amd64.tar.gz
+          checksums=syft_1.36.0_checksums.txt
+          base=https://github.com/anchore/syft/releases/download/v1.36.0
+          download() { curl --fail --silent --show-error --location --retry 3 "$@"; }
+          # Integration must confirm the asset hashes for this pinned tool version before release.
+          release=$(download https://api.github.com/repos/anchore/syft/releases/tags/v1.36.0)
+          digest=$(jq -er --arg name "$checksums" \
+            '.assets[] | select(.name == $name) | .digest | strings | select(test("^sha256:[0-9a-f]{64}$"))' <<< "$release")
+          download --output "$tools/$checksums" "$base/$checksums"
+          printf '%s  %s\n' "${digest#sha256:}" "$tools/$checksums" | sha256sum --check --strict
+          expected=$(awk -v name="$archive" '$2 == name || $2 == "*" name { print $1 }' "$tools/$checksums")
+          [[ "$expected" =~ ^[0-9a-f]{64}$ ]]
+          download --output "$tools/$archive" "$base/$archive"
+          printf '%s  %s\n' "$expected" "$tools/$archive" | sha256sum --check --strict
+          tar -xzf "$tools/$archive" -C "$tools" syft
+          "$tools/syft" scan dir:artifacts/publish --override-default-catalogers dotnet-deps-binary-cataloger \
+            -o cyclonedx-json=dist/ForeverAtlas-dotnet.cdx.json
+          "$tools/syft" scan dir:ForeverAtlas/node_modules --override-default-catalogers javascript-package-cataloger \
+            -o cyclonedx-json=dist/ForeverAtlas-javascript.cdx.json
+          jq -e '.components | length > 0' dist/ForeverAtlas-dotnet.cdx.json >/dev/null
+          jq -e '.components | length > 0' dist/ForeverAtlas-javascript.cdx.json >/dev/null
+      - name: Record release checksums
+        run: |
           cd dist
           {
             printf 'Tag: %s\nCommit: %s\nRun: %s/%s/actions/runs/%s\n' \
               "$GITHUB_REF_NAME" "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
-            printf '%s\n' 'Passed: .NET build and executable specs; frontend build and lint; Lua 5.1 syntax and addon packaging.'
+            printf '%s\n' 'Passed: locked .NET restore, build and executable specs; frontend build and lint; dependency license check; Lua 5.1 syntax, addon packaging and ZIP verification.'
             printf '%s\n' 'Not verified by this workflow: fresh install, backup/restore, browser security, or live Forever client compatibility.'
           } > build-verification.txt
           find . -type f ! -path './SHA256SUMS' -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum -- > SHA256SUMS
@@ -94,8 +149,43 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
-  github-release:
+  attest:
     needs: package
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      attestations: write
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: alpha-assets
+          path: dist
+      - name: Check release asset digests and recover the bundled images archive
+        env:
+          VERSION: ${{ needs.package.outputs.version }}
+        run: |
+          cd dist
+          sha256sum --check --strict SHA256SUMS
+          member="forever-atlas-images-$VERSION.tar.gz"
+          tar --extract --gzip --to-stdout --file "ForeverAtlas-self-host-linux-x64-$VERSION.tar.gz" \
+            "./$member" > "../$member"
+          test -s "../$member"
+      - name: Attest release assets and the bundled images archive
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
+        with:
+          subject-path: |
+            dist/*
+            forever-atlas-images-*.tar.gz
+
+  github-release:
+    needs: [package, attest]
+    if: >-
+      !cancelled() && needs.package.result == 'success' &&
+      (needs.attest.result == 'success' ||
+        (github.event.repository.private == true && needs.attest.result == 'skipped'))
     environment: alpha-release
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -138,6 +228,7 @@ jobs:
             exit 1
           fi
       - name: Fetch the published release addon and verify its checksum
+        id: addon
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -148,9 +239,9 @@ jobs:
             exit 1
           fi
           [[ "$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft)" == false ]]
-          gh release download "$GITHUB_REF_NAME" --pattern 'ForeverAtlas-*.zip' --dir addon
+          gh release download "$GITHUB_REF_NAME" --pattern 'ForeverAtlas-[0-9]*.zip' --dir addon
           cd addon
-          archives=(ForeverAtlas-*.zip)
+          archives=(ForeverAtlas-[0-9]*.zip)
           # Require a name that curl's multipart upload will treat as a literal path.
           [[ "${#archives[@]}" -eq 1 && -s "${archives[0]}" && "${archives[0]}" =~ ^[A-Za-z0-9.-]+$ ]]
           checksum="$(sha256sum < "${archives[0]}")"
@@ -158,9 +249,11 @@ jobs:
             echo '::error::The downloaded addon does not match the approved SHA-256.'
             exit 1
           fi
+          echo "archive=${archives[0]}" >> "$GITHUB_OUTPUT"
       - name: Resolve the tested CurseForge version and upload
         working-directory: addon
         env:
+          ADDON_ARCHIVE: ${{ steps.addon.outputs.archive }}
           CF_API_KEY: ${{ secrets.CF_API_KEY }}
           CF_PROJECT_ID: ${{ vars.CF_PROJECT_ID }}
           CF_GAME_VERSION_TYPE_ID: ${{ vars.CF_GAME_VERSION_TYPE_ID }}
@@ -176,12 +269,11 @@ jobs:
           versions="$(token_header | curl --silent --show-error --fail --max-time 30 --header @- "$base/game/versions")"
           version_id="$(jq -er --arg name "$CF_GAME_VERSION_NAME" --argjson type "$CF_GAME_VERSION_TYPE_ID" \
             '[.[] | select(.name == $name and .gameVersionTypeID == $type) | .id] | select(length == 1) | .[0] | select(type == "number" and . > 0)' <<< "$versions")"
-          archives=(ForeverAtlas-*.zip)
-          [[ "${#archives[@]}" -eq 1 && -s "${archives[0]}" ]]
+          [[ -s "$ADDON_ARCHIVE" ]]
           metadata="$(jq -cn --argjson version "$version_id" --arg tag "$GITHUB_REF_NAME" \
             '{releaseType: "alpha", gameVersions: [$version], changelog: ("See the Forever Atlas GitHub release " + $tag + ".")}')"
           receipt="$(token_header | curl --silent --show-error --fail --max-time 120 --header @- \
-            --form-string "metadata=$metadata" --form "file=@${archives[0]};type=application/zip" \
+            --form-string "metadata=$metadata" --form "file=@$ADDON_ARCHIVE;type=application/zip" \
             "$base/projects/$CF_PROJECT_ID/upload-file")"
           file_id="$(jq -er '.id | select(type == "number" and . > 0)' <<< "$receipt")"
           printf 'CurseForge file ID: %s\n' "$file_id"
