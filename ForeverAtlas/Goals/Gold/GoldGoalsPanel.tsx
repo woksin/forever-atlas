@@ -14,6 +14,8 @@ import { CharacterNames } from '../../Farming/useCharacterNames';
 import { useCommandRunner } from '../../Farming/useCommandRunner';
 import { formatInstant, formatOptionalCopper, formatRate, formatSignedCopper, parseGoldToCopper } from '../../Farming/money';
 import { CloseGoldGoal } from './Closing/Closing';
+import { GoldFeasibilityNote, useGoldFeasibility } from './Feasibility/GoldFeasibility';
+import { GoldGoalFeasibility } from './Feasibility/Feasibility';
 import { GoldGoalStatus } from './GoldGoalStatus';
 import { GoldGoalProgress, GoldGoalsInWorkspace } from './Progress/Progress';
 import { SetGoldGoal } from './Setting/Setting';
@@ -89,7 +91,7 @@ const MeasuredFarmPace = ({ farmEstimate, paceWindowDays }: Pick<GoldGoalProgres
     );
 };
 
-const GoalRow = ({ goal, characters, busy, onEdit, onClose }: { goal: GoldGoalProgress; characters: CharacterNames; busy: boolean; onEdit: () => void; onClose: () => void }) => {
+const GoalRow = ({ goal, feasibility, characters, busy, onEdit, onClose }: { goal: GoldGoalProgress; feasibility?: GoldGoalFeasibility; characters: CharacterNames; busy: boolean; onEdit: () => void; onClose: () => void }) => {
     const { gold: text } = useTranslation(goalsText);
     const { evidence } = useTranslation(designText);
     const format = useMessageFormat();
@@ -131,6 +133,7 @@ const GoalRow = ({ goal, characters, busy, onEdit, onClose }: { goal: GoldGoalPr
                     {goal.requiredCopperPerHour !== undefined && goal.requiredCopperPerHour !== null && format.fill(text.needsPerHour, { rate: formatRate(goal.requiredCopperPerHour, undefined, locale), minutes: goal.dailyMinutes ?? '' })}
                 </Typography>
             )}
+            {feasibility && <GoldFeasibilityNote feasibility={feasibility} />}
             <Box sx={{ display: 'flex', gap: 1 }}>
                 <Button size='small' disabled={busy} onClick={onEdit} aria-label={format.fill(text.editLabel, { name: goal.name })}>{text.edit}</Button>
                 <Button size='small' disabled={busy} onClick={onClose} aria-label={format.fill(text.stopLabel, { name: goal.name })}>{text.stopTracking}</Button>
@@ -154,6 +157,8 @@ export const GoldGoalsPanel = ({ workspaceId, characters }: { workspaceId: strin
     const [draft, setDraft] = useState<Draft>(emptyDraft);
     const overview = result.data?.[0];
     const goals = overview?.goals ?? [];
+    // Asked again when a goal, its observed gold or its counted cash flows change, and on the overview's re-evaluation.
+    const feasibility = useGoldFeasibility(workspaceId, JSON.stringify([overview?.evaluatedAt, goals.map(goal => [goal.goalId.toString(), goal.targetCopper, goal.characterId?.toString(), goal.deadline, goal.observedCopper, goal.paceCashFlows, goal.paceCopperPerDay, goal.farmEstimate?.sessionCount])]));
 
     const targetCopper = parseGoldToCopper(draft.target);
     const windowDays = Number(draft.paceWindowDays);
@@ -214,7 +219,7 @@ export const GoldGoalsPanel = ({ workspaceId, characters }: { workspaceId: strin
                             ? <Typography color='text.secondary'>{text.noGoals}</Typography>
                             : (
                                 <Box component='ul' sx={{ m: 0, p: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
-                                    {goals.map(goal => <GoalRow key={goal.goalId.toString()} goal={goal} characters={characters} busy={runner.busy} onEdit={() => edit(goal)} onClose={() => close(goal)} />)}
+                                    {goals.map(goal => <GoalRow key={goal.goalId.toString()} goal={goal} feasibility={feasibility.get(goal.goalId.toString())} characters={characters} busy={runner.busy} onEdit={() => edit(goal)} onClose={() => close(goal)} />)}
                                 </Box>
                             )}
                     </>

@@ -10,6 +10,8 @@ import { useCharacterNames } from '../../Farming/useCharacterNames';
 import { useCommandRunner } from '../../Farming/useCommandRunner';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
+import { useGoldFeasibility } from '../Gold/Feasibility/GoldFeasibility';
+import { GoalMeasure } from './GoalMeasure';
 import { ArchiveAccountGoal } from './Archiving/Archiving';
 import { MarkAccountGoalCompletion } from './Completing/Completing';
 import { GoalTreeInWorkspace } from './Overview/Overview';
@@ -34,6 +36,10 @@ const GoalTree = ({ workspaceId }: { workspaceId: string }) => {
     const overview = result.data?.[0];
     const goals = overview?.goals ?? [];
     const roots = goals.filter(goal => !goal.parentId);
+    // Asked again when a linked gold goal or its observed gold changes; the detail on Ledger carries the evidence.
+    const goldFeasibility = useGoldFeasibility(workspaceId, JSON.stringify(goals
+        .filter(goal => goal.target.measure === GoalMeasure.gold)
+        .map(goal => [goal.target.goldGoalId?.toString(), goal.observed, goal.required, goal.deadline])));
 
     const open = (next: GoalFormMode) => {
         setMode(next);
@@ -72,7 +78,7 @@ const GoalTree = ({ workspaceId }: { workspaceId: string }) => {
                     </Typography>
                 </Box>
                 <Box component='ul' aria-label={text.treeLabel} sx={{ m: 0, p: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    {roots.map(goal => <GoalNode key={goal.goalId.toString()} goal={goal} goals={goals} characters={characters} workspaceId={workspaceId} actions={actions} />)}
+                    {roots.map(goal => <GoalNode key={goal.goalId.toString()} goal={goal} goals={goals} characters={characters} workspaceId={workspaceId} actions={actions} goldFeasibility={goldFeasibility} />)}
                 </Box>
             </QueryState>
             {runner.error && <Alert severity='error'>{runner.error}</Alert>}
