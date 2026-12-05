@@ -56,6 +56,8 @@ The [cached Targets export](integrations/addon-targets-v1.md) adds **Send to add
 
 Classic talent snapshots flow from the [addon SavedVariables export](integrations/addon-savedvariables-v1.md) to the character hub and data coverage matrix. Unknown points stay unknown and ranks are never inferred. Build, import, and live-client verification are pending.
 
+The [addon storage-budget audit](integrations/addon-storage-budget.md) documents observer bounds and cache limits. **Settings → Data** counts local records on entry and offers confirmed age pruning and per-section clearing without resetting import identities or affecting installed caches. The item writer enforces its existing cap on the next write to an oversized inherited catalog. Live dialog, import replay and login/reload measurements are pending.
+
 ### Observed item catalog
 
 The [item-info section](integrations/addon-savedvariables-v1.md#observed-item-information-section-version-2) captures bounded `GetItemInfo` results for item IDs already exported by the addon. Account imports retain the newest observation per item ID in the workspace. Inventory, Farming bag gains, Raid prep and Market ID-only labels can use the observed name and quality colour; missing names fall back to `Item #id` where no other label is available. Synthetic fixtures and profession recipes are unchanged. Client API behavior, import/replay and generated proxies have not been verified. Vendor sell copper is retained as metadata only; a distinct workspace-scoped vendor-floor quote would need a pricing contract that does not treat it as a market ask or reference price.

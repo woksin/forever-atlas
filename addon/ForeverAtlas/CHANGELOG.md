@@ -16,6 +16,7 @@
 
 - Added the Shopping tab for cached Workshop lists, with remaining quantities adjusted for net gains in the current character's bags and a manual-shopping highlight when the auction house is open. No auction queries or purchases are made.
 - Added the Agenda tab for a separate, character-matched cached export of upcoming dates, with client-local times, generation time and recorded provenance. Added an optional login count for the next 24 hours (off by default).
+- Added **Settings → Data** with approximate observation counts, confirmed 7-, 30- or 90-day pruning, and per-section local clearing. Import IDs, generated caches and active farm sessions are preserved. An oversized inherited item catalog now returns to the existing 512-row cap on its next write. Live Forever behavior is unverified.
 - Expanded the optional `talents` section to include observed Classic talent tabs, ranks, points spent per tab and unspent points where the client exposes them. No loadout or build is inferred; live Forever behavior is unverified.
 
 - Equipment snapshots now include confirmed empty slots and optional per-slot durability, raw enchant ID and item level when supported by the client. Equipment changes, durability updates and closing a merchant refresh the snapshot through the throttled observer queue. No repair costs or enchant rules are inferred; not verified in the live Forever client.

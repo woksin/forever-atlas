@@ -1,0 +1,227 @@
+local _, ns = ...
+
+local function tableValue(value) return ns.Value(value, "table") end
+
+function ns.ObservationIsOlder(value, cutoff)
+    local at = ns.Integer(value, 1, 253402300799)
+    return at ~= nil and at < cutoff
+end
+
+local function list(value) return tableValue(value) or {} end
+
+local function fields(...)
+    local keys = { ... }
+    return function(section)
+        local count = 0
+        for _, key in ipairs(keys) do count = count + #list(section[key]) end
+        return count
+    end
+end
+
+local function nested(parent, child, grandchildren)
+    return function(section)
+        local rows = list(section[parent])
+        local count = #rows
+        for _, row in ipairs(rows) do
+            local children = list(list(row)[child])
+            count = count + #children
+            if grandchildren then
+                for _, entry in ipairs(children) do count = count + #list(list(entry)[grandchildren]) end
+            end
+        end
+        return count
+    end
+end
+
+local function progressionCount(section)
+    return (tableValue(section.legacyPoints) and 1 or 0) + (tableValue(section.wellRested) and 1 or 0)
+        + #list(list(section.challenges).rows) + #list(list(section.libraryBooks).rows)
+end
+
+local function mapCount(rows)
+    local count = 0
+    for _ in pairs(list(rows)) do count = count + 1 end
+    return count
+end
+
+local sectionOrder = {
+    "bags", "bank", "equipment", "money", "currencies", "stats", "talents", "professions", "recipes", "mail",
+    "auctionMail", "auctions", "lockouts", "worldBuffs", "instanceEntries", "playedTime", "quests", "reputation",
+    "foreverProgression", "mounts", "clientBuild",
+}
+local countsBySection = {
+    bags = fields("items"), bank = fields("items"), equipment = fields("slots", "emptySlots"),
+    currencies = fields("currencies"), talents = nested("tabs", "talents"), professions = fields("skills"),
+    recipes = nested("books", "recipes", "reagents"), mail = fields("items", "mails"), auctionMail = fields("records"),
+    auctions = fields("listings"), lockouts = fields("instances"), worldBuffs = fields("buffs"),
+    instanceEntries = fields("entries"), playedTime = fields("snapshots"), quests = fields("active", "activeNames", "completed"),
+    reputation = fields("factions", "standings"), foreverProgression = progressionCount, mounts = fields("ownedMountJournalIds"),
+}
+local rootOrder = { "items", "lootLog", "journal", "sessions" }
+
+function ns.StorageCounts()
+    local db, counts, present = ns.db, {}, {}
+    if not db then return counts, present end
+    counts.identity = mapCount(db.characters)
+    counts.items = mapCount(list(db.items).byId)
+    counts.lootLog = ns.Integer(list(db.lootLog).rows, 0) or mapCount(list(db.lootLog).windows)
+    counts.journal, counts.sessions = #list(db.journal), #list(db.sessions)
+    counts.activeSession = tableValue(db.activeSession) and 1 or 0
+    for _, name in ipairs(rootOrder) do present[name] = counts[name] > 0 end
+    present.items = db.items ~= nil
+    for _, character in pairs(db.characters) do
+        for _, name in ipairs(sectionOrder) do
+            local section = tableValue(list(list(character).sections)[name])
+            if section then
+                local count = countsBySection[name]
+                local entries = count and count(section) or 1
+                counts[name] = (counts[name] or 0) + entries
+                if name ~= "playedTime" or entries > 0 then present[name] = true end
+            end
+        end
+    end
+    return counts, present
+end
+
+local function retain(rows, cutoff, field)
+    local kept, changed = {}, false
+    for _, row in ipairs(rows) do
+        if ns.ObservationIsOlder(list(row)[field], cutoff) then
+            changed = true
+        else
+            kept[#kept + 1] = row
+        end
+    end
+    if changed then return kept end
+end
+
+local function copy(section)
+    local result = {}
+    for key, value in pairs(section) do result[key] = value end
+    return result
+end
+
+local logFields = { instanceEntries = { "entries", "enteredAtServer", "enteredAtUtc" },
+    playedTime = { "snapshots", "at" }, recipes = { "books", "observedAt" }, auctionMail = { "records", "firstSeenAt" } }
+
+local function pruneRows(name, section, cutoff, now)
+    local fields = logFields[name]
+    local rows = list(section[fields[1]])
+    local kept = {}
+    for _, row in ipairs(rows) do
+        local entry = list(row)
+        local at = entry[fields[2]] or (fields[3] and entry[fields[3]])
+        -- Keep still-matchable invoices for replay deduplication. The expiry estimate can drift slightly.
+        local canRemove = name ~= "auctionMail" or ns.InvoiceExpired(entry.expiresAt, now)
+        if not canRemove or not ns.ObservationIsOlder(at, cutoff) then kept[#kept + 1] = row end
+    end
+    if #kept == #rows then return false end
+    if #kept == 0 and name ~= "playedTime" then return true end
+    local replacement = copy(section)
+    replacement[fields[1]] = kept
+    return true, replacement
+end
+
+local function pruneQuests(section, cutoff)
+    local active = ns.ObservationIsOlder(section.activeObservedAt, cutoff)
+    local completed = ns.ObservationIsOlder(section.completedObservedAt, cutoff)
+    if not (active or completed) then return false end
+    local replacement = copy(section)
+    if active then replacement.active, replacement.activeNames, replacement.activeObservedAt = nil, nil, nil end
+    if completed then replacement.completed, replacement.completedObservedAt = nil, nil end
+    if replacement.active or replacement.completed then return true, replacement end
+    return true
+end
+
+local progressionFields = { "legacyPoints", "wellRested", "challenges", "libraryBooks" }
+local function pruneProgression(section, cutoff)
+    local replacement, changed, kept = copy(section), false, false
+    for _, key in ipairs(progressionFields) do
+        if ns.ObservationIsOlder(list(section[key]).observedAt, cutoff) then
+            replacement[key], changed = nil, true
+        elseif replacement[key] then
+            kept = true
+        end
+    end
+    return changed, kept and replacement or nil
+end
+
+local function removeSection(name, section, cutoff, now)
+    if not cutoff then
+        if name ~= "playedTime" then return true end
+        if section.version ~= 1 or #list(section.snapshots) == 0 then return false end
+        local replacement = copy(section)
+        replacement.snapshots = {} -- Keep the per-character high-water mark even after clearing all rows.
+        return true, replacement
+    end
+    if (name == "playedTime" or name == "instanceEntries" or name == "foreverProgression") and section.version ~= 1 then return false end
+    if name == "recipes" and section.version ~= nil and section.version ~= 1 and section.version ~= 2 then return false end
+    if logFields[name] then return pruneRows(name, section, cutoff, now) end
+    if name == "quests" then return pruneQuests(section, cutoff) end
+    if name == "foreverProgression" then return pruneProgression(section, cutoff) end
+    return ns.ObservationIsOlder(section.observedAt, cutoff)
+end
+
+local function removeCharacterSections(name, cutoff, now)
+    local changed = false
+    for key, character in pairs(ns.db.characters) do
+        local section = tableValue(list(list(character).sections)[name])
+        if section then
+            local removed, replacement = removeSection(name, section, cutoff, now)
+            if removed then
+                if not cutoff and name == "auctionMail" then ns.RememberClearedInvoices(key, section, now) end
+                ns.ShrinkStoredSection(key, name, replacement)
+                changed = true
+                if key == ns.characterKey and name == "quests" then ns.InvalidateQuestHistory() end
+            end
+        end
+    end
+    return changed
+end
+
+local function removeRoot(name, cutoff)
+    if name == "items" then return ns.RemoveItemObservations(cutoff) end
+    if name == "lootLog" then return ns.RemoveLootObservations(cutoff) end
+    local rows = list(ns.db[name])
+    if #rows == 0 then return false end
+    local kept = not cutoff and {} or retain(rows, cutoff, name == "journal" and "at" or "endedAt")
+    if not kept then return false end
+    ns.db[name] = kept -- The journal's device sequence and any active farm session are separate.
+    return true
+end
+
+ns.StorageSections, ns.StorageRootSections = sectionOrder, rootOrder
+local pruneDays = { [7] = true, [30] = true, [90] = true }
+
+-- Only this fixed allowlist can be changed. No imports, file writes, generated cache access, or fresh captures.
+function ns.CleanStorage(name, days)
+    if not ns.db or ns.db ~= ForeverAtlasDB or ns.InCombat() then return end
+    local now = ns.Now()
+    if not now then return end
+    local changed = false
+    if days then
+        if not pruneDays[days] then return end
+        local cutoff = now - days * 86400
+        for _, section in ipairs(sectionOrder) do
+            if removeCharacterSections(section, cutoff, now) then changed = true end
+        end
+        for _, section in ipairs(rootOrder) do
+            if removeRoot(section, cutoff) then changed = true end
+        end
+    else
+        for _, section in ipairs(sectionOrder) do
+            if section == name then
+                changed = removeCharacterSections(name, nil, now)
+                break
+            end
+        end
+        for _, section in ipairs(rootOrder) do
+            if section == name then
+                changed = removeRoot(name)
+                break
+            end
+        end
+    end
+    if changed then ns.Touch() end
+    return changed
+end

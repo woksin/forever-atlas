@@ -47,6 +47,45 @@ local function fingerprint(row)
         row.bidCopper, row.buyoutCopper or 0, row.depositCopper or 0, row.feeCopper or 0)
 end
 
+function ns.InvoiceExpired(expiresAt, now)
+    return ns.ObservationIsOlder(expiresAt, now - sameMailSeconds)
+end
+
+local function canRemember(row, now)
+    return type(row) == "table" and ns.Plain(row.id, 128) and ns.Integer(row.expiresAt, 1, 253402300799)
+        and not ns.InvoiceExpired(row.expiresAt, now)
+end
+
+local function clearedInvoices(key, now)
+    local byCharacter = ns.Value(ns.db.settings.clearedAuctionInvoices, "table")
+    local old = byCharacter and ns.Value(byCharacter[key], "table")
+    local retained = {}
+    if not old then return retained end
+    for i = math.max(1, #old - maxRecords + 1), #old do
+        if canRemember(old[i], now) then retained[#retained + 1] = old[i] end
+    end
+    if #retained ~= #old then
+        byCharacter[key] = #retained > 0 and retained or nil
+        ns.Touch()
+    end
+    return retained
+end
+
+function ns.RememberClearedInvoices(key, section, now)
+    local retained = clearedInvoices(key, now)
+    for _, row in ipairs(ns.Value(section.records, "table") or {}) do
+        if canRemember(row, now) then
+            retained[#retained + 1] = { id = row.id, expiresAt = row.expiresAt }
+        end
+    end
+    while #retained > maxRecords do table.remove(retained, 1) end
+    if #retained > 0 then
+        local settings = ns.db.settings
+        settings.clearedAuctionInvoices = ns.Value(settings.clearedAuctionInvoices, "table") or {}
+        settings.clearedAuctionInvoices[key] = retained
+    end
+end
+
 local function capture()
     if not open or not ready or not ns.capabilities.auctionInvoices or not ns.character then return end
     local now = ns.Now()
@@ -61,13 +100,15 @@ local function capture()
             used[row.id] = true
         end
     end
-    local known = #records
+    -- Suppress recently cleared invoices still visible in the inbox without re-exporting their records.
+    local known, cleared = #records, clearedInvoices(ns.characterKey, now)
+    for _, row in ipairs(cleared) do used[row.id] = true end
     for mail = 1, math.min(visible, 100) do
         local row, expiresAt = readInvoice(mail), expiry(mail, now)
         if row and expiresAt then
             local prefix, seen = fingerprint(row), false
-            for index = 1, known do
-                local old = records[index]
+            for index = 1, known + #cleared do
+                local old = index <= known and records[index] or cleared[index - known]
                 if not claimed[index] and old.id:sub(1, #prefix) == prefix and math.abs(old.expiresAt - expiresAt) <= sameMailSeconds then
                     claimed[index], seen = true, true
                     break

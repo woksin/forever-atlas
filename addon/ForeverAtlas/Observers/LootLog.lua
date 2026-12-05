@@ -93,15 +93,47 @@ local function size(window)
     return rows
 end
 
+local function validLog(log)
+    return type(log) == "table" and log.version == version and type(log.windows) == "table"
+        and ns.Integer(log.nextIndex, 0, 9007199254740990) and ns.Integer(log.first, 0, log.nextIndex)
+        and log.nextIndex - log.first <= capacity and ns.Integer(log.rows, 0, capacity)
+end
+
+function ns.RemoveLootObservations(cutoff)
+    local log = ns.db.lootLog
+    if not validLog(log) then return false end
+    if not cutoff then
+        local changed = next(log.windows) ~= nil
+        pending = nil
+        log.windows, log.first, log.rows = {}, log.nextIndex, 0
+        return changed
+    end
+
+    local retained, rows = {}, 0
+    for index = log.first, log.nextIndex - 1 do
+        local window = log.windows[index % capacity + 1]
+        if type(window) ~= "table" then return false end
+        if not ns.ObservationIsOlder(window.observedAt, cutoff) then
+            local ok, count = pcall(size, window)
+            if not ok or count > maximumWindowRows then return false end
+            retained[#retained + 1], rows = window, rows + count
+        end
+    end
+    if #retained == log.nextIndex - log.first or rows > capacity then return false end
+    -- Compact in capture order without moving the high-water mark or changing a recordId.
+    local first, windows = log.nextIndex - #retained, {}
+    for i, window in ipairs(retained) do windows[(first + i - 1) % capacity + 1] = window end
+    log.windows, log.first, log.rows = windows, first, rows
+    return true
+end
+
 local function store(window)
     local log = ns.db.lootLog
     if log == nil then
         log = { version = version, windows = {}, first = 0, nextIndex = 0, rows = 0 }
         ns.db.lootLog = log
     end
-    if type(log) ~= "table" or log.version ~= version or type(log.windows) ~= "table"
-        or not ns.Integer(log.nextIndex, 0, 9007199254740990) or not ns.Integer(log.first, 0, log.nextIndex)
-        or log.nextIndex - log.first > capacity or not ns.Integer(log.rows, 0, capacity) then return end
+    if not validLog(log) then return end
     local rows = size(window)
     while log.rows + rows > capacity and log.first < log.nextIndex do
         local index = log.first % capacity + 1
