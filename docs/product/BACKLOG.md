@@ -392,7 +392,7 @@ Source: scout research of popular Classic/Forever addons (UnitScan Hardcore, Jou
 | B-468 | [P2, M] Instance run recap: one card per instance run (entry to exit) with duration, encounters seen out of combat, deaths, repair quote, gold and loot. **Source implemented; live evidence unverified** ([ADR 0271](../decisions/0271-addon-batch-8.md)). | M7 | §11.13 | B-314, B-415, B-408 |
 | B-469 | [P2, M] Rare and elite sighting log: rare/elite NPCs seen out of combat (target/mouseover), last seen time and zone text per character; respawn windows only from the player's own kill observations; no third-party elite lists. **Sightings implemented in source; respawn windows blocked on own-kill evidence** ([ADR 0271](../decisions/0271-addon-batch-8.md)). | M7 | §11.12 | Forever API probe |
 | B-470 | [P3, S/M] Hunter pet roster per hunter alt: stable and active pet (family, level, loyalty/happiness when reported). **Source implemented; live APIs unverified** ([ADR 0271](../decisions/0271-addon-batch-8.md)). | M7 | §11.12 | Forever API probe |
-| B-471 | [P3, S] Talent build compare across alts with "changed since" marker (extends B-413). | M7 | §11.12 | B-413 |
+| B-471 | [P3, S] Talent build compare across alts with "changed since" marker (extends B-413). **Source implemented** ([ADR 0271](../decisions/0271-addon-batch-8.md)). | M7 | §11.12 | B-413 |
 | B-472 | [P3, S] Observed disenchant yield per item and enchanter alt (extends B-439). | M3 | §11.7 | B-439 |
 
 Non-negotiables carried from the spec: no automated buying/posting/cancelling, no price-floor defence or cornering features, no fabricated data, provider rights applied before persistence, all money math server-side in integer copper.

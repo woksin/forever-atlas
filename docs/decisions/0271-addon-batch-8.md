@@ -15,3 +15,7 @@ Record the client's name, classification and zone at throttled, out-of-combat ta
 ## B-470: Hunter pets
 
 Observe stable contents only in the opened stable and the active pet only at relevant pet/login events, for hunters and out of combat. Feature-detect Mainline and legacy readers; unsupported shapes are unknown, and loyalty/happiness are optional. The app labels the dated stable and active readings as last observed, not live. Keep them separate so reopening the stable or dismissing a pet cannot manufacture a pet change.
+
+## B-471: Alt build comparison
+
+Use existing B-413 active-spec name, tree-point vector, and distinct reading time. The marker is relative to the prior distinct reading in this workspace. Identical or older snapshots do not advance it. Characters with no reading or no earlier comparison remain visible. A new workspace imported from a portable file has its last distinct build but not local comparison history; do not manufacture a prior observation. No new SavedVariables fields or events.
