@@ -33,6 +33,8 @@ import { WorkspaceExportDownload } from '../Workspaces/Workspace/Exporting/Works
 import { settingsText } from './settingsText';
 import { dataQualityPath } from './DataQuality/DataQualityContext';
 import { dataQualityText } from './DataQuality/dataQualityText';
+import { TourSettings } from '../Tour/TourSettings';
+import { tourText } from '../Tour/tourText';
 import { BackupInstructions } from './Backups/BackupInstructions';
 
 const Section = ({ title, id, children }: { title: string; id?: string; children: ReactNode }) => {
@@ -50,6 +52,7 @@ export const SettingsPage = () => {
     const { mode, toggle } = useThemeMode();
     const display = useTranslation(displayText);
     const { page } = useTranslation(settingsText);
+    const { settings: tour } = useTranslation(tourText);
     const { title: dataQualityTitle } = useTranslation(dataQualityText);
     const workspaceId = selected?.id.toString();
     const { hash } = useLocation();
@@ -136,6 +139,9 @@ export const SettingsPage = () => {
             </Section>
             <Section title={page.theme}>
                 <Box><Button variant='outlined' onClick={toggle}>{mode === ThemeMode.Light ? page.switchToDark : page.switchToLight}</Button></Box>
+            </Section>
+            <Section title={tour.heading} id='tour'>
+                <TourSettings />
             </Section>
             <Section title={page.accessibility}>
                 <Typography color='text.secondary'>{page.accessibilityIntro}</Typography>

@@ -7,6 +7,7 @@ import { Box, Drawer, useMediaQuery } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { Outlet } from 'react-router-dom';
 import { atlasLayout } from '../Design/tokens';
+import { GuidedTour } from '../Tour/GuidedTour';
 import { BrowserNotifications } from '../Notifications/BrowserNotifications';
 import { VisitProvider } from '../Today/SinceLastVisit/VisitProvider';
 import { BottomNavigation } from './BottomNavigation';
@@ -57,6 +58,7 @@ const ShellContent = ({ workspaceSelector, workspaceContext, demoBadge }: AppShe
                     </BrowserNotifications>
                 </Box>
             </Box>
+            <GuidedTour />
             {narrow && <BottomNavigation onMore={() => setDrawerOpen(true)} moreOpen={drawerOpen} />}
         </Box>
     );
