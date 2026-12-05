@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "description": "Synthetic analytic test vectors. All money amounts integer copper; exact decimal fee arithmetic for scenarios, not verified game-specific fee rounding. No live market data.",
+  "prefixBook": {
+    "market": "fixture.eu.pvp.horde",
+    "item": "fixture-potion-A",
+    "coverage": "Complete",
+    "executionMode": "DivisibleUnits",
+    "levels": [
+      {"unitCopper": 8000, "quantity": 10},
+      {"unitCopper": 8500, "quantity": 15},
+      {"unitCopper": 9000, "quantity": 15},
+      {"unitCopper": 15000, "quantity": 25},
+      {"unitCopper": 15500, "quantity": 20}
+    ],
+    "cases": [
+      {"id": "MR01", "prefixLevels": 3, "expected": {"quantity": 40, "costCopper": 342500, "nextAskCopper": 15000, "averageUnitCopper": 8562.5}},
+      {"id": "MR07", "prefixLevels": 5, "expected": {"quantity": 85, "costCopper": 1027500, "nextAskCopper": null, "rankedPurchaseAllowed": false}}
+    ]
+  },
+  "scenario": {
+    "quantity": 40,
+    "acquisitionCopper": 342500,
+    "targetCopper": 14900,
+    "fallbackGrossCopper": 8000,
+    "feeBasisPoints": 500,
+    "lostDepositCopper": 0,
+    "openDepositCopper": 0,
+    "expectedMinimumTargetUnits": 6,
+    "expectedBreakEvenTargetCopperCeilingBeforeGameRounding": 9014,
+    "cases": [
+      {"id": "MR02", "targetUnits": 40, "expected": {"saleNetCopper": 566200, "residualCopper": 0, "cashDeltaCopper": 223700, "economicGainCopper": 223700}},
+      {"id": "MR03", "targetUnits": 0, "expected": {"saleNetCopper": 0, "residualCopper": 304000, "cashDeltaCopper": -342500, "economicGainCopper": -38500}},
+      {"id": "MR04", "targetUnits": 12, "expected": {"saleNetCopper": 169860, "residualCopper": 212800, "cashDeltaCopper": -172640, "economicGainCopper": 40160}},
+      {"id": "optimistic", "targetUnits": 30, "expected": {"saleNetCopper": 424650, "residualCopper": 76000, "cashDeltaCopper": 82150, "economicGainCopper": 158150}},
+      {"id": "MR20", "targetUnits": 40, "overrideFeeBasisPoints": 1500, "expected": {"saleNetCopper": 506600, "residualCopper": 0, "cashDeltaCopper": 164100, "economicGainCopper": 164100}},
+      {"id": "MR21", "targetUnits": 12, "overrideLostDepositCopper": 2000, "overrideOpenDepositCopper": 1000, "expected": {"saleNetCopper": 169860, "residualCopper": 212800, "cashDeltaCopper": -175640, "economicGainCopper": 38160}}
+    ]
+  },
+  "wholeLot": {"id": "MR06", "neededUnits": 7, "lots": [{"id": "A", "quantity": 20, "totalBuyoutCopper": 200}, {"id": "B", "quantity": 7, "totalBuyoutCopper": 77}], "expectedMinCostCover": {"lots": ["B"], "quantity": 7, "costCopper": 77}},
+  "budget": {"id": "MR09", "liquidCopper": 1500000, "protectedCashFloorCopper": 500000, "reserveBasisPoints": 3500, "knownProgressionCostsCopper": 0, "existingReservationsCopper": 0, "positionCapBasisPointsOfAvailable": 1500, "aggregateCapBasisPointsOfAvailable": 4000, "expected": {"protectedCopper": 525000, "availableCopper": 975000, "positionCapCopper": 146250, "aggregateCapCopper": 390000, "prefixCostCopper": 342500, "prefixAllowed": false}},
+  "episode": {"id": "MR13", "referenceCopper": 10000, "previousAskCopper": 10000, "currentAskCopper": 15000, "previousCheapDepth": 40, "currentCheapDepth": 10, "completeComparableBooks": true, "intervalMinutes": 60, "expectedSignal": "PossibleResetOrSupplyShock", "expectedPriceJumpPercent": 50, "expectedCheapDepthDropPercent": 75, "confirmedSales": null, "intent": null},
+  "craftAlternative": {"id": "MR16", "ownedInputOpportunityCopper": 6500, "cashInputCopper": 500, "targetCopper": 14900, "feeBasisPoints": 500, "expected": {"cashCostCopper": 500, "economicCostCopper": 7000, "netRevenueCopper": 14155, "economicGainIfSoldCopper": 7155}},
+  "heuristicDemand": {"horizonHours": 24, "positionUnits": 40, "eligibleDemand": 200, "competitorAhead": 40, "refill": 40, "shareBasisPoints": 1000, "expectedSellableUnits": 12},
+  "unknownCases": [
+    {"id": "MR12", "coverage": "SummaryOnly", "expected": "DepthUnavailable"},
+    {"id": "MR14", "coverage": "Partial", "expected": "InsufficientEvidence"},
+    {"id": "MR23", "freshness": "Expired", "expected": "NeedsRefresh"},
+    {"id": "MR33", "demand": null, "expected": "ScenarioOnly"}
+  ]
+}

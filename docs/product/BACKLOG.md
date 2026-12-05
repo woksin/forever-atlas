@@ -367,6 +367,21 @@ Source: a third pass over the [WoW Forever Addons](https://wowforeveraddons.com/
 4. Implementable now against fixtures, with no client dependency: B-444, B-446, B-450, B-451, B-452 (guarded-call wrapper and ledger against a simulated failure), B-453, B-454, B-455, B-456. App side now, readings only after a real client (needs B-007): B-445, B-447, B-448, B-449 (attached mail money may need one new addon field).
 5. Product decisions: none block a row outright. B-444 keeps its loot-history outcome path behind the blocked B-418, and B-453 ships with gold and ledger off by default; whether a file that can be forwarded may ever include them by default is left to the product owner.
 
+## Market Reset & Opportunity Intelligence (addendum, 5 Dec 2026)
+
+Spec: [`docs/features/market-opportunities/MARKET_RESET_INTELLIGENCE.md`](../features/market-opportunities/MARKET_RESET_INTELLIGENCE.md), fixtures `market-reset-fixtures.json`, illustrative UX `market-reset-design.html` (not production code). Milestones are numbered MR-M0..MR-M6 to avoid clashing with the master M0..M10.
+
+| ID | Item | Milestone |
+|---|---|---|
+| B-460 | [P1, L] Book and scenario lab: normalized exact-price depth, execution-aware acquisition walker, fee/deposit calculator, server-side scenario query, React Price Gap Lab route on fixtures (MR01-MR08, MR20, MR21). | MR-M1 |
+| B-461 | [P1, L] Generic candidates and reset/anomaly detection: snapshot pipeline from a permitted source or own scans, robust reference, prefix/discount detection, reset episodes, source health, screener; summary-only sources ship research view without exact reset cost. | MR-M2 |
+| B-462 | [P1, L] Personalized opportunities: account stock, recipes, cooldowns, protected goals and raid reserves, craft-into-demand and input arbitrage, risk gates, shared portfolio (MR09-MR19, MR30, MR35, MR38). | MR-M3 |
+| B-463 | [P1, L] Plans, reservations and outcomes: OpportunityPlan lifecycle events, atomic reservations, ledger links (no parallel economic facts), realized P&L, watches and alerts, Today integration (MR22-MR29, MR32, MR39). | MR-M4 |
+| B-464 | [P2, M] Addon and companion: capped advisory display and manual checklist through the existing export protocol, expiry and permission checks (MR31). | MR-M5 |
+| B-465 | [P2, L] Content, forecasting and learning: event relationships, raid-cycle features, calibrated sell-through/refill, chronological backtests, read-only MCP tools (MR25, MR33, MR34, MR40). | MR-M6 |
+
+Non-negotiables carried from the spec: no automated buying/posting/cancelling, no price-floor defence or cornering features, no fabricated data, provider rights applied before persistence, all money math server-side in integer copper.
+
 ## Non-goals (§3, §22)
 
 Live combat decisions, automated actions or purchases, automatic account login, remote game client control, unapproved cross-account or guild bank transactions, a public multi-tenant service without review, copying premium guide text, forecasts promised without history, a required AI provider, a required cloud account, any monetization decision before the policy review in §17.

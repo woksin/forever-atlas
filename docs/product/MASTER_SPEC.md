@@ -840,6 +840,8 @@ Build the complete foundation, then usable slices. Do not stop at scaffolding or
 | M9 — AI + MCP | Runtime provider setup, scoped tools, evidence-grounded chat, privacy, optional local model | Deterministic app unaffected, authorized tools and no leakage/injection |
 | M10 — Complete guide | Collections, secondary/class professions, richer routes, multi-goal scheduling, accessibility/localization, optional community | Real coverage measured, verified sources, mature UX and releases |
 
+Market Reset & Opportunity Intelligence (addendum, 5 Dec 2026) extends M2/M3/M8 with its own milestones MR-M0..MR-M6: see [`docs/features/market-opportunities/MARKET_RESET_INTELLIGENCE.md`](../features/market-opportunities/MARKET_RESET_INTELLIGENCE.md). It does not replace this specification.
+
 M0–M5 should be built as a functioning early product in order, not all ten milestones at once. Put M7–M10 feature design into repository and implement incrementally, not as empty UI masquerading as done. First alpha should prioritize clear user value and stable import economics. If a documented source proves unavailable, switch to another permitted adapter or offline fixture, record blocker, continue deterministic engine. If real-client tests unavailable, ship developer-only artifact, not a claimed compatible CurseForge release.
 
 ### 20.1 Detailed first working slice (agent start immediately)
