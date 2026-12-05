@@ -9,6 +9,7 @@ Forever Atlas is a local companion for World of Warcraft: Forever. It reads snap
 | Page | Read it to |
 | --- | --- |
 | [Getting started](getting-started.md) | Install the app and addon, pair the Connector, run your first import |
+| [Self-hosting](self-hosting.md) | Run the Compose bundle, keep your data between starts, and opt in to paired LAN access |
 | [Feature tour](features.md) | Learn what each area of the app does and what it never claims |
 | [Addon guide](addon.md) | Use the in-game panels, slash commands and understand SavedVariables size limits |
 | [Privacy](privacy.md) | See what is stored, what stays on your machine, AI consent, export and deletion |

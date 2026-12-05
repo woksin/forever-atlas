@@ -40,7 +40,7 @@ Ordering inside a priority follows milestone order. "Blocked by" names the main 
 | B-019 | Recommendation export to addon (`Generated/Recommendations.lua`) and last-advice import | M5 | §13.4 | B-018, B-006 |
 | B-020 | Backup, restore, export, workspace deletion procedure | M6 | §17, §6.3 | B-002 |
 | B-021 | Loopback hardening: Host, Origin, CSRF, session credential | M6 | §6.3, §17 | B-001 |
-| B-022 | Local package and self-hosted Compose with pinned Chronicle, restart test | M6 | §14.2, §6.3 | B-020 |
+| B-022 | Local package and self-hosted Compose with pinned Chronicle; [manual restart and re-import check](../operations/self-host.md#manual-restart-check) (implemented, unverified) | M6 | §14.2, §6.3 | B-020 |
 | B-023 | Addon zip, hashes, fresh-install test, CurseForge release workflow with manual fallback | M6 | §14.1 | B-007 |
 | B-024 | Release site, user docs, privacy, known limitations. Source pages written (website/ with features, install, privacy, limitations and FAQ; docs/user/); not deployed, deployment needs owner approval; claims unverified against a build | M6 | §14.2, §21 | B-022 |
 | B-025 | Diagnostics, support bundle, observability baseline | M6 | §19 | B-001 |

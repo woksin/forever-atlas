@@ -33,6 +33,7 @@ This page describes the code on `integration`, not a release. The foundation cov
 - Addon package, archive contents, checksum, Lua syntax and workflow lint.
 - Aspire startup with Docker. Prove demo load, manual fixture preview and confirm, duplicate import without new events, and persistence across a restart.
 - Verify observed/unknown section behavior, live Chronicle-backed queries and the SQLite read-model layout during the manual run.
+- B-022 is implemented, unverified. `node scripts/local.mjs package` publishes the app for `win-x64`, `osx-arm64` and `linux-x64`; Compose builds the production images with Chronicle pinned to the app's client version (`19.208.0`), named SQLite storage and a loopback-only host port by default. Clean-machine startup, Compose health and the [manual restart and duplicate-import check](operations/self-host.md#manual-restart-check) are pending. See the [self-hosting guide](user/self-hosting.md).
 
 ## Blockers and next slice
 
