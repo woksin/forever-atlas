@@ -270,20 +270,7 @@ public static class PlanningEngine
             .ThenByDescending(pick => pick.Entry.Score)
             .ThenBy(pick => pick.Entry.Candidate.Key, StringComparer.Ordinal)
             .ToArray();
-        var balance = context.LiquidCopper is { } liquid ? liquid - context.ReserveCopper : 0;
-        var kept = new List<(Scored Entry, string Because)>();
-        foreach (var pick in sequence)
-        {
-            if (pick.Entry.Candidate.CostCopper > 0 && pick.Entry.Candidate.CostCopper > balance)
-            {
-                notes.Add($"InsufficientBudget: {pick.Entry.Candidate.Title} was left out because earlier steps use the gold above the reserve.");
-                continue;
-            }
-
-            balance -= pick.Entry.Candidate.CostCopper;
-            kept.Add(pick);
-        }
-
+        var kept = WithinReserve(sequence, context, notes);
         var inPlan = kept.Select(pick => pick.Entry).ToHashSet();
         var steps = new List<PlanStep>();
         var minute = 0;
@@ -310,6 +297,25 @@ public static class PlanningEngine
             priced.Length == 0 ? null : priced.Sum(gold => gold.MidCopper),
             priced.Length == 0 ? null : priced.Sum(gold => gold.HighCopper),
             kept.Count - priced.Length, notes);
+    }
+
+    static List<(Scored Entry, string Because)> WithinReserve(IEnumerable<(Scored Entry, string Because)> sequence, PlanningContext context, List<string> notes)
+    {
+        var balance = context.LiquidCopper is { } liquid ? liquid - context.ReserveCopper : 0;
+        var kept = new List<(Scored Entry, string Because)>();
+        foreach (var pick in sequence)
+        {
+            if (pick.Entry.Candidate.CostCopper > 0 && pick.Entry.Candidate.CostCopper > balance)
+            {
+                notes.Add($"InsufficientBudget: {pick.Entry.Candidate.Title} was left out because earlier steps use the gold above the reserve.");
+                continue;
+            }
+
+            balance -= pick.Entry.Candidate.CostCopper;
+            kept.Add(pick);
+        }
+
+        return kept;
     }
 
     // Exact 0/1 knapsack over five-minute slots. Items are taken in the given, already deterministic order and a

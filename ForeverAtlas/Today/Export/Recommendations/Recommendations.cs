@@ -115,6 +115,7 @@ public record AddonRecommendationsExport(
         TimeProvider clock,
         IEnumerable<IItemPriceLookup> priceLookups)
     {
+        if (string.IsNullOrWhiteSpace(marketKey)) return new(false, false, ["Choose a market explicitly."], [], null, null);
         var lookups = priceLookups.ToArray();
         var advice = await TodayAdvice.AdviceForWorkspace(workspaceId, marketKey, rm, clock, lookups);
         var identity = (await rm.Current<CharacterAddonIdentity>(candidate => candidate.WorkspaceId == workspaceId)).FirstOrDefault(candidate => candidate.Id == characterId);
@@ -147,7 +148,7 @@ public record AddonRecommendationsExport(
         // Only what this character can act on: its own activities and those not tied to a character.
         var mine = advice.Activities
             .Where(activity => activity.Eligibility != Eligibilities.Blocked && activity.SupersededByKey is null)
-            .Where(activity => activity.CharacterId is null || activity.CharacterId == characterId)
+            .Where(activity => activity.CharacterId == characterId || (activity.CharacterId is null && activity.Kind is ActivityKinds.RefreshMarket or ActivityKinds.WatchAlert or ActivityKinds.Reminder))
             .ToArray();
         var actions = new List<AddonAction>();
         foreach (var activity in mine)
@@ -225,6 +226,7 @@ public record AddonRecommendationsExport(
     // Timer labels and reminder texts are typed by the player and stay in the app; the addon gets a neutral title.
     static string TitleOf(RankedActivity activity) => !activity.HasPlayerText ? activity.Title : activity.Kind switch
     {
+        _ when activity.Eligibility == Eligibilities.VerifyFirst => "Verify the recorded timer in game",
         ActivityKinds.Reminder => "A reminder you set is due",
         ActivityKinds.Cooldown => "A recorded cooldown is ready",
         _ => "A timer you recorded is ready"

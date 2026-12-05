@@ -164,7 +164,11 @@ public record TodayAdvice(
                 group => group.Key,
                 group => new ActivityMark(group.First().IsBookmarked, group.First().IsDismissed, group.First().SnoozedUntil, group.First().CompletedOccurrence),
                 StringComparer.Ordinal));
-        var result = PlanningEngine.Plan(candidates, context);
+        var durations = states.Where(state => state.DurationMinutes.HasValue).ToDictionary(state => state.ActivityKey, state => state.DurationMinutes!.Value);
+        var adjusted = candidates.Select(candidate => durations.TryGetValue(candidate.Key, out var duration)
+            ? candidate with { Minutes = duration, Assumptions = [.. candidate.Assumptions, $"Manual override: allow {duration} minutes for the same activity and outcome."] }
+            : candidate);
+        var result = PlanningEngine.Plan(adjusted, context);
 
         var plannable = result.Activities.Where(activity => activity.Eligibility == Eligibilities.Eligible && activity.SupersededByKey is null).ToArray();
         var hero = plannable.FirstOrDefault(activity => activity.OnFrontier) ?? plannable.FirstOrDefault();

@@ -65,6 +65,8 @@ public static class CandidateSources
             }
 
             var prerequisites = new List<Prerequisite>();
+            if (producer is not null && producer.Knowledge is "stale" or "partial" or "unknown")
+                prerequisites.Add(new("Current profession knowledge", PrerequisiteStates.Unknown, "Verify profession skill and recipe knowledge on this character."));
             if (producer is null)
             {
                 prerequisites.Add(new($"A character knows {recipe.RecipeName} at {recipe.ProfessionKey} skill {recipe.RequiredSkill}", PrerequisiteStates.Unknown, "Verify the recipe, or record it under Professions if a character already has it."));
@@ -200,7 +202,7 @@ public static class CandidateSources
                     disposal.VendorCopper is null ? "Point estimate at the best known gross value; the spread is unknown." : "Low: vendor value. Middle and high: best known gross value; auction fees are not deducted."),
                 Risk = vendorOnly ? 0 : 0.1,
                 RiskReason = vendorOnly ? "A vendor sale is certain." : "A listing may not sell.",
-                ClaimKeys = [$"item:{disposal.ItemId}:disposition", "ledger:unsold-loot"],
+                ClaimKeys = [$"item:{disposal.ItemId}:disposition"],
                 Evidence = evidence,
                 Assumptions = [.. disposal.Evidence, TimeAssumption, RiskAssumption],
                 Link = "/workshop",
@@ -254,7 +256,7 @@ public static class CandidateSources
             var isLockout = timer.Kind is TimerKind.RaidLockout or TimerKind.DungeonLockout;
             yield return new(
                 $"agenda:timer:{timer.Id.Value:N}", isCooldown ? ActivityKinds.Cooldown : ActivityKinds.Timer, "Agenda",
-                isLockout ? $"{timer.Label} is available on {name}" : $"{timer.Label} is ready on {name}",
+                unknown ? $"Verify {timer.Label} on {name}" : isLockout ? $"{timer.Label} is available on {name}" : $"{timer.Label} is ready on {name}",
                 unknown ? "TIMER_UNKNOWN" : timer.Status == TimerStatus.InferredReady ? "TIMER_INFERRED_READY" : "TIMER_READY",
                 unknown
                     ? "The timer has no usable ready time, so it is not known to be ready."

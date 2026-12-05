@@ -133,7 +133,7 @@ export const TodayAdvisor = ({ workspaceId }: { workspaceId: Guid }) => {
     const signature = [
         marketKey,
         revision,
-        ...states.data.map(state => `${state.activityKey}:${state.isBookmarked}:${state.isDismissed}:${time(state.snoozedUntil)}:${state.completedOccurrence ?? ''}`),
+        ...states.data.map(state => `${state.activityKey}:${state.durationMinutes}:${state.isBookmarked}:${state.isDismissed}:${time(state.snoozedUntil)}:${state.completedOccurrence ?? ''}`),
         ...preferences.data.map(entry => `p:${time(entry.setAt)}`),
     ].join('|');
     const regenerate = () => { refresh(args); };

@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { Box, Button, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
+import { SetActivityDuration } from './Adjusting/Adjusting';
 import { SetActivityBookmark } from './Bookmarking/Bookmarking';
 import { DismissActivity } from './Dismissing/Dismissing';
 import { SnoozeActivity } from './Snoozing/Snoozing';
@@ -22,6 +23,8 @@ export interface ActivityActionsProps {
 
 /** Bookmark, snooze, dismiss and complete for one suggested activity. */
 export const ActivityActions = ({ workspaceId, activityKey, occurrenceKey, isBookmarked, onChanged }: ActivityActionsProps) => {
+    const [duration] = SetActivityDuration.use();
+    const [minutes, setMinutes] = useState('');
     const [bookmark] = SetActivityBookmark.use();
     const [dismiss] = DismissActivity.use();
     const [snooze] = SnoozeActivity.use();
@@ -66,6 +69,13 @@ export const ActivityActions = ({ workspaceId, activityKey, occurrenceKey, isBoo
                     })}
                 >
                     Mark done
+                </Button>
+            </Box>
+            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+                <TextField size='small' label='Assumed minutes (1–480)' type='number' value={minutes} onChange={event => setMinutes(event.target.value)} />
+                <Button size='small' disabled={runner.busy || (!!minutes && (!Number.isInteger(Number(minutes)) || Number(minutes) < 1 || Number(minutes) > 480))}
+                    onClick={() => run(() => { target(duration).minutes = minutes ? Number(minutes) : undefined as never; return duration.execute(); })}>
+                    {minutes ? 'Change assumption' : 'Reset duration'}
                 </Button>
             </Box>
             {runner.errors.map(error => <Typography key={error} variant='caption' color='error'>{error}</Typography>)}

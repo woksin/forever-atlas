@@ -7,16 +7,16 @@ import { Box, Button, Chip, Divider, Drawer, Paper, Table, TableBody, TableCell,
 import { Guid } from '@cratis/fundamentals';
 import { Activity, Gold, Plan, confidenceLabels, eligibilityLabels, kindLabels, placedLabels, riskLabel } from './adviceTypes';
 import { ActivityActions } from '../../Actions/ActivityActions';
-import { Money, NoteList, Panel } from '../../../Design/Planning';
-import { formatCopper, formatRelative } from '../../../Design/format';
+import { Money, NoteList, Panel, formatSignedCopper } from '../../../Design/Planning';
+import { formatRelative } from '../../../Design/format';
 
 /** A gold range is always shown as low to high with its middle, never as one confident number. */
 export const GoldRangeText = ({ gold, unknownReason }: { gold: Gold | undefined; unknownReason?: string }) => gold
     ? (
         <Box component='span' title={gold.basis}>
             {gold.lowCopper === gold.highCopper
-                ? <>{formatCopper(gold.midCopper)} <Typography component='span' variant='caption' color='text.secondary'>point estimate</Typography></>
-                : <>{formatCopper(gold.lowCopper)} to {formatCopper(gold.highCopper)} <Typography component='span' variant='caption' color='text.secondary'>middle {formatCopper(gold.midCopper)}</Typography></>}
+                ? <>{formatSignedCopper(gold.midCopper)} <Typography component='span' variant='caption' color='text.secondary'>point estimate</Typography></>
+                : <>{formatSignedCopper(gold.lowCopper)} to {formatSignedCopper(gold.highCopper)} <Typography component='span' variant='caption' color='text.secondary'>middle {formatSignedCopper(gold.midCopper)}</Typography></>}
         </Box>
     )
     : <Box component='span' title={unknownReason}>Unknown</Box>;
@@ -148,7 +148,7 @@ export const SessionPlanPanel = ({ plan }: { plan: Plan }) => (
             <Typography variant='body2' color='text.secondary' sx={{ mt: 1 }}>
                 {plan.midCopper == null
                     ? 'No step has a return estimate, so the plan has no gold total.'
-                    : `Sum of the step ranges: ${formatCopper(plan.lowCopper ?? 0)} to ${formatCopper(plan.highCopper ?? 0)}, middle ${formatCopper(plan.midCopper)}. This is a sum of estimates, not a probability interval.`}
+                    : `Sum of the step ranges: ${formatSignedCopper(plan.lowCopper ?? 0)} to ${formatSignedCopper(plan.highCopper ?? 0)}, middle ${formatSignedCopper(plan.midCopper)}. This is a sum of estimates, not a probability interval.`}
                 {plan.stepsWithoutEstimate > 0 && ` ${plan.stepsWithoutEstimate} step(s) have no estimate and are not in the sum.`}
             </Typography>
         )}
@@ -186,7 +186,7 @@ export const EvidenceDrawer = ({ workspaceId, activity, evaluatedAt, modelVersio
                 <Typography variant='body2'>Expected outcome: <GoldRangeText gold={activity.gold} unknownReason={activity.goldUnknownReason} /></Typography>
                 <Typography variant='body2' color='text.secondary'>{activity.gold?.basis ?? activity.goldUnknownReason}</Typography>
                 <Typography variant='body2'>Time: {activity.minutes} min · Risk: {riskLabel(activity.risk)} ({activity.riskReason})</Typography>
-                {activity.costCopper > 0 && <Typography variant='body2'>Cash needed first: {formatCopper(activity.costCopper)}</Typography>}
+                {activity.costCopper > 0 && <Typography variant='body2'>Cash needed first: {formatSignedCopper(activity.costCopper)}</Typography>}
                 {activity.deadline && <Typography variant='body2'>Deadline: {new Date(activity.deadline).toLocaleString()}</Typography>}
 
                 {activity.prerequisites.length > 0 && (
@@ -221,7 +221,7 @@ export const EvidenceDrawer = ({ workspaceId, activity, evaluatedAt, modelVersio
                             <TableRow key={component.name}>
                                 <TableCell>{component.name}{component.note ? ` (${component.note})` : ''}</TableCell>
                                 <TableCell align='right'>
-                                    {component.rawPerHour == null ? '—' : component.name === 'gold-per-hour' ? formatCopper(Math.round(component.rawPerHour)) : component.rawPerHour.toFixed(1)}
+                                    {component.rawPerHour == null ? '—' : component.name === 'gold-per-hour' ? formatSignedCopper(Math.round(component.rawPerHour)) : component.rawPerHour.toFixed(1)}
                                 </TableCell>
                                 <TableCell align='right'>{component.normalized.toFixed(2)}</TableCell>
                                 <TableCell align='right'>{component.weight.toFixed(2)}</TableCell>

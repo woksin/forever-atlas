@@ -1,3 +1,4 @@
+using ForeverAtlas.Today.Actions.Adjusting;
 using ForeverAtlas.Today.Actions.Bookmarking;
 using ForeverAtlas.Today.Actions.Completing;
 using ForeverAtlas.Today.Actions.Dismissing;
@@ -21,7 +22,8 @@ public record ActivityState(
     DateTimeOffset? SnoozedUntil = null,
     string? CompletedOccurrence = null,
     DateTimeOffset? CompletedAt = null,
-    long? EnteredOutcomeCopper = null)
+    long? EnteredOutcomeCopper = null,
+    int? DurationMinutes = null)
 {
     public static ISubject<IEnumerable<ActivityState>> ActivityStatesInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<ActivityState>(state => state.WorkspaceId == workspaceId);
@@ -52,6 +54,9 @@ public record ActivityState(
             CompletedAt = null,
             EnteredOutcomeCopper = null
         };
+
+    public static ActivityState Reduce(ActivityDurationSet set, ActivityState? current, EventContext context) =>
+        Start(current, context, set.WorkspaceId, set.ActivityKey) with { DurationMinutes = set.Minutes };
 
     static ActivityState Start(ActivityState? current, EventContext context, WorkspaceId workspaceId, string activityKey) =>
         current ?? new(new ActivityStateId(Guid.Parse(context.EventSourceId.Value)), workspaceId, activityKey);
