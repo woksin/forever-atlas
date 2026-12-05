@@ -84,10 +84,14 @@ public static class CandidateSources
                 prerequisites.Add(new($"{producer.CharacterName} knows the recipe and has the skill", PrerequisiteStates.Satisfied, null));
             }
 
+            if (producer is not null && snapshot.Holdings.Any(row => row.CharacterId == producer.CharacterId && row.Knowledge != Knowledge.Known && recipe.Reagents.Any(reagent => reagent.ItemId == row.ItemId)))
+                prerequisites.Add(new("Current reagent stock", PrerequisiteStates.Unknown, "Reobserve this character's inventory before crafting."));
             var needsPurchase = producer is { HasAllMaterials: false };
             var mid = Math.Max(marketMargin ?? long.MinValue, vendorMargin ?? long.MinValue);
             var low = vendorMargin is { } floor ? Math.Min(floor, mid) : mid;
             var usesMarket = marketMargin is not null && marketMargin >= (vendorMargin ?? long.MinValue);
+            if (usesMarket && (market.IsStale || !market.HasData))
+                prerequisites.Add(new("Current output price", PrerequisiteStates.Unknown, "Refresh this market before committing materials."));
             var claims = new List<string> { $"item:{recipe.OutputItemId}:craft" };
             foreach (var reagent in recipe.Reagents)
             {
@@ -182,7 +186,7 @@ public static class CandidateSources
             var vendorOnly = disposal.BestKnown == PriceBasis.Vendor;
             var evidence = new List<EvidenceRef>
             {
-                new("Inventory", FactTypes.Observed, $"{quantity} held in observed, transferable locations.", null, comparison.IsDemo),
+                new("Inventory", FactTypes.Observed, $"{quantity} transferable units above reservations.", snapshot.Holdings.Where(row => row.ItemId == disposal.ItemId && row.IsTransferable).Min(row => row.ObservedAt), comparison.IsDemo),
                 new("Workshop catalog", FactTypes.Fixture, $"Vendor and disenchant values from catalog {comparison.CatalogVersion}.", null, true)
             };
             if (disposal.AuctionReferenceCopper is not null)
@@ -198,6 +202,8 @@ public static class CandidateSources
                 quantity.ToString(CultureInfo.InvariantCulture), 5,
                 vendorOnly ? AdvisorConfidence.Observed : AdvisorConfidence.Estimated)
             {
+                Prerequisites = snapshot.Holdings.Any(row => row.ItemId == disposal.ItemId && row.IsTransferable && row.Knowledge != Knowledge.Known)
+                    ? [new("The recorded stock is still available", PrerequisiteStates.Unknown, "Reopen bags and bank and export current holdings before selling.")] : [],
                 Gold = new((disposal.VendorCopper ?? best) * quantity, best * quantity, best * quantity,
                     disposal.VendorCopper is null ? "Point estimate at the best known gross value; the spread is unknown." : "Low: vendor value. Middle and high: best known gross value; auction fees are not deducted."),
                 Risk = vendorOnly ? 0 : 0.1,

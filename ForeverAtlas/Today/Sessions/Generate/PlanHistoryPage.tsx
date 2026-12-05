@@ -17,7 +17,7 @@ export const PlanHistoryPage = () => {
     const plan = history.data.find(row => String(row.id) === planId);
     const next = history.data.find(row => String(row.supersedesPlanId) === planId);
     const now = useNow();
-    return <QueryState {...history} isEmpty={!plan} emptyMessage='No saved plan with this ID in the selected workspace.'>
+    return <QueryState isAuthorized={history.isAuthorized} isSuccess={history.isSuccess} hasData={history.hasData} isPerforming={history.isPerforming} isEmpty={!plan} emptyMessage='No saved plan with this ID in the selected workspace.'>
         {plan && <Panel title='Saved session plan'>
             <Typography>{plan.objective} · {plan.availableMinutes} min · {plan.marketKey} · {plan.modelVersion}</Typography>
             <Typography>Generated {new Date(plan.evaluatedAt).toLocaleString()} · Valid until {new Date(plan.validUntil).toLocaleString()}</Typography>
@@ -40,7 +40,7 @@ export const RecordedEvidencePage = () => {
     const [query] = RecordedEvidence.when(!!selected && valid).use(selected && valid ? { workspaceId: selected.id, recommendationId: Guid.parse(recommendationId!) } : undefined);
     const row = query.data[0];
     if (!valid) return <Alert severity='warning'>Invalid recommendation ID.</Alert>;
-    return <QueryState {...query} isEmpty={!row} emptyMessage='No recorded recommendation with this ID in the selected workspace.'>
+    return <QueryState isAuthorized={query.isAuthorized} isSuccess={query.isSuccess} hasData={query.hasData} isPerforming={query.isPerforming} isEmpty={!row} emptyMessage='No recorded recommendation with this ID in the selected workspace.'>
         {row && <Panel title='Recorded decision'>
             <Typography>{row.activityKey} · {row.reasonCode} · {row.modelVersion}</Typography>
             <Typography>Expected outcome: <Money copper={row.expectedCopper} /> · {row.minutes} min · {row.confidence}</Typography>
