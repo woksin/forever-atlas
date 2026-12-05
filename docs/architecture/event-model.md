@@ -305,3 +305,7 @@ No new event. `BacktestItemResult`, carried by `BacktestCompleted` (`backtest-co
 ## Instance-entry cap settings (B-427, ADR 0207)
 
 `SetInstanceEntryCap` continues to append `InstanceEntryCapSet` (`instance-entry-cap-set`, `WorkspaceId`, `int EntriesPerHour`). `SetInstanceEntryDailyCap` appends `InstanceEntryDailyCapSet` (`instance-entry-daily-cap-set`, `WorkspaceId`, `int EntriesPerDay`). Both target `InstanceTrackerId.For(WorkspaceId)` and accept 1–100. The `InstanceEntryLog` reducer updates only the corresponding nullable limit; existing logs retain their hourly setting and have no daily setting. Workspace deletion already removes the tracker by this key. The settings and manual instance-entry log are not part of workspace export/import. Counts, reported defaults and the range are not persisted. See [ADR 0207](../decisions/0207-instance-entry-cap-range.md).
+
+## Observed XP gains (B-417, ADR 0213)
+
+`XpGainsObserved` (`xp-gains-observed`) belongs to the character stream and carries `WorkspaceId`, `ImportBatchId`, section `ObservedAt` and bounded `ObservedXpSpan[]` evidence. `CharacterExperience` retains eight stretches by stable ID, preferring a closed stretch or one with more gains over an earlier export of it. Workspace deletion removes the read model. The live leveling ETA query combines it with the roster and played-time evidence; activity rates, sample counts and the supplemental next-level scenario are not events.

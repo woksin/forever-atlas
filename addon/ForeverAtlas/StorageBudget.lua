@@ -50,7 +50,7 @@ end
 
 local sectionOrder = {
     "bags", "bank", "equipment", "money", "currencies", "stats", "talents", "professions", "recipes", "mail", "outgoingMail",
-    "auctionMail", "auctions", "lockouts", "worldBuffs", "instanceEntries", "playedTime", "quests", "reputation",
+    "auctionMail", "auctions", "lockouts", "worldBuffs", "instanceEntries", "playedTime", "xpGains", "quests", "reputation",
     "foreverProgression", "mounts", "clientBuild",
 }
 local countsBySection = {
@@ -59,7 +59,7 @@ local countsBySection = {
     recipes = nested("books", "recipes", "reagents"), mail = fields("items", "mails"), auctionMail = fields("records", "returns"),
     outgoingMail = nested("records", "items"),
     auctions = fields("listings"), lockouts = fields("instances"), worldBuffs = fields("buffs"),
-    instanceEntries = fields("entries"), playedTime = fields("snapshots"), quests = fields("active", "activeNames", "completed"),
+    instanceEntries = fields("entries"), playedTime = fields("snapshots"), xpGains = fields("spans"), quests = fields("active", "activeNames", "completed"),
     reputation = fields("factions", "standings"), foreverProgression = progressionCount, mounts = fields("ownedMountJournalIds"),
 }
 local rootOrder = { "items", "lootLog", "journal", "sessions" }
@@ -107,7 +107,7 @@ local function copy(section)
 end
 
 local logFields = { instanceEntries = { "entries", "enteredAtServer", "enteredAtUtc" },
-    playedTime = { "snapshots", "at" }, recipes = { "books", "observedAt" },
+    playedTime = { "snapshots", "at" }, xpGains = { "spans", "endedAt", "startedAt" }, recipes = { "books", "observedAt" },
     outgoingMail = { "records", "sentAt" } }
 
 local function pruneRows(name, section, cutoff)
@@ -171,7 +171,7 @@ local function removeSection(name, section, cutoff, now)
         replacement.snapshots = {} -- Keep the per-character high-water mark even after clearing all rows.
         return true, replacement
     end
-    if (name == "playedTime" or name == "instanceEntries" or name == "foreverProgression" or name == "outgoingMail") and section.version ~= 1 then return false end
+    if (name == "playedTime" or name == "instanceEntries" or name == "xpGains" or name == "foreverProgression" or name == "outgoingMail") and section.version ~= 1 then return false end
     if name == "recipes" and section.version ~= nil and section.version ~= 1 and section.version ~= 2 then return false end
     if name == "auctionMail" then
         if section.version and section.version ~= 1 and section.version ~= 2 then return false end

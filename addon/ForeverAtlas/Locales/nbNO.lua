@@ -31,7 +31,7 @@ ns.L.stale = {
         money = "Gullbeholdning", currencies = "Valutaer", professions = "Yrker", recipes = "Oppskrifter og nedkjølingstider",
         stats = "Karakterstatistikk", talents = "Talenter", quests = "Oppdragslogg", questHistory = "Fullførte oppdrag",
         reputation = "Omdømme", lockouts = "Lockouts", auctions = "Auksjoner", worldBuffs = "Verdensforsterkninger",
-        playedTime = "Nivå og erfaring", mounts = "Riddyr", clientBuild = "Klientbygg",
+        playedTime = "Nivå og erfaring", xpGains = "Erfaringsgevinst", mounts = "Riddyr", clientBuild = "Klientbygg",
         legacyPoints = "Legacy-poeng", wellRested = "Well Rested", legacyChallenges = "Legacy-utfordringer", libraryBooks = "Bibliotekbøker",
     },
     actions = {
@@ -201,6 +201,7 @@ ns.L.sessionPanel = {
     counted = "Bare tid mens økten pågår telles. Å laste inn på nytt eller logge ut setter økten på pause.",
     last = "Sist fullført · %s · %s", earlier = "Tidligere økter lagret lokalt", earlierRow = "%s · %s · %s · %s",
 }
+ns.L.storage.sections.xpGains = "Perioder med erfaringsgevinst"
 ns.L.settingsPanel = {
     syncTitle = "Lokal synkronisering og personvern",
     syncNote = "Klienten skriver SavedVariables ved utlogging eller vanlig /reload. Addonen sender aldri data og utløser aldri en innlasting på nytt.",
@@ -235,7 +236,7 @@ local collectionTitles = {
     reputation = "Omdømme", lockouts = "Instans-lockouts", instanceEntries = "Instansinnganger",
     worldBuffs = "Verdensforsterkninger på karakteren ved inn- og utlogging", auctions = "Egne auksjonsoppføringer",
     items = "Gjenstandsdetaljer for observerte gjenstands-ID-er", foreverProgression = "Forever-progresjon",
-    lootLog = "Personlig byttelogg", playedTime = "Spilletid og nivåøyeblikksbilder",
+    lootLog = "Personlig byttelogg", playedTime = "Spilletid og nivåøyeblikksbilder", xpGains = "Erfaringsgevinst og tempo",
     mounts = "Innsamlede ID-er fra riddyrjournalen", clientBuild = "Klientbygg og realm", sessions = "Manuelle farmøkter",
 }
 for _, category in ipairs(ns.collectionOrder) do category[2] = collectionTitles[category[1]] or category[2] end

@@ -28,7 +28,7 @@ ns.L = {
             money = "Gold balance", currencies = "Currencies", professions = "Professions", recipes = "Recipes and cooldowns",
             stats = "Character stats", talents = "Talents", quests = "Quest log", questHistory = "Completed quests",
             reputation = "Reputation", lockouts = "Lockouts", auctions = "Auctions", worldBuffs = "World buffs",
-            playedTime = "Level and experience snapshots", mounts = "Mounts", clientBuild = "Client build",
+            playedTime = "Level and experience snapshots", xpGains = "XP gains", mounts = "Mounts", clientBuild = "Client build",
             legacyPoints = "Legacy points", wellRested = "Well Rested", legacyChallenges = "Legacy challenges", libraryBooks = "Library books",
         },
         -- Match Settings → Data coverage guidance, adapted to the current character.
@@ -115,7 +115,7 @@ ns.L = {
             money = "Money", currencies = "Currencies", stats = "Stats", talents = "Talents", professions = "Professions",
             recipes = "Recipe books, recipes and reagents", mail = "Mailbox", outgoingMail = "Sent mail", auctionMail = "Auction mail",
             auctions = "Owned auctions", lockouts = "Saved lockouts", worldBuffs = "World buffs",
-            instanceEntries = "Instance entries", playedTime = "Played time", quests = "Quests", reputation = "Reputation",
+            instanceEntries = "Instance entries", playedTime = "Played time", xpGains = "XP gain windows", quests = "Quests", reputation = "Reputation",
             foreverProgression = "Forever progression", mounts = "Mounts", clientBuild = "Client probe", items = "Item catalog",
             lootLog = "Loot log", journal = "Observation journal", sessions = "Finished farm sessions",
             activeSession = "Active or paused farm session",
@@ -483,7 +483,7 @@ ns.collectionOrder = {
     { "items", "Item details for observed item IDs" },
     { "foreverProgression", "Forever progression" },
     { "lootLog", "Personal loot log" },
-    { "playedTime", "Played time and level snapshots" },
+    { "playedTime", "Played time and level snapshots" }, { "xpGains", "XP gains and pace" },
     { "mounts", "Collected mount journal IDs" }, { "clientBuild", "Client build and realm" }, { "sessions", "Manual farm sessions" },
 }
 ns.tooltipOrder = {

@@ -286,3 +286,9 @@ Only these Classic Era spell ids are recorded. Whether Forever has these buffs o
 | Sayge's Dark Fortune (Darkmoon Faire) | 23735, 23736, 23737, 23738, 23766, 23767, 23768, 23769 |
 
 The category can be turned off in the addon's settings (`worldBuffs`). See [ADR 0123](../decisions/0123-world-buff-observations.md).
+
+## Optional `xpGains` section, version 1
+
+`characters[key].sections.xpGains` has `version = 1`, `completeness = "partial"`, an `observedAt` epoch timestamp and `spans` (up to eight, oldest first). Each stretch has an opaque `recordId`, `startedAt`, an optional `endedAt` and `gains` (1–80 rows). All times are epoch seconds. The same stretch ID can be exported again with more gains or its end; an absent end never contributes to pace. An end is at least five minutes after the start. Settings → Data can clear the section or age-prune whole stretches by end time (start time for a fragment), without deleting app evidence.
+
+A gain is `{ at, xp, cause, restedXp? }`. `xp` is a positive change confirmed by the player's XP bar. `cause` is `kill`, `quest`, `exploration`, or `other`. The last includes bar changes not reconciled with a named source. `restedXp` is a positive separately stated portion of the gain, not extra XP or a rested balance. No chat text, kill/discovery names or quest IDs are exported. Live Forever capture is unverified (B-007). The root schema stays `1`; older exports without the section import unchanged. See [ADR 0213](../decisions/0213-observed-xp-and-deaths.md).

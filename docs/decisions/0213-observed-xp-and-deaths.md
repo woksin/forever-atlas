@@ -1,0 +1,9 @@
+# 0213 — Retain observed XP evidence separately from leveling estimates
+
+**Status:** Accepted for B-417; live client behavior awaits B-007.
+
+Keep XP bar observations and the existing completed-level ETA unchanged. XP gains are separate facts: a positive observed bar delta, including a single level rollover when both bars are usable. Assign causes only when the amounts from explicit localized kill/discovery messages and quest reward events reconcile to the delta. Preserve an unresolved positive delta as Other rather than choosing a likely cause or counting it twice. Split a separately stated rested bonus out of the kill subtotal, not out of the total XP gained. Do not infer a bonus from the XP exhaustion balance or retain chat text or names.
+
+Retain whole observed online stretches (at most eight with gains, at most 80 gains each). End a stretch after at least five minutes at a successful bar observation or logout; fragments remain evidence but do not establish a rate. Loss of the baseline, resetting collection, or reaching the retention limit within a stretch prevents the truncated stretch from providing a rate. Exclude overlapping stretches. Show the min/max of the per-stretch rates for each cause only after three stretches with positive evidence for that cause. The denominator is the elapsed online time of the whole stretch, including idle time, not time attributed to a particular activity. Imported summaries are partial and the Forever API and localized message formats remain unverified.
+
+A bar observation at or after the latest retained gain can support a separate next-level scenario at the observed overall XP pace. Never extrapolate from one bar to a cap or change the alt queue ranking without evidence for future levels. Keep ranges and sample counts derived, with no separate events for them.

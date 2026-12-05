@@ -186,6 +186,8 @@ public static class WorkspaceImportLimits
             ([.. Section("recipes"), "books", Any, "recipes", Any, "reagents"], ExportedRecipes.MaximumReagents),
             Under(Section("worldBuffs"), "buffs", ExportedWorldBuffs.MaximumBuffs),
             Under(Section("playedTime"), "snapshots", ExportedPlayedTime.MaximumEntries),
+            Under(Section("xpGains"), "spans", ExportedXpGains.MaximumSpans),
+            ([.. Section("xpGains"), "spans", Any, "gains"], ExportedXpGains.MaximumGainsPerSpan),
             Under(Section("outgoingMail"), "records", ExportedOutgoingMail.MaximumRecords),
             ([.. Section("outgoingMail"), "records", Any, "items"], ObservedOutgoingMail.MaximumItems),
             ([.. Section("foreverProgression"), "challenges", "rows"], LegacyChallengeObservation.MaximumRows),

@@ -203,6 +203,40 @@
     "sections": {
       "type": "object",
       "properties": {
+        "xpGains": {
+          "type": ["object", "null"],
+          "properties": {
+            "version": { "const": 1 },
+            "completeness": { "enum": ["partial", "Partial"] },
+            "observedAt": { "type": "string", "format": "date-time" },
+            "spans": {
+              "type": "array", "minItems": 1, "maxItems": 8,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "recordId": { "type": "string", "minLength": 1, "maxLength": 128 },
+                  "startedAt": { "type": "string", "format": "date-time" },
+                  "endedAt": { "type": ["string", "null"], "format": "date-time" },
+                  "gains": {
+                    "type": "array", "minItems": 1, "maxItems": 80,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "at": { "type": "string", "format": "date-time" },
+                        "xp": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+                        "cause": { "enum": ["other", "kill", "quest", "exploration", "Other", "Kill", "Quest", "Exploration"] },
+                        "restedXp": { "type": ["integer", "null"], "minimum": 1, "maximum": 2147483647 }
+                      },
+                      "required": ["at", "xp", "cause"]
+                    }
+                  }
+                },
+                "required": ["recordId", "startedAt", "gains"]
+              }
+            }
+          },
+          "required": ["version", "completeness", "observedAt", "spans"]
+        },
         "outgoingMail": {
           "type": ["object", "null"],
           "properties": {
