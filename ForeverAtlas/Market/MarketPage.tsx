@@ -81,7 +81,7 @@ export const MarketPage = () => {
     const watchedIds = new Set(watchlist.map(item => item.itemId));
     const screenerWatchlist = useScreenerWatchlist(watchlist, workspace, tab === MarketTab.Screener ? market : undefined);
     const marks = usePrices(market?.key).map(price => ({
-        itemId: price.itemId, itemName: price.itemName, referenceCopper: price.referenceCopper, observedAt: price.observedAt, isFixture: price.isFixture,
+        itemId: price.itemId, itemName: price.itemName, referenceCopper: price.referenceCopper, historyDepth: price.referenceHistoryDepth ?? undefined, observedAt: price.observedAt, isFixture: price.isFixture,
     }));
 
     return (

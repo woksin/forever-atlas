@@ -56,11 +56,14 @@ public record AuctionSourceObservation(
                 observed.RetrievedAt, earliest, latest.ObservedAt, latest.MinAskCopper, latest.MedianAskCopper, latest.Quantity, window);
     }
 
-    long? Reference() => RobustStatistics.Median(
-        Window.Select(point => point.MedianCopper).OfType<long>().ToArray(), RobustStatistics.MinimumSamplesForReference);
+    internal PriceHistoryDepth HistoryDepth() => PriceHistoryDepth.From((Window ?? [])
+        .Where(point => point.MedianCopper is > 0).Select(point => point.ObservedAt));
+
+    long? Reference() => HistoryDepth().IsWarmingUp ? null : RobustStatistics.Median(
+        Window.Select(point => point.MedianCopper).OfType<long>().Where(copper => copper > 0), RobustStatistics.MinimumSamplesForReference);
 
     // A new observation with no mark may not make an older reference fresh again.
-    internal long? LatestReference() => Window.LastOrDefault(point => point.MedianCopper is not null)?.ObservedAt == ObservedAt
+    internal long? LatestReference() => Window.LastOrDefault(point => point.MedianCopper is > 0)?.ObservedAt == ObservedAt
         ? Reference() : null;
 
     internal string Confidence(long? price) => ItemPrice.ConfidenceOf(price, Window.Count(point => point.MedianCopper.HasValue), Quantity);
@@ -82,6 +85,7 @@ public record AuctionSourceObservation(
 
     ItemPriceQuote ToQuote(int itemId, long? ask, long? reference) => new(itemId, ask, reference, Quantity, ObservedAt, ProviderId.Value, IsFixture)
     {
+        HistoryDepth = HistoryDepth(),
         ReferenceBasis = ItemPrice.MedianOfWindow,
         SourceEvidence = $"{ProviderMarketKey} · {SchemaVersion} · {FactType} · {Confidence(ask ?? reference)} confidence"
     };

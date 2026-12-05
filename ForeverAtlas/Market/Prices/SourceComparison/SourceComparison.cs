@@ -1,4 +1,5 @@
 using System.Reactive.Linq;
+using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Market.Prices.Current;
 using ForeverAtlas.Market.Prices.SourceObservations;
 using ForeverAtlas.Market.Sources;
@@ -12,6 +13,8 @@ public record PriceSourceQuote(
     string Source, string Basis, decimal? UnitCopper, DateTimeOffset? ObservedAt, double? AgeSeconds, string Confidence,
     string FactType, string? ProviderMarketKey, string? SchemaVersion, DateTimeOffset? RetrievedAt, bool IsFixture, bool IsMarketMinimum)
 {
+    public PriceHistoryDepth? HistoryDepth { get; init; }
+
     public static ISubject<IEnumerable<PriceSourceQuote>> SourcesForItem(MarketKey marketKey, int itemId, WorkspaceId? workspaceId, IReadModels rm, TimeProvider clock)
     {
         var id = MarketItemId.For(marketKey, itemId);
@@ -38,9 +41,11 @@ public record PriceSourceQuote(
                 yield return From(source, AuctionSourceObservation.SnapshotMedian, median, now);
             }
 
-            if (source.LatestReference() is { } reference)
+            var depth = source.HistoryDepth();
+            var reference = source.LatestReference();
+            if (depth.IsWarmingUp || reference is not null)
             {
-                yield return From(source, ItemPrice.MedianOfWindow, reference, now);
+                yield return From(source, ItemPrice.MedianOfWindow, reference, now) with { HistoryDepth = depth };
             }
         }
 

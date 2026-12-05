@@ -55,7 +55,10 @@ public record IdleCooldownRow(
 }
 
 /// <summary>Gross value of one waiting craft at observed output quantities, not earnings or a lost total.</summary>
-public record IdleCraftValue(long? MinimumCopper, long? MaximumCopper, string Source, DateTimeOffset ObservedAt, bool IsAuction, int? SampleCount);
+public record IdleCraftValue(long? MinimumCopper, long? MaximumCopper, string Source, DateTimeOffset ObservedAt, bool IsAuction, int? SampleCount)
+{
+    public PriceHistoryDepth? HistoryDepth { get; init; }
+}
 
 [ReadModel]
 public record IdleCooldownHint(int IdleCount)

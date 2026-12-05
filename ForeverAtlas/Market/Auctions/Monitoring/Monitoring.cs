@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Market.Prices.Current;
 using ForeverAtlas.Workspaces;
 
@@ -23,7 +24,10 @@ public record OwnListing(
     CharacterId CharacterId);
 
 /// <summary>The latest retained snapshot for the same item and market, even if it is not comparable.</summary>
-public record RetainedAsk(string ItemName, long? UnitCopper, DateTimeOffset ObservedAt, ProviderId ProviderId, string FactType, bool IsFixture);
+public record RetainedAsk(string ItemName, long? UnitCopper, DateTimeOffset ObservedAt, ProviderId ProviderId, string FactType, bool IsFixture)
+{
+    public PriceHistoryDepth? HistoryDepth { get; init; }
+}
 
 [ReadModel]
 public record OwnAuction(OwnListing Listing, RetainedAsk? Ask, AuctionComparison Comparison)
@@ -64,7 +68,7 @@ public record OwnAuction(OwnListing Listing, RetainedAsk? Ask, AuctionComparison
         return Observable.CombineLatest<IEnumerable<ItemPrice>>(markets.Select(market => ItemPrice.PricesInMarket(market, rm)))
             .Select(houses => houses.SelectMany(prices => prices).ToDictionary(
                 price => (price.MarketKey, price.ItemId),
-                price => new RetainedAsk(price.ItemName, price.AskCopper, price.ObservedAt, price.ProviderId, price.FactType, price.IsFixture)));
+                price => new RetainedAsk(price.ItemName, price.AskCopper, price.ObservedAt, price.ProviderId, price.FactType, price.IsFixture) { HistoryDepth = price.HistoryDepth() }));
     }
 
     static OwnAuction WithAsk(OwnListing listing, IReadOnlyDictionary<(MarketKey, int), RetainedAsk> asks, DateTimeOffset now)

@@ -45,9 +45,9 @@ internal static class SellValuation
     {
         // Keep rejected quotes in the result as provenance, never use them to compute proceeds.
         var quote = prices.Quote;
-        var evidence = quote is null ? null : new SellQuote(quote.AskCopper, quote.ReferenceCopper, quote.ReferenceMethod,
+        var evidence = quote is null ? null : new SellQuote(quote.AskCopper, quote.SupportedReference(), quote.ReferenceMethod,
             quote.ProviderId.Value, quote.FactType, quote.Confidence, quote.ObservedAt,
-            quote.IsFixture || quote.FactType == FactTypes.Fixture, quote.Listings, quote.AvailableQuantity);
+            quote.IsFixture || quote.FactType == FactTypes.Fixture, quote.Listings, quote.AvailableQuantity) { HistoryDepth = quote.HistoryDepth() };
         var label = quote?.ItemName;
         return new(stack.Character.Id, stack.Character.Name.Value, stack.ItemId,
             string.IsNullOrWhiteSpace(label) ? $"Item {stack.ItemId}" : label, stack.Number, stack.Quantity, stack.Holding.Location,

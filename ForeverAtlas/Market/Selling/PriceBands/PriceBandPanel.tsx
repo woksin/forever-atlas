@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { PriceHistoryLabel } from '../../../Economy/Pricing/PriceHistoryLabel';
 import { useId } from 'react';
 import { Box, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
@@ -23,8 +24,8 @@ const BandTable = ({ data, titleId }: { data: ItemPriceBandHistory; titleId: str
                 <TableCell scope='col'>{text.observations}</TableCell>
                 <TableCell scope='col' align='right'>{text.sellThrough}</TableCell>
             </TableRow></TableHead>
-            <TableBody>{data.bands.map(row => <TableRow key={row.band}>
-                <TableCell component='th' scope='row'>{labels[row.band] ?? row.band}</TableCell>
+            <TableBody>{data.bands.filter(row => row.historyDepth).map(row => <TableRow key={row.band}>
+                <TableCell component='th' scope='row'>{labels[row.band] ?? row.band}<PriceHistoryLabel depth={row.historyDepth} /></TableCell>
                 <TableCell>{format.fill(outcomes.counts, { sold: row.sold, expired: row.expired, cancelled: row.cancelled, sample: row.sampleSize })}</TableCell>
                 <TableCell align='right'>{row.sellThrough != null ? probability(row.sellThrough)
                     : format.fill(text.insufficient, { minimum: data.minimumOutcomes })}</TableCell>
@@ -50,7 +51,8 @@ export const ItemPriceBands = ({ workspaceId, itemId, isDemo }: { workspaceId: G
                 <Typography variant='body2' color='text.secondary'>
                     {format.fill(text.reference, { hours: data.marketValueMaxAgeHours })} {text.partial}
                 </Typography>
-                <BandTable data={data} titleId={titleId} />
+                {data.bands.some(row => row.historyDepth) && <BandTable data={data} titleId={titleId} />}
+                <PriceHistoryLabel depth={data.warmingUpDepth} />
                 <Typography variant='body2' color='text.secondary'>
                     {format.fill(text.excluded, { unknown: data.priceUnknown, total: data.outcomes, noMarket: data.noMarketValue })}
                 </Typography>

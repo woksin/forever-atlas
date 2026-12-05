@@ -1,5 +1,6 @@
 using ForeverAtlas.Market.Analytics;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.Restock;
@@ -19,7 +20,10 @@ using ForeverAtlas.Workspaces.Workspace;
 namespace ForeverAtlas.Market.Selling.Advisor;
 
 public record SellQuote(long? AskCopper, long? ReferenceCopper, string ReferenceMethod, string Provider, string FactType,
-    string Confidence, DateTimeOffset ObservedAt, bool IsFixture, int? Listings, long? AvailableQuantity);
+    string Confidence, DateTimeOffset ObservedAt, bool IsFixture, int? Listings, long? AvailableQuantity)
+{
+    public PriceHistoryDepth? HistoryDepth { get; init; }
+}
 
 [ReadModel]
 public record SellAdvice(
@@ -46,7 +50,7 @@ public record SellAdvice(
 
     internal static ListingQuote? ListingQuoteFor(SellAdvice row) => row is
         { Decision: SellDecision.Post, Auction: { IsFixture: false } auction, AuctionUnitCopper: { } target, AfterCutCopper: { } afterCut }
-            ? new(row.ItemId, target, auction.AskCopper, afterCut, row.Fees?.DepositCopper)
+            ? new(row.ItemId, target, auction.AskCopper, afterCut, row.Fees?.DepositCopper) { HistoryDepth = auction.HistoryDepth }
             : null;
 
     internal static Task<IEnumerable<SellAdvice>> Calculate(

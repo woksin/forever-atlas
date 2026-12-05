@@ -1,6 +1,7 @@
 using ForeverAtlas.Market.Analytics;
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Market.Selling.Outcomes;
 using ForeverAtlas.Market.Selling.PriceBands;
 using ForeverAtlas.Workspaces;
@@ -8,11 +9,15 @@ using ForeverAtlas.Workspaces;
 namespace ForeverAtlas.Market.Selling.ListingValues;
 
 /// <summary>Estimated recovery for one listing attempt, not realized proceeds or profit after acquisition costs.</summary>
-public record ListingValue(decimal? ExpectedCopper, int SampleSize, string Source, bool HasDeposit, long ProposedUnitCopper);
+public record ListingValue(decimal? ExpectedCopper, int SampleSize, string Source, bool HasDeposit, long ProposedUnitCopper)
+{
+    public PriceHistoryDepth? HistoryDepth { get; init; }
+}
 
 internal sealed record ListingQuote(int ItemId, long UnitCopper, long? AskCopper, long AfterCutCopper, long? DepositCopper)
 {
-    internal string? Band => ItemPriceBandHistory.BandOf(UnitCopper, AskCopper);
+    internal PriceHistoryDepth? HistoryDepth { get; init; }
+    internal string? Band => HistoryDepth?.IsWarmingUp == false ? ItemPriceBandHistory.BandOf(UnitCopper, AskCopper) : null;
 }
 
 internal static class ListingValueCalculator
@@ -57,14 +62,15 @@ internal static class ListingValueCalculator
     static ListingValue Estimate(ListingQuote quote, ItemRate item)
     {
         var hasDeposit = quote.DepositCopper.HasValue;
-        if (item.SampleSize < AuctionOutcomeHistory.Minimum) return new(null, item.SampleSize, ItemSource, hasDeposit, quote.UnitCopper);
+        if (quote.HistoryDepth?.IsWarmingUp == true || item.SampleSize < AuctionOutcomeHistory.Minimum)
+            return new(null, item.SampleSize, ItemSource, hasDeposit, quote.UnitCopper) { HistoryDepth = quote.HistoryDepth };
 
         var proposedBand = quote.Band;
         var band = item.Bands.FirstOrDefault(candidate => candidate.Band == proposedBand && candidate.SellThrough.HasValue);
         var probability = band?.SellThrough ?? (decimal)item.Sold / item.SampleSize;
         // Classic returns the deposit on sale; only an expiry or cancellation loses it.
         var expected = probability * quote.AfterCutCopper - (1m - probability) * (quote.DepositCopper ?? 0);
-        return new(expected, band?.SampleSize ?? item.SampleSize, band?.Band ?? ItemSource, hasDeposit, quote.UnitCopper);
+        return new(expected, band?.SampleSize ?? item.SampleSize, band?.Band ?? ItemSource, hasDeposit, quote.UnitCopper) { HistoryDepth = band?.HistoryDepth ?? quote.HistoryDepth };
     }
 
     sealed record ItemRate(int Sold, int SampleSize, PriceBandOutcomes[] Bands);

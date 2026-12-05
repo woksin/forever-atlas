@@ -857,3 +857,9 @@ The bounded, partial addon death log appears on the character journey timeline a
 ## Observed travel and purse (B-410–412, ADR 0212)
 
 Implemented optional Forever Atlas addon observations and manual imports. Characters compares per-zone flight map readings across alts and distinguishes unknown maps from observed node names. The server login route and character detail show dated bind and estimated hearthstone readiness. Workspace exports now preserve those readings through import and character merge; importing the same file again does not add events. Completed addon session exports already carry coin movements through the separate farm-session importer; workspace exports do not include farm sessions. Imported farm sessions show gold in/out by observed window (including Other), and Activity Yield presents fully observed purse rates separately from realized yield. English and Norwegian Bokmål are supported. B-007 real-client verification remains open for travel APIs, event timing and purse attribution.
+
+## Own crafters and price history depth (B-446, B-454)
+
+Workshop recipe search and the Market item detail show which active characters in the selected workspace know the recipe, with skill age, cooldown state, reagent holdings, claims and mail-route hints. An unread or partial recipe book is not proof of missing knowledge.
+
+Market reference prices, bands and forecasts show the depth of the underlying scans. With fewer than three priced scans on three distinct UTC dates, the derived figure is withheld and marked warming up; observed asks stay visible. See [ADR 0228](decisions/0228-crafting-and-price-history-evidence.md). No new events or MCP tools. Build, specs and browser behavior have not been verified.

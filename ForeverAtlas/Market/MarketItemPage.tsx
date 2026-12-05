@@ -15,6 +15,7 @@ import { ItemVendorFloor } from './Sources/VendorFloor/ItemVendorFloor';
 import { AlertThresholdEditor } from './Watchlist/AlertThreshold/AlertThresholdEditor';
 import { useWatchlist } from './Watchlist/Listing/useWatchlist';
 import { WatchToggle } from './Watchlist/WatchToggle';
+import { ItemCrafters } from '../Workshop/Crafting/Crafters/WhoCanCraftPanel';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 
 /** One item in one market scope: current price, history, depth, provider coverage and its watchlist alert. */
@@ -39,6 +40,7 @@ export const MarketItemPage = () => {
             {!isFailed && !isLoading && !market && <Typography color='text.secondary'>{text.noData}</Typography>}
             {itemId > 0 && itemId <= 2147483647 && workspace && (
                 <>
+                    <ItemCrafters key={`craft:${workspace.id}:${itemId}`} workspaceId={workspace.id} itemId={itemId} />
                     <ItemVendorFloor key={`${workspace.id}:${itemId}`} workspaceId={workspace.id} itemId={itemId} />
                     <ItemAuctionOutcomes key={`outcomes:${workspace.id}:${itemId}`} workspaceId={workspace.id} itemId={itemId} isDemo={workspace.isDemo} />
                     <ItemPriceBands key={`price-bands:${workspace.id}:${itemId}`} workspaceId={workspace.id} itemId={itemId} isDemo={workspace.isDemo} />

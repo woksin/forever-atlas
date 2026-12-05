@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import type { ReactNode } from 'react';
+import { usePriceHistoryText } from '../../../Economy/Pricing/PriceHistoryLabel';
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
 import { Box, Chip, Paper, Stack, Typography } from '@mui/material';
@@ -37,20 +38,24 @@ const preferAsk = (next: Ask, current: Ask, direction: 1 | -1) => next.copper ==
 
 // Unobserved asks do not count as zero.
 const observedRange = (price: ItemPrice | undefined) => {
+    let latest: Ask | undefined;
     let low: Ask | undefined;
     let high: Ask | undefined;
     for (const point of price?.window ?? []) {
-        if (point.askCopper == null) continue;
+        if (point.askCopper == null || point.askCopper <= 0) continue;
         const ask = { copper: point.askCopper, observedAt: new Date(point.observedAt) };
+        if (!latest || ask.observedAt > latest.observedAt) latest = ask;
+        if (point.isInferred) continue;
         if (!low || preferAsk(ask, low, 1)) low = ask;
         if (!high || preferAsk(ask, high, -1)) high = ask;
     }
-    return { low, high };
+    return { low, high, latest };
 };
 
 const useBuyList = (workspaceId: Guid, now: Date, marketKey?: string) => {
     const text = useTranslation(prepWindowText);
     const { format, price } = useMarketFormat();
+    const depthText = usePriceHistoryText();
     const names = useItemNames(workspaceId);
     const wanted = useWantedItems(workspaceId);
     const [prices] = PricesInMarket.when(!!marketKey).use(marketKey ? { marketKey } : undefined);
@@ -67,10 +72,14 @@ const useBuyList = (workspaceId: Guid, now: Date, marketKey?: string) => {
         const open = active.filter(row => !row.heldObserved);
         if (!open.length) return format.fill(text.alreadyHeld, { item });
         if (marketKey && !open.some(row => row.ownerMarket === marketKey)) return format.fill(text.otherMarket, { item });
-        const { low, high } = observedRange(byId.get(itemId));
-        if (!low || !high) return format.fill(text.unknownPrice, { item });
-        if (low.copper === high.copper) return format.fill(text.singleAsk, { item, price: price(low.copper), age: age(low) });
-        return format.fill(text.range, { item, low: price(low.copper), high: price(high.copper), lowAge: age(low), highAge: age(high) });
+        const current = byId.get(itemId);
+        if (!current) return format.fill(text.unknownPrice, { item });
+        const depth = current.askHistoryDepth;
+        const { low, high, latest } = observedRange(current);
+        const amount = !latest ? format.fill(text.unknownPrice, { item }) : depth?.isWarmingUp !== false || !low || !high || low.copper === high.copper
+            ? format.fill(text.singleAsk, { item, price: price(latest.copper), age: age(latest) })
+            : format.fill(text.range, { item, low: price(low.copper), high: price(high.copper), lowAge: age(low), highAge: age(high) });
+        return depth ? `${amount} · ${depthText.label(depth)}` : amount;
     };
 
     return { ready, line, wanted: wanted.result, prices };

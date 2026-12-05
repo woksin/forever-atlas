@@ -42,7 +42,7 @@ internal sealed class CraftListingValues(IEnumerable<IItemPriceLookup> lookups, 
 
         var gross = unit * recipe.OutputQuantity;
         var afterCut = (long)decimal.Floor(gross * (10_000m - fees.CutBasisPoints) / 10_000m);
-        return new(recipe.OutputItemId, unit, price.AskCopper, afterCut, fees.DepositCopper);
+        return new(recipe.OutputItemId, unit, price.AskCopper, afterCut, fees.DepositCopper) { HistoryDepth = price.HistoryDepth };
     }
 
     static bool IsFresh(DateTimeOffset? observedAt, DateTimeOffset now) => observedAt <= now && observedAt >= now - _maxQuoteAge;

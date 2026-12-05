@@ -53,7 +53,7 @@ public record RelistWorklist(RelistEntry[] Rows, int EndingSoonHours, int SellTh
         var recent = listing.ObservedAt is { } at && AuctionComparisonRules.IsRecent(at, now);
         var unitAsk = ComparableAsk(ask, now);
         var canRank = recent && !listing.IsDemo && unitAsk is not null;
-        var band = canRank && listing.UnitBuyoutCopper is > 0
+        var band = canRank && ask?.HistoryDepth is { IsWarmingUp: false } && listing.UnitBuyoutCopper is > 0
             ? ItemPriceBandHistory.BandOf(listing.UnitBuyoutCopper.Value, unitAsk)
             : null;
         return new(listing, ask, reason, recent, unitAsk is not null, canRank ? (decimal?)unitAsk * listing.Quantity : null, band, null);

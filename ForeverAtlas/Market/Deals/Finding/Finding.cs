@@ -20,7 +20,10 @@ namespace ForeverAtlas.Market.Deals.Finding;
 /// preceding seven days. For a craft, stale and fixture flags also cover the recipe and its reagents where applicable.
 /// </summary>
 public record DealEvidence(
-    string Source, string FactType, DateTimeOffset ObservedAt, bool IsStale, bool IsFixture, int SampleCount, string Confidence, long? UnitsListed);
+    string Source, string FactType, DateTimeOffset ObservedAt, bool IsStale, bool IsFixture, int SampleCount, string Confidence, long? UnitsListed)
+{
+    public PriceHistoryDepth? HistoryDepth { get; init; }
+}
 
 /// <param name="ObservedAt">When the ask was observed, or the file time when the date was inferred.</param>
 public record DealReagent(
@@ -62,6 +65,8 @@ public record MarketDeals(
     string MarketKey, DateTimeOffset ComputedAt, DealThresholds Thresholds, MarketDeal[] Deals, DealKindStatus[] Kinds,
     int ScannedItems, int StaleItems, int HiddenDeals, int? CutBasisPoints)
 {
+    public int WarmingUpItems { get; init; }
+
     internal const int MaximumDeals = 200;
 
     static readonly DealKindStatus _flipBlocked = new(DealKinds.FlipCandidate, false, false, 0, "flip-blocked");
@@ -130,7 +135,10 @@ public record MarketDeals(
         if (!workspaceOnly) visible = await IncludeStock(visible, workspace, snapshot, models);
         return new(
             marketKey.Value, now, thresholds, visible, kinds, all.Length, all.Count(quote => quote.IsStale),
-            Math.Max(0, deals.Length - MaximumDeals), fees?.CutBasisPoints);
+            Math.Max(0, deals.Length - MaximumDeals), fees?.CutBasisPoints)
+        {
+            WarmingUpItems = quotes.Values.Count(quote => quote.HistoryDepth?.IsWarmingUp == true)
+        };
     }
 
     static async Task<MarketDeal[]> IncludeStock(MarketDeal[] deals, WorkspaceContents workspace, AccountSnapshot snapshot, IReadModels models)

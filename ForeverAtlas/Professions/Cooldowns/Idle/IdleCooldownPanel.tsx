@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { PriceHistoryLabel } from '../../../Economy/Pricing/PriceHistoryLabel';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
@@ -44,7 +45,8 @@ const ValueEvidence = ({ value, now }: { value?: IdleCraftValue | null; now: Dat
                 age: formatRelative(value.observedAt, now, format.locale),
             })}
         </Typography>
-        {value.isAuction && <Typography variant='caption' color='text.secondary' display='block'>
+        <PriceHistoryLabel depth={value.historyDepth} />
+        {value.isAuction && !value.historyDepth && <Typography variant='caption' color='text.secondary' display='block'>
             {value.sampleCount == null ? text.samplesUnknown : format.fill(text.samples, { count: value.sampleCount })}
         </Typography>}
     </>;

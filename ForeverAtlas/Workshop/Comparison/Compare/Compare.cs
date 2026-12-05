@@ -107,6 +107,7 @@ public record WorkshopComparison(
             verdict, explanation, recipe.CooldownGroup, recipe.CooldownHours, CraftsFromOwned(recipe, costing.Prices),
             [.. ProducersOf(recipe, snapshot, state)], [.. ReagentsOf(recipe, costing)])
         {
+            MarketHistoryDepth = costing.Prices.Quote(output.ItemId)?.HistoryDepth,
             CatalogSource = recipe.IsObserved ? "observed" : "synthetic",
             MaxOutputQuantity = recipe.LatestObservation?.Recipe.MaxMade,
             VendorFloor = floor,
@@ -239,7 +240,7 @@ public record WorkshopComparison(
 
         return new(
             item.ItemId, item.Name, prices.Owned(item.ItemId), floor?.UnitCopper, quote?.ReferenceCopper, quote?.ObservedAt,
-            expected, status, known.Length == 0 ? Unknown : known[0].Name, known.Length > 1, evidence) { VendorFloor = floor };
+            expected, status, known.Length == 0 ? Unknown : known[0].Name, known.Length > 1, evidence) { VendorFloor = floor, MarketHistoryDepth = quote?.HistoryDepth };
     }
 
     static (string Status, long? Expected, string Explanation) Disenchant(CatalogItem item, ProfessionState state, PriceBook prices)
@@ -324,6 +325,7 @@ public record RecipeComparison(
     public int? MaxOutputQuantity { get; init; }
     public IEnumerable<RecipeProvenance> Observations { get; init; } = [];
     public VendorFloorQuote? VendorFloor { get; init; }
+    public PriceHistoryDepth? MarketHistoryDepth { get; init; }
 }
 
 public record RecipeProvenance(CharacterId CharacterId, string CharacterName, DateTimeOffset ObservedAt);
@@ -377,4 +379,5 @@ public record DisposalComparison(
     IEnumerable<string> Evidence)
 {
     public VendorFloorQuote? VendorFloor { get; init; }
+    public PriceHistoryDepth? MarketHistoryDepth { get; init; }
 }
