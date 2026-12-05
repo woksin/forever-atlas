@@ -8,6 +8,9 @@ import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelecte
 import { CharactersInWorkspace } from '../Characters/Roster/Directory/Directory';
 import { TimersInWorkspace } from './Timers/Listing/Listing';
 import { RemindersInWorkspace } from './Reminders/Listing/Listing';
+import { MailExpiriesInWorkspace } from './Mailbox/Expiring/Expiring';
+import { AgendaNotificationSettings } from './Notifications/AgendaNotificationSettings';
+import { useAgendaNotifications } from './Notifications/useAgendaNotifications';
 import { RemoveCharacterTimer } from './Timers/Removing/Removing';
 import { SnoozeReminder } from './Reminders/Snoozing/Snoozing';
 import { CompleteReminder } from './Reminders/Completing/Completing';
@@ -86,12 +89,14 @@ const Agenda = ({ workspaceId }: { workspaceId: string }) => {
     const args = { workspaceId: workspaceId as never };
     const [timers] = TimersInWorkspace.use(args);
     const [reminders] = RemindersInWorkspace.use(args);
+    const [mail] = MailExpiriesInWorkspace.use(args);
     const [directory] = CharactersInWorkspace.use(args);
     const characters = useCharacterNames(workspaceId);
     const now = useNow();
     const [grouping, setGrouping] = useState<'time' | 'character'>('time');
 
-    const items = useMemo(() => toAgendaItems(timers.data, reminders.data, now), [timers.data, reminders.data, now]);
+    const items = useMemo(() => toAgendaItems(timers.data, reminders.data, now, mail.data), [timers.data, reminders.data, mail.data, now]);
+    const notifications = useAgendaNotifications(workspaceId, items, now, characters.nameOf);
     const groups = grouping === 'time' ? groupByTime(items, now) : groupByCharacter(items, id => characters.nameOf(id));
     const regions = useMemo(() => [...new Set(directory.data.map(character => character.region.toString()))], [directory.data]);
 
@@ -133,6 +138,7 @@ const Agenda = ({ workspaceId }: { workspaceId: string }) => {
                     : <SetTimerForm workspaceId={workspaceId} characters={characters} />}
                 <CreateReminderForm workspaceId={workspaceId} characters={characters} />
             </Paper>
+            <AgendaNotificationSettings enabled={notifications.enabled} permission={notifications.permission} onEnable={notifications.enable} onDisable={notifications.disable} />
             <InstanceTracker workspaceId={workspaceId} characters={characters} now={now} />
             <RegionalResets regions={regions} now={now} />
         </>

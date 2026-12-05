@@ -3,6 +3,8 @@
 
 import { AgendaTimer } from './Timers/Listing/Listing';
 import { Reminder } from './Reminders/Listing/Listing';
+import { SectionCompleteness } from '../Accounts/Import/SectionCompleteness';
+import { AgendaMailExpiry } from './Mailbox/Expiring/Expiring';
 import { TimerStatus } from './Timers/TimerStatus';
 import { TimerKind } from './Timers/TimerKind';
 
@@ -10,7 +12,7 @@ export type AgendaState = 'ready' | 'inferred' | 'notReady' | 'unknown' | 'stale
 
 export interface AgendaItem {
     key: string;
-    type: 'timer' | 'reminder';
+    type: 'timer' | 'reminder' | 'mail';
     characterId?: string;
     title: string;
     detail: string;
@@ -19,6 +21,7 @@ export interface AgendaItem {
     state: AgendaState;
     timer?: AgendaTimer;
     reminder?: Reminder;
+    mail?: AgendaMailExpiry;
 }
 
 export const timerKindLabels: Record<TimerKind, string> = {
@@ -55,7 +58,16 @@ export const reminderDueAt = (reminder: Reminder): Date => {
     return snoozed && snoozed > due ? snoozed : due;
 };
 
-export const toAgendaItems = (timers: AgendaTimer[], reminders: Reminder[], now: Date): AgendaItem[] => [
+/** Snapshot-bound wording: the earliest expiry is as of the last import, and what Forever does with expired mail is unverified. */
+export const mailExpiryDetail = (expiry: AgendaMailExpiry): string => [
+    `${expiry.mailCount} ${expiry.mailCount === 1 ? 'mail' : 'mails'} with attachments or money`,
+    expiry.hasCashOnDelivery ? 'includes cash on delivery' : '',
+    `as of ${new Date(expiry.observedAt).toLocaleString()}`,
+    expiry.completeness === SectionCompleteness.complete ? '' : 'partial snapshot, later expiries may be missing',
+    'returned-to-sender behaviour on Forever is unverified',
+].filter(Boolean).join(' · ');
+
+export const toAgendaItems = (timers: AgendaTimer[], reminders: Reminder[], now: Date, mail: AgendaMailExpiry[] = []): AgendaItem[] => [
     ...timers.map((timer): AgendaItem => ({
         key: `timer:${timer.id}`,
         type: 'timer',
@@ -79,6 +91,16 @@ export const toAgendaItems = (timers: AgendaTimer[], reminders: Reminder[], now:
             reminder,
         };
     }),
+    ...mail.map((expiry): AgendaItem => ({
+        key: `mail:${expiry.characterId}`,
+        type: 'mail',
+        characterId: expiry.characterId.toString(),
+        title: 'Mail expires',
+        detail: mailExpiryDetail(expiry),
+        at: new Date(expiry.earliestExpiresAt),
+        state: expiry.isStale ? 'stale' : 'upcoming',
+        mail: expiry,
+    })),
 ];
 
 export interface AgendaGroup {

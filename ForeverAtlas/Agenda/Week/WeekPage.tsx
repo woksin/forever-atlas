@@ -9,6 +9,7 @@ import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directo
 import { RaidPlansInWorkspace } from '../../Progression/Raids/Plans/Plans';
 import { TimersInWorkspace } from '../Timers/Listing/Listing';
 import { RemindersInWorkspace } from '../Reminders/Listing/Listing';
+import { MailExpiriesInWorkspace } from '../Mailbox/Expiring/Expiring';
 import { UpcomingResets } from '../Resets/Upcoming/Upcoming';
 import { toAgendaItems } from '../agendaItems';
 import { useNow } from '../useNow';
@@ -42,6 +43,7 @@ const Week = ({ workspaceId }: { workspaceId: string }) => {
     const args = { workspaceId: workspaceId as never };
     const [timers] = TimersInWorkspace.use(args);
     const [reminders] = RemindersInWorkspace.use(args);
+    const [mail] = MailExpiriesInWorkspace.use(args);
     const [raids] = RaidPlansInWorkspace.use(args);
     const [resets] = UpcomingResets.use();
     const [directory] = CharactersInWorkspace.use(args);
@@ -53,7 +55,7 @@ const Week = ({ workspaceId }: { workspaceId: string }) => {
 
     const zoneOk = isValidZone(timeZone);
     const dateOk = /^\d{4}-\d{2}-\d{2}$/.test(startDate) && !Number.isNaN(new Date(`${startDate}T00:00:00Z`).getTime());
-    const ready = timers.isSuccess && reminders.isSuccess && raids.isSuccess && resets.isSuccess;
+    const ready = timers.isSuccess && reminders.isSuccess && mail.isSuccess && raids.isSuccess && resets.isSuccess;
 
     const week = useMemo(() => {
         if (!zoneOk || !dateOk) return undefined;
@@ -62,11 +64,11 @@ const Week = ({ workspaceId }: { workspaceId: string }) => {
         return buildWeek(
             startDate,
             timeZone,
-            toAgendaItems(timers.data, reminders.data, now),
+            toAgendaItems(timers.data, reminders.data, now, mail.data),
             known.length > 0 ? known : resets.data,
             raids.data.filter(plan => plan.workspaceId.toString() === workspaceId),
             id => characters.nameOf(id));
-    }, [zoneOk, dateOk, startDate, timeZone, timers.data, reminders.data, raids.data, resets.data, directory.data, now, characters, workspaceId]);
+    }, [zoneOk, dateOk, startDate, timeZone, timers.data, reminders.data, mail.data, raids.data, resets.data, directory.data, now, characters, workspaceId]);
 
     const exportWeek = () => {
         if (!week) return;

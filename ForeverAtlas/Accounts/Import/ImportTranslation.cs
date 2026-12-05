@@ -66,6 +66,10 @@ public static class ImportTranslation
         if (sections.Mail is { } mail)
         {
             yield return new InventorySectionObserved(batchId, InventoryContainer.Mail, mail.Completeness, mail.ObservedAt, mail.Items ?? []);
+            if (mail.Mails is not null)
+            {
+                yield return new MailExpiriesObserved(batchId, mail.Completeness, mail.ObservedAt, mail.Mails);
+            }
         }
 
         if (sections.Auctions is { } auctions)
