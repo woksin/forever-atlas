@@ -121,6 +121,7 @@ export const workspacesText = defineTranslations('en', {
             identityDecisionCharacterNotFound: '{count} character link(s), dismissed suggestion(s) or archive mark(s) are left out: they name a character that is not in the file, or the same character twice.',
             mergeLiveCharacterWithoutAccount: 'Characters cannot be merged: {count} character(s) in this workspace have no account name, so the file\'s characters cannot be matched to them.',
             mergeFileCharacterWithoutAccount: 'Characters cannot be merged: {count} character(s) in the file have no account name, so they cannot be matched to the workspace\'s characters.',
+            mergeWorldBuffTimersOverCap: 'World buff timers cannot be merged: {count} account(s) would hold more timer events than a workspace keeps for one account, and the oldest would be dropped.',
         },
     },
 }, {
@@ -242,6 +243,7 @@ export const workspacesText = defineTranslations('en', {
                 identityDecisionCharacterNotFound: '{count} karakterkobling(er), avvist(e) forslag eller arkivmerke(r) utelates: de gjelder en karakter som ikke finnes i filen, eller samme karakter to ganger.',
                 mergeLiveCharacterWithoutAccount: 'Karakterer kan ikke flettes inn: {count} karakter(er) i dette arbeidsområdet mangler kontonavn, så filens karakterer kan ikke kobles til dem.',
                 mergeFileCharacterWithoutAccount: 'Karakterer kan ikke flettes inn: {count} karakter(er) i filen mangler kontonavn, så de kan ikke kobles til karakterene i arbeidsområdet.',
+                mergeWorldBuffTimersOverCap: 'Tidtakerhendelser for verdensbuffer kan ikke flettes inn: {count} konto(er) ville fått flere tidtakerhendelser enn et arbeidsområde beholder for én konto, og de eldste ville blitt fjernet.',
             },
         },
     },

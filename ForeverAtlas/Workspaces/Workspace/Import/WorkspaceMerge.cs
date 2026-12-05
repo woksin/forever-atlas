@@ -57,6 +57,9 @@ public static class WorkspaceMergeWarnings
 
     /// <summary>The file has characters without an account alias, so they cannot be matched to the workspace's.</summary>
     public const string FileCharacterWithoutAccount = "mergeFileCharacterWithoutAccount";
+
+    /// <summary>An account's world buff timer log would hold more events than it keeps, so the oldest would be dropped unseen.</summary>
+    public const string WorldBuffTimersOverCap = "mergeWorldBuffTimersOverCap";
 }
 
 /// <summary>
@@ -179,7 +182,7 @@ internal sealed class WorkspaceMerge
     public WorkspaceMergeSection[] Sections =>
     [
         .. _parts.Select(part => new WorkspaceMergeSection(part.Section, part.New, part.Identical, part.Conflicting, part.Choices, Suggested(part),
-            Held(part), part.Blocked))
+            Held(part), part.Blocked || part.Over))
     ];
 
     /// <summary>
@@ -265,6 +268,7 @@ internal sealed class WorkspaceMerge
         _ when !part.Choices.Contains(choice) => $"The section \"{part.Section}\" cannot be merged that way. Nothing was merged.",
         _ when Held(part) => $"The section \"{part.Section}\" of this file was merged into this workspace before. Skip it to merge the rest.",
         { Blocked: true } => $"The section \"{part.Section}\" cannot be merged into this workspace. Skip it to merge the rest.",
+        { Over: true } => $"The section \"{part.Section}\" would hold more entries for one account than a workspace keeps. Skip it to merge the rest.",
         _ when part.Live + part.New > part.Cap =>
             $"The section \"{part.Section}\" would hold {part.Live + part.New} entries, and a workspace holds at most {part.Cap}. Skip it to merge the rest.",
         _ => null
@@ -431,7 +435,8 @@ internal sealed class WorkspaceMerge
 
     void Rows<T>(
         string section, WorkspaceMergeChoice[] choices, IEnumerable<T>? incoming, IEnumerable<T>? live, Func<T, Side, string> key, Func<T, Side, string> content,
-        Action<Draft, T[]> write, int cap = int.MaxValue, Action<List<Matched<T>>>? matched = null, bool blocked = false)
+        Action<Draft, T[]> write, int cap = int.MaxValue, Action<List<Matched<T>>>? matched = null, bool blocked = false,
+        Func<List<Matched<T>>, bool>? over = null)
         where T : class
     {
         if (incoming is null) return;
@@ -441,7 +446,7 @@ internal sealed class WorkspaceMerge
         matched?.Invoke(rows);
         _parts.Add(new(
             section, choices, rows.Count(row => row.State == RowState.New), rows.Count(row => row.State == RowState.Identical),
-            rows.Count(row => row.State == RowState.Conflicting), held.Length, cap, blocked,
+            rows.Count(row => row.State == RowState.Conflicting), held.Length, cap, blocked, over?.Invoke(rows) ?? false,
             (draft, choice) => write(draft, [.. rows.Where(row => Taken(row.State, choice)).Select(row => row.Row)])));
     }
 
@@ -466,7 +471,9 @@ internal sealed class WorkspaceMerge
         static IEnumerable<ItemRow> Items(WorkspaceExport export) => export.AccountExports.SelectMany((account, index) =>
             (account.Items ?? []).Select(item => new ItemRow(index, item)));
         static IEnumerable<TimerRow> Timers(WorkspaceExport export) => export.AccountExports.SelectMany((account, index) =>
-            (account.WorldBuffTimers?.Events ?? []).Select(timer => new TimerRow(index, account.AccountAlias.Value, timer)));
+            (account.WorldBuffTimers?.Events ?? []).Select(timer => new TimerRow(index, account.AccountAlias.Value, timer)))
+            // The log keeps one event per source and record id, so a repeated key is the same event read again.
+            .DistinctBy(row => (row.Alias, row.Timer.Source, row.Timer.RecordId));
 
         // A character without an account alias is exported under a stand-in alias that names its workspace, and the
         // account importer would make a second character of it. Characters are then not merged at all.
@@ -487,11 +494,21 @@ internal sealed class WorkspaceMerge
         Rows(WorkspaceImportSections.ItemCatalog, _observed, Items(_file), Items(_live),
             (row, _) => row.Item.ItemId.ToString(System.Globalization.CultureInfo.InvariantCulture), (row, _) => Observation(row.Item),
             (draft, taken) => Accounts(draft, taken, row => row.Account, (account, rows) => account with { Items = [.. rows.Select(row => row.Item)] }));
-        // A timer event has no version of its own: it is in the workspace's log or it is not.
+        // A timer event has no version of its own: an account's log holds its source and record id or it does not,
+        // and the log keeps the event it already has. The log keeps a fixed number of events per account and drops the
+        // oldest past it, so a merge that would go past it for any account is refused rather than lose events unseen.
+        var liveTimers = Timers(_live).GroupBy(row => row.Alias, StringComparer.Ordinal).ToDictionary(account => account.Key, account => account.Count(), StringComparer.Ordinal);
         Rows(WorkspaceImportSections.WorldBuffTimers, _observed, Timers(_file), Timers(_live),
-            (row, _) => row.Alias + Separator + Setting(row.Timer), (_, _) => string.Empty,
+            (row, _) => Text(row.Alias, row.Timer.Source, row.Timer.RecordId), (_, _) => string.Empty,
             (draft, taken) => Accounts(draft, taken, row => row.Account,
-                (account, rows) => account with { WorldBuffTimers = new(rows.Select(row => row.Timer).ToArray()) }));
+                (account, rows) => account with { WorldBuffTimers = new(rows.Select(row => row.Timer).ToArray()) }),
+            over: rows =>
+            {
+                var accountsOver = rows.Where(row => row.State == RowState.New).GroupBy(row => row.Row.Alias, StringComparer.Ordinal)
+                    .Count(account => liveTimers.GetValueOrDefault(account.Key) + account.Count() > ExportedWorldBuffTimers.MaximumEvents);
+                if (accountsOver > 0) _warnings.Add(new(WorkspaceMergeWarnings.WorldBuffTimersOverCap, accountsOver));
+                return accountsOver > 0;
+            });
 
         static void Accounts<T>(Draft draft, T[] taken, Func<T, int> account, Func<AccountExport, T[], AccountExport> put)
         {
@@ -581,11 +598,11 @@ internal sealed class WorkspaceMerge
 
         Rows(WorkspaceImportSections.ReputationGoals, _settings, _file.ReputationGoals, _live.ReputationGoals,
             (goal, side) => Text(side.Who(goal.CharacterId), goal.Faction), (goal, _) => Text(goal.Target),
-            (draft, taken) => draft.Export = draft.Export with { ReputationGoals = taken });
+            (draft, taken) => draft.Export = draft.Export with { ReputationGoals = taken }, WorkspaceImportLimits.MaxReputationGoals);
 
         Rows(WorkspaceImportSections.GearUpgradeGoals, _settings, _file.GearUpgradeGoals, _live.GearUpgradeGoals,
             (goal, side) => Text(side.Who(goal.CharacterId), goal.Slot), (goal, _) => Text(goal.ItemId, goal.PathKey),
-            (draft, taken) => draft.Export = draft.Export with { GearUpgradeGoals = taken });
+            (draft, taken) => draft.Export = draft.Export with { GearUpgradeGoals = taken }, WorkspaceImportLimits.MaxGearUpgradeGoals);
 
         // A goal of the tree is the same goal when it has the same name under the same chain of parents. The whole
         // file tree is handed on: the builder leaves the goals the workspace holds as they are and links new ones to them.
@@ -642,14 +659,14 @@ internal sealed class WorkspaceMerge
 
         Rows(WorkspaceImportSections.SectionSourcePreferences, _settings, _file.SectionSourcePreferences, _live.SectionSourcePreferences,
             (pin, side) => Text(side.Who(pin.CharacterId), pin.Section), (pin, _) => pin.Source,
-            (draft, taken) => draft.Export = draft.Export with { SectionSourcePreferences = taken });
+            (draft, taken) => draft.Export = draft.Export with { SectionSourcePreferences = taken }, WorkspaceImportLimits.MaxSectionSourcePreferences);
     }
 
     sealed record Matched<T>(T Row, RowState State, T? Live)
         where T : class;
 
     sealed record Part(
-        string Section, WorkspaceMergeChoice[] Choices, int New, int Identical, int Conflicting, int Live, int Cap, bool Blocked,
+        string Section, WorkspaceMergeChoice[] Choices, int New, int Identical, int Conflicting, int Live, int Cap, bool Blocked, bool Over,
         Action<Draft, WorkspaceMergeChoice> Write);
 
     sealed record CharacterRow(int Account, string Alias, ExportedCharacter Character);
