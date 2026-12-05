@@ -4,6 +4,7 @@
 import { Link as RouterLink, useParams, useSearchParams } from 'react-router-dom';
 import { Alert, Box, Button, Typography } from '@mui/material';
 import { useSelectedMarket } from './useSelectedMarket';
+import { InvestmentScenarioPanel } from './Investment/Simulation/InvestmentScenarioPanel';
 import { ItemPriceSummary } from './Prices/Current/ItemPriceSummary';
 import { ItemHistory } from './Prices/History/ItemHistory';
 import { AlertThresholdEditor } from './Watchlist/AlertThreshold/AlertThresholdEditor';
@@ -40,8 +41,11 @@ export const MarketItemPage = () => {
                             ? <WatchToggle workspaceId={workspaceId} marketKey={market.key} itemId={itemId} itemName={`item ${itemId}`} isWatched={!!watched} />
                             : undefined}
                     >
-                        {observedAt => (
+                        {(observedAt, price) => (
                             <>
+                                <InvestmentScenarioPanel
+                                    key={`${market.key}:${itemId}:${price.providerId}`}
+                                    price={price} requestedMarket={params.get('market')} isMarketSelectionFailed={isFailed} />
                                 {workspaceId && watched && (
                                     <Box component='section' aria-labelledby='alert-title'>
                                         <Typography id='alert-title' variant='h6' component='h2' sx={{ mb: 1 }}>Watchlist alert</Typography>

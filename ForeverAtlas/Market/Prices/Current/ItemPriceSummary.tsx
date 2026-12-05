@@ -3,7 +3,7 @@
 
 import { ReactNode } from 'react';
 import { Box, Paper, Typography } from '@mui/material';
-import { PriceForItem } from './Current';
+import { ItemPrice, PriceForItem } from './Current';
 import { AlertChip } from './AlertChip';
 import { QueryState } from '../../../Design/QueryState';
 import { ConfidenceChip, FixtureChip, FreshnessChip } from '../../MarketChips';
@@ -16,8 +16,8 @@ export interface ItemPriceSummaryProps {
     watched?: WatchedItem;
     /** Controls rendered beside the title, such as the watch toggle. */
     actions?: ReactNode;
-    /** Called with the latest observation time, so dependent views can reload when new data arrives. */
-    children?: (observedAt: Date) => ReactNode;
+    /** The latest observation time and scoped price for dependent views. */
+    children?: (observedAt: Date, price: ItemPrice) => ReactNode;
 }
 
 const Metric = ({ label, value, hint }: { label: string; value: ReactNode; hint: string }) => (
@@ -31,7 +31,7 @@ const Metric = ({ label, value, hint }: { label: string; value: ReactNode; hint:
 /** Live current price of one item in one market scope, with the method and evidence behind each number. */
 export const ItemPriceSummary = ({ marketKey, itemId, watched, actions, children }: ItemPriceSummaryProps) => {
     const [result] = PriceForItem.when(!!marketKey && itemId > 0).use({ marketKey, itemId });
-    const price = result.data[0];
+    const price = result.data.find(price => price.marketKey === marketKey && price.itemId === itemId);
 
     return (
         <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!price} emptyMessage='This item was never observed in this market.'>
@@ -60,7 +60,7 @@ export const ItemPriceSummary = ({ marketKey, itemId, watched, actions, children
                     <Typography variant='caption' color='text.secondary'>
                         A dash means the value is unknown: the source did not report it or too little was observed. Listed prices are asks, not completed sales.
                     </Typography>
-                    {children?.(price.observedAt)}
+                    {children?.(price.observedAt, price)}
                 </Box>
             )}
         </QueryState>
