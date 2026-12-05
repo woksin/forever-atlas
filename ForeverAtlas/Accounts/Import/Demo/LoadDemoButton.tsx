@@ -3,13 +3,16 @@
 
 import { useState } from 'react';
 import { Alert, Button } from '@mui/material';
+import { useTranslation } from '@cratis/arc.react';
 import { LoadDemoWorkspace } from './Demo';
+import { accountsText } from '../../accountsText';
 
 export interface LoadDemoButtonProps {
     onLoaded: (workspaceId: string) => void;
 }
 
 export const LoadDemoButton = ({ onLoaded }: LoadDemoButtonProps) => {
+    const { demo: text } = useTranslation(accountsText);
     const [command] = LoadDemoWorkspace.use();
     const [busy, setBusy] = useState(false);
     const [failed, setFailed] = useState(false);
@@ -30,8 +33,8 @@ export const LoadDemoButton = ({ onLoaded }: LoadDemoButtonProps) => {
 
     return (
         <>
-            <Button variant='contained' onClick={load} disabled={busy}>{busy ? 'Loading demo…' : 'Load demo workspace'}</Button>
-            {failed && <Alert severity='error' sx={{ mt: 1 }}>The demo workspace could not be loaded.</Alert>}
+            <Button variant='contained' onClick={load} disabled={busy}>{busy ? text.loading : text.load}</Button>
+            {failed && <Alert severity='error' sx={{ mt: 1 }}>{text.failure}</Alert>}
         </>
     );
 };

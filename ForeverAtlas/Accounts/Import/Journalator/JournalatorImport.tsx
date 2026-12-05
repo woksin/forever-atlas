@@ -3,6 +3,9 @@
 
 import { type ChangeEvent, useState } from 'react';
 import { Guid } from '@cratis/fundamentals';
+import { useTranslation } from '@cratis/arc.react';
+import { useMessageFormat } from '../../../Localization/useMessageFormat';
+import { accountsText } from '../../accountsText';
 import { Alert, Box, Button, MenuItem, Paper, TextField, Typography } from '@mui/material';
 import { ImportJournalatorLog } from './Importing/Importing';
 import { PreviewJournalatorLog, type JournalatorLogPreview } from './Previewing/Previewing';
@@ -10,6 +13,9 @@ import { PreviewJournalatorLog, type JournalatorLogPreview } from './Previewing/
 type Review = { content: string; preview: JournalatorLogPreview };
 
 export const JournalatorImport = ({ workspaceId }: { workspaceId?: string }) => {
+    const accounts = useTranslation(accountsText);
+    const { shared, journalator: text } = accounts;
+    const format = useMessageFormat();
     const [previewCommand] = PreviewJournalatorLog.use();
     const [importCommand] = ImportJournalatorLog.use();
     const [review, setReview] = useState<Review>();
@@ -27,7 +33,7 @@ export const JournalatorImport = ({ workspaceId }: { workspaceId?: string }) => 
         setDone(false);
         setError(undefined);
         if (file.size > 4 * 1024 * 1024) {
-            setError('Choose a Journalator file no larger than 4 MiB.');
+            setError(format.fill(shared.tooLarge, { source: text.name, size: 4 }));
             return;
         }
 
@@ -38,7 +44,7 @@ export const JournalatorImport = ({ workspaceId }: { workspaceId?: string }) => 
             previewCommand.content = content;
             const outcome = await previewCommand.execute();
             if (!outcome.isSuccess || !outcome.response) {
-                setError(outcome.validationResults.map(result => result.message).filter(Boolean).join(' ') || 'The Journalator file could not be previewed.');
+                setError(outcome.validationResults.map(result => result.message).filter(Boolean).join(' ') || format.fill(shared.previewFailed, { source: text.name }));
                 return;
             }
             const preview = outcome.response as JournalatorLogPreview;
@@ -47,7 +53,7 @@ export const JournalatorImport = ({ workspaceId }: { workspaceId?: string }) => 
                 .map(character => [character.key, character.suggestedCharacterId!.toString()])));
             setReview({ content, preview });
         } catch {
-            setError('The Journalator file could not be read or previewed.');
+            setError(text.previewFailed);
         } finally {
             setBusy(false);
         }
@@ -69,13 +75,13 @@ export const JournalatorImport = ({ workspaceId }: { workspaceId?: string }) => 
             importCommand.choices = chosen.map(([sourceKey, target]) => ({ sourceKey, characterId: Guid.parse(target) }));
             const outcome = await importCommand.execute();
             if (!outcome.isSuccess) {
-                setError(outcome.validationResults.map(result => result.message).filter(Boolean).join(' ') || 'The Journalator log could not be imported.');
+                setError(outcome.validationResults.map(result => result.message).filter(Boolean).join(' ') || text.importFailed);
                 return;
             }
             setReview(undefined);
             setDone(true);
         } catch {
-            setError('The Journalator log could not be imported.');
+            setError(text.importFailed);
         } finally {
             setBusy(false);
         }
@@ -84,49 +90,46 @@ export const JournalatorImport = ({ workspaceId }: { workspaceId?: string }) => 
     const preview = review?.preview;
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            <Typography color='text.secondary'>
-                Preview a legacy Journalator.lua from WTF/Account/&lt;account&gt;/SavedVariables. Only uncompressed auction logs are supported; current compressed archives cannot be imported.
-                Sales and purchases can count in the Ledger. Atlas auction mail takes precedence when the sources may overlap.
-            </Typography>
-            {!workspaceId && <Alert severity='info'>Select a workspace with existing characters.</Alert>}
+            <Typography color='text.secondary'>{text.intro}</Typography>
+            {!workspaceId && <Alert severity='info'>{text.noWorkspace}</Alert>}
             <Button variant='outlined' component='label' disabled={!workspaceId || busy} sx={{ alignSelf: 'flex-start' }}>
-                Choose Journalator.lua
+                {text.choose}
                 <input type='file' accept='.lua' hidden onChange={onFile} />
             </Button>
-            {busy && !review && <Typography color='text.secondary'>Reading preview…</Typography>}
+            {busy && !review && <Typography color='text.secondary'>{accounts.upload.reading}</Typography>}
             {error && <Alert severity='error'>{error}</Alert>}
-            {done && <Alert severity='success'>Journalator import complete. New rows appear in the Ledger.</Alert>}
+            {done && <Alert severity='success'>{text.complete}</Alert>}
             {preview && (
                 <Paper variant='outlined' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                    <Typography variant='subtitle1'>Uncompressed Journalator log, version 1</Typography>
-                    {preview.hasArchive && <Alert severity='warning'>The compressed archive in this file will be ignored.</Alert>}
-                    {preview.skippedRows > 0 && <Alert severity='warning'>{preview.skippedRows} unsupported or invalid rows will be skipped.</Alert>}
-                    {preview.unsupportedSections > 0 && <Alert severity='warning'>{preview.unsupportedSections} unrecognized sections will be skipped.</Alert>}
+                    <Typography variant='subtitle1'>{text.heading}</Typography>
+                    {preview.hasArchive && <Alert severity='warning'>{text.archiveIgnored}</Alert>}
+                    {preview.skippedRows > 0 && <Alert severity='warning'>{format.fill(text.skippedRows, { count: preview.skippedRows })}</Alert>}
+                    {preview.unsupportedSections > 0 && <Alert severity='warning'>{format.fill(text.unsupportedSections, { count: preview.unsupportedSections })}</Alert>}
                     {preview.characters.map(character => (
                         <Box key={character.key} sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                             <Typography sx={{ fontWeight: 700 }}>{character.name} · {character.realm}</Typography>
                             <Typography variant='body2' color='text.secondary'>
-                                {character.sales} sales · {character.purchases} purchases · {character.expirations} expirations · {character.cancellations} cancellations · {character.postings} postings
+                                {format.fill(text.activity, { sales: character.sales, purchases: character.purchases, expirations: character.expirations, cancellations: character.cancellations, postings: character.postings })}
                             </Typography>
                             <Typography variant='body2' color='text.secondary'>
-                                {new Date(character.firstAt).toLocaleDateString()} – {new Date(character.lastAt).toLocaleDateString()}
+                                {new Date(character.firstAt).toLocaleDateString(format.locale)} – {new Date(character.lastAt).toLocaleDateString(format.locale)}
                             </Typography>
-                            <TextField select size='small' label={`Forever Atlas character for ${character.name}`} value={choices[character.key] ?? ''} disabled={busy}
+                            <TextField select size='small' label={format.fill(shared.characterFor, { name: character.name })} value={choices[character.key] ?? ''} disabled={busy}
                                 onChange={event => setChoices(current => ({ ...current, [character.key]: event.target.value }))} sx={{ maxWidth: 420 }}>
-                                <MenuItem value=''>Do not import</MenuItem>
+                                <MenuItem value=''>{shared.skip}</MenuItem>
                                 {character.targets.map(target => (
                                     <MenuItem key={target.id.toString()} value={target.id.toString()}>{target.name} · {target.region} / {target.ruleset}</MenuItem>
                                 ))}
                             </TextField>
-                            {character.targets.length === 0 && <Typography variant='body2' color='text.secondary'>No eligible workspace character for this log.</Typography>}
+                            {character.targets.length === 0 && <Typography variant='body2' color='text.secondary'>{text.noEligible}</Typography>}
                         </Box>
                     ))}
-                    {duplicated && <Alert severity='warning'>Each Forever Atlas character can be chosen once.</Alert>}
+                    {duplicated && <Alert severity='warning'>{shared.duplicated}</Alert>}
                     <Box sx={{ display: 'flex', gap: 1 }}>
                         <Button variant='contained' onClick={confirm} disabled={!canConfirm}>
-                            {busy ? 'Importing…' : `Confirm import for ${chosen.length} character(s)`}
+                            {busy ? accounts.upload.importing : format.fill(shared.confirm, { count: chosen.length })}
                         </Button>
-                        <Button onClick={() => setReview(undefined)} disabled={busy}>Cancel</Button>
+                        <Button onClick={() => setReview(undefined)} disabled={busy}>{accounts.upload.cancel}</Button>
                     </Box>
                 </Paper>
             )}
