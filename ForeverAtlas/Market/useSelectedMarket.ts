@@ -5,6 +5,7 @@ import { useCallback, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AllSourceHealth } from './Sources/Health/Health';
 import { MarketOption } from './MarketOption';
+import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 
 const storageKey = 'forever-atlas.market';
 
@@ -19,14 +20,16 @@ export interface SelectedMarket {
 /**
  * The market scope every market screen reads: URL `?market=<key>` first, then localStorage, then the first market with data.
  * Only markets a source actually delivered are offered; one scope is shown at a time and scopes are never combined.
- * With `realOnly`, markets delivered only by the synthetic fixture are not offered: a real workspace never shows demo values.
+ * Markets delivered only by the synthetic fixture are offered only in a demo workspace: a real workspace never shows demo values.
+ * Until the workspace is known no market is offered, so a fixture market is never selected or saved for a real workspace.
  */
-export const useSelectedMarket = (options?: { realOnly?: boolean }): SelectedMarket => {
+export const useSelectedMarket = (): SelectedMarket => {
     const [result] = AllSourceHealth.use();
     const [params, setParams] = useSearchParams();
+    const { selected: workspace, isLoading: workspaceLoading } = useSelectedWorkspace();
 
     const byKey = new Map<string, MarketOption>();
-    for (const source of result.data) {
+    for (const source of workspace ? result.data : []) {
         if (!source.marketKey || !source.lastSuccessAt) continue;
         const existing = byKey.get(source.marketKey);
         byKey.set(source.marketKey, {
@@ -36,7 +39,7 @@ export const useSelectedMarket = (options?: { realOnly?: boolean }): SelectedMar
             isFixture: (existing?.isFixture ?? true) && source.isFixture,
         });
     }
-    const markets = [...byKey.values()].filter(market => !options?.realOnly || !market.isFixture).sort((a, b) => a.label.localeCompare(b.label));
+    const markets = [...byKey.values()].filter(market => workspace?.isDemo || !market.isFixture).sort((a, b) => a.label.localeCompare(b.label));
 
     const wanted = params.get('market') ?? localStorage.getItem(storageKey);
     const selected = markets.find(market => market.key === wanted) ?? markets[0];
@@ -55,7 +58,7 @@ export const useSelectedMarket = (options?: { realOnly?: boolean }): SelectedMar
         markets,
         selected,
         select,
-        isLoading: result.isPerforming && !result.hasData,
+        isLoading: (result.isPerforming && !result.hasData) || workspaceLoading,
         isFailed: !result.isSuccess && !result.isPerforming,
     };
 };

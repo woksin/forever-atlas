@@ -79,7 +79,7 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
     const text = marketLabels.page;
     const wanted = useTranslation(wantedText);
     const { selected: workspace } = useSelectedWorkspace();
-    const { markets, selected: market, select, isLoading, isFailed } = useSelectedMarket({ realOnly: !workspace?.isDemo });
+    const { markets, selected: market, select, isLoading, isFailed } = useSelectedMarket();
     const [params] = useSearchParams();
     const tradeChat = useTranslation(tradeChatText);
     const opportunity = useTranslation(opportunitiesText);
