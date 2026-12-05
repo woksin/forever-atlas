@@ -16,7 +16,7 @@ import { useCommandRunner } from '../../../Farming/useCommandRunner';
 import type { CharacterNames } from '../../../Farming/useCharacterNames';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { inventoryText } from '../../inventoryText';
-import { scrollTableSx } from '../../Design/responsive';
+import { scrollTableSx } from '../../../Design/responsive';
 
 type Rule = ReturnType<typeof MailRoutingRulesInWorkspace.use>[0]['data'][number];
 

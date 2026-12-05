@@ -10,7 +10,7 @@ import { formatRate } from '../../money';
 import { formatRelative } from '../../../Design/format';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { farmingText } from '../../farmingText';
-import { panelPadding, scrollTableSx } from '../../Design/responsive';
+import { panelPadding, scrollTableSx } from '../../../Design/responsive';
 
 const confidence: Record<FarmRankingConfidence, { key: 'priorOnly' | 'experimental' | 'low' | 'moderate'; color: 'default' | 'warning' | 'info' | 'success' }> = {
     [FarmRankingConfidence.priorOnly]: { key: 'priorOnly', color: 'default' },

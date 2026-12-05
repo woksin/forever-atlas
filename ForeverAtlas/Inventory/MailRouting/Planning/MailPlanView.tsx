@@ -10,7 +10,7 @@ import { DemoChip } from '../../../Design/Planning';
 import { formatRelative } from '../../../Design/format';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { inventoryText } from '../../inventoryText';
-import { panelPadding, scrollTableSx } from '../../Design/responsive';
+import { panelPadding, scrollTableSx } from '../../../Design/responsive';
 
 type Source = MailPlan['sources'][number];
 type Line = Source['lines'][number];

@@ -27,7 +27,7 @@ import { useRefreshOn } from '../Design/useRefreshOn';
 import { useCharacterNames } from '../Farming/useCharacterNames';
 import { useCharacterFilter } from '../Characters/Filter/useCharacterFilter';
 import { CharacterFilterSelect } from '../Characters/Filter/CharacterFilterSelect';
-import { scrollTableSx, stackedFormSx } from './Design/responsive';
+import { scrollTableSx, stackedFormSx } from '../Design/responsive';
 
 type Row = InventoryOverview['rows'][number];
 type Total = InventoryOverview['totals'][number];

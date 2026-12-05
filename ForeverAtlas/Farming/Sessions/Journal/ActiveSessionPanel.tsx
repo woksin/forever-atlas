@@ -25,7 +25,7 @@ import { fillTemplate } from '../../../Localization/fillTemplate';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { farmingText } from '../../farmingText';
 import { costCategoryLabels } from './labels';
-import { panelPadding, stackedFormSx } from '../../Design/responsive';
+import { panelPadding, stackedFormSx } from '../../../Design/responsive';
 
 export interface ActiveSessionPanelProps {
     workspaceId: string;

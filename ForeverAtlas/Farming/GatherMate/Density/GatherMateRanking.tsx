@@ -14,7 +14,7 @@ import { formatInstant } from '../../money';
 import { GatherMateDensityForWorkspace, type GatherMateZone } from './Density';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { farmingText } from '../../farmingText';
-import { scrollTableSx } from '../../Design/responsive';
+import { scrollTableSx } from '../../../Design/responsive';
 
 // Labels describe professions, not the names of individual nodes. See the integration's skill-line sources.
 const gatheringProfessions = [
