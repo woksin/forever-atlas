@@ -27,6 +27,7 @@ import { AccessibilitySync } from './Settings/Accessibility/AccessibilitySync';
 import { MarketPage } from './Market/MarketPage';
 import { MarketItemPage } from './Market/MarketItemPage';
 import { MarketIndexPage } from './Market/MarketIndexPage';
+import { PriceGapLab, priceGapLabPath } from './Market/Opportunities/Lab/PriceGapLab';
 import { FarmingPage } from './Farming/FarmingPage';
 import { PlaceNotesPage } from './Farming/Places/Listing/PlaceNotesPage';
 import { LootLogPage } from './Farming/LootLog/Listing/LootLogPage';
@@ -68,6 +69,7 @@ function App() {
                         <Route path='/market' element={<MarketPage />} />
                         <Route path='/market/items/:itemId' element={<MarketItemPage />} />
                         <Route path='/market/index' element={<MarketIndexPage />} />
+                        <Route path={priceGapLabPath} element={<PriceGapLab />} />
                         <Route path='/content' element={<ContentPage />} />
                         <Route path='/content/review' element={<ContentPage />} />
                         <Route path='/welcome' element={<WelcomePage />} />

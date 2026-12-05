@@ -11,6 +11,7 @@ import { useItemNames } from '../Inventory/ItemCatalog/Listing/ItemLabel';
 import { MyAuctions } from './Auctions/Monitoring/MyAuctions';
 import { RelistWorklistPanel } from './Auctions/RelistWorklist/RelistWorklistPanel';
 import { DealsPanel } from './Deals/DealsPanel';
+import { MarketOpportunitiesLink } from './Opportunities/Lab/PriceGapLab';
 import { MarketSelector } from './MarketSelector';
 import { FixtureChip } from './MarketChips';
 import { useSelectedMarket } from './useSelectedMarket';
@@ -92,6 +93,7 @@ export const MarketPage = () => {
         <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
                 <Typography variant='h1' component='h1'>{text.title}</Typography>
+                <MarketOpportunitiesLink />
                 {usesSelectedMarket && (
                     <>
                         {market?.isFixture && <FixtureChip />}

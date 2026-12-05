@@ -17,6 +17,8 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <EmbeddedResource Include="../docs/features/market-opportunities/market-reset-fixtures.json"
+                          LogicalName="ForeverAtlas.Market.Opportunities.Fixture.market-reset-fixtures.json" />
         <Content Remove="package.json" />
         <None Remove="package.json" />
     </ItemGroup>
