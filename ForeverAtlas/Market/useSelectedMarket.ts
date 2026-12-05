@@ -19,8 +19,9 @@ export interface SelectedMarket {
 /**
  * The market scope every market screen reads: URL `?market=<key>` first, then localStorage, then the first market with data.
  * Only markets a source actually delivered are offered; one scope is shown at a time and scopes are never combined.
+ * With `realOnly`, markets delivered only by the synthetic fixture are not offered: a real workspace never shows demo values.
  */
-export const useSelectedMarket = (): SelectedMarket => {
+export const useSelectedMarket = (options?: { realOnly?: boolean }): SelectedMarket => {
     const [result] = AllSourceHealth.use();
     const [params, setParams] = useSearchParams();
 
@@ -35,7 +36,7 @@ export const useSelectedMarket = (): SelectedMarket => {
             isFixture: (existing?.isFixture ?? true) && source.isFixture,
         });
     }
-    const markets = [...byKey.values()].sort((a, b) => a.label.localeCompare(b.label));
+    const markets = [...byKey.values()].filter(market => !options?.realOnly || !market.isFixture).sort((a, b) => a.label.localeCompare(b.label));
 
     const wanted = params.get('market') ?? localStorage.getItem(storageKey);
     const selected = markets.find(market => market.key === wanted) ?? markets[0];

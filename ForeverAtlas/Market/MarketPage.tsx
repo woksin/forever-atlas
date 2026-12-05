@@ -79,7 +79,7 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
     const text = marketLabels.page;
     const wanted = useTranslation(wantedText);
     const { selected: workspace } = useSelectedWorkspace();
-    const { markets, selected: market, select, isLoading, isFailed } = useSelectedMarket();
+    const { markets, selected: market, select, isLoading, isFailed } = useSelectedMarket({ realOnly: !workspace?.isDemo });
     const [params] = useSearchParams();
     const tradeChat = useTranslation(tradeChatText);
     const opportunity = useTranslation(opportunitiesText);
@@ -137,7 +137,7 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
                             <Typography color='text.secondary'>
                                 {text.noData}
                             </Typography>
-                            <RefreshSourceButton providerId={fixtureProviderId} label={text.loadFixture} busyLabel={text.loadingFixture} variant='contained' />
+                            {workspace?.isDemo && <RefreshSourceButton providerId={fixtureProviderId} label={text.loadFixture} busyLabel={text.loadingFixture} variant='contained' />}
                         </Box>
                     )}
                     {market && (
