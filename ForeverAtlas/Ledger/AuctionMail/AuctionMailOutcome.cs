@@ -1,0 +1,57 @@
+using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Workspaces;
+
+namespace ForeverAtlas.Ledger.AuctionMail;
+
+/// <summary>
+/// The outcome of one auction house invoice mail. The signed amount is the net proceeds of a sale or, negative, the cost of a purchase.
+/// The first observation of a mail stands; the same mail in a later import changes nothing.
+/// </summary>
+[ReadModel]
+public record AuctionMailOutcome(
+    AuctionMailRecordId Id,
+    WorkspaceId WorkspaceId,
+    CharacterId CharacterId,
+    AuctionMailKind Kind,
+    string? ItemName,
+    int? Quantity,
+    long GrossCopper,
+    long DepositCopper,
+    long FeeCopper,
+    long SignedCopper,
+    bool IsPending,
+    DateTimeOffset ObservedAt,
+    bool IsSample = false)
+{
+    public static AuctionMailOutcome Reduce(PersonalAuctionSaleObserved sale, AuctionMailOutcome? current, EventContext context) =>
+        current ?? new(
+            new AuctionMailRecordId(Guid.Parse(context.EventSourceId.Value)),
+            sale.WorkspaceId,
+            sale.CharacterId,
+            AuctionMailKind.Sale,
+            sale.ItemName,
+            sale.Quantity,
+            sale.Gross.Value,
+            sale.Deposit.Value,
+            sale.Fee.Value,
+            sale.Net.Value,
+            sale.IsPending,
+            sale.ObservedAt,
+            sale.IsDemo);
+
+    public static AuctionMailOutcome Reduce(PersonalAuctionPurchaseObserved purchase, AuctionMailOutcome? current, EventContext context) =>
+        current ?? new(
+            new AuctionMailRecordId(Guid.Parse(context.EventSourceId.Value)),
+            purchase.WorkspaceId,
+            purchase.CharacterId,
+            AuctionMailKind.Purchase,
+            purchase.ItemName,
+            purchase.Quantity,
+            purchase.Cost.Value,
+            0,
+            0,
+            -purchase.Cost.Value,
+            false,
+            purchase.ObservedAt,
+            purchase.IsDemo);
+}

@@ -24,6 +24,30 @@ public static class ImportTranslation
             {
                 yield return new(id, fact);
             }
+
+            foreach (var outcome in AuctionMailOf(workspaceId, batchId, id, character.Sections.AuctionMail, isDemo))
+            {
+                yield return outcome;
+            }
+        }
+    }
+
+    // Each invoice is its own event source, derived from the character and the record id, so a later export that still
+    // carries the record addresses the same source and the outcome is not recorded as a second sale or purchase.
+    static IEnumerable<EventForEventSourceId> AuctionMailOf(
+        WorkspaceId workspaceId, ImportBatchId batchId, CharacterId characterId, ExportedAuctionMail? section, bool isDemo)
+    {
+        foreach (var record in (section?.Records ?? []).Where(record => record is not null && record.IsValid()).DistinctBy(record => record.RecordId))
+        {
+            var id = AuctionMailRecordId.For(workspaceId, characterId, record.RecordId);
+            yield return record.Kind == AuctionMailKind.Sale
+                ? new EventForEventSourceId(id, new PersonalAuctionSaleObserved(
+                    workspaceId, batchId, characterId, record.RecordId, record.ItemName, record.ItemId, record.Quantity,
+                    record.BidCopper, record.DepositCopper!.Value, record.FeeCopper!.Value, record.NetProceedsCopper()!.Value,
+                    record.IsPending, record.FirstSeenAt, record.ExpiresAt, isDemo))
+                : new EventForEventSourceId(id, new PersonalAuctionPurchaseObserved(
+                    workspaceId, batchId, characterId, record.RecordId, record.ItemName, record.ItemId, record.Quantity,
+                    record.BidCopper, record.FirstSeenAt, record.ExpiresAt, isDemo));
         }
     }
 

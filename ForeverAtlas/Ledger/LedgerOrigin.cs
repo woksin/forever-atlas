@@ -7,5 +7,6 @@ public enum LedgerOrigin
 {
     ManualEntry = 0,
     FarmSession = 1,
-    MarketTrade = 2
+    MarketTrade = 2,
+    AuctionMail = 3
 }

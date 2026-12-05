@@ -4,6 +4,8 @@
 
 - Added the current character's completed quest IDs to the `quests` section where the client exposes completion history, capped at 20,000 IDs. The section stays partial.
 - Added the `questHistory` capability flag. The quest collection setting covers the quest log and completion history.
+- Added the `auctionMail` section: auction house invoices (sales, purchases and pending sale notices) read while the mailbox is open, kept as a log of at most 100 records for the current character. Each record has an identifier built from the invoice kind, item name, amounts and mail expiry; the other player's name, the sender, subject, body and mail gold are not read into the export. Expired and cancelled auction mail is not recorded.
+- Added the `auctionInvoices` capability flag. The mailbox collection setting covers attachments and auction invoices.
 
 ## 0.2.0
 

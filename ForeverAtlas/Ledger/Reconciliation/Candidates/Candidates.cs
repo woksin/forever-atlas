@@ -1,6 +1,7 @@
 using System.Reactive.Linq;
 using ForeverAtlas.Farming.Sessions;
 using ForeverAtlas.Farming.Sessions.Journal;
+using ForeverAtlas.Ledger.AuctionMail;
 using ForeverAtlas.Ledger.Entries;
 using ForeverAtlas.Ledger.Statement;
 using ForeverAtlas.Ledger.Trades;
@@ -34,8 +35,9 @@ public record ReconciliationView(
                 rm.Observe<FarmSession>(session => session.WorkspaceId == workspaceId),
                 rm.Observe<PositionCashFlows>(flows => flows.WorkspaceId == workspaceId),
                 rm.Observe<LedgerReconciliation>(reconciliation => reconciliation.WorkspaceId == workspaceId),
-                (entries, sessions, trades, reconciliation) =>
-                    ReconciliationMath.Build(workspaceId, entries, sessions.Select(FarmSessionMath.ToView), trades, reconciliation.FirstOrDefault()))
+                rm.Observe<AuctionMailOutcome>(outcome => outcome.WorkspaceId == workspaceId),
+                (entries, sessions, trades, reconciliation, auctionMail) =>
+                    ReconciliationMath.Build(workspaceId, entries, sessions.Select(FarmSessionMath.ToView), trades, reconciliation.FirstOrDefault(), auctionMail))
             .AsLiveQuery();
 }
 
@@ -54,9 +56,10 @@ public static class ReconciliationMath
         IEnumerable<LedgerEntry> entries,
         IEnumerable<FarmSessionView> sessions,
         IEnumerable<PositionCashFlows> trades,
-        LedgerReconciliation? reconciliation)
+        LedgerReconciliation? reconciliation,
+        IEnumerable<AuctionMailOutcome>? auctionMail = null)
     {
-        var lines = LedgerMath.Lines(entries, sessions, trades, reconciliation).Where(line => !line.IsSample).ToArray();
+        var lines = LedgerMath.Lines(entries, sessions, trades, reconciliation, auctionMail).Where(line => !line.IsSample).ToArray();
         var byKey = lines.DistinctBy(line => line.Key).ToDictionary(line => line.Key);
         var links = reconciliation?.Links
             .Where(link => byKey.TryGetValue(link.SecondaryKey, out var secondary) && secondary.Status == LedgerLineStatus.LinkedDuplicate)

@@ -7,5 +7,8 @@ public enum LedgerLineStatus
 {
     Counted = 0,
     LinkedDuplicate = 1,
-    InternalTransfer = 2
+    InternalTransfer = 2,
+
+    /// <summary>A sale notice from the mailbox whose money had not arrived when it was read.</summary>
+    Pending = 3
 }

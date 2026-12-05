@@ -73,7 +73,7 @@ export const ReconciliationPanel = ({ workspaceId, characters }: { workspaceId: 
         <Paper variant='outlined' component='section' aria-labelledby='ledger-reconcile-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Typography id='ledger-reconcile-title' variant='h2' component='h2'>Reconcile duplicates</Typography>
             <Typography variant='body2' color='text.secondary'>
-                The same cash can be recorded twice, for example a sale you noted by hand and the same sale in a farm session or a market trade.
+                The same cash can be recorded twice, for example a sale you noted by hand and the same sale in a farm session, a market trade or an auction invoice from your mailbox.
                 Pairs below have the same direction and amount, a matching character (a line without one can match any) and are within
                 {view ? ` ${view.windowHours} hours` : ' a bounded time window'} of each other. Nothing is merged for you: link a pair to count it once, or say they are different.
             </Typography>

@@ -17,6 +17,6 @@ public static partial class CashFlowKeys
     public static string PairKey(string first, string second) =>
         string.CompareOrdinal(first, second) <= 0 ? $"{first}|{second}" : $"{second}|{first}";
 
-    [GeneratedRegex("^(entry:[0-9a-f]{32}|(farm|trade):[0-9a-f]{32}:[0-9]{1,9})$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex("^((entry|mail):[0-9a-f]{32}|(farm|trade):[0-9a-f]{32}:[0-9]{1,9})$", RegexOptions.CultureInvariant)]
     private static partial Regex KeyPattern();
 }

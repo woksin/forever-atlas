@@ -59,7 +59,7 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
     return (
         <>
             <Alert severity='info'>
-                The ledger holds realized cash only: entries you recorded, the coin, sales and costs of farm sessions and your manual market trades. A cash flow you link as a duplicate or mark as an internal transfer is listed but not counted. The estimated value of
+                The ledger holds realized cash only: entries you recorded, the coin, sales and costs of farm sessions, your manual market trades and the auction sales and purchases the addon read from your mailbox. A sale that was still pending in the mailbox is listed but not counted. A cash flow you link as a duplicate or mark as an internal transfer is listed but not counted. The estimated value of
                 unsold farm loot is shown beside it and is never added to a realized total. It is not a reconciliation against your in-game gold.
             </Alert>
             <QueryState isPerforming={result.isPerforming} hasData={ready} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
@@ -143,7 +143,7 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                                                     <TableCell>{formatSignedCopper(line.signedCopper, true)}</TableCell>
                                                     <TableCell>
                                                         {line.origin === LedgerOrigin.manualEntry && <VoidButton line={line} />}
-                                                        <TransferButton workspaceId={workspaceId} line={line} />
+                                                        {line.status !== LedgerLineStatus.pending && <TransferButton workspaceId={workspaceId} line={line} />}
                                                     </TableCell>
                                                 </TableRow>
                                             ))}

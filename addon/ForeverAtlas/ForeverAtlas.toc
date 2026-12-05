@@ -17,6 +17,7 @@ Observers/Bank.lua
 Observers/Equipment.lua
 Observers/Money.lua
 Observers/Mail.lua
+Observers/AuctionMail.lua
 Observers/Auctions.lua
 Observers/Professions.lua
 Observers/Reputation.lua
