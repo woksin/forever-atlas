@@ -9,9 +9,9 @@ public static class MailExpiry
 }
 
 /// <summary>
-/// One inbox row that carries attachments or money, as read when the mailbox was open. A null
-/// <paramref name="ExpiresAt" /> is an expiry the client did not expose; it is never inferred. Amounts are the
-/// character's own copper. The sender, subject and body are never part of the row.
+/// One inbox row that carries attachments or money, or a single BagSync attachment when the mail it belongs to
+/// is unknown. A null <paramref name="ExpiresAt" /> means no readable expiry. Amounts are the character's own
+/// copper. The sender, subject and body are never part of the row.
 /// </summary>
 public record ObservedMailExpiry(DateTimeOffset? ExpiresAt, int Attachments, long? MoneyCopper, bool CashOnDelivery, long? CodCopper);
 
@@ -20,4 +20,5 @@ public record MailExpiriesObserved(
     ImportBatchId ImportBatchId,
     SectionCompleteness Completeness,
     DateTimeOffset? ObservedAt,
-    IEnumerable<ObservedMailExpiry> Mails);
+    IEnumerable<ObservedMailExpiry> Mails,
+    string? Source = null);
