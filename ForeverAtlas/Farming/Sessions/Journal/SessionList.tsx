@@ -22,6 +22,7 @@ import { formatDuration, formatInstant, formatOptionalCopper, formatRate, format
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { farmingText, type FarmingText } from '../../farmingText';
 import { cashKindLabels, costCategoryLabels, saleChannelLabels, valueBasisLabels } from './labels';
+import { panelPadding, scrollTableSx } from '../../Design/responsive';
 
 const SellLoot = ({ session, line }: { session: FarmSessionView; line: FarmLootView }) => {
     const [sale] = RecordFarmLootSale.use();
@@ -99,7 +100,7 @@ const SessionDetail = ({ session, names, minimum }: { session: FarmSessionView; 
                 </Typography>
             )}
             {session.loot.length === 0 ? <Typography variant='body2' color='text.secondary'>{text.noLoot}</Typography> : (
-                <Table size='small' aria-label={text.lootLabel}>
+                <TableContainer><Table size='small' aria-label={text.lootLabel} sx={scrollTableSx}>
                     <TableHead>
                         <TableRow>{text.lootColumns.map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
                     </TableHead>
@@ -121,10 +122,10 @@ const SessionDetail = ({ session, names, minimum }: { session: FarmSessionView; 
                             </TableRow>
                         ))}
                     </TableBody>
-                </Table>
+                </Table></TableContainer>
             )}
             {session.cash.length > 0 && (
-                <Table size='small' aria-label={text.cashLabel}>
+                <TableContainer><Table size='small' aria-label={text.cashLabel} sx={scrollTableSx}>
                     <TableHead>
                         <TableRow>{text.cashColumns.map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
                     </TableHead>
@@ -142,7 +143,7 @@ const SessionDetail = ({ session, names, minimum }: { session: FarmSessionView; 
                             </TableRow>
                         ))}
                     </TableBody>
-                </Table>
+                </Table></TableContainer>
             )}
             {session.notes.length > 0 && (
                 <Box component='ul' sx={{ m: 0, pl: 3 }}>
@@ -181,7 +182,7 @@ const SessionIdentityCells = ({ session, characters }: { session: FarmSessionVie
     const sourceLabel = importedSourceLabels(text)[session.source];
     const character = session.source === FarmSessionSource.lootAppraiserReloaded ? text.notLinked : characters.nameOf(session.characterId);
     return <>
-        <TableCell>
+        <TableCell component='th' scope='row'>
             {formatInstant(session.startedAt, common.unknown, locale)}
             {session.isSample && <Chip size='small' variant='outlined' label={text.sampleChip} sx={{ ml: 1 }} />}
             {sourceLabel && <Chip size='small' variant='outlined' label={sourceLabel} sx={{ ml: 1 }} />}
@@ -201,11 +202,11 @@ const SessionTable = ({ sessions, characters, names, floors, samples = false }: 
     const titleId = samples ? 'sample-sessions-title' : 'sessions-title';
 
     return (
-        <Paper variant='outlined' component='section' aria-labelledby={titleId} sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
+        <Paper variant='outlined' component='section' aria-labelledby={titleId} sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Typography id={titleId} variant='h2' component='h2'>{samples ? text.sampleTitle : text.title}</Typography>
             {sessions.length === 0 ? <Typography color='text.secondary'>{text.noEnded}</Typography> : (
                 <TableContainer>
-                    <Table size='small' aria-label={samples ? text.sampleTable : text.table}>
+                    <Table size='small' aria-label={samples ? text.sampleTable : text.table} sx={scrollTableSx}>
                         <TableHead>
                             <TableRow>{text.columns.map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
                         </TableHead>

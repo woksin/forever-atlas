@@ -10,6 +10,7 @@ import { formatRate } from '../../money';
 import { formatRelative } from '../../../Design/format';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { farmingText } from '../../farmingText';
+import { panelPadding, scrollTableSx } from '../../Design/responsive';
 
 const confidence: Record<FarmRankingConfidence, { key: 'priorOnly' | 'experimental' | 'low' | 'moderate'; color: 'default' | 'warning' | 'info' | 'success' }> = {
     [FarmRankingConfidence.priorOnly]: { key: 'priorOnly', color: 'default' },
@@ -25,14 +26,14 @@ export const RouteRanking = ({ workspaceId }: { workspaceId: string }) => {
     const locale = useLocale()?.formatLocale;
 
     return (
-        <Paper variant='outlined' component='section' aria-labelledby='route-ranking-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
+        <Paper variant='outlined' component='section' aria-labelledby='route-ranking-title' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Typography id='route-ranking-title' variant='h2' component='h2'>{routes.title}</Typography>
             <Typography variant='body2' color='text.secondary'>
                 {routes.intro}
             </Typography>
             <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={result.data.length === 0} emptyMessage={routes.empty}>
                 <TableContainer>
-                    <Table size='small' aria-label={routes.title}>
+                    <Table size='small' aria-label={routes.title} sx={scrollTableSx}>
                         <TableHead>
                             <TableRow>
                                 {routes.columns.map(h => <TableCell key={h}>{h}</TableCell>)}
@@ -41,7 +42,7 @@ export const RouteRanking = ({ workspaceId }: { workspaceId: string }) => {
                         <TableBody>
                             {result.data.map(route => (
                                 <TableRow key={route.routeId.toString()}>
-                                    <TableCell>{route.rank}</TableCell>
+                                    <TableCell component='th' scope='row'>{route.rank}</TableCell>
                                     <TableCell>
                                         {route.name}
                                         <Typography variant='caption' color='text.secondary' component='div'>

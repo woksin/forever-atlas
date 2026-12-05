@@ -18,6 +18,7 @@ import {
 import { AddonSessionReview } from './AddonSessionReview';
 import type { ItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { ImportAddonFarmSession } from './ImportingAddon';
+import { panelPadding } from '../../Design/responsive';
 
 type Review = { fileName: string; content: string; preview: AddonFarmSessionPreview };
 
@@ -135,7 +136,7 @@ export const AddonSessionImportPanel = ({ workspaceId, isDemo, journalSessionIds
     };
 
     return (
-        <Paper variant='outlined' component='section' aria-labelledby={headingId} sx={{ p: 2, display: 'grid', gap: 1.5 }}>
+        <Paper variant='outlined' component='section' aria-labelledby={headingId} sx={{ p: panelPadding, display: 'grid', gap: 1.5 }}>
             <Typography id={headingId} variant='h2' component='h2'>{text.title}</Typography>
             {isDemo ? <Alert severity='info'>{text.demo}</Alert> : (
                 <>
