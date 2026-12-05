@@ -831,11 +831,9 @@ Settings → Recent changes lists the last 50 player-entered changes to goals an
 
 Gaps: the other goal types, saved views and notes are not listed or undoable (reminders, restock profiles, mail routing rules, item reserves, week blocks, character roles, links and archiving, and sell keep rules were added by B-407, below). List length and window are constants, not settings. Goals and wanted items written by workspace import, merge or the demo workspace appear in the list too. No fixtures, no new game data, not in export or import. Not built, tested or run; proxy generation, reducer replay and the toast timing are unverified. See [ADR 0179](decisions/0179-undo-recent-changes.md).
 
-## Undo for the remaining kinds (B-407, ADR 0202)
+## Undo for the remaining kinds (B-407, ADRs 0202 and 0288)
 
-Settings → Recent changes now also lists and undoes reminders (created, snoozed, closed, occurrence done or skipped), restock profiles, mail routing rules, item reserves, week blocks, character roles, character archiving, character links and sell keep rules, with the B-373 rule: exact or refused with the reason. The list shows up to 100 rows from the past 7 days. Bulk close and snooze on Agenda and bulk restock edits now end with the "Undo all" toast of B-374. Five new compensating events (`ReminderCreationUndone`, `ReminderChangeUndone`, `WeekBlockRestored`, `MailRoutingRuleRestored`, `RestockProfileSaveUndone`) and the marker `StreamChangeUndone`, all on the stream of the change; other undos reuse existing events. Listed but not undoable: restoring an archived character, removing a character link, and entries created by an undo. English and Norwegian Bokmål; command refusals are English only.
-
-Gaps at B-407: gold, collection, reputation and gear goals, saved views and notes were not listed (see ADR 0218 below for GDKP and note coverage). Undoing a link leaves what was imported onto the kept character while it stood. Changes written by import, merge, the demo workspace and raid prep restocking appear in the list. No Undo toast after single changes of the new kinds; they are undone from Recent changes. Not built, tested or run; no specs; proxies for `UndoChange`, `UndoChanges` and `RecentChangesInWorkspace` are not regenerated, so the new TypeScript fields (`streamId`, `streamIds`, `label`, `otherCharacterId`) and the new `RecentChangeKind` members do not exist until they are. See [ADR 0202](decisions/0202-undo-remaining-authored-kinds.md).
+Settings → Recent changes covers the original goal-tree and wanted-item edits, reminders, restock profiles, mail routing rules, item reserves, week blocks, character roles, character archiving/links, sell keep rules, gold goals, collection goals and manual progress, reputation goals, gear goals and farm-session notes. Undo is exact or refused and remains limited to recent authored changes. Restore events retain the original timestamps; observed progress is untouched. Saved views have a browser-local Undo for create, rename, delete and scope changes. Workspace export/import carries current authored state, not undo history. See [ADR 0288](decisions/0288-undo-completion-and-atomic-bulk-edit.md).
 
 ## Undo for GDKP and notes (ADR 0218)
 
@@ -860,21 +858,20 @@ Today's ranked activities already carried item and character ids; the session-pl
 
 Date and page range sentences (Forecasting, saved price import, Trade performance, Quests, Recap page and Markdown copy) now use `formatRange`, and `/atlas due` and the addon stale report use one relative-age wording (`ns.RelativeAge`) in English and Norwegian Bokmål. Exports and MCP results held no age or range sentence; structured fields are unchanged. Not built, linted, tested or run. Second part: Today plan history `estimatedRange`, the Recap highlight sentences (`previousRange`, `best`) and the other addon age lines (`ns.Age`, tooltip "Also on", data broker cache age) now use the shared range and age wording too, in both languages; wording changes are listed in `docs/architecture/evidence-vocabulary.md`. Left: the lint or spec that fails on a new literal age or range template (not requested), and the addon durations (session elapsed, due countdown).
 
-## Bulk edit on list screens (B-374, ADR 0189)
+## Bulk edit on list screens (B-374, ADRs 0189 and 0288)
 
-Rows the player entered can be ticked on five screens. A bulk action opens a preview with each row before and after; rows the action would not change are listed with the reason. Applying runs the existing single-row command per row and stops at the first refusal, naming the row. No new event.
+Choose all shown on each list or tick individual authored rows, then preview the before/after changes. The server commits all changes with one routed append, or none on refusal or conflict. One Undo in Recent changes (also offered in a toast) reverses the whole batch or refuses it. Saved views use a single browser-local write and local Undo. The batch limit remains 25 authored changes (12 wanted-item moves); selection itself is not truncated.
 
-| Screen | Bulk actions | One Undo |
-| --- | --- | --- |
-| Goals | Change owners (characters or whole workspace), mark done, archive | Yes |
-| Market → Wanted items | Move to another character, remove | Yes |
-| Inventory → Restock | Copy targets to characters, move to a character, remove | Yes (B-407) |
-| Agenda (reminders only; timers, mail and other observed rows cannot be ticked) | Close, snooze one day | Yes (B-407) |
-| Saved views | Delete | No |
+| Screen | Bulk actions |
+| --- | --- |
+| Goals | Change owners (characters or whole workspace), mark done, archive |
+| Market → Wanted items | Move to another character, remove |
+| Inventory → Restock | Copy targets to characters, move to a character, remove |
+| Agenda → Reminders | Close, snooze one day, reassign to a character or the workspace |
+| Character directory | Replace or clear roles for active characters |
+| Saved views | Delete, change scope to a character or the workspace |
 
-After a bulk edit on goals or wanted items, an "Undo all" toast (15 seconds) names the exact changes its own commands recorded, found by command correlation ID (kept on each recent change entry), and calls the new `UndoChanges` command. It is offered only when every command of the step has exactly one listed entry; otherwise a notice points to Recent changes. In the group: every change in the group is undone, newest first, with the B-373 refusal rules, or none is. A group holds at most 25 changes, so a step changes at most 25 rows (12 for a wanted item move, which is two saves). For restock targets, reminders and saved views the preview says the change cannot be undone yet. The character picker can be narrowed by role (B-362). English and Norwegian Bokmål; command refusals are English only.
-
-Gaps: a bulk edit is not atomic (rows saved before a refusal stay changed); after the toast closes the changes are undone one by one under Recent changes; no bulk change of a reminder's character (no single-row command), of character roles, or of a saved view's scope; no "select all". `UndoChanges` has the same workspace guards as `UndoChange`; no command in the app has an authorization attribute or policy. No fixtures, no game data, no export or import change. Not built, tested or run; no specs were added; the `UndoChanges` proxy is not generated, and the simulation in `UndoChanges`, that the command result's correlation ID equals the event's, and the screens are unverified. See [ADR 0189](decisions/0189-bulk-edit-and-group-undo.md).
+Saved-view Undo is local to the browser; inherited restock targets and observed agenda rows are not selectable. See [ADR 0288](decisions/0288-undo-completion-and-atomic-bulk-edit.md). Runtime, projection replay and backup round trips were not verified for this change.
 
 ## Large workspace performance budget (B-390, ADR 0197)
 

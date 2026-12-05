@@ -67,6 +67,14 @@ const templateOf = (kind: RecentChangeKind, kinds: Text['kinds']): string => {
     case RecentChangeKind.placeNoteRestored: return kinds.placeNoteRestored;
     case RecentChangeKind.pvpBonusWeekNoteSet: return kinds.pvpBonusWeekNoteSet;
     case RecentChangeKind.pvpBonusWeekNoteCleared: return kinds.pvpBonusWeekNoteCleared;
+    case RecentChangeKind.goldGoalChanged: return kinds.goldGoalChanged;
+    case RecentChangeKind.collectionGoalChanged: return kinds.collectionGoalChanged;
+    case RecentChangeKind.reputationGoalChanged: return kinds.reputationGoalChanged;
+    case RecentChangeKind.gearGoalChanged: return kinds.gearGoalChanged;
+    case RecentChangeKind.reminderCharacterChanged: return kinds.reminderCharacterChanged;
+    case RecentChangeKind.bulkEdit: return kinds.bulkEdit;
+    case RecentChangeKind.farmSessionNoteAdded: return kinds.farmSessionNoteAdded;
+    case RecentChangeKind.farmSessionNoteRemoved: return kinds.farmSessionNoteRemoved;
     default: return kinds.wantedItemRemoved;
     }
 };

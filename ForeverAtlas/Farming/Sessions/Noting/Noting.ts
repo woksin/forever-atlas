@@ -8,6 +8,7 @@ import { Guid } from '@cratis/fundamentals';
 export interface IAddFarmSessionNote {
     sessionId?: Guid;
     text?: string;
+    workspaceId?: Guid;
 }
 
 export class AddFarmSessionNoteValidator extends CommandValidator<IAddFarmSessionNote> {
@@ -28,10 +29,12 @@ export class AddFarmSessionNote extends Command<IAddFarmSessionNote> implements 
     readonly propertyDescriptors: PropertyDescriptor[] = [
         new PropertyDescriptor('sessionId', Guid, false),
         new PropertyDescriptor('text', String, false),
+        new PropertyDescriptor('workspaceId', Guid, false),
     ];
 
     #sessionId!: Guid;
     #text!: string;
+    #workspaceId!: Guid;
 
     constructor() {
         super(Object, false);
@@ -57,6 +60,15 @@ export class AddFarmSessionNote extends Command<IAddFarmSessionNote> implements 
     set text(value: string) {
         this.#text = value;
         this.propertyChanged('text');
+    }
+
+    get workspaceId(): Guid {
+        return this.#workspaceId;
+    }
+
+    set workspaceId(value: Guid) {
+        this.#workspaceId = value;
+        this.propertyChanged('workspaceId');
     }
 
     static use(initialValues?: IAddFarmSessionNote): [AddFarmSessionNote, SetCommandValues<IAddFarmSessionNote>, ClearCommandValues] {

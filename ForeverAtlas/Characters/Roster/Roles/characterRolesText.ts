@@ -4,6 +4,10 @@
 import { defineTranslations } from '@cratis/arc/localization';
 
 export const characterRolesText = defineTranslations('en', {
+    bulkChange: 'Replace character roles',
+    bulkSame: 'Already has these roles',
+    bulkFailed: 'Could not change character roles.',
+    bulkSelect: 'Select character {name}',
     title: 'Character roles',
     character: 'Character',
     filter: 'Filter by role',
@@ -18,6 +22,10 @@ export const characterRolesText = defineTranslations('en', {
     failed: 'Could not save roles.',
 }, {
     nb: {
+        bulkChange: 'Erstatt karakterroller',
+        bulkSame: 'Har allerede disse rollene',
+        bulkFailed: 'Kunne ikke endre karakterrollene.',
+        bulkSelect: 'Velg karakteren {name}',
         title: 'Karakterroller',
         character: 'Karakter',
         filter: 'Filtrer etter rolle',

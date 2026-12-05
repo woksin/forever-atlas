@@ -3,17 +3,22 @@
 
 import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
 import { Guid } from '@cratis/fundamentals';
+import { useCharacterNames } from '../../Farming/useCharacterNames';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { SavedView } from './SavedView';
 import { savedViewFilters } from './savedViewFilters';
 import { SavedViewLink } from './SavedViewLink';
 import { SavedViewPath } from './SavedViewPath';
-import { readSavedViews, savedViewStorageKey, validSavedViewName, writeSavedViews } from './savedViewStorage';
+import { canUndoSavedViews, readSavedViews, savedViewStorageKey, undoSavedViewChange, validSavedViewName, writeSavedViews } from './savedViewStorage';
 import { useSavedViewLinks } from './useSavedViewLinks';
 
 interface SavedViewsContextValue {
     workspaceId?: string;
     links: SavedViewLink[];
+    characters: ReturnType<typeof useCharacterNames>;
+    canUndo: boolean;
+    undo: () => boolean;
+    changeScope: (ids: readonly string[], characterId?: string) => boolean;
     create: (name: string, path: SavedViewPath, search: string) => boolean;
     rename: (id: string, name: string) => boolean;
     remove: (id: string) => boolean;
@@ -43,7 +48,7 @@ const useStoredViews = (key: string | undefined) => {
         return () => window.removeEventListener('storage', sync);
     }, [key]);
 
-    const update = (change: (views: SavedView[]) => SavedView[]) => {
+    const update = (change: (views: SavedView[]) => SavedView[] | undefined) => {
         if (!key) return false;
         const views = writeSavedViews(key, change);
         if (!views) return false;
@@ -52,13 +57,21 @@ const useStoredViews = (key: string | undefined) => {
     };
 
     const views = stored?.key === key ? stored?.views ?? [] : [];
-    return { views, update };
+    const undo = () => {
+        if (!key) return false;
+        const restored = undoSavedViewChange(key, views);
+        if (!restored) return false;
+        setStored({ key, views: restored });
+        return true;
+    };
+    return { views, update, undo, canUndo: !!key && canUndoSavedViews(key) };
 };
 
 export const SavedViewsProvider = ({ children }: { children: ReactNode }) => {
     const { selected } = useSelectedWorkspace();
     const workspaceId = selected?.id.toString();
-    const { views, update } = useStoredViews(workspaceId && savedViewStorageKey(workspaceId));
+    const { views, update, undo, canUndo } = useStoredViews(workspaceId && savedViewStorageKey(workspaceId));
+    const characters = useCharacterNames(workspaceId);
     const links = useSavedViewLinks(selected, views);
 
     const create = (name: string, path: SavedViewPath, search: string) => {
@@ -70,11 +83,24 @@ export const SavedViewsProvider = ({ children }: { children: ReactNode }) => {
 
     const rename = (id: string, name: string) => {
         const trimmed = name.trim();
-        return validSavedViewName(trimmed) && update(views => views.map(view => view.id === id ? { ...view, name: trimmed } : view));
+        return validSavedViewName(trimmed) && update(views => views.some(view => view.id === id)
+            ? views.map(view => view.id === id ? { ...view, name: trimmed } : view) : undefined);
     };
 
-    const remove = (id: string) => update(views => views.filter(view => view.id !== id));
-    const removeMany = (ids: readonly string[]) => update(views => views.filter(view => !ids.includes(view.id)));
+    const changeSelected = (ids: readonly string[], change: (view: SavedView) => SavedView[]) => update(current =>
+        ids.length > 0 && ids.every(id => current.some(view => view.id === id))
+            ? current.flatMap(view => ids.includes(view.id) ? change(view) : [view]) : undefined);
+    const removeMany = (ids: readonly string[]) => changeSelected(ids, () => []);
+    const remove = (id: string) => removeMany([id]);
+    const changeScope = (ids: readonly string[], characterId?: string) => {
+        if (characterId && !characters.options.some(option => option.id === characterId)) return false;
+        return changeSelected(ids, view => {
+            const query = savedViewFilters(view.path, view.query);
+            if (characterId) query.set('character', characterId);
+            else query.delete('character');
+            return [{ ...view, query: query.toString() }];
+        });
+    };
 
-    return <SavedViewsContext.Provider value={{ workspaceId, links, create, rename, remove, removeMany }}>{children}</SavedViewsContext.Provider>;
+    return <SavedViewsContext.Provider value={{ workspaceId, links, characters, canUndo, undo, create, rename, remove, removeMany, changeScope }}>{children}</SavedViewsContext.Provider>;
 };

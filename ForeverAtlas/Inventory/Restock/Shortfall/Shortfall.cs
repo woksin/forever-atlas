@@ -35,6 +35,8 @@ public record RestockLine(
 
     public CombatLogMeasuredUse? MeasuredUse { get; init; }
 
+    public bool IsAuthored => TargetEvidence is not { IsTemplate: true };
+
     internal RestockTargetEvidence? TargetEvidence { get; init; }
 }
 

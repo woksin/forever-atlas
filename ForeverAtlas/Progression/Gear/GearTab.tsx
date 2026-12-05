@@ -189,6 +189,7 @@ export const GearTab = ({ characterId, workspaceId }: { characterId: Guid; works
     const data = result.data;
 
     const goalFor = (slot: Slot, candidate: Candidate) => {
+        setGoal.workspaceId = workspaceId;
         setGoal.characterId = characterId as never;
         setGoal.slot = slot.slot;
         setGoal.item = candidate.item as never;
@@ -196,6 +197,7 @@ export const GearTab = ({ characterId, workspaceId }: { characterId: Guid; works
         run(setGoal);
     };
     const close = (slot: Slot, reason: number) => {
+        closeGoal.workspaceId = workspaceId;
         closeGoal.characterId = characterId as never;
         closeGoal.slot = slot.slot;
         closeGoal.reason = reason as never;

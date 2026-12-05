@@ -7,6 +7,7 @@ import { Guid } from '@cratis/fundamentals';
 import { Button, Snackbar } from '@mui/material';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { changesText, undoRefusalText } from './changesText';
+import { RecentChangeKind } from './RecentChangeKind';
 import { UndoAvailability } from './UndoAvailability';
 import { RecentChangeRow, RecentChangesInWorkspace } from './Listing/Listing';
 import { UndoChanges } from './UndoingGroup/UndoingGroup';
@@ -42,10 +43,8 @@ const changesOf = (rows: readonly RecentChangeRow[], correlationIds: readonly st
 };
 
 /**
- * One "Undo all" toast for a bulk change made with several single-row commands (ADR 0189). Call `expect` with the
- * correlation IDs of the commands that went through. The toast appears only once the exact changes those commands
- * recorded are all listed; its Undo reverses all of them together or none. When any of them has no entry, there is
- * no "Undo all": a notice points to Recent changes, where the changes can be undone one by one.
+ * Offers "Undo all" when the exact correlated entries appear. An atomic bulk edit produces one entry; Recent
+ * changes is the durable place to undo it if the toast closes or the journal does not catch up in time.
  */
 export const useGroupUndoToast = (workspaceId?: Guid) => {
     const text = useTranslation(changesText);
@@ -59,6 +58,7 @@ export const useGroupUndoToast = (workspaceId?: Guid) => {
     const changes = expected && changesOf(rows, expected);
     const ids = changes?.map(row => row.id);
     const known = !!ids;
+    const count = changes?.reduce((total, row) => total + (row.kind === RecentChangeKind.bulkEdit ? row.goalCount : 1), 0) ?? 0;
 
     // A step whose entries are not all listed in time gets no "Undo all", only the pointer to Recent changes.
     useEffect(() => {
@@ -83,7 +83,7 @@ export const useGroupUndoToast = (workspaceId?: Guid) => {
             command.streamIds = changes.flatMap(row => row.streamId ? [row.streamId] : []);
             const outcome = await command.execute();
             setNotice(outcome.isSuccess
-                ? fill(text.toast.groupUndone, { count: ids.length })
+                ? fill(text.toast.groupUndone, { count })
                 : undoRefusalText(outcome.validationResults, text.refusals, problem => fill(text.undoGroupRefused, { problem })) || text.undoFailed);
         } catch {
             setNotice(text.undoFailed);
@@ -98,7 +98,7 @@ export const useGroupUndoToast = (workspaceId?: Guid) => {
             open={known || !!notice}
             autoHideDuration={offerMs}
             onClose={(_, reason) => { if (reason !== 'clickaway') close(); }}
-            message={notice ?? fill(text.toast.group, { count: ids?.length ?? 0 })}
+            message={notice ?? fill(text.toast.group, { count })}
             action={ids && !notice
                 ? <Button color='inherit' size='small' disabled={busy} onClick={() => { void undo(); }}>{text.undoAll}</Button>
                 : undefined}

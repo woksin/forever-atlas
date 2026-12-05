@@ -20,6 +20,7 @@ using ForeverAtlas.Goals.Tree.Restoring;
 using ForeverAtlas.Market.Watchlist.ListingWantedItems;
 using ForeverAtlas.Market.Watchlist.RemovingWantedItem;
 using ForeverAtlas.Market.Watchlist.SettingWantedItem;
+using ForeverAtlas.Workspaces.Changes.BulkEditing;
 using ForeverAtlas.Workspaces.Changes.Journal;
 using ForeverAtlas.Workspaces.Changes.Listing;
 using ForeverAtlas.Workspaces.Changes.Undoing;
@@ -30,8 +31,8 @@ namespace ForeverAtlas.Workspaces.Changes.UndoingGroup;
 /// <summary>
 /// Undoes several recent changes as one step (ADR 0189), which is how a bulk edit gets its single Undo. The changes
 /// are undone newest first. Each one is decided with the same rules as <see cref="UndoChange"/>, against the state
-/// the compensations before it would leave. If any of them is refused, nothing is appended. There is no new event:
-/// the command appends the same compensating event and <see cref="ChangeUndone"/> per change, in one append.
+/// the previous compensations would leave. If any is refused, nothing is appended. A recorded bulk edit resolves its
+/// members from the journals and appends <see cref="BulkEditUndone"/> with their compensations and undo markers.
 /// Changes recorded on streams of their own (ADR 0202) are looked up on the streams named in
 /// <see cref="StreamIds"/>, as their rows in the Recent changes list give them; a group may mix both.
 /// </summary>
@@ -46,16 +47,38 @@ public record UndoChanges(WorkspaceId WorkspaceId, long[] ChangeIds, Guid[]? Str
 
     public EventSourceId GetEventSourceId() => WorkspaceId is null ? EventSourceId.Unspecified : WorkspaceId;
 
-    public async Task<Result<IEnumerable<EventForEventSourceId>, ValidationResult>> Handle(
+    public Task<Result<IEnumerable<EventForEventSourceId>, ValidationResult>> Handle(
         RecentChanges? changes, GoalTree? tree, WantedList? wanted, GoldGoalBook? goldGoals, CollectionGoalBook? collections,
-        WorkspaceContents? workspace, IDecisionReads reads, IReadModels models, TimeProvider clock)
+        WorkspaceContents? workspace, IDecisionReads reads, IReadModels models, TimeProvider clock) =>
+        DecideGroup(changes, tree, wanted, goldGoals, collections, workspace, reads, models, clock);
+
+    internal async Task<Result<IEnumerable<EventForEventSourceId>, ValidationResult>> DecideGroup(
+        RecentChanges? changes, GoalTree? tree, WantedList? wanted, GoldGoalBook? goldGoals, CollectionGoalBook? collections,
+        WorkspaceContents? workspace, IDecisionReads reads, IReadModels models, TimeProvider clock, RecentChange? marker = null)
     {
         if (tree is { IsDeleted: true } || workspace is { IsDeleted: true }) return Refuse("Choose an active workspace.", nameof(WorkspaceId));
 
         var undoReads = workspace is null ? null : new UndoReads(WorkspaceId, workspace, reads, models);
         var journals = undoReads is null ? [] : await Journals(undoReads);
 
+        if (marker is null && ChangeIds is [var single] && changes?.Find(single) is { Bulk: { } saved } found)
+            return await new UndoChanges(WorkspaceId, [], saved.StreamIds).DecideGroup(changes, tree, wanted, goldGoals, collections, workspace, reads, models, clock, found);
+        var workspaceEntries = changes?.Entries ?? [];
+        var streamEntries = journals.Values.SelectMany(journal => journal.Entries).ToArray();
         long[] ids = [.. ChangeIds.Distinct().OrderByDescending(id => id)];
+        if (marker?.Bulk is { } group)
+        {
+            if (workspace is not { IsDeleted: false } || marker.Undone || clock.GetUtcNow() - marker.At > RecentChanges.UndoWindow)
+                return Refuse("This bulk edit can no longer be undone.");
+            ids = [.. workspaceEntries.Where(entry => entry.BulkGroupId == group.GroupId).Select(entry => entry.Id)
+                .Concat(streamEntries.Where(entry => entry.BulkGroupId == group.GroupId).Select(entry => entry.Id)).OrderDescending()];
+            if (ids.Length != group.ChangeCount) return Refuse("The entire bulk edit is no longer in the recent changes list. Nothing was undone.");
+        }
+        else if (workspaceEntries.Any(entry => ids.Contains(entry.Id) && (entry.Bulk is not null || entry.BulkGroupId is not null)) ||
+                 streamEntries.Any(entry => ids.Contains(entry.Id) && entry.BulkGroupId is not null))
+        {
+            return Refuse("Undo the whole bulk edit from Recent changes.");
+        }
         if (ids.Length == 0) return Refuse("Choose at least one recent change.");
         if (ids.Any(id => changes?.Find(id) is null && !journals.Values.Any(candidate => candidate.Find(id) is not null)))
             return Refuse("One of those changes is no longer in the recent changes list. Nothing was undone.");
@@ -63,7 +86,7 @@ public record UndoChanges(WorkspaceId WorkspaceId, long[] ChangeIds, Guid[]? Str
         var now = clock.GetUtcNow();
         var notes = await WorkspaceNoteUndo.ReadIfNeeded(ids.Any(id => changes?.Find(id)?.IsNote == true), workspace, WorkspaceId, reads);
         var state = new Simulated(
-            changes ?? new RecentChanges(WorkspaceId, [], [], []), tree ?? new GoalTree(WorkspaceId, [], false), wanted, workspace?.IdentityRoutes ?? [], notes);
+            changes ?? new RecentChanges(WorkspaceId, [], [], []), tree ?? new GoalTree(WorkspaceId, [], false), wanted, workspace?.IdentityRoutes ?? [], notes, goldGoals, collections);
         var sequence = (ulong)(changes?.Entries ?? []).Select(entry => entry.Id)
             .Concat(journals.Values.SelectMany(candidate => candidate.Entries.Select(entry => entry.Id))).Max();
         var events = new List<EventForEventSourceId>();
@@ -79,7 +102,7 @@ public record UndoChanges(WorkspaceId WorkspaceId, long[] ChangeIds, Guid[]? Str
             if (state.Changes.Find(id) is { } change)
             {
                 var (compensation, problem) = await UndoChange.Decide(
-                    WorkspaceId, state.Changes, change, state.Tree, state.Wanted, goldGoals, collections, state.Routes, character, now, state.Notes);
+                    WorkspaceId, state.Changes, change, state.Tree, state.Wanted, state.Gold, state.Collections, state.Routes, character, now, state.Notes);
                 if (compensation is null) return Refuse($"Nothing was undone. {problem?.Message}", reasonDetail: problem?.Code);
 
                 var undone = new ChangeUndone(change.Id);
@@ -111,6 +134,7 @@ public record UndoChanges(WorkspaceId WorkspaceId, long[] ChangeIds, Guid[]? Str
             }
         }
 
+        if (marker is not null) events.Add(new(WorkspaceId, new BulkEditUndone(marker.Id)));
         return Result<IEnumerable<EventForEventSourceId>, ValidationResult>.Success(events);
     }
 
@@ -138,7 +162,7 @@ public record UndoChanges(WorkspaceId WorkspaceId, long[] ChangeIds, Guid[]? Str
     /// The decision state as it will be once the events decided so far are appended. It is folded with the read
     /// models' own reducers, so the simulation cannot drift from what the append produces.
     /// </summary>
-    record Simulated(RecentChanges Changes, GoalTree Tree, WantedList? Wanted, IEnumerable<CharacterIdentityRoute> Routes, WorkspaceNoteUndo? Notes)
+    record Simulated(RecentChanges Changes, GoalTree Tree, WantedList? Wanted, IEnumerable<CharacterIdentityRoute> Routes, WorkspaceNoteUndo? Notes, GoldGoalBook? Gold, CollectionGoalBook? Collections)
     {
         internal Simulated After(object appended, EventContext context) => appended switch
         {
@@ -156,6 +180,8 @@ public record UndoChanges(WorkspaceId WorkspaceId, long[] ChangeIds, Guid[]? Str
                 Routes = [.. Routes.Where(route => route.AliasCharacterId != unlinked.AliasCharacterId.Value)]
             },
             ChangeUndone undone => this with { Changes = RecentChanges.Reduce(undone, Changes, context) },
+            GoldGoalRestored gold => this with { Changes = RecentChanges.Reduce(gold, Changes, context), Gold = GoldGoalBook.Reduce(gold, Gold, context) },
+            CollectionGoalRestored collection => this with { Changes = RecentChanges.Reduce(collection, Changes, context), Collections = CollectionGoalBook.Reduce(collection, Collections, context) },
             _ => AfterNote(appended, context)
         };
 

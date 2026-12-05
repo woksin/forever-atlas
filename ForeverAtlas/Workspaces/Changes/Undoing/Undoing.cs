@@ -19,6 +19,7 @@ using ForeverAtlas.Market.Watchlist.RemovingWantedItem;
 using ForeverAtlas.Market.Watchlist.SettingWantedItem;
 using ForeverAtlas.Workspaces.Changes.Journal;
 using ForeverAtlas.Workspaces.Changes.Listing;
+using ForeverAtlas.Workspaces.Changes.UndoingGroup;
 using ForeverAtlas.Workspaces.Workspace;
 
 namespace ForeverAtlas.Workspaces.Changes.Undoing;
@@ -43,6 +44,10 @@ public record UndoChange(WorkspaceId WorkspaceId, long ChangeId, Guid? StreamId 
         if (tree is { IsDeleted: true } || workspace is { IsDeleted: true }) return Refuse("Choose an active workspace.", nameof(WorkspaceId));
         if (StreamId is { } streamId) return await UndoOnStream(streamId, workspace, reads, models, clock.GetUtcNow());
         if (changes?.Find(ChangeId) is not { } change) return Refuse("That change is no longer in the recent changes list.");
+        if (change.BulkGroupId is not null) return Refuse("Undo the whole bulk edit from Recent changes.");
+        if (change.Bulk is { } bulk)
+            return await new UndoChanges(WorkspaceId, [], bulk.StreamIds).DecideGroup(
+                changes, tree, wanted, goldGoals, collections, workspace, reads, models, clock, change);
         var notes = await WorkspaceNoteUndo.ReadIfNeeded(change.IsNote, workspace, WorkspaceId, reads);
         var (compensation, problem) = await Decide(
             WorkspaceId, changes, change, tree, wanted, goldGoals, collections, workspace?.IdentityRoutes ?? [],
@@ -81,6 +86,7 @@ public record UndoChange(WorkspaceId WorkspaceId, long ChangeId, Guid? StreamId 
             return Refuse("That change is no longer in the recent changes list.");
         }
 
+        if (change.BulkGroupId is not null) return Refuse("Undo the whole bulk edit from Recent changes.");
         var (compensation, problem) = await StreamUndo.Decide(journal, change, undoReads, now);
         if (compensation is null) return Refuse(problem?.Message ?? "That change cannot be undone.", reasonDetail: problem?.Code);
 
@@ -100,6 +106,8 @@ public record UndoChange(WorkspaceId WorkspaceId, long ChangeId, Guid? StreamId 
         var availability = changes.AvailabilityOf(change, now);
         if (Unavailable(availability, change.IsNote) is { } unavailable) return (null, unavailable);
         if (change.IsNote) return WorkspaceNoteUndo.Decide(notes, change, tree);
+        if (change.Gold is not null || change.Collection is not null)
+            return await WorkspaceGoalUndo.Decide(workspaceId, change, tree, goldGoals, collections, character);
 
         var (compensation, problem) = change.Kind is RecentChangeKind.WantedItemAdded or RecentChangeKind.WantedItemChanged or RecentChangeKind.WantedItemRemoved
             ? await UndoWanted(workspaceId, change, wanted, character)

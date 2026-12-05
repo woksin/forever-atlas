@@ -24,6 +24,10 @@ export const agendaText = defineTranslations('en', {
         notificationSettings: 'Browser notification settings',
     },
     bulk: {
+        changeCharacter: 'Change reminder character',
+        oneCharacter: 'One character',
+        wholeWorkspace: 'Whole workspace',
+        sameCharacter: 'Already assigned to this scope',
         select: 'Select reminder {name}',
         close: 'Close',
         snooze: 'Snooze 1 day',
@@ -400,6 +404,10 @@ export const agendaText = defineTranslations('en', {
             notificationSettings: 'Innstillinger for nettleservarsler',
         },
         bulk: {
+            changeCharacter: 'Endre påminnelsens karakter',
+            oneCharacter: 'Én karakter',
+            wholeWorkspace: 'Hele arbeidsområdet',
+            sameCharacter: 'Har allerede dette omfanget',
             select: 'Velg påminnelsen {name}',
             close: 'Lukk',
             snooze: 'Utsett 1 dag',

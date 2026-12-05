@@ -10,6 +10,8 @@ using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 
+using ForeverAtlas.Agenda.Reminders.Reassigning;
+
 namespace ForeverAtlas.Agenda.Reminders.Listing;
 
 /// <summary>
@@ -76,6 +78,9 @@ public record Reminder(
 
     public static Reminder? Reduce(ReminderCompleted completed, Reminder? current, EventContext context) =>
         current is { CompletedAt: null } ? current with { CompletedAt = context.Occurred } : current;
+
+    public static Reminder? Reduce(ReminderCharacterChanged changed, Reminder? current) =>
+        current is { CompletedAt: null } ? current with { CharacterId = changed.CharacterId } : current;
 
     // Undo of a recent change (ADR 0202): the reminder is gone, or open again as it was before the undone change.
     public static Reminder? Reduce(ReminderCreationUndone undone, Reminder? current) => null;

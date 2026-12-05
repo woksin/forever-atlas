@@ -31,6 +31,13 @@ using ForeverAtlas.Market.Selling.Keeping;
 using ForeverAtlas.Workspaces.Changes.Listing;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 
+using ForeverAtlas.Agenda.Reminders.Reassigning;
+using ForeverAtlas.Workspaces.Changes.BulkEditing;
+using ForeverAtlas.Farming.Sessions.Journal;
+using ForeverAtlas.Farming.Sessions.Noting;
+using ForeverAtlas.Progression.Gear.Plan;
+using ForeverAtlas.Progression.Reputation.Progress;
+
 namespace ForeverAtlas.Workspaces.Changes.Journal;
 
 /// <summary>What the player entered for one item reserve. A missing reserve was never set.</summary>
@@ -69,7 +76,11 @@ public record StreamChange(
     bool Undone = false,
     long? UndoOf = null,
     Guid? CorrelationId = null,
-    LedgerEntry? GdkpAfter = null);
+    LedgerEntry? GdkpAfter = null,
+    ReputationGoalChange? Reputation = null,
+    GearGoalChange? Gear = null,
+    Guid? BulkGroupId = null,
+    FarmNoteChange? FarmNote = null);
 
 /// <summary>
 /// The latest player-entered changes of one stream outside the workspace stream (ADR 0202): a reminder, a week
@@ -80,7 +91,8 @@ public record StreamChange(
 /// events do not); the list then places the stream by its ID.
 /// </summary>
 [ReadModel]
-public record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId, StreamChange[] Entries, AuthoredState State)
+public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId, StreamChange[] Entries, AuthoredState State,
+    ReputationState? Reputation = null, CharacterGearPlan? Gear = null, CharacterId? FarmOwner = null, FarmSessionNote[]? FarmNotes = null)
 {
     /// <summary>Entries kept per stream. An entry is only pushed out by newer entries of the same stream.</summary>
     public const int MaximumEntries = 10;
@@ -105,6 +117,9 @@ public record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId, StreamC
 
     public static StreamChanges? Reduce(GdkpCashUnvoided unvoided, StreamChanges? current, EventContext context) =>
         GdkpChanged(current, context, RecentChangeKind.GdkpCashUnvoided, LedgerEntry.Reduce(unvoided, current?.State.Gdkp));
+
+    public static StreamChanges? Reduce(ReminderCharacterChanged changed, StreamChanges? current, EventContext context) =>
+        ReminderChanged(current, context, null, RecentChangeKind.ReminderCharacterChanged, reminder => Reminder.Reduce(changed, reminder));
 
     public static StreamChanges? Reduce(ReminderCreated created, StreamChanges? current, EventContext context) =>
         ReminderChanged(current, context, created.WorkspaceId, RecentChangeKind.ReminderCreated, reminder => Reminder.Reduce(created, reminder, context));
@@ -262,6 +277,10 @@ public record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId, StreamC
     /// </summary>
     internal StreamChanges? After(object appended, EventContext context) => appended switch
     {
+        FarmSessionNoteRemoved note => Reduce(note, this, context),
+        ReputationGoalRestored restored => Reduce(restored, this, context),
+        GearGoalSlotRestored restored => Reduce(restored, this, context),
+        ReminderCharacterChanged changed => Reduce(changed, this, context),
         ReminderCreationUndone undone => Reduce(undone, this, context),
         ReminderChangeUndone undone => Reduce(undone, this, context),
         WeekBlockRemoved removed => Reduce(removed, this, context),
@@ -295,18 +314,21 @@ public record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId, StreamC
         or RecentChangeKind.MailRuleDefined or RecentChangeKind.MailRuleUpdated or RecentChangeKind.MailRuleRemoved
         or RecentChangeKind.ItemReserveSet or RecentChangeKind.RestockProfileSaved or RecentChangeKind.CharacterRolesSet
         or RecentChangeKind.CharacterArchived or RecentChangeKind.SellKeepAdded or RecentChangeKind.SellKeepRemoved
+        or RecentChangeKind.FarmSessionNoteAdded
+        or RecentChangeKind.ReminderCharacterChanged or RecentChangeKind.ReputationGoalChanged or RecentChangeKind.GearGoalChanged
         or RecentChangeKind.GdkpCashRecorded or RecentChangeKind.GdkpCashRevised or RecentChangeKind.GdkpCashVoided;
 
     CharacterId Character() => new(Id.Value);
 
-    StreamChanges Record(EventContext context, RecentChangeKind kind, string part, AuthoredState after, string? label, CharacterId? ownerId, int? itemId) =>
+    StreamChanges Record(EventContext context, RecentChangeKind kind, string part, AuthoredState after, string? label, CharacterId? ownerId, int? itemId,
+        ReputationGoalChange? reputation = null, GearGoalChange? gear = null, FarmNoteChange? farmNote = null) =>
         this with
         {
             State = after,
             Entries =
             [
                 .. Entries.Append(new StreamChange((long)context.SequenceNumber.Value, context.Occurred, kind, [part], State, label, ownerId, itemId,
-                    CorrelationId: Correlation(context), GdkpAfter: after.Gdkp)).TakeLast(MaximumEntries)
+                    CorrelationId: Correlation(context), GdkpAfter: after.Gdkp, Reputation: reputation, Gear: gear, BulkGroupId: BulkEditRecorded.GroupOf(context), FarmNote: farmNote)).TakeLast(MaximumEntries)
             ]
         };
 

@@ -66,12 +66,14 @@ export const ReputationTab = ({ workspaceId, characterId }: { workspaceId: Guid;
     const data = result.data;
 
     const set = (faction: unknown, target: number) => {
+        setGoal.workspaceId = workspaceId;
         setGoal.characterId = characterId as never;
         setGoal.faction = faction as never;
         setGoal.target = target as never;
         run(setGoal);
     };
     const close = (faction: unknown) => {
+        closeGoal.workspaceId = workspaceId;
         closeGoal.characterId = characterId as never;
         closeGoal.faction = faction as never;
         run(closeGoal);
