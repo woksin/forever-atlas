@@ -62,6 +62,7 @@ Like inventory, one event per present section; an absent section emits none.
 | `CloseReputationGoal` | `ReputationGoalClosed` | `CharacterId` |
 | `SetLevelingPreferences` | `LevelingPreferencesSet` | `CharacterId` |
 | `PinSectionSource` | `SectionSourcePreferenceSet` | `CharacterId` |
+| `SetCharacterRoles` | `CharacterRolesSet` (`character-roles-set`) | `CharacterId` |
 | `SkipLevelingStep` | `LevelingStepSkipped` | `CharacterId` |
 | `DeferLevelingStep` | `LevelingStepDeferred` | `CharacterId` |
 | `CreateRaidPlan` | `RaidPlanCreated` | new `RaidPlanId` |
@@ -70,6 +71,8 @@ Like inventory, one event per present section; an absent section emits none.
 | `AcknowledgePrepItem` | `PrepChecklistItemAcknowledged` | `RaidPlanId` |
 
 A raid plan stores the planned instant in UTC; the time zone is display metadata.
+
+`CharacterRolesSet` replaces the player's complete role set (`CharacterRole[] Roles`: main, banker, crafter, farmer); an empty set clears it. The command checks that the character belongs to the workspace and has no `RetiredAt`. The `CharacterDetail` reducer retains roles across observations, archive/restore and link/unlink. The live directory overlays roles for active entries only; linking never transfers roles to the kept entry. Workspace files may carry `characterRoles` by character ID, including inactive assignments, and restore them through the existing identity mapping. `WorkspaceItemRemoved` removes the character document and its roles. See [ADR 0169](../decisions/0169-character-roles.md).
 
 ### Read models
 
