@@ -16,6 +16,7 @@ using ForeverAtlas.Inventory.Restock.Templates.Listing;
 using ForeverAtlas.Market.Deals.Preferences;
 using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Market.Watchlist.ListingWantedItems;
+using ForeverAtlas.Progression.Gear.Targets.Listing;
 using ForeverAtlas.Notifications.Delivery.GoalDeadline;
 using ForeverAtlas.Notifications.Delivery.Preferences;
 using ForeverAtlas.Progression.CombatLogs;
@@ -141,11 +142,12 @@ internal sealed record WorkspaceMergeSeed(
 /// <param name="Identities">The workspace's confirmed links and dismissed link suggestions (ADR 0191).</param>
 /// <param name="RestockTemplates">The workspace's restock templates (ADR 0185, ADR 0191).</param>
 /// <param name="Places">The workspace’s place note book (ADR 0209).</param>
+/// <param name="GearTargets">The workspace’s gear target list (ADR 0221).</param>
 internal sealed record WorkspaceMergeGuards(
     WorkspaceContents? Contents, WorkspaceMergeLedger? Ledger, GoalTree? Tree, GoldGoalBook? GoldGoals, CollectionGoalBook? CollectionGoals,
     NotificationDeliveryPreferences? Delivery, PlanningPreferences? Planning, AccessibilityPreferences? Accessibility, GoalDeadlineLead? DeadlineLead,
     WantedList? Wanted, CharacterIdentityLedger? Identities, RestockTemplateBook? RestockTemplates, PlaceNoteBook? Places = null,
-    PvpBonusWeekNote? BonusWeekNote = null)
+    PvpBonusWeekNote? BonusWeekNote = null, GearTargetList? GearTargets = null)
 {
     /// <summary>
     /// The goals and the workspace-wide settings as these models hold them, in place of what the advisory read of
@@ -166,6 +168,7 @@ internal sealed record WorkspaceMergeGuards(
             ? [.. wanted.OrderBy(item => item.OwnerId.Value).ThenBy(item => item.ItemId)
                 .Select(item => new WantedItemExport(item.OwnerId.Value, item.ItemId, item.TargetCopper, item.Note))]
             : null,
+        GearTargets = GearTargetExport.From(GearTargets),
         PlaceNotes = PlaceNoteExport.From(Places, (Tree?.Goals ?? []).Select(goal => goal.Id.Value)),
         PvpBonusWeekNote = PvpBonusWeekNoteExport.From(BonusWeekNote),
         CharacterIdentityDecisions = Decisions(live.CharacterIdentityDecisions?.Archived),
@@ -1020,6 +1023,10 @@ internal sealed class WorkspaceMerge
             item => item.OwnerId, item => item.ItemId.ToString(System.Globalization.CultureInfo.InvariantCulture),
             item => Text(item.TargetCopper, Clean(item.Note)),
             (draft, taken) => draft.Export = draft.Export with { WantedItems = taken }, WantedList.MaximumItems);
+
+        Placed(WorkspaceImportSections.GearTargets, _entries, _file.GearTargets, _live.GearTargets,
+            target => target.CharacterId, target => Text(target.Slot, target.ItemId), _ => string.Empty,
+            (draft, taken) => draft.Export = draft.Export with { GearTargets = taken }, GearTargetList.MaximumTargets);
     }
 
     // Links, dismissed link suggestions and archive marks (ADR 0160). Each is an entry the workspace has or lacks; a

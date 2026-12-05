@@ -258,6 +258,17 @@ Design: [ADR 0165](../decisions/0165-recurring-custom-reminders.md).
 
 The optional `wantedItems` workspace snapshot section restores `WantedItemSet` events after character identity decisions are applied, skipping missing or retired owners and counting them in an import warning. See [ADR 0170](../decisions/0170-workshop-wanted-items.md).
 
+## Gear target board (B-434, ADR 0221)
+
+| Event | Event source | Payload |
+| --- | --- | --- |
+| `GearTargetSet` (`gear-target-set`) | `WorkspaceId` | `CharacterId CharacterId`, `int Slot`, `int ItemId` |
+| `GearTargetCleared` (`gear-target-cleared`) | `WorkspaceId` | `CharacterId CharacterId`, `int Slot`, `int ItemId` |
+
+`SetGearTarget` requires an active character in the workspace and allows a positive item ID without a catalog observation. A slot can hold multiple distinct target IDs. `ClearGearTarget` removes only the specified tuple, and `WorkspaceDeleted` removes the workspace's `GearTargetList`. The live board joins the list to retained character observations and the character's market. Holdings, coverage and ask ranges are evidence on read, never events or a ranking.
+
+The optional portable `gearTargets` section restores `GearTargetSet` events after identity decisions. As for wanted items, targets with missing or retired owners are omitted with a warning. Merging adds new tuples and does not clear any destination targets. See [ADR 0221](../decisions/0221-gear-target-board.md).
+
 ## Place notes (B-425, ADR 0209)
 
 | Event | Event source | Payload |

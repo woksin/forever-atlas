@@ -46,6 +46,7 @@ using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Market.Sources.Preferences;
 using ForeverAtlas.Market.Watchlist.Listing;
 using ForeverAtlas.Market.Watchlist.ListingWantedItems;
+using ForeverAtlas.Progression.Gear.Targets.Listing;
 using ForeverAtlas.Progression.Leveling.Route;
 using ForeverAtlas.Notifications.Delivery.GoalDeadline;
 using ForeverAtlas.Settings.Accessibility.Preferences;
@@ -95,7 +96,7 @@ public class WorkspaceExportController(
 
     IActionResult FileFor(WorkspaceExport document, string? locale)
     {
-        if (!HasRestockTemplateReferences(document) || !HasWantedItemReferences(document))
+        if (!HasRestockTemplateReferences(document) || !HasWantedItemReferences(document) || !HasGearTargetReferences(document))
             return DownloadRefusal(StatusCodes.Status409Conflict, locale,
                 "The workspace changed while exporting. Try downloading it again.",
                 "Arbeidsområdet ble endret under eksporten. Prøv å laste det ned på nytt.");
@@ -129,11 +130,23 @@ public class WorkspaceExportController(
     {
         if (document.WantedItems is not { Length: > 0 } wanted) return true;
         var catalogIds = document.AccountExports.SelectMany(account => account.Items ?? []).Select(item => item.ItemId).ToHashSet();
+        var ownerIds = ExportedCharacterIds(document);
+        return wanted.All(item => catalogIds.Contains(item.ItemId) && ownerIds.Contains(item.OwnerId));
+    }
+
+    static bool HasGearTargetReferences(WorkspaceExport document)
+    {
+        if (document.GearTargets is not { Length: > 0 } targets) return true;
+        var characterIds = ExportedCharacterIds(document);
+        return targets.All(target => characterIds.Contains(target.CharacterId));
+    }
+
+    static HashSet<Guid> ExportedCharacterIds(WorkspaceExport document)
+    {
         var characters = document.AccountExports.SelectMany(account => account.Characters
             .Select(character => (account.AccountAlias, character.SourceCharacterKey))).ToHashSet();
-        var ownerIds = (document.CharacterIdentities ?? []).Where(owner => characters.Contains((owner.AccountAlias, owner.CharacterKey)))
+        return (document.CharacterIdentities ?? []).Where(owner => characters.Contains((owner.AccountAlias, owner.CharacterKey)))
             .Select(owner => owner.CharacterId).ToHashSet();
-        return wanted.All(item => catalogIds.Contains(item.ItemId) && ownerIds.Contains(item.OwnerId));
     }
 
     static ContentResult DownloadRefusal(int status, string? locale, string english, string norwegian) => new()
@@ -277,6 +290,9 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         var wanted = await WantedAsync(id, cancellationToken);
         if (wanted is { Length: > WantedList.MaximumItems })
             overLimitFound.Add(new(WorkspaceImportSections.WantedItems, wanted.Length, WantedList.MaximumItems));
+        var gearTargets = await GearTargetsAsync(id, cancellationToken);
+        if (gearTargets is { Length: > GearTargetList.MaximumTargets })
+            overLimitFound.Add(new(WorkspaceImportSections.GearTargets, gearTargets.Length, GearTargetList.MaximumTargets));
         var priceSources = PriceSourcePreferenceExport.From(await readModels.GetInstanceById<PriceSourcePreference>(PriceSourcePreferenceId.For(id).Value));
         var planningPreferences = PlanningPreferencesExport.From(await readModels.GetInstanceById<PlanningPreferences>(workspaceId));
         var accessibilityPreferences = AccessibilityPreferencesExport.From(await readModels.GetInstanceById<AccessibilityPreferences>(workspaceId));
@@ -326,6 +342,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             SellPreferences: sellPreferences,
             Watchlist: watchlist.Length == 0 ? null : watchlist,
             WantedItems: wanted,
+            GearTargets: gearTargets,
             RestockTemplates: templates.Length == 0 ? null : [.. templates.Select(RestockTemplateExport.From)],
             PriceSourcePreferences: priceSources,
             PlanningPreferences: planningPreferences,
@@ -364,6 +381,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
                 (WorkspaceImportSections.SellPreferences, keep, WorkspaceImportLimits.MaxSellKeepItems),
                 (WorkspaceImportSections.Watchlist, (await WatchedAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxWatchlistEntries),
                 (WorkspaceImportSections.WantedItems, (await WantedAsync(id, cancellationToken))?.Length ?? 0, WantedList.MaximumItems),
+                (WorkspaceImportSections.GearTargets, (await GearTargetsAsync(id, cancellationToken))?.Length ?? 0, GearTargetList.MaximumTargets),
                 (WorkspaceImportSections.PlaceNotes, (await readModels.GetInstanceById<PlaceNoteBook>(workspaceId).WaitAsync(cancellationToken))?.Notes.Length ?? 0, PlaceNoteBook.MaximumNotes)
             }.Where(row => row.Count > row.Limit).Select(row => new ExportOverLimit(row.Section, row.Count, row.Limit)),
             .. RestockTemplateLimits(await RestockTemplatesAsync(id, cancellationToken)),
@@ -423,6 +441,9 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
                 .Select(item => new WantedItemExport(item.OwnerId.Value, item.ItemId, item.TargetCopper, item.Note))]
             : null;
     }
+
+    async Task<GearTargetExport[]?> GearTargetsAsync(WorkspaceId id, CancellationToken cancellationToken) =>
+        GearTargetExport.From(await readModels.GetInstanceById<GearTargetList>(id.Value).WaitAsync(cancellationToken));
 
     AccountExport[] ClientObservationPage(AccountAlias alias, WorkspaceClientObservations? observations)
     {
@@ -544,6 +565,7 @@ public record ExportOverLimit(string Section, int Count, int Limit);
 /// <param name="GdkpCash">Active manual GDKP movements (ADR 0208). Absent when there are none.</param>
 /// <param name="PvpBonusWeekNote">The optional player-entered holiday bonus week note (ADR 0214).</param>
 /// <param name="CombatLogs">Own-character combat log receipts (ADR 0217). Absent when there are none.</param>
+/// <param name="GearTargets">Player-entered gear targets (ADR 0221). Absent when there are none.</param>
 public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] AccountExports, DropTargetExport[]? DropTargets = null, ExportedGearSets[]? GearSets = null, RestockProfileExport[]? RestockProfiles = null,
     MailRoutingRuleExport[]? MailRoutingRules = null,
     DealPreferencesExport? DealPreferences = null,
@@ -574,7 +596,8 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PlaceNoteExport[]? PlaceNotes = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GdkpCashExport[]? GdkpCash = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PvpBonusWeekNoteExport? PvpBonusWeekNote = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CombatLogCapture[]? CombatLogs = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CombatLogCapture[]? CombatLogs = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GearTargetExport[]? GearTargets = null);
 
 public record RestockTemplateExport(Guid Id, string Name, string? Class, CharacterRole? Role, RestockTemplateTarget[] Items, DateTimeOffset SavedAt)
 {
@@ -583,6 +606,14 @@ public record RestockTemplateExport(Guid Id, string Name, string? Class, Charact
 }
 
 public record WantedItemExport(Guid OwnerId, int ItemId, long? TargetCopper, string? Note);
+
+public record GearTargetExport(Guid CharacterId, int Slot, int ItemId)
+{
+    internal static GearTargetExport[]? From(GearTargetList? list) => list?.Targets is { Length: > 0 } targets
+        ? [.. targets.OrderBy(target => target.CharacterId.Value).ThenBy(target => target.Slot).ThenBy(target => target.ItemId)
+            .Select(target => new GearTargetExport(target.CharacterId.Value, target.Slot, target.ItemId))]
+        : null;
+}
 
 public record ExportedGearSets(SourceCharacterKey CharacterKey, CharacterName CharacterName, GearSet[] Sets);
 
