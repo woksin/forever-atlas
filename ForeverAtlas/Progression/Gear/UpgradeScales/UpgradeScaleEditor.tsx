@@ -8,6 +8,8 @@ import { QueryState } from '../../../Design/QueryState';
 import { useCommandRunner } from '../../../Design/useCommandRunner';
 import { UpgradeScalesInWorkspace } from './UpgradeScaleBook';
 import { SaveUpgradeScale } from './Saving/Saving';
+import { PawnScaleImport } from './PawnScaleImport';
+import { PawnScaleExport } from './PawnScaleExport';
 
 type Scale = ReturnType<typeof UpgradeScalesInWorkspace.use>[0]['data'][number]['scales'][number];
 
@@ -61,6 +63,7 @@ const ScaleForm = ({ workspaceId, scale, onSaved }: { workspaceId: Guid; scale?:
 export const UpgradeScaleEditor = ({ workspaceId }: { workspaceId: Guid }) => {
     const [query] = UpgradeScalesInWorkspace.use({ workspaceId });
     const [editing, setEditing] = useState('');
+    const [pastingPawn, setPastingPawn] = useState(false);
     const scales = query.data[0]?.scales ?? [];
     const scale = scales.find(candidate => String(candidate.id) === editing);
     return (
@@ -68,12 +71,17 @@ export const UpgradeScaleEditor = ({ workspaceId }: { workspaceId: Guid }) => {
             <Typography variant='h6' component='h2'>Workspace stat scales</Typography>
             <Typography variant='body2' color='text.secondary'>Choose what matters to you. These weights are not class or spec recommendations.</Typography>
             <QueryState {...query}>
+                {pastingPawn
+                    ? <PawnScaleImport key={workspaceId.toString()} workspaceId={workspaceId} onCancel={() => setPastingPawn(false)}
+                        onSaved={id => { setEditing(id); setPastingPawn(false); }} />
+                    : <Box><Button onClick={() => setPastingPawn(true)}>Paste Pawn scale</Button></Box>}
                 <TextField select label='Scale to edit' size='small' value={scale ? editing : ''} onChange={event => setEditing(event.target.value)}>
                     <MenuItem value=''>New empty scale</MenuItem>
                     {scales.map(row => <MenuItem key={String(row.id)} value={String(row.id)}>{row.name}</MenuItem>)}
                 </TextField>
                 {editing && !scale ? <Typography color='text.secondary' role='status'>Waiting for the saved scale…</Typography>
                     : <ScaleForm key={editing} workspaceId={workspaceId} scale={scale} onSaved={setEditing} />}
+                {scale && <PawnScaleExport key={String(scale.id)} name={scale.name} weights={scale.weights} />}
             </QueryState>
         </Box>
     );
