@@ -30,7 +30,7 @@ public class DefinePriceBasketValidator : CommandValidator<DefinePriceBasket>
 
     public DefinePriceBasketValidator()
     {
-        RuleFor(command => command.BasketId).NotNull().NotEqual(BasketId.NotSet);
+        RuleFor(command => command.BasketId).NotNull().NotEqual(BasketId.NotSet).NotEqual(DefaultPriceBasket.Id);
         RuleFor(command => command.Name).NotEmpty().Must(name => name is null || name.Trim().Length <= MaxNameLength)
             .WithMessage($"A basket name is at most {MaxNameLength} characters.");
         RuleFor(command => command.Policy).IsInEnum();

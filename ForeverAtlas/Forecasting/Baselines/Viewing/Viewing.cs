@@ -81,7 +81,14 @@ public record ModelForecast(
     double? NaiveMeanRelativeError,
     double? IntervalCoverage);
 
-public record ForecastContentMarker(string FactId, DateTimeOffset KnownAt, DateTimeOffset EffectiveAt);
+public record ForecastContentMarker(string FactId, DateTimeOffset KnownAt, DateTimeOffset EffectiveAt)
+{
+    public string? Label { get; init; }
+}
+
+public record ForecastEventAdjustment(
+    bool Applied, ForecastQuantiles Range, ForecastContentMarker[] Events, int Evaluated, int HistoricalEvents,
+    double? AdjustedRelativeError, double? ControlRelativeError, double? AdjustedCoverage, double? ControlCoverage);
 
 /// <summary>
 /// The forecast for one series and horizon at the moment of asking, with everything needed to judge it:
@@ -112,6 +119,8 @@ public record ForecastView(
 {
     public PriceHistoryDepth? HistoryDepth { get; init; }
 
+    public ForecastEventAdjustment? EventAdjustment { get; init; }
+
     const int MaxSeriesPoints = 240;
     const int ShortHistoryReturns = 100;
     const double MissingShareLimit = 0.2;
@@ -127,6 +136,8 @@ public record ForecastView(
         IReadModels readModels,
         TimeProvider clock)
     {
+        if (!Enum.IsDefined(horizon)) return null;
+
         var cutoff = clock.GetUtcNow();
         var history = await prices.GetHistory(new(market, item), cutoff - ForecastEngine.DataWindow, cutoff, CancellationToken.None);
         if (history is null)
@@ -138,14 +149,16 @@ public record ForecastView(
         var points = ForecastEngine.Points(observations);
         var depth = PriceHistoryDepth.From(observations.Where(point => point.PriceCopper is > 0)
             .Select(point => new PriceScanDay(point.ObservedAt, point.Aggregate?.Samples ?? 1)));
-        var markers = ForecastMarkers.For(item, await ForecastMarkers.GetTimeline(market, readModels), catalog);
+        var markers = ForecastMarkers.For(item, await ForecastMarkers.GetForecastTimeline(market, readModels), catalog, includeMarketReleases: ForecastMarkers.ObservedScope(market) is not null);
         var unavailable = ForecastEngine.Open(points, markers, cutoff, horizon, out var window);
 
         // The record against naive comes from walking forward over the same data window the forecast uses.
         IReadOnlyList<ModelScore> scores = points.Length == 0
             ? []
             : WalkForward.Run(points, markers, horizon, points[0].At, cutoff, ForecastModels.All).Scores;
-        var models = ForecastModels.All.Select(model =>
+        var eventModel = ForecastModels.All.OfType<EventAwareMedian>().Single();
+        var adjustment = window is null ? null : CalendarAdjustment(points, markers, window, eventModel);
+        var models = ForecastModels.All.Where(model => model != eventModel || adjustment is { Applied: true }).Select(model =>
         {
             var score = scores.FirstOrDefault(candidate => candidate.ModelId == model.Id);
             var estimate = window is null ? (ModelEstimate?)null : model.Estimate(window);
@@ -190,8 +203,21 @@ public record ForecastView(
             confidence,
             reasons,
             models,
-            markers.Where(marker => marker.KnownAt <= cutoff).Select(marker => new ForecastContentMarker(marker.Reference, marker.KnownAt, marker.EffectiveAt)).ToArray(),
-            SeriesFor(observations, cutoff, horizon)) { HistoryDepth = depth };
+            markers.Where(marker => marker.KnownAt <= cutoff).Select(marker => new ForecastContentMarker(marker.Reference, marker.KnownAt, marker.EffectiveAt) { Label = marker.Label }).ToArray(),
+            SeriesFor(observations, cutoff, horizon)) { HistoryDepth = depth, EventAdjustment = adjustment };
+    }
+
+    static ForecastEventAdjustment? CalendarAdjustment(
+        PricePoint[] points, IReadOnlyList<ForecastMarker> markers, ForecastWindow window, EventAwareMedian model)
+    {
+        var estimate = model.Estimate(window);
+        if (!estimate.EventAdjusted) return null;
+
+        var (candidate, control, events, enabled) = EventAdjustments.Compare(points, markers, window, model);
+        return new(enabled, ForecastEngine.Range(window, estimate),
+            [.. EventAdjustments.ActiveMarkers(window).Select(marker => new ForecastContentMarker(marker.Reference, marker.KnownAt, marker.EffectiveAt) { Label = marker.Label })],
+            candidate.Evaluated, events, candidate.MeanRelativeError, control.MeanRelativeError,
+            candidate.IntervalCoverage, control.IntervalCoverage);
     }
 
     static ConfidenceReason[] ReasonsFor(ForecastWindow window, int observations, int priced, bool aggregated)

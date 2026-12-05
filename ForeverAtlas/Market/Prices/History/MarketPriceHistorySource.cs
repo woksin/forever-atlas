@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using ForeverAtlas.Forecasting;
 using ForeverAtlas.Market.Analytics;
+using ForeverAtlas.Market.Opportunities.Sources;
 using ForeverAtlas.Market.Providers;
 using ForecastMarketKey = ForeverAtlas.Forecasting.MarketKey;
 
@@ -50,7 +51,7 @@ internal sealed class MarketPriceHistorySource(IReadModels readModels, MarketPro
     }
 
     IEnumerable<PriceSeriesDescriptor> SeriesOf(ItemPriceHistory history) =>
-        history.Coverage.Where(coverage => coverage.IsFixture == history.IsFixture)
+        history.Coverage.Where(coverage => coverage.IsFixture == history.IsFixture && CanDerive(coverage))
             .Select(coverage => new PriceSeriesDescriptor(
                 SeriesMarket(history.MarketKey, coverage), SourceName(history.MarketKey, coverage.ProviderId),
                 ItemKey(history.ItemId), history.ItemName, history.IsFixture));
@@ -73,7 +74,7 @@ internal sealed class MarketPriceHistorySource(IReadModels readModels, MarketPro
             return null;
         }
 
-        var source = history.Coverage.FirstOrDefault(coverage => coverage.IsFixture == history.IsFixture && SeriesMarket(market, coverage) == key.Market);
+        var source = history.Coverage.FirstOrDefault(coverage => coverage.IsFixture == history.IsFixture && CanDerive(coverage) && SeriesMarket(market, coverage) == key.Market);
         if (source is null)
         {
             return null;
@@ -101,6 +102,9 @@ internal sealed class MarketPriceHistorySource(IReadModels readModels, MarketPro
             ? label
             : $"{label} · {stored.Buckets.Length} older entries are hourly or daily medians of {stored.Buckets.Sum(bucket => (long)bucket.Samples)} pruned observations");
     }
+
+    static bool CanDerive(ProviderCoverage source) =>
+        SourceRights.CanPersist(source.ProviderId, SourceCapabilities.DerivedPersistence);
 
     static PriceObservation Aggregated(AnalyticalBucket bucket) => new(bucket.LastObservedAt, bucket.MedianCopper)
     {

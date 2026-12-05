@@ -41,7 +41,16 @@ public static class WalkForward
         ForecastHorizon horizon,
         DateTimeOffset from,
         DateTimeOffset to,
-        IReadOnlyList<IForecastModel> models)
+        IReadOnlyList<IForecastModel> models) => Run(points, markers, horizon, from, to, models, null);
+
+    internal static WalkForwardResult Run(
+        PricePoint[] points,
+        IReadOnlyList<ForecastMarker> markers,
+        ForecastHorizon horizon,
+        DateTimeOffset from,
+        DateTimeOffset to,
+        IReadOnlyList<IForecastModel> models,
+        Func<ForecastWindow, bool>? includeEvaluableWindow)
     {
         var tallies = models.Select(_ => new Tally()).ToArray();
         var naive = new Tally();
@@ -64,6 +73,8 @@ public static class WalkForward
                 missingRealized++;
                 continue;
             }
+
+            if (includeEvaluableWindow is not null && !includeEvaluableWindow(window!)) continue;
 
             evaluated++;
             naive.Add(ForecastEngine.Range(window!, ForecastModels.Naive.Estimate(window!)), realized.Price);

@@ -63,7 +63,7 @@ Ordering inside a priority follows milestone order. "Blocked by" names the main 
 | B-109 | Reputation goals and estimates | M7 | §11.13 | B-108 |
 | B-110 | Content timeline, verified facts, reschedules, impact graph | M8 | §11.15 | B-008 |
 | B-111 | Baseline forecasts and walk-forward backtests with scorecard | M8 | §12.5 | B-010 |
-| B-112 | Fixed-basket inflation index, scenarios, investment simulation | M8 | §12.5 | B-111 |
+| B-112 | Fixed-basket inflation index, scenarios, investment simulation. Implemented; runtime unverified ([ADR 0267](../decisions/0267-inflation-index-and-event-aware-forecasts.md)). | M8 | §12.5 | B-111 |
 | B-113 | Global search across features | M8 | §11.15 | B-110 |
 | B-114 | Application MCP server and tool layer (read-only) | M9 | §16.2 | B-018 |
 | B-115 | Provider gateway, consent, advisor with evidence validation | M9 | §16.1 | B-114 |
@@ -82,7 +82,7 @@ Ordering inside a priority follows milestone order. "Blocked by" names the main 
 | B-203 | Training and riding assistant — implemented from retained trainer observations ([ADR 0266](../decisions/0266-training-and-leveling-investment.md)); live verification pending | M7 | §11.12 | B-201 |
 | B-204 | Leveling investment analysis — implemented as read-only affordability scenarios ([ADR 0266](../decisions/0266-training-and-leveling-investment.md)); verification pending | M7 | §11.12 | B-202, B-018 |
 | B-205 | Knowledge corrections with evidence and audit | M8 | §11.15 | B-110 |
-| B-206 | Event-aware forecast adjustments, cold-start analog scenarios | M8 | §12.5 | B-111, B-110 |
+| B-206 | Event-aware forecast adjustments, cold-start analog scenarios. Implemented; runtime unverified. Unverified resets and client sightings remain scenario-only ([ADR 0267](../decisions/0267-inflation-index-and-event-aware-forecasts.md)). | M8 | §12.5 | B-111, B-110 |
 | B-207 | Warcraft Logs opt-in evidence (verify Forever support) | M7 | §9.1, §11.13 | Terms review |
 | B-208 | Class-specific plugin capabilities (for example hunter pets) after verified rules | M7 | §11.11 | Verified mechanics |
 | B-209 | Collections: observed sections, catalog, progress | M10 | §11.16 | Verified account scope |

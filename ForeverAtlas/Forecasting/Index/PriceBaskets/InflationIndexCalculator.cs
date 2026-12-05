@@ -26,7 +26,10 @@ public record IndexPoint(
     double Coverage,
     int ItemsIncluded,
     int ItemsTotal,
-    IEnumerable<PriceItemKey> MissingItems);
+    IEnumerable<PriceItemKey> MissingItems)
+{
+    public long? FullBasketCopper { get; init; }
+}
 
 /// <summary>
 /// Fixed-basket price index of asking prices. For each day the price relative of an item is its daily median ask divided by its
@@ -80,40 +83,47 @@ public static class InflationIndexCalculator
             item => item.Item,
             item => (IReadOnlyList<PriceObservation>)[.. (observations.GetValueOrDefault(item.Item) ?? []).Where(observation => observation.PriceCopper is > 0)]);
 
+        var baseMedians = new Dictionary<PriceItemKey, double>();
         var bases = items.Select(item =>
         {
             var prices = usable[item.Item].Where(observation => observation.ObservedAt >= basePeriodStart && observation.ObservedAt <= basePeriodEnd).ToArray();
+            if (prices.Length > 0) baseMedians[item.Item] = Median(prices);
             return new BasketItemBasis(
                 item.Item,
                 observations.GetValueOrDefault(item.Item) is not null,
-                prices.Length == 0 ? null : (long)Math.Round(Median(prices)),
+                prices.Length == 0 ? null : (long)Math.Round(baseMedians[item.Item]),
                 prices.Length);
         }).ToArray();
 
         var totalWeight = items.Sum(item => item.Weight);
+        var wholeItems = items.All(item => item.Weight == Math.Truncate(item.Weight));
         var points = new List<IndexPoint>();
         for (var day = FirstDay(basePeriodEnd); day <= until && points.Count < MaxPoints; day += _day)
         {
-            var included = new List<(BasketItem Item, double Relative)>();
+            var included = new List<(BasketItem Item, double Relative, double Median)>();
             var missing = new List<PriceItemKey>();
             foreach (var item in items)
             {
-                var basePrice = bases.First(basis => basis.Item == item.Item).BasePriceCopper;
                 var today = usable[item.Item].Where(observation => observation.ObservedAt >= day && observation.ObservedAt < day + _day).ToArray();
-                if (basePrice is null || today.Length == 0)
+                if (!baseMedians.TryGetValue(item.Item, out var basePrice) || today.Length == 0)
                 {
                     missing.Add(item.Item);
                     continue;
                 }
 
-                included.Add((item, Median(today) / basePrice.Value));
+                var median = Median(today);
+                included.Add((item, median / basePrice, median));
             }
 
             var includedWeight = included.Sum(entry => entry.Item.Weight);
             var coverage = totalWeight == 0 ? 0 : (double)(includedWeight / totalWeight);
             var publish = included.Count > 0 && (policy == MissingDataPolicy.SuppressPoint ? missing.Count == 0 : coverage >= MinimumCoverage);
             double? value = publish ? BaseValue * included.Sum(entry => (double)entry.Item.Weight * entry.Relative) / (double)includedWeight : null;
-            points.Add(new(day, value, coverage, included.Count, items.Count, missing));
+            var fullCost = missing.Count == 0 && wholeItems ? included.Sum(entry => (double)entry.Item.Weight * entry.Median) : 0;
+            points.Add(new(day, value, coverage, included.Count, items.Count, missing)
+            {
+                FullBasketCopper = fullCost is >= 1 and <= 9_007_199_254_740_991d ? (long)Math.Round(fullCost) : null
+            });
         }
 
         return (bases, points);
