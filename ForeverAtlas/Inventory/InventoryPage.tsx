@@ -11,6 +11,7 @@ import { useAccountRevision } from './Holdings/useAccountRevision';
 import { DirectTransferPlanner } from './Transfers/Plan/DirectTransferPlanner';
 import { AvailabilityPolicyEditor } from './Availability/Policy/AvailabilityPolicyEditor';
 import { ReserveEditor } from './Reservations/Reserve/ReserveEditor';
+import { RestockSection } from './Restock/RestockSection';
 import { NoHoldingsYet } from '../Workshop/Demo/Load/NoHoldingsYet';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { CompletenessChip } from '../Design/CompletenessChip';
@@ -34,6 +35,7 @@ const tabs = [
     { key: 'mail', label: 'Mail' },
     { key: 'auction', label: 'Auction listings' },
     { key: 'totals', label: 'Totals and reserves' },
+    { key: 'restock', label: 'Restock' },
     { key: 'currencies', label: 'Currencies' },
     { key: 'sources', label: 'Observation state' },
 ] as const;
@@ -239,6 +241,7 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
     const rows = useMemo(() => data?.rows ?? [], [data]);
     const totals = useMemo(() => data?.totals ?? [], [data]);
     const locations = data?.locations ?? [];
+    const observedItems = useMemo(() => [...new Map(rows.map(row => [row.itemId, { itemId: row.itemId, name: row.itemName }])).values()], [rows]);
     const ofCharacter = (characterId: { toString(): string }) => !filter.characterId || characterId.toString() === filter.characterId;
     const shownLocations = locations.filter(location => ofCharacter(location.characterId));
     const shownCurrencies = (data?.currencies ?? []).filter(currency => ofCharacter(currency.characterId));
@@ -298,9 +301,10 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
                                 : <Typography color='text.secondary'>No items match.</Typography>}
                         </>
                     )}
+                    {tab === 'restock' && <RestockSection workspaceId={workspaceId} names={names} observedItems={observedItems} characters={characters} characterId={filter.characterId} />}
                     {tab === 'currencies' && <CurrenciesTable currencies={shownCurrencies} />}
                     {tab === 'sources' && <SourcesTable locations={shownLocations} />}
-                    {selectedItemId !== undefined && tab !== 'currencies' && tab !== 'sources' && (
+                    {selectedItemId !== undefined && tab !== 'currencies' && tab !== 'sources' && tab !== 'restock' && (
                         <ItemDetail names={names} recipients={locations.filter(location => location.location === 'bags')} revision={revision} workspaceId={workspaceId} itemId={selectedItemId} rows={rows.filter(row => row.itemId === selectedItemId)} total={totals.find(total => total.itemId === selectedItemId)} />
                     )}
                 </>

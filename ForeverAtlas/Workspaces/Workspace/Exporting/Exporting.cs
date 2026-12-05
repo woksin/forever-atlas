@@ -8,6 +8,7 @@ using ForeverAtlas.Farming.DropAttempts.Tracking;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.ItemCatalog;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
+using ForeverAtlas.Inventory.Restock.Listing;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
@@ -50,7 +51,11 @@ public class WorkspaceExportController(
         // Only what the player entered is exported; attempts counted from observations are derived again from them.
         var dropTargets = (await readModels.Current<DropTarget>(target => target.WorkspaceId == id).WaitAsync(cancellationToken))
             .OrderBy(target => target.DefinedAt).ThenBy(target => target.Id.Value).Select(DropTargetExport.From).ToArray();
-        var document = new WorkspaceExport(2, workspace.IsDemo, [.. accounts, .. catalogPages], dropTargets.Length == 0 ? null : dropTargets);
+        // Only the targets the player set; shortfalls are derived again from observations.
+        var restockProfiles = (await readModels.Current<RestockProfile>(profile => profile.WorkspaceId == id).WaitAsync(cancellationToken))
+            .Where(profile => profile.Items.Length > 0).OrderBy(profile => profile.CharacterId.Value).Select(RestockProfileExport.From).ToArray();
+        var document = new WorkspaceExport(2, workspace.IsDemo, [.. accounts, .. catalogPages], dropTargets.Length == 0 ? null : dropTargets,
+            RestockProfiles: restockProfiles.Length == 0 ? null : restockProfiles);
         var result = JsonSerializer.SerializeToNode(document, json.Value.JsonSerializerOptions);
         if (result is not null) UseCanonicalCompleteness(result);
         return File(JsonSerializer.SerializeToUtf8Bytes(result), "application/json", "forever-atlas-workspace.json");
@@ -93,4 +98,4 @@ public class WorkspaceExportController(
     }
 }
 
-public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] AccountExports, DropTargetExport[]? DropTargets = null);
+public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] AccountExports, DropTargetExport[]? DropTargets = null, RestockProfileExport[]? RestockProfiles = null);

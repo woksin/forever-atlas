@@ -1,6 +1,8 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Inventory.Holdings;
+using ForeverAtlas.Inventory.Restock;
+using ForeverAtlas.Inventory.Restock.Listing;
 using ForeverAtlas.Market.Prices.Current;
 using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Progression.RaidPrep;
@@ -46,7 +48,9 @@ public record SellAdvice(
         var plans = await models.Current<SavedPlan>(plan => plan.WorkspaceId == workspaceId && !plan.IsArchived);
         var raidPrep = await models.GetInstanceById<RaidPrepBook>(workspaceId.Value);
         // Compute protections over the entire workspace before applying a character filter.
+        var restock = await models.Current<RestockProfile>(profile => profile.WorkspaceId == workspaceId);
         var stacks = SellStock.Protect(snapshot, plans, raidPrep, preferences.KeepItemIds)
+            .KeepRestockTargets(restock, snapshot.Now)
             .Where(stack => characterId is null || stack.Character.Id == characterId).ToArray();
         var prices = await LoadPrices(stacks, models);
         var fees = preferences.Fees.ToDictionary(fee => fee.Market, StringComparer.Ordinal);

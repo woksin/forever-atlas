@@ -1,0 +1,122 @@
+using System.Reactive.Linq;
+using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Inventory.Holdings;
+using ForeverAtlas.Inventory.Restock.Listing;
+using ForeverAtlas.Progression.Raids.Plans;
+using ForeverAtlas.Workspaces;
+
+namespace ForeverAtlas.Inventory.Restock.Shortfall;
+
+/// <summary>One location of one character as last observed. A null observation time means it was never observed.</summary>
+public record RestockSection(string Location, string Knowledge, SectionCompleteness? Completeness, DateTimeOffset? ObservedAt);
+
+/// <summary>
+/// One target against the last observation. A quantity is null when its location is unknown, or partial without the item.
+/// <see cref="Shortfall" /> is null unless bags and bank were both observed completely; it is never guessed from one of them.
+/// </summary>
+public record RestockLine(
+    int ItemId,
+    string ItemName,
+    string? Note,
+    int TargetQuantity,
+    long? BagQuantity,
+    long? BankQuantity,
+    long? ObservedQuantity,
+    long? Shortfall,
+    string State);
+
+/// <summary>
+/// A character's profile compared with its bags and bank. The next raid is the earliest upcoming raid plan that lists the character.
+/// </summary>
+public record RestockCharacter(
+    CharacterId CharacterId,
+    string CharacterName,
+    bool IsDemo,
+    RestockSection Bags,
+    RestockSection Bank,
+    bool IsStale,
+    DateTimeOffset SavedAt,
+    RestockLine[] Lines,
+    int ShortCount,
+    int UnknownCount,
+    DateTimeOffset? NextRaidAt,
+    string? NextRaidName);
+
+/// <summary>Shortfalls are recalculated from the last observations. Only the targets are stored.</summary>
+[ReadModel]
+public record RestockOverview(WorkspaceId WorkspaceId, RestockCharacter[] Characters)
+{
+    public static ISubject<IEnumerable<RestockOverview>> RestockInWorkspace(WorkspaceId workspaceId, IReadModels models, TimeProvider clock) =>
+        Observable.CombineLatest(
+            models.Observe<RestockProfile>(profile => profile.WorkspaceId == workspaceId),
+            models.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId),
+            models.Observe<RaidPlan>(plan => plan.WorkspaceId == workspaceId),
+            // Knowledge turns stale and raids pass with time, without any new event.
+            Observable.Timer(TimeSpan.Zero, TimeSpan.FromMinutes(1)),
+            (profiles, characters, raids, _) => (IEnumerable<RestockOverview>)
+                [new(workspaceId, RestockShortfalls.Compare(profiles, characters, raids, clock.GetUtcNow()))])
+            .AsLiveQuery();
+}
+
+public static class RestockState
+{
+    public const string Met = "met";
+    public const string Short = "short";
+    public const string Unknown = "unknown";
+}
+
+internal static class RestockShortfalls
+{
+    internal static RestockCharacter[] Compare(
+        IEnumerable<RestockProfile> profiles, IEnumerable<CharacterDetail> characters, IEnumerable<RaidPlan> raids, DateTimeOffset now)
+    {
+        var byId = characters.ToDictionary(character => character.Id);
+        var upcoming = raids.Where(plan => !plan.Cancelled && plan.PlannedAt >= now).OrderBy(plan => plan.PlannedAt).ToArray();
+        return [.. profiles.Where(profile => profile.Items.Length > 0 && byId.ContainsKey(profile.CharacterId))
+            .Select(profile => Compare(profile, byId[profile.CharacterId], now,
+                upcoming.FirstOrDefault(plan => plan.Characters.Contains(profile.CharacterId))))
+            .OrderBy(character => character.CharacterName, StringComparer.Ordinal)];
+    }
+
+    internal static RestockCharacter Compare(RestockProfile profile, CharacterDetail character, DateTimeOffset now, RaidPlan? nextRaid = null)
+    {
+        var bags = Counted.From(InventoryLocation.Bags, character.Bags, now);
+        var bank = Counted.From(InventoryLocation.Bank, character.Bank, now);
+        var lines = profile.Items.Select(target => Line(target, bags, bank)).ToArray();
+        return new(character.Id, character.Name.Value, character.IsDemo, bags.Section, bank.Section,
+            bags.Section.Knowledge == Knowledge.Stale || bank.Section.Knowledge == Knowledge.Stale,
+            profile.SavedAt, lines,
+            lines.Count(line => line.State == RestockState.Short), lines.Count(line => line.State == RestockState.Unknown),
+            nextRaid?.PlannedAt, nextRaid?.ContentName);
+    }
+
+    static RestockLine Line(RestockTarget target, Counted bags, Counted bank)
+    {
+        var inBags = bags.Of(target.ItemId);
+        var inBank = bank.Of(target.ItemId);
+        long? observed = inBags is null && inBank is null ? null : inBags.GetValueOrDefault() + inBank.GetValueOrDefault();
+        // A stale but complete observation still gives a shortfall; the screen shows its age.
+        long? shortfall = bags.IsComplete && bank.IsComplete ? Math.Max(0, target.TargetQuantity - observed.GetValueOrDefault()) : null;
+        // Stock already at the target meets it whatever an unobserved location holds.
+        var state = observed >= target.TargetQuantity ? RestockState.Met : shortfall is null ? RestockState.Unknown : RestockState.Short;
+        return new(target.ItemId, target.ItemName, target.Note, target.TargetQuantity, inBags, inBank, observed,
+            state == RestockState.Met ? 0 : shortfall, state);
+    }
+
+    sealed record Counted(RestockSection Section, IReadOnlyDictionary<int, long> Counts)
+    {
+        internal bool IsComplete => Section.Knowledge != Knowledge.Unknown && Section.Completeness == SectionCompleteness.Complete;
+
+        internal static Counted From(string location, InventorySection? section, DateTimeOffset now)
+        {
+            var knowledge = Knowledge.Of(section?.Completeness, section?.ObservedAt, now);
+            IEnumerable<ObservedItem> items = knowledge == Knowledge.Unknown ? [] : section?.Items ?? [];
+            return new(new(location, knowledge, section?.Completeness, section?.ObservedAt),
+                items.Where(item => item.Quantity > 0).GroupBy(item => item.ItemId)
+                    .ToDictionary(group => group.Key, group => group.Sum(item => (long)item.Quantity)));
+        }
+
+        internal long? Of(int itemId) => Counts.TryGetValue(itemId, out var count) ? count : IsComplete ? 0L : null;
+    }
+}

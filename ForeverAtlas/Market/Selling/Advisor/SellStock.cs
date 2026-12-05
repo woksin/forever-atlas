@@ -13,7 +13,10 @@ internal sealed record SellStack(CharacterDetail Character, int ItemId, int Numb
 
 internal readonly record struct SellProtection(bool KeepList, string? PlanName, bool RaidPrep, bool Reserve)
 {
-    internal bool IsProtected => KeepList || PlanName is not null || RaidPrep || Reserve;
+    /// <summary>Within the owning character's restock target (ADR 0125).</summary>
+    internal bool Restock { get; init; }
+
+    internal bool IsProtected => KeepList || PlanName is not null || RaidPrep || Reserve || Restock;
 
     internal IEnumerable<string> Reasons()
     {
@@ -21,6 +24,7 @@ internal readonly record struct SellProtection(bool KeepList, string? PlanName, 
         if (PlanName is not null) yield return "Reagent for an unfinished saved production plan.";
         if (RaidPrep) yield return "Required by a raid prep template or assignment.";
         if (Reserve) yield return "Protected by the workspace reserve (whole stack).";
+        if (Restock) yield return "Restock target: kept up to this character's target quantity (whole stack).";
     }
 }
 
