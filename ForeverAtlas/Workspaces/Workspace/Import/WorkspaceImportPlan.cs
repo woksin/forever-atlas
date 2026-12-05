@@ -425,7 +425,7 @@ public sealed partial record WorkspaceImportPlan(
             // A merge also hands it the confirmed links, so observations of a linked alias are recorded on the kept character.
             var decision = new ImportAccountExport.ImportWorkspaceDecision(true, [.. _itemInfo.Values], [.. _lootWindows],
                 seed?.IdentityRoutes, _observations, seed is not null, _specSnapshots);
-            foreach (var @event in command.Handle(null, decision))
+            foreach (var @event in command.Translate(decision))
             {
                 Events.Add(@event);
                 Index(@event.Event);

@@ -1,6 +1,7 @@
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
+using Cratis.Chronicle.ReadModels;
 using Cratis.Monads;
 using ForeverAtlas.Accounts.Import.AddonCost;
 using ForeverAtlas.Accounts.Import.ClientObservations;
@@ -12,6 +13,7 @@ using ForeverAtlas.Farming.LootLog.Listing;
 using ForeverAtlas.Farming.LootLog.OwnLoot;
 using ForeverAtlas.Inventory.ItemCatalog;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
+using ForeverAtlas.Ledger.OwnTransfers;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 
@@ -35,9 +37,15 @@ public record ImportAccountExport(WorkspaceId WorkspaceId, [property: NotAudited
         return new ImportWorkspaceDecision(workspace is not null, workspace?.ItemInfo ?? [], workspace?.LootWindowIds ?? [], workspace?.IdentityRoutes, workspace?.ClientObservations, SpecSnapshots: workspace?.SpecSnapshots);
     }
 
-    public IEnumerable<EventForEventSourceId> Handle(ImportBatch? existing, ImportWorkspaceDecision workspace)
+    public async Task<IEnumerable<EventForEventSourceId>> Handle(
+        ImportBatch? existing, ImportWorkspaceDecision workspace, IDecisionReads reads, CancellationToken cancellationToken)
     {
         if (existing is not null) return [];
+        return await WithoutCompletedTransfers(Translate(workspace), reads, cancellationToken);
+    }
+
+    internal IEnumerable<EventForEventSourceId> Translate(ImportWorkspaceDecision workspace)
+    {
         // A confirmed link decides the stream once, when the batch is first recorded; the same batch is never recorded twice.
         var route = IdentityRoutes.Resolver(workspace.IdentityRoutes);
         var translated = ImportTranslation.Translate(WorkspaceId, Export, isDemo: false, viaConnector: ViaConnector, route: route);
@@ -64,6 +72,20 @@ public record ImportAccountExport(WorkspaceId WorkspaceId, [property: NotAudited
         var provenance = new LootLogProvenance(ImportBatchId.For(WorkspaceId, Export.BatchId), Export.Source.Id, Export.Source.Version, Export.Game.Build);
         return translated.Concat(loot.Select(entry => new EventForEventSourceId(entry.Id, new LootWindowObserved(WorkspaceId, entry.Window, provenance))))
             .Append(new(WorkspaceId, new WorkspaceLootWindowsIndexed([.. loot.Select(entry => entry.Id.Value)])));
+    }
+
+    static async Task<IEnumerable<EventForEventSourceId>> WithoutCompletedTransfers(
+        IEnumerable<EventForEventSourceId> observations, IDecisionReads reads, CancellationToken cancellationToken)
+    {
+        var pending = new List<EventForEventSourceId>();
+        foreach (var observation in observations)
+        {
+            if (observation.Event is OwnMailTransferCompleted &&
+                (await reads.Get<OwnMailTransfer>(observation.EventSourceId.Value, cancellationToken)).Instance is not null)
+                continue;
+            pending.Add(observation);
+        }
+        return pending;
     }
 
     IEnumerable<EventForEventSourceId> NewClientObservations(ImportWorkspaceDecision workspace)
