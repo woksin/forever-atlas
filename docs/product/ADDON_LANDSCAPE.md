@@ -289,7 +289,7 @@ Added for [BACKLOG](BACKLOG.md) Batch 9 (B-444 to B-456). Read on 5 December 202
 | Profession Master ([guide](https://wowforeveraddons.com/articles/profession-addons-wow-forever), updated 1 Dec; data 30 Nov) | Guild crafters, cooldowns and missing recipes | 999.5K (includes other versions) | Unverified | Unverified | Reads other players; Atlas does the own-character half (B-446). |
 | Crafter's Journal, Profession Planner | Cheapest leveling path, today's profitable crafts, recipe sources, trainers, vendors and alts | 396.1K / 427.1K | Unverified | Unverified | Recipe sources come from shipped tables; Atlas can only record vendor listings it saw (B-445). |
 | [Mastercraft Forever](https://wowforeveraddons.com/articles/profession-leveling-addons-wow-forever) (v2.1.1, 22 Nov) | 1 to 300 routes for 12 professions, shopping list from all characters, crafter finder, trade board, gathering nodes | about 1.3M (page) | Unverified | Unverified | Page says it must see each profession window and the bank once or its list over-counts; Atlas needs the same capture hints (B-393). Crafter finder and trade board are live features (B-456 only copies text). |
-| Camping Kit, CozyFire | Camping placeables, buff timers, campfires on the map | 43.9K / 49.4K | Unverified | Unverified | The guide lists "12 professions plus Camping"; Atlas has no fixed-list-free profession model (B-447). |
+| Camping Kit, CozyFire | Camping placeables, buff timers, campfires on the map | 43.9K / 49.4K | Unverified | Unverified | The guide lists "12 professions plus Camping"; Atlas assumes a fixed profession list (B-447). |
 
 ### 4.25 Raid loot, mail, auction and bags
 
