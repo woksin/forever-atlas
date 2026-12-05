@@ -9,6 +9,13 @@ export const storageText = defineTranslations('en', {
     noCharacters: 'No characters observed in this workspace yet.',
     item: 'Item #{id}',
     unknown: 'Unknown',
+    today: {
+        title: 'Storage',
+        nearFull: 'Nearly full bags at the last observation:',
+        slots: '{name}: {free} of {total} slots free',
+        counts: 'From observed stock — vendor suggestions: {vendor}; items with partial stacks across locations: {stacks}; items with surplus: {surplus}.',
+        open: 'Open storage advice',
+    },
     space: {
         title: 'Space and freshness',
         note: 'Slot counts reflect the last capacity observation. Free slots in special bags or the keyring may not fit every item.',
@@ -72,6 +79,13 @@ export const storageText = defineTranslations('en', {
         noCharacters: 'Ingen karakterer er observert i dette arbeidsområdet ennå.',
         item: 'Gjenstand #{id}',
         unknown: 'Ukjent',
+        today: {
+            title: 'Lagring',
+            nearFull: 'Nesten fulle vesker ved siste observasjon:',
+            slots: '{name}: {free} av {total} plasser ledige',
+            counts: 'Fra observert beholdning – salgsforslag til forhandler: {vendor}; gjenstander med delvise stabler flere steder: {stacks}; gjenstander med overskudd: {surplus}.',
+            open: 'Åpne lagringsråd',
+        },
         space: {
             title: 'Plass og observasjoner',
             note: 'Antall plasser vises fra siste kapasitetsobservasjon. Ledige plasser i spesialvesker eller på nøkkelringen passer ikke nødvendigvis til alle gjenstander.',

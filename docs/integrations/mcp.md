@@ -19,7 +19,7 @@ Forever Atlas has a player-facing MCP endpoint that is read-only by default. It 
 
 To revoke immediately, stop the backend. Clear the three values and restart to leave MCP off, or replace the token and expiry and restart to rotate the grant. A running backend uses the grant from startup; editing the environment of a shell does not revoke an already-running grant. Also remove the revoked token from the client. Previously fetched data may remain in the client; manage retention there. A local connector can send the returned data elsewhere, so connect only a client you trust.
 
-## Catalog v1.3
+## Catalog v1.4
 
 | Tool | Input | Result |
 | --- | --- | --- |
@@ -40,10 +40,13 @@ To revoke immediately, stop the backend. Clear the three values and restart to l
 | `find_deals` | `marketKey` (exact region/ruleset/house key, 1–120 characters after trimming), optional `page` | Price comparisons from the granted workspace’s explicitly owned scans for that market. Includes scanned and stale item counts, earlier scan sample count, scan age in seconds and stale/inferred markers. Never uses market-wide or legacy unowned scans. |
 | `get_account_goal_tree` | Optional `page` | Workspace goals with parent IDs, state, measure, observed and required amounts, shortfall, deadlines, owners and next steps. Unknown progress is not zero; a lower bound is marked. Owners and next-step character names and IDs resolve only within this workspace. Steps give text and a screen name, not a URL. |
 | `get_sell_through_outcomes` | Optional `page` | Counts of sold, expired and cancelled Journalator outcomes by item for the granted workspace over the last 30 days. Sell-through and expiry rates are null unless the item is identified and has at least 10 outcomes. Below-threshold, unidentified and met states are explicit. |
+| `get_storage_advice` | Optional `page` | Observed free and total bag slots per character, vendor candidates, and consolidation and surplus hints in the granted workspace. Bag capacity has its own observation time and freshness. |
 
 Lists use pages `0` through `99` of up to 20 rows. Follow `nextPage`; if it is null with `hasMore` true, the result hit the page cap. Today refuses workspaces above the summary cap (2,000 character observations). The backend derives the workspace from the validated local grant; tools take no workspace selector, file path, URL, query expression, or command. Search accepts only a plain term. `asOf` is the evaluation time, not when the underlying data was observed. Observation dates are returned where the read model provides them; quiet-hours policy and search-hit ages are not available. Names and free text are clipped to 80 UTF-16 code units, with control and formatting characters removed, and returned in `untrustedObservations` or `untrustedText` as data, not instructions. The backend’s MCP tool audit logs only the name, catalog version, input hash, result count, outcome and duration, not arguments, tokens, or result content. After argument validation, input hashes use HMAC-SHA256 with a private random key held only in memory for the grant. Rejected arguments have no hash. The hashes are not linkable across grants or process restarts.
 
 [Deal finding](../decisions/0130-market-deal-finder.md) is a **comparison, not profit**; flips remain unavailable. Only imports with [explicit workspace ownership](../decisions/0141-scan-workspace-ownership.md) qualify. The deal finder retains up to 200 comparisons per market, reporting the hidden count separately. Each comparison includes up to eight assumptions and, for crafts, up to 12 reagent rows with the full reagent count. The [account goal tree](../decisions/0143-goal-tree.md) returns up to 20 owners, 10 waiting-on goal IDs and 21 next steps per goal. [Sell-through outcomes](../decisions/0142-sell-through.md) exclude demo data, Atlas invoices and postings; the rates describe historical outcomes pooled across markets and prices, not a prediction at a particular price.
+
+[Storage advice](../decisions/0148-storage-insights.md) returns three independently paged lists; use each list’s `nextPage` and `hasMore`. Consolidation rows include up to 20 partial-stack locations and the full location count. Unknown slot counts are null, and free slots in special bags may not fit every item. Surplus is not a sell recommendation.
 
 ## Optional: allow proposals
 
