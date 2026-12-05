@@ -11,6 +11,7 @@ import { useAccountRevision } from './Holdings/useAccountRevision';
 import { DirectTransferPlanner } from './Transfers/Plan/DirectTransferPlanner';
 import { AvailabilityPolicyEditor } from './Availability/Policy/AvailabilityPolicyEditor';
 import { ReserveEditor } from './Reservations/Reserve/ReserveEditor';
+import { MailRoutingSection } from './MailRouting/MailRoutingSection';
 import { NoHoldingsYet } from '../Workshop/Demo/Load/NoHoldingsYet';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { CompletenessChip } from '../Design/CompletenessChip';
@@ -36,6 +37,7 @@ const tabs = [
     { key: 'totals', label: 'Totals and reserves' },
     { key: 'currencies', label: 'Currencies' },
     { key: 'sources', label: 'Observation state' },
+    { key: 'routing', label: 'Mail routing' },
 ] as const;
 
 type TabKey = typeof tabs[number]['key'];
@@ -300,7 +302,8 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
                     )}
                     {tab === 'currencies' && <CurrenciesTable currencies={shownCurrencies} />}
                     {tab === 'sources' && <SourcesTable locations={shownLocations} />}
-                    {selectedItemId !== undefined && tab !== 'currencies' && tab !== 'sources' && (
+                    {tab === 'routing' && <MailRoutingSection workspaceId={workspaceId} characters={characters} names={names} />}
+                    {selectedItemId !== undefined && tab !== 'currencies' && tab !== 'sources' && tab !== 'routing' && (
                         <ItemDetail names={names} recipients={locations.filter(location => location.location === 'bags')} revision={revision} workspaceId={workspaceId} itemId={selectedItemId} rows={rows.filter(row => row.itemId === selectedItemId)} total={totals.find(total => total.itemId === selectedItemId)} />
                     )}
                 </>

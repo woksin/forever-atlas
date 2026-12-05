@@ -8,6 +8,7 @@ import { SummaryForWorkspace } from './Overview';
 import { TodayAdvisor } from '../Advice/Current/TodayAdvisor';
 import { RaidPrepTodaySignal } from '../../Progression/RaidPrep/Summary/RaidPrepTodaySignal';
 import { DropAttemptsTodaySignal } from '../../Farming/DropAttempts/Tracking/DropAttemptsTodaySignal';
+import { MailRoutingTodaySignal } from '../../Inventory/MailRouting/WaitingPlans/MailRoutingTodaySignal';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { QueryState } from '../../Design/QueryState';
 import { formatCopper } from '../../Design/format';
@@ -59,6 +60,7 @@ export const TodayPage = () => {
             )}
             {selected && <RaidPrepTodaySignal key={selected.id.toString()} workspaceId={selected.id} />}
             {selected && <DropAttemptsTodaySignal key={`drops:${selected.id.toString()}`} workspaceId={selected.id} />}
+            {selected && <MailRoutingTodaySignal key={`mail-routing:${selected.id.toString()}`} workspaceId={selected.id} />}
             {selected && <TodayAdvisor workspaceId={selected.id} />}
         </Box>
     );

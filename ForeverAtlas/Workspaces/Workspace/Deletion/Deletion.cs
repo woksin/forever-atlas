@@ -11,6 +11,7 @@ using ForeverAtlas.Farming.Sessions.Journal;
 using ForeverAtlas.Forecasting.Backtests.Listing;
 using ForeverAtlas.Inventory.Availability;
 using ForeverAtlas.Inventory.Holdings;
+using ForeverAtlas.Inventory.MailRouting.Listing;
 using ForeverAtlas.Inventory.Reservations.Listing;
 using ForeverAtlas.Ledger.AuctionMail;
 using ForeverAtlas.Ledger.Entries;
@@ -81,6 +82,7 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
         .. await Ids<DropTarget>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<BacktestRun>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<ItemReserve>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        .. await Ids<MailRoutingRule>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<AuctionMailOutcome>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<LedgerEntry>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<Position>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
