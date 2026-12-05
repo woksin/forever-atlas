@@ -9,7 +9,7 @@ All market code is in `ForeverAtlas/Market/`. The shared pricing contract is in 
 | `MarketKey` | `region/ruleset/house` | none: a value on events and read models |
 | `MarketItemId` | market key + item id | snapshot observations of one item in one market scope |
 | `MarketSourceId` | provider id + market key | refresh outcomes of one feed |
-| `WatchlistEntryId` | workspace + market key + item id | watch, unwatch and alert threshold |
+| `WatchlistEntryId` | workspace + market key + item id | watch, unwatch, alert threshold and alert dismissals |
 | `PositionId` | workspace + market key + item id | manual trades |
 
 ## Events
@@ -20,6 +20,7 @@ All market code is in `ForeverAtlas/Market/`. The shared pricing contract is in 
 | `MarketBatchIngested` | source | A market was retrieved: counts, latest data time, rejected rows. |
 | `MarketRefreshFailed` | source | A provider call failed, with a failure class. |
 | `ItemAddedToWatchlist`, `ItemRemovedFromWatchlist`, `WatchlistAlertThresholdSet` | watchlist entry | Watchlist changes. |
+| `WatchlistAlertDismissed` | watchlist entry | Acknowledged a specific observation, optionally snoozing that item for 24 hours. |
 | `ManualTradeRecorded` | position | A purchase or sale the user entered. |
 
 ## Commands
@@ -28,6 +29,7 @@ All market code is in `ForeverAtlas/Market/`. The shared pricing contract is in 
 |---|---|
 | `RefreshMarketData(ProviderId)` | `Market/Sources/Refreshing` |
 | `AddWatchlistItem`, `RemoveWatchlistItem`, `SetWatchlistAlertThreshold` | `Market/Watchlist/Adding`, `Removing`, `AlertThreshold` |
+| `DismissWatchlistAlert` | `Market/Watchlist/DismissingAlert` |
 | `RecordManualTrade` | `Market/Portfolio/Trading` |
 
 ## Read models and queries
@@ -39,4 +41,12 @@ All market code is in `ForeverAtlas/Market/`. The shared pricing contract is in 
 | `SourceHealth` | `AllSourceHealth()` (live) | `Market/Sources/Health` |
 | `MarketSource` | `RegisteredSources()` (from the registry, not from events) | `Market/Sources/Registry` |
 | `WatchlistEntry` | `WatchlistInMarket(workspaceId, marketKey)` (live) | `Market/Watchlist/Listing` |
+| `AlertDismissals` | Internal per-item watermark, updated by `WatchlistAlertDismissed`. | `Market/Watchlist` |
+| `WatchlistAlert` | `AlertsInMarket(workspaceId, marketKey)` (live) | `Market/Watchlist/AlertInbox` |
 | `Position` | `PositionsInMarket(workspaceId, marketKey)` (live) | `Market/Portfolio/Positions` |
+
+## Local alert inbox
+
+One row per watched item with a threshold, scoped to the selected workspace and exact market. The inbox compares the latest observed unit ask with inclusive bounds, not the reference price or a sale. Only an ask observed in the last four hours (and not in the future) can alert. Missing, old and within-band prices are status rows, not triggers. While the inbox is open, status is reevaluated on read-model updates and once per minute. This is a view of current observations, not a threshold-crossing or delivery history.
+
+Within the watchlist entry, the current-price observation identity uses the item's market, UTC observation instant and real/fixture class. Retrieval, source corrections at the same instant, and threshold edits do not create new observations. Dismissal persists independently of watch/unwatch: acknowledgement suppresses that observation and older ones; snooze also suppresses observations before the snooze deadline, even after expiry. Fixture and real dismissals are independent. A newer eligible observation can alert again. The inbox neither refreshes data nor sends notifications.

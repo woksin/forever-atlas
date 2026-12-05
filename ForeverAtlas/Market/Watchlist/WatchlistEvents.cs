@@ -13,3 +13,6 @@ public record ItemRemovedFromWatchlist(WorkspaceId WorkspaceId, MarketKey Market
 /// </summary>
 [EventType("watchlist-alert-threshold-set")]
 public record WatchlistAlertThresholdSet(WorkspaceId WorkspaceId, MarketKey MarketKey, int ItemId, long? BelowCopper, long? AboveCopper);
+
+[EventType("watchlist-alert-dismissed")]
+public record WatchlistAlertDismissed(WorkspaceId WorkspaceId, MarketKey MarketKey, bool IsFixture, DateTimeOffset ObservedAt, DateTimeOffset? SnoozedUntil);

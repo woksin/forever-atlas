@@ -13,6 +13,7 @@ import { usePrices } from './Prices/Current/usePrices';
 import { SourceHealthPanel } from './Sources/Health/SourceHealthPanel';
 import { RefreshSourceButton } from './Sources/Refreshing/RefreshSourceButton';
 import { SourcePolicyList } from './Sources/Registry/SourcePolicyList';
+import { AlertInbox } from './Watchlist/AlertInbox/AlertInbox';
 import { useWatchlist } from './Watchlist/Listing/useWatchlist';
 import { WatchToggle } from './Watchlist/WatchToggle';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
@@ -21,6 +22,7 @@ const fixtureProviderId = 'fixture';
 
 enum MarketTab {
     Screener = 'screener',
+    Alerts = 'alerts',
     Portfolio = 'portfolio',
     Sources = 'sources',
 }
@@ -54,6 +56,7 @@ export const MarketPage = () => {
 
             <Tabs value={tab} onChange={(_, next: MarketTab) => setTab(next)} aria-label='Market sections'>
                 <Tab value={MarketTab.Screener} label='Screener' />
+                <Tab value={MarketTab.Alerts} label='Watchlist alerts' />
                 <Tab value={MarketTab.Portfolio} label='Portfolio' />
                 <Tab value={MarketTab.Sources} label='Sources' />
             </Tabs>
@@ -80,6 +83,12 @@ export const MarketPage = () => {
                         />
                     )}
                 </>
+            )}
+
+            {tab === MarketTab.Alerts && (
+                market && workspaceId
+                    ? <AlertInbox key={`${workspaceId}:${market.key}`} workspaceId={workspaceId} marketKey={market.key} />
+                    : <Typography color='text.secondary'>Select a workspace and market to view watchlist alerts.</Typography>
             )}
 
             {tab === MarketTab.Portfolio && (
