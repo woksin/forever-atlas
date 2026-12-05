@@ -23,8 +23,8 @@ public record LedgerPeriod(long? NetCopper, IEnumerable<LedgerCategoryTotal> ByC
             return new BehaviorSubject<LedgerPeriod>(new(null, [], "Enter a recognized time zone."));
         }
 
-        return LedgerStatement.ObserveWorkspace(workspaceId, rm, (entries, sessions, trades, reconciliation, auctionMail) =>
-            Summarize(LedgerMath.Lines(entries, sessions, trades, reconciliation, auctionMail), start, end, zone, clock.GetUtcNow()));
+        return LedgerStatement.ObserveWorkspace(workspaceId, rm, (entries, sessions, trades, reconciliation, auctionMail, journalator) =>
+            Summarize(LedgerMath.Lines(entries, sessions, trades, reconciliation, auctionMail, journalator), start, end, zone, clock.GetUtcNow()));
     }
 
     static bool TryDate(string value, out DateOnly date) =>

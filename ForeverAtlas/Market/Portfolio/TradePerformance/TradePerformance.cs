@@ -5,6 +5,7 @@ using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Farming.Sessions.Journal;
 using ForeverAtlas.Ledger.AuctionMail;
 using ForeverAtlas.Ledger.Entries;
+using ForeverAtlas.Ledger.Journalator;
 using ForeverAtlas.Ledger.Reconciliation;
 using ForeverAtlas.Ledger.Statement;
 using ForeverAtlas.Ledger.Trades;
@@ -59,7 +60,9 @@ public record TradePerformance(string FromDate, string ThroughDate, IEnumerable<
             return new BehaviorSubject<TradePerformance>(new(string.Empty, string.Empty, [], "Enter a recognized time zone."));
         }
 
-        var history = LedgerStatement.ObserveWorkspace<TradingHistory>(workspaceId, rm, TradingHistory.FromLedger);
+        // A legacy Journalator log does not identify an auction market or link outcomes to postings.
+        var history = LedgerStatement.ObserveWorkspace(workspaceId, rm, (entries, sessions, trades, reconciliation, invoices, journalator) =>
+            TradingHistory.FromLedger(entries, sessions, trades, reconciliation, invoices, journalator));
         var characters = rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId);
         return rm.Observe<Position>(position => position.WorkspaceId == workspaceId)
             .Publish(positions => Observable.CombineLatest(
@@ -83,10 +86,10 @@ internal record TradingHistory((PositionId PositionId, TradeCashLine Trade, int 
 {
     public static TradingHistory FromLedger(
         IEnumerable<LedgerEntry> entries, IEnumerable<FarmSessionView> sessions, IEnumerable<PositionCashFlows> trades,
-        LedgerReconciliation? reconciliation, IEnumerable<AuctionMailOutcome> invoices)
+        LedgerReconciliation? reconciliation, IEnumerable<AuctionMailOutcome> invoices, IEnumerable<JournalatorCharacterLog>? journalator = null)
     {
         // Dismissing a candidate rejects a proposed match. Only ledger-confirmed links and transfers remove cash here.
-        var counted = LedgerMath.Lines(entries, sessions, trades, reconciliation, invoices)
+        var counted = LedgerMath.Lines(entries, sessions, trades, reconciliation, invoices, journalator)
             .Where(LedgerMath.IsCounted).Select(line => line.Key).ToHashSet(StringComparer.Ordinal);
         return new(
             [.. trades.SelectMany(position => position.Lines.Select((trade, index) => (PositionId: position.Id, Trade: trade, Index: index)))

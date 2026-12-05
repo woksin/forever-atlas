@@ -110,6 +110,8 @@ Gaps:
 
 - Auctionator prices (B-311): a user-chosen Auctionator SavedVariables file is previewed, then imported as aged asking-price snapshots (item id and minimum ask only) through the existing market validation and events. The format detector is labelled `unverified-0`. Rejected rows and skipped keys are counted. The user maps each realm key to region, ruleset and house, and nothing is inferred from the key. When scan days cannot be dated reliably, the file time is used and marked `inferred`, never fresh, and never alerts. Not compiled; two command proxies need generation.
 
+- Journalator Ledger import (B-102, partial): Settings previews and maps uncompressed legacy `JOURNALATOR_LOGS` v1 from a user-selected file. The Ledger shows attributed sale and purchase cash or evidence; Atlas auction mail takes precedence on overlap. Postings and failures are evidence only. Current archives, vendor/mail/loot data and Auction P&L/sell-through are not imported. See [Journalator](integrations/journalator.md). Source schema verified; not built or run.
+
 - AutoBiographer journey import (B-323): a user-chosen AutoBiographer SavedVariables file is previewed, then imported into a per-character timeline of level-ups, deaths, first zone and subzone visits, quest turn-ins and boss kills. Event kinds were checked against pinned upstream source commit 527bee0. Other kinds are skipped and counted. Re-importing is idempotent because each moment has a key from its content hash and occurrence index. Players and pets are never named, and the addon's player GUID is stored only as a hash. Upstream has no licence, so the parser is our own and copies no code. Not compiled; proxies need generation.
 ### Gold goals
 

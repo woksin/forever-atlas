@@ -4,6 +4,7 @@ using ForeverAtlas.Farming.Sessions;
 using ForeverAtlas.Farming.Sessions.Journal;
 using ForeverAtlas.Ledger.AuctionMail;
 using ForeverAtlas.Ledger.Entries;
+using ForeverAtlas.Ledger.Journalator;
 using ForeverAtlas.Ledger.Reconciliation;
 using ForeverAtlas.Ledger.Trades;
 using ForeverAtlas.Market.Portfolio;
@@ -58,20 +59,25 @@ public record LedgerStatement(
     int UnpricedLootLines,
     bool ContainsSampleData = false)
 {
+    public JournalatorLedgerEvidence[] JournalatorEvidence { get; init; } = [];
+
+    public int TotalJournalatorEvidence { get; init; }
+
     public static ISubject<LedgerStatement> StatementForWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
-        ObserveWorkspace(workspaceId, rm, (entries, sessions, trades, reconciliation, auctionMail) =>
-            LedgerMath.Build(workspaceId, entries, sessions, trades, reconciliation, auctionMail));
+        ObserveWorkspace(workspaceId, rm, (entries, sessions, trades, reconciliation, auctionMail, journalator) =>
+            LedgerMath.Build(workspaceId, entries, sessions, trades, reconciliation, auctionMail, journalator));
 
     internal static ISubject<T> ObserveWorkspace<T>(WorkspaceId workspaceId, IReadModels rm,
-        Func<IEnumerable<LedgerEntry>, IEnumerable<FarmSessionView>, IEnumerable<PositionCashFlows>, LedgerReconciliation?, IEnumerable<AuctionMailOutcome>, T> select) =>
+        Func<IEnumerable<LedgerEntry>, IEnumerable<FarmSessionView>, IEnumerable<PositionCashFlows>, LedgerReconciliation?, IEnumerable<AuctionMailOutcome>, IEnumerable<JournalatorCharacterLog>, T> select) =>
         rm.Observe<LedgerEntry>(entry => entry.WorkspaceId == workspaceId)
             .CombineLatest(
                 rm.Observe<FarmSession>(session => session.WorkspaceId == workspaceId),
                 rm.Observe<PositionCashFlows>(flows => flows.WorkspaceId == workspaceId),
                 rm.Observe<LedgerReconciliation>(reconciliation => reconciliation.WorkspaceId == workspaceId),
                 rm.Observe<AuctionMailOutcome>(outcome => outcome.WorkspaceId == workspaceId),
-                (entries, sessions, trades, reconciliation, auctionMail) =>
-                    select(entries, sessions.Select(FarmSessionMath.ToView), trades, reconciliation.FirstOrDefault(), auctionMail))
+                rm.Observe<JournalatorLogBook>(book => book.Id == workspaceId),
+                (entries, sessions, trades, reconciliation, auctionMail, journalator) =>
+                    select(entries, sessions.Select(FarmSessionMath.ToView), trades, reconciliation.FirstOrDefault(), auctionMail, journalator.FirstOrDefault()?.Logs ?? []))
             .AsLiveQuery();
 }
 
@@ -89,10 +95,13 @@ public static class LedgerMath
         IEnumerable<FarmSessionView> sessions,
         IEnumerable<PositionCashFlows>? trades = null,
         LedgerReconciliation? reconciliation = null,
-        IEnumerable<AuctionMailOutcome>? auctionMail = null)
+        IEnumerable<AuctionMailOutcome>? auctionMail = null,
+        IEnumerable<JournalatorCharacterLog>? journalator = null)
     {
         var farmed = sessions.ToArray();
-        var allLines = Lines(entries, farmed, trades ?? [], reconciliation, auctionMail);
+        var invoices = auctionMail?.ToArray() ?? [];
+        var imported = JournalatorLedgerRows.Build(journalator ?? [], invoices);
+        var allLines = CollectLines(entries, farmed, trades ?? [], reconciliation, invoices, imported.Cash);
         // Only counted lines are in a total: a linked duplicate, an internal transfer or a pending sale is listed but never summed.
         var lines = allLines.Where(IsCounted).ToArray();
         var actualSessions = farmed.Where(session => !session.IsSample).ToArray();
@@ -123,7 +132,11 @@ public static class LedgerMath
             [.. allLines.OrderByDescending(line => line.At).Take(ListedLines)],
             allLines.Length,
             actualSessions.Sum(session => session.UnpricedLootLines),
-            farmed.Any(session => session.IsSample));
+            farmed.Any(session => session.IsSample))
+        {
+            JournalatorEvidence = [.. imported.Evidence.OrderByDescending(row => row.At).ThenBy(row => row.Key).Take(ListedLines)],
+            TotalJournalatorEvidence = imported.Evidence.Count
+        };
     }
 
     internal static bool IsCounted(LedgerLine line) => !line.IsSample && line.Status == LedgerLineStatus.Counted;
@@ -142,14 +155,28 @@ public static class LedgerMath
         IEnumerable<FarmSessionView> sessions,
         IEnumerable<PositionCashFlows> trades,
         LedgerReconciliation? reconciliation,
-        IEnumerable<AuctionMailOutcome>? auctionMail = null)
+        IEnumerable<AuctionMailOutcome>? auctionMail = null,
+        IEnumerable<JournalatorCharacterLog>? journalator = null)
+    {
+        var invoices = auctionMail?.ToArray() ?? [];
+        return CollectLines(entries, sessions, trades, reconciliation, invoices, JournalatorLedgerRows.Build(journalator ?? [], invoices).Cash);
+    }
+
+    static LedgerLine[] CollectLines(
+        IEnumerable<LedgerEntry> entries,
+        IEnumerable<FarmSessionView> sessions,
+        IEnumerable<PositionCashFlows> trades,
+        LedgerReconciliation? reconciliation,
+        IEnumerable<AuctionMailOutcome> auctionMail,
+        IEnumerable<LedgerLine> importedCash)
     {
         LedgerLine[] raw =
         [
             .. entries.Where(entry => !entry.IsVoided).Select(FromEntry),
             .. sessions.SelectMany(FromSession),
             .. trades.SelectMany(FromTrades),
-            .. FromAuctionMail(auctionMail ?? [])
+            .. FromAuctionMail(auctionMail),
+            .. importedCash
         ];
         if (reconciliation is null)
         {
@@ -192,6 +219,7 @@ public static class LedgerMath
         LedgerOrigin.ManualEntry => "manual entry",
         LedgerOrigin.FarmSession => "farm session",
         LedgerOrigin.AuctionMail => "auction mail",
+        LedgerOrigin.Journalator => "Journalator",
         _ => "market trade"
     };
 
