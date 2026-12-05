@@ -84,6 +84,24 @@ function panels.today(view)
     end
 end
 
+function panels.agenda(view)
+    local agenda = ns.CachedAgenda()
+    if not agenda then
+        view.Secondary(L.agendaUnavailable)
+        return
+    end
+    view.Title(string.format(L.agendaCachedAt, ns.AgendaTime(agenda.generatedAt)))
+    view.Secondary(L.agendaCacheNotice)
+    if #agenda.items == 0 then view.Text(L.agendaEmpty) end
+    local first, last = page(view, "agenda", #agenda.items, 12)
+    for i = first, last do
+        local item = agenda.items[i]
+        view.Text(item.label)
+        view.Secondary(string.format(L.agendaRow, ns.AgendaTime(item.at), L.agendaKinds[item.kind], L.agendaStatuses[item.status], item.source))
+    end
+    return true
+end
+
 function panels.characters(view)
     local keys = ns.SortedCharacters()
     if #keys == 0 then view.Text(L.noCharacter); return end

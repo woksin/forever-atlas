@@ -10,9 +10,14 @@ if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]; then
     exit 1
 fi
 
-# The companion may replace the runtime file on a player's installation. Never package that copy.
+# The companion may replace runtime files on a player's installation. Never package those copies.
 if ! printf '%s\n' 'ForeverAtlasRecommendations = { schema = 1 }' | cmp -s - "$addon/Generated/Recommendations.lua"; then
     printf 'Refusing to package a non-default Generated/Recommendations.lua. Use a clean release checkout.\n' >&2
+    exit 1
+fi
+
+if ! printf '%s\n' 'ForeverAtlasAgenda = { schema = 1 }' | cmp -s - "$addon/Generated/Agenda.lua"; then
+    printf 'Refusing to package a non-default Generated/Agenda.lua. Use a clean release checkout.\n' >&2
     exit 1
 fi
 

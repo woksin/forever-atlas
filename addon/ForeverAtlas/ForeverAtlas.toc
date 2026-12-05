@@ -28,6 +28,7 @@ Observers/Mounts.lua
 Sessions.lua
 Export.lua
 Generated/Recommendations.lua
+Generated/Agenda.lua
 Recommendations.lua
 Integrations/Coexistence.lua
 UI/Data.lua

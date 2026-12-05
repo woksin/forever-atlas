@@ -94,3 +94,8 @@ function ns.SortedCharacters(source)
     end)
     return keys
 end
+
+function ns.AgendaTime(timestamp)
+    return ns.Read(date, "string", ns.L.agendaTimeFormat, timestamp)
+        or string.format(ns.L.agendaTimeFallback, tostring(timestamp))
+end

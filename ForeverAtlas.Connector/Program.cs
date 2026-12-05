@@ -14,9 +14,9 @@ if (command is ["--config", var path, ..])
 
 // Keep argument validation independent of file access.
 if (command is not (["status"] or ["discover"] or ["import", "--dry-run"] or ["import", "--dry-run", _] or ["sync"] or ["addons"] or ["addons", "--send"] or ["doctor"] or
-    ["export-diagnostics"] or ["write-recommendations", "--from", _]))
+    ["export-diagnostics"] or ["write-recommendations", "--from", _] or ["write-agenda", "--from", _]))
 {
-    Console.Error.WriteLine("Usage: Connector [--config <file>] status | discover | addons [--send] | import --dry-run [source-number] | sync | doctor | export-diagnostics | write-recommendations --from <relative-json>");
+    Console.Error.WriteLine("Usage: Connector [--config <file>] status | discover | addons [--send] | import --dry-run [source-number] | sync | doctor | export-diagnostics | write-recommendations --from <relative-json> | write-agenda --from <relative-json>");
     return 2;
 }
 
@@ -52,6 +52,10 @@ try
         case ["write-recommendations", "--from", var input]:
             await Recommendations.Write(settings, input, cancellationToken);
             Console.WriteLine("Recommendations written. Reload the game manually when convenient.");
+            break;
+        case ["write-agenda", "--from", var agendaInput]:
+            await Agenda.Write(settings, agendaInput, cancellationToken);
+            Console.WriteLine("Agenda written. Reload the game manually when convenient.");
             break;
         case ["doctor"]:
         case ["status"]:

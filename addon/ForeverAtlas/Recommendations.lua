@@ -2,6 +2,9 @@ local _, ns = ...
 local raw = ForeverAtlasRecommendations
 ForeverAtlasRecommendations = nil
 local checked, dataset, rejected, expiryScheduled = false, nil, nil, false
+local rawAgenda = ForeverAtlasAgenda
+ForeverAtlasAgenda = nil
+local agenda
 
 local function shape(value, keys)
     value = ns.Value(value, "table")
@@ -138,7 +141,7 @@ end
 
 local connectorKeys = { schema = true, scope = true, generatedAt = true, expiresAt = true, items = true }
 local connectorScopeKeys = { workspaceId = true, accountAlias = true, characterKey = true, market = true, build = true }
-local function validateConnector(data)
+local function validateConnector(data, validRow)
     if not shape(data, connectorKeys) then return nil, "Unsupported advice schema" end
     local scope = shape(data.scope, connectorScopeKeys)
     if not scope or not workspaceId(scope.workspaceId) or not connectorText(scope.accountAlias, 120)
@@ -148,7 +151,7 @@ local function validateConnector(data)
     if not generated or not expires or expires <= generated or expires - generated > 7 * 86400 then
         return nil, "Invalid advice timestamps"
     end
-    if not array(data.items, 200, validRecommendation) then return nil, "Invalid advice content" end
+    if not array(data.items, 200, validRow) then return nil, "Invalid advice content" end
     return data
 end
 
@@ -161,7 +164,7 @@ local function validate()
         return nil, "Unsupported advice schema"
     end
     if next(data) == "schema" and next(data, "schema") == nil then return nil, "No companion advice" end
-    if data.generatedAt ~= nil then return validateConnector(data) end
+    if data.generatedAt ~= nil then return validateConnector(data, validRecommendation) end
     if not shape(data, rootKeys) then return nil, "Unsupported advice schema" end
     local scope = shape(data.scope, scopeKeys)
     if not scope or not text(scope, "accountToken", 128) or not text(scope, "characterKey", 128)
@@ -232,6 +235,39 @@ end
 -- Guide and pricing readers use only the original scoped plan shape.
 function ns.Advice() return advice(false) end
 function ns.TodayAdvice() return advice(true) end
+
+local agendaKeys = { kind = true, label = true, at = true, status = true, source = true }
+local agendaStatuses = {
+    ["profession-cooldown"] = { ["not-ready"] = true },
+    ["lockout-reset"] = { locked = true },
+    ["mail-expiry"] = { upcoming = true, stale = true },
+    reminder = { upcoming = true, snoozed = true },
+    ["gold-goal"] = { scheduled = true },
+}
+
+local function validateAgenda()
+    local data = shape(rawAgenda, connectorKeys)
+    if not data or ns.Integer(data.schema, 1, 1) ~= 1 then return end
+    local valid = validateConnector(data, function(row)
+        if not shape(row, agendaKeys) then return false end
+        local kind, status = code(row.kind, 32), code(row.status, 32)
+        local statuses = kind and agendaStatuses[kind]
+        return statuses and status and statuses[status] and ns.Integer(row.at, data.generatedAt + 1, 253402300799)
+            and connectorText(row.label, 180) and connectorText(row.source, 120)
+    end)
+    if valid and valid.scope.market == "agenda" then return valid end
+end
+
+function ns.CachedAgenda()
+    if rawAgenda ~= nil then
+        local ok, validated = pcall(validateAgenda)
+        if ok then agenda = validated end
+        rawAgenda = nil
+    end
+    if not agenda or connectorScopeProblem(agenda.scope) then return end
+    local now = ns.Now()
+    if now and agenda.generatedAt <= now and now < agenda.expiresAt then return agenda, now end
+end
 
 function ns.GuideDone(planId, stepId)
     local guide = ns.db.guide

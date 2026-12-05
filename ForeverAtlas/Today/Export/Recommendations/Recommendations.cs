@@ -1,10 +1,8 @@
-using System.Globalization;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Mvc;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Addon.Export;
 using ForeverAtlas.Content.Impact;
 using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Today.Advice.Current;
@@ -76,31 +74,16 @@ public class RecommendationsController(IReadModels models, TimeProvider clock, I
 
         WorkspaceId workspaceId = request.WorkspaceId;
         CharacterId characterId = request.CharacterId;
-        var identity = (await models.Current<CharacterAddonIdentity>(candidate => candidate.WorkspaceId == workspaceId))
-            .FirstOrDefault(candidate => candidate.Id == characterId);
-        if (identity is null)
-        {
-            return Refuse("The character has no addon identity in this workspace: it was never imported from the addon.");
-        }
-
-        var batch = (await models.Current<ImportedGameBuild>(candidate => candidate.WorkspaceId == workspaceId))
-            .FirstOrDefault(candidate => candidate.Id == identity.LatestBatchId);
-        if (batch?.Source.Value != "forever-atlas-addon" || !Fits(request.CharacterKey, 120) || KeyDigest(request.CharacterKey) != identity.CharacterKey.Value)
-        {
-            return Refuse("The supplied local character key does not match a SavedVariables import.");
-        }
-        if (batch.GameBuild is not { } build || build == GameBuild.Unknown || string.IsNullOrWhiteSpace(build.Value))
-        {
-            return Refuse("The game build of the character's last import is unknown, and the addon only accepts a dataset for its exact build.");
-        }
+        var (identity, build, refusal) = await AddonExportScope.Resolve(models, workspaceId, characterId, request.CharacterKey);
+        if (refusal is not null) return Refuse(refusal);
 
         var advice = await TodayAdvice.AdviceForWorkspace(workspaceId, request.MarketKey, models, clock, prices, catalog);
-        var scope = new RecommendationScope(request.WorkspaceId, identity.AccountToken.Value, request.CharacterKey, advice.Strip.MarketKey, build.Value);
+        var scope = new RecommendationScope(request.WorkspaceId, identity!.AccountToken.Value, request.CharacterKey, advice.Strip.MarketKey, build!.Value);
         var rejections = new List<string>();
-        Require(rejections, "scope.accountAlias", scope.AccountAlias, 120);
-        Require(rejections, "scope.characterKey", scope.CharacterKey, 120);
-        Require(rejections, "scope.market", scope.Market, 120);
-        Require(rejections, "scope.build", scope.Build, 40);
+        AddonExportScope.Require(rejections, "scope.accountAlias", scope.AccountAlias, 120);
+        AddonExportScope.Require(rejections, "scope.characterKey", scope.CharacterKey, 120);
+        AddonExportScope.Require(rejections, "scope.market", scope.Market, 120);
+        AddonExportScope.Require(rejections, "scope.build", scope.Build, 40);
         if (rejections.Count > 0) return UnprocessableEntity(rejections);
 
         // Keep the existing ranking and character boundary. The Connector can only carry item-linked advice.
@@ -129,44 +112,14 @@ public class RecommendationsController(IReadModels models, TimeProvider clock, I
     {
         if (activity.ItemId is not int itemId || itemId <= 0 || activity.HasPlayerText) return null;
 
-        var title = Clean(activity.Title);
+        var title = AddonExportScope.Clean(activity.Title);
         var caution = activity.Eligibility == Eligibilities.VerifyFirst || activity.HasStaleInputs ? "Verify current inputs first. " : string.Empty;
         var fixture = activity.Evidence.Any(evidence => evidence.IsFixture) ? " Includes fixture data." : string.Empty;
-        var note = Clean(caution + activity.Why + fixture);
-        if (!Fits(title, 180) || note.Length > 600) return null;
+        var note = AddonExportScope.Clean(caution + activity.Why + fixture);
+        if (!AddonExportScope.Fits(title, 180) || note.Length > 600) return null;
 
         var reason = activity.ReasonCode;
         var reasonCode = reason.Length is > 0 and <= 32 && reason.All(character => char.IsAsciiLetterOrDigit(character) || character is '_' or '-') ? reason : null;
         return new(itemId, title, note.Length == 0 ? null : note, reasonCode);
     }
-
-    // Plain text for the addon: no control or invisible formatting characters and no WoW markup delimiter.
-    static string Clean(string text)
-    {
-        var builder = new StringBuilder(text.Length);
-        foreach (var character in text.Normalize(NormalizationForm.FormC))
-        {
-            var category = char.GetUnicodeCategory(character);
-            if (character == '|' || category is UnicodeCategory.Control or UnicodeCategory.Format or UnicodeCategory.Surrogate or UnicodeCategory.PrivateUse or UnicodeCategory.OtherNotAssigned)
-            {
-                continue;
-            }
-
-            builder.Append(character);
-        }
-
-        return builder.ToString().Trim();
-    }
-
-    static bool Fits(string text, int maximum) => text.Length > 0 && text.Length <= maximum;
-
-    static void Require(List<string> rejections, string field, string value, int maximum)
-    {
-        if (!Fits(value, maximum) || value != Clean(value))
-        {
-            rejections.Add($"{field} is empty, longer than {maximum} characters or holds characters the addon rejects.");
-        }
-    }
-
-    static string KeyDigest(string key) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..32];
 }

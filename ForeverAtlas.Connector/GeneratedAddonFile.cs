@@ -1,0 +1,71 @@
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace ForeverAtlas.Connector;
+
+internal sealed record GeneratedAddonFile(string OutputPath, string TableName, string ManifestError, string DocumentError)
+{
+    const int MaxJsonBytes = 256 * 1024;
+    static readonly JsonSerializerOptions _json = new(ConnectorSettings.Json) { UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow };
+
+    internal async Task Write<TDocument>(ConnectorSettings settings, string? sourceRoot, string input,
+        Func<TDocument?, long, bool> isValid, Func<TDocument, string> render, CancellationToken cancellationToken) where TDocument : class
+    {
+        if (sourceRoot is null || ConfinedAddonDirectory(settings) is not { } addon)
+            throw new InvalidDataException("Configure a JSON input root and your ForeverAtlas addon directory.");
+        var toc = LocalFiles.Confined(addon, "ForeverAtlas.toc");
+        var manifest = LocalFiles.Utf8.GetString(await LocalFiles.Read(toc, 64 * 1024, cancellationToken));
+        if (!manifest.Split('\n').Any(line => line.Trim().Replace('\\', '/') == OutputPath))
+            throw new InvalidDataException(ManifestError);
+        var document = JsonSerializer.Deserialize<TDocument>(await LocalFiles.Read(LocalFiles.Confined(sourceRoot, input), MaxJsonBytes, cancellationToken), _json);
+        if (!isValid(document, DateTimeOffset.UtcNow.ToUnixTimeSeconds()))
+            throw new InvalidDataException(DocumentError);
+        await LocalFiles.Replace(LocalFiles.Confined(addon, OutputPath), render(document!), cancellationToken);
+    }
+
+    internal static bool IsCurrent(int schema, long generatedAt, long expiresAt, long now) =>
+        schema == 1 && generatedAt > 0 && generatedAt <= now && expiresAt > now && expiresAt <= generatedAt + 7 * 86400;
+
+    internal static bool MatchesScope(RecommendationScope? scope, Guid workspaceId, RecommendationScope? configured) =>
+        scope is { WorkspaceId: var workspace, AccountAlias.Length: > 0 and <= 120,
+            CharacterKey.Length: > 0 and <= 120, Market.Length: > 0 and <= 120, Build.Length: > 0 and <= 40 } &&
+        workspace != Guid.Empty && workspace == workspaceId && scope == configured;
+
+    internal StringBuilder OpenTable(long generatedAt, long expiresAt, RecommendationScope scope)
+    {
+        var lua = new StringBuilder(FormattableString.Invariant($"{TableName} = {{ schema = 1, generatedAt = {generatedAt}, expiresAt = {expiresAt},\n"));
+        lua.Append("  scope = { workspaceId = ").Append(Literal(scope.WorkspaceId.ToString("D")))
+            .Append(", accountAlias = ").Append(Literal(scope.AccountAlias))
+            .Append(", characterKey = ").Append(Literal(scope.CharacterKey))
+            .Append(", market = ").Append(Literal(scope.Market)).Append(", build = ").Append(Literal(scope.Build)).Append(" }, items = {\n");
+        return lua;
+    }
+
+    static string? ConfinedAddonDirectory(ConnectorSettings settings)
+    {
+        if (settings.AddonDirectory is not { } addon || !Path.IsPathFullyQualified(addon))
+            return null;
+
+        var directory = new DirectoryInfo(Path.TrimEndingDirectorySeparator(Path.GetFullPath(addon)));
+        if (directory is not { Name: "ForeverAtlas", Parent.Parent.Parent: { Name: var flavor, Parent: not null } })
+            return null;
+
+        var relative = Path.Combine(flavor, "Interface", "AddOns", "ForeverAtlas");
+        var root = settings.WowRoots.FirstOrDefault(candidate =>
+            LocalFiles.PathComparer.Equals(directory.FullName, Path.GetFullPath(relative, candidate)));
+        return root is null ? null : LocalFiles.Confined(root, relative);
+    }
+
+    internal static string Literal(string value)
+    {
+        var escaped = new StringBuilder("\"");
+        foreach (var octet in LocalFiles.Utf8.GetBytes(value))
+        {
+            if (octet is (byte)'"' or (byte)'\\') escaped.Append('\\').Append((char)octet);
+            else if (octet is < 32 or >= 127) escaped.Append(FormattableString.Invariant($"\\{octet:D3}"));
+            else escaped.Append((char)octet);
+        }
+        return escaped.Append('"').ToString();
+    }
+}
