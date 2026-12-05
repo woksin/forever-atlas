@@ -10,6 +10,7 @@ import { ItemPriceSummary } from './Prices/Current/ItemPriceSummary';
 import { ItemHistory } from './Prices/History/ItemHistory';
 import { SourceComparisonPanel } from './Prices/SourceComparison/SourceComparisonPanel';
 import { ItemAuctionOutcomes } from './Selling/Outcomes/AuctionOutcomePanel';
+import { ItemPriceBands } from './Selling/PriceBands/PriceBandPanel';
 import { ItemVendorFloor } from './Sources/VendorFloor/ItemVendorFloor';
 import { AlertThresholdEditor } from './Watchlist/AlertThreshold/AlertThresholdEditor';
 import { useWatchlist } from './Watchlist/Listing/useWatchlist';
@@ -40,6 +41,7 @@ export const MarketItemPage = () => {
                 <>
                     <ItemVendorFloor key={`${workspace.id}:${itemId}`} workspaceId={workspace.id} itemId={itemId} />
                     <ItemAuctionOutcomes key={`outcomes:${workspace.id}:${itemId}`} workspaceId={workspace.id} itemId={itemId} isDemo={workspace.isDemo} />
+                    <ItemPriceBands key={`price-bands:${workspace.id}:${itemId}`} workspaceId={workspace.id} itemId={itemId} isDemo={workspace.isDemo} />
                 </>
             )}
             {itemId > 0 && market && (

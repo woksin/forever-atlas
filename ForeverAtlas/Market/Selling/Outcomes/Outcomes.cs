@@ -34,8 +34,8 @@ public record ObservedItemOutcomes(
 [ReadModel]
 public record AuctionOutcomeHistory(int WindowDays, int MinimumOutcomes, ObservedItemOutcomes[] Rows)
 {
-    const int Days = 30;
-    const int Minimum = 10;
+    internal const int Days = 30;
+    internal const int Minimum = 10;
     static readonly TimeSpan _reevaluateEvery = TimeSpan.FromMinutes(1);
 
     public static ISubject<AuctionOutcomeHistory> AuctionOutcomesInWorkspace(
@@ -46,20 +46,34 @@ public record AuctionOutcomeHistory(int WindowDays, int MinimumOutcomes, Observe
         workspaceId is null || workspaceId == WorkspaceId.NotSet
             ? new BehaviorSubject<AuctionOutcomeHistory>(new(Days, Minimum, []))
             : Observable.CombineLatest(
-                models.Observe<WorkspaceContents>(workspace => workspace.Id == workspaceId),
-                models.Observe<JournalatorLogBook>(book => book.Id == workspaceId),
-                models.Observe<AuctionMailOutcome>(mail => mail.WorkspaceId == workspaceId && !mail.IsSample),
-                models.Observe<ReturnedAuctionMail>(mail => mail.WorkspaceId == workspaceId && !mail.IsSample),
+                Evidence(workspaceId, models),
                 Observable.Timer(TimeSpan.Zero, _reevaluateEvery),
-                (workspaces, books, invoices, returns, _) => Summarize(
-                    new(workspaces.FirstOrDefault(), books.FirstOrDefault(), invoices, returns), filter, clock.GetUtcNow()))
+                (evidence, _) => Summarize(evidence, filter, clock.GetUtcNow()))
                 .Scan((previous, current) => previous.Rows.SequenceEqual(current.Rows) ? previous : current)
                 .DistinctUntilChanged()
                 .AsLiveQuery();
 
+    internal static IObservable<OutcomeEvidence> Evidence(WorkspaceId workspaceId, IReadModels models) => Observable.CombineLatest(
+        models.Observe<WorkspaceContents>(workspace => workspace.Id == workspaceId),
+        models.Observe<JournalatorLogBook>(book => book.Id == workspaceId),
+        models.Observe<AuctionMailOutcome>(mail => mail.WorkspaceId == workspaceId && !mail.IsSample),
+        models.Observe<ReturnedAuctionMail>(mail => mail.WorkspaceId == workspaceId && !mail.IsSample),
+        (workspaces, books, invoices, returns) => new OutcomeEvidence(workspaces.FirstOrDefault(), books.FirstOrDefault(), invoices, returns));
+
     static AuctionOutcomeHistory Summarize(OutcomeEvidence evidence, OutcomeFilter filter, DateTimeOffset now)
     {
-        if (evidence.Workspace is not { IsDeleted: false, IsDemo: false } workspace) return new(Days, Minimum, []);
+        var rows = Select(evidence, filter, now).Outcomes
+            .GroupBy(entry => entry.Item, entry => entry.Row)
+            .Select(group => Count(group.Key, group))
+            .OrderByDescending(row => row.SampleSize).ThenBy(row => row.ItemName, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(row => row.Key, StringComparer.Ordinal);
+        return new(Days, Minimum, [.. rows]);
+    }
+
+    /// <summary>The outcomes the counts are built from, after the roster, window, source precedence and filter. Postings are asks, never outcomes.</summary>
+    internal static OutcomeSelection Select(OutcomeEvidence evidence, OutcomeFilter filter, DateTimeOffset now)
+    {
+        if (evidence.Workspace is not { IsDeleted: false, IsDemo: false } workspace) return new([], []);
 
         var members = workspace.CharacterIds.ToHashSet();
         var logs = (evidence.Book?.Logs ?? []).Where(log => members.Contains(log.CharacterId.Value)).ToArray();
@@ -70,19 +84,26 @@ public record AuctionOutcomeHistory(int WindowDays, int MinimumOutcomes, Observe
         bool InWindow(DateTimeOffset at) => at >= from && at <= now;
         var journal = JournalatorObservations(logs).Where(row => InWindow(row.At)).ToArray();
         var sold = invoices.Where(row => row.Kind == AuctionMailKind.Sale && !row.IsPending && InWindow(row.ObservedAt))
-            .Select(row => new Observation(row.CharacterId, row.Kind, row.ItemName, row.ItemId, row.ObservedAt, false));
+            .Select(row => new Observation(row.CharacterId, row.Kind, row.ItemName, row.ItemId, row.ObservedAt, false, row.Quantity, row.GrossCopper));
         var unsold = returns.Where(row => InWindow(row.ObservedAt))
             .Select(row => new Observation(row.CharacterId, row.Kind, row.ItemName, row.ItemId, row.ObservedAt, false))
             .ToArray();
-        var rows = PreferJournalator(journal, sold, unsold)
+        var outcomes = PreferJournalator(journal, sold, unsold)
             .Where(row => filter.CharacterId is null || row.CharacterId == filter.CharacterId)
-            .Select(row => (Item: Identify(row, names), Row: row))
-            .Where(entry => filter.ItemId is null || entry.Item.Id == filter.ItemId)
-            .GroupBy(entry => entry.Item, entry => entry.Row)
-            .Select(group => Count(group.Key, group))
-            .OrderByDescending(row => row.SampleSize).ThenBy(row => row.ItemName, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(row => row.Key, StringComparer.Ordinal);
-        return new(Days, Minimum, [.. rows]);
+            .Select(row => new IdentifiedOutcome(Identify(row, names), row))
+            .Where(entry => filter.ItemId is null || entry.Item.Id == filter.ItemId);
+        return new([.. outcomes], [.. Postings(logs, names)]);
+    }
+
+    // A posting without an item ID, a stack size or a buyout cannot be compared with an outcome.
+    static IEnumerable<LoggedPosting> Postings(IEnumerable<JournalatorCharacterLog> logs, IReadOnlyDictionary<string, int> names) =>
+        logs.SelectMany(log => log.Rows.Select(row => Posting(log.CharacterId, row, names))).OfType<LoggedPosting>();
+
+    static LoggedPosting? Posting(CharacterId characterId, JournalatorLogRow row, IReadOnlyDictionary<string, int> names)
+    {
+        if (row is not { Kind: JournalatorRowKind.AuctionPosted, Quantity: { } quantity and > 0, BuyoutCopper: { } buyout and > 0 }) return null;
+        if (row.ItemId is { } id || names.TryGetValue(NameKey(row.ItemName), out id)) return new(characterId, id, quantity, buyout, row.At);
+        return null;
     }
 
     static IEnumerable<Observation> PreferJournalator(Observation[] journal, IEnumerable<Observation> sold, Observation[] unsold)
@@ -97,7 +118,8 @@ public record AuctionOutcomeHistory(int WindowDays, int MinimumOutcomes, Observe
 
     static IEnumerable<Observation> JournalatorObservations(IEnumerable<JournalatorCharacterLog> logs) => logs.SelectMany(log => log.Rows
         .Where(row => IsOutcome(row.Kind))
-        .Select(row => new Observation(log.CharacterId, JournalatorKind(row.Kind), row.ItemName, row.ItemId, row.At, true)));
+        .Select(row => new Observation(log.CharacterId, JournalatorKind(row.Kind), row.ItemName, row.ItemId, row.At, true, row.Quantity,
+            row.Kind == JournalatorRowKind.AuctionSale ? row.GrossCopper : null)));
 
     static bool IsOutcome(JournalatorRowKind kind) => kind is
         JournalatorRowKind.AuctionSale or JournalatorRowKind.AuctionExpired or JournalatorRowKind.AuctionCancelled;
@@ -146,14 +168,24 @@ public record AuctionOutcomeHistory(int WindowDays, int MinimumOutcomes, Observe
             rows.Any(row => row.IsJournalator), rows.Any(row => !row.IsJournalator));
     }
 
-    sealed record OutcomeEvidence(
+    internal sealed record OutcomeEvidence(
         WorkspaceContents? Workspace, JournalatorLogBook? Book, IEnumerable<AuctionMailOutcome> Invoices, IEnumerable<ReturnedAuctionMail> Returns);
 
-    readonly record struct OutcomeFilter(CharacterId? CharacterId, int? ItemId);
+    internal readonly record struct OutcomeFilter(CharacterId? CharacterId, int? ItemId);
 
-    sealed record Observation(CharacterId CharacterId, AuctionMailKind Kind, string? ItemName, int? ItemId, DateTimeOffset At, bool IsJournalator);
+    /// <summary>Quantity is the stack size when the source reports it. Gross is the price a sale realized for the whole stack.</summary>
+    internal sealed record Observation(
+        CharacterId CharacterId, AuctionMailKind Kind, string? ItemName, int? ItemId, DateTimeOffset At, bool IsJournalator,
+        int? Quantity = null, long? GrossCopper = null);
 
-    readonly record struct ItemIdentity(int? Id, string Name)
+    internal sealed record IdentifiedOutcome(ItemIdentity Item, Observation Row);
+
+    /// <summary>A Journalator posting with a buyout for the whole stack, logged when it was posted.</summary>
+    internal sealed record LoggedPosting(CharacterId CharacterId, int ItemId, int Quantity, long BuyoutCopper, DateTimeOffset At);
+
+    internal sealed record OutcomeSelection(IdentifiedOutcome[] Outcomes, LoggedPosting[] Postings);
+
+    internal readonly record struct ItemIdentity(int? Id, string Name)
     {
         internal string Key => Id is { } id ? $"id:{id.ToString(CultureInfo.InvariantCulture)}" : $"name:{Name}";
     }

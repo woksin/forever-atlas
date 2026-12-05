@@ -84,7 +84,7 @@ public record OwnAuction(OwnListing Listing, RetainedAsk? Ask, AuctionComparison
                 (decimal?)row.listing.BuyoutCopper / row.listing.Quantity, section.ObservedAt, row.listing.ExpiresAt, character.IsDemo, character.Id));
     }
 
-    static MarketKey? MarketOf(CharacterDetail character) =>
+    internal static MarketKey? MarketOf(CharacterDetail character) =>
         character.Faction is { } house && IsKnown(house) && IsKnown(character.Region.Value) && IsKnown(character.Ruleset.Value)
             ? MarketKey.For(character.Region.Value, character.Ruleset.Value, house)
             : null;
