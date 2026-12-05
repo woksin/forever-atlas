@@ -1,6 +1,6 @@
 local _, ns = ...
 local bagBaseline, purseBaseline
-local historyLimit, lootLimit = 30, 64
+local historyLimit, lootLimit, coinDetailLimit = 30, 64, 32
 
 function ns.ActiveSession()
     local session = ns.db.activeSession
@@ -18,14 +18,15 @@ end
 
 function ns.SuspendSession()
     local session = ns.ActiveSession()
-    ns.ResetSession()
+    bagBaseline = nil
     if session and session.runningSince then
         if ns.Enabled("bags") then ns.CaptureBags() end
-        if ns.Enabled("money") then ns.CaptureMoney() end
+        ns.SessionMoney(ns.Enabled("money") and ns.CaptureMoney() or nil)
         session.elapsedSeconds = ns.SessionElapsed(session)
         session.runningSince = nil
         ns.Journal("session-paused", "sessions")
     end
+    ns.ResetSession()
 end
 
 function ns.PauseSession()
@@ -40,7 +41,7 @@ local function begin(session, now)
     ns.ResetSession()
     session.runningSince = now
     if ns.Enabled("bags") then ns.CaptureBags() end
-    if ns.Enabled("money") then ns.CaptureMoney() end
+    ns.SessionMoney(ns.Enabled("money") and ns.CaptureMoney() or nil)
     ns.Journal("session-running", "sessions")
 end
 
@@ -114,20 +115,56 @@ local function observeBags(session, section)
     bagBaseline = counts
 end
 
-function ns.SessionObservation(name, section)
+function ns.SessionMoney(copper, cause)
     local session = ns.ActiveSession()
     if not session or not session.runningSince or not ns.Enabled("sessions") then return end
-    if name == "bags" then
-        observeBags(session, section)
-    elseif name == "money" then
-        local copper = section and section.copper
-        if copper and purseBaseline then
-            session.rawCopper = (session.rawCopper or 0) + copper - purseBaseline
-        elseif not copper and not session.moneyGap then
-            session.moneyGap = true
-            ns.Touch()
+    if copper and purseBaseline then
+        local movements = session.coinMovements
+        local first = movements == nil
+        if first then
+            movements = { version = 1, partial = session.rawCopper ~= nil, rows = {} }
+            session.coinMovements = movements
         end
-        purseBaseline = copper
+        local delta = copper - purseBaseline
+        local raw = (session.rawCopper or 0) + delta
+        if math.abs(raw) <= 9007199254740991 then
+            session.rawCopper = raw
+        else
+            movements.partial = true
+        end
+        if delta ~= 0 then
+            local kind = cause or "other"
+            local recent = movements.recent or {}
+            if #recent >= coinDetailLimit then table.remove(recent, 1) end
+            recent[#recent + 1] = { kind = kind, deltaCopper = delta }
+            movements.recent = recent
+            local row
+            for _, candidate in ipairs(movements.rows) do
+                if candidate.kind == kind then row = candidate; break end
+            end
+            if not row then
+                row = { kind = kind, inCopper = 0, outCopper = 0 }
+                movements.rows[#movements.rows + 1] = row
+            end
+            local direction, amount = delta > 0 and "inCopper" or "outCopper", math.abs(delta)
+            if amount <= 9007199254740991 - row[direction] then
+                row[direction] = row[direction] + amount
+            else
+                movements.partial = true
+            end
+        end
+        if first or delta ~= 0 then ns.Touch() end
+    elseif not copper and not session.moneyGap then
+        session.moneyGap = true
+        ns.Touch()
+    end
+    purseBaseline = copper
+end
+
+function ns.SessionObservation(name, section)
+    if name == "bags" then
+        local session = ns.ActiveSession()
+        if session and session.runningSince and ns.Enabled("sessions") then observeBags(session, section) end
     end
 end
 
@@ -135,6 +172,7 @@ ns.On("PLAYER_LOGIN", function()
     -- Do not attribute offline time or changes left by an interrupted client to a session.
     if ns.db.activeSession and ns.db.activeSession.runningSince then
         ns.db.activeSession.runningSince = nil
+        ns.db.activeSession.moneyGap = true
         ns.Touch()
     end
 end)

@@ -34,6 +34,7 @@ export const loginRouteSummary = (route: Route): string => {
         `${budget} · ${text.estimateNote}`,
         ...stops.flatMap((stop, index) => [
             [`${index + 1}. ${stop.character.name.toString()}`, stopState(stop, route), format.fill(text.range, { range: formatRange(String(stop.low), String(stop.high), format.locale) })].filter(Boolean).join(' · '),
+            ...(stop.hearth ? [`   ${stop.hearth}`] : []),
             ...stop.rows.map(row => `   - ${reasonLine(row, route)}`),
         ]),
     ].join('\n');

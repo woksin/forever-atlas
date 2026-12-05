@@ -1,9 +1,13 @@
 local _, ns = ...
 
+function ns.ReadMoney()
+    return ns.Integer(ns.Read(GetMoney, "number"), 0, 9007199254740991)
+end
+
 function ns.CaptureMoney()
-    local copper = ns.Integer(ns.Read(GetMoney, "number"), 0, 9007199254740991)
-    if copper then ns.SetSection("money", { completeness = "complete", copper = copper })
-    elseif ns.SessionObservation then ns.SessionObservation("money") end
+    local copper = ns.ReadMoney()
+    if copper then ns.SetSection("money", { completeness = "complete", copper = copper }) end
+    return copper
 end
 
 local function currencyAPIs()

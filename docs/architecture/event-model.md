@@ -301,3 +301,13 @@ No new event. A bulk edit issues the existing single-row commands (`EditAccountG
 ## Backtest result: aggregated observations (B-010, ADR 0201)
 
 No new event. `BacktestItemResult`, carried by `BacktestCompleted` (`backtest-completed`) and by the `BacktestRun` read model, gains an optional `int? AggregatedObservations`: how many of the item's observations were hourly or daily medians of pruned observations. The change is additive; events appended before it have no value and read as null. An aggregated observation can be part of the history a model sees, but it is never the realized price of a cutoff: such a cutoff is counted in `MissingRealized`.
+
+## Observed travel and purse (B-410–412)
+
+| Fact | Stream | Evidence / read model |
+| --- | --- | --- |
+| `CharacterHearthObserved` (`character-hearth-observed`) | Character | Import batch and dated bind text / hearthstone remaining seconds, independently optional in one reading. `CharacterHearth` retains the newest reading. Characters and the server login-route planner use this unverified context; it does not rank stops. |
+| `CharacterFlightMapObserved` (`character-flight-map-observed`) | Character | Import batch and dated map reading per zone where opened; node names are positive evidence only. `CharacterFlightMaps` keeps the latest per zone for active-roster comparison. Missing character/zone pairs are unknown. |
+| `FarmSessionCoinMovementObserved` (`farm-session-coin-movement-observed`) | Farm session | Finished addon session only. Six bounded in/out copper buckets and a gap flag. `FarmSession` retains the observation separately from recorded cash; Activity Yield compares fully observed purse rates separately from realized cash. No transaction or ledger event is implied. |
+
+These addon API readings are unverified on Forever (B-007). The optional fields are absent on old exports, and replay does not infer any missing readings. See [ADR 0212](../decisions/0212-observed-travel-and-purse.md).

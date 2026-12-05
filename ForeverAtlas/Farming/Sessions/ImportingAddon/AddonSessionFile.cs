@@ -122,8 +122,9 @@ sealed record AddonSessionFile(IReadOnlyList<AddonFarmSessionReport> Sessions, I
             throw row.Invalid("loot", "must contain at most one row per item");
         }
 
+        var moneyGap = row.OptionalBoolean("moneyGap") is true;
         return new(sourceKey, characterId, characterName, startedAt, endedAt, activeSeconds, purse, cost, loot, note,
-            ObservationNotes(row, purse, loot.Length > 0));
+            ObservationNotes(row, purse, loot.Length > 0, moneyGap)) { CoinMovement = CoinMovementFields.Read(row, purse, moneyGap) };
     }
 
     static (DateTimeOffset StartedAt, DateTimeOffset EndedAt, long ActiveSeconds) ReadTiming(SavedVariablesFields row)
@@ -162,7 +163,7 @@ sealed record AddonSessionFile(IReadOnlyList<AddonFarmSessionReport> Sessions, I
         return new(itemId, FormattableString.Invariant($"Item {itemId}"), quantity);
     }
 
-    static IReadOnlyList<string> ObservationNotes(SavedVariablesFields row, long? purse, bool hasLoot)
+    static IReadOnlyList<string> ObservationNotes(SavedVariablesFields row, long? purse, bool hasLoot, bool moneyGap)
     {
         var notes = new List<string>
         {
@@ -170,7 +171,7 @@ sealed record AddonSessionFile(IReadOnlyList<AddonFarmSessionReport> Sessions, I
                 ? FormattableString.Invariant($"Addon net purse movement: {delta} copper (not raw gold or sales).")
                 : "Addon net purse movement was not observed."
         };
-        if (row.OptionalBoolean("moneyGap") is true) notes.Add("Purse observations had gaps.");
+        if (moneyGap) notes.Add("Purse observations had gaps.");
         if (hasLoot) notes.Add("Loot lines are bag gains, not proof of drops.");
         if (row.OptionalBoolean("lootObserved") is not true) notes.Add("No bag comparison was reported.");
         if (row.OptionalBoolean("lootGap") is true) notes.Add("Bag observations had gaps.");

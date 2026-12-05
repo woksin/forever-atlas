@@ -62,6 +62,11 @@ public record FarmSession(
 {
     public FactionKey? ReputationGoalFaction { get; init; }
 
+    public ObservedCoinMovement? CoinMovement { get; init; }
+
+    public static FarmSession? Reduce(FarmSessionCoinMovementObserved observed, FarmSession? current) =>
+        current is null ? null : current with { CoinMovement = observed.Movement };
+
     public static FarmSession? Reduce(WorkspaceItemRemoved removed, FarmSession? current) => null;
 
     public static FarmSession Reduce(FarmSessionStarted started, FarmSession? current, EventContext context) =>
@@ -212,6 +217,8 @@ public record FarmSessionView(
     long? ExpectedCopperPerHour,
     bool IsSample = false)
 {
+    public ObservedCoinMovement? CoinMovement { get; init; }
+
     public static ISubject<IEnumerable<FarmSessionView>> SessionsInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<FarmSession>(session => session.WorkspaceId == workspaceId)
             .Select(sessions => sessions.Select(FarmSessionMath.ToView).OrderByDescending(session => session.StartedAt).ToArray().AsEnumerable())
@@ -267,7 +274,7 @@ public static class FarmSessionMath
             session.LatestValuation?.Valuation.PriceTableVersion,
             realizedRate,
             rated && provisional is not null ? PerHour(realized + provisional.Value, activeSeconds!.Value) : null,
-            session.IsSample);
+            session.IsSample) { CoinMovement = session.CoinMovement };
     }
 
     internal static bool CanLinkToReputationGoal(FarmSession session) =>

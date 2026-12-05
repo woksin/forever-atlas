@@ -1,9 +1,11 @@
 using System.Reactive.Linq;
+using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Agenda.Mailbox.Expiring;
 using ForeverAtlas.Agenda.Reminders.Listing;
 using ForeverAtlas.Agenda.Timers.Listing;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Characters.Roster.Directory;
+using ForeverAtlas.Characters.Travel.Hearth;
 using ForeverAtlas.Content.Impact;
 using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Inventory.Availability.Listing;
@@ -49,6 +51,7 @@ public record LoginRoutePlan(DateTimeOffset AsOf, int? AvailableMinutes, LoginRo
                 () => TodayAdvice.AdviceForWorkspace(workspaceId, marketKey, models, clock, prices, vendorPrices, catalog)),
             (entries, timers, reminders, mail, equipment, storage, auctions, advice) => new LoginRouteSources(entries, timers,
                 reminders, mail, equipment, storage, auctions, advice))
+            .CombineLatest(Read(() => CharacterHearth.ObserveWorkspace(workspaceId, models)), (sources, hearth) => sources with { Hearth = hearth })
             .Select(sources => LoginRoutePlanner.Plan(sources, clock.GetUtcNow(), Math.Clamp(repairThreshold, 0, 100))));
     }
 
@@ -75,6 +78,8 @@ internal sealed record LoginRouteSources(IEnumerable<CharacterDirectoryEntry>? R
     IEnumerable<Reminder>? Reminders, IEnumerable<AgendaMailExpiry>? Mail, IEnumerable<CharacterEquipment>? Equipment,
     IEnumerable<CharacterStorageCapacity>? Storage, OwnAuction[]? Auctions, TodayAdvice? Advice)
 {
+    internal IEnumerable<CharacterHearth>? Hearth { get; init; }
+
     public string[] Unavailable =>
         [.. new (object? Read, string Source)[] { (Roster, "roster"), (Timers, "timers"), (Reminders, "reminders"), (Mail, "mail"),
             (Equipment, "equipment"), (Storage, "storage"), (Auctions, "auctionRelists"), (Advice, "todayAdvice") }
@@ -82,7 +87,10 @@ internal sealed record LoginRouteSources(IEnumerable<CharacterDirectoryEntry>? R
 }
 
 public record LoginRouteStop(Guid CharacterId, string Name, bool IsDemo, bool VerifyOnly, bool Stale, int LowMinutes,
-    int HighMinutes, bool? Fits, LoginRouteReason[] Reasons);
+    int HighMinutes, bool? Fits, LoginRouteReason[] Reasons)
+{
+    public ExportedHearth? Hearth { get; init; }
+}
 
 /// <summary>Structured reason data; labels and dates can be formatted by the caller without re-ranking.</summary>
 public record LoginRouteReason(string Key, LoginReasonKind Kind, string Link, DateTimeOffset? At, DateTimeOffset? EvidenceAt,

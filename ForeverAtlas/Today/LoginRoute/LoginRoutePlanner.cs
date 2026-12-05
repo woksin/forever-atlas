@@ -15,7 +15,10 @@ internal static class LoginRoutePlanner
             .OrderBy(stop => stop.Stale).ThenBy(stop => stop.VerifyOnly)
             .ThenBy(stop => RankOf(stop.Reasons[0])).ThenByDescending(stop => stop.IsMain)
             .ThenBy(stop => stop.Character.Id.Value.ToString(), StringComparer.Ordinal);
-        return new(now, budget, Fit(stops, budget, now), sources.Unavailable);
+        var hearth = sources.Hearth?.ToDictionary(row => row.Id.Value, row => row.Reading);
+        var fitted = Fit(stops, budget, now);
+        return new(now, budget, hearth is null ? fitted :
+            [.. fitted.Select(stop => stop with { Hearth = hearth.GetValueOrDefault(stop.CharacterId) })], sources.Unavailable);
     }
 
     static RankedStop? StopFor(CharacterDirectoryEntry character, IEnumerable<LoginCandidate> reasons, DateTimeOffset now)

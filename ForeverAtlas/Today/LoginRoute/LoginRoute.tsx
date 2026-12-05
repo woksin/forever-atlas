@@ -40,6 +40,7 @@ const Stop = ({ stop, route }: { stop: Route['stops'][number]; route: Route }) =
                 {state && <Chip size='small' variant='outlined' color={verifyOnly ? 'warning' : 'default'} label={state} />}
                 <Typography variant='caption' color='text.secondary'>{format.fill(text.range, { range: formatRange(String(low), String(high), format.locale) })}</Typography>
             </Box>
+            {stop.hearth && <Typography variant='caption' color='text.secondary' sx={{ display: 'block', overflowWrap: 'anywhere' }}>{stop.hearth}</Typography>}
             <Reason reason={first} route={route} />
             {rows.length > 1 && (
                 <Box component='details' sx={{ mt: 0.5 }}>
