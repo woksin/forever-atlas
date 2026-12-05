@@ -6,6 +6,7 @@ using ForeverAtlas.Inventory.MailRouting.Defining;
 using ForeverAtlas.Inventory.Restock.Profile;
 using ForeverAtlas.Market.Deals.Excluding;
 using ForeverAtlas.Market.Deals.Setting;
+using ForeverAtlas.Notifications.Delivery.GoalDeadline;
 using ForeverAtlas.Notifications.Delivery.Preferences;
 using ForeverAtlas.Progression.Gear.GearSets.Importing;
 using ForeverAtlas.Workspaces;
@@ -82,6 +83,9 @@ public class when_planning_an_exported_workspace : given.an_exported_workspace
     [Fact]
     public void should_restore_quiet_hours_and_grouping() => Recorded<NotificationDeliveryPreferencesSet>().Single()
         .ShouldEqual(new NotificationDeliveryPreferencesSet(true, 1320, 420, 127, true));
+
+    [Fact]
+    public void should_restore_goal_deadline_lead_days() => Recorded<GoalDeadlineLeadSet>().Single().ShouldEqual(new GoalDeadlineLeadSet(14));
 
     [Fact]
     public void should_warn_about_what_it_could_not_map() => _plan!.Warnings.ShouldContainOnly(

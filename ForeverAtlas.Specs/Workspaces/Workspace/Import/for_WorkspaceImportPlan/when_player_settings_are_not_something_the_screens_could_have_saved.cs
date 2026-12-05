@@ -9,6 +9,10 @@ public class when_player_settings_are_not_something_the_screens_could_have_saved
 
     public static TheoryData<string, Func<WorkspaceExport, WorkspaceExport>> Settings => new()
     {
+        { "goal deadline lead days of zero", export => export with { GoalDeadlineLead = new(0) } },
+        { "goal deadline lead days above a year", export => export with { GoalDeadlineLead = new(366) } },
+        { "quiet hours with no days selected", export => export with { NotificationDelivery = new(true, 1320, 420, 0, false) } },
+        { "quiet hours with a start minute past midnight", export => export with { NotificationDelivery = new(true, 1440, 420, 127, false) } },
         { "one kind both avoided and preferred", export => export with { PlanningPreferences = Planning(["craft", "sell"], ["craft"]) } },
         { "a blank market key", export => export with { Watchlist = [new("", 13444, null, null, ObservedAt)] } },
         { "a whitespace market key", export => export with { Watchlist = [new("   ", 13444, null, null, ObservedAt)] } },

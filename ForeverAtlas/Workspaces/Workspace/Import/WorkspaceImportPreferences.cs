@@ -13,6 +13,7 @@ using ForeverAtlas.Market.Watchlist;
 using ForeverAtlas.Market.Watchlist.Adding;
 using ForeverAtlas.Market.Watchlist.AlertThreshold;
 using ForeverAtlas.Market.Watchlist.Listing;
+using ForeverAtlas.Notifications.Delivery.GoalDeadline;
 using ForeverAtlas.Progression.Leveling.Preferences;
 using ForeverAtlas.Settings.Accessibility.Preferences;
 using ForeverAtlas.Today.Preferences.Setting;
@@ -204,6 +205,16 @@ public sealed partial record WorkspaceImportPlan
             if (!new SetAccessibilityPreferencesValidator().Validate(set).IsValid) return $"The accessibility preferences section {Invalid}";
             Events.Add(new(workspace, set.Handle()));
             Sections.Add(new(WorkspaceImportSections.AccessibilityPreferences, 1, 0));
+            return null;
+        }
+
+        string? AddGoalDeadlineLead()
+        {
+            if (export.GoalDeadlineLead is not { } lead) return null;
+            var set = new SetGoalDeadlineLead(workspace, lead.LeadDays);
+            if (!new SetGoalDeadlineLeadValidator().Validate(set).IsValid) return $"The goal deadline lead section {Invalid}";
+            Events.Add(new(workspace, new GoalDeadlineLeadSet(set.LeadDays)));
+            Sections.Add(new(WorkspaceImportSections.GoalDeadlineLead, 1, 0));
             return null;
         }
     }

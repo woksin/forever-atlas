@@ -1,4 +1,5 @@
 using ForeverAtlas.Agenda.Reminders.Listing;
+using ForeverAtlas.Notifications.Delivery.GoalDeadline;
 using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Market.Sources.Preferences;
 using ForeverAtlas.Market.Watchlist.Listing;
@@ -64,6 +65,12 @@ public record LevelingPreferencesExport(Guid CharacterId, LevelingStyle Style, b
 {
     internal static LevelingPreferencesExport? From(Guid characterId, LevelingState? state) =>
         state?.Chosen is { } chosen ? new(characterId, chosen.Style, chosen.AvoidPvp, chosen.Solo, chosen.Horizon) : null;
+}
+
+/// <summary>The workspace override for how many days before a deadline open goals raise a notification (default three, not exported when never set).</summary>
+public record GoalDeadlineLeadExport(int LeadDays)
+{
+    internal static GoalDeadlineLeadExport? From(GoalDeadlineLead? lead) => lead is null ? null : new(lead.LeadDays);
 }
 
 /// <summary>The accessibility display preferences of the workspace.</summary>
