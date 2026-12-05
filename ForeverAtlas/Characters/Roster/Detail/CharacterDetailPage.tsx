@@ -6,6 +6,7 @@ import { Link as RouterLink, useParams } from 'react-router-dom';
 import { Box, Button, Chip, Paper, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { CharacterById } from './Detail';
+import { JourneyPanel } from '../../Journey/Timeline/JourneyPanel';
 import { SectionCompleteness } from '../../../Accounts/Import/SectionCompleteness';
 import { CompletenessChip } from '../../../Design/CompletenessChip';
 import { QueryState } from '../../../Design/QueryState';
@@ -64,6 +65,7 @@ export const CharacterDetailPage = () => {
                             <SectionCard title='Professions' completeness={c.professions?.completeness} observedAt={c.professions?.observedAt} detail={c.professions ? `${c.professions.skills.length} professions` : undefined} howToRefresh='Open your profession windows with the addon enabled.' />
                             <SectionCard title='Currency' completeness={c.currency?.completeness} observedAt={c.currency?.observedAt} detail={c.currency?.copper != null ? formatCopper(c.currency.copper) : undefined} howToRefresh='Log in with the addon enabled to record money.' />
                         </Box>
+                        <JourneyPanel characterId={c.id.toString()} workspaceId={c.workspaceId.toString()} isDemo={c.isDemo} />
                     </>
                 )}
             </QueryState>
