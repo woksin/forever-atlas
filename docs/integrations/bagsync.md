@@ -38,6 +38,8 @@ An **item** is a string: `"itemID"` (one item), `"itemID;count"`, or `"itemID;co
 | Account-wide bank | `BagSyncDB["warband§"]` | No (not a character container). Counted |
 | Professions | `professions[skillLine]` | No, not read |
 
+**Storage capacity: not available.** The verified bags and bank lists retain occupied entries only, not total or free slots. Neither an equipped bag record nor an empty list establishes capacity.
+
 ### Observation time
 
 The only observation time BagSync stores is `auction.lastscan`, set to `time()` at the end of every own-auction scan. Own auctions are therefore imported with that time when it is between 2004 and one day after the import (a later value is not believable and the auctions are imported undated, with the skip counted). After the scan, BagSync removes sold, cancelled and expired auctions from the list without changing `lastscan`, so the list can be newer than its time, never older. A scanned list with no auctions is imported as a dated observation of no listings.

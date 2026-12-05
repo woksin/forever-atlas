@@ -41,6 +41,12 @@ GitHub's lack of a detected licence for Altoholic is not permission. `Altoholic/
 | `DataStore_Auctions.lua` | `ScanAuctions` writes `DataStore_Auctions_AuctionsList[id]` rows as `zone\|itemID\|quantity\|bidder\|bid\|buyout\|timeLeft\|auctionID`. Zone is `0` or `1`. Use item ID, quantity, buyout copper and positive auction ID; deduplicate repeated auction IDs. `DataStore_Auctions_Characters[id].lastAuctionsScan` is set after reading one zone, so it cannot date all rows; an absent list with a scan marker represents no retained listings. No expiry is inferred. Bids and ledger transactions are not imported. |
 | `DataStore_Currencies.lua` | `ScanCurrencyTotals` writes `DataStore_Currencies_Characters[id].Totals[currencyID]`, quantity in the low 20 bits and weekly earned above. The separate `Currencies` list uses internal `DataStore_Currencies_Catalog` indexes, not reliable game IDs; use only the ID-keyed totals and do not infer names. The display-list `lastUpdate` does not date the combined copper/currency section. |
 
+### Storage capacity
+
+On the verified non-consolidated path, `DataStore_Containers_Banks[id].freeslots` is a free count for the **main bank only**. The import records integers from 0 through 256 (the same bound as the slot parser) as partial, undated `storage-container-capacity-observed` evidence with source `datastore`. The main-bank size, the whole bank's free count, and sizes or free counts for carried bags and attached bank bags are **not available**: `info` is verified only as a scan marker, and item rows are not a complete slot map. An out-of-bounds count contributes no capacity evidence.
+
+A dated capacity observation always wins over this undated evidence. A changed DataStore import can refresh an earlier undated DataStore observation, but the import time is never used to date it. See [ADR 0144](../decisions/0144-storage-advisor.md#addendum--observed-capacity).
+
 ### Deferred progression
 
 - **Crafts:** `DataStore_Crafts_Retail.lua` and `API/Common.lua` write `DataStore_Crafts_Characters[id].{Indices, Ranks, Professions}` and separate recipe lookups. The packed/indexed profession and recipe records are not canonical profession keys or directly usable recipe books. Atlas's observed recipe import only accepts the native addon source. No profession or recipe mapping is supplied here.

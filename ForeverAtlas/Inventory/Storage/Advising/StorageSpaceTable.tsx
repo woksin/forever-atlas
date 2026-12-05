@@ -10,8 +10,8 @@ import { useInventoryLabels } from '../../useInventoryLabels';
 import type { StorageCharacter, StorageSpace } from './Advising';
 import { storageText } from './storageText';
 
-const ObservationCell = ({ snapshot, unknown, locale }: {
-    snapshot: StorageSpace['age']; unknown: string; locale: string | undefined;
+const ObservationCell = ({ snapshot, unknown, locale, source }: {
+    snapshot: StorageSpace['age']; unknown: string; locale: string | undefined; source?: string | null;
 }) => (
     <TableCell>
         <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
@@ -21,6 +21,7 @@ const ObservationCell = ({ snapshot, unknown, locale }: {
         <Typography variant='caption'>
             {snapshot.isObserved && snapshot.observedAt == null ? unknown : observedLabel(snapshot.observedAt ?? undefined, locale)}
         </Typography>
+        {source && <Typography variant='caption' display='block'>{source}</Typography>}
     </TableCell>
 );
 
@@ -28,6 +29,10 @@ export const StorageSpaceTable = ({ characters }: { characters: readonly Storage
     const { space: text, unknown } = useTranslation(storageText);
     const { format, qty, locationLabel } = useInventoryLabels();
     const count = (value: number | undefined | null) => value == null ? unknown : qty(value);
+    const sourceLabels = new Map([
+        ['forever-atlas-addon', text.sourceAddon],
+        ['datastore', text.sourceDataStore],
+    ]);
     const subclasses: Record<number, string> = {
         1: text.soul, 2: text.herb, 3: text.enchanting, 4: text.engineering,
         5: text.gem, 6: text.mining, 7: text.leatherworking, 8: text.inscription,
@@ -55,15 +60,18 @@ export const StorageSpaceTable = ({ characters }: { characters: readonly Storage
                     </TableHead>
                     <TableBody>
                         {characters.flatMap(character => (['bags', 'bank'] as const).map(location => {
-                            const { age, capacityAge, capacity, freeSlots, specialContainers } = character[location];
+                            const { age, capacityAge, capacity, freeSlots, specialContainers, capacitySource, mainBankFreeSlots } = character[location];
                             return (
                                 <TableRow key={`${character.characterId}:${location}`}>
                                     <TableCell scope='row' component='th'>{character.name}</TableCell>
                                     <TableCell>{locationLabel(location)}</TableCell>
                                     <TableCell>{count(capacity)}</TableCell>
-                                    <TableCell>{count(freeSlots)}</TableCell>
                                     <TableCell>
-                                        {specialContainers.length === 0 ? (capacityAge.isObserved ? text.noneDetected : unknown) :
+                                        {count(freeSlots)}
+                                        {mainBankFreeSlots != null && <Typography variant='body2'>{format.fill(text.mainBankFree, { free: qty(mainBankFreeSlots) })}</Typography>}
+                                    </TableCell>
+                                    <TableCell>
+                                        {specialContainers.length === 0 ? (capacityAge.isObserved && mainBankFreeSlots == null ? text.noneDetected : unknown) :
                                             specialContainers.map(bag => (
                                                 <Typography key={bag.id} variant='body2'>
                                                     {format.fill(text.specialSlots, {
@@ -73,7 +81,8 @@ export const StorageSpaceTable = ({ characters }: { characters: readonly Storage
                                                 </Typography>
                                             ))}
                                     </TableCell>
-                                    <ObservationCell snapshot={capacityAge} unknown={unknown} locale={format.locale} />
+                                    <ObservationCell snapshot={capacityAge} unknown={unknown} locale={format.locale}
+                                        source={sourceLabels.get(capacitySource ?? '') ?? capacitySource} />
                                     <ObservationCell snapshot={age} unknown={unknown} locale={format.locale} />
                                 </TableRow>
                             );

@@ -13,6 +13,8 @@ After logging out or reloading WoW manually, use **Welcome → Alts Forever** or
 | `gear`, `profs`, `profMax`, `money` | Item IDs parsed from equipped links; partial profession skill/max only; observed nonnegative copper including zero. No guessed recipe IDs. |
 | `syncWith`, guild/mail and unrelated tables | Skip characters marked as externally synced; other synced copies can still exist. Prefer the original account. No mail, chat, account labels, credentials or unrelated data are normalized. The local preview receives the selected file to parse it; raw file content is not intended for event or audit storage. |
 
+**Storage capacity: not available.** The verified `bags` and `bank` maps contain aggregate item quantities, not container sizes or free slots. `bankAt` dates the item observation, not capacity.
+
 The opaque canonical character key is derived from the upstream name within the account token, so a rename without an upstream stable identifier needs manual reconciliation (not automatic in M1). A content hash identifies a batch for this account. Exact same-named characters recovered from v1 in multiple rulesets can be ambiguous: the newest is used with a warning, not summed. Unsupported layout versions fail preview instead of guessing.
 
 ## Instance entries and lockouts

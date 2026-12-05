@@ -63,7 +63,8 @@ public record StorageCharacter(
     CharacterId CharacterId, string Name, StorageSpace Bags, StorageSpace Bank, long? VendorTotalCopper, StorageVendorItem[] VendorItems);
 
 public record StorageSpace(ObservedSectionAge Age, int? Capacity, int? FreeSlots,
-    ObservedSectionAge CapacityAge, StorageSpecialContainer[] SpecialContainers);
+    ObservedSectionAge CapacityAge, StorageSpecialContainer[] SpecialContainers,
+    SourceName? CapacitySource = null, int? MainBankFreeSlots = null);
 
 public record StorageSpecialContainer(int Id, int? BagSubclass, int Capacity, int? FreeSlots);
 
