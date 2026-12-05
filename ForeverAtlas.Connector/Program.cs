@@ -85,6 +85,7 @@ try
         case ["write-targets", "--from", var targetsInput]:
             await Targets.Write(settings, targetsInput, cancellationToken);
             Console.WriteLine("Targets written. Reload the game manually when convenient.");
+            break;
         case ["write-mail", "--from", var mailInput]:
             await Mail.Write(settings, mailInput, cancellationToken);
             Console.WriteLine("Mail plan written. Reload the game manually when convenient.");
