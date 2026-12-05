@@ -104,10 +104,13 @@ static class PlayedTimeRules
     static long? Total(IEnumerable<CharacterPlayedTimeRow> rows) =>
         rows.Any(row => row.TotalPlayedSeconds is not null) ? rows.Sum(row => row.TotalPlayedSeconds ?? 0) : null;
 
+    internal static bool IsPlayedObservation(ObservedProgressSnapshot snapshot) =>
+        snapshot is { Reason: ProgressSnapshotReason.Played, TotalPlayedSeconds: not null };
+
     static CharacterPlayedTimeRow Row(CharacterDirectoryEntry character, CharacterPlayedTime? record)
     {
         var snapshots = (record?.Snapshots ?? []).ToArray();
-        var observations = snapshots.Where(snapshot => snapshot is { Reason: ProgressSnapshotReason.Played, TotalPlayedSeconds: not null }).ToArray();
+        var observations = snapshots.Where(IsPlayedObservation).ToArray();
         var latest = observations.LastOrDefault();
         var pace = Pace(snapshots, observations);
         return new(character.Id, character.Name, character.Level ?? snapshots.LastOrDefault(snapshot => snapshot.Level is not null)?.Level,

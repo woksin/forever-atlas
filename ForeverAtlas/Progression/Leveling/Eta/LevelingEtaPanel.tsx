@@ -4,33 +4,13 @@
 import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Box, TextField, Typography } from '@mui/material';
+import { TextField, Typography } from '@mui/material';
 import { QueryState } from '../../../Design/QueryState';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { DemoChip, Panel } from '../../progressionShared';
-import { formatPlayed } from '../formatPlayed';
-import { levelingText } from '../levelingText';
-import { LevelingEtaForCharacter, type LevelingEta, type LevelPace } from './Eta';
+import { LevelPaceRange } from '../LevelPaceRange';
+import { LevelingEtaForCharacter, type LevelingEta } from './Eta';
 import { levelingEtaText } from './levelingEtaText';
-
-const PaceRange = ({ label, sample, pace, levels }: { label: string; sample: string; pace: LevelPace; levels: number }) => {
-    const text = useTranslation(levelingEtaText);
-    const { played } = useTranslation(levelingText);
-    const { fill } = useMessageFormat();
-    const { minimumSeconds, medianSeconds, maximumSeconds, sampleCount } = pace;
-    const format = (perLevel: number) => perLevel * levels < 60 ? text.underMinute : formatPlayed(perLevel * levels, played);
-    const range = minimumSeconds != null && medianSeconds != null && maximumSeconds != null
-        ? fill(text.range, { low: format(minimumSeconds), middle: format(medianSeconds), high: format(maximumSeconds) })
-        : text.insufficient;
-
-    return (
-        <Box>
-            <Typography component='h3' variant='subtitle1'>{label}</Typography>
-            <Typography variant='body2'>{range}</Typography>
-            <Typography variant='caption' color='text.secondary'>{fill(sample, { count: sampleCount })}</Typography>
-        </Box>
-    );
-};
 
 const Estimate = ({ eta }: { eta: LevelingEta }) => {
     const text = useTranslation(levelingEtaText);
@@ -56,8 +36,8 @@ const Estimate = ({ eta }: { eta: LevelingEta }) => {
             {valid && (
                 <>
                     <Typography>{fill(text.estimate, { current: level, target })}</Typography>
-                    <PaceRange label={text.played} sample={text.playedSample} pace={eta.playedTime} levels={target - level} />
-                    <PaceRange label={text.calendar} sample={text.calendarSample} pace={eta.calendarTime} levels={target - level} />
+                    <LevelPaceRange label={text.played} sample={text.playedSample} pace={eta.playedTime} levels={target - level} />
+                    <LevelPaceRange label={text.calendar} sample={text.calendarSample} pace={eta.calendarTime} levels={target - level} />
                     <Typography variant='caption' color='text.secondary'>{text.method}</Typography>
                 </>
             )}
