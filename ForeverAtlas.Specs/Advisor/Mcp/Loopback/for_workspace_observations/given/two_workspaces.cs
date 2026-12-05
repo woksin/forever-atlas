@@ -60,6 +60,7 @@ public abstract class two_workspaces : Specification
     const string Token = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
     readonly FakeTimeProvider _clock = new(_observedAt.AddHours(3));
     IReadModels _models = null!;
+    protected IReadModels Models => _models;
 
     void Establish()
     {
@@ -125,13 +126,15 @@ public abstract class two_workspaces : Specification
     }
 
     private protected async Task<(int Status, T Result)> ThroughBoundary<T>(Func<LocalMcpTools, Task<T>> call, bool directLoopback = true,
-        ILogger<LocalMcpTools>? auditLogger = null)
+        ILogger<LocalMcpTools>? auditLogger = null, ForeverAtlasDbContext? db = null, Action<IServiceCollection>? register = null,
+        Func<HttpContext, IHttpContextAccessor, Task<T>>? via = null)
     {
         var registrations = new ServiceCollection()
             .AddLogging()
             .AddSingleton(_models)
             .AddSingleton<TimeProvider>(_clock)
-            .AddScoped(_ => new WorkspaceReads(null!, _clock, _models, new ObservedVendorPriceLookup(_models), [], new FixtureContentImpactCatalog()));
+            .AddScoped(_ => new WorkspaceReads(db!, _clock, _models, new ObservedVendorPriceLookup(_models), [], new FixtureContentImpactCatalog()));
+        register?.Invoke(registrations);
         if (auditLogger is not null) registrations.AddSingleton(auditLogger);
         await using var services = registrations.BuildServiceProvider();
         var http = new DefaultHttpContext { RequestServices = services };
@@ -149,7 +152,7 @@ public abstract class two_workspaces : Specification
         T result = default!;
         var accessor = Substitute.For<IHttpContextAccessor>();
         accessor.HttpContext.Returns(http);
-        await boundary.Invoke(http, async _ => { result = await call(new LocalMcpTools(accessor)); });
+        await boundary.Invoke(http, async _ => { result = via is null ? await call(new LocalMcpTools(accessor)) : await via(http, accessor); });
         return (http.Response.StatusCode, result);
     }
 

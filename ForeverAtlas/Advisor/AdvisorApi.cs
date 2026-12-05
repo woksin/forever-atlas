@@ -73,8 +73,7 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
         var request = await http.Request.ReadFromJsonAsync<ConfigureRequest>(Json, http.RequestAborted);
         if (request is null || ProviderDestination.Parse(request.Kind, request.Origin) is not { } destination ||
             request.Model is not { Length: > 0 and <= 100 } model || model.Any(ch => !char.IsAsciiLetterOrDigit(ch) && ch is not ('.' or '_' or '-' or ':' or '/')) ||
-            (destination.Local ? (request.Kind == AiProviderKind.Ollama ? !string.IsNullOrEmpty(request.ApiKey) : request.ApiKey is not null) || !ProviderDestination.IsLocalModel(model) :
-                !IsSafeCloudConfiguration(request.ApiKey, model, destination.Host.Value)))
+            !IsSafeProviderConfiguration(request, destination, model))
             return Results.BadRequest();
 
         var revision = Guid.NewGuid();
@@ -107,31 +106,31 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
         var request = await http.Request.ReadFromJsonAsync<PrivacyRequest>(Json, http.RequestAborted);
         if (request is null || (request.Allowed & ~AdvisorDataClasses.All) != 0) return Results.BadRequest();
         var revision = Guid.NewGuid();
-        var result = await commands.Execute(new SetAiPrivacySettings(scope.WorkspaceId, request.Allowed, revision), http.RequestServices, http.RequestAborted);
-        if (!result.IsSuccess) return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
-        runs.SettingsChanged(scope.WorkspaceId, revision);
-        return Results.Accepted();
+        return await ChangeSettings(scope.WorkspaceId, revision, new SetAiPrivacySettings(scope.WorkspaceId, request.Allowed, revision), http);
     }
 
     internal async Task<IResult> Consent(WorkspaceToolScope scope, AiProviderSettings? settings, HttpContext http)
     {
         var request = await http.Request.ReadFromJsonAsync<ConsentRequest>(Json, http.RequestAborted);
-        if (settings is not { Kind: { } kind, Host: { } host } || ProviderDestination.IsLocal(kind) ||
-            request is not { Acknowledged: true } || request.Host != host.Value) return Results.BadRequest();
+        if (request is not { Acknowledged: true } || ExternalProvider(settings) is not { } destination || request.Host != destination.Host.Value)
+            return Results.BadRequest();
         var revision = Guid.NewGuid();
-        var result = await commands.Execute(new ConsentToExternalSharing(scope.WorkspaceId, new(kind, host, revision)), http.RequestServices, http.RequestAborted);
-        if (!result.IsSuccess) return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
-        runs.SettingsChanged(scope.WorkspaceId, revision);
-        return Results.Accepted();
+        var consent = new AiExternalSharingConsented(destination.Kind, destination.Host, revision);
+        return await ChangeSettings(scope.WorkspaceId, revision, new ConsentToExternalSharing(scope.WorkspaceId, consent), http);
     }
 
     internal async Task<IResult> Revoke(WorkspaceToolScope scope, AiProviderSettings? settings, HttpContext http)
     {
         if (MatchingConsent(settings) is null) return Results.NoContent();
         var revision = Guid.NewGuid();
-        var result = await commands.Execute(new RevokeExternalSharing(scope.WorkspaceId, revision), http.RequestServices, http.RequestAborted);
+        return await ChangeSettings(scope.WorkspaceId, revision, new RevokeExternalSharing(scope.WorkspaceId, revision), http);
+    }
+
+    async Task<IResult> ChangeSettings(WorkspaceId workspace, Guid revision, object command, HttpContext http)
+    {
+        var result = await commands.Execute(command, http.RequestServices, http.RequestAborted);
         if (!result.IsSuccess) return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
-        runs.SettingsChanged(scope.WorkspaceId, revision);
+        runs.SettingsChanged(workspace, revision);
         return Results.Accepted();
     }
 
@@ -189,6 +188,13 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
         catch (Exception) { logger.LogWarning("A superseded advisor credential could not be deleted from the local store."); }
     }
 
+    static bool IsSafeProviderConfiguration(ConfigureRequest request, ProviderDestination destination, string model)
+    {
+        if (!destination.Local) return IsSafeCloudConfiguration(request.ApiKey, model, destination.Host.Value);
+        var noKey = request.Kind == AiProviderKind.Ollama ? string.IsNullOrEmpty(request.ApiKey) : request.ApiKey is null;
+        return noKey && ProviderDestination.IsLocalModel(model);
+    }
+
     static bool IsSafeCloudConfiguration(string? key, string model, string host) =>
         key is { Length: >= 8 and <= 2048 } && key.All(ch => ch is >= '!' and <= '~') &&
         !model.Contains(key, StringComparison.Ordinal) && !host.Contains(key, StringComparison.OrdinalIgnoreCase);
@@ -196,9 +202,11 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
     static bool ConsentRequired(AiProviderSettings? settings) =>
         settings?.Kind is { } kind && !ProviderDestination.IsLocal(kind) && MatchingConsent(settings) is null;
 
+    static (AiProviderKind Kind, ProviderHost Host)? ExternalProvider(AiProviderSettings? settings) =>
+        settings is { Kind: { } kind, Host: { } host } && !ProviderDestination.IsLocal(kind) ? (kind, host) : null;
+
     static ExternalSharingConsent? MatchingConsent(AiProviderSettings? settings) =>
-        settings is { Kind: { } kind, Host: { } host, Consent: { } consent } && !ProviderDestination.IsLocal(kind) &&
-        kind == consent.Kind && host == consent.Host ? consent : null;
+        settings?.Consent is { } consent && ExternalProvider(settings) == (consent.Kind, consent.Host) ? consent : null;
 
     static ProviderDescription? Describe(AiProviderSettings? settings) =>
         settings is { Kind: { } kind, Host: { } host, Port: { } port, Model: { } model }
