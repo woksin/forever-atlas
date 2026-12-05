@@ -43,6 +43,7 @@ function App() {
                         <Route path='/market' element={<MarketPage />} />
                         <Route path='/market/items/:itemId' element={<MarketItemPage />} />
                         <Route path='/content' element={<ContentPage />} />
+                        <Route path='/content/review' element={<ContentPage />} />
                         <Route path='/welcome' element={<WelcomePage />} />
                         <Route path='/advisor' element={<AdvisorPage />} />
                         <Route path='/settings' element={<SettingsPage />} />
