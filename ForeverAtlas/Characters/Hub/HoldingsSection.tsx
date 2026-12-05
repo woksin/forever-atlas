@@ -28,7 +28,7 @@ export const HoldingsSection = ({ characterId, workspaceId }: HubProps) => {
             howToImport='No bags, bank, mail or auctions were imported. Open them in game with the addon enabled, then export again.'
             link={{ to: `/inventory?character=${characterId}`, label: 'Open Inventory' }}>
             <HubRows label='Observed locations'>
-                {observed.map(location => <li key={location.location}>{location.location}: {location.distinctItems} distinct items{location.knowledge === 'stale' ? ' (stale)' : ''}</li>)}
+                {observed.map(location => <li key={location.location}>{location.location}: {location.distinctItems} distinct items{location.knowledge === 'stale' ? ' (stale)' : ''}{location.source ? ` · source: ${location.source}` : ''}</li>)}
             </HubRows>
             {unobserved.length > 0 && <Typography variant='body2' color='text.secondary'>Not observed: {unobserved.map(location => location.location).join(', ')}.</Typography>}
             {rows.length > 0 && (

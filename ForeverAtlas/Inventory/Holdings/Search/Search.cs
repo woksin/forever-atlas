@@ -87,11 +87,11 @@ public record InventoryOverview(
 
     static IEnumerable<LocationStatus> LocationsOf(CharacterDetail character, AccountSnapshot snapshot)
     {
-        yield return StatusOf(character, InventoryLocation.Bags, character.Bags?.Completeness, character.Bags?.ObservedAt, snapshot);
-        yield return StatusOf(character, InventoryLocation.Bank, character.Bank?.Completeness, character.Bank?.ObservedAt, snapshot);
+        yield return StatusOf(character, InventoryLocation.Bags, character.Bags?.Completeness, character.Bags?.ObservedAt, snapshot, character.Bags?.Source);
+        yield return StatusOf(character, InventoryLocation.Bank, character.Bank?.Completeness, character.Bank?.ObservedAt, snapshot, character.Bank?.Source);
         yield return StatusOf(character, InventoryLocation.Equipped, character.Equipment?.Completeness, character.Equipment?.ObservedAt, snapshot);
-        yield return StatusOf(character, InventoryLocation.Mail, character.Mail?.Completeness, character.Mail?.ObservedAt, snapshot);
-        yield return StatusOf(character, InventoryLocation.AuctionListing, character.Auctions?.Completeness, character.Auctions?.ObservedAt, snapshot);
+        yield return StatusOf(character, InventoryLocation.Mail, character.Mail?.Completeness, character.Mail?.ObservedAt, snapshot, character.Mail?.Source);
+        yield return StatusOf(character, InventoryLocation.AuctionListing, character.Auctions?.Completeness, character.Auctions?.ObservedAt, snapshot, character.Auctions?.Source);
     }
 
     static LocationStatus StatusOf(
@@ -99,7 +99,8 @@ public record InventoryOverview(
         string location,
         SectionCompleteness? completeness,
         DateTimeOffset? observedAt,
-        AccountSnapshot snapshot)
+        AccountSnapshot snapshot,
+        string? source = null)
     {
         var knowledge = Knowledge.Of(completeness, observedAt, snapshot.Now);
         var note = knowledge == Knowledge.Unknown ? location switch
@@ -112,16 +113,17 @@ public record InventoryOverview(
             knowledge == Knowledge.Stale ? $"Observed more than {Knowledge.StaleAfterDays} days ago." : string.Empty;
         return new(
             character.Id, character.Name.Value, location, completeness ?? SectionCompleteness.Unknown, observedAt, knowledge,
-            snapshot.Holdings.Count(holding => holding.CharacterId == character.Id && holding.Location == location), note);
+            snapshot.Holdings.Count(holding => holding.CharacterId == character.Id && holding.Location == location), note, source);
     }
 
     static CurrencyRow CurrencyOf(CharacterDetail character, DateTimeOffset now)
     {
         var currency = character.Currency;
-        var knowledge = currency?.Copper is null ? Knowledge.Unknown : Knowledge.Of(currency.Completeness, currency.ObservedAt, now);
+        var named = currency?.Currencies?.Select(entry => new NamedCurrency(entry.CurrencyId, entry.Name, entry.Quantity)).ToArray() ?? [];
+        var knowledge = currency?.Copper is null && named.Length == 0 ? Knowledge.Unknown : Knowledge.Of(currency!.Completeness, currency.ObservedAt, now);
         return new(
             character.Id, character.Name.Value, knowledge == Knowledge.Unknown ? null : currency?.Copper?.Value,
-            currency?.Completeness ?? SectionCompleteness.Unknown, currency?.ObservedAt, knowledge);
+            currency?.Completeness ?? SectionCompleteness.Unknown, currency?.ObservedAt, knowledge, currency?.Source, knowledge == Knowledge.Unknown ? [] : named);
     }
 }
 
@@ -170,7 +172,8 @@ public record LocationStatus(
     DateTimeOffset? ObservedAt,
     string Knowledge,
     int DistinctItems,
-    string Note);
+    string Note,
+    string? Source = null);
 
 public record CurrencyRow(
     CharacterId CharacterId,
@@ -178,4 +181,9 @@ public record CurrencyRow(
     long? Copper,
     SectionCompleteness Completeness,
     DateTimeOffset? ObservedAt,
-    string Knowledge);
+    string Knowledge,
+    string? Source = null,
+    IEnumerable<NamedCurrency>? Currencies = null);
+
+/// <summary>A currency balance as the source gave it; the name is null when the source stores only the id.</summary>
+public record NamedCurrency(int CurrencyId, string? Name, long Quantity);

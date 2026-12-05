@@ -94,7 +94,7 @@ public sealed record SyndicatorFile(
 
         string[] warnings =
         [
-            "Syndicator does not record when it saw a container, so imported sections are partial and have no observation time. They only fill containers nothing is known about; any dated observation from the Forever Atlas addon or Alts Forever replaces them.",
+            "Syndicator does not record when it saw a container, so imported sections are partial and have no observation time. They fill containers nothing is known about and are refreshed by a later Syndicator import; any dated observation from the Forever Atlas addon or Alts Forever replaces them, and they never replace a dated one.",
             "Syndicator mail can include items it predicted from mail sent between your characters or from auction buyouts, not only items seen in the mailbox.",
             "A bank Syndicator never saw, an empty mailbox, an empty auction list and zero money are not imported: the file cannot tell a container that was never opened from an empty one."
         ];
@@ -111,14 +111,16 @@ public sealed record SyndicatorFile(
             .Select(item => new ObservedAuctionListing(item.ItemId, item.Quantity, item.AuctionId, null, item.ExpiresAt)).ToArray();
         var money = Integer(fields, "money");
 
-        skipped.Add("Currency other than money (no currency event in Forever Atlas yet)", Count(fields, "currencies"));
+        var currencies = Currencies(fields, skipped);
         skipped.Add("Equipped item (not read by this adapter)", NonEmpty(fields, "equipped"));
 
         var sections = new ExportedSections(
             Bags: bags is null ? null : new ExportedInventory(SectionCompleteness.Partial, null, bags),
             Bank: bank is null ? null : new ExportedInventory(SectionCompleteness.Partial, null, bank),
             // An unobserved amount and an observed zero look the same in a partial section, so zero is left unknown.
-            Currency: money is > 0 ? new ExportedCurrency(SectionCompleteness.Partial, null, new Copper(money.Value)) : null,
+            Currency: money is > 0 || currencies.Length > 0
+                ? new ExportedCurrency(SectionCompleteness.Partial, null, money is > 0 ? new Copper(money.Value) : null, currencies.Length > 0 ? currencies : null)
+                : null,
             Mail: mail.Length == 0 ? null : new ExportedInventory(SectionCompleteness.Partial, null, mail),
             Auctions: auctions.Length == 0 ? null : new ExportedAuctions(SectionCompleteness.Partial, null, auctions));
         if (sections is { Bags: null, Bank: null, Mail: null, Auctions: null, Currency: null }) return null;
@@ -147,6 +149,21 @@ public sealed record SyndicatorFile(
         return Fields(table).Where(pair => PositiveInt(pair.Key) is not null && pair.Value is LuaTable)
             .Select(pair => (container, PositiveInt(pair.Key)!.Value, (LuaTable)pair.Value))
             .OrderBy(slot => slot.Item2).ToArray();
+    }
+
+    // currencies[currencyID] = quantity. Syndicator stores no currency names, so none is given; zero balances are not imported.
+    static ObservedCurrency[] Currencies(LuaTable fields, SkipCounter skipped)
+    {
+        if (Field(fields, "currencies") is not LuaTable table) return [];
+        if (table.Entries.Count > MaxItemsPerSection) throw new InvalidSavedVariablesException("A Syndicator section exceeds the supported size.");
+        var read = new List<ObservedCurrency>();
+        foreach (var (key, value) in Fields(table).OrderBy(pair => PositiveInt(pair.Key) ?? int.MaxValue))
+        {
+            if (PositiveInt(key) is { } id && value is LuaNumber { Integer: > 0 } quantity) read.Add(new(id, null, quantity.Integer!.Value));
+            else skipped.Add("Currency entry without a positive id and quantity");
+        }
+
+        return [.. read];
     }
 
     static LuaTable? TabSlots(LuaTable? tab) => Field(tab, "slots") as LuaTable;

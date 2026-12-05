@@ -60,17 +60,17 @@ public static class ImportTranslation
     {
         if (sections.Bags is { } bags)
         {
-            yield return new InventorySectionObserved(batchId, InventoryContainer.Bags, bags.Completeness, bags.ObservedAt, bags.Items ?? []);
+            yield return new InventorySectionObserved(batchId, InventoryContainer.Bags, bags.Completeness, bags.ObservedAt, bags.Items ?? [], source.Value);
         }
 
         if (sections.Bank is { } bank)
         {
-            yield return new InventorySectionObserved(batchId, InventoryContainer.Bank, bank.Completeness, bank.ObservedAt, bank.Items ?? []);
+            yield return new InventorySectionObserved(batchId, InventoryContainer.Bank, bank.Completeness, bank.ObservedAt, bank.Items ?? [], source.Value);
         }
 
         if (sections.Mail is { } mail)
         {
-            yield return new InventorySectionObserved(batchId, InventoryContainer.Mail, mail.Completeness, mail.ObservedAt, mail.Items ?? []);
+            yield return new InventorySectionObserved(batchId, InventoryContainer.Mail, mail.Completeness, mail.ObservedAt, mail.Items ?? [], source.Value);
             if (mail.Mails is not null)
             {
                 yield return new MailExpiriesObserved(batchId, mail.Completeness, mail.ObservedAt, mail.Mails);
@@ -79,7 +79,7 @@ public static class ImportTranslation
 
         if (sections.Auctions is { } auctions)
         {
-            yield return new AuctionListingsObserved(batchId, auctions.Completeness, auctions.ObservedAt, auctions.Listings ?? []);
+            yield return new AuctionListingsObserved(batchId, auctions.Completeness, auctions.ObservedAt, auctions.Listings ?? [], source.Value);
         }
 
         if (sections.Lockouts is { } lockouts)
@@ -99,7 +99,7 @@ public static class ImportTranslation
 
         if (sections.Currency is { } currency)
         {
-            yield return new CurrencyObserved(batchId, currency.Completeness, currency.ObservedAt, currency.Copper);
+            yield return new CurrencyObserved(batchId, currency.Completeness, currency.ObservedAt, currency.Copper, currency.Currencies, source.Value);
         }
 
         if (sections.Mounts is { } mounts)
