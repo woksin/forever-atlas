@@ -117,7 +117,7 @@ ns.L = {
     sell = "Sell",
     sellUnavailable = "Cached sell advice unavailable or expired.",
     tooltipAlsoOn = {
-        row = "Also on: %s %s (%s ago)",
+        row = "Also on: %s %s (%s)",
         locations = { bags = "bags %d", bank = "bank %d", mail = "mail %d", auction = "auction %d" },
     },
     sellHints = {

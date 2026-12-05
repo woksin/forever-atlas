@@ -82,7 +82,7 @@ local function tooltip(tip)
     if state.generated then
         local now = ns.Now()
         if now and now >= state.generated then
-            add(tip, string.format(strings.age, state.source, ns.Duration(now - state.generated)))
+            add(tip, string.format(strings.age, state.source, ns.RelativeAge(now - state.generated)))
         end
     end
     if state.rows then

@@ -54,7 +54,7 @@ ns.L.dataBroker = {
 }
 
 ns.L.tooltipAlsoOn = {
-    row = "Også hos: %s %s (%s siden)",
+    row = "Også hos: %s %s (%s)",
     locations = { bags = "vesker %d", bank = "bank %d", mail = "post %d", auction = "auksjon %d" },
 }
 

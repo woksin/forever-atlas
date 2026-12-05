@@ -6,7 +6,8 @@ import { useTranslation } from '@cratis/arc.react';
 import { Alert, Box, Button, Typography } from '@mui/material';
 import { Link, useParams } from 'react-router-dom';
 import { PlanHistory, RecordedEvidence } from './Generate';
-import { Money, Panel } from '../../../Design/Planning';
+import { formatSignedCopper, Money, Panel } from '../../../Design/Planning';
+import { formatRange } from '../../../Design/evidence';
 import { QueryState } from '../../../Design/QueryState';
 import { useSelectedWorkspace } from '../../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { useNow } from '../../../Agenda/useNow';
@@ -29,7 +30,7 @@ export const PlanHistoryPage = () => {
             <Typography>{format.fill(text.generated, { generated: format.dateTime(plan.evaluatedAt), valid: format.dateTime(plan.validUntil) })}</Typography>
             {next ? <Alert severity='info'>{format.parts(text.superseded, { plan: <Link to={`/today/plan/${next.id}`}>{text.newerPlan}</Link> })}</Alert> :
                 new Date(plan.validUntil) <= now && <Alert severity='warning'>{text.expired}</Alert>}
-            <Typography>{format.parts(text.estimatedRange, { low: <Money copper={plan.lowCopper} />, high: <Money copper={plan.highCopper} /> })}</Typography>
+            <Typography>{format.fill(text.estimatedRange, { range: formatRange(formatSignedCopper(plan.lowCopper, format.locale), formatSignedCopper(plan.highCopper, format.locale), format.locale) })}</Typography>
             <Box component='ol'>{plan.steps.map(step => <li key={String(step.recommendationId)}>
                 {format.parts(text.step, { start: format.number(step.startMinute), minutes: format.number(step.minutes), activity: <Link to={`/today/evidence/${step.recommendationId}`}>{step.activityKey}</Link> })}
             </li>)}</Box>

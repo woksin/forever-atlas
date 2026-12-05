@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { formatSignedCopper } from '../Farming/money';
+import { formatRange } from '../Design/evidence';
 import { FarmSessionView } from '../Farming/Sessions/Journal/Journal';
 import { LedgerReview } from '../Ledger/Statement/Review/Review';
 import { fillTemplate } from '../Localization/fillTemplate';
@@ -71,7 +72,7 @@ const comparison = (context: RecapContext, metric: Metric, hasPreviousRange: boo
 const record = (context: RecapContext, metric: Metric): string => metricRow(context, metric, () => {
     const { highlights } = context.text;
     const { best } = metric;
-    return best ? fillTemplate(highlights.best, { start: best.start, end: best.end, value: sampleText(best.sample, metric, context) }) : highlights.noBest;
+    return best ? fillTemplate(highlights.best, { range: formatRange(best.start, best.end, context.locale), value: sampleText(best.sample, metric, context) }) : highlights.noBest;
 });
 
 type HighlightReads = {
@@ -108,7 +109,7 @@ export const recapHighlights = (context: RecapContext, period: RecapPeriod, now:
     return [
         {
             ...comparisonBlock,
-            summary: previous && fillTemplate(highlights.previousRange, previous),
+            summary: previous && fillTemplate(highlights.previousRange, { range: formatRange(previous.start, previous.end, locale) }),
             rows: metrics.map(metric => comparison(context, metric, previous != null)),
             note: highlights.compareNote,
         },
