@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { AdapterDriftNotice, useAdapterDriftCheck } from '../../../../Accounts/Import/AdapterDrift/AdapterDriftNotice';
 import { type ChangeEvent, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { fillTemplate } from '../../../../Localization/fillTemplate';
@@ -31,6 +32,7 @@ const commandFailure = (outcome: Pick<ICommandResult, 'isAuthorized' | 'isValid'
 
 export const GearSetsImport = ({ workspaceId, characterId, isDemo }: { workspaceId: Guid; characterId: Guid; isDemo: boolean }) => {
     const { import: text } = useTranslation(gearText);
+    const drift = useAdapterDriftCheck();
     const [previewCommand, , clearPreviewCommand] = PreviewGearSets.use();
     const [importCommand, , clearImportCommand] = ImportGearSets.use();
     const [review, setReview] = useState<Review>();
@@ -55,6 +57,7 @@ export const GearSetsImport = ({ workspaceId, characterId, isDemo }: { workspace
         setReview(undefined);
         setDone(false);
         setError(undefined);
+        drift.clear();
         if (file.size > 16 * 1024 * 1024) {
             setError(text.tooLarge);
             return;
@@ -64,6 +67,7 @@ export const GearSetsImport = ({ workspaceId, characterId, isDemo }: { workspace
         setBusy(true);
         try {
             const content = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
+            if (await drift.refuses(workspaceId, 'gear', [content], file.name)) return;
             if (!mounted.current) return;
             failure = text.previewFailed;
             previewCommand.workspaceId = workspaceId;
@@ -112,6 +116,7 @@ export const GearSetsImport = ({ workspaceId, characterId, isDemo }: { workspace
 
     return (
         <Box sx={{ display: 'grid', gap: 1 }}>
+            <AdapterDriftNotice finding={drift.finding} />
             <Typography component='h3' variant='subtitle1'>{text.title}</Typography>
             <Typography variant='body2' color='text.secondary'>
                 {text.intro}

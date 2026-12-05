@@ -2,6 +2,7 @@ using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using ForeverAtlas.Accounts.Import.AdapterDrift.Reporting;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
@@ -36,6 +37,7 @@ public record ImportAllTheThings(WorkspaceId WorkspaceId, string Account, [prope
         if (receipt is not null) yield break;
 
         yield return new(plan.BatchId, new AttFileAccepted(WorkspaceId));
+        yield return new(WorkspaceId, new PinnedAdapterImportAccepted("allthethings"));
         yield return new(plan.AccountId, new AttCollectionObserved(WorkspaceId, new(Account.Trim()), AllTheThingsFile.Source,
             new(AllTheThingsFile.Revision), plan.File.Account, plan.File.Characters));
         yield return new(WorkspaceId, new WorkspaceImportIndexed(plan.BatchId, []));

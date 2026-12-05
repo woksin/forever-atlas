@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { AdapterDriftNotice, useAdapterDriftCheck } from '../AdapterDrift/AdapterDriftNotice';
 import { type ChangeEvent, useState } from 'react';
 import { Alert, Box, Button, MenuItem, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
@@ -15,6 +16,7 @@ export const QuestProgressImport = ({ workspaceId }: { workspaceId?: string }) =
     const { quest: text } = useTranslation(accountsText);
     const format = useMessageFormat();
     const [characters] = CharactersInWorkspace.when(!!workspaceId).use(workspaceId ? { workspaceId: Guid.parse(workspaceId) } : undefined);
+    const drift = useAdapterDriftCheck();
     const [previewCommand] = PreviewQuestProgress.use();
     const [importCommand] = ImportQuestProgress.use();
     const [review, setReview] = useState<{ content: string; preview: QuestProgressPreview }>();
@@ -34,6 +36,7 @@ export const QuestProgressImport = ({ workspaceId }: { workspaceId?: string }) =
         setTarget('');
         setDone(false);
         setError(undefined);
+        drift.clear();
         if (file.size > 16 * 1024 * 1024) {
             setError(text.tooLarge);
             return;
@@ -42,6 +45,7 @@ export const QuestProgressImport = ({ workspaceId }: { workspaceId?: string }) =
         setBusy(true);
         try {
             const content = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
+            if (await drift.refuses(workspaceId, 'quest', [content], file.name)) return;
             previewCommand.content = content;
             const outcome = await previewCommand.execute();
             if (!outcome.isSuccess || !outcome.response) {
@@ -85,6 +89,7 @@ export const QuestProgressImport = ({ workspaceId }: { workspaceId?: string }) =
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <AdapterDriftNotice finding={drift.finding} />
             <Typography color='text.secondary'>
                 {text.intro}
             </Typography>

@@ -1,5 +1,6 @@
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Accounts.Import.AdapterDrift.Reporting;
 using ForeverAtlas.Characters.Identity.Review;
 using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Inventory.Holdings;
@@ -12,7 +13,7 @@ namespace ForeverAtlas.Settings.DataQuality.Observing;
 /// <summary>Workspace-owned evidence for the data-quality inbox. Null groups could not be checked.</summary>
 [ReadModel]
 public record DataQualityInbox(MappingGap[]? Mapping, CharacterLinkSuggestion[]? Identity, CoverageGap[]? Coverage,
-    CatalogGap[]? Catalog, AdapterFileGap[]? AdapterFiles)
+    CatalogGap[]? Catalog, AdapterFileGap[]? AdapterFiles, AdapterDriftFinding[]? AdapterDrift = null)
 {
     public static ISubject<DataQualityInbox> DataQualityForWorkspace(WorkspaceId workspaceId, IReadModels models, TimeProvider clock) =>
         Observable.CombineLatest(
@@ -21,10 +22,11 @@ public record DataQualityInbox(MappingGap[]? Mapping, CharacterLinkSuggestion[]?
             CharacterQualityEvidence.QualityEvidenceForWorkspace(workspaceId, models).OrUnavailable(),
             AddonCompatibility.AddonCompatibilityForWorkspace(workspaceId, models)
                 .Select(reports => OlderFiles(reports.FirstOrDefault())).OrUnavailable(),
+            AdapterDriftReport.AdapterDriftForWorkspace(workspaceId, models).Select(findings => findings.ToArray()).OrUnavailable(),
             Observable.Timer(TimeSpan.Zero, TimeSpan.FromMinutes(1)),
-            (mapping, identity, evidence, files, _) => new DataQualityInbox(mapping, identity,
+            (mapping, identity, evidence, files, drift, _) => new DataQualityInbox(mapping, identity,
                 evidence is null ? null : CoverageGaps(evidence, clock.GetUtcNow()),
-                evidence is null ? null : CatalogGaps(evidence), files)).AsLiveQuery();
+                evidence is null ? null : CatalogGaps(evidence), files, drift)).AsLiveQuery();
 
     static bool MissingContext(string? value) => value is null or "" or "Unknown";
 

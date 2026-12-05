@@ -50,7 +50,6 @@ SYNDICATOR_DATA = {
 ["bags"] = {
 {
 { ["itemID"] = 2589, ["itemCount"] = 7, ["iconTexture"] = 132889, ["quality"] = 1, ["isBound"] = false },
-{ ["itemCount"] = 2 },
 },
 },
 ["bank"] = {},

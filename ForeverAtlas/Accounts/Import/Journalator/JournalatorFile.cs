@@ -18,11 +18,11 @@ public sealed record JournalatorFile(JournalatorFileCharacter[] Characters, int 
     const int MaxLabelLength = 128;
     const long MaxCopper = 10_000_000_000;
     static readonly string[] _sections = ["Invoices", "Failures", "Posting"];
-    static readonly LuaParseLimits _limits = new(MaxInputBytes, MaxDepth: 16, MaxEntries: 160_000, MaxEntriesPerTable: MaxRows);
+    internal static readonly LuaParseLimits Limits = new(MaxInputBytes, MaxDepth: 16, MaxEntries: 160_000, MaxEntriesPerTable: MaxRows);
 
     public static Result<JournalatorFile, ValidationResult> Parse(string content, WorkspaceId workspace, DateTimeOffset now)
     {
-        var parsed = LuaDataParser.Parse(content, _limits);
+        var parsed = LuaDataParser.Parse(content, Limits);
         if (parsed.Error is { } error)
         {
             return Invalid($"Invalid or oversized Lua data at line {error.Line}, column {error.Column} ({error.Reason}).");
@@ -41,6 +41,8 @@ public sealed record JournalatorFile(JournalatorFileCharacter[] Characters, int 
         {
             return Invalid("Only uncompressed Journalator log version 1 is supported.");
         }
+
+        if (PinnedLayouts.Refusal(values, "journalator") is { } drift) return drift;
 
         var read = ReadRows(logs, now);
         if (!read.TryGetResult(out var input)) return read.GetError();

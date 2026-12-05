@@ -31,6 +31,8 @@ static class GatherMateFile
             return Invalid("The file is not supported SavedVariables data or exceeds the parser limits.");
         }
 
+        if (PinnedLayouts.Refusal(values, "gathermate2") is { } drift) return drift;
+
         var nodes = new List<GatherMateNode>();
         foreach (var (field, category) in Databases)
         {

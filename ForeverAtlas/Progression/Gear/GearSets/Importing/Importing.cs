@@ -2,6 +2,7 @@ using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using ForeverAtlas.Accounts.Import.AdapterDrift.Reporting;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.SavedVariables;
 using ForeverAtlas.Characters.Roster.Detail;
@@ -36,7 +37,11 @@ public record ImportGearSets(WorkspaceId WorkspaceId, CharacterId CharacterId, [
         return GearSetFile.Parse(Content);
     }
 
-    public GearSetsObserved Handle(GearSetFile file) => new(WorkspaceId, file.Source, null, [.. file.Sets]);
+    public IEnumerable<EventForEventSourceId> Handle(GearSetFile file) =>
+    [
+        new(CharacterId, new GearSetsObserved(WorkspaceId, file.Source, null, [.. file.Sets])),
+        new(WorkspaceId, new PinnedAdapterImportAccepted(file.Source == GearSetAddon.ItemRack ? "itemrack" : "outfitter"))
+    ];
 }
 
 public class ImportGearSetsValidator : CommandValidator<ImportGearSets>

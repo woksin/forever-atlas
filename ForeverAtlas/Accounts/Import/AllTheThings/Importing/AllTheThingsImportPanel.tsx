@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { AdapterDriftNotice, useAdapterDriftCheck } from '../../AdapterDrift/AdapterDriftNotice';
 import { type ChangeEvent, useId, useState } from 'react';
 import { type ICommandResult } from '@cratis/arc/commands';
 import { Guid } from '@cratis/fundamentals';
@@ -24,6 +25,7 @@ const counts = (categories: readonly AttCategoryCount[], empty: string) =>
 export const AllTheThingsImportPanel = ({ workspaceId }: { workspaceId: Guid }) => {
     const { att: text } = useTranslation(accountsText);
     const format = useMessageFormat();
+    const drift = useAdapterDriftCheck();
     const [previewCommand, , clearPreview] = PreviewAllTheThings.use();
     const [importCommand, , clearImport] = ImportAllTheThings.use();
     const [account, setAccount] = useState('');
@@ -41,6 +43,7 @@ export const AllTheThingsImportPanel = ({ workspaceId }: { workspaceId: Guid }) 
         setReview(undefined);
         setError(undefined);
         setNotice(undefined);
+        drift.clear();
         if (file.size > 16 * 1024 * 1024) {
             setError(text.tooLarge);
             return;
@@ -50,6 +53,7 @@ export const AllTheThingsImportPanel = ({ workspaceId }: { workspaceId: Guid }) 
         setBusy(true);
         try {
             const content = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
+            if (await drift.refuses(workspaceId, 'allthethings', [content])) return;
             failure = text.previewFailed;
             previewCommand.workspaceId = workspaceId;
             previewCommand.account = account.trim();
@@ -95,6 +99,7 @@ export const AllTheThingsImportPanel = ({ workspaceId }: { workspaceId: Guid }) 
 
     return <Paper variant='outlined' sx={{ p: 2 }}>
         <Stack spacing={1.5} aria-busy={busy}>
+            <AdapterDriftNotice finding={drift.finding} />
             <Typography variant='h3' component='h3'>{text.title}</Typography>
             <Typography>{text.intro}</Typography>
             <TextField label={text.alias} value={account} disabled={busy} slotProps={{ htmlInput: { maxLength: 80 } }} onChange={event => {

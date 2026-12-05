@@ -34,6 +34,8 @@ public static class NovaWorldBuffsSavedVariablesNormalizer
         .. Enumerable.Range(1, 10).Select(spot => ($"flower{spot.ToString(CultureInfo.InvariantCulture)}", KnownWorldBuffs.Songflower, "picked"))
     ];
 
+    internal static IEnumerable<string> TimerFields => _timerFields.Select(field => field.Field);
+
     static readonly Dictionary<string, (string Buff, string Event)> _logTypes = new(StringComparer.Ordinal)
     {
         ["r"] = (KnownWorldBuffs.Rend, "drop"),

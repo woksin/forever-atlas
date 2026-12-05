@@ -12,6 +12,16 @@ internal sealed class AppClient(ConnectorSettings settings) : IDisposable
         MaxResponseContentBufferSize = 32 * 1024 * 1024
     };
 
+    internal async Task<ConnectorAdapterDrift?> CheckLayout(string text, SavedFile source, bool report, CancellationToken cancellationToken)
+    {
+        var adapter = Path.GetFileName(settings.SourcePath(source)) == "AltsForever.lua" ? "alts-forever" : "forever-atlas-addon";
+        var response = await Send("/api/accounts/import/adapter-drift/checking",
+            new { settings.WorkspaceId, AdapterId = adapter, Files = new[] { text }, Report = report }, cancellationToken);
+        if (response.ValueKind != JsonValueKind.Object || !response.TryGetProperty("drift", out var drift))
+            throw new InvalidDataException("The local app did not return a valid adapter check.");
+        return drift.ValueKind == JsonValueKind.Null ? null : drift.Deserialize<ConnectorAdapterDrift>(ConnectorSettings.Json);
+    }
+
     internal async Task<JsonElement> Preview(string text, Guid? accountToken, CancellationToken cancellationToken)
     {
         var response = await Send("/api/accounts/import/upload", new { settings.WorkspaceId, Content = text, accountToken }, cancellationToken);

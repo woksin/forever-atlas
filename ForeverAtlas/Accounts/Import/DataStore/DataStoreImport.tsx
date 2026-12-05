@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { AdapterDriftNotice, useAdapterDriftCheck } from '../AdapterDrift/AdapterDriftNotice';
 import { type ChangeEvent, useState } from 'react';
 import { Alert, Box, Button, MenuItem, Paper, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
@@ -42,6 +43,7 @@ export const DataStoreImport = ({ workspaceId }: { workspaceId?: string }) => {
     const accounts = useTranslation(accountsText);
     const text = accounts.dataStore;
     const format = useMessageFormat();
+    const drift = useAdapterDriftCheck();
     const [previewCommand] = PreviewDataStoreInventory.use();
     const [importCommand] = ImportDataStoreInventory.use();
     const [review, setReview] = useState<Review>();
@@ -53,6 +55,7 @@ export const DataStoreImport = ({ workspaceId }: { workspaceId?: string }) => {
     const onFiles = async (event: ChangeEvent<HTMLInputElement>) => {
         const selected = Array.from(event.currentTarget.files ?? []);
         event.currentTarget.value = '';
+        drift.clear();
         if (selected.length === 0 || !workspaceId || busy) return;
         setReview(undefined);
         setChoices({});
@@ -66,6 +69,7 @@ export const DataStoreImport = ({ workspaceId }: { workspaceId?: string }) => {
         setBusy(true);
         try {
             const files = await Promise.all(selected.map(async file => new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer())));
+            if (await drift.refuses(workspaceId, 'datastore', files)) return;
             previewCommand.workspaceId = Guid.parse(workspaceId);
             previewCommand.files = files;
             const outcome = await previewCommand.execute();
@@ -109,6 +113,7 @@ export const DataStoreImport = ({ workspaceId }: { workspaceId?: string }) => {
     const preview = review?.preview;
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <AdapterDriftNotice finding={drift.finding} />
             <Typography color='text.secondary'>
                 {text.intro}
             </Typography>

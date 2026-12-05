@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { AdapterDriftNotice, useAdapterDriftCheck } from '../AdapterDrift/AdapterDriftNotice';
 import { type ChangeEvent, useState } from 'react';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
@@ -16,6 +17,7 @@ export const JournalatorImport = ({ workspaceId }: { workspaceId?: string }) => 
     const accounts = useTranslation(accountsText);
     const { shared, journalator: text } = accounts;
     const format = useMessageFormat();
+    const drift = useAdapterDriftCheck();
     const [previewCommand] = PreviewJournalatorLog.use();
     const [importCommand] = ImportJournalatorLog.use();
     const [review, setReview] = useState<Review>();
@@ -32,6 +34,7 @@ export const JournalatorImport = ({ workspaceId }: { workspaceId?: string }) => 
         setReview(undefined);
         setDone(false);
         setError(undefined);
+        drift.clear();
         if (file.size > 4 * 1024 * 1024) {
             setError(format.fill(shared.tooLarge, { source: text.name, size: 4 }));
             return;
@@ -40,6 +43,7 @@ export const JournalatorImport = ({ workspaceId }: { workspaceId?: string }) => 
         setBusy(true);
         try {
             const content = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
+            if (await drift.refuses(workspaceId, 'journalator', [content])) return;
             previewCommand.workspaceId = Guid.parse(workspaceId);
             previewCommand.content = content;
             const outcome = await previewCommand.execute();
@@ -90,6 +94,7 @@ export const JournalatorImport = ({ workspaceId }: { workspaceId?: string }) => 
     const preview = review?.preview;
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <AdapterDriftNotice finding={drift.finding} />
             <Typography color='text.secondary'>{text.intro}</Typography>
             {!workspaceId && <Alert severity='info'>{text.noWorkspace}</Alert>}
             <Button variant='outlined' component='label' disabled={!workspaceId || busy} sx={{ alignSelf: 'flex-start' }}>

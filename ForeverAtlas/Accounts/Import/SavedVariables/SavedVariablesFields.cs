@@ -7,29 +7,29 @@ sealed class SavedVariablesFields(LuaTable table, string path, List<string> warn
 
     internal string Text(string field) => OptionalText(field) is { } value && !string.IsNullOrWhiteSpace(value)
         ? value
-        : throw Invalid(field, "must be a nonempty string");
+        : throw Shape(field, "must be a nonempty string", "string", Actual(field) == "string" ? "differentShape" : Actual(field));
 
     internal string? OptionalText(string field) => Take(field) switch
     {
         LuaNil => null,
         LuaString value => value.Value,
-        _ => throw Invalid(field, "must be a string")
+        _ => throw Shape(field, "must be a string", "string", Actual(field))
     };
 
     internal bool? OptionalBoolean(string field) => Take(field) switch
     {
         LuaNil => null,
         LuaBoolean value => value.Value,
-        _ => throw Invalid(field, "must be a boolean")
+        _ => throw Shape(field, "must be a boolean", "boolean", Actual(field))
     };
 
-    internal long Integer(string field) => OptionalInteger(field) ?? throw Invalid(field, "must be an integer");
+    internal long Integer(string field) => OptionalInteger(field) ?? throw Shape(field, "must be an integer", "integer", Actual(field));
 
     internal long? OptionalInteger(string field) => Take(field) switch
     {
         LuaNil => null,
         LuaNumber { Integer: { } value } => value,
-        _ => throw Invalid(field, "must be an integer")
+        _ => throw Shape(field, "must be an integer", "integer", Actual(field))
     };
 
     internal long? OptionalPositiveInteger(string field) => OptionalInteger(field) switch
@@ -43,7 +43,7 @@ sealed class SavedVariablesFields(LuaTable table, string path, List<string> warn
         ? value
         : throw Invalid(field, "must be a positive integer");
 
-    internal int Int32(string field) => OptionalInt32(field) ?? throw Invalid(field, "must be an integer");
+    internal int Int32(string field) => OptionalInt32(field) ?? throw Shape(field, "must be an integer", "integer", Actual(field));
 
     internal int? OptionalInt32(string field) => OptionalInteger(field) switch
     {
@@ -52,13 +52,13 @@ sealed class SavedVariablesFields(LuaTable table, string path, List<string> warn
         _ => throw Invalid(field, "is outside the supported integer range")
     };
 
-    internal DateTimeOffset Timestamp(string field) => OptionalTimestamp(field) ?? throw Invalid(field, "must be Unix seconds");
+    internal DateTimeOffset Timestamp(string field) => OptionalTimestamp(field) ?? throw Shape(field, "must be Unix seconds", "integer", "missing");
 
     internal SavedVariablesFields? OptionalObject(string field) => Take(field) switch
     {
         LuaNil => null,
         LuaTable value => new(value, $"{path}.{field}", warnings),
-        _ => throw Invalid(field, "must be a table")
+        _ => throw Shape(field, "must be a table", "table", Actual(field))
     };
 
     internal Dictionary<string, SavedVariablesFields> Characters()
@@ -130,7 +130,7 @@ sealed class SavedVariablesFields(LuaTable table, string path, List<string> warn
         {
             if (entry.Key is not LuaNumber { Integer: > 0 and var index } || entry.Value is not LuaTable value)
             {
-                throw Invalid(field, "must contain only tables indexed by positive integers");
+                throw Shape(field, "must contain only tables indexed by positive integers", "tableRows", "differentShape");
             }
 
             items.Add(index, value);
@@ -164,7 +164,7 @@ sealed class SavedVariablesFields(LuaTable table, string path, List<string> warn
             if (entry.Key is not LuaNumber { Integer: > 0 and var index } ||
                 entry.Value is not LuaNumber { Integer: >= 0 and <= int.MaxValue and var value })
             {
-                throw Invalid(field, "must contain only nonnegative integers indexed by positive integers");
+                throw Shape(field, "must contain only nonnegative integers indexed by positive integers", "integerRows", "differentShape");
             }
 
             items.Add(index, (int)value);
@@ -187,7 +187,7 @@ sealed class SavedVariablesFields(LuaTable table, string path, List<string> warn
 
         return [.. map._remaining.Select(entry => entry is { Key: LuaString key, Value: LuaNumber number }
             ? KeyValuePair.Create(key.Value, ReadBoundedNumber(number))
-            : throw Invalid(field, "must map string keys to numbers"))];
+            : throw Shape(field, "must map string keys to numbers", "numberRows", "differentShape"))];
 
         decimal ReadBoundedNumber(LuaNumber number)
         {
@@ -209,6 +209,11 @@ sealed class SavedVariablesFields(LuaTable table, string path, List<string> warn
         // Do not expose arbitrary addon keys (such as player identifiers) in diagnostics.
         warnings.Add(warnings.Count == MaximumWarnings ? "Additional unknown fields were ignored." : $"Ignored unknown fields in {path}.");
     }
+
+    string Actual(string field) => table.TryGetField(field, out var value) ? LayoutShape.TypeOf(value) : "missing";
+
+    internal InvalidSavedVariablesException Shape(string field, string explanation, string expected, string actual) =>
+        new($"{path}.{field} {explanation}.", new(System.Text.RegularExpressions.Regex.Replace($"{path}.{field}", @"\[[0-9]+\]", "[*]"), expected, actual));
 
     internal InvalidSavedVariablesException Invalid(string field, string explanation) => new($"{path}.{field} {explanation}.");
 

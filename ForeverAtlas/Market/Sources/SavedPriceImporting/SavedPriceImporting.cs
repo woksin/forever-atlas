@@ -1,6 +1,7 @@
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using ForeverAtlas.Accounts.Import.AdapterDrift.Reporting;
 using ForeverAtlas.Accounts.Import.SavedVariables;
 using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Market.Providers.Fixture;
@@ -72,7 +73,8 @@ public record ImportSavedPrices(
 
     public (SavedPriceImportOutcome, IEnumerable<EventForEventSourceId>) Handle(SavedPriceImport import) => (
         new(import.Batch.Batch.Items.Count, import.Batch.RejectedRows),
-        MarketBatchTranslation.TranslateImport(import.Source, import.Batch, WorkspaceId).ToArray());
+        MarketBatchTranslation.TranslateImport(import.Source, import.Batch, WorkspaceId)
+            .Append(new(WorkspaceId, new PinnedAdapterImportAccepted(SourceId == AuctioneerScanProvider.Id ? "auctioneer" : "auction-house-database"))).ToArray());
 }
 
 public class ImportSavedPricesValidator : CommandValidator<ImportSavedPrices>

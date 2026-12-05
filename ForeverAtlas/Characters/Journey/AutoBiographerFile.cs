@@ -54,6 +54,8 @@ public sealed record AutoBiographerFile(
                 ["Content"]);
         }
 
+        if (PinnedLayouts.Refusal(assignments, "autobiographer") is { } drift) return drift;
+
         if (events.Entries.Count > MaxEvents)
         {
             return ValidationResult.Error($"The file has more than {MaxEvents} events, which is more than can be imported.", ["Content"]);

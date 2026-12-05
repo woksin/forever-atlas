@@ -75,6 +75,8 @@ public sealed record BagSyncFile(
             return Invalid("Unsupported BagSync data layout. Expected a BagSyncDB written by a BagSync release with database generation 3 (forceDBReset§ = 3).");
         }
 
+        if (PinnedLayouts.Refusal(parsed.Values!, "bagsync") is { } drift) return drift;
+
         var realms = Fields(root).Where(pair => pair.Key is LuaString { Value: var key } && !key.Contains(SettingsMark) && pair.Value is LuaTable)
             .Select(pair => (Realm: ((LuaString)pair.Key).Value, Units: Fields((LuaTable)pair.Value)))
             .OrderBy(realm => realm.Realm, StringComparer.Ordinal).ToArray();
@@ -228,6 +230,15 @@ public sealed record BagSyncFile(
         }
 
         return [.. items];
+    }
+
+    internal static bool HasItemShape(LuaValue? value)
+    {
+        if (value is LuaNumber { Integer: not null }) return true;
+        if (value is not LuaString text) return false;
+        var parts = text.Value.Split(';', 3);
+        return int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out _) &&
+            (parts.Length == 1 || int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out _));
     }
 
     // "itemID", "itemID;count" or "itemID;count;key=value|key=value". A missing count is one.

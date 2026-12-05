@@ -24,6 +24,8 @@ sealed record AddonSessionFile(IReadOnlyList<AddonFarmSessionReport> Sessions, I
         }
 
         var assignments = parsed.Values!;
+        if (PinnedLayouts.Refusal(assignments, "forever-atlas-addon", "lootappraiser-reloaded") is { } drift) return drift;
+
         try
         {
             var roots = (assignments.ContainsKey("AltsForeverDB"), assignments.GetValueOrDefault("ForeverAtlasDB"), assignments.GetValueOrDefault("LALootDB"));

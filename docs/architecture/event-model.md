@@ -14,6 +14,9 @@ This is the design for the local account bridge. See [branch status](../STATUS.m
 | `ProfessionsObserved` | `CharacterId` | `ImportBatchId`, `SectionCompleteness`, `DateTimeOffset? ObservedAt`, `IEnumerable<ObservedProfession> Skills` |
 | `CurrencyObserved` | `CharacterId` | `ImportBatchId`, `SectionCompleteness`, `DateTimeOffset? ObservedAt`, `Copper? Copper` |
 
+| `AdapterLayoutDriftDetected` | `WorkspaceId` | `AdapterId`, bounded `Differences[]` of fixed `Path`, `Expected`, `Actual` categories |
+| `PinnedAdapterImportAccepted` | `WorkspaceId` | `AdapterId` (only for adapters without a shared successful-import batch receipt) |
+
 The import records a present section as one event even when its completeness is explicitly unknown. An absent section emits no event. Inventory emits one event per container, not extra events for each item. Staleness is a read-time calculation; it is not a fact to append.
 
 ## Read models
@@ -25,6 +28,8 @@ The import records a present section as one event even when its completeness is 
 | `CharacterDirectoryEntry` | `CharacterDirectoryEntries`, scalar reducer | `CharacterId`, workspace and identity, last observation and demo flag, bank/bags/currency completeness, currency amount/time. Live `CharactersInWorkspace(workspaceId)`. |
 | `CharacterDetail` | `CharacterDetails`, reducer with nested sections stored as JSON on SQLite | `CharacterId`, identity, bags, bank, equipment, professions, currency, contributing import batches. `CharacterById` uses Chronicle's keyed lookup. |
 | `AccountSummary` | Query only; reads scalar directory data | `SummaryForWorkspace` returns character and stale counts, nullable observed liquid copper, unknown currency/bank counts, demo flag, and latest observation time. Stale means last observed more than seven days ago. Only complete, known currency contributes to the total; no complete observations means `null`, not zero. |
+
+| `AdapterDriftReport` | Workspace reducer of `AdapterLayoutDriftDetected` and `PinnedAdapterImportAccepted`; removed on workspace deletion | One latest diagnostic per adapter, occurrence times from event context. Combines with non-demo `ImportBatch` history; a later successful import clears the finding. These technical events are not mapped into workspace export. |
 
 Character identity updates when the incoming identity observation is at least as recent as the current one. Each section merges independently: known supersedes unknown, unknown cannot erase known, newer supersedes older, and complete supersedes partial at equal times. Exact duplicates do not change the view. See [ADR 0003](../decisions/0003-import-idempotency-and-section-merge.md) and [ADR 0004](../decisions/0004-live-queries-via-chronicle-readmodels.md).
 

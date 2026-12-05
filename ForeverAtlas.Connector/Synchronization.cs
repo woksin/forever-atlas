@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace ForeverAtlas.Connector;
 
-internal sealed record CursorEntry(string Hash, DateTimeOffset SyncedAt);
+internal sealed record CursorEntry(string? Hash, DateTimeOffset? SyncedAt, string? RefusedHash = null, ConnectorAdapterDrift? Drift = null);
 internal sealed record StableSnapshot(string Hash, string Text, DateTimeOffset FileModifiedAt);
 
 internal sealed class Synchronization(ConnectorSettings settings, string cursorPath, AppClient app)
@@ -104,7 +104,13 @@ internal sealed class Synchronization(ConnectorSettings settings, string cursorP
             var snapshot = await Snapshot(entry.Path, cancellationToken);
             // A new notification during the quiet period also invalidates a snapshot with unchanged metadata.
             if (entry.Auctionator is not null && changes.Revision(entry.Path) != revision) return cursor;
-            if (!cursor.TryGetValue(entry.Key, out var previous) || previous.Hash != snapshot.Hash)
+            var previous = cursor.GetValueOrDefault(entry.Key);
+            if (previous?.RefusedHash == snapshot.Hash)
+            {
+                entry.MarkChecked(stamp, revision);
+                return cursor;
+            }
+            if (previous?.Hash != snapshot.Hash || previous?.Drift is not null)
                 cursor = await Submit(entry, snapshot, cursor, cancellationToken);
             entry.MarkChecked(stamp, revision);
         }
@@ -125,15 +131,33 @@ internal sealed class Synchronization(ConnectorSettings settings, string cursorP
         }
         else
         {
-            var preview = await app.Preview(snapshot.Text, entry.Source!.AccountToken, cancellationToken);
+            var source = entry.Source!;
+            if (await app.CheckLayout(snapshot.Text, source, report: true, cancellationToken) is { } drift)
+            {
+                drift.Write(entry.Label);
+                var previous = cursor.GetValueOrDefault(entry.Key);
+                return await SaveCursor(cursor, entry.Key, new(previous?.Hash, previous?.SyncedAt, snapshot.Hash, drift), cancellationToken);
+            }
+            var preview = await app.Preview(snapshot.Text, source.AccountToken, cancellationToken);
             await app.Import(preview, cancellationToken);
         }
 
-        var next = new Dictionary<string, CursorEntry>(cursor) { [entry.Key] = new(snapshot.Hash, DateTimeOffset.UtcNow) };
-        foreach (var expired in next.OrderByDescending(pair => pair.Value.SyncedAt).Skip(256).ToArray()) next.Remove(expired.Key);
-        await LocalFiles.Replace(cursorPath, JsonSerializer.Serialize(next, ConnectorSettings.Json), cancellationToken);
+        var next = await SaveCursor(cursor, entry.Key, new(snapshot.Hash, DateTimeOffset.UtcNow), cancellationToken);
         if (entry.Auctionator is null) Console.WriteLine("SavedVariables sync completed.");
         await _caches.Refresh(app, cancellationToken);
+        return next;
+    }
+
+    async Task<Dictionary<string, CursorEntry>> SaveCursor(Dictionary<string, CursorEntry> cursor, string key, CursorEntry status,
+        CancellationToken cancellationToken)
+    {
+        var next = new Dictionary<string, CursorEntry>(cursor) { [key] = status };
+        // Keep recent status for all configured sources without allowing diagnostics to grow the cursor unboundedly.
+        foreach (var expired in next.Where(pair => pair.Key != key && pair.Value.Drift is not null).Reverse().Skip(15).ToArray())
+            next[expired.Key] = expired.Value with { RefusedHash = null, Drift = null };
+        foreach (var expired in next.OrderByDescending(pair => pair.Value.Drift is not null || pair.Key == key)
+            .ThenByDescending(pair => pair.Value.SyncedAt).Skip(256).ToArray()) next.Remove(expired.Key);
+        await LocalFiles.Replace(cursorPath, JsonSerializer.Serialize(next, ConnectorSettings.Json), cancellationToken);
         return next;
     }
 

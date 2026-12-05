@@ -25,5 +25,4 @@ AUTOBIOGRAPHER_EVENTS_CHAR = {
 	{ ["Timestamp"] = 1760007200, ["Type"] = 7, ["SubType"] = 0, ["BossId"] = 4887, ["BossName"] = "Synthetic Warden" },
 	{ ["Timestamp"] = 1760007300, ["Type"] = 7, ["SubType"] = 2, ["Cuid"] = 1234 },
 	{ ["Timestamp"] = 1760007400, ["Type"] = 14, ["SubType"] = 10, ["SpellId"] = 133 },
-	{ ["Timestamp"] = 1760007500, ["Type"] = 2, ["SubType"] = 6, ["LevelNum"] = "four" },
 }

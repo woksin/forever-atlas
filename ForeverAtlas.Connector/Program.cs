@@ -124,6 +124,11 @@ try
             using (var app = new AppClient(settings))
             {
                 var snapshot = await Synchronization.Snapshot(settings.SourcePath(source), cancellationToken);
+                if (await app.CheckLayout(snapshot.Text, source, report: false, cancellationToken) is { } drift)
+                {
+                    drift.Write($"Source {selected}");
+                    return 1;
+                }
                 var preview = await app.Preview(snapshot.Text, source.AccountToken, cancellationToken);
                 Console.WriteLine(JsonSerializer.Serialize(new
                 {
@@ -195,7 +200,10 @@ static async Task<int> Report(ConnectorSettings settings, string cursorPath, str
         {
             Console.WriteLine($"Local pairing: {(paired ? "configured" : "missing or invalid")}; sources: {allSources.Length}.");
             for (var index = 0; index < sources.Length; index++)
+            {
                 Console.WriteLine($"Source {index + 1}: {DescribeStatus(sources[index], "sync")}.");
+                sources[index].drift?.Write($"Source {index + 1}");
+            }
             for (var index = 0; index < auctionator.Length; index++)
                 Console.WriteLine($"Auctionator {settings.AuctionatorSources[index].Name} (unverified-0): {DescribeStatus(auctionator[index], "processed")}.");
             await ReportCacheWrites(settings, cursorPath, cancellationToken);
@@ -213,18 +221,18 @@ static async Task ReportCacheWrites(ConnectorSettings settings, string cursorPat
     }
 }
 
-static string DescribeStatus((bool available, DateTimeOffset? lastSync) status, string operation) =>
+static string DescribeStatus((bool available, DateTimeOffset? lastSync, ConnectorAdapterDrift? drift) status, string operation) =>
     $"{(status.available ? "available" : "unavailable")}; last {operation}: {status.lastSync?.ToString("O") ?? "never"}";
 
-static (bool available, DateTimeOffset? lastSync) SourceStatus(Func<string> sourcePath, Func<string, string?> keyFor,
+static (bool available, DateTimeOffset? lastSync, ConnectorAdapterDrift? drift) SourceStatus(Func<string> sourcePath, Func<string, string?> keyFor,
     Dictionary<string, CursorEntry> cursor)
 {
     try
     {
         var file = new FileInfo(sourcePath());
         var available = file.Exists && file.Length <= LocalFiles.SnapshotLimit;
-        var lastSync = keyFor(file.FullName) is { } key && cursor.TryGetValue(key, out var entry) ? entry.SyncedAt : (DateTimeOffset?)null;
-        return (available, lastSync);
+        var entry = keyFor(file.FullName) is { } key ? cursor.GetValueOrDefault(key) : null;
+        return (available, entry?.SyncedAt, entry?.Drift);
     }
-    catch (Exception error) when (Errors.IsExpected(error)) { return (false, null); }
+    catch (Exception error) when (Errors.IsExpected(error)) { return (false, null, null); }
 }

@@ -98,6 +98,8 @@ sealed record DataStoreFiles(IReadOnlyList<DataStoreCharacter> Characters)
         {
             throw new InvalidSavedVariablesException("Unsupported DataStore layout. Choose separate SavedVariables files from the supported DataStore modules.");
         }
+        if (PinnedLayouts.For("datastore") is { } layout && PinnedLayouts.Check(layout, values) is { Length: > 0 } differences)
+            throw new InvalidSavedVariablesException(PinnedLayouts.Message(layout, differences));
         return groups[0].Select(root => KeyValuePair.Create(root, new DataStoreTable((LuaTable)values[root])));
     }
 

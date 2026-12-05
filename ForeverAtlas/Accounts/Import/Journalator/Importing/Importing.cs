@@ -2,6 +2,7 @@ using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using ForeverAtlas.Accounts.Import.AdapterDrift.Reporting;
 using ForeverAtlas.Ledger.Journalator;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
@@ -56,7 +57,9 @@ public record ImportJournalatorLog(
             : events;
     }
 
-    public IEnumerable<JournalatorAuctionLogImported> Handle(JournalatorAuctionLogImported[] imports) => imports;
+    public IEnumerable<EventForEventSourceId> Handle(JournalatorAuctionLogImported[] imports) => imports.Length == 0 ? [] :
+        imports.Select(imported => new EventForEventSourceId(WorkspaceId, imported))
+            .Append(new(WorkspaceId, new PinnedAdapterImportAccepted("journalator")));
 }
 
 public sealed record JournalatorCharacterChoice(string SourceKey, CharacterId CharacterId);
