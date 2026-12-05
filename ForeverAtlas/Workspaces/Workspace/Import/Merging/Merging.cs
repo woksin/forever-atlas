@@ -1,0 +1,83 @@
+using Cratis.Arc.Chronicle.Commands;
+using Cratis.Arc.Validation;
+using Cratis.Monads;
+using ForeverAtlas.Collections.Goals.Progress;
+using ForeverAtlas.Goals.Gold.Progress;
+using ForeverAtlas.Goals.Tree;
+using ForeverAtlas.Market.Providers;
+using ForeverAtlas.Notifications.Delivery.GoalDeadline;
+using ForeverAtlas.Notifications.Delivery.Preferences;
+using ForeverAtlas.Settings.Accessibility.Preferences;
+using ForeverAtlas.Today.Preferences.Setting;
+using ForeverAtlas.Workspaces.Workspace.Exporting;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+
+namespace ForeverAtlas.Workspaces.Workspace.Import.Merging;
+
+/// <summary>
+/// Merges sections of a workspace export file into an existing workspace (ADR 0161). The file is compared to the
+/// workspace again, the chosen entries are appended together with a ledger entry, and nothing the workspace holds is
+/// removed. A refused merge records nothing. The workspace index, the merge ledger, the three goal books and the four
+/// workspace-wide settings a merge can replace (notification delivery, planning, accessibility, goal deadline lead)
+/// are injected, so Chronicle guards the append against a change to any of them. Everything else the comparison
+/// reads is an advisory snapshot, and a merge only ever adds to it.
+/// </summary>
+/// <param name="WorkspaceId">The workspace the file is merged into.</param>
+/// <param name="Content">The file's text. It is private and is not written to the audit trail.</param>
+/// <param name="Choices">The choice per section. A section that is not named is skipped.</param>
+[Command]
+public record MergeWorkspaceExport(WorkspaceId WorkspaceId, [property: NotAudited] string Content, IEnumerable<WorkspaceMergeSectionChoice> Choices)
+{
+    [Unprotected("Characters, observations and add-only settings are advisory snapshot inputs for the comparison; the injected workspace, merge ledger, goal book and replaceable setting reads guard the append.")]
+    public async Task<Result<WorkspaceMergePlan, ValidationResult>> Provide(
+        WorkspaceContents? contents, WorkspaceMergeLedger? ledger, GoalTree? tree, GoldGoalBook? goldGoals, CollectionGoalBook? collectionGoals,
+        NotificationDeliveryPreferences? delivery, PlanningPreferences? planning, AccessibilityPreferences? accessibility, GoalDeadlineLead? deadlineLead,
+        ForeverAtlasDbContext db, IReadModels rm, TimeProvider clock,
+        IOptions<JsonOptions> json, MarketProviderRegistry providers, CancellationToken cancellationToken)
+    {
+        if (contents is not { IsDeleted: false })
+            return ValidationResult.Error("Choose an active workspace to merge the file into.", [nameof(WorkspaceId)]);
+
+        var (merge, refusal) = await WorkspaceMerge.ReadAsync(
+            WorkspaceId, Content, new(contents, ledger, tree, goldGoals, collectionGoals, delivery, planning, accessibility, deadlineLead),
+            new WorkspaceExportReader(db, rm, clock),
+            json.Value.JsonSerializerOptions, providers, cancellationToken);
+        if (merge is null) return ValidationResult.Error(refusal!, [nameof(Content)]);
+
+        var choices = new Dictionary<string, WorkspaceMergeChoice>(StringComparer.Ordinal);
+        foreach (var choice in Choices ?? [])
+        {
+            if (!choices.TryAdd(choice.Section, choice.Choice))
+                return ValidationResult.Error("A section was given two choices. Nothing was merged.", [nameof(Choices)]);
+        }
+
+        return merge.Plan(choices, providers, out refusal) is { } plan ? plan : ValidationResult.Error(refusal!, [nameof(Choices)]);
+    }
+
+    public (WorkspaceMergeResult, IEnumerable<EventForEventSourceId>) Handle(WorkspaceMergePlan plan) =>
+        (new(plan.Sections, plan.Warnings, plan.NotMergedSections), plan.Events);
+}
+
+public class MergeWorkspaceExportValidator : CommandValidator<MergeWorkspaceExport>
+{
+    /// <summary>More choices than there are sections is not something the screen sends.</summary>
+    public const int MaxChoices = 64;
+
+    public MergeWorkspaceExportValidator()
+    {
+        RuleFor(command => command.WorkspaceId).NotNull();
+        RuleFor(command => command.Content).NotEmpty().MaximumLength(WorkspaceImportFile.MaxBytes);
+        RuleFor(command => command.Choices).NotNull()
+            .Must(choices => choices is not null && choices.Take(MaxChoices + 1).Count() <= MaxChoices &&
+                choices.All(choice => choice is { Section.Length: > 0 and <= 64 } && Enum.IsDefined(choice.Choice)))
+            .WithMessage("Choose what to do with each section of the file.");
+    }
+}
+
+/// <summary>What the merge recorded.</summary>
+/// <param name="Sections">The sections that recorded something, with the choice made, the entries written and the entries left out.</param>
+/// <param name="Warnings">Why entries were left out.</param>
+/// <param name="NotMergedSections">Sections the file holds that a merge does not take in this version; nothing of them was recorded.</param>
+public record WorkspaceMergeResult(
+    IEnumerable<WorkspaceMergedSection> Sections, IEnumerable<WorkspaceImportWarning> Warnings, IEnumerable<string> NotMergedSections);

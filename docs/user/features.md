@@ -74,7 +74,7 @@ Optional and off by default. Details and consent rules are in [Privacy](privacy.
 | Browser notifications | Per browser and workspace, opt-in |
 | Diagnostics (`/settings/diagnostics`) | Health checks and a redacted support bundle you can read before saving; nothing is uploaded |
 | Backups | Instructions for the Connector WTF backup (see below). No in-app listing |
-| Workspace | Download a portable snapshot; import a snapshot into a new workspace after a preview (restores characters as exported, item catalog, drop targets, gear sets, restock profiles, mail routing rules, deal and notification preferences; not goals, ledger, loot log, sessions or saved plans); confirmed workspace removal |
+| Workspace | Download a portable snapshot; import a snapshot into a new workspace after a preview, or merge it into the open workspace with a choice per section (nothing is removed) (restores characters as exported, item catalog, drop targets, gear sets, restock profiles, mail routing rules, deal and notification preferences; not goals, ledger, loot log, sessions or saved plans); confirmed workspace removal |
 
 ### Backups
 

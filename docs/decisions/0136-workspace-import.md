@@ -8,7 +8,7 @@ Settings offers a portable workspace download (`WorkspaceExport`, schema 2): acc
 
 ## Decision
 
-**Always a new workspace.** A file is imported into a workspace of its own. Nothing is merged into an existing workspace: a merge would need a conflict rule per section, and a wrong one silently overwrites what the player entered.
+**Always a new workspace.** (Merging into an existing workspace was added later as a separate mode with its own rules, see [ADR 0161](0161-workspace-merge-import.md); this import is unchanged.) A file is imported into a workspace of its own. Nothing is merged into an existing workspace: a merge would need a conflict rule per section, and a wrong one silently overwrites what the player entered.
 
 **What is restored.** Everything the file holds:
 

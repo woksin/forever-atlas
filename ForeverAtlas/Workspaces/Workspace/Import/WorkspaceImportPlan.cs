@@ -1,5 +1,6 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.Importing;
+using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Farming;
 using ForeverAtlas.Farming.DropAttempts;
 using ForeverAtlas.Farming.DropAttempts.Defining;
@@ -38,6 +39,9 @@ public static class WorkspaceImportSections
     public const string Characters = "characters";
     public const string ItemCatalog = "itemCatalog";
     public const string WorldBuffTimers = "worldBuffTimers";
+
+    /// <summary>Loot log observations. A new-workspace import restores them with the account snapshots; only a merge names them, as not merged (ADR 0161).</summary>
+    public const string LootLog = "lootLog";
     public const string DropTargets = "dropTargets";
     public const string GearSets = "gearSets";
     public const string RestockProfiles = "restockProfiles";
@@ -152,7 +156,26 @@ public sealed partial record WorkspaceImportPlan(
             : null;
     }
 
-    sealed partial class Builder(WorkspaceId workspace, WorkspaceExport export, MarketProviderRegistry? providers)
+    /// <summary>
+    /// Plans what a file adds to a workspace that already exists (ADR 0161). The file's sections have been reduced to the
+    /// entries to record; <paramref name="seed"/> carries what the workspace already holds, so entries are placed among it.
+    /// No workspace is created, and the plan's <see cref="WorkspaceId"/> is the existing workspace.
+    /// </summary>
+    /// <param name="export">The entries to record, as file sections.</param>
+    /// <param name="seed">What the existing workspace holds.</param>
+    /// <param name="refusal">Why the entries were refused, when they were.</param>
+    /// <param name="providers">The price sources this installation can rank.</param>
+    /// <returns>The plan, or null when the entries were refused.</returns>
+    internal static WorkspaceImportPlan? BuildInto(WorkspaceExport export, WorkspaceMergeSeed seed, out string? refusal, MarketProviderRegistry? providers = null)
+    {
+        var builder = new Builder(seed.Workspace, export, providers, seed);
+        refusal = builder.Plan(WorkspaceImportReading.PreviewName);
+        return refusal is null
+            ? new WorkspaceImportPlan(builder.Workspace, builder.Events, [.. builder.Sections], [.. builder.Warnings.Select(pair => new WorkspaceImportWarning(pair.Key, pair.Value))], [])
+            : null;
+    }
+
+    sealed partial class Builder(WorkspaceId workspace, WorkspaceExport export, MarketProviderRegistry? providers, WorkspaceMergeSeed? seed = null)
     {
         readonly MarketProviderRegistry? _providers = providers;
         readonly Dictionary<Guid, CharacterId> _characters = [];
@@ -160,6 +183,8 @@ public sealed partial record WorkspaceImportPlan(
         readonly Dictionary<Guid, WorkspaceItemInfoEntry> _itemInfo = [];
         readonly HashSet<Guid> _lootWindows = [];
         readonly HashSet<CharacterId> _present = [];
+        // Links the player confirmed in the existing workspace (ADR 0160). A new workspace has none yet.
+        readonly Func<CharacterId, CharacterId> _route = IdentityRoutes.Resolver(seed?.IdentityRoutes);
         readonly Dictionary<Guid, CharacterId?> _keyedByOldId = [];
         readonly HashSet<CharacterId> _identified = [];
         int _items;
@@ -172,7 +197,8 @@ public sealed partial record WorkspaceImportPlan(
 
         public string? Plan(WorkspaceName name)
         {
-            Events.Add(new(workspace, new WorkspaceCreated(name, false)));
+            if (seed is null) Events.Add(new(workspace, new WorkspaceCreated(name, false)));
+            else Seed(seed);
             Func<string?>[] sections =
             [
                 AddAccounts, AddIdentities, AddDropTargets, AddGearSets, AddRestockProfiles, AddMailRoutingRules,
@@ -183,6 +209,33 @@ public sealed partial record WorkspaceImportPlan(
             ];
             return sections.Select(add => add() ?? TooManyEvents()).FirstOrDefault(refusal => refusal is not null);
         }
+
+        // Merging into an existing workspace starts from what it holds: its characters, and what its imports already indexed.
+        void Seed(WorkspaceMergeSeed merge)
+        {
+            foreach (var (identity, id) in merge.Characters)
+            {
+                // A linked alias is the character it was linked to (ADR 0160): nothing is placed on the retired one.
+                var kept = _route(id);
+                _present.Add(kept);
+                if (!_charactersByKey.TryGetValue(identity.Key, out var sameKey)) _charactersByKey[identity.Key] = sameKey = [];
+                sameKey.Add(kept);
+            }
+
+            foreach (var entry in merge.ItemInfo) _itemInfo[entry.Id] = entry;
+            _lootWindows.UnionWith(merge.LootWindowIds);
+            _skippedGoldGoals.UnionWith(merge.WithheldGoldGoals);
+        }
+
+        // An existing workspace keeps the id it gave a character; a new one derives the id as the account importer
+        // does. Either way a linked alias stands for the character it was linked to (ADR 0160), also when the
+        // workspace still lists the alias, so nothing that depends on the character is placed on a retired one.
+        CharacterId CharacterFor(AccountAlias alias, SourceCharacterKey key) =>
+            _route(seed is not null && seed.Characters.TryGetValue((alias.Value, key.Value), out var live) ? live : CharacterId.For(workspace, alias, key));
+
+        // The part of a derived id that names the file's entry. A merge adds the file's fingerprint, so that an entry
+        // merged again from a later export never lands on the stream of one the player has since closed or removed.
+        string Old(Guid id) => seed is null ? id.ToString("N") : seed.Salt + id.ToString("N");
 
         // The import is one append; the sections that can grow check this as they go, every section when it is done.
         string? TooManyEvents() => Events.Count > WorkspaceImportLimits.MaxEvents
@@ -218,7 +271,8 @@ public sealed partial record WorkspaceImportPlan(
         void AddAccount(ImportAccountExport command)
         {
             // The decision the importer would read from the workspace: what earlier snapshots in this file already indexed.
-            foreach (var @event in command.Handle(null, new(true, [.. _itemInfo.Values], [.. _lootWindows])))
+            // A merge also hands it the confirmed links, so observations of a linked alias are recorded on the kept character.
+            foreach (var @event in command.Handle(null, new(true, [.. _itemInfo.Values], [.. _lootWindows], seed?.IdentityRoutes)))
             {
                 Events.Add(@event);
                 Index(@event.Event);
@@ -227,7 +281,7 @@ public sealed partial record WorkspaceImportPlan(
             _timers += command.Export.WorldBuffTimers?.Events.Count() ?? 0;
             foreach (var key in command.Export.Characters.Select(character => character.SourceCharacterKey))
             {
-                var id = CharacterId.For(workspace, command.Export.AccountAlias, key);
+                var id = _route(CharacterId.For(workspace, command.Export.AccountAlias, key));
                 _present.Add(id);
                 if (!_charactersByKey.TryGetValue(key.Value, out var sameKey)) _charactersByKey[key.Value] = sameKey = [];
                 sameKey.Add(id);
@@ -264,7 +318,7 @@ public sealed partial record WorkspaceImportPlan(
                 if (identity is not { AccountAlias.Value: not null, CharacterKey.Value: not null } || identity.CharacterId == Guid.Empty ||
                     !named.Add(identity.CharacterId))
                     return $"The character identities section {Invalid}";
-                var id = CharacterId.For(workspace, identity.AccountAlias, identity.CharacterKey);
+                var id = CharacterFor(identity.AccountAlias, identity.CharacterKey);
                 if (!_present.Contains(id)) continue;
                 var keyedAsAnother = _keyedByOldId.TryGetValue(identity.CharacterId, out var keyed) && keyed != id;
                 if (keyedAsAnother || !_identified.Add(id)) return $"The character identities section {Invalid}";
@@ -296,7 +350,7 @@ public sealed partial record WorkspaceImportPlan(
                 var define = new DefineDropTarget(workspace, target.ItemId, target.Name, target.Basis, target.InstanceName,
                     target.RouteId is null ? null : new FarmRouteId(target.RouteId), target.Area, target.EstimatedChance, target.CountFrom);
                 if (!validator.Validate(define).IsValid) return $"The drop target \"{Shown(target.Name)}\" {Invalid}";
-                DropTargetId id = ObservationIdentifier.For("imported-drop-target", workspace, target.Id.ToString("N"));
+                DropTargetId id = ObservationIdentifier.For("imported-drop-target", workspace, Old(target.Id));
                 Events.AddRange(define.Handle(id).Item2.Select(@event => At(@event, target.DefinedAt)));
                 if (PlanManualAttempts(id, target.ManualAttempts) is not { } attempts) return $"The drop target \"{Shown(target.Name)}\" {Invalid}";
                 Events.AddRange(attempts);
@@ -438,7 +492,7 @@ public sealed partial record WorkspaceImportPlan(
                     continue;
                 }
 
-                MailRoutingRuleId id = ObservationIdentifier.For("imported-mail-routing-rule", workspace, rule.Id.ToString("N"));
+                MailRoutingRuleId id = ObservationIdentifier.For("imported-mail-routing-rule", workspace, Old(rule.Id));
                 Events.AddRange(define.Handle(new(MailRoutingLimits.MaxRulesPerWorkspace - restored), id).Item2.Select(@event => At(@event, rule.DefinedAt)));
                 restored++;
             }
@@ -457,7 +511,8 @@ public sealed partial record WorkspaceImportPlan(
                 thresholds.MinimumHistorySamples, thresholds.MinimumConfidence, thresholds.MinimumProfitCopper, thresholds.Kinds);
             if (!new SetDealThresholdsValidator().Validate(set).IsValid) return $"The deal preferences section {Invalid}";
             var id = DealPreferencesId.For(workspace);
-            Events.Add(set.Handle(id));
+            // A merge that only adds excluded items leaves the workspace's thresholds as they are.
+            if (seed is not { KeepDealThresholds: true }) Events.Add(set.Handle(id));
             Events.AddRange(excluded.Select(itemId => new SetDealItemExclusion(workspace, itemId, true).Handle(id)));
             Sections.Add(new(WorkspaceImportSections.DealPreferences, 1 + excluded.Length, 0));
             return null;

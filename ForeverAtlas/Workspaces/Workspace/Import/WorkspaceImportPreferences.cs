@@ -71,7 +71,8 @@ public sealed partial record WorkspaceImportPlan
             if (!validator.Validate(create).IsValid) return false;
             if (snapshot.Recurrence is { } rule && ReminderSchedule.Parse(rule) is null) return false;
 
-            ReminderId id = ObservationIdentifier.For("imported-reminder", workspace, snapshot.Id.ToString("N"));
+            // A merge salts the id with the file, as every entry with an id of its own (ADR 0161).
+            ReminderId id = ObservationIdentifier.For("imported-reminder", workspace, Old(snapshot.Id));
             var open = new Reminder(id, workspace, owner, create.Text, snapshot.DueAt, snapshot.CreatedAt, Recurrence: snapshot.Recurrence);
             if (!TryPlanSnooze(open, snapshot.SnoozedUntil, out var snoozed)) return false;
 

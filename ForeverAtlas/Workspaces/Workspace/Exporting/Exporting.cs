@@ -45,6 +45,8 @@ namespace ForeverAtlas.Workspaces.Workspace.Exporting;
 public class WorkspaceExportController(
     ForeverAtlasDbContext db, IReadModels readModels, TimeProvider clock, IOptions<JsonOptions> json) : ControllerBase
 {
+    readonly WorkspaceExportReader _reader = new(db, readModels, clock);
+
     /// <summary>
     /// The sections that hold more than an import accepts. The export is never truncated, so the page checks this first
     /// and says what to trim; <see cref="Download"/> refuses the same workspace.
@@ -55,7 +57,7 @@ public class WorkspaceExportController(
     {
         if (!IsLoopbackRequest()) return NotFound();
         if (await readModels.GetInstanceById<Listing.Workspace>(workspaceId) is null) return NotFound();
-        return Ok(await OverLimitAsync(workspaceId, cancellationToken));
+        return Ok(await _reader.OverLimitAsync(workspaceId, cancellationToken));
     }
 
     [HttpGet]
@@ -63,9 +65,87 @@ public class WorkspaceExportController(
     public async Task<IActionResult> Download(Guid workspaceId, CancellationToken cancellationToken, [FromQuery] string? locale = null)
     {
         if (!IsLoopbackRequest()) return NotFound();
+        if (await readModels.GetInstanceById<Listing.Workspace>(workspaceId) is null) return NotFound();
+        // A file the import would refuse is not a backup. Nothing is cut to fit: the player is told what to trim.
+        if (await _reader.OverLimitAsync(workspaceId, cancellationToken) is { Length: > 0 } overLimit) return Conflict(new { sections = overLimit });
+        var read = await _reader.ReadAsync(workspaceId, cancellationToken);
+        // A section may have grown past its limit since the limits were read above.
+        if (read.OverLimit.Length > 0) return Conflict(new { sections = read.OverLimit });
+        if (read.Export is not { } document) return NotFound();
+        return FileFor(document, locale);
+    }
+
+    IActionResult FileFor(WorkspaceExport document, string? locale)
+    {
+        if (!HasWantedItemReferences(document))
+            return DownloadRefusal(StatusCodes.Status409Conflict, locale,
+                "The workspace changed while exporting. Try downloading it again.",
+                "Arbeidsområdet ble endret under eksporten. Prøv å laste det ned på nytt.");
+
+        var result = JsonSerializer.SerializeToNode(document, json.Value.JsonSerializerOptions);
+        if (result is not null) UseCanonicalCompleteness(result);
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(result);
+        if (bytes.Length > WorkspaceImportFile.MaxBytes)
+            return DownloadRefusal(StatusCodes.Status413PayloadTooLarge, locale,
+                "The workspace export exceeds the 16 MiB import limit and cannot be downloaded.",
+                "Eksporten av arbeidsområdet overskrider importgrensen på 16 MiB og kan ikke lastes ned.");
+        return File(bytes, "application/json", "forever-atlas-workspace.json");
+    }
+
+    // A wanted entry may have been added after the roster or catalog was read. Check the actual file, not a fresh read.
+    static bool HasWantedItemReferences(WorkspaceExport document)
+    {
+        if (document.WantedItems is not { Length: > 0 } wanted) return true;
+        var catalogIds = document.AccountExports.SelectMany(account => account.Items ?? []).Select(item => item.ItemId).ToHashSet();
+        var characters = document.AccountExports.SelectMany(account => account.Characters
+            .Select(character => (account.AccountAlias, character.SourceCharacterKey))).ToHashSet();
+        var ownerIds = (document.CharacterIdentities ?? []).Where(owner => characters.Contains((owner.AccountAlias, owner.CharacterKey)))
+            .Select(owner => owner.CharacterId).ToHashSet();
+        return wanted.All(item => catalogIds.Contains(item.ItemId) && ownerIds.Contains(item.OwnerId));
+    }
+
+    static ContentResult DownloadRefusal(int status, string? locale, string english, string norwegian) => new()
+    {
+        StatusCode = status,
+        ContentType = "text/plain; charset=utf-8",
+        Content = locale == "nb" ? norwegian : english
+    };
+
+
+    bool IsLoopbackRequest() => IsLocalHost(Request.Host.Host) && HttpContext.Connection.RemoteIpAddress is { } client &&
+        (IPAddress.IsLoopback(client) || (client.IsIPv4MappedToIPv6 && IPAddress.IsLoopback(client.MapToIPv4())));
+
+    static bool IsLocalHost(string host) => host.Equals("localhost", StringComparison.OrdinalIgnoreCase) || host is "127.0.0.1" or "[::1]" or "::1";
+
+    // Arc's existing account contract reads string enums case-insensitively. Portable v1 requires lowercase literal values.
+    static void UseCanonicalCompleteness(JsonNode node)
+    {
+        if (node is JsonObject obj)
+        {
+            if (obj["completeness"] is JsonValue value && value.TryGetValue<string>(out var text))
+                obj["completeness"] = text.ToLowerInvariant();
+            foreach (var child in obj.Select(pair => pair.Value).Where(child => child is not null))
+                UseCanonicalCompleteness(child!);
+        }
+        else if (node is JsonArray array)
+        {
+            foreach (var child in array.Where(child => child is not null)) UseCanonicalCompleteness(child!);
+        }
+    }
+}
+
+/// <summary>
+/// Reads a workspace as the portable file describes it. The download writes it; merging a file into a workspace
+/// (ADR 0161) compares the file against it, so both see the workspace through one definition of its sections.
+/// </summary>
+internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModels readModels, TimeProvider clock)
+{
+    /// <summary>The workspace's sections as exported now, and the sections found over an import's limit while reading them.</summary>
+    internal async Task<WorkspaceExportRead> ReadAsync(Guid workspaceId, CancellationToken cancellationToken)
+    {
         WorkspaceId id = workspaceId;
         var workspace = await readModels.GetInstanceById<Listing.Workspace>(workspaceId);
-        if (workspace is null) return NotFound();
+        if (workspace is null) return WorkspaceExportRead.NotThere;
         var characterIds = await db.CharacterDirectory.Where(character => character.WorkspaceId == id)
             .Select(character => character.Id).ToArrayAsync(cancellationToken);
         var characters = new List<CharacterDetail>();
@@ -77,10 +157,8 @@ public class WorkspaceExportController(
                 characters.Add(character);
         }
 
-        // A file the import would refuse is not a backup. Nothing is cut to fit: the player is told what to trim.
-        if (await OverLimitAsync(workspaceId, cancellationToken) is { Length: > 0 } overLimit) return Conflict(new { sections = overLimit });
         var catalog = await readModels.Current<ItemInfo>(item => item.WorkspaceId == id).WaitAsync(cancellationToken);
-        if (await readModels.GetInstanceById<Listing.Workspace>(workspaceId) is null) return NotFound();
+        if (await readModels.GetInstanceById<Listing.Workspace>(workspaceId) is null) return WorkspaceExportRead.NotThere;
         var alias = new AccountAlias($"workspace-{workspaceId:N}");
         var worldBuffs = (await readModels.Current<CharacterWorldBuffs>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
             .ToDictionary(row => row.Id);
@@ -140,14 +218,15 @@ public class WorkspaceExportController(
         var weekBlocks = (await WeekBlocksAsync(id, cancellationToken)).OrderBy(block => block.Day, StringComparer.Ordinal)
             .ThenBy(block => block.StartMinute).ThenBy(block => block.Id.Value).Select(WeekBlockExport.From).ToArray();
         // Checked on the blocks that are written: one may have been placed since the limits were read above.
+        var overLimitFound = new List<ExportOverLimit>();
         if (weekBlocks.Length > WorkspaceImportLimits.MaxWeekBlocks)
-            return Conflict(new { sections = new[] { new ExportOverLimit(WorkspaceImportSections.WeekBlocks, weekBlocks.Length, WorkspaceImportLimits.MaxWeekBlocks) } });
+            overLimitFound.Add(new(WorkspaceImportSections.WeekBlocks, weekBlocks.Length, WorkspaceImportLimits.MaxWeekBlocks));
         var sellPreferences = SellPreferencesExport.From(await readModels.GetInstanceById<SellPreferences>(SellPreferencesId.For(id).Value));
         var watchlist = (await WatchedAsync(id, cancellationToken)).OrderBy(entry => entry.MarketKey.Value, StringComparer.Ordinal).ThenBy(entry => entry.ItemId)
             .Select(WatchlistEntryExport.From).ToArray();
         var wanted = await WantedAsync(id, cancellationToken);
         if (wanted is { Length: > WantedList.MaximumItems })
-            return Conflict(new { sections = new[] { new ExportOverLimit(WorkspaceImportSections.WantedItems, wanted.Length, WantedList.MaximumItems) } });
+            overLimitFound.Add(new(WorkspaceImportSections.WantedItems, wanted.Length, WantedList.MaximumItems));
         var priceSources = PriceSourcePreferenceExport.From(await readModels.GetInstanceById<PriceSourcePreference>(PriceSourcePreferenceId.For(id).Value));
         var planningPreferences = PlanningPreferencesExport.From(await readModels.GetInstanceById<PlanningPreferences>(workspaceId));
         var accessibilityPreferences = AccessibilityPreferencesExport.From(await readModels.GetInstanceById<AccessibilityPreferences>(workspaceId));
@@ -160,7 +239,7 @@ public class WorkspaceExportController(
                 levelingPreferences.Add(leveling);
         }
 
-        var document = new WorkspaceExport(2, workspace.IsDemo, [.. accounts, .. catalogPages, .. timerPages], dropTargets.Length == 0 ? null : dropTargets,
+        var export = new WorkspaceExport(2, workspace.IsDemo, [.. accounts, .. catalogPages, .. timerPages], dropTargets.Length == 0 ? null : dropTargets,
             gearSets.Length == 0 ? null : gearSets, restockProfiles.Length == 0 ? null : restockProfiles,
             mailRoutingRules.Length == 0 ? null : mailRoutingRules,
             DealPreferences: dealPreferences is null ? null : new(dealPreferences.Thresholds, dealPreferences.ExcludedItemIds),
@@ -186,46 +265,10 @@ public class WorkspaceExportController(
             // The sections above name characters by workspace identity; this is what lets an import find them again.
             CharacterIdentities: characters.Count == 0 ? null
                 : [.. characters.Select(character => new ExportedCharacterIdentity(character.Id.Value, character.AccountAlias ?? alias, CharacterKey(character)))]);
-        return FileFor(document, locale);
+        return new(export, [.. overLimitFound]);
     }
 
-    IActionResult FileFor(WorkspaceExport document, string? locale)
-    {
-        if (!HasWantedItemReferences(document))
-            return DownloadRefusal(StatusCodes.Status409Conflict, locale,
-                "The workspace changed while exporting. Try downloading it again.",
-                "Arbeidsområdet ble endret under eksporten. Prøv å laste det ned på nytt.");
-
-        var result = JsonSerializer.SerializeToNode(document, json.Value.JsonSerializerOptions);
-        if (result is not null) UseCanonicalCompleteness(result);
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(result);
-        if (bytes.Length > WorkspaceImportFile.MaxBytes)
-            return DownloadRefusal(StatusCodes.Status413PayloadTooLarge, locale,
-                "The workspace export exceeds the 16 MiB import limit and cannot be downloaded.",
-                "Eksporten av arbeidsområdet overskrider importgrensen på 16 MiB og kan ikke lastes ned.");
-        return File(bytes, "application/json", "forever-atlas-workspace.json");
-    }
-
-    // A wanted entry may have been added after the roster or catalog was read. Check the actual file, not a fresh read.
-    static bool HasWantedItemReferences(WorkspaceExport document)
-    {
-        if (document.WantedItems is not { Length: > 0 } wanted) return true;
-        var catalogIds = document.AccountExports.SelectMany(account => account.Items ?? []).Select(item => item.ItemId).ToHashSet();
-        var characters = document.AccountExports.SelectMany(account => account.Characters
-            .Select(character => (account.AccountAlias, character.SourceCharacterKey))).ToHashSet();
-        var ownerIds = (document.CharacterIdentities ?? []).Where(owner => characters.Contains((owner.AccountAlias, owner.CharacterKey)))
-            .Select(owner => owner.CharacterId).ToHashSet();
-        return wanted.All(item => catalogIds.Contains(item.ItemId) && ownerIds.Contains(item.OwnerId));
-    }
-
-    static ContentResult DownloadRefusal(int status, string? locale, string english, string norwegian) => new()
-    {
-        StatusCode = status,
-        ContentType = "text/plain; charset=utf-8",
-        Content = locale == "nb" ? norwegian : english
-    };
-
-    async Task<ExportOverLimit[]> OverLimitAsync(Guid workspaceId, CancellationToken cancellationToken)
+    internal async Task<ExportOverLimit[]> OverLimitAsync(Guid workspaceId, CancellationToken cancellationToken)
     {
         WorkspaceId id = workspaceId;
         var keep = (await readModels.GetInstanceById<SellPreferences>(SellPreferencesId.For(id).Value))?.KeepItemIds.Length ?? 0;
@@ -260,11 +303,6 @@ public class WorkspaceExportController(
                 .Select(item => new WantedItemExport(item.OwnerId.Value, item.ItemId, item.TargetCopper, item.Note))]
             : null;
     }
-
-    bool IsLoopbackRequest() => IsLocalHost(Request.Host.Host) && HttpContext.Connection.RemoteIpAddress is { } client &&
-        (IPAddress.IsLoopback(client) || (client.IsIPv4MappedToIPv6 && IPAddress.IsLoopback(client.MapToIPv4())));
-
-    static bool IsLocalHost(string host) => host.Equals("localhost", StringComparison.OrdinalIgnoreCase) || host is "127.0.0.1" or "[::1]" or "::1";
 
     AccountExport ExportAccount(AccountAlias alias, CharacterDetail[] characters, ItemInfoObservation[]? items = null,
         SupplementalCharacterSections? supplemental = null) =>
@@ -310,22 +348,17 @@ public class WorkspaceExportController(
 
     static ExportedInventory? Bag(InventorySection? section) => section is null ? null :
         new(section.Completeness, section.ObservedAt, section.Items);
+}
 
-    // Arc's existing account contract reads string enums case-insensitively. Portable v1 requires lowercase literal values.
-    static void UseCanonicalCompleteness(JsonNode node)
-    {
-        if (node is JsonObject obj)
-        {
-            if (obj["completeness"] is JsonValue value && value.TryGetValue<string>(out var text))
-                obj["completeness"] = text.ToLowerInvariant();
-            foreach (var child in obj.Select(pair => pair.Value).Where(child => child is not null))
-                UseCanonicalCompleteness(child!);
-        }
-        else if (node is JsonArray array)
-        {
-            foreach (var child in array.Where(child => child is not null)) UseCanonicalCompleteness(child!);
-        }
-    }
+/// <summary>
+/// What reading a workspace found. The sections are never cut to fit: a section over an import's limit is named, and
+/// the caller decides what that means. A download refuses; a merge compares against the workspace as it is.
+/// </summary>
+/// <param name="Export">The workspace's sections, or null when the workspace is not there.</param>
+/// <param name="OverLimit">Sections found to hold more than an import accepts.</param>
+internal sealed record WorkspaceExportRead(WorkspaceExport? Export, ExportOverLimit[] OverLimit)
+{
+    public static readonly WorkspaceExportRead NotThere = new(null, []);
 }
 
 /// <summary>A section the workspace holds more of than an import accepts.</summary>

@@ -2,7 +2,8 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { ChangeEvent, useId, useLayoutEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, FormControlLabel, Radio, RadioGroup, Stack, TextField, Typography } from '@mui/material';
+import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
 import type { ICommandResult } from '@cratis/arc/commands';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
@@ -10,6 +11,8 @@ import { workspacesText } from '../../workspacesText';
 import { PreviewWorkspaceImport } from './Previewing/Previewing';
 import { ImportWorkspace } from './Importing/Importing';
 import { WorkspaceImportState } from './WorkspaceImportState';
+import { PreviewWorkspaceMerge } from './MergePreviewing/MergePreviewing';
+import { MergePreview, WorkspaceMergeReview } from './WorkspaceMergeReview';
 
 /** The largest file the server accepts; checked here first so a large file is never sent. */
 const maxBytes = 16 * 1024 * 1024;
@@ -24,6 +27,8 @@ interface Preview {
 }
 
 type Review = { content: string; preview: Preview };
+type MergeReview = { content: string; preview: MergePreview };
+type Mode = 'new' | 'merge';
 
 const serverMessage = (outcome: Pick<ICommandResult, 'isValid' | 'validationResults'>, fallback: string) =>
     (!outcome.isValid && outcome.validationResults.map(result => result.message).filter(Boolean).join(' ')) || fallback;
@@ -31,15 +36,24 @@ const serverMessage = (outcome: Pick<ICommandResult, 'isValid' | 'validationResu
 export interface WorkspaceImportProps {
     /** Called with the new workspace once the import is recorded, to navigate to it. */
     onImported: (workspaceId: string) => void;
+    /** The open workspace, which a file can be merged into (ADR 0161). Without one, only a new workspace is offered. */
+    workspace?: { id: Guid; name: string };
 }
 
-/** Import a workspace export file into a new workspace: choose a file, review what it holds, then confirm (ADR 0136). */
-export const WorkspaceImport = ({ onImported }: WorkspaceImportProps) => {
+/**
+ * Import a workspace export file: choose where it goes and a file, review what it holds, then confirm. A new workspace
+ * takes the whole file (ADR 0136); the open workspace takes the sections chosen in the review (ADR 0161).
+ */
+export const WorkspaceImport = ({ onImported, workspace }: WorkspaceImportProps) => {
     const { importing: text } = useTranslation(workspacesText);
     const format = useMessageFormat();
     const [previewCommand] = PreviewWorkspaceImport.use();
     const [importCommand] = ImportWorkspace.use();
+    const [mergePreviewCommand] = PreviewWorkspaceMerge.use();
+    const [chosenMode, setMode] = useState<Mode>('new');
+    const mode: Mode = workspace ? chosenMode : 'new';
     const [review, setReview] = useState<Review>();
+    const [mergeReview, setMergeReview] = useState<MergeReview>();
     const [name, setName] = useState('');
     const [busy, setBusy] = useState<'reading' | 'importing'>();
     const [error, setError] = useState<string>();
@@ -57,6 +71,7 @@ export const WorkspaceImport = ({ onImported }: WorkspaceImportProps) => {
         if (!file || busy) return;
 
         setReview(undefined);
+        setMergeReview(undefined);
         setError(undefined);
         if (file.size > maxBytes) {
             setError(text.tooLarge);
@@ -68,6 +83,16 @@ export const WorkspaceImport = ({ onImported }: WorkspaceImportProps) => {
         try {
             const content = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
             if (!mounted.current) return;
+            if (mode === 'merge' && workspace) {
+                failure = text.merging.refused;
+                mergePreviewCommand.workspaceId = workspace.id;
+                mergePreviewCommand.content = content;
+                const compared = await mergePreviewCommand.execute();
+                if (!mounted.current) return;
+                if (!compared.isSuccess || !compared.response) setError(serverMessage(compared, failure));
+                else setMergeReview({ content, preview: compared.response as unknown as MergePreview });
+                return;
+            }
             failure = text.refused;
             previewCommand.content = content;
             const outcome = await previewCommand.execute();
@@ -115,6 +140,26 @@ export const WorkspaceImport = ({ onImported }: WorkspaceImportProps) => {
     return (
         <Stack spacing={1.5} alignItems='flex-start'>
             <Typography color='text.secondary'>{text.intro}</Typography>
+            {workspace && (
+                <RadioGroup
+                    aria-label={text.mode.label}
+                    value={mode}
+                    onChange={event => {
+                        setMode(event.target.value as Mode);
+                        setReview(undefined);
+                        setMergeReview(undefined);
+                        setError(undefined);
+                    }}
+                >
+                    <FormControlLabel value='new' control={<Radio size='small' />} label={text.mode.newWorkspace} disabled={busy !== undefined} />
+                    <FormControlLabel
+                        value='merge'
+                        control={<Radio size='small' />}
+                        label={format.fill(text.mode.thisWorkspace, { name: workspace.name })}
+                        disabled={busy !== undefined}
+                    />
+                </RadioGroup>
+            )}
             <Box>
                 <input id={inputId} type='file' accept='.json,application/json' hidden onChange={onFile} />
                 <Button variant='outlined' component='label' htmlFor={inputId} disabled={busy !== undefined}>
@@ -122,6 +167,14 @@ export const WorkspaceImport = ({ onImported }: WorkspaceImportProps) => {
                 </Button>
             </Box>
             {error && <Alert severity='error' role='alert'>{error}</Alert>}
+            {mergeReview && workspace && (
+                <WorkspaceMergeReview
+                    workspace={workspace}
+                    content={mergeReview.content}
+                    preview={mergeReview.preview}
+                    onClose={() => setMergeReview(undefined)}
+                />
+            )}
             {preview && (
                 <Stack spacing={1} alignItems='flex-start' component='section' aria-label={text.previewTitle}>
                     <Typography variant='subtitle1' component='h3'>{text.previewTitle}</Typography>
