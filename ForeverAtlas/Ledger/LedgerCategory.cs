@@ -16,5 +16,6 @@ public enum LedgerCategory
     Travel = 11,
     Mail = 12,
     Ammo = 13,
-    Deposits = 14
+    Deposits = 14,
+    Gdkp = 15
 }

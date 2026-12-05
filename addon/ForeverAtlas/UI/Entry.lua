@@ -9,6 +9,7 @@ local staleSections = {
     { id = "mail", action = "mail" },
     { id = "auctionMail", category = "mail", capability = "auctionInvoices", action = "mail" },
     { id = "equipment" },
+    { id = "repairQuote", action = "repairQuote" },
     { id = "money" },
     { id = "currencies" },
     { id = "professions", action = "professions" },

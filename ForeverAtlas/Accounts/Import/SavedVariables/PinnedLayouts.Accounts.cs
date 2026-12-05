@@ -39,7 +39,7 @@ static partial class PinnedLayouts
             }, optional: true);
             root.Field("characters").Rows(character => character.Table(row => Fields(row, ["name"], ["observedAt"])), "string");
         });
-        // The reader determines which character sections (including recipes) are supported and whether a malformed field is fatal.
+        // The reader owns optional sections and fields (including repair quotes and stack vendor prices) and whether malformed data is fatal.
         if (differences.Count == 0 && ForeverAtlasSavedVariablesNormalizer.Normalize(values).Difference is { } difference)
             LayoutShape.Add(difference, differences);
     }

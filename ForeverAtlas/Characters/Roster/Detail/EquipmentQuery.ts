@@ -34,11 +34,20 @@ export class EquipmentSection {
     emptySlots?: number[];
 }
 
+export class RepairQuote {
+    @field(Date)
+    observedAt!: Date;
+    @field(Number)
+    copper!: number;
+}
+
 export class CharacterEquipment {
     @field(Guid)
     id!: Guid;
     @field(EquipmentSection)
-    equipment!: EquipmentSection;
+    equipment?: EquipmentSection;
+    @field(RepairQuote)
+    repairQuote?: RepairQuote;
 }
 
 interface EquipmentInWorkspaceParameters {

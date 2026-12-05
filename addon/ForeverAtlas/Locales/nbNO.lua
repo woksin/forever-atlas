@@ -27,16 +27,17 @@ ns.L.stale = {
     row = "%s (%s): %s",
     unknown = "mangler gyldig observasjonstidspunkt", stale = "utdatert", staleAge = "utdatert, registrert %s",
     sections = {
-        bags = "Vesker", bank = "Bank", mail = "Post", auctionMail = "Auksjonspost", equipment = "Utstyr",
+        bags = "Vesker", bank = "Bank", mail = "Post", auctionMail = "Auksjonspost", equipment = "Utstyr", repairQuote = "Reparasjonspris (ubekreftede klientdata)",
         money = "Gullbeholdning", currencies = "Valutaer", professions = "Yrker", recipes = "Oppskrifter og nedkjølingstider",
         stats = "Karakterstatistikk", talents = "Talenter", quests = "Oppdragslogg", questHistory = "Fullførte oppdrag",
         reputation = "Omdømme", lockouts = "Lockouts", auctions = "Auksjoner", worldBuffs = "Verdensforsterkninger",
-        playedTime = "Nivå og erfaring", mounts = "Riddyr", clientBuild = "Klientbygg",
+        playedTime = "Nivå og erfaring", hearth = "Bindested og hjemstein", flightMaps = "Flyrutekart", mounts = "Riddyr", clientBuild = "Klientbygg",
         legacyPoints = "Legacy-poeng", wellRested = "Well Rested", legacyChallenges = "Legacy-utfordringer", libraryBooks = "Bibliotekbøker",
     },
     actions = {
         login = "Logg inn på denne karakteren med addonen aktivert.",
         bank = "Åpne den personlige banken på denne karakteren.",
+        repairQuote = "Åpne en reparatør på denne karakteren.",
         mail = "Åpne postkassen på denne karakteren.",
         professions = "Åpne yrkesvinduene dine på denne karakteren.",
         lockouts = "Åpne raidinformasjonspanelet på denne karakteren.",
@@ -77,6 +78,9 @@ ns.L.dataBroker = {
     altRow = "%s · %s · %s · %s", workspace = "Arbeidsområde",
     open = "Klikk for å åpne Forever Atlas.",
 }
+
+ns.L.storage.sections.hearth = "Bindested og hjemstein"
+ns.L.storage.sections.flightMaps = "Flyrutekart"
 
 ns.L.tooltipAlsoOn = {
     row = "Også hos: %s %s (%s)",
@@ -228,16 +232,18 @@ ns.L.tooltipText = {
     cache = "Lagret · %s · %s · %s",
 }
 
+ns.L.storage.sections.repairQuote = "Reparasjonspris (ubekreftede klientdata)"
+
 -- Titles of the observation categories and tooltip modules shown in Settings.
 local collectionTitles = {
     identity = "Karakteridentitet (kreves for innsamling)", bags = "Vesker", bank = "Personlig bank",
-    mail = "Postvedlegg og auksjonsfakturaer", outgoingMail = "Sendt post", equipment = "Utstyr",
+    mail = "Postvedlegg og auksjonsfakturaer", outgoingMail = "Sendt post", equipment = "Utstyr", repairQuote = "Reparasjonspris (ubekreftede klientdata)",
     money = "Gullbeholdning", currencies = "Valutaer", professions = "Yrker, oppskrifter og nedkjølingstider",
     stats = "Karakterstatistikk", talents = "Talentfaner, rangeringer og poeng", quests = "Oppdragslogg og IDer for fullførte oppdrag",
     reputation = "Omdømme", lockouts = "Instans-lockouts", instanceEntries = "Instansinnganger",
     worldBuffs = "Verdensforsterkninger på karakteren ved inn- og utlogging", auctions = "Egne auksjonsoppføringer",
     items = "Gjenstandsdetaljer for observerte gjenstands-ID-er", foreverProgression = "Forever-progresjon",
-    lootLog = "Personlig byttelogg", playedTime = "Spilletid og nivåøyeblikksbilder", xpGains = "Erfaringsgevinst og tempo", deaths = "Dødslogg",
+    lootLog = "Personlig byttelogg", playedTime = "Spilletid og nivåøyeblikksbilder", xpGains = "Erfaringsgevinst og tempo", deaths = "Dødslogg", hearth = "Bindested og hjemstein", flightMaps = "Flyrutekart",
     mounts = "Innsamlede ID-er fra riddyrjournalen", clientBuild = "Klientbygg og realm", sessions = "Manuelle farmøkter",
 }
 for _, category in ipairs(ns.collectionOrder) do category[2] = collectionTitles[category[1]] or category[2] end

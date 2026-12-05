@@ -37,9 +37,22 @@ public record LedgerPeriod(long? NetCopper, IEnumerable<LedgerCategoryTotal> ByC
         return TryDate(endDate, out end) && validStart && end.DayNumber - start.DayNumber is >= 0 and <= 6;
     }
 
-    internal static IEnumerable<(DateOnly Day, LedgerLine Line)> CountedDays(IEnumerable<LedgerLine> lines, TimeZoneInfo zone, DateTimeOffset now) =>
-        lines.Where(line => LedgerMath.IsCounted(line) && line.At <= now)
-            .Select(line => (DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(line.At, zone).DateTime), line));
+    internal static IEnumerable<(DateOnly Day, LedgerLine Line)> CountedDays(IEnumerable<LedgerLine> lines, TimeZoneInfo zone, DateTimeOffset now)
+    {
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
+        foreach (var line in lines.Where(LedgerMath.IsCounted))
+        {
+            if (line.Origin == LedgerOrigin.Gdkp)
+            {
+                var raidDate = DateOnly.FromDateTime(line.At.UtcDateTime);
+                if (raidDate <= today) yield return (raidDate, line);
+            }
+            else if (line.At <= now)
+            {
+                yield return (DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(line.At, zone).DateTime), line);
+            }
+        }
+    }
 
     internal static LedgerPeriod Summarize(IEnumerable<LedgerLine> lines)
     {

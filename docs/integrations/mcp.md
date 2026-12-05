@@ -19,7 +19,7 @@ Forever Atlas has a player-facing MCP endpoint that is read-only by default. It 
 
 To revoke immediately, stop the backend. Clear the three values and restart to leave MCP off, or replace the token and expiry and restart to rotate the grant. A running backend uses the grant from startup; editing the environment of a shell does not revoke an already-running grant. Also remove the revoked token from the client. Previously fetched data may remain in the client; manage retention there. A local connector can send the returned data elsewhere, so connect only a client you trust.
 
-## Catalog v1.9
+## Catalog v1.13
 
 | Tool | Input | Result |
 | --- | --- | --- |
@@ -32,6 +32,7 @@ To revoke immediately, stop the backend. Clear the three values and restart to l
 | `get_character_currencies` | `characterId` from `list_characters`, optional `page` | Non-copper balances for one character, with source, completeness and observation time where reported. Missing balances are not zero. A foreign ID is not found. |
 | `get_mail_in_transit` | Optional `page` | Retained outgoing item mail with send times and up to 12 item rows per send. Not proof of delivery or available stock. A recipient character ID is resolved only in the granted workspace. |
 | `get_mail_routing_plan` | Optional `page` | Manual routing lines, rule problems and source bag/bank coverage, including blocked lines. Does not send mail. |
+| `get_gdkp_ledger` | Optional `page` | Player-entered payments and payouts, with separate paged `entries` and `raidWeeks` lists (up to 20 rows each). The weekly list reports paid, received and net by character region and reset date (`gdkpRegionalRaidWeek`), or in a `gdkpWeekNotPlaced` bucket when no regional rule is known. Reset days use the unverified schedule and count in the new week. Raid dates are not observed timestamps; the amounts are not observed balance changes. |
 | `get_gold_goals` | Optional `page` | Goal progress, oldest contributing gold observation and pace from realized ledger flows. Projections are arithmetic on observed history, not price forecasts. |
 | `get_played_time` | Optional `page` | Latest observed played time and leveling pace where calculable. The observation time and pace interval are returned; estimated pace is marked. |
 | `get_world_buffs` | Optional `page` | Dated character snapshots with source, completeness and up to 40 buffs per snapshot. Durations are as observed, not a live countdown. |
@@ -52,6 +53,7 @@ To revoke immediately, stop the backend. Clear the three values and restart to l
 | `get_alt_leveling_queue` | Optional `page` | Saved queue order and observed level and played time, with played and calendar ETA ranges where there are enough samples. Unsaved edits are excluded. |
 | `get_restock_gaps` | Optional `page` | Short and unknown stock against effective targets, including matching templates and personal overrides, with measured depletion ranges when supported. |
 | `get_login_route` | Optional `marketKey`, `repairThreshold` (0–100; default 25), and `page` | Ranked Today login stops, reasons, evidence ages, estimated minutes and budget fit; source failures are named separately. |
+| `list_place_notes` | Optional `page` | Player-entered place notes in the granted workspace, ordered by zone and last save within each zone. An unknown coordinate is null. Zone, note and attachment key are clipped under `untrustedText`; the tool does not return a pasteable chat command. |
 | `get_activity_yield` | Optional `periodDays` (7, 30 or 90; default 30), optional `page` | Historical ranges from realized cash and measured active time. Activities without qualifying evidence are `unknown`. |
 
 Lists use pages `0` through `99` of up to 20 rows. Follow `nextPage`; if it is null with `hasMore` true, the result hit the page cap. Today refuses workspaces above the summary cap (2,000 character observations). The backend derives the workspace from the validated local grant; tools take no workspace selector, file path, URL, query expression, or command. Search accepts only a plain term. `asOf` is the evaluation time, not when the underlying data was observed. Observation dates are returned where the read model provides them; quiet-hours policy and search-hit ages are not available. Names and free text are clipped to 80 UTF-16 code units, with control and formatting characters removed, and returned in `untrustedObservations` or `untrustedText` as data, not instructions. The backend’s MCP tool audit logs only the name, catalog version, input hash, result count, outcome and duration, not arguments, tokens, or result content. After argument validation, input hashes use HMAC-SHA256 with a private random key held only in memory for the grant. Rejected arguments have no hash. The hashes are not linkable across grants or process restarts.

@@ -20,6 +20,10 @@ Observers/Items.lua
 Observers/LootLog.lua
 Observers/Bank.lua
 Observers/Equipment.lua
+Observers/Hearth.lua
+Observers/FlightMaps.lua
+Observers/CoinMovement.lua
+Observers/RepairQuote.lua
 Observers/Money.lua
 Observers/Mail.lua
 Observers/OutgoingMail.lua

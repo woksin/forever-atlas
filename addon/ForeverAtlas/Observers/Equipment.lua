@@ -39,7 +39,8 @@ local function capture()
             if itemId then slots[#slots + 1] = equipped(slot, itemId) else complete = false end
         end
     end
-    ns.SetSection("equipment", { completeness = complete and "complete" or "partial", slots = slots, emptySlots = emptySlots })
+    ns.SetSection("equipment", { completeness = complete and "complete" or "partial", slots = slots, emptySlots = emptySlots,
+        durabilityUnverified = true })
 end
 
 ns.Capability("equipment", function() return type(GetInventoryItemID) == "function" end)

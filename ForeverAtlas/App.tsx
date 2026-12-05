@@ -28,6 +28,7 @@ import { MarketPage } from './Market/MarketPage';
 import { MarketItemPage } from './Market/MarketItemPage';
 import { MarketIndexPage } from './Market/MarketIndexPage';
 import { FarmingPage } from './Farming/FarmingPage';
+import { PlaceNotesPage } from './Farming/Places/Listing/PlaceNotesPage';
 import { LootLogPage } from './Farming/LootLog/Listing/LootLogPage';
 import { DropAttemptsPage } from './Farming/DropAttempts/Tracking/DropAttemptsPage';
 import { GuidePage } from './Guide/GuidePage';
@@ -79,6 +80,7 @@ function App() {
                         <Route path='/settings/storage' element={<StoragePage />} />
                         <Route path='/settings/accessibility' element={<AccessibilitySettingsPage />} />
                         <Route path='/farming' element={<FarmingPage />} />
+                        <Route path='/farming/places' element={<PlaceNotesPage />} />
                         <Route path='/farming/loot-log' element={<LootLogPage />} />
                         <Route path='/farming/drop-attempts' element={<DropAttemptsPage />} />
                         <Route path='/agenda' element={<AgendaPage />} />

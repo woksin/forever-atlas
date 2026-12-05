@@ -178,7 +178,10 @@ public static class ForeverAtlasSavedVariablesNormalizer
             fields.Section("outgoingMail", OutgoingMailFields.Read),
             fields.Section("currencies", CurrencyBalances),
             XpGains: fields.Section("xpGains", ExperienceFields.Read),
-            Deaths: fields.Section("deaths", DeathFields.Read));
+            Deaths: fields.Section("deaths", DeathFields.Read),
+            Hearth: fields.Section("hearth", TravelFields.Hearth),
+            FlightMaps: fields.Section("flightMaps", TravelFields.FlightMaps),
+            RepairQuote: fields.Section("repairQuote", RepairQuote));
         fields.WarnAboutUnknownFields();
         return sections;
     }
@@ -241,10 +244,28 @@ public static class ForeverAtlasSavedVariablesNormalizer
         var items = fields.Array("items", item => new ObservedItem(
             item.Int32("itemId"), item.Text("location"), item.PositiveInt32("quantity"), item.OptionalBoolean("suffixFree"),
             // Absent on older addons and on clients that do not report binding: unknown, never unbound.
-            item.OptionalBoolean("bound")));
+            item.OptionalBoolean("bound"), version == 2 ? ReadVendorPrice(item) : null));
         var capacity = version == 2 ? StorageCapacityFields.Read(fields) : null;
+        if (version == 2) fields.OptionalBoolean("vendorPricesUnverified");
+        if ((observedAt is null || observedAt <= DateTimeOffset.UnixEpoch || completeness == SectionCompleteness.Unknown) && items?.Any(item => item.VendorSellCopper.HasValue) is true)
+            throw fields.Invalid("items", "vendor prices require a dated bag or bank observation");
         var inventory = new ExportedInventory(completeness, observedAt, items, Capacity: capacity);
         return inventory.HasValidCapacity(section) ? inventory : throw fields.Invalid("capacity", "must contain valid dated container observations");
+    }
+
+    static long? ReadVendorPrice(SavedVariablesFields item)
+    {
+        var copper = item.OptionalInteger("vendorSellCopper");
+        return copper is null or (>= 0 and <= ExportedRepairQuote.MaxClientCopper)
+            ? copper : throw item.Invalid("vendorSellCopper", "must be a nonnegative safe integer");
+    }
+
+    static ExportedRepairQuote? RepairQuote(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt)
+    {
+        if (fields.OptionalInt32("version") != 1 || completeness == SectionCompleteness.Unknown) return null;
+        fields.OptionalBoolean("unverified");
+        var quote = new ExportedRepairQuote(observedAt ?? throw fields.Invalid("observedAt", "must date the repairer visit"), fields.Integer("copper"));
+        return quote.IsValid() ? quote : throw fields.Invalid("copper", "must be a nonnegative safe integer on a dated repair quote");
     }
 
     // The addon reads at most 100 inbox rows and keeps at most 256 attachments, and marks anything it cut as partial.
@@ -323,6 +344,7 @@ public static class ForeverAtlasSavedVariablesNormalizer
 
     static ExportedEquipment Equipment(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt)
     {
+        fields.OptionalBoolean("durabilityUnverified");
         var section = new ExportedEquipment(completeness, observedAt, fields.Array("slots", EquipmentSlot),
             fields.Integers("emptySlots", ExportedEquipment.MaximumObservedSlots));
         return section.HasValidEmptySlots()

@@ -62,7 +62,7 @@ const agendaRow = (item: AgendaItem, character: string, presentation: Presentati
     const row: AgendaRowBase = { key: item.key, evidenceAt, stale, page: 'agenda', to: `/agenda?character=${character}` };
     switch (item.type) {
         case 'mail': return mailRow(item.at, row, presentation);
-        case 'repair': return { ...row, title: stale ? text.checkRepair : item.title };
+        case 'repair': return { ...row, title: [stale ? text.checkRepair : item.title, item.repairQuoteLabel].filter(Boolean).join(' · ') };
         case 'reminder': return state === 'due' ? { ...row, title: format.fill(text.reminder, { label: item.title }) } : undefined;
         case 'timer': return timerRow(item, row, character, presentation);
         default: return;

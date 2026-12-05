@@ -61,6 +61,10 @@ For **Mail routing**, select a source character in the companion's **Inventory �
 
 **Death log** records the player's `PLAYER_DEAD` notification, time, and reported level and zone if available. It keeps up to 128 recent records. The notification does not name a cause, and Atlas does not inspect combat data or infer one. Capture is not verified in the live Forever client.
 
+## Durability, repair quote and vendor observations
+
+With Equipment and Repair quote observation enabled, the companion can show the last per-slot durability reading and the last total quoted at a repairer you opened. Open a repairer yourself, run `/fatlas export`, and log out or reload before importing. Addon item details collection also allows Bags and Personal bank captures to include sell prices the client reports for cached items; open the bank yourself to refresh bank values. An omitted price is unknown. These are unverified client data. Nothing opens or interacts with a merchant, repairs your gear, or sells your items on your behalf.
+
 ## Quality of life
 
 Each switch under **Settings → Quality of life** is off by default. When an overlapping addon such as Postal, Leatrix Plus, Scrap or Vendor is loaded, Atlas leaves the feature off and names the addon in Settings.
@@ -77,3 +81,9 @@ See [ADR 0137](../../docs/decisions/0137-addon-qol.md) for unverified Classic cl
 By default observations are local. The addon does not use an external network, read private chat or third-party databases, store mail text or sender names, or collect credentials. Atlas only provides information for mail pickups, sales and repair; you perform the actions in the game UI. Export files contain character names, local identifiers, observed assets and any notes you entered. Keep them private and avoid adding private information to notes. Only share or import data you consent to share. Disable collection by category in Settings; this does not erase earlier snapshots. To clear this addon's local observations, use the confirmed reset in Settings, then log out or reload to let the client write the change. Enabled collection can start again immediately. Reset changes the local import identity and does not erase backups or already imported data. Back up the account and per-character Atlas SavedVariables while the game is closed before an upgrade or manual removal. Do not edit SavedVariables while the game is running.
 
 Source and issue tracker: the Forever Atlas repository. See `docs/integrations/` in the source checkout for synchronization contracts and the release checklist.
+
+### Travel observations and farm session purse movement
+
+Bind text and the hearthstone cooldown are read when the client exposes them; the addon never uses the stone. Open a flight master's map yourself to capture discovered node names for the zone you opened it from. Missing map readings are unknown, not locked paths. Clear travel observations in Settings → Data; age-based pruning uses each map's own reading time.
+
+In a manually started farm session, Atlas counts gold in and out by the single supported window open when the purse changes. Ambiguous changes go to Other. No counterpart names are captured by this observer, and window context is not proof of the reason for a change. The companion displays the breakdown on finished-session import. These readings need live Forever verification (B-007).

@@ -58,6 +58,9 @@ public record EquipmentObserved(
     IEnumerable<EquippedItem> Slots,
     int[]? EmptySlots = null);
 
+[EventType("repair-quote-observed")]
+public record RepairQuoteObserved(ImportBatchId ImportBatchId, ExportedRepairQuote Quote);
+
 [EventType("professions-observed")]
 public record ProfessionsObserved(
     ImportBatchId ImportBatchId,

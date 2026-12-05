@@ -21,6 +21,7 @@ import { useCommandRunner } from '../../useCommandRunner';
 import { formatDuration, formatInstant, formatOptionalCopper, formatRate, formatSignedCopper, parseGoldToCopper } from '../../money';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { farmingText, type FarmingText } from '../../farmingText';
+import { CoinMovementPanel } from './CoinMovementPanel';
 import { cashKindLabels, costCategoryLabels, saleChannelLabels, valueBasisLabels } from './labels';
 import { panelPadding, scrollTableSx } from '../../../Design/responsive';
 import type { BuildMarker } from '../../../Accounts/Import/BuildMarkers/BuildMarkers';
@@ -131,6 +132,7 @@ const SessionDetail = ({ session, names, minimum }: { session: FarmSessionView; 
                     </TableBody>
                 </Table></TableContainer>
             )}
+            {session.coinMovement && <CoinMovementPanel movement={session.coinMovement} />}
             {session.cash.length > 0 && (
                 <TableContainer><Table size='small' aria-label={text.cashLabel} sx={scrollTableSx}>
                     <TableHead>

@@ -32,6 +32,7 @@ public record SellAdvice(
     public StockPosition? Stock { get; init; }
 
     internal SellProtection Protection { get; init; }
+    internal bool IsBound { get; init; }
     internal string? CacheReasonCode { get; init; }
 
     public static async Task<IEnumerable<SellAdvice>> SellOrKeep(
@@ -52,11 +53,23 @@ public record SellAdvice(
         WorkspaceId workspaceId, CharacterId? characterId, IReadModels models, TimeProvider clock, bool allowFixture) =>
         Calculate(new(workspaceId, characterId, allowFixture, IncludeStock: false), models, clock);
 
-    readonly record struct SellScope(WorkspaceId WorkspaceId, CharacterId? CharacterId, bool AllowFixture, bool IncludeStock);
+    internal static Task<IEnumerable<SellAdvice>> ForVendorCaptures(WorkspaceId workspaceId, VendorCaptureScope scope, IReadModels models, TimeProvider clock) =>
+        Calculate(new(workspaceId, null, AllowFixture: false, IncludeStock: true, Captures: scope), models, clock);
+
+    internal readonly record struct VendorCaptureScope(string? Market, int? ItemId)
+    {
+        internal bool Includes(SellStack stack) => stack.Holding.IsTransferable &&
+            (Market is null || MarketOf(stack.Character) == Market) && (ItemId is null || stack.ItemId == ItemId);
+    }
+
+    readonly record struct SellScope(WorkspaceId WorkspaceId, CharacterId? CharacterId, bool AllowFixture, bool IncludeStock, VendorCaptureScope? Captures = null)
+    {
+        internal bool Includes(SellStack stack) => (CharacterId is null || stack.Character.Id == CharacterId) && (Captures?.Includes(stack) ?? true);
+    }
 
     static async Task<IEnumerable<SellAdvice>> Calculate(SellScope scope, IReadModels models, TimeProvider clock)
     {
-        var (workspaceId, characterId, allowFixture, includeStock) = scope;
+        var (workspaceId, characterId, allowFixture, includeStock, captures) = scope;
         if (workspaceId is null || workspaceId == WorkspaceId.NotSet ||
             await models.GetInstanceById<WorkspaceContents>(workspaceId.Value) is not { IsDeleted: false } workspace) return [];
 
@@ -79,32 +92,43 @@ public record SellAdvice(
         var restock = EffectiveRestock.Apply(await RestockTemplateBook.Load(workspaceId, models), characters, profiles);
         var stacks = SellStock.Protect(snapshot, plans, raidPrep, preferences.KeepItemIds, gearSets)
             .KeepRestockTargets(restock, snapshot.Now)
-            .Where(stack => characterId is null || stack.Character.Id == characterId).ToArray();
+            .Where(scope.Includes).ToArray();
         var positions = includeStock && stacks.Length > 0
             ? (await StockBalances.Load(workspaceId, snapshot, new(preferences.KeepItemIds, restock, plans), models)).PositionsFor(stacks.Select(stack => stack.ItemId))
             : null;
-        var prices = await LoadPrices(stacks, models);
-        var fees = preferences.Fees.ToDictionary(fee => fee.Market, StringComparer.Ordinal);
-        var vendor = preferences.VendorPrices.ToDictionary(price => (price.Market, price.ItemId));
+        var prices = new PriceBook(await LoadPrices(stacks, models), preferences.Fees.ToDictionary(fee => fee.Market, StringComparer.Ordinal),
+            preferences.VendorPrices.ToDictionary(price => (price.Market, price.ItemId)));
         var threshold = preferences.Threshold with { IncludeFixture = allowFixture && preferences.Threshold.IncludeFixture };
 
         return stacks.Select(stack =>
         {
-            var market = MarketOf(stack.Character);
-            ItemPrice? quote = null;
-            SellFeeEvidence? fee = null;
-            SellVendorEvidence? vendorPrice = null;
-            if (market is not null)
+            // Compare prices for protected stock too, but keep the original protection for the capture view.
+            var priced = captures is not null ? stack with { Protection = default } : stack;
+            return SellValuation.Evaluate(priced, prices.For(stack, captures is not null), threshold, snapshot.Now) with
             {
-                prices.TryGetValue((market, stack.ItemId), out quote);
-                fees.TryGetValue(market, out fee);
-                vendor.TryGetValue((market, stack.ItemId), out vendorPrice);
-            }
-            return SellValuation.Evaluate(stack, new(market, quote, fee, vendorPrice), threshold, snapshot.Now) with
-            {
-                Stock = positions?.GetValueOrDefault(stack.ItemId)
+                Stock = positions?.GetValueOrDefault(stack.ItemId),
+                Protection = stack.Protection,
+                IsBound = stack.Bound == true
             };
         }).ToArray();
+    }
+
+    readonly record struct PriceBook(Dictionary<(string, int), ItemPrice> Quotes, Dictionary<string, SellFeeEvidence> Fees,
+        Dictionary<(string, int), SellVendorEvidence> Vendors)
+    {
+        internal SellPriceEvidence For(SellStack stack, bool capturedVendor)
+        {
+            var market = MarketOf(stack.Character);
+            var quote = market is null ? null : Quotes.GetValueOrDefault((market, stack.ItemId));
+            var fee = market is null ? null : Fees.GetValueOrDefault(market);
+            var vendor = capturedVendor ? CapturedVendor(stack, market) : market is null ? null : Vendors.GetValueOrDefault((market, stack.ItemId));
+            return new(market, quote, fee, vendor);
+        }
+
+        static SellVendorEvidence? CapturedVendor(SellStack stack, string? market) =>
+            stack is { VendorSellCopper: { } copper, Holding.ObservedAt: { } at }
+                ? new(market ?? string.Empty, stack.ItemId, copper, "client-bag-bank", at)
+                : null;
     }
 
     static async Task<Dictionary<(string, int), ItemPrice>> LoadPrices(SellStack[] stacks, IReadModels models)

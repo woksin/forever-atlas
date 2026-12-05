@@ -10,6 +10,7 @@ import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelecte
 import { LedgerLine, StatementForWorkspace } from './Statement/Statement';
 import { VoidLedgerEntry } from './Entries/Voiding/Voiding';
 import { RecordEntryForm } from './Entries/Recording/RecordEntryForm';
+import { formatRaidDate, GdkpLedgerPanel } from './Gdkp/Listing/GdkpLedgerPanel';
 import { CashDirection } from './CashDirection';
 import { LedgerOrigin } from './LedgerOrigin';
 import { LedgerLineStatus } from './LedgerLineStatus';
@@ -164,7 +165,7 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                                         <TableBody>
                                             {shownLines.map(line => (
                                                 <TableRow key={line.key}>
-                                                    <TableCell>{formatInstant(line.at, evidence.unknown, format.locale)}</TableCell>
+                                                    <TableCell>{line.origin === LedgerOrigin.gdkp ? formatRaidDate(line.at, format.locale) : formatInstant(line.at, evidence.unknown, format.locale)}</TableCell>
                                                     <TableCell>{characters.nameOf(line.characterId)}</TableCell>
                                                     <TableCell>{categoryLabels[line.category]}</TableCell>
                                                     <TableCell>{line.description ?? ''}</TableCell>
@@ -181,7 +182,7 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                                                     <TableCell>{signed(line.signedCopper, true)}</TableCell>
                                                     <TableCell>
                                                         {line.origin === LedgerOrigin.manualEntry && <VoidButton line={line} />}
-                                                        {line.status !== LedgerLineStatus.pending && <TransferButton workspaceId={workspaceId} line={line} />}
+                                                        {line.origin !== LedgerOrigin.gdkp && line.status !== LedgerLineStatus.pending && <TransferButton workspaceId={workspaceId} line={line} />}
                                                     </TableCell>
                                                 </TableRow>
                                             ))}
@@ -197,6 +198,7 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                 )}
             </QueryState>
             <JournalatorEvidencePanel statement={statement} characterId={filter.characterId} characters={characters} />
+            <GdkpLedgerPanel workspaceId={workspaceId} characters={characters} characterId={characters.options.some(option => option.id === filter.characterId) ? filter.characterId : undefined} />
             <GoldGoalsPanel workspaceId={workspaceId} characters={characters} />
             <GoldDistributionPanel workspaceId={workspaceId} />
             <GoldHistoryPanel workspaceId={workspaceId} characters={characters} />
