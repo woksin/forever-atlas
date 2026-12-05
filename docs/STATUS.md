@@ -912,3 +912,7 @@ Progression copies observed gear as WoWSims-style JSON or plain IDs; the gear-ta
 ### Workspace equipment warnings, accessibility and evidence age (B-401, B-406, B-414)
 
 Settings now stores equipment warning thresholds and evidence age limits for the selected workspace. Group run prep, equipment audit and the read-only `get_group_run_prep` MCP tool use the saved warning policy; an unset workspace can adopt its old browser value once. Accessibility settings include portable row density and status-chip icons, with independent resets for workspace preferences and browser overrides. Evidence displays retain an “Older than default” label; adjusted age limits are capped at twice their defaults. English and Norwegian Bokmål, no new fixtures. See [ADR 0253](decisions/0253-workspace-settings-thresholds-accessibility-staleness.md). Builds, tests, proxy generation, backup round trips and live MCP/browser behaviour were not verified on this track.
+
+### Loopback boundary and support ZIP (B-021 / B-025)
+
+Settings → Diagnostics previews the entry list for a local, allowlisted support ZIP. It does not include workspace records, players-met or market data. The app adds port-aware Host checks, origin validation, a strict browser session with a CSRF header, and browser security headers. The native connector uses the local-session flow; MCP retains its independent token grant and catalog version. See [ADR 0258](decisions/0258-loopback-hardening-and-support-bundle.md) for existing guards, deployment constraints and outstanding runtime checks. Not built or run.

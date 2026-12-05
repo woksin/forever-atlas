@@ -75,12 +75,8 @@ internal sealed class AdvisorBoundary(McpGrant? grant, TimeProvider clock) : IDi
         return 0;
     }
 
-    static int CheckBrowserOrigin(HttpRequest request)
-    {
-        if (HttpMethods.IsGet(request.Method) && !request.Headers.ContainsKey("Origin")) return 0;
-        return string.Equals(request.Headers.Origin.ToString(), $"{request.Scheme}://{request.Host}", StringComparison.OrdinalIgnoreCase)
-            ? 0 : StatusCodes.Status403Forbidden;
-    }
+    static int CheckBrowserOrigin(HttpRequest request) =>
+        LocalRequest.IsSameOrigin(request, requireOrigin: !HttpMethods.IsGet(request.Method)) ? 0 : StatusCodes.Status403Forbidden;
 
     static int CheckBody(HttpContext http)
     {

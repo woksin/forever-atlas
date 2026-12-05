@@ -1,0 +1,33 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+const requestHeader = 'X-Forever-Atlas-Request';
+const localOptions = { credentials: 'same-origin', redirect: 'error', referrerPolicy: 'origin' } as const;
+const appApi = /^\/(?:api|\.cratis)(?:\/|$)/i;
+
+const isLocalMutation = (url: URL, method: string) => url.origin === window.location.origin &&
+    appApi.test(url.pathname) && !['GET', 'HEAD'].includes(method.toUpperCase());
+
+const protectedFetch = (fetch: typeof window.fetch): typeof window.fetch => (input, init) => {
+    const request = input instanceof Request ? input : undefined;
+    const url = new URL(request?.url ?? String(input), window.location.href);
+    if (!isLocalMutation(url, init?.method ?? request?.method ?? 'GET')) return fetch(input, init);
+
+    const headers = new Headers(init?.headers ?? request?.headers);
+    headers.set(requestHeader, '1');
+    // The document policy is no-referrer; send only this app's origin on protected requests.
+    return fetch(input, { ...init, ...localOptions, headers });
+};
+
+/** Applies the local CSRF contract to Arc's generated transport and hand-written app API calls only. */
+export const initializeLocalSession = async (): Promise<void> => {
+    const fetch = window.fetch.bind(window);
+    window.fetch = protectedFetch(fetch);
+    try {
+        await fetch('/api/local-session', {
+            ...localOptions, headers: { [requestHeader]: '1' }, cache: 'no-store', signal: AbortSignal.timeout(5000),
+        });
+    } catch {
+        // Still render the UI so a disconnected dev backend is diagnosable. Protected routes fail closed.
+    }
+};

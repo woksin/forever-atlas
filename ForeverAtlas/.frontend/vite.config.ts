@@ -22,19 +22,24 @@ export default defineConfig({
         EmitMetadataPlugin({ tsconfigPath: fileURLToPath(new URL('./tsconfig.json', import.meta.url)) }) as PluginOption,
     ],
     server: {
+        host: 'localhost',
         port: 9000,
+        strictPort: true,
         open: true,
         proxy: {
             "/.cratis": {
                 target: 'http://localhost:5000',
+                changeOrigin: true,
                 ws: true
             },
             '/api': {
                 target: 'http://localhost:5000',
+                changeOrigin: true,
                 ws: true
             },
             '/swagger': {
                 target: 'http://localhost:5000',
+                changeOrigin: true,
                 ws: true
             }
         }

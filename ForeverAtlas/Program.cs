@@ -10,14 +10,22 @@ using ForeverAtlas.Forecasting;
 using ForeverAtlas.Advisor;
 using ForeverAtlas.Diagnostics.Crashes;
 using ForeverAtlas.Diagnostics.Crashes.Capture;
+using ForeverAtlas.Diagnostics.Bundle.Download;
+using ForeverAtlas.Diagnostics.Bundle.Logging;
+using ForeverAtlas.Security;
 using ForeverAtlas.Settings.Addons;
 using ForeverAtlas.Workspaces.Workspace.Import;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
+if (string.IsNullOrWhiteSpace(builder.Configuration["urls"])) builder.WebHost.UseUrls("http://localhost:5000");
+builder.Services.AddSingleton<LocalSession>();
+builder.Services.AddSingleton<SupportLog>();
+builder.Services.AddSingleton<ILoggerProvider>(services => services.GetRequiredService<SupportLog>());
 builder.AddServiceDefaults();
 builder.AddAdvisor();
 builder.Services.AddScoped<ForeverAtlas.Diagnostics.DiagnosticsSnapshot>();
+builder.Services.AddScoped<BundleContents>();
 builder.Services.TryAddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<CrashReportStore>();
 builder.Services.AddHostedService<CrashReportRetention>();
@@ -45,6 +53,8 @@ var app = builder.Build();
 
 app.UseMiddleware<CrashCaptureMiddleware>();
 app.UseRouting();
+app.UseWebSockets();
+app.UseMiddleware<LoopbackBoundary>();
 app.MapAdvisor();
 // Before the command endpoints, so an import request is refused before its body is read.
 app.Use(WorkspaceImportBoundary.Invoke);
@@ -52,7 +62,6 @@ app.Use(WorkspaceImportBoundary.Invoke);
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
-app.UseWebSockets();
 app.MapControllers();
 app.UseCratis();
 

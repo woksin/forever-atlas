@@ -91,7 +91,8 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_URLS: http://+:8080
-      AllowedHosts: 'localhost;127.0.0.1'
+      LocalWeb__PublishedPort: ${FA_PORT:-8080}
+      AllowedHosts: 'localhost;127.0.0.1;[::1]'
       ConnectionStrings__Cratis: Data Source=/data/state/chronicle+ForeverAtlas.db
       Storage__ChronicleDatabasePath: /data/state/chronicle.db
       ConnectionStrings__Market: Data Source=/data/state/market.db

@@ -51,6 +51,7 @@ export const DiagnosticsPage = () => {
     const preview = () => {
         setMessage(undefined);
         bundleRequest.current?.abort();
+        setBundle(undefined);
         const controller = new AbortController();
         bundleRequest.current = controller;
         buildBundle(controller.signal, attachments).then(
@@ -79,7 +80,9 @@ export const DiagnosticsPage = () => {
                 </Typography>
                 <Box sx={stackedFormSx}><Button variant='outlined' onClick={preview}>{text.bundle.preview}</Button></Box>
                 {bundle && <>
-                    <Box component='pre' role='region' aria-label={text.bundle.previewAria} tabIndex={0} sx={{ maxHeight: 400, overflow: 'auto', p: 1, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', border: 1, borderColor: 'divider', fontSize: 12 }}>{bundle.text}</Box>
+                    <Box component='ul' aria-label={text.bundle.previewAria}>
+                        {bundle.files.map(file => <li key={file}><code>{file}</code></li>)}
+                    </Box>
                     {!bundle.recorded && <Typography variant='body2'>{text.bundle.notRecorded}</Typography>}
                     <Box sx={stackedFormSx}><Button variant='contained' onClick={save}>{text.bundle.download}</Button></Box>
                 </>}
