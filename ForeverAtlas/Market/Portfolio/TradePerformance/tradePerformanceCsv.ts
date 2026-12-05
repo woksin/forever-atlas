@@ -4,7 +4,7 @@ const csvCell = (value: string | number | null | undefined): string => {
     if (value == null) return '';
     if (typeof value === 'number') return String(value);
     // Imported item names are untrusted. Quoting alone does not stop spreadsheet formulas.
-    const safe = /^(?:\s*[=+\-@＝＋－＠]|[\t\r\n])/.test(value) ? `'${value}` : value;
+    const safe = /^\s*[=+\-@＝＋－＠\t\r\n]/.test(value) ? `'${value}` : value;
     return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 };
 

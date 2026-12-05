@@ -78,7 +78,7 @@ public static class RaidReadinessRules
         foreach (var id in plan.Characters)
         {
             var facts = await CharacterFacts.Load(id, rm);
-            characters.Add(facts is null
+            characters.Add(facts is null || facts.Character.WorkspaceId != plan.WorkspaceId
                 ? new(id, CharacterName.Unknown, false, false, null, ReadinessState.Unknown, 0, 0, 0, [])
                 : For(plan, facts));
         }
