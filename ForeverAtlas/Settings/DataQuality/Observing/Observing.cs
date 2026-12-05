@@ -81,6 +81,7 @@ public record CharacterQualityEvidence(
             new("mail", character.Mail?.Completeness, character.Mail?.ObservedAt),
             new("auctions", character.Auctions?.Completeness, character.Auctions?.ObservedAt),
             new("equipment", character.Equipment?.Completeness, character.Equipment?.ObservedAt),
+            new("repairQuote", character.RepairQuote is null ? null : SectionCompleteness.Complete, character.RepairQuote?.ObservedAt),
             new("professions", character.Professions?.Completeness, character.Professions?.ObservedAt),
             new("lockouts", lockouts?.Completeness, lockouts?.ObservedAt),
             new("quests", quests?.Completeness, quests?.ActiveObservedAt),

@@ -27,7 +27,7 @@ ns.L.stale = {
     row = "%s (%s): %s",
     unknown = "mangler gyldig observasjonstidspunkt", stale = "utdatert", staleAge = "utdatert, registrert %s",
     sections = {
-        bags = "Vesker", bank = "Bank", mail = "Post", auctionMail = "Auksjonspost", equipment = "Utstyr",
+        bags = "Vesker", bank = "Bank", mail = "Post", auctionMail = "Auksjonspost", equipment = "Utstyr", repairQuote = "Reparasjonspris (ubekreftede klientdata)",
         money = "Gullbeholdning", currencies = "Valutaer", professions = "Yrker", recipes = "Oppskrifter og nedkjølingstider",
         stats = "Karakterstatistikk", talents = "Talenter", quests = "Oppdragslogg", questHistory = "Fullførte oppdrag",
         reputation = "Omdømme", lockouts = "Lockouts", auctions = "Auksjoner", worldBuffs = "Verdensforsterkninger",
@@ -37,6 +37,7 @@ ns.L.stale = {
     actions = {
         login = "Logg inn på denne karakteren med addonen aktivert.",
         bank = "Åpne den personlige banken på denne karakteren.",
+        repairQuote = "Åpne en reparatør på denne karakteren.",
         mail = "Åpne postkassen på denne karakteren.",
         professions = "Åpne yrkesvinduene dine på denne karakteren.",
         lockouts = "Åpne raidinformasjonspanelet på denne karakteren.",
@@ -226,10 +227,12 @@ ns.L.tooltipText = {
     cache = "Lagret · %s · %s · %s",
 }
 
+ns.L.storage.sections.repairQuote = "Reparasjonspris (ubekreftede klientdata)"
+
 -- Titles of the observation categories and tooltip modules shown in Settings.
 local collectionTitles = {
     identity = "Karakteridentitet (kreves for innsamling)", bags = "Vesker", bank = "Personlig bank",
-    mail = "Postvedlegg og auksjonsfakturaer", outgoingMail = "Sendt post", equipment = "Utstyr",
+    mail = "Postvedlegg og auksjonsfakturaer", outgoingMail = "Sendt post", equipment = "Utstyr", repairQuote = "Reparasjonspris (ubekreftede klientdata)",
     money = "Gullbeholdning", currencies = "Valutaer", professions = "Yrker, oppskrifter og nedkjølingstider",
     stats = "Karakterstatistikk", talents = "Talentfaner, rangeringer og poeng", quests = "Oppdragslogg og IDer for fullførte oppdrag",
     reputation = "Omdømme", lockouts = "Instans-lockouts", instanceEntries = "Instansinnganger",

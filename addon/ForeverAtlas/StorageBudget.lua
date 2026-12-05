@@ -49,7 +49,7 @@ local function mapCount(rows)
 end
 
 local sectionOrder = {
-    "bags", "bank", "equipment", "money", "currencies", "stats", "talents", "professions", "recipes", "mail", "outgoingMail",
+    "bags", "bank", "equipment", "repairQuote", "money", "currencies", "stats", "talents", "professions", "recipes", "mail", "outgoingMail",
     "auctionMail", "auctions", "lockouts", "worldBuffs", "instanceEntries", "playedTime", "quests", "reputation",
     "foreverProgression", "mounts", "clientBuild",
 }
@@ -171,7 +171,7 @@ local function removeSection(name, section, cutoff, now)
         replacement.snapshots = {} -- Keep the per-character high-water mark even after clearing all rows.
         return true, replacement
     end
-    if (name == "playedTime" or name == "instanceEntries" or name == "foreverProgression" or name == "outgoingMail") and section.version ~= 1 then return false end
+    if (name == "playedTime" or name == "instanceEntries" or name == "foreverProgression" or name == "outgoingMail" or name == "repairQuote") and section.version ~= 1 then return false end
     if name == "recipes" and section.version ~= nil and section.version ~= 1 and section.version ~= 2 then return false end
     if name == "auctionMail" then
         if section.version and section.version ~= 1 and section.version ~= 2 then return false end

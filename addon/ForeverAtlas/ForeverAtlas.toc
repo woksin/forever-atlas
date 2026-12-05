@@ -20,6 +20,7 @@ Observers/Items.lua
 Observers/LootLog.lua
 Observers/Bank.lua
 Observers/Equipment.lua
+Observers/RepairQuote.lua
 Observers/Money.lua
 Observers/Mail.lua
 Observers/OutgoingMail.lua

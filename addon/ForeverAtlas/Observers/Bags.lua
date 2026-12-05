@@ -77,6 +77,21 @@ function ns.ReadContainers(primary, first, last, location, observeCapacity)
     local items, containers, slotsLeft = {}, {}, maxSlots
     local linkApi = ns.Api(C_Container, "GetContainerItemLink", GetContainerItemLink)
     local freeApi = observeCapacity and ns.Api(C_Container, "GetContainerNumFreeSlots", GetContainerNumFreeSlots)
+    local priceAPI = observeCapacity and ns.Enabled("items") and ns.Api(C_Item, "GetItemInfo", GetItemInfo)
+    local isCached = priceAPI and ns.Api(C_Item, "IsItemDataCachedByID", nil)
+    local prices = {}
+    local function sellPrice(link, id)
+        if not priceAPI then return end
+        local key = ns.LinkID(link, "item") == id and link or id
+        if prices[key] == nil then
+            prices[key] = false
+            if not isCached or ns.Read(isCached, "boolean", id) == true then
+                local ok, _, _, _, _, _, _, _, _, _, _, sell = ns.Call(priceAPI, key)
+                prices[key] = (ok and ns.Integer(sell, 0, 9007199254740991)) or false
+            end
+        end
+        return prices[key] or nil
+    end
     local complete = first ~= nil and last ~= nil
     local isBank = location == "bank"
     local main, low, high = isBank and -1 or 0, isBank and 5 or 1, isBank and 11 or 4
@@ -95,7 +110,7 @@ function ns.ReadContainers(primary, first, last, location, observeCapacity)
             if itemId and quantity then
                 link = ns.Value(link, "string") or ns.Read(linkApi, "string", bag, slot)
                 items[#items + 1] = { itemId = itemId, quantity = quantity, location = string.format("%s:%d:%d", location, bag, slot),
-                    suffixFree = ns.ItemLinkSuffixFree(link, itemId), bound = bound }
+                    suffixFree = ns.ItemLinkSuffixFree(link, itemId), bound = bound, vendorSellCopper = sellPrice(link, itemId) }
             elseif empty then
                 if free ~= nil then free = free + 1 end
             else
@@ -124,6 +139,7 @@ function ns.ReadContainers(primary, first, last, location, observeCapacity)
     local section = { completeness = complete and "complete" or "partial", items = items }
     if observeCapacity then
         section.version = 2
+        if priceAPI then section.vendorPricesUnverified = true end
         if #containers > 0 then section.capacity = { complete = capacityComplete, containers = containers } end
     end
     return section

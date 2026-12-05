@@ -103,16 +103,17 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
                     character.RuleFor(value => value.Name).NotNull();
                     character.RuleFor(value => value.Sections).NotNull().ChildRules(sections =>
                     {
-                        sections.RuleFor(value => value.Bags).Must(ValidInventory)
+                        sections.RuleFor(value => value.Bags).Must(ValidInventory).Must(ValidVendorPrices)
                             .Must(section => section?.HasValidCapacity(InventoryContainer.Bags) ?? true);
-                        sections.RuleFor(value => value.Bank).Must(ValidInventory)
+                        sections.RuleFor(value => value.Bank).Must(ValidInventory).Must(ValidVendorPrices)
                             .Must(section => section?.HasValidCapacity(InventoryContainer.Bank) ?? true);
                         sections.RuleFor(value => value.Mail).Must(ValidInventory)
-                            .Must(section => section?.Capacity is null);
+                            .Must(section => section?.Capacity is null && section?.Items?.Any(item => item?.VendorSellCopper is not null) is not true);
                         sections.RuleFor(value => value.Mail).Must(ValidMailExpiries);
                         sections.RuleFor(value => value.Auctions).Must(ValidAuctions);
                         sections.RuleFor(value => value.AuctionMail).Must(ValidAuctionMail);
                         sections.RuleFor(value => value.Equipment).Must(ValidEquipment);
+                        sections.RuleFor(value => value.RepairQuote).Must(quote => quote is null || quote.IsValid());
                         sections.RuleFor(value => value.Professions).Must(ValidProfessions);
                         sections.RuleFor(value => value.Recipes).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.Lockouts).Must(ValidLockouts);
@@ -155,6 +156,10 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
     static bool ValidInventory(ExportedInventory? section) => section is null ||
         (ValidObservation(section.Completeness, section.ObservedAt) && WithinSectionLimit(section.Items) &&
             (section.Items is null || section.Items.All(item => item is { Quantity: >= 0 })));
+
+    static bool ValidVendorPrices(ExportedInventory? section) => section?.Items is null || section.Items.All(item =>
+        item?.VendorSellCopper is null || (item.VendorSellCopper is >= 0 and <= ExportedRepairQuote.MaxClientCopper &&
+            section.ObservedAt > DateTimeOffset.UnixEpoch && section.Completeness is SectionCompleteness.Complete or SectionCompleteness.Partial));
 
     static bool ValidMailExpiries(ExportedInventory? section) => section?.Mails is null ||
         (section.Mails.Take(MailExpiry.MaximumRows + 1).Count() <= MailExpiry.MaximumRows &&
