@@ -4,9 +4,14 @@
 import { useState } from 'react';
 import { Alert, Button, Stack } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
+import { useTranslation } from '@cratis/arc.react';
+import { useMessageFormat } from '../../../Localization/useMessageFormat';
+import { notificationsText } from '../../notificationsText';
 import { AcknowledgeAlert } from './Acknowledging';
 
 export const AcknowledgeAlertButton = ({ workspaceId, alertId, title }: { workspaceId: Guid; alertId: Guid; title: string }) => {
+    const { acknowledge: text } = useTranslation(notificationsText);
+    const format = useMessageFormat();
     const [command] = AcknowledgeAlert.use();
     const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle');
     const acknowledge = async () => {
@@ -22,10 +27,10 @@ export const AcknowledgeAlertButton = ({ workspaceId, alertId, title }: { worksp
 
     return (
         <Stack alignItems='start' gap={1}>
-            <Button variant='outlined' size='small' aria-label={`Acknowledge ${title}`} disabled={state === 'saving' || state === 'saved'} onClick={acknowledge}>
-                {state === 'saving' ? 'Acknowledging…' : state === 'saved' ? 'Acknowledged' : 'Acknowledge'}
+            <Button variant='outlined' size='small' aria-label={format.fill(text.ariaLabel, { title })} disabled={state === 'saving' || state === 'saved'} onClick={acknowledge}>
+                {state === 'saving' ? text.saving : state === 'saved' ? text.saved : text.idle}
             </Button>
-            {state === 'failed' && <Alert severity='error'>Could not acknowledge this alert. Try again.</Alert>}
+            {state === 'failed' && <Alert severity='error'>{text.failed}</Alert>}
         </Stack>
     );
 };
