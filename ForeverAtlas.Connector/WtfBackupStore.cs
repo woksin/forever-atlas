@@ -18,6 +18,7 @@ internal sealed class WtfBackupStore(string vault)
     const int MaxVaultEntries = 256;
     const string TimestampFormat = "yyyyMMdd'T'HHmmssfffffff'Z'";
     const string ManifestName = "manifest.json";
+    const string RestoreMarkerPrefix = ".restore-incomplete-";
     static readonly JsonSerializerOptions ManifestJson = new(ConnectorSettings.Json)
     {
         RespectRequiredConstructorParameters = true,
@@ -31,6 +32,14 @@ internal sealed class WtfBackupStore(string vault)
         WtfBackupPaths.ExistingFile(path);
         return new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
     }
+
+    internal void MarkRestoreIncomplete(string safetyId)
+    {
+        using var marker = new FileStream(RestoreMarkerPath(safetyId), FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        marker.Flush(flushToDisk: true);
+    }
+
+    internal void ClearRestoreMarker(string safetyId) => File.Delete(RestoreMarkerPath(safetyId));
 
     internal async Task<WtfBackupManifest> Create(WtfBackupPaths source, IEnumerable<string> paths, bool safety, CancellationToken cancellationToken)
     {
@@ -140,6 +149,7 @@ internal sealed class WtfBackupStore(string vault)
         LocalFiles.VerifyNoLinks(vault);
         var roots = Directory.EnumerateFileSystemEntries(vault).Take(MaxVaultEntries + 1).ToArray();
         if (roots.Length > MaxVaultEntries) throw new WtfBackupException("The backup directory has too many entries.");
+        var names = roots.Select(Path.GetFileName).ToHashSet(WtfBackupPaths.Names);
         var matching = new List<(string Id, int Count)>();
         foreach (var path in roots)
         {
@@ -147,6 +157,7 @@ internal sealed class WtfBackupStore(string vault)
             var id = Path.GetFileName(path);
             if (id == latest.Id || id == protectedId || !IsId(id)) continue;
             var manifest = await Load(id, cancellationToken);
+            if (manifest.Safety && names.Contains(RestoreMarkerPrefix + id)) continue;
             if (manifest.Scope == latest.Scope && manifest.Safety == latest.Safety) matching.Add((id, manifest.Files.Length));
         }
         return matching;
@@ -175,6 +186,12 @@ internal sealed class WtfBackupStore(string vault)
                 !IsHash(file.Sha256) || !names.Add(file.Path.Normalize()) || (total += file.Size) > MaxBytes)
                 throw new WtfBackupException("The manifest contains an unsupported, duplicate or oversized WTF file entry.");
         }
+    }
+
+    string RestoreMarkerPath(string safetyId)
+    {
+        if (!IsId(safetyId)) throw new WtfBackupException("Expected a valid safety backup ID.");
+        return LocalFiles.Confined(vault, RestoreMarkerPrefix + safetyId);
     }
 
     string BackupDirectory(string id)

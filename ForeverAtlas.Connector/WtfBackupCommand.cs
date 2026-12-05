@@ -78,8 +78,10 @@ internal static class WtfBackupCommand
         var safety = await store.Create(paths, files.Keys, safety: true, cancellationToken);
         await store.Verify(safety, select: null, cancellationToken);
         Console.WriteLine($"Safety backup {safety.Id} created ({safety.Files.Length} previous files).");
+        store.MarkRestoreIncomplete(safety.Id);
         await RestoreFiles(paths, files, safety, cancellationToken);
         Console.WriteLine($"Restored {files.Count} files from backup {manifest.Id}.");
+        store.ClearRestoreMarker(safety.Id);
         await store.Prune(safety, keep, protectedId: manifest.Safety ? manifest.Id : null, cancellationToken);
     }
 
