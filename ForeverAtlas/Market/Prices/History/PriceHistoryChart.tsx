@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useMemo, useState } from 'react';
+import { useTranslation } from '@cratis/arc.react';
 import { Box, ToggleButton, ToggleButtonGroup, Typography, useTheme } from '@mui/material';
 import { HistoryPoint } from './History';
 import { ChartRange } from './ChartRange';
@@ -9,6 +10,9 @@ import { usePricesLabels } from '../usePricesLabels';
 import type { BuildMarker } from '../../../Accounts/Import/BuildMarkers/BuildMarkers';
 import { BuildMarkerLines } from '../../../Accounts/Import/BuildMarkers/BuildMarkerLines';
 import { BuildMarkerNotes } from '../../../Accounts/Import/BuildMarkers/BuildMarkerNotes';
+import { ChartAlternative } from '../../../Design/ChartAlternative';
+import { chartText } from '../../../Design/chartText';
+import { summarizeSeries } from '../../../Design/chartSummary';
 
 export interface PriceHistoryChartProps {
     points: HistoryPoint[];
@@ -61,6 +65,7 @@ export const PriceHistoryChart = ({ points, isFixture, markers }: PriceHistoryCh
     const theme = useTheme();
     const { text, format, price: formatPrice, dateTime: formatDateTime } = usePricesLabels();
     const [range, setRange] = useState(ChartRange.Week);
+    const alternative = useTranslation(chartText);
 
     const model = useMemo(() => {
         const all = points.map(point => ({ time: new Date(point.observedAt).getTime(), ask: point.minAskCopper ?? undefined, mid: point.medianAskCopper ?? undefined }))
@@ -99,6 +104,16 @@ export const PriceHistoryChart = ({ points, isFixture, markers }: PriceHistoryCh
         };
     }, [points, range]);
 
+    const summary = model ? summarizeSeries({
+        samples: model.visible.map(point => ({ at: point.time, value: point.ask })), text: alternative, formatValue: formatPrice,
+        formatTime: time => formatDateTime(new Date(time)), locale: format.locale,
+    }) : alternative.noData;
+    const tableRows = model ? model.visible.map(point => [
+        formatDateTime(new Date(point.time)),
+        point.ask === undefined ? text.chart.nothingListed : formatPrice(point.ask),
+        point.mid === undefined ? alternative.notPublished : formatPrice(point.mid),
+    ]) : [];
+
     const askColor = theme.palette.primary.main;
     const midColor = theme.palette.text.secondary;
 
@@ -121,7 +136,7 @@ export const PriceHistoryChart = ({ points, isFixture, markers }: PriceHistoryCh
                 </Box>
             </Box>
             {!model ? <Typography color='text.secondary'>{text.chart.noHistory}</Typography> : (
-                <>
+                <ChartAlternative label={`${text.chart.minimumAsk} / ${text.chart.snapshotMedian}`} summary={summary} columns={[alternative.time, text.chart.minimumAsk, text.chart.snapshotMedian]} rows={tableRows}>
                     <Box component='svg' viewBox={`0 0 ${width} ${height}`} role='img'
                         aria-label={model.empty
                             ? text.chart.ariaEmpty
@@ -159,7 +174,7 @@ export const PriceHistoryChart = ({ points, isFixture, markers }: PriceHistoryCh
                         {isFixture ? text.chart.fixtureNote : ''}
                     </Typography>
                     <BuildMarkerNotes markers={markers} from={model.start} through={model.end} />
-                </>
+                </ChartAlternative>
             )}
         </Box>
     );
