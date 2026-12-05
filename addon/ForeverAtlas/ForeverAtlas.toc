@@ -27,6 +27,7 @@ Observers/Professions.lua
 Observers/Reputation.lua
 Observers/Lockouts.lua
 Observers/InstanceEntries.lua
+Observers/PlayedTime.lua
 Observers/Quests.lua
 Observers/ForeverProgression.lua
 Observers/Mounts.lua

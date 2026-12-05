@@ -138,7 +138,7 @@ The talent observer uses the Classic tab and talent APIs on login or supported t
 
 | Optional root field | Meaning |
 | --- | --- |
-| `capabilities` | Boolean flags for detected client entry points (`identity`, `playerGUID`, `region`, `clientBuild`, `secretValues`, `containers`, `bank`, `equipment`, `money`, `currencies`, `mail`, `auctionInvoices`, `auctions`, `professions`, `recipes`, `recipeCooldowns`, `reputation`, `lockouts`, `quests`, `questHistory`, `mounts`, `stats`, `talents`, `items`, `lootLog`). An available API may still return no data or a secret value. Flags reflect the current client's API checks, not the provenance of every historical character. |
+| `capabilities` | Boolean flags for detected client entry points (`identity`, `playerGUID`, `region`, `clientBuild`, `secretValues`, `containers`, `bank`, `equipment`, `money`, `currencies`, `mail`, `auctionInvoices`, `auctions`, `professions`, `recipes`, `recipeCooldowns`, `reputation`, `lockouts`, `quests`, `questHistory`, `mounts`, `stats`, `talents`, `items`, `lootLog`, `playedTime`, `requestTimePlayed`). An available API may still return no data or a secret value. Flags reflect the current client's API checks, not the provenance of every historical character. |
 | `journalSequence` / `journal` | Increasing device-local sequence and up to 120 recent records `{ sequence, kind, category, at, characterKey? }`. Journal kinds are `character`, `observation`, `session-running`, `session-paused`, and `session-ended`. Journal rows are markers, not replayable game events. If consumed, use device ID plus sequence as the record identity. |
 | `sessions` / `activeSession` | Up to 30 ended sessions and at most one active or paused session. Rows contain `{ id, characterKey, startedAt, endedAt?, elapsedSeconds, runningSince?, rawCopper?, manualCostCopper?, note?, loot, lootObserved?, lootTruncated?, lootGap?, moneyGap? }`. `loot` is capped at 64 item rows `{ itemId, quantity }`; gains come from comparable full bag snapshots and may include transfers and purchases. `rawCopper` is signed observed net purse movement, not loot income or profit. Explicit costs are separate, not automatically subtracted. Local notes are user-entered, at most 180 plain bytes. Offline and paused intervals are excluded. |
 | `items` | Account-wide optional item details: `{ version = 3, byId = { [itemId] = observation }, suffixStatsSkipped? }`. Readers also accept version 2. See below. |
@@ -160,6 +160,22 @@ New Atlas data is bounded before export (200 character keys and a conservative 1
 | `enteredAtServer`, `enteredAtUtc` | Independent readings of `GetServerTime()` and `time()`, in Unix seconds. At least one must be present; no substitution is included in the SavedVariables record. The app normalizes the instants and prefers the server reading for its estimate. |
 
 The addon samples world/zone transitions into party and raid instances. The first sample establishes a baseline, so a login or reload inside an instance is not counted as a fresh entry. Re-entry may count; rapid or unobserved transitions may be missed. Collection uses the normal addon settings and export generation path. Unsupported section versions fail preview rather than being reinterpreted. No live Forever client capture or game limit is verified. See [ADR 0103](../decisions/0103-instance-entry-import-and-estimates.md).
+
+## Optional `playedTime` section, version 1
+
+`characters[key].sections.playedTime` has `version = 1`, `completeness = "partial"`, an `observedAt` epoch-seconds timestamp, a `sequence` counter (the last value handed out; the importer ignores it) and `snapshots` (at most 200, oldest first; the oldest are dropped first). A missing section means nothing was observed; it never means zero played time. The root `schema` stays `1`, and older exports without the section import as before. Each snapshot contains:
+
+| Field | Meaning |
+| --- | --- |
+| `recordId` | Opaque token minted once at capture; retained across exports and used for per-character replay deduplication. |
+| `reason` | `login`, `logout`, `levelUp` or `played`. |
+| `at` | Unix seconds from `GetServerTime()`, or `time()` when that is unavailable. Required. |
+| `sequence` | Per-character counter, increasing by one per snapshot. Two retained snapshots with consecutive values have no dropped snapshot between them; anything else is treated as a gap. |
+| `level`, `xp`, `xpMax` | Optional `UnitLevel`, `UnitXP` and `UnitXPMax` of the player. A `levelUp` snapshot takes its level from the event; if the client still reports the previous level when the snapshot is written, `xp` and `xpMax` are left out. |
+| `restedXp` | Optional `GetXPExhaustion()`. Absent when there is no rested experience or the client did not report it. |
+| `totalPlayedSeconds`, `levelPlayedSeconds` | Only on `played` snapshots: the two values of `TIME_PLAYED_MSG`. `totalPlayedSeconds` is required there; `levelPlayedSeconds` may not exceed it. Any other snapshot carrying either field is rejected. |
+
+`played` snapshots are written only when the client fires `TIME_PLAYED_MSG`, for example after the player types `/played` or another addon calls `RequestTimePlayed`. The setting `settings.requestPlayedOnLogin` (off by default) makes the addon call `RequestTimePlayed` once per login, not after a UI reload where the client tells the two apart. The client then prints its usual played-time lines; the addon does not hook or unregister chat frames to hide them. The collection category **Played time and level snapshots** is on by default and records nothing about played time until the client reports it. Capability flags `playedTime` and `requestTimePlayed` report the detected entry points. Unsupported section versions fail preview rather than being reinterpreted. Live Forever behavior is unverified. See [ADR 0127](../decisions/0127-played-time-and-leveling-pace.md).
 
 ## Observed item information (section versions 2 and 3)
 
