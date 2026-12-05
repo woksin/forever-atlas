@@ -34,6 +34,18 @@ Character identity updates when the incoming identity observation is at least as
 - **Given** B has already been accepted, **when** it is received again, **then** no new character events or duplicate item or sale facts are recorded beyond any operational retry metadata.
 - **Given** a second device D2 is mapped to the same character, **when** it contributes older gear and newer bank data, **then** current gear remains the newer observation and the bank becomes known. If identity is ambiguous, keep the new observation unlinked until confirmed. Pairing and ambiguous identity resolution are part of the product scenario, not automatic realm inference in M1.
 
+## Workspace merge (ADR 0161)
+
+| Event | Event source | Payload |
+| --- | --- | --- |
+| `WorkspaceExportMerged` | `WorkspaceId` | `string Fingerprint` (SHA-256 of the file's text), `WorkspaceMergedSection[] Sections` (`string Section`, `WorkspaceMergeChoice Choice`, `int Entries`) |
+
+| Read model | Storage and source | Key fields and access |
+| --- | --- | --- |
+| `WorkspaceMergeLedger` | Reducer of `WorkspaceExportMerged` and `WorkspaceDeleted` | `WorkspaceId`, the last 500 merged files with fingerprint, merged section codes and merge time. Read by key in `PreviewWorkspaceMerge` and `MergeWorkspaceExport`; emptied when the workspace is deleted. |
+
+`MergeWorkspaceExport` appends the events of the chosen entries (the same events a new-workspace import records) and `WorkspaceExportMerged` together. `PreviewWorkspaceMerge` appends nothing.
+
 ## M7 — Progression events, commands and read models
 
 Unbuilt and unverified; data comes from the synthetic fixture catalog ([ADR 0060](../decisions/0060-progression-fixture-catalog-and-scoring.md)). Design: [m7-progression](../design/milestones/m7-progression.md).

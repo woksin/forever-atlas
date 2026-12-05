@@ -438,7 +438,7 @@ Press `?` for the shortcut dialog and Escape to close it, or expand **Keyboard s
 
 ## Workspace import (ADR 0136)
 
-Settings → Workspace data → **Import workspace…** reads a portable workspace file, shows what it would record (counts per section, warnings, sections this version does not know) and, on confirm, creates a **new** workspace and opens it. Nothing is merged into an existing workspace. Slice: `ForeverAtlas/Workspaces/Workspace/Import/` (`PreviewWorkspaceImport`, `ImportWorkspace`, `WorkspaceImportFile`, `WorkspaceImportPlan`).
+Settings → Workspace data → **Import workspace…** reads a portable workspace file, shows what it would record (counts per section, warnings, sections this version does not know) and, on confirm, creates a **new** workspace and opens it. Merging into an existing workspace is a separate mode (ADR 0161, below). Slice: `ForeverAtlas/Workspaces/Workspace/Import/` (`PreviewWorkspaceImport`, `ImportWorkspace`, `WorkspaceImportFile`, `WorkspaceImportPlan`).
 
 - **Restored:** characters with their exported sections, item catalog, world buff timer events, drop targets with hand-counted attempts, gear sets, restock profiles, mail routing rules, deal thresholds and excluded items, notification quiet hours and grouping. Each entry passes the validator of the command its screen uses and becomes that command's event.
 - **Not restored (not in the file):** observed mail, auctions and other sections outside the account snapshot, loot log, farm sessions, goals, saved production plans, reservations, ledger entries, corrections, notes, import history, alert history, watchlist, advisor state, connector pairing, browser-local settings. Re-import SavedVariables into the new workspace for observed data.
@@ -465,6 +465,12 @@ Manual Auctionator, Auction House Database and Auctioneer imports record the sel
 ### Account and gold goal deadlines
 
 **Agenda → Week** now shows dated account-tree and gold goals on their deadline day with state and known shortfall. The Agenda notification category adds approaching, observed-reached, and passed-deadline alerts; each condition is deduplicated per goal and workspace using the existing delivery and history paths. **Settings → Browser notifications** controls the approaching lead (default 3 days). Reached alerts reuse the Recap milestone log; the shared recorder now runs throughout the app for the selected workspace instead of on Today and Recap only. The initial log is not replayed as alerts. This supersedes the Agenda gap above. Demo workspaces do not send alerts. See the [ADR 0143 addendum](decisions/0143-goal-tree.md#addendum-agenda-deadlines-and-alerts). Proxy generation, build, tests and browser verification are pending.
+
+## Merge a workspace export into an existing workspace (B-347, ADR 0161)
+
+Settings → Workspace data → **Import workspace…** now asks where the file goes: a new workspace (unchanged) or the open workspace. For the open workspace the preview compares each section by identity (new / already there / different) and the player chooses per section: skip; import (observed data, newest observation stands); add new entries (drop targets, mail rules, gold and account goals, reminders, watchlist, collection goals; differing entries keep the workspace's version); or add new and keep mine / take the file's (settings). Nothing is removed. Slices: `Import/MergePreviewing` (`PreviewWorkspaceMerge`), `Import/Merging` (`MergeWorkspaceExport`); comparison in `Import/WorkspaceMerge.cs`; ledger event `WorkspaceExportMerged` and read model `WorkspaceMergeLedger`.
+
+Gaps: not built, tested or run, and no specs are written for the merge. A differing id-keyed entry cannot be taken from the file. Characters cannot be merged while a character on either side has no account alias. A demo workspace takes no merge. Goals named differently in the two workspaces become two goals.
 
 ## Workspace export completeness audit (ADR 0136)
 
