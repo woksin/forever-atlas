@@ -1,16 +1,28 @@
 namespace ForeverAtlas.Workshop.Production.Listing;
 
 /// <summary>
-/// What a saved production plan still needs. One rule for the Sell advisor's plan protection and the mail plan's
-/// cap (ADR 0126): a plan needs the reagents of its snapshot until every step is ticked off, then nothing.
-/// The snapshot does not say which step consumes which reagent, so a partly ticked plan still needs all of them.
+/// What a saved production plan still needs, shared by Sell protection and the mail plan cap (ADR 0126).
 /// </summary>
 internal static class PlanNeeds
 {
-    internal static bool IsUnfinished(SavedPlan plan) => plan.CompletedSteps.Distinct().Count() < plan.Snapshot.StepCount;
+    internal static bool IsUnfinished(SavedPlan plan) => !plan.IsArchived && plan.CompletedSteps.Distinct().Count() < plan.Snapshot.StepCount;
 
-    /// <summary>Units per reagent the plan's craft steps consume, or nothing when the plan is finished.</summary>
-    internal static IReadOnlyDictionary<int, long> ReagentsNeeded(SavedPlan plan) => IsUnfinished(plan)
-        ? plan.Snapshot.Reagents.GroupBy(reagent => reagent.ItemId).ToDictionary(group => group.Key, group => group.Sum(reagent => reagent.Quantity))
-        : new Dictionary<int, long>();
+    /// <summary>Units consumed by open crafts, or the full snapshot totals when the plan predates step inputs.</summary>
+    internal static (IReadOnlyDictionary<int, long> Reagents, bool UsesFullPlanNeed) ReagentsNeeded(SavedPlan plan)
+    {
+        if (!IsUnfinished(plan))
+        {
+            return (new Dictionary<int, long>(), false);
+        }
+
+        if (plan.StepInputs is not { } stepInputs)
+        {
+            return (plan.Snapshot.Reagents.GroupBy(reagent => reagent.ItemId)
+                .ToDictionary(group => group.Key, group => group.Sum(reagent => reagent.Quantity)), true);
+        }
+
+        var completed = plan.CompletedSteps.ToHashSet();
+        return (stepInputs.Where(input => !completed.Contains(input.StepIndex)).GroupBy(input => input.ItemId)
+            .ToDictionary(group => group.Key, group => group.Sum(input => input.Quantity)), false);
+    }
 }

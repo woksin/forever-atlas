@@ -9,6 +9,8 @@ namespace ForeverAtlas.Workshop.Production.Previewing;
 [ReadModel]
 public record PlanPreview(PlanSnapshot Snapshot, string Fingerprint)
 {
+    internal PlanStepInput[] StepInputs { get; init; } = [];
+
     public static async Task<IEnumerable<PlanPreview>> PreviewProductionPlan(
         WorkspaceId workspaceId, int recipeId, int quantity, string marketKey, CharacterId? crafterId,
         IReadModels rm, TimeProvider clock, IEnumerable<IItemPriceLookup> prices)
@@ -31,7 +33,7 @@ public record PlanPreview(PlanSnapshot Snapshot, string Fingerprint)
 
     internal static async Task<PlanPreview> Create(WorkspaceId workspaceId, PlanInputs inputs, IReadModels rm, TimeProvider clock, IEnumerable<IItemPriceLookup> prices)
     {
-        var snapshot = await PlanSnapshot.Compute(workspaceId, inputs, rm, clock, prices);
-        return new(snapshot, snapshot.Fingerprint());
+        var (snapshot, stepInputs) = await PlanSnapshot.Compute(workspaceId, inputs, rm, clock, prices);
+        return new(snapshot, snapshot.Fingerprint(stepInputs)) { StepInputs = stepInputs };
     }
 }

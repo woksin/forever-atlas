@@ -45,12 +45,16 @@ public record SaveProductionPlan(
         return preview;
     }
 
-    public (PlanId, IEnumerable<EventForEventSourceId>) Handle(PlanPreview preview, [GeneratedValue] PlanId id) =>
-        (id,
-        [
-            new(id, new PlanSaved(WorkspaceId, Name.Trim(), preview.Snapshot, Guid.NewGuid(), preview.Fingerprint)),
-            new(WorkspaceId, new WorkspaceProductionPlanIndexed(id.Value))
-        ]);
+    public (PlanId, IEnumerable<EventForEventSourceId>) Handle(PlanPreview preview, [GeneratedValue] PlanId id)
+    {
+        var revision = Guid.NewGuid();
+        return (id,
+            [
+                new(id, new PlanSaved(WorkspaceId, Name.Trim(), preview.Snapshot, revision, preview.Fingerprint)),
+                new(id, new ProductionPlanStepInputsRecorded(revision, preview.StepInputs)),
+                new(WorkspaceId, new WorkspaceProductionPlanIndexed(id.Value))
+            ]);
+    }
 }
 
 [EventType("production-plan-saved")]

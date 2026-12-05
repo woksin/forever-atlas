@@ -36,9 +36,16 @@ public record RecomputeProductionPlan(PlanId PlanId, WorkspaceId WorkspaceId, Gu
             : ValidationResult.Error("The computed plan changed. Preview it again before replacing the saved steps.", [nameof(Fingerprint)]);
     }
 
-    public IEnumerable<PlanRecomputed> Handle(PlanPreview preview, SavedPlan current) => preview.Fingerprint == current.Fingerprint
-        ? []
-        : [new(preview.Snapshot, Guid.NewGuid(), preview.Fingerprint)];
+    public IEnumerable<object> Handle(PlanPreview preview, SavedPlan current)
+    {
+        if (current.StepInputs is not null && preview.Fingerprint == current.Fingerprint)
+        {
+            return [];
+        }
+
+        var revision = Guid.NewGuid();
+        return [new PlanRecomputed(preview.Snapshot, revision, preview.Fingerprint), new ProductionPlanStepInputsRecorded(revision, preview.StepInputs)];
+    }
 }
 
 [EventType("production-plan-recomputed")]

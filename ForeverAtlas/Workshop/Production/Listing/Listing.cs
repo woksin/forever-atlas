@@ -21,6 +21,9 @@ public record SavedPlan(
     DateTimeOffset SnapshotAt,
     bool IsArchived)
 {
+    /// <summary>Inputs for this revision, or null if it predates step input recording.</summary>
+    public PlanStepInput[]? StepInputs { get; init; }
+
     public static ISubject<IEnumerable<SavedPlan>> SavedPlansInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<SavedPlan>(plan => plan.WorkspaceId == workspaceId);
 
@@ -48,11 +51,16 @@ public record SavedPlan(
     public static SavedPlan? Reduce(PlanRecomputed recomputed, SavedPlan? current, EventContext context) => current is null ? null : current with
     {
         Snapshot = recomputed.Snapshot,
+        StepInputs = null,
         Revision = recomputed.Revision,
         Fingerprint = recomputed.Fingerprint,
         CompletedSteps = [],
         SnapshotAt = context.Occurred
     };
+
+    public static SavedPlan? Reduce(ProductionPlanStepInputsRecorded recorded, SavedPlan? current) => current is null || current.Revision != recorded.Revision
+        ? current
+        : current with { StepInputs = recorded.Inputs };
 
     // Step indices address purchases, then transfers, then crafts, in their saved order within this revision.
     public static SavedPlan? Reduce(PlanStepCompleted completed, SavedPlan? current) => current is null || current.Revision != completed.Revision
