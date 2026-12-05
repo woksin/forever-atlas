@@ -13,6 +13,10 @@ import { isStale } from '../Design/format';
 import { AgendaMailExpiry } from './Mailbox/Expiring/Expiring';
 import { TimerStatus } from './Timers/TimerStatus';
 import { TimerKind } from './Timers/TimerKind';
+import { agendaText, AgendaText } from './agendaText';
+import { fillTemplate } from '../Localization/fillTemplate';
+
+const englishText = (): AgendaText => agendaText.forLocale('en');
 
 export type AgendaState = 'ready' | 'inferred' | 'notReady' | 'unknown' | 'stale' | 'due' | 'upcoming' | 'onTrack' | 'behind';
 
@@ -30,24 +34,18 @@ export interface AgendaItem {
     mail?: AgendaMailExpiry;
 }
 
-export const timerKindLabels: Record<TimerKind, string> = {
-    [TimerKind.professionCooldown]: 'Profession cooldown',
-    [TimerKind.raidLockout]: 'Raid lockout',
-    [TimerKind.dungeonLockout]: 'Dungeon lockout',
-    [TimerKind.other]: 'Timer',
+const timerKindKeys: Record<TimerKind, keyof AgendaText['timerKinds']> = {
+    [TimerKind.professionCooldown]: 'professionCooldown',
+    [TimerKind.raidLockout]: 'raidLockout',
+    [TimerKind.dungeonLockout]: 'dungeonLockout',
+    [TimerKind.other]: 'other',
 };
 
-export const stateLabels: Record<AgendaState, string> = {
-    ready: 'Ready',
-    inferred: 'Ready (inferred)',
-    notReady: 'Not ready',
-    unknown: 'Unknown',
-    stale: 'Stale',
-    due: 'Due',
-    upcoming: 'Upcoming',
-    onTrack: 'On track',
-    behind: 'Behind',
-};
+export const timerKindLabel = (text: AgendaText, kind: TimerKind): string => text.timerKinds[timerKindKeys[kind]];
+
+/** The timer kinds in display order with their localized labels. */
+export const timerKindOptions = (text: AgendaText): [TimerKind, string][] =>
+    (Object.keys(timerKindKeys).map(Number) as TimerKind[]).map(kind => [kind, timerKindLabel(text, kind)]);
 
 const timerStates: Record<TimerStatus, AgendaState> = {
     [TimerStatus.unknown]: 'unknown',
@@ -67,12 +65,12 @@ export const reminderDueAt = (reminder: Reminder): Date => {
 };
 
 /** Snapshot-bound wording: the earliest expiry is as of the last import, and what Forever does with expired mail is unverified. */
-export const mailExpiryDetail = (expiry: AgendaMailExpiry): string => [
-    `${expiry.mailCount} ${expiry.mailCount === 1 ? 'mail' : 'mails'} with attachments or money`,
-    expiry.hasCashOnDelivery ? 'includes cash on delivery' : '',
-    `as of ${new Date(expiry.observedAt).toLocaleString()}`,
-    expiry.completeness === SectionCompleteness.complete ? '' : 'partial snapshot, later expiries may be missing',
-    'returned-to-sender behaviour on Forever is unverified',
+export const mailExpiryDetail = (expiry: AgendaMailExpiry, text: AgendaText = englishText(), locale?: string): string => [
+    fillTemplate(expiry.mailCount === 1 ? text.items.mailOne : text.items.mailMany, { count: expiry.mailCount }),
+    expiry.hasCashOnDelivery ? text.items.mailCod : '',
+    fillTemplate(text.items.asOf, { when: new Date(expiry.observedAt).toLocaleString(locale) }),
+    expiry.completeness === SectionCompleteness.complete ? '' : text.items.mailPartial,
+    text.items.mailUnverified,
 ].filter(Boolean).join(' · ');
 
 const goldGoalStates: Record<GoldGoalStatus, AgendaState> = {
@@ -85,28 +83,28 @@ const goldGoalStates: Record<GoldGoalStatus, AgendaState> = {
     [GoldGoalStatus.projected]: 'unknown',
 };
 
-export const toGoldGoalAgendaItems = (goals: GoldGoalProgress[] = []): AgendaItem[] => goals.flatMap((goal): AgendaItem[] => goal.deadline ? [{
+export const toGoldGoalAgendaItems = (goals: GoldGoalProgress[] = [], text: AgendaText = englishText()): AgendaItem[] => goals.flatMap((goal): AgendaItem[] => goal.deadline ? [{
     key: `gold-goal:${goal.goalId}`,
     type: 'goldGoal',
     characterId: goal.characterId?.toString(),
     title: goal.name,
-    detail: 'Gold goal deadline · status from observed gold and ledger pace',
+    detail: text.items.goldGoal,
     at: new Date(goal.deadline),
     state: goldGoalStates[goal.status],
 }] : []);
 
-const toRepairItem = ({ id, equipment }: CharacterEquipment, threshold: number, now: Date): AgendaItem[] => {
+const toRepairItem = ({ id, equipment }: CharacterEquipment, threshold: number, now: Date, text: AgendaText, locale?: string): AgendaItem[] => {
     const { observedAt, completeness, slots } = equipment;
     if (!observedAt || completeness === SectionCompleteness.unknown) return [];
     const lowest = lowestDurability(observedDurability(slots));
     if (lowest === undefined || lowest >= threshold) return [];
-    const partial = completeness === SectionCompleteness.partial ? ' · partial snapshot' : '';
+    const partial = completeness === SectionCompleteness.partial ? text.items.repairPartial : '';
     return [{
         key: `repair:${id}`,
         type: 'repair',
         characterId: id.toString(),
-        title: 'Repair needed',
-        detail: `${formatDurability(lowest)} lowest observed durability · below ${threshold}% preference · as of ${new Date(observedAt).toLocaleString()}${partial}`,
+        title: text.items.repairTitle,
+        detail: fillTemplate(text.items.repairDetail, { durability: formatDurability(lowest), threshold, when: new Date(observedAt).toLocaleString(locale), partial }),
         state: isStale(observedAt, now) ? 'stale' : 'due',
     }];
 };
@@ -118,13 +116,15 @@ export const toAgendaItems = (
     mail: AgendaMailExpiry[] = [],
     equipment: CharacterEquipment[] = [],
     repairThreshold: number = defaultRepairThreshold,
+    text: AgendaText = englishText(),
+    locale?: string,
 ): AgendaItem[] => [
     ...timers.map((timer): AgendaItem => ({
         key: `timer:${timer.id}`,
         type: 'timer',
         characterId: timer.characterId.toString(),
         title: timer.label,
-        detail: [timerKindLabels[timer.kind], timer.sharedGroup ? `shared: ${timer.sharedGroup}` : '', timer.heldBySharedGroup ? 'held by another timer in the group' : ''].filter(Boolean).join(' · '),
+        detail: [timerKindLabel(text, timer.kind), timer.sharedGroup ? fillTemplate(text.items.shared, { group: timer.sharedGroup }) : '', timer.heldBySharedGroup ? text.items.held : ''].filter(Boolean).join(' · '),
         at: asDate(timer.effectiveReadyAt),
         state: timerStates[timer.status],
         timer,
@@ -136,7 +136,7 @@ export const toAgendaItems = (
             type: 'reminder',
             characterId: reminder.characterId?.toString(),
             title: reminder.text,
-            detail: reminder.snoozedUntil && new Date(reminder.snoozedUntil) > new Date(reminder.dueAt) ? 'Reminder · snoozed' : 'Reminder',
+            detail: reminder.snoozedUntil && new Date(reminder.snoozedUntil) > new Date(reminder.dueAt) ? text.items.reminderSnoozed : text.items.reminder,
             at,
             state: at <= now ? 'due' : 'upcoming',
             reminder,
@@ -146,13 +146,13 @@ export const toAgendaItems = (
         key: `mail:${expiry.characterId}`,
         type: 'mail',
         characterId: expiry.characterId.toString(),
-        title: 'Mail expires',
-        detail: mailExpiryDetail(expiry),
+        title: text.items.mailTitle,
+        detail: mailExpiryDetail(expiry, text, locale),
         at: new Date(expiry.earliestExpiresAt),
         state: expiry.isStale ? 'stale' : 'upcoming',
         mail: expiry,
     })),
-    ...equipment.flatMap(character => toRepairItem(character, repairThreshold, now)),
+    ...equipment.flatMap(character => toRepairItem(character, repairThreshold, now, text, locale)),
 ];
 
 export interface AgendaGroup {
@@ -163,23 +163,25 @@ export interface AgendaGroup {
 
 const byTime = (left: AgendaItem, right: AgendaItem) => (left.at?.getTime() ?? Number.MAX_SAFE_INTEGER) - (right.at?.getTime() ?? Number.MAX_SAFE_INTEGER);
 
-const timeBucket = (item: AgendaItem, now: Date): string => {
-    if (item.state === 'stale') return 'Unknown or stale';
-    if (item.type === 'repair') return 'Now';
-    if (!item.at) return 'Unknown or stale';
-    if (item.state === 'unknown' && item.type !== 'goldGoal') return 'Unknown or stale';
+type TimeBucket = keyof AgendaText['buckets'];
+
+const timeBucket = (item: AgendaItem, now: Date): TimeBucket => {
+    if (item.state === 'stale') return 'unknown';
+    if (item.type === 'repair') return 'now';
+    if (!item.at) return 'unknown';
+    if (item.state === 'unknown' && item.type !== 'goldGoal') return 'unknown';
     const hours = (item.at.getTime() - now.getTime()) / 3600000;
-    if (hours <= 0) return 'Now';
-    if (hours <= 24) return 'Next 24 hours';
-    if (hours <= 168) return 'Next 7 days';
-    return 'Later';
+    if (hours <= 0) return 'now';
+    if (hours <= 24) return 'next24';
+    if (hours <= 168) return 'next7';
+    return 'later';
 };
 
-const timeOrder = ['Now', 'Next 24 hours', 'Next 7 days', 'Later', 'Unknown or stale'];
+const timeOrder: TimeBucket[] = ['now', 'next24', 'next7', 'later', 'unknown'];
 
-export const groupByTime = (items: AgendaItem[], now: Date): AgendaGroup[] =>
+export const groupByTime = (items: AgendaItem[], now: Date, text: AgendaText = englishText()): AgendaGroup[] =>
     timeOrder
-        .map(title => ({ key: title, title, items: items.filter(item => timeBucket(item, now) === title).sort(byTime) }))
+        .map(bucket => ({ key: bucket, title: text.buckets[bucket], items: items.filter(item => timeBucket(item, now) === bucket).sort(byTime) }))
         .filter(group => group.items.length > 0);
 
 export const groupByCharacter = (items: AgendaItem[], nameOf: (id?: string) => string): AgendaGroup[] => {
@@ -191,13 +193,13 @@ export const groupByCharacter = (items: AgendaItem[], nameOf: (id?: string) => s
 };
 
 /** "in 3h 20m" for a future instant, "3h ago" for a past one. */
-export const formatUntil = (at: Date | undefined, now: Date): string => {
-    if (!at) return 'Unknown';
+export const formatUntil = (at: Date | undefined, now: Date, text: AgendaText['until'] = englishText().until): string => {
+    if (!at) return text.unknown;
     const seconds = Math.round((at.getTime() - now.getTime()) / 1000);
     const magnitude = Math.abs(seconds);
     const days = Math.floor(magnitude / 86400);
     const hours = Math.floor((magnitude % 86400) / 3600);
     const minutes = Math.floor((magnitude % 3600) / 60);
-    const text = days > 0 ? `${days}d ${hours}h` : hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
-    return seconds >= 0 ? `in ${text}` : `${text} ago`;
+    const value = days > 0 ? fillTemplate(text.daysHours, { days, hours }) : hours > 0 ? fillTemplate(text.hoursMinutes, { hours, minutes }) : fillTemplate(text.minutes, { minutes });
+    return fillTemplate(seconds >= 0 ? text.future : text.past, { value });
 };

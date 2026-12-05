@@ -15,7 +15,9 @@ import { FiredAlert } from '../Notifications/AlertHistory/Listing/Listing';
 import { notificationCategoryLabel } from '../Notifications/NotificationCategory';
 import { CharacterProfessionRecords } from '../Professions/Matrix/Records/Records';
 import { CharacterPlayedTimeRow } from '../Progression/Leveling/PlayedTime/PlayedTime';
+import { fillTemplate } from '../Localization/fillTemplate';
 import { RecapPeriod } from './recapPeriod';
+import { RecapText } from './recapText';
 
 export interface RecapBlock {
     title: string;
@@ -27,37 +29,52 @@ export interface RecapBlock {
     status?: 'loading' | 'unavailable';
 }
 
-export const noData = 'No data for this week.';
-export const unavailable = 'This source could not be loaded.';
+/** Active-language catalog and number locale shared by every block builder. */
+export interface RecapContext {
+    text: RecapText;
+    locale: string;
+}
 
 type FormatAt = (date: Date) => string;
 type InPeriod = (date: Date | null | undefined) => boolean;
 type NameOf = (id: CharacterDirectoryEntry['id'] | null | undefined) => string;
 
-export const ledgerBlock = (ledger?: LedgerPeriod): RecapBlock => ({
-    title: 'Realized ledger',
-    source: 'Ledger statement; counted cash flows only (no samples, linked duplicates, transfers, pending sales or estimated loot).',
-    summary: ledger?.netCopper == null ? undefined : `Realized net: ${formatSignedCopper(ledger.netCopper, true)}`,
+const characterNoun = (text: RecapText, count: number) => count === 1 ? text.common.characterOne : text.common.characterMany;
+
+export const ledgerBlock = ({ text, locale }: RecapContext, ledger?: LedgerPeriod): RecapBlock => ({
+    title: text.ledger.title,
+    source: text.ledger.source,
+    summary: ledger?.netCopper == null ? undefined : fillTemplate(text.ledger.net, { amount: formatSignedCopper(ledger.netCopper, true, locale) }),
     rows: (ledger?.byCategory ?? []).slice(0, 5).map(item => {
         const income = item.direction === CashDirection.income;
-        return `${categoryLabels[item.category] ?? 'Other'} (${income ? 'income' : 'expense'}): ${formatSignedCopper(income ? item.copper : -item.copper, true)}`;
+        return fillTemplate(text.ledger.row, {
+            category: categoryLabels[item.category] ?? text.ledger.other,
+            direction: income ? text.ledger.income : text.ledger.expense,
+            amount: formatSignedCopper(income ? item.copper : -item.copper, true, locale),
+        });
     }),
-    note: ledger?.inputError ?? (ledger?.byCategory?.length ? 'Top categories by recorded cash moved, up to five.' : undefined),
+    note: ledger?.inputError ?? (ledger?.byCategory?.length ? text.ledger.note : undefined),
     empty: ledger?.netCopper == null && !ledger?.inputError,
 });
 
-export const farmBlock = (sessions: FarmSessionView[], inPeriod: InPeriod, formatAt: FormatAt, nameOf: NameOf): RecapBlock => {
+export const farmBlock = ({ text, locale }: RecapContext, sessions: FarmSessionView[], inPeriod: InPeriod, formatAt: FormatAt, nameOf: NameOf): RecapBlock => {
     const ended = sessions.filter(session => !session.isSample && session.endedAt != null && inPeriod(session.endedAt));
     const timed = ended.filter(session => session.activeSeconds != null);
-    const time = timed.length ? formatDuration(timed.reduce((sum, session) => sum + session.activeSeconds!, 0)) : 'unknown';
+    const time = timed.length ? formatDuration(timed.reduce((sum, session) => sum + session.activeSeconds!, 0), text.common.unknown) : text.common.unknown;
     const missing = ended.length - timed.length;
     return {
-        title: 'Farm sessions',
-        source: 'Farming journal; non-sample sessions by end date, with recorded active time and realized gold/hour.',
-        summary: ended.length ? `${ended.length} completed · Active time ${time}${missing ? ` (${missing} without recorded time)` : ''}` : undefined,
+        title: text.farm.title,
+        source: text.farm.source,
+        summary: ended.length ? `${fillTemplate(text.farm.summary, { count: ended.length, time })}${missing ? fillTemplate(text.farm.missingTime, { count: missing }) : ''}` : undefined,
         empty: ended.length === 0,
         rows: ended.sort((left, right) => +new Date(right.endedAt!) - +new Date(left.endedAt!)).map(session =>
-            `${formatAt(session.endedAt!)} · ${nameOf(session.characterId)} · ${session.routeName ?? 'Farm session'} · ${formatDuration(session.activeSeconds)} active · ${formatRate(session.realizedCopperPerHour)} realized rate`),
+            fillTemplate(text.farm.row, {
+                at: formatAt(session.endedAt!),
+                character: nameOf(session.characterId),
+                route: session.routeName ?? text.farm.defaultRoute,
+                active: formatDuration(session.activeSeconds, text.common.unknown),
+                rate: formatRate(session.realizedCopperPerHour, text.common.unknown, locale),
+            })),
     };
 };
 
@@ -66,7 +83,7 @@ export interface NamedMoment {
     moment: JourneyMoment;
 }
 
-export const journeyBlocks = (moments: NamedMoment[], formatAt: FormatAt): RecapBlock[] => {
+export const journeyBlocks = ({ text }: RecapContext, moments: NamedMoment[], formatAt: FormatAt): RecapBlock[] => {
     const questKind = JourneyMomentKind.questTurnedIn;
     const sorted = [...moments].sort((left, right) => +new Date(right.moment.occurredAt) - +new Date(left.moment.occurredAt));
     const journey = sorted.filter(({ moment }) => moment.kind !== questKind);
@@ -74,38 +91,39 @@ export const journeyBlocks = (moments: NamedMoment[], formatAt: FormatAt): Recap
     const describe = ({ name, moment }: NamedMoment) => `${formatAt(moment.occurredAt)} · ${name} · ${describeMoment(moment)}`;
     return [
         {
-            title: 'Journey moments',
-            source: 'AutoBiographer timeline; game timestamps for level-ups, deaths, first zone and subzone visits, and boss kills.',
+            title: text.journey.title,
+            source: text.journey.source,
             rows: journey.map(describe),
             empty: journey.length === 0,
         },
         {
-            title: 'Quest completions',
-            source: 'AutoBiographer timeline; dated quest turn-ins.',
-            summary: quests.length ? `${quests.length} recorded turn-ins` : undefined,
+            title: text.journey.questTitle,
+            source: text.journey.questSource,
+            summary: quests.length ? fillTemplate(text.journey.questSummary, { count: quests.length }) : undefined,
             rows: quests.map(describe),
             empty: quests.length === 0,
-            note: 'Turn-ins are not an overall completion delta. The quest journal does not retain historical snapshot totals.',
+            note: text.journey.questNote,
         },
     ];
 };
 
-const observedSubtotal = (amounts: number[], count: number): string => {
+const observedSubtotal = ({ text, locale }: RecapContext, amounts: number[], count: number): string => {
     const sum = amounts.reduce((total, amount) => total + amount, 0);
-    if (!amounts.length || !Number.isSafeInteger(sum)) return 'unknown';
+    if (!amounts.length || !Number.isSafeInteger(sum)) return text.common.unknown;
     const missing = count - amounts.length;
-    return `${formatSignedCopper(sum)}${missing ? ` (lower bound; ${missing} unobserved)` : ''}`;
+    return `${formatSignedCopper(sum, false, locale)}${missing ? fillTemplate(text.gold.lowerBound, { count: missing }) : ''}`;
 };
 
-export const goldBlock = (characters: CharacterDirectoryEntry[], period: RecapPeriod, inPeriod: InPeriod, formatAt: FormatAt): RecapBlock => {
+export const goldBlock = (context: RecapContext, characters: CharacterDirectoryEntry[], period: RecapPeriod, inPeriod: InPeriod, formatAt: FormatAt): RecapBlock => {
+    const { text, locale } = context;
     const before: number[] = [];
     const during: number[] = [];
     const rows = characters.map(character => {
         const { name, currencyCopper, currencyObservedAt } = character;
-        let start = 'unknown';
-        let end = 'unknown';
+        let start = text.common.unknown;
+        let end = text.common.unknown;
         if (currencyCopper != null && Number.isSafeInteger(currencyCopper) && currencyObservedAt != null && Number.isFinite(+new Date(currencyObservedAt))) {
-            const evidence = `${formatSignedCopper(currencyCopper)} (observed ${formatAt(currencyObservedAt)})`;
+            const evidence = fillTemplate(text.gold.observed, { amount: formatSignedCopper(currencyCopper, false, locale), at: formatAt(currencyObservedAt) });
             if (dateInZone(new Date(currencyObservedAt), period.timeZone) < period.start) {
                 start = evidence;
                 before.push(currencyCopper);
@@ -114,45 +132,46 @@ export const goldBlock = (characters: CharacterDirectoryEntry[], period: RecapPe
                 during.push(currencyCopper);
             }
         }
-        return `${name} · Start: ${start} · End: ${end}`;
+        return fillTemplate(text.gold.row, { name, start, end });
     });
     return {
-        title: 'Observed gold',
-        source: 'Character directory; most recent retained coin observation per character. Missing balances never count as zero.',
+        title: text.gold.title,
+        source: text.gold.source,
         empty: during.length === 0,
-        summary: before.length || during.length ? `Observed subtotals · Start: ${observedSubtotal(before, characters.length)} · End: ${observedSubtotal(during, characters.length)}` : undefined,
+        summary: before.length || during.length ? fillTemplate(text.gold.summary, { start: observedSubtotal(context, before, characters.length), end: observedSubtotal(context, during, characters.length) }) : undefined,
         rows,
-        note: 'Start uses observations before the window; end uses observations within it. A newer import can replace an older observation. Unknown balances are not carried forward, and no historical change is inferred.',
+        note: text.gold.note,
     };
 };
 
-export const alertsBlock = (alerts: FiredAlert[], inPeriod: InPeriod, formatAt: FormatAt): RecapBlock => {
+export const alertsBlock = ({ text }: RecapContext, alerts: FiredAlert[], inPeriod: InPeriod, formatAt: FormatAt): RecapBlock => {
     const fired = alerts.filter(alert => inPeriod(alert.firedAt));
     return {
-        title: 'Alerts fired',
-        source: 'Workspace alert history; browser alerts recorded while Forever Atlas was open.',
+        title: text.alerts.title,
+        source: text.alerts.source,
         empty: fired.length === 0,
-        rows: fired.map(alert => `${formatAt(alert.firedAt)} · ${notificationCategoryLabel(alert.kind)} · ${alert.title}: ${alert.detail}`),
-        note: 'Past alerts were not backfilled. Alerts that were not dispatched or could not be saved are not counted.',
+        rows: fired.map(alert => fillTemplate(text.alerts.row, { at: formatAt(alert.firedAt), category: notificationCategoryLabel(alert.kind), title: alert.title, detail: alert.detail })),
+        note: text.alerts.note,
     };
 };
 
-export const cooldownBlock = (records: CharacterProfessionRecords[], inPeriod: InPeriod, formatAt: FormatAt, nameOf: NameOf): RecapBlock => {
+export const cooldownBlock = ({ text }: RecapContext, records: CharacterProfessionRecords[], inPeriod: InPeriod, formatAt: FormatAt, nameOf: NameOf): RecapBlock => {
     const rows = records.flatMap(record => record.cooldowns
         .filter(cooldown => inPeriod(cooldown.recordedAt))
-        .map(cooldown => `${formatAt(cooldown.recordedAt)} · ${nameOf(record.id)} · ${cooldown.cooldownGroup} (timer recorded)`));
+        .map(cooldown => fillTemplate(text.cooldowns.row, { at: formatAt(cooldown.recordedAt), character: nameOf(record.id), group: cooldown.cooldownGroup })));
     return {
-        title: 'Profession cooldowns',
-        source: 'Profession records; latest manual timer record per character and cooldown group, by recording date.',
+        title: text.cooldowns.title,
+        source: text.cooldowns.source,
         empty: rows.length === 0,
         rows,
-        note: 'These are timer records, not confirmed uses. The app does not keep a cooldown-use history.',
+        note: text.cooldowns.note,
     };
 };
 
-export const playedTimeBlock = (characters: CharacterPlayedTimeRow[], period: RecapPeriod, inPeriod: InPeriod, formatAt: FormatAt): RecapBlock => {
+export const playedTimeBlock = ({ text }: RecapContext, characters: CharacterPlayedTimeRow[], period: RecapPeriod, inPeriod: InPeriod, formatAt: FormatAt): RecapBlock => {
     let total = 0;
     let counted = 0;
+    const unknown = text.common.unknown;
     const rows = characters.flatMap(character => {
         const observations = [...character.playedObservations].sort((left, right) => +new Date(left.at) - +new Date(right.at));
         const during = observations.filter(observation => inPeriod(observation.at));
@@ -160,31 +179,42 @@ export const playedTimeBlock = (characters: CharacterPlayedTimeRow[], period: Re
         const before = observations.filter(observation => dateInZone(new Date(observation.at), period.timeZone) < period.start);
         const start = before.length ? before[before.length - 1] : during[0];
         const end = during[during.length - 1];
-        if (start === end) return [`${character.name} · one /played observation (${formatAt(end.at)}); no change can be derived`];
+        if (start === end) return [fillTemplate(text.played.single, { name: character.name, at: formatAt(end.at) })];
         const seconds = end.totalPlayedSeconds - start.totalPlayedSeconds;
-        if (!Number.isSafeInteger(seconds) || seconds < 0) return [`${character.name} · unknown (the observed total decreased)`];
+        if (!Number.isSafeInteger(seconds) || seconds < 0) return [fillTemplate(text.played.decreased, { name: character.name })];
         total += seconds;
         counted++;
-        return [`${character.name} · +${formatDuration(seconds)} played · ${formatAt(start.at)} to ${formatAt(end.at)}${before.length ? ' (starts before this period)' : ''}`];
+        return [fillTemplate(text.played.row, {
+            name: character.name,
+            duration: formatDuration(seconds, unknown),
+            start: formatAt(start.at),
+            end: formatAt(end.at),
+            startsBefore: before.length ? text.played.startsBefore : '',
+        })];
     });
     return {
-        title: 'Time played',
-        source: 'Addon played-time observations; differences between the totals the game reported after /played.',
+        title: text.played.title,
+        source: text.played.source,
         empty: rows.length === 0,
-        summary: counted ? `Observed increase: ${formatDuration(total)} across ${counted} ${counted === 1 ? 'character' : 'characters'}` : undefined,
+        summary: counted ? fillTemplate(text.played.summary, { duration: formatDuration(total, unknown), count: counted, characters: characterNoun(text, counted) }) : undefined,
         rows,
-        note: 'Only time between two /played observations is counted. A span that starts before the period includes time played before it; time after the last observation is not included.',
+        note: text.played.note,
     };
 };
 
-export const importsBlock = (batches: ImportBatch[], inPeriod: InPeriod, formatAt: FormatAt): RecapBlock => {
+export const importsBlock = ({ text }: RecapContext, batches: ImportBatch[], inPeriod: InPeriod, formatAt: FormatAt): RecapBlock => {
     const imported = batches.filter(batch => inPeriod(batch.importedAt));
     return {
-        title: 'Imports made',
-        source: 'Account import history; time accepted by Forever Atlas, not when exported from the game.',
+        title: text.imports.title,
+        source: text.imports.source,
         empty: imported.length === 0,
-        summary: imported.length ? `${imported.length} account import batches` : undefined,
+        summary: imported.length ? fillTemplate(text.imports.summary, { count: imported.length }) : undefined,
         rows: imported.sort((left, right) => +new Date(right.importedAt) - +new Date(left.importedAt)).map(batch =>
-            `${formatAt(batch.importedAt)} · ${batch.characterCount} ${batch.characterCount === 1 ? 'character' : 'characters'} · ${batch.isDemo ? 'Demo import' : 'Account import'}`),
+            fillTemplate(text.imports.row, {
+                at: formatAt(batch.importedAt),
+                count: batch.characterCount,
+                characters: characterNoun(text, batch.characterCount),
+                kind: batch.isDemo ? text.imports.demo : text.imports.account,
+            })),
     };
 };

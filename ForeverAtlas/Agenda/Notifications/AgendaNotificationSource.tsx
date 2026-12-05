@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useContext, useEffect, useRef } from 'react';
+import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { QueryResultWithState } from '@cratis/arc/queries';
 import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directory';
@@ -10,6 +11,7 @@ import { NotificationCategory } from '../../Notifications/NotificationCategory';
 import { useAgendaItems } from '../useAgendaItems';
 import { useNow } from '../useNow';
 import { notificationsFor } from './agendaNotifications';
+import { agendaText } from '../agendaText';
 
 const rowsIn = <T extends { workspaceId: Guid }>(result: QueryResultWithState<T[]>, workspaceId: Guid): T[] =>
     result.isSuccess && result.isAuthorized
@@ -17,6 +19,7 @@ const rowsIn = <T extends { workspaceId: Guid }>(result: QueryResultWithState<T[
         : [];
 
 export const AgendaNotificationSource = ({ workspaceId }: { workspaceId: Guid }) => {
+    const text = useTranslation(agendaText);
     const announce = useContext(BrowserNotificationContext)?.announce;
     const [directory] = CharactersInWorkspace.use({ workspaceId });
     const now = useNow();
@@ -32,8 +35,8 @@ export const AgendaNotificationSource = ({ workspaceId }: { workspaceId: Guid })
         const names = new Map(characters.map(character => [character.id.toString(), character.name.toString()]));
         const items = agendaItems
             .filter(item => !item.characterId || !demoIds.has(item.characterId));
-        announce?.(NotificationCategory.Agenda, notificationsFor(items, now, since, id => id ? names.get(id) ?? 'Unknown character' : 'Account'));
-    }, [announce, directory, agendaItems, now, workspaceId]);
+        announce?.(NotificationCategory.Agenda, notificationsFor(items, now, since, id => id ? names.get(id) ?? text.notifications.unknownCharacter : text.notifications.account, text));
+    }, [announce, text, directory, agendaItems, now, workspaceId]);
 
     return null;
 };

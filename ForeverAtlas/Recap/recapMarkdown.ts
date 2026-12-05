@@ -1,27 +1,29 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { noData, RecapBlock, unavailable } from './recapBlocks';
+import { fillTemplate } from '../Localization/fillTemplate';
+import { RecapBlock } from './recapBlocks';
 import { RecapPeriod } from './recapPeriod';
+import { RecapText } from './recapText';
 
 const guid = /\b(?:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|[0-9a-f]{32})\b/gi;
 
 // Export only presentation text, never model IDs. Also guard against a GUID pasted into a free-text field.
-const text = (value: string): string => value.replace(guid, '[redacted]').replace(/\s+/g, ' ').trim()
+const escape = (value: string): string => value.replace(guid, '[redacted]').replace(/\s+/g, ' ').trim()
     .replace(/[\\`*_{}[\]()#+!<>|]/g, '\\$&');
 
-export const recapMarkdown = (period: RecapPeriod, isDemo: boolean, blocks: RecapBlock[]): string => [
-    '# Forever Atlas Recap',
-    `${text(period.label)} · ${period.start} through ${period.end} · ${text(period.timeZone)}`,
-    ...(isDemo ? ['Demo workspace — not live game data.'] : []),
+export const recapMarkdown = (text: RecapText, period: RecapPeriod, isDemo: boolean, blocks: RecapBlock[]): string => [
+    `# ${text.markdown.heading}`,
+    fillTemplate(text.page.range, { label: escape(period.label), start: period.start, end: period.end, timeZone: escape(period.timeZone) }),
+    ...(isDemo ? [text.page.demo] : []),
     ...blocks.map(block => [
-        `## ${text(block.title)}`,
-        `Source: ${text(block.source)}`,
-        ...(block.status === 'unavailable' ? [unavailable] : [
-            ...(block.empty ? [noData] : []),
-            ...(block.summary ? [text(block.summary)] : []),
-            ...(block.rows?.length ? [block.rows.map(row => `- ${text(row)}`).join('\n')] : []),
+        `## ${escape(block.title)}`,
+        fillTemplate(text.section.source, { source: escape(block.source) }),
+        ...(block.status === 'unavailable' ? [text.section.unavailable] : [
+            ...(block.empty ? [text.section.noData] : []),
+            ...(block.summary ? [escape(block.summary)] : []),
+            ...(block.rows?.length ? [block.rows.map(row => `- ${escape(row)}`).join('\n')] : []),
         ]),
-        ...(block.note ? [text(block.note)] : []),
+        ...(block.note ? [escape(block.note)] : []),
     ].join('\n\n')),
 ].join('\n\n') + '\n';
