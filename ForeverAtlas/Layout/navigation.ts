@@ -23,4 +23,10 @@ export const navigationItems: readonly NavItem[] = [
     { path: '/settings', label: 'Settings', group: NavGroup.Intelligence, icon: MdSettings },
 ];
 
+/** Shipped screens that still carry milestone descriptions in the sidebar catalog. */
+const builtRoutes = ['/inventory', '/professions', '/workshop'];
+
+export const plannedNavigationItems = navigationItems.filter(item => item.milestone && item.description && !builtRoutes.includes(item.path));
+export const shippedNavigationItems = navigationItems.filter(item => !plannedNavigationItems.includes(item));
+
 export const navigationGroups: readonly NavGroup[] = [NavGroup.Play, NavGroup.Economy, NavGroup.Intelligence];
