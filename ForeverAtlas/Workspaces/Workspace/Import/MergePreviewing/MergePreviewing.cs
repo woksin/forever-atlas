@@ -32,8 +32,7 @@ public record PreviewWorkspaceMerge(WorkspaceId WorkspaceId, [property: NotAudit
         if (merge is null) return ValidationResult.Error(refusal!, [nameof(Content)]);
 
         // What the suggested choices would leave out. Other choices can leave out more or less; the merge reports its own.
-        var suggested = merge.Plan(merge.SuggestedChoices(), providers, out _);
-        return new WorkspaceMergePreview(merge.Sections, [.. merge.Warnings, .. suggested?.Warnings ?? []], merge.UnknownSections);
+        return new WorkspaceMergePreview(merge.Sections, [.. merge.Warnings, .. merge.LeftOut(merge.SuggestedChoices(), providers)], merge.UnknownSections);
     }
 
     public WorkspaceMergePreview Handle(WorkspaceMergePreview preview) => preview;

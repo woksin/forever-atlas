@@ -63,7 +63,7 @@ public static class WorkspaceMergeWarnings
 /// What an existing workspace holds, for placing a file's entries among it (ADR 0161).
 /// </summary>
 /// <param name="Workspace">The existing workspace.</param>
-/// <param name="Salt">Added to derived ids, so an entry merged from a later file never lands on an earlier entry's stream.</param>
+/// <param name="Salt">Added to derived ids: the file's fingerprint and how many merges of it wrote something before, so neither a later file nor a retry lands on an earlier entry's stream.</param>
 /// <param name="Characters">The workspace's characters by account alias and source key.</param>
 /// <param name="ItemInfo">Catalog observations the workspace has indexed.</param>
 /// <param name="LootWindowIds">Loot windows the workspace has indexed.</param>
@@ -222,6 +222,21 @@ internal sealed class WorkspaceMerge
     /// <returns>The plan, or null when the merge was refused.</returns>
     public WorkspaceMergePlan? Plan(IReadOnlyDictionary<string, WorkspaceMergeChoice> choices, MarketProviderRegistry? providers, out string? refusal)
     {
+        if (Planned(choices, providers, out refusal) is not { } plan) return null;
+        // Entries that were all left out are not a merge: the ledger only ever names a file that wrote something.
+        if (plan.Sections.Sum(section => section.Entries) > 0) return plan;
+        refusal = "These choices record nothing, so nothing was merged.";
+        return null;
+    }
+
+    /// <summary>What the given choices would leave out, and why. Empty when the choices are refused.</summary>
+    /// <param name="choices">The choice per section code.</param>
+    /// <param name="providers">The price sources this installation can rank.</param>
+    public WorkspaceImportWarning[] LeftOut(IReadOnlyDictionary<string, WorkspaceMergeChoice> choices, MarketProviderRegistry? providers) =>
+        Planned(choices, providers, out _)?.Warnings ?? [];
+
+    WorkspaceMergePlan? Planned(IReadOnlyDictionary<string, WorkspaceMergeChoice> choices, MarketProviderRegistry? providers, out string? refusal)
+    {
         refusal = null;
         if (choices.Keys.FirstOrDefault(code => _parts.TrueForAll(part => part.Section != code)) is { } unknown)
         {
@@ -230,26 +245,19 @@ internal sealed class WorkspaceMerge
         }
 
         var draft = new Draft(new WorkspaceExport(_file.SchemaVersion, false, [.. _file.AccountExports.Select(Emptied)], CharacterIdentities: _file.CharacterIdentities));
-        var merged = new List<WorkspaceMergedSection>();
+        var chosen = new List<(string Section, WorkspaceMergeChoice Choice)>();
         foreach (var part in _parts)
         {
             var choice = choices.GetValueOrDefault(part.Section, WorkspaceMergeChoice.Skip);
             if (choice == WorkspaceMergeChoice.Skip) continue;
             refusal = Refusal(part, choice);
             if (refusal is not null) return null;
-            var entries = part.New + (choice is WorkspaceMergeChoice.TakeIncoming or WorkspaceMergeChoice.Import ? part.Conflicting : 0);
-            if (entries == 0) continue;
+            if (part.New + (choice is WorkspaceMergeChoice.TakeIncoming or WorkspaceMergeChoice.Import ? part.Conflicting : 0) == 0) continue;
             part.Write(draft, choice);
-            merged.Add(new(part.Section, choice, entries));
+            chosen.Add((part.Section, choice));
         }
 
-        if (merged.Count == 0)
-        {
-            refusal = "These choices record nothing, so nothing was merged.";
-            return null;
-        }
-
-        return Build(draft, merged, providers, out refusal);
+        return Build(draft, chosen, providers, out refusal);
     }
 
     string? Refusal(Part part, WorkspaceMergeChoice choice) => part switch
@@ -262,11 +270,14 @@ internal sealed class WorkspaceMerge
         _ => null
     };
 
-    WorkspaceMergePlan? Build(Draft draft, List<WorkspaceMergedSection> merged, MarketProviderRegistry? providers, out string? refusal)
+    WorkspaceMergePlan? Build(Draft draft, List<(string Section, WorkspaceMergeChoice Choice)> chosen, MarketProviderRegistry? providers, out string? refusal)
     {
-        // A snapshot is one batch to the account importer. The file and the parts merged name the batch, so neither a
-        // later merge of another part of the same snapshot nor a later export lands on this batch's stream.
-        var observed = string.Join('+', merged.Select(section => section.Section).Where(code =>
+        // Every merge of a file that wrote something is counted, and the count is part of every id this merge derives.
+        // A retry of a section that left entries out therefore never lands on a stream an earlier merge wrote.
+        var salt = $"{_document.Fingerprint}#{_ledger?.MergesOf(_document.Fingerprint) ?? 0}";
+        // A snapshot is one batch to the account importer. The file, the merge and the parts merged name the batch, so
+        // neither a later merge of another part of the same snapshot nor a later export lands on this batch's stream.
+        var observed = string.Join('+', chosen.Select(section => section.Section).Where(code =>
             code is WorkspaceImportSections.Characters or WorkspaceImportSections.ItemCatalog or WorkspaceImportSections.WorldBuffTimers));
         var export = draft.Export with
         {
@@ -274,17 +285,32 @@ internal sealed class WorkspaceMerge
             [
                 .. draft.Export.AccountExports
                     .Where(account => account.Characters.Any() || account.Items is { Length: > 0 } || account.WorldBuffTimers is not null)
-                    .Select(account => account with { BatchId = $"merge:{_document.Fingerprint}:{observed}:{account.BatchId}" })
+                    .Select(account => account with { BatchId = $"merge:{salt}:{observed}:{account.BatchId}" })
             ]
         };
         var seed = new WorkspaceMergeSeed(
-            _workspace, _document.Fingerprint, LiveCharacters(), _contents.ItemInfo ?? [], _contents.LootWindowIds ?? [], _heldGoldGoals,
+            _workspace, salt, LiveCharacters(), _contents.ItemInfo ?? [], _contents.LootWindowIds ?? [], _heldGoldGoals,
             [.. (_file.GoldGoals ?? []).Select(goal => goal.Id)], draft.GoldGoalsAdded ? Array.Empty<Guid>() : _newGoldGoals.ToArray(), _heldAccountGoals, _tree,
             draft.KeepDealThresholds);
         if (WorkspaceImportPlan.BuildInto(export, seed, out refusal, providers) is not { } plan) return null;
+
+        // The ledger names what the builder wrote, not what was chosen: an entry it left out is counted as left out.
+        var written = plan.Sections.ToLookup(section => section.Section, StringComparer.Ordinal);
+        var merged = chosen.Select(section => Recorded(section.Section, section.Choice, written[section.Section].FirstOrDefault(), export, draft))
+            .Where(section => section.Entries + section.Skipped > 0).ToArray();
         return new(
-            [.. plan.Events, new(_workspace, new WorkspaceExportMerged(_document.Fingerprint, [.. merged]))], [.. merged], plan.Warnings);
+            merged.Length == 0 ? [] : [.. plan.Events, new(_workspace, new WorkspaceExportMerged(_document.Fingerprint, merged))], merged, plan.Warnings);
     }
+
+    static WorkspaceMergedSection Recorded(string section, WorkspaceMergeChoice choice, WorkspaceImportSection? written, WorkspaceExport export, Draft draft) => section switch
+    {
+        // The builder counts every character it knows of, the workspace's own included. The rows handed over are what was written.
+        WorkspaceImportSections.Characters => new(section, choice, export.AccountExports.Sum(account => account.Characters.Count())),
+        // The builder counts the thresholds as an entry also when the workspace keeps its own.
+        WorkspaceImportSections.DealPreferences when draft.KeepDealThresholds =>
+            new(section, choice, Math.Max(0, (written?.Restored ?? 0) - 1), written?.Skipped ?? 0),
+        _ => new(section, choice, written?.Restored ?? 0, written?.Skipped ?? 0)
+    };
 
     static AccountExport Emptied(AccountExport account) =>
         account with { Characters = Array.Empty<ExportedCharacter>(), Items = null, LootLog = null, WorldBuffTimers = null };

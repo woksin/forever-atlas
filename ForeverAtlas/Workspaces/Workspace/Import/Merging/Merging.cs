@@ -69,6 +69,6 @@ public class MergeWorkspaceExportValidator : CommandValidator<MergeWorkspaceExpo
 }
 
 /// <summary>What the merge recorded.</summary>
-/// <param name="Sections">The sections that recorded something, with the choice made and the entries it selected.</param>
+/// <param name="Sections">The sections that recorded something, with the choice made, the entries written and the entries left out.</param>
 /// <param name="Warnings">Why entries were left out.</param>
 public record WorkspaceMergeResult(IEnumerable<WorkspaceMergedSection> Sections, IEnumerable<WorkspaceImportWarning> Warnings);
