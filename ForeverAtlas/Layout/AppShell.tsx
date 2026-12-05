@@ -50,7 +50,7 @@ const ShellContent = ({ workspaceSelector, workspaceContext, demoBadge }: AppShe
             )}
             <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Topbar showMenuButton={compact && !narrow} onMenuClick={() => setDrawerOpen(true)} workspaceSelector={workspaceSelector} workspaceContext={workspaceContext} demoBadge={demoBadge} />
-                <Box component='main' id='main-content' tabIndex={-1} sx={{ maxWidth: atlasLayout.maximumContentWidth, mx: 'auto', px: { xs: 2, md: 3.5 }, pt: { xs: 2, md: 3.25 }, pb: { xs: 3, md: 5 }, ...(narrow && { pb: 'calc(88px + env(safe-area-inset-bottom))' }), '&:focus': { outline: 'none' } }}>
+                <Box component='main' id='main-content' tabIndex={-1} sx={{ maxWidth: atlasLayout.maximumContentWidth, mx: 'auto', px: { xs: 2, md: 3.5 }, pt: { xs: 2, md: 3.25 }, pb: { xs: 3, md: 5 }, ...(narrow && { pb: 'calc(6rem + env(safe-area-inset-bottom))' }), '&:focus': { outline: 'none' } }}>
                     <BrowserNotifications>
                         <SaveCurrentView />
                         <Outlet />
