@@ -9,6 +9,7 @@ import { WorkspaceDeletion } from '../Workspaces/Workspace/Deletion/WorkspaceDel
 import { Box, Button, Typography } from '@mui/material';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { UploadImport } from '../Accounts/Import/Upload/UploadImport';
+import { QuestProgressImport } from '../Accounts/Import/QuestProgress/QuestProgressImport';
 import { SyndicatorImport } from '../Accounts/Import/Syndicator/SyndicatorImport';
 import { BagSyncImport } from '../Accounts/Import/BagSync/BagSyncImport';
 import { LoadDemoButton } from '../Accounts/Import/Demo/LoadDemoButton';
@@ -51,8 +52,11 @@ export const SettingsPage = () => {
             <Section title='Syndicator inventory' id='import-syndicator'>
                 <SyndicatorImport key={workspaceId} workspaceId={workspaceId} />
             </Section>
-            <Section title='BagSync inventory'>
+            <Section title='BagSync inventory' id='import-bagsync'>
                 <BagSyncImport key={workspaceId} workspaceId={workspaceId} />
+            </Section>
+            <Section title='Quest progress import' id='import-quests'>
+                <QuestProgressImport key={workspaceId} workspaceId={workspaceId} />
             </Section>
             <Section title='Demo'>
                 <Typography color='text.secondary'>Loads clearly labelled sample characters into a separate demo workspace.</Typography>

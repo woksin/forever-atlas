@@ -1,3 +1,5 @@
+using ForeverAtlas.Accounts.Import.SavedVariables;
+
 namespace ForeverAtlas.Settings.Addons;
 
 /// <summary>
@@ -11,7 +13,10 @@ namespace ForeverAtlas.Settings.Addons;
 /// <param name="OverlapGroup">Addons in one group record the same data and must never be summed.</param>
 /// <param name="Backlog">The backlog item that tracks the adapter, if any.</param>
 /// <param name="ImportPath">The app route, with an optional anchor, where the addon's data is imported. Only set for supported adapters.</param>
-public record KnownAddon(string Name, string Category, string Overlap, AdapterStatus Adapter, string Licence, string? OverlapGroup = null, string? Backlog = null, string? ImportPath = null);
+/// <param name="SourceRevision">Pinned upstream revision for the documented schema.</param>
+/// <param name="SavedVariablesSchema">Exact fields read, or the fields investigated and reason support is blocked.</param>
+public record KnownAddon(string Name, string Category, string Overlap, AdapterStatus Adapter, string Licence, string? OverlapGroup = null,
+    string? Backlog = null, string? ImportPath = null, string? SourceRevision = null, string? SavedVariablesSchema = null);
 
 /// <summary>
 /// A static table of addons known to the research snapshot, matched by addon folder name (case-insensitive).
@@ -39,9 +44,15 @@ public static class AddonCatalog
         (["Auctioneer"], new("Auctioneer Suite", "Auction and economy", "Classic-era scan, appraise and post.", AdapterStatus.None, "Unverified", Market)),
         (["AHDB"], new("Auction House DataBase", "Auction and economy", "Full scans and price history.", AdapterStatus.None, "Unverified", Market)),
         (["Journalator"], new("Journalator", "Ledger", "Ledger of auction sales, vendor trades, crafting orders, loot and mail; Atlas's ledger is manual plus farm cash.", AdapterStatus.Planned, "MIT (GitHub API)", null, "B-102")),
-        (["Questie", "Questie_Forever"], new("Questie", "Questing", "Quest givers and objectives on the map. Completed quests are believed to be in a per-character variable (unverified).", AdapterStatus.Planned, "Unclassified on GitHub; do not bundle QuestieDB", Guides, "B-315")),
-        (["RXPGuides"], new("RestedXP Guides", "Questing", "Step-by-step leveling guides; Forever routes are paid. Atlas must not copy guide text.", AdapterStatus.Planned, "Unclassified; paid content", Guides, "B-315")),
-        (["Guidelime", "Guidelime_Camelot"], new("Guidelime", "Questing", "Self-ticking checklist guides; Atlas consumes only completion state.", AdapterStatus.Planned, "All Rights Reserved per its TOC: no reuse of code or guides", Guides, "B-315")),
+        (["Questie", "Questie_Forever"], new("Questie", "Questing", "Imports Questie's completion flags only, without active log, names or timestamps.",
+            AdapterStatus.Supported, "Mixed contributor permissions; GPLv3 where covered, otherwise treat as All Rights Reserved. No upstream content reused.",
+            Guides, "B-315", "/settings#import-quests", QuestProgressFile.QuestieRevision, "QuestieConfig.char[character].complete[questId] = true")),
+        (["RXPGuides"], new("RestedXP Guides", "Questing", "Imports XP-awarding quest turn-ins recorded by the leveling tracker, not guide progress or routes.",
+            AdapterStatus.Supported, "CC BY-NC-SA 4.0 (public source); no guide content reused.", Guides, "B-315", "/settings#import-quests",
+            QuestProgressFile.RestedXpRevision, "RXPCTrackingData.profileKeys[character] → profiles[profile].trackedGuid, levelsArchive, levels[level].quests[zone][questId] = xpReward")),
+        (["Guidelime", "Guidelime_Camelot"], new("Guidelime", "Questing", "Blocked: checklist state is not a quest log or completion history; recordings are account-wide.",
+            AdapterStatus.None, "All Rights Reserved per the TOC; no upstream content reused.", Guides, "B-315",
+            SourceRevision: "07d634a34cf5e53ae067e49700ef544fbad5b85e", SavedVariablesSchema: "No imported fields. Reviewed GuidelimeDataChar.progress[guide][step].stepText / completed / skip and GuidelimeData.recordedSteps")),
         (["AllTheThings"], new("AllTheThings", "Collections", "Account-wide collection and completion tracker; Atlas observes mounts only.", AdapterStatus.Planned, "MIT (GitHub API)", null, "B-320")),
         (["AutoBiographer"], new("AutoBiographer", "Character journey", "Life log of levels, kills, travel and notes.", AdapterStatus.Supported, "No licence detected", null, "B-323", "/characters")),
         (["GatherMate2", "GatherMate2_Data"], new("GatherMate2", "Farming and gathering", "Remembers herbs, ore and fishing nodes; Atlas's farm routes are synthetic today.", AdapterStatus.Planned, "Unverified; check data pack provenance", null, "B-319")),

@@ -109,7 +109,9 @@ public static class ImportTranslation
 
         if (sections.Quests is { } quests)
         {
-            yield return new QuestStateObserved(batchId, quests.Completeness, quests.ObservedAt, quests.Completed ?? [], quests.Active ?? []);
+            yield return new QuestStateObserved(batchId, quests.Completeness, quests.ObservedAt, quests.Completed ?? [], quests.Active ?? [],
+                source.Value, quests.ActiveNames,
+                quests.Active is null ? null : quests.ActiveObservedAt, quests.Completed is null ? null : quests.CompletedObservedAt);
         }
 
         if (sections.Reputation is { } reputation)

@@ -231,7 +231,9 @@ public static class ForeverAtlasSavedVariablesNormalizer
             });
         }
 
-        return new(completeness, observedAt, completed, active);
+        return new(completeness, observedAt, completed, active,
+            fields.Array("activeNames", quest => new ObservedQuestName(quest.PositiveInt32("questId"), ObservedText(quest, "name", 256)), 200),
+            fields.OptionalTimestamp("activeObservedAt"), fields.OptionalTimestamp("completedObservedAt"));
     }
 
     static ExportedReputation Reputation(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt) =>

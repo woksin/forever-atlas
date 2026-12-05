@@ -11,7 +11,7 @@ import { CharacterById } from '../../Characters/Roster/Detail/Detail';
 import { TalentsForCharacter } from '../../Characters/Talents/Observing/TalentsQuery';
 import { ImportHistory } from '../../Accounts/Import/History/History';
 import { ObservedLockoutsInWorkspace } from '../../Agenda/Lockouts/Observing/Observing';
-import { QuestLogForCharacter } from '../../Progression/Quests/Journal/Journal';
+import { QuestJournalForCharacter } from '../../Progression/Quests/Journal/Journal';
 import { ReputationStateForCharacter } from '../../Progression/Reputation/Progress/Progress';
 import { AllSourceHealth } from '../../Market/Sources/Health/Health';
 import { MatrixForWorkspace } from '../../Professions/Matrix/Overview/Overview';
@@ -47,9 +47,10 @@ interface RowProps {
 const CoverageRow = ({ character, lockouts, professions, batchSources, onCells }: RowProps) => {
     const id = character.id.toString();
     const [detail] = CharacterById.use({ id: character.id });
-    const [quests] = QuestLogForCharacter.use({ characterId: character.id });
+    const [quests] = QuestJournalForCharacter.use({ characterId: character.id });
     const [talents] = TalentsForCharacter.use({ characterId: character.id });
     const [reputation] = ReputationStateForCharacter.use({ characterId: character.id });
+    const journal = quests.data?.[0];
     const c = detail.data;
     const latest = (c?.batches ?? []).map(batch => batchSources.get(batch.toString())).filter(Boolean)
         .sort((a, b) => new Date(b!.importedAt).getTime() - new Date(a!.importedAt).getTime())[0];
@@ -64,13 +65,14 @@ const CoverageRow = ({ character, lockouts, professions, batchSources, onCells }
         cellOf('equipment', c?.equipment, source),
         cellOf('professions', professions?.observedAt ? professions : c?.professions, source),
         cellOf('lockouts', lockouts, lockouts?.source ?? source),
-        cellOf('quests', quests.data, source),
+        cellOf('quests', journal?.activeObservedAt ? { completeness: journal.completeness, observedAt: journal.activeObservedAt, source: journal.activeSource } : undefined),
+        cellOf('questHistory', journal?.completedObservedAt ? { completeness: journal.completeness, observedAt: journal.completedObservedAt, source: journal.completedSource } : undefined),
         cellOf('talents', talents.data?.[0]),
         cellOf('reputation', reputation.data?.[0], source),
         cellOf('currency', c?.currency, source),
         cellOf('clientBuild', c?.clientBuild, source),
         cellOf('mounts', c?.mounts, source),
-    ], [c, quests.data, talents.data, reputation.data, lockouts, professions, source]);
+    ], [c, journal, talents.data, reputation.data, lockouts, professions, source]);
     const key = JSON.stringify(cells);
     useEffect(() => onCells(id, cells), [key]); // eslint-disable-line react-hooks/exhaustive-deps
     return (
@@ -86,6 +88,7 @@ const CoverageRow = ({ character, lockouts, professions, batchSources, onCells }
 const thirdParty = [
     { name: 'Alts Forever', note: 'Not exposed: the addon README states no Alts Forever import is included, so Atlas holds no observation of it.' },
     { name: 'Syndicator', note: 'Not exposed: Atlas has no Syndicator adapter, so no observation time or completeness is recorded.' },
+    { name: 'Questie / RestedXP', note: 'Partial quest completion evidence. These files have no quest observation time and do not count as client quest coverage.' },
     { name: 'AutoBiographer', note: 'Not exposed: journey moments are imported from the file you provide; no section observation time or completeness is recorded.' },
     { name: 'LootAppraiser Reloaded', note: 'Saved sessions can be imported in Farming. No per-character coverage or completeness is recorded.' },
     { name: 'Gathering', note: 'No session adapter: SavedVariables contain cumulative stats, not individual sessions.' },

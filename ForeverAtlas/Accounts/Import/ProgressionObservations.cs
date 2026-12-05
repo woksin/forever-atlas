@@ -9,7 +9,11 @@ public record QuestStateObserved(
     SectionCompleteness Completeness,
     DateTimeOffset? ObservedAt,
     IEnumerable<int> CompletedQuestIds,
-    IEnumerable<int> ActiveQuestIds);
+    IEnumerable<int> ActiveQuestIds,
+    string? Source = null,
+    ObservedQuestName[]? ActiveNames = null,
+    DateTimeOffset? ActiveObservedAt = null,
+    DateTimeOffset? CompletedObservedAt = null);
 
 [EventType("reputation-observed")]
 public record ReputationObserved(
