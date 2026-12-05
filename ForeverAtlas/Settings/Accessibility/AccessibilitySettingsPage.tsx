@@ -5,8 +5,9 @@ import { stackedFormSx } from '../../Design/responsive';
 import { useEffect, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Link as RouterLink } from 'react-router-dom';
-import { Alert, Box, Button, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, FormControlLabel, FormHelperText, MenuItem, Stack, Switch, TextField, Typography } from '@mui/material';
 import { useAccessibility } from '../../Design/AccessibilityContext';
+import { RowDensity } from '../../Design/DevicePreferences';
 import { ContrastPreference, DisplayPreferences, MotionPreference, TimePreference, formatDateTime, textScaleSteps } from '../../Design/DisplayPreferences';
 import { useCommandRunner } from '../../Farming/useCommandRunner';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
@@ -68,6 +69,29 @@ const AccessibilityForm = ({ workspaceId, initial }: { workspaceId: string; init
     );
 };
 
+const DeviceForm = () => {
+    const { accessibility: { device: text } } = useTranslation(settingsText);
+    const { device, setDevice } = useAccessibility();
+
+    return (
+        <Stack spacing={2.5} sx={{ maxWidth: 520, ...stackedFormSx }} component='section' aria-label={text.title}>
+            <Typography variant='h2' component='h2'>{text.title}</Typography>
+            <Typography color='text.secondary'>{text.intro}</Typography>
+            <TextField select label={text.density} value={device.rowDensity} onChange={e => setDevice({ ...device, rowDensity: e.target.value as RowDensity })}
+                helperText={text.densityHelp}>
+                <MenuItem value='standard'>{text.densityStandard}</MenuItem>
+                <MenuItem value='compact'>{text.densityCompact}</MenuItem>
+                <MenuItem value='relaxed'>{text.densityRelaxed}</MenuItem>
+            </TextField>
+            <Box>
+                <FormControlLabel label={text.chipIcons}
+                    control={<Switch checked={device.chipIcons} onChange={e => setDevice({ ...device, chipIcons: e.target.checked })} />} />
+                <FormHelperText>{text.chipIconsHelp}</FormHelperText>
+            </Box>
+        </Stack>
+    );
+};
+
 export const AccessibilitySettingsPage = () => {
     const { accessibility: text } = useTranslation(settingsText);
     const { selected } = useSelectedWorkspace();
@@ -82,6 +106,7 @@ export const AccessibilitySettingsPage = () => {
             {workspaceId
                 ? <AccessibilityForm key={workspaceId} workspaceId={workspaceId} initial={preferences} />
                 : <Alert severity='info'>{text.noWorkspace}</Alert>}
+            <DeviceForm />
             <Typography variant='body2' color='text.secondary'>{text.languageNote}</Typography>
         </Stack>
     );
