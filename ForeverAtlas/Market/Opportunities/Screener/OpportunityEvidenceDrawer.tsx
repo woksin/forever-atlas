@@ -5,15 +5,17 @@ import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { Alert, Box, Button, Drawer, Stack, Typography } from '@mui/material';
 import { useEffect, useId, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { QueryState } from '../../../Design/QueryState';
 import { GenericOpportunitiesInMarket, type OpportunityCandidate } from '../Candidates/Candidates';
+import type { PersonalOpportunity } from '../Ranking/Ranking';
 import { opportunitiesText } from '../opportunitiesText';
 import { useOpportunityFormat } from './useOpportunityFormat';
 
 const closePath = '/market?tab=opportunities';
 
-const CandidateEvidence = ({ row }: { row: OpportunityCandidate }) => {
+const CandidateEvidence = ({ row, children }: { row: OpportunityCandidate; children?: ReactNode }) => {
     const text = useTranslation(opportunitiesText);
     const { ask, copper, itemLabel, label, format, percent } = useOpportunityFormat();
     const evidence = row.evidence;
@@ -76,23 +78,93 @@ const CandidateEvidence = ({ row }: { row: OpportunityCandidate }) => {
                 {evidence.snapshotIds.map(id => <li key={id}>{id}</li>)}
             </Typography>
         </Box>
+        {children}
         {row.itemNumber != null && <Button component={Link} to={`/market/items/${row.itemNumber}`}>{text.openItem}</Button>}
     </Stack>;
 };
 
-export const OpportunityEvidenceDrawer = ({ workspaceId, marketKey, candidateId, expectedVersion }: {
+const PersonalEvidence = ({ row, stale }: { row: PersonalOpportunity; stale: boolean }) => {
+    const text = useTranslation(opportunitiesText);
+    const personal = text.personal;
+    const { copper, format, label, percent } = useOpportunityFormat();
+    const scenarios = row.scenarios;
+    const detail: [string, string][] = [
+        [text.strategy, label(personal.strategies, row.strategy)],
+        [personal.gates.Character, row.characterName ?? text.unknown],
+        [text.status, label(personal.statuses, row.status)],
+        [personal.portfolio, stale ? text.statuses.Stale : row.selection != null ? format.fill(personal.selected, { number: row.selection }) :
+            label(personal.exclusions, row.exclusion)],
+        [personal.manualPurchase, label(personal.statuses, row.manualPurchase)],
+        [personal.acquisition, copper(row.acquisitionCopper)],
+        [personal.required, copper(row.requiredCopper)],
+        [personal.economic, copper(row.economicCostCopper)],
+        [personal.competitorDepth, row.competitorUnits == null ? text.unknown : format.number(row.competitorUnits)],
+        [personal.marketShare, percent(row.marketSharePercent)],
+        [personal.cashRecovery, row.cashRecoveryHours == null ? text.unknown : format.number(row.cashRecoveryHours)],
+        [personal.activeTime, row.activeHours == null ? text.unknown : format.number(row.activeHours)],
+        [personal.retention, row.rights.retention ? personal.allowed : personal.denied],
+        [personal.export, row.rights.export ? personal.allowed : personal.denied],
+        [personal.ai, row.rights.aiDisclosure ? personal.allowed : personal.denied],
+    ];
+    if (scenarios) detail.push(
+        [personal.input, label(personal.inputs, scenarios.inputSource)],
+        [personal.horizon, format.number(scenarios.horizonHours)],
+        [personal.target, copper(scenarios.targetCopper)],
+        [personal.fallback, copper(scenarios.fallbackCopper)],
+        [personal.auctionFee, percent(scenarios.feeBasisPoints / 100)],
+        [personal.lost, copper(scenarios.lostDepositCopper)],
+        [personal.openDeposit, copper(scenarios.openDepositCopper)],
+        [personal.breakEven, copper(scenarios.breakEvenCopper)],
+        [personal.minimumTarget, scenarios.minimumTargetUnits == null ? text.unknown : format.number(scenarios.minimumTargetUnits)],
+        [personal.worstLoss, copper(scenarios.worstLossCopper)],
+        [personal.roi, percent(scenarios.baseRoiPercent)],
+    );
+
+    return <Stack spacing={2}>
+        <Typography variant='h3'>{personal.title}</Typography>
+        {row.reason && <Alert severity='info'>{label({ ...text.reasons, ...personal.reasons }, row.reason)}</Alert>}
+        <Box component='dl' sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 1, m: 0 }}>
+            {detail.map(([term, value]) => <Box component='div' key={term} sx={{ display: 'contents' }}>
+                <Typography component='dt' variant='body2' color='text.secondary'>{term}</Typography>
+                <Typography component='dd' variant='body2' sx={{ m: 0, overflowWrap: 'anywhere' }}>{value}</Typography>
+            </Box>)}
+        </Box>
+        {!!row.gates.length && <Box component='section'>
+            <Typography variant='h4'>{personal.gateFindings}</Typography>
+            <ul>{row.gates.map(gate => <li key={`${gate.gate}/${gate.itemId ?? ''}`}>
+                {label(personal.gates, gate.gate)}: {label(personal.statuses, gate.status)}
+                {gate.itemId != null && ` · ${format.fill(text.itemNumber, { id: gate.itemId })}`}
+            </li>)}</ul>
+        </Box>}
+        {scenarios ? <Box component='section'>
+            <Typography variant='h4'>{personal.scenarios}</Typography>
+            <Typography variant='body2'>{personal.sensitivity}</Typography>
+            <Stack component='ul' spacing={1} sx={{ pl: 3 }}>{scenarios.outcomes.map(outcome => <Box component='li' key={outcome.kind}>
+                <Typography fontWeight='bold'>{label(personal.outcomes, outcome.kind)}</Typography>
+                <Typography variant='body2'>{personal.targetSold}: {format.number(outcome.targetUnits)}</Typography>
+                <Typography variant='body2'>{personal.cashDelta}: {copper(outcome.cashDeltaCopper)} · {personal.residual}: {copper(outcome.residualCopper)}</Typography>
+                <Typography variant='body2'>{personal.gain}: {copper(outcome.economicGainCopper)}</Typography>
+            </Box>)}</Stack>
+        </Box> : <Typography variant='body2'>{personal.noScenarios}</Typography>}
+    </Stack>;
+};
+
+export const OpportunityEvidenceDrawer = ({ workspaceId, marketKey, candidateId, expectedVersion, personalResult, portfolioStale = false, onClose }: {
     workspaceId: Guid;
     marketKey: string;
     candidateId: string;
     expectedVersion?: string;
+    personalResult?: PersonalOpportunity;
+    portfolioStale?: boolean;
+    onClose?: () => void;
 }) => {
     const text = useTranslation(opportunitiesText);
     const { label } = useOpportunityFormat();
     const titleId = useId();
     const navigate = useNavigate();
-    const close = () => navigate(closePath);
+    const close = onClose ?? (() => navigate(closePath));
     const request = { workspaceId, marketKey, candidateId, expectedVersion, page: 0 };
-    const [result, refresh] = GenericOpportunitiesInMarket.use(request);
+    const [result, refresh] = GenericOpportunitiesInMarket.when(!personalResult).use(personalResult ? undefined : request);
     const row = result.data?.rows?.[0];
     const reason = result.data?.reason;
 
@@ -103,11 +175,13 @@ export const OpportunityEvidenceDrawer = ({ workspaceId, marketKey, candidateId,
                 <Typography variant='h2' id={titleId}>{text.evidence}</Typography>
                 <Button onClick={close} autoFocus>{text.close}</Button>
             </Stack>
-            <QueryState {...result}>
+            {personalResult ? <CandidateEvidence key={`${personalResult.id}:${personalResult.candidate.version}`} row={personalResult.candidate}>
+                <PersonalEvidence row={personalResult} stale={portfolioStale} />
+            </CandidateEvidence> : <QueryState {...result}>
                 {reason && <Alert severity='warning'>{label(text.reasons, reason)}</Alert>}
                 {reason === 'RefreshBusy' && <Button disabled={result.isPerforming} onClick={() => refresh(request)}>{text.refresh}</Button>}
                 {row && <CandidateEvidence key={`${row.id}:${row.version}`} row={row} />}
-            </QueryState>
+            </QueryState>}
         </Stack>
     </Drawer>;
 };
