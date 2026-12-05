@@ -42,6 +42,8 @@ namespace ForeverAtlas.Workspaces.Workspace.Exporting;
 public class WorkspaceExportController(
     ForeverAtlasDbContext db, IReadModels readModels, TimeProvider clock, IOptions<JsonOptions> json) : ControllerBase
 {
+    readonly WorkspaceExportReader _reader = new(db, readModels, clock);
+
     /// <summary>
     /// The sections that hold more than an import accepts. The export is never truncated, so the page checks this first
     /// and says what to trim; <see cref="Download"/> refuses the same workspace.
@@ -52,7 +54,7 @@ public class WorkspaceExportController(
     {
         if (!IsLoopbackRequest()) return NotFound();
         if (await readModels.GetInstanceById<Listing.Workspace>(workspaceId) is null) return NotFound();
-        return Ok(await OverLimitAsync(workspaceId, cancellationToken));
+        return Ok(await _reader.OverLimitAsync(workspaceId, cancellationToken));
     }
 
     [HttpGet]
@@ -60,9 +62,49 @@ public class WorkspaceExportController(
     public async Task<IActionResult> Download(Guid workspaceId, CancellationToken cancellationToken)
     {
         if (!IsLoopbackRequest()) return NotFound();
+        if (await readModels.GetInstanceById<Listing.Workspace>(workspaceId) is null) return NotFound();
+        // A file the import would refuse is not a backup. Nothing is cut to fit: the player is told what to trim.
+        if (await _reader.OverLimitAsync(workspaceId, cancellationToken) is { Length: > 0 } overLimit) return Conflict(new { sections = overLimit });
+        if (await _reader.ReadAsync(workspaceId, cancellationToken) is not { } document) return NotFound();
+        var result = JsonSerializer.SerializeToNode(document, json.Value.JsonSerializerOptions);
+        if (result is not null) UseCanonicalCompleteness(result);
+        return File(JsonSerializer.SerializeToUtf8Bytes(result), "application/json", "forever-atlas-workspace.json");
+    }
+
+    bool IsLoopbackRequest() => IsLocalHost(Request.Host.Host) && HttpContext.Connection.RemoteIpAddress is { } client &&
+        (IPAddress.IsLoopback(client) || (client.IsIPv4MappedToIPv6 && IPAddress.IsLoopback(client.MapToIPv4())));
+
+    static bool IsLocalHost(string host) => host.Equals("localhost", StringComparison.OrdinalIgnoreCase) || host is "127.0.0.1" or "[::1]" or "::1";
+
+    // Arc's existing account contract reads string enums case-insensitively. Portable v1 requires lowercase literal values.
+    static void UseCanonicalCompleteness(JsonNode node)
+    {
+        if (node is JsonObject obj)
+        {
+            if (obj["completeness"] is JsonValue value && value.TryGetValue<string>(out var text))
+                obj["completeness"] = text.ToLowerInvariant();
+            foreach (var child in obj.Select(pair => pair.Value).Where(child => child is not null))
+                UseCanonicalCompleteness(child!);
+        }
+        else if (node is JsonArray array)
+        {
+            foreach (var child in array.Where(child => child is not null)) UseCanonicalCompleteness(child!);
+        }
+    }
+}
+
+/// <summary>
+/// Reads a workspace as the portable file describes it. The download writes it; merging a file into a workspace
+/// (ADR 0161) compares the file against it, so both see the workspace through one definition of its sections.
+/// </summary>
+internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModels readModels, TimeProvider clock)
+{
+    /// <summary>The workspace's sections as exported now, or null when the workspace is not there.</summary>
+    internal async Task<WorkspaceExport?> ReadAsync(Guid workspaceId, CancellationToken cancellationToken)
+    {
         WorkspaceId id = workspaceId;
         var workspace = await readModels.GetInstanceById<Listing.Workspace>(workspaceId);
-        if (workspace is null) return NotFound();
+        if (workspace is null) return null;
         var characterIds = await db.CharacterDirectory.Where(character => character.WorkspaceId == id)
             .Select(character => character.Id).ToArrayAsync(cancellationToken);
         var characters = new List<CharacterDetail>();
@@ -74,10 +116,8 @@ public class WorkspaceExportController(
                 characters.Add(character);
         }
 
-        // A file the import would refuse is not a backup. Nothing is cut to fit: the player is told what to trim.
-        if (await OverLimitAsync(workspaceId, cancellationToken) is { Length: > 0 } overLimit) return Conflict(new { sections = overLimit });
         var catalog = await readModels.Current<ItemInfo>(item => item.WorkspaceId == id).WaitAsync(cancellationToken);
-        if (await readModels.GetInstanceById<Listing.Workspace>(workspaceId) is null) return NotFound();
+        if (await readModels.GetInstanceById<Listing.Workspace>(workspaceId) is null) return null;
         var alias = new AccountAlias($"workspace-{workspaceId:N}");
         var worldBuffs = (await readModels.Current<CharacterWorldBuffs>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
             .ToDictionary(row => row.Id);
@@ -149,7 +189,7 @@ public class WorkspaceExportController(
                 levelingPreferences.Add(leveling);
         }
 
-        var document = new WorkspaceExport(2, workspace.IsDemo, [.. accounts, .. catalogPages, .. timerPages], dropTargets.Length == 0 ? null : dropTargets,
+        return new WorkspaceExport(2, workspace.IsDemo, [.. accounts, .. catalogPages, .. timerPages], dropTargets.Length == 0 ? null : dropTargets,
             gearSets.Length == 0 ? null : gearSets, restockProfiles.Length == 0 ? null : restockProfiles,
             mailRoutingRules.Length == 0 ? null : mailRoutingRules,
             DealPreferences: dealPreferences is null ? null : new(dealPreferences.Thresholds, dealPreferences.ExcludedItemIds),
@@ -171,12 +211,9 @@ public class WorkspaceExportController(
             // The sections above name characters by workspace identity; this is what lets an import find them again.
             CharacterIdentities: characters.Count == 0 ? null
                 : [.. characters.Select(character => new ExportedCharacterIdentity(character.Id.Value, character.AccountAlias ?? alias, CharacterKey(character)))]);
-        var result = JsonSerializer.SerializeToNode(document, json.Value.JsonSerializerOptions);
-        if (result is not null) UseCanonicalCompleteness(result);
-        return File(JsonSerializer.SerializeToUtf8Bytes(result), "application/json", "forever-atlas-workspace.json");
     }
 
-    async Task<ExportOverLimit[]> OverLimitAsync(Guid workspaceId, CancellationToken cancellationToken)
+    internal async Task<ExportOverLimit[]> OverLimitAsync(Guid workspaceId, CancellationToken cancellationToken)
     {
         WorkspaceId id = workspaceId;
         var keep = (await readModels.GetInstanceById<SellPreferences>(SellPreferencesId.For(id).Value))?.KeepItemIds.Length ?? 0;
@@ -197,11 +234,6 @@ public class WorkspaceExportController(
 
     async Task<WatchlistEntry[]> WatchedAsync(WorkspaceId id, CancellationToken cancellationToken) =>
         [.. (await readModels.Current<WatchlistEntry>(entry => entry.WorkspaceId == id).WaitAsync(cancellationToken)).DistinctBy(entry => entry.Id)];
-
-    bool IsLoopbackRequest() => IsLocalHost(Request.Host.Host) && HttpContext.Connection.RemoteIpAddress is { } client &&
-        (IPAddress.IsLoopback(client) || (client.IsIPv4MappedToIPv6 && IPAddress.IsLoopback(client.MapToIPv4())));
-
-    static bool IsLocalHost(string host) => host.Equals("localhost", StringComparison.OrdinalIgnoreCase) || host is "127.0.0.1" or "[::1]" or "::1";
 
     AccountExport ExportAccount(AccountAlias alias, CharacterDetail[] characters, ItemInfoObservation[]? items = null,
         SupplementalCharacterSections? supplemental = null) =>
@@ -247,22 +279,6 @@ public class WorkspaceExportController(
 
     static ExportedInventory? Bag(InventorySection? section) => section is null ? null :
         new(section.Completeness, section.ObservedAt, section.Items);
-
-    // Arc's existing account contract reads string enums case-insensitively. Portable v1 requires lowercase literal values.
-    static void UseCanonicalCompleteness(JsonNode node)
-    {
-        if (node is JsonObject obj)
-        {
-            if (obj["completeness"] is JsonValue value && value.TryGetValue<string>(out var text))
-                obj["completeness"] = text.ToLowerInvariant();
-            foreach (var child in obj.Select(pair => pair.Value).Where(child => child is not null))
-                UseCanonicalCompleteness(child!);
-        }
-        else if (node is JsonArray array)
-        {
-            foreach (var child in array.Where(child => child is not null)) UseCanonicalCompleteness(child!);
-        }
-    }
 }
 
 /// <summary>A section the workspace holds more of than an import accepts.</summary>

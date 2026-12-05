@@ -50,7 +50,7 @@ public sealed partial record WorkspaceImportPlan
                 var owner = Character(reminder.CharacterId);
                 var create = new CreateReminder(workspace, owner ?? (reminder.CharacterId is null ? null : CharacterId.New()), reminder.Text, reminder.DueAt);
                 if (!validator.Validate(create).IsValid) return $"The reminder \"{Shown(reminder.Text)}\" {Invalid}";
-                ReminderId id = ObservationIdentifier.For("imported-reminder", workspace, reminder.Id.ToString("N"));
+                ReminderId id = ObservationIdentifier.For("imported-reminder", workspace, Old(reminder.Id));
                 ReminderSnoozed? snoozed = null;
                 if (reminder.SnoozedUntil is { } until)
                 {
