@@ -115,7 +115,7 @@ What is demo or fixture data:
 
 Known gaps:
 
-- Mail, auction escrow, account and guild storage are not observed and never counted.
+- Mail attachments and own auction listings from the addon are imported and shown in Inventory (tabs, totals) but are never counted as available stock for transfers, Workshop or Today. Older snapshots without these sections leave them unknown. Auction escrow, sold-auction proceeds, account and guild storage are not observed.
 - In Inventory, select an item, a recipient and 1–10,000 additional copies to plan a manual move. The planner sets the full reserve aside once from fresh bag/bank stock on other characters with matching account alias, faction, region and ruleset. Stale, unknown-age and scope-blocked sources are shown but not allocated. Shortage is against observed stock, not proof that no more copies exist. At most 50 source locations are shown; the shortage includes all matching sources.
 - Matching scope is a prerequisite, not permission: per-copy binding, recipient restrictions, realm/mail eligibility, travel time, delivery delay and postage are not verified. No stack splitting, sending, or market depth on the item detail.
 - Specializations, trainers and recipe sources are not modelled; cooldowns are user-recorded only.
