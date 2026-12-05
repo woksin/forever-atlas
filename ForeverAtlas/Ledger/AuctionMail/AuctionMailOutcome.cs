@@ -23,6 +23,8 @@ public record AuctionMailOutcome(
     DateTimeOffset ObservedAt,
     bool IsSample = false)
 {
+    public int? ItemId { get; init; }
+
     public static AuctionMailOutcome Reduce(PersonalAuctionSaleObserved sale, AuctionMailOutcome? current, EventContext context) =>
         current ?? new(
             new AuctionMailRecordId(Guid.Parse(context.EventSourceId.Value)),
@@ -37,7 +39,7 @@ public record AuctionMailOutcome(
             sale.Net.Value,
             sale.IsPending,
             sale.ObservedAt,
-            sale.IsDemo);
+            sale.IsDemo) { ItemId = sale.ItemId };
 
     public static AuctionMailOutcome Reduce(PersonalAuctionPurchaseObserved purchase, AuctionMailOutcome? current, EventContext context) =>
         current ?? new(
@@ -53,5 +55,5 @@ public record AuctionMailOutcome(
             -purchase.Cost.Value,
             false,
             purchase.ObservedAt,
-            purchase.IsDemo);
+            purchase.IsDemo) { ItemId = purchase.ItemId };
 }

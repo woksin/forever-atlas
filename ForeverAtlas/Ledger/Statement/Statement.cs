@@ -232,7 +232,7 @@ public static class LedgerMath
 
     static IEnumerable<LedgerLine> FromTrades(PositionCashFlows flows) =>
         flows.Lines.Select((trade, index) => new LedgerLine(
-            $"trade:{flows.Id.Value:N}:{index}",
+            CashFlowKeys.Trade(flows.Id.Value, index),
             LedgerOrigin.MarketTrade,
             flows.Id.Value,
             null,
@@ -263,7 +263,7 @@ public static class LedgerMath
     }
 
     static LedgerLine MailLine(AuctionMailOutcome outcome, bool sale) => new(
-        $"mail:{outcome.Id.Value:N}",
+        CashFlowKeys.Mail(outcome.Id.Value),
         LedgerOrigin.AuctionMail,
         outcome.Id.Value,
         outcome.CharacterId,
