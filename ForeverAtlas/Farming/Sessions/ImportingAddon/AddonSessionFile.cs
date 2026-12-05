@@ -117,14 +117,24 @@ sealed record AddonSessionFile(IReadOnlyList<AddonFarmSessionReport> Sessions, I
         }
 
         var loot = row.Array("loot", ReadLoot, LootLimit) ?? [];
-        if (loot.Select(line => line.ItemId).Distinct().Count() != loot.Length)
+        if (loot.Select(line => (line.ItemId, line.SourceKind)).Distinct().Count() != loot.Length)
         {
-            throw row.Invalid("loot", "must contain at most one row per item");
+            throw row.Invalid("loot", loot.All(line => line.SourceKind is null)
+                ? "must contain at most one row per item" : "must contain at most one row per item and source kind");
         }
 
         var moneyGap = row.OptionalBoolean("moneyGap") is true;
-        return new(sourceKey, characterId, characterName, startedAt, endedAt, activeSeconds, purse, cost, loot, note,
-            ObservationNotes(row, purse, loot.Length > 0, moneyGap)) { CoinMovement = CoinMovementFields.Read(row, purse, moneyGap) };
+        var captureFields = row.OptionalObject("lootCapture");
+        var capture = captureFields is null ? null : new FarmLootCapture(
+            captureFields.OptionalBoolean("partial") is true, captureFields.OptionalBoolean("unverified") is true);
+        captureFields?.WarnAboutUnknownFields();
+        LoggedLoot[] normalizedLoot = [.. loot.Select(line => line.SourceKind is null ? line : line with { SourceKind = LootSourceKind.Normalize(line.SourceKind) })];
+        return new(sourceKey, characterId, characterName, startedAt, endedAt, activeSeconds, purse, cost, normalizedLoot, note,
+            ObservationNotes(row, purse, loot.Any(line => line.SourceKind is null), moneyGap, capture))
+        {
+            CoinMovement = CoinMovementFields.Read(row, purse, moneyGap),
+            LootCapture = capture
+        };
     }
 
     static (DateTimeOffset StartedAt, DateTimeOffset EndedAt, long ActiveSeconds) ReadTiming(SavedVariablesFields row)
@@ -160,10 +170,14 @@ sealed record AddonSessionFile(IReadOnlyList<AddonFarmSessionReport> Sessions, I
             throw row.Invalid("quantity", "is outside the supported loot range");
         }
 
-        return new(itemId, FormattableString.Invariant($"Item {itemId}"), quantity);
+        var kind = row.OptionalText("sourceKind");
+        return new(itemId, FormattableString.Invariant($"Item {itemId}"), quantity)
+        {
+            SourceKind = kind
+        };
     }
 
-    static IReadOnlyList<string> ObservationNotes(SavedVariablesFields row, long? purse, bool hasLoot, bool moneyGap)
+    static IReadOnlyList<string> ObservationNotes(SavedVariablesFields row, long? purse, bool hasLegacyLoot, bool moneyGap, FarmLootCapture? capture)
     {
         var notes = new List<string>
         {
@@ -172,10 +186,10 @@ sealed record AddonSessionFile(IReadOnlyList<AddonFarmSessionReport> Sessions, I
                 : "Addon net purse movement was not observed."
         };
         if (moneyGap) notes.Add("Purse observations had gaps.");
-        if (hasLoot) notes.Add("Loot lines are bag gains, not proof of drops.");
-        if (row.OptionalBoolean("lootObserved") is not true) notes.Add("No bag comparison was reported.");
+        if (hasLegacyLoot) notes.Add(capture is null ? "Loot lines are bag gains, not proof of drops." : "Loot lines without a source kind are bag gains, not proof of drops.");
+        if (row.OptionalBoolean("lootObserved") is not true && capture is null) notes.Add("No bag comparison was reported.");
         if (row.OptionalBoolean("lootGap") is true) notes.Add("Bag observations had gaps.");
-        if (row.OptionalBoolean("lootTruncated") is true) notes.Add("Bag gains were capped.");
+        if (row.OptionalBoolean("lootTruncated") is true) notes.Add(capture is null ? "Bag gains were capped." : "Loot receipts were capped.");
         return notes;
     }
 

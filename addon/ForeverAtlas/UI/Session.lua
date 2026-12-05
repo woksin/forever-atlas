@@ -93,12 +93,12 @@ end
 local function showSummary(view, session)
     local text = L.sessionPanel
     view.Text(string.format(text.elapsed, ns.Duration(ns.SessionElapsed(session)), ns.Copper(session.rawCopper)))
-    view.Secondary(text.gainsNote)
+    view.Secondary(session.lootCapture and text.receiptNote or text.gainsNote)
     if session.manualCostCopper then view.Text(string.format(text.manualCost, ns.Copper(session.manualCostCopper))) end
     if session.note then view.Text(string.format(text.noteRow, session.note)) end
-    if session.moneyGap or session.lootGap or session.lootTruncated then view.Secondary(text.gaps) end
+    if session.moneyGap or session.lootGap or session.lootTruncated or (session.lootCapture and session.lootCapture.partial) then view.Secondary(text.gaps) end
     if #session.loot == 0 then
-        view.Text(session.lootObserved and text.noGains or text.gainsUnknown)
+        view.Text(session.lootCapture and text.noReceipts or (session.lootObserved and text.noGains or text.gainsUnknown))
     else
         valuation(view, session.loot)
         for _, row in ipairs(session.loot) do view.Text(string.format(text.lootRow, row.quantity, ns.ItemLabel(row.itemId))) end

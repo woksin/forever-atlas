@@ -21,6 +21,7 @@ public sealed record AddonFarmSessionReport(
     FarmSessionSource Source = FarmSessionSource.AddonTelemetry)
 {
     public ObservedCoinMovement? CoinMovement { get; init; }
+    public FarmLootCapture? LootCapture { get; init; }
 
     internal FarmSessionId IdIn(WorkspaceId workspaceId) => FarmSessionId.For(workspaceId, Source, SourceSessionKey);
 

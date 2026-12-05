@@ -11,6 +11,7 @@ import { ItemLabel, type ItemNames } from '../../../Inventory/ItemCatalog/Listin
 import type { AddonFarmSessionPreview, AddonFarmSessionPreviewRow } from '../PreviewingAddon/PreviewingAddon';
 import type { Guid } from '@cratis/fundamentals';
 import { WhereToGetIt } from '../../LootLog/Listing/WhereToGetIt';
+import { sourceLabels, sourceYieldText } from '../Journal/sourceYieldText';
 
 type ReviewProps = {
     workspaceId: Guid;
@@ -71,6 +72,8 @@ type RowProps = {
 const SessionRow = (props: RowProps) => {
     const { report } = props.row;
     const { common, addonReview: text } = useTranslation(farmingText);
+    const receipts = useTranslation(sourceYieldText);
+    const kinds = sourceLabels(receipts);
     const locale = useLocale()?.formatLocale;
     const when = (value: Date | string | undefined) => formatInstant(value, common.unknown, locale);
     if (report.source === FarmSessionSource.lootAppraiserReloaded) {
@@ -95,17 +98,23 @@ const SessionRow = (props: RowProps) => {
             <Typography variant='body2'>{fillTemplate(text.manualCost, { value: formatOptionalCopper(report.manualCostCopper, common.unknown, locale) })}</Typography>
             {report.loot.length > 0 ? (
                 <>
-                    <Typography variant='body2'>{text.bagGains}</Typography>
+                    {report.loot.some(line => !line.sourceKind) && <Typography variant='body2'>{text.bagGains}</Typography>}
+                    {report.loot.some(line => line.sourceKind) && <Typography variant='body2'>{receipts.receipt}</Typography>}
                     <Box component='ul' sx={{ m: 0, pl: 3 }}>
-                        {report.loot.map(line => (
-                            <Box component='li' key={line.itemId}>
-                                <Typography variant='body2'><ItemLabel itemId={line.itemId} names={props.names} /> × {line.quantity.toLocaleString(locale)}</Typography>
+                        {report.loot.map((line, index) => (
+                            <Box component='li' key={`${line.itemId}-${line.sourceKind ?? 'legacy'}-${index}`}>
+                                <Typography variant='body2'>
+                                    <ItemLabel itemId={line.itemId} names={props.names} /> × {line.quantity.toLocaleString(locale)}
+                                    {line.sourceKind && ` — ${kinds.get(line.sourceKind) ?? receipts.unknown}`}
+                                </Typography>
                                 <WhereToGetIt workspaceId={props.workspaceId} itemId={line.itemId} />
                             </Box>
                         ))}
                     </Box>
                 </>
-            ) : <Typography variant='body2'>{text.noGains}</Typography>}
+            ) : <Typography variant='body2'>{report.lootCapture ? receipts.none : text.noGains}</Typography>}
+            {report.lootCapture?.partial && <Typography variant='body2'>{receipts.partial}</Typography>}
+            {report.lootCapture?.unverified && <Typography variant='body2'>{receipts.unverified}</Typography>}
             {report.note && <Typography variant='body2'>{fillTemplate(text.addonNote, { note: report.note })}</Typography>}
             <Box component='details'>
                 <Typography component='summary' variant='body2'>{text.observationNotes}</Typography>

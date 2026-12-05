@@ -1,5 +1,5 @@
 local _, ns = ...
-local bagBaseline, purseBaseline
+local purseBaseline
 local historyLimit, lootLimit, coinDetailLimit = 30, 64, 32
 
 function ns.ActiveSession()
@@ -13,11 +13,14 @@ function ns.SessionElapsed(session)
 end
 
 function ns.ResetSession()
-    bagBaseline, purseBaseline = nil, nil
+    ns.ResetSessionLoot()
+    purseBaseline = nil
 end
 
-local function captureSessionHoldings()
+local function captureSessionHoldings(resetLoot)
     if ns.Enabled("bags") then ns.RunObserver("bags", ns.CaptureBags) end
+    -- Pausing ends loot attribution after the final bag reading and before the closing purse reading (ADR 0225).
+    if resetLoot then ns.ResetSessionLoot() end
     local ok, copper
     if ns.Enabled("money") then ok, copper = ns.RunObserver("money", ns.CaptureMoney) end
     ns.SessionMoney(ok and copper or nil)
@@ -25,9 +28,8 @@ end
 
 function ns.SuspendSession()
     local session = ns.ActiveSession()
-    bagBaseline = nil
     if session and session.runningSince then
-        captureSessionHoldings()
+        captureSessionHoldings(true)
         session.elapsedSeconds = ns.SessionElapsed(session)
         session.runningSince = nil
         ns.Journal("session-paused", "sessions")
@@ -45,6 +47,7 @@ end
 local function begin(session, now)
     ns.Flush()
     ns.ResetSession()
+    session.lootCapture = session.lootCapture or { partial = session.elapsedSeconds > 0 or #session.loot > 0, unverified = true }
     session.runningSince = now
     captureSessionHoldings()
     ns.Journal("session-running", "sessions")
@@ -88,39 +91,26 @@ function ns.SetSessionDetails(costText, noteText)
     return true
 end
 
-local function addLoot(session, itemId, quantity)
+function ns.SessionAddReceipt(session, itemId, quantity, sourceKind)
     for _, row in ipairs(session.loot) do
-        if row.itemId == itemId then
-            row.quantity = math.min(2147483647, row.quantity + quantity)
+        if row.itemId == itemId and row.sourceKind == sourceKind then
+            local total = row.quantity + quantity
+            row.quantity = math.min(1000000, total)
+            if total > row.quantity then session.lootCapture.partial = true end
+            ns.Touch()
             return
         end
     end
     if #session.loot < lootLimit then
-        session.loot[#session.loot + 1] = { itemId = itemId, quantity = quantity }
+        session.loot[#session.loot + 1] = { itemId = itemId, quantity = math.min(1000000, quantity), sourceKind = sourceKind }
+        if quantity > 1000000 then session.lootCapture.partial = true end
     else
-        session.lootTruncated = true
+        session.lootTruncated, session.lootCapture.partial = true, true
     end
+    ns.Touch()
 end
 
-local function observeBags(session, section)
-    if not section or section.completeness ~= "complete" then
-        bagBaseline = nil
-        if not session.lootGap then session.lootGap = true; ns.Touch() end
-        return
-    end
-    local counts = {}
-    for _, item in ipairs(section.items) do counts[item.itemId] = (counts[item.itemId] or 0) + item.quantity end
-    if bagBaseline then
-        session.lootObserved = true
-        for itemId, quantity in pairs(counts) do
-            local gain = quantity - (bagBaseline[itemId] or 0)
-            if gain > 0 then addLoot(session, itemId, gain) end
-        end
-    end
-    bagBaseline = counts
-end
-
-function ns.SessionMoney(copper, cause)
+function ns.SessionMoney(copper, cause, matchLoot)
     local session = ns.ActiveSession()
     if not session or not session.runningSince or not ns.Enabled("sessions") then return end
     if copper and purseBaseline then
@@ -138,7 +128,8 @@ function ns.SessionMoney(copper, cause)
             movements.partial = true
         end
         if delta ~= 0 then
-            local kind = cause or "other"
+            local lootKind = matchLoot and not cause and delta > 0 and ns.ConfirmSessionLootCoin(delta)
+            local kind = (lootKind and "loot") or cause or "other"
             local recent = movements.recent or {}
             if #recent >= coinDetailLimit then table.remove(recent, 1) end
             recent[#recent + 1] = { kind = kind, deltaCopper = delta }
@@ -154,6 +145,13 @@ function ns.SessionMoney(copper, cause)
             local direction, amount = delta > 0 and "inCopper" or "outCopper", math.abs(delta)
             if amount <= 9007199254740991 - row[direction] then
                 row[direction] = row[direction] + amount
+                if lootKind then
+                    row.lootSources = row.lootSources or {}
+                    local source
+                    for _, entry in ipairs(row.lootSources) do if entry.sourceKind == lootKind then source = entry; break end end
+                    if source then source.inCopper = source.inCopper + amount
+                    else row.lootSources[#row.lootSources + 1] = { sourceKind = lootKind, inCopper = amount } end
+                end
             else
                 movements.partial = true
             end
@@ -167,10 +165,7 @@ function ns.SessionMoney(copper, cause)
 end
 
 function ns.SessionObservation(name, section)
-    if name == "bags" then
-        local session = ns.ActiveSession()
-        if session and session.runningSince and ns.Enabled("sessions") then observeBags(session, section) end
-    end
+    if name == "bags" then ns.SessionLootBags(section) end
 end
 
 ns.On("PLAYER_LOGIN", function()
@@ -178,6 +173,7 @@ ns.On("PLAYER_LOGIN", function()
     if ns.db.activeSession and ns.db.activeSession.runningSince then
         ns.db.activeSession.runningSince = nil
         ns.db.activeSession.moneyGap = true
+        if ns.db.activeSession.lootCapture then ns.db.activeSession.lootCapture.partial = true end
         ns.Touch()
     end
 end)
