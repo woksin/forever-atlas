@@ -158,16 +158,16 @@ export const goldBlock = (context: RecapContext, characters: CharacterDirectoryE
     };
 };
 
-export const alertsBlock = ({ text, notificationCategories }: Pick<RecapContext, 'text' | 'notificationCategories'>, alerts: FiredAlert[], inPeriod: InPeriod, formatAt: FormatAt): RecapBlock => {
-    const fired = alerts.filter(alert => inPeriod(alert.firedAt));
-    return {
-        title: text.alerts.title,
-        source: text.alerts.source,
-        empty: fired.length === 0,
-        rows: fired.map(alert => fillTemplate(text.alerts.row, { at: formatAt(alert.firedAt), category: notificationCategories[alert.kind] ?? alert.kind, title: alert.title, detail: alert.detail })),
-        note: text.alerts.note,
-    };
-};
+export const alertsBlock = (context: Pick<RecapContext, 'text' | 'notificationCategories'>, alerts: FiredAlert[], inPeriod: InPeriod, formatAt: FormatAt): RecapBlock =>
+    observedAlertsBlock(context, alerts.filter(alert => inPeriod(alert.firedAt)), formatAt);
+
+export const observedAlertsBlock = ({ text, notificationCategories }: Pick<RecapContext, 'text' | 'notificationCategories'>, fired: FiredAlert[], formatAt: FormatAt): RecapBlock => ({
+    title: text.alerts.title,
+    source: text.alerts.source,
+    empty: fired.length === 0,
+    rows: fired.map(alert => fillTemplate(text.alerts.row, { at: formatAt(alert.firedAt), category: notificationCategories[alert.kind] ?? alert.kind, title: alert.title, detail: alert.detail })),
+    note: text.alerts.note,
+});
 
 export const cooldownBlock = ({ text }: RecapContext, records: CharacterProfessionRecords[], inPeriod: InPeriod, formatAt: FormatAt, nameOf: NameOf): RecapBlock => {
     const rows = records.flatMap(record => record.cooldowns
@@ -216,22 +216,23 @@ export const playedTimeBlock = ({ text }: RecapContext, characters: CharacterPla
     };
 };
 
-export const importsBlock = ({ text }: Pick<RecapContext, 'text'>, batches: ImportBatch[], inPeriod: InPeriod, formatAt: FormatAt): RecapBlock => {
-    const imported = batches.filter(batch => inPeriod(batch.importedAt));
-    return {
-        title: text.imports.title,
-        source: text.imports.source,
-        empty: imported.length === 0,
-        summary: imported.length ? fillTemplate(text.imports.summary, { count: imported.length }) : undefined,
-        rows: imported.sort((left, right) => +new Date(right.importedAt) - +new Date(left.importedAt)).map(batch =>
-            fillTemplate(text.imports.row, {
-                at: formatAt(batch.importedAt),
-                count: batch.characterCount,
-                characters: characterNoun(text, batch.characterCount),
-                kind: batch.isDemo ? text.imports.demo : text.imports.account,
-            })),
-    };
-};
+export const importsBlock = (context: Pick<RecapContext, 'text'>, batches: ImportBatch[], inPeriod: InPeriod, formatAt: FormatAt): RecapBlock =>
+    observedImportsBlock(context, batches.filter(batch => inPeriod(batch.importedAt))
+        .sort((left, right) => +new Date(right.importedAt) - +new Date(left.importedAt)), formatAt);
+
+export const observedImportsBlock = ({ text }: Pick<RecapContext, 'text'>, imported: ImportBatch[], formatAt: FormatAt): RecapBlock => ({
+    title: text.imports.title,
+    source: text.imports.source,
+    empty: imported.length === 0,
+    summary: imported.length ? fillTemplate(text.imports.summary, { count: imported.length }) : undefined,
+    rows: imported.map(batch =>
+        fillTemplate(text.imports.row, {
+            at: formatAt(batch.importedAt),
+            count: batch.characterCount,
+            characters: characterNoun(text, batch.characterCount),
+            kind: batch.isDemo ? text.imports.demo : text.imports.account,
+        })),
+});
 
 interface CurrencySnapshotView {
     at: Date;
