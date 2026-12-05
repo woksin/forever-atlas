@@ -14,6 +14,9 @@ import { formatCopper } from '../../../Design/format';
 import { formatInstant } from '../../../Content/labels';
 import { QueryState } from '../../../Design/QueryState';
 import { formatRange } from '../../../Design/evidence';
+import { ChartAlternative } from '../../../Design/ChartAlternative';
+import { chartText } from '../../../Design/chartText';
+import { summarizeSeries } from '../../../Design/chartSummary';
 
 interface InflationIndexPanelProps {
     basket: PriceBasket;
@@ -27,6 +30,8 @@ const pad = 36;
 /** Plot published points only; suppressed days are left as gaps, never drawn as zero. */
 const IndexChart = ({ points }: { points: { at: number; value: number | null }[] }) => {
     const { index: text } = useTranslation(forecastingText);
+    const alternative = useTranslation(chartText);
+    const { locale, number } = useMessageFormat();
     const published = points.filter((p): p is { at: number; value: number } => p.value !== null);
     if (published.length === 0) return null;
     const values = [100, ...published.map(p => p.value)];
@@ -35,12 +40,17 @@ const IndexChart = ({ points }: { points: { at: number; value: number | null }[]
     const x0 = points[0].at;
     const x = (t: number) => pad + ((t - x0) / ((points[points.length - 1].at - x0) || 1)) * (width - pad * 2);
     const y = (v: number) => height - pad - ((v - lo) / ((hi - lo) || 1)) * (height - pad * 2);
+    const when = (at: number) => formatInstant(new Date(at)).slice(0, 10);
+    const summary = summarizeSeries({ samples: points, text: alternative, formatValue: value => number(value, 1), formatTime: when, locale });
     return (
+        <ChartAlternative label={text.chartAria} summary={summary} note={published.length < points.length ? alternative.gapsNote : undefined}
+            columns={[alternative.time, text.chartAria]} rows={points.map(p => [when(p.at), p.value === null ? alternative.notPublished : number(p.value, 1)])}>
         <svg viewBox={`0 0 ${width} ${height}`} role='img' aria-label={text.chartAria} style={{ width: '100%', maxWidth: width }}>
             <line x1={pad} x2={width - pad} y1={y(100)} y2={y(100)} stroke='currentColor' strokeDasharray='3 3' opacity={0.5} />
             <text x={4} y={y(100) + 4} fontSize={11} fill='currentColor'>100</text>
             {published.map(p => <circle key={p.at} cx={x(p.at)} cy={y(p.value)} r={2.5} fill='#1976d2' />)}
         </svg>
+        </ChartAlternative>
     );
 };
 
@@ -62,10 +72,10 @@ export const InflationIndexPanel = ({ basket, series }: InflationIndexPanelProps
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
-                <TextField select size='small' label={text.market} value={market} onChange={e => setMarket(e.target.value)} sx={{ minWidth: 240 }}>
+                <TextField select size='small' label={text.market} value={market} onChange={e => setMarket(e.target.value)} sx={{ minWidth: { sm: 240 }, width: { xs: '100%', sm: 'auto' } }}>
                     {markets.map(([key, label]) => <MenuItem key={key} value={key}>{label}</MenuItem>)}
                 </TextField>
-                <TextField select size='small' label={text.version} value={wanted} onChange={e => setVersion(Number(e.target.value))} sx={{ minWidth: 160 }}>
+                <TextField select size='small' label={text.version} value={wanted} onChange={e => setVersion(Number(e.target.value))} sx={{ minWidth: { sm: 160 }, width: { xs: '100%', sm: 'auto' } }}>
                     {[...basket.versions].sort((a, b) => b.version - a.version).map(v => <MenuItem key={v.version} value={v.version}>{format.fill(v.version === basket.latestVersion ? text.versionLatest : text.versionOption, { version: v.version })}</MenuItem>)}
                 </TextField>
             </Box>

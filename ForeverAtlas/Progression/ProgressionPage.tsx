@@ -19,6 +19,7 @@ import { PlayedTimePanel } from './Leveling/PlayedTime/PlayedTimePanel';
 import { LevelingQueuePanel } from './Leveling/Queue/LevelingQueuePanel';
 import { QuestsTab } from './Quests/QuestsTab';
 import { WatchedQuestsPanel } from './Quests/Watching/WatchedQuestsPanel';
+import { AltQuestOverlapPanel } from './Quests/Overlap/AltQuestOverlapPanel';
 import { ReputationTab } from './Reputation/ReputationTab';
 import { RaidsTab } from './Raids/RaidsTab';
 import { TrainingTab } from './Training/Needs/TrainingTab';
@@ -32,6 +33,7 @@ const tabs = [
     { key: 'upgrades', perCharacter: true },
     { key: 'leveling', perCharacter: true },
     { key: 'quests', perCharacter: true },
+    { key: 'questOverlap', perCharacter: false },
     { key: 'reputation', perCharacter: true },
     { key: 'raids', perCharacter: false },
     { key: 'training', perCharacter: true },
@@ -61,7 +63,7 @@ export const ProgressionPage = () => {
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
                 <Typography variant='h1' component='h1'>{page.title}</Typography>
                 {tab.perCharacter && characters.length > 0 && character && (
-                    <TextField select size='small' label={page.character} value={character.id.toString()} onChange={e => open(tab.key, e.target.value)} sx={{ minWidth: 220, width: { xs: '100%', sm: 'auto' } }}>
+                    <TextField select size='small' label={page.character} value={character.id.toString()} onChange={e => open(tab.key, e.target.value)} sx={{ minWidth: { sm: 220 }, width: { xs: '100%', sm: 'auto' } }}>
                         {characters.map(c => <MenuItem key={c.id.toString()} value={c.id.toString()}>{String(c.name)}{c.level != null ? ` (${c.level})` : ''}{c.isDemo ? page.demoSuffix : ''}</MenuItem>)}
                     </TextField>
                 )}
@@ -98,6 +100,7 @@ export const ProgressionPage = () => {
                 <WatchedQuestsPanel key={selected.id.toString()} workspaceId={selected.id} characters={characters} isDemo={selected.isDemo} />
                 {character && <QuestsTab key={character.id.toString()} characterId={character.id} />}
             </>}
+            {selected && tab.key === 'questOverlap' && <AltQuestOverlapPanel workspaceId={selected.id} />}
             {selected && character && tab.key === 'reputation' && <ReputationTab key={character.id.toString()} workspaceId={selected.id} characterId={character.id} />}
             {selected && character && tab.key === 'training' && <>
                 <TrainingVisitsPanel key={character.id.toString()} workspaceId={selected.id} characterId={character.id} level={character.level} isDemo={character.isDemo} />

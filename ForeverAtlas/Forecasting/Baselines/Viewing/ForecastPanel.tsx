@@ -20,6 +20,9 @@ import { BuildMarkerNotes } from '../../../Accounts/Import/BuildMarkers/BuildMar
 import { useBuildMarkers } from '../../../Accounts/Import/BuildMarkers/useBuildMarkers';
 import { useSelectedWorkspace } from '../../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { formatRange } from '../../../Design/evidence';
+import { ChartAlternative } from '../../../Design/ChartAlternative';
+import { chartText } from '../../../Design/chartText';
+import { summarizeSeries } from '../../../Design/chartSummary';
 
 interface Point { at: number; price: number | null }
 
@@ -31,6 +34,7 @@ const pad = 36;
 const BandChart = ({ series, cutoff, horizonHours, band, describedBy, markers }: { series: Point[]; cutoff: number; horizonHours: number; describedBy?: string; band?: { q10: number; q50: number; q90: number }; markers: readonly BuildMarker[] }) => {
     const { forecast: text } = useTranslation(forecastingText);
     const { locale } = useMessageFormat();
+    const alternative = useTranslation(chartText);
     const priced = series.filter((p): p is { at: number; price: number } => p.price !== null);
     if (priced.length === 0) return null;
     const end = cutoff + horizonHours * 3600_000;
@@ -42,7 +46,13 @@ const BandChart = ({ series, cutoff, horizonHours, band, describedBy, markers }:
     const x = (t: number) => pad + ((t - x0) / (end - x0 || 1)) * (width - pad * 2);
     const y = (v: number) => height - pad - ((v - lo) / span) * (height - pad * 2);
     const last = priced[priced.length - 1];
+    const money = (copper: number) => formatCopper(copper, locale);
+    const when = (at: number) => formatInstant(new Date(at));
+    const summary = summarizeSeries({ samples: priced.map(p => ({ at: p.at, value: p.price })), text: alternative, formatValue: money, formatTime: when, locale });
+    const rows = [...priced.map(p => [when(p.at), money(p.price)]),
+        ...(band ? [[when(end), `${money(band.q10)} / ${money(band.q50)} / ${money(band.q90)}`]] : [])];
     return (
+        <ChartAlternative label={text.chartAria} summary={summary} columns={[alternative.time, band ? `${text.chartAria}; 10% / 50% / 90%` : text.chartAria]} rows={rows}>
         <svg viewBox={`0 0 ${width} ${height}`} role='img' aria-label={text.chartAria} aria-describedby={describedBy} style={{ width: '100%', maxWidth: width }}>
             <BuildMarkerLines markers={markers} from={x0} through={last.at} x={x} top={pad} bottom={height - pad} />
             {priced.map(point => <circle key={point.at} cx={x(point.at)} cy={y(point.price)} r={2} fill='currentColor' />)}
@@ -55,6 +65,7 @@ const BandChart = ({ series, cutoff, horizonHours, band, describedBy, markers }:
             <text x={pad} y={14} fontSize={11} fill='currentColor'>{formatCopper(hi, locale)}</text>
             <text x={pad} y={height - 8} fontSize={11} fill='currentColor'>{formatCopper(lo, locale)}</text>
         </svg>
+        </ChartAlternative>
     );
 };
 
@@ -79,7 +90,7 @@ export const ForecastPanel = () => {
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'start' }}>
                 <SeriesPicker chosen={chosen} onChoose={setChosen} />
-                <TextField select size='small' label={common.horizon} value={horizon} onChange={e => setHorizon(Number(e.target.value) as ForecastHorizon)} sx={{ minWidth: 140 }}>
+                <TextField select size='small' label={common.horizon} value={horizon} onChange={e => setHorizon(Number(e.target.value) as ForecastHorizon)} sx={{ minWidth: { sm: 140 }, width: { xs: '100%', sm: 'auto' } }}>
                     {(Object.entries(horizonLabels) as [string, string][]).map(([value, label]) => <MenuItem key={value} value={Number(value)}>{label}</MenuItem>)}
                 </TextField>
             </Box>

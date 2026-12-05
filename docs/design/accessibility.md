@@ -45,3 +45,19 @@ Contrast (computed against canvas/panel/elevated, standard palettes, dark and li
 | Market | Tables named, with row headers on the first column (screener, positions, sources, depth, deals, own auctions, sell advice, scenario outcomes); filter groups labelled; keep-list chips use visible text labels | Not re-audited in a browser or with a screen reader; clickable screener rows remain keyboard-activated rows; import panels' file pickers not re-audited |
 | Content | Timeline rows no longer clickable `tr`s: the assertion is a real button; impact edge table has row headers; success messages `role=status`; evidence/subject remove icon buttons already named | Remove buttons share one name per row (no row number in catalog); Advisor not in scope |
 | Advisor | Not in scope | Not audited |
+
+## Charts and sparklines: text alternatives and zoom (B-455)
+
+Every chart (market price history, forecast band, inflation index) is wrapped in the shared `Design/ChartAlternative`. It gives the chart a group label, an always visible text summary (latest value and age, range, direction in words; "no data" or "too few points" instead of a trend when history is thin) and a keyboard-reachable "Show as table" toggle that lists the points drawn. Gaps are shown as "not published" or "nothing listed", never as zero. A new chart must use the same component and `summarizeSeries`; no chart may be added as a bare SVG.
+
+### Manual 400% zoom and 320 px reflow checklist
+
+Run on each change to a page that holds a chart, and on Progression → Shared quests. Use a 1280 px wide window at 400% browser zoom (equivalent to 320 CSS px), in light and dark themes and in English and Norwegian Bokmål.
+
+1. The page scrolls in one direction only (vertical). No horizontal page scrollbar.
+2. No label, figure, button or select is cut off or overlaps another; selects fill the width.
+3. Tables stack as cards (`CardTable`); every cell keeps its column label.
+4. Tab to each chart: the range buttons and "Show as table" are reachable, show a focus ring and operate with Enter/Space. The table container is focusable and scrolls with the arrow keys.
+5. A screen reader reads the chart group label and summary; the table has column headers.
+6. With a chart that has gaps, the summary and table state the gap instead of a trend through it.
+7. Record the date, browser and result in the pull request. Not automated yet (Playwright core routes, B-027).
