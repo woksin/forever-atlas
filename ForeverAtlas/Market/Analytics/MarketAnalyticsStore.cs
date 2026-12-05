@@ -26,6 +26,8 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
             provider_id TEXT NOT NULL,
             is_fixture INTEGER NOT NULL,
             observed_at INTEGER NOT NULL,
+            retrieved_at INTEGER NULL,
+            schema_version TEXT NULL,
             min_ask INTEGER NULL,
             median_ask INTEGER NULL,
             listings INTEGER NULL,
@@ -117,15 +119,18 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
         await using var insert = connection.CreateCommand();
         insert.Transaction = transaction;
         insert.CommandText = $"""
-            INSERT INTO {ObservationsTable} (market_key, item_id, provider_id, is_fixture, observed_at, min_ask, median_ask, listings, quantity)
-            VALUES ($market, $item, $provider, $fixture, $at, $min, $median, $listings, $quantity)
+            INSERT INTO {ObservationsTable} (market_key, item_id, provider_id, is_fixture, observed_at, retrieved_at, schema_version, min_ask, median_ask, listings, quantity)
+            VALUES ($market, $item, $provider, $fixture, $at, $retrieved, $schema, $min, $median, $listings, $quantity)
             ON CONFLICT (market_key, item_id, provider_id, is_fixture, observed_at) DO UPDATE SET
+                retrieved_at = excluded.retrieved_at, schema_version = excluded.schema_version,
                 min_ask = excluded.min_ask, median_ask = excluded.median_ask, listings = excluded.listings, quantity = excluded.quantity
             """;
         insert.Parameters.AddWithValue("$market", market);
         insert.Parameters.AddWithValue("$item", observed.ItemId);
         insert.Parameters.AddWithValue("$provider", provider);
         insert.Parameters.AddWithValue("$fixture", observed.IsFixture ? 1 : 0);
+        insert.Parameters.AddWithValue("$retrieved", observed.RetrievedAt.ToUnixTimeMilliseconds());
+        insert.Parameters.AddWithValue("$schema", (object?)observed.SchemaVersion ?? DBNull.Value);
         var at = insert.Parameters.Add("$at", SqliteType.Integer);
         var min = insert.Parameters.Add("$min", SqliteType.Integer);
         var median = insert.Parameters.Add("$median", SqliteType.Integer);
@@ -589,6 +594,7 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
                     {
                         await Execute(connection, "PRAGMA journal_mode = WAL", cancellationToken);
                         await Execute(connection, Schema, cancellationToken);
+                        await AddObservationProvenance(connection, cancellationToken);
                         foreach (var extension in _extensions)
                             await Execute(connection, extension.Schema, cancellationToken);
                         _schemaReady = true;
@@ -607,6 +613,31 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
             await connection.DisposeAsync();
             throw;
         }
+    }
+
+    // Keep pre-existing observations readable; their missing provenance is unknown, not a guessed retrieval date.
+    static async Task AddObservationProvenance(SqliteConnection connection, CancellationToken cancellationToken)
+    {
+        await using var transaction = connection.BeginTransaction(deferred: false);
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = $"PRAGMA table_info({ObservationsTable})";
+        var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        await using (var rows = await command.ExecuteReaderAsync(cancellationToken))
+        {
+            while (await rows.ReadAsync(cancellationToken)) columns.Add(rows.GetString(1));
+        }
+        if (!columns.Contains("retrieved_at"))
+        {
+            command.CommandText = $"ALTER TABLE {ObservationsTable} ADD COLUMN retrieved_at INTEGER NULL";
+            await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+        if (!columns.Contains("schema_version"))
+        {
+            command.CommandText = $"ALTER TABLE {ObservationsTable} ADD COLUMN schema_version TEXT NULL";
+            await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+        await transaction.CommitAsync(cancellationToken);
     }
 
     static async Task Execute(SqliteConnection connection, string sql, CancellationToken cancellationToken)
