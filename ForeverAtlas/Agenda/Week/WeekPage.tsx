@@ -27,9 +27,14 @@ import { WeekBlocksInWorkspace } from '../WeekPlan/Listing/Listing';
 import { NotificationDeliveryForWorkspace } from '../../Notifications/Delivery/Preferences/Preferences';
 import { PrintActions } from '../../Design/PrintActions';
 import { plannedBlockLine, PlannedBlockRow, WeekPlanner } from './WeekPlanner';
+import { GoalSchedulePanel } from './GoalSchedulePanel';
 import type { PlannedBlock } from './weekPlan';
 import { agendaText } from '../agendaText';
 import { fillTemplate } from '../../Localization/fillTemplate';
+
+// Stable empty lists, so the schedule proposal is not recomputed while the goals are still loading.
+const noGoals: never[] = [];
+const noGoldGoals: never[] = [];
 
 const browserZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone;
 const today = (): string => new Date().toLocaleDateString('en-CA');
@@ -100,6 +105,9 @@ const Week = ({ workspaceId }: { workspaceId: Guid }) => {
         sourceId: block.sourceId ? block.sourceId.toString() : undefined,
     })).sort((left, right) => left.day.localeCompare(right.day) || left.startMinute - right.startMinute || left.id.localeCompare(right.id)), [blockQuery.data]);
     const shownBlocks = allBlocks.filter(block => !filter.characterId || block.characterId === filter.characterId);
+
+    const regions = useMemo(() => new Map(directory.data.map(character => [character.id.toString(), character.region.toString()])), [directory.data]);
+    const scheduleDates = useMemo(() => /^\d{4}-\d{2}-\d{2}$/.test(startDate) ? weekDates(startDate) : [], [startDate]);
 
     const zoneOk = isValidZone(timeZone);
     const dateOk = /^\d{4}-\d{2}-\d{2}$/.test(startDate) && !Number.isNaN(new Date(`${startDate}T00:00:00Z`).getTime());
@@ -183,6 +191,11 @@ const Week = ({ workspaceId }: { workspaceId: Guid }) => {
                 {zoneOk && dateOk && (
                     <WeekPlanner workspaceId={workspaceId} dates={weekDates(startDate)} today={dateInZone(now, timeZone)}
                         blocks={allBlocks} quiet={quiet} characters={characters} now={now} />
+                )}
+                {zoneOk && dateOk && (
+                    <GoalSchedulePanel workspaceId={workspaceId} dates={scheduleDates} timeZone={timeZone} now={now}
+                        blocks={allBlocks} blocksLoaded={blockQuery.isSuccess && !blockQuery.isPerforming} quiet={quiet} characters={characters} goals={tree?.goals ?? noGoals} goldGoals={gold?.goals ?? noGoldGoals}
+                        timers={timers.data} resets={resets.data} regions={regions} />
                 )}
                 {week && (
                     <QueryState

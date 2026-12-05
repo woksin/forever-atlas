@@ -95,6 +95,9 @@ public static class WorkspaceImportSections
     public const string PvpBonusWeekNote = "pvpBonusWeekNote";
     public const string PrepWindows = "prepWindows";
 
+    /// <summary>The player's stated weekly play windows (ADR 0262).</summary>
+    public const string PlayWindows = "playWindows";
+
     public const string FarmSessions = "farmSessions";
 
     internal const string FarmSessionFacts = "farmSessionFacts";
@@ -322,7 +325,7 @@ public sealed partial record WorkspaceImportPlan(
                 AddAccountGoals, AddReminders, AddSellPreferences, AddWatchlist, AddPriceSourcePreferences, AddPlanningPreferences,
                 AddLevelingPreferences, AddAccessibilityPreferences, AddGoalDeadlineLead, AddWeekBlocks, AddSectionSourcePreferences,
                 AddCharacterRoles, AddCharacterGoldReserves, AddProductionPlans, AddCurrencyHistory, AddGdkpCash, .. late, AddWantedItems, AddGearTargets, AddPlaceNotes, AddPvpBonusWeekNote,
-                AddCombatLogs, AddPrepWindows, AddFarmSessions, AddSoftReserves, AddGuildPoints
+                AddCombatLogs, AddPrepWindows, AddFarmSessions, AddSoftReserves, AddGuildPoints, AddPlayWindows
             ];
             return sections.Select(add => add() ?? TooManyEvents()).FirstOrDefault(refusal => refusal is not null);
         }
