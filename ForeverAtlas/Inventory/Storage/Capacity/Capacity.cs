@@ -8,6 +8,10 @@ namespace ForeverAtlas.Inventory.Storage.Capacity;
 [ReadModel]
 public record CharacterStorageCapacity(CharacterId Id, WorkspaceId WorkspaceId, DatedStorageCapacity? Bags, DatedStorageCapacity? Bank)
 {
+    public static ISubject<IEnumerable<CharacterStorageCapacity>> StorageCapacityForCharacter(
+        WorkspaceId workspaceId, CharacterId characterId, IReadModels models) =>
+        models.Observe<CharacterStorageCapacity>(capacity => capacity.WorkspaceId == workspaceId && capacity.Id == characterId);
+
     public static CharacterStorageCapacity Reduce(StorageContainerCapacityObserved observed, CharacterStorageCapacity? current, EventContext context)
     {
         var capacity = new DatedStorageCapacity(observed.ObservedAt, observed.Capacity, observed.Source);

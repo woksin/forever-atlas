@@ -19,6 +19,8 @@ import { fillTemplate } from '../Localization/fillTemplate';
 
 const englishText = (): AgendaText => agendaText.forLocale('en');
 
+export const mailExpiryWindowMs = 24 * 3600000;
+
 export type AgendaState = 'ready' | 'inferred' | 'notReady' | 'unknown' | 'stale' | 'due' | 'upcoming' | 'onTrack' | 'behind';
 
 export interface AgendaItem {
@@ -29,6 +31,8 @@ export interface AgendaItem {
     detail: string;
     /** When the item becomes actionable; undefined when unknown. */
     at?: Date;
+    /** The date of the underlying observation or record, not when the item is due. */
+    evidenceAt?: Date;
     state: AgendaState;
     timer?: AgendaTimer;
     reminder?: Reminder;
@@ -106,6 +110,7 @@ const toRepairItem = ({ id, equipment }: CharacterEquipment, threshold: number, 
         characterId: id.toString(),
         title: text.items.repairTitle,
         detail: fillTemplate(text.items.repairDetail, { durability: formatDurability(lowest), threshold, when: new Date(observedAt).toLocaleString(locale), partial }),
+        evidenceAt: asDate(observedAt),
         state: isStale(observedAt, now) ? 'stale' : 'due',
     }];
 };
@@ -127,6 +132,7 @@ export const toAgendaItems = (
         title: timer.label,
         detail: [timerKindLabel(text, timer.kind), timer.sharedGroup ? fillTemplate(text.items.shared, { group: timer.sharedGroup }) : '', timer.heldBySharedGroup ? text.items.held : ''].filter(Boolean).join(' · '),
         at: asDate(timer.effectiveReadyAt),
+        evidenceAt: asDate(timer.recordedAt),
         state: timerStates[timer.status],
         timer,
     })),
@@ -139,6 +145,7 @@ export const toAgendaItems = (
             title: reminder.text,
             detail: reminder.snoozedUntil && new Date(reminder.snoozedUntil) > new Date(reminder.dueAt) ? text.items.reminderSnoozed : text.items.reminder,
             at,
+            evidenceAt: asDate(reminder.createdAt),
             state: at <= now ? 'due' : 'upcoming',
             reminder,
         };
@@ -150,6 +157,7 @@ export const toAgendaItems = (
         title: text.items.mailTitle,
         detail: mailExpiryDetail(expiry, text, locale),
         at: new Date(expiry.earliestExpiresAt),
+        evidenceAt: asDate(expiry.observedAt),
         state: expiry.isStale ? 'stale' : 'upcoming',
         mail: expiry,
     })),

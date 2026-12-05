@@ -3,6 +3,8 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import { useNow } from '../../../Agenda/useNow';
+import { LoginChecklist } from '../../../Characters/LoginChecklist/LoginChecklist';
+import { useCharacterNames } from '../../../Farming/useCharacterNames';
 import { useSearchParams } from 'react-router-dom';
 import { GenerateSessionPlan, PlansInMarket } from '../../Sessions/Generate/Generate';
 import { useCommandRunner } from '../../../Design/useCommandRunner';
@@ -10,7 +12,7 @@ import { Link as RouterLink } from 'react-router-dom';
 import { Alert, Box, Button, Chip, MenuItem, Paper, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { AdviceForWorkspace } from './Current';
-import { Advice, Hidden } from './adviceTypes';
+import { Activity, Advice, Hidden } from './adviceTypes';
 import { ActivityTable, EvidenceDrawer, HeroAction, SessionPlanPanel } from './ActivityViews';
 import { useMailCollectionText } from './useMailCollectionText';
 import { RestoreButton } from '../../Actions/ActivityActions';
@@ -117,6 +119,22 @@ const HiddenList = ({ workspaceId, hidden, onChanged }: { workspaceId: Guid; hid
 
 const eligibilityFilters = ['all', 'eligible', 'verify-first', 'blocked'];
 
+const useTodayCharacter = (workspaceId: Guid, requested: string | null, activities: readonly Activity[], locale?: string) => {
+    const { options: characters } = useCharacterNames(workspaceId.toString());
+    const nameMatches = characters.filter(option => option.name === requested);
+    // New links use ids. An older name link can select an alt only if the name is unambiguous.
+    const character = characters.find(option => option.id === requested) ?? (nameMatches.length === 1 ? nameMatches[0] : undefined);
+    const rosterNames = new Set(characters.map(option => option.name));
+    const adviceNames = new Set(activities.flatMap(activity => activity.characterName ? [activity.characterName] : []));
+    const legacyOptions = [...adviceNames].filter(name => !rosterNames.has(name) || (name === requested && !character));
+    const options = [...characters, ...legacyOptions.map(name => ({ id: name, name }))]
+        .sort((left, right) => left.name.localeCompare(right.name, locale));
+    const value = character?.id ?? (requested && adviceNames.has(requested) ? requested : 'all');
+    const matches = (activity: Activity) => character ? activity.characterId?.toString() === character.id
+        : !requested || requested === 'all' || activity.characterName === requested;
+    return { character, options, value, matches };
+};
+
 /** The advisor of the Today page: context strip, metrics, next action, session plan, ranked list and goals. */
 export const TodayAdvisor = ({ workspaceId }: { workspaceId: Guid }) => {
     const { advisor: text, kind: kindLabels, objective: objectiveLabels, eligibility: eligibilityText } = useTranslation(todayText);
@@ -144,7 +162,6 @@ export const TodayAdvisor = ({ workspaceId }: { workspaceId: Guid }) => {
     const frontier = params.get('frontier') === '1';
     const kind = params.get('kind') ?? 'all';
     const eligibility = params.get('eligibility') ?? 'all';
-    const character = params.get('character') ?? 'all';
     const now = useNow(60000);
 
     // The advice is computed, not stored: it is asked for again whenever something it reads changes.
@@ -160,14 +177,13 @@ export const TodayAdvisor = ({ workspaceId }: { workspaceId: Guid }) => {
 
     const data = advice.hasData ? advice.data : undefined;
     const activities = data?.activities ?? [];
+    const { character, options: characters, value: characterFilter, matches: matchesCharacter } = useTodayCharacter(workspaceId, params.get('character'), activities, format.locale);
     const hero = activities.find(activity => activity.key === data?.heroKey);
     const selected = activities.find(activity => activity.key === selectedKey);
-    const characters = [...new Set(activities.map(activity => activity.characterName).filter((name): name is string => !!name))].sort();
     const kinds = [...new Set(activities.map(activity => activity.kind))].sort();
     const filtered = activities.filter(activity =>
         (!frontier || activity.onFrontier) && (kind === 'all' || activity.kind === kind) &&
-        (eligibility === 'all' || activity.eligibility === eligibility) &&
-        (character === 'all' || activity.characterName === character));
+        (eligibility === 'all' || activity.eligibility === eligibility) && matchesCharacter(activity));
 
     return (
         <QueryState isPerforming={advice.isPerforming} hasData={advice.hasData} isAuthorized={advice.isAuthorized} isSuccess={advice.isSuccess}>
@@ -198,7 +214,7 @@ export const TodayAdvisor = ({ workspaceId }: { workspaceId: Guid }) => {
                     {data.hasCharacters && <SessionPlanPanel plan={data.plan} activities={activities} />}
                     <AdviceDownload advice={data} />
                     {data.hasCharacters && <RecommendationDownload key={`${workspaceId}:${marketKey}`} workspaceId={workspaceId} marketKey={marketKey} />}
-                    {activities.length > 0 && (
+                    {(activities.length > 0 || characters.length > 0) && (
                         <Panel title={format.fill(text.ranked, { shown: filtered.length, total: activities.length })}>
                             <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', mb: 1.5 }}>
                                 <Button size='small' aria-pressed={frontier} onClick={() => setParam('frontier', frontier ? undefined : '1')}>{frontier ? text.showAllTradeOffs : text.bestTradeOffsOnly}</Button>
@@ -209,11 +225,12 @@ export const TodayAdvisor = ({ workspaceId }: { workspaceId: Guid }) => {
                                 <TextField select size='small' label={text.state} value={eligibility} onChange={event => setParam('eligibility', event.target.value === 'all' ? undefined : event.target.value)} sx={{ minWidth: 160 }}>
                                     {eligibilityFilters.map(entry => <MenuItem key={entry} value={entry}>{entry === 'all' ? text.allStates : labelOf(eligibilityText, entry)}</MenuItem>)}
                                 </TextField>
-                                <TextField select size='small' label={text.character} value={character} onChange={event => setParam('character', event.target.value === 'all' ? undefined : event.target.value)} sx={{ minWidth: 180 }}>
+                                <TextField select size='small' label={text.character} value={characterFilter} onChange={event => setParam('character', event.target.value === 'all' ? undefined : event.target.value)} sx={{ minWidth: 180 }}>
                                     <MenuItem value='all'>{text.allCharacters}</MenuItem>
-                                    {characters.map(name => <MenuItem key={name} value={name}>{name}</MenuItem>)}
+                                    {characters.map(option => <MenuItem key={option.id} value={option.id}>{option.name}</MenuItem>)}
                                 </TextField>
                             </Box>
+                            {character && <LoginChecklist compact key={`${workspaceId}:${character.id}`} characterId={character.id} characterName={character.name} workspaceId={workspaceId} advice={data} />}
                             {filtered.length === 0
                                 ? <Typography variant='body2' color='text.secondary'>{text.noMatch}</Typography>
                                 : <ActivityTable activities={filtered} onSelect={setSelectedKey} />}
