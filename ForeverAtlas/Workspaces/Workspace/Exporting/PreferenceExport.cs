@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+using ForeverAtlas.Agenda.Reminders;
 using ForeverAtlas.Agenda.Reminders.Listing;
 using ForeverAtlas.Agenda.WeekPlan.Listing;
 using ForeverAtlas.Characters.Roster;
@@ -18,10 +20,12 @@ namespace ForeverAtlas.Workspaces.Workspace.Exporting;
 // events that led there. Completed reminders, dismissed alerts and observed or derived values are not exported.
 
 /// <summary>An open reminder. A completed reminder is done and is not exported.</summary>
-public record ReminderExport(Guid Id, Guid? CharacterId, string Text, DateTimeOffset DueAt, DateTimeOffset CreatedAt, DateTimeOffset? SnoozedUntil)
+public record ReminderExport(
+    Guid Id, Guid? CharacterId, string Text, DateTimeOffset DueAt, DateTimeOffset CreatedAt, DateTimeOffset? SnoozedUntil,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ReminderRecurrence? Recurrence = null)
 {
     internal static ReminderExport From(Reminder reminder) =>
-        new(reminder.Id.Value, reminder.CharacterId?.Value, reminder.Text, reminder.DueAt, reminder.CreatedAt, reminder.SnoozedUntil);
+        new(reminder.Id.Value, reminder.CharacterId?.Value, reminder.Text, reminder.DueAt, reminder.CreatedAt, reminder.SnoozedUntil, reminder.Recurrence);
 }
 
 /// <summary>

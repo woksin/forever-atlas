@@ -61,6 +61,7 @@ public static class WorkspaceImportSections
     public const string WeekBlocks = "weekBlocks";
     public const string SectionSourcePreferences = "sectionSourcePreferences";
     public const string CharacterIdentityDecisions = "characterIdentityDecisions";
+    public const string CharacterRoles = "characterRoles";
 }
 
 public static class WorkspaceImportWarnings
@@ -105,6 +106,9 @@ public static class WorkspaceImportWarnings
 
     /// <summary>An identity link, dismissed suggestion or archive mark names a character the file does not identify.</summary>
     public const string IdentityDecisionCharacterNotFound = "identityDecisionCharacterNotFound";
+
+    /// <summary>Assigned roles belong to a character the file does not identify.</summary>
+    public const string CharacterRolesCharacterNotFound = "characterRolesCharacterNotFound";
 }
 
 /// <summary>
@@ -175,7 +179,7 @@ public sealed partial record WorkspaceImportPlan(
                 AddDealPreferences, AddNotificationDelivery, AddGoldGoals, AddCollectionGoals, AddReputationGoals, AddGearUpgradeGoals,
                 AddAccountGoals, AddReminders, AddSellPreferences, AddWatchlist, AddPriceSourcePreferences, AddPlanningPreferences,
                 AddLevelingPreferences, AddAccessibilityPreferences, AddGoalDeadlineLead, AddWeekBlocks, AddSectionSourcePreferences,
-                AddIdentityDecisions, AddWantedItems
+                AddCharacterRoles, AddIdentityDecisions, AddWantedItems
             ];
             return sections.Select(add => add() ?? TooManyEvents()).FirstOrDefault(refusal => refusal is not null);
         }

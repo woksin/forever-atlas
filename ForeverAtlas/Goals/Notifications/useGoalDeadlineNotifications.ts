@@ -11,13 +11,14 @@ import { NotificationCategory } from '../../Notifications/NotificationCategory';
 import { notificationsText } from '../../Notifications/notificationsText';
 import type { GoldGoalOverview } from '../Gold/Progress/Progress';
 import { GoalTreeInWorkspace } from '../Tree/Overview/Overview';
-import { type GoalProgress, goldGoalProgress, treeGoalProgress, workspaceGoalOverview } from '../goalProgress';
+import { type GoalProgress, forActiveGoalOwners, goldGoalProgress, treeGoalProgress, workspaceGoalOverview } from '../goalProgress';
 import { goalDeadlineNotificationsFor } from './goalDeadlineNotifications';
 
 const playerGoalProgress = <T>(overview: { containsDemoData: boolean; goals: T[] } | undefined, toProgress: (goal: T) => GoalProgress) =>
     overview?.containsDemoData ? [] : overview?.goals.map(toProgress);
 
-export const useGoalDeadlineNotifications = (workspaceId: Guid, now: Date, goldGoals: QueryResultWithState<GoldGoalOverview[]>) => {
+export const useGoalDeadlineNotifications = (workspaceId: Guid, now: Date, goldGoals: QueryResultWithState<GoldGoalOverview[]>,
+    activeIds: ReadonlySet<string>) => {
     const announce = useContext(BrowserNotificationContext)?.announce;
     const { goalAlerts: text } = useTranslation(notificationsText);
     const locale = useLocale()?.formatLocale;
@@ -31,12 +32,12 @@ export const useGoalDeadlineNotifications = (workspaceId: Guid, now: Date, goldG
     useEffect(() => {
         const checkedAt = Date.now();
         if (treeProgress) {
-            const deadlines = goalDeadlineNotificationsFor(treeProgress, checkedAt, leadDays, text, locale);
+            const deadlines = goalDeadlineNotificationsFor(forActiveGoalOwners(treeProgress, activeIds), checkedAt, leadDays, text, locale);
             announce?.(NotificationCategory.Agenda, deadlines, 'goal-tree-deadlines');
         }
         if (goldProgress) {
-            const deadlines = goalDeadlineNotificationsFor(goldProgress, checkedAt, leadDays, text, locale);
-            announce?.(NotificationCategory.Agenda, deadlines);
+            const deadlines = goalDeadlineNotificationsFor(forActiveGoalOwners(goldProgress, activeIds), checkedAt, leadDays, text, locale);
+            announce?.(NotificationCategory.Agenda, deadlines, 'gold-goal-deadlines');
         }
-    }, [announce, now, leadDays, text, locale, treeProgress, goldProgress]);
+    }, [announce, now, leadDays, text, locale, treeProgress, goldProgress, activeIds]);
 };

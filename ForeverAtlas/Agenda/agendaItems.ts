@@ -25,11 +25,13 @@ export type AgendaState = 'ready' | 'inferred' | 'notReady' | 'unknown' | 'stale
 
 export interface AgendaItem {
     key: string;
-    type: 'timer' | 'reminder' | 'mail' | 'sentMail' | 'goldGoal' | 'repair';
+    type: 'timer' | 'reminder' | 'mail' | 'sentMail' | 'goldGoal' | 'accountGoal' | 'repair';
     characterId?: string;
+    ownerIds?: readonly string[];
+    stateLabel?: string;
     title: string;
     detail: string;
-    /** When the item becomes actionable; undefined when unknown. */
+    /** When the item becomes actionable, or its deadline for a goal; undefined when unknown. */
     at?: Date;
     /** The date of the underlying observation or record, not when the item is due. */
     evidenceAt?: Date;
@@ -138,12 +140,15 @@ export const toAgendaItems = (
     })),
     ...reminders.filter(reminder => !reminder.completedAt).map((reminder): AgendaItem => {
         const at = reminderDueAt(reminder);
+        const snoozed = at > new Date(reminder.dueAt);
+        const rule = reminder.recurrence;
+        const detail = snoozed ? text.items.reminderSnoozed : text.items.reminder;
         return {
             key: `reminder:${reminder.id}`,
             type: 'reminder',
             characterId: reminder.characterId?.toString(),
             title: reminder.text,
-            detail: reminder.snoozedUntil && new Date(reminder.snoozedUntil) > new Date(reminder.dueAt) ? text.items.reminderSnoozed : text.items.reminder,
+            detail: rule ? `${detail} · ${fillTemplate(text.items.reminderRepeat, { days: rule.intervalDays, time: rule.localTime, zone: rule.timeZoneId })}` : detail,
             at,
             evidenceAt: asDate(reminder.createdAt),
             state: at <= now ? 'due' : 'upcoming',
@@ -204,11 +209,20 @@ export const groupByTime = (items: AgendaItem[], now: Date, text: AgendaText = e
         .map(bucket => ({ key: bucket, title: text.buckets[bucket], items: items.filter(item => timeBucket(item, now) === bucket).sort(byTime) }))
         .filter(group => group.items.length > 0);
 
+const ownersOf = (item: AgendaItem): readonly string[] =>
+    item.ownerIds ?? (item.characterId ? [item.characterId] : []);
+
 export const groupByCharacter = (items: AgendaItem[], nameOf: (id?: string) => string): AgendaGroup[] => {
-    const groups = new Map<string, AgendaItem[]>();
-    for (const item of items) groups.set(item.characterId ?? '', [...(groups.get(item.characterId ?? '') ?? []), item]);
-    return [...groups.entries()]
-        .map(([id, grouped]) => ({ key: id || 'account', title: nameOf(id || undefined), items: grouped.sort(byTime) }))
+    const groups = new Map<string, AgendaGroup>();
+    for (const item of items) {
+        const owners = ownersOf(item);
+        const key = [...owners].sort().join(',') || 'account';
+        const group = groups.get(key);
+        if (group) group.items.push(item);
+        else groups.set(key, { key, title: owners.length > 0 ? owners.map(nameOf).join(', ') : nameOf(), items: [item] });
+    }
+    return [...groups.values()]
+        .map(group => ({ ...group, items: group.items.sort(byTime) }))
         .sort((left, right) => left.title.localeCompare(right.title));
 };
 

@@ -8,7 +8,7 @@ namespace ForeverAtlas.Goals.Tree;
 /// Gold: <see cref="GoldGoalId"/>. Level: <see cref="Amount"/> (level). Reputation: <see cref="FactionId"/> and
 /// <see cref="Standing"/>. ProfessionSkill: <see cref="ProfessionKey"/> and <see cref="Amount"/> (skill).
 /// ItemsHeld: <see cref="ItemId"/> and <see cref="Amount"/> (quantity). Collection: <see cref="CollectionKind"/>
-/// and <see cref="CollectibleId"/>. Manual: nothing.
+/// and <see cref="CollectibleId"/>. Manual and SubGoals: nothing.
 /// </summary>
 public record GoalTarget(
     GoalMeasure Measure,
@@ -38,7 +38,7 @@ public record GoalTarget(
     /// </summary>
     public string? Problem() => Measure switch
     {
-        GoalMeasure.Manual => null,
+        GoalMeasure.Manual or GoalMeasure.SubGoals => null,
         GoalMeasure.Gold => GoldGoalId is null || GoldGoalId == Guid.Empty ? "Choose a gold goal." : null,
         GoalMeasure.Level => AmountProblem("level"),
         GoalMeasure.Reputation => FactionId is null or <= 0 ? "Choose a faction." :
@@ -56,6 +56,7 @@ public record GoalTarget(
     /// </summary>
     public GoalTarget Normalized() => Measure switch
     {
+        GoalMeasure.SubGoals => new(Measure),
         GoalMeasure.Gold => new(Measure, GoldGoalId: GoldGoalId),
         GoalMeasure.Level => new(Measure, Amount: Amount),
         GoalMeasure.Reputation => new(Measure, FactionId: FactionId, Standing: Standing),

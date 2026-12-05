@@ -6,16 +6,16 @@ using ForeverAtlas.Workspaces;
 namespace ForeverAtlas.Characters.Roster.Directory;
 
 /// <summary>
-/// Directory rows as the player's pinned sources make them (ADR 0151). The directory table stores what the merge rule
-/// chose and has no pin column, so its schema is unchanged; the pinned section is read from the character on read.
-/// A workspace without pins gets its rows back untouched.
+/// Directory rows with the player's pinned sources (ADR 0151) and active roles (ADR 0169). These preferences
+/// are overlaid from the character document without changing the directory table schema.
 /// </summary>
 public static class PinnedSections
 {
     public static IObservable<IEnumerable<CharacterDirectoryEntry>> Observe(WorkspaceId workspaceId, IReadModels rm) =>
         Observable.CombineLatest(
             rm.Observe<CharacterDirectoryEntry>(character => character.WorkspaceId == workspaceId && character.RetiredAt == null),
-            rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId && character.Sources != null),
+            rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId &&
+                (character.Sources != null || character.Roles != null)),
             (rows, characters) => (IEnumerable<CharacterDirectoryEntry>)Apply(rows, characters));
 
     public static async Task<CharacterDirectoryEntry[]> Current(WorkspaceId workspaceId, IReadModels rm) =>
@@ -27,14 +27,21 @@ public static class PinnedSections
 
     public static CharacterDirectoryEntry[] Apply(IEnumerable<CharacterDirectoryEntry> rows, IEnumerable<CharacterDetail> characters)
     {
-        var pinned = characters.Where(character => character.Sources is not null).ToDictionary(character => character.Id);
-        return [.. rows.Select(row => pinned.TryGetValue(row.Id, out var character) ? Apply(row, character) : row)];
+        var preferences = characters.Where(character => character.Sources is not null || character.Roles is not null)
+            .ToDictionary(character => character.Id);
+        return [.. rows.Select(row => preferences.TryGetValue(row.Id, out var character) ? Apply(row, character) : row)];
     }
 
+    static CharacterDirectoryEntry Apply(CharacterDirectoryEntry row, CharacterDetail character) =>
+        ApplyPins(ApplyRoles(row, character), character);
+
+    static CharacterDirectoryEntry ApplyRoles(CharacterDirectoryEntry row, CharacterDetail character) =>
+        row.RetiredAt is null && character is { RetiredAt: null, Roles: { } roles } ? row with { Roles = roles } : row;
+
     // Only a pinned section is taken from the character; the others keep what the row holds.
-    static CharacterDirectoryEntry Apply(CharacterDirectoryEntry row, CharacterDetail character)
+    static CharacterDirectoryEntry ApplyPins(CharacterDirectoryEntry row, CharacterDetail character)
     {
-        var sources = character.Sources!;
+        if (character.Sources is not { } sources) return row;
         if (sources.PinnedGold is not null && character.Currency is { } gold)
         {
             row = row with

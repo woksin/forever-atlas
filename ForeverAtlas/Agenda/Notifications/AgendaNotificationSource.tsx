@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useContext, useEffect, useRef } from 'react';
+import { useContext, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { QueryResultWithState } from '@cratis/arc/queries';
@@ -25,7 +25,8 @@ export const AgendaNotificationSource = ({ workspaceId }: { workspaceId: Guid })
     const [directory] = CharactersInWorkspace.use({ workspaceId });
     const now = useNow();
     const { items: agendaItems, goldGoals } = useAgendaItems(workspaceId, now);
-    useGoalDeadlineNotifications(workspaceId, now, goldGoals);
+    const activeIds = useMemo(() => new Set(rowsIn(directory, workspaceId).map(character => character.id.toString())), [directory, workspaceId]);
+    useGoalDeadlineNotifications(workspaceId, now, goldGoals, activeIds);
     const previousCheck = useRef(new Date());
 
     useEffect(() => {

@@ -11,6 +11,7 @@ import { outgoingMailText } from '../../../Inventory/OutgoingMail/outgoingMailTe
 import { ImportPreview, PreviewSavedVariables } from './Upload';
 import { PreviewPortableExport } from '../Portable/Portable';
 import { AccountExport } from '../AccountExport';
+import { ImportDiffPanel } from '../Diff/ImportDiffPanel';
 import { registerTalentsExportField } from '../TalentsExportFields';
 import { registerItemInfoExportField } from '../ItemInfoExportFields';
 import { ImportAccountExport } from '../Importing/Importing';
@@ -135,6 +136,9 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
             {phase === 'previewing' && <Typography color='text.secondary'>{text.reading}</Typography>}
             {phase === 'failed' && <Alert severity='error'>{message}</Alert>}
             {phase === 'done' && <Alert severity='success'>{text.recorded}</Alert>}
+            {phase === 'done' && !isPortable && workspaceId && result && (
+                <ImportDiffPanel key={result.export.batchId} workspaceId={workspaceId} batchKey={result.export.batchId} warnings={result.warnings} />
+            )}
             {(phase === 'previewed' || phase === 'importing') && result && (
                 <Paper variant='outlined' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                     <Typography variant='subtitle1'>{format.fill(text.format, { format: result.format })}</Typography>

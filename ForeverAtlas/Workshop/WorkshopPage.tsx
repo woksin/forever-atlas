@@ -1,6 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useSearchParams } from 'react-router-dom';
+import { useRevealLinkedRow } from '../Design/useRevealLinkedRow';
 import { useState } from 'react';
 import { EmptyState } from '../Design/EmptyState';
 import { Alert, Box, ButtonBase, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
@@ -46,6 +48,9 @@ const RecipesTable = ({ recipes, selectedId, onSelect }: { recipes: RecipeCompar
     const { recipes: text } = useTranslation(workshopText);
     const format = useMessageFormat();
     const [sortByValue, setSortByValue] = useState(false);
+    const [params] = useSearchParams();
+    const linkedRecipe = params.get('recipe');
+    const reveal = useRevealLinkedRow();
     return (
     <TableContainer component={Paper} variant='outlined'>
         <Table size='small' aria-label={text.ariaLabel} sx={scrollTableSx}>
@@ -57,9 +62,10 @@ const RecipesTable = ({ recipes, selectedId, onSelect }: { recipes: RecipeCompar
             </TableHead>
             <TableBody>
                 {byListingValue(recipes, sortByValue).map(recipe => {
+                    const linked = String(recipe.recipeId) === linkedRecipe;
                     const able = recipe.producers.filter(producer => producer.knowsRecipe && producer.meetsSkill);
                     return (
-                        <TableRow key={recipe.recipeId} hover selected={recipe.recipeId === selectedId}>
+                        <TableRow key={recipe.recipeId} hover selected={recipe.recipeId === selectedId} tabIndex={linked ? -1 : undefined} ref={linked ? reveal : undefined}>
                             <TableCell>
                                 <ButtonBase onClick={() => onSelect(recipe.recipeId)} aria-current={recipe.recipeId === selectedId ? 'true' : undefined}
                                     sx={{ font: 'inherit', textAlign: 'left', textDecoration: 'underline' }}>
@@ -258,13 +264,26 @@ const WorkshopView = ({ workspaceId }: { workspaceId: Guid }) => {
     const { revision: accountRevision, hasNoCharacters } = useAccountRevision(workspaceId);
     const recipeRevision = useRecipeRevision(workspaceId);
     const revision = `${accountRevision}|${recipeRevision}`;
-    const [selectedId, setSelectedId] = useState<number>();
+    const [params, setParams] = useSearchParams();
+    const linkedRecipe = params.get('recipe');
+    const [pickedId, setPickedId] = useState<number>();
+    const select = (id: number) => {
+        setPickedId(id);
+        if (!linkedRecipe) return;
+        setParams(previous => {
+            const next = new URLSearchParams(previous);
+            next.delete('recipe');
+            next.delete('crafter');
+            return next;
+        }, { replace: true });
+    };
 
     const vendorRevision = floors.data.map(({ quote }) => `${quote.itemId}:${quote.observedAt}:${quote.unitCopper}`).join('|');
     useRefreshOn(`${revision}|${vendorRevision}`, refresh);
 
     const data = comparison.hasData ? comparison.data : undefined;
-    const selected = data?.recipes.find(recipe => recipe.recipeId === selectedId);
+    const selected = data?.recipes.find(recipe => linkedRecipe ? String(recipe.recipeId) === linkedRecipe : recipe.recipeId === pickedId);
+    const initialCrafter = linkedRecipe ? params.get('crafter') ?? undefined : undefined;
 
     return (
         <QueryState isPerforming={comparison.isPerforming} hasData={comparison.hasData} isAuthorized={comparison.isAuthorized} isSuccess={comparison.isSuccess}>
@@ -283,14 +302,14 @@ const WorkshopView = ({ workspaceId }: { workspaceId: Guid }) => {
                     )}
                     <Panel title={text.craftOrBuy} aside={<Chip size='small' variant='outlined' label={format.fill(text.market, { market: data.marketKey })} />}>
                         <WorkshopListingMarket {...listingMarket} isDemo={data.isDemo} />
-                        <RecipesTable recipes={data.recipes} selectedId={selectedId} onSelect={setSelectedId} />
+                        <RecipesTable recipes={data.recipes} selectedId={selected?.recipeId} onSelect={select} />
                         <Typography variant='caption' color='text.secondary'>{text.selectHint}</Typography>
                     </Panel>
                     {selected && (
                         <Panel title={selected.recipeName} aside={<Chip size='small' variant='outlined' label={format.fill(text.makes, { quantity: selected.outputQuantity, output: selected.outputName })} />}>
                             <RecipeDetail recipe={selected} />
                             <Typography variant='h3' component='h3' sx={{ fontSize: 16, mt: 1 }}>{text.productionPlan}</Typography>
-                            <ProductionPlanner key={selected.recipeId} workspaceId={workspaceId} recipeId={selected.recipeId} recipeName={selected.recipeName} marketKey={marketKey} producers={selected.producers} revision={revision} />
+                            <ProductionPlanner key={`${selected.recipeId}:${initialCrafter ?? ''}`} initialCrafter={initialCrafter} workspaceId={workspaceId} recipeId={selected.recipeId} recipeName={selected.recipeName} marketKey={marketKey} producers={selected.producers} revision={revision} />
                         </Panel>
                     )}
                     {data.cooldownGroups.length > 0 && (

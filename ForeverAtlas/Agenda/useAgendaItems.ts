@@ -28,7 +28,7 @@ export const useCharacterAgendaItems = (workspaceId: { toString(): string }, now
     return { items, timers, reminders, mail, equipment };
 };
 
-/** Week and goal alerts use the progress queries directly; the Agenda timeline only includes gold pace. */
+/** Shared agenda items; each goal surface reads account goals directly for its own view. */
 export const useAgendaItems = (workspaceId: { toString(): string }, now: Date) => {
     const agenda = useCharacterAgendaItems(workspaceId, now);
     const text = useTranslation(agendaText);

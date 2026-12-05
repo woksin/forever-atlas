@@ -18,6 +18,8 @@ import { RenameAccountGoal } from './Renaming/Renaming';
 import { GoalMeasure } from './GoalMeasure';
 import { GoalOptionsView, GoalView, flattenGoals, subtreeIds } from './goalTreeModel';
 import { goalTreeText } from './goalTreeText';
+import { GoalItemPicker } from './GoalItemPicker';
+import type { GoalItems } from './useGoalItems';
 
 /** The same controls are used to define a goal and to edit its details. */
 export type GoalFormMode =
@@ -42,8 +44,8 @@ interface Draft {
     dependsOn: string[];
 }
 
-const measures = [GoalMeasure.manual, GoalMeasure.gold, GoalMeasure.level, GoalMeasure.reputation, GoalMeasure.professionSkill, GoalMeasure.itemsHeld, GoalMeasure.collection];
-const measureKeys: Record<GoalMeasure, 'manual' | 'gold' | 'level' | 'reputation' | 'professionSkill' | 'itemsHeld' | 'collection'> = {
+const measures = [GoalMeasure.manual, GoalMeasure.gold, GoalMeasure.level, GoalMeasure.reputation, GoalMeasure.professionSkill, GoalMeasure.itemsHeld, GoalMeasure.collection, GoalMeasure.subGoals];
+const measureKeys: Record<GoalMeasure, 'manual' | 'gold' | 'level' | 'reputation' | 'professionSkill' | 'itemsHeld' | 'collection' | 'subGoals'> = {
     [GoalMeasure.manual]: 'manual',
     [GoalMeasure.gold]: 'gold',
     [GoalMeasure.level]: 'level',
@@ -51,6 +53,7 @@ const measureKeys: Record<GoalMeasure, 'manual' | 'gold' | 'level' | 'reputation
     [GoalMeasure.professionSkill]: 'professionSkill',
     [GoalMeasure.itemsHeld]: 'itemsHeld',
     [GoalMeasure.collection]: 'collection',
+    [GoalMeasure.subGoals]: 'subGoals',
 };
 
 // Standings a goal can aim for: Friendly to Exalted, as the reputation goals of Progression offer.
@@ -114,7 +117,8 @@ const wholeNumber = (text: string): number | undefined => {
 const targetOf = (draft: Draft) => {
     const amount = wholeNumber(draft.amount);
     switch (draft.measure) {
-        case GoalMeasure.manual: return { measure: draft.measure };
+        case GoalMeasure.manual:
+        case GoalMeasure.subGoals: return { measure: draft.measure };
         case GoalMeasure.gold: return draft.goldGoalId ? { measure: draft.measure, goldGoalId: Guid.parse(draft.goldGoalId) } : undefined;
         case GoalMeasure.level: return amount ? { measure: draft.measure, amount } : undefined;
         case GoalMeasure.reputation: return draft.factionId ? { measure: draft.measure, factionId: Number(draft.factionId), standing: Number(draft.standing) } : undefined;
@@ -139,6 +143,7 @@ interface GoalFormProps {
     goals: readonly GoalView[];
     options?: GoalOptionsView;
     characters: CharacterNames;
+    catalog: GoalItems;
     onDone: () => void;
 }
 
@@ -146,7 +151,7 @@ interface GoalFormProps {
  * Authoring form for the goal tree. It only offers links to things the workspace already holds (gold goals,
  * observed factions and professions, collection targets); it never offers game data of its own.
  */
-export const GoalForm = ({ workspaceId, mode, goals, options, characters, onDone }: GoalFormProps) => {
+export const GoalForm = ({ workspaceId, mode, goals, options, characters, catalog, onDone }: GoalFormProps) => {
     const { form: text, measure: measureText, node } = useTranslation(goalTreeText);
     const format = useMessageFormat();
     const progression = useProgressionLabels();
@@ -266,6 +271,7 @@ export const GoalForm = ({ workspaceId, mode, goals, options, characters, onDone
                         )}
                         {draft.measure === GoalMeasure.itemsHeld && (
                             <>
+                                <GoalItemPicker catalog={catalog} itemId={draft.itemId} onPick={itemId => change({ itemId })} />
                                 <TextField size='small' type='number' label={text.itemId} value={draft.itemId} onChange={e => change({ itemId: e.target.value })} slotProps={{ htmlInput: { min: 1 } }} sx={{ width: 160 }} />
                                 <TextField size='small' type='number' label={text.quantity} value={draft.amount} onChange={e => change({ amount: e.target.value })} slotProps={{ htmlInput: { min: 1 } }} sx={{ width: 180 }} />
                             </>

@@ -11,6 +11,7 @@ import { useCommandRunner } from '../../../Farming/useCommandRunner';
 import { WhereToGetIt } from '../../../Farming/LootLog/Listing/WhereToGetIt';
 import { toPlainText } from '../../../Workshop/Production/Plan/shoppingListFormats';
 import { SetRaidPrepManualItem } from '../Checking/Checking';
+import { RaidPrepRestock } from '../Restocking/RaidPrepRestock';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { RaidPrepText, raidPrepText } from '../raidPrepText';
@@ -77,8 +78,8 @@ const MissingItemsExport = ({ items, names }: { items: readonly RaidPrepItemRead
     );
 };
 
-export const RaidPrepChecklistView = ({ workspaceId, checklist, character, raid, now, names }: {
-    workspaceId: Guid; checklist: RaidPrepChecklist; character: string; raid?: string; now: Date; names?: ItemNames;
+export const RaidPrepChecklistView = ({ workspaceId, checklist, character, raid, now, names, canRestock }: {
+    workspaceId: Guid; checklist: RaidPrepChecklist; character: string; raid?: string; now: Date; names?: ItemNames; canRestock: boolean;
 }) => {
     const { checklist: msg } = useTranslation(raidPrepText);
     const titleId = useId();
@@ -109,6 +110,7 @@ export const RaidPrepChecklistView = ({ workspaceId, checklist, character, raid,
                     </Box>
                 )}
                 {runner.error && <Alert severity='error'>{runner.error}</Alert>}
+                {canRestock && items.length > 0 && <RaidPrepRestock workspaceId={workspaceId} assignment={assignment} />}
                 <MissingItemsExport items={items} names={names} />
             </Stack>
         </Paper>

@@ -32,7 +32,7 @@ public record AssignRaidPrep(
         {
             return ValidationResult.Error("Choose a checklist template in this workspace.", [nameof(TemplateId)]);
         }
-        if (character is null || character.WorkspaceId != WorkspaceId)
+        if (character is not { RetiredAt: null } || character.WorkspaceId != WorkspaceId)
         {
             return ValidationResult.Error("Choose a character in this workspace.", [nameof(CharacterId)]);
         }

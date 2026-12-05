@@ -2,6 +2,7 @@ using System.Text.Json;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.Importing;
 using ForeverAtlas.Characters.Identity.Dismissing;
+using ForeverAtlas.Characters.Roster.Roles;
 using ForeverAtlas.Farming.LootLog;
 using ForeverAtlas.Goals.Gold.Progress;
 using ForeverAtlas.Goals.Tree;
@@ -107,6 +108,8 @@ public static class WorkspaceImportLimits
         (["planningPreferences", "preferredKinds"], ActivityKinds.All.Length),
         (["levelingPreferences"], MaxCharacters),
         (["sectionSourcePreferences"], MaxSectionSourcePreferences),
+        (["characterRoles"], MaxCharacters),
+        (["characterRoles", Any, "roles"], CharacterRolesSet.MaximumRoles),
         (["characterIdentityDecisions", "links"], MaxCharacters),
         (["characterIdentityDecisions", "dismissed"], DismissCharacterLinkSuggestion.MaximumDismissed),
         (["characterIdentityDecisions", "archived"], MaxCharacters),
