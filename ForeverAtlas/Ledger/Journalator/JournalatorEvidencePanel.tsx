@@ -8,6 +8,7 @@ import { ledgerText } from '../ledgerText';
 import { formatInstant, formatSignedCopper } from '../../Farming/money';
 import type { CharacterNames } from '../../Farming/useCharacterNames';
 import type { LedgerStatement } from '../Statement/Statement';
+import { panelPadding, scrollTableSx } from '../../Design/responsive';
 
 type Props = {
     statement?: LedgerStatement | null;
@@ -24,11 +25,11 @@ export const JournalatorEvidencePanel = ({ statement, characterId, characters }:
     if (!visible.length) return null;
 
     return (
-        <Paper variant='outlined' component='section' aria-labelledby='ledger-journalator-title' sx={{ p: 2 }}>
+        <Paper variant='outlined' component='section' aria-labelledby='ledger-journalator-title' sx={{ p: panelPadding }}>
             <Typography id='ledger-journalator-title' variant='h2' component='h2'>{text.title}</Typography>
             <Typography color='text.secondary'>{text.notIncluded}</Typography>
             <TableContainer>
-                <Table size='small' aria-label={text.rowsAria}>
+                <Table size='small' aria-label={text.rowsAria} sx={scrollTableSx}>
                     <TableHead>
                         <TableRow>
                             {text.headings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}
