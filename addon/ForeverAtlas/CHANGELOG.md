@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added Atlas hub with cache status, age and expiry for Agenda, Shopping, Raid prep and Sell, and the last local export time. The draggable minimap launcher opens Atlas hub or Settings and uses optional runtime broker libraries when available.
+- Added configurable item tooltip lines for raid prep shortages, shopping needs and cached Post/Vendor advice, with cache age and more lines when hovering with Shift. The current Sell cache does not export Keep decisions or detailed reasons. Live Forever behavior is unverified.
+
 - Record observed dungeon and raid entries in a versioned SavedVariables section. This is not the game’s instance cap counter.
 
 - Added a Raid prep tab for cached character assignments, with live remaining item counts where supported and read-only manual check states. An optional login reminder for upcoming linked raids is off by default. Live Forever behavior is unverified.

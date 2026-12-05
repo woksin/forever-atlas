@@ -46,4 +46,5 @@ UI/Panels.lua
 UI/Sell.lua
 UI/Session.lua
 UI/Settings.lua
+UI/Launcher.lua
 UI/Entry.lua

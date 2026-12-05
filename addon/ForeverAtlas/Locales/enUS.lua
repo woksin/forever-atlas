@@ -63,6 +63,32 @@ ns.L = {
     raidPrepLoginEnable = "Enable cached raid prep login notice",
     raidPrepLoginDisable = "Disable cached raid prep login notice",
     raidPrepLoginMessage = "Raid prep assignments for raids starting within 24h: %d",
+    hub = "Atlas hub",
+    hubExport = "Last local export · generation %d · %s (%s)",
+    hubNoExport = "No local export generation yet.",
+    hubCaches = "Companion caches",
+    hubCacheState = "%s · %s",
+    hubCacheTimes = "Cache age: %s · Expiry: %s",
+    hubStates = {
+        ready = "Available", expired = "Expired", future = "Not yet valid", clock = "Clock unavailable",
+        missing = "Not installed", invalid = "Invalid cache", scope = "Account, character or build not verified",
+    },
+    launcherControls = "Left-click for Atlas hub, right-click for Settings. Drag the minimap button to move it.",
+    tooltipRaidPrep = "Cached raid prep needs",
+    tooltipShopping = "Cached shopping needs",
+    tooltipSell = "Cached sell advice",
+    tooltipRaidLeftBags = "Needed by %s: %.0f left (bags only) · %s",
+    tooltipRaidLeftBank = "Needed by %s: %.0f left (bags + bank) · %s",
+    tooltipRaidRequired = "Needed by %s: %.0f required (stock unknown) · %s",
+    tooltipShoppingLeft = "Needed by %s: %.0f left · %s",
+    tooltipShoppingExported = "Needed by %s: %.0f at export · %s",
+    tooltipShoppingPlans = { ["workshop-character"] = "character shopping", ["workshop-workspace"] = "workspace shopping" },
+    tooltipSellActions = {
+        post = "Post ×%.0f (auction ask %s each) · %s",
+        vendor = "Vendor ×%.0f (observed %s each) · %s",
+    },
+    tooltipNeedsExpand = "Hold Shift when hovering for more",
+    tooltipNeedsMore = "More assignments in Raid prep",
     unknown = "Unknown", noCharacter = "No current character observation", noAdvice = "Companion advice unavailable",
 }
 ns.collectionOrder = {
@@ -80,4 +106,5 @@ ns.tooltipOrder = {
     { "stock", "Observed own items by character and location" }, { "vendor", "Cached vendor value" },
     { "market", "Cached market net estimate" }, { "de", "Cached disenchant estimate" }, { "crafters", "Observed crafters" },
     { "transfer", "Cached transfer and reservation" }, { "upgrade", "Cached upgrade hint" },
+    { "raidPrepNeeds", ns.L.tooltipRaidPrep }, { "shoppingNeeds", ns.L.tooltipShopping }, { "sellAdvice", ns.L.tooltipSell },
 }

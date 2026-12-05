@@ -1,4 +1,5 @@
 local _, ns = ...
+local L = ns.L
 local hooked = false
 local legacy = setmetatable({}, { __mode = "k" })
 
@@ -44,6 +45,87 @@ local function appendAdvice(lines, advice, itemId)
     end
 end
 
+local indexed = setmetatable({}, { __mode = "k" })
+local empty = {}
+
+local function indexRow(index, row, template)
+    local rows = index[row.itemId] or {}
+    rows[#rows + 1] = { row = row, template = template }
+    index[row.itemId] = rows
+end
+
+local function rowsFor(cache, itemId, raidPrep)
+    if not cache then return empty end
+    local index = indexed[cache]
+    if not index then
+        index = {}
+        for _, row in ipairs(cache.items) do
+            if not raidPrep then
+                indexRow(index, row)
+            elseif not row.raid or not row.raid.cancelled then
+                for _, item in ipairs(row.items) do indexRow(index, item, row.templateName) end
+            end
+        end
+        indexed[cache] = index
+    end
+    return index[itemId] or empty
+end
+
+local function appendShoppingNeed(lines, itemId)
+    local cache = ns.CachedShopping()
+    for _, entry in ipairs(rowsFor(cache, itemId)) do
+        local item = entry.row
+        local remaining, live = ns.ShoppingRemaining(item)
+        if remaining > 0 then
+            local plan = L.tooltipShoppingPlans[item.source]
+            lines[#lines + 1] = string.format(live and L.tooltipShoppingLeft or L.tooltipShoppingExported,
+                plan, remaining, ns.Age(cache.generatedAt))
+        end
+    end
+end
+
+local function appendSellAdvice(lines, itemId)
+    local cache = ns.CachedSell()
+    for _, entry in ipairs(rowsFor(cache, itemId)) do
+        local row = entry.row
+        lines[#lines + 1] = string.format(L.tooltipSellActions[row.action], row.quantity,
+            ns.Copper(row.unitCopper), ns.Age(cache.generatedAt))
+    end
+end
+
+local function appendRaidNeeds(lines, itemId, limit)
+    local cache = ns.CachedRaidPrep()
+    local rows = rowsFor(cache, itemId, true)
+    if #rows == 0 then return end
+    local stock, bank = ns.RaidPrepStock(itemId)
+    local age = ns.Age(cache.generatedAt)
+    for _, entry in ipairs(rows) do
+        local item = entry.row
+        local remaining = stock and math.max(0, item.requiredQuantity - stock)
+        if remaining ~= 0 then
+            if #lines >= limit then return true end
+            if remaining then
+                lines[#lines + 1] = string.format(bank and L.tooltipRaidLeftBank or L.tooltipRaidLeftBags,
+                    entry.template, remaining, age)
+            else
+                lines[#lines + 1] = string.format(L.tooltipRaidRequired, entry.template, item.requiredQuantity, age)
+            end
+        end
+    end
+end
+
+local function appendCacheNeeds(lines, itemId)
+    local first = #lines
+    if allowed("shoppingNeeds") then appendShoppingNeed(lines, itemId) end
+    if allowed("sellAdvice") then appendSellAdvice(lines, itemId) end
+    if not allowed("raidPrepNeeds") then return end
+    local expanded = ns.Read(IsShiftKeyDown, "boolean") == true
+    -- Shopping and Sell are bounded to one and two rows per item. Leave room for both before raid assignments.
+    if appendRaidNeeds(lines, itemId, first + (expanded and 10 or 4)) then
+        lines[#lines + 1] = not expanded and type(IsShiftKeyDown) == "function" and L.tooltipNeedsExpand or L.tooltipNeedsMore
+    end
+end
+
 local function annotate(tooltip, itemId)
     if not ns.db or not itemId or ns.InCombat() or not ns.Enabled("identity") then return end
     if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip then return end
@@ -56,6 +138,7 @@ local function annotate(tooltip, itemId)
         end
     end
     appendAdvice(lines, ns.Advice(), itemId)
+    appendCacheNeeds(lines, itemId)
     if #lines == 0 then return end
     ns.Call(tooltip.AddLine, tooltip, "Forever Atlas", 0.89, 0.72, 0.43)
     for _, line in ipairs(lines) do ns.Call(tooltip.AddLine, tooltip, line, 0.84, 0.89, 0.94, true) end

@@ -37,6 +37,7 @@ function ns.Panels.settings(view)
     if ns.limitReached then view.Secondary("The storage limit was reached. Some new observations were not saved.") end
     if ns.captureFailed then view.Secondary("Some client events or observations failed. Raw API errors are not logged.") end
     view.Title("Window & launcher")
+    view.Secondary(ns.L.launcherControls)
     view.Text(string.format("Preferred scale: %.0f%% (automatically fitted to the screen)", (settings.scale or 1) * 100))
     view.Action("Decrease scale", function() setScale(-0.1) end)
     view.Action("Increase scale", function() setScale(0.1) end)
