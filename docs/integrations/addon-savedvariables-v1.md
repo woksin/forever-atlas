@@ -47,6 +47,14 @@ ForeverAtlasDB = {
 
 Absence is not an explicit unknown observation, and neither means known empty. A never-observed bank is `{ completeness = "unknown" }`, without an `items` array or observation time. A completely observed, empty inventory has `items = {}`. The addon only reads the bank while open; previously observed data is a snapshot, not evidence that the bank is still current.
 
+## Optional v1 mount journal evidence
+
+`characters[key].sections.mounts` uses `completeness = "partial"`, an `observedAt` Unix timestamp and `ownedMountJournalIds` (1–512 distinct positive 32-bit integers). The canonical JSON section uses the same fields with a UTC timestamp. Absence is valid in v1.
+
+The candidate API contract is `C_MountJournal.GetMountIDs()` returning an array of journal IDs, and `GetMountInfoByID(id)` returning boolean `isCollected` at position 11 and the matching `mountID` at 12. The observer reads at most the first 512 entries on world entry or a new-mount event. Only explicit `true` with the ID echo is evidence; this is not a spell ID, item ID, display index or usability check. No journal filters, selection or summons are changed. Availability and signature in the actual Forever client are **unverified**. There is no legacy fallback.
+
+A missing API, unreadable value, empty scan or absent ID cannot establish non-ownership. The observer writes only positive snapshots; a previous snapshot may remain, with its original time. The observing character and addon account token identify the source, **not** the in-game scope of the collection. Neither character-only nor account-wide ownership is verified.
+
 ## v1 optional extension: `quests`, `reputation`, `attunements`
 
 The importer reads these three optional `sections` tables for Progression (M7). `schema` stays `1`, and absence emits nothing. The addon exports partial `quests` and `reputation` snapshots when it can read them. The following example shows importer input with synthetic fixture IDs and keys; it is not an example of addon-observed quest history or attunement state.
@@ -100,7 +108,7 @@ Addon 0.2 adds fields without changing schema number `1` or the original fields.
 
 | Optional root field | Meaning |
 | --- | --- |
-| `capabilities` | Boolean flags for detected client entry points (`identity`, `playerGUID`, `region`, `secretValues`, `containers`, `bank`, `equipment`, `money`, `currencies`, `mail`, `auctions`, `professions`, `recipes`, `recipeCooldowns`, `reputation`, `lockouts`, `quests`, `stats`, `talents`). An available API may still return no data or a secret value. Flags reflect the current client's API checks, not the provenance of every historical character. |
+| `capabilities` | Boolean flags for detected client entry points (`identity`, `playerGUID`, `region`, `secretValues`, `containers`, `bank`, `equipment`, `money`, `currencies`, `mail`, `auctions`, `professions`, `recipes`, `recipeCooldowns`, `reputation`, `lockouts`, `quests`, `mounts`, `stats`, `talents`). An available API may still return no data or a secret value. Flags reflect the current client's API checks, not the provenance of every historical character. |
 | `journalSequence` / `journal` | Increasing device-local sequence and up to 120 recent records `{ sequence, kind, category, at, characterKey? }`. Journal kinds are `character`, `observation`, `session-running`, `session-paused`, and `session-ended`. Journal rows are markers, not replayable game events. If consumed, use device ID plus sequence as the record identity. |
 | `sessions` / `activeSession` | Up to 30 ended sessions and at most one active or paused session. Rows contain `{ id, characterKey, startedAt, endedAt?, elapsedSeconds, runningSince?, rawCopper?, manualCostCopper?, note?, loot, lootObserved?, lootTruncated?, lootGap?, moneyGap? }`. `loot` is capped at 64 item rows `{ itemId, quantity }`; gains come from comparable full bag snapshots and may include transfers and purchases. `rawCopper` is signed observed net purse movement, not loot income or profit. Explicit costs are separate, not automatically subtracted. Local notes are user-entered, at most 180 plain bytes. Offline and paused intervals are excluded. |
 | `settings` / `guide` | Local collection, frame and tooltip preferences; manual checklist state for at most one plan. These are not importable observations. |
