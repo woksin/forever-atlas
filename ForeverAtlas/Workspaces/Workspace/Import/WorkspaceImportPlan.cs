@@ -363,10 +363,13 @@ public sealed partial record WorkspaceImportPlan(
                     !named.Add(identity.CharacterId))
                     return $"The character identities section {Invalid}";
                 var id = CharacterFor(identity.AccountAlias, identity.CharacterKey);
-                if (Unrouted(identity.AccountAlias, identity.CharacterKey) != id) _linkedAway.Add(identity.CharacterId);
+                // An entry the existing workspace linked into another shares the kept character with that character's
+                // own row, and with other entries linked into it. The link explains it, so the file still says one thing.
+                var linkedAway = Unrouted(identity.AccountAlias, identity.CharacterKey) != id;
+                if (linkedAway) _linkedAway.Add(identity.CharacterId);
                 if (!_present.Contains(id)) continue;
                 var keyedAsAnother = _keyedByOldId.TryGetValue(identity.CharacterId, out var keyed) && keyed != id;
-                if (keyedAsAnother || !_identified.Add(id)) return $"The character identities section {Invalid}";
+                if (keyedAsAnother || (!linkedAway && !_identified.Add(id))) return $"The character identities section {Invalid}";
                 _characters[identity.CharacterId] = id;
             }
 
