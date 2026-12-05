@@ -56,6 +56,7 @@ export const DiagnosticsPage = () => {
                 <Box><Button variant='outlined' onClick={preview}>Preview support bundle</Button></Box>
                 {bundle && <>
                     <Box component='pre' aria-label='Support bundle preview' tabIndex={0} sx={{ maxHeight: 400, overflow: 'auto', p: 1, border: 1, borderColor: 'divider', fontSize: 12 }}>{bundle.text}</Box>
+                    {!bundle.recorded && <Typography variant='body2'>This bundle was built but its creation could not be recorded in the event store.</Typography>}
                     <Box><Button variant='contained' onClick={save}>Download support bundle</Button></Box>
                 </>}
                 {message && <Alert severity='info'>{message}</Alert>}

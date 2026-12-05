@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-export type SupportBundle = { text: string; bytes: Uint8Array };
+export type SupportBundle = { text: string; bytes: Uint8Array; recorded: boolean };
 
 const options = { cache: 'no-store', redirect: 'error', mode: 'same-origin' } as const;
 
@@ -14,10 +14,10 @@ export const readHealth = async (signal: AbortSignal): Promise<Record<string, un
 
 /** Fetches the exact bundle bytes once; the preview and the saved file are both made from these bytes. */
 export const buildBundle = async (signal: AbortSignal): Promise<SupportBundle> => {
-    const response = await fetch('/api/diagnostics/bundle', { ...options, signal });
+    const response = await fetch('/api/diagnostics/bundle', { ...options, method: 'POST', signal });
     if (!response.ok) throw new Error(`The support bundle could not be built (HTTP ${response.status}).`);
     const bytes = new Uint8Array(await response.arrayBuffer());
-    return { bytes, text: new TextDecoder().decode(bytes) };
+    return { bytes, text: new TextDecoder().decode(bytes), recorded: response.headers.get('X-Diagnostics-Recorded') === 'true' };
 };
 
 /** Saves the previewed bytes locally without another request. */
