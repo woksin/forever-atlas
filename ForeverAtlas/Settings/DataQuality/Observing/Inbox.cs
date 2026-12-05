@@ -27,7 +27,9 @@ public record DataQualityInbox(MappingGap[]? Mapping, CharacterLinkSuggestion[]?
             AddonCompatibility.AddonCompatibilityForWorkspace(workspaceId, models)
                 .Select(reports => OlderFiles(reports.FirstOrDefault())).OrUnavailable(),
             AdapterDriftReport.AdapterDriftForWorkspace(workspaceId, models).Select(findings => findings.ToArray()).OrUnavailable(),
-            WorkspaceClientChanges.ClientChangesForWorkspace(workspaceId, models, log, eventTypes).OrUnavailable(),
+            // Client changes read every active character's stream; start empty so the rest of the inbox does not wait for it.
+            WorkspaceClientChanges.ClientChangesForWorkspace(workspaceId, models, log, eventTypes, clock).OrUnavailable()
+                .StartWith((WorkspaceClientChanges?)null),
             Observable.Timer(TimeSpan.Zero, TimeSpan.FromMinutes(1)),
             (mapping, identity, evidence, files, drift, clientChanges, _) => new DataQualityInbox(mapping, identity,
                 evidence is null ? null : CoverageGaps(evidence, clock.GetUtcNow()),
