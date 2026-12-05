@@ -32,12 +32,28 @@ internal sealed record ScenarioOutcome(ScenarioKind Kind, long TargetUnits, long
 
 internal sealed record ScenarioResults(ScenarioOutcome[] Outcomes, long? MinimumTargetUnits, long? BreakEvenUnitCopper);
 
+internal sealed record ScenarioTerms(long CapCopper, SalePrices? Prices, FeeAssumptions Fees, int BaseSold, int OptimisticSold, bool LiquidateFallback);
+
+internal sealed record PositionEvaluation(long CashRequiredCopper, OpportunityReason Reason, ScenarioResults? Valuation = null);
+
 internal static class ScenarioValuation
 {
     // Covers the whole-lot overbuy bound (target plus at most a single max-size lot).
     internal const int MaxPositionUnits = AcquisitionWalker.MaxRequestedUnits + OrderBookObservation.MaxLotQuantity;
 
-    internal static ScenarioResults Calculate(long units, PositionCost cost, SalePrices prices, FeeAssumptions fees,
+    internal static PositionEvaluation EvaluatePosition(long units, PositionCost cost, ScenarioTerms terms)
+    {
+        var cashRequired = checked(cost.CashCopper + terms.Fees.ReservedCopper);
+        if (cashRequired > terms.CapCopper) return new(cashRequired, OpportunityReason.CashCapExceeded);
+        if (units > MaxPositionUnits) return new(cashRequired, OpportunityReason.OutOfRange);
+        if (terms.OptimisticSold > units) return new(cashRequired, OpportunityReason.SellThroughExceedsFill);
+        if (terms.Prices is not { } prices) return new(cashRequired, OpportunityReason.ExitAssumptionsRequired);
+
+        return new(cashRequired, OpportunityReason.None, Calculate(units, cost, prices, terms.Fees,
+            terms.BaseSold, terms.OptimisticSold, terms.LiquidateFallback));
+    }
+
+    static ScenarioResults Calculate(long units, PositionCost cost, SalePrices prices, FeeAssumptions fees,
         int baseSold, int optimisticSold, bool liquidateFallback)
     {
         if (units is <= 0 or > MaxPositionUnits || baseSold < 0 || optimisticSold < baseSold || optimisticSold > units ||

@@ -95,18 +95,13 @@ public record OpportunityScenario(OpportunityStatus Status, OpportunityReason Re
         result = result with { Acquisition = OpportunityAcquisitionView.From(fill, strategy) };
         if (acquisition.Status != OpportunityStatus.Available) return result;
 
-        var requiredCash = checked(fill.CostCopper + inputs.Fees.ReservedCopper);
-        result = result with { CashRequiredCopper = CopperWire.Encode(requiredCash) };
-        if (requiredCash > inputs.CapCopper) return result.Block(OpportunityReason.CashCapExceeded);
-        if (fill.Units > ScenarioValuation.MaxPositionUnits) return result.Block(OpportunityReason.OutOfRange);
-        if (inputs.OptimisticUnits > fill.Units) return result.Block(OpportunityReason.SellThroughExceedsFill);
-        if (inputs.Prices is not { } prices) return result.Block(OpportunityReason.ExitAssumptionsRequired);
-
-        var valuation = ScenarioValuation.Calculate(fill.Units, new(fill.CostCopper), prices, inputs.Fees,
-            inputs.BaseUnits, inputs.OptimisticUnits, inputs.LiquidateFallback);
+        var evaluation = ScenarioValuation.EvaluatePosition(fill.Units, new(fill.CostCopper),
+            new(inputs.CapCopper, inputs.Prices, inputs.Fees, inputs.BaseUnits, inputs.OptimisticUnits, inputs.LiquidateFallback));
+        result = result with { CashRequiredCopper = CopperWire.Encode(evaluation.CashRequiredCopper) };
+        if (evaluation.Valuation is not { } valuation) return result.Block(evaluation.Reason);
         return result with
         {
-            Assumptions = ScenarioAssumptionsView.From(inputs, prices),
+            Assumptions = ScenarioAssumptionsView.From(inputs, inputs.Prices!),
             Outcomes = valuation.Outcomes.Select(ScenarioOutcomeView.From).ToArray(),
             MinimumTargetUnits = valuation.MinimumTargetUnits,
             BreakEvenUnitCopper = valuation.BreakEvenUnitCopper is { } copper ? CopperWire.Encode(copper) : null
