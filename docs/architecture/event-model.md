@@ -86,3 +86,11 @@ A raid plan stores the planned instant in UTC; the time zone is display metadata
 | `TrainingNeeds` | Query: training needs per character. |
 | `RaidPlan`, `RaidReadiness`, `ContentJournal` | Raid plans, per-character readiness, and content history. |
 | `ProgressionOverview` | Hub cards and upcoming raids across characters. |
+
+## Goal tree edits (B-343)
+
+| Command | Event | Event source | Payload |
+| --- | --- | --- | --- |
+| `EditAccountGoal` | `AccountGoalEdited` (`account-goal-edited`) | `WorkspaceId` | `AccountGoalId GoalId`, `GoalTarget Target`, `CharacterId[] Owners`, `DateTimeOffset? Deadline` |
+
+`Target` contains the measure and only that measure's fields. An empty owner list means workspace scope; a null deadline in the event clears the date. The command can also keep the current deadline unchanged. The event replaces these authored fields on the existing goal. It does not replace the goal's definition, links or completion mark. The event's recorded time supplies the edit audit line; the deadline revision advances only when the deadline changes. Neither is an observation or a new milestone. See [ADR 0158](../decisions/0158-edit-goal-details.md).

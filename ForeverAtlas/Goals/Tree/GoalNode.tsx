@@ -36,6 +36,7 @@ export interface GoalNodeActions {
     busy: boolean;
     onAddSubGoal: (goal: GoalView) => void;
     onRename: (goal: GoalView) => void;
+    onEdit: (goal: GoalView) => void;
     onLinks: (goal: GoalView) => void;
     onMark: (goal: GoalView, completed: boolean) => void;
     onArchive: (goal: GoalView) => void;
@@ -117,6 +118,15 @@ const StepLine = ({ step, characters, workspaceId }: { step: GoalStepView; chara
     return <li>{to ? <Link component={RouterLink} to={to}>{line}</Link> : line}</li>;
 };
 
+const GoalDates = ({ deadline, lastEditedAt }: Pick<GoalView, 'deadline' | 'lastEditedAt'>) => {
+    const { node: text } = useTranslation(goalTreeText);
+    const format = useMessageFormat();
+    return <>
+        {deadline && <Typography variant='body2'>{format.fill(text.deadline, { when: formatInstant(deadline, undefined, format.locale) })}</Typography>}
+        {lastEditedAt && <Typography variant='caption' color='text.secondary'>{format.fill(text.lastEditedAt, { when: formatInstant(lastEditedAt, undefined, format.locale) })}</Typography>}
+    </>;
+};
+
 /** One goal with its observed progress, next steps and sub-goals. All values come from the server. */
 export const GoalNode = ({ goal, goals, characters, workspaceId, actions, goldFeasibility }: GoalNodeProps) => {
     const { node: text, state } = useTranslation(goalTreeText);
@@ -160,7 +170,7 @@ export const GoalNode = ({ goal, goals, characters, workspaceId, actions, goldFe
                     <Typography variant='caption' color='text.secondary'>{format.fill(text.oldestObservation, { when: formatRelative(goal.oldestObservedAt, undefined, locale) })}</Typography>
                 )}
                 {goal.markedDoneAt && <Typography variant='body2'>{format.fill(text.markedDoneAt, { when: formatRelative(goal.markedDoneAt, undefined, locale) })}</Typography>}
-                {goal.deadline && <Typography variant='body2'>{format.fill(text.deadline, { when: formatInstant(goal.deadline, undefined, locale) })}</Typography>}
+                <GoalDates deadline={goal.deadline} lastEditedAt={goal.lastEditedAt} />
                 {feasibility && <GoldFeasibilityNote feasibility={feasibility} compact />}
                 {waitingOn.length > 0 && <Typography variant='body2'>{format.fill(text.waitingOn, { goals: waitingOn.join(', ') })}</Typography>}
                 {goal.children > 0 && (
@@ -182,6 +192,7 @@ export const GoalNode = ({ goal, goals, characters, workspaceId, actions, goldFe
                         ? <Button size='small' disabled={actions.busy} onClick={() => actions.onMark(goal, false)} aria-label={format.fill(text.reopenLabel, { name: goal.name })}>{text.reopen}</Button>
                         : goal.state !== GoalState.reached && <Button size='small' disabled={actions.busy} onClick={() => actions.onMark(goal, true)} aria-label={format.fill(text.markDoneLabel, { name: goal.name })}>{text.markDone}</Button>}
                     <Button size='small' disabled={actions.busy} onClick={() => actions.onRename(goal)} aria-label={format.fill(text.renameLabel, { name: goal.name })}>{text.rename}</Button>
+                    <Button size='small' disabled={actions.busy} onClick={() => actions.onEdit(goal)} aria-label={format.fill(text.editLabel, { name: goal.name })}>{text.edit}</Button>
                     <Button size='small' disabled={actions.busy} onClick={() => actions.onLinks(goal)} aria-label={format.fill(text.linksLabel, { name: goal.name })}>{text.links}</Button>
                     <Button size='small' disabled={actions.busy} onClick={() => actions.onArchive(goal)} aria-label={format.fill(text.archiveLabel, { name: goal.name })}>{text.archive}</Button>
                 </Box>

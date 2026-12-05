@@ -49,6 +49,7 @@ const GoalTree = ({ workspaceId }: { workspaceId: string }) => {
         busy: runner.busy,
         onAddSubGoal: goal => open({ kind: 'define', parent: goal }),
         onRename: goal => open({ kind: 'rename', goal }),
+        onEdit: goal => open({ kind: 'details', goal }),
         onLinks: goal => open({ kind: 'links', goal }),
         onMark: (goal: GoalView, completed: boolean) => {
             void runner.run(() => {

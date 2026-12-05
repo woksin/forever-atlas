@@ -16,6 +16,7 @@ export interface GoalProgress {
     source: 'gold' | 'tree';
     state: GoalState;
     deadline?: Date;
+    deadlineRevision?: number;
     ownerIds: string[];
     shortfall: number | null | undefined;
     shortfallBound?: 'upper' | 'lower';
@@ -36,6 +37,7 @@ export const treeGoalProgress = (goal: GoalView): GoalProgress => ({
     source: 'tree',
     state: goal.state,
     deadline: goal.deadline ? new Date(goal.deadline) : undefined,
+    deadlineRevision: goal.deadlineRevision,
     ownerIds: goal.owners.map(owner => owner.toString()),
     shortfall: goal.shortfall,
     shortfallBound: goal.isLowerBound ? 'upper' : goal.unknownOwners > 0 ? 'lower' : undefined,

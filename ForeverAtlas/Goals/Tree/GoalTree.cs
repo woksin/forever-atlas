@@ -2,6 +2,7 @@ using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Goals.Tree.Archiving;
 using ForeverAtlas.Goals.Tree.Completing;
 using ForeverAtlas.Goals.Tree.Defining;
+using ForeverAtlas.Goals.Tree.Editing;
 using ForeverAtlas.Goals.Tree.Linking;
 using ForeverAtlas.Goals.Tree.Renaming;
 using ForeverAtlas.Workspaces;
@@ -22,7 +23,22 @@ public record AccountGoal(
     AccountGoalId? ParentId,
     AccountGoalId[] DependsOn,
     DateTimeOffset DefinedAt,
-    DateTimeOffset? MarkedDoneAt);
+    DateTimeOffset? MarkedDoneAt)
+{
+    public DateTimeOffset? LastEditedAt { get; init; }
+
+    // Zero keeps the existing alert keys until the deadline actually changes.
+    public int DeadlineRevision { get; init; }
+
+    internal AccountGoal WithEditedDetails(AccountGoalEdited edited, DateTimeOffset editedAt) => this with
+    {
+        Target = edited.Target,
+        Owners = edited.Owners,
+        Deadline = edited.Deadline,
+        LastEditedAt = editedAt,
+        DeadlineRevision = Deadline == edited.Deadline ? DeadlineRevision : DeadlineRevision + 1
+    };
+}
 
 /// <summary>
 /// The goal tree of a workspace. Keyed by the workspace's event source; holds only what the player authored.
@@ -56,6 +72,9 @@ public record GoalTree(WorkspaceId Id, AccountGoal[] Goals, bool IsDeleted)
 
     public static GoalTree Reduce(AccountGoalRenamed renamed, GoalTree? current, EventContext context) =>
         (current ?? Empty(context)).Change(renamed.GoalId, goal => goal with { Name = renamed.Name });
+
+    public static GoalTree Reduce(AccountGoalEdited edited, GoalTree? current, EventContext context) =>
+        (current ?? Empty(context)).Change(edited.GoalId, goal => goal.WithEditedDetails(edited, context.Occurred));
 
     public static GoalTree Reduce(AccountGoalLinked linked, GoalTree? current, EventContext context) =>
         (current ?? Empty(context)).Change(linked.GoalId, goal => goal with { ParentId = linked.ParentId, DependsOn = linked.DependsOn });
