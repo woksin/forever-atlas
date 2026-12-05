@@ -67,7 +67,7 @@ export const CrashReportsPanel = ({ attachments, changeAttachments }: Props) => 
         <Typography variant='h2' component='h2' sx={{ fontSize: 18 }}>{text.title}</Typography>
         <Typography color='text.secondary'>{text.description}</Typography>
         <Box><FormControlLabel label={text.optIn} control={<Switch checked={state?.enabled ?? false}
-            disabled={busy || state === undefined} onChange={(_, enabled) => { void setEnabled(enabled); }} />} /></Box>
+            disabled={busy || state === undefined} onChange={event => { void setEnabled(event.target.checked); }} />} /></Box>
         <Stack direction='row' gap={1} flexWrap='wrap'>
             <Button disabled={busy} onClick={() => { void refresh(); }}>{text.refresh}</Button>
             <Button color='error' disabled={busy || !state?.reports.length} onClick={() => { void remove(); }}>{text.clear}</Button>
