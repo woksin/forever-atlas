@@ -13,6 +13,8 @@ local worldBuffs = {
     [23766] = true, [23767] = true, [23768] = true, [23769] = true,
 }
 
+function ns.IsWorldBuffSpell(spellId) return worldBuffs[spellId] == true end
+
 local function aura(index)
     local read = ns.Api(C_UnitAuras, "GetBuffDataByIndex")
     if read then

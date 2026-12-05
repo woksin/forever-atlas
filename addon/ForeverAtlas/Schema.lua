@@ -65,8 +65,8 @@ function ns.Initialize()
     end
     local version = ns.Read(ns.Api(C_AddOns, "GetAddOnMetadata", GetAddOnMetadata), "string", addonName, "Version")
     local build = ns.LiveGameBuild() or "Unknown"
-    dirty = db.addonVersion ~= (version or "0.2.1") or db.gameBuild ~= build
-    db.addonVersion, db.gameBuild = version or "0.2.1", build
+    dirty = db.addonVersion ~= (version or "0.2.2") or db.gameBuild ~= build
+    db.addonVersion, db.gameBuild = version or "0.2.2", build
     db.settings = type(db.settings) == "table" and db.settings or {}
     db.settings.disabled = type(db.settings.disabled) == "table" and db.settings.disabled or {}
     db.settings.tooltips = type(db.settings.tooltips) == "table" and db.settings.tooltips or {}
@@ -202,7 +202,7 @@ function ns.Reset()
     if ns.ResetSession then ns.ResetSession() end
     if ns.ClearPlayersMet then ns.ClearPlayersMet() end
     ns.QueueCategory("identity")
-    for _, category in ipairs({ "bags", "equipment", "money", "hearth", "currencies", "stats", "quests", "mounts", "companions", "titles", "toys", "talents", "specSnapshot", "reputation", "lockouts", "worldBuffs", "clientBuild", "foreverProgression" }) do
+    for _, category in ipairs({ "bags", "equipment", "money", "hearth", "currencies", "stats", "quests", "mounts", "companions", "titles", "toys", "talents", "specSnapshot", "reputation", "lockouts", "worldBuffs", "activeBuffs", "clientBuild", "foreverProgression" }) do
         ns.QueueCategory(category)
     end
     ns.Flush()

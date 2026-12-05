@@ -336,6 +336,12 @@ Only these Classic Era spell ids are recorded. Whether Forever has these buffs o
 
 The category can be turned off in the addon's settings (`worldBuffs`). See [ADR 0123](../decisions/0123-world-buff-observations.md).
 
+## Optional `activeBuffs` and `personalWorldBuffs` sections, version 1 (addon 0.2.2)
+
+`characters[key].sections.activeBuffs` is `{ version = 1, completeness, observedAt, buffs }`: at most 40 `{ spellId, name, remainingSeconds? }` helpful auras observed on the player outside combat. No expiry reported means the duration is absent. `complete` with an empty list means no helpful auras were seen; `partial` means the scan could not establish the full list. Missing means unobserved. Import records `ActiveBuffsObserved` and keeps the latest dated snapshot.
+
+`characters[key].sections.personalWorldBuffs` is `{ version = 1, completeness = "partial", observedAt, supported, rows }`, with up to 50 `{ id, spellId, name, at, zone? }` gains. Only a new spell from the `worldBuffs` list between complete scans counts. `supported` is the Classic non-seasonal flavor gate with observed Hardcore excluded; an observation of `false` hides saved history. Layer is always unknown and has no export field. The local file import records `PersonalWorldBuffGainsObserved` and deduplicates records by opaque `id`. Both sections use Unix seconds in Lua and ISO timestamps in canonical JSON, and round-trip through local workspace backups. The `activeBuffs` setting controls both observations. See [ADR 0293](../decisions/0293-buffs-consumables-and-supplies.md).
+
 ## Optional `xpGains` section, version 1
 
 `characters[key].sections.xpGains` has `version = 1`, `completeness = "partial"`, an `observedAt` epoch timestamp and `spans` (up to eight, oldest first). Each stretch has an opaque `recordId`, `startedAt`, an optional `endedAt` and `gains` (1–80 rows). All times are epoch seconds. The same stretch ID can be exported again with more gains or its end; an absent end never contributes to pace. An end is at least five minutes after the start. Settings → Data can clear the section or age-prune whole stretches by end time (start time for a fragment), without deleting app evidence.

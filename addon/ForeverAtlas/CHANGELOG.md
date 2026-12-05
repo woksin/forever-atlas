@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added optional version 1 active-buff snapshots outside combat and a private gain log on supported Classic clients (B-488, B-490). Forever API and flavor support are unverified.
+
 - Added optional, read-only PvP rank, honor, rank point and weekly progress observations (B-424). Values are captured only when the client reports them. Forever API and event behavior remain unverified (B-007).
 
 - Added the optional `deaths` section for the player’s observed deaths (B-415). No combat data is read; a missing cause stays unknown and live Forever support is unverified.

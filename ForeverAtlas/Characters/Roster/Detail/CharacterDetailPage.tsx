@@ -16,6 +16,7 @@ import { CurrencyBalancesPanel } from '../Currencies/CurrencyBalancesPanel';
 import { SectionSourcesPanel } from '../Sources/SectionSourcesPanel';
 import { JourneyPanel } from '../../Journey/Timeline/JourneyPanel';
 import { HearthPanel } from '../../Travel/Hearth/HearthReading';
+import { PreparationCard } from '../../Preparation/PreparationCard';
 import { CharacterHubSections } from '../../Hub/CharacterHubSections';
 import { assessEvidenceAge, evidenceAgeMarkers } from '../../../Design/evidence';
 import { useEvidenceAgeLimits } from '../../../Design/EvidenceAgeContext';
@@ -110,6 +111,7 @@ export const CharacterDetailPage = () => {
                         <CurrencyBalancesPanel workspaceId={c.workspaceId} characterId={c.id} />
                         <MailboxGoldPanel workspaceId={c.workspaceId} characterId={c.id} />
                         <RaidAttendancePanel key={c.id.toString()} workspaceId={c.workspaceId} characterId={c.id} />
+                        {workspaceId && c.name && c.id?.toString() === id && !c.isDemo && <PreparationCard key={`${workspaceId}:${c.id}`} workspaceId={workspaceId} characterId={c.id} characterName={c.name.toString()} />}
                         <CharacterHubSections characterId={c.id.toString()} workspaceId={c.workspaceId.toString()} characterName={c.name.toString()} />
                         <HearthPanel characterId={c.id} workspaceId={c.workspaceId} />
                         <ForeverProgressionPanel characterId={c.id} />

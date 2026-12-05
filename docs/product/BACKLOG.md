@@ -406,6 +406,14 @@ Source: scout research of popular Classic/Forever addons (UnitScan Hardcore, Jou
 
 Non-negotiables carried from the spec: no automated buying/posting/cancelling, no price-floor defence or cornering features, no fabricated data, provider rights applied before persistence, all money math server-side in integer copper.
 
+## Personal raid preparation
+
+| ID | Item | Milestone | Spec | Blocked by |
+| --- | --- | --- | --- | --- |
+| B-488 | [P2, M] Snapshot own active buffs outside combat and compare them with per-character consumable restock targets, with observation age. No in-game actions. **Source implemented; Forever APIs unverified** ([ADR 0293](../decisions/0293-buffs-consumables-and-supplies.md)). | M7 | §11.12 | B-361, Forever API probe |
+| B-489 | [P2, S] Count soul shards, healthstones, conjured food and water, and ammo per alt; offer class-specific suggestions in the existing restock editor. **Source implemented, unverified** ([ADR 0293](../decisions/0293-buffs-consumables-and-supplies.md)). | M7 | §11.12 | B-361 |
+| B-490 | [P3, S] Keep a private log of own world-buff gains, time and zone on a supported flavor; layer stays unknown. **Source implemented; Forever APIs and flavor unverified** ([ADR 0293](../decisions/0293-buffs-consumables-and-supplies.md)). | M7 | §11.12 | B-326, B-488 |
+
 ## Security review follow-ups (B-026)
 
 | ID | Item | Milestone | Spec | Depends on |

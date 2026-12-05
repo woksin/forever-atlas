@@ -223,7 +223,9 @@ public static class ForeverAtlasSavedVariablesNormalizer
             GuildBank: fields.Section("guildBank", GuildBankFields.Read),
             Companions: fields.Section("companions", CollectionIds),
             Titles: fields.Section("titles", CollectionIds),
-            Toys: fields.Section("toys", CollectionIds));
+            Toys: fields.Section("toys", CollectionIds),
+            ActiveBuffs: fields.Section("activeBuffs", BuffFields.Active),
+            PersonalWorldBuffs: fields.Section("personalWorldBuffs", BuffFields.World));
         sections = sections with { OwnMailTransfers = fields.Section("ownMailTransfers", OwnMailTransferFields.Read) };
         fields.WarnAboutUnknownFields();
         return sections;

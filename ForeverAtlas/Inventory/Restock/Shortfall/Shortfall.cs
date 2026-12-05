@@ -179,7 +179,7 @@ internal static class RestockShortfalls
             state == RestockState.Met ? 0 : shortfall, state);
     }
 
-    sealed record Counted(RestockSection Section, IReadOnlyDictionary<int, long> Counts)
+    internal sealed record Counted(RestockSection Section, IReadOnlyDictionary<int, long> Counts)
     {
         internal bool IsComplete => Section.Knowledge != Knowledge.Unknown && Section.Completeness == SectionCompleteness.Complete;
 
