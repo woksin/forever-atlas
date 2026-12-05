@@ -23,7 +23,7 @@ internal static class RaidPrep
         "The Forever Atlas manifest does not declare the generated raid prep file.",
         "Use a current schema-1 document matching the configured raid prep scope and limits.");
 
-    internal static Task Write(ConnectorSettings settings, string input, CancellationToken cancellationToken) =>
+    internal static Task<bool> Write(ConnectorSettings settings, string input, CancellationToken cancellationToken) =>
         _file.Write<RaidPrepDocument>(settings, settings.RaidPrepInputRoot, input,
             (document, now) => IsValid(document, settings, now), Render, cancellationToken);
 

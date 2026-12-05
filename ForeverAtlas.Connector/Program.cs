@@ -31,6 +31,7 @@ try
     LocalFiles.VerifyNoLinks(config);
     var settings = arguments is ["discover"] && !File.Exists(config) ? new ConnectorSettings() : await ConnectorSettings.Load(config, cancellationToken);
     var cursorPath = config + ".cursor";
+    var caches = new GeneratedCaches(settings, cursorPath);
     switch (arguments)
     {
         case ["discover"]:
@@ -61,39 +62,39 @@ try
             else Console.WriteLine(JsonSerializer.Serialize(addonReport, ConnectorSettings.Json));
             break;
         case ["write-recommendations", "--from", var input]:
-            await Recommendations.Write(settings, input, cancellationToken);
+            await caches.Write("recommendations", input, cancellationToken);
             Console.WriteLine("Recommendations written. Reload the game manually when convenient.");
             break;
         case ["write-agenda", "--from", var agendaInput]:
-            await Agenda.Write(settings, agendaInput, cancellationToken);
+            await caches.Write("agenda", agendaInput, cancellationToken);
             Console.WriteLine("Agenda written. Reload the game manually when convenient.");
             break;
         case ["write-shopping", "--from", var shoppingInput]:
-            await Shopping.Write(settings, shoppingInput, cancellationToken);
+            await caches.Write("shopping", shoppingInput, cancellationToken);
             Console.WriteLine("Shopping list written. Reload the game manually when convenient.");
             break;
         case ["write-raidprep", "--from", var raidPrepInput]:
-            await RaidPrep.Write(settings, raidPrepInput, cancellationToken);
+            await caches.Write("raidprep", raidPrepInput, cancellationToken);
             Console.WriteLine("Raid prep written. Reload the game manually when convenient.");
             break;
         case ["write-sell", "--from", var sellInput]:
-            await Sell.Write(settings, sellInput, cancellationToken);
+            await caches.Write("sell", sellInput, cancellationToken);
             Console.WriteLine("Sell advice written. Reload the game manually when convenient.");
             break;
         case ["write-route", "--from", var routeInput]:
-            await Route.Write(settings, routeInput, cancellationToken);
+            await caches.Write("route", routeInput, cancellationToken);
             Console.WriteLine("Route written. Reload the game manually and open Route in Forever Atlas.");
             break;
         case ["write-targets", "--from", var targetsInput]:
-            await Targets.Write(settings, targetsInput, cancellationToken);
+            await caches.Write("targets", targetsInput, cancellationToken);
             Console.WriteLine("Targets written. Reload the game manually when convenient.");
             break;
         case ["write-goals", "--from", var goalsInput]:
-            await Goals.Write(settings, goalsInput, cancellationToken);
+            await caches.Write("goals", goalsInput, cancellationToken);
             Console.WriteLine("Goals written. Reload the game manually and open Goals in Forever Atlas.");
             break;
         case ["write-mail", "--from", var mailInput]:
-            await Mail.Write(settings, mailInput, cancellationToken);
+            await caches.Write("mail", mailInput, cancellationToken);
             Console.WriteLine("Mail plan written. Reload the game manually when convenient.");
             break;
         case ["doctor"]:
@@ -186,8 +187,18 @@ static async Task<int> Report(ConnectorSettings settings, string cursorPath, str
                 Console.WriteLine($"Source {index + 1}: {DescribeStatus(sources[index], "sync")}.");
             for (var index = 0; index < auctionator.Length; index++)
                 Console.WriteLine($"Auctionator {settings.AuctionatorSources[index].Name} (unverified-0): {DescribeStatus(auctionator[index], "processed")}.");
+            await ReportCacheWrites(settings, cursorPath, cancellationToken);
         }
         return command == "doctor" && (!paired || allSources.Length == 0 || allSources.Any(source => !source.available)) ? 1 : 0;
+    }
+}
+
+static async Task ReportCacheWrites(ConnectorSettings settings, string cursorPath, CancellationToken cancellationToken)
+{
+    foreach (var name in GeneratedCaches.Names)
+    {
+        var lastWrite = await CacheWriteCursor.LastWrite(settings, cursorPath, name, cancellationToken);
+        Console.WriteLine($"Cache {name}: last write: {lastWrite}.");
     }
 }
 

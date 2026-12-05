@@ -12,7 +12,7 @@ internal static class Mail
         "The Forever Atlas manifest does not declare the generated mail file.",
         "Use a current schema-1 or schema-2 document matching the configured mail scope and limits.");
 
-    internal static Task Write(ConnectorSettings settings, string input, CancellationToken cancellationToken) =>
+    internal static Task<bool> Write(ConnectorSettings settings, string input, CancellationToken cancellationToken) =>
         _file.Write<MailDocument>(settings, settings.MailInputRoot, input,
             (document, now) => IsValid(document, settings, now), Render, cancellationToken);
 
