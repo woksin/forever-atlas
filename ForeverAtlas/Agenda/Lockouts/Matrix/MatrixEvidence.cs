@@ -1,0 +1,130 @@
+using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Agenda.Instances.Observing;
+using ForeverAtlas.Agenda.Instances.Tracking;
+using ForeverAtlas.Agenda.Lockouts.Observing;
+using ForeverAtlas.Agenda.Timers;
+using ForeverAtlas.Agenda.Timers.Listing;
+using ForeverAtlas.Characters.Roster.Directory;
+using ForeverAtlas.Workspaces;
+
+namespace ForeverAtlas.Agenda.Lockouts.Matrix;
+
+sealed class MatrixEvidence
+{
+    static readonly TimeSpan _soon = TimeSpan.FromHours(24);
+    static readonly TimeSpan _unsavedFreshness = TimeSpan.FromHours(24);
+    readonly CharacterDirectoryEntry[] _active;
+    readonly Dictionary<CharacterId, CharacterDirectoryEntry> _owners;
+    readonly Dictionary<CharacterId, CharacterObservedLockouts> _lists;
+    readonly DateTimeOffset _now;
+
+    public MatrixEvidence(IEnumerable<CharacterDirectoryEntry> roster, IEnumerable<CharacterObservedLockouts> snapshots, DateTimeOffset now)
+    {
+        _now = now;
+        _active = roster.Where(row => row.RetiredAt is null && row.ArchivedAt is null && !row.IsLinkedAlias)
+            .OrderBy(row => row.Name.Value, StringComparer.OrdinalIgnoreCase).ThenBy(row => row.Id.Value).ToArray();
+        _owners = _active.ToDictionary(row => row.Id);
+        _lists = snapshots.Where(list => _owners.ContainsKey(list.Id) && list.Completeness != SectionCompleteness.Unknown)
+            .ToDictionary(list => list.Id);
+    }
+
+    public WeeklyLockoutMatrix Compose(WorkspaceId workspaceId, IEnumerable<CharacterTimer> timers, IEnumerable<CharacterInstanceEntries> logs)
+    {
+        var facts = _lists.Values.SelectMany(list => list.Instances.Select(row => FromImport(list, row)))
+            .Concat(timers.Where(timer => _owners.ContainsKey(timer.CharacterId)).Select(FromTimer));
+        var instances = facts.GroupBy(fact => fact.Key).Select(Instance)
+            .OrderBy(row => row.Name, StringComparer.OrdinalIgnoreCase).ThenBy(row => row.Kind)
+            .ThenBy(row => row.DifficultyId).ThenBy(row => row.Difficulty, StringComparer.OrdinalIgnoreCase);
+        return new(workspaceId, [.. _active.Select(row => new MatrixCharacter(row.Id, row.Name, row.Roles ?? [], row.IsDemo))],
+            [.. instances], Counts(logs.Where(log => _owners.ContainsKey(log.Id))));
+    }
+
+    MatrixInstance Instance(IGrouping<InstanceKey, Fact> facts)
+    {
+        var matching = facts.GroupBy(fact => fact.Cell.CharacterId).ToDictionary(group => group.Key, group => group.MaxBy(Rank)!);
+        var anchors = matching.Values.Where(fact => fact.Cell is
+                { Evidence: MatrixLockoutEvidence.Observed, State: MatrixLockoutState.Saved or MatrixLockoutState.ResettingSoon })
+            .GroupBy(fact => Context(_owners[fact.Cell.CharacterId], fact.Cell.Source!))
+            .ToDictionary(group => group.Key, group => group.Min(fact => fact.Cell.EvidenceAt!.Value));
+        var cells = _active.Select(owner => matching.TryGetValue(owner.Id, out var match) ? match.Cell : FromSnapshot(owner, facts.Key, anchors));
+        var label = matching.Values.MaxBy(Rank)!;
+        return new(label.Name, facts.Key.Kind, facts.Key.DifficultyId, label.Difficulty, [.. cells.OfType<MatrixLockoutCell>()]);
+    }
+
+    // Prefer usable client evidence to a manual timer. Don't let an older, unusable import mask a newer record.
+    static (bool ObservedState, DateTimeOffset? At, bool Saved, DateTimeOffset? Reset) Rank(Fact fact) => (
+        fact.Cell.Evidence == MatrixLockoutEvidence.Observed && fact.Cell.State != MatrixLockoutState.Unknown,
+        fact.Cell.EvidenceAt,
+        fact.Cell.State is MatrixLockoutState.Saved or MatrixLockoutState.ResettingSoon,
+        fact.Cell.ResetsAt);
+
+    Fact FromImport(CharacterObservedLockouts list, ObservedLockout row)
+    {
+        var kind = row.Raid switch { true => TimerKind.RaidLockout, false => TimerKind.DungeonLockout, _ => TimerKind.Other };
+        // Partial lists can retain rows from previous imports. Their section timestamp is not this row's age.
+        var at = CompleteAt(list);
+        var evidence = at is null ? MatrixLockoutEvidence.UndatedImport : MatrixLockoutEvidence.Observed;
+        return new(Key(row.Name, kind, row.DifficultyId, row.Difficulty), row.Name.Trim(), Clean(row.Difficulty),
+            new(list.Id, ImportedState(row, at), evidence, at, row.ResetsAt, at is null ? null : list.Source));
+    }
+
+    MatrixLockoutState ImportedState(ObservedLockout row, DateTimeOffset? at)
+    {
+        if (row.Locked || row.Extended == true) return SavedState(at, row.ResetsAt);
+        return IsFresh(at) && (row.ResetsAt is null || row.ResetsAt > _now) ? MatrixLockoutState.Unsaved : MatrixLockoutState.Unknown;
+    }
+
+    Fact FromTimer(CharacterTimer timer) => new(
+        Key(timer.Label, timer.Kind, null, null), timer.Label.Trim(), null,
+        new(timer.CharacterId, SavedState(timer.RecordedAt, timer.ReadyAt), MatrixLockoutEvidence.Recorded,
+            timer.RecordedAt, timer.ReadyAt, null));
+
+    MatrixLockoutState SavedState(DateTimeOffset? at, DateTimeOffset? reset) =>
+        at >= _now - TimerRules.StaleAfter && at <= _now && reset > _now
+            ? reset <= _now + _soon ? MatrixLockoutState.ResettingSoon : MatrixLockoutState.Saved
+            : MatrixLockoutState.Unknown;
+
+    MatrixLockoutCell? FromSnapshot(CharacterDirectoryEntry owner, InstanceKey key,
+        IReadOnlyDictionary<ObservationScope, DateTimeOffset> anchors)
+    {
+        if (!_lists.TryGetValue(owner.Id, out var list) || CompleteAt(list) is not { } at) return null;
+
+        // An unqualified row of the same name could be this instance. Absence needs the name to be absent outright.
+        var context = Context(owner, list.Source);
+        var unsaved = IsFresh(at) && context.HasRegionAndSource && anchors.TryGetValue(context, out var anchor) && at >= anchor &&
+            !list.Instances.Any(row => Normalize(row.Name) == key.Name);
+        return new(owner.Id, unsaved ? MatrixLockoutState.Unsaved : MatrixLockoutState.Unknown,
+            MatrixLockoutEvidence.Observed, at, null, list.Source);
+    }
+
+    bool IsFresh(DateTimeOffset? at) => at >= _now - _unsavedFreshness;
+
+    DateTimeOffset? CompleteAt(CharacterObservedLockouts list) =>
+        list.Completeness == SectionCompleteness.Complete && list.ObservedAt <= _now ? list.ObservedAt : null;
+
+    MatrixAccountEntries[] Counts(IEnumerable<CharacterInstanceEntries> logs) =>
+        [.. logs.SelectMany(log => log.Histories.Select(history => (log.AccountAlias, History: history)))
+            .GroupBy(row => (row.AccountAlias, row.History.Source))
+            .OrderBy(group => group.Key.AccountAlias.Value, StringComparer.Ordinal).ThenBy(group => group.Key.Source.Value, StringComparer.Ordinal)
+            .Select(group => new MatrixAccountEntries(group.Key.AccountAlias, group.Key.Source,
+                group.SelectMany(row => row.History.Entries).Select(entry => entry.EntryInstant())
+                    .Count(instant => instant > _now - InstanceCapRules.Window && instant <= _now),
+                group.Max(row => row.History.ObservedAt <= _now ? row.History.ObservedAt : null)))];
+
+    static ObservationScope Context(CharacterDirectoryEntry owner, SourceName source) => new(owner.Region, owner.Ruleset, owner.IsDemo, source);
+
+    static InstanceKey Key(string name, TimerKind kind, int? id, string? difficulty) =>
+        new(Normalize(name), kind, id, id is null && Clean(difficulty) is { } label ? Normalize(label) : null);
+
+    static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    static string Normalize(string value) => value.Trim().ToUpperInvariant();
+
+    readonly record struct InstanceKey(string Name, TimerKind Kind, int? DifficultyId, string? Difficulty);
+    readonly record struct ObservationScope(GameRegion Region, GameRuleset Ruleset, bool IsDemo, SourceName Source)
+    {
+        public bool HasRegionAndSource => Region != GameRegion.Unknown && Source != SourceName.Unknown;
+    }
+
+    sealed record Fact(InstanceKey Key, string Name, string? Difficulty, MatrixLockoutCell Cell);
+}
