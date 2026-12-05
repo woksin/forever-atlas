@@ -7,6 +7,7 @@ import type { Guid } from '@cratis/fundamentals';
 import { Box, Button, Paper, Typography } from '@mui/material';
 import { panelPadding } from '../../Design/responsive';
 import { fillTemplate } from '../../Localization/fillTemplate';
+import { EntityCardTrigger } from '../../Layout/Cards/EntityCard';
 import { digestText } from './digestText';
 import { useDigestBlocks, type DigestBlock } from './useDigestBlocks';
 import { useVisitDigest, type VisitDigest } from './visitContext';
@@ -17,7 +18,7 @@ const DigestSection = ({ block }: { block: DigestBlock }) => (
         {block.source && <Typography variant='body2' color='text.secondary'>{block.source}</Typography>}
         {block.summary && <Typography variant='body2'>{block.summary}</Typography>}
         <Box component='ul' sx={{ m: 0, pl: 3 }}>
-            {block.rows?.map((row, index) => <Typography key={index} component='li' variant='body2'>{row}</Typography>)}
+            {block.rows?.map((row, index) => <Typography key={index} component='li' variant='body2'>{row}{block.entities?.[index] && <EntityCardTrigger entity={block.entities[index]!.entity} name={block.entities[index]!.name} />}</Typography>)}
         </Box>
         {block.note && <Typography variant='body2' color='text.secondary'>{block.note}</Typography>}
     </Box>

@@ -286,7 +286,14 @@ public record PlanStep(
     GoldRange? Gold,
     string PlacedBecause,
     string? FallbackKey,
-    string? FallbackTitle);
+    string? FallbackTitle)
+{
+    /// <summary>Gets the character the step is for, when the candidate names one. Lets the card attach to the name; never guessed.</summary>
+    public CharacterId? CharacterId { get; init; }
+
+    /// <summary>Gets the item the step is about, when the candidate names one.</summary>
+    public int? ItemId { get; init; }
+}
 
 /// <summary>
 /// The steps chosen for the time budget. The totals are sums of per-step ranges, not a probability interval,
@@ -306,6 +313,10 @@ public record SessionPlan(
 
 public record HiddenActivity(string Key, string Title, string Reason, DateTimeOffset? Until)
 {
+    public CharacterId? CharacterId { get; init; }
+
+    public int? ItemId { get; init; }
+
     public string? MailRecipientName { get; init; }
 }
 
