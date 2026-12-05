@@ -1,4 +1,5 @@
 using ForeverAtlas.Accounts.Import.History;
+using ForeverAtlas.Advisor.Mcp.Proposals;
 using ForeverAtlas.Characters.Roster.Directory;
 
 namespace ForeverAtlas;
@@ -11,4 +12,6 @@ public class ForeverAtlasDbContext(DbContextOptions<ForeverAtlasDbContext> optio
     public DbSet<CharacterDirectoryEntry> CharacterDirectory => Set<CharacterDirectoryEntry>();
 
     public DbSet<ImportBatch> ImportBatches => Set<ImportBatch>();
+
+    public DbSet<McpWriteProposal> McpWriteProposals => Set<McpWriteProposal>();
 }

@@ -1,0 +1,61 @@
+using Cratis.Arc.Commands;
+using ForeverAtlas.Advisor.Mcp.Proposals.Deciding;
+using ForeverAtlas.Advisor.Mcp.Proposals.Setting;
+using ForeverAtlas.Advisor.Tools.WorkspaceReads;
+using ForeverAtlas.Workspaces;
+
+namespace ForeverAtlas.Advisor.Mcp.Proposals.Inbox;
+
+internal sealed class ProposalInboxApi(IReadModels models, ForeverAtlasDbContext db, ICommandPipeline commands, TimeProvider clock)
+{
+    const int PageSize = 20;
+
+    public static void Map(RouteGroupBuilder advisor)
+    {
+        var group = advisor.MapGroup("/{workspaceId:guid}/proposals");
+        group.MapGet("", (Guid workspaceId, bool decided, int page, ProposalInboxApi api, CancellationToken token) =>
+            api.List(new(workspaceId), decided, page, token));
+        group.MapPost("/settings", (Guid workspaceId, ChangeSetting request, ProposalInboxApi api, CancellationToken token) =>
+            api.Execute(new(workspaceId), new SetMcpWriteProposals(new(workspaceId), request.Enabled), token));
+        group.MapPost("/{proposalId:guid}/approve", (Guid workspaceId, Guid proposalId, ProposalInboxApi api, CancellationToken token) =>
+            api.Execute(new(workspaceId), new DecideMcpWrite(new(proposalId), new(workspaceId), true), token));
+        group.MapPost("/{proposalId:guid}/reject", (Guid workspaceId, Guid proposalId, ProposalInboxApi api, CancellationToken token) =>
+            api.Execute(new(workspaceId), new DecideMcpWrite(new(proposalId), new(workspaceId), false), token));
+    }
+
+    async Task<IResult> List(WorkspaceId workspace, bool decided, int page, CancellationToken token)
+    {
+        if (page is < 0 or >= int.MaxValue / PageSize) return Results.BadRequest();
+        if (await WorkspaceToolAccess.AuthorizeLocalWorkspace(workspace, models) is null) return Results.NotFound();
+
+        var settings = await models.GetInstanceById<McpWriteProposalSettings>(workspace.Value);
+        var now = clock.GetUtcNow().ToUnixTimeMilliseconds();
+        var scoped = db.McpWriteProposals.Where(proposal => proposal.WorkspaceId == workspace);
+        var filtered = decided
+            ? scoped.Where(proposal => proposal.DecidedAt != null || proposal.ExpiresAt <= now)
+            : scoped.Where(proposal => proposal.DecidedAt == null && proposal.ExpiresAt > now);
+        var rows = await filtered.OrderByDescending(proposal => proposal.ProposedAt).ThenBy(proposal => proposal.Id)
+            .Skip(page * PageSize).Take(PageSize + 1).ToArrayAsync(token);
+        var proposals = rows.Take(PageSize).Select(proposal => new
+        {
+            id = proposal.Id.Value,
+            proposal.Tool,
+            proposal.Arguments,
+            proposal.ClientGrantId,
+            proposal.ProposedAt,
+            proposal.ExpiresAt,
+            proposal.DecidedAt,
+            proposal.Approved
+        });
+        return Results.Ok(new { enabled = settings?.Enabled ?? false, proposals, hasMore = rows.Length > PageSize });
+    }
+
+    async Task<IResult> Execute(WorkspaceId workspace, object command, CancellationToken token)
+    {
+        if (await WorkspaceToolAccess.AuthorizeLocalWorkspace(workspace, models) is null) return Results.NotFound();
+        var result = await commands.Execute(command, token);
+        return result.IsSuccess ? Results.NoContent() : Results.Conflict();
+    }
+
+    public sealed record ChangeSetting(bool Enabled);
+}

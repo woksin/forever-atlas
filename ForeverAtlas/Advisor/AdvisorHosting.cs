@@ -1,6 +1,7 @@
 using ForeverAtlas.Advisor.Chat.Evidence;
 using ForeverAtlas.Advisor.Chat.GroundedChat;
 using ForeverAtlas.Advisor.Mcp.Loopback;
+using ForeverAtlas.Advisor.Mcp.Proposals.Inbox;
 using ForeverAtlas.Advisor.Providers.Configuration;
 using ForeverAtlas.Advisor.Tools.Catalog;
 using ForeverAtlas.Advisor.Tools.WorkspaceReads;
@@ -22,6 +23,7 @@ internal static class AdvisorHosting
         builder.Services.AddSingleton<ProviderCredentials>();
         builder.Services.AddSingleton<AdvisorRuns>();
         builder.Services.AddScoped<AdvisorApi>();
+        builder.Services.AddScoped<ProposalInboxApi>();
         builder.Services.AddScoped<AdvisorEvidence>();
         builder.Services.AddScoped<WorkspaceReads>();
         builder.Services.AddScoped<AdvisorProvider>();
@@ -29,7 +31,10 @@ internal static class AdvisorHosting
         builder.Logging.AddFilter("ModelContextProtocol", LogLevel.None);
         builder.Services.AddMcpServer(options => options.ServerInfo = new() { Name = "Forever Atlas", Version = ToolCatalog.Version })
             .WithHttpTransport(options => { options.SessionMode = HttpServerSessionMode.Stateless; options.EnableLegacySse = false; })
-            .WithTools<LocalMcpTools>();
+            .WithTools<LocalMcpTools>()
+            // ProposalTools are reachable only through the workspace-aware list/call filters.
+            .WithTools<ProposalTools>()
+            .WithRequestFilters(filters => filters.AddListToolsFilter(ProposalTools.FilterList).AddCallToolFilter(ProposalTools.FilterCall));
     }
 
     public static void MapAdvisor(this WebApplication app)
@@ -47,6 +52,7 @@ internal static class AdvisorHosting
 
         var advisor = app.MapGroup("/api/advisor").WithMetadata(new LocalBoundary(false));
         AdvisorApi.Map(advisor);
+        ProposalInboxApi.Map(advisor);
         if (mcpGrant is not null) app.MapMcp("/mcp").WithMetadata(new LocalBoundary(true));
         else app.Map("/mcp", () => Results.NotFound());
     }
