@@ -33,7 +33,7 @@ interface Selection {
 const ProfessionCell = ({ profession, isSelected, onSelect }: { profession?: MatrixProfession; isSelected: boolean; onSelect: () => void }) => {
     if (!profession) return <TableCell><Typography variant='body2' color='text.secondary'>Unknown</Typography></TableCell>;
     return (
-        <TableCell tabIndex={0} aria-selected={isSelected} sx={{ cursor: 'pointer', bgcolor: isSelected ? 'action.selected' : undefined }} onClick={onSelect} onKeyDown={event => { if (event.key === 'Enter') onSelect(); }}>
+        <TableCell tabIndex={0} sx={{ cursor: 'pointer', bgcolor: isSelected ? 'action.selected' : undefined }} onClick={onSelect} aria-current={isSelected ? 'true' : undefined} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelect(); } }}>
             <Typography variant='body2'>{profession.isSkillKnown ? profession.skill : 'Unknown'} / {profession.maxSkill ?? 'unknown max'}</Typography>
             <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', my: 0.5 }}>
                 <Chip size='small' variant='outlined' label={profession.source === 'manual' ? 'Manual entry' : 'Imported'} />
@@ -57,7 +57,7 @@ const MatrixTable = ({ matrix, selection, onSelect }: { matrix: ProfessionMatrix
             <TableBody>
                 {matrix.characters.map((character: MatrixCharacter) => (
                     <TableRow key={character.characterId.toString()}>
-                        <TableCell>{character.characterName}</TableCell>
+                        <TableCell component='th' scope='row'>{character.characterName}</TableCell>
                         <TableCell>
                             <CompletenessChip completeness={character.importCompleteness} />
                             <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{observedLabel(character.importObservedAt)}</Typography>

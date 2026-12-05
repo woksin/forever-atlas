@@ -3,6 +3,9 @@
 
 import { useState } from 'react';
 import { Alert, Box, Button, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { useTranslation } from '@cratis/arc.react';
+import { useMessageFormat } from '../../../Localization/useMessageFormat';
+import { professionsText } from '../../professionsText';
 import { RecordProfessionCooldown } from './Record';
 import { MatrixCooldown } from '../../Matrix/Overview/Overview';
 import { formatRelative } from '../../../Design/format';
@@ -20,11 +23,14 @@ const rowKey = (cooldown: MatrixCooldown) => `${cooldown.characterId}:${cooldown
 
 /** Cooldown groups of known recipes. Readiness uses the latest addon observation or manual record. */
 export const CooldownTable = ({ cooldowns }: { cooldowns: MatrixCooldown[] }) => {
+    const { aria } = useTranslation(professionsText);
+    const format = useMessageFormat();
     const [command] = RecordProfessionCooldown.use();
     const [editing, setEditing] = useState<string>();
     const [readyAt, setReadyAt] = useState('');
     const { busy, errors, run } = useCommandRunner('The cooldown could not be recorded.');
 
+    const labels = (cooldown: MatrixCooldown) => ({ group: cooldown.cooldownGroup.startsWith('recipe:') ? cooldown.recipes.join(', ') : cooldown.cooldownGroup, character: cooldown.characterName });
     const parsed = readyAt ? new Date(readyAt) : undefined;
     const isValid = !!parsed && !Number.isNaN(parsed.getTime());
 
@@ -65,11 +71,11 @@ export const CooldownTable = ({ cooldowns }: { cooldowns: MatrixCooldown[] }) =>
                                     {editing === rowKey(cooldown) ? (
                                         <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
                                             <TextField size='small' type='datetime-local' label='Ready at' value={readyAt} onChange={event => setReadyAt(event.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
-                                            <Button size='small' variant='contained' onClick={() => save(cooldown)} disabled={busy || !isValid}>Save</Button>
-                                            <Button size='small' onClick={() => setEditing(undefined)} disabled={busy}>Cancel</Button>
+                                            <Button size='small' variant='contained' aria-label={format.fill(aria.saveCooldown, labels(cooldown))} onClick={() => save(cooldown)} disabled={busy || !isValid}>Save</Button>
+                                            <Button size='small' aria-label={format.fill(aria.cancelCooldown, labels(cooldown))} onClick={() => setEditing(undefined)} disabled={busy}>Cancel</Button>
                                         </Box>
                                     ) : (
-                                        <Button size='small' onClick={() => { setEditing(rowKey(cooldown)); setReadyAt(''); }}>Record</Button>
+                                        <Button size='small' aria-label={format.fill(aria.recordCooldown, labels(cooldown))} onClick={() => { setEditing(rowKey(cooldown)); setReadyAt(''); }}>Record</Button>
                                     )}
                                 </TableCell>
                             </TableRow>

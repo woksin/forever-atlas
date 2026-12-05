@@ -2,6 +2,9 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { Alert, Box, Button, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
+import { useTranslation } from '@cratis/arc.react';
+import { useMessageFormat } from '../../../Localization/useMessageFormat';
+import { professionsText } from '../../professionsText';
 import { MarkRecipeKnown } from './MarkKnown';
 import { MatrixRecipe } from '../../Matrix/Overview/Overview';
 import { Money, percent } from '../../../Design/Planning';
@@ -30,6 +33,8 @@ export const SkillColorChip = ({ color }: { color: string }) => (
 
 /** Catalog recipes of one character's profession: skill-up colour, assumed chance, thresholds and whether it is known. */
 const RecipeRow = ({ recipe, busy, onMark }: { recipe: MatrixRecipe; busy: boolean; onMark: () => void }) => {
+    const { aria } = useTranslation(professionsText);
+    const format = useMessageFormat();
     const observed = recipe.catalogSource === 'observed';
     return (
         <TableRow>
@@ -46,7 +51,7 @@ const RecipeRow = ({ recipe, busy, onMark }: { recipe: MatrixRecipe; busy: boole
             <TableCell>{observed ? '—' : `${recipe.yellowAt} / ${recipe.greenAt} / ${recipe.greyAt}`}</TableCell>
             <TableCell><Money copper={recipe.trainingCostCopper} /></TableCell>
             <TableCell>{observed && recipe.cooldownGroup ? 'Per recipe' : recipe.cooldownGroup ?? '—'}</TableCell>
-            <TableCell>{!recipe.isKnown && !observed && <Button size='small' onClick={onMark} disabled={busy}>Mark as known</Button>}</TableCell>
+            <TableCell>{!recipe.isKnown && !observed && <Button size='small' aria-label={format.fill(aria.markKnown, { recipe: recipe.recipeName })} onClick={onMark} disabled={busy}>Mark as known</Button>}</TableCell>
         </TableRow>
     );
 };
