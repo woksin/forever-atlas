@@ -17,6 +17,7 @@ import { SettingsPage } from './Settings/SettingsPage';
 import { MarketPage } from './Market/MarketPage';
 import { MarketItemPage } from './Market/MarketItemPage';
 import { FarmingPage } from './Farming/FarmingPage';
+import { GuidePage } from './Guide/GuidePage';
 import { AgendaPage } from './Agenda/AgendaPage';
 import { LedgerPage } from './Ledger/LedgerPage';
 import { InventoryPage } from './Inventory/InventoryPage';
@@ -49,7 +50,7 @@ function App() {
                         <Route path='/agenda' element={<AgendaPage />} />
                         <Route path='/ledger' element={<LedgerPage />} />
                         <Route path='/progression' element={<ProgressionPage />} />
-                        {navigationItems.filter(item => item.milestone && item.description).map(item => (
+                        <Route path='/guide' element={<GuidePage />} />
                         <Route path='/inventory' element={<InventoryPage />} />
                         <Route path='/professions' element={<ProfessionsPage />} />
                         <Route path='/workshop' element={<WorkshopPage />} />

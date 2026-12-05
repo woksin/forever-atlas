@@ -1,0 +1,21 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { Alert, Stack, Typography } from '@mui/material';
+import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
+import { CollectionGoalForm } from '../Collections/Goals/Setting/CollectionGoalForm';
+import { GoalProgress } from '../Collections/Goals/Progress/GoalProgress';
+import { OpportunityPlan } from '../Goals/Opportunities/Planning/OpportunityPlan';
+
+export const GuidePage = () => {
+    const { selected, isLoading, isFailed } = useSelectedWorkspace();
+    return <Stack spacing={2}>
+        <Typography variant='h1' component='h1'>Guide</Typography>
+        {selected ? <Stack spacing={3} key={selected.id.toString()}>
+            <Alert severity='info'>{selected.isDemo && 'Demo workspace. '}These goals belong to this workspace. Collection ownership has not been imported. In-game account scope, availability and sources are unknown.</Alert>
+            <GoalProgress workspaceId={selected.id} />
+            <CollectionGoalForm workspaceId={selected.id} />
+            <OpportunityPlan workspaceId={selected.id} />
+        </Stack> : <Typography>{isLoading ? 'Loading workspaces…' : isFailed ? 'Workspaces could not be loaded.' : 'Choose or create a workspace to track goals.'}</Typography>}
+    </Stack>;
+};
