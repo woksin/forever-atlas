@@ -23,6 +23,10 @@ internal static class SourceFileCheck
         {
             return (null, "SavedVariables path is unreadable. Check permissions for the Connector's OS user.");
         }
+        catch (NonRegularFileException)
+        {
+            return (null, "SavedVariables is not an ordinary file. Check the configured source with discover.");
+        }
         catch (IOException)
         {
             return (null, "SavedVariables path is unreadable or locked. Let the game finish saving, close other tools using the file, and retry.");
@@ -35,18 +39,12 @@ internal static class SourceFileCheck
 
     static (DateTimeOffset? LastWrite, string? Issue) ProbeFile(string path)
     {
-        var attributes = File.GetAttributes(path);
-        if ((attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint | FileAttributes.Device)) != 0)
-            return (null, "SavedVariables is not an ordinary file. Check the configured source with discover.");
-
-        // Unix FIFOs have zero length, and opening one could block. Peek at size before opening.
-        if (!OperatingSystem.IsWindows() && new FileInfo(path).Length == 0) return (null, EmptyFile);
-        using var handle = File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        return RandomAccess.GetLength(handle) switch
+        using var file = LocalFiles.OpenRead(path);
+        return file.Length switch
         {
             0 => (null, EmptyFile),
             > LocalFiles.SnapshotLimit => (null, "SavedVariables exceeds the 16 MiB import limit. Check the source file or review the addon's data in game."),
-            _ => (new DateTimeOffset(File.GetLastWriteTimeUtc(handle)), null)
+            _ => (new DateTimeOffset(File.GetLastWriteTimeUtc(file.SafeFileHandle)), null)
         };
     }
 

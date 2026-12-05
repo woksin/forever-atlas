@@ -110,7 +110,7 @@ internal static class WtfBackupCommand
         var created = false;
         try
         {
-            await using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 8192, FileOptions.Asynchronous))
+            await using (var output = LocalFiles.OpenWrite(temporary, FileMode.CreateNew, FileAccess.Write, FileOptions.Asynchronous))
             {
                 created = true;
                 await output.WriteAsync(bytes, cancellationToken);

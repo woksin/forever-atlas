@@ -32,11 +32,15 @@ internal sealed record GeneratedAddonFile(string OutputPath, string TableName, s
 
     static async Task<bool> HasSameContent(string path, string content, CancellationToken cancellationToken)
     {
-        var file = new FileInfo(path);
-        var length = LocalFiles.Utf8.GetByteCount(content);
-        if (!file.Exists || file.Length != length) return false;
-        var existing = await LocalFiles.Read(path, length, cancellationToken);
-        return SHA256.HashData(existing).SequenceEqual(SHA256.HashData(LocalFiles.Utf8.GetBytes(content)));
+        try
+        {
+            await using var file = LocalFiles.OpenRead(path);
+            var length = LocalFiles.Utf8.GetByteCount(content);
+            if (file.Length != length) return false;
+            var existing = await LocalFiles.Read(file, length, cancellationToken);
+            return SHA256.HashData(existing).SequenceEqual(SHA256.HashData(LocalFiles.Utf8.GetBytes(content)));
+        }
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException) { return false; }
     }
 
     internal static bool IsCurrent(int schema, long generatedAt, long expiresAt, long now) =>

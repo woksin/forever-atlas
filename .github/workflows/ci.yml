@@ -39,6 +39,9 @@ jobs:
       - name: Run specs
         run: dotnet ForeverAtlas.Specs/bin/Release/net11.0/ForeverAtlas.Specs.dll
 
+      - name: Run backup restore specs
+        run: node --test scripts/local-backup.test.mjs
+
       - name: Build and lint the frontend
         working-directory: ForeverAtlas
         run: yarn install --immutable && yarn build && yarn lint
