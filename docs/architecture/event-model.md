@@ -96,6 +96,14 @@ A raid plan stores the planned instant in UTC; the time zone is display metadata
 
 `Target` contains the measure and only that measure's fields. An empty owner list means workspace scope; a null deadline in the event clears the date. The command can also keep the current deadline unchanged. The event replaces these authored fields on the existing goal. It does not replace the goal's definition, links or completion mark. The event's recorded time supplies the edit audit line; the deadline revision advances only when the deadline changes. Neither is an observation or a new milestone. See [ADR 0164](../decisions/0164-edit-goal-details.md).
 
+## Raid prep to restock (B-361, ADR 0167)
+
+| Command | Existing event | Event source |
+| --- | --- | --- |
+| `AddRaidPrepToRestock` | `restock-profile-saved` (`WorkspaceId`, `CharacterId`, full merged `Items`) | `RestockProfileId.For(workspace, character)` |
+
+On the player's request, a checklist assignment's item requirements become stock targets for its character. A higher existing target wins; rows and notes for other items are preserved. Repeating the copy when all targets are covered appends nothing. There is no new event type or requirement-to-profile link. `RestockProfile` is the same reducer used by the manual editor and optional workspace `restockProfiles` export/import. `workspace-item-removed` removes it on deletion. Readiness, observations, and calculated shortfalls are read-side evidence, not events.
+
 ## Agenda week plan (B-349, ADR 0158)
 
 A planned block is the player's intention for a day. Each block is its own event source (`WeekBlockId`). `Day` is a calendar date written `yyyy-MM-dd` and `StartMinute` a wall-clock minute, both in the player's own local time; neither is an instant. No event here is an observation of the game, and none says an activity was done.

@@ -71,7 +71,7 @@ internal static class RestockShortfalls
     internal static RestockCharacter[] Compare(
         IEnumerable<RestockProfile> profiles, IEnumerable<CharacterDetail> characters, IEnumerable<RaidPlan> raids, DateTimeOffset now)
     {
-        var byId = characters.ToDictionary(character => character.Id);
+        var byId = characters.Where(character => character.RetiredAt is null).ToDictionary(character => character.Id);
         var upcoming = raids.Where(plan => !plan.Cancelled && plan.PlannedAt >= now).OrderBy(plan => plan.PlannedAt).ToArray();
         return [.. profiles.Where(profile => profile.Items.Length > 0 && byId.ContainsKey(profile.CharacterId))
             .Select(profile => Compare(profile, byId[profile.CharacterId], now,
