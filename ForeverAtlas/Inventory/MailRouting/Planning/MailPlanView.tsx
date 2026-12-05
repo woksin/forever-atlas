@@ -3,7 +3,10 @@
 
 import { Alert, Box, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { useTranslation } from '@cratis/arc.react';
+import { Fragment } from 'react';
 import { MailPlan } from './Planning';
+import { MailCapacityStatus } from './MailCapacityStatus';
+import { MailCapacitySummary } from './MailCapacitySummary';
 import { SectionCompleteness } from '../../../Accounts/Import/SectionCompleteness';
 import { ItemLabel, type ItemNames } from '../../ItemCatalog/Listing/ItemLabel';
 import { DemoChip } from '../../../Design/Planning';
@@ -15,6 +18,7 @@ import { panelPadding, scrollTableSx } from '../../../Design/responsive';
 type Source = MailPlan['sources'][number];
 type Line = Source['lines'][number];
 type Age = Source['bags'];
+type CapacityByDestination = ReadonlyMap<string, number>;
 
 const ready = 0;
 const bindingUnknown = 1;
@@ -61,7 +65,18 @@ const ReserveLocation = ({ line }: { line: Line }) => {
     return format.fill(text.reserve.split, { bags: quantity(line.inBags), bank: quantity(bank) });
 };
 
-const Lines = ({ lines, names, label }: { lines: Line[]; names: ItemNames; label: string }) => {
+const MailLineChip = ({ line, capacity }: { line: Line; capacity: CapacityByDestination }) => {
+    const { mail: { plan: text } } = useTranslation(inventoryText);
+    const status = Number(line.status);
+    const capacityState = capacity.get(line.destinationId.toString()) ?? MailCapacityStatus.unknown;
+    const isReady = status === ready && capacityState === MailCapacityStatus.fitsBags;
+    let label = text.statuses[status] ?? text.statusUnknown;
+    if (status === keptForReserve) label = text.reserve.held;
+    if (status === ready && !isReady) label = text.capacity.states[capacityState] ?? text.capacity.states[MailCapacityStatus.unknown];
+    return <Chip size='small' variant={isReady ? 'filled' : 'outlined'} color={isReady ? 'success' : 'warning'} label={label} />;
+};
+
+const Lines = ({ lines, names, label, capacity }: { lines: Line[]; names: ItemNames; label: string; capacity: CapacityByDestination }) => {
     const { text, format, quantity, keepLabel, where } = useMailPlanText();
     return (
     <TableContainer>
@@ -96,8 +111,7 @@ const Lines = ({ lines, names, label }: { lines: Line[]; names: ItemNames; label
                             {line.ruleName && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{format.fill(text.rule, { name: line.ruleName })}</Typography>}
                         </TableCell>
                         <TableCell>
-                            <Chip size='small' variant={status === ready ? 'filled' : 'outlined'} color={status === ready ? 'success' : 'warning'}
-                                label={reserveLine ? text.reserve.held : text.statuses[status] ?? text.statusUnknown} />
+                            <MailLineChip line={line} capacity={capacity} />
                             {reserveLine && line.keepNote && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{line.keepNote}</Typography>}
                             {line.reason && status !== bindingUnknown && status !== bound && <Typography variant='caption' sx={{ display: 'block' }}>{line.reason}</Typography>}
                             {!reserveLine && line.scopeBlockers && line.scopeBlockers !== line.reason && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{line.scopeBlockers}</Typography>}
@@ -110,10 +124,15 @@ const Lines = ({ lines, names, label }: { lines: Line[]; names: ItemNames; label
     );
 };
 
-const SourceCard = ({ source, names }: { source: Source; names: ItemNames }) => {
+const SourceCard = ({ source, names, capacity }: { source: Source; names: ItemNames; capacity: CapacityByDestination }) => {
     const { text, format, ageLabel } = useMailPlanText();
-    const toMail = source.lines.filter(line => Number(line.status) === ready);
-    const notRouted = source.lines.filter(line => Number(line.status) !== ready);
+    const routed = source.lines.filter(line => Number(line.status) === ready);
+    const withRoom = (line: Line) => capacity.get(line.destinationId.toString()) === MailCapacityStatus.fitsBags;
+    const tables = [
+        { title: text.toMail, label: text.toMailAria, lines: routed.filter(withRoom) },
+        { title: text.capacity.check, label: text.capacity.checkAria, lines: routed.filter(line => !withRoom(line)) },
+        { title: text.notRouted, label: text.notRoutedAria, lines: source.lines.filter(line => Number(line.status) !== ready) },
+    ];
     return (
         <Paper component='article' variant='outlined' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Typography variant='subtitle1' component='h3'>{source.characterName}</Typography>
@@ -123,14 +142,12 @@ const SourceCard = ({ source, names }: { source: Source; names: ItemNames }) => 
                     {!source.bags.isObserved && !source.bank.isObserved ? text.neverBoth : !source.bags.isObserved ? text.neverBags : text.neverBank}
                 </Alert>
             )}
-            {toMail.length > 0 && <>
-                <Typography variant='subtitle2' component='h4'>{text.toMail}</Typography>
-                <Lines lines={toMail} names={names} label={format.fill(text.toMailAria, { name: source.characterName })} />
-            </>}
-            {notRouted.length > 0 && <>
-                <Typography variant='subtitle2' component='h4'>{text.notRouted}</Typography>
-                <Lines lines={notRouted} names={names} label={format.fill(text.notRoutedAria, { name: source.characterName })} />
-            </>}
+            {tables.filter(table => table.lines.length > 0).map(table => (
+                <Fragment key={table.title}>
+                    <Typography variant='subtitle2' component='h4'>{table.title}</Typography>
+                    <Lines lines={table.lines} names={names} capacity={capacity} label={format.fill(table.label, { name: source.characterName })} />
+                </Fragment>
+            ))}
             {source.lines.length === 0 && <Typography variant='body2' color='text.secondary'>{text.noMatch}</Typography>}
         </Paper>
     );
@@ -141,6 +158,8 @@ export const MailPlanView = ({ plan, names }: { plan: MailPlan; names: ItemNames
     const { text } = useMailPlanText();
     const lines = plan.sources.flatMap(source => source.lines);
     const anyBindingUnknown = lines.some(line => Number(line.status) === bindingUnknown);
+    const destinations = plan.destinationCapacity ?? [];
+    const capacity = new Map(destinations.map(destination => [destination.destinationId.toString(), Number(destination.status)] as const));
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -154,9 +173,10 @@ export const MailPlanView = ({ plan, names }: { plan: MailPlan; names: ItemNames
                     {text.bindingUnknown}
                 </Alert>
             )}
+            {destinations.length > 0 && <MailCapacitySummary destinations={destinations} />}
             {plan.sources.length === 0
                 ? <Typography color='text.secondary'>{text.noRules}</Typography>
-                : plan.sources.map(source => <SourceCard key={source.characterId.toString()} source={source} names={names} />)}
+                : plan.sources.map(source => <SourceCard key={source.characterId.toString()} source={source} names={names} capacity={capacity} />)}
         </Box>
     );
 };
