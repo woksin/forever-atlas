@@ -2,7 +2,7 @@
 import { Command, CommandValidator } from '@cratis/arc/commands';
 import { ClearCommandValues, SetCommandValues, useCommand } from '@cratis/arc.react/commands';
 import { SliceLocation as ArcSliceLocation, PartIdentity, PropertyDescriptor } from '@cratis/arc/reflection';
-import { Guid } from '@cratis/fundamentals';
+import { Guid, field } from '@cratis/fundamentals';
 
 export interface IImportLootAddon {
     workspaceId?: Guid;
@@ -20,7 +20,7 @@ export class ImportLootAddonValidator extends CommandValidator<IImportLootAddon>
     }
 }
 
-export class ImportLootAddon extends Command<IImportLootAddon> implements IImportLootAddon {
+export class ImportLootAddon extends Command<IImportLootAddon, LootAddonImportSummary> implements IImportLootAddon {
     static readonly sliceLocation = new ArcSliceLocation('Accounts', 'Import.LootAddons', 'Importing');
     static readonly part = new PartIdentity('ForeverAtlas.Accounts.Import.LootAddons.Importing.ImportLootAddon', 'Accounts', 'Import.LootAddons', 'Importing');
     readonly route = '/api/accounts/import/loot-addons/importing';
@@ -33,7 +33,7 @@ export class ImportLootAddon extends Command<IImportLootAddon> implements IImpor
         new PropertyDescriptor('content', String, false),
     ];
 
-    constructor() { super(Object, false); }
+    constructor() { super(LootAddonImportSummary, false); }
 
     get requestParameters(): string[] { return []; }
 
@@ -48,6 +48,10 @@ export class ImportLootAddon extends Command<IImportLootAddon> implements IImpor
     set content(value: string) { this.#content = value; this.propertyChanged('content'); }
 
     static use(initialValues?: IImportLootAddon): [ImportLootAddon, SetCommandValues<IImportLootAddon>, ClearCommandValues] {
-        return useCommand<ImportLootAddon, IImportLootAddon>(ImportLootAddon, initialValues);
+        return useCommand<ImportLootAddon, IImportLootAddon, LootAddonImportSummary>(ImportLootAddon, initialValues);
     }
+}
+
+export class LootAddonImportSummary {
+    @field(Number) unmatchedReserveRows!: number;
 }

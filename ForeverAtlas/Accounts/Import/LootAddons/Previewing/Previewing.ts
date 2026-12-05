@@ -61,5 +61,6 @@ export class LootAddonPreviewCharacter {
 export class LootAddonPreview {
     @field(String) schemaVersion!: string;
     @field(Number) fileBytes!: number;
+    @field(Number) unmatchedReserveRows!: number;
     @field(LootAddonPreviewCharacter, true) characters!: LootAddonPreviewCharacter[];
 }

@@ -34,8 +34,14 @@ public sealed record LootAddonEntry(string RecordId, string Source, int ItemId, 
     internal static LootAddonEntry Create(string source, int itemId, string? date, long timeKey, string? instance, string? response, bool reserve)
     {
         var key = FormattableString.Invariant($"{source}:{itemId}:{date}:{timeKey}:{reserve}");
-        return new(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key))), source, itemId, date, instance, response, reserve);
+        return new(Hash(key), source, itemId, date, instance, response, reserve);
     }
+
+    // Record IDs deduplicate within each character stream, including after an owner ID is remapped by backup restore.
+    internal static LootAddonEntry FromSourceKey(string source, string key, int itemId, string? date, string? instance, string? response, bool reserve) =>
+        new(Hash(FormattableString.Invariant($"{source}:{reserve}:{key}")), source, itemId, date, instance, response, reserve);
+
+    static string Hash(string key) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)));
 
     internal bool IsValid() => LootAddonFile.IsSupported(Source) && ItemId > 0 && RecordId is { Length: 64 } && RecordId.All(Uri.IsHexDigit) &&
         (Date is null ? IsSoftReserve : DateOnly.TryParseExact(Date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _)) &&

@@ -23,15 +23,17 @@ public sealed record ImportLootAddon(WorkspaceId WorkspaceId, string AdapterId, 
         IReadModels models, TimeProvider clock, CancellationToken cancellationToken)
     {
         var selection = await LootAddonSelection.Read(WorkspaceId, workspace, AdapterId, Content, models, cancellationToken);
-        if (!selection.TryGetResult(out var targets)) return selection.GetError();
-        if (targets.Length == 0 || BatchKeyFor() is not { } batch)
-            return ValidationResult.Error("The file contains no loot records for a character with a matching name and realm.", [nameof(Content)]);
-        return new LootAddonImportPlan(batch, clock.GetUtcNow(), LuaDataParser.Utf8.GetByteCount(Content), targets);
+        if (!selection.TryGetResult(out var matched)) return selection.GetError();
+        if (matched.Targets.Length == 0 || BatchKeyFor() is not { } batch)
+            return ValidationResult.Error("The file contains no loot records for a matching character in this workspace.", [nameof(Content)]);
+        return new LootAddonImportPlan(batch, clock.GetUtcNow(), LuaDataParser.Utf8.GetByteCount(Content), matched.Targets, matched.UnmatchedReserveRows);
     }
 
-    public IEnumerable<EventForEventSourceId> Handle(ImportBatch? existing, LootAddonImportPlan plan)
+    public (LootAddonImportSummary, IEnumerable<EventForEventSourceId>) Handle(ImportBatch? existing, LootAddonImportPlan plan) =>
+        (new(plan.UnmatchedReserveRows), existing is null ? Events(plan) : []);
+
+    IEnumerable<EventForEventSourceId> Events(LootAddonImportPlan plan)
     {
-        if (existing is not null) yield break;
         var id = ImportBatchId.For(WorkspaceId, plan.Batch);
         yield return new(id, new AccountExportImported(WorkspaceId, plan.Batch, AccountAlias.Unknown, AdapterId,
             LootAddonFile.Version(AdapterId), 0, GameBuild.Unknown, plan.ImportedAt, plan.Targets.Length, false, null));
@@ -58,7 +60,9 @@ public sealed record ImportLootAddon(WorkspaceId WorkspaceId, string AdapterId, 
     }
 }
 
-public sealed record LootAddonImportPlan(BatchKey Batch, DateTimeOffset ImportedAt, int FileBytes, LootAddonTarget[] Targets);
+public sealed record LootAddonImportPlan(BatchKey Batch, DateTimeOffset ImportedAt, int FileBytes, LootAddonTarget[] Targets, int UnmatchedReserveRows);
+
+public sealed record LootAddonImportSummary(int UnmatchedReserveRows);
 
 public sealed class ImportLootAddonValidator : CommandValidator<ImportLootAddon>
 {

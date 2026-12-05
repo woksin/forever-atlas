@@ -8,7 +8,7 @@ import { Alert, Button, MenuItem, Stack, TextField, Typography } from '@mui/mate
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { useAdapterDriftCheck } from '../AdapterDrift/AdapterDriftNotice';
 import { ImportDriftNotices } from '../ImportDriftNotices';
-import { ImportLootAddon } from './Importing/Importing';
+import { ImportLootAddon, LootAddonImportSummary } from './Importing/Importing';
 import { LootAddonPreview, PreviewLootAddon } from './Previewing/Previewing';
 import { lootAddonText } from './lootAddonText';
 
@@ -23,13 +23,13 @@ export const LootAddonImport = ({ workspaceId }: { workspaceId?: string }) => {
     const [adapter, setAdapter] = useState('gargul');
     const [review, setReview] = useState<{ content: string; result: LootAddonPreview }>();
     const [busy, setBusy] = useState(false);
-    const [done, setDone] = useState(false);
+    const [done, setDone] = useState<LootAddonImportSummary>();
     const [error, setError] = useState<string>();
 
     const clear = () => {
         setReview(undefined);
         setError(undefined);
-        setDone(false);
+        setDone(undefined);
         drift.clear();
     };
 
@@ -67,9 +67,9 @@ export const LootAddonImport = ({ workspaceId }: { workspaceId?: string }) => {
             record.adapterId = adapter;
             record.content = review.content;
             const outcome = await record.execute();
-            if (!outcome.isSuccess) { setError(text.importFailed); return; }
+            if (!outcome.isSuccess || !outcome.response) { setError(text.importFailed); return; }
             setReview(undefined);
-            setDone(true);
+            setDone(outcome.response);
         } catch {
             setError(text.importFailed);
         } finally {
@@ -77,6 +77,7 @@ export const LootAddonImport = ({ workspaceId }: { workspaceId?: string }) => {
         }
     };
 
+    const unmatched = done?.unmatchedReserveRows ?? review?.result.unmatchedReserveRows ?? 0;
     return <Stack spacing={1.5}>
         <Typography color='text.secondary'>{text.help}</Typography>
         <TextField label={text.adapter} select size='small' value={adapter} disabled={busy}
@@ -89,6 +90,7 @@ export const LootAddonImport = ({ workspaceId }: { workspaceId?: string }) => {
         <ImportDriftNotices finding={drift.finding} workspaceId={workspaceId} />
         {error && <Alert severity='error'>{error}</Alert>}
         {done && <Alert severity='success'>{text.accepted}</Alert>}
+        {unmatched > 0 && <Typography>{format.fill(text.unmatchedReserves, { count: format.number(unmatched) })}</Typography>}
         {review && <Stack spacing={0.5}>
             <Typography>{format.fill(text.preview, { version: review.result.schemaVersion, bytes: format.number(review.result.fileBytes) })}</Typography>
             {review.result.characters.map((character, index) => <Typography key={`${character.name}-${index}`}>
