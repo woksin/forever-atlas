@@ -11,6 +11,7 @@ import { readEquipmentAuditPreferences } from '../../../Characters/Equipment/Aud
 import { EquipmentInWorkspace } from '../../../Characters/Roster/Detail/EquipmentQuery';
 import type { CharacterDirectoryEntry } from '../../../Characters/Roster/Directory/Directory';
 import { formatCopper, formatRelative } from '../../../Design/format';
+import { repairQuoteLabel } from '../../../Characters/Equipment/Audit/repairQuote';
 import { PrintActions } from '../../../Design/PrintActions';
 import { QueryState } from '../../../Design/QueryState';
 import type { ItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
@@ -136,8 +137,10 @@ const usePrepSections = ({ workspaceId, prep, names }: WorkspaceEvidence, { char
         { title: text.restock, note: text.restockNote, lines: evidenceLines(restock, text, text.noRestock, rows => rows
             .find(row => row.workspaceId.toString() === workspace)?.characters
             .filter(row => row.characterId.toString() === id).flatMap(profile => restockLines(profile, names, view)) ?? []) },
-        { title: text.gear, note: text.gearNote, lines: evidenceLines(equipment, text, text.unknown, rows =>
-            gearLines(rows.find(row => row.id.toString() === id)?.equipment, equipmentPreferences, view)) },
+        { title: text.gear, note: text.gearNote, lines: evidenceLines(equipment, text, text.unknown, rows => {
+            const character = rows.find(row => row.id.toString() === id);
+            return [...gearLines(character?.equipment, equipmentPreferences, view), repairQuoteLabel(character?.repairQuote, view.now, format.locale)];
+        }) },
         { title: text.cooldowns, lines: lookup.timerIssue ? [lookup.timerIssue] : nonEmpty(cooldownLines(lookup.timers, view), text.noCooldowns) },
     ];
 };

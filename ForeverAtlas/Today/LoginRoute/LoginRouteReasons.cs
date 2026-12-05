@@ -77,7 +77,7 @@ internal static class LoginRouteReasons
     static LoginCandidate? Repair(CharacterEquipment character, DateTimeOffset now, int threshold)
     {
         var equipment = character.Equipment;
-        if (equipment.ObservedAt is not { } at || equipment.Completeness == SectionCompleteness.Unknown) return null;
+        if (equipment?.ObservedAt is not { } at || equipment.Completeness == SectionCompleteness.Unknown) return null;
         if (!equipment.Slots.Any(slot => DurabilityPercent(slot) < threshold)) return null;
         var stale = LoginRoutePlanner.IsOld(at, now);
         return new(character.Id, $"repair:{character.Id.Value}", stale ? LoginReasonKind.CheckRepair : LoginReasonKind.Repair,

@@ -53,6 +53,12 @@ Absence is not an explicit unknown observation, and neither means known empty. A
 
 Equipment reads use the client’s equipped-slot bounds (at most 31 slots), with equipment changes, durability updates and merchant close coalesced by the observer queue. `complete` refers to slot occupancy, not coverage by the optional durability or item-link APIs. In a partial snapshot, unlisted slots are not known empty. Older exports without the audit fields remain valid; unknown durability and enchants are not interpreted as zero. Imports preserve these fields on the character's existing `EquipmentObserved` snapshot. Live Forever client behaviour has not been verified.
 
+## Repair quote and per-slot durability (B-408)
+
+The equipment timestamp dates every guarded durability reading in that snapshot. Updated captures mark the readings with `durabilityUnverified = true`. When the player opens a merchant that reports it can repair, the guarded `MERCHANT_SHOW` observer may write `repairQuote = { version = 1, completeness = "complete", observedAt = <Unix seconds>, copper = <total>, unverified = true }`. Copper is a nonnegative safe integer; zero is a valid observed quote if the client reports no repairs needed. An unavailable or inconsistent quote or a non-repair merchant leaves the previous quote untouched. One quote per character is retained. The addon never opens or interacts with merchants, submits a repair, or sells an item.
+
+In normalized account export JSON, this is optional `sections.repairQuote: { observedAt, copper }`; `observedAt` is an ISO instant after the Unix epoch. All such readings are treated as unverified client data regardless of the Lua markers. The app brackets the last quote for display, not the cost of present equipment damage. Without a quote the cost is unknown.
+
 ## Bags and bank capacity (section version 2)
 
 The root `schema` stays `1`. Captured `bags` and `bank` sections now write `version = 2` and may include `capacity` next to the existing `items`, `completeness` and `observedAt` fields. An absent version or version 1 is still an item observation. Unknown versions do not supply capacity. A bank capture runs only while the bank is open; an export with no bank capacity has no evidence of its size or free space.
@@ -68,6 +74,12 @@ capacity = { complete = false, containers = {
 - `slots` is bounded to `0`–`480` per row. `freeSlots`, when known, is `0`–`slots`; it comes from the existing slot scan or the guarded free-slot API. Unknown is omitted. `bagItemId` and `bagSubclass` are optional evidence for equipped bag objects; class-1 subclass `0` means a general-purpose bag. No bag subclass is inferred from its name or contents. Forever client reporting for the free-slot, equipped bag item, subclass and keyring APIs is unverified.
 - `capacity.complete` covers the container list, not the `items` or free-slot fields. A section total is known only with complete container coverage, and the free-slot total also requires a known `freeSlots` for each container. Capacity uses the enclosing section's timestamp, which is required when capacity is present. Bags and bank age independently.
 - An occupied slot already has its stack count in `items[].quantity` and its slot identity in `items[].location`. No duplicate stack array or empty-slot rows are written. The occupied-item scan remains capped at 480 slots per section. Keyring capacity does not add keyring items to storage holdings.
+
+## Vendor price in bag and bank snapshots (B-409)
+
+Version 2 `bags` and `bank` sections may add `items[].vendorSellCopper`, a nonnegative safe integer per item reported in `GetItemInfo`'s `sellPrice` result when item data is cached. The existing `quantity` gives the number of items in that stack and the section's `observedAt` dates the reading. With the item details observer and price API available, updated snapshots mark this data with `vendorPricesUnverified = true`. Zero is an explicit zero value; omission means unknown. No price is copied from another snapshot, location, or item catalog. When available, the cache probe skips uncached items; otherwise the guarded read only uses a price it receives immediately. Bank values are only captured while the personal bank is open.
+
+Normalized account export JSON uses the same optional `vendorSellCopper` item field on dated `bags` / `bank` sections of partial or complete coverage. Older snapshots without the field remain readable and their vendor prices are unknown. These prices do not supply the app's separate item catalog or auction flip floors.
 
 ## Optional v1 mount journal evidence
 

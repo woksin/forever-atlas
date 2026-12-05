@@ -413,7 +413,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
                 : new(ExportedPlayedTime.CurrentVersion, SectionCompleteness.Partial, played.ObservedAt, played.Snapshots),
             OutgoingMail: supplemental?.Outgoing.GetValueOrDefault(character.Id),
             CurrencyBalances: character.ObservedBalances() is { } balances
-                ? new(balances.Completeness, balances.ObservedAt, balances.Balances, balances.Source) : null),
+                ? new(balances.Completeness, balances.ObservedAt, balances.Balances, balances.Source) : null,
+            RepairQuote: character.RepairQuote),
         character.Region, character.Ruleset);
 
     // The character rows are in batch order. Each observation keeps the source that first recorded it.

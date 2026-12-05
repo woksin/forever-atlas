@@ -15,7 +15,7 @@ public static class CaptureHints
 
     /// <summary>
     /// The in-game step that makes the addon capture this section. Open steps are one of openTradeSkill, openBank, openMailbox,
-    /// openAuctions, openRaidInfo, enableObserver or logOut (log out or reload to write SavedVariables, the step every capture ends with).
+    /// openAuctions, openRaidInfo, openRepairer, enableObserver or logOut (log out or reload to write SavedVariables, the step every capture ends with).
     /// </summary>
     public static string StepFor(string section) => section switch
     {
@@ -24,6 +24,7 @@ public static class CaptureHints
         "mail" or "auctionMail" => "openMailbox",
         "auctions" => "openAuctions",
         "lockouts" => "openRaidInfo",
+        "repairQuote" => "openRepairer",
         "legacyPoints" or "wellRested" or "legacyChallenges" or "libraryBooks" => "enableObserver",
         _ => "logOut"
     };

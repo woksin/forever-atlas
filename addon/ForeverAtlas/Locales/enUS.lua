@@ -24,7 +24,7 @@ ns.L = {
         row = "%s (%s): %s",
         unknown = "no usable observation time", stale = "stale", staleAge = "stale, captured %s",
         sections = {
-            bags = "Bags", bank = "Bank", mail = "Mail", auctionMail = "Auction mail", equipment = "Equipment",
+            bags = "Bags", bank = "Bank", mail = "Mail", auctionMail = "Auction mail", equipment = "Equipment", repairQuote = "Repair quote (unverified client data)",
             money = "Gold balance", currencies = "Currencies", professions = "Professions", recipes = "Recipes and cooldowns",
             stats = "Character stats", talents = "Talents", quests = "Quest log", questHistory = "Completed quests",
             reputation = "Reputation", lockouts = "Lockouts", auctions = "Auctions", worldBuffs = "World buffs",
@@ -35,6 +35,7 @@ ns.L = {
         actions = {
             login = "Log in to this character with the addon enabled.",
             bank = "Open the personal bank on this character.",
+            repairQuote = "Open a repairer on this character.",
             mail = "Open the mailbox on this character.",
             professions = "Open your profession windows on this character.",
             lockouts = "Open the raid information panel on this character.",
@@ -111,7 +112,7 @@ ns.L = {
         reopen = "Return to Settings and reopen Data to count this database.",
         noConfirmation = "Storage changes are unavailable without a confirmation dialog.",
         sections = {
-            identity = "Saved characters (identity)", bags = "Bags", bank = "Bank", equipment = "Equipment",
+            identity = "Saved characters (identity)", bags = "Bags", bank = "Bank", equipment = "Equipment", repairQuote = "Repair quote (unverified client data)",
             money = "Money", currencies = "Currencies", stats = "Stats", talents = "Talents", professions = "Professions",
             recipes = "Recipe books, recipes and reagents", mail = "Mailbox", outgoingMail = "Sent mail", auctionMail = "Auction mail",
             auctions = "Owned auctions", lockouts = "Saved lockouts", worldBuffs = "World buffs",
@@ -475,7 +476,7 @@ ns.L = {
 }
 ns.collectionOrder = {
     { "identity", "Character identity (required for collection)" },
-    { "bags", "Bags" }, { "bank", "Personal bank" }, { "mail", "Mailbox attachments and auction invoices" }, { "outgoingMail", "Sent mail" }, { "equipment", "Equipment" },
+    { "bags", "Bags" }, { "bank", "Personal bank" }, { "mail", "Mailbox attachments and auction invoices" }, { "outgoingMail", "Sent mail" }, { "equipment", "Equipment" }, { "repairQuote", "Repair quote (unverified client data)" },
     { "money", "Gold balance" }, { "hearth", "Bind location and hearthstone" }, { "flightMaps", "Flight maps" }, { "currencies", "Currencies" }, { "professions", "Professions, recipes and cooldowns" },
     { "stats", "Character stats" }, { "talents", "Talent tabs, ranks and points" }, { "quests", "Quest log and completed quest IDs" },
     { "reputation", "Reputation" }, { "lockouts", "Instance lockouts" }, { "instanceEntries", "Instance entries" },

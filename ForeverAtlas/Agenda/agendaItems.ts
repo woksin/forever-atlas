@@ -16,6 +16,7 @@ import { TimerStatus } from './Timers/TimerStatus';
 import { TimerKind } from './Timers/TimerKind';
 import { agendaText, AgendaText } from './agendaText';
 import { fillTemplate } from '../Localization/fillTemplate';
+import { repairQuoteLabel } from '../Characters/Equipment/Audit/repairQuote';
 
 const englishText = (): AgendaText => agendaText.forLocale('en');
 
@@ -39,6 +40,7 @@ export interface AgendaItem {
     timer?: AgendaTimer;
     reminder?: Reminder;
     mail?: AgendaMailExpiry;
+    repairQuoteLabel?: string;
 }
 
 const timerKindKeys: Record<TimerKind, keyof AgendaText['timerKinds']> = {
@@ -100,18 +102,21 @@ export const toGoldGoalAgendaItems = (goals: GoldGoalProgress[] = [], text: Agen
     state: goldGoalStates[goal.status],
 }] : []);
 
-const toRepairItem = ({ id, equipment }: CharacterEquipment, threshold: number, now: Date, text: AgendaText, locale?: string): AgendaItem[] => {
+const toRepairItem = ({ id, equipment, repairQuote }: CharacterEquipment, threshold: number, now: Date, text: AgendaText, locale?: string): AgendaItem[] => {
+    if (!equipment) return [];
     const { observedAt, completeness, slots } = equipment;
     if (!observedAt || completeness === SectionCompleteness.unknown) return [];
     const lowest = lowestDurability(observedDurability(slots));
     if (lowest === undefined || lowest >= threshold) return [];
     const partial = completeness === SectionCompleteness.partial ? text.items.repairPartial : '';
+    const quoteLabel = repairQuoteLabel(repairQuote, now, locale);
     return [{
         key: `repair:${id}`,
         type: 'repair',
         characterId: id.toString(),
         title: text.items.repairTitle,
-        detail: fillTemplate(text.items.repairDetail, { durability: formatDurability(lowest), threshold, when: new Date(observedAt).toLocaleString(locale), partial }),
+        detail: `${fillTemplate(text.items.repairDetail, { durability: formatDurability(lowest), threshold, when: new Date(observedAt).toLocaleString(locale), partial })} · ${quoteLabel}`,
+        repairQuoteLabel: quoteLabel,
         evidenceAt: asDate(observedAt),
         state: isStale(observedAt, now) ? 'stale' : 'due',
     }];

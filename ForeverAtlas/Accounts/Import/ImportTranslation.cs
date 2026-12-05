@@ -198,6 +198,11 @@ public static class ImportTranslation
             yield return new EquipmentObserved(batchId, equipment.Completeness, equipment.ObservedAt, equipment.Slots ?? [], equipment.EmptySlots);
         }
 
+        if (sections.RepairQuote is { } quote)
+        {
+            yield return new RepairQuoteObserved(batchId, quote);
+        }
+
         if (sections.Professions is { } professions)
         {
             yield return new ProfessionsObserved(batchId, professions.Completeness, professions.ObservedAt, professions.Skills ?? [], source.Value);

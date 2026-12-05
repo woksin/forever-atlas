@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Added passive bind/hearthstone and opened flight-map readings for companion travel planning (B-410–411), plus gold in/out grouped by the open vendor, mailbox, trade, auction or turn-in window in farm sessions (B-412). All are optional and unverified on Forever. No items, travel or transactions are initiated.
+- Export the latest guarded total quote at a repairer the player opens (B-408); equipment durability keeps its own observation time. Include optional client-reported per-item vendor prices in bag and bank stack snapshots (B-409), with missing prices left unknown. Both are unverified client data. These observers do not open or interact with merchants, repair, or sell.
 
 - Agenda v2 adds a dismissible, opt-in login panel (B-351) and the next five cached due dates across alts in the minimap and Data Broker tooltips (B-352). The panel replaces the Agenda chat count and shows this character’s due timers, expiring mail, checklist and cache age. Both locales are supported; schema 1 caches remain readable without cross-alt or checklist data. Live Forever and broker display behavior are unverified.
 

@@ -8,7 +8,7 @@ import { Guid } from '@cratis/fundamentals';
 import { SectionCompleteness } from '../../Accounts/Import/SectionCompleteness';
 import { QueryState } from '../../Design/QueryState';
 import { EquipmentInWorkspace } from '../Roster/Detail/EquipmentQuery';
-import type { EquippedSlot, EquipmentSection } from '../Roster/Detail/EquipmentQuery';
+import type { EquippedSlot, EquipmentSection, RepairQuote } from '../Roster/Detail/EquipmentQuery';
 import { formatDurability, lowestDurability, observedDurability } from '../Equipment/Audit/equipmentAudit';
 import { defaultRepairThreshold, parseEnchantSlots, parseRepairThreshold, readEquipmentAuditPreferences, saveEquipmentAuditPreferences } from '../Equipment/Audit/equipmentPreferences';
 import type { EquipmentAuditPreferences } from '../Equipment/Audit/equipmentPreferences';
@@ -16,6 +16,7 @@ import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { charactersText, type CharactersText } from '../charactersText';
 import { HubProps, HubRows, HubSection } from './HubSection';
 import { freshnessOf } from './freshness';
+import { repairQuoteLabel } from '../Equipment/Audit/repairQuote';
 
 type AuditText = CharactersText['hub']['equipment'];
 type Format = ReturnType<typeof useMessageFormat>;
@@ -97,15 +98,16 @@ const ObservedEquipment = ({ slots }: { slots: readonly EquippedSlot[] }) => {
         <Box component='details'>
             <Typography component='summary' variant='body2'>{text.observedSlots}</Typography>
             <HubRows label={text.observedSlots}>
-                {slots.map(({ slot, itemId, itemLevel, enchantId }) => <Typography component='li' variant='body2' key={slot}>
+                {slots.map(({ slot, itemId, itemLevel, enchantId, durabilityCurrent, durabilityMaximum }) => <Typography component='li' variant='body2' key={slot}>
                     {format.fill(text.slotLine, { slot, item: itemId })}{itemLevel != null && format.fill(text.itemLevel, { level: itemLevel })}{enchantId != null && enchantId > 0 && format.fill(text.enchantId, { id: enchantId })}
+                    {durabilityCurrent != null && durabilityMaximum != null && format.fill(text.durabilityPoints, { current: durabilityCurrent, maximum: durabilityMaximum })}
                 </Typography>)}
             </HubRows>
         </Box>
     );
 };
 
-const EquipmentAudit = ({ workspaceId, equipment }: { workspaceId: string; equipment?: EquipmentSection }) => {
+const EquipmentAudit = ({ workspaceId, equipment, repairQuote }: { workspaceId: string; equipment?: EquipmentSection; repairQuote?: RepairQuote }) => {
     const { hub: { equipment: text } } = useTranslation(charactersText);
     const format = useMessageFormat();
     const [preferences, setPreferences] = useState(() => readEquipmentAuditPreferences(workspaceId));
@@ -114,7 +116,10 @@ const EquipmentAudit = ({ workspaceId, equipment }: { workspaceId: string; equip
     return (
         <HubSection title={text.title} freshness={freshnessOf(equipment?.observedAt, equipment?.completeness)}
             observedAt={equipment?.observedAt} howToImport={text.howToImport}
-            footer={<AuditPreferences workspaceId={workspaceId} saved={preferences} onSaved={setPreferences} />}>
+            footer={<>
+                <Typography variant='body2'>{repairQuoteLabel(repairQuote, new Date(), format.locale)}</Typography>
+                <AuditPreferences workspaceId={workspaceId} saved={preferences} onSaved={setPreferences} />
+            </>}>
             {equipment?.completeness === SectionCompleteness.partial && <Typography variant='caption' color='text.secondary'>{text.partial}</Typography>}
             <DurabilityAudit slots={slots} threshold={preferences.repairThreshold} />
             <Typography variant='body2'>{format.fill(text.emptySlots, { slots: empty == null ? text.unknown : auditSlots(empty, text, format) || text.noneObserved })}</Typography>
@@ -126,8 +131,8 @@ const EquipmentAudit = ({ workspaceId, equipment }: { workspaceId: string; equip
 
 export const EquipmentAuditSection = ({ characterId, workspaceId }: HubProps) => {
     const [result] = EquipmentInWorkspace.use({ workspaceId: Guid.parse(workspaceId) });
-    const equipment = result.data.find(character => character.id.toString() === characterId)?.equipment;
+    const character = result.data.find(row => row.id.toString() === characterId);
     return <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
-        <EquipmentAudit key={workspaceId} workspaceId={workspaceId} equipment={equipment} />
+        <EquipmentAudit key={workspaceId} workspaceId={workspaceId} equipment={character?.equipment} repairQuote={character?.repairQuote} />
     </QueryState>;
 };
