@@ -103,9 +103,13 @@ Market item detail compares retained asks and dated references by source, includ
 
 ### Alert history (`/alerts`)
 
-Alert history records Agenda, Market and Undercut browser alerts after the browser accepts them for delivery. Existing dedupe keys are scoped to the workspace and category; repeated records do not replace the original. The newest-first list filters by kind, character and acknowledgement. Acknowledging an entry does not change its source or future notifications. Workspace deletion removes the history from reads using the same removal events as other workspace data; it is not physical event-store erasure.
+Alert history records individual Agenda, Market and Undercut alerts when they are delivered, grouped or held during quiet hours. Existing dedupe keys are scoped to the workspace and category; repeated records do not replace the original. The newest-first list filters by kind, character and acknowledgement. Acknowledging an entry does not change its source or future notifications. Workspace deletion removes the history from reads using the same removal events as other workspace data; it is not physical event-store erasure.
 
 There is no backfill, server-side delivery or offline write queue. An alert can be displayed but not saved if the app cannot complete the write. Demo and fixture notifications are not recorded. The normal build still needs to generate the new command and query proxies; browser delivery, persistence and workspace removal have not been run or tested.
+
+### Notification quiet hours and grouping (B-105)
+
+Settings → Browser notifications adds workspace-level quiet hours and grouping, independent of the existing per-browser permission and opt-in. Quiet hours keep the individual in-app alerts and defer one desktop summary to the next active check outside quiet hours. Bursts of more than three new alerts in the same category can be grouped. Delivery settings are included in workspace JSON and removed from reads on workspace deletion; workspace import does not restore them. Demo workspaces remain excluded. See [ADR 0134](decisions/0134-notification-quiet-hours.md). Proxy generation, DST boundaries, cross-tab delivery and workspace export/deletion are unverified at runtime.
 
 ## Track C: Farming, Agenda and Ledger (M4)
 

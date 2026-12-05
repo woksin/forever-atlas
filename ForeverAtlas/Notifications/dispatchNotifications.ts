@@ -2,42 +2,109 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { Guid } from '@cratis/fundamentals';
+import { DeliveryText, showCategoryGroup, showDesktopNotification, showQuietSummary } from './Delivery/deliveryMessages';
+import { isQuietTime } from './Delivery/isQuietTime';
+import { DeliveryPolicy, groupingThreshold } from './Delivery/Preferences/DeliveryPolicy';
 import { NotificationCandidate } from './NotificationCandidate';
 import { NotificationCategory } from './NotificationCategory';
 import { browserPermission, isCategoryEnabled, isOptedIn } from './browserNotificationPreferences';
-import { claimNotification, readLegacyAgendaHistory } from './notificationHistory';
+import { claimNotifications, holdNotifications, readLegacyAgendaHistory, takeHeldNotifications } from './notificationHistory';
 
+const dispatchWindowMs = 250;
 const isCurrent = (candidate: NotificationCandidate) => Date.now() <= (candidate.validUntil ?? Infinity);
+const activeCandidates = (batch: Map<string, NotificationCandidate>) => [...batch].filter(([, candidate]) => isCurrent(candidate));
 
-const canAnnounce = (workspaceId: Guid, category: NotificationCategory) => browserPermission() === 'granted' &&
-    isOptedIn(workspaceId) && isCategoryEnabled(workspaceId, category);
-
-const deliver = async (candidate: NotificationCandidate, key: string, canDeliver: () => boolean) => {
-    if (!(await claimNotification(key))) return;
-    if (!canDeliver() || !isCurrent(candidate)) return;
-    new Notification(candidate.title, { body: candidate.body, tag: key });
-    return new Date();
-};
-
-const wasAnnouncedByAgenda = (history: Set<string>, category: NotificationCategory, candidate: NotificationCandidate) =>
-    category === NotificationCategory.Agenda && history.has(candidate.key);
-
-export const createDispatcher = (workspaceId: Guid, isActiveWorkspace: () => boolean,
-    record: (workspaceId: Guid, category: NotificationCategory, candidate: NotificationCandidate, firedAt: Date) => void) => {
-    const legacyAgendaHistory = readLegacyAgendaHistory(workspaceId.toString());
+export const createDispatcher = (workspaceId: Guid, settings: {
+    policy: () => DeliveryPolicy | undefined;
+    text: () => DeliveryText;
+    navigate: (path: string) => void;
+    record: (workspaceId: Guid, category: NotificationCategory, candidate: NotificationCandidate, firedAt: Date) => void;
+}) => {
+    const id = workspaceId.toString();
+    const legacyAgendaHistory = readLegacyAgendaHistory(id);
     const attempted = new Set<string>();
+    const queued = new Map<NotificationCategory, Map<string, NotificationCandidate>>();
+    let timer: number | undefined;
 
-    return (category: NotificationCategory, candidates: NotificationCandidate[]) => {
-        if (!canAnnounce(workspaceId, category)) return;
-        const canDeliver = () => isActiveWorkspace() && canAnnounce(workspaceId, category);
-        for (const candidate of candidates) {
-            if (wasAnnouncedByAgenda(legacyAgendaHistory, category, candidate) || !isCurrent(candidate)) continue;
-            const key = JSON.stringify([workspaceId.toString(), category, candidate.key]);
-            if (attempted.has(key)) continue;
-            attempted.add(key);
-            void deliver(candidate, key, canDeliver).then(firedAt => {
-                if (firedAt) record(workspaceId, category, candidate, firedAt);
-            }).catch(() => { /* The browser may reject delivery even with permission. */ });
+    const policyFor = (category?: NotificationCategory) => browserPermission() === 'granted' && isOptedIn(workspaceId) &&
+        (!category || isCategoryEnabled(workspaceId, category)) ? settings.policy() : undefined;
+    const isQuiet = (category?: NotificationCategory) => {
+        const policy = policyFor(category);
+        return policy !== undefined && isQuietTime(policy, new Date());
+    };
+
+    const deliver = (category: NotificationCategory, current: [string, NotificationCandidate][], policy: DeliveryPolicy,
+        record: (candidate: NotificationCandidate) => void) => {
+        if (policy.groupingEnabled && current.length > groupingThreshold) {
+            const shown = showCategoryGroup(category, current.length, current[0][0], {
+                workspaceId: id, text: settings.text(), navigate: settings.navigate,
+            });
+            if (shown) current.forEach(([, candidate]) => record(candidate));
+            return;
+        }
+        for (const [key, candidate] of current) {
+            if (showDesktopNotification(candidate.title, candidate.body, key)) record(candidate);
         }
     };
+
+    const dispatch = async (category: NotificationCategory, batch: Map<string, NotificationCandidate>) => {
+        if (!policyFor(category)) return;
+        const keys = activeCandidates(batch).map(([key]) => key);
+        if (!keys.length) return;
+        const result = await claimNotifications(id, category, keys, () => isQuiet(category));
+        if (!result?.claimed.size) return;
+
+        const firedAt = new Date();
+        const record = (candidate: NotificationCandidate) => settings.record(workspaceId, category, candidate, firedAt);
+        const claimed = new Map([...batch].filter(([key]) => result.claimed.has(key)));
+        if (result.held) {
+            claimed.forEach(record);
+            return;
+        }
+
+        const policy = policyFor(category);
+        const current = activeCandidates(claimed);
+        if (!policy || !current.length) return;
+        if (isQuietTime(policy, firedAt)) {
+            await holdNotifications(id, category, current.length);
+            current.forEach(([, candidate]) => record(candidate));
+            return;
+        }
+        deliver(category, current, policy, record);
+    };
+
+    const flush = () => {
+        timer = undefined;
+        for (const [category, batch] of queued) {
+            if (!policyFor(category)) continue;
+            for (const key of batch.keys()) attempted.add(key);
+            void dispatch(category, batch);
+        }
+        queued.clear();
+    };
+
+    const announce = (category: NotificationCategory, candidates: NotificationCandidate[]) => {
+        if (!policyFor(category)) return;
+        const batch = queued.get(category) ?? new Map<string, NotificationCandidate>();
+        for (const candidate of candidates) {
+            if (category === NotificationCategory.Agenda && legacyAgendaHistory.has(candidate.key)) continue;
+            const key = JSON.stringify([id, category, candidate.key]);
+            if (!attempted.has(key) && isCurrent(candidate)) batch.set(key, candidate);
+        }
+        if (!batch.size) return;
+        queued.set(category, batch);
+        timer ??= window.setTimeout(flush, dispatchWindowMs);
+    };
+
+    const releaseHeld = async () => {
+        const canRelease = () => policyFor() !== undefined && !isQuiet();
+        if (!canRelease()) return;
+        const counts = await takeHeldNotifications(id, canRelease);
+        if (!counts || !canRelease()) return;
+        const count = Object.values(NotificationCategory).reduce((total, category) =>
+            total + (isCategoryEnabled(workspaceId, category) ? counts[category] ?? 0 : 0), 0);
+        if (count) showQuietSummary(id, count, settings.text(), settings.navigate);
+    };
+
+    return { announce, releaseHeld };
 };

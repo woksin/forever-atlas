@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useContext, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Alert, Box, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
@@ -20,7 +21,15 @@ const History = ({ workspaceId }: { workspaceId: Guid }) => {
     const { history: text, categories } = useTranslation(notificationsText);
     const format = useMessageFormat();
     const categoryLabel = (category: string) => categories[category] ?? category;
-    const [kind, setKind] = useState('');
+    const [params, setParams] = useSearchParams();
+    const requestedKind = params.get('kind');
+    const kind = Object.values(NotificationCategory).find(category => category === requestedKind) ?? '';
+    const setKind = (value: string) => setParams(previous => {
+        const next = new URLSearchParams(previous);
+        if (value) next.set('kind', value);
+        else next.delete('kind');
+        return next;
+    }, { replace: true });
     const [character, setCharacter] = useState('');
     const [status, setStatus] = useState('');
     const [result] = AlertsInWorkspace.use({
