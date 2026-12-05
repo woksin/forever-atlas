@@ -7,7 +7,11 @@ import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
 import { useMessageFormat } from '../Localization/useMessageFormat';
 import { workshopText } from './workshopText';
-import { CompareWithVendorFloorsForWorkspace, CooldownChoice, DisposalComparison, RecipeComparison } from './Comparison/Compare/Compare';
+import { CompareWithListingValuesForWorkspace, CooldownChoice, DisposalComparison, RecipeComparison } from './Comparison/Compare/Compare';
+import { MarketSelector } from '../Market/MarketSelector';
+import { type SelectedMarket, useSelectedMarket } from '../Market/useSelectedMarket';
+import { byListingValue, ListingValueEvidence, ListingValueHeading } from '../Market/Selling/ListingValues/ListingValueEvidence';
+import { listingValueText } from '../Market/Selling/ListingValues/listingValueText';
 import { ProductionPlanner } from './Production/Plan/ProductionPlanner';
 import { SavedPlansPanel } from './Production/Listing/SavedPlansPanel';
 import { NoHoldingsYet } from './Demo/Load/NoHoldingsYet';
@@ -40,16 +44,18 @@ const VerdictChip = ({ verdict }: { verdict: string }) => {
 const RecipesTable = ({ recipes, selectedId, onSelect }: { recipes: RecipeComparison[]; selectedId?: number; onSelect: (recipeId: number) => void }) => {
     const { recipes: text } = useTranslation(workshopText);
     const format = useMessageFormat();
+    const [sortByValue, setSortByValue] = useState(false);
     return (
     <TableContainer component={Paper} variant='outlined'>
         <Table size='small' aria-label={text.ariaLabel} sx={scrollTableSx}>
             <TableHead>
                 <TableRow>
                     {text.headings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}
+                    <ListingValueHeading sorted={sortByValue} onToggle={() => setSortByValue(previous => !previous)} />
                 </TableRow>
             </TableHead>
             <TableBody>
-                {recipes.map(recipe => {
+                {byListingValue(recipes, sortByValue).map(recipe => {
                     const able = recipe.producers.filter(producer => producer.knowsRecipe && producer.meetsSkill);
                     return (
                         <TableRow key={recipe.recipeId} hover selected={recipe.recipeId === selectedId}>
@@ -69,6 +75,7 @@ const RecipesTable = ({ recipes, selectedId, onSelect }: { recipes: RecipeCompar
                             <TableCell><Money copper={recipe.marketMarginCopper} /></TableCell>
                             <TableCell>{recipe.maxCraftsFromOwned}</TableCell>
                             <TableCell>{able.length > 0 ? able.map(producer => producer.characterName).join(', ') : text.noOne}</TableCell>
+                            <TableCell><ListingValueEvidence value={recipe.sellThroughValue} showPrice /></TableCell>
                         </TableRow>
                     );
                 })}
@@ -225,10 +232,27 @@ const DisposalTable = ({ disposals }: { disposals: DisposalComparison[] }) => {
     );
 };
 
+const WorkshopListingMarket = ({ markets, selected, select, isDemo }: SelectedMarket & { isDemo: boolean }) => {
+    const text = useTranslation(listingValueText);
+    if (isDemo) return null;
+    return <>
+        {markets.length > 0 && <MarketSelector markets={markets} selected={selected} onSelect={select} />}
+        <Typography variant='caption' display='block' color='text.secondary'>{text.workshopNote}</Typography>
+    </>;
+};
+
+const useWorkshopComparison = (workspaceId: Guid) => {
+    const listingMarket = useSelectedMarket();
+    const market = listingMarket.selected;
+    const request = { workspaceId, marketKey, listingMarketKey: market?.isFixture ? undefined : market?.key };
+    const [comparison, refresh] = CompareWithListingValuesForWorkspace.use(request);
+    return { listingMarket, comparison, refresh: () => { refresh(request); } };
+};
+
 const WorkshopView = ({ workspaceId }: { workspaceId: Guid }) => {
     const { view: text } = useTranslation(workshopText);
     const format = useMessageFormat();
-    const [comparison, refresh] = CompareWithVendorFloorsForWorkspace.use({ workspaceId, marketKey });
+    const { comparison, listingMarket, refresh } = useWorkshopComparison(workspaceId);
     const [floors] = VendorFloorsInWorkspace.use({ workspaceId });
     const { revision: accountRevision, hasNoCharacters } = useAccountRevision(workspaceId);
     const recipeRevision = useRecipeRevision(workspaceId);
@@ -236,7 +260,7 @@ const WorkshopView = ({ workspaceId }: { workspaceId: Guid }) => {
     const [selectedId, setSelectedId] = useState<number>();
 
     const vendorRevision = floors.data.map(({ quote }) => `${quote.itemId}:${quote.observedAt}:${quote.unitCopper}`).join('|');
-    useRefreshOn(`${revision}|${vendorRevision}`, () => { refresh({ workspaceId, marketKey }); });
+    useRefreshOn(`${revision}|${vendorRevision}`, refresh);
 
     const data = comparison.hasData ? comparison.data : undefined;
     const selected = data?.recipes.find(recipe => recipe.recipeId === selectedId);
@@ -257,6 +281,7 @@ const WorkshopView = ({ workspaceId }: { workspaceId: Guid }) => {
                         </Alert>
                     )}
                     <Panel title={text.craftOrBuy} aside={<Chip size='small' variant='outlined' label={format.fill(text.market, { market: data.marketKey })} />}>
+                        <WorkshopListingMarket {...listingMarket} isDemo={data.isDemo} />
                         <RecipesTable recipes={data.recipes} selectedId={selectedId} onSelect={setSelectedId} />
                         <Typography variant='caption' color='text.secondary'>{text.selectHint}</Typography>
                     </Panel>

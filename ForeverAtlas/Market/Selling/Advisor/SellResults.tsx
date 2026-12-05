@@ -1,9 +1,10 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Box, Button, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { useSellLabels } from '../useSellLabels';
+import { byListingValue, ListingValueEvidence, ListingValueHeading } from '../ListingValues/ListingValueEvidence';
 import { scrollTableSx } from '../../../Design/responsive';
 import { SellAdvice } from './Advisor';
 import { SellDecision } from './SellDecision';
@@ -80,6 +81,7 @@ const PriceEvidence = ({ row }: { row: SellAdvice }) => {
 
 export const SellResults = ({ rows, observedEvidence }: { rows: SellAdvice[]; observedEvidence: (itemId: number) => ReactNode }) => {
     const { text, format, copper, instant, locationLabel } = useSellLabels();
+    const [sortByValue, setSortByValue] = useState(false);
     const decisions = {
         [SellDecision.keep]: text.decision.keep, [SellDecision.post]: text.decision.post, [SellDecision.vendor]: text.decision.vendor, [SellDecision.unknown]: text.decision.unknown,
     };
@@ -90,8 +92,11 @@ export const SellResults = ({ rows, observedEvidence }: { rows: SellAdvice[]; ob
         </Box>
         <TableContainer component={Paper} variant='outlined'>
             <Table size='small' aria-label={text.results.tableLabel} sx={scrollTableSx}>
-                <TableHead><TableRow>{headings.map(header => <TableCell key={header}>{header}</TableCell>)}</TableRow></TableHead>
-                <TableBody>{rows.map(row => <TableRow key={`${row.characterId}:${row.location}:${row.stackNumber}`}>
+                <TableHead><TableRow>
+                    {headings.map(header => <TableCell key={header}>{header}</TableCell>)}
+                    <ListingValueHeading sorted={sortByValue} onToggle={() => setSortByValue(previous => !previous)} />
+                </TableRow></TableHead>
+                <TableBody>{byListingValue(rows, sortByValue).map(row => <TableRow key={`${row.characterId}:${row.location}:${row.stackNumber}`}>
                     <TableCell component='th' scope='row' sx={{ fontWeight: 'normal' }}>{format.fill(text.results.stack, { item: row.itemName, quantity: row.quantity, id: row.itemId })}<Typography variant='caption' display='block'>
                         {row.characterName} · {locationLabel(row.location)} · {row.stockKnowledge} · {instant(row.stockObservedAt)}{row.stockSource && ` · ${row.stockSource}`}
                     </Typography></TableCell>
@@ -102,6 +107,7 @@ export const SellResults = ({ rows, observedEvidence }: { rows: SellAdvice[]; ob
                         {row.afterCutCopper != null && <Typography variant='caption' display='block'>{format.fill(text.results.afterCut, { price: copper(row.afterCutCopper) })}</Typography>}
                         {row.evidenceExpiresAt != null && <Typography variant='caption' display='block'>{format.fill(text.results.expires, { time: instant(row.evidenceExpiresAt) })}</Typography>}
                     </TableCell>
+                    <TableCell><ListingValueEvidence value={row.sellThroughValue} /></TableCell>
                 </TableRow>)}</TableBody>
             </Table>
         </TableContainer>
