@@ -5,6 +5,7 @@ using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Diagnostics.Logging;
 using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Barrier;
 using Microsoft.Data.Sqlite;
 
 namespace ForeverAtlas.Workspaces.PlayersMet;
@@ -40,12 +41,13 @@ internal static class PlayersMetWorkspaces
 }
 
 [Reactor("maintain-private-players-met")]
-internal sealed class PlayersMetCleanup(PlayersMetStore store, IEventLog log, TimeProvider clock) : IReactor
+internal sealed class PlayersMetCleanup(PlayersMetStore store, IEventLog log, TimeProvider clock, RetiredSources retired) : IReactor
 {
     public Task Imported(AccountExportImported imported) => store.Locked(async () =>
     {
         try
         {
+            if (await retired.IsRetired(imported.WorkspaceId)) return true;
             if (await PlayersMetWorkspaces.Prune(store, log, imported.WorkspaceId.Value, clock.GetUtcNow())) return true;
         }
         catch (Exception error) when (PlayersMetWorkspaces.StorageFailure(error)) { }

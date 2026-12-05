@@ -12,11 +12,12 @@ using ForeverAtlas.Advisor.Providers.Removal;
 using ForeverAtlas.Advisor.Tools.WorkspaceReads;
 using ForeverAtlas.Diagnostics.Logging;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Barrier;
 
 namespace ForeverAtlas.Advisor;
 
 internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, ProviderCredentials credentials,
-    AdvisorRuns runs, AdvisorEvidence evidence, AdvisorProvider provider, ConversationStore conversations, TimeProvider clock, ILogger<AdvisorApi> logger)
+    AdvisorRuns runs, AdvisorEvidence evidence, AdvisorProvider provider, ConversationStore conversations, TimeProvider clock, ILogger<AdvisorApi> logger, RetiredSources? retired = null)
 {
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { MaxDepth = 8, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow };
 
@@ -141,7 +142,7 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
         var answeredAt = clock.GetUtcNow();
         var title = string.Concat(preview.Question.Trim().EnumerateRunes().Take(50)).ReplaceLineEndings(" ").Trim();
         var conversation = new SavedConversation(preview.Id, title, preview.Question, preview.Evidence, answer, destination, consentedAt, answeredAt, answeredAt);
-        try { return await conversations.Save(preview.WorkspaceId, conversation, models, token); }
+        try { return await conversations.Save(preview.WorkspaceId, conversation, models, token, retired); }
         catch (Exception) when (!token.IsCancellationRequested)
         {
             ReviewedDiagnostic.Log(logger, LogLevel.Warning, "A completed advisor conversation could not be saved locally.");

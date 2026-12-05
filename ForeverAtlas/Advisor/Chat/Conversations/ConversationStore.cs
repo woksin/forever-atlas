@@ -3,6 +3,7 @@ using System.Text.Json;
 using Cratis.Arc.Chronicle.ReadModels;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Barrier;
 using Microsoft.AspNetCore.DataProtection;
 
 namespace ForeverAtlas.Advisor.Chat.Conversations;
@@ -21,11 +22,12 @@ internal sealed class ConversationStore(IDataProtectionProvider protection, Time
     // The reactor does not hold AdvisorBoundary's local request gate. Serialize it with both writers.
     readonly SemaphoreSlim _writes = new(1, 1);
 
-    public async Task<bool> Save(WorkspaceId workspace, SavedConversation conversation, IReadModels models, CancellationToken token)
+    public async Task<bool> Save(WorkspaceId workspace, SavedConversation conversation, IReadModels models, CancellationToken token, RetiredSources? retired = null)
     {
         await _writes.WaitAsync(token);
         try
         {
+            if (retired is not null && await retired.IsRetired(workspace)) return false;
             if (!await WorkspaceIsActive(workspace, models, token)) return false;
             var directory = CreateWorkspaceDirectory(workspace);
             if (Entries(directory).Take(WorkspaceLimit).Count() == WorkspaceLimit) return false;
@@ -75,6 +77,8 @@ internal sealed class ConversationStore(IDataProtectionProvider protection, Time
     {
         if (WorkspaceDirectory(workspace) is { } directory) File.Delete(PathFor(directory, id));
     }
+
+    internal bool HasWorkspaceFiles(WorkspaceId workspace) => WorkspaceDirectory(workspace) is { } directory && Directory.EnumerateFileSystemEntries(directory).Any();
 
     public async Task DeleteWorkspace(WorkspaceId workspace)
     {

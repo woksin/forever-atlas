@@ -6,6 +6,7 @@ import { useTranslation } from '@cratis/arc.react';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { SourceHealth } from '../Onboarding/Setup/SourceHealth';
 import { CharacterMapping } from '../Onboarding/Setup/Mapping/CharacterMapping';
+import { recentlyDeletedWorkspace, WorkspaceErasure } from '../Workspaces/Workspace/Erasure/WorkspaceErasure';
 import { WorkspaceDeletion } from '../Workspaces/Workspace/Deletion/WorkspaceDeletion';
 import { WorkspaceImport } from '../Workspaces/Workspace/Import/WorkspaceImport';
 import { Box, Button, Typography } from '@mui/material';
@@ -76,6 +77,7 @@ export const SettingsPage = () => {
     const { title: dataQualityTitle } = useTranslation(dataQualityText);
     const { title: recentChangesTitle } = useTranslation(changesText);
     const workspaceId = selected?.id.toString();
+    const deletedWorkspace = recentlyDeletedWorkspace();
     const { hash } = useLocation();
     useEffect(() => {
         if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
@@ -145,6 +147,7 @@ export const SettingsPage = () => {
                     <Box><WorkspaceExportDownload workspaceId={selected.id}>{page.downloadJson}</WorkspaceExportDownload></Box>
                     <WorkspaceDeletion key={workspaceId} id={selected.id} name={selected.name} />
                 </>}
+                {deletedWorkspace && <WorkspaceErasure key={deletedWorkspace} id={deletedWorkspace} />}
                 <WorkspaceImport key={workspaceId} onImported={select} workspace={selected && !selected.isDemo ? selected : undefined} />
             </Section>
             <Section title={page.addons} id='addons'>

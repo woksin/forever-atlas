@@ -1,3 +1,4 @@
+using ForeverAtlas.Workspaces.Workspace.Erasure.Barrier;
 using Cratis.Chronicle.EventSequences;
 using Cratis.Chronicle.Events;
 using Cratis.Chronicle.Reactors;
@@ -13,12 +14,14 @@ namespace ForeverAtlas.Market.Selling.Outcomes;
 [Reactor("capture-selling-evidence-ingestion")]
 [StartAtTail]
 [OnceOnly]
-internal sealed class SellingEvidenceIngestion(MarketAnalyticsStore analytics, SellingEvidenceClock evidence, IEventLog log, IEventTypes eventTypes) : IReactor
+internal sealed class SellingEvidenceIngestion(MarketAnalyticsStore analytics, SellingEvidenceClock evidence, IEventLog log, IEventTypes eventTypes, RetiredSources retired) : IReactor
 {
-    public Task Journalator(JournalatorAuctionLogImported imported, EventContext context) =>
-        imported.Source == JournalatorFile.Source && Guid.TryParse(context.EventSourceId.Value, out var workspace)
-            ? evidence.Record(new(workspace), SellingEvidenceClock.Journalator, imported.Rows.Select(row => row.Key), context.Occurred, CancellationToken.None)
-            : Task.CompletedTask;
+    public async Task Journalator(JournalatorAuctionLogImported imported, EventContext context)
+    {
+        if (imported.Source == JournalatorFile.Source && Guid.TryParse(context.EventSourceId.Value, out var workspace) &&
+            !await retired.IsRetired(new WorkspaceId(workspace)))
+            await evidence.Record(new(workspace), SellingEvidenceClock.Journalator, imported.Rows.Select(row => row.Key), context.Occurred, CancellationToken.None);
+    }
 
     public Task Sold(PersonalAuctionSaleObserved observed, EventContext context) =>
         RecordMail(observed.WorkspaceId, observed.IsDemo, context);
@@ -32,6 +35,8 @@ internal sealed class SellingEvidenceIngestion(MarketAnalyticsStore analytics, S
     async Task RecordMail(WorkspaceId workspace, bool isDemo, EventContext context)
     {
         if (!analytics.IsAvailable || isDemo || !Guid.TryParse(context.EventSourceId.Value, out var mail)) return;
+
+        if (await retired.IsRetired(workspace) || await retired.IsRetired(context.EventSourceId)) return;
 
         // Atlas mail may be re-emitted on import. An old stream must not acquire a new timestamp on reimport.
         var filter = new EventSequenceFilter(context.EventSourceId, EventTypes:

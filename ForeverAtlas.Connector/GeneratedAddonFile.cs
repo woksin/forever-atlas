@@ -78,7 +78,7 @@ internal sealed record GeneratedAddonFile(string OutputPath, string TableName, s
         return true;
     }
 
-    static string? ConfinedAddonDirectory(ConnectorSettings settings)
+    internal static string? ConfinedAddonDirectory(ConnectorSettings settings)
     {
         if (settings.AddonDirectory is not { } addon || !Path.IsPathFullyQualified(addon))
             return null;

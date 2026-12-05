@@ -6,7 +6,7 @@ namespace ForeverAtlas.Connector;
 internal sealed record CursorEntry(string? Hash, DateTimeOffset? SyncedAt, string? RefusedHash = null, ConnectorAdapterDrift? Drift = null);
 internal sealed record StableSnapshot(string Hash, string Text, DateTimeOffset FileModifiedAt);
 
-internal sealed class Synchronization(ConnectorSettings settings, string cursorPath, AppClient app)
+internal sealed class Synchronization(ConnectorSettings settings, string cursorPath, AppClient app, WorkspaceErasureCleanup? erasure = null)
 {
     readonly GeneratedCaches _caches = new(settings, cursorPath);
     DateTimeOffset _nextWaitingCheck;
@@ -69,6 +69,7 @@ internal sealed class Synchronization(ConnectorSettings settings, string cursorP
         using var changes = new SourceChanges(watch.Select(entry => (entry.Path, entry.Auctionator is null)));
         while (!cancellationToken.IsCancellationRequested)
         {
+            if (erasure is not null && await erasure.StopIfErased(cursorPath, cancellationToken)) return;
             foreach (var entry in watch)
             {
                 if (entry.RetryAfter <= DateTimeOffset.UtcNow)

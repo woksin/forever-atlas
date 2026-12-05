@@ -1,0 +1,53 @@
+<Project>
+    <UsingTask TaskName="CheckWorkspaceEventOwnership" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+        <ParameterGroup>
+            <Sources ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+            <Rules ParameterType="System.String" Required="true" />
+            <Reactor ParameterType="System.String" Required="true" />
+        </ParameterGroup>
+        <Task>
+            <Using Namespace="System" />
+            <Using Namespace="System.IO" />
+            <Using Namespace="System.Linq" />
+            <Using Namespace="System.Collections.Generic" />
+            <Using Namespace="System.Text.RegularExpressions" />
+            <Code Type="Fragment" Language="cs"><![CDATA[
+                var eventTypes = new Dictionary<string, string>(StringComparer.Ordinal);
+                var declarations = new Regex(@"^\s*\[EventType(?<args>\([^\r\n]*\))?\]\s*(?:\[[^\]\r\n]*\]\s*)*(?:(?:public|internal|sealed|partial|readonly)\s+)*(?:record(?: struct)?|class)\s+(?<name>\w+)", RegexOptions.Multiline);
+                foreach (var source in Sources)
+                {
+                    var file = source.GetMetadata("FullPath");
+                    if (!File.Exists(file)) continue;
+                    var text = File.ReadAllText(file);
+                    var matches = declarations.Matches(text);
+                    if (matches.Count != Regex.Matches(text, @"^\s*\[EventType(?:\(|\])", RegexOptions.Multiline).Count)
+                    {
+                        Log.LogError("Workspace erasure cannot identify an [EventType] declaration in " + file);
+                        continue;
+                    }
+                    var ns = Regex.Match(text, @"^namespace ([\w.]+);", RegexOptions.Multiline).Groups[1].Value;
+                    foreach (Match match in matches)
+                    {
+                        var name = match.Groups["name"].Value;
+                        var explicitId = Regex.Match(match.Groups["args"].Value, "\"([^\"]+)\"");
+                        var id = explicitId.Success ? explicitId.Groups[1].Value : name;
+                        if (eventTypes.ContainsKey(id)) Log.LogError("Duplicate workspace erasure event ID: " + id);
+                        else eventTypes.Add(id, ns + "." + name);
+                    }
+                }
+                var rules = new HashSet<string>(Regex.Matches(File.ReadAllText(Rules), "\\[\"([^\"]+)\"\\]\\s*=\\s*EventOwnership\\.")
+                    .Cast<Match>().Select(match => match.Groups[1].Value), StringComparer.Ordinal);
+                var observed = new HashSet<string>(Regex.Matches(File.ReadAllText(Reactor), @"\[Observes<global::([\w.]+)>\]")
+                    .Cast<Match>().Select(match => match.Groups[1].Value), StringComparer.Ordinal);
+                foreach (var entry in eventTypes)
+                    if (!rules.Remove(entry.Key) || !observed.Remove(entry.Value)) Log.LogError("Missing workspace erasure ownership rule or index observation for " + entry.Key);
+                foreach (var name in rules.Concat(observed)) Log.LogError("Stale workspace erasure ownership entry: " + name);
+            ]]></Code>
+        </Task>
+    </UsingTask>
+    <Target Name="VerifyWorkspaceEventOwnership" BeforeTargets="CoreCompile">
+        <CheckWorkspaceEventOwnership Sources="@(Compile)"
+                                     Rules="$(MSBuildThisFileDirectory)EventOwnershipRules.cs"
+                                     Reactor="$(MSBuildThisFileDirectory)WorkspaceSourceIndex.cs" />
+    </Target>
+</Project>

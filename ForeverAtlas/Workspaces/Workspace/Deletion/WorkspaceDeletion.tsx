@@ -8,6 +8,7 @@ import { useTranslation } from '@cratis/arc.react';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { workspacesText } from '../../workspacesText';
 import { DeleteWorkspace } from './Deletion';
+import { rememberDeletedWorkspace, WorkspaceErasure } from '../Erasure/WorkspaceErasure';
 
 export const WorkspaceDeletion = ({ id, name }: { id: Guid; name: string }) => {
     const { deletion: text } = useTranslation(workspacesText);
@@ -19,7 +20,11 @@ export const WorkspaceDeletion = ({ id, name }: { id: Guid; name: string }) => {
         setState('deleting');
         command.workspaceId = id;
         command.confirmation = confirmation;
-        try { setState((await command.execute()).isSuccess ? 'done' : 'failed'); }
+        try {
+            const result = await command.execute();
+            if (result.isSuccess) rememberDeletedWorkspace(id.toString());
+            setState(result.isSuccess ? 'done' : 'failed');
+        }
         catch { setState('failed'); }
         setConfirmation('');
     };
@@ -30,7 +35,10 @@ export const WorkspaceDeletion = ({ id, name }: { id: Guid; name: string }) => {
             <TextField label={text.confirmLabel} size='small' value={confirmation} onChange={event => setConfirmation(event.target.value)} disabled={state === 'deleting' || state === 'done'} />
             <Button color='error' variant='outlined' disabled={confirmation !== 'DELETE' || state === 'deleting' || state === 'done'} onClick={remove}>{text.delete}</Button>
             {state === 'failed' && <Alert severity='error'>{text.failed}</Alert>}
-            {state === 'done' && <Alert severity='success'>{text.done}</Alert>}
+            {state === 'done' && <>
+                <Alert severity='success'>{text.done}</Alert>
+                <WorkspaceErasure id={id.toString()} />
+            </>}
         </Stack>
     );
 };

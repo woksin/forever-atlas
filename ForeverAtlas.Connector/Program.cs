@@ -198,7 +198,9 @@ static async Task<int> RunConnector(string[] commandLine)
                 }
                 break;
             case ["sync"]:
-                using (var app = new AppClient(settings)) await new Synchronization(settings, cursorPath, app).Watch(cancellationToken);
+                var paired = await WorkspaceErasureCleanup.ForCleanupReceipt(settings, config, cancellationToken);
+                using (var app = new AppClient(paired))
+                    await new Synchronization(settings, cursorPath, app, new WorkspaceErasureCleanup(settings, config, app)).Watch(cancellationToken);
                 break;
         }
         return 0;

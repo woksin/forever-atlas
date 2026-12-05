@@ -1,6 +1,7 @@
 using System.Globalization;
 using ForeverAtlas.Advisor;
 using ForeverAtlas.Security.Pairing;
+using ForeverAtlas.Workspaces.Workspace.Erasure;
 using Microsoft.AspNetCore.Connections.Features;
 
 namespace ForeverAtlas.Security;
@@ -112,7 +113,8 @@ internal sealed class LoopbackBoundary(RequestDelegate next, IWebHostEnvironment
     }
 
     static bool AllowsLanTransport(HttpContext http) => !LocalRequest.HasForwardingHeaders(http.Request) &&
-        !IsPairingManagement(http) && http.GetEndpoint()?.Metadata.GetMetadata<LocalBoundary>() is null;
+        !IsPairingManagement(http) && http.GetEndpoint()?.Metadata.GetMetadata<LocalBoundary>() is null &&
+        http.GetEndpoint()?.Metadata.GetMetadata<OwnerOnly>() is null && http.GetEndpoint()?.Metadata.GetMetadata<ConnectorErasure>() is null;
 
     static bool IsPairingManagement(HttpContext http) => http.Request.Path.StartsWithSegments(PairingProtocol.ManagementPath);
 
@@ -197,11 +199,24 @@ internal sealed class LoopbackBoundary(RequestDelegate next, IWebHostEnvironment
         {
             session.IssueCookie(http, port, lan);
             if (!lan && LocalRequest.IsDirectLoopback(http)) http.Response.Headers["X-Forever-Atlas-Loopback"] = "1";
+            if (!lan && !LocalRequest.IsDirectLoopback(http) && _publishedPort is not null)
+                http.Response.Headers["X-Forever-Atlas-Owner-Mode"] = "host-code";
             http.Response.Headers.CacheControl = "no-store";
             http.Response.StatusCode = StatusCodes.Status204NoContent;
             return;
         }
 
+        if (http.GetEndpoint()?.Metadata is { } metadata &&
+            (metadata.GetMetadata<OwnerOnly>() is not null || metadata.GetMetadata<ConnectorErasure>() is not null))
+        {
+            http.Response.Headers.CacheControl = "no-store";
+            if (lan || !session.HasCookie(http.Request, port) || !LocalRequest.IsSameOrigin(http.Request, requireOrigin: false) ||
+                !LocalSession.HasRequestHeader(http.Request))
+            {
+                http.Response.StatusCode = StatusCodes.Status403Forbidden;
+                return;
+            }
+        }
         await next(http);
     }
 
