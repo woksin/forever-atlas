@@ -3,15 +3,8 @@
 
 import { Chip, Tooltip } from '@mui/material';
 import { Freshness } from './Freshness';
-import { formatDateTime, freshnessOf } from './marketFormat';
-import { formatRelative } from '../Design/format';
-
-const freshnessLabel: Record<Freshness, string> = {
-    [Freshness.Fresh]: 'Fresh',
-    [Freshness.Aging]: 'Aging',
-    [Freshness.Stale]: 'Stale',
-    [Freshness.Unknown]: 'Unknown',
-};
+import { freshnessOf } from './marketFormat';
+import { useMarketFormat } from './useMarketFormat';
 
 const freshnessColor: Record<Freshness, 'success' | 'warning' | 'error' | 'default'> = {
     [Freshness.Fresh]: 'success',
@@ -27,41 +20,47 @@ const inferredFactType = 'inferred';
  * An inferred time is the latest the value can have been observed, so it is never shown as fresh.
  */
 export const FreshnessChip = ({ observedAt, factType }: { observedAt: Date | string | undefined; factType?: string }) => {
+    const { text, format, dateTime, relative } = useMarketFormat();
+    const freshnessLabel: Record<Freshness, string> = {
+        [Freshness.Fresh]: text.freshness.fresh,
+        [Freshness.Aging]: text.freshness.aging,
+        [Freshness.Stale]: text.freshness.stale,
+        [Freshness.Unknown]: text.freshness.unknown,
+    };
     const isUpperBound = factType === inferredFactType;
     const byAge = freshnessOf(observedAt);
     const freshness = isUpperBound && byAge === Freshness.Fresh ? Freshness.Aging : byAge;
     return (
-        <Tooltip title={isUpperBound ? `Observed no later than ${formatDateTime(observedAt)} (file time; the scan may be older)` : `Observed ${formatDateTime(observedAt)}`}>
+        <Tooltip title={format.fill(isUpperBound ? text.freshness.observedNoLaterThan : text.freshness.observed, { time: dateTime(observedAt) })}>
             <Chip
                 size='small'
                 variant={freshness === Freshness.Unknown ? 'outlined' : 'filled'}
                 color={freshnessColor[freshness]}
-                label={observedAt ? `${freshnessLabel[freshness]} · ${formatRelative(observedAt)}` : 'Never observed'}
+                label={observedAt ? format.fill(text.freshness.label, { state: freshnessLabel[freshness], age: relative(observedAt) }) : text.freshness.neverObserved}
             />
         </Tooltip>
     );
 };
 
-const confidenceText: Record<string, { label: string; color: 'success' | 'warning' | 'default'; why: string }> = {
-    high: { label: 'High', color: 'success', why: 'At least 24 priced snapshots in the last 7 days and 5 or more units listed.' },
-    medium: { label: 'Medium', color: 'default', why: 'At least 6 priced snapshots in the last 7 days.' },
-    low: { label: 'Low', color: 'warning', why: 'Fewer than 6 priced snapshots in the last 7 days.' },
-    none: { label: 'No price', color: 'default', why: 'Nothing was listed at the latest observation.' },
-};
+const confidenceColor: Record<string, 'success' | 'warning' | 'default'> = { high: 'success', medium: 'default', low: 'warning', none: 'default' };
 
 /** Evidence class of a price. It rates how much was observed, not how fresh it is. */
 export const ConfidenceChip = ({ confidence }: { confidence: string }) => {
-    const text = confidenceText[confidence] ?? confidenceText.none;
+    const { text, format } = useMarketFormat();
+    const key = (confidence in confidenceColor ? confidence : 'none') as 'high' | 'medium' | 'low' | 'none';
     return (
-        <Tooltip title={text.why}>
-            <Chip size='small' variant='outlined' color={text.color} label={`Confidence: ${text.label}`} />
+        <Tooltip title={text.confidence[`${key}Why`]}>
+            <Chip size='small' variant='outlined' color={confidenceColor[key]} label={format.fill(text.confidence.label, { level: text.confidence[key] })} />
         </Tooltip>
     );
 };
 
 /** Marks synthetic data wherever it is shown. */
-export const FixtureChip = () => (
-    <Tooltip title='Synthetic prices generated inside the application. Not a statement about any real market.'>
-        <Chip size='small' color='warning' label='FIXTURE DATA' />
-    </Tooltip>
-);
+export const FixtureChip = () => {
+    const { text } = useMarketFormat();
+    return (
+        <Tooltip title={text.fixture.chipHint}>
+            <Chip size='small' color='warning' label={text.fixture.chip} />
+        </Tooltip>
+    );
+};
