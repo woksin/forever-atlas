@@ -28,8 +28,8 @@ export const Topbar = ({ showMenuButton, onMenuClick, workspaceSelector, workspa
     const toDark = mode === ThemeMode.Light;
 
     return (
-        <Box component='header' sx={{ position: 'sticky', top: 0, zIndex: 4, height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, px: { xs: 2, md: 3.25 }, bgcolor: 'color-mix(in srgb, var(--atlas-canvas) 95%, transparent)', backdropFilter: 'blur(14px)', borderBottom: '1px solid var(--atlas-border)' }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
+        <Box component='header' sx={{ position: 'sticky', top: 0, zIndex: 4, height: { xs: 56, md: 64 }, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: { xs: 0.75, md: 1.5 }, px: { xs: 1, sm: 2, md: 3.25 }, bgcolor: 'color-mix(in srgb, var(--atlas-canvas) 95%, transparent)', backdropFilter: 'blur(14px)', borderBottom: '1px solid var(--atlas-border)' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.5, md: 1.25 }, minWidth: 0, overflow: 'hidden' }}>
                 {showMenuButton && (
                     <IconButton onClick={onMenuClick} aria-label={shell.openNavigation} edge='start'><MdMenu /></IconButton>
                 )}
@@ -37,7 +37,7 @@ export const Topbar = ({ showMenuButton, onMenuClick, workspaceSelector, workspa
                 {workspaceSelector ?? <Typography component='span' sx={{ fontSize: 13, color: 'text.secondary' }}>{shell.noWorkspace}</Typography>}
                 {workspaceContext && <Typography component='span' sx={{ fontSize: 12, color: 'text.secondary', display: { xs: 'none', lg: 'inline' }, whiteSpace: 'nowrap' }}>{workspaceContext}</Typography>}
             </Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flexShrink: 0 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.75, md: 1.25 }, flexShrink: 0 }}>
                 {demoBadge}
                 <CommandPalette />
                 <IconButton onClick={toggle} aria-label={toDark ? shell.switchToDark : shell.switchToLight} sx={{ border: '1px solid var(--atlas-border)', borderRadius: '8px' }}>

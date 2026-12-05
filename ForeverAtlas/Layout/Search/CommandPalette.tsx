@@ -2,7 +2,8 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { Box, Button, Dialog, DialogActions, DialogTitle } from '@mui/material';
+import { Box, Button, Dialog, DialogActions, DialogTitle, useMediaQuery } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import { MdSearch } from 'react-icons/md';
 import { useTranslation } from '@cratis/arc.react';
 import { layoutText } from '../layoutText';
@@ -11,6 +12,8 @@ import { PaletteSearch } from './PaletteSearch';
 export const CommandPalette = () => {
     const { search } = useTranslation(layoutText);
     const [open, setOpen] = useState(false);
+    const theme = useTheme();
+    const fullScreen = useMediaQuery(theme.breakpoints.down('sm'));
     const titleId = useId();
     const trigger = useRef<HTMLButtonElement>(null);
     const close = () => setOpen(false);
@@ -49,7 +52,7 @@ export const CommandPalette = () => {
                 <Box component='kbd' aria-hidden='true' sx={{ display: { xs: 'none', lg: 'inline' }, px: 0.75, border: '1px solid var(--atlas-border)', borderRadius: '4px', fontSize: 10, fontFamily: 'inherit' }}>{search.shortcut}</Box>
             </Button>
             {open && (
-                <Dialog open onClose={close} aria-labelledby={titleId} maxWidth='sm' fullWidth>
+                <Dialog open onClose={close} aria-labelledby={titleId} maxWidth='sm' fullWidth fullScreen={fullScreen}>
                     <DialogTitle id={titleId}>{search.title}</DialogTitle>
                     <PaletteSearch onNavigate={close} />
                     <DialogActions><Button onClick={close}>{search.close}</Button></DialogActions>
