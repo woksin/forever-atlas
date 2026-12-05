@@ -1,0 +1,80 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { defineTranslations } from '@cratis/arc/localization';
+
+export const committedGoldAnchor = 'committed-gold';
+
+export const committedGoldText = defineTranslations('en', {
+    title: 'Committed gold',
+    intro: 'Planning estimates, not spendable cash. Only dated, complete gold balances are summed; unknown balances do not offset claims.',
+    rules: 'Goals with the same owner share the largest target. A reserve can cover a character goal, and character floors can cover an account goal, or you can keep them separate. Purchases, postage and deposits are additional spending.',
+    empty: 'No active characters or gold claims in this workspace.',
+    refresh: 'Refresh committed gold',
+    account: 'Whole account',
+    scope: 'Scope',
+    unassigned: 'No character assigned',
+    observed: 'Observed gold',
+    oldest: 'Oldest included observation: {age}',
+    excluded: 'Unknown balances excluded: {count}',
+    counted: 'Counted claims',
+    overlap: 'Overlap removed',
+    free: 'Free against observed gold',
+    over: 'Over-committed against observed gold',
+    priceGaps: 'Claims without a full estimate: {count}',
+    rangeOpen: '{low} or more; upper end unknown',
+    claims: 'Gold claims',
+    noClaims: 'No current claims.',
+    claim: 'Claim',
+    requested: 'Requested',
+    evidence: 'Input ages',
+    item: 'Item #{id}',
+    sources: {
+        goal: 'Gold goal', reserve: 'Character reserve', restock: 'Restock purchase',
+        craft: 'Craft purchase', postage: 'Mail postage', relist: 'Relist deposit',
+    },
+    inputs: {
+        goalSet: 'Goal set', reserveSet: 'Reserve set', restockSaved: 'Latest profile or template save',
+        bags: 'Bags observed', bank: 'Bank observed', price: 'Price observed', savedPrice: 'Price in saved plan', fixturePrice: 'Sample price',
+        planSaved: 'Plan saved', ruleDefined: 'Rule defined', recipientBags: 'Recipient bags observed',
+        recipientBank: 'Recipient bank observed', listing: 'Listing observed', depositSet: 'Deposit recorded',
+    },
+    limitations: 'Purchase prices are not guarantees. Postage and any unrecorded deposit are unknown. Saved craft costs are not repriced here.',
+}, {
+    nb: {
+        title: 'Bundet gull',
+        intro: 'Anslag for planlegging, ikke disponibelt gull. Bare daterte, fullstendige gullsaldoer summeres. Ukjente saldoer motregnes ikke.',
+        rules: 'Gullmål med samme eier deler det høyeste målet. En reserve kan dekke et figurmål, og figurenes minstenivåer kan dekke et kontomål. Du kan også holde dem adskilt. Innkjøp, porto og depositum kommer i tillegg.',
+        empty: 'Ingen aktive figurer eller krav på gull i dette arbeidsområdet.',
+        refresh: 'Oppdater bundet gull',
+        account: 'Hele kontoen',
+        scope: 'Omfang',
+        unassigned: 'Ingen figur tilordnet',
+        observed: 'Observert gull',
+        oldest: 'Eldste observasjon i summen: {age}',
+        excluded: 'Ukjente saldoer utelatt: {count}',
+        counted: 'Medregnede krav',
+        overlap: 'Fratrukket overlapp',
+        free: 'Ledig av observert gull',
+        over: 'Overdisponert mot observert gull',
+        priceGaps: 'Krav uten fullstendig anslag: {count}',
+        rangeOpen: '{low} eller mer; øvre grense ukjent',
+        claims: 'Krav på gull',
+        noClaims: 'Ingen gjeldende krav.',
+        claim: 'Krav',
+        requested: 'Ønsket',
+        evidence: 'Grunnlagets alder',
+        item: 'Gjenstand #{id}',
+        sources: {
+            goal: 'Gullmål', reserve: 'Figurreserve', restock: 'Innkjøp til lagerpåfyll',
+            craft: 'Innkjøp til produksjon', postage: 'Porto', relist: 'Depositum ved ny auksjon',
+        },
+        inputs: {
+            goalSet: 'Mål satt', reserveSet: 'Reserve satt', restockSaved: 'Siste lagring av påfyllsprofil eller mal',
+            bags: 'Vesker observert', bank: 'Bank observert', price: 'Pris observert', savedPrice: 'Pris i lagret plan', fixturePrice: 'Eksempelpris',
+            planSaved: 'Plan lagret', ruleDefined: 'Regel opprettet', recipientBags: 'Mottakerens vesker observert',
+            recipientBank: 'Mottakerens bank observert', listing: 'Auksjon observert', depositSet: 'Depositum registrert',
+        },
+        limitations: 'Innkjøpspriser er ikke garantert. Porto og uregistrerte depositum er ukjente. Lagrede produksjonskostnader beregnes ikke på nytt her.',
+    },
+});

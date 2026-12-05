@@ -13,6 +13,7 @@ import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { RecentChangeKind } from '../../Workspaces/Changes/RecentChangeKind';
 import { useUndoToast } from '../../Workspaces/Changes/UndoToast';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
+import { CommittedGoldPanel } from '../Gold/Committed/CommittedGoldPanel';
 import { useGoldFeasibility } from '../Gold/Feasibility/GoldFeasibility';
 import { GoalMeasure } from './GoalMeasure';
 import { ArchiveAccountGoal } from './Archiving/Archiving';
@@ -27,6 +28,15 @@ import { useGoalItems } from './useGoalItems';
 import { goalTreeText } from './goalTreeText';
 
 const formKey = (mode: GoalFormMode) => mode.kind === 'define' ? `define:${mode.parent?.goalId.toString() ?? ''}` : `${mode.kind}:${mode.goal.goalId.toString()}`;
+
+const goldGoalCards = (goals: readonly GoalView[]) => {
+    const cards = new Map<string, string>();
+    for (const goal of goals) {
+        const goldId = goal.target.goldGoalId?.toString();
+        if (goldId && !cards.has(goldId)) cards.set(goldId, goal.goalId.toString());
+    }
+    return cards;
+};
 
 const GoalTree = ({ workspaceId }: { workspaceId: string }) => {
     const { page: text, node } = useTranslation(goalTreeText);
@@ -122,6 +132,7 @@ const GoalTree = ({ workspaceId }: { workspaceId: string }) => {
                     setFormRound(round => round + 1);
                 }}
             />
+            <CommittedGoldPanel workspaceId={workspaceId} goalCards={goldGoalCards(goals)} />
             {undoToast.element}
         </Stack>
     );

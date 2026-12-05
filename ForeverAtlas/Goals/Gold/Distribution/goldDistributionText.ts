@@ -5,6 +5,7 @@ import { defineTranslations } from '@cratis/arc/localization';
 
 export const goldDistributionText = defineTranslations('en', {
     title: 'Alt gold distribution',
+    committedGold: 'Open Committed gold in Goals',
     intro: 'Set how much gold each character should keep. Only dated, complete observations count toward reserve comparisons and suggested transfers. Gold goals are shown separately.',
     empty: 'No active characters in this workspace.',
     character: 'Character',
@@ -38,6 +39,7 @@ export const goldDistributionText = defineTranslations('en', {
     noTransfers: 'No spare gold can be matched to a shortfall from these observations.',
 }, {
     nb: {
+        committedGold: 'Åpne Bundet gull i Mål',
         title: 'Gullfordeling mellom karakterer',
         intro: 'Angi hvor mye gull hver karakter bør beholde. Bare daterte, fullstendige observasjoner brukes til å sammenligne med reserver og foreslå overføringer. Gullmål vises separat.',
         empty: 'Ingen aktive karakterer i dette arbeidsområdet.',
