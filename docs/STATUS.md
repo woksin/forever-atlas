@@ -35,3 +35,25 @@ Forever Atlas is on `m0-m1-foundation`. The goal is to prove a local loop from d
 Verify the placeholder TOC interface number and guarded API behavior in a live Forever client; test a consented export without committing real player data. Windows CI is deferred. CurseForge publication is out of scope for this branch and requires approval and confirmed game-version metadata.
 
 Finish M1 verification before starting M2 (market provider and separate analytics database). Workshop (M3), agenda/timers and farming (M4), an Alts Forever adapter with a pinned upstream schema, the companion file watcher, and AI/MCP (M9) are out of scope now.
+
+## M7 — Progression
+
+**Not built, not tested, not verified.** Branch `track/progression` was written without running a build, specs, generated proxies or the UI. Treat it as unverified code.
+
+**What exists (code under `ForeverAtlas/Progression/`):**
+
+- A static, synthetic fixture catalog with provenance ([ADR 0060](decisions/0060-progression-fixture-catalog-and-scoring.md)) and a `CatalogStatus` read model. All catalog data is fixture data; none describes the real game.
+- Gear: custom stat weight sets, target build selection/retirement, upgrade goals, gear plan, upgrade candidates and slot comparison (weighted-sum score, buckets, unknown stays null), and an acquisition graph.
+- Quests and attunements: quest journal and log, manual completion, attunement progress and chains.
+- Reputation goals and progress; leveling route with preferences, skip and defer; training needs.
+- Raids: plans (create, reschedule, cancel), prep acknowledgement, readiness, content journal; hub overview.
+- `ProgressionPage` with hub, gear, leveling, quests, reputation, raids and training tabs (unbuilt).
+- Additive import: optional `quests`, `reputation` and `attunements` sections in the addon v1 normalizer, three observation events, and demo fixture data.
+
+**Gaps:**
+
+- No real catalog data or catalog store; no permitted data source chosen.
+- The addon does not yet export the three new sections; only the importer reads them. Not tried against a live Forever client.
+- Scores omit set bonuses, enchants and gems, talents, caps, weapon skill, conditional effects and simulation.
+- No specs recorded as run, no generated TypeScript proxy refresh, no UI check, no CodeScene result recorded here.
+- Event and read-model storage layout on SQLite is unverified.

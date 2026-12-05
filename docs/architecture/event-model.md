@@ -33,3 +33,56 @@ Character identity updates when the incoming identity observation is at least as
 - **Given** workspace W, paired device D, and an addon export for two characters. One has a blank realm, complete gear, observed bags, and unknown bank. **When** batch B is imported, **then** both roster records show source and observation time, no realm is invented, and the bank remains unknown. The scenario's inventory total uses observed bags only; the M1 liquid-copper summary is separate and does not value items.
 - **Given** B has already been accepted, **when** it is received again, **then** no new character events or duplicate item or sale facts are recorded beyond any operational retry metadata.
 - **Given** a second device D2 is mapped to the same character, **when** it contributes older gear and newer bank data, **then** current gear remains the newer observation and the bank becomes known. If identity is ambiguous, keep the new observation unlinked until confirmed. Pairing and ambiguous identity resolution are part of the product scenario, not automatic realm inference in M1.
+
+## M7 — Progression events, commands and read models
+
+Unbuilt and unverified; data comes from the synthetic fixture catalog ([ADR 0060](../decisions/0060-progression-fixture-catalog-and-scoring.md)). Design: [m7-progression](../design/milestones/m7-progression.md).
+
+### Observed events (from import)
+
+| Event | Event source | Payload |
+| --- | --- | --- |
+| `QuestStateObserved` | `CharacterId` | `ImportBatchId`, `SectionCompleteness`, `DateTimeOffset? ObservedAt`, `CompletedQuestIds`, `ActiveQuestIds` |
+| `ReputationObserved` | `CharacterId` | `ImportBatchId`, `SectionCompleteness`, `DateTimeOffset? ObservedAt`, `IEnumerable<ObservedFaction>` (`FactionId`, `ReputationStanding`, `int? Value`, `int? Max`) |
+| `AttunementStateObserved` | `CharacterId` | `ImportBatchId`, `SectionCompleteness`, `DateTimeOffset? ObservedAt`, `IEnumerable<ObservedAttunement>` (`AttunementKey`, `AttunementState`) |
+
+Like inventory, one event per present section; an absent section emits none.
+
+### Commands and events (user intent)
+
+| Command | Event | Event source |
+| --- | --- | --- |
+| `SaveCustomStatWeights` | `CustomStatWeightsSaved` | new `WeightSetId` |
+| `SelectTargetBuild` | `TargetBuildSelected` | `CharacterId` |
+| `RetireTargetBuild` | `TargetBuildRetired` | `CharacterId` |
+| `SetGearUpgradeGoal` | `GearUpgradeGoalSet` | `CharacterId` |
+| `CloseGearUpgradeGoal` | `GearUpgradeGoalClosed` | `CharacterId` |
+| `MarkQuestCompleteManually` | `QuestMarkedCompleteManually` | `CharacterId` |
+| `SetReputationGoal` | `ReputationGoalSet` | `CharacterId` |
+| `CloseReputationGoal` | `ReputationGoalClosed` | `CharacterId` |
+| `SetLevelingPreferences` | `LevelingPreferencesSet` | `CharacterId` |
+| `SkipLevelingStep` | `LevelingStepSkipped` | `CharacterId` |
+| `DeferLevelingStep` | `LevelingStepDeferred` | `CharacterId` |
+| `CreateRaidPlan` | `RaidPlanCreated` | new `RaidPlanId` |
+| `RescheduleRaidPlan` | `RaidPlanRescheduled` | `RaidPlanId` |
+| `CancelRaidPlan` | `RaidPlanCancelled` | `RaidPlanId` |
+| `AcknowledgePrepItem` | `PrepChecklistItemAcknowledged` | `RaidPlanId` |
+
+A raid plan stores the planned instant in UTC; the time zone is display metadata.
+
+### Read models
+
+| Read model | Notes |
+| --- | --- |
+| `CatalogStatus` | Query: fixture catalog version, coverage counts, stat keys, weight sets, not-modeled list. |
+| `StatWeightSet` | Custom weight sets per workspace. |
+| `CharacterGearPlan` | Target builds and upgrade goals per character. |
+| `UpgradeCandidates` | Query: active weights, per-slot comparison, candidates with score, delta and bucket; null score and `Unknown` bucket when unknowable. |
+| `AcquisitionGraph` | Query: acquisition paths, prerequisites and alt ownership/transfer state for an item. |
+| `QuestJournal`, `QuestLog` | Observed and manual quest evidence per character; observation wins over a manual mark and conflicts are reported. |
+| `AttunementProgress`, `AttunementChains` | Attunement state and step chains from observed and manual evidence. |
+| `ReputationProgress` | Standing, goals and estimated source effort per faction. |
+| `LevelingRoute` | Query: constrained route from the fixture quest graph and preferences; not stored. |
+| `TrainingNeeds` | Query: training needs per character. |
+| `RaidPlan`, `RaidReadiness`, `ContentJournal` | Raid plans, per-character readiness, and content history. |
+| `ProgressionOverview` | Hub cards and upcoming raids across characters. |
