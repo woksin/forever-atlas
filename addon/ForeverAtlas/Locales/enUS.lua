@@ -7,7 +7,7 @@ ns.L = {
 }
 ns.collectionOrder = {
     { "identity", "Character identity (required for collection)" },
-    { "bags", "Bags" }, { "bank", "Personal bank" }, { "mail", "Mailbox attachments" }, { "equipment", "Equipment" },
+    { "bags", "Bags" }, { "bank", "Personal bank" }, { "mail", "Mailbox attachments and auction invoices" }, { "equipment", "Equipment" },
     { "money", "Gold balance" }, { "currencies", "Currencies" }, { "professions", "Professions, recipes and cooldowns" },
     { "stats", "Character stats" }, { "talents", "Talent ranks or active loadout ID" }, { "quests", "Quest log and completed quest IDs" },
     { "reputation", "Reputation" }, { "lockouts", "Instance lockouts" }, { "auctions", "Own auction listings" },

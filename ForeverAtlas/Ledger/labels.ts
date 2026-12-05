@@ -27,10 +27,12 @@ export const originLabels: Record<LedgerOrigin, string> = {
     [LedgerOrigin.manualEntry]: 'Manual entry',
     [LedgerOrigin.farmSession]: 'Farm session',
     [LedgerOrigin.marketTrade]: 'Market trade',
+    [LedgerOrigin.auctionMail]: 'Auction mail',
 };
 
 export const statusLabels: Record<LedgerLineStatus, string> = {
     [LedgerLineStatus.counted]: 'Counted',
     [LedgerLineStatus.linkedDuplicate]: 'Duplicate, not counted',
     [LedgerLineStatus.internalTransfer]: 'Internal transfer, not counted',
+    [LedgerLineStatus.pending]: 'Pending, not counted',
 };

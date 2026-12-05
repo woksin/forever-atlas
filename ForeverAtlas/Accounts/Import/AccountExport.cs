@@ -40,7 +40,11 @@ public record ExportedSections(
     ExportedMountJournal? Mounts = null,
     ExportedInventory? Mail = null,
     ExportedAuctions? Auctions = null,
+<<<<<<< HEAD
     ExportedLockouts? Lockouts = null);
+=======
+    ExportedAuctionMail? AuctionMail = null);
+>>>>>>> track/auction-sales-ledger
 
 public record ExportedInventory(
     [property: JsonConverter(typeof(JsonStringEnumConverter<SectionCompleteness>))] SectionCompleteness Completeness,

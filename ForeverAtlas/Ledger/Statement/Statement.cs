@@ -2,6 +2,7 @@ using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Farming.Sessions;
 using ForeverAtlas.Farming.Sessions.Journal;
+using ForeverAtlas.Ledger.AuctionMail;
 using ForeverAtlas.Ledger.Entries;
 using ForeverAtlas.Ledger.Reconciliation;
 using ForeverAtlas.Ledger.Trades;
@@ -43,7 +44,7 @@ public record LedgerTotals(
 public record LedgerCategoryTotal(LedgerCategory Category, CashDirection Direction, long Copper, int Entries);
 
 /// <summary>
-/// The ledger of a workspace: realized cash flows from manual entries, farm sessions and manual market trades, their totals, and,
+/// The ledger of a workspace: realized cash flows from manual entries, farm sessions, manual market trades and auction invoices read from the mailbox, their totals, and,
 /// kept apart, the estimated value of farm loot that has not been sold.
 /// </summary>
 [ReadModel]
@@ -63,8 +64,9 @@ public record LedgerStatement(
                 rm.Observe<FarmSession>(session => session.WorkspaceId == workspaceId),
                 rm.Observe<PositionCashFlows>(flows => flows.WorkspaceId == workspaceId),
                 rm.Observe<LedgerReconciliation>(reconciliation => reconciliation.WorkspaceId == workspaceId),
-                (entries, sessions, trades, reconciliation) =>
-                    LedgerMath.Build(workspaceId, entries, sessions.Select(FarmSessionMath.ToView), trades, reconciliation.FirstOrDefault()))
+                rm.Observe<AuctionMailOutcome>(outcome => outcome.WorkspaceId == workspaceId),
+                (entries, sessions, trades, reconciliation, auctionMail) =>
+                    LedgerMath.Build(workspaceId, entries, sessions.Select(FarmSessionMath.ToView), trades, reconciliation.FirstOrDefault(), auctionMail))
             .AsLiveQuery();
 }
 
@@ -81,11 +83,12 @@ public static class LedgerMath
         IEnumerable<LedgerEntry> entries,
         IEnumerable<FarmSessionView> sessions,
         IEnumerable<PositionCashFlows>? trades = null,
-        LedgerReconciliation? reconciliation = null)
+        LedgerReconciliation? reconciliation = null,
+        IEnumerable<AuctionMailOutcome>? auctionMail = null)
     {
         var farmed = sessions.ToArray();
-        var allLines = Lines(entries, farmed, trades ?? [], reconciliation);
-        // Only counted lines are in a total: a linked duplicate or an internal transfer is listed but never summed.
+        var allLines = Lines(entries, farmed, trades ?? [], reconciliation, auctionMail);
+        // Only counted lines are in a total: a linked duplicate, an internal transfer or a pending sale is listed but never summed.
         var lines = allLines.Where(line => !line.IsSample && line.Status == LedgerLineStatus.Counted).ToArray();
         var actualSessions = farmed.Where(session => !session.IsSample).ToArray();
 
@@ -128,13 +131,15 @@ public static class LedgerMath
         IEnumerable<LedgerEntry> entries,
         IEnumerable<FarmSessionView> sessions,
         IEnumerable<PositionCashFlows> trades,
-        LedgerReconciliation? reconciliation)
+        LedgerReconciliation? reconciliation,
+        IEnumerable<AuctionMailOutcome>? auctionMail = null)
     {
         LedgerLine[] raw =
         [
             .. entries.Where(entry => !entry.IsVoided).Select(FromEntry),
             .. sessions.SelectMany(FromSession),
-            .. trades.SelectMany(FromTrades)
+            .. trades.SelectMany(FromTrades),
+            .. FromAuctionMail(auctionMail ?? [])
         ];
         if (reconciliation is null)
         {
@@ -150,7 +155,8 @@ public static class LedgerMath
 
         return [.. raw.Select(line =>
         {
-            if (line.IsSample)
+            // A pending sale is not cash yet, so no decision about it can change what is counted.
+            if (line.IsSample || line.Status == LedgerLineStatus.Pending)
             {
                 return line;
             }
@@ -175,6 +181,7 @@ public static class LedgerMath
     {
         LedgerOrigin.ManualEntry => "manual entry",
         LedgerOrigin.FarmSession => "farm session",
+        LedgerOrigin.AuctionMail => "auction mail",
         _ => "market trade"
     };
 
@@ -224,6 +231,61 @@ public static class LedgerMath
             trade.Side == TradeSide.Buy ? LedgerCategory.Purchase : LedgerCategory.Trade,
             trade.SignedCopper,
             $"{(trade.Side == TradeSide.Buy ? "Bought" : "Sold")} {trade.Quantity} × {trade.ItemName}"));
+
+    /// <summary>
+    /// A sale is its net proceeds, a purchase its cost. A pending notice and the later invoice are two mails for one sale,
+    /// so a notice is dropped once an invoice with the same character, item and amounts has been seen.
+    /// </summary>
+    static IEnumerable<LedgerLine> FromAuctionMail(IEnumerable<AuctionMailOutcome> outcomes)
+    {
+        var all = outcomes.OrderBy(outcome => outcome.ObservedAt).ThenBy(outcome => outcome.Id.Value).ToArray();
+        var settled = all.Where(outcome => !outcome.IsPending).GroupBy(SaleOf).ToDictionary(group => group.Key, group => group.Count());
+        foreach (var outcome in all)
+        {
+            if (outcome.IsPending && settled.GetValueOrDefault(SaleOf(outcome)) > 0)
+            {
+                settled[SaleOf(outcome)]--;
+                continue;
+            }
+
+            yield return MailLine(outcome, outcome.Kind == AuctionMailKind.Sale);
+        }
+    }
+
+    static LedgerLine MailLine(AuctionMailOutcome outcome, bool sale) => new(
+        $"mail:{outcome.Id.Value:N}",
+        LedgerOrigin.AuctionMail,
+        outcome.Id.Value,
+        outcome.CharacterId,
+        outcome.ObservedAt,
+        sale ? CashDirection.Income : CashDirection.Expense,
+        sale ? LedgerCategory.AuctionSale : LedgerCategory.Purchase,
+        outcome.SignedCopper,
+        MailDescription(outcome, sale ? "Sold" : "Bought"),
+        outcome.IsSample,
+        outcome.IsPending ? LedgerLineStatus.Pending : LedgerLineStatus.Counted,
+        Provenance: MailProvenance(outcome.IsPending, sale));
+
+    static string? MailDescription(AuctionMailOutcome outcome, string verb) => outcome switch
+    {
+        { ItemName: null } => null,
+        { Quantity: { } quantity } => $"{verb} {quantity} × {outcome.ItemName}",
+        _ => $"{verb} {outcome.ItemName}"
+    };
+
+    static string MailProvenance(bool pending, bool sale)
+    {
+        if (pending)
+        {
+            return "The sale was still pending in the mailbox when the addon read it. The money had not arrived, so it is not counted.";
+        }
+
+        const string Read = "Read from an auction invoice in the mailbox, on the date the addon first saw it.";
+        return sale ? $"{Read} The amount is what the mail delivered: price plus returned deposit minus the auction house cut." : Read;
+    }
+
+    static (Guid Character, AuctionMailKind Kind, string? Item, long Gross, long Deposit, long Fee) SaleOf(AuctionMailOutcome outcome) =>
+        (outcome.CharacterId.Value, outcome.Kind, outcome.ItemName, outcome.GrossCopper, outcome.DepositCopper, outcome.FeeCopper);
 
     static LedgerCategory Category(FarmCashLine cash) => cash.Kind switch
     {

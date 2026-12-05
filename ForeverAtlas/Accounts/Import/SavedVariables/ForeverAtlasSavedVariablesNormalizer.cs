@@ -105,7 +105,11 @@ public static class ForeverAtlasSavedVariablesNormalizer
             fields.Section("mounts", Mounts),
             fields.Section("mail", Mail),
             fields.Section("auctions", Auctions),
+<<<<<<< HEAD
             fields.Section("lockouts", Lockouts));
+=======
+            fields.Section("auctionMail", AuctionMail));
+>>>>>>> track/auction-sales-ledger
         fields.WarnAboutUnknownFields();
         return sections;
     }
@@ -131,12 +135,41 @@ public static class ForeverAtlasSavedVariablesNormalizer
             listing.PositiveInt32("itemId"), listing.PositiveInt32("quantity"), listing.OptionalPositiveInteger("auctionId"),
             listing.OptionalPositiveInteger("buyoutCopper"), listing.OptionalTimestamp("expiresAt")), MaximumAuctionListings));
 
+<<<<<<< HEAD
     // The addon reads at most 100 saved instances. It writes resetsAt as an absolute time only when the client gave seconds remaining.
     static ExportedLockouts Lockouts(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt) =>
         new(completeness, observedAt, fields.Array("instances", instance => new ObservedLockout(
             instance.Text("name"), instance.OptionalInt32("difficultyId"), instance.OptionalText("difficulty"),
             instance.OptionalBoolean("locked") ?? throw instance.Invalid("locked", "must be a boolean"),
             instance.OptionalBoolean("extended"), instance.OptionalBoolean("raid"), instance.OptionalTimestamp("resetsAt")), MaximumLockouts));
+=======
+    // The addon keeps at most 100 invoice records. It never writes a player name; a sale without deposit and cut is not accepted.
+    static ExportedAuctionMail AuctionMail(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt) =>
+        new(completeness, observedAt, fields.Array("records", record =>
+        {
+            var observed = new ObservedAuctionMailRecord(
+                record.Text("id"),
+                record.Text("kind") switch
+                {
+                    "sale" => AuctionMailKind.Sale,
+                    "purchase" => AuctionMailKind.Purchase,
+                    _ => throw record.Invalid("kind", "must be sale or purchase")
+                },
+                record.OptionalBoolean("pending") ?? false,
+                record.OptionalText("itemName"),
+                record.OptionalInt32("itemId"),
+                record.OptionalInt32("quantity"),
+                record.Integer("bidCopper"),
+                record.OptionalInteger("buyoutCopper"),
+                record.OptionalInteger("depositCopper"),
+                record.OptionalInteger("feeCopper"),
+                record.Timestamp("firstSeenAt"),
+                record.OptionalTimestamp("expiresAt"));
+            return observed.IsValid()
+                ? observed
+                : throw record.Invalid("id", "is not a valid auction invoice: a sale needs a positive price, a deposit and a cut that leave positive proceeds; a purchase needs a positive price only");
+        }, ExportedAuctionMail.MaximumRecords));
+>>>>>>> track/auction-sales-ledger
 
     static ExportedEquipment Equipment(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt) =>
         new(completeness, observedAt, fields.Array("slots", item => new EquippedItem(item.Int32("slot"), item.Int32("itemId"))));
