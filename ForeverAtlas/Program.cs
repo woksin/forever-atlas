@@ -6,6 +6,7 @@ using ForeverAtlas.Market.Prices.History;
 using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Forecasting;
 using ForeverAtlas.Advisor;
+using ForeverAtlas.Settings.Addons;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -13,6 +14,7 @@ builder.AddServiceDefaults();
 builder.AddAdvisor();
 builder.Services.TryAddSingleton(TimeProvider.System);
 builder.Services.AddMarket(builder.Configuration);
+builder.Services.Configure<AddonOptions>(builder.Configuration.GetSection(AddonOptions.Section));
 builder.Services.AddTransient<MarketPriceHistorySource>();
 builder.Services.AddTransient<IPriceHistorySource, ForecastPriceHistorySource>();
 builder.Services.AddContentForecastingFixtures();

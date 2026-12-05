@@ -1,0 +1,60 @@
+namespace ForeverAtlas.Settings.Addons;
+
+/// <summary>
+/// A known addon, as researched in docs/product/ADDON_LANDSCAPE.md.
+/// </summary>
+/// <param name="Name">The display name.</param>
+/// <param name="Category">The kind of addon.</param>
+/// <param name="Overlap">How the addon overlaps with Forever Atlas features.</param>
+/// <param name="Adapter">Whether Forever Atlas reads this addon's data.</param>
+/// <param name="Licence">The licence note from the research. Unverified means unverified, not unlicensed.</param>
+/// <param name="OverlapGroup">Addons in one group record the same data and must never be summed.</param>
+/// <param name="Backlog">The backlog item that tracks the adapter, if any.</param>
+public record KnownAddon(string Name, string Category, string Overlap, AdapterStatus Adapter, string Licence, string? OverlapGroup = null, string? Backlog = null);
+
+/// <summary>
+/// A static table of addons known to the research snapshot, matched by addon folder name (case-insensitive).
+/// Folder names that are not listed are shown as installed but unknown; a folder name this table guesses wrong
+/// simply does not match.
+/// </summary>
+public static class AddonCatalog
+{
+    public const string Inventory = "inventory";
+    public const string Market = "market";
+    public const string Guides = "guides";
+
+    static readonly (string[] Folders, KnownAddon Addon)[] Entries =
+    [
+        (["ForeverAtlas"], new("Forever Atlas", "Companion addon", "Observes characters, bags, bank, mail and more; the source this app is built for.", AdapterStatus.Supported, "This project (MIT)")),
+        (["AltsForever", "AltsForever_Camelot"], new("Alts Forever", "Alts and inventory", "Records characters, bags, bank, mail, professions and cooldowns; Atlas imports it and defers to it in tooltips.", AdapterStatus.Supported, "MIT (GitHub API)", Inventory)),
+        (["AltStable"], new("AltStable", "Alts and inventory", "Records bags, banks, gold, gear, professions and recipes; same facts as Alts Forever.", AdapterStatus.Planned, "Unclassified on GitHub; reconcile with the repository LICENSE before an adapter", Inventory, "B-318")),
+        (["ForeverAlts"], new("Forever Alts", "Alts and inventory", "Character summary, gear, recipes, reputation and lockouts.", AdapterStatus.Planned, "MIT (two repositories exist; confirm which one is installed)", Inventory, "B-318")),
+        (["Syndicator", "Baganator"], new("Syndicator / Baganator", "Bags and inventory", "Tracks bags, bank, mail, auctions, guild banks and gold for all characters.", AdapterStatus.Planned, "Unverified", Inventory, "B-313")),
+        (["BagSync"], new("BagSync", "Alts and inventory", "Item counts across characters, gold, currencies and professions.", AdapterStatus.Planned, "Unclassified on GitHub; read the LICENSE", Inventory, "B-313")),
+        (["Altoholic", "Altoholic_Forever", "DataStore"], new("Altoholic (Forever edition)", "Alts and inventory", "Bags, gear, professions, reputations, quests and auctions through DataStore modules.", AdapterStatus.None, "No licence detected", Inventory)),
+        (["Bagnon"], new("Bagnon", "Bags", "Combined bag window that remembers other characters. Display layer.", AdapterStatus.None, "Unverified")),
+        (["Auctionator"], new("Auctionator", "Auction and economy", "Posting, price tracking and shopping lists. Atlas tooltips already defer to it; a price adapter is the largest gap.", AdapterStatus.Planned, "Unverified (source repository not reachable)", Market, "B-311")),
+        (["TradeSkillMaster"], new("TradeSkillMaster", "Auction and economy", "Rule-based posting, crafting queues and a gold ledger.", AdapterStatus.None, "Terms unreviewed; no adapter before a terms review", Market, "B-325")),
+        (["Auctioneer"], new("Auctioneer Suite", "Auction and economy", "Classic-era scan, appraise and post.", AdapterStatus.None, "Unverified", Market)),
+        (["AHDB"], new("Auction House DataBase", "Auction and economy", "Full scans and price history.", AdapterStatus.None, "Unverified", Market)),
+        (["Journalator"], new("Journalator", "Ledger", "Ledger of auction sales, vendor trades, crafting orders, loot and mail; Atlas's ledger is manual plus farm cash.", AdapterStatus.Planned, "MIT (GitHub API)", null, "B-102")),
+        (["Questie", "Questie_Forever"], new("Questie", "Questing", "Quest givers and objectives on the map. Completed quests are believed to be in a per-character variable (unverified).", AdapterStatus.Planned, "Unclassified on GitHub; do not bundle QuestieDB", Guides, "B-315")),
+        (["RXPGuides"], new("RestedXP Guides", "Questing", "Step-by-step leveling guides; Forever routes are paid. Atlas must not copy guide text.", AdapterStatus.Planned, "Unclassified; paid content", Guides, "B-315")),
+        (["Guidelime", "Guidelime_Camelot"], new("Guidelime", "Questing", "Self-ticking checklist guides; Atlas consumes only completion state.", AdapterStatus.Planned, "All Rights Reserved per its TOC: no reuse of code or guides", Guides, "B-315")),
+        (["AllTheThings"], new("AllTheThings", "Collections", "Account-wide collection and completion tracker; Atlas observes mounts only.", AdapterStatus.Planned, "MIT (GitHub API)", null, "B-320")),
+        (["AutoBiographer"], new("AutoBiographer", "Character journey", "Life log of levels, kills, travel and notes.", AdapterStatus.Planned, "No licence detected", null, "B-323")),
+        (["GatherMate2", "GatherMate2_Data"], new("GatherMate2", "Farming and gathering", "Remembers herbs, ore and fishing nodes; Atlas's farm routes are synthetic today.", AdapterStatus.Planned, "Unverified; check data pack provenance", null, "B-319")),
+        (["Routes"], new("Routes", "Farming and gathering", "In-game route lines between nodes. Atlas does not duplicate in-game routing.", AdapterStatus.None, "Unverified")),
+        (["LootAppraiser", "LootAppraiserReloaded"], new("LootAppraiser Reloaded", "Farming", "Farm sessions with loot valued by a price source; Atlas has its own farm journal.", AdapterStatus.Planned, "Unverified", null, "B-317")),
+        (["AtlasLootClassic", "AtlasLootClassic_Forever"], new("AtlasLoot Classic", "Loot tables", "Loot tables and BiS lists shipped as addon data. Atlas has no loot source data yet.", AdapterStatus.None, "GPL-2.0: its data cannot be bundled into MIT code")),
+        (["Attune"], new("Attune", "Attunements", "Attunement chains. Atlas has an attunements import section but the addon does not export it yet.", AdapterStatus.None, "Unverified")),
+        (["TomTom", "HandyNotes"], new("TomTom / HandyNotes", "Maps", "Waypoint arrow and map pins. Link-out only.", AdapterStatus.None, "Unverified")),
+        (["DBM-Core", "BigWigs", "Details", "ThreatClassic2"], new("Boss timers and damage meters", "Raids and combat", "Out of scope for Atlas; combat addons are restricted by the game's secret values.", AdapterStatus.None, "Varies"))
+    ];
+
+    static readonly Dictionary<string, KnownAddon> ByFolder = Entries
+        .SelectMany(entry => entry.Folders.Select(folder => (folder, entry.Addon)))
+        .ToDictionary(pair => pair.folder, pair => pair.Addon, StringComparer.OrdinalIgnoreCase);
+
+    public static KnownAddon? Find(string folder) => ByFolder.GetValueOrDefault(folder);
+}

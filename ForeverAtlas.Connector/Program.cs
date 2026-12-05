@@ -13,10 +13,10 @@ if (command is ["--config", var path, ..])
 }
 
 // Keep argument validation independent of file access.
-if (command is not (["status"] or ["discover"] or ["import", "--dry-run"] or ["import", "--dry-run", _] or ["sync"] or ["doctor"] or
+if (command is not (["status"] or ["discover"] or ["import", "--dry-run"] or ["import", "--dry-run", _] or ["sync"] or ["addons"] or ["addons", "--send"] or ["doctor"] or
     ["export-diagnostics"] or ["write-recommendations", "--from", _]))
 {
-    Console.Error.WriteLine("Usage: Connector [--config <file>] status | discover | import --dry-run [source-number] | sync | doctor | export-diagnostics | write-recommendations --from <relative-json>");
+    Console.Error.WriteLine("Usage: Connector [--config <file>] status | discover | addons [--send] | import --dry-run [source-number] | sync | doctor | export-diagnostics | write-recommendations --from <relative-json>");
     return 2;
 }
 
@@ -37,6 +37,17 @@ try
                 foreach (var sourcePath in install.Sources) Console.WriteLine($"  SavedVariables: {sourcePath}");
                 foreach (var addon in install.Addons) Console.WriteLine($"  {addon.Name}: {addon.Version ?? "unknown version"} ({addon.Compatibility})");
             }
+            break;
+        case ["addons"]:
+        case ["addons", "--send"]:
+            var addonReport = await AddonInventory.Scan(settings, cancellationToken);
+            if (arguments.Length == 2)
+            {
+                using var addonApp = new AppClient(settings);
+                await addonApp.ReportAddons(addonReport, cancellationToken);
+                Console.WriteLine($"Addon report sent: {addonReport.Addons.Length} addon folders.");
+            }
+            else Console.WriteLine(JsonSerializer.Serialize(addonReport, ConnectorSettings.Json));
             break;
         case ["write-recommendations", "--from", var input]:
             await Recommendations.Write(settings, input, cancellationToken);

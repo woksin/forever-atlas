@@ -10,6 +10,7 @@ internal sealed record ConnectorSettings
     public Guid WorkspaceId { get; init; }
     public string[] WowRoots { get; init; } = [];
     public SavedFile[] Sources { get; init; } = [];
+    public ApprovedFolder? AddonsInstall { get; init; }
     public string? AddonDirectory { get; init; }
     public string? RecommendationsInputRoot { get; init; }
     public RecommendationScope? RecommendationsScope { get; init; }
@@ -29,6 +30,19 @@ internal sealed record ConnectorSettings
         AppUrl.Host is "127.0.0.1" or "[::1]" && WorkspaceId != Guid.Empty
         ? AppUrl : throw new InvalidDataException("Pair with a loopback IP at the root of the local app and specify a workspace id.");
 
+    internal string AddonsInstallPath()
+    {
+        if (AddonsInstall is not { } install || install.Root < 0 || install.Root >= WowRoots.Length || install.Path is null)
+            throw new InvalidDataException("Approve a WoW install folder with addonsInstall before scanning addons.");
+        var root = WowRoots[install.Root];
+        if (install.Path.Length == 0)
+        {
+            LocalFiles.VerifyNoLinks(root);
+            return Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
+        }
+        return LocalFiles.Confined(root, install.Path.Replace('\\', '/'));
+    }
+
     internal string SourcePath(SavedFile source)
     {
         if (string.IsNullOrWhiteSpace(source.Path) || source.Root < 0 || source.Root >= WowRoots.Length)
@@ -45,3 +59,6 @@ internal sealed record ConnectorSettings
 }
 
 internal sealed record SavedFile(int Root, string Path, Guid? AccountToken);
+
+/// <summary>An install folder the user approved: a relative path below one configured WoW root. An empty path is the root itself.</summary>
+internal sealed record ApprovedFolder(int Root, string Path);
