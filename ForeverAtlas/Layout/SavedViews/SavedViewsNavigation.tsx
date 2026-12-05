@@ -69,8 +69,8 @@ export const SavedViewsNavigation = ({ onNavigate }: { onNavigate?: () => void }
     const selected = links.filter(view => selection.has(view.id));
     // Saved views are kept in this browser only: one write removes them all, and there is no event to undo.
     const apply = async () => removeMany(selected.map(view => view.id))
-        ? { applied: selected.length, total: selected.length, tags: [] }
-        : { applied: 0, total: selected.length, tags: [], failedLabel: selected[0]?.name, error: text.deleteFailed };
+        ? { applied: selected.length, total: selected.length, correlationIds: [] }
+        : { applied: 0, total: selected.length, correlationIds: [], failedLabel: selected[0]?.name, error: text.deleteFailed };
     return (
         <List disablePadding aria-label={text.title}>
             <Typography component='li' variant='overline' color='text.secondary' sx={{ px: 1, listStyleType: 'none' }}>{text.title}</Typography>

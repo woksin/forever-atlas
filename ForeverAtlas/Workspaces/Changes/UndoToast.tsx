@@ -21,8 +21,7 @@ export interface ExpectedChange {
     itemId?: number;
 }
 
-/** Whether a recent change is the one a screen said it was about to make. */
-export const matchesExpected = (row: RecentChangeRow, expected: ExpectedChange) =>
+const matches = (row: RecentChangeRow, expected: ExpectedChange) =>
     row.kind === expected.kind
     && (expected.goalId === undefined || row.goalId?.toString() === expected.goalId.toString())
     && (expected.ownerId === undefined || row.ownerId?.toString() === expected.ownerId.toString())
@@ -41,7 +40,7 @@ export const useUndoToast = (workspaceId?: Guid) => {
     const rows = result.data.filter(row => row.workspaceId.toString() === workspaceId?.toString());
     const newest = rows.reduce((highest, row) => Math.max(highest, row.id), -1);
     const found = expected && rows.find(row =>
-        row.id > expected.after && row.undo === UndoAvailability.available && matchesExpected(row, expected.change));
+        row.id > expected.after && row.undo === UndoAvailability.available && matches(row, expected.change));
 
     const cancel = () => setExpected(undefined);
     const expect = (change: ExpectedChange) => {

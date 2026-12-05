@@ -252,4 +252,4 @@ No new event. A bulk edit issues the existing single-row commands (`EditAccountG
 | --- | --- |
 | `UndoChanges(WorkspaceId, long[] ChangeIds)` | For each change, newest first: the same compensating event as `UndoChange`, then `ChangeUndone`. All in one append on the workspace stream. 1 to 25 distinct IDs. Reads `RecentChanges`, `GoalTree`, `WantedList`, `GoldGoalBook` and `CollectionGoalBook` by key. Each change is decided with the `UndoChange` rules against the state the earlier compensations in the group would leave, folded with the `RecentChanges`, `GoalTree` and `WantedList` reducers. If any change is refused, missing, or would be pushed out of the 50-entry list before its turn, nothing is appended. |
 
-No read model is added or changed. Not in export or import.
+`RecentChanges` entries and `RecentChangeRow` gain an optional `CorrelationId` (`Guid?`), taken from `EventContext.CorrelationId` of the event behind the entry. The browser uses it to find the exact entries its own bulk commands recorded; entries reduced earlier have none. No other read model changes. Not in export or import.

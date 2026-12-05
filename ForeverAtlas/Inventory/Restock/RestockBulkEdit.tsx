@@ -59,6 +59,8 @@ export const RestockBulkEdit = ({ workspaceId, profiles, names, characters, sele
     /** The profiles as they will be saved, by character, with the preview row of each ticked target. */
     const plan = () => {
         const next = new Map<string, Target[]>();
+        /** Destination character and item of every copy or move planned so far. */
+        const claimed = new Set<string>();
         const profileOf = (characterId: string) => {
             if (!next.has(characterId)) next.set(characterId, linesOf(characterId).map(targetOf));
             return next.get(characterId)!;
@@ -85,11 +87,14 @@ export const RestockBulkEdit = ({ workspaceId, profiles, names, characters, sele
             const to = targets.filter(id => id !== from);
             if (targets.length === 0) return { ...row, after: '' };
             if (to.length === 0) return { ...row, after: '', skip: text.sameCharacter };
+            // Two ticked targets for the same item cannot both land on one character: the later one stays where it is.
+            if (to.some(id => claimed.has(`${id}:${line.itemId}`))) return { ...row, after: '', skip: text.sameItemTwice };
             const full = to.filter(id => !profileOf(id).some(target => target.itemId === line.itemId) && profileOf(id).length >= maxTargets);
             if (full.length > 0) return { ...row, after: '', skip: format.fill(text.profileFull, { name: characters.nameOf(full[0]), max: maxTargets }) };
             const after = to.map(id => {
                 const existing = linesOf(id).find(target => target.itemId === line.itemId);
                 put(id, targetOf(line));
+                claimed.add(`${id}:${line.itemId}`);
                 return format.fill(existing ? text.replaces : text.added, { name: characters.nameOf(id), quantity: quantity(line), earlier: existing ? quantity(existing) : '' });
             });
             if (action === 'move') next.set(from, profileOf(from).filter(target => target.itemId !== line.itemId));

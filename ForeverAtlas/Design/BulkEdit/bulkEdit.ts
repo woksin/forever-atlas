@@ -21,40 +21,42 @@ export interface BulkPreviewRow {
 interface CommandOutcome {
     isSuccess: boolean;
     validationResults?: { message: string }[];
+    correlationId?: { toString(): string };
 }
 
-/** One existing single-row command to run. `tag` is handed back for the steps that went through. */
-export interface BulkStep<TTag = undefined> {
+/** One existing single-row command to run. */
+export interface BulkStep {
     label: string;
-    tag?: TTag;
     run: () => Promise<CommandOutcome>;
 }
 
-export interface BulkOutcome<TTag = undefined> {
+export interface BulkOutcome {
     applied: number;
     total: number;
-    tags: TTag[];
+    /**
+     * The correlation ID of every command that went through, in the order they ran; an empty string where a result
+     * carried none. This is what names the changes of the step for "Undo all" (ADR 0189).
+     */
+    correlationIds: string[];
     failedLabel?: string;
     error?: string;
 }
 
 /** Runs the steps one after the other and stops at the first refusal, so what was saved is exactly what is reported. */
-export const runBulkSteps = async <TTag = undefined>(steps: readonly BulkStep<TTag>[], failure: string): Promise<BulkOutcome<TTag>> => {
-    const tags: TTag[] = [];
-    let applied = 0;
+export const runBulkSteps = async (steps: readonly BulkStep[], failure: string): Promise<BulkOutcome> => {
+    const correlationIds: string[] = [];
     for (const step of steps) {
         let error: string | undefined;
         try {
             const outcome = await step.run();
-            if (!outcome.isSuccess) error = outcome.validationResults?.map(result => result.message).filter(Boolean).join(' ') || failure;
+            if (outcome.isSuccess) correlationIds.push(outcome.correlationId?.toString() ?? '');
+            else error = outcome.validationResults?.map(result => result.message).filter(Boolean).join(' ') || failure;
         } catch {
             error = failure;
         }
-        if (error) return { applied, total: steps.length, tags, failedLabel: step.label, error };
-        applied++;
-        if (step.tag !== undefined) tags.push(step.tag);
+        if (error) return { applied: correlationIds.length, total: steps.length, correlationIds, failedLabel: step.label, error };
     }
-    return { applied, total: steps.length, tags };
+    return { applied: correlationIds.length, total: steps.length, correlationIds };
 };
 
 export interface BulkSelection {

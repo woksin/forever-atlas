@@ -48,7 +48,7 @@ const SectionState = ({ label, section }: { label: string; section: RestockSecti
 };
 
 const StateChip = ({ line }: { line: RestockLine }) => {
-    const { restock: text, restockBulk: bulk, common } = useTranslation(inventoryText);
+    const { restock: text, common } = useTranslation(inventoryText);
     const format = useMessageFormat();
     const quantity = useQuantity();
     return line.state === 'met' ? <Chip size='small' color='success' label={text.atTarget} />

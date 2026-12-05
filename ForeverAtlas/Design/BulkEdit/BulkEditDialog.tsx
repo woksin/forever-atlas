@@ -18,7 +18,7 @@ interface BulkEditDialogProps {
     /** False while the action still needs a choice, such as the character to move to. */
     ready?: boolean;
     /** Runs the single-row commands for the rows that change. */
-    onApply: () => Promise<BulkOutcome<unknown>>;
+    onApply: () => Promise<BulkOutcome>;
     /** `applied` tells whether anything was saved, so the screen can drop its selection. */
     onClose: (applied: boolean) => void;
     /** The choices of the action, above the preview. */
@@ -30,7 +30,7 @@ export const BulkEditDialog = ({ title, rows, undoable, maxRows = maxBulkChanges
     const text = useTranslation(bulkEditText);
     const { fill } = useMessageFormat();
     const [busy, setBusy] = useState(false);
-    const [outcome, setOutcome] = useState<BulkOutcome<unknown>>();
+    const [outcome, setOutcome] = useState<BulkOutcome>();
     const changing = rows.filter(row => !row.skip).length;
     const tooMany = changing > maxRows;
 

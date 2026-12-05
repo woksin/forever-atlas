@@ -13,8 +13,6 @@ import { useCharacterNames } from '../../Farming/useCharacterNames';
 import { ItemNames, itemName } from '../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { useGroupUndoToast } from '../../Workspaces/Changes/GroupUndoToast';
-import { RecentChangeKind } from '../../Workspaces/Changes/RecentChangeKind';
-import { ExpectedChange } from '../../Workspaces/Changes/UndoToast';
 import { WantedItemStatus } from './ListingWantedItems/ListingWantedItems';
 import { RemoveWantedItem } from './RemovingWantedItem/RemovingWantedItem';
 import { SetWantedItem } from './SettingWantedItem/SettingWantedItem';
@@ -69,11 +67,10 @@ export const WantedBulkEdit = ({ workspaceId, rows, names, selection, onApplied 
     };
     const planned = !action ? [] : action === 'move' ? moveRows() : selected.map((row): Planned => ({ ...base(row), after: text.bulk.removed }));
 
-    const removeStep = (row: WantedItemStatus): BulkStep<ExpectedChange> => {
+    const removeStep = (row: WantedItemStatus): BulkStep => {
         const { ownerId, itemId } = row.wanted;
         return {
             label: format.fill(text.bulk.removeStep, { item: item(row), owner: ownerOf(row) }),
-            tag: { kind: RecentChangeKind.wantedItemRemoved, ownerId, itemId },
             run: () => {
                 remove.workspaceId = workspaceId;
                 remove.ownerId = ownerId;
@@ -83,12 +80,11 @@ export const WantedBulkEdit = ({ workspaceId, rows, names, selection, onApplied 
         };
     };
     // The entry is saved for the new owner before it is removed from the old one, so a refusal never loses it.
-    const moveSteps = (row: WantedItemStatus): BulkStep<ExpectedChange>[] => {
+    const moveSteps = (row: WantedItemStatus): BulkStep[] => {
         const { itemId, targetCopper, note } = row.wanted;
         const ownerId = Guid.parse(target[0]);
         return [{
             label: format.fill(text.bulk.moveStep, { item: item(row), owner: characters.nameOf(target[0]) }),
-            tag: { kind: RecentChangeKind.wantedItemAdded, ownerId, itemId },
             run: () => {
                 set.workspaceId = workspaceId;
                 set.ownerId = ownerId as typeof set.ownerId;
@@ -102,9 +98,8 @@ export const WantedBulkEdit = ({ workspaceId, rows, names, selection, onApplied 
 
     const apply = async () => {
         const changing = planned.filter(entry => !entry.skip).map(entry => entry.row);
-        const after = undoToast.mark();
         const outcome = await runBulkSteps(action === 'move' ? changing.flatMap(moveSteps) : changing.map(removeStep), text.bulk.failed);
-        undoToast.expect(outcome.tags, after);
+        undoToast.expect(outcome.correlationIds);
         return outcome;
     };
     const close = (applied: boolean) => {

@@ -12,8 +12,6 @@ import { BulkPreviewRow, BulkSelection, BulkStep, runBulkSteps } from '../../Des
 import { CharacterNames } from '../../Farming/useCharacterNames';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { useGroupUndoToast } from '../../Workspaces/Changes/GroupUndoToast';
-import { RecentChangeKind } from '../../Workspaces/Changes/RecentChangeKind';
-import { ExpectedChange } from '../../Workspaces/Changes/UndoToast';
 import { ArchiveAccountGoal } from './Archiving/Archiving';
 import { MarkAccountGoalCompletion } from './Completing/Completing';
 import { EditAccountGoal } from './Editing/Editing';
@@ -83,10 +81,10 @@ export const GoalBulkEdit = ({ workspaceId, goals, selection, characters, onAppl
     };
     const rows = !action ? [] : selected.map(action === 'owners' ? ownerRow : action === 'done' ? doneRow : archiveRow);
 
-    const stepFor = (goal: GoalView): BulkStep<ExpectedChange> => {
+    const stepFor = (goal: GoalView): BulkStep => {
         const goalId = goal.goalId;
         if (action === 'owners') return {
-            label: goal.name, tag: { kind: RecentChangeKind.goalEdited, goalId },
+            label: goal.name,
             run: () => {
                 edit.workspaceId = workspaceId;
                 edit.goalId = goalId;
@@ -98,7 +96,7 @@ export const GoalBulkEdit = ({ workspaceId, goals, selection, characters, onAppl
             },
         };
         if (action === 'done') return {
-            label: goal.name, tag: { kind: RecentChangeKind.goalMarkedDone, goalId },
+            label: goal.name,
             run: () => {
                 mark.workspaceId = workspaceId;
                 mark.goalId = goalId;
@@ -107,7 +105,7 @@ export const GoalBulkEdit = ({ workspaceId, goals, selection, characters, onAppl
             },
         };
         return {
-            label: goal.name, tag: { kind: RecentChangeKind.goalArchived, goalId },
+            label: goal.name,
             run: () => {
                 archive.workspaceId = workspaceId;
                 archive.goalId = goalId;
@@ -117,9 +115,8 @@ export const GoalBulkEdit = ({ workspaceId, goals, selection, characters, onAppl
     };
 
     const apply = async () => {
-        const after = undoToast.mark();
         const outcome = await runBulkSteps(rows.filter(row => !row.skip).map(row => stepFor(row.goal)), node.commandFailed);
-        undoToast.expect(outcome.tags, after);
+        undoToast.expect(outcome.correlationIds);
         return outcome;
     };
     const close = (applied: boolean) => {
