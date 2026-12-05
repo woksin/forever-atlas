@@ -2,7 +2,7 @@
 ## Interface: 16001
 ## Title: Forever Atlas
 ## Notes: Private character snapshots, manual farm sessions and optional cached companion advice.
-## Version: 0.2.0
+## Version: 0.2.1
 ## Author: Forever Atlas contributors
 ## SavedVariables: ForeverAtlasDB
 ## SavedVariablesPerCharacter: ForeverAtlasCharacterToken
@@ -24,6 +24,7 @@ Observers/Auctions.lua
 Observers/Professions.lua
 Observers/Reputation.lua
 Observers/Lockouts.lua
+Observers/InstanceEntries.lua
 Observers/Quests.lua
 Observers/Mounts.lua
 Sessions.lua

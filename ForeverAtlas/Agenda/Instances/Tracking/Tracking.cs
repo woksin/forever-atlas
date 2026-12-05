@@ -41,7 +41,7 @@ public record LoggedInstanceEntry(CharacterId CharacterId, string Instance, Date
 
 /// <summary>
 /// The hourly entry count at the moment of reading. The cap is the player's setting; until one is set the
-/// default applies. That default is a classic-era figure and not verified for Forever.
+/// default applies. That default is reported by Alts Forever and not verified for Forever.
 /// </summary>
 [ReadModel]
 public record InstanceHourlyCap(
@@ -69,8 +69,8 @@ public record InstanceHourlyCap(
 /// </summary>
 public static class InstanceCapRules
 {
-    /// <summary>Classic-era default, unverified for Forever. Used only until the player sets their own cap.</summary>
-    public const int DefaultEntriesPerHour = 5;
+    // Reported by the Alts Forever README (see docs/product/ADDON_LANDSCAPE.md); not verified in-game.
+    public const int DefaultEntriesPerHour = 10;
 
     public static readonly TimeSpan Window = TimeSpan.FromHours(1);
 
@@ -81,8 +81,11 @@ public static class InstanceCapRules
             .OrderBy(entry => entry.EnteredAt)
             .ToArray();
 
-        // The next slot opens when enough of the oldest entries have aged out to bring the count below the cap.
-        DateTimeOffset? nextSlot = inWindow.Length >= cap ? inWindow[inWindow.Length - cap].EnteredAt + Window : null;
+        var nextSlot = NextSlot(inWindow.Select(entry => entry.EnteredAt).ToArray(), cap);
         return new(workspaceId, cap, log?.CapPerHour is null, inWindow.Length, Math.Max(0, cap - inWindow.Length), nextSlot, inWindow);
     }
+
+    // When over the cap, several entries can need to age out before a slot opens.
+    internal static DateTimeOffset? NextSlot(DateTimeOffset[] orderedEntries, int cap) =>
+        orderedEntries.Length >= cap ? orderedEntries[orderedEntries.Length - cap] + Window : null;
 }

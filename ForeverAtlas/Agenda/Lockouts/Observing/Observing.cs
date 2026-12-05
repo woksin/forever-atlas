@@ -23,7 +23,11 @@ public record CharacterObservedLockouts(
         current ?? new(new CharacterId(Guid.Parse(context.EventSourceId.Value)), observed.WorkspaceId, SourceName.Unknown, SectionCompleteness.Unknown, null, []);
 
     public static CharacterObservedLockouts? Reduce(LockoutsObserved observed, CharacterObservedLockouts? current) =>
-        current is null || !SectionMerge.ShouldReplace(current.Completeness == SectionCompleteness.Unknown && current.ObservedAt is null ? null : current.Completeness,
+        current is not null && current.Source == observed.Source && current.ObservedAt is null && observed.ObservedAt is null &&
+            current.Completeness == SectionCompleteness.Partial && observed.Completeness == SectionCompleteness.Partial &&
+            (observed.Source.Value is "altstable" or "alts-forever" or "nova-instance-tracker")
+            ? current with { Instances = MergeUndatedRows(current.Instances, observed.Instances) }
+            : current is null || !SectionMerge.ShouldReplace(current.Completeness == SectionCompleteness.Unknown && current.ObservedAt is null ? null : current.Completeness,
             current.ObservedAt, observed.Completeness, observed.ObservedAt)
             ? current
             : current with
@@ -39,6 +43,11 @@ public record CharacterObservedLockouts(
                     _ => observed.Instances
                 }
             };
+
+    // Undated sources can add rows or extend a known reset; importing an older file must not roll one back.
+    static IEnumerable<ObservedLockout> MergeUndatedRows(IEnumerable<ObservedLockout> current, IEnumerable<ObservedLockout> observed) =>
+        current.Concat(observed).GroupBy(row => (Name: row.Name.Trim().ToUpperInvariant(), row.DifficultyId, row.Difficulty))
+            .Select(rows => rows.MaxBy(row => row.ResetsAt)!).OrderByDescending(row => row.ResetsAt).Take(100).ToArray();
 
     static bool SameInstance(ObservedLockout left, ObservedLockout right) =>
         left.DifficultyId == right.DifficultyId && string.Equals(left.Name.Trim(), right.Name.Trim(), StringComparison.OrdinalIgnoreCase);

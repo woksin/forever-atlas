@@ -16,7 +16,7 @@ public class when_evaluating_the_hourly_cap : Specification
 
     [Fact]
     public void should_open_the_next_slot_when_the_oldest_counted_entry_ages_out() =>
-        InstanceCapRules.Evaluate(_workspace, LogOf(null, 50, 40, 30, 20, 10), _now).NextSlotAt.ShouldEqual(_now.AddMinutes(10));
+        InstanceCapRules.Evaluate(_workspace, LogOf(5, 50, 40, 30, 20, 10), _now).NextSlotAt.ShouldEqual(_now.AddMinutes(10));
 
     [Fact]
     public void should_not_count_entries_older_than_an_hour() =>
@@ -24,7 +24,7 @@ public class when_evaluating_the_hourly_cap : Specification
 
     [Fact]
     public void should_use_the_labelled_default_until_a_cap_is_set() =>
-        InstanceCapRules.Evaluate(_workspace, LogOf(null, 5), _now).IsDefaultCap.ShouldBeTrue();
+        InstanceCapRules.Evaluate(_workspace, LogOf(null, 5), _now).CapPerHour.ShouldEqual(10);
 
     [Fact]
     public void should_follow_the_players_cap_and_have_no_wait_below_it() =>

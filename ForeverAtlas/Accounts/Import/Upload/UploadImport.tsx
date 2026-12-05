@@ -80,7 +80,7 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
                 setResult(outcome.response as ImportPreview);
                 setPhase('previewed');
             } else {
-                fail(outcome.isValid ? 'The file could not be previewed.' : 'The file is not a valid SavedVariables export, or needs an Alts Forever account token.');
+                fail(outcome.isValid ? 'The file could not be previewed.' : 'The file is not a valid SavedVariables export, or needs an account token for Alts Forever, AltStable or Nova Instance Tracker.');
             }
         } catch {
             fail(isPortable ? 'The file could not be read as canonical account JSON. Use the demo option for sample data.' : 'The file could not be read.');
@@ -107,9 +107,11 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             {(source === 'auto' || source === 'alts') && (
                 <Box sx={{ display: 'flex', gap: 1, alignItems: 'start', flexWrap: 'wrap' }}>
-                    <TextField label='Alts Forever account token' value={accountToken} onChange={e => setAccountToken(e.target.value.trim())}
+                    <TextField label={source === 'alts' ? 'Alts Forever account token' : 'Third-party account token'} value={accountToken} onChange={e => setAccountToken(e.target.value.trim())}
                         disabled={busy} error={accountToken.length > 0 && !uuid.test(accountToken)} size='small'
-                        helperText='Reuse the same UUID for this account in uploads and the connector. It is not your account name.' />
+                        helperText={source === 'alts'
+                            ? 'Reuse the same UUID for this account in uploads and the connector. It is not your account name.'
+                            : 'Reuse the same UUID for later files from this account. It is not your account name.'} />
                     <Button disabled={busy} onClick={() => setAccountToken(crypto.randomUUID())}>Generate token</Button>
                 </Box>
             )}

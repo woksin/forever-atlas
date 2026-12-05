@@ -8,8 +8,7 @@ public record InstanceTrackerId(Guid Value) : EventSourceId<Guid>(Value)
     public static readonly InstanceTrackerId NotSet = new(Guid.Empty);
 
     /// <summary>
-    /// One tracker per workspace. The entry limit is per game account, so entries of all the workspace's
-    /// characters belong to one history; entries are independent facts that need no ordering guard.
+    /// One manual entry log and user cap setting per workspace. Imported histories are grouped separately by account.
     /// </summary>
     /// <param name="workspaceId">Workspace whose entries are tracked.</param>
     /// <returns>The same identity for the same workspace.</returns>

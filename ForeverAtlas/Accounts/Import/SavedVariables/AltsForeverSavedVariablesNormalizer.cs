@@ -56,8 +56,9 @@ public static class AltsForeverSavedVariablesNormalizer
         try
         {
             var rulesets = Field(root, "rulesets") as LuaTable;
+            var originalAccount = Text(root, "account");
             var normalized = groups.Select(group => ReadCharacter(group.OrderByDescending(source => source.At)
-                .ThenBy(source => source.Key, StringComparer.Ordinal).First(), rulesets)).ToArray();
+                .ThenBy(source => source.Key, StringComparer.Ordinal).First(), rulesets, originalAccount)).ToArray();
             var alias = $"alts-{accountToken:N}";
             var exportedAt = normalized.Max(character => character.ObservedAt);
             return new(new(1, $"{alias}:{Hash(snapshot)}", alias, alias,
@@ -81,7 +82,7 @@ public static class AltsForeverSavedVariablesNormalizer
         return new(key, name, realm, identity, stamps.Max(), fields);
     }
 
-    static ExportedCharacter ReadCharacter(SourceCharacter source, LuaTable? rulesets)
+    static ExportedCharacter ReadCharacter(SourceCharacter source, LuaTable? rulesets, string? originalAccount)
     {
         var fields = source.Fields;
         var at = source.At!.Value;
@@ -90,12 +91,48 @@ public static class AltsForeverSavedVariablesNormalizer
             : Time(fields, "seen") ?? Time(fields, "updated");
         var faction = Text(fields, "faction") is "Alliance" or "Horde" ? Text(fields, "faction") : null;
         var money = Integer(fields, "money");
+        var belongsToAccount = originalAccount is not null && Text(fields, "account") == originalAccount;
         var sections = new ExportedSections(
             Inventory(fields, "bags", session), Inventory(fields, "bank", Time(fields, "bankAt")),
             Equipment(fields, session), Professions(fields, session),
-            money is >= 0 && session.HasValue ? new(SectionCompleteness.Complete, session, new Copper(money.Value)) : null);
+            money is >= 0 && session.HasValue ? new(SectionCompleteness.Complete, session, new Copper(money.Value)) : null,
+            Lockouts: belongsToAccount ? Lockouts(fields) : null,
+            InstanceEntries: belongsToAccount ? InstanceEntries(fields) : null);
         return new(Hash(source.Identity.ToUpperInvariant())[..32], source.Name, Text(fields, "class"), null, PositiveInt(fields, "level"), faction,
             at, sections, GameRegion.Unknown, ReadRuleset(source.Realm, rulesets));
+    }
+
+    static ExportedLockouts? Lockouts(LuaTable fields)
+    {
+        if (Field(fields, "saves") is not LuaTable) return null;
+        var lockouts = SectionFields(fields, "saves").Where(row => row.Key is LuaString { Value.Length: > 0 and <= 96 })
+            .Select(row => (Name: ((LuaString)row.Key).Value, ResetsAt: Timestamp((row.Value as LuaNumber)?.Integer)))
+            .Where(row => row.ResetsAt.HasValue).Take(101)
+            .Select(row => new ObservedLockout(row.Name, null, null, true, null, null, row.ResetsAt)).ToArray();
+        if (lockouts.Length > 100) throw new InvalidSavedVariablesException("Alts Forever contains more than 100 saved instances for a character.");
+        // Upstream does not persist a lockout capture timestamp or distinguish locked from extended.
+        return new(SectionCompleteness.Partial, null, lockouts);
+    }
+
+    static ExportedInstanceEntries? InstanceEntries(LuaTable fields)
+    {
+        if (Field(fields, "runs") is not LuaTable) return null;
+        var rows = SectionFields(fields, "runs").Where(row => row.Key is LuaNumber { Integer: > 0 })
+            .Select(row => row.Value).OfType<LuaTable>().Select(ReadEntry).OfType<ObservedInstanceEntry>()
+            .DistinctBy(row => row.RecordId).OrderByDescending(row => row.EntryInstant())
+            .Take(ExportedInstanceEntries.MaximumEntries).ToArray();
+        return new(ExportedInstanceEntries.CurrentVersion, SectionCompleteness.Partial, rows.FirstOrDefault()?.EntryInstant(), rows);
+    }
+
+    static ObservedInstanceEntry? ReadEntry(LuaTable fields)
+    {
+        if (Time(fields, "at") is not { } enteredAt) return null;
+        var map = PositiveInt(fields, "map");
+        var name = Text(fields, "name") is { Length: <= 96 } text ? text : null;
+        // The upstream copy (zone) can become known later, so it cannot be part of the stable identity.
+        var id = Hash(FormattableString.Invariant($"{enteredAt.ToUnixTimeSeconds()}:{map}:{(map is null ? name : null)}"));
+        var entry = new ObservedInstanceEntry(id, name, map, null, null, null, enteredAt);
+        return entry.IsValid() ? entry : null;
     }
 
     static GameRuleset ReadRuleset(string? realm, LuaTable? rulesets) => (realm is null ? null : Text(rulesets, realm) ?? realm.ToLowerInvariant()) switch
@@ -168,7 +205,8 @@ public static class AltsForeverSavedVariablesNormalizer
     static long? Integer(LuaTable table, string key) => (Field(table, key) as LuaNumber)?.Integer;
     static int? PositiveInt(LuaTable? table, string key) => PositiveInt(Field(table, key));
     static int? PositiveInt(LuaValue? value) => value is LuaNumber { Integer: > 0 and <= int.MaxValue and var number } ? (int)number : null;
-    static DateTimeOffset? Time(LuaTable table, string key) => Integer(table, key) is > 0 and <= 253402300799 and var seconds
+    static DateTimeOffset? Time(LuaTable table, string key) => Timestamp(Integer(table, key));
+    static DateTimeOffset? Timestamp(long? value) => value is > 0 and <= 253402300799 and var seconds
         ? DateTimeOffset.FromUnixTimeSeconds(seconds) : null;
     static string Hash(string value) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
 
