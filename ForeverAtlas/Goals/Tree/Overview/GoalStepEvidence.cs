@@ -121,18 +121,21 @@ sealed record GoalStepEvidence(MailPlan? Mail, RestockCharacter[] Restock, Saved
         profession.ProfessionKey == recipe.ProfessionKey && profession.Knows(recipe.RecipeId) &&
         (recipe.IsObserved || profession.SkillKnown && profession.Skill >= recipe.RequiredSkill);
 
-    internal GoalStep? Farm(AccountSnapshot snapshot, Func<CharacterId, bool> inScope, int? itemId) =>
-        (from session in Sessions
-         where IsRecordedSession(session, snapshot) && session.CharacterId is { } character && inScope(character) && ShowsGain(session, itemId)
-         let route = FarmRouteCatalog.Find(session.RouteId)
-         where route is not null
-         orderby session.EndedAt descending, session.Id.Value
-         select new GoalStep(GoalStepKind.FarmRoute, session.CharacterId, itemId, null) { Name = route.Name, RouteId = route.Id })
-        .FirstOrDefault();
+    internal GoalStep? Farm(AccountSnapshot snapshot, Func<CharacterId, bool> inScope, int? itemId)
+    {
+        // The only addressable routes are the synthetic catalog. A real session tagged with one does not validate its route.
+        if (!snapshot.IsDemo) return null;
+        return (from session in Sessions
+             where IsRecordedSession(session, snapshot) && session.CharacterId is { } character && inScope(character) && ShowsGain(session, itemId)
+             let route = FarmRouteCatalog.Find(session.RouteId)
+             where route is not null
+             orderby session.EndedAt descending, session.Id.Value
+             select new GoalStep(GoalStepKind.FarmRoute, session.CharacterId, itemId, null) { Name = route.Name, RouteId = route.Id })
+            .FirstOrDefault();
+    }
 
     static bool IsRecordedSession(FarmSessionView session, AccountSnapshot snapshot) =>
-        session.State == FarmSessionState.Ended && session.EndedAt is { } endedAt && endedAt <= snapshot.Now &&
-        (!session.IsSample || snapshot.IsDemo);
+        session.State == FarmSessionState.Ended && session.EndedAt is { } endedAt && endedAt <= snapshot.Now;
 
     static bool ShowsGain(FarmSessionView session, int? itemId) => itemId is { } item
         ? session.Loot.Any(line => line.ItemId == item && line.Quantity > 0)

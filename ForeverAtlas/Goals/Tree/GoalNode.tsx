@@ -185,7 +185,7 @@ export const GoalNode = ({ goal, goals, visibleIds, itemNames, characters, works
                         {goal.openChildren === 0 && !done ? text.allSubGoalsDone : format.fill(text.subGoals, { open: goal.openChildren, total: goal.children })}
                     </Typography>
                 )}
-                {goal.isOpenLeaf && waitingOn.length === 0 && (
+                {goal.isOpenLeaf && goal.waitingOn.length === 0 && (
                     <Box>
                         <Typography variant='subtitle2' component='h4'>{text.nextSteps}</Typography>
                         {goal.nextSteps.length > 0 ? <Box component='ul' sx={{ m: 0, pl: 2.5 }}>
