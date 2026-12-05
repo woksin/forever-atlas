@@ -91,7 +91,9 @@ Design: `docs/design/milestones/m8-content-forecasting.md`. ADR: `docs/decisions
 
 **Demo/fixture:** the standalone `Fixture market` remains selectable with no Market load. Market's `Offline fixture (synthetic)` is a separate selectable source once loaded and stays labelled as fixture. Forecast content markers are only enabled for the standalone fixture series; Market prices do not yet have a scoped, verified join to content facts.
 
-**Gaps:** Market history keeps up to 1,500 points per market item and collapses overlapping provider observations at the same instant; Forecasting cannot recover dropped points. Backtests use observation time, not point-in-time ingestion or revision history. The series picker enumerates retained histories and is not paginated. Third-party provider ingestion is unchanged; the `AuctionHouse.tk.gg` adapter remains disabled by default and per-item provider history is not implemented. Compilation and proxy verification are pending; no specs were added or run. Audit action is shown as a number; reviewer name is a fixed local label; no scenario simulation, inflation index, global search or cancel for backtests; backtests run within the request.
+**Gaps:** Market history keeps up to 1,500 points per market item and collapses overlapping provider observations at the same instant; Forecasting cannot recover dropped points. Backtests use observation time, not point-in-time ingestion or revision history. The series picker enumerates retained histories and is not paginated. Third-party provider ingestion is unchanged; the `AuctionHouse.tk.gg` adapter remains disabled by default and per-item provider history is not implemented. Compilation and proxy verification are pending; no specs were added or run. Audit action is shown as a number; reviewer name is a fixed local label; no inflation index or cancel for backtests; backtests run within the request.
+
+**Later additions (unverified):** workspace search across existing read models; an unsaved investment what-if on the Market item page. It shows the source and age of the latest scoped ask and compares user-entered downside, base and upside exits after expenses and fees. It does not model market depth or sale likelihood and does not affect Today. Knowledge corrections (`/content/review`): workspace-scoped proposals against fixture catalog rows with link or observation evidence, manual accept/reject with reasons and audit. Accepted values show beside the original; no catalog or feature recomputes from them yet.
 ## Track B: Inventory, Professions and Workshop (M3)
 
 Branch `track/workshop`. **Not built, not run and not specified yet**: written to the "no builds" rule of the parallel tracks. The React screens are written against the proxy names the generator will produce; expect compile fixes at integration.
@@ -144,16 +146,10 @@ Track implementation pending integration verification. `/advisor` stays off unti
 **Gaps:**
 
 - No real catalog data or catalog store; no permitted data source chosen.
-- The addon does not yet export the three new sections; only the importer reads them. Not tried against a live Forever client.
+- The addon exports `quests` (visible log plus completed-quest history) and `reputation`. It does not export `attunements`: attunement quest IDs are unverified, and deriving attunements from completed quests needs a verified catalog. Not tried against a live Forever client.
 - Scores omit set bonuses, enchants and gems, talents, caps, weapon skill, conditional effects and simulation.
 - No specs recorded as run, no generated TypeScript proxy refresh, no UI check, no CodeScene result recorded here.
 - Event and read-model storage layout on SQLite is unverified.
-## M8 — Content and forecasting
-
-Content has a manual timeline and fact review (propose, verify, reject, reschedule, cancel), with fixture impact relations. Workspace search covers existing read models. On the Market item page, baseline forecasts and bounded walk-forward backtests can use retained scoped asks, not executed sales. Backtests finish in the request; they are not background jobs.
-
-The Market item page also offers an unsaved investment what-if. It shows the source and age of the latest scoped ask and compares user-entered downside, base and upside exit prices after expenses and fees. It assumes all units can trade at those prices; it does not model market depth, estimate sale likelihood or affect Today rankings. A fixed-basket index, saving scenarios, and verification with live data remain open. The combined integration has not been built or run.
-
 ### Track I — alpha delivery
 
 Added single-machine Compose packaging, publish profiles, a local launcher, stopped-volume backup and isolated restore, opt-in app readiness, release workflow and [operator guides](operations/README.md). The static site is not deployed. Tag builds stage a draft prerelease; CurseForge is separate and off until authorized and verified. No build, app, release workflow, fresh install or restore drill was run for this track. Demo data remains synthetic. The package is a developer preview with public security, platform and live-client verification still outstanding.
