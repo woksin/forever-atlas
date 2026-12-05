@@ -20,6 +20,12 @@ M8 needed price history to forecast and backtest before the Market module (M2) w
 
 The adapter uses retained minimum asks in observation order and within the inclusive requested window. Null asks remain null; a known series with no observations in the window stays empty. Unknown series return null.
 
+## Backtest execution and series browsing
+
+`RequestBacktest` appends the request with pinned model versions. A Chronicle reactor evaluates it after commit and appends the outcome to the same run. Cancellation appends `BacktestCancelled` only for a pending run in the selected workspace. The reactor checks the request is still the last fact on the run before each item and protects the final append with that same concurrency condition. A cancel does not interrupt work already started on one item. Historical request/outcome pairs stay terminal on replay and are skipped during initial reactor catch-up.
+
+The Forecast and Backtest pickers use a server query for a term and page. It returns up to 25 matches, inspecting retained history in batches and stopping once it knows whether there is a next page. Terms match the item name, item key or market label. No second history store or search index is needed, but selective searches may scan all retained histories in batches. The Market index keeps its existing list query.
+
 ## Consequences
 
 The standalone fixture demonstrates the method on synthetic data and says nothing about real markets. Any real-data claim needs a fresh backtest against stored, non-fixture Market history.

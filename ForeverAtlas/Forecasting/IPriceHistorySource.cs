@@ -32,6 +32,9 @@ public interface IPriceHistorySource
     /// <returns>The available series.</returns>
     Task<IReadOnlyList<PriceSeriesDescriptor>> ListSeries(CancellationToken cancellationToken);
 
+    /// <summary>Streams series in the source's paging order, without reading all histories up front.</summary>
+    IAsyncEnumerable<PriceSeriesDescriptor> BrowseSeries(CancellationToken cancellationToken);
+
     /// <summary>
     /// Gets observations with <paramref name="from"/> &lt;= observed-at &lt;= <paramref name="until"/>.
     /// The source never returns an observation later than <paramref name="until"/> and may return a shorter

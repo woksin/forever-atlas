@@ -49,11 +49,13 @@ export const useForecastLabels = () => {
     const failureLabels: Record<BacktestFailureReason, string> = {
         [BacktestFailureReason.noPriceHistory]: text.failures.noPriceHistory,
         [BacktestFailureReason.periodShorterThanHorizon]: text.failures.periodShorterThanHorizon,
+        [BacktestFailureReason.modelVersionsUnavailable]: text.failures.modelVersionsUnavailable,
     };
     const statusLabels: Record<BacktestStatus, string> = {
         [BacktestStatus.requested]: text.statuses.requested,
         [BacktestStatus.completed]: text.statuses.completed,
         [BacktestStatus.failed]: text.statuses.failed,
+        [BacktestStatus.cancelled]: text.statuses.cancelled,
     };
     const policyLabels: Record<MissingDataPolicy, string> = {
         [MissingDataPolicy.excludeAndRenormalise]: text.policies.excludeAndRenormalise,
