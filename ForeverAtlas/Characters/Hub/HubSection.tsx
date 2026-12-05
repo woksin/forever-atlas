@@ -17,10 +17,11 @@ export interface HubSectionProps {
     /** Shown while the section's own data is still loading. */
     isLoading?: boolean;
     children?: ReactNode;
+    footer?: ReactNode;
 }
 
 /** A compact hub section: title, freshness chip, the top rows, and a link to the page that owns the data. Never an empty box. */
-export const HubSection = ({ title, freshness, observedAt, howToImport, link, isLoading, children }: HubSectionProps) => {
+export const HubSection = ({ title, freshness, observedAt, howToImport, link, isLoading, children, footer }: HubSectionProps) => {
     const headingId = useId();
     return (
         <Paper variant='outlined' component='section' aria-labelledby={headingId} sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -33,6 +34,7 @@ export const HubSection = ({ title, freshness, observedAt, howToImport, link, is
             {isLoading && <Typography variant='body2' color='text.secondary'>Loading…</Typography>}
             {!isLoading && freshness === 'none' && <Typography variant='body2' color='text.secondary'>{howToImport}</Typography>}
             {!isLoading && freshness !== 'none' && children}
+            {footer}
             {link && <Button component={RouterLink} to={link.to} size='small' sx={{ alignSelf: 'flex-start' }}>{link.label}</Button>}
         </Paper>
     );

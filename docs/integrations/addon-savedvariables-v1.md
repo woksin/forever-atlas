@@ -41,11 +41,13 @@ ForeverAtlasDB = {
 | Character | `name` and identity `observedAt`; `class`, `race`, `level` and `faction` may be absent. Missing or unknown `region` and `ruleset` normalize to `Unknown`. There is no realm inference or identity matching by character name. |
 | `sections` | Optional `bags`, `bank`, `equipment`, `professions`, and `money` tables, plus the extensions below. Each present section has `completeness` (`unknown`, `partial`, or `complete`). `observedAt` is the section's own Unix timestamp; it is required for `complete` and optional otherwise. |
 | `bags` / `bank` | `items` entries have integer `itemId`, string `location` (for example `bag:0:1` or `bank:-1:1`), and positive integer `quantity`. No item links or secret values. |
-| `equipment` | `slots` entries have numeric `slot` and `itemId` only. |
+| `equipment` | `slots` entries have numeric `slot` and `itemId`. Optional per-slot `durabilityCurrent` and `durabilityMaximum` are exported together when readable (`0 <= current <= maximum`, maximum positive). Optional `enchantId` is the numeric second field of the item string (0 for a zero or empty field; omitted when unreadable or unparseable). Optional `itemLevel` is a positive integer reported by `GetDetailedItemLevelInfo`, only when that API is available and returns a readable level. No links are exported. Optional `emptySlots` lists distinct observed empty slot numbers (0–30), disjoint from `slots`; an empty list means no empties were observed, while omission means no empty-slot evidence. |
 | `professions` | `skills` entries have `professionKey`, numeric `skill`, and optional `maxSkill`. The addon reports this section as partial. |
 | `money` | `copper` is a nonnegative integer when known; omitted or `nil` is unknown, not zero. |
 
 Absence is not an explicit unknown observation, and neither means known empty. A never-observed bank is `{ completeness = "unknown" }`, without an `items` array or observation time. A completely observed, empty inventory has `items = {}`. The addon only reads the bank while open; previously observed data is a snapshot, not evidence that the bank is still current.
+
+Equipment reads use the client’s equipped-slot bounds (at most 31 slots), with equipment changes, durability updates and merchant close coalesced by the observer queue. `complete` refers to slot occupancy, not coverage by the optional durability or item-link APIs. In a partial snapshot, unlisted slots are not known empty. Older exports without the audit fields remain valid; unknown durability and enchants are not interpreted as zero. Imports preserve these fields on the character's existing `EquipmentObserved` snapshot. Live Forever client behaviour has not been verified.
 
 ## Optional v1 mount journal evidence
 

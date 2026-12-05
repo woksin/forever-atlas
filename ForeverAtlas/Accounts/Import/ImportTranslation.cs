@@ -89,7 +89,7 @@ public static class ImportTranslation
 
         if (sections.Equipment is { } equipment)
         {
-            yield return new EquipmentObserved(batchId, equipment.Completeness, equipment.ObservedAt, equipment.Slots ?? []);
+            yield return new EquipmentObserved(batchId, equipment.Completeness, equipment.ObservedAt, equipment.Slots ?? [], equipment.EmptySlots);
         }
 
         if (sections.Professions is { } professions)

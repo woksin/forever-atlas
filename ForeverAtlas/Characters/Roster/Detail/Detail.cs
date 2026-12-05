@@ -1,3 +1,4 @@
+using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Onboarding.Setup.Mapping;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
@@ -33,6 +34,11 @@ public record CharacterDetail(
 {
     public static async Task<CharacterDetail?> CharacterById(CharacterId id, IReadModels rm) =>
         await rm.GetInstanceById<CharacterDetail>(id.Value);
+
+    public static ISubject<IEnumerable<CharacterEquipment>> EquipmentInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
+        rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId && character.Equipment != null)
+            .Select(characters => characters.Select(character => new CharacterEquipment(character.Id, character.Equipment!)))
+            .AsLiveQuery();
 
     public static CharacterDetail? Reduce(WorkspaceItemRemoved removed, CharacterDetail? current) => null;
 
@@ -92,7 +98,7 @@ public record CharacterDetail(
     public static CharacterDetail? Reduce(EquipmentObserved observed, CharacterDetail? current) =>
         current is not null && SectionMerge.ShouldReplace(current.Equipment?.Completeness, current.Equipment?.ObservedAt,
             observed.Completeness, observed.ObservedAt)
-            ? current with { Equipment = new(observed.Completeness, observed.ObservedAt, observed.Slots) }
+            ? current with { Equipment = new(observed.Completeness, observed.ObservedAt, observed.Slots, observed.EmptySlots) }
             : current;
 
     public static CharacterDetail? Reduce(ProfessionsObserved observed, CharacterDetail? current) =>
@@ -128,7 +134,13 @@ public record InventorySection(SectionCompleteness Completeness, DateTimeOffset?
 
 public record AuctionSection(SectionCompleteness Completeness, DateTimeOffset? ObservedAt, IEnumerable<ObservedAuctionListing>? Listings);
 
-public record EquipmentSection(SectionCompleteness Completeness, DateTimeOffset? ObservedAt, IEnumerable<EquippedItem> Slots);
+public record CharacterEquipment(CharacterId Id, EquipmentSection Equipment);
+
+public record EquipmentSection(
+    SectionCompleteness Completeness,
+    DateTimeOffset? ObservedAt,
+    IEnumerable<EquippedItem> Slots,
+    int[]? EmptySlots = null);
 
 public record ProfessionsSection(SectionCompleteness Completeness, DateTimeOffset? ObservedAt, IEnumerable<ObservedProfession> Skills);
 

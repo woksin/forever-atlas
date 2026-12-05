@@ -172,8 +172,24 @@ public static class ForeverAtlasSavedVariablesNormalizer
                 : throw record.Invalid("id", "is not a valid auction invoice: a sale needs a positive price, a deposit and a cut that leave positive proceeds; a purchase needs a positive price only");
         }, ExportedAuctionMail.MaximumRecords));
 
-    static ExportedEquipment Equipment(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt) =>
-        new(completeness, observedAt, fields.Array("slots", item => new EquippedItem(item.Int32("slot"), item.Int32("itemId"))));
+    static ExportedEquipment Equipment(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt)
+    {
+        var section = new ExportedEquipment(completeness, observedAt, fields.Array("slots", EquipmentSlot),
+            fields.Integers("emptySlots", ExportedEquipment.MaximumObservedSlots));
+        return section.HasValidEmptySlots()
+            ? section
+            : throw fields.Invalid("emptySlots", "must contain distinct slot numbers from 0 to 30 that are not in slots");
+    }
+
+    static EquippedItem EquipmentSlot(SavedVariablesFields fields)
+    {
+        var item = new EquippedItem(fields.Int32("slot"), fields.Int32("itemId"),
+            fields.OptionalInt32("durabilityCurrent"), fields.OptionalInt32("durabilityMaximum"),
+            fields.OptionalInt32("enchantId"), fields.OptionalInt32("itemLevel"));
+        return item.HasValidAuditFields()
+            ? item
+            : throw fields.Invalid("slot", "has invalid durability, enchant ID or item level");
+    }
 
     static ExportedProfessions Professions(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt) =>
         new(completeness, observedAt, fields.Array("skills", skill => new ObservedProfession(

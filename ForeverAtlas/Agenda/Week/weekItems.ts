@@ -63,11 +63,17 @@ export const weekDates = (startDate: string): string[] => {
     return Array.from({ length: 7 }, (_, index) => new Date(Date.UTC(year, month - 1, day + index)).toISOString().slice(0, 10));
 };
 
-const sourceLabelOf = (item: AgendaItem): string =>
-    item.timer ? `${timerKindLabels[item.timer.kind]}${item.timer.source === TimerSource.observed ? ' (observed)' : ''}` : item.mail ? 'Mail (snapshot)' : 'Reminder';
+const sourceLabelOf = (item: AgendaItem): string => {
+    if (item.timer) return `${timerKindLabels[item.timer.kind]}${item.timer.source === TimerSource.observed ? ' (observed)' : ''}`;
+    if (item.mail) return 'Mail (snapshot)';
+    return item.type === 'repair' ? 'Equipment audit (snapshot)' : 'Reminder';
+};
 
-const statusLabelOf = (item: AgendaItem): string =>
-    item.mail ? `${stateLabels[item.state]} · as of ${new Date(item.mail.observedAt).toLocaleString()}` : stateLabels[item.state];
+const statusLabelOf = (item: AgendaItem): string => {
+    const state = stateLabels[item.state];
+    if (item.mail) return `${state} · as of ${new Date(item.mail.observedAt).toLocaleString()}`;
+    return item.type === 'repair' ? `${state} · ${item.detail}` : state;
+};
 
 const fromAgenda = (item: AgendaItem, nameOf: (id?: string) => string): WeekItem | undefined => item.at && {
     key: item.key,

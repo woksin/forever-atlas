@@ -61,7 +61,16 @@ public record ExportedAuctions(
 public record ExportedEquipment(
     [property: JsonConverter(typeof(JsonStringEnumConverter<SectionCompleteness>))] SectionCompleteness Completeness,
     DateTimeOffset? ObservedAt,
-    IEnumerable<EquippedItem>? Slots);
+    IEnumerable<EquippedItem>? Slots,
+    int[]? EmptySlots = null)
+{
+    public const int MaximumObservedSlots = 31;
+
+    internal bool HasValidEmptySlots() => EmptySlots is null ||
+        (EmptySlots.Length <= MaximumObservedSlots && EmptySlots.All(slot => slot is >= 0 and < MaximumObservedSlots) &&
+            EmptySlots.Distinct().Count() == EmptySlots.Length &&
+            !EmptySlots.Intersect((Slots ?? []).Select(item => item.Slot)).Any());
+}
 
 public record ExportedProfessions(
     [property: JsonConverter(typeof(JsonStringEnumConverter<SectionCompleteness>))] SectionCompleteness Completeness,
@@ -80,6 +89,17 @@ public record ObservedItem(int ItemId, string Location, int Quantity);
 /// </summary>
 public record ObservedAuctionListing(int ItemId, int Quantity, long? AuctionId, long? BuyoutCopper, DateTimeOffset? ExpiresAt);
 
-public record EquippedItem(int Slot, int ItemId);
+public record EquippedItem(
+    int Slot,
+    int ItemId,
+    int? DurabilityCurrent = null,
+    int? DurabilityMaximum = null,
+    int? EnchantId = null,
+    int? ItemLevel = null)
+{
+    internal bool HasValidAuditFields() => EnchantId is not < 0 && ItemLevel is not <= 0 &&
+        ((DurabilityCurrent is null && DurabilityMaximum is null) ||
+            (DurabilityCurrent is >= 0 && DurabilityMaximum is > 0 && DurabilityCurrent <= DurabilityMaximum));
+}
 
 public record ObservedProfession(string ProfessionKey, int Skill, int? MaxSkill, int[] KnownRecipeIds);
