@@ -31,13 +31,13 @@ export const committedGoldText = defineTranslations('en', {
     item: 'Item #{id}',
     sources: {
         goal: 'Gold goal', reserve: 'Character reserve', restock: 'Restock purchase',
-        craft: 'Craft purchase', postage: 'Mail postage', relist: 'Relist deposit',
+        craft: 'Craft purchase', postage: 'Mail postage', relist: 'Relist deposit', opportunityPlan: 'Opportunity plan budget',
     },
     inputs: {
         goalSet: 'Goal set', reserveSet: 'Reserve set', restockSaved: 'Latest profile or template save',
         bags: 'Bags observed', bank: 'Bank observed', price: 'Price observed', savedPrice: 'Price in saved plan', fixturePrice: 'Sample price',
         planSaved: 'Plan saved', ruleDefined: 'Rule defined', recipientBags: 'Recipient bags observed',
-        recipientBank: 'Recipient bank observed', listing: 'Listing observed', depositSet: 'Deposit recorded',
+        recipientBank: 'Recipient bank observed', listing: 'Listing observed', depositSet: 'Deposit recorded', opportunityPlanAdopted: 'Plan adopted',
     },
     limitations: 'Purchase prices are not guarantees. Postage and any unrecorded deposit are unknown. Saved craft costs are not repriced here.',
 }, {
@@ -67,13 +67,13 @@ export const committedGoldText = defineTranslations('en', {
         item: 'Gjenstand #{id}',
         sources: {
             goal: 'Gullmål', reserve: 'Figurreserve', restock: 'Innkjøp til lagerpåfyll',
-            craft: 'Innkjøp til produksjon', postage: 'Porto', relist: 'Depositum ved ny auksjon',
+            craft: 'Innkjøp til produksjon', postage: 'Porto', relist: 'Depositum ved ny auksjon', opportunityPlan: 'Mulighetsplanens budsjett',
         },
         inputs: {
             goalSet: 'Mål satt', reserveSet: 'Reserve satt', restockSaved: 'Siste lagring av påfyllsprofil eller mal',
             bags: 'Vesker observert', bank: 'Bank observert', price: 'Pris observert', savedPrice: 'Pris i lagret plan', fixturePrice: 'Eksempelpris',
             planSaved: 'Plan lagret', ruleDefined: 'Regel opprettet', recipientBags: 'Mottakerens vesker observert',
-            recipientBank: 'Mottakerens bank observert', listing: 'Auksjon observert', depositSet: 'Depositum registrert',
+            recipientBank: 'Mottakerens bank observert', listing: 'Auksjon observert', depositSet: 'Depositum registrert', opportunityPlanAdopted: 'Plan lagret',
         },
         limitations: 'Innkjøpspriser er ikke garantert. Porto og uregistrerte depositum er ukjente. Lagrede produksjonskostnader beregnes ikke på nytt her.',
     },

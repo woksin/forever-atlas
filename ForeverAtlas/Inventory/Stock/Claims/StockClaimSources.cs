@@ -1,6 +1,7 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Goals.Tree;
 using ForeverAtlas.Inventory.Holdings;
+using ForeverAtlas.Market.Opportunities.Plans;
 using ForeverAtlas.Market.Watchlist.ListingWantedItems;
 using ForeverAtlas.Workspaces;
 
@@ -15,8 +16,10 @@ internal sealed class StockClaimSources
     readonly ILookup<int, WantedItem> _wanted;
     readonly ILookup<int, Floor> _goals;
     readonly ILookup<int, Floor> _reserves;
+    readonly ILookup<int, StockClaim> _opportunities;
 
-    StockClaimSources(AccountSnapshot snapshot, StockIntent intent, WantedItem[] wanted, AccountGoal[] goals)
+    StockClaimSources(AccountSnapshot snapshot, StockIntent intent, WantedItem[] wanted, AccountGoal[] goals,
+        IEnumerable<OpportunityPlans> opportunities)
     {
         _owners = snapshot.Characters.ToDictionary(character => character.Id, character => character.Name.Value);
         _keep = intent.Keep.ToHashSet();
@@ -30,13 +33,18 @@ internal sealed class StockClaimSources
             .Select(row => row.GetValueOrDefault()).ToLookup(row => row.ItemId, row => row.Floor);
         _reserves = snapshot.Reserves.Where(reserve => reserve.Quantity > 0 || !string.IsNullOrWhiteSpace(reserve.Earmark))
             .ToLookup(reserve => reserve.ItemId, reserve => new Floor("reserve", reserve.Earmark, [], reserve.Quantity > 0 ? reserve.Quantity : null));
+        _opportunities = opportunities.Where(plan => plan.HasActiveAllocations(snapshot.Now))
+            .SelectMany(plan => plan.ItemClaims.Select(claim => (claim.ItemId, Claim: new StockClaim("opportunityPlan",
+                plan.Scenario.Strategy, claim.CharacterId is { } id && _owners.TryGetValue(id, out var owner) ? [owner] : [],
+                claim.Quantity, claim.Quantity)))).ToLookup(row => row.ItemId, row => row.Claim);
     }
 
     internal static async Task<StockClaimSources> Load(WorkspaceId workspaceId, AccountSnapshot snapshot, StockIntent intent, IReadModels models)
     {
         var wanted = await models.GetInstanceById<WantedList>(workspaceId.Value);
         var tree = await models.GetInstanceById<GoalTree>(workspaceId.Value);
-        return new(snapshot, intent, wanted?.Items ?? [], tree is { IsDeleted: false } ? tree.Goals : []);
+        return new(snapshot, intent, wanted?.Items ?? [], tree is { IsDeleted: false } ? tree.Goals : [],
+            await OpportunityPlans.Read(workspaceId, models));
     }
 
     internal bool IsKeepListed(int itemId) => _keep.Contains(itemId);
@@ -46,6 +54,7 @@ internal sealed class StockClaimSources
         if (IsKeepListed(itemId)) yield return new("keepList", null, [], null, 0);
         foreach (var floor in FloorsFor(itemId)) yield return floor;
         foreach (var craft in _crafts[itemId]) yield return craft;
+        foreach (var opportunity in _opportunities[itemId]) yield return opportunity;
         foreach (var item in _wanted[itemId]) yield return new("wanted", item.Note, [_owners[item.OwnerId]], null, 0);
     }
 

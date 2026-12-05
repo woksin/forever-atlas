@@ -10,6 +10,7 @@ import { QueryState } from '../../../Design/QueryState';
 import { scrollTableSx } from '../../../Design/responsive';
 import { priceGapLabPath } from '../Lab/PriceGapLab';
 import { GenericOpportunitiesInMarket } from '../Candidates/Candidates';
+import { PlanList } from '../Plans/PlanList';
 import { opportunitiesText } from '../opportunitiesText';
 import { OpportunityEvidenceDrawer } from './OpportunityEvidenceDrawer';
 import { PersonalOpportunitySection } from './PersonalOpportunitySection';
@@ -102,5 +103,6 @@ export const OpportunityScreener = ({ workspaceId, marketKey, candidateId, expec
                     </Stack>}
                 </>}
             </Box>}
+        {!candidateId && <PlanList key={String(workspaceId)} workspaceId={workspaceId} />}
     </Box>;
 };

@@ -59,11 +59,15 @@ public sealed class PlayerContext
     public PlayerGold MarketGold { get; }
 
     public static async Task<Option<PlayerContext>> Load(WorkspaceId workspaceId, MarketKey market, IReadModels models,
+        IItemPriceLookup prices, TimeProvider clock) => await LoadContext(workspaceId, market, models, prices, clock) is { } context
+        ? Option<PlayerContext>.Some(context) : Option<PlayerContext>.None();
+
+    internal static async Task<PlayerContext?> LoadContext(WorkspaceId workspaceId, MarketKey market, IReadModels models,
         IItemPriceLookup prices, TimeProvider clock)
     {
-        if (workspaceId is null || workspaceId == WorkspaceId.NotSet || !IsCanonical(market)) return Option<PlayerContext>.None();
+        if (workspaceId is null || workspaceId == WorkspaceId.NotSet || !IsCanonical(market)) return null;
         if (await models.GetInstanceById<WorkspaceContents>(workspaceId.Value) is not { IsDeleted: false } workspace)
-            return Option<PlayerContext>.None();
+            return null;
 
         var snapshot = await AccountSnapshot.Load(workspaceId, models, clock);
         snapshot = snapshot with { Characters = snapshot.Characters.Where(character => character.IsDemo == workspace.IsDemo).ToArray() };
@@ -71,9 +75,9 @@ public sealed class PlayerContext
         var marketSnapshot = snapshot with { Characters = snapshot.Characters.Where(character => OwnAuction.MarketOf(character) == market).ToArray() };
         var professions = await ProfessionState.Load(workspaceId, marketSnapshot, models);
         var gold = await GoldCommitment.CommittedGoldInWorkspace(workspaceId, models, prices, clock);
-        if (gold is null || gold.IsDemo != workspace.IsDemo) return Option<PlayerContext>.None();
+        if (gold is null || gold.IsDemo != workspace.IsDemo) return null;
 
-        return Option<PlayerContext>.Some(new(workspace, market, new(snapshot, marketSnapshot.Characters, stock, professions, gold)));
+        return new(workspace, market, new(snapshot, marketSnapshot.Characters, stock, professions, gold));
     }
 
     public PlayerGold GoldFor(CharacterId character) => _characters.TryGetValue(character, out var owner)
@@ -127,11 +131,12 @@ public sealed class PlayerContext
 
     bool IsUnassigned(GoldClaim claim) => claim.CharacterId is not { } owner || _unmappedOwners.Contains(owner);
 
-    bool RelevantClaim(GoldClaim claim) => IsUnassigned(claim) || _characters.ContainsKey(claim.CharacterId!);
+    bool RelevantClaim(GoldClaim claim) => (claim.FundingMarket is null || claim.FundingMarket == Market) &&
+        (IsUnassigned(claim) || _characters.ContainsKey(claim.CharacterId!));
 
     bool FreshTimer(EffectiveCooldown timer) => timer.RecordedAt <= AsOf && AsOf - timer.RecordedAt <= StalenessLimits.RecordedTimer;
 
-    static bool IsCanonical(MarketKey market)
+    internal static bool IsCanonical(MarketKey market)
     {
         var parts = market?.Value?.Split('/');
         return parts is { Length: 3 } && parts.All(part => !string.IsNullOrWhiteSpace(part) && !part.Any(char.IsControl)) &&

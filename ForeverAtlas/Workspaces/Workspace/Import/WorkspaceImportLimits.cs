@@ -17,6 +17,7 @@ using ForeverAtlas.Inventory.ItemCatalog;
 using ForeverAtlas.Inventory.MailRouting;
 using ForeverAtlas.Inventory.Restock.Templates.Listing;
 using ForeverAtlas.Market.Deals.Preferences;
+using ForeverAtlas.Market.Opportunities.Plans;
 using ForeverAtlas.Market.Watchlist.ListingWantedItems;
 using ForeverAtlas.Progression.Gear.Targets.Listing;
 using ForeverAtlas.Progression.CombatLogs;
@@ -149,6 +150,8 @@ public static class WorkspaceImportLimits
         (["characterGoldReserves"], MaxCharacters),
         (["productionPlans"], MaxProductionPlans),
         (["gdkpCash"], MaxGdkpCash),
+        (["opportunityPlans"], PlanInputs.MaxPlans),
+        (["opportunityPlans", Any, "itemClaims"], PlanInputs.MaxItemClaims),
         (["farmSessions"], MaxFarmSessions),
         (["farmSessions", Any, "facts"], MaxFarmSessionFacts),
         (["farmSessions", Any, "facts", Any, "data", "valuation", "prices"], MaxFarmSessionFacts),

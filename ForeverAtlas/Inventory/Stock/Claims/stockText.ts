@@ -26,7 +26,7 @@ export const stockText = defineTranslations('en', {
     noHoldings: 'No active characters with inventory to check.',
     excluded: 'Not included in free stock',
     sources: {
-        keepList: 'Never sell', reserve: 'Workspace reserve', restock: 'Restock target', craft: 'Production plan', wanted: 'Wanted item', goal: 'Goal',
+        keepList: 'Never sell', reserve: 'Workspace reserve', restock: 'Restock target', craft: 'Production plan', wanted: 'Wanted item', goal: 'Goal', opportunityPlan: 'Opportunity plan',
     },
     locations: { bags: 'Bags', bank: 'Bank', mail: 'Mail', equipped: 'Equipped', auction: 'Listed at auction' },
 }, {
@@ -53,7 +53,7 @@ export const stockText = defineTranslations('en', {
         noHoldings: 'Ingen aktive figurer med beholdning å sjekke.',
         excluded: 'Ikke medregnet i ledig beholdning',
         sources: {
-            keepList: 'Selg aldri', reserve: 'Reserve i arbeidsområdet', restock: 'Påfyllingsmål', craft: 'Produksjonsplan', wanted: 'Ønsket gjenstand', goal: 'Mål',
+            keepList: 'Selg aldri', reserve: 'Reserve i arbeidsområdet', restock: 'Påfyllingsmål', craft: 'Produksjonsplan', wanted: 'Ønsket gjenstand', goal: 'Mål', opportunityPlan: 'Mulighetsplan',
         },
         locations: { bags: 'Sekker', bank: 'Bank', mail: 'Post', equipped: 'Utstyrt', auction: 'Lagt ut på auksjon' },
     },
