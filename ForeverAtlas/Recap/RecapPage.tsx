@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useCallback, useId, useState } from 'react';
+import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Alert, Box, Button, Paper, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { ImportHistory } from '../Accounts/Import/History/History';
@@ -15,10 +16,12 @@ import { AlertsInWorkspace } from '../Notifications/AlertHistory/Listing/Listing
 import { ProfessionRecordsInWorkspace } from '../Professions/Matrix/Records/Records';
 import { PlayedTimeInWorkspace } from '../Progression/Leveling/PlayedTime/PlayedTime';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
+import { fillTemplate } from '../Localization/fillTemplate';
 import { JourneyRead, JourneyReadResult } from './JourneyRead';
-import { alertsBlock, cooldownBlock, farmBlock, goldBlock, importsBlock, journeyBlocks, ledgerBlock, noData, playedTimeBlock, RecapBlock, unavailable } from './recapBlocks';
+import { alertsBlock, cooldownBlock, farmBlock, goldBlock, importsBlock, journeyBlocks, ledgerBlock, playedTimeBlock, RecapBlock, RecapContext } from './recapBlocks';
 import { recapMarkdown } from './recapMarkdown';
 import { containsInstant, recapPeriod, RecapPeriod } from './recapPeriod';
+import { recapText } from './recapText';
 
 type ReadStatus = RecapBlock['status'];
 
@@ -27,14 +30,15 @@ const readStatus = (read: { isReady: boolean; isSuccess: boolean; isAuthorized: 
 
 const RecapSection = ({ block }: { block: RecapBlock }) => {
     const heading = useId();
+    const { section } = useTranslation(recapText);
     return (
         <Paper variant='outlined' component='section' aria-labelledby={heading} sx={{ p: 2, display: 'grid', gap: 1, overflowWrap: 'anywhere' }}>
             <Typography id={heading} variant='h2' component='h2'>{block.title}</Typography>
-            <Typography variant='body2' color='text.secondary'>Source: {block.source}</Typography>
-            {block.status === 'loading' && <Typography role='status' color='text.secondary'>Loading…</Typography>}
-            {block.status === 'unavailable' && <Typography color='error'>{unavailable}</Typography>}
+            <Typography variant='body2' color='text.secondary'>{fillTemplate(section.source, { source: block.source })}</Typography>
+            {block.status === 'loading' && <Typography role='status' color='text.secondary'>{section.loading}</Typography>}
+            {block.status === 'unavailable' && <Typography color='error'>{section.unavailable}</Typography>}
             {!block.status && <>
-                {block.empty && <Typography color='text.secondary'>{noData}</Typography>}
+                {block.empty && <Typography color='text.secondary'>{section.noData}</Typography>}
                 {block.summary && <Typography>{block.summary}</Typography>}
                 {!!block.rows?.length && (
                     <Box component='ul' sx={{ m: 0, pl: 3 }}>
@@ -50,21 +54,22 @@ const RecapSection = ({ block }: { block: RecapBlock }) => {
 const CopyRecap = ({ period, isDemo, blocks }: { period: RecapPeriod; isDemo: boolean; blocks: RecapBlock[] }) => {
     const [message, setMessage] = useState('');
     const [isCopying, setIsCopying] = useState(false);
+    const text = useTranslation(recapText);
     const copy = async () => {
         setIsCopying(true);
         setMessage('');
         try {
-            await navigator.clipboard.writeText(recapMarkdown(period, isDemo, blocks));
-            setMessage('Recap copied as Markdown.');
+            await navigator.clipboard.writeText(recapMarkdown(text, period, isDemo, blocks));
+            setMessage(text.copy.copied);
         } catch {
-            setMessage('Could not copy the recap. Check your browser’s clipboard permissions.');
+            setMessage(text.copy.failed);
         } finally {
             setIsCopying(false);
         }
     };
     return (
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
-            <Button variant='outlined' disabled={isCopying || blocks.some(block => block.status === 'loading')} onClick={copy}>Copy Markdown</Button>
+            <Button variant='outlined' disabled={isCopying || blocks.some(block => block.status === 'loading')} onClick={copy}>{text.copy.button}</Button>
             <Typography role='status' variant='body2'>{message}</Typography>
         </Box>
     );
@@ -84,8 +89,8 @@ const useTimelines = (characters: CharacterDirectoryEntry[]) => {
     return { report, status, moments };
 };
 
-const formatInZone = (timeZone: string, timeFormat: 'system' | 'hour12' | 'hour24') => {
-    const dateTime = new Intl.DateTimeFormat(undefined, {
+const formatInZone = (locale: string | undefined, timeZone: string, timeFormat: 'system' | 'hour12' | 'hour24') => {
+    const dateTime = new Intl.DateTimeFormat(locale, {
         dateStyle: 'medium', timeStyle: 'short', timeZone,
         hour12: timeFormat === 'system' ? undefined : timeFormat === 'hour12',
     });
@@ -103,25 +108,28 @@ const RecapContent = ({ workspaceId, period, now, isDemo }: ContentProps) => {
     const [alerts] = AlertsInWorkspace.use({ workspaceId });
     const [played] = PlayedTimeInWorkspace.use({ workspaceId });
     const { preferences } = useAccessibility();
+    const text = useTranslation(recapText);
+    const locale = useLocale()?.formatLocale ?? 'en';
+    const context: RecapContext = { text, locale };
     const directoryStatus = readStatus(directory);
     const characters = directoryStatus ? [] : directory.data;
     const timelines = useTimelines(characters);
     const names = new Map(characters.map(character => [character.id.toString(), character.name]));
-    const nameOf = (id: Guid | null | undefined) => id ? names.get(id.toString()) ?? 'Unknown character' : 'Account';
+    const nameOf = (id: Guid | null | undefined) => id ? names.get(id.toString()) ?? text.common.unknownCharacter : text.common.account;
     const inPeriod = containsInstant(period, now);
-    const formatAt = formatInZone(period.timeZone, preferences.timeFormat);
+    const formatAt = formatInZone(locale, period.timeZone, preferences.timeFormat);
     const moments = timelines.moments.filter(({ moment }) => inPeriod(moment.occurredAt));
-    const journey = journeyBlocks(moments, formatAt).map(block => ({ ...block, status: directoryStatus ?? timelines.status }));
+    const journey = journeyBlocks(context, moments, formatAt).map(block => ({ ...block, status: directoryStatus ?? timelines.status }));
 
     const blocks: RecapBlock[] = [
-        { ...ledgerBlock(ledger.data), status: readStatus(ledger) },
-        { ...farmBlock(sessions.data, inPeriod, formatAt, nameOf), status: readStatus(sessions) },
+        { ...ledgerBlock(context, ledger.data), status: readStatus(ledger) },
+        { ...farmBlock(context, sessions.data, inPeriod, formatAt, nameOf), status: readStatus(sessions) },
         ...journey,
-        { ...goldBlock(characters, period, inPeriod, formatAt), status: directoryStatus },
-        { ...playedTimeBlock(played.data?.characters ?? [], period, inPeriod, formatAt), status: readStatus(played) },
-        { ...alertsBlock(alerts.data ?? [], inPeriod, formatAt), status: readStatus(alerts) },
-        { ...cooldownBlock(cooldowns.data, inPeriod, formatAt, nameOf), status: readStatus(cooldowns) },
-        { ...importsBlock(imports.data, inPeriod, formatAt), status: readStatus(imports) },
+        { ...goldBlock(context, characters, period, inPeriod, formatAt), status: directoryStatus },
+        { ...playedTimeBlock(context, played.data?.characters ?? [], period, inPeriod, formatAt), status: readStatus(played) },
+        { ...alertsBlock(context, alerts.data ?? [], inPeriod, formatAt), status: readStatus(alerts) },
+        { ...cooldownBlock(context, cooldowns.data, inPeriod, formatAt, nameOf), status: readStatus(cooldowns) },
+        { ...importsBlock(context, imports.data, inPeriod, formatAt), status: readStatus(imports) },
     ];
     return (
         <>
@@ -134,26 +142,27 @@ const RecapContent = ({ workspaceId, period, now, isDemo }: ContentProps) => {
 
 const RecapFilters = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: boolean }) => {
     const now = useNow();
+    const { page, period: periodText } = useTranslation(recapText);
     const [picked, setPicked] = useState('');
     const [timeZone, setTimeZone] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
     const zoneOk = isValidZone(timeZone);
     const today = zoneOk ? dateInZone(now, timeZone) : '';
-    const period = zoneOk ? recapPeriod(picked, today, timeZone) : undefined;
+    const period = zoneOk ? recapPeriod(periodText, picked, today, timeZone) : undefined;
     const invalidDate = zoneOk && !period;
     return (
         <>
-            <Typography>Look back at records already in Forever Atlas. Choose a date to see its Monday–Sunday ISO week. The default includes today and the previous six dates. Nothing after now is included.</Typography>
-            {isDemo && <Alert severity='info'>Demo workspace — not live game data.</Alert>}
+            <Typography>{page.intro}</Typography>
+            {isDemo && <Alert severity='info'>{page.demo}</Alert>}
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'flex-start' }}>
-                <TextField label='Date in ISO week' type='date' size='small' value={picked} onChange={event => setPicked(event.target.value)}
-                    error={invalidDate} helperText={invalidDate ? 'Choose a valid date no later than today.' : 'Leave blank for the last 7 days.'}
+                <TextField label={page.dateLabel} type='date' size='small' value={picked} onChange={event => setPicked(event.target.value)}
+                    error={invalidDate} helperText={invalidDate ? page.dateInvalid : page.dateHint}
                     slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: today } }} />
-                <TextField label='Time zone' size='small' value={timeZone} onChange={event => setTimeZone(event.target.value.trim())}
-                    error={!zoneOk} helperText={zoneOk ? 'For example, Europe/Paris.' : 'Enter a recognized time zone, such as UTC or America/New_York.'} />
-                {picked && <Button onClick={() => setPicked('')}>Use last 7 days</Button>}
+                <TextField label={page.timeZoneLabel} size='small' value={timeZone} onChange={event => setTimeZone(event.target.value.trim())}
+                    error={!zoneOk} helperText={zoneOk ? page.timeZoneHint : page.timeZoneInvalid} />
+                {picked && <Button onClick={() => setPicked('')}>{page.useLast7Days}</Button>}
             </Box>
             {period && <>
-                <Typography role='status'>{period.label} · {period.start} through {period.end} · {period.timeZone}</Typography>
+                <Typography role='status'>{fillTemplate(page.range, { label: period.label, start: period.start, end: period.end, timeZone: period.timeZone })}</Typography>
                 <RecapContent workspaceId={workspaceId} period={period} now={now} isDemo={isDemo} />
             </>}
         </>
@@ -162,11 +171,12 @@ const RecapFilters = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: bool
 
 export const RecapPage = () => {
     const { selected, isLoading, isFailed } = useSelectedWorkspace();
+    const { page } = useTranslation(recapText);
     return (
         <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Typography variant='h1' component='h1'>Recap</Typography>
+            <Typography variant='h1' component='h1'>{page.title}</Typography>
             {selected ? <RecapFilters key={selected.id.toString()} workspaceId={selected.id} isDemo={selected.isDemo} /> : (
-                <Typography color='text.secondary'>{isLoading ? 'Loading…' : isFailed ? 'Could not load workspaces.' : 'No workspace yet.'}</Typography>
+                <Typography color='text.secondary'>{isLoading ? page.loadingWorkspaces : isFailed ? page.workspacesFailed : page.noWorkspace}</Typography>
             )}
         </Box>
     );
