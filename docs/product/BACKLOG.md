@@ -381,6 +381,20 @@ Spec: [`docs/features/market-opportunities/MARKET_RESET_INTELLIGENCE.md`](../fea
 | B-464 | [P2, M] Addon and companion: capped advisory display and manual checklist through the existing export protocol, expiry and permission checks (MR31). | MR-M5 |
 | B-465 | [P2, L] Content, forecasting and learning: event relationships, raid-cycle features, calibrated sell-through/refill, chronological backtests, read-only MCP tools (MR25, MR33, MR34, MR40). | MR-M6 |
 
+## Addon landscape batch 8 (5 Dec 2026)
+
+Source: scout research of popular Classic/Forever addons (UnitScan Hardcore, Journalator, Hardcore, Hunter Pet Manager Forever Edition, Talented Classic). Popularity figures from search snapshots, unverified. Rejected: layer memory (no API since the 20 Nov hotfix), shared death feed (networked), combat-time tools (coexistence rule 4), Hardcore rule gating card (ADR 0250 keeps Atlas from stating rules). Crafting-order income parked until Forever is shown to expose crafting orders.
+
+| ID | Item | Milestone | Spec | Blocked by |
+| --- | --- | --- | --- | --- |
+| B-466 | [P2, S/M] Own-character transfer classifier: trades and mail between the player's own characters are tagged as transfers, so the ledger, restock estimates (B-372) and gold goals do not count them as sales, losses or consumption; the other party's name is dropped after matching against the roster. | M4 | §11.6 | B-412 |
+| B-467 | [P2, S] Ledger and farm-session CSV export with evidence age and range per row, locale-safe numbers. | M4 | §11.6 | B-017 |
+| B-468 | [P2, M] Instance run recap: one card per instance run (entry to exit) with duration, encounters seen out of combat, deaths, repair cost, gold and loot. | M7 | §11.13 | B-314, B-415, B-408 |
+| B-469 | [P2, M] Rare and elite sighting log: rare/elite NPCs seen out of combat (target/mouseover), last seen time and zone text per character; respawn windows only from the player's own kill observations; no third-party elite lists. | M7 | §11.12 | Forever API probe |
+| B-470 | [P3, S/M] Hunter pet roster per hunter alt: stable and active pet (family, level, loyalty/happiness when reported). | M7 | §11.12 | Forever API probe |
+| B-471 | [P3, S] Talent build compare across alts with "changed since" marker (extends B-413). | M7 | §11.12 | B-413 |
+| B-472 | [P3, S] Observed disenchant yield per item and enchanter alt (extends B-439). | M3 | §11.7 | B-439 |
+
 Non-negotiables carried from the spec: no automated buying/posting/cancelling, no price-floor defence or cornering features, no fabricated data, provider rights applied before persistence, all money math server-side in integer copper.
 
 ## Non-goals (§3, §22)
