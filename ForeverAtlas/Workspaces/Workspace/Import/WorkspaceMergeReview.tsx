@@ -53,6 +53,23 @@ const choiceKeys: Record<WorkspaceMergeChoice, 'skip' | 'import' | 'addNew' | 'k
     [WorkspaceMergeChoice.takeIncoming]: 'takeIncoming',
 };
 
+type Choices = Record<string, WorkspaceMergeChoice>;
+
+/** A section the preview does not let the player choose for: merged before, blocked, or over its limit. */
+const isLocked = (section: MergeSection) => section.alreadyMerged || section.blocked || section.overLimit;
+
+/** The choices a preview allows: a locked section, or a choice the section does not offer, is skip. */
+const effective = (preview: MergePreview, choices: Choices): Choices =>
+    Object.fromEntries(preview.sections.map(section => {
+        const choice = choices[section.section] ?? WorkspaceMergeChoice.skip;
+        return [section.section, !isLocked(section) && section.choices.includes(choice) ? choice : WorkspaceMergeChoice.skip];
+    }));
+
+const sameChoices = (one: Choices, other: Choices) => {
+    const codes = Object.keys(one);
+    return codes.length === Object.keys(other).length && codes.every(code => one[code] === other[code]);
+};
+
 export interface WorkspaceMergeReviewProps {
     workspace: { id: Guid; name: string };
     content: string;
@@ -67,11 +84,16 @@ export const WorkspaceMergeReview = ({ workspace, content, preview: first, onClo
     const format = useMessageFormat();
     const [command] = MergeWorkspaceExport.use();
     const [previewCommand] = PreviewWorkspaceMerge.use();
-    // The preview for the choices shown. It is asked for again when a choice changes, so what each section says it
-    // records is what the merge plans for exactly these choices.
-    const [preview, setPreview] = useState(first);
-    const [choices, setChoices] = useState<Record<string, WorkspaceMergeChoice>>(() =>
-        Object.fromEntries(first.sections.map(section => [section.section, section.suggested])));
+    // The last preview the server answered with, and the choices it is for. It is asked for again when a choice
+    // changes, so what each section says it records is what the merge plans for exactly these choices. Only this
+    // pair is ever merged.
+    const [accepted, setAccepted] = useState(() => ({
+        preview: first,
+        choices: effective(first, Object.fromEntries(first.sections.map(section => [section.section, section.suggested]))),
+    }));
+    const preview = accepted.preview;
+    // The choices shown. They differ from the accepted ones only while a preview for them is on its way.
+    const [choices, setChoices] = useState<Choices>(accepted.choices);
     const [refreshing, setRefreshing] = useState(false);
     const asked = useRef(0);
     const [busy, setBusy] = useState(false);
@@ -97,48 +119,50 @@ export const WorkspaceMergeReview = ({ workspace, content, preview: first, onClo
     );
 
     const choose = async (section: string, choice: WorkspaceMergeChoice) => {
-        const next = { ...choices, [section]: choice };
+        // One preview at a time: the selectors are disabled while one is on its way.
+        if (busy || refreshing) return;
+        const next = { ...accepted.choices, [section]: choice };
         const request = ++asked.current;
         setChoices(next);
         setRefreshing(true);
         setError(undefined);
+        let compared: MergePreview | undefined;
+        let failure = merging.refused;
         try {
             previewCommand.workspaceId = workspace.id;
             previewCommand.content = content;
             previewCommand.choices = Object.entries(next).map(([code, chosen]) => ({ section: code, choice: chosen }));
             const outcome = await previewCommand.execute();
-            if (!mounted.current || request !== asked.current) return;
-            if (!outcome.isSuccess || !outcome.response) {
-                // The preview shown still describes the earlier choices, so those stand.
-                setChoices(choices);
-                setError(serverMessage(outcome, merging.refused));
-                return;
-            }
-            const compared = outcome.response as unknown as MergePreview;
-            setPreview(compared);
-            // A choice the section no longer offers (it is over its limit) falls back to skip.
-            setChoices(current => Object.fromEntries(compared.sections.map(entry =>
-                [entry.section, entry.choices.includes(current[entry.section]) ? current[entry.section] : WorkspaceMergeChoice.skip])));
+            if (outcome.isSuccess && outcome.response) compared = outcome.response as unknown as MergePreview;
+            else failure = serverMessage(outcome, failure);
         } catch {
-            if (mounted.current && request === asked.current) {
-                setChoices(choices);
-                setError(merging.refused);
-            }
-        } finally {
-            if (mounted.current && request === asked.current) setRefreshing(false);
+            compared = undefined;
         }
+        if (!mounted.current || request !== asked.current) return;
+        if (compared) {
+            // A section the new preview locks is reset to skip, in what is shown and in what is merged.
+            const allowed = effective(compared, next);
+            setAccepted({ preview: compared, choices: allowed });
+            setChoices(allowed);
+        } else {
+            // The accepted preview still describes the accepted choices, so those are shown again.
+            setChoices(accepted.choices);
+            setError(failure);
+        }
+        setRefreshing(false);
     };
 
     const confirm = async () => {
-        if (busy || refreshing) return;
+        if (busy || refreshing || !sameChoices(choices, accepted.choices)) return;
         setBusy(true);
         setError(undefined);
         try {
             command.workspaceId = workspace.id;
             command.content = content;
-            command.choices = preview.sections
-                .filter(section => choices[section.section] !== WorkspaceMergeChoice.skip)
-                .map(section => ({ section: section.section, choice: choices[section.section] }));
+            // Only what the accepted preview describes is merged.
+            command.choices = Object.entries(accepted.choices)
+                .filter(([, choice]) => choice !== WorkspaceMergeChoice.skip)
+                .map(([section, choice]) => ({ section, choice }));
             const outcome = await command.execute();
             if (!mounted.current) return;
             if (!outcome.isSuccess || !outcome.response) {
@@ -176,8 +200,8 @@ export const WorkspaceMergeReview = ({ workspace, content, preview: first, onClo
 
     const title = format.fill(merging.previewTitle, { name: workspace.name });
     // Counts for choices that are still being previewed are not shown as settled, and the merge waits for them.
-    const anything = preview.sections.some(section => choices[section.section] !== WorkspaceMergeChoice.skip && section.writes > 0);
-    const ready = !refreshing && !preview.refusal;
+    const anything = preview.sections.some(section => accepted.choices[section.section] !== WorkspaceMergeChoice.skip && section.writes > 0);
+    const ready = !refreshing && !preview.refusal && sameChoices(choices, accepted.choices);
 
     return (
         <Stack spacing={1.5} alignItems='flex-start' component='section' aria-label={title}>
@@ -210,7 +234,7 @@ export const WorkspaceMergeReview = ({ workspace, content, preview: first, onClo
                                     labelId={`merge-choice-${section.section}`}
                                     label={merging.choiceLabel}
                                     value={choice}
-                                    disabled={busy || section.overLimit}
+                                    disabled={busy || refreshing || section.overLimit}
                                     onChange={event => { void choose(section.section, Number(event.target.value) as WorkspaceMergeChoice); }}
                                 >
                                     {section.choices.map(option => (
