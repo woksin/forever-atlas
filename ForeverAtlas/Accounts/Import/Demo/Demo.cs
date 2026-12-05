@@ -1,3 +1,4 @@
+using ForeverAtlas.Content.Fixture.Loading;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Notifications.Delivery.Preferences;
 using ForeverAtlas.Workspaces;
@@ -9,9 +10,10 @@ namespace ForeverAtlas.Accounts.Import.Demo;
 [Command]
 public record LoadDemoWorkspace
 {
-    public (WorkspaceId, IEnumerable<EventForEventSourceId>) Handle([GeneratedValue] WorkspaceId id, TimeProvider clock)
+    public async Task<(WorkspaceId, IEnumerable<EventForEventSourceId>)> Handle([GeneratedValue] WorkspaceId id, TimeProvider clock, IReadModels readModels)
     {
         var now = clock.GetUtcNow();
+        var content = await LoadContentFixture.MissingSeeds(readModels, now);
         var export = DemoAccountFixture.Build(now, includeWorkspaceSamples: true);
         var items = (export.Items ?? []).Select(item => (Id: ItemInfoId.For(id, item.ItemId), Item: item)).ToArray();
         return (id, [new(id, new WorkspaceCreated("Demo workspace", true)), .. ImportTranslation.Translate(id, export, isDemo: true),
@@ -23,6 +25,7 @@ public record LoadDemoWorkspace
             .. DemoEconomy.Events(id, export),
             .. DemoMarket.Events(id, now),
             .. DemoWorkshop.Events(id),
-            new(id, new NotificationDeliveryPreferencesSet(true, 22 * 60, 7 * 60, 0b0111110, true))]);
+            new(id, new NotificationDeliveryPreferencesSet(true, 22 * 60, 7 * 60, 0b0111110, true)),
+            .. content.Events]);
     }
 }
