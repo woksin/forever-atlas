@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using ForeverAtlas.Diagnostics.Logging;
 
 namespace ForeverAtlas.Security.Pairing;
 
@@ -72,7 +73,7 @@ public sealed class DevicePairing
         try { connection.Cancel(); }
         catch (AggregateException)
         {
-            _logger.LogWarning("A request abort callback failed after LAN access was restricted.");
+            ReviewedDiagnostic.Log(_logger, LogLevel.Warning, "A request abort callback failed after LAN access was restricted.");
         }
     }
 
@@ -82,9 +83,9 @@ public sealed class DevicePairing
 
         _restrictionWriteFailed = true;
         if (_file?.Discard() == true)
-            _logger.LogError("Could not save the LAN access restriction. Access is restricted in memory; the old registry was discarded.");
+            ReviewedDiagnostic.Log(_logger, LogLevel.Error, "Could not save the LAN access restriction. Access is restricted in memory; the old registry was discarded.");
         else
-            _logger.LogCritical("Could not save the LAN access restriction or discard the old registry. Access is restricted in memory only. Remove the stale registry or LAN configuration before restarting.");
+            ReviewedDiagnostic.Log(_logger, LogLevel.Critical, "Could not save the LAN access restriction or discard the old registry. Access is restricted in memory only. Remove the stale registry or LAN configuration before restarting.");
         return false;
     }
 

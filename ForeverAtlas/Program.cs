@@ -12,12 +12,16 @@ using ForeverAtlas.Diagnostics.Crashes;
 using ForeverAtlas.Diagnostics.Crashes.Capture;
 using ForeverAtlas.Diagnostics.Bundle.Download;
 using ForeverAtlas.Diagnostics.Bundle.Logging;
+using ForeverAtlas.Diagnostics.Logging;
 using ForeverAtlas.Security;
 using ForeverAtlas.Security.Pairing;
 using ForeverAtlas.Settings.Addons;
 using ForeverAtlas.Workspaces.Workspace.Import;
 using ForeverAtlas.Workspaces.PlayersMet;
+using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
+using OpenTelemetry.Trace;
 
 const string defaultLocalUrl = "http://localhost:5000";
 var builder = WebApplication.CreateBuilder(args);
@@ -54,6 +58,14 @@ builder.AddCratis(
 // Keep route skipping paired with CratisProxiesSegmentsToSkip in the project file.
 builder.Services.PostConfigure<ArcOptions>(o => o.GeneratedApis.SegmentsToSkipForRoute = "ForeverAtlas".Split('.').Length);
 
+// Do not log HTTP header names, values, paths, queries or bodies, even if HTTP logging middleware is added.
+builder.Services.AddHttpLogging(options => options.LoggingFields = HttpLoggingFields.None);
+// Activities bypass ILogger and can contain raw request/Chronicle attributes. Do not sample or export them.
+builder.Services.AddOpenTelemetry().WithTracing(tracing => tracing.SetSampler(new AlwaysOffSampler()));
+builder.Services.Replace(ServiceDescriptor.Singleton<ILoggerFactory>(services => new RedactingLoggerFactory(new LoggerFactory(
+    services.GetServices<ILoggerProvider>(), services.GetRequiredService<IOptionsMonitor<LoggerFilterOptions>>(),
+    services.GetRequiredService<IOptions<LoggerFactoryOptions>>()))));
+
 builder.Services.AddControllers();
 builder.Services.AddMvc();
 builder.Services.AddEndpointsApiExplorer();
@@ -62,7 +74,7 @@ builder.Services.AddSwaggerGen(options => options.AddConcepts());
 var app = builder.Build();
 if (lanAccess is { } configuredLan && configuredLan.SharesLoopbackPort(builder.Configuration, defaultLocalUrl))
 {
-    app.Logger.LogCritical("The loopback listener uses LAN port {Port}. Configure distinct ports for loopback and LAN access.", configuredLan.Port);
+    ReviewedDiagnostic.Log(app.Logger, LogLevel.Critical, $"The loopback listener uses LAN port {configuredLan.Port}. Configure distinct ports for loopback and LAN access.");
     throw new InvalidOperationException("The loopback and LAN listeners must use distinct ports.");
 }
 

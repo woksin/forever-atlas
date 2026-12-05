@@ -45,7 +45,7 @@ internal sealed class GeneratedCaches(ConnectorSettings settings, string cursorP
         foreach (var (name, input) in _enabled)
         {
             if (canRefresh) await TryWrite(name, input, cancellationToken);
-            else Console.Error.WriteLine($"Cache {name} not refreshed: the paired non-demo workspace could not be confirmed.");
+            else ConnectorLog.Error($"Cache {name} not refreshed: the paired non-demo workspace could not be confirmed.");
         }
         _sinceRefresh.Restart();
     }
@@ -61,7 +61,7 @@ internal sealed class GeneratedCaches(ConnectorSettings settings, string cursorP
         try { await Write(name, input, cancellationToken); }
         catch (Exception error) when (!cancellationToken.IsCancellationRequested && Errors.IsExpected(error))
         {
-            Console.Error.WriteLine($"Cache {name} not refreshed: check its export, scope and addon settings.");
+            ConnectorLog.Error($"Cache {name} not refreshed: check its export, scope and addon settings.");
         }
     }
 

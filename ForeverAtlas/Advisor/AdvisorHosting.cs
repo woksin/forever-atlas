@@ -6,6 +6,7 @@ using ForeverAtlas.Advisor.Mcp.Proposals.Inbox;
 using ForeverAtlas.Advisor.Providers.Configuration;
 using ForeverAtlas.Advisor.Tools.Catalog;
 using ForeverAtlas.Advisor.Tools.WorkspaceReads;
+using ForeverAtlas.Diagnostics.Logging;
 using Microsoft.AspNetCore.DataProtection;
 using ModelContextProtocol.AspNetCore;
 
@@ -48,7 +49,7 @@ internal static class AdvisorHosting
         var mcpConfiguration = app.Configuration.GetSection("Advisor:Mcp");
         var mcpGrant = McpGrant.Read(mcpConfiguration, clock);
         if (mcpGrant is null && mcpConfiguration.Exists())
-            app.Logger.LogWarning("MCP grant configuration was rejected. The MCP endpoint is disabled.");
+            ReviewedDiagnostic.Log(app.Logger, LogLevel.Warning, "MCP grant configuration was rejected. The MCP endpoint is disabled.");
 
         var boundary = new AdvisorBoundary(mcpGrant, clock);
         app.Lifetime.ApplicationStopped.Register(boundary.Dispose);
