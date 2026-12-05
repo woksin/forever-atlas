@@ -126,10 +126,11 @@ The talent observer uses the Classic tab and talent APIs on login or supported t
 
 | Optional root field | Meaning |
 | --- | --- |
-| `capabilities` | Boolean flags for detected client entry points (`identity`, `playerGUID`, `region`, `clientBuild`, `secretValues`, `containers`, `bank`, `equipment`, `money`, `currencies`, `mail`, `auctionInvoices`, `auctions`, `professions`, `recipes`, `recipeCooldowns`, `reputation`, `lockouts`, `quests`, `questHistory`, `mounts`, `stats`, `talents`, `items`). An available API may still return no data or a secret value. Flags reflect the current client's API checks, not the provenance of every historical character. |
+| `capabilities` | Boolean flags for detected client entry points (`identity`, `playerGUID`, `region`, `clientBuild`, `secretValues`, `containers`, `bank`, `equipment`, `money`, `currencies`, `mail`, `auctionInvoices`, `auctions`, `professions`, `recipes`, `recipeCooldowns`, `reputation`, `lockouts`, `quests`, `questHistory`, `mounts`, `stats`, `talents`, `items`, `lootLog`). An available API may still return no data or a secret value. Flags reflect the current client's API checks, not the provenance of every historical character. |
 | `journalSequence` / `journal` | Increasing device-local sequence and up to 120 recent records `{ sequence, kind, category, at, characterKey? }`. Journal kinds are `character`, `observation`, `session-running`, `session-paused`, and `session-ended`. Journal rows are markers, not replayable game events. If consumed, use device ID plus sequence as the record identity. |
 | `sessions` / `activeSession` | Up to 30 ended sessions and at most one active or paused session. Rows contain `{ id, characterKey, startedAt, endedAt?, elapsedSeconds, runningSince?, rawCopper?, manualCostCopper?, note?, loot, lootObserved?, lootTruncated?, lootGap?, moneyGap? }`. `loot` is capped at 64 item rows `{ itemId, quantity }`; gains come from comparable full bag snapshots and may include transfers and purchases. `rawCopper` is signed observed net purse movement, not loot income or profit. Explicit costs are separate, not automatically subtracted. Local notes are user-entered, at most 180 plain bytes. Offline and paused intervals are excluded. |
 | `items` | Account-wide optional item details: `{ version = 3, byId = { [itemId] = observation }, suffixStatsSkipped? }`. Readers also accept version 2. See below. |
+| `lootLog` | Optional account-wide loot-window ring, `{ version = 1, windows = { [position] = window }, first, nextIndex, rows }`. See below. |
 | `settings` / `guide` | Local collection, frame and tooltip preferences; manual checklist state for at most one plan. These are not importable observations. |
 
 New Atlas data is bounded before export (200 character keys and a conservative 12 MiB section estimate beneath the parser's limits, plus the capped lists above). A cap may leave an earlier snapshot in place; it is not confirmation of fresh data. Pre-existing v1 data is not silently discarded to make room. This additive extension requires no destructive migration. Before upgrading or resetting, back up the existing files with the client closed if you want recovery. An explicitly confirmed local reset starts a new device/account generation and cannot erase imported or backed-up copies.
@@ -164,7 +165,7 @@ items = { version = 3, suffixStatsSkipped = 2, byId = {
 
 When available, `GetItemStats` supplies a `stats` map with up to 32 exact client tokens (1–64 ASCII letters, digits or underscores) and finite numeric values from −1,000,000 to 1,000,000. Optional `armor` is a nonnegative integer (up to 1,000,000) copied when an armor token is available; that token is still present in `stats`. An absent or empty client result is not a known zero score. These are base stats for the observed suffix-free item, read with its base item link rather than counting enchants or gems. Random suffixes change the stats for the link, so they are never used to collect per-ID stats. `suffixStatsSkipped` is an optional cumulative count (capped at 2,147,483,647) of sampled rows with known nonzero suffixes, not distinct items; it stays in the export as a collection diagnostic. Unknown suffix status does not increment it. The app requires `suffixFree = true` on a holding or equipped row before applying the catalog's base stats; older rows or other sources without this evidence stay unscored.
 
-The addon only requests IDs from its own exported bags, bank, equipment, mail, auction listings/invoices and recipe outputs; only bags, bank and equipment currently provide suffix evidence for stats. A cache miss waits for `GET_ITEM_INFO_RECEIVED` (up to 128 pending IDs, 30 seconds, and two event-driven retries after the initial lookup). Known rows refresh daily for currently observed IDs; a new suffix-free observation can fill missing stats sooner. New observations displace the oldest when the section is full. Collection can be disabled without discarding retained observations. API shape and cache behavior still require verification in the live Forever client.
+The addon only requests IDs from its own exported bags, bank, equipment, mail, auction listings/invoices, recipe outputs and personal loot observations; only bags, bank and equipment currently provide suffix evidence for stats. A cache miss waits for `GET_ITEM_INFO_RECEIVED` (up to 128 pending IDs, 30 seconds, and two event-driven retries after the initial lookup). Known rows refresh daily for currently observed IDs; a new suffix-free observation can fill missing stats sooner. New observations displace the oldest when the section is full. Collection can be disabled without discarding retained observations. API shape and cache behavior still require verification in the live Forever client.
 
 The app normalizes these rows into optional canonical `AccountExport.items`. Each workspace retains the latest observation per item ID. Older or equal timestamps and repeat imports do not replace it; omitted rows do not remove retained observations. Item names and quality are display metadata, not market prices, recipe knowledge, or evidence that an item is still held.
 
@@ -180,3 +181,24 @@ The app normalizes these rows into optional canonical `AccountExport.items`. Eac
 | `libraryBooks` | `rows`: 1–128 distinct completed `questId` records for independently corroborated library book quests. Empty or unavailable reads are not exported. |
 
 The addon reads only on clients exposing the verified Legacy feature marker. Turning off **Forever progression** stops capture without erasing prior readings. This does not change root schema `1` or the existing quest section. Unsupported section versions fail preview. See [ADR 0109](../decisions/0109-forever-progression-observers.md) for verified sources, caveats and the blocked quest classification.
+
+## Personal loot log (section version 1)
+
+The root `schema` stays `1`. Older exports without `lootLog` or exports with an unsupported loot-log version add no loot observations. The addon settings category **Personal loot log** is on by default; disabling it stops new captures and retains earlier ones.
+
+```lua
+lootLog = { version = 1, first = 0, nextIndex = 1, rows = 3, windows = {
+  [1] = { recordId = "fa-loot-opaque-0", observedAt = 1764849300, mapId = 1429, isRateSample = true, sources = {
+    { sourceType = "Creature", sourceId = 6, sourceName = "Kobold Vermin", items = {
+      { itemId = 2589, quantity = 2 },
+    } },
+  } },
+} }
+```
+
+- A window has a stable opaque `recordId`, `observedAt` in UTC Unix seconds, an optional positive `mapId` from the player's current map, and `sources`. `isRateSample` is true when the slots were readable and attributable; this says nothing about windows the client did not expose.
+- Source rows group the window's slots by GUID type and entry ID. `Creature` and `GameObject` have a positive `sourceId`; `Item` has no entry ID. Unattributed items have no type, ID or name. The optional `sourceName` is the current target's name only when its GUID matched that source. No raw source GUIDs or item links are exported.
+- Each item row has a positive `itemId` and `quantity`. A source with known money or currency slots and no item slots has `items = {}`; coin and currency amounts are not retained. Empty windows with no attributable slots are not logged.
+- The ring budgets 2,000 rows total and at most 128 per window, counting each window, source and item row. Old windows are evicted whole. `first`, `nextIndex`, `rows` and numeric window positions are addon bookkeeping, not import identities. The companion uses `recordId`, not table order, and normalizes to optional `AccountExport.lootLog` with a version and window array (timestamps become UTC date-times).
+
+Import `ForeverAtlas.lua` through Settings. Confirmed records remain in the selected workspace with their first import provenance; later ring snapshots do not duplicate or erase them. Check **Farming → Loot log** to browse captured windows or inspect an item. These are personal loot-window samples, not observed pickups, all kills/opens, or game drop rates. See [ADR 0113](../decisions/0113-personal-loot-observations.md).

@@ -3,7 +3,7 @@ local version, maximumRows, maximumPending, maximumStats = 3, 512, 128, 32
 local requestLifetime, maximumAttempts, refreshInterval = 30, 3, 86400
 local pending, catalog, database, rowCount = {}, nil, nil, 0
 local nextStatAttempt = setmetatable({}, { __mode = "k" })
-local locations = { bags = "items", bank = "items", mail = "items", auctionMail = "records", equipment = "slots", auctions = "listings" }
+local locations = { bags = "items", bank = "items", mail = "items", auctionMail = "records", equipment = "slots", auctions = "listings", lootLog = "items" }
 
 local function itemApi()
     return ns.Api(C_Item, "GetItemInfo", GetItemInfo)

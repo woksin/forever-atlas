@@ -6,6 +6,7 @@ import { Alert, Box, Chip, MenuItem, Paper, Tab, Table, TableBody, TableCell, Ta
 import { Guid } from '@cratis/fundamentals';
 import { InventoryForWorkspace, InventoryOverview } from './Holdings/Search/Search';
 import { ItemLabel, type ItemNames, useItemNames } from './ItemCatalog/Listing/ItemLabel';
+import { WhereToGetIt } from '../Farming/LootLog/Listing/WhereToGetIt';
 import { useAccountRevision } from './Holdings/useAccountRevision';
 import { DirectTransferPlanner } from './Transfers/Plan/DirectTransferPlanner';
 import { AvailabilityPolicyEditor } from './Availability/Policy/AvailabilityPolicyEditor';
@@ -212,6 +213,7 @@ const ItemDetail = ({ workspaceId, itemId, names, rows, total, recipients, revis
                     {total.isLowerBound ? ' Some bags or banks are unknown or partial, so more may exist.' : ''}
                 </Typography>
             )}
+            <WhereToGetIt key={`sources:${itemId}`} workspaceId={workspaceId} itemId={itemId} />
             <ReserveEditor key={itemId} workspaceId={workspaceId} itemId={itemId} quantity={total?.reserveQuantity ?? 0} earmark={total?.earmark ?? ''} />
             <DirectTransferPlanner key={`transfer:${itemId}`} workspaceId={workspaceId} itemId={itemId} recipients={recipients} revision={revision} />
             <Typography variant='caption' color='text.secondary'>Market depth is not shown. Workshop production plans also respect this reserve.</Typography>

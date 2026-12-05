@@ -73,6 +73,7 @@ ns.collectionOrder = {
     { "reputation", "Reputation" }, { "lockouts", "Instance lockouts" }, { "instanceEntries", "Instance entries" }, { "auctions", "Own auction listings" },
     { "items", "Item details for observed item IDs" },
     { "foreverProgression", "Forever progression" },
+    { "lootLog", "Personal loot log" },
     { "mounts", "Collected mount journal IDs" }, { "clientBuild", "Client build and realm" }, { "sessions", "Manual farm sessions" },
 }
 ns.tooltipOrder = {

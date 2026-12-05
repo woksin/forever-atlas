@@ -6,8 +6,11 @@ import { FarmSessionSource } from '../../FarmSessionSource';
 import { formatInstant, formatOptionalCopper } from '../../money';
 import { ItemLabel, type ItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import type { AddonFarmSessionPreview, AddonFarmSessionPreviewRow } from '../PreviewingAddon/PreviewingAddon';
+import type { Guid } from '@cratis/fundamentals';
+import { WhereToGetIt } from '../../LootLog/Listing/WhereToGetIt';
 
 type ReviewProps = {
+    workspaceId: Guid;
     fileName: string;
     preview: AddonFarmSessionPreview;
     names?: ItemNames;
@@ -17,7 +20,7 @@ type ReviewProps = {
     onImport: (row: AddonFarmSessionPreviewRow) => void;
 };
 
-export const AddonSessionReview = ({ fileName, preview, journalSessionIds, acceptedIds, busy, onImport, names }: ReviewProps) => (
+export const AddonSessionReview = ({ fileName, preview, journalSessionIds, acceptedIds, busy, onImport, names, workspaceId }: ReviewProps) => (
     <>
         <Typography variant='subtitle1'>Preview: {fileName}</Typography>
         {preview.warnings.length > 0 && (
@@ -36,6 +39,7 @@ export const AddonSessionReview = ({ fileName, preview, journalSessionIds, accep
                             key={id}
                             row={row}
                             names={names}
+                            workspaceId={workspaceId}
                             imported={row.alreadyImported || journalSessionIds.has(id)}
                             awaitingJournal={acceptedIds.has(id)}
                             busy={busy}
@@ -49,6 +53,7 @@ export const AddonSessionReview = ({ fileName, preview, journalSessionIds, accep
 );
 
 type RowProps = {
+    workspaceId: Guid;
     row: AddonFarmSessionPreviewRow;
     names?: ItemNames;
     imported: boolean;
@@ -84,7 +89,10 @@ const SessionRow = (props: RowProps) => {
                     <Typography variant='body2'>Observed bag gains (unpriced)</Typography>
                     <Box component='ul' sx={{ m: 0, pl: 3 }}>
                         {report.loot.map(line => (
-                            <Typography component='li' key={line.itemId} variant='body2'><ItemLabel itemId={line.itemId} names={props.names} /> × {line.quantity.toLocaleString()}</Typography>
+                            <Box component='li' key={line.itemId}>
+                                <Typography variant='body2'><ItemLabel itemId={line.itemId} names={props.names} /> × {line.quantity.toLocaleString()}</Typography>
+                                <WhereToGetIt workspaceId={props.workspaceId} itemId={line.itemId} />
+                            </Box>
                         ))}
                     </Box>
                 </>

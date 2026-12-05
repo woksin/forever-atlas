@@ -7,6 +7,7 @@ import { Guid } from '@cratis/fundamentals';
 import { isItemIdLabel, ItemLabel, itemName, type ItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { completenessLabel, formatRelative } from '../../../Design/format';
 import { useCommandRunner } from '../../../Farming/useCommandRunner';
+import { WhereToGetIt } from '../../../Farming/LootLog/Listing/WhereToGetIt';
 import { toPlainText } from '../../../Workshop/Production/Plan/shoppingListFormats';
 import { SetRaidPrepManualItem } from '../Checking/Checking';
 import { RaidPrepChecklist, RaidPrepHolding, RaidPrepItemReadiness } from './Readiness';
@@ -26,7 +27,7 @@ const itemStatus = (item: RaidPrepItemReadiness): string => {
     return 'Not confirmed — refresh incomplete or stale observations';
 };
 
-const ChecklistItem = ({ item, now, names }: { item: RaidPrepItemReadiness; now: Date; names?: ItemNames }) => (
+const ChecklistItem = ({ workspaceId, item, now, names }: { workspaceId: Guid; item: RaidPrepItemReadiness; now: Date; names?: ItemNames }) => (
     <Box component='li' sx={{ mb: 1 }}>
         <Typography fontWeight={600}><ItemLabel itemId={item.itemId} fallback={item.itemName} names={isItemIdLabel(item.itemId, item.itemName) ? names : undefined} /> (#{item.itemId}) · {itemStatus(item)}</Typography>
         <Typography variant='body2'>Required: {item.requiredQuantity} · Observed in last snapshots: {item.observedQuantity ?? 'Unknown'} · Confirmed in fresh bags or bank: {item.freshUsableQuantity > 0 ? item.freshUsableQuantity : 'None confirmed'}</Typography>
@@ -37,6 +38,7 @@ const ChecklistItem = ({ item, now, names }: { item: RaidPrepItemReadiness; now:
                 </Typography>
             ))}
         </Box>
+        {item.missingQuantity != null && item.missingQuantity > 0 && <WhereToGetIt workspaceId={workspaceId} itemId={item.itemId} />}
     </Box>
 );
 
@@ -83,7 +85,7 @@ export const RaidPrepChecklistView = ({ workspaceId, checklist, character, raid,
                 <Typography component='h3' variant='h3' id={titleId}>{character} · {assignment.templateName}</Typography>
                 <Typography variant='body2'>{readyCount}/{totalCount} ready{assignment.role ? ` · Role: ${assignment.role}` : ''}{raid ? ` · ${raid}` : ' · No linked raid plan'}</Typography>
                 {items.length > 0 && <Box component='ul' sx={{ pl: 2.5, m: 0 }}>
-                    {items.map(item => <ChecklistItem item={item} key={item.itemId} now={now} names={names} />)}
+                    {items.map(item => <ChecklistItem workspaceId={workspaceId} item={item} key={item.itemId} now={now} names={names} />)}
                 </Box>}
                 {manualChecks.length > 0 && (
                     <Box component='fieldset' sx={{ m: 0, p: 1.5, border: 1, borderColor: 'divider', borderRadius: 1, minWidth: 0 }}>

@@ -31,7 +31,7 @@ const statusAlerts: Record<string, { severity: 'success' | 'info' | 'error'; tex
     'blocked': { severity: 'error', text: 'This cannot be produced as asked.' },
 };
 
-const PlanResult = ({ plan }: { plan: ProductionPlan }) => {
+const PlanResult = ({ plan, workspaceId }: { plan: ProductionPlan; workspaceId: Guid }) => {
     const status = statusAlerts[plan.status] ?? statusAlerts.blocked;
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
@@ -113,7 +113,7 @@ const PlanResult = ({ plan }: { plan: ProductionPlan }) => {
                     </Table>
                 </TableContainer>
             )}
-            {plan.shopping.length > 0 && <ShoppingListExport lines={plan.shopping} />}
+            {plan.shopping.length > 0 && <ShoppingListExport lines={plan.shopping} workspaceId={workspaceId} />}
             <Typography variant='caption' color='text.secondary'>A plan to follow by hand. Nothing is bought, mailed or crafted by Forever Atlas.</Typography>
             <NoteList title='Assumptions' notes={plan.assumptions} />
         </Box>
@@ -128,7 +128,7 @@ const PlanQuery = ({ request, revision }: { request: PreviewProductionPlanParame
     return (
         <QueryState {...result} isEmpty={result.hasData && !preview} emptyMessage='No plan could be computed for this workspace.'>
             {preview && <>
-                <PlanResult plan={preview.snapshot.plan} />
+                <PlanResult plan={preview.snapshot.plan} workspaceId={request.workspaceId} />
                 {output?.outputItemId != null && output.outputQuantity != null && (
                     <OutputVendorFloor workspaceId={request.workspaceId} itemId={output.outputItemId} quantity={output.outputQuantity} />
                 )}

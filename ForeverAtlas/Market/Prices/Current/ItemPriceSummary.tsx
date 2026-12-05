@@ -10,6 +10,7 @@ import type { Guid } from '@cratis/fundamentals';
 import { isItemIdLabel, ItemLabel, useItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { ConfidenceChip, FixtureChip, FreshnessChip } from '../../MarketChips';
 import { WatchedItem } from '../../WatchedItem';
+import { WhereToGetIt } from '../../../Farming/LootLog/Listing/WhereToGetIt';
 import { categoryLabel, formatDateTime, formatPercent, formatPrice, formatQuantity } from '../../marketFormat';
 
 export interface ItemPriceSummaryProps {
@@ -66,6 +67,7 @@ export const ItemPriceSummary = ({ marketKey, itemId, watched, actions, children
                     <Typography variant='caption' color='text.secondary'>
                         A dash means the value is unknown: the source did not report it or too little was observed. Listed prices are asks, not completed sales.
                     </Typography>
+                    {itemWorkspaceId && <WhereToGetIt key={itemId} workspaceId={itemWorkspaceId} itemId={itemId} />}
                     {children?.(price.observedAt, price)}
                 </Box>
             )}

@@ -6,7 +6,7 @@ namespace ForeverAtlas.Workspaces.Workspace;
 
 // This workspace-scoped index makes deletion and imports contend on the same decision source.
 [ReadModel]
-public record WorkspaceContents(WorkspaceId Id, bool IsDeleted, Guid[] CharacterIds, Guid[] BatchIds, bool IsDemo = false, Guid[]? ProductionPlanIds = null, WorkspaceItemInfoEntry[]? ItemInfo = null)
+public record WorkspaceContents(WorkspaceId Id, bool IsDeleted, Guid[] CharacterIds, Guid[] BatchIds, bool IsDemo = false, Guid[]? ProductionPlanIds = null, WorkspaceItemInfoEntry[]? ItemInfo = null, Guid[]? LootWindowIds = null)
 {
     public static WorkspaceContents Reduce(WorkspaceCreated created, WorkspaceContents? current, EventContext context) =>
         current ?? new(new(Guid.Parse(context.EventSourceId.Value)), false, [], [], created.IsDemo);
@@ -36,8 +36,11 @@ public record WorkspaceContents(WorkspaceId Id, bool IsDeleted, Guid[] Character
         };
     }
 
+    public static WorkspaceContents? Reduce(WorkspaceLootWindowsIndexed indexed, WorkspaceContents? current) =>
+        current is { IsDeleted: false } ? current with { LootWindowIds = [.. (current.LootWindowIds ?? []).Union(indexed.Ids)] } : current;
+
     public static WorkspaceContents? Reduce(WorkspaceDeleted deleted, WorkspaceContents? current) =>
-        current is null ? null : current with { IsDeleted = true, CharacterIds = [], BatchIds = [], ProductionPlanIds = [], ItemInfo = [] };
+        current is null ? null : current with { IsDeleted = true, CharacterIds = [], BatchIds = [], ProductionPlanIds = [], ItemInfo = [], LootWindowIds = [] };
 }
 
 [EventType("workspace-import-indexed")]
@@ -55,3 +58,6 @@ public record WorkspaceProductionPlanIndexed(Guid PlanId);
 public record WorkspaceItemInfoIndexed(WorkspaceItemInfoEntry[] Items);
 
 public record WorkspaceItemInfoEntry(Guid Id, DateTimeOffset ObservedAt);
+
+[EventType("workspace-loot-windows-indexed")]
+public record WorkspaceLootWindowsIndexed(Guid[] Ids);

@@ -36,7 +36,7 @@ const PlanDetail = ({ saved, workspaceId }: { saved: SavedPlan; workspaceId: Gui
             </Panel>
             {outputItemId != null && outputQuantity != null && <OutputVendorFloor workspaceId={workspaceId} itemId={outputItemId} quantity={outputQuantity} />}
             <PlanChecklist key={String(saved.revision)} saved={saved} />
-            {plan.shopping.length > 0 && <Panel title='Saved shopping list'><ShoppingListExport lines={plan.shopping} saved /></Panel>}
+            {plan.shopping.length > 0 && <Panel title='Saved shopping list'><ShoppingListExport lines={plan.shopping} workspaceId={saved.workspaceId} saved /></Panel>}
             {!saved.isArchived && <RecomputePlanPanel key={String(saved.revision)} saved={saved} />}
             <NoteList title='Assumptions in the snapshot' notes={plan.assumptions} />
         </>

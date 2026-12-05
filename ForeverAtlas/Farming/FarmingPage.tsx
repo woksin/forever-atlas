@@ -1,7 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { Alert, Box, Typography } from '@mui/material';
+import { Alert, Box, Button, Typography } from '@mui/material';
+import { Link } from 'react-router-dom';
 import { Guid } from '@cratis/fundamentals';
 import { useItemNames } from '../Inventory/ItemCatalog/Listing/ItemLabel';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
@@ -65,6 +66,7 @@ export const FarmingPage = () => {
     return (
         <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Typography variant='h1' component='h1'>Farming</Typography>
+            {selected && <Box><Button component={Link} variant='outlined' to={`/farming/loot-log?workspace=${selected.id}`}>Loot log</Button></Box>}
             {selected
                 ? <FarmingLab key={selected.id.toString()} workspaceId={selected.id.toString()} isDemo={selected.isDemo} />
                 : <Typography color='text.secondary'>{isLoading ? 'Loading…' : 'No workspace yet.'}</Typography>}

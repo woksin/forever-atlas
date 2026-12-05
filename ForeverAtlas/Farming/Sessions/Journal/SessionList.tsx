@@ -8,6 +8,7 @@ import type { LootVendorMinimum, SessionVendorFloor } from '../../Pricing/Vendor
 import { LootVendorMinimumNote } from '../../Pricing/VendorFloors/LootVendorMinimumNote';
 import { ItemLabel, type ItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { FarmSessionState } from '../FarmSessionState';
+import { WhereToGetIt } from '../../LootLog/Listing/WhereToGetIt';
 import { FarmSessionSource } from '../../FarmSessionSource';
 import { FarmSaleChannel } from '../FarmSaleChannel';
 import { FarmCashKind } from '../FarmCashKind';
@@ -99,9 +100,12 @@ const SessionDetail = ({ session, names, minimum }: { session: FarmSessionView; 
                     <TableBody>
                         {session.loot.map(line => (
                             <TableRow key={line.itemId}>
-                                <TableCell>{session.source === FarmSessionSource.addonTelemetry
-                                    ? <ItemLabel itemId={line.itemId} names={names} />
-                                    : line.itemName}</TableCell>
+                                <TableCell>
+                                    {session.source === FarmSessionSource.addonTelemetry ? <>
+                                        <ItemLabel itemId={line.itemId} names={names} />
+                                        <WhereToGetIt workspaceId={session.workspaceId} itemId={line.itemId} />
+                                    </> : line.itemName}
+                                </TableCell>
                                 <TableCell>{line.quantity}</TableCell>
                                 <TableCell>{line.soldQuantity}</TableCell>
                                 <TableCell>{formatOptionalCopper(line.unitEstimateCopper)}</TableCell>

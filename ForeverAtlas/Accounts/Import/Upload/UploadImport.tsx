@@ -135,6 +135,9 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
                     {result.alreadyImported && <Alert severity='info'>Already imported — nothing new will be recorded</Alert>}
                     {result.warnings.map(w => <Alert key={w} severity='warning'>{w}</Alert>)}
                     {itemCount > 0 && <Typography color='text.secondary'>Item catalog observations: {itemCount}</Typography>}
+                    {!!result.export.lootLog?.windows.length && <Typography variant='body2' color='text.secondary'>
+                        This export contains {result.export.lootLog.windows.length.toLocaleString()} personal loot windows. Previously imported windows are kept without duplicates.
+                    </Typography>}
                     {result.characters.length === 0 && itemCount === 0 && <Typography color='text.secondary'>This export contains no characters.</Typography>}
                     {result.characters.map((c, index) => (
                         <Box key={result.export.characters[index]?.sourceCharacterKey ?? index}>
