@@ -89,8 +89,8 @@ internal record TradingHistory((PositionId PositionId, TradeCashLine Trade, int 
         var counted = LedgerMath.Lines(entries, sessions, trades, reconciliation, invoices)
             .Where(LedgerMath.IsCounted).Select(line => line.Key).ToHashSet(StringComparer.Ordinal);
         return new(
-            [.. trades.SelectMany(position => position.Lines.Select((trade, index) => (position.Id, trade, index)))
-                .Where(line => counted.Contains(CashFlowKeys.Trade(line.Id.Value, line.index)))],
+            [.. trades.SelectMany(position => position.Lines.Select((trade, index) => (PositionId: position.Id, Trade: trade, Index: index)))
+                .Where(line => counted.Contains(CashFlowKeys.Trade(line.PositionId.Value, line.Index)))],
             [.. invoices.Where(invoice => counted.Contains(CashFlowKeys.Mail(invoice.Id.Value)))]);
     }
 }
@@ -108,7 +108,7 @@ internal static class TradingPerformanceMath
         var movements = Movements(history, manual, roster).Where(move => move.At <= now).ToArray();
         var itemIds = movements.Where(move => move.ItemId is not null && move.Name.Length > 0)
             .Select(move => (move.Scope, move.Name, Id: move.ItemId!.Value))
-            .Concat(manual.Values.Select(position => (MarketScope.Known(position.MarketKey), position.ItemName.Trim(), position.ItemId)))
+            .Concat(manual.Values.Select(position => (Scope: MarketScope.Known(position.MarketKey), Name: position.ItemName.Trim(), Id: position.ItemId)))
             .ToLookup(item => (item.Scope, Name: NameKey(item.Name)), item => item.Id);
         var byItem = movements.ToLookup(move => ItemOf(move, itemIds));
         var held = manual.Values.Where(position => position.Quantity > 0)
