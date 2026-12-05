@@ -12,7 +12,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ForeverAtlas.Workshop.Production.Plan;
 
-public record ShoppingExportRequest(Guid WorkspaceId, Guid CharacterId, string CharacterKey, int RecipeId, int Quantity, string MarketKey, string PlanScope);
+public record ShoppingExportRequest(Guid WorkspaceId, Guid CharacterId, string CharacterKey, int RecipeId, int Quantity, string MarketKey, string PlanScope, Guid? CrafterId = null);
 
 internal sealed record ShoppingDocument(int Schema, long GeneratedAt, long ExpiresAt, RecommendationScope Scope, ShoppingItem[] Items);
 
@@ -61,7 +61,8 @@ public class ShoppingExportController(IReadModels models, TimeProvider clock, IE
         }
         if (snapshot.IsDemo) return Refuse("The workspace plan includes demo characters. Choose a character-only plan instead.");
 
-        var input = new PlanInput(request.WorkspaceId, request.RecipeId, request.Quantity, request.MarketKey);
+        var crafterId = request.CrafterId is { } selected ? new CharacterId(selected) : null;
+        var input = new PlanInput(request.WorkspaceId, request.RecipeId, request.Quantity, request.MarketKey, crafterId);
         var (plan, prices) = await ProductionPlan.Calculate(input, models, priceLookups, () => Task.FromResult(snapshot));
         if (plan.Status == ProductionPlan.Blocked) return UnprocessableEntity(plan.Blockers.ToArray());
 
