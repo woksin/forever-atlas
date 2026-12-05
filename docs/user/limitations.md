@@ -7,6 +7,7 @@ Taken from [docs/STATUS.md](../STATUS.md), the [addon guide](../../addon/Forever
 - **The combined `integration` branch has not been built, tested or run.** Tracks were written without builds. The first full build will probably need compile fixes, and generated TypeScript proxies do not exist until a build generates them. A release build, executable specs, frontend build, Aspire startup with Docker and an import-persistence run are all outstanding.
 - **No fresh-install, backup or restore drill has been run.** The Docker bundle has not been verified on a clean machine.
 - **Trust-boundary specs for the advisor and MCP are pending.**
+- **Recent features have no build, spec or runtime verification.** This includes players met ([ADR 0256](../decisions/0256-players-met-opt-in.md)), loopback hardening and the support ZIP ([ADR 0258](../decisions/0258-loopback-hardening-and-support-bundle.md)), training and leveling investment, the catalog coverage report and the raid and scheduling features. Their documentation here describes the source, not observed behavior.
 
 ## Game client and addon
 
@@ -20,6 +21,7 @@ Taken from [docs/STATUS.md](../STATUS.md), the [addon guide](../../addon/Forever
 - **Snapshots are not live.** Unobserved data is unknown, not empty. Professions are partial. Missing realm data is not inferred.
 - The built-in progression, recipe, collectible and market catalogs are **synthetic fixtures**. Fixture prices are invented. Observed data replaces them where available.
 - **No verified live market source.** The third-party provider adapter is disabled, assumes response shapes, and has never been called. There is no refresh scheduler or rate limiting. Forecasts use stored asks, not sales; Market keeps up to 1,500 points per item.
+- **Market data is summary-level.** Opportunity evidence comes from dated asks you import, without exact purchase cost or market-wide depth. Unverified providers supply none.
 - Flip candidates in the deal finder are **blocked**: no local source keeps per-listing depth.
 - **AllTheThings item-source data is blocked** by redistribution rights ([ADR 0110](../decisions/0110-att-item-source-licence.md)); no dataset ships.
 - Instance-per-hour cap default (10) is unverified. Reset, cooldown and lockout times are shown as observed, never guessed. World buffs are never predicted.

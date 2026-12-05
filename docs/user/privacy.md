@@ -8,7 +8,8 @@ This page summarises the [privacy notice](../operations/privacy.md) and the trus
 | --- | --- | --- |
 | Addon observations | `WTF/.../SavedVariables/ForeverAtlas.lua` (written by the game client) | Character and realm names, local identifiers, inventories, professions, timers, farm sessions, and notes you typed |
 | Generated caches | `Interface/AddOns/ForeverAtlas/Generated/*.lua` (written by the Connector) | Advice for one character; can include reminder and goal labels |
-| App data | Chronicle event store and SQLite read models in the stack's data volume | Everything you imported, plus derived views, plans, goals, ledger entries, preferences |
+| App data | Chronicle event store and SQLite read models (including analytics views) in the stack's data volume | Everything you imported, plus derived views, plans, goals, ledger entries, preferences |
+| Players met (off by default) | `players-met/<workspaceId>.db` next to the local Chronicle data (or the app's local data directory), separate per workspace; the addon keeps its own copy in the `ForeverAtlasPlayersMet` SavedVariables global | Names, realms, class and level when known, zone and first and last seen. Kept 30 days. See [ADR 0256](../decisions/0256-players-met-opt-in.md) |
 | Connector config and cursor | Your per-user application data folder | Paths, workspace ID, hashes and timestamps (not raw content) |
 | Connector WTF backups | The private directory you configure | Unencrypted copies of addon files, with relative paths that may include character names |
 | Advisor provider key | The backend OS user's local application data, encrypted with ASP.NET Data Protection | Ciphertext only; the key is never sent back to the browser. On macOS and Linux, only file permissions protect the key ring |
@@ -24,6 +25,14 @@ The app does not ask for your Battle.net password and does not read game memory.
 - Diagnostics (`/settings/diagnostics`) show a redacted support bundle that you read before saving. Saving records only the size and ruleset version. Redaction is pattern-based, so read the preview before sharing.
 
 Data leaves your machine only when you choose it: an AI provider request (below), an MCP client you connect, a third-party price provider you enable, or files you share yourself.
+
+## Players met
+
+Players met is off by default in the app and, separately, in the addon; the app does not change the addon switch. When enabled, the addon observes only player units in your own party or raid. The app accepts the private section only from a local SavedVariables import and only while the workspace consents. Chronicle records only enable, disable, forget and expire facts with timestamps and counts, never names. The history is excluded from the portable export, the HTML snapshot, the support bundle, the offline archive, advisor and MCP. Rows older than 30 days are deleted. Disabling, forgetting all or forgetting one player securely deletes the rows; deleting the workspace removes the whole file. These are app-level measures. Turn off addon capture separately, and remove copies already in the game's SavedVariables or in backups. Implemented but unverified in a live client.
+
+## Local web boundary and support bundle
+
+The app accepts only localhost Host values, checks the Origin of browser requests, requires a per-session CSRF header and cookie for changes, and sets security headers ([ADR 0258](../decisions/0258-loopback-hardening-and-support-bundle.md)). There is no user login: anyone with local access to the port can use the app. Settings → Diagnostics shows the exact entry list of a support ZIP before you save it. It is built in memory, never uploaded, and excludes workspace records, players met and market data. Not yet run.
 
 ## AI provider consent
 

@@ -15,6 +15,8 @@ Forever Atlas is a local companion for World of Warcraft: Forever. It reads snap
 | [Known limitations](limitations.md) | Know what is unverified, blocked or partial |
 | [Troubleshooting and FAQ](troubleshooting.md) | Fix common problems |
 
+A static [release site](../../website/index.html) (not deployed) presents the same material with a features overview, install guide, privacy, limitations and FAQ.
+
 Operator-level guides (Docker bundle, certificates, upgrades, release process) live in [docs/operations](../operations/README.md).
 
 ## Three ideas to keep in mind
