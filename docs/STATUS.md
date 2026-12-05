@@ -87,6 +87,10 @@ Gaps:
 
 - Mail expiry reminders (B-324): the addon `mail` section may carry up to 100 `mails` rows (attachment count, `expiresAt` from days left, money, COD), never sender or subject, and omits the list when any header read fails. Agenda shows each character's earliest expiry as "Mail expires", with the observation time and COD. It is stale after 3 days or once the expiry passes, and also appears on `/agenda/week`. Browser notifications are opt-in through a button and stored per browser. What happens to returned mail on Forever is unverified. Not compiled; proxies need generation.
 
+### Gold goals
+
+**Not built or run.** `/ledger` has a Gold goals panel (code under `ForeverAtlas/Goals/Gold/`, [ADR 0034](decisions/0034-gold-goals-composed-on-read.md)). A goal is a player-entered target for all characters or one, with an optional deadline, a pace window (1–90 days) and an optional daily play time. Progress uses the gold last observed by imports; characters without an observation are counted and add nothing, so the sum is shown as a lower bound and an unobserved scope stays unknown. Pace is the counted, non-sample ledger net over the window; a projected date and the needed gold per day or hour are arithmetic on that history, not a forecast. `GoldGoalSet` and `GoldGoalClosed` are appended to the workspace event source. The TypeScript proxies under `Goals/Gold/` are hand-written stand-ins to be replaced by generation. Gaps: no gold history per character, no comparison with measured farm rates, no Today weighting or Agenda deadline reminder, no specs.
+
 ## M8: content intelligence and forecasting (track G)
 
 Design: `docs/design/milestones/m8-content-forecasting.md`. ADR: `docs/decisions/0070-forecasting-price-source-decoupling.md`. Not built or run in this track; the parent integration build is the first compile.

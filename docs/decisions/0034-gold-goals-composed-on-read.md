@@ -1,0 +1,22 @@
+# ADR 0034: Gold goals are stated facts; progress is composed on read
+
+**Status:** Accepted. Not yet verified by a build or a run.
+
+## Context
+
+The spec asks for user-selectable goals (§22) and "observed liquid gold (not sum of unknown assets)" (§11.2). Imports already observe each character's coin, and the ledger already holds realized cash flows. Nothing connected the two to a target the player cares about, such as an amount of gold by a date.
+
+## Decision
+
+- A gold goal is what the player states: a name, a target in copper, a scope (all characters of the workspace or one), an optional deadline, a pace window of 1 to 90 days and an optional daily play time. No game value is assumed; the input bound on the target is a sanity limit, not a gold cap.
+- `GoldGoalSet` and `GoldGoalClosed` are appended to the **workspace** event source. `GoldGoalBook` reduces them, keyed by workspace, alongside `WorkspaceCreated` and `WorkspaceDeleted`. Setting a goal with an existing goal identity revises it.
+- Progress is not stored. `GoldGoalOverview.GoldGoalsInWorkspace` composes the book with `CharacterDirectoryEntry` (observed coin) and the counted, non-sample lines of `LedgerMath.Lines`, and re-evaluates every five minutes because the window and deadline move with the clock.
+- Observed gold is the sum of the last observed coin in scope. A character without an observation adds nothing and is counted, so the sum is a labelled lower bound; with no observation at all the goal is `Unknown`, never zero.
+- Pace is the realized ledger net inside the window divided by the window's days. No counted cash flow in the window means the pace is unknown, not zero. A non-positive pace projects no date.
+- With a deadline, the needed gold per day is the remainder over the days left, and per hour when a daily play time is given. A goal is on track when the date projected from the recorded pace is on or before the deadline.
+
+## Consequences
+
+- The pace knows only what the ledger holds. Gold earned and never recorded does not raise it, so a goal can be reached while the pace says otherwise. Observed gold decides `Reached`.
+- A character-scoped goal counts only ledger lines of that character; lines with no character count toward workspace goals only.
+- Not done: gold history per character (pace from successive observations), comparison of the needed rate with measured farm rates, Today advisor weighting by a gold goal, Agenda reminders for deadlines, and goals for items or currencies other than coin.
