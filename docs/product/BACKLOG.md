@@ -375,7 +375,7 @@ Spec: [`docs/features/market-opportunities/MARKET_RESET_INTELLIGENCE.md`](../fea
 | ID | Item | Milestone |
 |---|---|---|
 | B-460 | [P1, L] Book and scenario lab: normalized exact-price depth, execution-aware acquisition walker, fee/deposit calculator, server-side scenario query, React Price Gap Lab route on fixtures (MR01-MR08, MR20, MR21). | MR-M1 |
-| B-461 | [P1, L] Generic candidates and reset/anomaly detection: snapshot pipeline from a permitted source or own scans, robust reference, prefix/discount detection, reset episodes, source health, screener; summary-only sources ship research view without exact reset cost. | MR-M2 |
+| B-461 | [P1, L] Generic candidates and reset/anomaly detection: snapshot pipeline from a permitted source or own scans, robust reference, prefix/discount detection, reset episodes, source health, screener; summary-only sources ship research view without exact reset cost. | MR-M2c implemented (ADR 0235): workspace-scoped generic screener and evidence drawer; own scans remain summary-only. |
 | B-462 | [P1, L] Personalized opportunities: account stock, recipes, cooldowns, protected goals and raid reserves, craft-into-demand and input arbitrage, risk gates, shared portfolio (MR09-MR19, MR30, MR35, MR38). | MR-M3 |
 | B-463 | [P1, L] Plans, reservations and outcomes: OpportunityPlan lifecycle events, atomic reservations, ledger links (no parallel economic facts), realized P&L, watches and alerts, Today integration (MR22-MR29, MR32, MR39). | MR-M4 |
 | B-464 | [P2, M] Addon and companion: capped advisory display and manual checklist through the existing export protocol, expiry and permission checks (MR31). | MR-M5 |

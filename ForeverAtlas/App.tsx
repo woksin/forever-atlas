@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { DiagnosticsPage } from './Diagnostics/DiagnosticsPage';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { DialogComponents } from '@cratis/arc.react/dialogs';
 import { BusyIndicatorDialog, ConfirmationDialog } from '@cratis/components/Dialogs';
 import { AppShell } from './Layout/AppShell';
@@ -51,6 +51,8 @@ import { RaidPrepPage } from './Progression/RaidPrep/RaidPrepPage';
 import { WorkspaceSelector } from './Workspaces/Workspace/Listing/WorkspaceSelector';
 import { DemoBadge, WorkspaceContext } from './Workspaces/Workspace/Listing/WorkspaceContext';
 
+const OpportunityEvidenceRoute = () => <MarketPage opportunityId={useParams().opportunityId} />;
+
 function App() {
     return (
         <DialogComponents confirmation={ConfirmationDialog} busyIndicator={BusyIndicatorDialog}>
@@ -75,6 +77,7 @@ function App() {
                         <Route path='/market/items/:itemId' element={<MarketItemPage />} />
                         <Route path='/market/index' element={<MarketIndexPage />} />
                         <Route path={priceGapLabPath} element={<PriceGapLab />} />
+                        <Route path='/market/opportunities/:opportunityId' element={<OpportunityEvidenceRoute />} />
                         <Route path='/content' element={<ContentPage />} />
                         <Route path='/content/review' element={<ContentPage />} />
                         <Route path='/welcome' element={<WelcomePage />} />
