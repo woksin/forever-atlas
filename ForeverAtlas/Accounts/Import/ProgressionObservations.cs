@@ -19,6 +19,14 @@ public record ReputationObserved(
     IEnumerable<ObservedFaction> Factions,
     IEnumerable<ObservedFactionStanding>? Standings = null);
 
+[EventType("talents-observed")]
+public record TalentsObserved(
+    ImportBatchId ImportBatchId,
+    SectionCompleteness Completeness,
+    DateTimeOffset? ObservedAt,
+    ObservedTalentTab[] Tabs,
+    int? UnspentPoints);
+
 [EventType("attunement-state-observed")]
 public record AttunementStateObserved(
     ImportBatchId ImportBatchId,

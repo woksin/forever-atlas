@@ -42,6 +42,8 @@ The standalone addon source now includes guarded own-character observations, a b
 
 The [cached Agenda export](integrations/addon-agenda-v1.md) adds a per-character app download, guarded Connector write, and addon tab with the recorded times and provenance. It excludes guessed resets. The login count is opt-in. Build and live-client verification are pending.
 
+Classic talent snapshots flow from the [addon SavedVariables export](integrations/addon-savedvariables-v1.md) to the character hub and data coverage matrix. Unknown points stay unknown and ranks are never inferred. Build, import, and live-client verification are pending.
+
 ## Track A — Market (M2)
 
 The original Market slice built in an earlier integration round. Subsequent changes, including the alert inbox and the Forecasting adapter, have not been built or run.

@@ -8,6 +8,7 @@ import { Guid } from '@cratis/fundamentals';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { CharactersInWorkspace, CharacterDirectoryEntry } from '../../Characters/Roster/Directory/Directory';
 import { CharacterById } from '../../Characters/Roster/Detail/Detail';
+import { TalentsForCharacter } from '../../Characters/Talents/Observing/TalentsQuery';
 import { ImportHistory } from '../../Accounts/Import/History/History';
 import { ObservedLockoutsInWorkspace } from '../../Agenda/Lockouts/Observing/Observing';
 import { QuestLogForCharacter } from '../../Progression/Quests/Journal/Journal';
@@ -47,6 +48,7 @@ const CoverageRow = ({ character, lockouts, professions, batchSources, onCells }
     const id = character.id.toString();
     const [detail] = CharacterById.use({ id: character.id });
     const [quests] = QuestLogForCharacter.use({ characterId: character.id });
+    const [talents] = TalentsForCharacter.use({ characterId: character.id });
     const [reputation] = ReputationStateForCharacter.use({ characterId: character.id });
     const c = detail.data;
     const latest = (c?.batches ?? []).map(batch => batchSources.get(batch.toString())).filter(Boolean)
@@ -63,11 +65,12 @@ const CoverageRow = ({ character, lockouts, professions, batchSources, onCells }
         cellOf('professions', professions?.observedAt ? professions : c?.professions, source),
         cellOf('lockouts', lockouts, lockouts?.source ?? source),
         cellOf('quests', quests.data, source),
+        cellOf('talents', talents.data?.[0]),
         cellOf('reputation', reputation.data?.[0], source),
         cellOf('currency', c?.currency, source),
         cellOf('clientBuild', c?.clientBuild, source),
         cellOf('mounts', c?.mounts, source),
-    ], [c, quests.data, reputation.data, lockouts, professions, source]);
+    ], [c, quests.data, talents.data, reputation.data, lockouts, professions, source]);
     const key = JSON.stringify(cells);
     useEffect(() => onCells(id, cells), [key]); // eslint-disable-line react-hooks/exhaustive-deps
     return (

@@ -117,6 +117,11 @@ public static class ImportTranslation
             yield return new ReputationObserved(batchId, reputation.Completeness, reputation.ObservedAt, reputation.Factions ?? [], reputation.Standings);
         }
 
+        if (sections.Talents is { } talents)
+        {
+            yield return new TalentsObserved(batchId, talents.Completeness, talents.ObservedAt, talents.Tabs, talents.UnspentPoints);
+        }
+
         if (sections.Attunements is { } attunements)
         {
             yield return new AttunementStateObserved(batchId, attunements.Completeness, attunements.ObservedAt, attunements.Attunements ?? []);

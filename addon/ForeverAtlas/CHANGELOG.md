@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Added the Agenda tab for a separate, character-matched cached export of upcoming dates, with client-local times, generation time and recorded provenance. Added an optional login count for the next 24 hours (off by default).
+- Expanded the optional `talents` section to include observed Classic talent tabs, ranks, points spent per tab and unspent points where the client exposes them. No loadout or build is inferred; live Forever behavior is unverified.
 
 - Equipment snapshots now include confirmed empty slots and optional per-slot durability, raw enchant ID and item level when supported by the client. Equipment changes, durability updates and closing a merchant refresh the snapshot through the throttled observer queue. No repair costs or enchant rules are inferred; not verified in the live Forever client.
 - Added optional per-mail expiry evidence to the `mail` section: for each inbox mail with attachments or attached money (at most 100), the expiry derived from the remaining days at observation, attached money in copper and whether it is cash on delivery, with its amount. The sender, subject and body are not read. Omitted when the client does not expose it; importers without support ignore the new field.

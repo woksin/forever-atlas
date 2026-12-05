@@ -7,7 +7,7 @@ import { Freshness, freshnessOf } from '../../Characters/Hub/freshness';
 /** The addon sections Atlas observes per character, in matrix column order. */
 export type CoverageSectionId =
     | 'bags' | 'bank' | 'mail' | 'auctions' | 'auctionMail' | 'equipment' | 'professions' | 'lockouts'
-    | 'quests' | 'reputation' | 'currency' | 'clientBuild' | 'mounts';
+    | 'quests' | 'talents' | 'reputation' | 'currency' | 'clientBuild' | 'mounts';
 
 export interface CoverageSection {
     id: CoverageSectionId;
@@ -30,6 +30,7 @@ export const coverageSections: readonly CoverageSection[] = [
     { id: 'professions', label: 'Professions', exposed: true, action: 'Open your profession windows on {name}' },
     { id: 'lockouts', label: 'Lockouts', exposed: true, action: 'Open the raid information panel on {name}' },
     { id: 'quests', label: 'Quests', exposed: true, action: login },
+    { id: 'talents', label: 'Talents', exposed: true, action: login },
     { id: 'reputation', label: 'Reputation', exposed: true, action: login },
     { id: 'currency', label: 'Currency / gold', exposed: true, action: login },
     { id: 'clientBuild', label: 'Client build', exposed: true, action: login },

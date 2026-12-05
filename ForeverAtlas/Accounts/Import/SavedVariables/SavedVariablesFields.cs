@@ -84,7 +84,7 @@ sealed class SavedVariablesFields(LuaTable table, string path, List<string> warn
         return result;
     }
 
-    internal T? Section<T>(string field, Func<SavedVariablesFields, SectionCompleteness, DateTimeOffset?, T> normalize)
+    internal T? Section<T>(string field, Func<SavedVariablesFields, SectionCompleteness, DateTimeOffset?, T?> normalize)
         where T : class
     {
         var section = OptionalObject(field);

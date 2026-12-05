@@ -108,10 +108,32 @@ public static class ForeverAtlasSavedVariablesNormalizer
             fields.Section("auctions", Auctions),
             fields.Section("lockouts", Lockouts),
             fields.Section("auctionMail", AuctionMail),
-            fields.Section("clientBuild", ClientBuild));
+            fields.Section("clientBuild", ClientBuild),
+            fields.Section("talents", Talents));
         fields.WarnAboutUnknownFields();
         return sections;
     }
+
+    static ExportedTalents? Talents(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt)
+    {
+        var tabs = fields.Array("tabs", TalentTab, ExportedTalents.MaximumTabs);
+        // Earlier addons wrote rank indexes or a loadout ID only. Do not reinterpret these as named tabs.
+        if (tabs is null)
+        {
+            return null;
+        }
+
+        var snapshot = new ExportedTalents(completeness, observedAt, tabs, fields.OptionalInt32("unspentPoints"));
+        return snapshot.IsValid() ? snapshot : throw fields.Invalid("tabs", "requires a valid dated partial talent snapshot");
+    }
+
+    static ObservedTalentTab TalentTab(SavedVariablesFields fields) =>
+        new(fields.Int32("index"), fields.OptionalText("name"), fields.OptionalInt32("pointsSpent"),
+            fields.OptionalText("icon"), fields.OptionalText("background"),
+            fields.Array("talents", Talent, ObservedTalentTab.MaximumTalents) ?? throw fields.Invalid("talents", "must be a table"));
+
+    static ObservedTalent Talent(SavedVariablesFields fields) => new(fields.Int32("index"), fields.Text("name"),
+        fields.Int32("tier"), fields.Int32("column"), fields.Int32("rank"), fields.Int32("maxRank"));
 
     static ExportedMountJournal Mounts(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt)
     {
