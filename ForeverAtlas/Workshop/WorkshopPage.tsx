@@ -222,7 +222,7 @@ const DisposalTable = ({ disposals }: { disposals: DisposalComparison[] }) => {
 };
 
 const WorkshopView = ({ workspaceId }: { workspaceId: Guid }) => {
-    const { view: text, planner } = useTranslation(workshopText);
+    const { view: text } = useTranslation(workshopText);
     const format = useMessageFormat();
     const [comparison, refresh] = CompareWithVendorFloorsForWorkspace.use({ workspaceId, marketKey });
     const [floors] = VendorFloorsInWorkspace.use({ workspaceId });
