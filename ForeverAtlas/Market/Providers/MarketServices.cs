@@ -3,6 +3,7 @@ using ForeverAtlas.Market.Prices.Current;
 using ForeverAtlas.Market.Providers.Auctionator;
 using ForeverAtlas.Market.Providers.AuctionHouseTk;
 using ForeverAtlas.Market.Providers.Fixture;
+using ForeverAtlas.Market.Providers.SavedPrices;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace ForeverAtlas.Market.Providers;
@@ -22,6 +23,8 @@ public static class MarketServices
         services.AddTransient<IMarketProvider>(provider => provider.GetRequiredService<AuctionHouseTkProvider>());
         services.AddSingleton<IMarketProvider>(new DescriptorOnlyProvider(PlannedSources.BlizzardGameData));
         services.AddSingleton<IMarketProvider, AuctionatorScanProvider>();
+        services.AddSingleton<IMarketProvider, AuctioneerScanProvider>();
+        services.AddSingleton<IMarketProvider, AuctionHouseDatabaseScanProvider>();
         services.AddTransient<MarketProviderRegistry>();
 
         services.TryAddTransient<IItemPriceLookup, ItemPriceLookup>();

@@ -35,6 +35,27 @@ sealed partial class LuaLiteralReader(string content, LuaParseLimits limits)
         return values;
     }
 
+    // Auctioneer stores literal tables as strings prefixed by a Lua return statement.
+    // Accept only that wrapper, not a Lua chunk, expression, or second statement.
+    internal LuaTable ReadReturnedTable()
+    {
+        SkipTrivia();
+        if (!IsNameStart(Peek()) || ReadName() != "return")
+        {
+            throw Error(ExpectedValue);
+        }
+
+        SkipTrivia();
+        if (Peek() != '{')
+        {
+            throw Error(ExpectedValue);
+        }
+
+        var table = ReadTable(1);
+        SkipTrivia();
+        return End ? table : throw Error(UnsupportedSyntax(ExpectedValue));
+    }
+
     LuaValue ReadValue(int depth)
     {
         SkipTrivia();

@@ -6,9 +6,32 @@ public static class LuaDataParser
 {
     internal static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
-    public static LuaParseResult Parse(string content, LuaParseLimits limits)
+    public static LuaParseResult Parse(string content, LuaParseLimits limits) => ParseAssignments(content, limits.Bounded());
+
+    // Only callers reading a format with separately bounded packed literals opt in to larger strings.
+    internal static LuaParseResult ParsePackedAssignments(string content, LuaParseLimits limits) =>
+        ParseAssignments(content, limits.Bounded(maxStringBytes: 2 * 1024 * 1024));
+
+    internal static LuaTable? ParseReturnedTable(string content, LuaParseLimits limits)
     {
-        limits = limits.Bounded();
+        try
+        {
+            limits = limits.Bounded();
+            if (content.Length > limits.MaxInputBytes || Utf8.GetByteCount(content) > limits.MaxInputBytes)
+            {
+                return null;
+            }
+
+            return new LuaLiteralReader(content, limits).ReadReturnedTable();
+        }
+        catch (Exception error) when (error is LuaSyntaxException or EncoderFallbackException)
+        {
+            return null;
+        }
+    }
+
+    static LuaParseResult ParseAssignments(string content, LuaParseLimits limits)
+    {
         try
         {
             if (content.Length > limits.MaxInputBytes || Utf8.GetByteCount(content) > limits.MaxInputBytes)

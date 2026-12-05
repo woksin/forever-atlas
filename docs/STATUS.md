@@ -85,6 +85,10 @@ The local alert inbox supports acknowledgement and snooze. Forecasting can read 
 
 Settings → Browser notifications provides opt-in per browser and workspace, with separate switches for Agenda, Market alerts and Undercuts. The app watches while a tab is open, on any page, and skips demo and fixture data. Market notifications start after the initial read: new triggered alerts across real markets and listings that become undercut on a fresh comparison, at most once per listing and ask snapshot. Browser delivery and generated proxy compatibility are unverified.
 
+### Local addon price snapshots (B-325)
+
+Settings previews player-selected files for [Auctioneer Classic Era v1.15.9.2](integrations/auctioneer.md) and [Auction House DataBase WoW Forever v2.8.3](integrations/auction-house-database.md). After explicit version and market confirmation, the adapters record dated asks under their own provider and schema labels via the existing pricing contract. Other Auctioneer builds are unsupported. [ADR 0114](decisions/0114-local-addon-price-sources.md) records the source pins and why TradeSkillMaster is blocked: permission and provenance for local output are unclear, and the desktop/API terms could not be verified. No polling or raw file retention. Schemas were reviewed from source; no build, tests, player-file validation or runtime check. The two Arc command proxies still need generation.
+
 ### Alert history (`/alerts`)
 
 Alert history records Agenda, Market and Undercut browser alerts after the browser accepts them for delivery. Existing dedupe keys are scoped to the workspace and category; repeated records do not replace the original. The newest-first list filters by kind, character and acknowledgement. Acknowledging an entry does not change its source or future notifications. Workspace deletion removes the history from reads using the same removal events as other workspace data; it is not physical event-store erasure.
