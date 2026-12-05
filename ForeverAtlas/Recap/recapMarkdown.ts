@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { formatRange } from '../Design/evidence';
 import { fillTemplate } from '../Localization/fillTemplate';
 import { RecapBlock } from './recapBlocks';
 import { RecapPeriod } from './recapPeriod';
@@ -12,9 +13,9 @@ const guid = /\b(?:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|[0-9a-f]{32})\b/g
 const escape = (value: string): string => value.replace(guid, '[redacted]').replace(/\s+/g, ' ').trim()
     .replace(/[\\`*_{}[\]()#+!<>|]/g, '\\$&');
 
-export const recapMarkdown = (text: RecapText, period: RecapPeriod, isDemo: boolean, blocks: RecapBlock[]): string => [
+export const recapMarkdown = (text: RecapText, period: RecapPeriod, isDemo: boolean, blocks: RecapBlock[], locale = 'en'): string => [
     `# ${text.markdown.heading}`,
-    fillTemplate(text.page.range, { label: escape(period.label), start: period.start, end: period.end, timeZone: escape(period.timeZone) }),
+    fillTemplate(text.page.range, { label: escape(period.label), range: formatRange(period.start, period.end, locale), timeZone: escape(period.timeZone) }),
     ...(isDemo ? [text.page.demo] : []),
     ...blocks.map(block => [
         `## ${escape(block.title)}`,

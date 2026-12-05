@@ -8,6 +8,7 @@ import { stackedFormSx } from '../../../Design/responsive';
 import { useSourcesLabels } from '../useSourcesLabels';
 import { PreviewSavedPrices, SavedPricesPreview } from '../SavedPricePreviewing/SavedPricePreviewing';
 import { ImportSavedPrices } from './SavedPriceImporting';
+import { formatRange } from '../../../Design/evidence';
 
 interface SavedPriceImportPanelProps {
     sourceId: 'ahdb-scan' | 'auctioneer-classic-era-scan';
@@ -138,7 +139,7 @@ export const SavedPriceImportPanel = ({ sourceId, workspaceId }: SavedPriceImpor
                 </TextField>
                 {board && <>
                     <Typography variant='body2'>
-                        {format.fill(text.summary, { items: board.items, from: formatDateTime(board.oldestObservedAt), to: formatDateTime(board.newestObservedAt), skipped: board.skippedRows })}
+                        {format.fill(text.summary, { items: board.items, range: formatRange(formatDateTime(board.oldestObservedAt), formatDateTime(board.newestObservedAt), format.locale), skipped: board.skippedRows })}
                     </Typography>
                     {board.items > maxItems && <Alert severity='warning'>{text.overLimit}</Alert>}
                     <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', ...stackedFormSx }}>

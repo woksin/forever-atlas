@@ -15,6 +15,18 @@ import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { labelOf, todayText } from '../../todayText';
 import { useMailCollectionText } from './useMailCollectionText';
 import { CardTable } from '../../../Design/CardTable';
+import { EntityCardTrigger } from '../../../Layout/Cards/EntityCard';
+
+/**
+ * The entity-card buttons for a row that carries ids (B-402). A row with no id shows plain text: nothing is guessed from the title.
+ * The item card falls back to `Item #id` for an item the catalog never observed.
+ */
+export const RowEntityCards = ({ itemId, characterId, characterName, title }: { itemId?: number | null; characterId?: { toString(): string } | null; characterName?: string | null; title: string }) => (
+    <>
+        {itemId != null && <EntityCardTrigger entity={{ kind: 'item', id: itemId.toString() }} name={title} />}
+        {characterId != null && characterName && <EntityCardTrigger entity={{ kind: 'character', id: characterId.toString() }} name={characterName} />}
+    </>
+);
 
 /** A gold range is always shown as low to high with its middle, never as one confident number. */
 export const GoldRangeText = ({ gold, unknownReason }: { gold: Gold | undefined; unknownReason?: string }) => {
@@ -76,7 +88,7 @@ export const HeroAction = ({ activity, comparison, onEvidence }: HeroProps) => {
     return (
         <Paper variant='outlined' sx={{ p: 2.5, borderColor: 'primary.main' }} component='section' aria-label={text.ariaLabel}>
             <Typography variant='overline' color='primary'>{text.title}</Typography>
-            <Typography variant='h5' component='h2' sx={{ mb: 1, overflowWrap: 'anywhere' }}>{display.title}</Typography>
+            <Typography variant='h5' component='h2' sx={{ mb: 1, overflowWrap: 'anywhere' }}>{display.title}<RowEntityCards itemId={activity.itemId} characterId={activity.characterId} characterName={activity.characterName} title={display.title} /></Typography>
             <ActivityChips activity={activity} />
             <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap', my: 2 }}>
                 <Fact label={text.expectedOutcome}><GoldRangeText gold={activity.gold} unknownReason={display.goldUnknownReason} /></Fact>
@@ -123,7 +135,7 @@ export const ActivityTable = ({ activities, onSelect }: { activities: Activity[]
                             <TableRow key={activity.key} hover>
                                 <TableCell>{activity.rank}</TableCell>
                                 <TableCell>
-                                    <Typography variant='body2' sx={{ mb: 0.5, overflowWrap: 'anywhere' }}>{display.title}</Typography>
+                                    <Typography variant='body2' sx={{ mb: 0.5, overflowWrap: 'anywhere' }}>{display.title}<RowEntityCards itemId={activity.itemId} characterId={activity.characterId} characterName={activity.characterName} title={display.title} /></Typography>
                                     {activity.mailCollection && <Typography variant='caption' component='p' color='text.secondary'>{display.why}</Typography>}
                                     <ActivityChips activity={activity} />
                                 </TableCell>
@@ -172,7 +184,7 @@ export const SessionPlanPanel = ({ plan, activities }: { plan: Plan; activities:
                             {plan.steps.map(step => (
                                 <TableRow key={step.key}>
                                     <TableCell>{format.fill(text.startAt, { minute: step.startMinute })}</TableCell>
-                                    <TableCell>{mailTitles.get(step.key) ?? step.title} <Typography component='span' variant='caption' color='text.secondary'>{format.fill(text.stepMinutes, { minutes: step.minutes })}</Typography></TableCell>
+                                    <TableCell>{mailTitles.get(step.key) ?? step.title}<RowEntityCards itemId={step.itemId} characterId={step.characterId} characterName={step.characterName} title={mailTitles.get(step.key) ?? step.title} /> <Typography component='span' variant='caption' color='text.secondary'>{format.fill(text.stepMinutes, { minutes: step.minutes })}</Typography></TableCell>
                                     <TableCell><GoldRangeText gold={step.gold} unknownReason={text.noReturnEstimate} /></TableCell>
                                     <TableCell>{labelOf(placed, step.placedBecause)}</TableCell>
                                     <TableCell>{(step.fallbackKey ? mailTitles.get(step.fallbackKey) : undefined) ?? step.fallbackTitle ?? text.noAlternative}</TableCell>

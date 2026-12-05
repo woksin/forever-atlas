@@ -3,8 +3,10 @@ local _, ns = ...
 ns.L = {
     title = "Forever Atlas", today = "Today", agenda = "Agenda", characters = "Characters", inventory = "Inventory search",
     slashHelp = "Use /fatlas, /fatlas status, /fatlas stale, /fatlas due [character], /fatlas session, or /fatlas export.",
+    -- Same wording as the app's age formatter (formatRelative): largest whole unit, "just now" under a minute.
+    relativeAge = { justNow = "just now", past = "%d%s ago", day = "d", hour = "h", minute = "m" },
     due = {
-        title = "Cached Agenda for %s · Cache age: %s",
+        title = "Cached Agenda for %s · Cached %s",
         stale = " · stale; refresh the Agenda export in the app.",
         row = "%s · %s: %s",
         staleSnapshot = " (stale snapshot)",
@@ -20,7 +22,7 @@ ns.L = {
         noClock = "Cannot check observation age: clock unavailable.",
         disabled = "Character observation is disabled in Settings.",
         row = "%s (%s): %s",
-        unknown = "no usable observation time", stale = "stale", staleAge = "stale, captured %d days ago",
+        unknown = "no usable observation time", stale = "stale", staleAge = "stale, captured %s",
         sections = {
             bags = "Bags", bank = "Bank", mail = "Mail", auctionMail = "Auction mail", equipment = "Equipment",
             money = "Gold balance", currencies = "Currencies", professions = "Professions", recipes = "Recipes and cooldowns",

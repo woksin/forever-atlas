@@ -44,12 +44,18 @@ Idle cooldown values, skill path chances, played-time pace dates, Today (gold ra
 
 Text changes: two equal ends now read as one value everywhere; values with ordinary spaces (prices, durations, dates) read `a to b` / `a til b`, compact numbers `a–b`.
 
+## Sentences migrated by B-403
+
+Date and page ranges now go through `formatRange` with the active locale: Forecasting (source window, backtest summary, price basket note, published index body), Market saved price import summary, Trade performance range, Quests page range (`{range} of {total}`), and the Recap period line on the page and in the Markdown copy (`recapMarkdown` takes the locale). Templates take one `{range}` placeholder; dates with spaces read `a to b` / `a til b`, compact values `a–b`. Text change: the Recap line and the Trade performance line no longer say "through" / "til og med"; equal ends read as one value.
+
+Exports: the Today advice Markdown and the other download files hold ISO instants and structured fields, not age or range sentences, so nothing needed to change. MCP results: structured fields (`OldestAgeSeconds`, `NewestAgeSeconds`, timestamps) are unchanged; the C# tool text holds no age or range sentence to migrate. Addon: `/atlas due` header and the stale report line use `ns.RelativeAge` (`3d ago`, `5h ago`, `just now`, matching `formatRelative`), strings in English and Norwegian Bokmål (`for 3 d. siden`). The stale report used to say `N days ago`.
+
 ## Glossary links on chips
 
 The glossary hint now also sits on the estimate chip and the demo chip (`Design/Planning.tsx`, Progression demo chip) and on the Coverage stale chip, next to the completeness, freshness, confidence and fixture chips that already had it.
 
 ## Left over
 
-- Sentence ranges that are not value ranges stay as written: dates (`from {from} to {to}` in Forecasting summaries, Journey import, Trade performance), page ranges (`{from}–{to} of {total}` in Quests), Recap period labels and the Today `estimatedRange` sentence (it renders two money components, so it cannot take a string).
-- Exports, MCP results and the addon line were not audited.
+- Still as written: the Today `estimatedRange` sentence (it renders two money components, so it cannot take a string); the Recap highlight sentences (`previousRange`, `best`: `{start} through {end}`), which keep their inclusive wording; the addon's other age lines (`ns.Age`, `ns.Duration` as `3d 4h ago`, `hh:mm:ss`), which are a compact in-game style, not the sentence `/atlas due` and the stale report now use; and ISO file names (Trade performance CSV name).
+- No lint or spec yet fails on a new literal age or range template (the second half of B-403).
 - The limits are constants, not yet player settings. Forecast staleness stays horizon-scaled and the sell and deals thresholds stay player settings.

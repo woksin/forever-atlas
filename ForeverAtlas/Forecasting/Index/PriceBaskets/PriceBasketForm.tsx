@@ -14,6 +14,7 @@ import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { ForecastSeries } from '../../Baselines/Viewing/Viewing';
 import { formatInstant, parseUtcInput } from '../../../Content/labels';
 import { runCommand } from '../../../Content/runCommand';
+import { formatRange } from '../../../Design/evidence';
 
 const maxItems = 20;
 
@@ -90,7 +91,7 @@ export const PriceBasketForm = ({ series, basket, onSaved }: PriceBasketFormProp
                 {(Object.values(MissingDataPolicy).filter(v => typeof v === 'number') as MissingDataPolicy[]).map(value => <MenuItem key={value} value={value}>{policyLabels[value]}</MenuItem>)}
             </TextField>
             <Typography variant='caption' color='text.secondary'>
-                {format.fill(text.note, { start: formatInstant(parseUtcInput(start)), end: formatInstant(parseUtcInput(end)), max: maxItems })}
+                {format.fill(text.note, { range: formatRange(formatInstant(parseUtcInput(start)), formatInstant(parseUtcInput(end)), format.locale), max: maxItems })}
             </Typography>
             {error && <Alert severity='error'>{error}</Alert>}
             <Box><Button type='submit' variant='contained' disabled={busy || !valid}>{busy ? text.saving : basket ? text.publishVersion : text.publishBasket}</Button></Box>

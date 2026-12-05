@@ -8,6 +8,7 @@ import { freshnessOf } from '../../marketFormat';
 import { usePortfolioLabels } from '../usePortfolioLabels';
 import { CurrentManualHolding, ItemTradingPerformance, RealizedAuctionSales, TradePerformance, TradePerformanceInWorkspace } from './TradePerformance';
 import { downloadTradingCsv } from './tradePerformanceCsv';
+import { formatRange } from '../../../Design/evidence';
 
 const windows = [7, 30, 90];
 
@@ -74,7 +75,7 @@ const PerformanceTable = ({ data, names }: { data: TradePerformance; names?: Ite
         headings.pastEnd, headings.units, headings.currentBasis, headings.unrealized];
     return (
     <>
-        <Typography variant='caption' color='text.secondary'>{format.fill(text.performance.range, { from: data.fromDate, through: data.throughDate })}</Typography>
+        <Typography variant='caption' color='text.secondary'>{format.fill(text.performance.range, { range: formatRange(data.fromDate, data.throughDate, format.locale) })}</Typography>
         <TableContainer component={Paper} variant='outlined' tabIndex={0} role='region' aria-labelledby='trade-performance-title'>
             <Table size='small' aria-labelledby='trade-performance-title' sx={[scrollTableSx, { minWidth: 1220 }]}>
                 <TableHead>

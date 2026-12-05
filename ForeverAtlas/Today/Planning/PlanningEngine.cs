@@ -57,7 +57,9 @@ public static class PlanningEngine
             {
                 hidden.Add(new(candidate.Key, candidate.Title, reason, until)
                 {
-                    MailRecipientName = candidate.MailCollection is null ? null : candidate.CharacterName
+                    MailRecipientName = candidate.MailCollection is null ? null : candidate.CharacterName,
+                    CharacterId = candidate.CharacterId,
+                    ItemId = candidate.ItemId
                 });
             }
         }
@@ -304,7 +306,11 @@ public static class PlanningEngine
                 !other.Candidate.ClaimKeys.Intersect(entry.Candidate.ClaimKeys, StringComparer.Ordinal).Any());
             steps.Add(new(
                 steps.Count + 1, minute, entry.Slots * SlotMinutes, entry.Candidate.Key, entry.Candidate.Title, entry.Candidate.Kind,
-                entry.Candidate.CharacterName, entry.Candidate.Gold, because, fallback?.Candidate.Key, fallback?.Candidate.Title));
+                entry.Candidate.CharacterName, entry.Candidate.Gold, because, fallback?.Candidate.Key, fallback?.Candidate.Title)
+            {
+                CharacterId = entry.Candidate.CharacterId,
+                ItemId = entry.Candidate.ItemId
+            });
             minute += entry.Slots * SlotMinutes;
         }
 

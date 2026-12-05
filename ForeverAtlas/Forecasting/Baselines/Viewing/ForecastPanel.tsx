@@ -19,6 +19,7 @@ import { BuildMarkerLines } from '../../../Accounts/Import/BuildMarkers/BuildMar
 import { BuildMarkerNotes } from '../../../Accounts/Import/BuildMarkers/BuildMarkerNotes';
 import { useBuildMarkers } from '../../../Accounts/Import/BuildMarkers/useBuildMarkers';
 import { useSelectedWorkspace } from '../../../Workspaces/Workspace/Listing/useSelectedWorkspace';
+import { formatRange } from '../../../Design/evidence';
 
 interface Point { at: number; price: number | null }
 
@@ -88,7 +89,7 @@ export const ForecastPanel = () => {
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                             <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
                                 {view.isFixture && <Chip size='small' color='warning' variant='outlined' label={common.fixtureData} />}
-                                <Typography variant='body2' color='text.secondary'>{format.fill(forecast.source, { source: view.sourceLabel, cutoff: instant(view.cutoff), start: instant(view.windowStart), end: instant(view.windowEnd), observations: view.observations, missing: view.missingPrices })}</Typography>
+                                <Typography variant='body2' color='text.secondary'>{format.fill(forecast.source, { source: view.sourceLabel, cutoff: instant(view.cutoff), range: formatRange(instant(view.windowStart), instant(view.windowEnd), format.locale), observations: view.observations, missing: view.missingPrices })}</Typography>
                             </Box>
                             <Alert severity='info'>{forecast.notAPromise}</Alert>
                             {view.unavailable !== ForecastUnavailableReason.none

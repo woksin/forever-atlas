@@ -16,7 +16,7 @@ import { Alert, Box, Button, Chip, MenuItem, Paper, TextField, Typography } from
 import { Guid } from '@cratis/fundamentals';
 import { AdviceForWorkspace } from './Current';
 import { Activity, Advice, Hidden } from './adviceTypes';
-import { ActivityTable, EvidenceDrawer, HeroAction, SessionPlanPanel } from './ActivityViews';
+import { ActivityTable, EvidenceDrawer, HeroAction, RowEntityCards, SessionPlanPanel } from './ActivityViews';
 import { useMailCollectionText } from './useMailCollectionText';
 import { RestoreButton } from '../../Actions/ActivityActions';
 import { ActivityStatesInWorkspace } from '../../Actions/Listing/Listing';
@@ -111,7 +111,7 @@ const HiddenList = ({ workspaceId, hidden, onChanged }: { workspaceId: Guid; hid
                 const canRestore = entry.reason === 'dismissed' || entry.reason === 'snoozed' || entry.reason === 'completed';
                 return (
                     <Box key={entry.key} sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', py: 0.25 }}>
-                        <Typography variant='body2' sx={{ overflowWrap: 'anywhere' }}>{entry.mailRecipientName ? mail.title(entry.mailRecipientName) : entry.title}</Typography>
+                        <Typography variant='body2' sx={{ overflowWrap: 'anywhere' }}>{entry.mailRecipientName ? mail.title(entry.mailRecipientName) : entry.title}<RowEntityCards itemId={entry.itemId} characterId={entry.characterId} characterName={entry.mailRecipientName} title={entry.title} /></Typography>
                         <Chip size='small' variant='outlined' label={entry.until ? format.fill(text.until, { reason: labelOf(hiddenReason, entry.reason), time: format.dateTime(entry.until) }) : labelOf(hiddenReason, entry.reason)} />
                         {canRestore && <RestoreButton workspaceId={workspaceId} activityKey={entry.key} onChanged={onChanged} />}
                     </Box>

@@ -3,8 +3,9 @@ local locale = ns.Read(GetLocale, "string")
 if locale ~= "nbNO" and locale ~= "nb" then return end
 
 ns.L.slashHelp = "Bruk /fatlas, /fatlas status, /fatlas stale, /fatlas due [karakter], /fatlas session eller /fatlas export."
+ns.L.relativeAge = { justNow = "akkurat nå", past = "for %d %s siden", day = "d.", hour = "t.", minute = "min." }
 ns.L.due = {
-    title = "Lagret agenda for %s · Alder på lagrede data: %s",
+    title = "Lagret agenda for %s · Lagret %s",
     stale = " · utdatert; oppdater agendaeksporten i appen.",
     row = "%s · %s: %s",
     staleSnapshot = " (utdatert øyeblikksbilde)",
@@ -24,7 +25,7 @@ ns.L.stale = {
     noClock = "Kan ikke sjekke alderen på observasjonene: Klokken er utilgjengelig.",
     disabled = "Karakterobservasjon er slått av i innstillingene.",
     row = "%s (%s): %s",
-    unknown = "mangler gyldig observasjonstidspunkt", stale = "utdatert", staleAge = "utdatert, registrert for %d dager siden",
+    unknown = "mangler gyldig observasjonstidspunkt", stale = "utdatert", staleAge = "utdatert, registrert %s",
     sections = {
         bags = "Vesker", bank = "Bank", mail = "Post", auctionMail = "Auksjonspost", equipment = "Utstyr",
         money = "Gullbeholdning", currencies = "Valutaer", professions = "Yrker", recipes = "Oppskrifter og nedkjølingstider",
