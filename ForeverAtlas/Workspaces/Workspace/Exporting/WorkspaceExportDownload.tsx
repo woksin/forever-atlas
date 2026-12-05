@@ -21,6 +21,7 @@ export interface WorkspaceExportDownloadProps {
 export const WorkspaceExportDownload = ({ workspaceId, children }: WorkspaceExportDownloadProps) => {
     const { exporting: text, importing } = useTranslation(workspacesText);
     const format = useMessageFormat();
+    const language = format.locale?.split('-')[0] === 'nb' ? 'nb' : 'en';
     const [over, setOver] = useState<OverLimit[]>();
     const [failed, setFailed] = useState(false);
 
@@ -44,7 +45,7 @@ export const WorkspaceExportDownload = ({ workspaceId, children }: WorkspaceExpo
                 </Alert>
             ))}
             {failed && <Alert severity='warning'>{text.limitsUnavailable}</Alert>}
-            <Button variant='outlined' component='a' href={`/api/workspaces/${workspaceId}/export`} disabled={over === undefined || over.length > 0}>
+            <Button variant='outlined' component='a' href={`/api/workspaces/${workspaceId}/export?locale=${language}`} disabled={over === undefined || over.length > 0}>
                 {children}
             </Button>
         </Stack>

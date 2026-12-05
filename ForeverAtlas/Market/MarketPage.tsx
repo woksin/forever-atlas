@@ -6,6 +6,7 @@ import { EmptyState } from '../Design/EmptyState';
 import { Alert, Box, Stack, Tab, Tabs, Typography } from '@mui/material';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Guid } from '@cratis/fundamentals';
+import { useTranslation } from '@cratis/arc.react';
 import { useItemNames } from '../Inventory/ItemCatalog/Listing/ItemLabel';
 import { MyAuctions } from './Auctions/Monitoring/MyAuctions';
 import { RelistWorklistPanel } from './Auctions/RelistWorklist/RelistWorklistPanel';
@@ -30,6 +31,9 @@ import { VendorFloorSource } from './Sources/VendorFloor/VendorFloorSource';
 import { AlertInbox } from './Watchlist/AlertInbox/AlertInbox';
 import { useWatchlist } from './Watchlist/Listing/useWatchlist';
 import { WatchToggle } from './Watchlist/WatchToggle';
+import { WorkspaceWantedPanel } from './Watchlist/WantedPanel';
+import { useScreenerWatchlist } from './Watchlist/ListingWantedItems/useWantedItems';
+import { wantedText } from './Watchlist/wantedText';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 
 const fixtureProviderId = 'fixture';
@@ -41,12 +45,13 @@ enum MarketTab {
     Sell = 'sell',
     Deals = 'deals',
     Alerts = 'alerts',
+    Wanted = 'wanted',
     Portfolio = 'portfolio',
     Sources = 'sources',
     Index = 'index',
 }
 
-const deepLinkedTabs = [MarketTab.Sources, MarketTab.Sell, MarketTab.Deals, MarketTab.MyAuctions];
+const deepLinkedTabs = [MarketTab.Sources, MarketTab.Sell, MarketTab.Deals, MarketTab.MyAuctions, MarketTab.Wanted];
 
 const WorkspaceAuctions = ({ workspaceId }: { workspaceId?: string }) => {
     const { text } = useMarketFormat();
@@ -64,15 +69,17 @@ const WorkspaceAuctions = ({ workspaceId }: { workspaceId?: string }) => {
 export const MarketPage = () => {
     const { text: marketLabels } = useMarketFormat();
     const text = marketLabels.page;
+    const wanted = useTranslation(wantedText);
     const { selected: workspace } = useSelectedWorkspace();
     const { markets, selected: market, select, isLoading, isFailed } = useSelectedMarket();
     const [params] = useSearchParams();
     const requestedTab = params.get('tab');
     const [tab, setTab] = useState(() => deepLinkedTabs.find(tab => tab === requestedTab) ?? MarketTab.Screener);
-    const usesSelectedMarket = tab !== MarketTab.MyAuctions && tab !== MarketTab.Sell;
+    const usesSelectedMarket = tab !== MarketTab.MyAuctions && tab !== MarketTab.Sell && tab !== MarketTab.Wanted;
     const workspaceId = workspace?.id.toString();
     const watchlist = useWatchlist(workspaceId, market?.key);
     const watchedIds = new Set(watchlist.map(item => item.itemId));
+    const screenerWatchlist = useScreenerWatchlist(watchlist, workspace, tab === MarketTab.Screener ? market : undefined);
     const marks = usePrices(market?.key).map(price => ({
         itemId: price.itemId, itemName: price.itemName, referenceCopper: price.referenceCopper, observedAt: price.observedAt, isFixture: price.isFixture,
     }));
@@ -102,6 +109,7 @@ export const MarketPage = () => {
                 <Tab value={MarketTab.Sell} label={text.tabs.sell} />
                 <Tab value={MarketTab.Deals} label={text.tabs.deals} />
                 <Tab value={MarketTab.Alerts} label={text.tabs.alerts} />
+                <Tab value={MarketTab.Wanted} label={wanted.title} />
                 <Tab value={MarketTab.Portfolio} label={text.tabs.portfolio} />
                 <Tab value={MarketTab.Sources} label={text.tabs.sources} />
                 <Tab value={MarketTab.Index} label={text.tabs.index} component={Link} to='/market/index' />
@@ -122,7 +130,7 @@ export const MarketPage = () => {
                         <MarketScreener
                             marketKey={market.key}
                             itemWorkspaceId={market.isFixture || workspace?.isDemo ? undefined : workspace?.id}
-                            watchlist={watchlist}
+                            watchlist={screenerWatchlist}
                             renderWatch={workspaceId ? (itemId, itemName) => (
                                 <WatchToggle workspaceId={workspaceId} marketKey={market.key} itemId={itemId} itemName={itemName} isWatched={watchedIds.has(itemId)} />
                             ) : undefined}
@@ -148,6 +156,8 @@ export const MarketPage = () => {
                     ? <AlertInbox key={`${workspaceId}:${market.key}`} workspaceId={workspaceId} marketKey={market.key} />
                     : <EmptyState reason='noImport' message={text.selectWorkspaceAlerts} />
             )}
+
+            {tab === MarketTab.Wanted && <WorkspaceWantedPanel workspace={workspace} />}
 
             {tab === MarketTab.Portfolio && (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

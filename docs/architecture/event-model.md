@@ -187,3 +187,14 @@ Design: [ADR 0165](../decisions/0165-recurring-custom-reminders.md).
 | `ReminderOccurrenceAdvanced` (`reminder-occurrence-advanced`) | `ReminderId` | Pending `DueAt`, resolved `NextDueAt`, `Skipped` (false when marked done). If the pending instant matches, the reducer replaces it and clears the snooze. |
 
 `CreateRecurringReminder` and `AdvanceReminder` append the new facts. The existing `ReminderSnoozed` (`reminder-snoozed`) has an optional `OccurrenceDueAt` guard used for recurring snoozes only; old payloads still apply to one-off reminders. `ReminderCreated` and `ReminderCompleted` remain unchanged; the latter also closes a series on Stop repeating. A missing optional `Recurrence` in the `Reminder` read model or portable export means one-off. `RemindersInWorkspace` joins the live character directory and excludes missing or retired owners without altering history. There is no clock-driven append.
+
+## Market wanted items (B-364, ADR 0170)
+
+| Event | Event source | Payload |
+| --- | --- | --- |
+| `WantedItemSet` (`wanted-item-set`) | `WorkspaceId` | `CharacterId OwnerId`, `int ItemId`, `long? TargetCopper`, `string? Note` |
+| `WantedItemRemoved` (`wanted-item-removed`) | `WorkspaceId` | `CharacterId OwnerId`, `int ItemId` |
+
+`SetWantedItem` requires a catalog observation and an active owner in the workspace (`RetiredAt == null`). It replaces the entry for the owner/item pair, or adds it if absent. `RemoveWantedItem` removes the pair, even after the owner retires. `WantedList` folds both events and is removed by `WorkspaceDeleted`. `WantedItemsInWorkspace` joins that intent to retained character and holdings evidence on read. The Market view uses the existing price query in the owner’s scope; price, threshold status and observed completion are not events.
+
+The optional `wantedItems` workspace snapshot section restores `WantedItemSet` events after character identity decisions are applied, skipping missing or retired owners and counting them in an import warning. See [ADR 0170](../decisions/0170-workshop-wanted-items.md).

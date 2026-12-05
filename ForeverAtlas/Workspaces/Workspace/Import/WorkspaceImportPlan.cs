@@ -52,6 +52,7 @@ public static class WorkspaceImportSections
     public const string Reminders = "reminders";
     public const string SellPreferences = "sellPreferences";
     public const string Watchlist = "watchlist";
+    public const string WantedItems = "wantedItems";
     public const string PriceSourcePreferences = "priceSourcePreferences";
     public const string PlanningPreferences = "planningPreferences";
     public const string LevelingPreferences = "levelingPreferences";
@@ -94,6 +95,8 @@ public static class WorkspaceImportWarnings
 
     /// <summary>A planned week block is for a character the file does not identify.</summary>
     public const string WeekBlockCharacterNotFound = "weekBlockCharacterNotFound";
+
+    public const string WantedItemOwnerUnavailable = "wantedItemOwnerUnavailable";
 
     /// <summary>Leveling preferences are for a character the file does not identify.</summary>
     public const string LevelingCharacterNotFound = "levelingCharacterNotFound";
@@ -176,7 +179,7 @@ public sealed partial record WorkspaceImportPlan(
                 AddDealPreferences, AddNotificationDelivery, AddGoldGoals, AddCollectionGoals, AddReputationGoals, AddGearUpgradeGoals,
                 AddAccountGoals, AddReminders, AddSellPreferences, AddWatchlist, AddPriceSourcePreferences, AddPlanningPreferences,
                 AddLevelingPreferences, AddAccessibilityPreferences, AddGoalDeadlineLead, AddWeekBlocks, AddSectionSourcePreferences,
-                AddCharacterRoles, AddIdentityDecisions
+                AddCharacterRoles, AddIdentityDecisions, AddWantedItems
             ];
             return sections.Select(add => add() ?? TooManyEvents()).FirstOrDefault(refusal => refusal is not null);
         }
