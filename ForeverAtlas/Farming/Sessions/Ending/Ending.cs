@@ -17,3 +17,9 @@ public record EndFarmSession(FarmSessionId SessionId)
 /// </summary>
 [EventType("farm-session-ended")]
 public record FarmSessionEnded(LootValuation Valuation);
+
+/// <summary>
+/// A reported session ended without a loot valuation.
+/// </summary>
+[EventType("farm-session-ended-without-valuation")]
+public record FarmSessionEndedWithoutValuation;

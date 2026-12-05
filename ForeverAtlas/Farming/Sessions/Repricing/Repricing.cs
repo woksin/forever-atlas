@@ -7,9 +7,14 @@ namespace ForeverAtlas.Farming.Sessions.Repricing;
 public record RepriceFarmSessionLoot(FarmSessionId SessionId)
 {
     public Result<FarmSessionLootRepriced, ValidationResult> Handle(FarmSession? session) =>
-        session is { State: FarmSessionState.Ended }
-            ? new FarmSessionLootRepriced(LootValuation.AgainstReferenceTable(session.Loot.Select(line => line.ItemId)))
-            : ValidationResult.Error("Only an ended session can be repriced.", [nameof(SessionId)]);
+        session switch
+        {
+            { State: FarmSessionState.Ended, Source: FarmSessionSource.AddonTelemetry } =>
+                ValidationResult.Error("The sample price table cannot value addon bag gains.", [nameof(SessionId)]),
+            { State: FarmSessionState.Ended } =>
+                new FarmSessionLootRepriced(LootValuation.AgainstReferenceTable(session.Loot.Select(line => line.ItemId))),
+            _ => ValidationResult.Error("Only an ended session can be repriced.", [nameof(SessionId)])
+        };
 }
 
 /// <summary>

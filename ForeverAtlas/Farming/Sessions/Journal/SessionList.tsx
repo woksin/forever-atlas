@@ -65,13 +65,19 @@ const SessionDetail = ({ session }: { session: FarmSessionView }) => {
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, py: 1 }}>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
+            {session.source === FarmSessionSource.addonTelemetry ? (
                 <Typography variant='body2' color='text.secondary'>
-                    Loot valued {formatInstant(session.latestValuedAt)} against price table "{session.priceTableVersion ?? 'unknown'}".
-                    {' '}Value when the session ended: {formatOptionalCopper(session.valuedAtEndCopper)} (estimate, all loot).
+                    Addon bag gains are unpriced. Net purse movement is shown in the notes, not included in recorded cash or treated as profit.
                 </Typography>
-                <Button size='small' variant='outlined' disabled={runner.busy} onClick={repriceNow}>Reprice loot</Button>
-            </Box>
+            ) : (
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
+                    <Typography variant='body2' color='text.secondary'>
+                        Loot valued {formatInstant(session.latestValuedAt)} against price table "{session.priceTableVersion ?? 'unknown'}".
+                        {' '}Value when the session ended: {formatOptionalCopper(session.valuedAtEndCopper)} (estimate, all loot).
+                    </Typography>
+                    <Button size='small' variant='outlined' disabled={runner.busy} onClick={repriceNow}>Reprice loot</Button>
+                </Box>
+            )}
             {runner.error && <Alert severity='error'>{runner.error}</Alert>}
             {session.loot.length === 0 ? <Typography variant='body2' color='text.secondary'>No loot recorded.</Typography> : (
                 <Table size='small' aria-label='Session loot'>
@@ -125,22 +131,38 @@ const SessionDetail = ({ session }: { session: FarmSessionView }) => {
 
 const headers = ['Started', 'Character', 'Route', 'Active time', 'Realized net', 'Unsold loot (estimate)', 'Realized / h', 'Expected / h', ''];
 
+type SessionListProps = { sessions: FarmSessionView[]; characters: CharacterNames };
+
 /** Ended sessions, newest first. Realized and estimated figures sit in separate columns. */
-export const SessionList = ({ sessions, characters }: { sessions: FarmSessionView[]; characters: CharacterNames }) => {
-    const [expanded, setExpanded] = useState<string>();
+export const SessionList = ({ sessions, characters }: SessionListProps) => {
     const ended = sessions.filter(session => session.state === FarmSessionState.ended);
+    const samples = ended.some(session => session.source === FarmSessionSource.addonTelemetry)
+        ? ended.filter(session => session.isSample)
+        : [];
 
     return (
-        <Paper variant='outlined' component='section' aria-labelledby='sessions-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Typography id='sessions-title' variant='h2' component='h2'>Sessions</Typography>
-            {ended.length === 0 ? <Typography color='text.secondary'>No ended sessions yet. Start one above or log a finished session.</Typography> : (
+        <>
+            <SessionTable sessions={samples.length > 0 ? ended.filter(session => !session.isSample) : ended} characters={characters} />
+            {samples.length > 0 && <SessionTable sessions={samples} characters={characters} samples />}
+        </>
+    );
+};
+
+const SessionTable = ({ sessions, characters, samples = false }: SessionListProps & { samples?: boolean }) => {
+    const [expanded, setExpanded] = useState<string>();
+    const titleId = samples ? 'sample-sessions-title' : 'sessions-title';
+
+    return (
+        <Paper variant='outlined' component='section' aria-labelledby={titleId} sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Typography id={titleId} variant='h2' component='h2'>{samples ? 'Sample sessions' : 'Sessions'}</Typography>
+            {sessions.length === 0 ? <Typography color='text.secondary'>No ended sessions yet. Start one above or log a finished session.</Typography> : (
                 <TableContainer>
-                    <Table size='small' aria-label='Farm sessions'>
+                    <Table size='small' aria-label={samples ? 'Sample farm sessions' : 'Farm sessions'}>
                         <TableHead>
                             <TableRow>{headers.map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
                         </TableHead>
                         <TableBody>
-                            {ended.map(session => {
+                            {sessions.map(session => {
                                 const id = session.id.toString();
                                 const isOpen = expanded === id;
                                 return (

@@ -16,6 +16,13 @@ sealed class SavedVariablesFields(LuaTable table, string path, List<string> warn
         _ => throw Invalid(field, "must be a string")
     };
 
+    internal bool? OptionalBoolean(string field) => Take(field) switch
+    {
+        LuaNil => null,
+        LuaBoolean value => value.Value,
+        _ => throw Invalid(field, "must be a boolean")
+    };
+
     internal long Integer(string field) => OptionalInteger(field) ?? throw Invalid(field, "must be an integer");
 
     internal long? OptionalInteger(string field) => Take(field) switch
@@ -95,7 +102,7 @@ sealed class SavedVariablesFields(LuaTable table, string path, List<string> warn
         return value;
     }
 
-    internal T[]? Array<T>(string field, Func<SavedVariablesFields, T> transform)
+    internal T[]? Array<T>(string field, Func<SavedVariablesFields, T> transform, int maxEntries = 5000)
     {
         var array = OptionalObject(field);
         if (array is null)
@@ -103,9 +110,9 @@ sealed class SavedVariablesFields(LuaTable table, string path, List<string> warn
             return null;
         }
 
-        if (array._remaining.Count > 5000)
+        if (array._remaining.Count > maxEntries)
         {
-            throw Invalid(field, "must contain no more than 5000 entries");
+            throw Invalid(field, FormattableString.Invariant($"must contain no more than {maxEntries} entries"));
         }
 
         var items = new SortedDictionary<long, LuaTable>();
