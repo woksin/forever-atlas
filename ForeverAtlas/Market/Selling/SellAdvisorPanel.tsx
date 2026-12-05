@@ -23,7 +23,7 @@ import { AuctionOutcomePanel } from './Outcomes/AuctionOutcomePanel';
 import { AuctionOutcomesInWorkspace, type AuctionOutcomeHistory } from './Outcomes/Outcomes';
 
 const useObservedEvidence = (result: QueryResultWithState<AuctionOutcomeHistory>, isDemo: boolean) => {
-    const { text, format, probability } = useSellLabels();
+    const { text, format, probability, outcomeSource } = useSellLabels();
     const { data } = result;
     const confirmed = !isDemo && result.isSuccess && result.isAuthorized && !result.isPerforming;
     const byItem = new Map((confirmed ? data?.rows ?? [] : []).flatMap(row => row.itemId == null ? [] : [[row.itemId, row] as const]));
@@ -31,7 +31,7 @@ const useObservedEvidence = (result: QueryResultWithState<AuctionOutcomeHistory>
         const outcome = byItem.get(itemId);
         if (!outcome || !data) return null;
         return <Typography variant='caption' display='block'>{format.fill(text.outcomes.adviceEvidence, {
-            rate: probability(outcome.sellThrough), sample: outcome.sampleSize, days: data.windowDays,
+            rate: probability(outcome.sellThrough), sample: outcome.sampleSize, days: data.windowDays, source: outcomeSource(outcome),
         })}</Typography>;
     };
 };

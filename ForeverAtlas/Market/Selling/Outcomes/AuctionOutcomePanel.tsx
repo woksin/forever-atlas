@@ -13,7 +13,7 @@ import { AuctionOutcomesInWorkspace, type AuctionOutcomeHistory, type ObservedIt
 const VisibleRows = 50;
 
 const OutcomeRow = ({ row, minimum }: { row: ObservedItemOutcomes; minimum: number }) => {
-    const { text: { outcomes: text }, format, probability } = useSellLabels();
+    const { text: { outcomes: text }, format, probability, outcomeSource } = useSellLabels();
     const item = row.itemId != null
         ? format.fill(text.withId, { item: row.itemName ?? text.item, id: row.itemId })
         : row.itemName;
@@ -24,6 +24,7 @@ const OutcomeRow = ({ row, minimum }: { row: ObservedItemOutcomes; minimum: numb
             {row.itemId == null && <Typography variant='caption' display='block' color='text.secondary'>{text.nameOnly}</Typography>}
         </TableCell>
         <TableCell>{format.fill(text.counts, { sold: row.sold, expired: row.expired, cancelled: row.cancelled, sample: row.sampleSize })}</TableCell>
+        <TableCell>{outcomeSource(row)}</TableCell>
         <TableCell align='right'>{probability(row.sellThrough)}</TableCell>
         <TableCell align='right'>{row.expiryEstimate != null ? probability(row.expiryEstimate)
             : row.sampleSize < minimum ? text.insufficient : text.unconfirmedItem}</TableCell>
@@ -39,6 +40,7 @@ const OutcomeTable = ({ rows, minimum, titleId }: { rows: ObservedItemOutcomes[]
                 <TableHead><TableRow>
                     <TableCell scope='col'>{text.item}</TableCell>
                     <TableCell scope='col'>{text.observations}</TableCell>
+                    <TableCell scope='col'>{text.sources}</TableCell>
                     <TableCell scope='col' align='right'>{text.sellThrough}</TableCell>
                     <TableCell scope='col' align='right'>{text.expiry}</TableCell>
                 </TableRow></TableHead>

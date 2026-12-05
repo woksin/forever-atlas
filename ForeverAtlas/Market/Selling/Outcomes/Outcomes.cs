@@ -1,17 +1,36 @@
 using System.Globalization;
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Ledger.AuctionMail;
 using ForeverAtlas.Ledger.Journalator;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Market.Selling.Outcomes;
 
+/// <summary>One unsold return, kept apart from the invoices that feed the cash ledger.</summary>
+[ReadModel]
+public record ReturnedAuctionMail(
+    AuctionMailRecordId Id, WorkspaceId WorkspaceId, CharacterId CharacterId, AuctionMailKind Kind,
+    string? ItemName, int? ItemId, DateTimeOffset ObservedAt, bool IsSample)
+{
+    public static ReturnedAuctionMail? Reduce(WorkspaceItemRemoved removed, ReturnedAuctionMail? current) => null;
+
+    public static ReturnedAuctionMail Reduce(PersonalAuctionExpiryObserved observed, ReturnedAuctionMail? current, EventContext context) =>
+        current ?? new(new(Guid.Parse(context.EventSourceId.Value)), observed.WorkspaceId, observed.CharacterId,
+            AuctionMailKind.Expired, observed.ItemName, observed.ItemId, observed.ObservedAt, observed.IsDemo);
+
+    public static ReturnedAuctionMail Reduce(PersonalAuctionCancellationObserved observed, ReturnedAuctionMail? current, EventContext context) =>
+        current ?? new(new(Guid.Parse(context.EventSourceId.Value)), observed.WorkspaceId, observed.CharacterId,
+            AuctionMailKind.Cancelled, observed.ItemName, observed.ItemId, observed.ObservedAt, observed.IsDemo);
+}
+
 public record ObservedItemOutcomes(
     string Key, int? ItemId, string? ItemName, int Sold, int Expired, int Cancelled, int SampleSize,
-    decimal SellThrough, decimal? ExpiryEstimate);
+    decimal SellThrough, decimal? ExpiryEstimate, bool UsesJournalator, bool UsesAtlasMail);
 
-/// <summary>Observed Journalator outcomes, not a count of every listing or a prediction at a particular price.</summary>
+/// <summary>Imported auction outcomes, not a count of every listing or a prediction at a particular price.</summary>
 [ReadModel]
 public record AuctionOutcomeHistory(int WindowDays, int MinimumOutcomes, ObservedItemOutcomes[] Rows)
 {
@@ -29,25 +48,34 @@ public record AuctionOutcomeHistory(int WindowDays, int MinimumOutcomes, Observe
             : Observable.CombineLatest(
                 models.Observe<WorkspaceContents>(workspace => workspace.Id == workspaceId),
                 models.Observe<JournalatorLogBook>(book => book.Id == workspaceId),
+                models.Observe<AuctionMailOutcome>(mail => mail.WorkspaceId == workspaceId && !mail.IsSample),
+                models.Observe<ReturnedAuctionMail>(mail => mail.WorkspaceId == workspaceId && !mail.IsSample),
                 Observable.Timer(TimeSpan.Zero, _reevaluateEvery),
-                (workspaces, books, _) => Summarize(workspaces.FirstOrDefault(), books.FirstOrDefault(), filter, clock.GetUtcNow()))
+                (workspaces, books, invoices, returns, _) => Summarize(
+                    new(workspaces.FirstOrDefault(), books.FirstOrDefault(), invoices, returns), filter, clock.GetUtcNow()))
                 .Scan((previous, current) => previous.Rows.SequenceEqual(current.Rows) ? previous : current)
                 .DistinctUntilChanged()
                 .AsLiveQuery();
 
-    static AuctionOutcomeHistory Summarize(
-        WorkspaceContents? workspace, JournalatorLogBook? book, OutcomeFilter filter, DateTimeOffset now)
+    static AuctionOutcomeHistory Summarize(OutcomeEvidence evidence, OutcomeFilter filter, DateTimeOffset now)
     {
-        if (workspace is not { IsDeleted: false, IsDemo: false } || book is null) return new(Days, Minimum, []);
+        if (evidence.Workspace is not { IsDeleted: false, IsDemo: false } workspace) return new(Days, Minimum, []);
 
         var members = workspace.CharacterIds.ToHashSet();
-        var logs = book.Logs.Where(log => members.Contains(log.CharacterId.Value)).ToArray();
-        // Posting and purchase rows can identify a name, but never contribute an outcome.
-        var names = IdsByName(logs.SelectMany(log => log.Rows));
+        var logs = (evidence.Book?.Logs ?? []).Where(log => members.Contains(log.CharacterId.Value)).ToArray();
+        var invoices = evidence.Invoices.Where(row => members.Contains(row.CharacterId.Value)).ToArray();
+        var returns = evidence.Returns.Where(row => members.Contains(row.CharacterId.Value)).ToArray();
+        var names = ResolveNames(logs, invoices, returns);
         var from = now.AddDays(-Days);
-        var rows = logs.Where(log => filter.CharacterId is null || log.CharacterId == filter.CharacterId)
-            .SelectMany(log => log.Rows)
-            .Where(row => row.At >= from && row.At <= now && IsOutcome(row.Kind))
+        bool InWindow(DateTimeOffset at) => at >= from && at <= now;
+        var journal = JournalatorObservations(logs).Where(row => InWindow(row.At)).ToArray();
+        var sold = invoices.Where(row => row.Kind == AuctionMailKind.Sale && !row.IsPending && InWindow(row.ObservedAt))
+            .Select(row => new Observation(row.CharacterId, row.Kind, row.ItemName, row.ItemId, row.ObservedAt, false));
+        var unsold = returns.Where(row => InWindow(row.ObservedAt))
+            .Select(row => new Observation(row.CharacterId, row.Kind, row.ItemName, row.ItemId, row.ObservedAt, false))
+            .ToArray();
+        var rows = PreferJournalator(journal, sold, unsold)
+            .Where(row => filter.CharacterId is null || row.CharacterId == filter.CharacterId)
             .Select(row => (Item: Identify(row, names), Row: row))
             .Where(entry => filter.ItemId is null || entry.Item.Id == filter.ItemId)
             .GroupBy(entry => entry.Item, entry => entry.Row)
@@ -57,10 +85,39 @@ public record AuctionOutcomeHistory(int WindowDays, int MinimumOutcomes, Observe
         return new(Days, Minimum, [.. rows]);
     }
 
+    static IEnumerable<Observation> PreferJournalator(Observation[] journal, IEnumerable<Observation> sold, Observation[] unsold)
+    {
+        // Mail lacks a listing ID, and its first-seen time differs from Journalator's removal time.
+        // Choose once per character for the entire window, before any item filter or name matching.
+        var logged = journal.Select(row => row.CharacterId).ToHashSet();
+        var withReturns = unsold.Select(row => row.CharacterId).ToHashSet();
+        return journal.Concat(sold.Where(row => withReturns.Contains(row.CharacterId)).Concat(unsold)
+            .Where(row => !logged.Contains(row.CharacterId)));
+    }
+
+    static IEnumerable<Observation> JournalatorObservations(IEnumerable<JournalatorCharacterLog> logs) => logs.SelectMany(log => log.Rows
+        .Where(row => IsOutcome(row.Kind))
+        .Select(row => new Observation(log.CharacterId, JournalatorKind(row.Kind), row.ItemName, row.ItemId, row.At, true)));
+
     static bool IsOutcome(JournalatorRowKind kind) => kind is
         JournalatorRowKind.AuctionSale or JournalatorRowKind.AuctionExpired or JournalatorRowKind.AuctionCancelled;
 
-    static Dictionary<string, int> IdsByName(IEnumerable<JournalatorLogRow> rows) => rows
+    static AuctionMailKind JournalatorKind(JournalatorRowKind kind) => kind switch
+    {
+        JournalatorRowKind.AuctionSale => AuctionMailKind.Sale,
+        JournalatorRowKind.AuctionExpired => AuctionMailKind.Expired,
+        JournalatorRowKind.AuctionCancelled => AuctionMailKind.Cancelled,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Not an auction outcome.")
+    };
+
+    // Posting and purchase rows can identify a name, but never contribute an outcome.
+    static Dictionary<string, int> ResolveNames(
+        IEnumerable<JournalatorCharacterLog> logs, IEnumerable<AuctionMailOutcome> invoices, IEnumerable<ReturnedAuctionMail> returns) =>
+        IdsByName(logs.SelectMany(log => log.Rows).Select(row => (row.ItemName, row.ItemId))
+            .Concat(invoices.Select(row => (row.ItemName, row.ItemId)))
+            .Concat(returns.Select(row => (row.ItemName, row.ItemId))));
+
+    static Dictionary<string, int> IdsByName(IEnumerable<(string? ItemName, int? ItemId)> rows) => rows
         .Where(row => row.ItemId is not null && !string.IsNullOrWhiteSpace(row.ItemName))
         .GroupBy(row => NameKey(row.ItemName))
         .Select(group => (group.Key, Ids: group.Select(row => row.ItemId!.Value).Distinct().Take(2).ToArray()))
@@ -69,26 +126,32 @@ public record AuctionOutcomeHistory(int WindowDays, int MinimumOutcomes, Observe
 
     static string NameKey(string? name) => name?.Trim().ToUpperInvariant() ?? string.Empty;
 
-    static ItemIdentity Identify(JournalatorLogRow row, IReadOnlyDictionary<string, int> names)
+    static ItemIdentity Identify(Observation row, IReadOnlyDictionary<string, int> names)
     {
         var name = NameKey(row.ItemName);
         var id = row.ItemId ?? (names.TryGetValue(name, out var resolved) ? resolved : (int?)null);
         return id is not null ? new(id, string.Empty) : new(null, name);
     }
 
-    static ObservedItemOutcomes Count(ItemIdentity item, IEnumerable<JournalatorLogRow> rows)
+    static ObservedItemOutcomes Count(ItemIdentity item, IEnumerable<Observation> rows)
     {
         var counts = rows.CountBy(row => row.Kind).ToDictionary(pair => pair.Key, pair => pair.Value);
-        var sold = counts.GetValueOrDefault(JournalatorRowKind.AuctionSale);
-        var expired = counts.GetValueOrDefault(JournalatorRowKind.AuctionExpired);
-        var cancelled = counts.GetValueOrDefault(JournalatorRowKind.AuctionCancelled);
+        var sold = counts.GetValueOrDefault(AuctionMailKind.Sale);
+        var expired = counts.GetValueOrDefault(AuctionMailKind.Expired);
+        var cancelled = counts.GetValueOrDefault(AuctionMailKind.Cancelled);
         var sampleSize = sold + expired + cancelled;
         var name = rows.Where(row => !string.IsNullOrWhiteSpace(row.ItemName)).MaxBy(row => row.At)?.ItemName;
         return new(item.Key, item.Id, name, sold, expired, cancelled, sampleSize, (decimal)sold / sampleSize,
-            sampleSize >= Minimum && item.Id is not null ? (decimal)expired / sampleSize : null);
+            sampleSize >= Minimum && item.Id is not null ? (decimal)expired / sampleSize : null,
+            rows.Any(row => row.IsJournalator), rows.Any(row => !row.IsJournalator));
     }
 
+    sealed record OutcomeEvidence(
+        WorkspaceContents? Workspace, JournalatorLogBook? Book, IEnumerable<AuctionMailOutcome> Invoices, IEnumerable<ReturnedAuctionMail> Returns);
+
     readonly record struct OutcomeFilter(CharacterId? CharacterId, int? ItemId);
+
+    sealed record Observation(CharacterId CharacterId, AuctionMailKind Kind, string? ItemName, int? ItemId, DateTimeOffset At, bool IsJournalator);
 
     readonly record struct ItemIdentity(int? Id, string Name)
     {

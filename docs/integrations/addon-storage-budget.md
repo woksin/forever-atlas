@@ -20,7 +20,7 @@ No active observer writes an unbounded list on this baseline. The item catalog h
 | `recipes` | `Professions.lua` | 8 books × 320 recipes × 32 reagents | Replace the matching book; drop oldest scanned books first. Capped scans within a book, no retained per-recipe history. |
 | `mail` | `Mail.lua` | 256 attachment item rows and 100 optional mail summaries | Replace while open; above-cap or unreadable attachment rows make inventory partial. |
 | `outgoingMail` | `OutgoingMail.lua`, `StorageBudget.lua` | 64 successful sends per character × 12 attachments | Drop oldest sends at the cap; prune rows older than 30 days on send, login and export. One draft is held in memory and only a confirmed send is saved. |
-| `auctionMail` | `AuctionMail.lua` | 100 personal invoices | Append newly seen invoice IDs and drop the oldest captures first. Collected invoices stay until dropped; this is not the inbox snapshot. |
+| `auctionMail` | `AuctionMail.lua` | 100 combined invoices and unsold returns | Append newly seen mail IDs and drop the oldest captures first. Collected mail stays until dropped; this is not the inbox snapshot. |
 | `auctions` | `Auctions.lua` | 150 own listings | Replace from the open owner view, with partial coverage if cut off. |
 | `lockouts` | `Lockouts.lua` | 100 instance rows | Replace on saved-instance refresh; no history of resets. |
 | `worldBuffs` | `WorldBuffs.lua` | 40 matching aura rows at most | Replace from 40 scanned aura positions. Buff expiry is a reading, not automatic storage pruning. |

@@ -1,8 +1,10 @@
 local _, ns = ...
 local open, ready = false, false
+local version = 2
 local maxRecords, maxCopper = 100, 9007199254740991
 -- The same mail read again may report an expiry that differs by however stale the inbox list is.
 local sameMailSeconds = 1800
+local logFields = { "records", "returns" }
 local kinds = { seller = "sale", buyer = "purchase", seller_temp_invoice = "sale" }
 
 ns.On("MAIL_SHOW", function() open, ready = true, false end)
@@ -18,7 +20,7 @@ end
 
 -- The third invoice value is the other player's name. It is discarded here and never stored.
 local function readInvoice(mail)
-    local ok, invoiceType, itemName, _, bid, buyout, deposit, consignment, _, _, _, count = ns.Call(GetInboxInvoiceInfo, mail)
+    local ok, invoiceType, itemName, _, bid, buyout, deposit, consignment, _, _, _, count = ns.Call(ns.Api(_G, "GetInboxInvoiceInfo"), mail)
     invoiceType = ok and ns.Value(invoiceType, "string")
     local kind = invoiceType and kinds[invoiceType]
     bid = ns.Integer(bid, 1, maxCopper)
@@ -36,15 +38,42 @@ local function readInvoice(mail)
     return row
 end
 
-local function expiry(mail, now)
-    local ok, _, _, _, _, _, _, daysLeft = ns.Call(GetInboxHeaderInfo, mail)
+-- Classic uses one item placeholder in these localized templates. The literals must not act as Lua pattern syntax.
+local function subjectPattern(value)
+    local template = ns.Plain(value, 256)
+    if not template then return end
+    local first, last = template:find("%%s")
+    if not first then first, last = template:find("%%1%$s") end
+    if not first then return end
+    local prefix = template:sub(1, first - 1):gsub("(%p)", "%%%1")
+    local suffix = template:sub(last + 1):gsub("(%p)", "%%%1")
+    if prefix ~= "" or suffix ~= "" then return "^" .. prefix .. ".+" .. suffix .. "$" end
+end
+
+local function readReturn(mail, subject, canReply, expired, cancelled)
+    -- Player mail can mimic a subject. Require a non-replyable header and a readable attachment name.
+    if ns.IsSecret(canReply) or canReply then return end
+    subject = ns.Plain(subject, 512)
+    if not subject then return end
+    local isExpired = expired ~= nil and subject:match(expired) ~= nil
+    local isCancelled = cancelled ~= nil and subject:match(cancelled) ~= nil
+    if isExpired == isCancelled then return end
+    local name = ns.Plain(ns.Read(ns.Api(_G, "GetInboxItem"), "string", mail, 1), 128)
+    if not name then return end
+    local link = ns.Read(ns.Api(_G, "GetInboxItemLink"), "string", mail, 1)
+    return { kind = isExpired and "expired" or "cancelled", itemName = name, itemId = ns.LinkID(link, "item") }
+end
+
+local function readMail(mail, now, expired, cancelled)
+    local ok, _, _, _, subject, _, _, daysLeft, _, _, _, _, canReply = ns.Call(ns.Api(_G, "GetInboxHeaderInfo"), mail)
     daysLeft = ok and ns.Value(daysLeft, "number")
-    if daysLeft and daysLeft > 0 and daysLeft < 400 then return now + math.floor(daysLeft * 86400) end
+    if not daysLeft or daysLeft <= 0 or daysLeft >= 400 then return end
+    return readInvoice(mail) or readReturn(mail, subject, canReply, expired, cancelled), now + math.floor(daysLeft * 86400)
 end
 
 local function fingerprint(row)
     return string.format("%s:%x:%d:%d:%d:%d:", row.kind .. (row.pending and "-pending" or ""), hash(row.itemName or ""),
-        row.bidCopper, row.buyoutCopper or 0, row.depositCopper or 0, row.feeCopper or 0)
+        row.bidCopper or 0, row.buyoutCopper or 0, row.depositCopper or 0, row.feeCopper or 0)
 end
 
 function ns.InvoiceExpired(expiresAt, now)
@@ -71,13 +100,19 @@ local function clearedInvoices(key, now)
     return retained
 end
 
+local function eachMail(section, visit)
+    for _, field in ipairs(logFields) do
+        for _, row in ipairs(ns.Value(section[field], "table") or {}) do visit(row) end
+    end
+end
+
 function ns.RememberClearedInvoices(key, section, now)
     local retained = clearedInvoices(key, now)
-    for _, row in ipairs(ns.Value(section.records, "table") or {}) do
+    eachMail(section, function(row)
         if canRemember(row, now) then
             retained[#retained + 1] = { id = row.id, expiresAt = row.expiresAt }
         end
-    end
+    end)
     while #retained > maxRecords do table.remove(retained, 1) end
     if #retained > 0 then
         local settings = ns.db.settings
@@ -86,25 +121,48 @@ function ns.RememberClearedInvoices(key, section, now)
     end
 end
 
+local function save(rows)
+    if #rows > maxRecords then
+        local order = {}
+        for index, row in ipairs(rows) do order[row] = index end
+        table.sort(rows, function(a, b)
+            local first = ns.Value(a.firstSeenAt, "number") or 0
+            local second = ns.Value(b.firstSeenAt, "number") or 0
+            return first < second or (first == second and order[a] < order[b])
+        end)
+    end
+    -- Separate lists let older readers keep importing invoices unchanged.
+    local records, returns = {}, {}
+    for index = math.max(1, #rows - maxRecords + 1), #rows do
+        local row = rows[index]
+        local target = (row.kind == "expired" or row.kind == "cancelled") and returns or records
+        target[#target + 1] = row
+    end
+    ns.SetSection("auctionMail", { version = version, completeness = "partial", records = records, returns = returns }, "mail")
+end
+
 local function capture()
     if not open or not ready or not ns.capabilities.auctionInvoices or not ns.character then return end
     local now = ns.Now()
-    local ok, visible = ns.Call(GetInboxNumItems)
+    local ok, visible = ns.Call(ns.Api(_G, "GetInboxNumItems"))
     visible = ns.Integer(visible, 0)
     if not now or not ok or not visible then return end
     local previous = ns.Value(ns.character.sections.auctionMail, "table")
+    if previous and previous.version and previous.version ~= 1 and previous.version ~= version then return end
     local records, used, claimed = {}, {}, {}
-    for _, row in ipairs(previous and ns.Value(previous.records, "table") or {}) do
+    eachMail(previous or {}, function(row)
         if type(row) == "table" and type(row.id) == "string" and type(row.expiresAt) == "number" then
             records[#records + 1] = row
             used[row.id] = true
         end
-    end
-    -- Suppress recently cleared invoices still visible in the inbox without re-exporting their records.
+    end)
+    -- Suppress recently cleared mail still visible in the inbox without re-exporting its records.
     local known, cleared = #records, clearedInvoices(ns.characterKey, now)
     for _, row in ipairs(cleared) do used[row.id] = true end
-    for mail = 1, math.min(visible, 100) do
-        local row, expiresAt = readInvoice(mail), expiry(mail, now)
+    local expired = subjectPattern(AUCTION_EXPIRED_MAIL_SUBJECT)
+    local cancelled = subjectPattern(AUCTION_REMOVED_MAIL_SUBJECT)
+    for mail = 1, math.min(visible, maxRecords) do
+        local row, expiresAt = readMail(mail, now, expired, cancelled)
         if row and expiresAt then
             local prefix, seen = fingerprint(row), false
             for index = 1, known + #cleared do
@@ -127,12 +185,12 @@ local function capture()
             end
         end
     end
-    while #records > maxRecords do table.remove(records, 1) end
-    -- A log of invoices seen so far, not the inbox contents: collected mail stays, unread or skipped mail is absent.
-    ns.SetSection("auctionMail", { completeness = "partial", records = records }, "mail")
+    save(records)
 end
 
 ns.Capability("auctionInvoices", function()
-    return type(GetInboxInvoiceInfo) == "function" and type(GetInboxHeaderInfo) == "function" and type(GetInboxNumItems) == "function"
+    return ns.Api(_G, "GetInboxHeaderInfo") and ns.Api(_G, "GetInboxNumItems")
+        and (ns.Api(_G, "GetInboxInvoiceInfo") or (ns.Api(_G, "GetInboxItem")
+            and (subjectPattern(AUCTION_EXPIRED_MAIL_SUBJECT) or subjectPattern(AUCTION_REMOVED_MAIL_SUBJECT))))
 end)
 ns.Observe("mail", capture, "MAIL_INBOX_UPDATE")

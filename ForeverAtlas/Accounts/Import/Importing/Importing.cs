@@ -184,10 +184,17 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
     static bool ValidObservedText(string? value, int maximum) => value is null ||
         (value.Length <= maximum && !string.IsNullOrWhiteSpace(value));
 
-    static bool ValidAuctionMail(ExportedAuctionMail? section) => section is null ||
-        (ValidObservation(section.Completeness, section.ObservedAt) &&
-            (section.Records is null || (section.Records.Take(ExportedAuctionMail.MaximumRecords + 1).Count() <= ExportedAuctionMail.MaximumRecords &&
-                section.Records.All(record => record is not null && record.IsValid()))));
+    static bool ValidAuctionMail(ExportedAuctionMail? section)
+    {
+        if (section is null) return true;
+        if (section.Version is not (1 or ExportedAuctionMail.CurrentVersion) || !ValidObservation(section.Completeness, section.ObservedAt)) return false;
+        if (section.Returns is { } rows && (section.Version != ExportedAuctionMail.CurrentVersion ||
+            rows.Length > ExportedAuctionMail.MaximumRecords || rows.Any(row => row is null || !row.IsValid()))) return false;
+
+        var available = ExportedAuctionMail.MaximumRecords - (section.Returns?.Length ?? 0);
+        return section.Records is null || (section.Records.Take(available + 1).Count() <= available &&
+            section.Records.All(record => record is not null && record.IsValid()));
+    }
 
     static bool ValidEquipment(ExportedEquipment? section) => section is null ||
         (ValidObservation(section.Completeness, section.ObservedAt) && WithinSectionLimit(section.Slots) &&

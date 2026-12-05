@@ -6,11 +6,13 @@ namespace ForeverAtlas.Accounts.Import;
 public enum AuctionMailKind
 {
     Sale = 0,
-    Purchase = 1
+    Purchase = 1,
+    Expired = 2,
+    Cancelled = 3
 }
 
 /// <summary>
-/// The addon's identifier of one auction house invoice mail. It is built from the invoice, never from a player name.
+/// The addon's identifier of one auction house mail. It is built from observed fields, never from a player name.
 /// </summary>
 public record AuctionMailRecordKey(string Value) : ConceptAs<string>(Value)
 {
@@ -20,7 +22,7 @@ public record AuctionMailRecordKey(string Value) : ConceptAs<string>(Value)
 }
 
 /// <summary>
-/// One auction house invoice mail of a character. The same mail read in a later import gives the same identifier,
+/// One auction house mail of a character. The same mail read in a later import gives the same identifier,
 /// so an outcome is recorded once.
 /// </summary>
 public record AuctionMailRecordId(Guid Value) : EventSourceId<Guid>(Value)
@@ -34,14 +36,20 @@ public record AuctionMailRecordId(Guid Value) : EventSourceId<Guid>(Value)
 }
 
 /// <summary>
-/// Auction house invoices the addon has seen in the mailbox. It is a log, not the inbox: it is never complete.
+/// Auction house invoices and unsold returns the addon has seen in the mailbox. It is a log, not the inbox: it is never complete.
 /// </summary>
 public record ExportedAuctionMail(
     [property: JsonConverter(typeof(JsonStringEnumConverter<SectionCompleteness>))] SectionCompleteness Completeness,
     DateTimeOffset? ObservedAt,
     IEnumerable<ObservedAuctionMailRecord>? Records)
 {
+    public const int CurrentVersion = 2;
     public const int MaximumRecords = 100;
+
+    public int Version { get; init; } = 1;
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ObservedAuctionReturn[]? Returns { get; init; }
 }
 
 /// <summary>
@@ -71,7 +79,8 @@ public record ObservedAuctionMailRecord(
 
     public bool IsValid() => HasIdentity() && HasValidItem() && HasValidAmounts();
 
-    bool HasIdentity() => !string.IsNullOrWhiteSpace(RecordId) && RecordId.Length <= AuctionMailRecordKey.MaxLength && Enum.IsDefined(Kind);
+    bool HasIdentity() => !string.IsNullOrWhiteSpace(RecordId) && RecordId.Length <= AuctionMailRecordKey.MaxLength
+        && Kind is AuctionMailKind.Sale or AuctionMailKind.Purchase;
 
     bool HasValidItem() => ItemName is null or { Length: <= 128 } && ItemId is null or > 0 && Quantity is null or > 0;
 
@@ -80,6 +89,22 @@ public record ObservedAuctionMailRecord(
         (Kind == AuctionMailKind.Sale
             ? DepositCopper is >= 0 and <= MaximumCopper && FeeCopper is >= 0 and <= MaximumCopper && NetProceedsCopper() > 0
             : !IsPending && DepositCopper is null && FeeCopper is null);
+}
+
+/// <summary>One returned attachment from an expired or cancelled auction. No money is inferred.</summary>
+public record ObservedAuctionReturn(
+    string RecordId,
+    [property: JsonConverter(typeof(JsonStringEnumConverter<AuctionMailKind>))] AuctionMailKind Kind,
+    string? ItemName,
+    int? ItemId,
+    DateTimeOffset FirstSeenAt,
+    DateTimeOffset ExpiresAt)
+{
+    public bool IsValid() => !string.IsNullOrWhiteSpace(RecordId) && RecordId.Length <= AuctionMailRecordKey.MaxLength &&
+        Kind is AuctionMailKind.Expired or AuctionMailKind.Cancelled &&
+        ItemId is null or > 0 && (ItemId is not null || !string.IsNullOrWhiteSpace(ItemName)) &&
+        (ItemName is null || (ItemName.Length <= 128 && !ItemName.Any(character => char.IsControl(character) || character == '|'))) &&
+        FirstSeenAt > DateTimeOffset.UnixEpoch && ExpiresAt >= FirstSeenAt;
 }
 
 /// <summary>
@@ -119,4 +144,30 @@ public record PersonalAuctionPurchaseObserved(
     Copper Cost,
     DateTimeOffset ObservedAt,
     DateTimeOffset? MailExpiresAt,
+    bool IsDemo);
+
+/// <summary>An expired auction seen as returned mail, without a cash flow or a confirmed listing ID.</summary>
+[EventType("personal-auction-expiry-observed")]
+public record PersonalAuctionExpiryObserved(
+    WorkspaceId WorkspaceId,
+    ImportBatchId ImportBatchId,
+    CharacterId CharacterId,
+    AuctionMailRecordKey RecordKey,
+    string? ItemName,
+    int? ItemId,
+    DateTimeOffset ObservedAt,
+    DateTimeOffset MailExpiresAt,
+    bool IsDemo);
+
+/// <summary>A cancelled auction seen as returned mail, without a cash flow or a confirmed listing ID.</summary>
+[EventType("personal-auction-cancellation-observed")]
+public record PersonalAuctionCancellationObserved(
+    WorkspaceId WorkspaceId,
+    ImportBatchId ImportBatchId,
+    CharacterId CharacterId,
+    AuctionMailRecordKey RecordKey,
+    string? ItemName,
+    int? ItemId,
+    DateTimeOffset ObservedAt,
+    DateTimeOffset MailExpiresAt,
     bool IsDemo);

@@ -52,7 +52,7 @@ local sectionOrder = {
 local countsBySection = {
     bags = fields("items"), bank = fields("items"), equipment = fields("slots", "emptySlots"),
     currencies = fields("currencies"), talents = nested("tabs", "talents"), professions = fields("skills"),
-    recipes = nested("books", "recipes", "reagents"), mail = fields("items", "mails"), auctionMail = fields("records"),
+    recipes = nested("books", "recipes", "reagents"), mail = fields("items", "mails"), auctionMail = fields("records", "returns"),
     outgoingMail = nested("records", "items"),
     auctions = fields("listings"), lockouts = fields("instances"), worldBuffs = fields("buffs"),
     instanceEntries = fields("entries"), playedTime = fields("snapshots"), quests = fields("active", "activeNames", "completed"),
@@ -84,10 +84,10 @@ function ns.StorageCounts()
     return counts, present
 end
 
-local function retain(rows, cutoff, field)
+local function retain(rows, cutoff, field, canRemove)
     local kept, changed = {}, false
     for _, row in ipairs(rows) do
-        if ns.ObservationIsOlder(list(row)[field], cutoff) then
+        if (not canRemove or canRemove(list(row))) and ns.ObservationIsOlder(list(row)[field], cutoff) then
             changed = true
         else
             kept[#kept + 1] = row
@@ -103,24 +103,35 @@ local function copy(section)
 end
 
 local logFields = { instanceEntries = { "entries", "enteredAtServer", "enteredAtUtc" },
-    playedTime = { "snapshots", "at" }, recipes = { "books", "observedAt" }, auctionMail = { "records", "firstSeenAt" },
+    playedTime = { "snapshots", "at" }, recipes = { "books", "observedAt" },
     outgoingMail = { "records", "sentAt" } }
 
-local function pruneRows(name, section, cutoff, now)
+local function pruneRows(name, section, cutoff)
     local fields = logFields[name]
     local rows = list(section[fields[1]])
     local kept = {}
     for _, row in ipairs(rows) do
         local entry = list(row)
         local at = entry[fields[2]] or (fields[3] and entry[fields[3]])
-        -- Keep still-matchable invoices for replay deduplication. The expiry estimate can drift slightly.
-        local canRemove = name ~= "auctionMail" or ns.InvoiceExpired(entry.expiresAt, now)
-        if not canRemove or not ns.ObservationIsOlder(at, cutoff) then kept[#kept + 1] = row end
+        if not ns.ObservationIsOlder(at, cutoff) then kept[#kept + 1] = row end
     end
     if #kept == #rows then return false end
     if #kept == 0 and name ~= "playedTime" then return true end
     local replacement = copy(section)
     replacement[fields[1]] = kept
+    return true, replacement
+end
+
+local function pruneAuctionMail(section, cutoff, now)
+    -- Keep still-matchable mail for replay deduplication. The expiry estimate can drift slightly.
+    local function canRemove(row) return ns.InvoiceExpired(row.expiresAt, now) end
+    local records, returns = list(section.records), list(section.returns)
+    local invoices = retain(records, cutoff, "firstSeenAt", canRemove)
+    local unsold = retain(returns, cutoff, "firstSeenAt", canRemove)
+    if not invoices and not unsold then return false end
+    if #(invoices or records) == 0 and #(unsold or returns) == 0 then return true end
+    local replacement = copy(section)
+    replacement.records, replacement.returns = invoices or section.records, unsold or section.returns
     return true, replacement
 end
 
@@ -158,7 +169,11 @@ local function removeSection(name, section, cutoff, now)
     end
     if (name == "playedTime" or name == "instanceEntries" or name == "foreverProgression" or name == "outgoingMail") and section.version ~= 1 then return false end
     if name == "recipes" and section.version ~= nil and section.version ~= 1 and section.version ~= 2 then return false end
-    if logFields[name] then return pruneRows(name, section, cutoff, now) end
+    if name == "auctionMail" then
+        if section.version and section.version ~= 1 and section.version ~= 2 then return false end
+        return pruneAuctionMail(section, cutoff, now)
+    end
+    if logFields[name] then return pruneRows(name, section, cutoff) end
     if name == "quests" then return pruneQuests(section, cutoff) end
     if name == "foreverProgression" then return pruneProgression(section, cutoff) end
     return ns.ObservationIsOlder(section.observedAt, cutoff)
