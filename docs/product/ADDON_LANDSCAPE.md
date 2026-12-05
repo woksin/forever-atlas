@@ -181,11 +181,11 @@ Added for [BACKLOG](BACKLOG.md) Batch 7 (B-415 to B-430). Every claim below come
 | Addon | What it does | Popularity | SV | Licence / compatibility | Atlas status and gap |
 | --- | --- | --- | --- | --- | --- |
 | [Guild Roster Manager](https://wowforeveraddons.com/category/chat) (GRM) | Roster tools, mains and alts, syncs with other members; one release for Forever, Mists, Anniversary, Classic Era (R1.99531) | 5.0M | Unverified | Unverified | Guild-wide data synced between members; out of scope. |
-| [Syndicator, Baganator](https://wowforeveraddons.com/category/bags), a guild-stock add-on (formerly TOG Bank, 1.7.1 for Forever, multi-player syncing untried) | Show inventory across characters including guild banks | See 4.2 | Syndicator layout read (B-313) | See 4.2 | Guild bank is the remaining B-313 gap. See B-422 (Blocked). |
+| [Syndicator, Baganator](https://wowforeveraddons.com/category/bags), a guild-stock add-on (formerly TOG Bank, 1.7.1 for Forever, multi-player syncing untried) | Show inventory across characters including guild banks | See 4.2 | Syndicator layout read (B-313) | See 4.2 | Guild bank is the remaining B-313 gap. See B-422 (decided, ADR 0250: separate reference list). |
 | SimpleGuildRosterExporter | Roster to text, CSV, Markdown | n/a | n/a | n/a | Not needed; Atlas never reads other members. |
 
 - Honest observation: guild bank tabs the player has opened, with the time.
-- Atlas could add: a labelled guild-bank source in Inventory (B-422) once the product decision on counting is made.
+- Atlas could add: a labelled guild-bank source in Inventory (B-422) as a separate reference list that never counts toward holdings (ADR 0250).
 
 ### 4.15 PvP ranks and battlegrounds
 
@@ -307,7 +307,7 @@ Added for [BACKLOG](BACKLOG.md) Batch 9 (B-444 to B-456). Read on 5 December 202
 - [Lua errors](https://wowforeveraddons.com/articles/catching-lua-errors) (updated 27 Nov): BugSack and BugGrabber show errors, including the secret-value class. Atlas records only its own observers' failures (B-452).
 - W3C [Non-text content](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html) and [Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) (read 5 Dec 2026): text alternatives for charts and no two-direction scrolling at 400% zoom (B-455).
 - Portability: no fan-site source; the need follows from the local-only product defaults and B-399 (B-453).
-- Considered and not added: resistance gear (no source found), world buff timing (ADR 0123 forbids predicted timers), guild bank logs (B-422 stays Blocked), raid sign-up tools of other players, layer tools.
+- Considered and not added: resistance gear (no source found), world buff timing (ADR 0123 forbids predicted timers), guild bank logs (B-422 covers contents only; see ADR 0250), raid sign-up tools of other players, layer tools.
 
 ## 5. Coverage summary (Atlas today vs landscape)
 
