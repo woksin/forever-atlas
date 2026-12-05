@@ -5,11 +5,9 @@ import { useState } from 'react';
 import { MenuItem, TextField } from '@mui/material';
 import { AddonExportForm } from '../../../Addon/Export/AddonExportForm';
 import { downloadAddonExport } from '../../../Addon/Export/downloadAddonExport';
-import { Guid } from '@cratis/fundamentals';
+import type { PreviewProductionPlanParameters } from '../Previewing/Previewing';
 
-type ShoppingDownloadRequest = { workspaceId: Guid; recipeId: number; quantity: number; marketKey: string };
-
-export const ShoppingDownload = ({ request }: { request: ShoppingDownloadRequest }) => {
+export const ShoppingDownload = ({ request }: { request: PreviewProductionPlanParameters }) => {
     const [planScope, setPlanScope] = useState('workspace');
 
     return (
@@ -28,7 +26,10 @@ export const ShoppingDownload = ({ request }: { request: ShoppingDownloadRequest
             download={(characterId, characterKey, signal) => downloadAddonExport(
                 '/api/workshop/export/shopping', 'Workshop', 'shopping',
                 'Workshop refused the export. Check the plan, selected character and local addon key.',
-                { workspaceId: request.workspaceId.toString(), recipeId: request.recipeId, quantity: request.quantity, marketKey: request.marketKey, characterId, characterKey, planScope }, signal
+                {
+                    workspaceId: request.workspaceId.toString(), recipeId: request.recipeId, quantity: request.quantity,
+                    marketKey: request.marketKey, crafterId: request.crafterId?.toString(), characterId, characterKey, planScope,
+                }, signal
             )} />
     );
 };

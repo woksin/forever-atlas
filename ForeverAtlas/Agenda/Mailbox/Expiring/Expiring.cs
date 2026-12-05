@@ -16,17 +16,20 @@ public record CharacterObservedMail(
     DateTimeOffset? ObservedAt,
     IEnumerable<ObservedMailExpiry> Mails)
 {
+    public string? Source { get; init; }
+
     public static CharacterObservedMail Reduce(CharacterObserved observed, CharacterObservedMail? current, EventContext context) =>
         current ?? new(new CharacterId(Guid.Parse(context.EventSourceId.Value)), observed.WorkspaceId, SectionCompleteness.Unknown, null, []);
 
     public static CharacterObservedMail? Reduce(MailExpiriesObserved observed, CharacterObservedMail? current) =>
-        current is null || !SectionMerge.ShouldReplace(current.Completeness == SectionCompleteness.Unknown && current.ObservedAt is null ? null : current.Completeness,
-            current.ObservedAt, observed.Completeness, observed.ObservedAt)
+        current is null || !SectionProvenanceMerge.ShouldReplace(current.Completeness == SectionCompleteness.Unknown && current.ObservedAt is null ? null : current.Completeness,
+            current.ObservedAt, current.Source, observed.Completeness, observed.ObservedAt, observed.Source)
             ? current
             : current with
             {
                 Completeness = observed.Completeness,
                 ObservedAt = observed.ObservedAt,
+                Source = observed.Source,
                 Mails = observed.Completeness == SectionCompleteness.Unknown ? [] : observed.Mails
             };
 }

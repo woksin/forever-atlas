@@ -138,8 +138,8 @@ public sealed record BagSyncFile(
     {
         var bags = Stacks(fields, "bag", "bags", skipped);
         var bank = Stacks(fields, "bank", "bank", skipped);
-        var mail = Listed(Field(fields, "mailbox") as LuaTable, skipped)
-            .Select((item, index) => item.At(FormattableString.Invariant($"bagsync:mail:{index + 1}"))).ToArray();
+        var mailbox = Listed(Field(fields, "mailbox") as LuaTable, skipped);
+        var mail = mailbox.Select((item, index) => item.At(FormattableString.Invariant($"bagsync:mail:{index + 1}"))).ToArray();
         var auctions = Auctions(Field(fields, "auction") as LuaTable, now, skipped);
         var money = Integer(fields, "money");
         var currencies = Currencies(fields, skipped);
@@ -156,7 +156,7 @@ public sealed record BagSyncFile(
             Currency: money is > 0 || currencies.Length > 0
                 ? new ExportedCurrency(SectionCompleteness.Partial, null, money is > 0 ? new Copper(money.Value) : null, currencies.Length > 0 ? currencies : null)
                 : null,
-            Mail: mail.Length == 0 ? null : new ExportedInventory(SectionCompleteness.Partial, null, mail),
+            Mail: mail.Length == 0 ? null : new ExportedInventory(SectionCompleteness.Partial, null, mail, MailExpiries(mailbox, skipped)),
             Auctions: auctions);
         if (sections is { Bags: null, Bank: null, Mail: null, Auctions: null, Currency: null }) return null;
 
@@ -176,6 +176,15 @@ public sealed record BagSyncFile(
         if (items.Length > MaxItemsPerSection) throw new InvalidSavedVariablesException(TooLarge);
         // No bag at all means the container was never scanned, which is not the same as empty.
         return containers.Length == 0 ? null : items;
+    }
+
+    static ObservedMailExpiry[]? MailExpiries(BagSyncItem[] mailbox, SkipCounter skipped)
+    {
+        // Each row is one attachment, not necessarily a distinct mail. Equal expiries do not identify a mail.
+        var expiries = mailbox.Select(item => item.MailExpiresAt).Where(expiry => expiry.HasValue).Order().ToArray();
+        skipped.Add("Mail expiry beyond the supported row count", expiries.Length - MailExpiry.MaximumRows);
+        return expiries.Length == 0 ? null :
+            [.. expiries.Take(MailExpiry.MaximumRows).Select(expiry => new ObservedMailExpiry(expiry, 1, null, false, null))];
     }
 
     // auction = { bag = { item, … }, count, lastscan }. lastscan is the time of the last own-auction scan, the only observation time BagSync stores.
@@ -220,7 +229,7 @@ public sealed record BagSyncFile(
         return [.. items];
     }
 
-    // "itemID", "itemID;count" or "itemID;count;key=value|key=value". A missing count is one. Options read: auction (expiry) and aid (auction id).
+    // "itemID", "itemID;count" or "itemID;count;key=value|key=value". A missing count is one.
     static BagSyncItem? Item(LuaValue value)
     {
         var text = value switch
@@ -239,8 +248,14 @@ public sealed record BagSyncFile(
         var options = Options(parts.Length > 2 ? parts[2] : string.Empty);
         return new(itemId, quantity,
             options.GetValueOrDefault("aid") is var auctionId and > 0 ? auctionId : (long?)null,
-            options.GetValueOrDefault("auction") is var expiry and > 0 and <= LatestTimestamp ? DateTimeOffset.FromUnixTimeSeconds(expiry) : (DateTimeOffset?)null);
+            ExpiryFromUnixSeconds(options.GetValueOrDefault("auction"), 1))
+        {
+            MailExpiresAt = ExpiryFromUnixSeconds(options.GetValueOrDefault("mailexp"), EarliestTimestamp)
+        };
     }
+
+    static DateTimeOffset? ExpiryFromUnixSeconds(long seconds, long minimum) =>
+        seconds >= minimum && seconds <= LatestTimestamp ? DateTimeOffset.FromUnixTimeSeconds(seconds) : null;
 
     // "key=value|key=value" with whole-number values; anything else is ignored.
     static Dictionary<string, long> Options(string text)
@@ -283,6 +298,8 @@ public sealed record BagSyncFile(
 
     sealed record BagSyncItem(int ItemId, int Quantity, long? AuctionId, DateTimeOffset? AuctionExpiresAt)
     {
+        internal DateTimeOffset? MailExpiresAt { get; init; }
+
         internal ObservedItem At(string location) => new(ItemId, location, Quantity);
     }
 

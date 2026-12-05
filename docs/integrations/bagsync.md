@@ -7,7 +7,7 @@
 - Repository `https://github.com/Xruptor/BagSync`, commit **`f9c72bc7c6c19ff7bd40258b04c1bfbcbeed0c0c`** (2026-12-02, "chore: update TOC interface numbers → v20.52"), read from a shallow clone outside this repository on 2026-12-05. The clone was deleted.
 - `BagSync.toc`: `## Version: 20.52`, `## Interface: 120107, 50504, 40402, 38002, 30405, 20506, 16001, 11509` (16001 is Forever), `## SavedVariables: BagSyncDB`.
 
-Files read: `BagSync.toc`, `LICENSE.md`, `core.lua` (database setup, `ParseItemLink`, `EncodeOpts`, `DecodeOpts`, `Split`, `GetShortItemID`), `wireframe/scanner.lua` (`SaveBag`, `SaveBank`, `SaveEquipment`, `SaveMailbox`, `SaveAuctionHouse`, `RemoveAuction`, `SaveCurrency`, `SaveGuildBank`, `SaveWarbandBankMoney`), `wireframe/data.lua` (`OnEnable`, `FixDB`, `CheckGuildDB`, `CheckWarbandBankDB`), `wireframe/unit.lua` (player name and realm on Forever), `wireframe/events.lua` (`PLAYER_MONEY`).
+Files read: `BagSync.toc`, `LICENSE.md`, `core.lua` (database setup, `ParseItemLink`, `EncodeOpts`, `DecodeOpts`, `Split`, `GetShortItemID`), `wireframe/scanner.lua` (`SaveBag`, `SaveBank`, `SaveEquipment`, `SaveMailbox`, `SendMail`, `SaveAuctionHouse`, `RemoveAuction`, `SaveCurrency`, `SaveGuildBank`, `SaveWarbandBankMoney`), `wireframe/data.lua` (`OnEnable`, `FixDB`, `CheckGuildDB`, `CheckWarbandBankDB`, `CheckExpiredMail`), `wireframe/unit.lua` (player name and realm on Forever), `wireframe/events.lua` (`PLAYER_MONEY`).
 
 ## Licence
 
@@ -27,7 +27,7 @@ An **item** is a string: `"itemID"` (one item), `"itemID;count"`, or `"itemID;co
 | Details | `class` (English class token), `faction`, `race`, `gender`, `guid`, `guild`, `guildrealm`, `realmKey`, `rwsKey` and more | `class` and `faction` shown in the preview only |
 | Bags | `bag[bagId] = { item, … }`: the items in that bag in scan order, **without slot numbers**; a scanned empty bag is `{}`. Bag ids can be zero or negative | Yes: item id and count |
 | Bank | `bank[bagId] = { item, … }`, the same form; written only while the bank is open | Yes |
-| Mail | `mailbox = { item, … }`, one entry per attachment, with `mailexp` when the header gave days left | Yes: item id and count |
+| Mail | `mailbox = { item, … }`, one entry per attachment, with `mailexp` when available | Yes: item id, count and attachment expiry |
 | Own auctions | `auction = { bag = { item, … }, count, lastscan }`; each item has `auction=<expiry>` and, on the modern auction house, `aid=<auction id>` | Yes: quantity, expiry, auction id when present, and `lastscan` as the observation time. Buyout is not stored by BagSync and stays unknown |
 | Money | `money` in copper, written at login and on every money change | Yes, when above zero |
 | Currencies | `currency[currencyID] = { name, header, count, icon }` | Yes: id, `name` and `count` as the named list on `CurrencyObserved`; `header` and `icon` are not read; entries without a positive count are counted as skipped |
@@ -42,7 +42,7 @@ An **item** is a string: `"itemID"` (one item), `"itemID;count"`, or `"itemID;co
 
 The only observation time BagSync stores is `auction.lastscan`, set to `time()` at the end of every own-auction scan. Own auctions are therefore imported with that time when it is between 2004 and one day after the import (a later value is not believable and the auctions are imported undated, with the skip counted). After the scan, BagSync removes sold, cancelled and expired auctions from the list without changing `lastscan`, so the list can be newer than its time, never older. A scanned list with no auctions is imported as a dated observation of no listings.
 
-`mailexp` and `auction` are computed expiries, not observation times. Bags, bank, mail, money and currencies have no time at all.
+`mailexp` is an absolute expiry written as whole Unix seconds in the attachment's item options. A mailbox scan adds the header's remaining days (converted to seconds and rounded down) to the scan clock. For predicted attachments, BagSync uses the send or auction-removal clock plus 30 days, or 3 days for outgoing cash-on-delivery mail. The reader compares `mailexp` directly with the current clock to prune expired entries. Neither `mailexp` nor `auction` is an observation time; bags, bank, mail, money and currencies are undated.
 
 Which auction form the Forever client uses (`IsLegacyAH` or the modern one) is not verified against a live client; the parser accepts both.
 
@@ -58,6 +58,7 @@ Import uses the existing events through the shared section translation (`ImportT
 | --- | --- |
 | `AccountExportImported` (source `bagsync`, account alias unknown, game build unknown, `ExportedAt` = import time) | Import batch id: `ImportBatchId.For(workspace, "bagsync:" + SHA-256(file content hash + sorted character choices))` |
 | `InventorySectionObserved` for Bags, Bank, Mail (`Source = "bagsync"`, partial, undated) | The chosen existing character id |
+| `MailExpiriesObserved` (`Source = "bagsync"`, partial, undated; when at least one importable attachment has a valid expiry) | The chosen existing character id |
 | `AuctionListingsObserved` (`Source = "bagsync"`, partial, observed at `lastscan` when believable) | The chosen existing character id |
 | `CurrencyObserved` (`Source = "bagsync"`, partial, undated; money and named currencies) | The chosen existing character id |
 | `WorkspaceImportIndexed` | The workspace id |
@@ -70,7 +71,7 @@ Item locations are `bagsync:bags:<bag id>:<n>`, `bagsync:bank:<bag id>:<n>` and 
 
 The same as [Syndicator](syndicator.md): per character and container the newest observation wins (`SectionMerge.ShouldReplace` plus `SectionProvenanceMerge`), and quantities from two sources are never added together.
 
-- Bags, bank, mail, money and currencies are `Partial` with no observed-at. They fill a container nothing is known about, never replace a dated observation or an undated one from another source, and are refreshed only by a later BagSync import.
+- Bags, bank, mail (including expiry), money and currencies are `Partial` with no observed-at. They fill a section nothing is known about, never replace a dated observation or an undated one from another source, and are refreshed only by a later BagSync import. Previously imported files with the same choices are still duplicates, so re-importing them does not backfill expiry events.
 - Own auctions with a scan time are dated: they replace an older auction observation from any source and are replaced by a newer one.
 
 We do not use the file's modification time or the import time as an observation time.
@@ -80,7 +81,7 @@ We do not use the file's modification time or the import time as an observation 
 - Sections are `Partial`. An item whose link was not available when BagSync scanned is not stored.
 - A bank BagSync never opened, an empty mailbox, an auction list without a scan time and zero money are not imported: the file cannot tell "never seen" from "empty".
 - Mail can include items BagSync predicted (mail sent between your own characters, ended auctions) rather than saw in the mailbox.
-- Mail expiry (`mailexp`) is per attachment and is not imported into the mailbox expiry model.
+- Each expiry row represents one attachment, not a distinct message. Identical timestamps do not establish message identity, and no attached money or COD metadata is imported. Missing, malformed or out-of-range timestamps are ignored; import keeps the 100 earliest valid attachment expiries and counts the excess as skipped. Agenda reminders and the addon agenda export still require a dated mailbox observation, so these undated BagSync estimates do not trigger reminders.
 - Battle pets and any entry without a plain item id and positive count are counted as skipped.
 
 ## Privacy and limits
