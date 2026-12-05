@@ -171,6 +171,9 @@ async function run() {
   const local = await request('/api/local-session');
   cookie = local.response.headers.getSetCookie().find(value => value.startsWith('ForeverAtlas.LocalSession.'))?.split(';')[0];
   if (!cookie) throw new Error('Local session bootstrap did not issue a cookie');
+  // /health only proves the web process is up; Chronicle connects in the background. Seed only after a read-model
+  // query answers, so the single stress POST never races the event store connection.
+  await waitFor('backend reads', async () => (await query('/api/workspaces/workspace/listing/all-workspaces', {})).data !== null, 180_000, true);
   const full = await request('/api/dev/stress-workspace?profile=full', { method: 'POST', timeout: 900_000 });
   if (full.value?.synthetic !== true || full.value.characters !== 60 || full.value.stacks !== 300_000 || full.value.priceObservations !== 365_000) {
     throw new Error('Stress endpoint did not generate the full synthetic profile');
