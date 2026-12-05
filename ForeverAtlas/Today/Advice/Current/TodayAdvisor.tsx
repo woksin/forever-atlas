@@ -4,7 +4,9 @@
 import { useTranslation } from '@cratis/arc.react';
 import { useNow } from '../../../Agenda/useNow';
 import { LoginChecklist } from '../../../Characters/LoginChecklist/LoginChecklist';
-import { useCharacterNames } from '../../../Farming/useCharacterNames';
+import { CharactersInWorkspace } from '../../../Characters/Roster/Directory/Directory';
+import type { CharacterDirectoryEntry } from '../../../Characters/Roster/Directory/Directory';
+import { LoginRoute } from '../../LoginRoute/LoginRoute';
 import { useSearchParams } from 'react-router-dom';
 import { GenerateSessionPlan, PlansInMarket } from '../../Sessions/Generate/Generate';
 import { useCommandRunner } from '../../../Design/useCommandRunner';
@@ -119,8 +121,8 @@ const HiddenList = ({ workspaceId, hidden, onChanged }: { workspaceId: Guid; hid
 
 const eligibilityFilters = ['all', 'eligible', 'verify-first', 'blocked'];
 
-const useTodayCharacter = (workspaceId: Guid, requested: string | null, activities: readonly Activity[], locale?: string) => {
-    const { options: characters } = useCharacterNames(workspaceId.toString());
+const todayCharacter = (roster: readonly CharacterDirectoryEntry[], requested: string | null, activities: readonly Activity[], locale?: string) => {
+    const characters = roster.map(character => ({ id: character.id.toString(), name: character.name.toString() }));
     const nameMatches = characters.filter(option => option.name === requested);
     // New links use ids. An older name link can select an alt only if the name is unambiguous.
     const character = characters.find(option => option.id === requested) ?? (nameMatches.length === 1 ? nameMatches[0] : undefined);
@@ -144,6 +146,7 @@ export const TodayAdvisor = ({ workspaceId }: { workspaceId: Guid }) => {
     const marketKey = market?.key ?? 'default';
     const args = { workspaceId, marketKey };
     const [advice, refresh] = AdviceForWorkspace.use(args);
+    const [roster] = CharactersInWorkspace.use({ workspaceId });
     const { revision } = useAccountRevision(workspaceId);
     const [states] = ActivityStatesInWorkspace.use({ workspaceId });
     const [preferences] = PreferencesForWorkspace.use({ workspaceId });
@@ -177,7 +180,7 @@ export const TodayAdvisor = ({ workspaceId }: { workspaceId: Guid }) => {
 
     const data = advice.hasData ? advice.data : undefined;
     const activities = data?.activities ?? [];
-    const { character, options: characters, value: characterFilter, matches: matchesCharacter } = useTodayCharacter(workspaceId, params.get('character'), activities, format.locale);
+    const { character, options: characters, value: characterFilter, matches: matchesCharacter } = todayCharacter(roster.data, params.get('character'), activities, format.locale);
     const hero = activities.find(activity => activity.key === data?.heroKey);
     const selected = activities.find(activity => activity.key === selectedKey);
     const kinds = [...new Set(activities.map(activity => activity.kind))].sort();
@@ -185,7 +188,8 @@ export const TodayAdvisor = ({ workspaceId }: { workspaceId: Guid }) => {
         (!frontier || activity.onFrontier) && (kind === 'all' || activity.kind === kind) &&
         (eligibility === 'all' || activity.eligibility === eligibility) && matchesCharacter(activity));
 
-    return (
+    return <>
+        <LoginRoute key={workspaceId.toString()} workspaceId={workspaceId} roster={roster} advice={advice} now={now} />
         <QueryState isPerforming={advice.isPerforming} hasData={advice.hasData} isAuthorized={advice.isAuthorized} isSuccess={advice.isSuccess}>
             {data && (
                 <>
@@ -248,5 +252,5 @@ export const TodayAdvisor = ({ workspaceId }: { workspaceId: Guid }) => {
                 </>
             )}
         </QueryState>
-    );
+    </>;
 };

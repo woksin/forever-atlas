@@ -12,6 +12,9 @@ public record CharacterStorageCapacity(CharacterId Id, WorkspaceId WorkspaceId, 
         WorkspaceId workspaceId, CharacterId characterId, IReadModels models) =>
         models.Observe<CharacterStorageCapacity>(capacity => capacity.WorkspaceId == workspaceId && capacity.Id == characterId);
 
+    public static ISubject<IEnumerable<CharacterStorageCapacity>> StorageCapacityInWorkspace(WorkspaceId workspaceId, IReadModels models) =>
+        models.Observe<CharacterStorageCapacity>(capacity => capacity.WorkspaceId == workspaceId);
+
     public static CharacterStorageCapacity Reduce(StorageContainerCapacityObserved observed, CharacterStorageCapacity? current, EventContext context)
     {
         var capacity = new DatedStorageCapacity(observed.ObservedAt, observed.Capacity, observed.Source);
