@@ -8,7 +8,7 @@ import { formatCopper } from '../Design/format';
 import { fillTemplate } from '../Localization/fillTemplate';
 import { progressionText, ProgressionText } from './progressionText';
 
-/** The enum label lists for the active locale, in the same wire order as the arrays above. */
+/** The enum label lists for the active locale, indexed by the numeric wire value in the order the backend enums declare their members. */
 export const progressionLabels = (enums: ProgressionText['enums']) => ({
     gearRoles: Object.values(enums.gearRoles),
     acquisitionKinds: Object.values(enums.acquisitionKinds),
