@@ -802,13 +802,23 @@ internal sealed class WorkspaceMerge
     {
         // A block is the same block for the same character at the same time with the same kind and title. The
         // character is named as each side names it: a block is never moved to another character, and the builder
-        // leaves out a block for a character the workspace archived or linked away.
-        Rows(WorkspaceImportSections.WeekBlocks, _entries, _file.WeekBlocks, _live.WeekBlocks,
-            (block, side) => Text(side.Who(block.CharacterId), block.Day, block.StartMinute, block.Kind, Normalised(block.Title)),
+        // leaves out a block for a character the workspace archived or linked away. Blocks of the file that are the
+        // same block by that rule are one entry: the first stands, and the others are shown as differing and never
+        // recorded, so a merge never adds the same block twice.
+        static string Block(WeekBlockExport block, Side side) =>
+            Text(side.Who(block.CharacterId), block.Day, block.StartMinute, block.Kind, Normalised(block.Title));
+        var blocks = _file.WeekBlocks ?? [];
+        var repeated = Shadowed(blocks, block => Block(block, _theirs), _ => false);
+        Rows(WorkspaceImportSections.WeekBlocks, _entries, _file.WeekBlocks?.Where(block => !repeated.Contains(block)), _live.WeekBlocks,
+            Block,
             (block, _) => Text((block.Title ?? string.Empty).Trim(), block.Minutes, block.Source),
             (draft, taken) => draft.Export = draft.Export with { WeekBlocks = taken }, WorkspaceImportLimits.MaxWeekBlocks,
-            rows => Differing(rows, block => block.CharacterId is { } owner && Lands(owner) is var landing &&
-                (landing.Routed || (landing.LiveId is { } landed && _archivedHere.Contains(landed)))));
+            rows =>
+            {
+                Differing(rows, block => block.CharacterId is { } owner && Lands(owner) is var landing &&
+                    (landing.Routed || (landing.LiveId is { } landed && _archivedHere.Contains(landed))));
+                rows.AddRange(blocks.Where(repeated.Contains).Select(block => new Matched<WeekBlockExport>(block, RowState.Shadowed, null)));
+            });
 
         // Roles and reserves are read per character, as an advisory snapshot: they are only added where the
         // character has none.
