@@ -212,15 +212,7 @@ internal sealed class WorkspaceMerge
         {
             var choice = choices.GetValueOrDefault(part.Section, WorkspaceMergeChoice.Skip);
             if (choice == WorkspaceMergeChoice.Skip) continue;
-            refusal = part switch
-            {
-                _ when !part.Choices.Contains(choice) => $"The section \"{part.Section}\" cannot be merged that way. Nothing was merged.",
-                _ when Held(part) => $"The section \"{part.Section}\" of this file was merged into this workspace before. Skip it to merge the rest.",
-                { Blocked: true } => $"The section \"{part.Section}\" cannot be merged into this workspace. Skip it to merge the rest.",
-                _ when part.Live + part.New > part.Cap =>
-                    $"The section \"{part.Section}\" would hold {part.Live + part.New} entries, and a workspace holds at most {part.Cap}. Skip it to merge the rest.",
-                _ => null
-            };
+            refusal = Refusal(part, choice);
             if (refusal is not null) return null;
             var entries = part.New + (choice is WorkspaceMergeChoice.TakeIncoming or WorkspaceMergeChoice.Import ? part.Conflicting : 0);
             if (entries == 0) continue;
@@ -234,6 +226,21 @@ internal sealed class WorkspaceMerge
             return null;
         }
 
+        return Build(draft, merged, providers, out refusal);
+    }
+
+    string? Refusal(Part part, WorkspaceMergeChoice choice) => part switch
+    {
+        _ when !part.Choices.Contains(choice) => $"The section \"{part.Section}\" cannot be merged that way. Nothing was merged.",
+        _ when Held(part) => $"The section \"{part.Section}\" of this file was merged into this workspace before. Skip it to merge the rest.",
+        { Blocked: true } => $"The section \"{part.Section}\" cannot be merged into this workspace. Skip it to merge the rest.",
+        _ when part.Live + part.New > part.Cap =>
+            $"The section \"{part.Section}\" would hold {part.Live + part.New} entries, and a workspace holds at most {part.Cap}. Skip it to merge the rest.",
+        _ => null
+    };
+
+    WorkspaceMergePlan? Build(Draft draft, List<WorkspaceMergedSection> merged, MarketProviderRegistry? providers, out string? refusal)
+    {
         // A snapshot is one batch to the account importer. The file and the parts merged name the batch, so neither a
         // later merge of another part of the same snapshot nor a later export lands on this batch's stream.
         var observed = string.Join('+', merged.Select(section => section.Section).Where(code =>
@@ -318,22 +325,25 @@ internal sealed class WorkspaceMerge
         for (var index = 0; index < rows.Length; index++)
         {
             if (result[index] is not null) continue;
-            T? partner = null;
-            if (byKey.TryGetValue(rows[index].Key, out var sameKey))
-            {
-                while (partner is null && sameKey.Count > 0)
-                {
-                    var candidate = sameKey.Dequeue();
-                    if (paired[candidate]) continue;
-                    paired[candidate] = true;
-                    partner = held[candidate].Row;
-                }
-            }
-
+            var partner = Unpaired(byKey.GetValueOrDefault(rows[index].Key), paired) is { } found ? held[found].Row : null;
             result[index] = new(rows[index].Row, partner is null ? RowState.New : RowState.Conflicting, partner);
         }
 
         return [.. result.Select(row => row!)];
+
+        // The next live row with the key that no equal row of the file took.
+        static int? Unpaired(Queue<int>? sameKey, bool[] paired)
+        {
+            while (sameKey is { Count: > 0 })
+            {
+                var candidate = sameKey.Dequeue();
+                if (paired[candidate]) continue;
+                paired[candidate] = true;
+                return candidate;
+            }
+
+            return null;
+        }
 
         static void Enqueue(Dictionary<string, Queue<int>> index, string key, int value)
         {
