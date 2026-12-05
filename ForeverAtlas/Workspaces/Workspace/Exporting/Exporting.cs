@@ -137,6 +137,9 @@ public class WorkspaceExportController(
             .ThenBy(reminder => reminder.Id.Value).Select(ReminderExport.From).ToArray();
         var weekBlocks = (await WeekBlocksAsync(id, cancellationToken)).OrderBy(block => block.Day, StringComparer.Ordinal)
             .ThenBy(block => block.StartMinute).ThenBy(block => block.Id.Value).Select(WeekBlockExport.From).ToArray();
+        // Checked on the blocks that are written: one may have been placed since the limits were read above.
+        if (weekBlocks.Length > WorkspaceImportLimits.MaxWeekBlocks)
+            return Conflict(new { sections = new[] { new ExportOverLimit(WorkspaceImportSections.WeekBlocks, weekBlocks.Length, WorkspaceImportLimits.MaxWeekBlocks) } });
         var sellPreferences = SellPreferencesExport.From(await readModels.GetInstanceById<SellPreferences>(SellPreferencesId.For(id).Value));
         var watchlist = (await WatchedAsync(id, cancellationToken)).OrderBy(entry => entry.MarketKey.Value, StringComparer.Ordinal).ThenBy(entry => entry.ItemId)
             .Select(WatchlistEntryExport.From).ToArray();

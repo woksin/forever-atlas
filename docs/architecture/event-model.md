@@ -94,6 +94,7 @@ A planned block is the player's intention for a day. Each block is its own event
 
 | Event | Appended by | Payload | Meaning |
 |---|---|---|---|
+| `workspace-week-block-indexed` | `PlaceWeekBlock` (also workspace import), on the workspace stream | `BlockId` | The block belongs to the workspace. `WorkspaceContents.WeekBlockIds` keeps the ids so deletion removes a block its read model has not projected yet. |
 | `week-block-placed` | `PlaceWeekBlock` (also workspace import) | `WorkspaceId`, `CharacterId?`, `Kind` (`farm`, `craft`, `other`), `Title`, `Day`, `StartMinute` (0–1439), `Minutes` (5–720), `Source` (`manual`, `today-plan`, `workshop-plan`), `SourceId?` | The player put a block on a day. `SourceId` points at the saved Today recommendation or Workshop plan it was placed from, for display only. |
 | `week-block-moved` | `MoveWeekBlock` | `Day`, `StartMinute`, `Minutes` | The player changed the day, start or length. |
 | `week-block-removed` | `RemoveWeekBlock` | none | The player took the block off the week. It does not mean done. |

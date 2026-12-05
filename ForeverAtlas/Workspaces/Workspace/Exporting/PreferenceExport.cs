@@ -26,9 +26,10 @@ public record ReminderExport(Guid Id, Guid? CharacterId, string Text, DateTimeOf
 
 /// <summary>
 /// A block the player planned on a local day (ADR 0158). The pointer to the saved plan it came from is not exported:
-/// saved plans are not in the file. A removed block is gone and is not exported.
+/// saved plans are not in the file. A removed block is gone and is not exported. The start is nullable so that an
+/// import can tell a file that leaves it out from one that says midnight.
 /// </summary>
-public record WeekBlockExport(Guid Id, Guid? CharacterId, string Kind, string Title, string Day, int StartMinute, int Minutes, string Source, DateTimeOffset PlacedAt)
+public record WeekBlockExport(Guid Id, Guid? CharacterId, string Kind, string Title, string Day, int? StartMinute, int Minutes, string Source, DateTimeOffset PlacedAt)
 {
     internal static WeekBlockExport From(WeekBlock block) =>
         new(block.Id.Value, block.CharacterId?.Value, block.Kind, block.Title, block.Day, block.StartMinute, block.Minutes, block.Source, block.PlacedAt);

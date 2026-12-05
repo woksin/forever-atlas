@@ -65,6 +65,7 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
             .. contents.BatchIds, .. batches.Select(id => id.Value),
             .. contents.ProductionPlanIds ?? [],
             .. contents.LootWindowIds ?? [],
+            .. contents.WeekBlockIds ?? [],
             .. (contents.ItemInfo ?? []).Select(item => item.Id),
             .. alerts?.AlertIds ?? []
         ];

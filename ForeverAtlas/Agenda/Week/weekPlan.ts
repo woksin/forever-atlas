@@ -70,11 +70,17 @@ export const suggestPlacement = (dates: string[], today: string, blocks: Planned
     const pool = upcoming.length > 0 ? upcoming : dates;
     const plannedOn = (date: string) => blocks.filter(block => block.day === date).reduce((sum, block) => sum + block.minutes, 0);
     const day = pool.reduce((best, date) => plannedOn(date) < plannedOn(best) ? date : best, pool[0]);
-    const taken = blocks.filter(block => block.day === day);
+    // Minutes of the chosen day that are taken, including the part of the previous day's blocks that runs past midnight.
+    const previous = new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10)) - 1)).toISOString().slice(0, 10);
+    const taken = [
+        ...blocks.filter(block => block.day === day).map(block => ({ from: block.startMinute, to: block.startMinute + block.minutes })),
+        ...blocks.filter(block => block.day === previous && block.startMinute + block.minutes > minutesPerDay)
+            .map(block => ({ from: 0, to: block.startMinute + block.minutes - minutesPerDay })),
+    ];
     const free = Array.from({ length: 48 }, (_, index) => index * 30)
         .filter(start => start + minutes <= minutesPerDay
             && !overlapsQuietHours(quiet, day, start, minutes)
-            && !taken.some(block => start < block.startMinute + block.minutes && block.startMinute < start + minutes))
+            && !taken.some(span => start < span.to && span.from < start + minutes))
         .sort((left, right) => Math.abs(left - preferredStart) - Math.abs(right - preferredStart) || left - right);
     return { day, startMinute: free[0] ?? preferredStart, noFreeStart: free.length === 0 };
 };

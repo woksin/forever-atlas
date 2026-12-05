@@ -119,6 +119,8 @@ const Week = ({ workspaceId }: { workspaceId: Guid }) => {
         resets.data, directory.data, now, characters, workspaceId, filter.characterId]);
 
     const exportWeek = () => {
+        // Without the planned blocks the file would silently leave the plan out.
+        if (!blockQuery.isSuccess || blockQuery.isPerforming) return;
         if (!week) return;
         try {
             downloadWeekCalendar(week, new Date(), shownBlocks, text.week.plan.calendarDescription);
@@ -147,7 +149,7 @@ const Week = ({ workspaceId }: { workspaceId: Guid }) => {
                         error={!dateOk} helperText={dateOk ? undefined : text.week.dateInvalid} slotProps={{ inputLabel: { shrink: true } }} />
                     <TextField label={text.week.timeZone} size='small' value={timeZone} onChange={event => setTimeZone(event.target.value.trim())}
                         error={!zoneOk} helperText={zoneOk ? text.week.timeZoneHint : text.week.timeZoneInvalid} />
-                    <Button variant='outlined' disabled={!week || !ready} onClick={exportWeek}>{text.week.download}</Button>
+                    <Button variant='outlined' disabled={!week || !ready || !blockQuery.isSuccess || blockQuery.isPerforming} onClick={exportWeek}>{text.week.download}</Button>
                 </Box>
                 {exportFailed && <Typography color='error' role='alert'>{text.week.exportFailed}</Typography>}
                 {!blockQuery.isPerforming && (!blockQuery.isAuthorized || !blockQuery.isSuccess) && <Alert severity='error'>{text.week.plan.loadFailed}</Alert>}

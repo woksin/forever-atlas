@@ -21,7 +21,13 @@ The open question was whether the application should place those blocks itself o
 - **Quiet hours are respected by marking and by suggestion.** A block that touches the workspace's quiet hours is marked, and suggestions avoid them. The player may still place a block there; quiet hours are a notification setting, not a prohibition. The planner sends no notifications, so there is nothing new to hold back.
 - **Workspace export and import carry the blocks** as the optional `weekBlocks` section (ADR 0136 pattern): array cap of 5000 checked on export and import, each entry validated by `PlaceWeekBlockValidator` before anything is left out, duplicate ids refused, new ids derived per import, and blocks for a character the file does not identify left out with a counted warning. `SourceId` is not exported, because saved Today and Workshop plans are not in the file; the source stays as a label. The schema version stays 2: the section is optional, as with the earlier player-setting sections.
 
+- **Placing needs an active workspace and a roster character.** `PlaceWeekBlock` reads `WorkspaceContents` and refuses a deleted or unknown workspace and a character that is not in the workspace roster, so every placed block can be exported and imported again. It also appends `workspace-week-block-indexed` to the workspace stream; deletion removes the indexed blocks as well as the projected ones. Import appends the same pair of events. Demo workspaces may hold blocks, as they may hold reminders.
+- **The export cap is checked on the blocks that are written**, and import refuses a block without `startMinute` (an explicit 0 is midnight) or with an empty character id.
+
 ## Consequences
+
+- A removed block stays in the workspace index; removing its stream again on deletion is harmless.
+- Suggestions treat the part of the previous day's blocks that runs past midnight as taken.
 
 - The Agenda week has one editable section; the rest remains read-only.
 - A placed block does not follow its source: recomputing or archiving a Workshop plan, or superseding a Today plan, leaves the block as placed.
