@@ -102,6 +102,7 @@ public record ImportPreview(AccountExport Export, bool AlreadyImported, IEnumera
         .. sections.ClientBuild is { } clientBuild ? new[] { new ImportPreviewSection("Client build", clientBuild.Completeness, clientBuild.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. sections.Lockouts is { } lockouts ? new[] { new ImportPreviewSection("Instance lockouts", lockouts.Completeness, lockouts.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. sections.InstanceEntries is { } entries ? new[] { new ImportPreviewSection("Instance entries", entries.Completeness, entries.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
+        .. sections.PlayedTime is { } playedTime ? new[] { new ImportPreviewSection("Played time and level snapshots", playedTime.Completeness, playedTime.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. sections.Mounts is { } mounts ? new[] { new ImportPreviewSection("Mount journal (positive evidence)", mounts.Completeness, mounts.ObservedAt) } : Array.Empty<ImportPreviewSection>()
     ];
 }

@@ -92,6 +92,31 @@ public static class ForeverAtlasSavedVariablesNormalizer
         return normalized.IsValid() ? normalized : throw section.Invalid("entries", "must be a valid partial instance-entry log");
     }
 
+    static ExportedPlayedTime PlayedTime(SavedVariablesFields section, SectionCompleteness completeness, DateTimeOffset? observedAt)
+    {
+        if (section.Int32("version") != ExportedPlayedTime.CurrentVersion)
+        {
+            throw section.Invalid("version", "is unsupported; update Forever Atlas");
+        }
+
+        section.Ignore("sequence");
+        var snapshots = section.Array("snapshots", fields => new ObservedProgressSnapshot(
+            fields.Text("recordId"),
+            fields.Text("reason") switch
+            {
+                "login" => ProgressSnapshotReason.Login,
+                "logout" => ProgressSnapshotReason.Logout,
+                "levelUp" => ProgressSnapshotReason.LevelUp,
+                "played" => ProgressSnapshotReason.Played,
+                _ => throw fields.Invalid("reason", "must be login, logout, levelUp or played")
+            },
+            fields.Timestamp("at"), fields.OptionalInteger("sequence"), fields.OptionalInt32("level"),
+            fields.OptionalInteger("xp"), fields.OptionalInteger("xpMax"), fields.OptionalInteger("restedXp"),
+            fields.OptionalInteger("totalPlayedSeconds"), fields.OptionalInteger("levelPlayedSeconds")), ExportedPlayedTime.MaximumEntries);
+        var normalized = new ExportedPlayedTime(ExportedPlayedTime.CurrentVersion, completeness, observedAt, snapshots ?? []);
+        return normalized.IsValid() ? normalized : throw section.Invalid("snapshots", "must be a valid partial log of level and played-time snapshots");
+    }
+
     static GameRegion Region(string? value) => value switch
     {
         "US" or "EU" or "KR" or "TW" or "CN" or "OC" => value,
@@ -129,7 +154,8 @@ public static class ForeverAtlasSavedVariablesNormalizer
             fields.Section("talents", Talents),
             fields.Section("instanceEntries", InstanceEntries),
             fields.Section("recipes", RecipeBooks),
-            fields.Section("foreverProgression", ForeverProgressionSavedVariables.Read));
+            fields.Section("foreverProgression", ForeverProgressionSavedVariables.Read),
+            fields.Section("playedTime", PlayedTime));
         fields.WarnAboutUnknownFields();
         return sections;
     }

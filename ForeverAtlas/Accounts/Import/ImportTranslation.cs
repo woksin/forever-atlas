@@ -34,6 +34,12 @@ public static class ImportTranslation
                     export.Source.Id, entries.ObservedAt, entries.Entries));
             }
 
+            if (character.Sections.PlayedTime is { } playedTime)
+            {
+                yield return new(id, new PlayedTimeObserved(workspaceId, export.AccountAlias, batchId,
+                    export.Source.Id, playedTime.ObservedAt, playedTime.Snapshots));
+            }
+
             if (character.Sections.ClientBuild is { } clientBuild)
             {
                 yield return new(id, new ClientBuildObserved(batchId, clientBuild));

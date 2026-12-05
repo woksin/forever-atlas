@@ -9,6 +9,7 @@ using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.ItemCatalog;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Progression.Gear.GearSets;
+using ForeverAtlas.Progression.Leveling.PlayedTime;
 using ForeverAtlas.Inventory.Restock.Listing;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -44,8 +45,10 @@ public class WorkspaceExportController(
         var catalog = await readModels.Current<ItemInfo>(item => item.WorkspaceId == id).WaitAsync(cancellationToken);
         if (await readModels.GetInstanceById<Listing.Workspace>(workspaceId) is null) return NotFound();
         var alias = new AccountAlias($"workspace-{workspaceId:N}");
+        var playedTimes = (await readModels.Current<CharacterPlayedTime>(played => played.WorkspaceId == id).WaitAsync(cancellationToken))
+            .DistinctBy(played => played.Id).ToDictionary(played => played.Id);
         var accounts = characters.GroupBy(character => character.AccountAlias ?? alias)
-            .SelectMany(account => account.Chunk(200).Select(batch => ExportAccount(account.Key, batch)));
+            .SelectMany(account => account.Chunk(200).Select(batch => ExportAccount(account.Key, batch, played: playedTimes)));
         // Catalog observations belong to the workspace, not a particular character or account.
         var catalogPages = catalog.Select(row => row.Observation).OrderBy(item => item.ItemId)
             .Chunk(ItemInfoObservation.MaximumRows).Select(items => ExportAccount(alias, [], items));
@@ -68,22 +71,25 @@ public class WorkspaceExportController(
 
     static bool IsLocalHost(string host) => host.Equals("localhost", StringComparison.OrdinalIgnoreCase) || host is "127.0.0.1" or "[::1]" or "::1";
 
-    AccountExport ExportAccount(AccountAlias alias, CharacterDetail[] characters, ItemInfoObservation[]? items = null) =>
+    AccountExport ExportAccount(AccountAlias alias, CharacterDetail[] characters, ItemInfoObservation[]? items = null,
+        IReadOnlyDictionary<CharacterId, CharacterPlayedTime>? played = null) =>
         new(1, $"{AccountExport.WorkspaceSnapshotSource}:{Guid.NewGuid():N}", AccountExport.WorkspaceSnapshotSource, alias,
             new(AccountExport.WorkspaceSnapshotSource, "1", 0), new("Forever", GameRegion.Unknown, GameRuleset.Unknown, "Unknown"),
-            clock.GetUtcNow(), characters.Select(ExportCharacter).ToArray(), items);
+            clock.GetUtcNow(), characters.Select(character => ExportCharacter(character, played?.GetValueOrDefault(character.Id))).ToArray(), items);
 
     static SourceCharacterKey CharacterKey(CharacterDetail character) =>
         character.SourceCharacterKey ?? new SourceCharacterKey(character.Id.Value.ToString("N"));
 
-    static ExportedCharacter ExportCharacter(CharacterDetail character) => new(
+    static ExportedCharacter ExportCharacter(CharacterDetail character, CharacterPlayedTime? played) => new(
         CharacterKey(character),
         character.Name, character.Class, character.Race, character.Level, character.Faction, character.LastObservedAt,
         new(Bag(character.Bags), Bag(character.Bank),
             character.Equipment is { } equipment ? new(equipment.Completeness, equipment.ObservedAt, equipment.Slots) : null,
             character.Professions is { } professions ? new(professions.Completeness, professions.ObservedAt, professions.Skills) : null,
             character.Currency is { } currency ? new(currency.Completeness, currency.ObservedAt, currency.Copper) : null,
-            Mounts: character.Mounts),
+            Mounts: character.Mounts,
+            PlayedTime: played is null || !played.Snapshots.Any() ? null
+                : new(ExportedPlayedTime.CurrentVersion, SectionCompleteness.Partial, played.ObservedAt, played.Snapshots)),
         character.Region, character.Ruleset);
 
     static ExportedInventory? Bag(InventorySection? section) => section is null ? null :
