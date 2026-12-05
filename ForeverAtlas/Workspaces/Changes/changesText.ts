@@ -41,6 +41,7 @@ export const changesText = defineTranslations('en', {
         changed: 'Change saved.',
         group: '{count} changes saved.',
         groupUndone: '{count} changes undone.',
+        groupNoUndo: 'Changes saved. They cannot be undone together; undo them one by one under Recent changes in Settings.',
     },
     undoAll: 'Undo all',
 }, {
@@ -82,6 +83,7 @@ export const changesText = defineTranslations('en', {
             changed: 'Endringen er lagret.',
             group: '{count} endringer er lagret.',
             groupUndone: '{count} endringer er angret.',
+            groupNoUndo: 'Endringene er lagret. De kan ikke angres samlet; angre dem én for én under Siste endringer i Innstillinger.',
         },
         undoAll: 'Angre alle',
     },
