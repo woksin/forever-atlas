@@ -1,6 +1,6 @@
 # M5 - Today advisor
 
-Design for MASTER_SPEC §11.2 (Command Center / Today), §12.6 (recommendation and planning engine) and §13.4 (export to addon). Status: design only. Nothing here is implemented. Module and type names for M2-M4 are proposals; reconcile them with what those tracks actually merged before building (see [Data dependencies](#data-dependencies)).
+Design for MASTER_SPEC §11.2 (Command Center / Today), §12.6 (recommendation and planning engine) and §13.4 (export to addon). This is the broader design, with [the recorded farm-session evidence follow-up](#recorded-farm-session-evidence) noted separately below. Module and type names for M2-M4 are proposals; reconcile them with what those tracks actually merged before building (see [Data dependencies](#data-dependencies)).
 
 Event conventions follow [the M0-M1 event model](../../architecture/event-model.md) and ADRs [0003](../../decisions/0003-import-idempotency-and-section-merge.md) and [0004](../../decisions/0004-live-queries-via-chronicle-readmodels.md): past-tense facts, one event per decision, staleness computed at read time, live queries through `IReadModels.Observe<T>`, flat snapshot queries through the read-only EF context.
 
@@ -170,6 +170,14 @@ Opening a recommendation shows, resolved server-side by `EvidenceView`:
 - Conflicts between sources shown side by side, not averaged.
 - Expired evidence rendered as "this evidence is no longer available (retention policy)" and the original event data that remains; never reconstructed (§8.2).
 - Outcome section: expected vs observed once linked.
+
+### Recorded farm-session evidence
+
+On a saved farming recommendation's Recorded evidence page, choose a finished Farming journal session and confirm the link. The session must be non-sample and in the same non-demo workspace. It must match the character if the recommendation names one, and the recommended route if the session records a route. A missing route is shown as unknown, not inferred from the recommendation. The link is a player's assertion, not proof that a session followed the plan or occurred within its validity window.
+
+`RecommendationFarmSessionLinked` appends the workspace and farm session IDs to the recommendation's event source. `SavedFarmSessionLink` projects the reference without changing the original decision. Chronicle uniqueness constraints allow one link per recommendation and reserve each farm session ID to one recommendation. This does not reconcile the same real-world session recorded under two different journal IDs. There is no unlink or reassignment in this slice.
+
+The page shows the original estimate alongside the current journal's active time, recorded net cash and, separately, any estimated unsold loot. Later journal sales or revaluation may change the outcome display, not the original estimate. Addon net purse movement is retained only in journal notes (see [Farm session import](../../integrations/farm-session-import.md)); Today points to the journal instead of parsing notes or counting the movement as cash. The link is evidence only: there is no automatic matching, combined gold total, cross-link aggregation, calibration or change to rankings.
 
 ## Event model
 
