@@ -32,9 +32,12 @@ internal sealed record GeneratedAddonFile(string OutputPath, string TableName, s
             CharacterKey.Length: > 0 and <= 120, Market.Length: > 0 and <= 120, Build.Length: > 0 and <= 40 } &&
         workspace != Guid.Empty && workspace == workspaceId && scope == configured;
 
+    internal StringBuilder OpenTable(long generatedAt, long expiresAt) =>
+        new(FormattableString.Invariant($"{TableName} = {{ schema = 1, generatedAt = {generatedAt}, expiresAt = {expiresAt},\n"));
+
     internal StringBuilder OpenTable(long generatedAt, long expiresAt, RecommendationScope scope)
     {
-        var lua = new StringBuilder(FormattableString.Invariant($"{TableName} = {{ schema = 1, generatedAt = {generatedAt}, expiresAt = {expiresAt},\n"));
+        var lua = OpenTable(generatedAt, expiresAt);
         lua.Append("  scope = { workspaceId = ").Append(Literal(scope.WorkspaceId.ToString("D")))
             .Append(", accountAlias = ").Append(Literal(scope.AccountAlias))
             .Append(", characterKey = ").Append(Literal(scope.CharacterKey))

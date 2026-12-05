@@ -4,7 +4,7 @@ local width, height = 616, 490
 local window, scroll, inner, header
 local buttons, rows = {}, {}
 local selected, used, top = "today", 0, 0
-local tabs = { "today", "agenda", "shopping", "raidPrep", "sell", "characters", "inventory", "professions", "timers", "session", "guide", "settings" }
+local tabs = { "today", "agenda", "shopping", "raidPrep", "sell", "characters", "inventory", "professions", "timers", "session", "guide", "settings", "route" }
 local tabsPerRow = 5
 local contentTop = -70 - math.ceil(#tabs / tabsPerRow) * 28
 local colors = {
@@ -183,7 +183,7 @@ local function build()
 end
 
 local adviceElapsed = 0
-local adviceReaders = { agenda = ns.CachedAgenda, shopping = ns.CachedShopping, raidPrep = ns.CachedRaidPrep, sell = ns.CachedSell }
+local adviceReaders = { agenda = ns.CachedAgenda, shopping = ns.CachedShopping, raidPrep = ns.CachedRaidPrep, sell = ns.CachedSell, route = ns.CachedRoute }
 local function checkVisibleAdvice(self, elapsed)
     adviceElapsed = adviceElapsed + elapsed
     if adviceElapsed < 1 then return end

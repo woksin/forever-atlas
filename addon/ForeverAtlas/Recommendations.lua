@@ -14,6 +14,9 @@ local raidPrep
 local rawSell = ForeverAtlasSell
 ForeverAtlasSell = nil
 local sell
+local rawRoute = ForeverAtlasRoute
+ForeverAtlasRoute = nil
+local route
 
 local function shape(value, keys)
     value = ns.Value(value, "table")
@@ -162,6 +165,42 @@ local function validateConnector(data, validRow, maxItems, maxLifetime)
     end
     if not array(data.items, maxItems or 200, validRow) then return nil, "Invalid advice content" end
     return data
+end
+
+local routeKeys = { schema = true, scope = true, generatedAt = true, expiresAt = true, waypoints = true }
+local routeScopeKeys = { workspaceId = true }
+local waypointKeys = { mapId = true, x = true, y = true, label = true }
+local function normalized(value)
+    value = ns.Value(value, "number")
+    return value and value >= 0 and value <= 1
+end
+
+local function validWaypoint(row)
+    if not shape(row, waypointKeys) or not ns.Integer(row.mapId, 1)
+        or not normalized(row.x) or not normalized(row.y) then return false end
+    local label = ns.Plain(row.label, 96)
+    return label and not label:find("[^ -~]")
+end
+
+local function validateRoute()
+    local data = shape(rawRoute, routeKeys)
+    if not data or not ns.Integer(data.schema, 1, 1) then return end
+    local scope = shape(data.scope, routeScopeKeys)
+    if not scope or not workspaceId(scope.workspaceId) then return end
+    local generated = ns.Integer(data.generatedAt, 1, 253402300799)
+    local expires = ns.Integer(data.expiresAt, 1, 253402300799)
+    if not generated or not expires or expires <= generated or expires - generated > 86400 then return end
+    if array(data.waypoints, 300, validWaypoint) and #data.waypoints > 0 then return data end
+end
+
+function ns.CachedRoute()
+    if rawRoute ~= nil then
+        local ok, validated = pcall(validateRoute)
+        if ok then route = validated end
+        rawRoute = nil
+    end
+    local now = route and ns.Now()
+    if now and route.generatedAt <= now and now < route.expiresAt then return route end
 end
 
 local rootKeys = { schema = true, scope = true, issuedAt = true, expiresAt = true, importedAt = true,

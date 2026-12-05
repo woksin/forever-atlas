@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added a Route tab for cached Farming waypoints. With TomTom loaded, add pins explicitly and clear only the temporary pins created by Atlas in the current UI session. No pins are added automatically. Live Forever behavior is unverified.
+
 - Record observed dungeon and raid entries in a versioned SavedVariables section. This is not the game’s instance cap counter.
 
 - Added a Raid prep tab for cached character assignments, with live remaining item counts where supported and read-only manual check states. An optional login reminder for upcoming linked raids is off by default. Live Forever behavior is unverified.
