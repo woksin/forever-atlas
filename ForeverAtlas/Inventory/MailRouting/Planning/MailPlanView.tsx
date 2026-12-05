@@ -13,9 +13,10 @@ type Line = Source['lines'][number];
 type Age = Source['bags'];
 
 /** Indexed by the MailLineStatus enum. Only 0 (ready) is a routing. */
-const statusLabels = ['Ready to mail', 'Binding unknown – check in game', 'Soulbound', 'Kept for a gear set', 'Check that mail can reach this character'];
+const statusLabels = ['Ready to mail', 'Binding unknown – check in game', 'Bound – cannot mail', 'Kept for a gear set', 'Check that mail can reach this character'];
 const ready = 0;
 const bindingUnknown = 1;
+const bound = 2;
 
 const quantity = (value: number) => value.toLocaleString('en-US');
 
@@ -47,7 +48,7 @@ const Lines = ({ lines, names, label }: { lines: Line[]; names: ItemNames; label
             </TableHead>
             <TableBody>
                 {lines.map(line => (
-                    <TableRow key={line.itemId}>
+                    <TableRow key={`${line.itemId}:${Number(line.status)}`}>
                         <TableCell><ItemLabel itemId={line.itemId} names={names} /></TableCell>
                         <TableCell align='right'>
                             {quantity(line.quantity)}
@@ -61,7 +62,7 @@ const Lines = ({ lines, names, label }: { lines: Line[]; names: ItemNames; label
                         <TableCell>
                             <Chip size='small' variant={Number(line.status) === ready ? 'filled' : 'outlined'} color={Number(line.status) === ready ? 'success' : 'warning'}
                                 label={statusLabels[Number(line.status)] ?? 'Unknown'} />
-                            {line.reason && Number(line.status) !== bindingUnknown && <Typography variant='caption' sx={{ display: 'block' }}>{line.reason}</Typography>}
+                            {line.reason && Number(line.status) !== bindingUnknown && Number(line.status) !== bound && <Typography variant='caption' sx={{ display: 'block' }}>{line.reason}</Typography>}
                             {line.scopeBlockers && line.scopeBlockers !== line.reason && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{line.scopeBlockers}</Typography>}
                         </TableCell>
                     </TableRow>
@@ -110,7 +111,7 @@ export const MailPlanView = ({ plan, names }: { plan: MailPlan; names: ItemNames
             </Box>
             {anyBindingUnknown && (
                 <Alert severity='info' variant='outlined'>
-                    No import records whether an item is soulbound yet, so matched items are listed as “binding unknown – check in game” and none is marked ready to mail. Atlas does not guess binding from the item.
+                    Binding is only known for bags and bank exported by the Forever Atlas addon on a game client that reports it. Stacks from any other source, or from an older export, are listed as “binding unknown – check in game” and are not marked ready to mail. Atlas does not guess binding from the item.
                 </Alert>
             )}
             {plan.sources.length === 0

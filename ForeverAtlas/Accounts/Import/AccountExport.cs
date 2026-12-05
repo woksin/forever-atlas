@@ -99,7 +99,12 @@ public record ExportedCurrency(
 /// </summary>
 public record ObservedCurrency(int CurrencyId, string? Name, long Quantity);
 
-public record ObservedItem(int ItemId, string Location, int Quantity, bool? SuffixFree = null);
+/// <summary>
+/// One observed stack. <paramref name="Bound"/> is whether the client reported the stack as bound to its character:
+/// null when the source does not say, which is every source but the Forever Atlas addon on a client that exposes it.
+/// Unknown is never read as unbound (ADR 0128).
+/// </summary>
+public record ObservedItem(int ItemId, string Location, int Quantity, bool? SuffixFree = null, bool? Bound = null);
 
 /// <summary>
 /// One own listing. A null buyout or expiry is unknown, never zero; the buyout is for the whole listing, not per unit.

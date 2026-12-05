@@ -1,6 +1,6 @@
 # ADR 0126: Route items to alts with workspace rules and a mail plan computed on read
 
-**Status:** Accepted; not built, proxies not generated, replay and client behaviour not verified.
+**Status:** Accepted; not built, proxies not generated, replay and client behaviour not verified. Amended by [ADR 0128](0128-observed-item-binding.md): the addon can now record binding per bag and bank stack, so the statements below that nothing records binding, that every line is "binding unknown" and that the addon is unchanged describe the state before that change. A matched item is now one line per observed binding of its stacks.
 
 ## Context
 

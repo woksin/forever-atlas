@@ -6,13 +6,19 @@ local function containerAPIs()
         ns.Api(C_Container, "GetContainerItemInfo"), ns.Api(nil, nil, GetContainerItemInfo)
 end
 
+-- Binding comes only from the `isBound` field of C_Container.GetContainerItemInfo. A client without that API, or one
+-- that leaves the field out or hides it, yields nil (unknown), never false. The legacy GetContainerItemInfo has no
+-- binding return, and no tooltip is scanned as a fallback: that is one hidden tooltip per slot on every bag update,
+-- reads localized text, and needs a different call for the main bank container. See ADR 0128.
 local function readSlot(modern, legacy, bag, slot)
     if modern then
         local ok, info = ns.Call(modern, bag, slot)
         if not ok or ns.IsSecret(info) then return false end
         if info == nil then return true end
         info = ns.Value(info, "table")
-        if info then return false, ns.Integer(info.itemID, 1), ns.Integer(info.stackCount, 1), info.hyperlink end
+        if info then
+            return false, ns.Integer(info.itemID, 1), ns.Integer(info.stackCount, 1), info.hyperlink, ns.Value(info.isBound, "boolean")
+        end
         return false
     end
     local ok, texture, quantity, _, _, _, link, _, _, itemID = ns.Call(legacy, bag, slot)
@@ -39,11 +45,11 @@ function ns.ReadContainers(primary, first, last, location)
         if not slots then complete = false; return end
         if slots > slotsLeft then complete = false end
         for slot = 1, math.min(slots, slotsLeft) do
-            local empty, itemId, quantity, link = readSlot(modern, legacy, bag, slot)
+            local empty, itemId, quantity, link, bound = readSlot(modern, legacy, bag, slot)
             if itemId and quantity then
                 link = ns.Value(link, "string") or ns.Read(linkApi, "string", bag, slot)
                 items[#items + 1] = { itemId = itemId, quantity = quantity, location = string.format("%s:%d:%d", location, bag, slot),
-                    suffixFree = ns.ItemLinkSuffixFree(link, itemId) }
+                    suffixFree = ns.ItemLinkSuffixFree(link, itemId), bound = bound }
             elseif not empty then
                 complete = false
             end

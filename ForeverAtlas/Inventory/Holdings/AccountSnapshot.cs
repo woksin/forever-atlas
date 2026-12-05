@@ -13,6 +13,8 @@ namespace ForeverAtlas.Inventory.Holdings;
 /// available to its own character by policy; equipped copies and items in an own auction listing are held apart and never enter stock.
 /// An auction listing holding is one listing; its buyout (for the whole listing) and expiry are null when unknown.
 /// </summary>
+/// <param name="BoundQuantity">The part of the quantity observed as bound to the character (ADR 0128).</param>
+/// <param name="UnboundQuantity">The part observed as not bound. What is in neither part has unknown binding.</param>
 public record Holding(
     CharacterId CharacterId,
     string CharacterName,
@@ -26,7 +28,9 @@ public record Holding(
     DateTimeOffset? ObservedAt,
     long? BuyoutCopper = null,
     DateTimeOffset? ExpiresAt = null,
-    bool CashOnDelivery = false)
+    bool CashOnDelivery = false,
+    long BoundQuantity = 0,
+    long UnboundQuantity = 0)
 {
     // Bags and bank: what any other character can be asked to send. Mail is not yet collected and a listed item is
     // not in the character's hands, so neither is ever a transfer source. What counts as available to the owner is
@@ -155,7 +159,9 @@ public record AccountSnapshot(
             .OrderBy(group => group.Key)
             .Select(group => new Holding(character.Id, character.Name.Value, character.Faction, group.Key, location,
                 group.Sum(item => (long)item.Quantity), group.Count(), knowledge, section.Completeness, section.ObservedAt,
-                CashOnDelivery: cashOnDelivery));
+                CashOnDelivery: cashOnDelivery,
+                BoundQuantity: group.Where(item => item.Bound == true).Sum(item => (long)item.Quantity),
+                UnboundQuantity: group.Where(item => item.Bound == false).Sum(item => (long)item.Quantity)));
     }
 
     static IEnumerable<Holding> FromEquipment(CharacterDetail character, DateTimeOffset now)

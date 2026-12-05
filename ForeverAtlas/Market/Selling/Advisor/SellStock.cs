@@ -7,7 +7,9 @@ using ForeverAtlas.Workshop.Production.Listing;
 
 namespace ForeverAtlas.Market.Selling.Advisor;
 
-internal sealed record SellStack(CharacterDetail Character, int ItemId, int Number, int Quantity, Holding Holding, string? Source, SellProtection Protection)
+/// <param name="Bound">Whether the stack was observed as bound to its character. Null when the source does not say (ADR 0128).</param>
+internal sealed record SellStack(CharacterDetail Character, int ItemId, int Number, int Quantity, Holding Holding, string? Source, SellProtection Protection,
+    bool? Bound = null)
 {
     internal bool IsCurrent(DateTimeOffset now) => Holding.Knowledge == Knowledge.Known && Holding.ObservedAt <= now;
 }
@@ -112,7 +114,7 @@ internal static class SellStock
                 {
                     index++;
                     if (item.Quantity > 0 && holdings.TryGetValue((character.Id, location, item.ItemId), out var holding))
-                        yield return new(character, item.ItemId, index, item.Quantity, holding, section.Source, default);
+                        yield return new(character, item.ItemId, index, item.Quantity, holding, section.Source, default, item.Bound);
                 }
             }
         }
