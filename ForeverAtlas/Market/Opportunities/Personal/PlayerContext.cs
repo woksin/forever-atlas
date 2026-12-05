@@ -6,6 +6,7 @@ using ForeverAtlas.Goals.Gold.Committed;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.Stock.Claims;
 using ForeverAtlas.Market.Auctions.Monitoring;
+using ForeverAtlas.Professions.Catalog;
 using ForeverAtlas.Professions.Matrix;
 using ForeverAtlas.Professions.Matrix.Records;
 using ForeverAtlas.Staleness;
@@ -113,6 +114,11 @@ public sealed class PlayerContext
 
         return timer.ReadyAt <= AsOf ? OpportunityStatus.Available : OpportunityStatus.Blocked;
     }
+
+    internal string? NameOf(CharacterId character) => _characters.GetValueOrDefault(character)?.Name.Value;
+
+    internal CatalogRecipe? KnownRecipeForOutput(IReadOnlyList<int> knownRecipes, int itemId) => knownRecipes
+        .Select(id => _professions.Catalog.Find(id)).FirstOrDefault(recipe => recipe?.Output.ItemId == itemId);
 
     internal string? KnownCooldownGroup(int recipeId) => _professions.Catalog.Find(recipeId)?.CooldownGroup;
 

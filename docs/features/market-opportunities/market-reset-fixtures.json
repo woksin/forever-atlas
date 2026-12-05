@@ -64,5 +64,24 @@
     {"id": "MR14", "coverage": "Partial", "expected": "InsufficientEvidence"},
     {"id": "MR23", "freshness": "Expired", "expected": "NeedsRefresh"},
     {"id": "MR33", "demand": null, "expected": "ScenarioOnly"}
-  ]
+  ],
+  "portfolio": {
+    "sharedGoldCopper": 700,
+    "sharedLossCapCopper": 75,
+    "freeReagentUnits": 1,
+    "reagentItem": 101,
+    "lotId": "B",
+    "cases": [
+      {"id": "MR09", "cashCopper": 500, "expected": "SharedCapital"},
+      {"id": "MR12", "cashCopper": null, "expected": "UnknownCapital"},
+      {"id": "MR17", "cashCopper": 0, "status": "Blocked", "expected": "GatesUnresolved"},
+      {"id": "MR18", "cashCopper": 10, "usesReagent": true, "expected": "SharedStock"},
+      {"id": "MR23", "cashCopper": 10, "status": "Stale", "expected": "GatesUnresolved"},
+      {"id": "MR35-depth", "cashCopper": 10, "usesLot": true, "expected": "SharedDepth"},
+      {"id": "MR35-demand", "cashCopper": 10, "sameOutput": true, "expected": "AlternativeSelected"},
+      {"id": "MR38", "cashCopper": 10, "usesReagent": true, "fullyReserved": true, "expected": "SharedStock"},
+      {"id": "correlated-loss", "cashCopper": 10, "lossCopper": 50, "expected": "SharedLoss"},
+      {"id": "cooldown", "cashCopper": 10, "usesCooldown": true, "expected": "SharedCooldown"}
+    ]
+  }
 }

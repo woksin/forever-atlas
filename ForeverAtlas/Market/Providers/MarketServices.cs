@@ -3,6 +3,7 @@ using ForeverAtlas.Market.Opportunities.Candidates;
 using ForeverAtlas.Market.Opportunities.Features;
 using ForeverAtlas.Market.Opportunities.Fixture;
 using ForeverAtlas.Market.Opportunities.History;
+using ForeverAtlas.Market.Opportunities.Ranking;
 using ForeverAtlas.Market.Prices.Current;
 using ForeverAtlas.Market.Providers.Auctionator;
 using ForeverAtlas.Market.Providers.AuctionHouseTk;
@@ -41,6 +42,7 @@ public static class MarketServices
         services.AddSingleton<FeatureStore>();
         services.AddTransient<IMarketFeatures, MarketFeatures>();
         services.AddOpportunityCandidates();
+        services.AddPersonalOpportunityRanking();
 
         services.TryAddTransient<IItemPriceLookup, ItemPriceLookup>();
         return services;
