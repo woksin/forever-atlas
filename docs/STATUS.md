@@ -791,3 +791,7 @@ Gaps: Inventory still returns every holding in one response (server-side paging 
 ## Build change markers (B-396, ADR 0198)
 
 Market item price history and Content → Forecasts show dated ticks from the selected workspace's addon reports. The activity yield comparison, farm journal and route rates, and reputation goal session rates show build, Interface and season change dates and ages in the relevant evidence window. A note flags a window spanning a reported change; the rates and forecasts are unchanged. The query derives markers from existing observations, excluding demo, archived and linked-away characters. Missing values stay unknown; fixture charts are not annotated. These are capture dates, not patch dates, and no patch notes are shipped. English and Norwegian Bokmål. Not built, linted, tested or run. Arc proxies for `BuildMarkersForWorkspace` and the new farm ranking window fields still need generation.
+
+## Addon localization of panel text (track/addon-l10n)
+
+Hardcoded English in the addon Today, Characters, Inventory, Professions, Timers, Guide and Farm session panels, Settings, item tooltips, chat output (`/fatlas export`, `status`, load errors), the window footer and buttons, and the advice rejection reasons moved to `Locales/enUS.lua` with Norwegian Bokmål in `Locales/nbNO.lua`, using format placeholders rather than joined fragments. Wording in English is unchanged. Settings category and tooltip module titles also have Bokmål titles. Not built, run in game or specced; the Lua is unchecked.

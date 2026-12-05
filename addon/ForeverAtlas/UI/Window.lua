@@ -170,13 +170,13 @@ local function build()
     scroll:SetScrollChild(inner)
     scroll:EnableMouseWheel(true)
     scroll:SetScript("OnMouseWheel", function(_, direction) moveScroll(-44 * direction) end)
-    local up = ns.Button(window, 48, 24, "Up", function() moveScroll(-92) end)
-    local down = ns.Button(window, 48, 24, "Down", function() moveScroll(92) end)
+    local up = ns.Button(window, 48, 24, L.windowText.up, function() moveScroll(-92) end)
+    local down = ns.Button(window, 48, 24, L.windowText.down, function() moveScroll(92) end)
     down:SetPoint("BOTTOMRIGHT", -14, 10)
     up:SetPoint("RIGHT", down, "LEFT", -4, 0)
     local footer = label(window, "GameFontHighlightSmall", "secondary")
     footer:SetPoint("BOTTOMLEFT", 15, 16)
-    footer:SetText("LOCAL SNAPSHOTS  /  CACHE IS NOT LIVE  /  /fatlas export")
+    footer:SetText(L.windowText.footer)
     window:Hide()
     if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "ForeverAtlasWindow") end
     ns.BuildControls(window, contentTop + 4)
@@ -212,9 +212,9 @@ function ns.RefreshUI(resetScroll)
 end
 
 function ns.Open(tab)
-    if ns.InCombat() then ns.Report("Open Forever Atlas after combat."); return end
+    if ns.InCombat() then ns.Report(L.windowText.afterCombat); return end
     if not window then build() end
-    if not window then ns.Report("The Forever Atlas window is unavailable."); return end
+    if not window then ns.Report(L.windowText.unavailable); return end
     if tab ~= selected or not window:IsShown() then
         selected = tab
         scroll:SetVerticalScroll(0)

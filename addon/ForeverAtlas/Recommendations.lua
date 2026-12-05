@@ -162,19 +162,19 @@ local function validateConnectorHeader(data, maxLifetime)
     local scope = shape(data.scope, connectorScopeKeys)
     if not scope or not workspaceId(scope.workspaceId) or not connectorText(scope.accountAlias, 120)
         or not connectorText(scope.characterKey, 120) or not connectorText(scope.market, 120)
-        or not connectorText(scope.build, 40) then return nil, "Invalid advice scope" end
+        or not connectorText(scope.build, 40) then return nil, ns.L.adviceReasons.invalidScope end
     local generated, expires = ns.Integer(data.generatedAt, 1, 253402300799), ns.Integer(data.expiresAt, 1, 253402300799)
     if not generated or not expires or expires <= generated or expires - generated > (maxLifetime or 7 * 86400) then
-        return nil, "Invalid advice timestamps"
+        return nil, ns.L.adviceReasons.invalidTimestamps
     end
     return true
 end
 
 local function validateConnector(data, validRow, maxItems, maxLifetime)
-    if not shape(data, connectorKeys) then return nil, "Unsupported advice schema" end
+    if not shape(data, connectorKeys) then return nil, ns.L.adviceReasons.unsupportedSchema end
     local valid, reason = validateConnectorHeader(data, maxLifetime)
     if not valid then return nil, reason end
-    if not array(data.items, maxItems or 200, validRow) then return nil, "Invalid advice content" end
+    if not array(data.items, maxItems or 200, validRow) then return nil, ns.L.adviceReasons.invalidContent end
     return data
 end
 
@@ -210,35 +210,34 @@ local scopeKeys = { accountToken = true, characterKey = true, market = true, gam
 local function validate()
     local data = ns.Value(raw, "table")
     if not data or getmetatable(data) ~= nil or ns.Integer(data.schema, 1, 1) ~= 1 then
-        return nil, "Unsupported advice schema"
+        return nil, ns.L.adviceReasons.unsupportedSchema
     end
-    if next(data) == "schema" and next(data, "schema") == nil then return nil, "No companion advice" end
+    if next(data) == "schema" and next(data, "schema") == nil then return nil, ns.L.adviceReasons.none end
     if data.generatedAt ~= nil then return validateConnector(data, validRecommendation) end
-    if not shape(data, rootKeys) then return nil, "Unsupported advice schema" end
+    if not shape(data, rootKeys) then return nil, ns.L.adviceReasons.unsupportedSchema end
     local scope = shape(data.scope, scopeKeys)
     if not scope or not text(scope, "accountToken", 128) or not text(scope, "characterKey", 128)
-        or not text(scope, "gameBuild", 80) or not text(scope, "market", 96) then return nil, "Invalid advice scope" end
+        or not text(scope, "gameBuild", 80) or not text(scope, "market", 96) then return nil, ns.L.adviceReasons.invalidScope end
     local issued, expires = ns.Integer(data.issuedAt, 1, 253402300799), ns.Integer(data.expiresAt, 1, 253402300799)
     if not issued or not expires or expires <= issued or expires - issued > 30 * 86400
-        or not optionalInt(data, "importedAt", 1, issued) then return nil, "Invalid advice timestamps" end
+        or not optionalInt(data, "importedAt", 1, issued) then return nil, ns.L.adviceReasons.invalidTimestamps end
     if not text(data, "source", 96) or not text(data, "model", 48) or not code(data.planId)
-        or not array(data.actions, 12, validAction) or not array(data.steps, 60, validStep) then return nil, "Invalid advice content" end
+        or not array(data.actions, 12, validAction) or not array(data.steps, 60, validStep) then return nil, ns.L.adviceReasons.invalidContent end
     local ids = {}
     for _, step in ipairs(data.steps) do
-        if ids[step.id] then return nil, "Duplicate guide step" end
+        if ids[step.id] then return nil, ns.L.adviceReasons.duplicateStep end
         ids[step.id] = true
     end
     local items = ns.Value(data.items, "table")
-    if not items or getmetatable(items) ~= nil then return nil, "Invalid item cache" end
+    if not items or getmetatable(items) ~= nil then return nil, ns.L.adviceReasons.invalidItemCache end
     local count = 0
     for itemId, row in pairs(items) do
         count = count + 1
-        if count > 1000 or not ns.Integer(itemId, 1) or not validItem(row) then return nil, "Invalid item cache" end
+        if count > 1000 or not ns.Integer(itemId, 1) or not validItem(row) then return nil, ns.L.adviceReasons.invalidItemCache end
     end
     return data
 end
 
-local scopeMismatch = "Advice belongs to another character, account or game build"
 local function connectorScopeProblem(scope, selectedCharacterKey, matchesCharacter)
     -- The client loads SavedVariables for the active account. Import preserves the token and build,
     -- and Today emits the original character key (not its imported digest).
@@ -246,11 +245,11 @@ local function connectorScopeProblem(scope, selectedCharacterKey, matchesCharact
     local account = db and db == ns.db and ns.Enabled("identity") and ns.Plain(db.accountToken, 128)
     local character = account and ns.LiveCharacterKey()
     local build = character and ns.LiveGameBuild()
-    if not build then return "Advice scope unavailable" end
+    if not build then return ns.L.adviceReasons.scopeUnavailable end
     local key = selectedCharacterKey or character
     if scope.accountAlias ~= account or scope.build ~= build
         or (matchesCharacter and not matchesCharacter(key)) or (not matchesCharacter and scope.characterKey ~= key) then
-        return scopeMismatch
+        return ns.L.adviceReasons.scopeMismatch
     end
 end
 
@@ -312,22 +311,22 @@ local function scopedAdvice(includeRecommendations)
     if not checked then
         checked = true
         if raw == nil then
-            rejected = "No companion advice"
+            rejected = ns.L.adviceReasons.none
         else
             local ok, value, reason = pcall(validate)
-            if ok then dataset, rejected = value, reason else rejected = "Invalid advice content" end
+            if ok then dataset, rejected = value, reason else rejected = ns.L.adviceReasons.invalidContent end
         end
         raw = nil
     end
     if not dataset then return nil, rejected end
     local scope = dataset.scope
     if dataset.generatedAt then
-        if not includeRecommendations then return nil, "Connector recommendations do not include guide steps or market net prices" end
+        if not includeRecommendations then return nil, ns.L.adviceReasons.noGuideSteps end
         local problem = connectorScopeProblem(scope)
         if problem then return nil, problem end
     elseif not ns.db or not ns.Enabled("identity") or scope.accountToken ~= ns.db.accountToken
         or scope.characterKey ~= ns.characterKey or scope.gameBuild == "Unknown" or scope.gameBuild ~= ns.db.gameBuild then
-        return nil, scopeMismatch
+        return nil, ns.L.adviceReasons.scopeMismatch
     end
     return dataset
 end
@@ -336,8 +335,8 @@ local function advice(includeRecommendations)
     local data, reason = scopedAdvice(includeRecommendations)
     if not data then return nil, reason end
     local now = ns.Now()
-    if not now or (data.generatedAt or data.issuedAt) > now then return nil, "Advice clock unavailable or not yet valid" end
-    if data.expiresAt <= now then return nil, "Companion advice expired" end
+    if not now or (data.generatedAt or data.issuedAt) > now then return nil, ns.L.adviceReasons.clockUnavailable end
+    if data.expiresAt <= now then return nil, ns.L.adviceReasons.expired end
     if not data.generatedAt and not expiryScheduled then
         expiryScheduled = ns.Call(ns.Api(C_Timer, "After"), data.expiresAt - now + 1, function()
             if ns.RefreshUI then ns.RefreshUI() end
