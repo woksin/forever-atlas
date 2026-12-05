@@ -6,6 +6,7 @@ import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelecte
 import { CollectionCoverage } from '../Collections/Catalog/Coverage/CollectionCoverage';
 import { CollectionGoalForm } from '../Collections/Goals/Setting/CollectionGoalForm';
 import { GoalProgress } from '../Collections/Goals/Progress/GoalProgress';
+import { MultiDaySchedule } from '../Goals/Opportunities/Planning/MultiDaySchedule';
 import { OpportunityPlan } from '../Goals/Opportunities/Planning/OpportunityPlan';
 
 export const GuidePage = () => {
@@ -18,6 +19,7 @@ export const GuidePage = () => {
             <CollectionCoverage workspaceId={selected.id} />
             <CollectionGoalForm workspaceId={selected.id} />
             <OpportunityPlan workspaceId={selected.id} />
+            <MultiDaySchedule workspaceId={selected.id} />
         </Stack> : <Typography>{isLoading ? 'Loading workspaces…' : isFailed ? 'Workspaces could not be loaded.' : 'Choose or create a workspace to track goals.'}</Typography>}
     </Stack>;
 };
