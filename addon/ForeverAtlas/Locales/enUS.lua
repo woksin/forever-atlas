@@ -2,7 +2,17 @@ local _, ns = ...
 -- Labels for navigation, collection and tooltip preferences; enUS is the fallback locale.
 ns.L = {
     title = "Forever Atlas", today = "Today", agenda = "Agenda", characters = "Characters", inventory = "Inventory search",
-    slashHelp = "Use /fatlas, /fatlas status, /fatlas stale, /fatlas session, or /fatlas export.",
+    slashHelp = "Use /fatlas, /fatlas status, /fatlas stale, /fatlas due [character], /fatlas session, or /fatlas export.",
+    due = {
+        title = "Cached Agenda for %s · Cache age: %s",
+        stale = " · stale; refresh the Agenda export in the app.",
+        row = "%s · %s: %s",
+        staleSnapshot = " (stale snapshot)",
+        empty = "No future due dates in this cache.",
+        unknownCharacter = "No locally observed character matches that name.",
+        ambiguous = "More than one observed character matches that name. Log into the character and use /fatlas due without a name.",
+        unavailable = "No usable Agenda cache for that character. Export their Agenda in the app, write it with Connector and reload manually.",
+    },
     stale = {
         title = "Missing observations or snapshots older than %d days on this character:",
         noGaps = "No missing observations or snapshots older than %d days in enabled, supported sections.",

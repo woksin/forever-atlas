@@ -13,6 +13,7 @@ Forever Atlas is a free, open-source, local snapshot and farm journal addon for 
 | `/fatlas` | Open Today; drag the title bar to move the window. |
 | `/fatlas status` | Report schema, generation, collection coverage and age for the current character. |
 | `/atlas stale` (or `/fatlas stale`) | Show missing observations and snapshots older than seven days on this character, with manual refresh steps. Use `/fatlas stale` if another addon owns `/atlas`. |
+| `/atlas due [character]` (or `/fatlas due [character]`) | Print the next three upcoming dates and cache age from the installed Agenda export. Omit the name for the current character. |
 | `/fatlas session` | Start, pause, resume or end a manual farm session; add local costs and notes. |
 | `/fatlas export` | Prepare an export and show instructions; it does not reload or sync. |
 
@@ -30,7 +31,9 @@ Open **Settings → Data** for approximate entry counts across saved characters.
 
 After the companion's Connector writes a Today export, reload manually and open **Today** (`/fatlas`) on the matching account, character and game build to see cached item suggestions. An expired or unmatched file is unavailable. A missing copper value is not zero; these suggestions do not supply guide steps, tooltip prices or farm valuations. Installing the addon alone ships an empty cache. The write-and-reload workflow still needs live Forever client verification.
 
-To see upcoming dates in **Agenda**, use the companion's Agenda export for your character and have Connector write `Generated/Agenda.lua`. Reload manually. The panel shows cached generation time, item times in your client's local time, and the status and source recorded at export. An expired or unmatched cache is unavailable. In Settings, you can opt into a login notice that counts the matching cache's non-stale items due in the next 24 hours; it is off by default. Keep this cache private: it may contain reminder and gold-goal labels. The workflow is not verified on a live Forever client.
+To see upcoming dates in **Agenda**, use the companion's Agenda export for your character and have Connector write `Generated/Agenda.lua`. Reload manually. The panel shows cached generation time, item times in your client's local time, and the status and source recorded at export. An expired or unmatched cache is unavailable in the panel. In Settings, you can opt into a login notice that counts the matching cache's non-stale items due in the next 24 hours; it is off by default. Keep this cache private: it may contain reminder and gold-goal labels. The workflow is not verified on a live Forever client.
+
+`/atlas due` prints only on request. To ask about a named alt, the name must match a unique locally observed character on your account, and the single installed Agenda export must be for that alt. An expired export is marked **stale** with its age and a reminder to refresh it in the app. The dates shown are cached, not live.
 
 For **Shopping**, export a character or workspace plan from Workshop and use `Connector write-shopping --from <relative-json>`. After a manual reload, the Shopping tab shows the generation time and the planned purchases for the matched character. Net gains over its exported bag counts reduce the quantities remaining. If live counts are unavailable, the tab shows the exported quantities. The auction-house highlight is a reminder only; the tab never queries or buys anything. Keep this cache private. This workflow and the live bag read are not verified on a Forever client.
 

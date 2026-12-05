@@ -68,12 +68,64 @@ local function reportStale()
     if not reported then ns.Report(string.format(text.noGaps, staleDays)) end
 end
 
+local function characterName(key)
+    key = ns.Plain(key, 128)
+    local character = key and ns.Value(ns.db.characters[key], "table")
+    return character and ns.Plain(character.name, 128)
+end
+
+local function dueCharacter(name)
+    if name == "" then return ns.LiveCharacterKey() end
+    local wanted = ns.Plain(name, 128)
+    if not wanted then return end
+    wanted = wanted:lower()
+    local match
+    for key in pairs(ns.db.characters) do
+        local candidate = characterName(key)
+        if candidate and candidate:lower() == wanted then
+            if match then return nil, true end
+            match = key
+        end
+    end
+    return match
+end
+
+local function reportDue(name)
+    local text = ns.L.due
+    if not ns.Enabled("identity") then ns.Report(ns.L.stale.disabled); return end
+    local key, ambiguous = dueCharacter(name)
+    local label = characterName(key)
+    if not label then
+        ns.Report(ambiguous and text.ambiguous or name == "" and ns.L.stale.noCharacter or text.unknownCharacter)
+        return
+    end
+    local cache, now = ns.AgendaForDue(key)
+    if not cache then ns.Report(text.unavailable); return end
+
+    local header = string.format(text.title, label, ns.Duration(now - cache.generatedAt))
+    if now >= cache.expiresAt then header = header .. text.stale end
+    ns.Report(header)
+    local count, kinds = 0, text.kinds or ns.L.agendaKinds
+    -- The Connector writes the earliest rows first. Past dates do not prove events occurred.
+    for _, item in ipairs(cache.items) do
+        if item.at > now then
+            local row = string.format(text.row, ns.AgendaTime(item.at), kinds[item.kind], item.label)
+            ns.Report(item.status == "stale" and row .. text.staleSnapshot or row)
+            count = count + 1
+            if count == 3 then break end
+        end
+    end
+    if count == 0 then ns.Report(text.empty) end
+end
+
 local function command(message)
     if not ns.db then ns.Report("SavedVariables unavailable or unsupported."); return end
-    local word = (ns.Value(message, "string") or ""):match("^%s*(%S*)"):lower()
+    local word, argument = (ns.Value(message, "string") or ""):match("^%s*(%S*)%s*(.-)%s*$")
+    word = word:lower()
     if word == "" then ns.Open("today")
     elseif word == "status" then ns.Status()
     elseif word == "stale" then reportStale()
+    elseif word == "due" then reportDue(argument)
     elseif word == "session" then ns.Open("session")
     elseif word == "export" then ns.Export()
     else ns.Report(ns.L.slashHelp) end
