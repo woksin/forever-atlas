@@ -5,6 +5,7 @@ using ForeverAtlas.Today.Actions.Dismissing;
 using ForeverAtlas.Today.Actions.Restoring;
 using ForeverAtlas.Today.Actions.Snoozing;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Today.Actions.Listing;
 
@@ -25,6 +26,8 @@ public record ActivityState(
     long? EnteredOutcomeCopper = null,
     int? DurationMinutes = null)
 {
+    public static ActivityState? Reduce(WorkspaceItemRemoved removed, ActivityState? current) => null;
+
     public static ISubject<IEnumerable<ActivityState>> ActivityStatesInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<ActivityState>(state => state.WorkspaceId == workspaceId);
 

@@ -1,4 +1,5 @@
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Characters.Talents.Observing;
 
@@ -13,6 +14,8 @@ public record CharacterTalents(
     ObservedTalentTab[] Tabs,
     int? UnspentPoints)
 {
+    public static CharacterTalents? Reduce(WorkspaceItemRemoved removed, CharacterTalents? current) => null;
+
     public static ISubject<IEnumerable<CharacterTalents>> TalentsForCharacter(CharacterId characterId, IReadModels rm) =>
         rm.Observe<CharacterTalents>(talents => talents.Id == characterId);
 

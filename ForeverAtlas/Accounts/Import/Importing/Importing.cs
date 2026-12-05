@@ -67,7 +67,7 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
             RuleFor(command => command.Export.Game).NotNull();
             RuleFor(command => command.Export.Items).Must(ValidItemInfo);
             RuleFor(command => command.Export.Characters)
-                .Must(characters => characters is not null && characters.Take(201).Count() is >= 1 and <= 200)
+                .Must((command, characters) => ValidCharacterCount(command, characters))
                 .WithMessage("An account export must contain 1 to 200 characters.")
                 .DependentRules(() => RuleForEach(command => command.Export.Characters).NotNull().ChildRules(character =>
                 {
@@ -98,6 +98,16 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
                 }));
         });
     }
+
+    static bool ValidCharacterCount(ImportAccountExport command, IEnumerable<ExportedCharacter>? characters)
+    {
+        var count = characters?.Take(201).Count();
+        return count is >= 1 and <= 200 || (count == 0 && IsCatalogPage(command));
+    }
+
+    static bool IsCatalogPage(ImportAccountExport command) => command.ViaConnector is not true &&
+        command.Export.Source?.Id?.Value == AccountExport.WorkspaceSnapshotSource &&
+        command.Export.Items is { Length: > 0 };
 
     static bool ValidItemInfo(ItemInfoObservation[]? items) => items is null ||
         (items.Length <= ItemInfoObservation.MaximumRows && items.All(item => item is not null && item.IsValid()) &&

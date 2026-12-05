@@ -7,6 +7,7 @@ using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Professions.Matrix;
 using ForeverAtlas.Professions.Matrix.Records;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Agenda.Timers.Listing;
 
@@ -27,6 +28,8 @@ public record CharacterTimer(
     DateTimeOffset RecordedAt,
     bool IsRemoved = false)
 {
+    public static CharacterTimer? Reduce(WorkspaceItemRemoved removed, CharacterTimer? current) => null;
+
     public static CharacterTimer Reduce(CharacterTimerSet set, CharacterTimer? current, EventContext context) => new(
         current?.Id ?? new TimerId(Guid.Parse(context.EventSourceId.Value)),
         set.WorkspaceId,

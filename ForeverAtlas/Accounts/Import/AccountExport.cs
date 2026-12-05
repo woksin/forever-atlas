@@ -12,7 +12,10 @@ public record AccountExport(
     ExportGame Game,
     DateTimeOffset ExportedAt,
     IEnumerable<ExportedCharacter> Characters,
-    ItemInfoObservation[]? Items = null);
+    ItemInfoObservation[]? Items = null)
+{
+    internal const string WorkspaceSnapshotSource = "workspace-export";
+}
 
 public record ExportSource(SourceName Id, SourceVersion Version, long ExportGeneration);
 

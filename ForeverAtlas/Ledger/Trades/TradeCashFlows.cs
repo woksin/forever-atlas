@@ -1,6 +1,7 @@
 using ForeverAtlas.Market;
 using ForeverAtlas.Market.Portfolio;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Ledger.Trades;
 
@@ -16,6 +17,8 @@ public record TradeCashLine(TradeSide Side, int ItemId, string ItemName, long Qu
 [ReadModel]
 public record PositionCashFlows(PositionId Id, WorkspaceId WorkspaceId, IEnumerable<TradeCashLine> Lines)
 {
+    public static PositionCashFlows? Reduce(WorkspaceItemRemoved removed, PositionCashFlows? current) => null;
+
     public static PositionCashFlows Reduce(ManualTradeRecorded trade, PositionCashFlows? current, EventContext context)
     {
         var gross = checked(trade.Quantity * trade.UnitPriceCopper);

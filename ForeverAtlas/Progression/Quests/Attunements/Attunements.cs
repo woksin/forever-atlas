@@ -1,6 +1,7 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Progression.Quests.Journal;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Progression.Quests.Attunements;
 
@@ -14,6 +15,8 @@ public record AttunementProgress(
     DateTimeOffset? ObservedAt,
     IEnumerable<ObservedAttunement> Attunements)
 {
+    public static AttunementProgress? Reduce(WorkspaceItemRemoved removed, AttunementProgress? current) => null;
+
     public static AttunementProgress Reduce(AttunementStateObserved observed, AttunementProgress? current, EventContext context)
     {
         current ??= new(new CharacterId(Guid.Parse(context.EventSourceId.Value)), SectionCompleteness.Unknown, null, []);

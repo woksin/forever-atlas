@@ -3,6 +3,7 @@ using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Agenda.Instances.Capping;
 using ForeverAtlas.Agenda.Instances.Logging;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Agenda.Instances.Tracking;
 
@@ -18,6 +19,8 @@ public record InstanceEntryLog(
     int? CapPerHour,
     IEnumerable<LoggedInstanceEntry> Entries)
 {
+    public static InstanceEntryLog? Reduce(WorkspaceItemRemoved removed, InstanceEntryLog? current) => null;
+
     // Only recent entries can matter for an hourly window; older ones are dropped so the model stays bounded.
     const int MaximumEntries = 200;
 

@@ -1,4 +1,5 @@
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Market.Watchlist;
 
@@ -13,6 +14,8 @@ public record AlertDismissals(
     AlertDismissal? Real,
     AlertDismissal? Fixture)
 {
+    public static AlertDismissals? Reduce(WorkspaceItemRemoved removed, AlertDismissals? current) => null;
+
     internal AlertDismissal? For(bool isFixture) => isFixture ? Fixture : Real;
 
     public static AlertDismissals Reduce(WatchlistAlertDismissed dismissed, AlertDismissals? current, EventContext context)

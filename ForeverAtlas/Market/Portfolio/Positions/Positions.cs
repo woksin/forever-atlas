@@ -1,4 +1,5 @@
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Market.Portfolio.Positions;
 
@@ -26,6 +27,8 @@ public record Position(
     DateTimeOffset FirstTradeAt,
     DateTimeOffset LastTradeAt)
 {
+    public static Position? Reduce(WorkspaceItemRemoved removed, Position? current) => null;
+
     public const string CostBasisMethod = "weighted-average";
 
     public static ISubject<IEnumerable<Position>> PositionsInMarket(WorkspaceId workspaceId, MarketKey marketKey, IReadModels rm) =>

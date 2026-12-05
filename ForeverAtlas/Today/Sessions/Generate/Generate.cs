@@ -6,6 +6,7 @@ using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Today.Advice.Current;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Today.Sessions.Generate;
 
@@ -28,6 +29,7 @@ public record RecommendationGenerated(Guid PlanId, WorkspaceId WorkspaceId, Char
 
 [ReadModel]
 [FromEvent<RecommendationGenerated>]
+[RemovedWith<WorkspaceItemRemoved>]
 public record SavedRecommendation(RecommendationId Id, Guid PlanId, WorkspaceId WorkspaceId, CharacterId? CharacterId,
     string ActivityKey, string Occurrence, string Kind, string ReasonCode, long? ExpectedCopper, int Minutes,
     string Confidence, string ModelVersion, DateTimeOffset EvaluatedAt, DateTimeOffset ValidUntil)
@@ -38,6 +40,7 @@ public record SavedRecommendation(RecommendationId Id, Guid PlanId, WorkspaceId 
 
 [ReadModel]
 [FromEvent<SessionPlanGenerated>]
+[RemovedWith<WorkspaceItemRemoved>]
 public record SavedSessionPlan(PlanId Id, WorkspaceId WorkspaceId, string MarketKey, string Objective, int AvailableMinutes,
     long ReserveCopper, string ModelVersion, DateTimeOffset EvaluatedAt, DateTimeOffset ValidUntil, Guid? SupersedesPlanId,
     string InputStamp, IEnumerable<SavedStep> Steps, long? LowCopper, long? MidCopper, long? HighCopper)

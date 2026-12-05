@@ -2,6 +2,7 @@ using Cratis.Arc.Commands.ModelBound;
 using ForeverAtlas.Advisor.Providers.Privacy;
 using ForeverAtlas.Advisor.Providers.Removal;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Advisor.Providers.Configuration;
 
@@ -27,6 +28,8 @@ public record AiProviderSettings(
     ProviderCredentialId? CredentialId,
     AdvisorDataClasses DataClasses)
 {
+    public static AiProviderSettings? Reduce(WorkspaceDeleted removed, AiProviderSettings? current) => null;
+
     public static AiProviderSettings Reduce(AiProviderConfigured configured, AiProviderSettings? current, EventContext context) =>
         new(new(Guid.Parse(context.EventSourceId.Value)), configured.Revision, configured.Kind, configured.Host,
             configured.Port, configured.Model, configured.CredentialId, current?.DataClasses ?? AdvisorDataClasses.None);

@@ -27,9 +27,17 @@ public record SellAdvice(
         WorkspaceId workspaceId, CharacterId? characterId, IReadModels models, TimeProvider clock, bool allowFixture)
     {
         if (workspaceId is null || workspaceId == WorkspaceId.NotSet ||
-            await models.GetInstanceById<WorkspaceContents>(workspaceId.Value) is not { IsDeleted: false }) return [];
+            await models.GetInstanceById<WorkspaceContents>(workspaceId.Value) is not { IsDeleted: false } workspace) return [];
 
         var snapshot = await AccountSnapshot.Load(workspaceId, models, clock);
+        // A real import into a demo workspace (or vice versa) is not stock for advice in the opposite mode.
+        var characters = snapshot.Characters.Where(character => character.IsDemo == workspace.IsDemo).ToArray();
+        var characterIds = characters.Select(character => character.Id).ToHashSet();
+        snapshot = snapshot with
+        {
+            Characters = characters,
+            Holdings = [.. snapshot.Holdings.Where(holding => characterIds.Contains(holding.CharacterId))]
+        };
         if (characterId is not null && !snapshot.Characters.Any(character => character.Id == characterId)) return [];
         var preferences = await SellPreferences.Load(workspaceId, models);
         var plans = await models.Current<SavedPlan>(plan => plan.WorkspaceId == workspaceId && !plan.IsArchived);

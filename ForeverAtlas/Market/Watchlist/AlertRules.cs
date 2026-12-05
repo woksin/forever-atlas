@@ -16,9 +16,11 @@ internal static class AlertRules
     internal static bool IsFixtureMarket(MarketKey marketKey) =>
         marketKey == FixtureMarketProvider.AllianceMarketKey || marketKey == FixtureMarketProvider.HordeMarketKey;
 
+    internal static bool IsFixture(ItemPrice price) => price.IsFixture || price.FactType == FactTypes.Fixture;
+
     // The stream ID includes item and market. UTC ticks avoid rounding the observation time in the browser.
     internal static string ObservationKey(ItemPrice price) => string.Create(CultureInfo.InvariantCulture,
-        $"{price.Id.Value:N}:{(price.IsFixture ? "fixture" : "real")}:{price.ObservedAt.UtcTicks}");
+        $"{price.Id.Value:N}:{(IsFixture(price) ? "fixture" : "real")}:{price.ObservedAt.UtcTicks}");
 
     internal static AlertState State(WatchlistEntry entry, ItemPrice? price, AlertDismissal? dismissal, DateTimeOffset now)
     {

@@ -13,6 +13,7 @@ using ForeverAtlas.Farming.Sessions.Repricing;
 using ForeverAtlas.Farming.Sessions.Resuming;
 using ForeverAtlas.Farming.Sessions.Starting;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Farming.Sessions.Journal;
 
@@ -57,6 +58,8 @@ public record FarmSession(
     FarmSessionValuation? LatestValuation = null,
     bool IsSample = false)
 {
+    public static FarmSession? Reduce(WorkspaceItemRemoved removed, FarmSession? current) => null;
+
     public static FarmSession Reduce(FarmSessionStarted started, FarmSession? current, EventContext context) =>
         current ?? new(
             new FarmSessionId(Guid.Parse(context.EventSourceId.Value)),

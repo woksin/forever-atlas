@@ -1,5 +1,6 @@
 using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Progression.Gear.WeightSets;
 
@@ -50,6 +51,8 @@ public record StatWeightSet(
     int Version,
     DateTimeOffset SavedAt)
 {
+    public static StatWeightSet? Reduce(WorkspaceItemRemoved removed, StatWeightSet? current) => null;
+
     public static ISubject<IEnumerable<StatWeightSet>> WeightSetsInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<StatWeightSet>(set => set.WorkspaceId == workspaceId);
 

@@ -3,6 +3,7 @@ using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Progression.Reputation.GoalClosing;
 using ForeverAtlas.Progression.Reputation.GoalSetting;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Progression.Reputation.Progress;
 
@@ -18,6 +19,8 @@ public record ReputationState(
     IEnumerable<ReputationGoal> Goals,
     IEnumerable<ObservedFactionStanding>? Standings = null)
 {
+    public static ReputationState? Reduce(WorkspaceItemRemoved removed, ReputationState? current) => null;
+
     public static ISubject<IEnumerable<ReputationState>> ReputationStateForCharacter(CharacterId characterId, IReadModels rm) =>
         rm.Observe<ReputationState>(state => state.Id == characterId);
 

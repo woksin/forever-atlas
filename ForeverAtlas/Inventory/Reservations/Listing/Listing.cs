@@ -1,10 +1,12 @@
 using ForeverAtlas.Inventory.Reservations.Reserve;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Inventory.Reservations.Listing;
 
 [ReadModel]
 [FromEvent<ItemReserveSet>]
+[RemovedWith<WorkspaceItemRemoved>]
 public record ItemReserve(
     ItemReserveId Id,
     WorkspaceId WorkspaceId,

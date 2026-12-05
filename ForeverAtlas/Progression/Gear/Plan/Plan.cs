@@ -4,6 +4,7 @@ using ForeverAtlas.Progression.Gear.BuildRetirement;
 using ForeverAtlas.Progression.Gear.BuildSelection;
 using ForeverAtlas.Progression.Gear.GoalClosing;
 using ForeverAtlas.Progression.Gear.GoalSetting;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Progression.Gear.Plan;
 
@@ -13,6 +14,8 @@ namespace ForeverAtlas.Progression.Gear.Plan;
 [ReadModel]
 public record CharacterGearPlan(CharacterId Id, IEnumerable<TargetBuild> Builds, IEnumerable<GearGoal> Goals)
 {
+    public static CharacterGearPlan? Reduce(WorkspaceItemRemoved removed, CharacterGearPlan? current) => null;
+
     public static ISubject<IEnumerable<CharacterGearPlan>> GearPlanForCharacter(CharacterId characterId, IReadModels rm) =>
         rm.Observe<CharacterGearPlan>(plan => plan.Id == characterId);
 
