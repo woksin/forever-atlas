@@ -4,7 +4,7 @@ local classifications = { rare = true, rareelite = true, elite = true, worldboss
 local last = {}
 
 local function sight(unit)
-    if not ns.Enabled(section) or not ns.character or not ns.Value(InCombatLockdown, "function") or ns.InCombat() then return end
+    if not ns.Enabled(section) or not ns.character or ns.Read(InCombatLockdown, "boolean") ~= false then return end
     local now = ns.Now()
     if not now or (last[unit] and now - last[unit] < interval) then return end
     last[unit] = now

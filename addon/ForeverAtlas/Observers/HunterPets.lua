@@ -3,7 +3,7 @@ local section, maximum = "hunterPets", 64
 local stableOpen = false
 
 local function hunterReady()
-    if not ns.Enabled(section) or not ns.character or not ns.Value(InCombatLockdown, "function") or ns.InCombat() then return end
+    if not ns.Enabled(section) or not ns.character or ns.Read(InCombatLockdown, "boolean") ~= false then return end
     local ok, _, class = ns.Call(UnitClass, "player")
     return ok and ns.Value(class, "string") == "HUNTER" and ns.LiveCharacterKey() == ns.characterKey
 end
@@ -51,8 +51,8 @@ local function stableRows()
     local pets = ns.Read(ns.Api(C_StableInfo, "GetStabledPets"), "table")
     if not pets then return legacy() end
     local rows = {}
-    for _, entry in ipairs(pets) do
-        if not ns.Value(entry, "table") or #rows >= maximum then return end
+    for slot, entry in pairs(pets) do
+        if not ns.Integer(slot, 1, maximum) or not ns.Value(entry, "table") or #rows >= maximum then return end
         local name = ns.Value(entry.name, "string") or ns.Value(entry.petName, "string")
         local family = ns.Value(entry.familyName, "string") or ns.Value(entry.petFamilyName, "string")
         local level = ns.Value(entry.level, "number") or ns.Value(entry.petLevel, "number")
@@ -60,8 +60,10 @@ local function stableRows()
         if not row then return end
         row.loyalty = ns.Plain(entry.loyalty, 96)
         row.happiness = ns.Integer(entry.happiness, 1, 3)
-        rows[#rows + 1] = row
+        rows[#rows + 1] = { slot = slot, pet = row }
     end
+    table.sort(rows, function(left, right) return left.slot < right.slot end)
+    for index, entry in ipairs(rows) do rows[index] = entry.pet end
     return rows
 end
 

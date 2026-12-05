@@ -64,7 +64,7 @@ end)
 
 local function encounter(phase, id, name)
     -- No combat log, no deferred read after a blocked encounter and no attempt inference.
-    if not ns.Value(InCombatLockdown, "function") or ns.InCombat() then return end
+    if ns.Read(InCombatLockdown, "boolean") ~= false then return end
     local row, now = current(), ns.Now()
     id, name = ns.Integer(id, 1), ns.Plain(name, 128)
     if row and now and now >= row.enteredAt and id and name and #row.encounters < 24 then

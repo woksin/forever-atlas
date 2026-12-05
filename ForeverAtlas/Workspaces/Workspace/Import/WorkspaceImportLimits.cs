@@ -235,6 +235,8 @@ public static class WorkspaceImportLimits
             Under(Section("disenchantYields"), "rows", ExportedDisenchantYields.MaximumRows),
             ([.. Section("disenchantYields"), "rows", Any, "materials"], ExportedDisenchantYields.MaximumMaterials),
             Under(Section("instanceRecaps"), "rows", ExportedInstanceRecaps.MaximumRows),
+            ([.. Section("instanceRecaps"), "rows", Any, "loot"], ExportedInstanceRecaps.MaximumLoot),
+            ([.. Section("instanceRecaps"), "rows", Any, "encounters"], ExportedInstanceRecaps.MaximumEncounters),
             Under(Section("instanceEntries"), "entries", ExportedInstanceEntries.MaximumEntries),
             Under(Section("recipes"), "books", ExportedRecipes.MaximumBooks),
             ([.. Section("recipes"), "books", Any, "recipes"], ExportedRecipes.MaximumRecipes),
