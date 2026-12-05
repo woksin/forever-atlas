@@ -224,7 +224,7 @@ export const forecastingText = defineTranslations('en', {
         },
         backtest: {
             intro: 'En bilbaketest går gradvis gjennom tidligere priser og sammenligner hver modell med den naive grunnlinjen med siste pris. Modeller som ikke slår naiv, beholdes og vises.',
-            requestFailed: 'Bilbaketesten kunne ikke bestilles.',
+            requestFailed: 'Tilbaketesten kunne ikke bestilles.',
             cancel: 'Avbryt testen',
             cancelFailed: 'Testen kunne ikke avbrytes.',
             from: 'Fra (UTC)',
@@ -236,7 +236,7 @@ export const forecastingText = defineTranslations('en', {
             source: 'Kilde: {source}',
             metricsAria: 'Modellmålinger',
             headings: ['Modell', 'Skjæringspunkter', 'Serier som slår naiv', 'Feil', 'Naiv feil', 'Dekning', 'Vurdering'],
-            itemResult: '{item}: {evaluated} av {cutoffs} skjæringspunkter vurdert; hoppet over {short} for kort historikk, {stale} foreldet, {none} uten observasjoner, {missing} uten realisert pris.',
+            itemResult: '{item}: {evaluated} av {cutoffs} skjæringspunkter vurdert; hoppet over {short} for kort historikk, {stale} utdatert, {none} uten observasjoner, {missing} uten realisert pris.',
             itemNoHistory: '{item}: ingen prishistorikk funnet.',
         },
         basket: {
@@ -257,7 +257,7 @@ export const forecastingText = defineTranslations('en', {
             publishBasket: 'Publiser kurv',
         },
         index: {
-            asksNotSales: 'Laveste oppgitte salgspriser, ikke fullførte salg. En manglende eller foreldet pris behandles aldri som null.',
+            asksNotSales: 'Laveste oppgitte salgspriser, ikke fullførte salg. En manglende eller utdatert pris behandles aldri som null.',
             market: 'Marked',
             version: 'Kurvversjon',
             versionOption: 'Versjon {version}',

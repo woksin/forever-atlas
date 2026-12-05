@@ -69,13 +69,13 @@ export const auctionsText = defineTranslations('en', {
     nb: {
         page: {
             title: 'Mine auksjoner',
-            note: 'Oppføringene er fra den siste importen fra tillegget, uten kjente utløp som har passert. En oppføring kan allerede være solgt eller trukket tilbake. Hver oppføring bruker øyeblikksbildet for sitt eget auksjonshus, koblet via karakterens region, regelsett og fraksjon. Den laveste salgsprisen kan være din egen oppføring. Øyeblikksbildene identifiserer ikke selgere.',
+            note: 'Oppføringene er fra den siste importen fra addonen, uten kjente utløp som har passert. En oppføring kan allerede være solgt eller trukket tilbake. Hver oppføring bruker øyeblikksbildet for sitt eget auksjonshus, koblet via karakterens region, regelsett og fraksjon. Den laveste salgsprisen kan være din egen oppføring. Øyeblikksbildene identifiserer ikke selgere.',
             comparisonNote: 'Sammenligninger krever en ekte salgspris og at oppføringen din er observert de siste fire timene. Utledede salgspriser vises bare som kontekst.',
             offset: 'Avslag ved ny oppføring (kobber per enhet)',
             offsetInvalid: 'Oppgi et positivt helt antall kobber.',
             offsetHint: 'Beløp under laveste salgspris, med minst 1 kobber igjen. Det er innstillingen din i nettleseren (standard {default}), ikke et markedsfaktum.',
             saveFailed: 'Denne nettleseren kunne ikke lagre innstillingen.',
-            empty: 'Ingen potensielt aktive oppføringer i de lagrede importene. Åpne dine egne auksjoner i spillet og importer et nytt øyeblikksbilde fra tillegget for å sjekke.',
+            empty: 'Ingen potensielt aktive oppføringer i de lagrede importene. Åpne dine egne auksjoner i spillet og importer et nytt øyeblikksbilde fra addonen for å sjekke.',
             tableLabel: 'Sist sette egne auksjoner og markedets salgspriser',
             headings: {
                 listing: 'Oppføring',

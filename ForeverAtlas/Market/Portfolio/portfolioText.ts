@@ -151,7 +151,7 @@ export const portfolioText = defineTranslations('en', {
             period: 'Handelsperiode',
             days: '{count} dager',
             download: 'Last ned CSV',
-            explanation: 'Alle markeder i dette arbeidsområdet. Periodene inkluderer i dag ({timeZone}). Salg bruker datoen tillegget først så fakturaen, ikke salgstidspunktet. Importen fanger opp salg med registrert andel og depositum. Netto er brutto pluss returnert depositum minus den andelen; opprinnelige utleggskostnader observeres ikke.',
+            explanation: 'Alle markeder i dette arbeidsområdet. Periodene inkluderer i dag ({timeZone}). Salg bruker datoen addonen først så fakturaen, ikke salgstidspunktet. Importen fanger opp salg med registrert andel og depositum. Netto er brutto pluss returnert depositum minus den andelen; opprinnelige utleggskostnader observeres ikke.',
             empty: 'Ingen telte auksjonssalg, passerte sluttider for oppføringer eller nåværende manuelle beholdninger å vise.',
             footnote: 'Solgt kost bruker vektet gjennomsnittlig anskaffelseskost der vare, antall og grunnlag er kjent. Fakturaer med bare navn matcher kun et unikt, eksakt varenavn i det markedet. Passerte planlagte slutt er fra de siste importerte oppføringene, ikke bekreftede utløp; de kan ikke fastslå en salgsandel. Nåværende beholdninger og verdsettelser er anslag for manuelle posisjoner, ikke justert for post eller regnskapsbeslutninger.',
             range: '{from} til {through}',

@@ -77,8 +77,8 @@ export const watchlistText = defineTranslations('en', {
     nb: {
         toggle: {
             failedHint: 'Overvåkningslisten kunne ikke endres. Prøv igjen.',
-            remove: 'Fjern fra overvåkningslisten',
-            add: 'Legg til i overvåkningslisten',
+            remove: 'Fjern fra overvåkingslisten',
+            add: 'Legg til i overvåkingslisten',
             stopWatching: 'Slutt å overvåke {item}',
             watch: 'Overvåk {item}',
             retry: 'Prøv igjen',
@@ -86,9 +86,9 @@ export const watchlistText = defineTranslations('en', {
             watchLabel: 'Overvåk',
         },
         inbox: {
-            title: 'Innboks for varsler fra overvåkningslisten',
+            title: 'Innboks for varsler fra overvåkingslisten',
             explanation: 'Innboksen sammenligner siste observerte salgspris med grensene dine. Bare observasjoner som er opptil fire timer gamle, kan varsle. Å bekrefte fjerner den observasjonen; å utsette demper i tillegg varen de neste 24 timene.',
-            empty: 'Ingen grenser på overvåkningslisten i dette arbeidsområdet og markedet. Sett en på detaljsiden til en overvåket vare.',
+            empty: 'Ingen grenser på overvåkingslisten i dette arbeidsområdet og markedet. Sett en på detaljsiden til en overvåket vare.',
         },
         row: {
             status: {
