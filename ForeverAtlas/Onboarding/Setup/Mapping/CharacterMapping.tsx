@@ -8,11 +8,10 @@ import { useTranslation } from '@cratis/arc.react';
 import { onboardingText } from '../../onboardingText';
 import { CharacterDirectoryEntry, CharactersInWorkspace } from '../../../Characters/Roster/Directory/Directory';
 import { SetCharacterContext } from './Mapping';
+import { characterFactions as factions, isMissingContext as isMissing, needsCharacterMapping } from './needsCharacterMapping';
 
 const regions = ['US', 'EU', 'KR', 'TW', 'CN', 'OC'];
 const rulesets = ['PvE', 'PvP', 'RP', 'RP-PvP', 'Hardcore'];
-const factions = ['Alliance', 'Horde'];
-const isMissing = (value?: string) => value == null || value === '' || value === 'Unknown';
 
 const ContextChoice = ({ label, value, options, onChange }: { label: string; value: string; options: string[]; onChange: (value: string) => void }) => {
     const { mapping: text } = useTranslation(onboardingText);
@@ -68,7 +67,7 @@ const MappingRow = ({ workspace, character }: { workspace: Guid; character: Char
 export const CharacterMapping = ({ workspace }: { workspace?: Guid }) => {
     const { mapping: text } = useTranslation(onboardingText);
     const [roster] = CharactersInWorkspace.when(!!workspace).use(workspace ? { workspaceId: workspace } : undefined);
-    const unmapped = roster.data.filter(character => !character.isDemo && (isMissing(character.region) || isMissing(character.ruleset) || !factions.includes(character.faction ?? '')));
+    const unmapped = roster.data.filter(needsCharacterMapping);
     if (!workspace) return <Typography color='text.secondary'>{text.chooseWorkspace}</Typography>;
     if (roster.isPerforming && !roster.hasData) return <Typography color='text.secondary'>{text.reading}</Typography>;
     if (!roster.isSuccess) return <Alert severity='warning'>{text.unavailable}</Alert>;

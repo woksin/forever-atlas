@@ -30,6 +30,8 @@ import { LocaleSetting } from './Display/LocaleSetting';
 import { displayText } from './Display/displayText';
 import { WorkspaceExportDownload } from '../Workspaces/Workspace/Exporting/WorkspaceExportDownload';
 import { settingsText } from './settingsText';
+import { dataQualityPath } from './DataQuality/DataQualityContext';
+import { dataQualityText } from './DataQuality/dataQualityText';
 import { BackupInstructions } from './Backups/BackupInstructions';
 
 const Section = ({ title, id, children }: { title: string; id?: string; children: ReactNode }) => {
@@ -47,6 +49,7 @@ export const SettingsPage = () => {
     const { mode, toggle } = useThemeMode();
     const display = useTranslation(displayText);
     const { page } = useTranslation(settingsText);
+    const { title: dataQualityTitle } = useTranslation(dataQualityText);
     const workspaceId = selected?.id.toString();
     const { hash } = useLocation();
     useEffect(() => {
@@ -97,7 +100,10 @@ export const SettingsPage = () => {
             </Section>
             <Section title={page.coverage} id='coverage'>
                 <Typography color='text.secondary'>{page.coverageIntro}</Typography>
-                <Box><Button variant='outlined' component={RouterLink} to='/settings/coverage'>{page.openCoverage}</Button></Box>
+                <Box>
+                    <Button variant='outlined' component={RouterLink} to='/settings/coverage'>{page.openCoverage}</Button>
+                    {' '}<Button variant='outlined' component={RouterLink} to={dataQualityPath}>{dataQualityTitle}</Button>
+                </Box>
             </Section>
             <Section title={page.sources} id='sources'>
                 <SourceHealth workspace={selected?.id} />
