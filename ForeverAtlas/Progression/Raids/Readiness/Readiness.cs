@@ -68,8 +68,6 @@ public static class RaidReadinessRules
 {
     static readonly string[] _notModeled =
     [
-        "Lockouts (not observed until the Agenda module records them)",
-        "Enchants and consumables actually carried (only your own acknowledgement is recorded)",
         "Other players, roles and raid composition",
         "Gear thresholds beyond the upgrade goals you set yourself"
     ];
@@ -132,8 +130,6 @@ public static class RaidReadinessRules
         }
 
         yield return GearItem(facts);
-        yield return new("auto:lockout", PrepCategory.Other, "Lockout free at the planned time", ReadinessState.Unknown,
-            "Lockouts are not observed yet; check in game.", false, false, false, null, null, null);
 
         var training = TrainingNeeds.Build(facts).Needs.Count(need => need.State == TrainingNeedState.Available);
         yield return new("auto:training", PrepCategory.Training, "Trainer visits", training > 0 ? ReadinessState.Open : ReadinessState.Ready,

@@ -2,11 +2,13 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useCallback, useState } from 'react';
-import { Box, Button, Chip, MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { Box, Button, Chip, Link, MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Button as CratisButton, Checkbox } from '@cratis/components/Common';
-import { downloadRaidCalendar } from './ExportCalendar/downloadRaidCalendar';
+import { Checkbox } from '@cratis/components/Common';
+import { Link as RouterLink } from 'react-router-dom';
+import { RaidCalendarPanel } from './ExportCalendar/RaidCalendarPanel';
+import { formatRaidTime } from './raidTime';
 import { RaidPlansInWorkspace } from './Plans/Plans';
 import { ReadinessForPlan } from './Readiness/Readiness';
 import { CatalogContent } from './Journal/Journal';
@@ -18,7 +20,7 @@ import { QueryState } from '../../Design/QueryState';
 import { fillTemplate } from '../../Localization/fillTemplate';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import {
-    CatalogNotice, DemoChip, Notes, Panel, RunError, formatInstant, label, useProgressionLabels, useRun,
+    CatalogNotice, DemoChip, Notes, Panel, RunError, label, useProgressionLabels, useRun,
 } from '../progressionShared';
 import { progressionText } from '../progressionText';
 import { raidsText } from './raidsText';
@@ -69,6 +71,10 @@ const PlanReadiness = ({ raidPlanId }: { raidPlanId: Guid }) => {
                                 <Chip size='small' color={readinessColor(character.overall)} variant={Number(character.overall) === 0 ? 'outlined' : 'filled'} label={label(labels.readinessStates, character.overall, shared.unknown)} />
                                 <Typography variant='caption' color='text.secondary'>{fillTemplate(text.counts, { notReady: character.notReady, unknown: character.unknown, open: character.open })}</Typography>
                             </Box>
+                            {character.found && !data.cancelled && <Link component={RouterLink} variant='body2' sx={{ alignSelf: 'start' }}
+                                to={{ pathname: '/raid-prep', search: new URLSearchParams({ character: character.characterId.toString(), plan: raidPlanId.toString() }).toString() }}>
+                                {fillTemplate(text.characterPrep, { name: String(character.name) })}
+                            </Link>}
                             <TableContainer>
                                 <Table size='small' aria-label={fillTemplate(text.tableLabel, { name: String(character.name) })} sx={scrollTableSx}>
                                     <TableBody>
@@ -150,7 +156,7 @@ const CreatePlan = ({ workspaceId, characters }: { workspaceId: Guid; characters
     );
 };
 
-const emptyCalendarSelection = (workspaceKey: string) => ({ workspaceKey, ids: new Set<string>(), failed: false });
+const emptyCalendarSelection = (workspaceKey: string) => ({ workspaceKey, ids: new Set<string>() });
 
 /** Content journal, raid plans and per-plan readiness. */
 export const RaidsTab = ({ workspaceId, isDemo, characters }: { workspaceId: Guid; isDemo: boolean; characters: RaidCharacterOption[] }) => {
@@ -173,26 +179,16 @@ export const RaidsTab = ({ workspaceId, isDemo, characters }: { workspaceId: Gui
     const sorted = plans.data.filter(plan => plan.workspaceId.toString() === workspaceKey)
         .sort((a, b) => new Date(a.plannedAt).getTime() - new Date(b.plannedAt).getTime());
     const selectedPlans = sorted.filter(plan => calendar.ids.has(plan.id.toString()));
-    const canExport = plans.isAuthorized && plans.isSuccess && plans.hasData && !plans.isPerforming && !busy && selectedPlans.length > 0;
+    const plansReady = plans.isAuthorized && plans.isSuccess && plans.hasData && !plans.isPerforming;
 
     const selectForCalendar = (id: string, checked: boolean) => {
         setCalendar(previous => {
             const ids = new Set(previous.ids);
             if (checked) ids.add(id);
             else ids.delete(id);
-            return { ...previous, ids, failed: false };
+            return { ...previous, ids };
         });
     };
-    const exportCalendar = () => {
-        if (!canExport) return;
-        try {
-            downloadRaidCalendar(selectedPlans, isDemo);
-            setCalendar({ ...calendar, failed: false });
-        } catch {
-            setCalendar({ ...calendar, failed: true });
-        }
-    };
-
     const move = async (id: Guid) => {
         const value = moves[id.toString()];
         const instant = value ? new Date(value) : undefined;
@@ -218,10 +214,9 @@ export const RaidsTab = ({ workspaceId, isDemo, characters }: { workspaceId: Gui
             <Panel title={text.plans}>
                 <RunError error={error} />
                 <QueryState isPerforming={plans.isPerforming} hasData={plans.hasData} isAuthorized={plans.isAuthorized} isSuccess={plans.isSuccess} isEmpty={sorted.length === 0} emptyMessage={text.noPlans}>
-                    <Typography variant='caption' color='text.secondary'>{text.exportNote}</Typography>
                     {sorted.map(plan => {
                         const id = plan.id.toString();
-                        const start = formatInstant(plan.plannedAt, plan.timeZoneId, locale);
+                        const start = formatRaidTime(plan.plannedAt, plan.timeZoneId, locale);
                         return (
                             <Paper key={id} variant='outlined' sx={{ p: 1.5, display: 'flex', flexDirection: 'column', gap: 1 }}>
                                 <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -233,7 +228,7 @@ export const RaidsTab = ({ workspaceId, isDemo, characters }: { workspaceId: Gui
                                 </Box>
                                 {plan.history.length > 0 && (
                                     <Typography variant='caption' color='text.secondary'>
-                                        {fillTemplate(text.earlier, { times: plan.history.map(change => formatInstant(change.plannedAt, change.timeZoneId, locale)).join('; ') })}
+                                        {fillTemplate(text.earlier, { times: plan.history.map(change => formatRaidTime(change.plannedAt, change.timeZoneId, locale)).join('; ') })}
                                     </Typography>
                                 )}
                                 <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -252,12 +247,9 @@ export const RaidsTab = ({ workspaceId, isDemo, characters }: { workspaceId: Gui
                             </Paper>
                         );
                     })}
-                    <Box>
-                        <CratisButton variant='outline' label={text.download} disabled={!canExport} onClick={exportCalendar} />
-                    </Box>
-                    <RunError error={calendar.failed ? text.downloadFailed : undefined} />
                 </QueryState>
             </Panel>
+            <RaidCalendarPanel key={workspaceKey} workspaceId={workspaceId} isDemo={isDemo} plans={selectedPlans} plansReady={plansReady} busy={busy} />
             <Panel title={text.journal}>
                 <QueryState isPerforming={content.isPerforming} hasData={content.hasData} isAuthorized={content.isAuthorized} isSuccess={content.isSuccess} isEmpty={(content.data?.entries ?? []).length === 0} emptyMessage={text.noContent}>
                     <TableContainer>

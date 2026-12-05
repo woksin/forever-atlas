@@ -166,13 +166,13 @@ const MoneySection = ({ workspaceId, character, view }: { workspaceId: Guid; cha
     return <Section title={text.money} lines={[`${format.fill(text.gold, { amount: gold })} · ${goldAge}`, ...reserve]} />;
 };
 
-const CharacterPrep = ({ character, ...evidence }: WorkspaceEvidence & { character: CharacterDirectoryEntry }) => {
+const CharacterPrep = ({ character, initialPlanId, ...evidence }: WorkspaceEvidence & { character: CharacterDirectoryEntry; initialPlanId?: string }) => {
     const text = useTranslation(groupRunPrepText);
     const format = useMessageFormat();
     const { raids, workspaceId, now, isDemo } = evidence;
     const ageLimits = useEvidenceAgeLimits();
     const view = { now, text, format, ageLimits };
-    const [runKey, setRunKey] = useState(general);
+    const [runKey, setRunKey] = useState(() => initialPlanId ? `plan:${initialPlanId}` : general);
     const id = character.id.toString();
     const lookup = useRunLookup(workspaceId, id, view);
     const planIssue = readIssue(raids, text);
@@ -201,9 +201,15 @@ const CharacterPrep = ({ character, ...evidence }: WorkspaceEvidence & { charact
     );
 };
 
-export const GroupRunPrepCard = ({ roster, ...evidence }: WorkspaceEvidence & { roster: PrepRead<CharacterDirectoryEntry> }) => {
+interface GroupRunPrepCardProps extends WorkspaceEvidence {
+    roster: PrepRead<CharacterDirectoryEntry>;
+    requestedCharacterId?: string;
+    requestedPlanId?: string;
+}
+
+export const GroupRunPrepCard = ({ roster, requestedCharacterId, requestedPlanId, ...evidence }: GroupRunPrepCardProps) => {
     const text = useTranslation(groupRunPrepText);
-    const [chosen, setChosen] = useState<string>();
+    const [chosen, setChosen] = useState(requestedCharacterId);
     // The live roster excludes archived and linked-away entries. Never use another read to populate this picker.
     const characters = roster.data.filter(row => row.workspaceId.toString() === evidence.workspaceId.toString());
     const character = characters.find(row => row.id.toString() === chosen) ?? characters[0];
@@ -217,7 +223,8 @@ export const GroupRunPrepCard = ({ roster, ...evidence }: WorkspaceEvidence & { 
                         <TextField select size='small' label={text.character} value={character.id.toString()} onChange={event => setChosen(event.target.value)}>
                             {characters.map(row => <MenuItem value={row.id.toString()} key={row.id.toString()}>{row.name.toString()}</MenuItem>)}
                         </TextField>
-                        <CharacterPrep key={character.id.toString()} character={character} {...evidence} />
+                        <CharacterPrep key={character.id.toString()} character={character} {...evidence}
+                            initialPlanId={character.id.toString() === requestedCharacterId ? requestedPlanId : undefined} />
                         {!evidence.isDemo && !character.isDemo && <SoftReservesPanel key={`reserve:${character.id}`} workspaceId={evidence.workspaceId}
                             ownerId={character.id} names={evidence.names} />}
                     </>}
