@@ -87,8 +87,12 @@ internal sealed class PlaceNoteDetailsValidator : AbstractValidator<PlaceNoteDet
             if (PlaceNoteDetails.UnsafeInChat(rune)) return false;
         }
 
-        return true;
+        // TomTom reads a first word of reset, list, arrow or local, or a leading #, as a subcommand of /way.
+        var first = text.TrimStart().Split(' ', 2)[0];
+        return !first.StartsWith('#') && !_wayCommands.Contains(first);
     }
+
+    static readonly HashSet<string> _wayCommands = new(["reset", "list", "arrow", "local"], StringComparer.OrdinalIgnoreCase);
 
     static bool InMapRange(MapPercent? coordinate) => coordinate is null || coordinate.Value is >= 0 and <= 100;
 

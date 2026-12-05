@@ -49,7 +49,8 @@ export const PlaceNoteForm = ({ workspaceId, goals, row, initialAttachment, onDo
     const validItem = /^\d{1,10}$/.test(attachmentKey) && Number(attachmentKey) > 0 && Number(attachmentKey) <= 2_147_483_647;
     const validAttachment = kind === '' || (kind === 'goal' ? knownGoal || archivedGoal : kind === 'item' ? validItem : !!attachmentKey);
     const zoneText = zone.trim();
-    const validZone = !!zoneText && new TextEncoder().encode(zoneText).length <= 160 && !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}|;/]/u.test(zone);
+    const validZone = !!zoneText && new TextEncoder().encode(zoneText).length <= 160 && !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}|;/]/u.test(zone)
+        && !/^(#|(reset|list|arrow|local)(\s|$))/i.test(zoneText);
     const valid = validZone && !!note.trim() && validAttachment && !Number.isNaN(xValue) && !Number.isNaN(yValue);
     const coordinateInput = { inputMode: 'decimal', maxLength: 32 } as const;
 
