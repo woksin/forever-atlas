@@ -33,8 +33,7 @@ import { useLedgerLabels } from '../Ledger/useLedgerLabels';
 import { notificationsText } from '../Notifications/notificationsText';
 import { recapText } from './recapText';
 import { ScorecardPanel } from './Scorecard/ScorecardPanel';
-import { panelPadding } from '../Design/responsive';
-import { stackedFormSx } from '../Design/responsive';
+import { panelPadding, stackedFormSx } from '../Design/responsive';
 
 type ReadStatus = RecapBlock['status'];
 
