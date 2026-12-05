@@ -63,13 +63,19 @@ export const weekDates = (startDate: string): string[] => {
     return Array.from({ length: 7 }, (_, index) => new Date(Date.UTC(year, month - 1, day + index)).toISOString().slice(0, 10));
 };
 
+const sourceLabelOf = (item: AgendaItem): string =>
+    item.timer ? `${timerKindLabels[item.timer.kind]}${item.timer.source === TimerSource.observed ? ' (observed)' : ''}` : item.mail ? 'Mail (snapshot)' : 'Reminder';
+
+const statusLabelOf = (item: AgendaItem): string =>
+    item.mail ? `${stateLabels[item.state]} · as of ${new Date(item.mail.observedAt).toLocaleString()}` : stateLabels[item.state];
+
 const fromAgenda = (item: AgendaItem, nameOf: (id?: string) => string): WeekItem | undefined => item.at && {
     key: item.key,
     uid: item.key,
-    sourceLabel: item.timer ? `${timerKindLabels[item.timer.kind]}${item.timer.source === TimerSource.observed ? ' (observed)' : ''}` : 'Reminder',
+    sourceLabel: sourceLabelOf(item),
     title: item.title,
     at: item.at,
-    statusLabel: stateLabels[item.state],
+    statusLabel: statusLabelOf(item),
     statusTone: toneOf[item.state],
     ownerKey: item.characterId ?? 'account',
     ownerTitle: nameOf(item.characterId),
@@ -119,7 +125,7 @@ export const buildWeek = (
     const dates = weekDates(startDate);
     const unknown: Week['unknown'] = agenda
         .filter(item => !item.at)
-        .map(item => ({ key: item.key, sourceLabel: item.timer ? `${timerKindLabels[item.timer.kind]}${item.timer.source === TimerSource.observed ? ' (observed)' : ''}` : 'Reminder', title: item.title, statusLabel: stateLabels[item.state], ownerTitle: nameOf(item.characterId) }));
+        .map(item => ({ key: item.key, sourceLabel: sourceLabelOf(item), title: item.title, statusLabel: statusLabelOf(item), ownerTitle: nameOf(item.characterId) }));
     for (const reset of resets) {
         if (!reset.nextAt) unknown.push({ key: `reset:${reset.region}:${reset.key}`, sourceLabel: 'Regional reset', title: `${reset.label} (${reset.region})`, statusLabel: reset.isVerified ? 'Verified' : 'Unverified placeholder', ownerTitle: `Regional resets · ${reset.region}` });
     }

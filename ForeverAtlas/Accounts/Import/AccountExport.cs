@@ -46,7 +46,8 @@ public record ExportedSections(
 public record ExportedInventory(
     [property: JsonConverter(typeof(JsonStringEnumConverter<SectionCompleteness>))] SectionCompleteness Completeness,
     DateTimeOffset? ObservedAt,
-    IEnumerable<ObservedItem>? Items);
+    IEnumerable<ObservedItem>? Items,
+    IEnumerable<ObservedMailExpiry>? Mails = null);
 
 /// <summary>
 /// The character's own auction house listings. Absence of a listing proves nothing about a sale.

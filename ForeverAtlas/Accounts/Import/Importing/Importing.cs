@@ -64,6 +64,7 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
                         sections.RuleFor(value => value.Bags).Must(ValidInventory);
                         sections.RuleFor(value => value.Bank).Must(ValidInventory);
                         sections.RuleFor(value => value.Mail).Must(ValidInventory);
+                        sections.RuleFor(value => value.Mail).Must(ValidMailExpiries);
                         sections.RuleFor(value => value.Auctions).Must(ValidAuctions);
                         sections.RuleFor(value => value.AuctionMail).Must(ValidAuctionMail);
                         sections.RuleFor(value => value.Equipment).Must(ValidEquipment);
@@ -81,6 +82,10 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
     static bool ValidInventory(ExportedInventory? section) => section is null ||
         (ValidObservation(section.Completeness, section.ObservedAt) && WithinSectionLimit(section.Items) &&
             (section.Items is null || section.Items.All(item => item is { Quantity: >= 0 })));
+
+    static bool ValidMailExpiries(ExportedInventory? section) => section?.Mails is null ||
+        (section.Mails.Take(MailExpiry.MaximumRows + 1).Count() <= MailExpiry.MaximumRows &&
+            section.Mails.All(mail => mail is { Attachments: >= 0 } && mail.MoneyCopper is null or > 0 && mail.CodCopper is null or > 0));
 
     static bool ValidAuctions(ExportedAuctions? section) => section is null ||
         (ValidObservation(section.Completeness, section.ObservedAt) && WithinSectionLimit(section.Listings) &&
