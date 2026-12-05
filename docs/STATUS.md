@@ -526,3 +526,9 @@ Sample ledger lines, sample sessions and fixture quotes are excluded; demo works
 Recap compares the selected range with the preceding equal-length range in the selected time zone, showing both totals and sample sizes. It omits the delta when either period has no data. Personal records show the best recorded finished ISO week for realized net cash, active farming time, levels gained, measured played time and recorded quest turn-ins. Both blocks are included in the English and Norwegian Bokmål Markdown export. Sample/demo evidence is excluded; no new fixtures, events, streaks or notifications.
 
 These are recorded totals, not estimates for unobserved activity. Played time requires two usable `/played` readings within the range, and an open fixed-range view may need refreshing at week rollover for the ledger record. Not built, tested or run; the ledger review proxy is unverified. See [ADR 0154](decisions/0154-recap-comparisons-and-records.md).
+
+## Connector doctor and logout/reload hint (B-356, B-357)
+
+[`doctor`](integrations/connector.md#diagnose-missing-or-old-imports-b-356-b-357) checks configured character and Auctionator WTF paths for missing folders or files, read access, and empty or oversized files. It reports the last successful local Connector activity per file and suggests what to do next. An account settings timestamp can flag a file that may predate more recent play; actual play time is not observed. Checks are local and read-only, with no changes to diagnostics exports.
+
+`sync` can suggest logout or `/reload` for an unchanged file based on a Windows process-name match or, without a usable process signal, file time versus the last successful Connector activity. The existing watcher handles the next write. Settings and Data coverage show guidance in English and Norwegian Bokmål without claiming live status. No fixtures. Not built, tested or run; Windows process matching and lock behavior remain unverified.
