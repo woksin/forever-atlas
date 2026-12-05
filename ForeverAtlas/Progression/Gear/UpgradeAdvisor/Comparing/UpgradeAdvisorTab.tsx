@@ -11,6 +11,7 @@ import { AssignUpgradeScale } from '../../UpgradeScales/Assigning/Assigning';
 import { UpgradeScalesInWorkspace } from '../../UpgradeScales/UpgradeScaleBook';
 import { UpgradeScaleEditor } from '../../UpgradeScales/UpgradeScaleEditor';
 import { GearUpgradesForCharacter } from './Comparing';
+import { GearSetsForCharacter } from '../../GearSets/Listing/Listing';
 
 type Comparison = ReturnType<typeof GearUpgradesForCharacter.use>[0]['data'][number];
 type Slot = Comparison['slots'][number];
@@ -26,10 +27,14 @@ const evidenceLabel = (evidence: Evidence): string => {
     return `${evidence.source}${partial} · ${evidence.freshness === 'stale' ? 'stale · ' : ''}${formatRelative(evidence.observedAt)}`;
 };
 
-const CandidateRow = ({ candidate }: { candidate: Candidate }) => (
+/** Names of this character's gear sets by item id. */
+type SetNames = Map<number, string[]>;
+const inSets = (sets: SetNames, itemId: number): string => sets.has(itemId) ? ` · In gear set ${sets.get(itemId)!.join(', ')}` : '';
+
+const CandidateRow = ({ candidate, sets }: { candidate: Candidate; sets: SetNames }) => (
     <Box component='li' sx={{ mb: 0.75 }}>
         <Typography variant='body2' component='span'>
-            {itemLabel(candidate.item)} · Score {scoreLabel(candidate.item.score)} · Δ {candidate.delta == null ? 'Unknown' : `+${scoreLabel(candidate.delta)}`}
+            {itemLabel(candidate.item)}{inSets(sets, candidate.item.itemId)} · Score {scoreLabel(candidate.item.score)} · Δ {candidate.delta == null ? 'Unknown' : `+${scoreLabel(candidate.delta)}`}
             {' · '}{String(candidate.owner)} / {candidate.location} ×{candidate.quantity}
             {candidate.mayBeSoulbound && ' · May be soulbound'}
         </Typography>
@@ -39,18 +44,18 @@ const CandidateRow = ({ candidate }: { candidate: Candidate }) => (
     </Box>
 );
 
-const SlotComparison = ({ slot }: { slot: Slot }) => (
+const SlotComparison = ({ slot, sets }: { slot: Slot; sets: SetNames }) => (
     <Paper variant='outlined' sx={{ p: 1.5 }}>
         <Typography component='h3' variant='subtitle2'>{slot.name}</Typography>
         <Typography variant='body2'>
-            {slot.equipped ? itemLabel(slot.equipped) : slot.observedEmpty ? 'Observed empty' : 'Equipped item unknown'} · Score {scoreLabel(slot.equippedScore)}
+            {slot.equipped ? `${itemLabel(slot.equipped)}${inSets(sets, slot.equipped.itemId)}` : slot.observedEmpty ? 'Observed empty' : 'Equipped item unknown'} · Score {scoreLabel(slot.equippedScore)}
         </Typography>
         <Typography variant='caption' color='text.secondary'>
             {evidenceLabel(slot.equipmentEvidence)}{slot.equipped && ` · ${evidenceLabel(slot.equipped.statsEvidence)}`}
         </Typography>
         {slot.candidates.length > 0 ? (
             <Box component='ul' sx={{ my: 0.5, pl: 2.5 }}>
-                {slot.candidates.map((candidate, index) => <CandidateRow key={`${candidate.ownerId}-${candidate.location}-${candidate.item.itemId}-${index}`} candidate={candidate} />)}
+                {slot.candidates.map((candidate, index) => <CandidateRow key={`${candidate.ownerId}-${candidate.location}-${candidate.item.itemId}-${index}`} candidate={candidate} sets={sets} />)}
             </Box>
         ) : <Typography variant='body2' color='text.secondary'>No observed upgrade candidates for this slot.</Typography>}
     </Paper>
@@ -87,6 +92,13 @@ export const UpgradeAdvisorTab = ({ workspaceId, characterId }: { workspaceId: G
 const CharacterUpgrades = ({ workspaceId, characterId }: { workspaceId: Guid; characterId: Guid }) => {
     const [query] = GearUpgradesForCharacter.use({ workspaceId, characterId });
     const comparison = query.data[0];
+    const [gearSets] = GearSetsForCharacter.use({ workspaceId, characterId });
+    const sets: SetNames = new Map();
+    for (const set of gearSets.data[0]?.sets ?? []) {
+        for (const slot of set.slots) {
+            if (slot.itemId != null) sets.set(slot.itemId, [...(sets.get(slot.itemId) ?? []).filter(name => name !== set.name), set.name]);
+        }
+    }
     return (
         <QueryState {...query} isEmpty={!comparison} emptyMessage='No observed character data.'>
             {comparison && <Box component='section' sx={{ display: 'grid', gap: 1 }}>
@@ -102,7 +114,7 @@ const CharacterUpgrades = ({ workspaceId, characterId }: { workspaceId: Guid; ch
                     {comparison.unverifiedHoldings > 0 && <Typography variant='body2' color='text.secondary'>
                         Holding groups not compared because slot or level could not be verified: {comparison.unverifiedHoldings}.
                     </Typography>}
-                    {comparison.slots.map(slot => <SlotComparison key={slot.slot} slot={slot} />)}
+                    {comparison.slots.map(slot => <SlotComparison key={slot.slot} slot={slot} sets={sets} />)}
                 </> : <Typography color='text.secondary'>{comparison.scaleId == null ? 'Create and assign a scale to compare gear.' : 'Add stat weights to the assigned scale to compare gear.'}</Typography>}
             </Box>}
         </QueryState>

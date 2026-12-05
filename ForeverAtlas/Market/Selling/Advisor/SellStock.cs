@@ -1,6 +1,7 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Inventory.Holdings;
+using ForeverAtlas.Progression.Gear.GearSets;
 using ForeverAtlas.Progression.RaidPrep;
 using ForeverAtlas.Workshop.Production.Listing;
 
@@ -11,9 +12,10 @@ internal sealed record SellStack(CharacterDetail Character, int ItemId, int Numb
     internal bool IsCurrent(DateTimeOffset now) => Holding.Knowledge == Knowledge.Known && Holding.ObservedAt <= now;
 }
 
-internal readonly record struct SellProtection(bool KeepList, string? PlanName, bool RaidPrep, bool Reserve)
+/// <param name="GearSet">The gear set the item is in, named with its owner when that is another character. Null when it is in none.</param>
+internal readonly record struct SellProtection(bool KeepList, string? PlanName, bool RaidPrep, bool Reserve, string? GearSet = null)
 {
-    internal bool IsProtected => KeepList || PlanName is not null || RaidPrep || Reserve;
+    internal bool IsProtected => KeepList || PlanName is not null || RaidPrep || Reserve || GearSet is not null;
 
     internal IEnumerable<string> Reasons()
     {
@@ -21,13 +23,16 @@ internal readonly record struct SellProtection(bool KeepList, string? PlanName, 
         if (PlanName is not null) yield return "Reagent for an unfinished saved production plan.";
         if (RaidPrep) yield return "Required by a raid prep template or assignment.";
         if (Reserve) yield return "Protected by the workspace reserve (whole stack).";
+        if (GearSet is not null) yield return $"In gear set {GearSet}.";
     }
 }
 
 internal static class SellStock
 {
-    internal static IEnumerable<SellStack> Protect(AccountSnapshot snapshot, IEnumerable<SavedPlan> savedPlans, RaidPrepBook? book, int[] keepItemIds)
+    internal static IEnumerable<SellStack> Protect(AccountSnapshot snapshot, IEnumerable<SavedPlan> savedPlans, RaidPrepBook? book, int[] keepItemIds,
+        IEnumerable<CharacterGearSets>? gearSets = null)
     {
+        var inGearSets = GearSetItems(snapshot, gearSets ?? []);
         var keep = keepItemIds.ToHashSet();
         var planned = savedPlans.Where(plan => plan.CompletedSteps.Distinct().Count() < plan.Snapshot.StepCount)
             .OrderBy(plan => plan.Name, StringComparer.Ordinal)
@@ -43,7 +48,8 @@ internal static class SellStock
         {
             var raidNeeded = stack.Holding.IsTransferable ? transferableRaidItems.Contains(stack.ItemId)
                 : raid.Contains((null, stack.ItemId)) || raid.Contains((stack.Character.Id, stack.ItemId));
-            var protection = new SellProtection(keep.Contains(stack.ItemId), planned.GetValueOrDefault(stack.ItemId), raidNeeded, false);
+            var protection = new SellProtection(keep.Contains(stack.ItemId), planned.GetValueOrDefault(stack.ItemId), raidNeeded, false,
+                GearSetOf(inGearSets, stack));
             if (!protection.IsProtected && reserves.GetValueOrDefault(stack.ItemId) > 0)
             {
                 protection = protection with { Reserve = true };
@@ -51,6 +57,26 @@ internal static class SellStock
             }
             yield return stack with { Protection = protection };
         }
+    }
+
+    // An item in any imported gear set of the workspace is kept wherever it is held: set pieces are often banked or mailed between characters.
+    static Dictionary<int, (CharacterId Owner, string OwnerName, string Set)[]> GearSetItems(AccountSnapshot snapshot, IEnumerable<CharacterGearSets> gearSets)
+    {
+        var owners = snapshot.Characters.ToDictionary(character => character.Id, character => character.Name.Value);
+        return gearSets.Where(sets => owners.ContainsKey(sets.Id))
+            .SelectMany(sets => sets.Sets.OrderBy(set => set.Name, StringComparer.Ordinal)
+                .SelectMany(set => set.Slots.Where(slot => slot.ItemId is not null).Select(slot => (ItemId: slot.ItemId!.Value, sets.Id, set.Name))))
+            .GroupBy(row => row.ItemId)
+            .ToDictionary(group => group.Key, group => group.Select(row => (Owner: row.Id, OwnerName: owners[row.Id], Set: row.Name)).Distinct().ToArray());
+    }
+
+    static string? GearSetOf(Dictionary<int, (CharacterId Owner, string OwnerName, string Set)[]> inGearSets, SellStack stack)
+    {
+        if (!inGearSets.TryGetValue(stack.ItemId, out var sets)) return null;
+        var own = sets.FirstOrDefault(set => set.Owner == stack.Character.Id);
+        if (own.Set is not null) return own.Set;
+        var other = sets.OrderBy(set => set.OwnerName, StringComparer.Ordinal).First();
+        return $"{other.Set} ({other.OwnerName})";
     }
 
     static HashSet<(CharacterId?, int)> RaidItems(RaidPrepBook? book)

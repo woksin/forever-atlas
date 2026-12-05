@@ -2,6 +2,7 @@ using ForeverAtlas.Accounts.Import.DataStore;
 using ForeverAtlas.Accounts.Import.Journalator;
 using ForeverAtlas.Accounts.Import.SavedVariables;
 using ForeverAtlas.Market.Providers.SavedPrices;
+using ForeverAtlas.Progression.Gear.GearSets;
 
 namespace ForeverAtlas.Settings.Addons;
 
@@ -74,6 +75,12 @@ public static class AddonCatalog
             SourceRevision: "07d634a34cf5e53ae067e49700ef544fbad5b85e", SavedVariablesSchema: "No imported fields. Reviewed GuidelimeDataChar.progress[guide][step].stepText / completed / skip and GuidelimeData.recordedSteps")),
         (["AllTheThings"], new("AllTheThings", "Collections", "Reads ATTCharacterData[GUID] and ATTAccountWideData category ID maps (BattlePets, Factions, FlightPaths, Mounts, Quests, Spells, Toys); character name, realm and TimeStamps by category when present. Pinned source: ATTWoWAddon/AllTheThings@ee629c531431370afd0dc8b3d0b69dc4d0690f0c.", AdapterStatus.Supported, "MIT (upstream LICENSE)", null, "B-320", "/guide#allthethings")),
         (["AutoBiographer"], new("AutoBiographer", "Character journey", "Life log of levels, kills, travel and notes.", AdapterStatus.Supported, "No licence detected", null, "B-323", "/characters")),
+        (["ItemRack"], new("ItemRack", "Gear sets", "Imports each saved set's slots and item ids for one chosen character. Enchants, suffixes, runes, icons, events and queues are not kept.",
+            AdapterStatus.Supported, "No licence stated in the pinned repository; treated as All Rights Reserved. Source read only; no addon code or assets reused.",
+            null, null, "/progression?tab=gear", GearSetFile.ItemRackRevision, GearSetFile.ItemRackSchema)),
+        (["Outfitter"], new("Outfitter", "Gear sets", "Imports each outfit's slots and item ids for one chosen character. Outfits flagged as stored in the game's equipment manager are skipped.",
+            AdapterStatus.Supported, "MIT (upstream LICENSE); no addon code or assets reused.",
+            null, null, "/progression?tab=gear", GearSetFile.OutfitterRevision, GearSetFile.OutfitterSchema)),
         (["GatherMate2"], new("GatherMate2", "Farming and gathering",
             "Manual base SavedVariables import, pinned to Nevcairiel/GatherMate2 1.52.7 (b8a6ff4dc6f39bdf39f7f1fb619cc9c67886e831). " +
             "GatherMate2HerbDB, GatherMate2MineDB, GatherMate2FishDB, GatherMate2GasDB, GatherMate2TreasureDB, GatherMate2ArchaeologyDB and GatherMate2LoggingDB " +

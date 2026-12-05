@@ -97,6 +97,7 @@ public class SellExportController(IReadModels models, TimeProvider clock) : Cont
         if (group.Any(row => row.Protection.RaidPrep)) reasons.Add("Raid prep");
         if (group.Any(row => row.Protection.Reserve)) reasons.Add("Reserve");
         if (group.Any(row => row.Protection.KeepList)) reasons.Add("Keep-list");
+        if (group.Any(row => row.Protection.GearSet is not null)) reasons.Add("Gear set");
         return string.Join("; ", reasons);
     }
 
