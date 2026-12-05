@@ -38,6 +38,8 @@ Implementation has continued across the later tracks below. Their presence in th
 
 ### Track D — in-game addon
 
+[Addon quality of life](decisions/0137-addon-qol.md) adds four separate opt-in settings: throttled Collect all for loaded, non-charging inbox mail with no explicit deletion; confirmed grey-item sales using current Sell v2 advice, a local Never sell list and available buyback capacity (at most 12 stacks per visit); capped personal auto-repair; and base item level in tooltips. Loaded overlapping addons take precedence and are named in Settings. Existing manual helpers remain separate. Client behavior, policy review and release verification are pending; no builds, tests, CI or live-client runs were performed for the slice.
+
 The standalone addon source now includes guarded own-character observations, a bounded v1 extension, manual farm sessions, in-game views, coexistence-aware tooltips and a scoped data-only advice reader. The shipped advice file is empty. Today can display the Connector's scoped item recommendations after a manual write and reload; this does not provide guide steps, tooltip prices or a delivery receipt. CurseForge metadata and release instructions are staged only. The Interface, API/event variants, tooltip behavior, performance and addon-manager update loop still require live Forever verification.
 
 The [cached Agenda export](integrations/addon-agenda-v1.md) adds a per-character app download, guarded Connector write, and addon tab with the recorded times and provenance. It excludes guessed resets. The login count is opt-in. Build and live-client verification are pending.

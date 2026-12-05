@@ -34,6 +34,48 @@ local function setScale(amount)
     refresh()
 end
 
+local function qualityOfLife(view)
+    local L, settings = ns.L, ns.db.settings
+    view.Title(L.qolTitle)
+    for _, entry in ipairs(L.qolOptions) do
+        local key, name = entry[1], entry[2]
+        local overlap = ns.QolDeferral(key)
+        if overlap then
+            view.Secondary(string.format(L.qolDeferred, name, overlap))
+        else
+            view.Action(string.format(settings[key] == true and L.qolDisable or L.qolEnable, name), function()
+                if ns.InCombat() or ns.QolDeferral(key) then return end
+                settings[key] = settings[key] ~= true or nil
+                ns.RefreshMailCollect()
+                ns.RefreshVendorJunk()
+                refresh()
+            end)
+        end
+    end
+    if ns.QolEnabled("vendorRepair") then
+        local limit = ns.RepairLimitGold()
+        view.Text(string.format(L.qolRepairLimit, limit))
+        local function change(delta)
+            if ns.InCombat() then return end
+            settings.vendorRepairLimitGold = math.max(0, math.min(100, ns.RepairLimitGold() + delta))
+            refresh()
+        end
+        if limit > 0 then view.Action(L.qolRepairDecrease, function() change(-1) end) end
+        if limit < 100 then view.Action(L.qolRepairIncrease, function() change(1) end) end
+    end
+    local protected = ns.NeverSellItems()
+    if #protected > 0 then
+        view.Title(L.junkListTitle)
+        for _, item in ipairs(protected) do
+            view.Action(string.format(L.junkListRemove, item.name, item.id), function()
+                if ns.InCombat() then return end
+                ns.RemoveNeverSell(item.id)
+                refresh()
+            end)
+        end
+    end
+end
+
 function ns.Panels.settings(view)
     local settings = ns.db.settings
     view.Title("Local sync & privacy")
@@ -83,6 +125,7 @@ function ns.Panels.settings(view)
         ns.RefreshMail()
         refresh()
     end)
+    qualityOfLife(view)
     view.Title("Observation categories")
     view.Secondary("Turning a category off stops new observations; it does not remove earlier snapshots. Select categories to import in the companion.")
     for _, category in ipairs(ns.collectionOrder) do

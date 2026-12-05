@@ -2,8 +2,19 @@ local _, ns = ...
 local names = {
     { "Auctionator", "Auctionator" }, { "Syndicator", "Syndicator" },
     { "AltsForever", "Alts Forever" }, { "Alts Forever", "Alts Forever" }, { "Alts_Forever", "Alts Forever" },
+    { "Postal", "Postal" }, { "EasyMail", "EasyMail" },
+    { "Leatrix_Plus", "Leatrix Plus" }, { "Leatrix_Plus_Classic", "Leatrix Plus" },
+    { "Scrap", "Scrap" }, { "Vendor", "Vendor" }, { "SellJunk", "SellJunk" },
+    { "AutoVendor", "AutoVendor" }, { "AutoRepair", "AutoRepair" },
+    { "TipTac", "TipTac" }, { "TinyTooltip", "TinyTooltip" },
 }
 local loaded = {}
+local overlapping = {
+    mailCollect = { "Postal", "Leatrix Plus", "EasyMail" },
+    vendorJunk = { "Leatrix Plus", "Scrap", "Vendor", "SellJunk", "AutoVendor" },
+    vendorRepair = { "Leatrix Plus", "Scrap", "Vendor", "AutoVendor", "AutoRepair" },
+    tooltipItemLevel = { "Leatrix Plus", "TipTac", "TinyTooltip" },
+}
 
 local function refresh()
     loaded = {}
@@ -20,6 +31,16 @@ function ns.TooltipDeferral(module)
     elseif module == "vendor" or module == "market" or module == "de" then
         if loaded.Auctionator then return "Auctionator" end
     end
+end
+
+function ns.QolDeferral(feature)
+    for _, name in ipairs(overlapping[feature]) do
+        if loaded[name] then return name end
+    end
+end
+
+function ns.QolEnabled(feature)
+    return ns.db and ns.db.settings[feature] == true and not ns.QolDeferral(feature)
 end
 
 ns.On("ADDON_LOADED", refresh)

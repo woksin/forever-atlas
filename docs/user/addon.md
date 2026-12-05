@@ -1,6 +1,6 @@
 # Addon guide
 
-Forever Atlas is a free, open-source (MIT) addon. It records snapshots and a farm journal into your SavedVariables and shows cached advice produced by the companion app. It does not automate gameplay, send or trade items, run an external network call, read private chat, store mail text or sender names, or ask for credentials.
+Forever Atlas is a free, open-source (MIT) addon. It records snapshots and a farm journal into your SavedVariables and shows cached advice produced by the companion app. Optional mailbox pickups, grey-item sales and personal repair are off by default. It does not send mail, trade with players, run an external network call, read private chat, store mail text or sender names, or ask for credentials.
 
 **Unverified:** the addon and its candidate TOC interface number `16001` have not been tested in a live Forever client. Check your client's number with `/dump select(4, GetBuildInfo())` if supported. Restart the client after a new install or any TOC file-list change.
 
@@ -36,6 +36,19 @@ Left-click the minimap launcher to open the **Atlas hub**, right-click for **Set
 Generated caches are bound to account, character and game build, and expire (for example 6 hours for Shopping, Raid prep and Mail; up to 7 days for Agenda and Connector recommendations). An expired or non-matching cache is shown as unavailable. A missing price is not zero, and a missing Sell row is not a Keep recommendation. Keep generated caches private: they can contain reminder and goal labels. These cache workflows and the helpers' Classic API calls are unverified on Forever.
 
 Bag gains and net purse movement are estimates of what was observed between snapshots. Moving items between storage can look like a gain. Timers whose time has passed are shown as inferred ready, not confirmed.
+
+## Optional quality-of-life features
+
+Go to **Settings → Quality of life**. Each setting is off by default. If Atlas detects a loaded addon with an overlapping feature, such as Postal, Leatrix Plus, Scrap or Vendor, it defers and tells you why in Settings.
+
+| Feature | What to expect |
+| --- | --- |
+| Mailbox **Collect all** | Click from the inbox to collect money and attachments from loaded mail. The progress bar counts confirmed pickups and has a **Stop** button. Mail with COD or a debit is skipped. An attachment needs a free general-purpose bag slot. Atlas never opens message text, accepts COD or deletes mail; normal client cleanup can still remove fully collected messages. |
+| Merchant **Review grey-item sales** | Requires Bags observation and a matching, unexpired Sell v2 cache (`Connector write-sell`, then reload). Review the stacks and total, then confirm or cancel. Only grey stacks with Vendor advice and no conflicting decision are offered. Keep advice excludes all copies. **Never sell** excludes that item ID across this addon account; remove entries in Settings. Update the Sell cache after changing protection rules in the companion. Each visit is limited to 12 stacks or the remaining buyback space, whichever is smaller. |
+| **Auto-repair with personal funds** | When you open a repair merchant, it attempts to pay the whole bill only if you have enough money and it is within the cap. The cap starts at 1 gold; set it to 0 to prevent spending. No guild funds are used. |
+| **Base item level in tooltips** | Shows the client's base item level when available. The separate cached vendor price module is unchanged. |
+
+These features and the client APIs they use are [unverified on Forever](../decisions/0137-addon-qol.md#unverified-parts).
 
 ## SavedVariables and storage caps
 
