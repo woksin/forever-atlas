@@ -23,6 +23,7 @@ export const kindLabels: Record<string, string> = {
     'gear-upgrade': 'Gear upgrades',
     'instance-cap': 'Instance cap estimates',
     'alert-history': 'Alert history',
+    'profession-training': 'Profession training',
 };
 
 export const objectiveLabels: Record<string, string> = {

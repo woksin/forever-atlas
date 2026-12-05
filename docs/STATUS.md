@@ -198,6 +198,15 @@ Known gaps:
 
 Decisions: ADR 0020–0027. Saved plans were source-reviewed only; proxy generation, SQLite replay/deletion and the browser/export flow have not been verified.
 
+### Secondary and class professions (B-211, unverified)
+
+`/professions` has a **Secondary professions and class skills** panel: an account-wide matrix of who has Cooking, First Aid and Fishing, then per character the skill and maximum, trainer rank, and next training step. It is computed from the same imported and manual profession records as the matrix; there are no new events or stored read models. See [ADR 0120](decisions/0120-secondary-and-class-professions.md).
+
+- Rank caps Apprentice 75, Journeyman 150, Expert 225, Artisan 300 are labelled "Classic Era rule, unverified on Forever". The rank comes from the reported maximum only; without it the rank and next step are unknown.
+- Class skills (Lockpicking, Poisons) appear only when a source or manual entry reported that key. They show skill and maximum only.
+- Today can suggest "Train <rank> <skill>" (kind `profession-training`) when a currently known skill is within 10 points of its cap. Trainer, cost and requirements are an unknown prerequisite.
+- Gaps: the addon reports a skill only from its own Trade Skill or Craft window, so it never reports Fishing or Lockpicking; record them manually. Names are matched in English only. BagSync professions are not read. Which skills Alts Forever includes is not verified. No trainer, cost, requirement or recipe data. The demo fixtures have no secondary profession. Not built or tested.
+
 ## Track E — M1 connector and setup
 
 Implemented the Alts Forever SavedVariables adapter against [pinned public source](integrations/alts-forever.md), synthetic Lua fixture, detected-format preview, and [local companion](integrations/connector.md). The setup wizard is at `/welcome`; Settings shows source history, unknown character mappings, canonical download and confirmed workspace removal. Remote pairing is disabled. Removal is not historic event erasure; see [ADR 0050](decisions/0050-e-connector-and-workspace-retention.md). No build, tests, client check or app run on this track; verify proxies, import/deletion replay, CLI pairing/watcher/permissions and browser flows during integration.
