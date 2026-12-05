@@ -7,6 +7,7 @@ import { Guid } from '@cratis/fundamentals';
 import { AddonCompatibilityForWorkspace } from './Report/Report';
 import { AdapterStatus } from './AdapterStatus';
 import { InterfaceMatch } from './InterfaceMatch';
+import { scrollTableSx } from '../../Design/responsive';
 import { QueryState } from '../../Design/QueryState';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { settingsText } from '../settingsText';
@@ -45,12 +46,12 @@ export const AddonCompatibilityPanel = ({ workspaceId }: { workspaceId?: string 
                 </Typography>
                 {report.recommendations.map(recommendation => <Alert key={recommendation} severity='info'>{recommendation}</Alert>)}
                 <TableContainer component={Paper} variant='outlined'>
-                    <Table size='small' aria-label={text.tableAria}>
+                    <Table size='small' aria-label={text.tableAria} sx={scrollTableSx}>
                         <TableHead><TableRow>{text.headings.map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow></TableHead>
                         <TableBody>
                             {report.addons.map(addon => (
                                 <TableRow key={addon.folder}>
-                                    <TableCell>{addon.title ?? addon.folder}{addon.version ? ` ${addon.version}` : ''}</TableCell>
+                                    <TableCell component='th' scope='row'>{addon.title ?? addon.folder}{addon.version ? ` ${addon.version}` : ''}</TableCell>
                                     <TableCell>
                                         {addon.interfaceMatch === InterfaceMatch.matches && <Chip size='small' color='success' label={format.fill(text.matches, { interface: report.targetInterface })} />}
                                         {addon.interfaceMatch === InterfaceMatch.different && <Chip size='small' color='warning' label={format.fill(text.declares, { interfaces: addon.interfaces.join(', ') })} />}

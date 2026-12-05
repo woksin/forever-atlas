@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { stackedFormSx } from '../../Design/responsive';
 import { useEffect, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Link as RouterLink } from 'react-router-dom';
@@ -38,7 +39,7 @@ const AccessibilityForm = ({ workspaceId, initial }: { workspaceId: string; init
     };
 
     return (
-        <Stack spacing={2.5} sx={{ maxWidth: 520 }}>
+        <Stack spacing={2.5} sx={{ maxWidth: 520, ...stackedFormSx }}>
             <TextField select label={text.motion} value={draft.reducedMotion} onChange={e => change({ reducedMotion: e.target.value as MotionPreference })}
                 helperText={text.motionHelp}>
                 <MenuItem value='system'>{text.followSystem}</MenuItem>
@@ -60,7 +61,7 @@ const AccessibilityForm = ({ workspaceId, initial }: { workspaceId: string; init
                 <MenuItem value='hour24'>{text.hour24}</MenuItem>
                 <MenuItem value='hour12'>{text.hour12}</MenuItem>
             </TextField>
-            <Box><Button variant='contained' disabled={runner.busy} onClick={save}>{text.save}</Button></Box>
+            <Box sx={stackedFormSx}><Button variant='contained' disabled={runner.busy} onClick={save}>{text.save}</Button></Box>
             <Box role='status'>{saved && <Alert severity='success'>{text.saved}</Alert>}</Box>
             {runner.error && <Alert severity='error'>{runner.error}</Alert>}
         </Stack>

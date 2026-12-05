@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { ReactNode, useEffect } from 'react';
+import { ReactNode, useEffect, useId } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { SourceHealth } from '../Onboarding/Setup/SourceHealth';
@@ -20,6 +20,7 @@ import { LoadWorkshopDemoButton } from '../Workshop/Demo/Load/LoadWorkshopDemoBu
 import { ImportHistoryList } from '../Accounts/Import/History/ImportHistoryList';
 import { AddonCompatibilityPanel } from './Addons/AddonCompatibilityPanel';
 import { SavedPriceImportPanel } from '../Market/Sources/SavedPriceImporting/SavedPriceImportPanel';
+import { stackedFormSx } from '../Design/responsive';
 import { ThemeMode } from '../Design/ThemeMode';
 import { useThemeMode } from '../Design/useThemeMode';
 import { BrowserNotificationSettings } from '../Notifications/BrowserNotificationSettings';
@@ -29,12 +30,15 @@ import { displayText } from './Display/displayText';
 import { settingsText } from './settingsText';
 import { BackupInstructions } from './Backups/BackupInstructions';
 
-const Section = ({ title, id, children }: { title: string; id?: string; children: ReactNode }) => (
-    <Box component='section' id={id} sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-        <Typography variant='h2' component='h2' sx={{ fontSize: 18 }}>{title}</Typography>
+const Section = ({ title, id, children }: { title: string; id?: string; children: ReactNode }) => {
+    const headingId = useId();
+    return (
+    <Box component='section' id={id} aria-labelledby={headingId} sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, ...stackedFormSx }}>
+        <Typography id={headingId} variant='h2' component='h2' sx={{ fontSize: 18 }}>{title}</Typography>
         {children}
     </Box>
-);
+    );
+};
 
 export const SettingsPage = () => {
     const { selected, select } = useSelectedWorkspace();
