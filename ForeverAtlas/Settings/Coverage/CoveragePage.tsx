@@ -13,6 +13,7 @@ import { SectionCompleteness } from '../../Accounts/Import/SectionCompleteness';
 import { CharacterForeverProgression, ForeverProgressionForCharacter } from '../../Progression/ForeverMechanics/Observing/Observing';
 import { TalentsForCharacter } from '../../Characters/Talents/Observing/TalentsQuery';
 import { ImportHistory } from '../../Accounts/Import/History/History';
+import { CoverageImportDiff } from '../../Accounts/Import/Diff/ImportDiffPanel';
 import { ObservedLockoutsInWorkspace } from '../../Agenda/Lockouts/Observing/Observing';
 import { QuestJournalForCharacter } from '../../Progression/Quests/Journal/Journal';
 import { ReputationStateForCharacter } from '../../Progression/Reputation/Progress/Progress';
@@ -262,6 +263,7 @@ export const CoveragePage = () => {
                     })}
                 </Box>
             </QueryState>
+            {workspaceId && history.hasData && <CoverageImportDiff key={workspaceId} workspaceId={workspaceId} batches={history.data} />}
             <ThirdPartySources workspaceId={workspaceId} />
         </Box>
     );
