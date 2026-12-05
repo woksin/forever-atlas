@@ -166,3 +166,7 @@ Recorded evidence can explicitly link one compatible finished, non-sample farm s
 `/guide` tracks workspace collection goals with manual acquisition, offers a labelled demo-only collectible source catalog, and plans shared runs against a single-session or seven-day time budget. The weekly plan uses user-selected dates and a time zone; each run is charged once and each goal is credited at most once. It fills days in order rather than optimizing the whole week.
 
 Guide also shows positive mount journal observations from compatible addon snapshots, grouped by account alias and observing character. Journal IDs are not mapped to goal IDs, so manual progress and the planner are unchanged. Live Forever client support remains unverified. Reset, cooldown, lockout, and deadline data do not inform the planner. Verified catalog sources, multi-character scheduling, broader progression and profession coverage, localization, accessibility auditing, and community contributions remain open. Not compiled or run; new Arc proxies still need generation.
+
+### Accessibility (M10)
+
+`/settings/accessibility` stores per-workspace reduced motion (system/on/off), contrast (standard/high), text scale (100–200% in 25% steps) and time format. The theme applies them app-wide; with no workspace or no saved choice, the app follows the OS. The shell has a skip-to-content link and visible focus outlines. English is the only UI language; localization is not implemented. No screen-reader, keyboard or 200% zoom audit has been run.
