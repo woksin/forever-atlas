@@ -10,6 +10,7 @@ using ForeverAtlas.Market.Providers.Auctionator;
 using ForeverAtlas.Market.Providers.AuctionHouseTk;
 using ForeverAtlas.Market.Providers.Fixture;
 using ForeverAtlas.Market.Providers.SavedPrices;
+using ForeverAtlas.Market.Selling.Outcomes;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace ForeverAtlas.Market.Providers;
@@ -38,6 +39,7 @@ public static class MarketServices
         services.AddSingleton<AnalyticsBookHistory>();
         services.AddSingleton<IBookHistory>(provider => provider.GetRequiredService<AnalyticsBookHistory>());
         services.AddSingleton<OpportunityFixtureSource>();
+        services.AddSingleton<SellingEvidenceClock>();
         services.AddOptions<FeatureParameters>().Bind(configuration.GetSection("Market:Opportunities:Features"))
             .Validate(parameters => parameters.IsValid);
         services.AddSingleton<FeatureStore>();

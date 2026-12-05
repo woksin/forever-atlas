@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using ForeverAtlas.Market.Opportunities.Demand;
+using ForeverAtlas.Market.Opportunities.Backtesting;
 using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Market.Opportunities.Candidates;
@@ -21,6 +22,7 @@ public record OpportunityCandidate(string Id, string Version, WorkspaceId Worksp
 {
     public int? ItemNumber { get; init; }
     public string? ItemName { get; init; }
+    public OpportunityCalibration? Calibration { get; init; }
 }
 
 public record CandidateEvidence(string Source, string SnapshotId, string GameBuild, string Coverage, DateTimeOffset ObservedAt,

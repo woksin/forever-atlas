@@ -118,6 +118,38 @@ export class CandidateEvidence {
     demandWindows?: DemandWindow[];
 }
 
+export class ReplayScorecard {
+    @field(Number)
+    cutoffs!: number;
+    @field(Number)
+    paired!: number;
+    @field(Number)
+    warmingUp!: number;
+    @field(Number)
+    unfilled!: number;
+    @field(Number)
+    missingRealized!: number;
+    @field(Number)
+    refillV1Mae?: number;
+    @field(Number)
+    refillReplayMae?: number;
+    @field(Number)
+    sellThroughV1Mae?: number;
+    @field(Number)
+    sellThroughReplayMae?: number;
+    @field(Boolean)
+    improves!: boolean;
+}
+
+export class OpportunityCalibration {
+    @field(String)
+    status!: string;
+    @field(Number)
+    minimumPairedCutoffs!: number;
+    @field(ReplayScorecard)
+    scorecard?: ReplayScorecard;
+}
+
 export class OpportunityCandidate {
     @field(String)
     id!: string;
@@ -163,6 +195,8 @@ export class OpportunityCandidate {
     itemNumber?: number;
     @field(String)
     itemName?: string;
+    @field(OpportunityCalibration)
+    calibration?: OpportunityCalibration;
 }
 
 export class GenericOpportunityPage {

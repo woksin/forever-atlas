@@ -121,6 +121,8 @@ internal sealed class AnalyticsBookHistory(MarketAnalyticsStore store) : IBookHi
         command.Transaction = transaction;
         command.CommandText = $"""
             INSERT OR IGNORE INTO {OpportunityTables.RemovedWorkspace} (workspace_id) VALUES ($workspace);
+            DELETE FROM {OpportunityTables.ModelRun} WHERE workspace_id = $workspace;
+            DELETE FROM {OpportunityTables.SellingEvidence} WHERE workspace_id = $workspace;
             DELETE FROM {OpportunityTables.Candidate} WHERE workspace_id = $workspace;
             DELETE FROM {OpportunityTables.Regime} WHERE workspace_id = $workspace;
             DELETE FROM {OpportunityTables.Feature} WHERE workspace_id = $workspace;

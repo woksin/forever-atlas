@@ -9,7 +9,8 @@ public sealed class OpportunityFixtureSource(IConfiguration configuration)
 {
     internal const string EnabledSetting = "Market:Opportunities:EnableDemo";
     const string Resource = "ForeverAtlas.Market.Opportunities.Fixture.market-reset-fixtures.json";
-    static readonly Lazy<FixtureBook[]> _books = new(Load);
+    static readonly Lazy<FixtureFile> _vectors = new(Load);
+    static readonly Lazy<FixtureBook[]> _books = new(BookSamples);
 
     internal bool Enabled => configuration.GetValue<bool>(EnabledSetting);
 
@@ -23,17 +24,26 @@ public sealed class OpportunityFixtureSource(IConfiguration configuration)
 
     internal IReadOnlyList<FixtureBook> Books => Enabled ? _books.Value : [];
 
+    internal FixtureCalibration? Calibration => Enabled ? _vectors.Value.CalibrationReplay : null;
+
     internal FixtureBook? Find(MarketKey marketKey, MarketItemId itemId) =>
         Books.SingleOrDefault(entry => entry.Book.Market == marketKey && entry.Book.Item == itemId);
 
-    static FixtureBook[] Load()
+    static FixtureFile Load()
     {
         using var stream = typeof(OpportunityFixtureSource).Assembly.GetManifestResourceStream(Resource)
             ?? throw new InvalidOperationException("Missing Market Reset acceptance fixture.");
         var vectors = JsonSerializer.Deserialize<FixtureFile>(stream, new JsonSerializerOptions(JsonSerializerDefaults.Web));
-        if (vectors is not { SchemaVersion: 1, PrefixBook: { Market: "fixture.eu.pvp.horde" } prefix, WholeLot: { } whole })
+        if (vectors is not { SchemaVersion: 1, PrefixBook.Market: "fixture.eu.pvp.horde", WholeLot: not null })
             throw new InvalidOperationException("Unsupported Market Reset fixture.");
+        return vectors;
+    }
 
+    static FixtureBook[] BookSamples()
+    {
+        var vectors = _vectors.Value;
+        var prefix = vectors.PrefixBook;
+        var whole = vectors.WholeLot;
         var market = FixtureMarketProvider.HordeMarketKey;
         var prefixItem = Item(market, prefix.Item);
         var lotItem = Item(market, whole.Id);
@@ -64,7 +74,8 @@ public sealed class OpportunityFixtureSource(IConfiguration configuration)
     static MarketItemId Item(MarketKey market, string fixtureItem) =>
         new(MarketIdentifier.For("opportunity-fixture", market.Value, fixtureItem));
 
-    sealed record FixtureFile(int SchemaVersion, PrefixVector PrefixBook, ScenarioVector Scenario, WholeLotVector WholeLot, ReplayDefaults Replay);
+    sealed record FixtureFile(int SchemaVersion, PrefixVector PrefixBook, ScenarioVector Scenario, WholeLotVector WholeLot,
+        ReplayDefaults Replay, FixtureCalibration? CalibrationReplay);
     sealed record PrefixVector(string Market, string Item, string Coverage, string ExecutionMode, FixtureLevel[] Levels);
     sealed record FixtureLevel(long UnitCopper, long Quantity);
     sealed record WholeLotVector(string Id, int NeededUnits, FixtureLot[] Lots);
@@ -74,6 +85,9 @@ public sealed class OpportunityFixtureSource(IConfiguration configuration)
         int HorizonHours, long CashCapCopper, int BaseTargetUnits, int OptimisticTargetUnits, long LotTargetCopper,
         long LotFallbackCopper, int LotBaseUnits);
 }
+
+internal sealed record FixtureCalibration(string Version, string Sample, DateTimeOffset Start, FixtureCalibrationBook[] Books);
+internal sealed record FixtureCalibrationBook(int CheapUnits, int? PriorPositionUnitsSold, int RetrievalDelayMinutes = 0);
 
 internal sealed record FixtureBook(string Sample, OrderBookObservation Book, DateTimeOffset AsOf, AcquisitionStrategy Strategy,
     int Amount, int HorizonHours, long CapCopper, long TargetCopper, long FallbackCopper, int FeeBasisPoints,

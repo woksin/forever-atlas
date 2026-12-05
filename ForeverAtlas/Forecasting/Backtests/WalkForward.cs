@@ -58,7 +58,7 @@ public static class WalkForward
         var lastCutoff = to - horizon.Duration();
         var step = StepFor(horizon, from, lastCutoff);
 
-        for (var cutoff = from; cutoff <= lastCutoff; cutoff += step)
+        foreach (var (cutoff, _) in Windows(from, to, horizon.Duration(), step))
         {
             cutoffs++;
             switch (ForecastEngine.Open(points, markers, cutoff, horizon, out var window))
@@ -86,6 +86,14 @@ public static class WalkForward
 
         var scores = models.Select((model, index) => tallies[index].Score(model, naive)).ToArray();
         return new(cutoffs, evaluated, insufficient, stale, none, missingRealized, scores);
+    }
+
+    internal static IEnumerable<(DateTimeOffset Cutoff, DateTimeOffset HorizonEnd)> Windows(
+        DateTimeOffset from, DateTimeOffset to, TimeSpan horizon, TimeSpan step)
+    {
+        var lastCutoff = to - horizon;
+        for (var cutoff = from; cutoff <= lastCutoff; cutoff += step)
+            yield return (cutoff, cutoff + horizon);
     }
 
     static TimeSpan StepFor(ForecastHorizon horizon, DateTimeOffset from, DateTimeOffset lastCutoff)
