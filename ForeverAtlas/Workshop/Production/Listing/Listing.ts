@@ -24,6 +24,8 @@ export class SavedPlan {
     snapshotAt!: Date;
     @field(Boolean)
     isArchived!: boolean;
+    @field(Boolean)
+    isRestored!: boolean;
 }
 
 export interface SavedPlansInWorkspaceParameters {

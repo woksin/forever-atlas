@@ -2,6 +2,7 @@ using System.Text.Json;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.Importing;
 using ForeverAtlas.Characters.Identity.Dismissing;
+using ForeverAtlas.Characters.Roster.Currencies.History;
 using ForeverAtlas.Characters.Roster.Roles;
 using ForeverAtlas.Farming.LootLog;
 using ForeverAtlas.Goals.Gold.Progress;
@@ -74,6 +75,12 @@ public static class WorkspaceImportLimits
     /// <summary>Events one import may append. The import is one append, so this bounds it.</summary>
     public const int MaxEvents = 100_000;
 
+    /// <summary>Most saved production plans in one file (ADR 0200). A workspace has no cap of its own; archived plans are not exported.</summary>
+    public const int MaxProductionPlans = 1000;
+
+    /// <summary>Most lines of one kind in a saved production plan: craft steps, transfers, purchases, notes, reagents or step inputs.</summary>
+    public const int MaxProductionPlanLines = 5000;
+
     const string Any = "*";
 
     // Parents come before their children, so a child is only walked under a parent that passed its own cap.
@@ -114,6 +121,19 @@ public static class WorkspaceImportLimits
         (["characterRoles"], MaxCharacters),
         (["characterRoles", Any, "roles"], CharacterRolesSet.MaximumRoles),
         (["characterGoldReserves"], MaxCharacters),
+        (["productionPlans"], MaxProductionPlans),
+        (["productionPlans", Any, "stepInputs"], MaxProductionPlanLines),
+        // A step is a purchase, a transfer or a craft, so there are at most three lists of them to tick off.
+        (["productionPlans", Any, "completedSteps"], MaxProductionPlanLines * 3),
+        (["productionPlans", Any, "snapshot", "reagents"], MaxProductionPlanLines),
+        (["productionPlans", Any, "snapshot", "plan", "craftSteps"], MaxProductionPlanLines),
+        (["productionPlans", Any, "snapshot", "plan", "transfers"], MaxProductionPlanLines),
+        (["productionPlans", Any, "snapshot", "plan", "shopping"], MaxProductionPlanLines),
+        (["productionPlans", Any, "snapshot", "plan", "assumptions"], MaxProductionPlanLines),
+        (["productionPlans", Any, "snapshot", "plan", "blockers"], MaxProductionPlanLines),
+        (["currencyHistory"], MaxCharacters),
+        (["currencyHistory", Any, "snapshots"], CharacterCurrencyHistory.MaximumSnapshots),
+        (["currencyHistory", Any, "snapshots", Any, "balances"], ExportedCurrencyBalances.MaximumBalances),
         (["characterIdentityDecisions", "links"], MaxCharacters),
         (["characterIdentityDecisions", "dismissed"], DismissCharacterLinkSuggestion.MaximumDismissed),
         (["characterIdentityDecisions", "archived"], MaxCharacters),

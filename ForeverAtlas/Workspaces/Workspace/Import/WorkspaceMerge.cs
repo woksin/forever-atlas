@@ -252,12 +252,15 @@ internal sealed class WorkspaceMerge
     /// <summary>
     /// Sections the file holds that a new-workspace import restores and a merge does not take: the observation logs a
     /// workspace keeps a fixed number of events of (world buff timers and the loot log). These come in again through
-    /// the SavedVariables import (ADR 0161, ADR 0191).
+    /// the SavedVariables import (ADR 0161, ADR 0191). Currency history is not taken either (ADR 0200): the workspace
+    /// keeps a fixed number of observations per character and reads them unguarded, so replaying a file's into it
+    /// could push out the workspace's own or replace the balances a character holds now.
     /// </summary>
     public string[] NotMergedSections =>
     [
         .. _file.AccountExports.Any(account => account.WorldBuffTimers?.Events?.Any() == true) ? new[] { WorkspaceImportSections.WorldBuffTimers } : [],
-        .. _file.AccountExports.Any(account => account.LootLog is { Windows.Length: > 0 }) ? new[] { WorkspaceImportSections.LootLog } : []
+        .. _file.AccountExports.Any(account => account.LootLog is { Windows.Length: > 0 }) ? new[] { WorkspaceImportSections.LootLog } : [],
+        .. _file.CurrencyHistory is { Length: > 0 } ? new[] { WorkspaceImportSections.CurrencyHistory } : []
     ];
 
     /// <summary>
@@ -851,6 +854,27 @@ internal sealed class WorkspaceMerge
                 Differing(rows, block => block.CharacterId is { } owner && Lands(owner) is var landing &&
                     (landing.Routed || (landing.LiveId is { } landed && _archivedHere.Contains(landed))));
                 rows.AddRange(blocks.Where(repeated.Contains).Select(block => new Matched<WeekBlockExport>(block, RowState.Shadowed, null)));
+            });
+
+        // A saved plan is the same plan when it has the same name and asks for the same recipe, quantity, market and
+        // crafter (ADR 0200). When it was computed is not part of that: a plan the workspace computed again is still
+        // that plan, is shown as differing and is never added a second time. Plans are read as an advisory snapshot,
+        // so a merge only ever adds one; it replaces, reprices and archives none. A plan that names a character the
+        // file does not identify, or one this workspace archived or linked away, is left out whole by the builder.
+        static string PlanKey(SavedPlanExport plan, Side side) => Text(
+            Normalised(plan.Name), plan.Snapshot.Inputs.RecipeId, plan.Snapshot.Inputs.Quantity, plan.Snapshot.Inputs.MarketKey,
+            side.Who(plan.Snapshot.Inputs.CrafterId?.Value));
+        var plans = _file.ProductionPlans ?? [];
+        var repeatedPlans = Shadowed(plans, plan => PlanKey(plan, _theirs), _ => false);
+        Rows(WorkspaceImportSections.ProductionPlans, _entries, _file.ProductionPlans?.Where(plan => !repeatedPlans.Contains(plan)), _live.ProductionPlans,
+            PlanKey,
+            (plan, _) => Text(Instant(plan.SnapshotAt), plan.CompletedSteps.Order().ToArray()),
+            (draft, taken) => draft.Export = draft.Export with { ProductionPlans = taken }, WorkspaceImportLimits.MaxProductionPlans,
+            rows =>
+            {
+                Differing(rows, plan => plan.Characters().Any(named => !_fileIdentities.ContainsKey(named) || (Lands(named) is var landing &&
+                    (landing.Routed || (landing.LiveId is { } landed && _archivedHere.Contains(landed))))));
+                rows.AddRange(plans.Where(repeatedPlans.Contains).Select(plan => new Matched<SavedPlanExport>(plan, RowState.Shadowed, null)));
             });
 
         // Roles and reserves are read per character, as an advisory snapshot: they are only added where the

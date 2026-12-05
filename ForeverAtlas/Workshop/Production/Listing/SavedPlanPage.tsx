@@ -33,6 +33,7 @@ const PlanDetail = ({ saved, workspaceId }: { saved: SavedPlan; workspaceId: Gui
             <Panel title={text.snapshotTitle}>
                 <Typography>{format.fill(text.requested, { recipe, quantity: inputs.quantity })}{outputQuantity == null ? '' : format.fill(text.plansFor, { quantity: outputQuantity.toLocaleString(format.locale), output: outputName })}</Typography>
                 <Typography color='text.secondary'>{format.fill(text.crafterLine, { crafter: plan.producerName || text.unknown, mode: inputs.crafterId ? text.selected : text.automatic, market: inputs.marketKey, time: format.dateTime(saved.snapshotAt) })}</Typography>
+                {saved.isRestored && <Alert severity='warning'>{format.fill(text.restoredNotice, { time: format.dateTime(saved.snapshotAt) })}</Alert>}
                 <Typography color='text.secondary'>{format.parts(text.spendLine, { newSpend: <Money copper={plan.newSpendCopper} />, economic: <Money copper={plan.economicCostCopper} /> })}</Typography>
                 <Typography role='status'>{format.fill(text.progressStatus, { percent, checked, total })}</Typography>
                 <LinearProgress variant='determinate' value={percent} aria-label={text.progressAria} />

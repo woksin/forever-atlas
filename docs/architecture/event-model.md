@@ -48,6 +48,8 @@ Character identity updates when the incoming identity observation is at least as
 
 Since B-388 (ADR 0191) a merge can also record `week-block-placed`, `character-roles-set`, `character-gold-reserve-set`, `wanted-item-set`, `restock-template-saved`, `character-identities-linked`, `character-identity-absorbed`, `character-link-suggestion-dismissed` and `character-archived`. No event type or payload changed. Both commands also read `WantedList`, `CharacterIdentityLedger` and `RestockTemplateBook` by workspace key; in `MergeWorkspaceExport` these reads guard the append.
 
+Since B-389 (ADR 0200) a new-workspace import and a merge can also record `production-plan-saved`, `production-plan-step-inputs-recorded`, `PlanStepCompleted` and `WorkspaceProductionPlanIndexed` for a restored saved plan, and a new-workspace import replays retained currency snapshots as `currency-balances-observed` with their observed times. No event type was added. `PlanSaved` (`production-plan-saved`) has one new optional property, `DateTimeOffset? RestoredSnapshotAt`, written only by the import and omitted when null. `SavedPlan` has a new field `bool IsRestored`, and its `SnapshotAt` is the restored time until the plan is recomputed.
+
 ## M7 — Progression events, commands and read models
 
 Unbuilt and unverified; data comes from the synthetic fixture catalog ([ADR 0060](../decisions/0060-progression-fixture-catalog-and-scoring.md)). Design: [m7-progression](../design/milestones/m7-progression.md).
