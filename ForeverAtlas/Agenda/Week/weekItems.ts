@@ -1,0 +1,146 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import type { RegionalReset } from '../Resets/Upcoming/Upcoming';
+import type { RaidPlan } from '../../Progression/Raids/Plans/Plans';
+import { AgendaItem, stateLabels, timerKindLabels } from '../agendaItems';
+
+/** One read-only entry of the week. Status text is the owning feature's own wording; nothing is inferred here. */
+export interface WeekItem {
+    key: string;
+    /** Stable calendar identity; the same raid plan keeps the UID the raid export uses. */
+    uid: string;
+    sourceLabel: string;
+    title: string;
+    at: Date;
+    statusLabel: string;
+    statusTone: 'success' | 'info' | 'default' | 'warning' | 'error';
+    /** Cancelled raid plans stay visible, struck through. */
+    cancelled?: boolean;
+    /** A reset that comes from the unverified placeholder schedule. */
+    unverified?: boolean;
+    ownerKey: string;
+    ownerTitle: string;
+}
+
+export interface WeekDay {
+    date: string;
+    groups: { key: string; title: string; items: WeekItem[] }[];
+}
+
+export interface Week {
+    days: WeekDay[];
+    /** Items whose time is before the first day; they are not placed in the week. */
+    earlier: WeekItem[];
+    /** Timers and resets without a known time. */
+    unknown: { key: string; sourceLabel: string; title: string; statusLabel: string; ownerTitle: string }[];
+}
+
+const toneOf: Record<string, WeekItem['statusTone']> = {
+    ready: 'success', inferred: 'info', notReady: 'default', unknown: 'default', stale: 'warning', due: 'error', upcoming: 'default',
+};
+
+export const isValidZone = (timeZone: string): boolean => {
+    try {
+        new Intl.DateTimeFormat('en-US', { timeZone });
+        return timeZone.trim().length > 0;
+    } catch {
+        return false;
+    }
+};
+
+/** The calendar date (yyyy-mm-dd) of a UTC instant in a zone. Working from instants keeps DST days correct. */
+export const dateInZone = (at: Date, timeZone: string): string => {
+    const parts = new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(at);
+    const part = (type: string) => parts.find(p => p.type === type)!.value;
+    return `${part('year')}-${part('month')}-${part('day')}`;
+};
+
+/** Seven consecutive calendar dates starting at the given yyyy-mm-dd date. Plain calendar arithmetic, no clock offsets. */
+export const weekDates = (startDate: string): string[] => {
+    const [year, month, day] = startDate.split('-').map(Number);
+    return Array.from({ length: 7 }, (_, index) => new Date(Date.UTC(year, month - 1, day + index)).toISOString().slice(0, 10));
+};
+
+const fromAgenda = (item: AgendaItem, nameOf: (id?: string) => string): WeekItem | undefined => item.at && {
+    key: item.key,
+    uid: item.key,
+    sourceLabel: item.timer ? timerKindLabels[item.timer.kind] : 'Reminder',
+    title: item.title,
+    at: item.at,
+    statusLabel: stateLabels[item.state],
+    statusTone: toneOf[item.state],
+    ownerKey: item.characterId ?? 'account',
+    ownerTitle: nameOf(item.characterId),
+};
+
+const fromReset = (reset: RegionalReset, when: Date, which: string): WeekItem => ({
+    key: `reset:${reset.region}:${reset.key}:${which}`,
+    uid: `reset:${reset.region}:${reset.key}:${when.toISOString()}`,
+    sourceLabel: 'Regional reset',
+    title: `${reset.label} (${reset.region})`,
+    at: when,
+    statusLabel: reset.isVerified ? 'Verified' : 'Unverified placeholder',
+    statusTone: reset.isVerified ? 'success' : 'warning',
+    unverified: !reset.isVerified,
+    ownerKey: `region:${reset.region}`,
+    ownerTitle: `Regional resets · ${reset.region}`,
+});
+
+const fromRaid = (plan: RaidPlan, nameOf: (id?: string) => string): WeekItem[] => {
+    const characters = [...plan.characters].map(character => character.toString());
+    return (characters.length > 0 ? characters : [undefined]).map(character => ({
+        key: `raid:${plan.id}:${character ?? 'account'}`,
+        uid: `${plan.workspaceId}-${plan.id}@forever-atlas`,
+        sourceLabel: 'Raid plan',
+        title: plan.contentName,
+        at: new Date(plan.plannedAt),
+        statusLabel: plan.cancelled ? 'Cancelled' : 'Planned',
+        statusTone: plan.cancelled ? 'default' : 'info',
+        cancelled: plan.cancelled,
+        ownerKey: character ?? 'account',
+        ownerTitle: nameOf(character),
+    }));
+};
+
+/**
+ * Lays the existing agenda sources over seven calendar days of a zone. Resets contribute only the occurrences the
+ * reset feature reports (its next and previous instants), so a daily reset is not repeated across the week.
+ */
+export const buildWeek = (
+    startDate: string,
+    timeZone: string,
+    agenda: AgendaItem[],
+    resets: RegionalReset[],
+    raids: readonly RaidPlan[],
+    nameOf: (id?: string) => string,
+): Week => {
+    const dates = weekDates(startDate);
+    const unknown: Week['unknown'] = agenda
+        .filter(item => !item.at)
+        .map(item => ({ key: item.key, sourceLabel: item.timer ? timerKindLabels[item.timer.kind] : 'Reminder', title: item.title, statusLabel: stateLabels[item.state], ownerTitle: nameOf(item.characterId) }));
+    for (const reset of resets) {
+        if (!reset.nextAt) unknown.push({ key: `reset:${reset.region}:${reset.key}`, sourceLabel: 'Regional reset', title: `${reset.label} (${reset.region})`, statusLabel: reset.isVerified ? 'Verified' : 'Unverified placeholder', ownerTitle: `Regional resets · ${reset.region}` });
+    }
+
+    const items: WeekItem[] = [
+        ...agenda.map(item => fromAgenda(item, nameOf)).filter((item): item is WeekItem => !!item),
+        ...resets.flatMap(reset => [
+            ...(reset.previousAt ? [fromReset(reset, new Date(reset.previousAt), 'previous')] : []),
+            ...(reset.nextAt ? [fromReset(reset, new Date(reset.nextAt), 'next')] : []),
+        ]),
+        ...raids.flatMap(plan => fromRaid(plan, nameOf)),
+    ].sort((left, right) => left.at.getTime() - right.at.getTime());
+
+    const days: WeekDay[] = dates.map(date => {
+        const groups = new Map<string, { key: string; title: string; items: WeekItem[] }>();
+        for (const item of items.filter(candidate => dateInZone(candidate.at, timeZone) === date)) {
+            const group = groups.get(item.ownerKey) ?? { key: item.ownerKey, title: item.ownerTitle, items: [] };
+            group.items.push(item);
+            groups.set(item.ownerKey, group);
+        }
+        return { date, groups: [...groups.values()].sort((a, b) => a.title.localeCompare(b.title)) };
+    });
+    const earlier = items.filter(item => dateInZone(item.at, timeZone) < dates[0]);
+    return { days, earlier, unknown };
+};

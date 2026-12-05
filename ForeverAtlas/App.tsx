@@ -20,6 +20,7 @@ import { MarketItemPage } from './Market/MarketItemPage';
 import { FarmingPage } from './Farming/FarmingPage';
 import { GuidePage } from './Guide/GuidePage';
 import { AgendaPage } from './Agenda/AgendaPage';
+import { WeekPage } from './Agenda/Week/WeekPage';
 import { LedgerPage } from './Ledger/LedgerPage';
 import { InventoryPage } from './Inventory/InventoryPage';
 import { ProfessionsPage } from './Professions/ProfessionsPage';
@@ -48,6 +49,7 @@ function App() {
                         <Route path='/settings' element={<SettingsPage />} />
                         <Route path='/farming' element={<FarmingPage />} />
                         <Route path='/agenda' element={<AgendaPage />} />
+                        <Route path='/agenda/week' element={<WeekPage />} />
                         <Route path='/ledger' element={<LedgerPage />} />
                         <Route path='/progression' element={<ProgressionPage />} />
                         <Route path='/guide' element={<GuidePage />} />
