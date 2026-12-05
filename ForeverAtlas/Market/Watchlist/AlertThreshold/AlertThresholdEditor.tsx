@@ -3,7 +3,9 @@
 
 import { FormEvent, useState } from 'react';
 import { Alert, Box, Button, TextField, Typography } from '@mui/material';
+import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
+import { watchlistText } from '../watchlistText';
 import { SetWatchlistAlertThreshold } from './AlertThreshold';
 import { formatPrice, parsePrice } from '../../marketFormat';
 
@@ -19,6 +21,7 @@ const asText = (copper?: number) => copper == null ? '' : formatPrice(copper);
 
 /** Sets or clears the alert band of a watched item. Prices are typed as `12g 34s 56c` or as plain copper. */
 export const AlertThresholdEditor = ({ workspaceId, marketKey, itemId, belowCopper, aboveCopper }: AlertThresholdEditorProps) => {
+    const text = useTranslation(watchlistText).threshold;
     const [command] = SetWatchlistAlertThreshold.use();
     const [below, setBelow] = useState(asText(belowCopper));
     const [above, setAbove] = useState(asText(aboveCopper));
@@ -44,10 +47,10 @@ export const AlertThresholdEditor = ({ workspaceId, marketKey, itemId, belowCopp
             command.aboveCopper = aboveValue as never;
             const result = await command.execute();
             setMessage(result.isSuccess
-                ? { severity: 'success', text: belowValue === undefined && aboveValue === undefined ? 'Alert cleared.' : 'Alert saved.' }
-                : { severity: 'error', text: result.isValid ? 'The alert could not be saved.' : 'The alert was refused. Check the prices and that the item is still watched.' });
+                ? { severity: 'success', text: belowValue === undefined && aboveValue === undefined ? text.cleared : text.saved }
+                : { severity: 'error', text: result.isValid ? text.failed : text.refused });
         } catch {
-            setMessage({ severity: 'error', text: 'The alert could not be saved.' });
+            setMessage({ severity: 'error', text: text.failed });
         } finally {
             setBusy(false);
         }
@@ -55,15 +58,13 @@ export const AlertThresholdEditor = ({ workspaceId, marketKey, itemId, belowCopp
 
     return (
         <Box component='form' onSubmit={save} sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Typography variant='body2' color='text.secondary'>
-                The alert is shown on the screener and here when the ask is at or beyond a bound. Leave a field empty for no alert on that side.
-            </Typography>
+            <Typography variant='body2' color='text.secondary'>{text.explanation}            </Typography>
             <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-                <TextField size='small' label='Alert at or below' placeholder='e.g. 4s 20c' value={below} onChange={event => setBelow(event.target.value)}
-                    error={belowInvalid} helperText={belowInvalid ? 'Enter a price such as 1g 20s or 12000.' : ' '} />
-                <TextField size='small' label='Alert at or above' placeholder='e.g. 1g 50s' value={above} onChange={event => setAbove(event.target.value)}
-                    error={aboveInvalid || crossed} helperText={aboveInvalid ? 'Enter a price such as 1g 20s or 12000.' : crossed ? 'Must be above the lower price.' : ' '} />
-                <Button type='submit' variant='outlined' disabled={busy || belowInvalid || aboveInvalid || crossed}>{busy ? 'Saving…' : 'Save alert'}</Button>
+                <TextField size='small' label={text.belowLabel} placeholder={text.belowPlaceholder} value={below} onChange={event => setBelow(event.target.value)}
+                    error={belowInvalid} helperText={belowInvalid ? text.invalidPrice : ' '} />
+                <TextField size='small' label={text.aboveLabel} placeholder={text.abovePlaceholder} value={above} onChange={event => setAbove(event.target.value)}
+                    error={aboveInvalid || crossed} helperText={aboveInvalid ? text.invalidPrice : crossed ? text.crossed : ' '} />
+                <Button type='submit' variant='outlined' disabled={busy || belowInvalid || aboveInvalid || crossed}>{busy ? text.saving : text.save}</Button>
             </Box>
             {message && <Alert severity={message.severity} role='status'>{message.text}</Alert>}
         </Box>
