@@ -1,14 +1,14 @@
-# Cached addon Agenda, schema 1
+# Cached addon Agenda, schemas 1 and 2
 
-The companion's **Agenda → Addon agenda export** downloads `agenda.json` for one character imported from Forever Atlas SavedVariables. Supply the exact key under `ForeverAtlasDB.characters`, not the character name. The app matches its digest to the last addon import and requires a known game build. Demo characters cannot be exported.
+The companion's **Agenda → Addon agenda export** writes schema 2. Supply the exact key under `ForeverAtlasDB.characters`, not the character name. The app verifies the key against the last addon import and requires a known game build. A v2 export includes active, non-demo addon characters from the same workspace, account token and exact build as the selected character.
 
 ## JSON from the app
 
-`POST /api/agenda/export/upcoming` takes `workspaceId`, `characterId` (the app's roster ID), and `characterKey` (the local addon key). It returns the following schema as a no-store JSON download or refuses the export. The example shows the shape, not a usable cache:
+`POST /api/agenda/export/upcoming` takes `workspaceId`, `characterId` (the app's roster ID), `characterKey` (the local addon key), and optional `repairThreshold` (0–100, default 25; the manual download uses the app's equipment preference). It returns a no-store JSON download or refuses the export. This example shows the shape, not a usable cache:
 
 ```json
 {
-  "schema": 1,
+  "schema": 2,
   "generatedAt": 1785000000,
   "expiresAt": 1785021600,
   "scope": {
@@ -19,29 +19,37 @@ The companion's **Agenda → Addon agenda export** downloads `agenda.json` for o
     "build": "example-build"
   },
   "items": [
-    { "kind": "reminder", "label": "Check the bank", "at": 1785003600, "status": "upcoming", "source": "Manual reminder" }
+    { "kind": "reminder", "label": "Check the bank", "at": 1785003600, "status": "upcoming", "source": "Manual reminder", "characterDigest": "0123456789abcdef0123456789abcdef", "evidenceAt": 1784998800 }
+  ],
+  "characters": [
+    { "digest": "0123456789abcdef0123456789abcdef", "name": "Aelindra", "checklist": [
+      { "kind": "bags", "stale": false, "evidenceAt": 1784998800, "free": 2, "total": 64 }
+    ] }
   ]
 }
 ```
 
-All three times are integer Unix seconds (UTC). The app sets `expiresAt` six hours after `generatedAt` and includes at most 200 rows, earliest first. Each `at` is after generation; an item can fall after the cache's expiry. Empty `items` is valid. Labels (up to 180 UTF-16 code units) and provenance labels in `source` (up to 120) are plain text; unsafe formatting and WoW markup delimiters are not supported. Status describes the record at export, not what the client currently observes.
+Times are integer Unix seconds (UTC). The app sets `expiresAt` six hours after `generatedAt`. Each date `at` is after generation and can fall after cache expiry. Dates are ordered earliest first; when the cap is reached, stale dates are trimmed before other dates. `evidenceAt`, when known, is the timestamp of the record or observation, no later than `generatedAt`. Omission means unknown. Empty `items` and `checklist` arrays are valid and do not establish that the character has nothing to do.
 
-| `kind` | `status` | Basis |
+`characters` lists up to 200 distinct entries. Each digest is the first 32 lowercase hex characters of SHA-256 over the UTF-8 local key, as used by the SavedVariables normalizer. The paired character's digest must be included. `items[].characterDigest` references this list, except for workspace-wide reminders and goals, which omit the digest. The app never adds raw alt keys to the roster list.
+
+| Date `kind` | `status` | Basis |
 | --- | --- | --- |
 | `profession-cooldown` | `not-ready` | Recorded Agenda or Professions cooldown, using the effective date when an explicit shared group holds the timer. |
-| `lockout-reset` | `locked` | Only a recorded `resetsAt` on an observed locked or extended instance. Source is the import provenance when available. |
-| `mail-expiry` | `upcoming`, `stale` | Dated rows from the last mailbox observation with attachments or money. Partial and stale snapshots are labelled; mail can change without another observation. |
+| `lockout-reset` | `locked` | A recorded `resetsAt` on an observed locked or extended instance. |
+| `timer-due` (v2 only) | `not-ready` | Other manually recorded Agenda timer. |
+| `mail-expiry` | `upcoming`, `stale` | Dated rows with attachments or money from the last mailbox observation. Partial and stale snapshots are labelled. |
 | `reminder` | `upcoming`, `snoozed` | Incomplete reminder, at the later of its due and snooze times. |
-| `gold-goal` | `scheduled` | Stated deadline on a non-closed goal. This status does not judge progress. |
+| `gold-goal` | `scheduled` | Stated deadline on a non-closed goal; this status does not judge progress. |
 
-Workspace-wide reminders and goals are included for the selected character and labelled as workspace entries. Other characters' entries are excluded. No reset schedule fixture, guessed reset, undated entry, mail text or mail sender is exported. The download and generated file contain private identifiers and may contain manually entered labels; do not share or package them.
+Checklist rows have required `kind` and `stale`, optional `evidenceAt`, and a kind-specific payload. `mail` has the recorded earliest expiry `at`; `bags` has integer `free` and `total` (complete capacity, excluding keyring); `bags-unknown` and `repair` carry no other fields. `cooldown`, `cooldown-inferred`, `timer`, `timer-inferred`, `reminder`, `today`, and `today-verify` carry a `label`. These are read-only checks, not completed activities. The app excludes demo Today evidence and uses the default market for up to three Today picks per character. Labels are plain text (up to 180 UTF-16 code units, or 120 for character names and `source`); unsafe formatting and WoW markup delimiters are unsupported. No guessed dates, mail text or sender is exported.
+
+The total budget is 200 date and checklist rows combined, with up to eight checklist rows per character and 100 overall. The JSON limit stays 256 KiB and the generated Lua file limit stays 1 MiB. Names, identifiers, and manually entered labels are private; do not share or package these files.
 
 ## Connector and addon handoff
 
-Use `Connector write-agenda --from <relative-json>`. Set `agendaInputRoot` to the approved absolute input directory and `agendaScope` to the exact `scope` object above from your own export, including the `agenda` sentinel in `market` (there is no market lookup). As with [Today](connector.md#generated-recommendations), set `workspaceId`, `wowRoots` and `addonDirectory` to the paired workspace and the approved installed `ForeverAtlas` directory. The installed TOC must declare `Generated/Agenda.lua`.
+Update both Connector and the addon to versions that accept schema 2, then use `Connector write-agenda --from <relative-json>`. Set `agendaInputRoot` to the approved absolute input directory and `agendaScope` to the exact `scope` from your export, including the `agenda` sentinel in `market`. Set `workspaceId`, `wowRoots` and `addonDirectory` to the paired workspace and approved installation. The installed TOC must declare `Generated/Agenda.lua`. The Connector may also refresh this file during [configured sync](connector.md#refresh-generated-caches-during-sync).
 
-Connector accepts schema 1 JSON up to 256 KiB only. It requires the configured scope and workspace to match exactly, generation at or before now, and unexpired data with a lifetime no longer than seven days. It writes at most 1 MiB to `Generated/Agenda.lua` by atomic replacement using the same confined paths and escaped Lua byte literals as Today. The file is a single `ForeverAtlasAgenda = { ... }` assignment with the same names and records as the JSON. The packaged stub is `ForeverAtlasAgenda = { schema = 1 }`. This command does not write SavedVariables or `Generated/Recommendations.lua` and does not contact the app or reload the client.
+Connector accepts schema 1 or 2, enforces the paired scope and current timestamps with a lifetime of at most seven days, and replaces `Generated/Agenda.lua` atomically using confined paths and escaped Lua byte literals. The file is a single `ForeverAtlasAgenda = { ... }` assignment with the JSON fields. The packaged stub remains `ForeverAtlasAgenda = { schema = 1 }`. Neither cache format is stored in SavedVariables. Schema 1 has the same header and dates without `characterDigest` or `evidenceAt`, no `characters` or checklist, and remains single-character.
 
-Reload manually and open **Agenda** via `/fatlas`. The addon checks the active local account token, live character key, exact game build and current clock before showing cached rows. It labels the generation time and renders times using the client's local date formatter, with a UTC epoch-seconds fallback. Invalid, unmatched, not-yet-valid, expired and absent caches are unavailable in the tab. Settings can enable one login notice for the next 24 hours; it counts only future, non-stale rows in the matching cache. This is off by default. There is no delivery receipt or background sync. The write–reload–display flow is unverified in a live Forever client.
-
-On explicit request, `/atlas due [character]` (or `/fatlas due [character]`) lists up to three still-future dates in the installed export and shows its age. Omit the name to match the live character key, or supply a unique name from the active account's local SavedVariables to match that character key instead. The account token and live game build must still match. The command can show expired exports marked **stale**, with a prompt to refresh in the app; it does not make them available in the tab, broker feed or login notice. No format or SavedVariables changes are needed.
+Reload manually. The addon matches the active account token, exact live build and character: exact key in v1, listed digest in v2. The Agenda tab shows current-character and workspace dates. `/atlas due [character]` or `/fatlas due [character]` lists up to three future dates; a named character must resolve to a unique local SavedVariables key. That explicit command may show expired dates marked stale. The opt-in login panel shows the matched character's next-24-hour timers and mail, checklist and cache age; expired data shows only a stale refresh notice. The minimap and **Forever Atlas** broker tooltip show the next five eligible v2 dates with character, time and evidence age; the broker text counts non-stale dates within 24 hours. With v1, hover shows up to three single-character dates in that window. Missing or incompatible caches do not supply dates or counts. Live Forever and broker behavior are unverified.

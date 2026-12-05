@@ -17,27 +17,30 @@ local function after(delay, callback)
     return true
 end
 
-local function agendaSnapshot(cache, now)
+local function agendaSnapshot(cache, now, characters)
+    local crossAlt = cache.schema == 2
     local count, rows, nextAt = 0, {}, cache.expiresAt
     for _, item in ipairs(cache.items) do
-        if item.status ~= "stale" and item.at > now then
+        if not ns.AgendaItemStale(item, now) and item.at > now then
+            if crossAlt then rows[#rows + 1] = item end
             local entersWindow = item.at - dueWindow
             if entersWindow <= now then
                 count = count + 1
-                if count <= maxRows then rows[count] = item end
+                if not crossAlt and count <= maxRows then rows[count] = item end
                 nextAt = math.min(nextAt, item.at)
             else
                 nextAt = math.min(nextAt, entersWindow)
             end
         end
     end
+    if crossAlt then table.sort(rows, function(a, b) return a.at < b.at end) end
     return { tab = "agenda", source = strings.agenda, text = string.format(strings.due, count),
-        generated = cache.generatedAt, now = now, nextAt = nextAt, rows = rows }
+        generated = cache.generatedAt, now = now, nextAt = nextAt, rows = rows, characters = crossAlt and characters or nil }
 end
 
 local function snapshot()
-    local agenda, now = ns.CachedAgenda()
-    if agenda then return agendaSnapshot(agenda, now) end
+    local agenda, now, characters = ns.AgendaOverview()
+    if agenda then return agendaSnapshot(agenda, now, characters) end
 
     local recommendations, observedNow, expiredRecommendations = ns.CachedRecommendations()
     if recommendations then
@@ -74,7 +77,7 @@ local function refresh()
     return state
 end
 
-local function tooltip(tip)
+function ns.AtlasBrokerTooltip(tip)
     local add = ns.Api(tip, "AddLine")
     if not add then return end
     local state = refresh()
@@ -86,11 +89,22 @@ local function tooltip(tip)
         end
     end
     if state.rows then
-        add(tip, state.tab == "agenda" and strings.dueWindow or strings.cached)
-        for i = 1, math.min(maxRows, #state.rows) do
-            local item = state.rows[i]
-            local line = state.tab == "agenda" and string.format(strings.agendaRow, item.label, ns.AgendaTime(item.at)) or item.title
-            add(tip, line, 1, 1, 1, true)
+        if state.characters then
+            add(tip, strings.crossAlt)
+            if #state.rows == 0 then add(tip, strings.noDue) end
+            for i = 1, math.min(5, #state.rows) do
+                local item = state.rows[i]
+                local character = state.characters[item.characterDigest]
+                add(tip, string.format(strings.altRow, character and character.name or strings.workspace,
+                    ns.AgendaItemLabel(item), ns.AgendaTime(item.at), ns.AgendaEvidenceAge(item.evidenceAt, state.now)), 1, 1, 1, true)
+            end
+        else
+            add(tip, state.tab == "agenda" and strings.dueWindow or strings.cached)
+            for i = 1, math.min(maxRows, #state.rows) do
+                local item = state.rows[i]
+                local line = state.tab == "agenda" and string.format(strings.agendaRow, item.label, ns.AgendaTime(item.at)) or item.title
+                add(tip, line, 1, 1, 1, true)
+            end
         end
     else
         add(tip, state.generated and strings.expired or strings.unavailable)
@@ -105,7 +119,7 @@ local function register()
     if not broker then return end
     object = ns.Read(ns.Api(broker, "NewDataObject"), "table", broker, "Forever Atlas", {
         type = "data source", label = L.title, icon = "Interface\\Icons\\INV_Misc_Book_09", text = strings.unknown,
-        OnTooltipShow = tooltip,
+        OnTooltipShow = ns.AtlasBrokerTooltip,
         OnClick = function() ns.Open(refresh().tab) end,
     })
     if object then refresh() end

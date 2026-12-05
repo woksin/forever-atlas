@@ -48,6 +48,7 @@ Generated/Route.lua
 Generated/Targets.lua
 Generated/Goals.lua
 Generated/Mail.lua
+CharacterDigest.lua
 Recommendations.lua
 Integrations/Coexistence.lua
 Integrations/TomTom.lua
@@ -69,6 +70,7 @@ UI/Session.lua
 UI/Settings.lua
 UI/Storage.lua
 UI/HoldingsSearch.lua
-UI/Launcher.lua
-UI/Entry.lua
 Integrations/DataBroker.lua
+UI/Launcher.lua
+UI/LoginAgenda.lua
+UI/Entry.lua

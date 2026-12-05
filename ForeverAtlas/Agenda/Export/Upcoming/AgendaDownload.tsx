@@ -3,6 +3,7 @@
 
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
+import { readEquipmentAuditPreferences } from '../../../Characters/Equipment/Audit/equipmentPreferences';
 import { agendaText } from '../../agendaText';
 import { AddonExportForm } from '../../../Addon/Export/AddonExportForm';
 import { downloadAddonExport } from '../../../Addon/Export/downloadAddonExport';
@@ -17,7 +18,7 @@ export const AgendaDownload = ({ workspaceId }: { workspaceId: string }) => {
         failureMessage={text.failure}
         download={(characterId, characterKey, signal) => downloadAddonExport(
             '/api/agenda/export/upcoming', 'Agenda', 'agenda',
-            text.refused, { workspaceId, characterId, characterKey }, signal
+            text.refused, { workspaceId, characterId, characterKey, repairThreshold: readEquipmentAuditPreferences(workspaceId).repairThreshold }, signal
         )} />
     );
 };

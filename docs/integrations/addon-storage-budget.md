@@ -47,7 +47,7 @@ The addon validates, scopes and reads these installed files; it does not append 
 | `Generated/` file | Accepted row cap | Maximum validity window |
 | --- | --- | --- |
 | `Recommendations.lua` | 200 Connector items, or 12 legacy actions, 60 steps and 1,000 item IDs | 7 days for Connector, 30 days for legacy advice |
-| `Agenda.lua` | 200 agenda items | 7 days |
+| `Agenda.lua` | v1: 200 dates; v2: 200 dates and checklist rows combined, 200 character entries; up to 8 checklist rows per character and 100 overall | 7 days |
 | `Shopping.lua` | 300 shopping rows | 6 hours |
 | `RaidPrep.lua` | 300 assignments, each with 50 items (3 holding locations per item) and 50 manual checks | 6 hours |
 | `Sell.lua` | 300 decisions | 6 hours |

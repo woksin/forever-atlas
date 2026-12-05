@@ -88,7 +88,7 @@ Refresh copies current exports; it does not request new exports, change their ex
 
 ## Cached agenda
 
-`write-agenda --from <relative-json>` writes a separate `Generated/Agenda.lua` using the same guarded offline writer. The [Agenda contract and setup](addon-agenda-v1.md) describe the data, `agendaInputRoot` and `agendaScope`, and the manual handoff to the addon.
+`write-agenda --from <relative-json>` writes a separate `Generated/Agenda.lua` using the same guarded offline writer. The [Agenda v1/v2 contract and setup](addon-agenda-v1.md) describe the data, `agendaInputRoot` and `agendaScope`, and the manual handoff to the addon.
 
 ## Cached sell hints
 

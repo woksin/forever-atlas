@@ -239,7 +239,7 @@ local function validate()
 end
 
 local scopeMismatch = "Advice belongs to another character, account or game build"
-local function connectorScopeProblem(scope, selectedCharacterKey)
+local function connectorScopeProblem(scope, selectedCharacterKey, matchesCharacter)
     -- The client loads SavedVariables for the active account. Import preserves the token and build,
     -- and Today emits the original character key (not its imported digest).
     local db = ns.Value(ForeverAtlasDB, "table")
@@ -247,7 +247,9 @@ local function connectorScopeProblem(scope, selectedCharacterKey)
     local character = account and ns.LiveCharacterKey()
     local build = character and ns.LiveGameBuild()
     if not build then return "Advice scope unavailable" end
-    if scope.accountAlias ~= account or scope.characterKey ~= (selectedCharacterKey or character) or scope.build ~= build then
+    local key = selectedCharacterKey or character
+    if scope.accountAlias ~= account or scope.build ~= build
+        or (matchesCharacter and not matchesCharacter(key)) or (not matchesCharacter and scope.characterKey ~= key) then
         return scopeMismatch
     end
 end
@@ -268,7 +270,7 @@ local function readCache(key, raw, validateCache, scopeProblem)
             raw = nil
         end
         if not data then return unavailable end
-        if scopeProblem and scopeProblem(data.scope, characterKey) then return "scope" end
+        if scopeProblem and scopeProblem(data.scope, characterKey, data) then return "scope" end
         local now = ns.Now()
         if not now then return "clock", nil, data end
         if now < data.generatedAt then return "future", now, data end
@@ -288,7 +290,9 @@ local function readCache(key, raw, validateCache, scopeProblem)
 end
 
 local function scopedCache(key, raw, validateCache)
-    return readCache(key, raw, validateCache, connectorScopeProblem)
+    return readCache(key, raw, validateCache, function(scope, characterKey)
+        return connectorScopeProblem(scope, characterKey)
+    end)
 end
 
 -- Route exports are workspace-only and carry no character scope to match in the client.
@@ -358,6 +362,7 @@ end
 
 local agendaKeys = { kind = true, label = true, at = true, status = true, source = true }
 local agendaStatuses = {
+    ["timer-due"] = { ["not-ready"] = true },
     ["profession-cooldown"] = { ["not-ready"] = true },
     ["lockout-reset"] = { locked = true },
     ["mail-expiry"] = { upcoming = true, stale = true },
@@ -365,27 +370,103 @@ local agendaStatuses = {
     ["gold-goal"] = { scheduled = true },
 }
 
-local function validateAgenda(raw)
-    local data = shape(raw, connectorKeys)
-    if not data or ns.Integer(data.schema, 1, 1) ~= 1 then return end
-    local valid = validateConnector(data, function(row)
-        if not shape(row, agendaKeys) then return false end
-        local kind, status = code(row.kind, 32), code(row.status, 32)
-        local statuses = kind and agendaStatuses[kind]
-        return statuses and status and statuses[status] and ns.Integer(row.at, data.generatedAt + 1, 253402300799)
-            and connectorText(row.label, 180) and connectorText(row.source, 120)
-    end)
-    if valid and valid.scope.market == "agenda" then return valid end
+local agendaV2Keys = { schema = true, scope = true, generatedAt = true, expiresAt = true, items = true, characters = true }
+local agendaV2ItemKeys = { kind = true, label = true, at = true, status = true, source = true, characterDigest = true, evidenceAt = true }
+local agendaCharacterKeys = { digest = true, name = true, checklist = true }
+local checklistKeys = { kind = true, stale = true, evidenceAt = true, label = true, at = true, free = true, total = true }
+local labelledChecklist = { cooldown = true, ["cooldown-inferred"] = true, timer = true, ["timer-inferred"] = true,
+    reminder = true, today = true, ["today-verify"] = true }
+local agendaCharacters = {}
+
+local function isDigest(value)
+    value = ns.Value(value, "string")
+    return value and #value == 32 and value:match("^[0-9a-f]+$")
 end
 
-local readAgenda, agendaState = scopedCache("agenda", rawAgenda, validateAgenda)
-ns.CachedAgenda = readAgenda
+local function validChecklist(row, generated)
+    if not shape(row, checklistKeys) or ns.Value(row.stale, "boolean") == nil or not optionalInt(row, "evidenceAt", 1, generated) then return end
+    local kind = code(row.kind, 32)
+    if kind and labelledChecklist[kind] then
+        return connectorText(row.label, 180) and row.at == nil and row.free == nil and row.total == nil
+    end
+    if row.label ~= nil then return end
+    if kind == "bags" then
+        local total = ns.Integer(row.total, 1, 3840)
+        return total and ns.Integer(row.free, 0, total) and row.at == nil
+    end
+    if row.free ~= nil or row.total ~= nil then return end
+    if kind == "mail" then return ns.Integer(row.at, 1, 253402300799) end
+    return (kind == "repair" or kind == "bags-unknown") and row.at == nil
+end
+
+local function validateAgenda(raw)
+    local data = ns.Value(raw, "table")
+    if not data or not ns.Integer(data.schema, 1, 2) then return end
+    local v2 = data.schema == 2
+    if not shape(data, v2 and agendaV2Keys or connectorKeys) or not validateConnectorHeader(data)
+        or data.scope.market ~= "agenda" then return end
+    local byDigest, rows = {}, 0
+    if v2 then
+        if not ns.CharacterDigest or not array(data.characters, 200, function(character)
+            if not shape(character, agendaCharacterKeys) or not isDigest(character.digest) or byDigest[character.digest]
+                or not connectorText(character.name, 120) or not array(character.checklist, 8, function(row)
+                    return validChecklist(row, data.generatedAt)
+                end) then return end
+            rows = rows + #character.checklist
+            byDigest[character.digest] = character
+            return rows <= 100
+        end) or not byDigest[ns.CharacterDigest(data.scope.characterKey)] then return end
+    end
+    if not array(data.items, 200 - rows, function(row)
+        if not shape(row, v2 and agendaV2ItemKeys or agendaKeys) then return end
+        local kind, status = code(row.kind, 32), code(row.status, 32)
+        local statuses = kind and agendaStatuses[kind]
+        if not (statuses and status and statuses[status] and ns.Integer(row.at, data.generatedAt + 1, 253402300799)
+            and connectorText(row.label, 180) and connectorText(row.source, 120)) then return end
+        if not v2 then return kind ~= "timer-due" end
+        if not optionalInt(row, "evidenceAt", 1, data.generatedAt) then return end
+        if row.characterDigest == nil then return kind == "reminder" or kind == "gold-goal" end
+        return isDigest(row.characterDigest) and byDigest[row.characterDigest] ~= nil
+    end) then return end
+    agendaCharacters = byDigest
+    return data
+end
+
+local function agendaScope(scope, characterKey, data)
+    local matches
+    if data.schema == 2 then matches = function(key) return agendaCharacters[ns.CharacterDigest(key)] ~= nil end end
+    return connectorScopeProblem(scope, characterKey, matches)
+end
+
+local readAgenda, agendaState = readCache("agenda", rawAgenda, validateAgenda, agendaScope)
 rawAgenda = nil
+
+local function characterAgenda(data, key)
+    if data.schema == 1 then return data end
+    local digest = ns.CharacterDigest(key or ns.LiveCharacterKey())
+    local character = agendaCharacters[digest]
+    if not character then return end
+    local items = {}
+    for _, row in ipairs(data.items) do
+        if not row.characterDigest or row.characterDigest == digest then items[#items + 1] = row end
+    end
+    return { generatedAt = data.generatedAt, expiresAt = data.expiresAt, items = items, checklist = character.checklist }
+end
+
+function ns.CachedAgenda()
+    local data, now = readAgenda()
+    if data then return characterAgenda(data), now end
+end
+
+function ns.AgendaOverview()
+    local data, now = readAgenda()
+    return data, now, agendaCharacters
+end
 
 -- Only the explicit due command can inspect a named local character or expired Agenda rows.
 function ns.AgendaForDue(characterKey)
     local status, now, matched = agendaState(characterKey)
-    if status == "ready" or status == "expired" then return matched, now end
+    if status == "ready" or status == "expired" then return characterAgenda(matched, characterKey), now end
 end
 
 local shoppingKeys = { itemId = true, name = true, quantity = true, observedQuantity = true, observedBagQuantity = true,
