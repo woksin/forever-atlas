@@ -30,7 +30,11 @@ Contrast (computed against canvas/panel/elevated, standard palettes, dark and li
 | Today | Tables named; fields labelled; drawer now titled | Confirm the drawer returns focus to the row; `GoalsPanel` filter table needs header scope check |
 | Characters | Directory table named | Row click affordance needs keyboard check |
 | Agenda | Resets table named | Week view not audited in depth |
-| Economy (Ledger) | Tables named (Journalator fixed) | Chart/total alternatives not audited |
+| Economy | Only `VendorFloorEvidence` (plain text); no controls or charts | None found |
+| Ledger | Tables named; record form announces success (`role=status`); reconcile/unlink/transfer buttons named with their row; errors `role=alert` | Account totals chips rely on signed text (fine); no chart exists |
+| Workshop | Tables named; alerts/status regions already present; recipe row now Space-operable with `aria-current` | Recipe/Detail copy in `WorkshopPage` still hardcoded English ("Select a recipe…", "Makes …"); recipe row is a clickable `tr`, a real button/link in the name cell would be more robust |
+| Professions | Matrix cells Space-operable with `aria-current`; character names are row headers; recipe/cooldown row buttons named; new labels in `professionsText` (en + nb) | Rest of the module copy is hardcoded English (no catalog existed); recipe/chip status text is present but untranslated |
+| Forecasting | Chart `describedby` its price/band summary; index chart has the per-day table; icon button named; fields labelled | None found statically |
 | Settings | Tables named, accessibility page exists | Addon table row actions not audited |
-| Farming, Progression, Market, Workshop | Not touched (parallel tracks) | Full audit: labels, table names, charts' text alternatives, dialogs |
-| Content, Forecasting, Advisor, Ledger forms | Not in scope | Icon-only `IconButton`s in `PriceBasketForm`, `ProposeCorrectionForm`, `ProposeFactForm` need accessible-name check |
+| Farming, Progression, Market | Not touched (parallel tracks) | Full audit: labels, table names, charts' text alternatives, dialogs |
+| Content, Advisor | Not in scope | Icon-only `IconButton`s in `ProposeCorrectionForm`, `ProposeFactForm` need accessible-name check (`PriceBasketForm` remove button is named) |
