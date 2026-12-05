@@ -34,12 +34,14 @@ Generated/Recommendations.lua
 Generated/Agenda.lua
 Generated/Shopping.lua
 Generated/RaidPrep.lua
+Generated/Sell.lua
 Recommendations.lua
 Integrations/Coexistence.lua
 UI/Data.lua
 UI/Tooltips.lua
 UI/Window.lua
 UI/Panels.lua
+UI/Sell.lua
 UI/Session.lua
 UI/Settings.lua
 UI/Entry.lua

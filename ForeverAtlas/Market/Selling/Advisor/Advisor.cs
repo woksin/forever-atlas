@@ -1,0 +1,79 @@
+using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Inventory.Holdings;
+using ForeverAtlas.Market.Prices.Current;
+using ForeverAtlas.Market.Selling.Preferences;
+using ForeverAtlas.Progression.RaidPrep;
+using ForeverAtlas.Workshop.Production.Listing;
+using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace;
+
+namespace ForeverAtlas.Market.Selling.Advisor;
+
+public record SellQuote(long? AskCopper, long? ReferenceCopper, string ReferenceMethod, string Provider, string FactType,
+    string Confidence, DateTimeOffset ObservedAt, bool IsFixture, int? Listings, long? AvailableQuantity);
+
+[ReadModel]
+public record SellAdvice(
+    CharacterId CharacterId, string CharacterName, int ItemId, string ItemName, int StackNumber, int Quantity, string Location,
+    DateTimeOffset? StockObservedAt, string StockKnowledge, string? StockSource, string? Market, SellDecision Decision, string[] Reasons,
+    SellQuote? Auction, SellFeeEvidence? Fees, SellVendorEvidence? Vendor, long? AuctionUnitCopper,
+    long? AfterCutCopper, long? ProceedsCopper, DateTimeOffset? EvidenceExpiresAt)
+{
+    public static Task<IEnumerable<SellAdvice>> SellOrKeep(WorkspaceId workspaceId, CharacterId? characterId, IReadModels models, TimeProvider clock) =>
+        Calculate(workspaceId, characterId, models, clock, allowFixture: true);
+
+    internal static async Task<IEnumerable<SellAdvice>> Calculate(
+        WorkspaceId workspaceId, CharacterId? characterId, IReadModels models, TimeProvider clock, bool allowFixture)
+    {
+        if (workspaceId is null || workspaceId == WorkspaceId.NotSet ||
+            await models.GetInstanceById<WorkspaceContents>(workspaceId.Value) is not { IsDeleted: false }) return [];
+
+        var snapshot = await AccountSnapshot.Load(workspaceId, models, clock);
+        if (characterId is not null && !snapshot.Characters.Any(character => character.Id == characterId)) return [];
+        var preferences = await SellPreferences.Load(workspaceId, models);
+        var plans = await models.Current<SavedPlan>(plan => plan.WorkspaceId == workspaceId && !plan.IsArchived);
+        var raidPrep = await models.GetInstanceById<RaidPrepBook>(workspaceId.Value);
+        // Compute protections over the entire workspace before applying a character filter.
+        var stacks = SellStock.Protect(snapshot, plans, raidPrep, preferences.KeepItemIds)
+            .Where(stack => characterId is null || stack.Character.Id == characterId).ToArray();
+        var prices = await LoadPrices(stacks, models);
+        var fees = preferences.Fees.ToDictionary(fee => fee.Market, StringComparer.Ordinal);
+        var vendor = preferences.VendorPrices.ToDictionary(price => (price.Market, price.ItemId));
+        var threshold = preferences.Threshold with { IncludeFixture = allowFixture && preferences.Threshold.IncludeFixture };
+
+        return stacks.Select(stack =>
+        {
+            var market = MarketOf(stack.Character);
+            ItemPrice? quote = null;
+            SellFeeEvidence? fee = null;
+            SellVendorEvidence? vendorPrice = null;
+            if (market is not null)
+            {
+                prices.TryGetValue((market, stack.ItemId), out quote);
+                fees.TryGetValue(market, out fee);
+                vendor.TryGetValue((market, stack.ItemId), out vendorPrice);
+            }
+            return SellValuation.Evaluate(stack, new(market, quote, fee, vendorPrice), threshold, snapshot.Now);
+        }).ToArray();
+    }
+
+    static async Task<Dictionary<(string, int), ItemPrice>> LoadPrices(SellStack[] stacks, IReadModels models)
+    {
+        var result = new Dictionary<(string, int), ItemPrice>();
+        foreach (var market in stacks.GroupBy(stack => MarketOf(stack.Character)).Where(group => group.Key is not null))
+        {
+            var key = new MarketKey(market.Key!);
+            var ids = market.Select(stack => stack.ItemId).ToHashSet();
+            foreach (var price in (await models.Current<ItemPrice>(price => price.MarketKey == key)).Where(price => ids.Contains(price.ItemId)))
+                result[(key.Value, price.ItemId)] = price;
+        }
+        return result;
+    }
+
+    static string? MarketOf(CharacterDetail character) =>
+        character.Faction is { } faction && Known(faction) && Known(character.Region.Value) && Known(character.Ruleset.Value)
+            ? MarketKey.For(character.Region.Value, character.Ruleset.Value, faction).Value : null;
+
+    static bool Known(string part) => !string.IsNullOrWhiteSpace(part) && !part.Trim().Equals("Unknown", StringComparison.OrdinalIgnoreCase);
+}
