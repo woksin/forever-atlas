@@ -1,15 +1,11 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Addon.Export;
-using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
-using ForeverAtlas.Inventory.MailRouting.Listing;
 using ForeverAtlas.Inventory.MailRouting.Planning;
-using ForeverAtlas.Inventory.OutgoingMail.Transit;
-using ForeverAtlas.Progression.Gear.GearSets;
 using ForeverAtlas.Today.Export.Recommendations;
-using ForeverAtlas.Workshop.Production.Listing;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 using Microsoft.AspNetCore.Mvc;
@@ -26,7 +22,9 @@ public class MailExportController(IReadModels models, TimeProvider clock) : Cont
     const int MaxDocumentBytes = 256 * 1024;
     const long MaxUnixSecond = 253402300799;
     const long MaxSafeInteger = 9007199254740991;
-    static readonly JsonSerializerOptions _wire = new(JsonSerializerDefaults.Web);
+    const int MaxPlanNameLength = 64;
+    const int MaxKeepNoteLength = 111; // Fit within 120 UTF-16 units including "Reserve: ".
+    static readonly JsonSerializerOptions _wire = new(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
 
     [HttpPost]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
@@ -49,7 +47,9 @@ public class MailExportController(IReadModels models, TimeProvider clock) : Cont
     async Task<IActionResult> Download(RecommendationScope scope, WorkspaceId workspace, CharacterId character)
     {
         var now = clock.GetUtcNow();
-        var source = await ReadSource(workspace, character, now);
+        var inputs = await MailPlanInputs.Load(workspace, models);
+        var plan = MailPlanRules.Compose(inputs with { Characters = [.. inputs.Characters.Where(entry => !entry.IsDemo)] }, now, character);
+        var source = plan.Sources.SingleOrDefault();
         var lines = source?.Lines.Where(IsExportable).ToArray() ?? [];
         if (!WithinRowLimits(lines))
             return Refuse("The mail export exceeds the addon row, item or quantity limits.");
@@ -58,11 +58,12 @@ public class MailExportController(IReadModels models, TimeProvider clock) : Cont
 
         var expiresAt = Expiry(lines.Length > 0 ? source : null, now);
         if (expiresAt is null) return Refuse("The mail plan is not current. Refresh your observations and check your system clock.");
-        var items = await Rows(workspace, lines);
+        var sent = SentFromBags(inputs, character, now);
+        var items = await Rows(workspace, lines, plan.ItemNames, sent);
         if (!await RosterContainsPlan(workspace, character, lines))
             return Refuse("A character in the mail plan is no longer in this workspace roster.");
 
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(new MailDocument(1, now.ToUnixTimeSeconds(), expiresAt.Value, scope, items), _wire);
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(new MailDocument(2, now.ToUnixTimeSeconds(), expiresAt.Value, scope, items), _wire);
         if (bytes.Length > MaxDocumentBytes) return Refuse("The mail export exceeds the Connector's 256 KiB file limit.");
         return File(bytes, "application/json");
     }
@@ -71,7 +72,8 @@ public class MailExportController(IReadModels models, TimeProvider clock) : Cont
         Plain(scope.AccountAlias, 120) && Plain(scope.CharacterKey, 120) && Plain(scope.Build, 40);
 
     static bool WithinRowLimits(MailPlanLine[] lines) =>
-        lines.Length <= MaxRows && lines.All(row => row.Quantity is > 0 and <= MaxSafeInteger && row.ItemId > 0);
+        lines.Length <= MaxRows && lines.All(row => row.Quantity is > 0 and <= MaxSafeInteger && row.ItemId > 0 &&
+            (row.NeededByPlan is null or (>= 0 and <= MaxSafeInteger)));
 
     async Task<bool> RosterContainsPlan(WorkspaceId workspace, CharacterId character, MailPlanLine[] lines)
     {
@@ -81,13 +83,6 @@ public class MailExportController(IReadModels models, TimeProvider clock) : Cont
         return roster.Contains(character.Value) && lines.All(line => roster.Contains(line.DestinationId.Value));
     }
 
-    async Task<MailPlanSource?> ReadSource(WorkspaceId workspace, CharacterId character, DateTimeOffset now)
-    {
-        var inputs = await MailPlanInputs.Load(workspace, models);
-        return MailPlanRules.Compose(inputs with { Characters = [.. inputs.Characters.Where(entry => !entry.IsDemo)] }, now, character)
-            .Sources.SingleOrDefault();
-    }
-
     static bool IsExportable(MailPlanLine line) => line.ScopeBlockers.Length == 0 && Status(line.Status) is not null;
 
     static string? Status(MailLineStatus status) => status switch
@@ -95,6 +90,7 @@ public class MailExportController(IReadModels models, TimeProvider clock) : Cont
         MailLineStatus.Ready => "ready",
         MailLineStatus.Soulbound => "bound",
         MailLineStatus.BindingUnknown => "binding-unknown",
+        MailLineStatus.KeptForReserve => "reserve-held",
         _ => null
     };
 
@@ -114,18 +110,55 @@ public class MailExportController(IReadModels models, TimeProvider clock) : Cont
         return expiresAt > generatedAt ? expiresAt : null;
     }
 
-    async Task<MailItem[]> Rows(WorkspaceId workspace, MailPlanLine[] lines)
+    async Task<MailItem[]> Rows(WorkspaceId workspace, MailPlanLine[] lines, IEnumerable<MailItemName> planNames, Dictionary<int, long> sent)
     {
         if (lines.Length == 0) return [];
         var names = (await models.Current<ItemInfo>(item => item.WorkspaceId == workspace))
             .ToDictionary(item => item.Observation.ItemId, item => item.Observation.Name);
-        return lines.Select(line => new MailItem(line.DestinationName, line.ItemId, ItemName(line.ItemId, names),
-            line.Quantity, Status(line.Status)!)).ToArray();
+        var fallbackNames = planNames.ToDictionary(item => item.ItemId, item => item.Name);
+        return lines.Select(line => Row(line, ItemName(line.ItemId, names, fallbackNames), sent.GetValueOrDefault(line.ItemId))).ToArray();
     }
 
-    static string ItemName(int itemId, Dictionary<int, string> names)
+    static Dictionary<int, long> SentFromBags(MailPlanInputs inputs, CharacterId character, DateTimeOffset now)
+    {
+        var outgoing = inputs.Outgoing.SingleOrDefault(mail => mail.Id == character);
+        if (outgoing is null || inputs.Characters.SingleOrDefault(entry => entry.Id == character) is not { } source) return [];
+        var bags = ObservedContainer.Of(source.Bags, now);
+        var adjusted = bags.WithoutSentItems(outgoing, now);
+        // Report the actual difference used by mail routing, not every retained outgoing attachment.
+        return bags.Quantities.Select(item => (ItemId: item.Key, Sent: item.Value - adjusted.Quantities.GetValueOrDefault(item.Key)))
+            .Where(item => item.Sent > 0).ToDictionary(item => item.ItemId, item => item.Sent);
+    }
+
+    static MailItem Row(MailPlanLine line, string name, long sentFromBags)
+    {
+        var keep = line.Status == MailLineStatus.KeptForReserve ? MailKeepReason.Reserve : line.KeepReason;
+        return new(line.DestinationName, line.ItemId, name, line.Quantity, Status(line.Status)!, KeepCode(keep),
+            keep == MailKeepReason.Reserve ? ReasonText(line.KeepNote, MaxKeepNoteLength) : null,
+            line.NeededByPlan is not null ? ReasonText(line.PlanName, MaxPlanNameLength) : null,
+            line.NeededByPlan, sentFromBags > 0 ? sentFromBags : null);
+    }
+
+    static string? KeepCode(MailKeepReason reason) => reason switch
+    {
+        MailKeepReason.Rule => "rule",
+        MailKeepReason.Reserve => "reserve",
+        MailKeepReason.RestockTarget => "restock",
+        _ => null
+    };
+
+    static string? ReasonText(string text, int limit)
+    {
+        var clean = AddonExportScope.Clean(text.Replace('\u2028', ' ').Replace('\u2029', ' '));
+        if (clean.Length == 0) return null;
+        return clean.Length <= limit ? clean : clean[..(limit - 1)].TrimEnd() + "…";
+    }
+
+    static string ItemName(int itemId, Dictionary<int, string> names, Dictionary<int, string> fallbackNames)
     {
         var name = AddonExportScope.Clean(names.GetValueOrDefault(itemId, ""));
+        if (Fits(name, 180)) return name;
+        name = AddonExportScope.Clean(fallbackNames.GetValueOrDefault(itemId, ""));
         return Fits(name, 180) ? name : FormattableString.Invariant($"Item {itemId}");
     }
 
@@ -135,5 +168,6 @@ public class MailExportController(IReadModels models, TimeProvider clock) : Cont
 
     IActionResult Refuse(string reason) => UnprocessableEntity(new[] { reason });
     sealed record MailDocument(int Schema, long GeneratedAt, long ExpiresAt, RecommendationScope Scope, MailItem[] Items);
-    sealed record MailItem(string Destination, int ItemId, string Name, long Quantity, string Status);
+    sealed record MailItem(string Destination, int ItemId, string Name, long Quantity, string Status, string? KeepReason,
+        string? KeepNote, string? PlanName, long? NeededByPlan, long? SentFromBags);
 }
