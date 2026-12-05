@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Cratis.Arc.Commands;
 using ForeverAtlas.Diagnostics.Bundle.Recording;
+using ForeverAtlas.Diagnostics.Crashes;
 using ForeverAtlas.Diagnostics.Redaction;
 using Microsoft.AspNetCore.Mvc;
 
@@ -16,25 +17,40 @@ namespace ForeverAtlas.Diagnostics.Bundle.Download;
 /// </summary>
 [ApiController]
 [Route("api/diagnostics/bundle")]
-public class DiagnosticsBundleController(DiagnosticsSnapshot snapshot, TimeProvider clock, ICommandPipeline commands) : ControllerBase
+public class DiagnosticsBundleController(
+    DiagnosticsSnapshot snapshot, TimeProvider clock, ICommandPipeline commands, CrashReportStore crashes) : ControllerBase
 {
     static readonly JsonSerializerOptions _indented = new() { WriteIndented = true };
 
     [HttpPost]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<IActionResult> Create(CancellationToken cancellationToken)
+    public async Task<IActionResult> Create(CancellationToken cancellationToken, [FromQuery] Guid[]? crashReport)
     {
         if (!LocalRequest.IsDirectLoopback(HttpContext)) return NotFound();
-        if (!SameOrigin(Request)) return StatusCode(StatusCodes.Status403Forbidden);
+        if (!LocalRequest.IsSameOrigin(Request)) return StatusCode(StatusCodes.Status403Forbidden);
+        if (crashReport is { Length: > CrashReportStore.MaxReports }) return BadRequest();
         var (checks, terms) = await snapshot.BuildWithTerms(cancellationToken);
         var bundle = new JsonObject
         {
             ["redactionRulesetVersion"] = DiagnosticsRedaction.RulesetVersion,
             ["generatedAt"] = clock.GetUtcNow(),
             ["health"] = checks,
-            ["recentErrors"] = "omitted: the app has no structured error source"
+            ["recentErrors"] = "omitted: no crash reports selected"
         };
         var payload = DiagnosticsRedaction.RedactSerialized(bundle.ToJsonString(_indented), terms, _indented);
+        // Attach only explicitly selected, already redacted reports. Do not transform the report fields again.
+        if (crashReport is { Length: > 0 })
+        {
+            JsonArray selected;
+            try { selected = CrashReportExport.Selected(crashes.Read().Reports, crashReport); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
+            {
+                return StatusCode(StatusCodes.Status503ServiceUnavailable);
+            }
+            var redacted = JsonNode.Parse(payload)!.AsObject();
+            redacted["recentErrors"] = selected;
+            payload = redacted.ToJsonString(_indented);
+        }
         var bytes = Encoding.UTF8.GetBytes(payload);
         bool recorded;
         try
@@ -51,13 +67,5 @@ public class DiagnosticsBundleController(DiagnosticsSnapshot snapshot, TimeProvi
         Response.Headers["X-Redaction-Ruleset-Version"] = DiagnosticsRedaction.RulesetVersion;
         Response.Headers["X-Diagnostics-Recorded"] = recorded ? "true" : "false";
         return File(bytes, "application/json", "forever-atlas-support-bundle.json");
-    }
-
-    // Browsers always send Origin on a POST; require it to be this app, and reject any cross-site fetch metadata.
-    static bool SameOrigin(HttpRequest request)
-    {
-        var site = request.Headers["Sec-Fetch-Site"].ToString();
-        if (site.Length > 0 && site is not ("same-origin" or "none")) return false;
-        return string.Equals(request.Headers.Origin.ToString(), $"{request.Scheme}://{request.Host}", StringComparison.OrdinalIgnoreCase);
     }
 }

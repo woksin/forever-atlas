@@ -168,6 +168,10 @@ The TypeScript proxies under `Goals/Gold/` are hand-written stand-ins to be repl
 
 - Diagnostics (`/settings/diagnostics`): health checks and a redacted support bundle, previewed before saving; the saved file is exactly the previewed bytes. Both endpoints accept only direct loopback requests with no forwarding headers. Bundle creation is a same-origin POST that records `DiagnosticsBundleCreated` server-side; if recording fails, the bundle is still returned and marked unrecorded. Redaction allowlists import sources and versions, bounds input, uses non-backtracking patterns, masks on timeout, and makes a final pass over the serialized bundle. That pass covers account and home paths, URL queries, connection-string tails, and known character names and aliases (up to 2,000 per projection; beyond that, free text is suppressed). Reviewed twice (sol-reviewer, then reviewer on the fix). Compose bridge ingress is unverified. Not compiled or run.
 
+### B-117: Local crash reports (unverified)
+
+Settings → Diagnostics has default-off crash capture, a redacted report list with exact JSON preview, copy/save, explicit selection for the support bundle, and single/all deletion. Reports cover unhandled server request errors and browser render/runtime/promise errors after startup. They are app-scoped (not part of workspace deletion), bounded to 50 reports, 256 KiB and 30 days, with no remote destination and no demo fixtures. See [ADR 0135](decisions/0135-crash-reports.md). Focused redaction specs were added but not run; builds, browser behavior and container loopback ingress are unverified.
+
 ## M8: content intelligence and forecasting (track G)
 
 Design: `docs/design/milestones/m8-content-forecasting.md`. ADR: `docs/decisions/0070-forecasting-price-source-decoupling.md`. Not built or run in this track; the parent integration build is the first compile.

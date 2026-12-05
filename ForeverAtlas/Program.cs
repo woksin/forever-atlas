@@ -8,6 +8,8 @@ using ForeverAtlas.Market.Prices.History;
 using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Forecasting;
 using ForeverAtlas.Advisor;
+using ForeverAtlas.Diagnostics.Crashes;
+using ForeverAtlas.Diagnostics.Crashes.Capture;
 using ForeverAtlas.Settings.Addons;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -16,6 +18,8 @@ builder.AddServiceDefaults();
 builder.AddAdvisor();
 builder.Services.AddScoped<ForeverAtlas.Diagnostics.DiagnosticsSnapshot>();
 builder.Services.TryAddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<CrashReportStore>();
+builder.Services.AddHostedService<CrashReportRetention>();
 builder.Services.AddMarket(builder.Configuration);
 builder.Services.TryAddTransient<IVendorPriceLookup, ObservedVendorPriceLookup>();
 builder.Services.Configure<AddonOptions>(builder.Configuration.GetSection(AddonOptions.Section));
@@ -38,6 +42,7 @@ builder.Services.AddSwaggerGen(options => options.AddConcepts());
 
 var app = builder.Build();
 
+app.UseMiddleware<CrashCaptureMiddleware>();
 app.UseRouting();
 app.MapAdvisor();
 

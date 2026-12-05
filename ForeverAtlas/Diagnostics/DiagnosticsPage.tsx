@@ -1,11 +1,12 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, Stack, Typography } from '@mui/material';
 import { useTranslation } from '@cratis/arc.react';
 import { diagnosticsText } from './diagnosticsText';
 import { SupportBundle, buildBundle, readHealth, saveBundle } from './diagnosticsApi';
+import { CrashReportsPanel } from './Crashes/Reports/CrashReportsPanel';
 
 const label = (key: string) => key.replace(/([A-Z])/g, ' $1').replace(/^./, first => first.toUpperCase());
 
@@ -26,16 +27,32 @@ export const DiagnosticsPage = () => {
     const [failed, setFailed] = useState(false);
     const [bundle, setBundle] = useState<SupportBundle>();
     const [message, setMessage] = useState<string>();
+    const [attachments, setAttachments] = useState<string[]>([]);
+    const bundleRequest = useRef<AbortController | undefined>(undefined);
 
     useEffect(() => {
         const controller = new AbortController();
         readHealth(controller.signal).then(setHealth, () => { if (!controller.signal.aborted) setFailed(true); });
-        return () => controller.abort();
+        return () => {
+            controller.abort();
+            bundleRequest.current?.abort();
+        };
     }, []);
 
+    const changeAttachments = (ids: string[]) => {
+        bundleRequest.current?.abort();
+        setBundle(undefined);
+        setMessage(undefined);
+        setAttachments(ids);
+    };
     const preview = () => {
         setMessage(undefined);
-        buildBundle(new AbortController().signal).then(setBundle, (error: Error) => setMessage(error.message));
+        bundleRequest.current?.abort();
+        const controller = new AbortController();
+        bundleRequest.current = controller;
+        buildBundle(controller.signal, attachments).then(
+            value => { if (!controller.signal.aborted) setBundle(value); },
+            (error: Error) => { if (!controller.signal.aborted) setMessage(error.message); });
     };
     const save = () => bundle && saveBundle(bundle)
         .then(() => setMessage(text.saved), (error: Error) => setMessage(error.message));
@@ -51,6 +68,7 @@ export const DiagnosticsPage = () => {
                     <Value value={value} />
                 </Box>
             ))}
+            <CrashReportsPanel attachments={attachments} changeAttachments={changeAttachments} />
             <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 <Typography variant='h2' component='h2' sx={{ fontSize: 18 }}>{text.bundle.title}</Typography>
                 <Typography color='text.secondary'>
