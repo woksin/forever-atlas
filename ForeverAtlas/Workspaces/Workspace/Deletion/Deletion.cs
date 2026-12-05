@@ -5,6 +5,7 @@ using ForeverAtlas.Advisor.Mcp.Proposals;
 using ForeverAtlas.Agenda.Instances;
 using ForeverAtlas.Agenda.Reminders.Listing;
 using ForeverAtlas.Agenda.Timers.Listing;
+using ForeverAtlas.Agenda.WorldBuffs.Observing;
 using ForeverAtlas.Content.Corrections.KnowledgeCorrections;
 using ForeverAtlas.Farming.Sessions.Journal;
 using ForeverAtlas.Forecasting.Backtests.Listing;
@@ -85,7 +86,9 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
         .. await Ids<ActivityState>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<SavedSessionPlan>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<SavedRecommendation>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
-        .. await Ids<SavedFarmSessionLink>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value)
+        .. await Ids<SavedFarmSessionLink>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        .. await Ids<WorldBuffTimerLog>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        .. await Ids<CharacterWorldBuffs>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value)
     ];
 
     static async Task<IEnumerable<Guid>> Ids<T>(IReadModels rm, Expression<Func<T, bool>> scope, Func<T, Guid> id) =>

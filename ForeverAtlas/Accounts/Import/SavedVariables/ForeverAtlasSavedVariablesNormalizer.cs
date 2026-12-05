@@ -92,6 +92,20 @@ public static class ForeverAtlasSavedVariablesNormalizer
         return normalized.IsValid() ? normalized : throw section.Invalid("entries", "must be a valid partial instance-entry log");
     }
 
+    static ExportedWorldBuffs WorldBuffsSection(SavedVariablesFields section, SectionCompleteness completeness, DateTimeOffset? observedAt)
+    {
+        if (section.Int32("version") != ExportedWorldBuffs.CurrentVersion)
+        {
+            throw section.Invalid("version", "is unsupported; update Forever Atlas");
+        }
+
+        // Spell ids outside the documented list are dropped rather than guessed at.
+        var buffs = section.Array("buffs", fields => KnownWorldBuffs.ForSpell(fields.PositiveInt32("spellId"), fields.PositiveInt32("remainingSeconds")),
+            ExportedWorldBuffs.MaximumBuffs);
+        var normalized = new ExportedWorldBuffs(ExportedWorldBuffs.CurrentVersion, completeness, observedAt, [.. (buffs ?? []).OfType<ObservedWorldBuff>()]);
+        return normalized.IsValid() ? normalized : throw section.Invalid("buffs", "must be a dated list of world buffs with a remaining duration");
+    }
+
     static GameRegion Region(string? value) => value switch
     {
         "US" or "EU" or "KR" or "TW" or "CN" or "OC" => value,
@@ -129,7 +143,8 @@ public static class ForeverAtlasSavedVariablesNormalizer
             fields.Section("talents", Talents),
             fields.Section("instanceEntries", InstanceEntries),
             fields.Section("recipes", RecipeBooks),
-            fields.Section("foreverProgression", ForeverProgressionSavedVariables.Read));
+            fields.Section("foreverProgression", ForeverProgressionSavedVariables.Read),
+            fields.Section("worldBuffs", WorldBuffsSection));
         fields.WarnAboutUnknownFields();
         return sections;
     }

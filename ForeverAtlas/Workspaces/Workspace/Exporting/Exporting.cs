@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Agenda.WorldBuffs.Observing;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.ItemCatalog;
@@ -40,12 +41,18 @@ public class WorkspaceExportController(
         var catalog = await readModels.Current<ItemInfo>(item => item.WorkspaceId == id).WaitAsync(cancellationToken);
         if (await readModels.GetInstanceById<Listing.Workspace>(workspaceId) is null) return NotFound();
         var alias = new AccountAlias($"workspace-{workspaceId:N}");
+        var worldBuffs = (await readModels.Current<CharacterWorldBuffs>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
+            .ToDictionary(row => row.Id);
         var accounts = characters.GroupBy(character => character.AccountAlias ?? alias)
-            .SelectMany(account => account.Chunk(200).Select(batch => ExportAccount(account.Key, batch)));
+            .SelectMany(account => account.Chunk(200).Select(batch => WithWorldBuffs(ExportAccount(account.Key, batch), batch, worldBuffs)));
+        // Recorded timer events belong to an account, not a character, so each log is a page of its own.
+        var timerPages = (await readModels.Current<WorldBuffTimerLog>(log => log.WorkspaceId == id).WaitAsync(cancellationToken))
+            .Where(log => log.Events.Any()).OrderBy(log => log.AccountAlias.Value, StringComparer.Ordinal)
+            .Select(log => ExportAccount(log.AccountAlias, []) with { WorldBuffTimers = new([.. log.Events]) });
         // Catalog observations belong to the workspace, not a particular character or account.
         var catalogPages = catalog.Select(row => row.Observation).OrderBy(item => item.ItemId)
             .Chunk(ItemInfoObservation.MaximumRows).Select(items => ExportAccount(alias, [], items));
-        var document = new WorkspaceExport(2, workspace.IsDemo, [.. accounts, .. catalogPages]);
+        var document = new WorkspaceExport(2, workspace.IsDemo, [.. accounts, .. catalogPages, .. timerPages]);
         var result = JsonSerializer.SerializeToNode(document, json.Value.JsonSerializerOptions);
         if (result is not null) UseCanonicalCompleteness(result);
         return File(JsonSerializer.SerializeToUtf8Bytes(result), "application/json", "forever-atlas-workspace.json");
@@ -67,6 +74,21 @@ public class WorkspaceExportController(
             character.Currency is { } currency ? new(currency.Completeness, currency.ObservedAt, currency.Copper) : null,
             Mounts: character.Mounts),
         character.Region, character.Ruleset);
+
+    // The character rows are in batch order. Each observation keeps the source that first recorded it.
+    static AccountExport WithWorldBuffs(AccountExport export, CharacterDetail[] batch, Dictionary<CharacterId, CharacterWorldBuffs> worldBuffs) =>
+        export with
+        {
+            Characters = export.Characters.Zip(batch, (character, detail) => worldBuffs.TryGetValue(detail.Id, out var buffs)
+                ? character with
+                {
+                    Sections = character.Sections with
+                    {
+                        WorldBuffs = new(ExportedWorldBuffs.CurrentVersion, buffs.Completeness, buffs.ObservedAt, [.. buffs.Buffs], buffs.Source)
+                    }
+                }
+                : character).ToArray()
+        };
 
     static ExportedInventory? Bag(InventorySection? section) => section is null ? null :
         new(section.Completeness, section.ObservedAt, section.Items);
