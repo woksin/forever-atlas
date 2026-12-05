@@ -67,7 +67,10 @@ public class WorkspaceExportController(
         if (await readModels.GetInstanceById<Listing.Workspace>(workspaceId) is null) return NotFound();
         // A file the import would refuse is not a backup. Nothing is cut to fit: the player is told what to trim.
         if (await _reader.OverLimitAsync(workspaceId, cancellationToken) is { Length: > 0 } overLimit) return Conflict(new { sections = overLimit });
-        if (await _reader.ReadAsync(workspaceId, cancellationToken) is not { } document) return NotFound();
+        var read = await _reader.ReadAsync(workspaceId, cancellationToken);
+        // A section may have grown past its limit since the limits were read above.
+        if (read.OverLimit.Length > 0) return Conflict(new { sections = read.OverLimit });
+        if (read.Export is not { } document) return NotFound();
         var result = JsonSerializer.SerializeToNode(document, json.Value.JsonSerializerOptions);
         if (result is not null) UseCanonicalCompleteness(result);
         return File(JsonSerializer.SerializeToUtf8Bytes(result), "application/json", "forever-atlas-workspace.json");
@@ -101,12 +104,12 @@ public class WorkspaceExportController(
 /// </summary>
 internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModels readModels, TimeProvider clock)
 {
-    /// <summary>The workspace's sections as exported now, or null when the workspace is not there.</summary>
-    internal async Task<WorkspaceExport?> ReadAsync(Guid workspaceId, CancellationToken cancellationToken)
+    /// <summary>The workspace's sections as exported now, and the sections found over an import's limit while reading them.</summary>
+    internal async Task<WorkspaceExportRead> ReadAsync(Guid workspaceId, CancellationToken cancellationToken)
     {
         WorkspaceId id = workspaceId;
         var workspace = await readModels.GetInstanceById<Listing.Workspace>(workspaceId);
-        if (workspace is null) return null;
+        if (workspace is null) return WorkspaceExportRead.NotThere;
         var characterIds = await db.CharacterDirectory.Where(character => character.WorkspaceId == id)
             .Select(character => character.Id).ToArrayAsync(cancellationToken);
         var characters = new List<CharacterDetail>();
@@ -119,7 +122,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         }
 
         var catalog = await readModels.Current<ItemInfo>(item => item.WorkspaceId == id).WaitAsync(cancellationToken);
-        if (await readModels.GetInstanceById<Listing.Workspace>(workspaceId) is null) return null;
+        if (await readModels.GetInstanceById<Listing.Workspace>(workspaceId) is null) return WorkspaceExportRead.NotThere;
         var alias = new AccountAlias($"workspace-{workspaceId:N}");
         var worldBuffs = (await readModels.Current<CharacterWorldBuffs>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
             .ToDictionary(row => row.Id);
@@ -179,8 +182,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         var weekBlocks = (await WeekBlocksAsync(id, cancellationToken)).OrderBy(block => block.Day, StringComparer.Ordinal)
             .ThenBy(block => block.StartMinute).ThenBy(block => block.Id.Value).Select(WeekBlockExport.From).ToArray();
         // Checked on the blocks that are written: one may have been placed since the limits were read above.
-        if (weekBlocks.Length > WorkspaceImportLimits.MaxWeekBlocks)
-            return Conflict(new { sections = new[] { new ExportOverLimit(WorkspaceImportSections.WeekBlocks, weekBlocks.Length, WorkspaceImportLimits.MaxWeekBlocks) } });
+        ExportOverLimit[] overLimit = weekBlocks.Length > WorkspaceImportLimits.MaxWeekBlocks
+            ? [new(WorkspaceImportSections.WeekBlocks, weekBlocks.Length, WorkspaceImportLimits.MaxWeekBlocks)] : [];
         var sellPreferences = SellPreferencesExport.From(await readModels.GetInstanceById<SellPreferences>(SellPreferencesId.For(id).Value));
         var watchlist = (await WatchedAsync(id, cancellationToken)).OrderBy(entry => entry.MarketKey.Value, StringComparer.Ordinal).ThenBy(entry => entry.ItemId)
             .Select(WatchlistEntryExport.From).ToArray();
@@ -196,7 +199,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
                 levelingPreferences.Add(leveling);
         }
 
-        return new WorkspaceExport(2, workspace.IsDemo, [.. accounts, .. catalogPages, .. timerPages], dropTargets.Length == 0 ? null : dropTargets,
+        var export = new WorkspaceExport(2, workspace.IsDemo, [.. accounts, .. catalogPages, .. timerPages], dropTargets.Length == 0 ? null : dropTargets,
             gearSets.Length == 0 ? null : gearSets, restockProfiles.Length == 0 ? null : restockProfiles,
             mailRoutingRules.Length == 0 ? null : mailRoutingRules,
             DealPreferences: dealPreferences is null ? null : new(dealPreferences.Thresholds, dealPreferences.ExcludedItemIds),
@@ -221,6 +224,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             // The sections above name characters by workspace identity; this is what lets an import find them again.
             CharacterIdentities: characters.Count == 0 ? null
                 : [.. characters.Select(character => new ExportedCharacterIdentity(character.Id.Value, character.AccountAlias ?? alias, CharacterKey(character)))]);
+        return new(export, overLimit);
     }
 
     internal async Task<ExportOverLimit[]> OverLimitAsync(Guid workspaceId, CancellationToken cancellationToken)
@@ -293,6 +297,17 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
 
     static ExportedInventory? Bag(InventorySection? section) => section is null ? null :
         new(section.Completeness, section.ObservedAt, section.Items);
+}
+
+/// <summary>
+/// What reading a workspace found. The sections are never cut to fit: a section over an import's limit is named, and
+/// the caller decides what that means. A download refuses; a merge compares against the workspace as it is.
+/// </summary>
+/// <param name="Export">The workspace's sections, or null when the workspace is not there.</param>
+/// <param name="OverLimit">Sections found to hold more than an import accepts.</param>
+internal sealed record WorkspaceExportRead(WorkspaceExport? Export, ExportOverLimit[] OverLimit)
+{
+    public static readonly WorkspaceExportRead NotThere = new(null, []);
 }
 
 /// <summary>A section the workspace holds more of than an import accepts.</summary>

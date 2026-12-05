@@ -222,7 +222,7 @@ internal sealed class WorkspaceMerge
         if (contents.IsDemo) return (null, "A demo workspace cannot take a merge. Choose a real workspace.");
         if (WorkspaceImportFile.Read(content, json, out var refusal) is not { } document) return (null, refusal);
         if (WorkspaceImportPlan.Build(document, WorkspaceImportReading.PreviewName, out refusal, providers) is null) return (null, refusal);
-        if (await reader.ReadAsync(workspace.Value, cancellationToken) is not { } live) return (null, "Choose an existing workspace to merge the file into.");
+        if ((await reader.ReadAsync(workspace.Value, cancellationToken)).Export is not { } live) return (null, "Choose an existing workspace to merge the file into.");
         return (new WorkspaceMerge(workspace, document, guards.Over(live), contents, guards.Tree, guards.Ledger, json), null);
     }
 
