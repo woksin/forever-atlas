@@ -6,6 +6,7 @@ import { useNow } from '../../../Agenda/useNow';
 import { LoginChecklist } from '../../../Characters/LoginChecklist/LoginChecklist';
 import { CharactersInWorkspace } from '../../../Characters/Roster/Directory/Directory';
 import type { CharacterDirectoryEntry } from '../../../Characters/Roster/Directory/Directory';
+import { ActivityYieldPanel } from '../../ActivityYield/ActivityYieldPanel';
 import { LoginRoute } from '../../LoginRoute/LoginRoute';
 import { useSearchParams } from 'react-router-dom';
 import { GenerateSessionPlan, PlansInMarket } from '../../Sessions/Generate/Generate';
@@ -240,6 +241,7 @@ export const TodayAdvisor = ({ workspaceId }: { workspaceId: Guid }) => {
                                 : <ActivityTable activities={filtered} onSelect={setSelectedKey} />}
                         </Panel>
                     )}
+                    <ActivityYieldPanel key={workspaceId.toString()} workspaceId={workspaceId} />
                     <HiddenList workspaceId={workspaceId} hidden={data.hidden} onChanged={regenerate} />
                     <GoalsPanel
                         workspaceId={workspaceId} applied={data.preferences} isSaved={data.preferences.isSaved}
