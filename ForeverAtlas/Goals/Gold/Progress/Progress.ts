@@ -39,6 +39,15 @@ export class GoldGoalsInWorkspace extends ObservableQueryFor<GoldGoalOverview[],
     }
 }
 
+export class GoldGoalFarmEstimate {
+    @field(Number)
+    sessionCount!: number;
+    @field(Number)
+    medianRealizedCopperPerHour!: number;
+    @field(Number)
+    activeHoursToTarget?: number;
+}
+
 export class GoldGoalProgress {
     @field(Guid)
     goalId!: Guid;
@@ -76,6 +85,8 @@ export class GoldGoalProgress {
     requiredCopperPerDay?: number;
     @field(Number)
     requiredCopperPerHour?: number;
+    @field(GoldGoalFarmEstimate)
+    farmEstimate?: GoldGoalFarmEstimate;
 }
 
 export class GoldGoalOverview {

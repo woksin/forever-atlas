@@ -7,11 +7,12 @@ import { Alert, Box, Button, Chip, Link, Paper, TextField, Typography } from '@m
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directory';
 import { RaidPlansInWorkspace } from '../../Progression/Raids/Plans/Plans';
+import { GoldGoalsInWorkspace } from '../../Goals/Gold/Progress/Progress';
 import { TimersInWorkspace } from '../Timers/Listing/Listing';
 import { RemindersInWorkspace } from '../Reminders/Listing/Listing';
 import { MailExpiriesInWorkspace } from '../Mailbox/Expiring/Expiring';
 import { UpcomingResets } from '../Resets/Upcoming/Upcoming';
-import { toAgendaItems } from '../agendaItems';
+import { toAgendaItems, toGoldGoalAgendaItems } from '../agendaItems';
 import { useNow } from '../useNow';
 import { useCharacterNames } from '../../Farming/useCharacterNames';
 import { useCharacterFilter } from '../../Characters/Filter/useCharacterFilter';
@@ -46,6 +47,7 @@ const Week = ({ workspaceId }: { workspaceId: string }) => {
     const [timers] = TimersInWorkspace.use(args);
     const [reminders] = RemindersInWorkspace.use(args);
     const [mail] = MailExpiriesInWorkspace.use(args);
+    const [goldGoals] = GoldGoalsInWorkspace.use(args);
     const [raids] = RaidPlansInWorkspace.use(args);
     const [resets] = UpcomingResets.use();
     const [directory] = CharactersInWorkspace.use(args);
@@ -58,7 +60,7 @@ const Week = ({ workspaceId }: { workspaceId: string }) => {
 
     const zoneOk = isValidZone(timeZone);
     const dateOk = /^\d{4}-\d{2}-\d{2}$/.test(startDate) && !Number.isNaN(new Date(`${startDate}T00:00:00Z`).getTime());
-    const ready = timers.isSuccess && reminders.isSuccess && mail.isSuccess && raids.isSuccess && resets.isSuccess;
+    const ready = timers.isSuccess && reminders.isSuccess && mail.isSuccess && goldGoals.isSuccess && raids.isSuccess && resets.isSuccess;
 
     const week = useMemo(() => {
         if (!zoneOk || !dateOk) return undefined;
@@ -67,11 +69,12 @@ const Week = ({ workspaceId }: { workspaceId: string }) => {
         return buildWeek(
             startDate,
             timeZone,
-            toAgendaItems(timers.data, reminders.data, now, mail.data).filter(item => !filter.characterId || item.characterId === filter.characterId),
+            [...toAgendaItems(timers.data, reminders.data, now, mail.data), ...toGoldGoalAgendaItems(goldGoals.data[0]?.goals)]
+                .filter(item => !filter.characterId || item.characterId === filter.characterId),
             known.length > 0 ? known : resets.data,
             raids.data.filter(plan => plan.workspaceId.toString() === workspaceId),
             id => characters.nameOf(id));
-    }, [zoneOk, dateOk, startDate, timeZone, timers.data, reminders.data, mail.data, raids.data, resets.data, directory.data, now, characters, workspaceId, filter.characterId]);
+    }, [zoneOk, dateOk, startDate, timeZone, timers.data, reminders.data, mail.data, goldGoals.data, raids.data, resets.data, directory.data, now, characters, workspaceId, filter.characterId]);
 
     const exportWeek = () => {
         if (!week) return;
@@ -86,8 +89,8 @@ const Week = ({ workspaceId }: { workspaceId: string }) => {
     return (
         <>
             <Alert severity='info'>
-                A read-only view of what you already track: cooldowns, lockouts and reminders from Agenda and Professions, regional resets, and raid plans.
-                Each entry keeps the status its own feature gives it; nothing is predicted. Days follow the time zone you choose, so a daylight saving change
+                A read-only view of what you already track: cooldowns, lockouts and reminders from Agenda and Professions, regional resets, raid plans and gold goal deadlines.
+                Statuses come from their own features; this calendar makes no predictions. Days follow the time zone you choose, so a daylight saving change
                 moves entries by their real instants. Resets show only the occurrences the reset schedule reports. Entries with no known time are listed separately.
             </Alert>
             <Paper variant='outlined' component='section' aria-labelledby='week-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>

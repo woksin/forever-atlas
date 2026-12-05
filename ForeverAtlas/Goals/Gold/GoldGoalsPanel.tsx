@@ -68,6 +68,19 @@ interface Draft {
 
 const emptyDraft: Draft = { name: '', target: '', characterId: '', deadline: '', paceWindowDays: '14', dailyMinutes: '' };
 
+const MeasuredFarmPace = ({ farmEstimate, paceWindowDays }: Pick<GoldGoalProgress, 'farmEstimate' | 'paceWindowDays'>) => {
+    const rate = farmEstimate
+        ? `${formatRate(farmEstimate.medianRealizedCopperPerHour)} median realized across ${farmEstimate.sessionCount} ended session${farmEstimate.sessionCount === 1 ? '' : 's'}`
+        : 'unknown (no measured sessions in scope)';
+    const hours = farmEstimate?.activeHoursToTarget;
+    return (
+        <Typography variant='body2'>
+            Measured farm pace (alternative, not added to ledger pace): {rate} in the last {paceWindowDays} days
+            {hours != null && ` · about ${hours.toLocaleString()} active farming hours to target at that rate`}
+        </Typography>
+    );
+};
+
 const GoalRow = ({ goal, characters, busy, onEdit, onClose }: { goal: GoldGoalProgress; characters: CharacterNames; busy: boolean; onEdit: () => void; onClose: () => void }) => {
     const observed = goal.observedCopper;
     const percent = observed === undefined || observed === null ? undefined : Math.min(100, Math.floor((observed / goal.targetCopper) * 100));
@@ -98,6 +111,7 @@ const GoalRow = ({ goal, characters, busy, onEdit, onClose }: { goal: GoldGoalPr
                     : `${formatSignedCopper(goal.paceCopperPerDay, true)}/day from ${goal.paceCashFlows} ledger cash flow${goal.paceCashFlows === 1 ? '' : 's'} in the last ${goal.paceWindowDays} days`}
                 {goal.projectedAt && ` · reached around ${formatInstant(goal.projectedAt)} if that pace holds`}
             </Typography>
+            <MeasuredFarmPace farmEstimate={goal.farmEstimate} paceWindowDays={goal.paceWindowDays} />
             {goal.deadline && (
                 <Typography variant='body2'>
                     Deadline {formatInstant(goal.deadline)}

@@ -6,6 +6,7 @@ import { Link as RouterLink } from 'react-router-dom';
 import { Alert, Box, Button, Chip, Link, Paper, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { CharactersInWorkspace } from '../Characters/Roster/Directory/Directory';
+import { GoldGoalsInWorkspace } from '../Goals/Gold/Progress/Progress';
 import { TimersInWorkspace } from './Timers/Listing/Listing';
 import { RemindersInWorkspace } from './Reminders/Listing/Listing';
 import { MailExpiriesInWorkspace } from './Mailbox/Expiring/Expiring';
@@ -20,7 +21,7 @@ import { InstanceTracker } from './Instances/InstanceTracker';
 import { SetTimerForm } from './Timers/Setting/SetTimerForm';
 import { CreateReminderForm } from './Reminders/Creating/CreateReminderForm';
 import { RegionalResets } from './Resets/Upcoming/RegionalResets';
-import { AgendaItem, AgendaState, formatUntil, groupByCharacter, groupByTime, stateLabels, toAgendaItems } from './agendaItems';
+import { AgendaItem, AgendaState, formatUntil, groupByCharacter, groupByTime, stateLabels, toAgendaItems, toGoldGoalAgendaItems } from './agendaItems';
 import { useNow } from './useNow';
 import { QueryState } from '../Design/QueryState';
 import { formatRelative } from '../Design/format';
@@ -38,6 +39,8 @@ const stateColors: Record<AgendaState, 'success' | 'info' | 'default' | 'warning
     stale: 'warning',
     due: 'error',
     upcoming: 'default',
+    onTrack: 'success',
+    behind: 'warning',
 };
 
 const agendaDetail = (item: AgendaItem, now: Date) => {
@@ -83,6 +86,7 @@ const AgendaRow = ({ item, now, owner }: { item: AgendaItem; now: Date; owner?: 
                     <Button size='small' variant='outlined' disabled={runner.busy} onClick={() => runner.run(() => { complete.reminderId = item.reminder!.id as never; return complete.execute(); })}>Done</Button>
                 </>
             )}
+            {item.type === 'goldGoal' && <Button size='small' component={RouterLink} to='/ledger'>Open gold goals</Button>}
             {runner.error && <Typography variant='caption' color='error' sx={{ width: '100%' }}>{runner.error}</Typography>}
         </Box>
     );
@@ -93,13 +97,17 @@ const Agenda = ({ workspaceId }: { workspaceId: string }) => {
     const [timers] = TimersInWorkspace.use(args);
     const [reminders] = RemindersInWorkspace.use(args);
     const [mail] = MailExpiriesInWorkspace.use(args);
+    const [goldGoals] = GoldGoalsInWorkspace.use(args);
     const [directory] = CharactersInWorkspace.use(args);
     const characters = useCharacterNames(workspaceId);
     const now = useNow();
     const [grouping, setGrouping] = useState<'time' | 'character'>('time');
 
     const filter = useCharacterFilter(characters);
-    const allItems = useMemo(() => toAgendaItems(timers.data, reminders.data, now, mail.data), [timers.data, reminders.data, mail.data, now]);
+    const allItems = useMemo(() => [
+        ...toAgendaItems(timers.data, reminders.data, now, mail.data),
+        ...toGoldGoalAgendaItems(goldGoals.data[0]?.goals),
+    ], [timers.data, reminders.data, mail.data, goldGoals.data, now]);
     const items = useMemo(() => filter.characterId ? allItems.filter(item => item.characterId === filter.characterId) : allItems, [allItems, filter.characterId]);
     const notifications = useAgendaNotifications(workspaceId, allItems, now, characters.nameOf);
     const groups = grouping === 'time' ? groupByTime(items, now) : groupByCharacter(items, id => characters.nameOf(id));

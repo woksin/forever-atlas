@@ -171,7 +171,7 @@ public record ObjectiveWeights(double GoldRate, double Progress, double Risk, do
 /// </summary>
 public static class Objectives
 {
-    public const string ModelVersion = "advisor-rank/1";
+    public const string ModelVersion = "advisor-rank/2";
 
     public const string LiquidGold = "liquid-gold";
     public const string Balanced = "balanced";
@@ -209,7 +209,11 @@ public record PlanningContext(
     IReadOnlyCollection<string> AvoidedKinds,
     IReadOnlyCollection<string> PreferredKinds,
     IReadOnlyDictionary<string, ActivityMark> Marks,
-    bool DemoteContentAffected = false);
+    bool DemoteContentAffected = false)
+{
+    /// <summary>Gets scopes with a gold goal behind its deadline pace. A null character means workspace-wide.</summary>
+    public IReadOnlyCollection<CharacterId?> BehindGoldGoalScopes { get; init; } = [];
+}
 
 /// <summary>
 /// One term of a score: the raw rate, its rank among the candidates, the weight and what it adds.

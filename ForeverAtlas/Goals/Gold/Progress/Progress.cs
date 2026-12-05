@@ -71,6 +71,11 @@ public record GoldGoalBook(WorkspaceId Id, GoldGoal[] Goals, bool IsDeleted)
 }
 
 /// <summary>
+/// A separate estimate from the realized hourly rates of ended, non-sample farm sessions in scope.
+/// </summary>
+public record GoldGoalFarmEstimate(int SessionCount, long MedianRealizedCopperPerHour, decimal? ActiveHoursToTarget);
+
+/// <summary>
 /// Where one gold goal stands. Observed gold is the sum of the last observed coin of the characters in scope; a
 /// character whose coin was never observed is counted in <see cref="UnobservedCharacters"/> and adds nothing, so
 /// the sum is then a lower bound. Pace is the realized ledger net inside the goal's window divided by its days;
@@ -94,7 +99,10 @@ public record GoldGoalProgress(
     long? PaceCopperPerDay,
     DateTimeOffset? ProjectedAt,
     long? RequiredCopperPerDay,
-    long? RequiredCopperPerHour);
+    long? RequiredCopperPerHour)
+{
+    public GoldGoalFarmEstimate? FarmEstimate { get; init; }
+}
 
 /// <summary>
 /// The gold goals of a workspace evaluated at the moment of reading, against gold observed by imports and the
@@ -125,13 +133,35 @@ public record GoldGoalOverview(
                 Observable.Timer(TimeSpan.Zero, _reevaluateEvery),
                 (books, characters, entries, sessions, trades, reconciliation, auctionMail, _) =>
                 {
-                    // The same counted, non-sample lines the ledger totals are built from.
-                    var counted = LedgerMath.Lines(entries, sessions.Select(FarmSessionMath.ToView), trades, reconciliation.FirstOrDefault(), auctionMail)
-                        .Where(line => !line.IsSample && line.Status == LedgerLineStatus.Counted)
-                        .ToArray();
-                    return (IEnumerable<GoldGoalOverview>)[GoldGoalMath.Evaluate(workspaceId, books.FirstOrDefault(), [.. characters], counted, clock.GetUtcNow())];
+                    var farmSessions = sessions.Select(FarmSessionMath.ToView).ToArray();
+                    var counted = GoldGoalMath.CountedLedgerLines(entries, farmSessions, trades, reconciliation.FirstOrDefault(), auctionMail);
+                    var now = clock.GetUtcNow();
+                    var overview = GoldGoalMath.Evaluate(workspaceId, books.FirstOrDefault(), [.. characters], counted, now);
+                    return (IEnumerable<GoldGoalOverview>)[overview with
+                    {
+                        Goals = [.. overview.Goals.Select(goal => goal with { FarmEstimate = GoldGoalMath.EstimateFarmRate(goal, farmSessions, now) })]
+                    }];
                 })
             .AsLiveQuery();
+
+    internal static async Task<CharacterId?[]> BehindGoalScopes(
+        WorkspaceId workspaceId, IReadModels rm, IEnumerable<LedgerEntry> entries, IEnumerable<FarmSessionView> sessions, DateTimeOffset now)
+    {
+        var book = (await rm.Current<GoldGoalBook>(book => book.Id == workspaceId && !book.IsDeleted)).FirstOrDefault();
+        var datedGoals = book?.Goals.Where(goal => goal.Deadline > now).ToArray();
+        if (datedGoals is not { Length: > 0 }) return [];
+
+        var characters = (await rm.Current<CharacterDirectoryEntry>(character => character.WorkspaceId == workspaceId)).ToArray();
+        var trades = await rm.Current<PositionCashFlows>(flows => flows.WorkspaceId == workspaceId);
+        var reconciliation = (await rm.Current<LedgerReconciliation>(state => state.WorkspaceId == workspaceId)).FirstOrDefault();
+        var mail = await rm.Current<AuctionMailOutcome>(outcome => outcome.WorkspaceId == workspaceId);
+        var counted = GoldGoalMath.CountedLedgerLines(entries, sessions, trades, reconciliation, mail);
+        return [.. datedGoals
+            .Select(goal => GoldGoalMath.Evaluate(goal, characters, counted, now))
+            .Where(goal => goal is { Status: GoldGoalStatus.Behind, UnobservedCharacters: 0 })
+            .Select(goal => goal.CharacterId)
+            .Distinct()];
+    }
 }
 
 /// <summary>
@@ -202,6 +232,35 @@ public static class GoldGoalMath
             projectedAt,
             required.PerDay,
             required.PerHour);
+    }
+
+    // The same counted, non-sample lines the ledger totals are built from.
+    internal static LedgerLine[] CountedLedgerLines(
+        IEnumerable<LedgerEntry> entries,
+        IEnumerable<FarmSessionView> sessions,
+        IEnumerable<PositionCashFlows> trades,
+        LedgerReconciliation? reconciliation,
+        IEnumerable<AuctionMailOutcome> auctionMail) =>
+        [.. LedgerMath.Lines(entries, sessions, trades, reconciliation, auctionMail)
+            .Where(line => !line.IsSample && line.Status == LedgerLineStatus.Counted)];
+
+    internal static GoldGoalFarmEstimate? EstimateFarmRate(GoldGoalProgress goal, IEnumerable<FarmSessionView> sessions, DateTimeOffset now)
+    {
+        var windowStart = now - TimeSpan.FromDays(goal.PaceWindowDays);
+        var rates = sessions
+            .Where(session => !session.IsSample && session is { State: FarmSessionState.Ended, EndedAt: { } endedAt } &&
+                endedAt > windowStart && endedAt <= now && (goal.CharacterId is null || session.CharacterId == goal.CharacterId))
+            .Select(session => session.RealizedCopperPerHour)
+            .OfType<long>()
+            .Order()
+            .ToArray();
+        if (rates.Length == 0) return null;
+
+        var median = (long)Math.Round(((decimal)rates[(rates.Length - 1) / 2] + rates[rates.Length / 2]) / 2);
+        decimal? hours = median > 0 && goal.RemainingCopper is > 0
+            ? Math.Ceiling(goal.RemainingCopper.Value * 10m / median) / 10m
+            : null;
+        return new(rates.Length, median, hours);
     }
 
     // Whole days, rounded up, until the remainder is covered at the recorded pace.
