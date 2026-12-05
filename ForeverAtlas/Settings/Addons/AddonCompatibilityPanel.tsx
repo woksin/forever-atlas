@@ -17,6 +17,18 @@ import { settingsText } from '../settingsText';
 
 const dayMs = 24 * 60 * 60 * 1000;
 
+// All folder names are unverified on Forever (ADR 0137). Keep these in sync with Coexistence.lua.
+const qolOverlaps = [
+    { folders: ['leatrix_plus', 'leatrix_plus_classic'], name: 'Leatrix Plus', helpers: 'all' },
+    { folders: ['scrap'], name: 'Scrap', helpers: 'merchant' },
+    { folders: ['dejunk'], name: 'Dejunk', helpers: 'junk' },
+    { folders: ['bagnon_itemlevel'], name: 'Bagnon ItemLevel', helpers: 'itemLevel' },
+    { folders: ['specbistooltip'], name: 'SpecBisTooltip', helpers: 'itemLevel' },
+    { folders: ['tiptac'], name: 'TipTac', helpers: 'itemLevel' },
+    { folders: ['tiptacreborn'], name: 'TipTac Reborn', helpers: 'itemLevel' },
+    { folders: ['tinytooltip'], name: 'TinyTooltip', helpers: 'itemLevel' },
+] as const;
+
 /** The age of the newest SavedVariables file, from file timestamps only. */
 const useAgeLabel = () => {
     const { addons: text } = useTranslation(settingsText);
@@ -28,10 +40,22 @@ const useAgeLabel = () => {
     };
 };
 
+const useOverlapLabel = () => {
+    const { addons: text } = useTranslation(settingsText);
+    const format = useMessageFormat();
+    return (folder: string, known?: { category: string; overlap: string } | null): string => {
+        const normalized = folder.toLowerCase();
+        const overlap = qolOverlaps.find(entry => entry.folders.some(candidate => candidate === normalized));
+        if (!overlap) return known ? `${known.category}. ${known.overlap}` : text.notInCatalog;
+        return format.fill(text.qolOverlap.potential, { addon: overlap.name, helpers: text.qolOverlap.helpers[overlap.helpers] });
+    };
+};
+
 export const AddonCompatibilityPanel = ({ workspaceId }: { workspaceId?: string }) => {
     const { addons: text } = useTranslation(settingsText);
     const format = useMessageFormat();
     const ageLabel = useAgeLabel();
+    const overlapLabel = useOverlapLabel();
     const adapterLabel: Record<AdapterStatus, string> = {
         [AdapterStatus.none]: text.adapters.none,
         [AdapterStatus.planned]: text.adapters.planned,
@@ -66,7 +90,7 @@ export const AddonCompatibilityPanel = ({ workspaceId }: { workspaceId?: string 
                                         </TableCell>
                                         <TableCell>{addon.savedVariables.length === 0 ? text.noneDeclared : ageLabel(addon.files.map(file => file.lastWrite))}</TableCell>
                                         <TableCell>
-                                            {addon.known ? `${addon.known.category}. ${addon.known.overlap}` : text.notInCatalog}
+                                            {overlapLabel(addon.folder, addon.known)}
                                             {addon.known?.savedVariablesSchema && <Typography variant='caption' display='block'>{addon.known.savedVariablesSchema}</Typography>}
                                             {addon.known?.sourceRevision && <Typography variant='caption' display='block' sx={{ overflowWrap: 'anywhere' }}>{format.fill(text.schemaPin, { revision: addon.known.sourceRevision })}</Typography>}
                                         </TableCell>

@@ -103,6 +103,15 @@ export const settingsText = defineTranslations('en', {
         notDeclared: 'Not declared',
         noneDeclared: 'None declared',
         notInCatalog: 'Not in the known-addon catalog.',
+        qolOverlap: {
+            potential: 'Atlas hides {helpers} while {addon} is loaded. The folder name is unverified; the scan does not show whether the addon is loaded.',
+            helpers: {
+                junk: 'grey-item advice',
+                merchant: 'grey-item advice and the repair estimate',
+                itemLevel: 'the item-level line in tooltips',
+                all: 'the mailbox summary, grey-item advice, the repair estimate and the item-level line in tooltips',
+            },
+        },
         schemaPin: 'Schema pin: {revision}',
     },
     coverage: {
@@ -304,6 +313,15 @@ export const settingsText = defineTranslations('en', {
             notDeclared: 'Ikke oppgitt',
             noneDeclared: 'Ingen oppgitt',
             notInCatalog: 'Finnes ikke i katalogen over kjente addons.',
+            qolOverlap: {
+                potential: 'Atlas skjuler {helpers} mens {addon} er lastet inn. Mappenavnet er ubekreftet. Skanningen viser ikke om addonen er lastet inn.',
+                helpers: {
+                    junk: 'salgsråd for grå gjenstander',
+                    merchant: 'salgsråd for grå gjenstander og reparasjonsestimatet',
+                    itemLevel: 'linjen med gjenstandsnivå i verktøytips',
+                    all: 'postoversikten, salgsråd for grå gjenstander, reparasjonsestimatet og linjen med gjenstandsnivå i verktøytips',
+                },
+            },
             schemaPin: 'Skjemafesting: {revision}',
         },
         coverage: {

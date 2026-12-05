@@ -13,6 +13,22 @@ Postal, Leatrix Plus, Scrap and Vendor show where inbox and merchant workflows c
 - **Repair estimate** displays the client's Repair All quote and whether it is above the player's warning threshold (1 gold by default). The threshold only changes the warning; it is not a spending limit. The player decides whether to use Blizzard's repair button.
 - **Base item level** remains an optional tooltip line. The existing cached vendor-price module is unchanged. Each helper is independently off by default. Atlas defers to known loaded overlapping addons and names the reason in Settings; it reads neither their preferences nor private data.
 
+## B-433: QoL coexistence
+
+Each folder name in this table is **unverified on a Forever install**. The in-game check passes exact folder names to the guarded `C_AddOns.IsAddOnLoaded` or legacy `IsAddOnLoaded` API on `ADDON_LOADED` and `PLAYER_LOGIN`. It does not infer a match from titles, prefixes or the absence of a known name.
+
+| Addon | Candidate folders (unverified) | Atlas helper deferred while loaded |
+| --- | --- | --- |
+| Leatrix Plus | `Leatrix_Plus`, `Leatrix_Plus_Classic` | Grey-item advice, repair estimate, item-level line and the existing mailbox summary deferral |
+| Scrap | `Scrap` | Grey-item advice and repair estimate |
+| Dejunk | `Dejunk` | Grey-item advice |
+| Bagnon ItemLevel | `Bagnon_ItemLevel` | Item-level line (Bagnon alone does not trigger this deferral) |
+| SpecBisTooltip | `SpecBisTooltip` | Item-level line |
+| TipTac / TipTac Reborn | `TipTac`, `TipTacReborn` | Item-level line |
+| TinyTooltip | `TinyTooltip` | Item-level line |
+
+In-game Settings names the loaded addon that takes precedence without changing the player's preference. The app's compatibility center matches these exact installed folder names case-insensitively in the existing report and explains the possible deferral. A scan cannot show whether an addon is loaded. Neither check reads third-party preferences or private data. Unlisted addons or alternate folder names may still overlap; a missing match is not proof of absence.
+
 ## Unverified parts
 
 No builds, tests, CI or live-client runs were performed for this slice. All game API reads are guarded; verify these specifics on Forever and any other supported Classic-era client:
