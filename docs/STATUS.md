@@ -670,3 +670,19 @@ A replayable tour of the labelled demo workspace steps through import, Today, Ag
 Settings → Recent changes lists the last 50 player-entered changes to goals and wanted items from the past 7 days, with an Undo button where nothing the change involves was changed afterwards. Undo appends a compensating event; no history is removed. An undo is exact or refused with the reason. Undoable: goal defined, renamed, edited (target or owners), moved, marked done and archived; wanted item added, changed and removed. An archived goal comes back with its sub-goals and dependencies through the new `AccountGoalsRestored` event, and is refused when a parent, a dependency or a linked gold goal or collection target is not there. Listed but not undoable: clearing a done mark, an edit that changed the deadline, and any entry created by an undo (no redo). An Undo toast follows archiving a goal and removing a wanted item. English and Norwegian Bokmål; command refusals are English only.
 
 Gaps: reminders, restock profiles, mail routing rules, item reserves, week blocks, character roles and links, sell keep rules, the other goal types, saved views and notes are not listed or undoable (their events are on other streams). List length and window are constants, not settings. Goals and wanted items written by workspace import, merge or the demo workspace appear in the list too. No fixtures, no new game data, not in export or import. Not built, tested or run; proxy generation, reducer replay and the toast timing are unverified. See [ADR 0179](decisions/0179-undo-recent-changes.md).
+
+## Bulk edit on list screens (B-374, ADR 0189)
+
+Rows the player entered can be ticked on five screens. A bulk action opens a preview with each row before and after; rows the action would not change are listed with the reason. Applying runs the existing single-row command per row and stops at the first refusal, naming the row. No new event.
+
+| Screen | Bulk actions | One Undo |
+| --- | --- | --- |
+| Goals | Change owners (characters or whole workspace), mark done, archive | Yes |
+| Market → Wanted items | Move to another character, remove | Yes |
+| Inventory → Restock | Copy targets to characters, move to a character, remove | No |
+| Agenda (reminders only; timers, mail and other observed rows cannot be ticked) | Close, snooze one day | No |
+| Saved views | Delete | No |
+
+After a bulk edit on goals or wanted items, an "Undo all" toast (15 seconds) calls the new `UndoChanges` command: every change in the group is undone, newest first, with the B-373 refusal rules, or none is. A group holds at most 25 changes, so a step changes at most 25 rows (12 for a wanted item move, which is two saves). For restock targets, reminders and saved views the preview says the change cannot be undone yet. The character picker can be narrowed by role (B-362). English and Norwegian Bokmål; command refusals are English only.
+
+Gaps: a bulk edit is not atomic (rows saved before a refusal stay changed); after the toast closes the changes are undone one by one under Recent changes; no bulk change of a reminder's character (no single-row command), of character roles, or of a saved view's scope; no "select all". No fixtures, no game data, no export or import change. Not built, tested or run; no specs were added; the `UndoChanges` proxy is not generated, and the simulation in `UndoChanges`, the toast pairing and the screens are unverified. See [ADR 0189](decisions/0189-bulk-edit-and-group-undo.md).

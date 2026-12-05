@@ -243,3 +243,13 @@ The optional `wantedItems` workspace snapshot section restores `WantedItemSet` e
 | `RecentChangeRow` | Query only | `RecentChangesInWorkspace(workspaceId)` returns the entries of the last 7 days, newest first, each with `UndoAvailability`. |
 
 `GoalTree` folds `AccountGoalsRestored` by adding the goals back and replacing each listed dependent's dependency list, and `AccountGoalEditUndone` by writing the earlier target, owners and edit time. No event is deleted or rewritten by an undo, and observation events are never folded into `RecentChanges`. Not in export or import.
+
+## Bulk edit and group undo (B-374, ADR 0189)
+
+No new event. A bulk edit issues the existing single-row commands (`EditAccountGoal`, `MarkAccountGoalCompletion`, `ArchiveAccountGoal`, `SetWantedItem`, `RemoveWantedItem`, `SaveRestockProfile`, `CompleteReminder`, `SnoozeReminder`) once per changed row. Deleting saved views in bulk is one write to browser storage.
+
+| Command | Appends |
+| --- | --- |
+| `UndoChanges(WorkspaceId, long[] ChangeIds)` | For each change, newest first: the same compensating event as `UndoChange`, then `ChangeUndone`. All in one append on the workspace stream. 1 to 25 distinct IDs. Reads `RecentChanges`, `GoalTree`, `WantedList`, `GoldGoalBook` and `CollectionGoalBook` by key. Each change is decided with the `UndoChange` rules against the state the earlier compensations in the group would leave, folded with the `RecentChanges`, `GoalTree` and `WantedList` reducers. If any change is refused, missing, or would be pushed out of the 50-entry list before its turn, nothing is appended. |
+
+No read model is added or changed. Not in export or import.

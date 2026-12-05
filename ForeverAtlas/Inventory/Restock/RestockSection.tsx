@@ -5,7 +5,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useRevealLinkedRow } from '../../Design/useRevealLinkedRow';
 import { useMemo, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Box, Button, Chip, Link, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Alert, Box, Button, Checkbox, Chip, Link, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { Link as RouterLink } from 'react-router-dom';
 import { TargetsDownload } from '../../Addon/Targets/TargetsDownload';
@@ -16,6 +16,8 @@ import type { CharacterNames } from '../../Farming/useCharacterNames';
 import { ShoppingListExport } from '../../Workshop/Production/Plan/ShoppingListExport';
 import type { ShoppingExportLine } from '../../Workshop/Production/Plan/ShoppingExportLine';
 import { ItemLabel, type ItemNames, itemName } from '../ItemCatalog/Listing/ItemLabel';
+import { type BulkSelection, useBulkSelection } from '../../Design/BulkEdit/bulkEdit';
+import { RestockBulkEdit, restockRowKey } from './RestockBulkEdit';
 import { RestockProfileEditor, type RestockItemOption } from './Profile/RestockProfileEditor';
 import { RestockInWorkspace, RestockOverview } from './Shortfall/Shortfall';
 import { inventoryText } from '../inventoryText';
@@ -46,7 +48,7 @@ const SectionState = ({ label, section }: { label: string; section: RestockSecti
 };
 
 const StateChip = ({ line }: { line: RestockLine }) => {
-    const { restock: text, common } = useTranslation(inventoryText);
+    const { restock: text, restockBulk: bulk, common } = useTranslation(inventoryText);
     const format = useMessageFormat();
     const quantity = useQuantity();
     return line.state === 'met' ? <Chip size='small' color='success' label={text.atTarget} />
@@ -83,11 +85,11 @@ const StockLifetime = ({ days, observed = false }: {
     return <Typography variant='body2' color='text.secondary'>{label}</Typography>;
 };
 
-const ShortfallTable = ({ character, names }: { character: RestockCharacter; names: ItemNames }) => {
+const ShortfallTable = ({ character, names, selection }: { character: RestockCharacter; names: ItemNames; selection: BulkSelection }) => {
     const [params] = useSearchParams();
     const itemId = params.get('character') === character.characterId.toString() ? params.get('itemId') : null;
     const reveal = useRevealLinkedRow();
-    const { restock: text, common } = useTranslation(inventoryText);
+    const { restock: text, restockBulk: bulk, common } = useTranslation(inventoryText);
     const format = useMessageFormat();
     const quantity = useQuantity();
     return (
@@ -95,6 +97,7 @@ const ShortfallTable = ({ character, names }: { character: RestockCharacter; nam
         <Table size='small' aria-label={format.fill(text.aria, { name: character.characterName })} sx={scrollTableSx}>
             <TableHead>
                 <TableRow>
+                    <TableCell padding='checkbox' aria-label={bulk.selectColumn} />
                     {text.headings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}
                 </TableRow>
             </TableHead>
@@ -102,6 +105,12 @@ const ShortfallTable = ({ character, names }: { character: RestockCharacter; nam
                 {character.lines.map(line => {
                     const linked = String(line.itemId) === itemId;
                     return <TableRow key={line.itemId} selected={linked} tabIndex={linked ? -1 : undefined} ref={linked ? reveal : undefined}>
+                        {/* The tick selects the player's saved target; the observed quantities on the row are never edited. */}
+                        <TableCell padding='checkbox'>
+                            <Checkbox size='small' checked={selection.has(restockRowKey(character.characterId, line.itemId))}
+                                onChange={() => selection.toggle(restockRowKey(character.characterId, line.itemId))}
+                                slotProps={{ input: { 'aria-label': format.fill(bulk.select, { item: itemName(line.itemId, names, line.itemName), name: character.characterName }) } }} />
+                        </TableCell>
                         <TableCell component='th' scope='row'><ItemLabel itemId={line.itemId} names={names} fallback={line.itemName} /></TableCell>
                         <TableCell>{line.itemId}</TableCell>
                         <TableCell>
@@ -125,7 +134,7 @@ const ShortfallTable = ({ character, names }: { character: RestockCharacter; nam
     );
 };
 
-const CharacterShortfall = ({ character, names }: { character: RestockCharacter; names: ItemNames }) => {
+const CharacterShortfall = ({ character, names, selection }: { character: RestockCharacter; names: ItemNames; selection: BulkSelection }) => {
     const { restock: text, tabs } = useTranslation(inventoryText);
     const format = useMessageFormat();
     return (
@@ -145,7 +154,7 @@ const CharacterShortfall = ({ character, names }: { character: RestockCharacter;
                 {format.fill(text.belowTarget, { raid: character.nextRaidName ?? text.nextRaid, time: format.dateTime(character.nextRaidAt) })}
             </Alert>
         )}
-        <ShortfallTable character={character} names={names} />
+        <ShortfallTable character={character} names={names} selection={selection} />
     </Panel>
     );
 };
@@ -182,6 +191,7 @@ export const RestockSection = ({ workspaceId, names, observedItems, characters, 
     const format = useMessageFormat();
     const [result] = RestockInWorkspace.use({ workspaceId });
     const [showShopping, setShowShopping] = useState(false);
+    const selection = useBulkSelection();
     const all = useMemo(() => result.data[0]?.characters ?? [], [result.data]);
     const shown = useMemo(() => all.filter(character => !characterId || character.characterId.toString() === characterId), [all, characterId]);
     const lines = useMemo(() => shoppingLines(shown, names), [shown, names]);
@@ -201,9 +211,10 @@ export const RestockSection = ({ workspaceId, names, observedItems, characters, 
             <Typography variant='body2' color='text.secondary'>{text.consumptionHint}</Typography>
             <RestockProfileEditor workspaceId={workspaceId} characters={characters} profiles={all} options={options} names={names} initialCharacterId={characterId} />
             <TargetsDownload workspaceId={workspaceId} initialCharacterId={characterId} />
+            <RestockBulkEdit workspaceId={workspaceId} profiles={all} names={names} characters={characters} selection={selection} />
             {shown.length === 0
                 ? <Typography color='text.secondary'>{all.length === 0 ? text.noneYet : text.noneForCharacter}</Typography>
-                : shown.map(character => <CharacterShortfall key={character.characterId.toString()} character={character} names={names} />)}
+                : shown.map(character => <CharacterShortfall key={character.characterId.toString()} character={character} names={names} selection={selection} />)}
             {shown.length > 0 && (
                 <Panel title={text.shoppingTitle} aside={<Button size='small' variant='outlined' disabled={lines.length === 0} onClick={() => setShowShopping(value => !value)}>{showShopping ? text.hideShopping : text.addShopping}</Button>}>
                     <Typography variant='body2' color='text.secondary'>

@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Alert, Box, Button, Chip, Link, Paper, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { Alert, Box, Button, Checkbox, Chip, Link, Paper, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { CharactersInWorkspace } from '../Characters/Roster/Directory/Directory';
 import { forActiveGoalOwners, treeGoalProgress, workspaceGoalOverview } from '../Goals/goalProgress';
@@ -25,6 +25,8 @@ import { LockoutMatrixPanel } from './Lockouts/Matrix/LockoutMatrixPanel';
 import { WorldBuffsSection } from './WorldBuffs/WorldBuffsSection';
 import { SetTimerForm } from './Timers/Setting/SetTimerForm';
 import { CreateReminderForm } from './Reminders/Creating/CreateReminderForm';
+import { ReminderBulkEdit } from './Reminders/ReminderBulkEdit';
+import { BulkSelection, useBulkSelection } from '../Design/BulkEdit/bulkEdit';
 import { RegionalResets } from './Resets/Upcoming/RegionalResets';
 import { AgendaItem, AgendaState, formatUntil, groupByCharacter, groupByTime, reminderDueAt } from './agendaItems';
 import { agendaText, AgendaText } from './agendaText';
@@ -117,7 +119,7 @@ const ReminderActions = ({ reminder, runner }: { reminder: Reminder; runner: Com
     );
 };
 
-const AgendaRow = ({ item, now, owner, workspaceId }: { item: AgendaItem; now: Date; owner?: string; workspaceId: string }) => {
+const AgendaRow = ({ item, now, owner, workspaceId, selection }: { item: AgendaItem; now: Date; owner?: string; workspaceId: string; selection: BulkSelection }) => {
     const [remove] = RemoveCharacterTimer.use();
     const runner = useCommandRunner();
     const text = useTranslation(agendaText);
@@ -125,6 +127,12 @@ const AgendaRow = ({ item, now, owner, workspaceId }: { item: AgendaItem; now: D
 
     return (
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', py: 0.75, borderTop: 1, borderColor: 'divider' }}>
+            {/* Only reminders are the player's own rows here; timers, mail and goals are observed or edited elsewhere. */}
+            {item.reminder && (
+                <Checkbox size='small' sx={{ p: 0.25 }} disabled={runner.busy} checked={selection.has(item.reminder.id.toString())}
+                    onChange={() => selection.toggle(item.reminder!.id.toString())}
+                    slotProps={{ input: { 'aria-label': fillTemplate(text.bulk.select, { name: item.title }) } }} />
+            )}
             <Chip size='small' variant='outlined' color={stateColors[item.state]} label={item.stateLabel ?? text.states[item.state]} sx={{ minWidth: { xs: 0, sm: 110 } }} />
             <Box sx={{ flexGrow: 1, minWidth: { xs: 0, sm: 220 }, flexBasis: { xs: '100%', sm: 'auto' }, overflowWrap: 'anywhere' }}>
                 <Typography>{owner ? `${owner} · ` : ''}{item.title}</Typography>
@@ -161,10 +169,12 @@ const Agenda = ({ workspaceId }: { workspaceId: string }) => {
         ...toAccountGoalAgendaItems(forActiveGoalOwners(tree?.goals.map(treeGoalProgress) ?? [], activeIds), now, text, goalStates),
     ], [agendaItems, tree, activeIds, now, text, goalStates]);
     const [grouping, setGrouping] = useState<'time' | 'character'>('time');
+    const selection = useBulkSelection();
 
     const filter = useCharacterFilter(characters);
     const { characterId } = filter;
     const items = characterId ? allItems.filter(item => item.characterId === characterId || item.ownerIds?.includes(characterId)) : allItems;
+    const shownReminders = items.flatMap(item => item.reminder ? [item.reminder] : []);
     const groups = grouping === 'time' ? groupByTime(items, now, text) : groupByCharacter(items, id => characters.nameOf(id));
     const regions = useMemo(() => [...new Set(directory.data.map(character => character.region.toString()))], [directory.data]);
 
@@ -183,6 +193,7 @@ const Agenda = ({ workspaceId }: { workspaceId: string }) => {
                     </ToggleButtonGroup>
                 </Box>
                 <CharacterFilterSelect characters={characters} filter={filter} />
+                <ReminderBulkEdit reminders={shownReminders} selection={selection} characters={characters} />
                 {!trees.isAuthorized && <Alert severity='warning'>{page.accountGoalsUnauthorized}</Alert>}
                 {trees.isAuthorized && !trees.isSuccess && !trees.isPerforming && <Alert severity='error'>{page.accountGoalsFailed}</Alert>}
                 {!equipment.isAuthorized && <Alert severity='warning'>{page.equipmentUnauthorized}</Alert>}
@@ -200,7 +211,7 @@ const Agenda = ({ workspaceId }: { workspaceId: string }) => {
                         <Box key={group.key} component='section' aria-label={group.title} sx={{ mt: 1 }}>
                             <Typography variant='subtitle2' component='h3' color='text.secondary'>{group.title}</Typography>
                             {group.items.map(item => <AgendaRow
-                                key={item.key} item={item} now={now} workspaceId={workspaceId}
+                                key={item.key} item={item} now={now} workspaceId={workspaceId} selection={selection}
                                 owner={grouping === 'time' ? agendaOwner(item, characters) : undefined} />)}
                         </Box>
                     ))}

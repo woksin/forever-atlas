@@ -18,6 +18,8 @@ import { GoalMeasure } from './GoalMeasure';
 import { ArchiveAccountGoal } from './Archiving/Archiving';
 import { MarkAccountGoalCompletion } from './Completing/Completing';
 import { GoalTreeInWorkspace } from './Overview/Overview';
+import { useBulkSelection } from '../../Design/BulkEdit/bulkEdit';
+import { GoalBulkEdit } from './GoalBulkEdit';
 import { GoalForm, GoalFormMode } from './GoalForm';
 import { GoalNode, GoalNodeActions } from './GoalNode';
 import { goalIdsForItemName, GoalView } from './goalTreeModel';
@@ -39,6 +41,7 @@ const GoalTree = ({ workspaceId }: { workspaceId: string }) => {
     const [archive] = ArchiveAccountGoal.use();
     const runner = useCommandRunner();
     const undoToast = useUndoToast(id);
+    const selection = useBulkSelection();
     const [mode, setMode] = useState<GoalFormMode>({ kind: 'define' });
     // Bumped after each save so a finished form starts empty again.
     const [formRound, setFormRound] = useState(0);
@@ -58,6 +61,7 @@ const GoalTree = ({ workspaceId }: { workspaceId: string }) => {
     };
     const actions: GoalNodeActions = {
         busy: runner.busy,
+        selection,
         onAddSubGoal: goal => open({ kind: 'define', parent: goal }),
         onRename: goal => open({ kind: 'rename', goal }),
         onEdit: goal => open({ kind: 'details', goal }),
@@ -83,6 +87,8 @@ const GoalTree = ({ workspaceId }: { workspaceId: string }) => {
 
     return (
         <Stack spacing={2}>
+            <GoalBulkEdit workspaceId={id} goals={goals} selection={selection} characters={characters}
+                onApplied={() => setMode({ kind: 'define' })} />
             <QueryState {...result} isEmpty={goals.length === 0} emptyMessage={text.empty}>
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
                     {overview?.containsDemoData && <Chip size='small' color='warning' label={text.demoData} />}

@@ -1,0 +1,110 @@
+using Cratis.Arc.Chronicle.Commands;
+using Cratis.Arc.Commands;
+using Cratis.Arc.Validation;
+using Cratis.Monads;
+using ForeverAtlas.Collections.Goals.Progress;
+using ForeverAtlas.Goals.Gold.Progress;
+using ForeverAtlas.Goals.Tree;
+using ForeverAtlas.Goals.Tree.Archiving;
+using ForeverAtlas.Goals.Tree.Completing;
+using ForeverAtlas.Goals.Tree.Editing;
+using ForeverAtlas.Goals.Tree.Linking;
+using ForeverAtlas.Goals.Tree.Renaming;
+using ForeverAtlas.Goals.Tree.Restoring;
+using ForeverAtlas.Market.Watchlist.ListingWantedItems;
+using ForeverAtlas.Market.Watchlist.RemovingWantedItem;
+using ForeverAtlas.Market.Watchlist.SettingWantedItem;
+using ForeverAtlas.Workspaces.Changes.Listing;
+using ForeverAtlas.Workspaces.Changes.Undoing;
+
+namespace ForeverAtlas.Workspaces.Changes.UndoingGroup;
+
+/// <summary>
+/// Undoes several recent changes as one step (ADR 0189), which is how a bulk edit gets its single Undo. The changes
+/// are undone newest first. Each one is decided with the same rules as <see cref="UndoChange"/>, against the state
+/// the compensations before it would leave. If any of them is refused, nothing is appended. There is no new event:
+/// the command appends the same compensating event and <see cref="ChangeUndone"/> per change, in one append.
+/// </summary>
+[Command]
+public record UndoChanges(WorkspaceId WorkspaceId, long[] ChangeIds) : ICanProvideEventSourceId
+{
+    /// <summary>
+    /// Each undo adds one entry to the recent changes and can push the oldest one out. With at most half the list in a
+    /// group, the newest changes can always be undone together before any of them is pushed out.
+    /// </summary>
+    public const int MaximumChanges = RecentChanges.MaximumEntries / 2;
+
+    public EventSourceId GetEventSourceId() => WorkspaceId is null ? EventSourceId.Unspecified : WorkspaceId;
+
+    public async Task<Result<IEnumerable<EventForEventSourceId>, ValidationResult>> Handle(
+        RecentChanges? changes, GoalTree? tree, WantedList? wanted, GoldGoalBook? goldGoals, CollectionGoalBook? collections,
+        IDecisionReads reads, TimeProvider clock)
+    {
+        if (tree is { IsDeleted: true }) return Refuse("Choose an active workspace.", nameof(WorkspaceId));
+        if (changes is null) return Refuse("Those changes are no longer in the recent changes list.");
+
+        long[] ids = [.. ChangeIds.Distinct().OrderByDescending(id => id)];
+        if (ids.Length == 0) return Refuse("Choose at least one recent change.");
+        if (ids.Any(id => changes.Find(id) is null)) return Refuse("One of those changes is no longer in the recent changes list. Nothing was undone.");
+
+        var now = clock.GetUtcNow();
+        var state = new Simulated(changes, tree ?? new GoalTree(WorkspaceId, [], false), wanted);
+        var sequence = (ulong)changes.Entries.Max(entry => entry.Id);
+        var events = new List<EventForEventSourceId>();
+        foreach (var id in ids)
+        {
+            // Each undo adds an entry, which can push the oldest one out. A change that would be gone before its turn is not guessed at.
+            if (state.Changes.Find(id) is not { } change)
+                return Refuse("Nothing was undone. These changes are too old to undo together; undo them one by one under Recent changes.");
+
+            var (compensation, problem) = await UndoChange.Decide(
+                WorkspaceId, state.Changes, change, state.Tree, state.Wanted, goldGoals, collections, reads, now);
+            if (compensation is null) return Refuse($"Nothing was undone. {problem}");
+
+            var undone = new ChangeUndone(change.Id);
+            state = state.After(compensation, Context(++sequence, now)).After(undone, Context(++sequence, now));
+            events.Add(new(WorkspaceId, compensation));
+            events.Add(new(WorkspaceId, undone));
+        }
+
+        return Result<IEnumerable<EventForEventSourceId>, ValidationResult>.Success(events);
+    }
+
+    // Only the order of the sequence numbers matters here; the real ones are assigned when the events are appended.
+    EventContext Context(ulong sequence, DateTimeOffset now) =>
+        EventContext.EmptyWithEventSourceId(WorkspaceId) with { SequenceNumber = sequence, Occurred = now };
+
+    static ValidationResult Refuse(string message, string member = nameof(ChangeIds)) => ValidationResult.Error(message, [member]);
+
+    /// <summary>
+    /// The decision state as it will be once the events decided so far are appended. It is folded with the read
+    /// models' own reducers, so the simulation cannot drift from what the append produces.
+    /// </summary>
+    record Simulated(RecentChanges Changes, GoalTree Tree, WantedList? Wanted)
+    {
+        internal Simulated After(object appended, EventContext context) => appended switch
+        {
+            AccountGoalArchived archived => this with { Changes = RecentChanges.Reduce(archived, Changes, context), Tree = GoalTree.Reduce(archived, Tree, context) },
+            AccountGoalRenamed renamed => this with { Changes = RecentChanges.Reduce(renamed, Changes, context), Tree = GoalTree.Reduce(renamed, Tree, context) },
+            AccountGoalEditUndone edit => this with { Changes = RecentChanges.Reduce(edit, Changes, context), Tree = GoalTree.Reduce(edit, Tree, context) },
+            AccountGoalLinked linked => this with { Changes = RecentChanges.Reduce(linked, Changes, context), Tree = GoalTree.Reduce(linked, Tree, context) },
+            AccountGoalCompletionMarked marked => this with { Changes = RecentChanges.Reduce(marked, Changes, context), Tree = GoalTree.Reduce(marked, Tree, context) },
+            AccountGoalsRestored restored => this with { Changes = RecentChanges.Reduce(restored, Changes, context), Tree = GoalTree.Reduce(restored, Tree, context) },
+            WantedItemSet set => this with { Changes = RecentChanges.Reduce(set, Changes, context), Wanted = WantedList.Reduce(set, Wanted, context) },
+            WantedItemRemoved removed => this with { Changes = RecentChanges.Reduce(removed, Changes, context), Wanted = WantedList.Reduce(removed, Wanted) },
+            ChangeUndone undone => this with { Changes = RecentChanges.Reduce(undone, Changes, context) },
+            _ => throw new InvalidOperationException($"No simulation for {appended.GetType().Name}.")
+        };
+    }
+}
+
+public class UndoChangesValidator : CommandValidator<UndoChanges>
+{
+    public UndoChangesValidator()
+    {
+        RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
+        RuleFor(command => command.ChangeIds)
+            .Must(ids => ids is { Length: > 0 and <= UndoChanges.MaximumChanges } && ids.All(id => id >= 0) && ids.Distinct().Count() == ids.Length)
+            .WithMessage($"Choose between 1 and {UndoChanges.MaximumChanges} recent changes, each once.");
+    }
+}
