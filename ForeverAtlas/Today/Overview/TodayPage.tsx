@@ -18,7 +18,7 @@ import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { todayText } from '../todayText';
 
 const MetricCard = ({ label, value, subtitle }: { label: string; value: ReactNode; subtitle: string }) => (
-    <Paper variant='outlined' sx={{ p: 2, flex: '1 1 220px' }}>
+    <Paper variant='outlined' sx={{ p: { xs: 1.5, sm: 2 }, flex: '1 1 220px', minWidth: 0 }}>
         <Typography variant='overline' color='text.secondary'>{label}</Typography>
         <Typography variant='h4' component='div' sx={{ my: 0.5 }}>{value}</Typography>
         <Typography variant='body2' color='text.secondary'>{subtitle}</Typography>
@@ -30,7 +30,7 @@ const EmptyState = () => {
     return (
         <Paper variant='outlined' sx={{ p: 3 }}>
             <Typography sx={{ mb: 2 }}>{page.emptyMessage}</Typography>
-            <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
+            <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', '& > *': { flex: { xs: '1 1 100%', sm: '0 0 auto' } } }}>
                 <Button variant='contained' component={RouterLink} to='/welcome?source=demo'>{page.loadDemo}</Button>
                 <Button variant='outlined' component={RouterLink} to='/welcome'>{page.importExport}</Button>
             </Box>
@@ -52,7 +52,7 @@ export const TodayPage = () => {
                 <QueryState isPerforming={summary.isPerforming} hasData={summary.hasData} isAuthorized={summary.isAuthorized} isSuccess={summary.isSuccess} isEmpty={!data || data.characterCount === 0} emptyMessage={<EmptyState />}>
                     {data && (
                         <>
-                            <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+                            <Box sx={{ display: 'flex', gap: { xs: 1.5, sm: 2 }, flexWrap: 'wrap' }}>
                                 <MetricCard
                                     label={overview.liquidGold}
                                     value={data.observedLiquidCopper == null ? overview.unknown : formatCopper(data.observedLiquidCopper, format.locale)}

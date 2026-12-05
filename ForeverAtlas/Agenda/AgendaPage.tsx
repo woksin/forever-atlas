@@ -74,8 +74,8 @@ const AgendaRow = ({ item, now, owner }: { item: AgendaItem; now: Date; owner?: 
 
     return (
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', py: 0.75, borderTop: 1, borderColor: 'divider' }}>
-            <Chip size='small' variant='outlined' color={stateColors[item.state]} label={text.states[item.state]} sx={{ minWidth: 110 }} />
-            <Box sx={{ flexGrow: 1, minWidth: 220 }}>
+            <Chip size='small' variant='outlined' color={stateColors[item.state]} label={text.states[item.state]} sx={{ minWidth: { xs: 0, sm: 110 } }} />
+            <Box sx={{ flexGrow: 1, minWidth: { xs: 0, sm: 220 }, flexBasis: { xs: '100%', sm: 'auto' }, overflowWrap: 'anywhere' }}>
                 <Typography>{owner ? `${owner} · ` : ''}{item.title}</Typography>
                 <Typography variant='caption' color='text.secondary' component='div'>
                     {agendaDetail(item, now, text, locale)}
@@ -115,7 +115,7 @@ const Agenda = ({ workspaceId }: { workspaceId: string }) => {
                 {page.timersNote}
             </Alert>
             <Link component={RouterLink} to='/agenda/week' sx={{ alignSelf: 'flex-start' }}>{page.weekLink}</Link>
-            <Paper variant='outlined' component='section' aria-labelledby='agenda-list-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Paper variant='outlined' component='section' aria-labelledby='agenda-list-title' sx={{ p: { xs: 1.5, sm: 2 }, display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'center' }}>
                     <Typography id='agenda-list-title' variant='h2' component='h2' sx={{ flexGrow: 1 }}>{page.listTitle}</Typography>
                     <ToggleButtonGroup size='small' exclusive value={grouping} onChange={(_, value) => value && setGrouping(value)} aria-label={page.groupBy}>
@@ -141,7 +141,7 @@ const Agenda = ({ workspaceId }: { workspaceId: string }) => {
                     ))}
                 </QueryState>
             </Paper>
-            <Paper variant='outlined' component='section' aria-labelledby='agenda-add-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Paper variant='outlined' component='section' aria-labelledby='agenda-add-title' sx={{ p: { xs: 1.5, sm: 2 }, display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <Typography id='agenda-add-title' variant='h2' component='h2'>{page.addTitle}</Typography>
                 {characters.options.length === 0
                     ? <Typography color='text.secondary'>{page.noCharacters}</Typography>
