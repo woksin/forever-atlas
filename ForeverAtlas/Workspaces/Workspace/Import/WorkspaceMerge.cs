@@ -872,6 +872,8 @@ internal sealed class WorkspaceMerge
             var first = Lands(decision.First);
             if (first.Routed || (decision.Second is { } second && Lands(second).Routed)) return false;
             if (decision.Kind == Archived && first.LiveId is { } marked && _archivedHere.Contains(marked)) return false;
+            // The workspace links neither from nor to a character it archived.
+            if (decision.Kind == Link && (IsArchivedHere(first) || IsArchivedHere(Lands(decision.Second!.Value)))) return false;
             // One step resolves every identity: an entry other entries are linked to is not itself linked away.
             return decision.Kind != Link || first.LiveId is not { } alias || !keptByOthers.Contains(alias);
         }
@@ -901,6 +903,8 @@ internal sealed class WorkspaceMerge
         Action<Draft, WorkspaceMergeChoice> Write);
 
     sealed record Landing(string Name, bool Routed, Guid? LiveId);
+
+    bool IsArchivedHere(Landing landing) => landing.LiveId is { } landed && _archivedHere.Contains(landed);
 
     sealed record Decision(string Kind, Guid First, Guid? Second, object Row);
 
