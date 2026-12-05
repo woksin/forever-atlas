@@ -38,6 +38,7 @@ import { tourText } from '../Tour/tourText';
 import { BackupInstructions } from './Backups/BackupInstructions';
 import { RecentChangesPanel } from '../Workspaces/Changes/Listing/RecentChangesPanel';
 import { changesText } from '../Workspaces/Changes/changesText';
+import { syncedFolderText } from './Storage/SyncedFolder/syncedFolderText';
 import { storageText } from './Storage/Overview/storageText';
 
 const Section = ({ title, id, children }: { title: string; id?: string; children: ReactNode }) => {
@@ -57,6 +58,7 @@ export const SettingsPage = () => {
     const { page } = useTranslation(settingsText);
     const { settings: tour } = useTranslation(tourText);
     const storage = useTranslation(storageText);
+    const { routine: multiComputer } = useTranslation(syncedFolderText);
     const { title: dataQualityTitle } = useTranslation(dataQualityText);
     const { title: recentChangesTitle } = useTranslation(changesText);
     const workspaceId = selected?.id.toString();
@@ -121,8 +123,9 @@ export const SettingsPage = () => {
             <Section title={recentChangesTitle} id='recent-changes'>
                 <RecentChangesPanel workspaceId={selected?.id} />
             </Section>
-            <Section title={page.workspaceData}>
+            <Section title={page.workspaceData} id='workspace-data'>
                 <Typography color='text.secondary'>{page.workspaceDataIntro}</Typography>
+                <Typography color='text.secondary'>{multiComputer}</Typography>
                 {selected && <>
                     <Box><WorkspaceExportDownload workspaceId={selected.id}>{page.downloadJson}</WorkspaceExportDownload></Box>
                     <WorkspaceDeletion key={workspaceId} id={selected.id} name={selected.name} />

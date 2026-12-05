@@ -2,6 +2,7 @@ using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
 using ForeverAtlas.Agenda.EventPrep.Listing;
+using ForeverAtlas.Agenda.GuildPoints.Listing;
 using ForeverAtlas.Agenda.SoftReserves.Listing;
 using ForeverAtlas.Agenda.Pvp.NoteSetting;
 using ForeverAtlas.Characters.Identity;
@@ -41,11 +42,11 @@ public record PreviewWorkspaceMerge(
         WantedList? wanted, CharacterIdentityLedger? identities, RestockTemplateBook? restockTemplates, PlaceNoteBook? places,
         PvpBonusWeekNote? bonusWeekNote, GearTargetList? gearTargets, PrepWindowBook? prepWindows, FarmSessionBackupIndex? farmSessions, SoftReserveBook? softReserves,
         ForeverAtlasDbContext db, IReadModels rm, TimeProvider clock,
-        IOptions<JsonOptions> json, MarketProviderRegistry providers, CancellationToken cancellationToken)
+        IOptions<JsonOptions> json, MarketProviderRegistry providers, CancellationToken cancellationToken, GuildPointsBook? guildPoints = null)
     {
         var (merge, refusal) = await WorkspaceMerge.ReadAsync(
             WorkspaceId, Content, new(contents, ledger, tree, goldGoals, collectionGoals, delivery, planning, accessibility, deadlineLead, wanted, identities, restockTemplates, places, BonusWeekNote: bonusWeekNote,
-                GearTargets: gearTargets, PrepWindows: prepWindows, FarmSessions: farmSessions, SoftReserves: softReserves),
+                GearTargets: gearTargets, PrepWindows: prepWindows, FarmSessions: farmSessions, SoftReserves: softReserves, GuildPoints: guildPoints),
             new WorkspaceExportReader(db, rm, clock), rm,
             json.Value.JsonSerializerOptions, providers, cancellationToken);
         if (merge is null) return ValidationResult.Error(refusal!, [nameof(Content)]);

@@ -100,6 +100,7 @@ public static class WorkspaceImportSections
     internal const string FarmSessionFacts = "farmSessionFacts";
 
     public const string SoftReserves = "softReserves";
+    public const string GuildPoints = "guildPoints";
 }
 
 public static class WorkspaceImportWarnings
@@ -137,6 +138,8 @@ public static class WorkspaceImportWarnings
     public const string WeekBlockCharacterNotFound = "weekBlockCharacterNotFound";
 
     public const string WantedItemOwnerUnavailable = "wantedItemOwnerUnavailable";
+
+    public const string GuildPointsCharacterUnavailable = "guildPointsCharacterUnavailable";
 
     public const string GearTargetCharacterUnavailable = "gearTargetCharacterUnavailable";
 
@@ -319,7 +322,7 @@ public sealed partial record WorkspaceImportPlan(
                 AddAccountGoals, AddReminders, AddSellPreferences, AddWatchlist, AddPriceSourcePreferences, AddPlanningPreferences,
                 AddLevelingPreferences, AddAccessibilityPreferences, AddGoalDeadlineLead, AddWeekBlocks, AddSectionSourcePreferences,
                 AddCharacterRoles, AddCharacterGoldReserves, AddProductionPlans, AddCurrencyHistory, AddGdkpCash, .. late, AddWantedItems, AddGearTargets, AddPlaceNotes, AddPvpBonusWeekNote,
-                AddCombatLogs, AddPrepWindows, AddFarmSessions, AddSoftReserves
+                AddCombatLogs, AddPrepWindows, AddFarmSessions, AddSoftReserves, AddGuildPoints
             ];
             return sections.Select(add => add() ?? TooManyEvents()).FirstOrDefault(refusal => refusal is not null);
         }

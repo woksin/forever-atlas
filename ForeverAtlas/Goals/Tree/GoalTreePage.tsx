@@ -7,6 +7,7 @@ import { useTranslation } from '@cratis/arc.react';
 import { Alert, Box, Chip, Stack, TextField, Typography } from '@mui/material';
 import { QueryState } from '../../Design/QueryState';
 import { designText } from '../../Design/designText';
+import { GuildPointsSummary } from '../../Agenda/GuildPoints/GuildPointsSummary';
 import { useCharacterNames } from '../../Farming/useCharacterNames';
 import { useCommandRunner } from '../../Farming/useCommandRunner';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
@@ -97,6 +98,7 @@ const GoalTree = ({ workspaceId }: { workspaceId: string }) => {
 
     return (
         <Stack spacing={2}>
+            <GuildPointsSummary workspaceId={id} characters={characters.options} />
             <GoalBulkEdit workspaceId={id} goals={goals} selection={selection} characters={characters}
                 onApplied={() => setMode({ kind: 'define' })} />
             <QueryState {...result} isEmpty={goals.length === 0} emptyMessage={text.empty}>

@@ -906,3 +906,6 @@ Storage shows free slots by bag family, including unknown family; restock separa
 ## Read-only workspace snapshot (B-453)
 
 Today can save a self-contained HTML copy of selected workspace sections (Today, Agenda, login route, saved shopping lists and raid prep). Exported evidence keeps its age or is labelled unknown; demo data is marked. Gold and ledger require a fresh opt-in for each file. See [ADR 0252](decisions/0252-read-only-html-snapshot.md). Build and offline browser behavior are unverified.
+## Simulator export, multi-computer workflow and guild points (B-442, B-399, B-421)
+
+Progression copies observed gear as WoWSims-style JSON or plain IDs; the gear-target overlay is optional and there are no new fixture observations. Startup warns for recognizable synced database folders and links to the export/merge workflow. Character detail stores player-entered guild points; Goals and Raid prep hide expired values. Guild history travels with workspace backups. See [ADR 0254](decisions/0254-sim-export-synced-folder-warning-guild-points.md) for limitations and outstanding verification.
