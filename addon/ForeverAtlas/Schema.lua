@@ -155,7 +155,7 @@ function ns.SetSection(name, section, category)
     if ns.ObserveItemInfo then ns.ObserveItemInfo(name, section, now) end
 end
 
--- Manual cleanup only. Retained data keeps its original observation time, and deletion is not a new observation.
+-- Cleanup keeps the original observation time; deletion is not a new observation.
 function ns.ShrinkStoredSection(key, name, replacement)
     local sections, storedSizes = ns.db.characters[key].sections, sizes[key]
     local oldBytes = storedSizes[name] or 0
@@ -168,6 +168,7 @@ end
 function ns.SealExport(manual)
     local now = ns.Now()
     if not now or not next(ns.db.characters) then return false end
+    if ns.PruneOutgoingMail then ns.PruneOutgoingMail() end
     if manual or dirty then
         ns.db.exportGeneration = ns.db.exportGeneration + 1
         ns.db.exportedAt = now

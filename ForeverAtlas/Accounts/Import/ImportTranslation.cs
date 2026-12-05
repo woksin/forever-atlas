@@ -24,26 +24,11 @@ public static class ImportTranslation
                 workspaceId, batchId, export.AccountAlias, character.SourceCharacterKey, character.Name,
                 character.Class, character.Race, character.Level, character.Faction, character.Region ?? export.Game.Region,
                 character.Ruleset ?? export.Game.Ruleset, character.ObservedAt, isDemo));
-            foreach (var fact in SectionsOf(batchId, export.Source.Id, character.Sections).Concat(WorldBuffsOf(workspaceId, batchId, export, character.Sections)))
+            foreach (var fact in SectionsOf(batchId, export.Source.Id, character.Sections)
+                .Concat(WorldBuffsOf(workspaceId, batchId, export, character.Sections))
+                .Concat(CharacterEvidenceOf(workspaceId, batchId, export, character.Sections)))
             {
                 yield return new(id, fact);
-            }
-
-            if (character.Sections.InstanceEntries is { } entries)
-            {
-                yield return new(id, new InstanceEntriesObserved(workspaceId, export.AccountAlias, batchId,
-                    export.Source.Id, entries.ObservedAt, entries.Entries));
-            }
-
-            if (character.Sections.PlayedTime is { } playedTime)
-            {
-                yield return new(id, new PlayedTimeObserved(workspaceId, export.AccountAlias, batchId,
-                    export.Source.Id, playedTime.ObservedAt, playedTime.Snapshots));
-            }
-
-            if (character.Sections.ClientBuild is { } clientBuild)
-            {
-                yield return new(id, new ClientBuildObserved(batchId, clientBuild));
             }
 
             foreach (var observation in RecipesOf(workspaceId, batchId, id, export.Source.Id, character.Sections.Recipes))
@@ -61,6 +46,20 @@ public static class ImportTranslation
         {
             yield return timers;
         }
+    }
+
+    static IEnumerable<object> CharacterEvidenceOf(WorkspaceId workspaceId, ImportBatchId batchId, AccountExport export, ExportedSections sections)
+    {
+        if (sections.InstanceEntries is { } entries)
+            yield return new InstanceEntriesObserved(workspaceId, export.AccountAlias, batchId,
+                export.Source.Id, entries.ObservedAt, entries.Entries);
+        if (sections.PlayedTime is { } playedTime)
+            yield return new PlayedTimeObserved(workspaceId, export.AccountAlias, batchId,
+                export.Source.Id, playedTime.ObservedAt, playedTime.Snapshots);
+        if (sections.OutgoingMail is { } outgoing)
+            yield return new OutgoingMailObserved(workspaceId, batchId, export.Source.Id, outgoing.ObservedAt, outgoing.Records);
+        if (sections.ClientBuild is { } clientBuild)
+            yield return new ClientBuildObserved(batchId, clientBuild);
     }
 
     static IEnumerable<object> WorldBuffsOf(WorkspaceId workspaceId, ImportBatchId batchId, AccountExport export, ExportedSections sections) =>

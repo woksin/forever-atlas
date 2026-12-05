@@ -27,7 +27,7 @@ The workspace export gains an optional `mailRoutingRules` list with the rules as
 
 Today shows an optional hint when a saved, unarchived production plan has transfer steps that are not ticked off and whose material is still observed on the other character. The steps and quantities are those of the plan's snapshot, and the hint states the snapshot age. A step is dropped when the holder's bags and bank are both observed and no longer show the item. The hint does not depend on routing rules.
 
-The original decision did not change the addon. After [ADR 0128](0128-observed-item-binding.md) added optional binding evidence, a [scoped mail cache](../integrations/addon-mail-v1.md) lets the player download one source character's plan and install it with the guarded Connector. The off-by-default mailbox panel displays ready, bound and binding-unknown rows, can highlight a live bag slot and offers a copyable recipient for ready rows. It does not fill the mailbox, attach items, set COD, or send. No outgoing mail is observed; that remains a follow-up pending reliable pre-send evidence and success correlation.
+The original decision did not change the addon. After [ADR 0128](0128-observed-item-binding.md) added optional binding evidence, a [scoped mail cache](../integrations/addon-mail-v1.md) lets the player download one source character's plan and install it with the guarded Connector. The off-by-default mailbox panel displays ready, bound and binding-unknown rows, can highlight a live bag slot and offers a copyable recipient for ready rows. It does not fill the mailbox, attach items, set COD, or send. Outgoing observation is a separate follow-up in [ADR 0132](0132-addon-outgoing-mail.md).
 
 ## Consequences
 

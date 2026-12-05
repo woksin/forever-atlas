@@ -45,7 +45,7 @@ local function mapCount(rows)
 end
 
 local sectionOrder = {
-    "bags", "bank", "equipment", "money", "currencies", "stats", "talents", "professions", "recipes", "mail",
+    "bags", "bank", "equipment", "money", "currencies", "stats", "talents", "professions", "recipes", "mail", "outgoingMail",
     "auctionMail", "auctions", "lockouts", "worldBuffs", "instanceEntries", "playedTime", "quests", "reputation",
     "foreverProgression", "mounts", "clientBuild",
 }
@@ -53,6 +53,7 @@ local countsBySection = {
     bags = fields("items"), bank = fields("items"), equipment = fields("slots", "emptySlots"),
     currencies = fields("currencies"), talents = nested("tabs", "talents"), professions = fields("skills"),
     recipes = nested("books", "recipes", "reagents"), mail = fields("items", "mails"), auctionMail = fields("records"),
+    outgoingMail = nested("records", "items"),
     auctions = fields("listings"), lockouts = fields("instances"), worldBuffs = fields("buffs"),
     instanceEntries = fields("entries"), playedTime = fields("snapshots"), quests = fields("active", "activeNames", "completed"),
     reputation = fields("factions", "standings"), foreverProgression = progressionCount, mounts = fields("ownedMountJournalIds"),
@@ -102,7 +103,8 @@ local function copy(section)
 end
 
 local logFields = { instanceEntries = { "entries", "enteredAtServer", "enteredAtUtc" },
-    playedTime = { "snapshots", "at" }, recipes = { "books", "observedAt" }, auctionMail = { "records", "firstSeenAt" } }
+    playedTime = { "snapshots", "at" }, recipes = { "books", "observedAt" }, auctionMail = { "records", "firstSeenAt" },
+    outgoingMail = { "records", "sentAt" } }
 
 local function pruneRows(name, section, cutoff, now)
     local fields = logFields[name]
@@ -154,7 +156,7 @@ local function removeSection(name, section, cutoff, now)
         replacement.snapshots = {} -- Keep the per-character high-water mark even after clearing all rows.
         return true, replacement
     end
-    if (name == "playedTime" or name == "instanceEntries" or name == "foreverProgression") and section.version ~= 1 then return false end
+    if (name == "playedTime" or name == "instanceEntries" or name == "foreverProgression" or name == "outgoingMail") and section.version ~= 1 then return false end
     if name == "recipes" and section.version ~= nil and section.version ~= 1 and section.version ~= 2 then return false end
     if logFields[name] then return pruneRows(name, section, cutoff, now) end
     if name == "quests" then return pruneQuests(section, cutoff) end
@@ -178,6 +180,13 @@ local function removeCharacterSections(name, cutoff, now)
     end
     return changed
 end
+
+function ns.PruneOutgoingMail()
+    local now = ns.Now()
+    if now and removeCharacterSections("outgoingMail", ns.OutgoingMailCutoff(now), now) then ns.Touch() end
+end
+
+ns.On("PLAYER_LOGIN", ns.PruneOutgoingMail)
 
 local function removeRoot(name, cutoff)
     if name == "items" then return ns.RemoveItemObservations(cutoff) end

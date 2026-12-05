@@ -35,7 +35,7 @@ ns.L = {
         sections = {
             identity = "Saved characters (identity)", bags = "Bags", bank = "Bank", equipment = "Equipment",
             money = "Money", currencies = "Currencies", stats = "Stats", talents = "Talents", professions = "Professions",
-            recipes = "Recipe books, recipes and reagents", mail = "Mailbox", auctionMail = "Auction invoices",
+            recipes = "Recipe books, recipes and reagents", mail = "Mailbox", outgoingMail = "Sent mail", auctionMail = "Auction invoices",
             auctions = "Owned auctions", lockouts = "Saved lockouts", worldBuffs = "World buffs",
             instanceEntries = "Instance entries", playedTime = "Played time", quests = "Quests", reputation = "Reputation",
             foreverProgression = "Forever progression", mounts = "Mounts", clientBuild = "Client probe", items = "Item catalog",
@@ -184,7 +184,7 @@ ns.L = {
 }
 ns.collectionOrder = {
     { "identity", "Character identity (required for collection)" },
-    { "bags", "Bags" }, { "bank", "Personal bank" }, { "mail", "Mailbox attachments and auction invoices" }, { "equipment", "Equipment" },
+    { "bags", "Bags" }, { "bank", "Personal bank" }, { "mail", "Mailbox attachments and auction invoices" }, { "outgoingMail", "Sent mail" }, { "equipment", "Equipment" },
     { "money", "Gold balance" }, { "currencies", "Currencies" }, { "professions", "Professions, recipes and cooldowns" },
     { "stats", "Character stats" }, { "talents", "Talent tabs, ranks and points" }, { "quests", "Quest log and completed quest IDs" },
     { "reputation", "Reputation" }, { "lockouts", "Instance lockouts" }, { "instanceEntries", "Instance entries" },

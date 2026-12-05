@@ -170,7 +170,8 @@ public static class ForeverAtlasSavedVariablesNormalizer
             fields.Section("recipes", RecipeBooks),
             fields.Section("foreverProgression", ForeverProgressionSavedVariables.Read),
             fields.Section("worldBuffs", WorldBuffsSection),
-            fields.Section("playedTime", PlayedTime));
+            fields.Section("playedTime", PlayedTime),
+            fields.Section("outgoingMail", OutgoingMailFields.Read));
         fields.WarnAboutUnknownFields();
         return sections;
     }

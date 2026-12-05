@@ -6,6 +6,7 @@ using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Inventory.MailRouting.Listing;
 using ForeverAtlas.Inventory.MailRouting.Planning;
+using ForeverAtlas.Inventory.OutgoingMail.Transit;
 using ForeverAtlas.Progression.Gear.GearSets;
 using ForeverAtlas.Today.Export.Recommendations;
 using ForeverAtlas.Workshop.Production.Listing;

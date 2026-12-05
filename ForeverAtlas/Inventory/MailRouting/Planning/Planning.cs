@@ -5,6 +5,7 @@ using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.MailRouting.Listing;
 using ForeverAtlas.Inventory.Reservations.Listing;
 using ForeverAtlas.Inventory.Restock.Listing;
+using ForeverAtlas.Inventory.OutgoingMail.Transit;
 using ForeverAtlas.Market.Selling.Advisor;
 using ForeverAtlas.Professions.Catalog;
 using ForeverAtlas.Progression.Gear.GearSets;
@@ -33,8 +34,9 @@ public record MailPlan(bool IsDemo, IEnumerable<MailPlanSource> Sources, IEnumer
                 rm.Observe<CharacterGearSets>(sets => sets.WorkspaceId == workspaceId),
                 rm.Observe<ItemReserve>(reserve => reserve.WorkspaceId == workspaceId),
                 rm.Observe<RestockProfile>(profile => profile.WorkspaceId == workspaceId),
-                (rules, characters, plans, gearSets, reserves, restock) => (IEnumerable<MailPlan>)
-                    [MailPlanRules.Compose(new([.. rules], [.. characters], [.. plans], [.. gearSets], [.. reserves], [.. restock]), clock.GetUtcNow())])
+                rm.Observe<CharacterOutgoingMail>(mail => mail.WorkspaceId == workspaceId),
+                (rules, characters, plans, gearSets, reserves, restock, outgoing) => (IEnumerable<MailPlan>)
+                    [MailPlanRules.Compose(new([.. rules], [.. characters], [.. plans], [.. gearSets], [.. reserves], [.. restock], [.. outgoing]), clock.GetUtcNow())])
             .AsLiveQuery();
 }
 
@@ -47,7 +49,8 @@ sealed record MailPlanInputs(
     SavedPlan[] Plans,
     CharacterGearSets[] GearSets,
     ItemReserve[] Reserves,
-    RestockProfile[] RestockProfiles)
+    RestockProfile[] RestockProfiles,
+    CharacterOutgoingMail[] Outgoing)
 {
     internal static async Task<MailPlanInputs> Load(WorkspaceId workspace, IReadModels models) => new(
         [.. await models.Current<MailRoutingRule>(rule => rule.WorkspaceId == workspace)],
@@ -55,7 +58,8 @@ sealed record MailPlanInputs(
         [.. await models.Current<SavedPlan>(plan => plan.WorkspaceId == workspace)],
         [.. await models.Current<CharacterGearSets>(sets => sets.WorkspaceId == workspace)],
         [.. await models.Current<ItemReserve>(reserve => reserve.WorkspaceId == workspace)],
-        [.. await models.Current<RestockProfile>(profile => profile.WorkspaceId == workspace)]);
+        [.. await models.Current<RestockProfile>(profile => profile.WorkspaceId == workspace)],
+        [.. await models.Current<CharacterOutgoingMail>(mail => mail.WorkspaceId == workspace)]);
 }
 
 /// <summary>
@@ -113,8 +117,9 @@ static class MailPlanRules
     internal static MailPlan Compose(MailPlanInputs inputs, DateTimeOffset now, CharacterId? sourceId = null)
     {
         var characters = inputs.Characters;
+        var outgoingById = inputs.Outgoing.ToDictionary(mail => mail.Id);
         var byId = characters.ToDictionary(character => character.Id);
-        var stock = characters.ToDictionary(character => character.Id, character => ObservedStock.Of(character, now));
+        var stock = characters.ToDictionary(character => character.Id, character => ObservedStock.Of(character, now, outgoingById.GetValueOrDefault(character.Id)));
         var problems = new List<MailRuleProblem>();
         var routes = Routes(inputs.Rules, stock, inputs.Plans, problems);
         var context = new Context(routes, byId,

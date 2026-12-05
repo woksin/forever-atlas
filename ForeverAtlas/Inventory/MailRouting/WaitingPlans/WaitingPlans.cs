@@ -1,6 +1,7 @@
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Inventory.OutgoingMail.Transit;
 using ForeverAtlas.Workshop.Production;
 using ForeverAtlas.Workshop.Production.Listing;
 using ForeverAtlas.Workspaces;
@@ -19,7 +20,8 @@ public record PlanWaitingOnAlts(PlanId PlanId, string PlanName, DateTimeOffset S
         Observable.CombineLatest(
                 rm.Observe<SavedPlan>(plan => plan.WorkspaceId == workspaceId),
                 rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId),
-                (plans, characters) => WaitingPlanRules.Compose([.. plans], [.. characters], clock.GetUtcNow()))
+                rm.Observe<CharacterOutgoingMail>(mail => mail.WorkspaceId == workspaceId),
+                (plans, characters, outgoing) => WaitingPlanRules.Compose([.. plans], [.. characters], clock.GetUtcNow(), outgoing))
             .AsLiveQuery();
 }
 
@@ -40,9 +42,12 @@ public record WaitingMaterial(
 
 static class WaitingPlanRules
 {
-    internal static IEnumerable<PlanWaitingOnAlts> Compose(SavedPlan[] plans, CharacterDetail[] characters, DateTimeOffset now)
+    internal static IEnumerable<PlanWaitingOnAlts> Compose(SavedPlan[] plans, CharacterDetail[] characters, DateTimeOffset now,
+        IEnumerable<CharacterOutgoingMail>? outgoing = null)
     {
-        var stock = characters.ToDictionary(character => character.Id, character => ObservedStock.Of(character, now));
+        var outgoingById = (outgoing ?? []).ToDictionary(mail => mail.Id);
+        var stock = characters.ToDictionary(character => character.Id,
+            character => ObservedStock.Of(character, now, outgoingById.GetValueOrDefault(character.Id)));
         return [.. plans.Where(plan => !plan.IsArchived)
             .OrderBy(plan => plan.Name, StringComparer.Ordinal).ThenBy(plan => plan.Id.Value)
             .Select(plan => new PlanWaitingOnAlts(plan.Id, plan.Name, plan.SnapshotAt, [.. Materials(plan, stock)]))

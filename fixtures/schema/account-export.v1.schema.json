@@ -203,6 +203,41 @@
     "sections": {
       "type": "object",
       "properties": {
+        "outgoingMail": {
+          "type": ["object", "null"],
+          "properties": {
+            "version": { "const": 1 },
+            "completeness": { "const": "partial" },
+            "observedAt": { "type": "string", "format": "date-time" },
+            "records": {
+              "type": "array", "maxItems": 64,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "recordId": { "type": "string", "minLength": 1, "maxLength": 128 },
+                  "recipientName": { "type": "string", "minLength": 1, "maxLength": 64 },
+                  "recipientRealm": { "type": ["string", "null"], "minLength": 1, "maxLength": 128 },
+                  "sentAt": { "type": "string", "format": "date-time" },
+                  "moneyCopper": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
+                  "codCopper": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
+                  "items": {
+                    "type": "array", "maxItems": 12,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "itemId": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+                        "quantity": { "type": "integer", "minimum": 1, "maximum": 2147483647 }
+                      },
+                      "required": ["itemId", "quantity"]
+                    }
+                  }
+                },
+                "required": ["recordId", "recipientName", "sentAt", "moneyCopper", "codCopper", "items"]
+              }
+            }
+          },
+          "required": ["version", "completeness", "observedAt", "records"]
+        },
         "instanceEntries": {
           "type": ["object", "null"],
           "properties": {
