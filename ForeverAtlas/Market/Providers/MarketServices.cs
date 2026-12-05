@@ -1,4 +1,5 @@
 using ForeverAtlas.Economy.Pricing;
+using ForeverAtlas.Market.Opportunities.Features;
 using ForeverAtlas.Market.Opportunities.Fixture;
 using ForeverAtlas.Market.Prices.Current;
 using ForeverAtlas.Market.Providers.Auctionator;
@@ -29,6 +30,10 @@ public static class MarketServices
         services.AddTransient<MarketProviderRegistry>();
         services.AddSingleton<Analytics.MarketAnalyticsStore>();
         services.AddSingleton<OpportunityFixtureSource>();
+        services.AddOptions<FeatureParameters>().Bind(configuration.GetSection("Market:Opportunities:Features"))
+            .Validate(parameters => parameters.IsValid);
+        services.AddSingleton<FeatureStore>();
+        services.AddTransient<IMarketFeatures, MarketFeatures>();
 
         services.TryAddTransient<IItemPriceLookup, ItemPriceLookup>();
         return services;
