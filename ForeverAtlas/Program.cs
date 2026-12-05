@@ -1,7 +1,9 @@
 using Cratis.Arc;
 using ForeverAtlas;
 using ForeverAtlas.Collections.Catalog.Coverage;
+using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Goals.Opportunities.Planning;
+using ForeverAtlas.Inventory.ItemCatalog.VendorFloor;
 using ForeverAtlas.Market.Prices.History;
 using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Forecasting;
@@ -15,6 +17,7 @@ builder.AddAdvisor();
 builder.Services.AddScoped<ForeverAtlas.Diagnostics.DiagnosticsSnapshot>();
 builder.Services.TryAddSingleton(TimeProvider.System);
 builder.Services.AddMarket(builder.Configuration);
+builder.Services.TryAddTransient<IVendorPriceLookup, ObservedVendorPriceLookup>();
 builder.Services.Configure<AddonOptions>(builder.Configuration.GetSection(AddonOptions.Section));
 builder.Services.AddTransient<MarketPriceHistorySource>();
 builder.Services.AddTransient<IPriceHistorySource, ForecastPriceHistorySource>();

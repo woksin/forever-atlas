@@ -8,14 +8,15 @@ import { FixtureNotice, Money, NoteList, Panel } from '../../../Design/Planning'
 import { QueryState } from '../../../Design/QueryState';
 import { useSelectedWorkspace } from '../../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { RecomputePlanPanel } from '../Recomputing/RecomputePlanPanel';
+import { OutputVendorFloor } from '../ValuingOutput/OutputVendorFloor';
 import { ShoppingListExport } from '../Plan/ShoppingListExport';
 import { SavedPlanInWorkspace, SavedPlan } from './Listing';
 import { PlanChecklist } from './PlanChecklist';
 import { SavedPlanActions } from './SavedPlanActions';
 import { planProgress } from './planProgress';
 
-const PlanDetail = ({ saved }: { saved: SavedPlan }) => {
-    const { plan, inputs, outputName, outputQuantity, catalogVersion } = saved.snapshot;
+const PlanDetail = ({ saved, workspaceId }: { saved: SavedPlan; workspaceId: Guid }) => {
+    const { plan, inputs, outputItemId, outputName, outputQuantity, catalogVersion } = saved.snapshot;
     const { total, checked, percent } = planProgress(saved);
     const transferChecks = plan.transfers.filter(line => !line.isSameFaction)
         .map(line => `${line.name}, ${line.fromName} to ${line.toName}: ${line.note}`);
@@ -33,6 +34,7 @@ const PlanDetail = ({ saved }: { saved: SavedPlan }) => {
                 <NoteList title='Transfers to verify in game' notes={transferChecks} severity='warning' />
                 {saved.isArchived ? <Alert severity='info'>Archived. The saved steps are read-only.</Alert> : <SavedPlanActions saved={saved} />}
             </Panel>
+            {outputItemId != null && outputQuantity != null && <OutputVendorFloor workspaceId={workspaceId} itemId={outputItemId} quantity={outputQuantity} />}
             <PlanChecklist key={String(saved.revision)} saved={saved} />
             {plan.shopping.length > 0 && <Panel title='Saved shopping list'><ShoppingListExport lines={plan.shopping} saved /></Panel>}
             {!saved.isArchived && <RecomputePlanPanel key={String(saved.revision)} saved={saved} />}
@@ -45,7 +47,7 @@ const SavedPlanView = ({ workspaceId, planId }: { workspaceId: Guid; planId: Gui
     const [result] = SavedPlanInWorkspace.use({ workspaceId, planId });
     const saved = result.data[0];
     return <QueryState {...result} isEmpty={result.hasData && !saved} emptyMessage='No saved plan with this ID in the selected workspace.'>
-        {saved && <PlanDetail saved={saved} />}
+        {saved && <PlanDetail saved={saved} workspaceId={workspaceId} />}
     </QueryState>;
 };
 

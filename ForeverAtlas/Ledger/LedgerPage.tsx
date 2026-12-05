@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { ReactNode } from 'react';
+import { Guid } from '@cratis/fundamentals';
 import { Alert, Box, Button, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { LedgerLine, StatementForWorkspace } from './Statement/Statement';
@@ -17,6 +18,8 @@ import { TransferButton } from './Reconciliation/Transfers/TransferButton';
 import { categoryLabels, originLabels, statusLabels } from './labels';
 import { QueryState } from '../Design/QueryState';
 import { useCharacterNames } from '../Farming/useCharacterNames';
+import { FarmVendorFloorsInWorkspace } from '../Farming/Pricing/VendorFloors/VendorFloors';
+import { LootVendorMinimumNote } from '../Farming/Pricing/VendorFloors/LootVendorMinimumNote';
 import { useCharacterFilter } from '../Characters/Filter/useCharacterFilter';
 import { CharacterFilterSelect } from '../Characters/Filter/CharacterFilterSelect';
 import { useCommandRunner } from '../Farming/useCommandRunner';
@@ -54,6 +57,14 @@ const SampleDataChip = ({ shown, totals = false }: { shown: boolean; totals?: bo
     ) : <Chip size='small' variant='outlined' label='Sample data' sx={{ ml: 1 }} />;
 };
 
+const VendorFloorFigure = ({ workspaceId }: { workspaceId: string }) => {
+    const [floors] = FarmVendorFloorsInWorkspace.use({ workspaceId: Guid.parse(workspaceId) });
+    const minimum = floors.data?.account;
+    return <QueryState {...floors}>
+        {minimum && <Figure label='Unsold farm loot · vendor floor (minimum)' value={formatOptionalCopper(minimum.totalCopper)} note={<LootVendorMinimumNote minimum={minimum} />} />}
+    </QueryState>;
+};
+
 const Ledger = ({ workspaceId }: { workspaceId: string }) => {
     const [result] = StatementForWorkspace.use({ workspaceId: workspaceId as never });
     const characters = useCharacterNames(workspaceId);
@@ -83,6 +94,7 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                                 label='Unsold farm loot (estimate)'
                                 value={formatOptionalCopper(statement.account.estimatedUnsoldLootCopper)}
                                 note={<>Not realized. Synthetic reference prices.{statement.unpricedLootLines > 0 ? ` ${statement.unpricedLootLines} loot lines have no price and are left out.` : ''}</>} />
+                            <VendorFloorFigure workspaceId={workspaceId} />
                         </Box>
 
                         <Paper variant='outlined' component='section' aria-labelledby='ledger-characters-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>

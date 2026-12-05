@@ -4,17 +4,20 @@
 import { useState } from 'react';
 import { Alert, Box, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
-import { CompareForWorkspace, CooldownChoice, DisposalComparison, RecipeComparison } from './Comparison/Compare/Compare';
+import { CompareWithVendorFloorsForWorkspace, CooldownChoice, DisposalComparison, RecipeComparison } from './Comparison/Compare/Compare';
 import { ProductionPlanner } from './Production/Plan/ProductionPlanner';
 import { SavedPlansPanel } from './Production/Listing/SavedPlansPanel';
 import { NoHoldingsYet } from './Demo/Load/NoHoldingsYet';
 import { useAccountRevision } from '../Inventory/Holdings/useAccountRevision';
+import { VendorFloorsInWorkspace } from '../Inventory/ItemCatalog/VendorFloor/VendorFloor';
+import { VendorFloorEvidence } from '../Economy/Pricing/VendorFloorEvidence';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { DemoChip, EstimateChip, FixtureNotice, KnowledgeChip, Money, NoteList, Panel, basisLabel, observedLabel } from '../Design/Planning';
 import { QueryState } from '../Design/QueryState';
 import { useRefreshOn } from '../Design/useRefreshOn';
 
 const marketKey = 'default';
+const saleBasisLabel = (basis: string) => basis === 'vendor' ? 'Vendor floor' : basisLabel(basis);
 
 const VerdictChip = ({ verdict }: { verdict: string }) => {
     switch (verdict) {
@@ -31,7 +34,7 @@ const RecipesTable = ({ recipes, selectedId, onSelect }: { recipes: RecipeCompar
         <Table size='small' aria-label='Craft or buy comparison'>
             <TableHead>
                 <TableRow>
-                    {['Recipe', 'Profession', 'Craft cost', 'Buy price', 'Buy source', 'Craft or buy', 'Margin at vendor', 'Margin at auction reference', 'Crafts from owned stock', 'Who can craft'].map(heading => <TableCell key={heading}>{heading}</TableCell>)}
+                    {['Recipe', 'Profession', 'Craft cost', 'Buy price', 'Buy source', 'Craft or buy', 'Margin at vendor floor', 'Margin at auction reference', 'Crafts from owned stock', 'Who can craft'].map(heading => <TableCell key={heading}>{heading}</TableCell>)}
                 </TableRow>
             </TableHead>
             <TableBody>
@@ -45,7 +48,7 @@ const RecipesTable = ({ recipes, selectedId, onSelect }: { recipes: RecipeCompar
                             <TableCell><Money copper={recipe.buyCopper} /></TableCell>
                             <TableCell>{basisLabel(recipe.buyBasis)}</TableCell>
                             <TableCell><VerdictChip verdict={recipe.verdict} /></TableCell>
-                            <TableCell><Money copper={recipe.vendorMarginCopper} /></TableCell>
+                            <TableCell><Money copper={recipe.vendorMarginCopper} /><VendorFloorEvidence quote={recipe.vendorFloor} /></TableCell>
                             <TableCell><Money copper={recipe.marketMarginCopper} /></TableCell>
                             <TableCell>{recipe.maxCraftsFromOwned}</TableCell>
                             <TableCell>{able.length > 0 ? able.map(producer => producer.characterName).join(', ') : 'No one known'}</TableCell>
@@ -63,7 +66,8 @@ const RecipeDetail = ({ recipe }: { recipe: RecipeComparison }) => (
         <Typography variant='body2' color='text.secondary'>
             Buy price: {basisLabel(recipe.buyBasis)}
             {recipe.buyBasis === 'auction' ? `, ${observedLabel(recipe.buyObservedAt).toLowerCase()}, ${recipe.buyAvailableQuantity ?? 'unknown quantity'} listed` : ''}.
-            {' '}Vendor sale value of the output: <Money copper={recipe.vendorSellCopper} />. Auction reference: <Money copper={recipe.marketReferenceCopper} />.
+            {' '}Vendor floor for the output: <Money copper={recipe.vendorSellCopper} />. Auction reference: <Money copper={recipe.marketReferenceCopper} />.
+            <VendorFloorEvidence quote={recipe.vendorFloor} />
             {recipe.cooldownGroup ? ` Uses the ${recipe.cooldownGroup} cooldown${recipe.cooldownHours ? ` (${recipe.cooldownHours} h, fixture)` : ''}.` : ''}
         </Typography>
         <TableContainer component={Paper} variant='outlined'>
@@ -122,8 +126,9 @@ const CooldownChoices = ({ groups }: { groups: CooldownChoice[] }) => (
                 <Typography variant='body2'>Shared by: {group.recipes.join(', ')}</Typography>
                 <Typography variant='body2'>
                     Best known use per cooldown: {group.bestRecipeName
-                        ? <>{group.bestRecipeName}, margin <Money copper={group.bestMarginCopper} /> ({basisLabel(group.marginBasis)} value, estimate)</>
+                        ? <>{group.bestRecipeName}, margin <Money copper={group.bestMarginCopper} /> ({saleBasisLabel(group.marginBasis)} value, estimate)</>
                         : 'Unknown'}
+                    <VendorFloorEvidence quote={group.vendorFloor} />
                 </Typography>
                 <Typography variant='caption' color='text.secondary'>{group.note}</Typography>
             </Paper>
@@ -145,7 +150,7 @@ const DisposalTable = ({ disposals }: { disposals: DisposalComparison[] }) => (
         <Table size='small' aria-label='Vendor, auction or disenchant'>
             <TableHead>
                 <TableRow>
-                    {['Item', 'Owned', 'Vendor', 'Auction reference', 'Disenchant, expected', 'Disenchant state', 'Highest known value', 'Evidence'].map(heading => <TableCell key={heading}>{heading}</TableCell>)}
+                    {['Item', 'Owned', 'Vendor floor', 'Auction reference', 'Disenchant, expected', 'Disenchant state', 'Highest known value', 'Evidence'].map(heading => <TableCell key={heading}>{heading}</TableCell>)}
                 </TableRow>
             </TableHead>
             <TableBody>
@@ -153,12 +158,12 @@ const DisposalTable = ({ disposals }: { disposals: DisposalComparison[] }) => (
                     <TableRow key={disposal.itemId}>
                         <TableCell>{disposal.name}</TableCell>
                         <TableCell>{disposal.ownedQuantity.toLocaleString('en-US')}</TableCell>
-                        <TableCell><Money copper={disposal.vendorCopper} /></TableCell>
+                        <TableCell><Money copper={disposal.vendorCopper} /><VendorFloorEvidence quote={disposal.vendorFloor} /></TableCell>
                         <TableCell><Money copper={disposal.auctionReferenceCopper} />{disposal.auctionObservedAt ? ` · ${observedLabel(disposal.auctionObservedAt).toLowerCase()}` : ''}</TableCell>
                         <TableCell><Money copper={disposal.disenchantExpectedCopper} /></TableCell>
                         <TableCell>{disenchantLabels[disposal.disenchantStatus] ?? disposal.disenchantStatus}</TableCell>
                         <TableCell>
-                            {disposal.bestKnown === 'unknown' ? 'Unknown' : basisLabel(disposal.bestKnown)}
+                            {disposal.bestKnown === 'unknown' ? 'Unknown' : saleBasisLabel(disposal.bestKnown)}
                             {disposal.bestKnown !== 'unknown' && !disposal.isRanked && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>Only known value; not a ranking</Typography>}
                         </TableCell>
                         <TableCell>{disposal.evidence.map(line => <Typography key={line} variant='caption' sx={{ display: 'block' }}>{line}</Typography>)}</TableCell>
@@ -170,12 +175,13 @@ const DisposalTable = ({ disposals }: { disposals: DisposalComparison[] }) => (
 );
 
 const WorkshopView = ({ workspaceId }: { workspaceId: Guid }) => {
-    const [comparison, refresh] = CompareForWorkspace.use({ workspaceId, marketKey });
+    const [comparison, refresh] = CompareWithVendorFloorsForWorkspace.use({ workspaceId, marketKey });
+    const [floors] = VendorFloorsInWorkspace.use({ workspaceId });
     const { revision, hasNoCharacters } = useAccountRevision(workspaceId);
     const [selectedId, setSelectedId] = useState<number>();
 
-    // Holdings, manual profession records and reserves arrive live; the comparison is computed, so it is asked for again when any changes.
-    useRefreshOn(revision, () => { refresh({ workspaceId, marketKey }); });
+    const vendorRevision = floors.data.map(({ quote }) => `${quote.itemId}:${quote.observedAt}:${quote.unitCopper}`).join('|');
+    useRefreshOn(`${revision}|${vendorRevision}`, () => { refresh({ workspaceId, marketKey }); });
 
     const data = comparison.hasData ? comparison.data : undefined;
     const selected = data?.recipes.find(recipe => recipe.recipeId === selectedId);
@@ -192,7 +198,7 @@ const WorkshopView = ({ workspaceId }: { workspaceId: Guid }) => {
                     <FixtureNotice version={data.catalogVersion} notice={data.catalogNotice} />
                     {!data.hasMarketPrices && (
                         <Alert severity='warning' variant='outlined'>
-                            No market source is registered, so auction prices are unknown. Costs use vendor prices from the fixture catalog and the vendor sale value of owned stock; anything else is shown as Unknown.
+                            No market source is registered, so auction prices are unknown. Costs can still use fixture-catalog vendor purchase prices and the synthetic opportunity cost of owned stock. Output vendor floors are shown separately.
                         </Alert>
                     )}
                     <Panel title='Craft or buy' aside={<Chip size='small' variant='outlined' label={`Market: ${data.marketKey}`} />}>

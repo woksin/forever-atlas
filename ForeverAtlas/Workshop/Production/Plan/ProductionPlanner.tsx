@@ -8,6 +8,7 @@ import { ProductionPlan } from './Plan';
 import { RecipeProducer } from '../../Comparison/Compare/Compare';
 import { PreviewProductionPlan, PreviewProductionPlanParameters } from '../Previewing/Previewing';
 import { SavePlanForm } from '../Saving/SavePlanForm';
+import { OutputVendorFloor } from '../ValuingOutput/OutputVendorFloor';
 import { EstimateChip, KnowledgeChip, Metric, Money, NoteList, basisLabel, observedLabel } from '../../../Design/Planning';
 import { ShoppingListExport } from './ShoppingListExport';
 import { ShoppingDownload } from './ShoppingDownload';
@@ -123,10 +124,14 @@ const PlanQuery = ({ request, revision }: { request: PreviewProductionPlanParame
     const [result, refresh] = PreviewProductionPlan.use(request);
     useRefreshOn(revision, () => { refresh(request); });
     const preview = result.data[0];
+    const output = preview?.snapshot;
     return (
         <QueryState {...result} isEmpty={result.hasData && !preview} emptyMessage='No plan could be computed for this workspace.'>
             {preview && <>
                 <PlanResult plan={preview.snapshot.plan} />
+                {output?.outputItemId != null && output.outputQuantity != null && (
+                    <OutputVendorFloor workspaceId={request.workspaceId} itemId={output.outputItemId} quantity={output.outputQuantity} />
+                )}
                 <ShoppingDownload request={request} />
             </>}
             {preview?.snapshot.plan.producerId && (

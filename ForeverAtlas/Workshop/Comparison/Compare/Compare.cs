@@ -34,39 +34,58 @@ public record WorkshopComparison(
     public const string DisenchantNoEligibleCharacter = "no-eligible-character";
     public const string DisenchantNotTradeable = "outputs-not-tradeable";
 
-    public static async Task<WorkshopComparison> CompareForWorkspace(
+    // Legacy fixture comparison used by Today, which labels its vendor evidence as synthetic.
+    public static Task<WorkshopComparison> CompareForWorkspace(
+        WorkspaceId workspaceId, string marketKey, IReadModels rm, TimeProvider clock, IEnumerable<IItemPriceLookup> priceLookups) =>
+        Compare(workspaceId, marketKey, rm, clock, priceLookups, null);
+
+    public static Task<WorkshopComparison> CompareWithVendorFloorsForWorkspace(
+        WorkspaceId workspaceId, string marketKey, IReadModels rm, TimeProvider clock,
+        IEnumerable<IItemPriceLookup> priceLookups, IVendorPriceLookup vendorPrices) =>
+        Compare(workspaceId, marketKey, rm, clock, priceLookups, vendorPrices);
+
+    static async Task<WorkshopComparison> Compare(
         WorkspaceId workspaceId,
         string marketKey,
         IReadModels rm,
         TimeProvider clock,
-        IEnumerable<IItemPriceLookup> priceLookups)
+        IEnumerable<IItemPriceLookup> priceLookups,
+        IVendorPriceLookup? vendorPrices)
     {
         var snapshot = await AccountSnapshot.Load(workspaceId, rm, clock);
         var state = await ProfessionState.Load(workspaceId, snapshot, rm);
         var prices = await PriceBook.Load(priceLookups, marketKey, snapshot.AvailableTotals());
         var costing = new CraftCosting(prices);
-        var recipes = SyntheticCatalog.Recipes.Select(recipe => RecipeFrom(recipe, snapshot, state, costing)).ToArray();
-        var disposalIds = SyntheticCatalog.Items
+        var disposalItems = SyntheticCatalog.Items
             .Where(item => prices.Owned(item.ItemId) > 0 || SyntheticCatalog.RecipesProducing(item.ItemId).Any())
-            .Select(item => item.ItemId);
+            .ToArray();
+        var disposalIds = disposalItems.Select(item => item.ItemId);
+        var useLegacyAuctionValues = vendorPrices is null;
+        var floors = vendorPrices is null
+            ? WorkshopVendorFloors.FixturesFor(disposalIds)
+            : await WorkshopVendorFloors.Load(workspaceId, disposalIds, rm, vendorPrices);
+        var recipes = SyntheticCatalog.Recipes.Select(recipe => RecipeFrom(
+            recipe, snapshot, state, costing, floors.GetValueOrDefault(recipe.Output.ItemId), useLegacyAuctionValues)).ToArray();
         return new(
             snapshot.IsDemo, SyntheticCatalog.Version, SyntheticCatalog.Notice,
             string.IsNullOrWhiteSpace(marketKey) ? PriceBook.DefaultMarketKey : marketKey.Trim(), prices.HasMarketPrices,
             recipes,
             [.. CooldownChoices(recipes)],
-            [.. disposalIds.Select(itemId => DisposalFrom(SyntheticCatalog.Item(itemId)!, state, prices))],
+            [.. disposalItems.Select(item => DisposalFrom(item, state, prices, floors.GetValueOrDefault(item.ItemId), useLegacyAuctionValues))],
             [.. AssumptionsOf(prices)]);
     }
 
-    static RecipeComparison RecipeFrom(CatalogRecipe recipe, AccountSnapshot snapshot, ProfessionState state, CraftCosting costing)
+    static RecipeComparison RecipeFrom(
+        CatalogRecipe recipe, AccountSnapshot snapshot, ProfessionState state, CraftCosting costing, VendorFloorQuote? floor, bool useLegacyAuctionValues)
     {
         var prices = costing.Prices;
         var output = recipe.Output;
         var craftCost = costing.CostOf(recipe) is { } cost ? (long?)Math.Ceiling(cost) : null;
-        var buy = prices.Purchase(output.ItemId);
+        var canUseAuction = useLegacyAuctionValues || SyntheticCatalog.Item(output.ItemId)?.IsTradeable != false;
+        var buy = canUseAuction ? prices.Purchase(output.ItemId) : UnitPrice.Unknown;
         var buyCost = buy.Copper * output.Quantity;
-        var vendorValue = SyntheticCatalog.Item(output.ItemId)?.VendorSellCopper * output.Quantity;
-        var reference = prices.Quote(output.ItemId)?.ReferenceCopper * output.Quantity;
+        var vendorValue = floor?.TotalFor(output.Quantity);
+        var reference = canUseAuction ? prices.Quote(output.ItemId)?.ReferenceCopper * output.Quantity : null;
         var reagents = recipe.Reagents.Select(reagent =>
         {
             var unit = costing.Cheapest(reagent.ItemId);
@@ -82,7 +101,7 @@ public record WorkshopComparison(
             craftCost is null || reference is null ? null : reference - craftCost,
             verdict, explanation, recipe.CooldownGroup, recipe.CooldownHours,
             (int)Math.Min(int.MaxValue, recipe.Reagents.Min(reagent => prices.Owned(reagent.ItemId) / reagent.Quantity)),
-            [.. ProducersOf(recipe, snapshot, state)], reagents);
+            [.. ProducersOf(recipe, snapshot, state)], reagents) { VendorFloor = floor };
     }
 
     static (string Verdict, string Explanation) Verdict(long? craftCost, long? buyCost, UnitPrice buy, int quantity)
@@ -133,17 +152,21 @@ public record WorkshopComparison(
                 allValued ? best.Recipe?.RecipeName : null, allValued ? best.Margin : null, allValued ? best.Basis : PriceBasis.Unknown,
                 allValued
                     ? "These recipes share one cooldown per character: only one can be made per cooldown. The margin is per cooldown use."
-                    : "These recipes share one cooldown per character. A margin is unknown for at least one of them, so no best use is named.");
+                    : "These recipes share one cooldown per character. A margin is unknown for at least one of them, so no best use is named.")
+            {
+                VendorFloor = allValued && best.Basis == PriceBasis.Vendor ? best.Recipe?.VendorFloor : null
+            };
         }
     }
 
-    static DisposalComparison DisposalFrom(CatalogItem item, ProfessionState state, PriceBook prices)
+    static DisposalComparison DisposalFrom(
+        CatalogItem item, ProfessionState state, PriceBook prices, VendorFloorQuote? floor, bool useLegacyAuctionValues)
     {
-        var quote = prices.Quote(item.ItemId);
+        var quote = item.IsTradeable || useLegacyAuctionValues ? prices.Quote(item.ItemId) : null;
         var (status, expected, explanation) = Disenchant(item, state, prices);
         var options = new (string Name, long? Value)[]
         {
-            (PriceBasis.Vendor, item.VendorSellCopper),
+            (PriceBasis.Vendor, floor?.UnitCopper),
             (PriceBasis.Auction, item.IsTradeable ? quote?.ReferenceCopper : null),
             ("disenchant", status == DisenchantValued ? expected : null)
         };
@@ -164,8 +187,8 @@ public record WorkshopComparison(
         }
 
         return new(
-            item.ItemId, item.Name, prices.Owned(item.ItemId), item.VendorSellCopper, quote?.ReferenceCopper, quote?.ObservedAt,
-            expected, status, known.Length == 0 ? Unknown : known[0].Name, known.Length > 1, evidence);
+            item.ItemId, item.Name, prices.Owned(item.ItemId), floor?.UnitCopper, quote?.ReferenceCopper, quote?.ObservedAt,
+            expected, status, known.Length == 0 ? Unknown : known[0].Name, known.Length > 1, evidence) { VendorFloor = floor };
     }
 
     static (string Status, long? Expected, string Explanation) Disenchant(CatalogItem item, ProfessionState state, PriceBook prices)
@@ -243,7 +266,10 @@ public record RecipeComparison(
     int? CooldownHours,
     int MaxCraftsFromOwned,
     IEnumerable<RecipeProducer> Producers,
-    IEnumerable<ReagentLine> Reagents);
+    IEnumerable<ReagentLine> Reagents)
+{
+    public VendorFloorQuote? VendorFloor { get; init; }
+}
 
 /// <summary>
 /// A character with the profession of a recipe, and whether it can make the recipe now.
@@ -272,7 +298,10 @@ public record CooldownChoice(
     string? BestRecipeName,
     long? BestMarginCopper,
     string MarginBasis,
-    string Note);
+    string Note)
+{
+    public VendorFloorQuote? VendorFloor { get; init; }
+}
 
 public record DisposalComparison(
     int ItemId,
@@ -285,4 +314,7 @@ public record DisposalComparison(
     string DisenchantStatus,
     string BestKnown,
     bool IsRanked,
-    IEnumerable<string> Evidence);
+    IEnumerable<string> Evidence)
+{
+    public VendorFloorQuote? VendorFloor { get; init; }
+}
