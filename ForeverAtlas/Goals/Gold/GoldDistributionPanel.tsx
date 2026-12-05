@@ -2,9 +2,10 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useState } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Alert, Box, Button, MenuItem, Paper, Stack, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Link, MenuItem, Paper, Stack, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { characterRolesText } from '../../Characters/Roster/Roles/characterRolesText';
 import { roleOptions } from '../../Characters/Roster/Roles/roleOptions';
 import { CardTable } from '../../Design/CardTable';
@@ -14,6 +15,7 @@ import { panelPadding } from '../../Design/responsive';
 import { useCommandRunner } from '../../Design/useCommandRunner';
 import { parseGoldToCopper } from '../../Farming/money';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
+import { committedGoldAnchor } from './Committed/committedGoldText';
 import { GoldDistributionInWorkspace, type CharacterGoldDistribution, type GoldDistributionOverview } from './Distribution/Distribution';
 import { goldDistributionText } from './Distribution/goldDistributionText';
 import { SetCharacterGoldReserve } from './Reserving/Reserving';
@@ -155,6 +157,9 @@ export const GoldDistributionPanel = ({ workspaceId }: { workspaceId: string }) 
     return <Paper variant='outlined' component='section' aria-labelledby='gold-distribution-title' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         <Typography id='gold-distribution-title' variant='h2' component='h2'>{text.title}</Typography>
         <Typography color='text.secondary'>{text.intro}</Typography>
+        <Link component={RouterLink} to={`/goals?${new URLSearchParams({ workspace: workspaceId })}#${committedGoldAnchor}`} sx={{ alignSelf: 'flex-start' }}>
+            {text.committedGold}
+        </Link>
         <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
             isEmpty={!overview?.characters.length} emptyMessage={text.empty}>
             {overview && <DistributionView overview={overview} />}

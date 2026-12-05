@@ -642,6 +642,12 @@ For each open gold goal with a deadline ahead, the gold goal row on Ledger shows
 
 Sample ledger lines, sample sessions and fixture quotes are excluded; demo workspaces are labeled and add no new fixtures. Gaps: computed on read rather than live, so a price import alone does not refresh the stock figure; play time per day is not observed, so farm rates give hours needed rather than a daily amount; evidence floors are display choices. Not built, tested or run; generated proxies are unverified. See [ADR 0150](decisions/0150-gold-goal-feasibility.md).
 
+## Committed gold (B-397, ADR 0199)
+
+Goals shows account and active-character balances, gold claims with input ages, and ranges for overlap, counted claims, free gold and over-commitment against observed gold. Alt gold distribution links to the panel. Same-owner gold goals share the largest floor; sharing that floor with reserves and reusing character floors for account goals are separate scenarios. Restock purchases (including templates) use ask/reference bands, unfinished craft shopping uses saved estimates, relist candidates use recorded market deposits, and ready mail routes show unpriced postage. Spending adds to floors. Unknown balances are excluded and counted; missing costs leave the upper end open. No new events or demo fixtures. English and Norwegian Bokmål.
+
+Gaps: B-350 has no stored affordability plan on this branch; postage is unobserved, and older reserves may be undated until updated or replayed. Refresh to reread evidence; estimated costs do not guarantee availability or transferability. See [ADR 0199](decisions/0199-committed-gold.md). Not built, tested, linted or run; new proxies are ungenerated.
+
 ## Recap comparison and personal records (B-342)
 
 Recap compares the selected range with the preceding equal-length range in the selected time zone, showing both totals and sample sizes. It omits the delta when either period has no data. Personal records show the best recorded finished ISO week for realized net cash, active farming time, levels gained, measured played time and recorded quest turn-ins. Both blocks are included in the English and Norwegian Bokmål Markdown export. Sample/demo evidence is excluded; no new fixtures, events, streaks or notifications.

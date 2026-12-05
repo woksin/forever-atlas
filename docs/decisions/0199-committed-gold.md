@@ -1,0 +1,27 @@
+# 0199. Derive committed gold and show the overlap between plans
+
+Status: accepted (B-397). Not built or run.
+
+## Context
+
+A target balance is a floor, not a payment. The same coins could cover a reserve and a gold goal, whereas buying reagents spends them. The workspace has last-seen balances, not a live account total or a guarantee that gold can move between characters.
+
+## Decision
+
+`CommittedGoldInWorkspace` recalculates claims and positions from existing read models. The Goals panel shows the account position, each character's position, and the requested and counted ranges with input ages. Alt gold distribution links to the panel, but its reserve comparisons and transfer rules do not change. No events or persisted commitment totals are added. Retired (archived or linked-away) characters and the wrong demo/live mode contribute neither balances nor character-scoped claims.
+
+Count claims in this order, following the precedence style of [ADR 0195](0195-claimed-and-free-stock.md):
+
+1. **Character reserves** count first, as a floor on each owner. A stored reserve with no recorded age shows an unknown date; its event supplies the timestamp on new updates or replay. Nothing on a different character counts toward that character's reserve.
+2. **Gold goals** are balance floors, not just the remaining shortfall. Within each scope, the largest open target wins; smaller targets share it in both scenarios. At the low-counted end a character goal adds only the excess over its reserve, and then the account goal adds only the excess over the sum of the counted character floors. At the high-counted end reserves and character goals stay separate, and the account goal stays separate from those floors. Different characters' floors add. The account-level increment has no assigned owner; it does not redistribute gold or alter a character's position.
+3. **Restock purchases** use the shortfall against observed bags and bank, including effective templates (personal targets override; otherwise the largest matching template target wins). The profile timestamp is the newest save in the effective profile, not an edit date for an individual item. A met target adds no claim. Price the known shortfall in the character's own market, using the selected fresh quote. The estimated band sorts the observed ask and reference, and an unknown quantity, price, reference or depth must not produce a complete estimate. Only units covered by the quoted depth are counted at the low end; the high end requires coverage for the whole shortfall and both prices. A quote is evidence, not a promise that those units are available for every plan. Stale prices and live fixture quotes do not price restock.
+4. **Planned craft purchases** are still-open shopping steps of unfinished saved plans, at their saved estimate. Ticked purchases and archived plans do not count; plans with an inactive producer are omitted. Any unpriced remainder stays unknown. A craft without an assigned producer contributes only at account level. Fixture vendor prices do not price live claims. Reagents already held, expected sale income, and crafts' outputs are not credited. There is no stored B-350 profession affordability plan on this branch.
+5. **Mail routing and relist deposits** are separate outgoing costs. One postage claim per sender, ready rule and item indicates intent; postage and the number of paid attachments are not observed, so it stays unpriced. Relist candidates use the worklist's criteria (ending soon, scheduled end passed, or recently undercut), with one potential deposit per retained stack, using recorded per-listing fees for its own market when available. A relist candidate is not a confirmed outcome and no deposit refund is assumed.
+
+Spending adds on top of floors: spending gold and keeping it are not the same action. Different purchases add even for the same item: restock keeps units, crafts consume them, and neither view proves a single purchase satisfies both. `Overlap removed` is the range of gold reused by floors, from same-scope sharing alone to sharing across compatible floor types as well. It is calculated from the floor amounts, not by subtracting the endpoints of unrelated purchase ranges. For example: a 100g reserve, character targets of 150g and 80g, a 200g account goal and a 25g purchase count 225–475g on the account; 80–330g of the raw requests overlap.
+
+Only dated, complete, non-negative balances enter the sum, with the count of excluded balances. Stale observations remain last-seen evidence with their age, not current gold. Subtract counted claims from observed gold in each scenario; negative results become over-committed rather than negative free gold. If spend is not fully priced, its high end and the upper deficit stay unknown, and the displayed lower free endpoint is zero. With no usable balance, both free and over-committed are unknown. With incomplete coverage any deficit is against **observed** gold only. Use [ADR 0190](0190-evidence-vocabulary.md) for shared age, staleness and range labels.
+
+## Consequences
+
+The range supports planning, not approval to spend, mail, transfer or relist. No new fixtures, proxy files, or background refresh. Refresh the panel to reread plans and observations. Existing reserves may show unknown age until updated or replayed. Adding B-350 or observed postage later requires evidence for those sources, not a guessed price.

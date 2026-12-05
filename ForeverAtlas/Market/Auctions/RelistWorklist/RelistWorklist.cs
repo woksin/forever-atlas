@@ -61,7 +61,7 @@ public record RelistWorklist(RelistEntry[] Rows, int EndingSoonHours, int SellTh
         ask is { UnitCopper: > 0 } && AuctionComparisonRules.IsReal(ask) && AuctionComparisonRules.IsRecent(ask.ObservedAt, now)
             ? ask.UnitCopper : null;
 
-    static string? ReasonFor(OwnAuction auction, DateTimeOffset now) => auction.Listing.ExpiresAt switch
+    internal static string? ReasonFor(OwnAuction auction, DateTimeOffset now) => auction.Listing.ExpiresAt switch
     {
         { } end when end <= now => ScheduledEndPassed,
         _ when auction.Comparison == AuctionComparison.Undercut => Undercut,
