@@ -33,6 +33,7 @@ import { LedgerPage } from './Ledger/LedgerPage';
 import { RecapPage } from './Recap/RecapPage';
 import { AlertHistoryPage } from './Notifications/AlertHistory/AlertHistoryPage';
 import { InventoryPage } from './Inventory/InventoryPage';
+import { StorageAdvisorPage } from './Inventory/Storage/Advising/StorageAdvisorPage';
 import { ProfessionsPage } from './Professions/ProfessionsPage';
 import { WorkshopPage } from './Workshop/WorkshopPage';
 import { SavedPlanPage } from './Workshop/Production/Listing/SavedPlanPage';
@@ -78,6 +79,7 @@ function App() {
                         <Route path='/guide' element={<GuidePage />} />
                         <Route path='/goals' element={<GoalTreePage />} />
                         <Route path='/inventory' element={<InventoryPage />} />
+                        <Route path='/inventory/storage' element={<StorageAdvisorPage />} />
                         <Route path='/professions' element={<ProfessionsPage />} />
                         <Route path='/workshop' element={<WorkshopPage />} />
                         <Route path='/workshop/plans/:planId' element={<SavedPlanPage />} />

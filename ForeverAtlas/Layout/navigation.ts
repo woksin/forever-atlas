@@ -16,7 +16,8 @@ const entries: readonly (Omit<NavItem, 'label' | 'description' | 'tag'> & {
 })[] = [
     { path: '/today', label: 'today', group: NavGroup.Play, icon: MdHome },
     { path: '/characters', label: 'characters', group: NavGroup.Play, icon: MdGroups },
-    { path: '/inventory', label: 'inventory', group: NavGroup.Play, icon: MdInventory2, milestone: 'M3', description: 'inventory' },
+    { path: '/inventory', label: 'inventory', group: NavGroup.Play, icon: MdInventory2, end: true, milestone: 'M3', description: 'inventory' },
+    { path: '/inventory/storage', label: 'storage', group: NavGroup.Play, icon: MdInventory2 },
     { path: '/progression', label: 'progression', group: NavGroup.Play, icon: MdTaskAlt },
     { path: '/guide', label: 'guide', group: NavGroup.Play, icon: MdArticle },
     { path: '/goals', label: 'goals', group: NavGroup.Play, icon: MdFlag },

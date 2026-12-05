@@ -9,6 +9,8 @@ export interface NavItem {
     label: string;
     group: NavGroup;
     icon: IconType;
+    /** Match only this path when a child route has its own navigation entry. */
+    end?: boolean;
     /** Milestone (spec §20) in which the screen ships; absent for screens that exist today. */
     milestone?: string;
     /** One honest line describing the planned scope (spec §15.3/§15.4). Required with milestone. */
