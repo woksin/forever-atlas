@@ -87,17 +87,15 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
             (section.Listings is null || section.Listings.All(listing => listing is { ItemId: > 0, Quantity: > 0 } &&
                 listing.AuctionId is null or > 0 && listing.BuyoutCopper is null or > 0)));
 
-<<<<<<< HEAD
     static bool ValidLockouts(ExportedLockouts? section) => section is null ||
         (ValidObservation(section.Completeness, section.ObservedAt) &&
             (section.Instances is null || (section.Instances.Take(101).Count() <= 100 &&
                 section.Instances.All(instance => instance is { Name.Length: > 0 and <= 96 }))));
-=======
+
     static bool ValidAuctionMail(ExportedAuctionMail? section) => section is null ||
         (ValidObservation(section.Completeness, section.ObservedAt) &&
             (section.Records is null || (section.Records.Take(ExportedAuctionMail.MaximumRecords + 1).Count() <= ExportedAuctionMail.MaximumRecords &&
                 section.Records.All(record => record is not null && record.IsValid()))));
->>>>>>> track/auction-sales-ledger
 
     static bool ValidEquipment(ExportedEquipment? section) => section is null ||
         (ValidObservation(section.Completeness, section.ObservedAt) && WithinSectionLimit(section.Slots) &&
