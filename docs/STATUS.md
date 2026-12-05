@@ -34,7 +34,7 @@ Forever Atlas is on `m0-m1-foundation`. The goal is to prove a local loop from d
 
 Verify the placeholder TOC interface number and guarded API behavior in a live Forever client; test a consented export without committing real player data. Windows CI is deferred. CurseForge publication is out of scope for this branch and requires approval and confirmed game-version metadata.
 
-Finish M1 verification before starting M2 (market provider and separate analytics database). Workshop (M3), agenda/timers and farming (M4), an Alts Forever adapter with a pinned upstream schema, the companion file watcher, and AI/MCP (M9) are out of scope now.
+Implementation has continued across the later tracks below. Their presence in the integration branch is not evidence of a passing combined build or a releasable alpha.
 
 ### Track D — in-game addon
 
@@ -42,7 +42,7 @@ The standalone addon source now includes guarded own-character observations, a b
 
 ## Track A — Market (M2)
 
-**Not built, not run.** This track was written without `dotnet build`, `yarn build`, tests or an application run, as directed. The React screens import generated proxies (`Current.ts`, `History.ts`, `Health.ts`, `Registry.ts`, `Refreshing.ts`, `Listing.ts`, `Adding.ts`, `Removing.ts`, `AlertThreshold.ts`, `Positions.ts`, `Trading.ts`, `TradeSide.ts`) that do not exist until the first build. Expect compile fixes at integration.
+The original Market slice built in an earlier integration round. Subsequent changes, including the alert inbox and the Forecasting adapter, have not been built or run.
 
 Implemented (ADR 0010–0012, `docs/architecture/market-event-model.md`):
 
@@ -55,7 +55,7 @@ Implemented (ADR 0010–0012, `docs/architecture/market-event-model.md`):
 - Watchlist commands and manual trade recording with weighted-average cost basis; realized and unrealized kept apart.
 - `IItemPriceLookup` registered in DI, backed by the current price read model.
 
-Gaps: no real market data; no scheduler, rate limiter or retry; no paging for large markets; no analytics database; no forecast; alerts are shown only, not notified; the market is chosen by hand and is not yet matched to a character's region, ruleset and faction; no specs.
+The local alert inbox supports acknowledgement and snooze; it does not send notifications. Forecasting can read retained asking prices, not sales. Gaps: no verified live market source, refresh scheduler, rate limiting or retry, large-market paging, separate analytics database, or automatic matching to a character's market.
 ## Track C: Farming, Agenda and Ledger (M4)
 
 **Addon import follow-up not built or run.** The Farming panel uses the Arc command contracts. The normal backend build still needs to generate the `PreviewingAddon.ts` and `ImportingAddon.ts` proxies before the frontend build; neither proxy was written by hand.
@@ -63,8 +63,6 @@ Gaps: no real market data; no scheduler, rate limiter or retry; no paging for la
 What is implemented:
 
 - **Farming** (`/farming`): session journal with start, pause, resume, end, loot, raw gold, costs, sales, notes and repricing; logging a finished session with deduplication; realized and provisional value kept apart; gold per hour on active time; route ranking that blends the catalog benchmark with measured sessions and shows confidence. The [addon import panel](integrations/farm-session-import.md) previews completed sessions, confirms one at a time, and shows accepted imports in the live journal. ADR 0030, 0031.
-- **Agenda** (`/agenda`): manual cooldowns and lockouts per character with ready / inferred / not ready / unknown / stale states, shared cooldown groups, reminders with snooze and complete, regional resets, grouping by time or character. ADR 0032.
-- **Farming** (`/farming`): session journal with start, pause, resume, end, loot, raw gold, costs, sales, notes and repricing; logging a finished session with deduplication; realized and provisional value kept apart; gold per hour on active time; route ranking that blends the catalog benchmark with measured sessions and shows confidence. ADR 0030, 0031.
 - **Agenda** (`/agenda`): manual cooldowns and lockouts per character with ready / inferred / not ready / unknown / stale states, shared cooldown groups, reminders with snooze and complete, regional resets, grouping by time or character. The timeline also shows cooldown groups recorded in Professions, with their provenance; only an explicit shared group can suppress a duplicate Agenda timer. [ADR 0032](decisions/0032-agenda-timers-status-on-read-and-unverified-resets.md).
 - **Ledger** (`/ledger`): manual realized cash flows with categories and void, farm session cash included, account and per-character totals, unsold loot estimate shown apart. ADR 0033.
 
@@ -78,8 +76,6 @@ Gaps:
 
 - No specs for these modules.
 - No bulk or automatic addon session import. The workspace must already contain the character's account observations.
-- No imported cooldowns or lockouts; manual entry only.
-- No addon farm telemetry; the proposed section is in `docs/integrations/farm-session-import.md`. The SavedVariables parser is unchanged.
 - No automatic cooldown or lockout import; Agenda reads manual entries from Agenda and recorded cooldowns from Professions.
 - No market prices; no realized auction sales from another source; no reconciliation of the ledger against observed gold.
 - Reminders do not notify outside the open page.
