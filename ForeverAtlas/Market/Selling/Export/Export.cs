@@ -91,22 +91,25 @@ public class SellExportController(IReadModels models, TimeProvider clock) : Cont
 
     static string KeepReason(SellAdvice[] group)
     {
+        const string separator = "; ";
         var reasons = new List<string>();
-        var plan = group.Select(row => row.Protection.PlanName).FirstOrDefault(name => name is not null);
-        if (plan is not null) reasons.Add(PlanReason(plan));
         if (group.Any(row => row.Protection.RaidPrep)) reasons.Add("Raid prep");
         if (group.Any(row => row.Protection.Reserve)) reasons.Add("Reserve");
         if (group.Any(row => row.Protection.KeepList)) reasons.Add("Keep-list");
         if (group.Any(row => row.Protection.GearSet is not null)) reasons.Add("Gear set");
         if (group.Any(row => row.Protection.Restock)) reasons.Add("Restock target");
-        return string.Join("; ", reasons);
+        var plan = group.Select(row => row.Protection.PlanName).FirstOrDefault(name => name is not null);
+        if (plan is not null) reasons.Insert(0, PlanReason(plan, 120 - reasons.Sum(reason => reason.Length + separator.Length)));
+        return string.Join(separator, reasons);
     }
 
-    static string PlanReason(string plan)
+    static string PlanReason(string plan, int maximumLength)
     {
+        const string prefix = "Needed by plan ";
         var name = AddonExportScope.Clean(plan.Replace('\u2028', ' ').Replace('\u2029', ' '));
-        if (name.Length > 64) name = name[..63].TrimEnd() + "…";
-        return name.Length == 0 ? "Needed by a plan" : $"Needed by plan {name}";
+        var maximumNameLength = Math.Min(64, maximumLength - prefix.Length);
+        if (name.Length > maximumNameLength) name = name[..(maximumNameLength - 1)].TrimEnd() + "…";
+        return name.Length == 0 ? "Needed by a plan" : prefix + name;
     }
 
     IActionResult Refuse(string reason) => UnprocessableEntity(new[] { reason });
