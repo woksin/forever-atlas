@@ -20,8 +20,16 @@ public record StorageOverview(
     {
         if (!CanRead(requests.HttpContext)) return null;
 
+        var stores = MeasureStoreFiles(configuration, analytics, out var eventLogPath);
+        var counts = eventLogPath is null ? null : await ReadEventCounts(eventLogPath, cancellationToken);
+        return new(stores, counts is not null, counts ?? []);
+    }
+
+    internal static IReadOnlyList<SqliteStoreSize> MeasureStoreFiles(
+        IConfiguration configuration, MarketAnalyticsStore analytics, out string? eventLogPath)
+    {
         var stores = new List<SqliteStoreSize>();
-        var eventLogPath = MeasureChronicle(configuration, stores);
+        eventLogPath = MeasureChronicle(configuration, stores);
         if (ReadModelPath(configuration.GetConnectionString("Cratis")) is { } readModelPath)
         {
             stores.Add(Measure(readModelPath, isReadModel: true));
@@ -32,8 +40,7 @@ public record StorageOverview(
             stores.Add(Measure(analyticsPath, isReadModel: false) with { IsAnalytical = true });
         }
 
-        var counts = eventLogPath is null ? null : await ReadEventCounts(eventLogPath, cancellationToken);
-        return new(stores, counts is not null, counts ?? []);
+        return stores;
     }
 
     // The trusted local deployment binds to loopback on the host; Compose can reach Kestrel via a bridge.

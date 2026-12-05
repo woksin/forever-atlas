@@ -8,12 +8,26 @@ namespace ForeverAtlas.Connector;
 
 internal sealed class AppClient(ConnectorSettings settings) : IDisposable
 {
-    readonly HttpClient _http = new(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false, UseCookies = false })
+    readonly HttpClient _http = new(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false, UseCookies = true })
     {
         BaseAddress = settings.LocalEndpoint(),
         Timeout = TimeSpan.FromSeconds(30),
         MaxResponseContentBufferSize = 32 * 1024 * 1024
     };
+
+    async Task OpenLocalSession(CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/local-session");
+        AddLocalRequestHeaders(request);
+        using var response = await _http.SendAsync(request, cancellationToken);
+        if (!response.IsSuccessStatusCode) throw new HttpRequestException("The local app refused the operation.", null, response.StatusCode);
+    }
+
+    void AddLocalRequestHeaders(HttpRequestMessage request)
+    {
+        request.Headers.Add("Origin", _http.BaseAddress!.GetLeftPart(UriPartial.Authority));
+        request.Headers.Add("X-Forever-Atlas-Request", "1");
+    }
 
     internal async Task<ConnectorAdapterDrift?> CheckLayout(string text, SavedFile source, bool report, CancellationToken cancellationToken)
     {
@@ -115,7 +129,11 @@ internal sealed class AppClient(ConnectorSettings settings) : IDisposable
 
     async Task<JsonElement> Send<T>(string route, T body, CancellationToken cancellationToken)
     {
-        using var response = await _http.PostAsJsonAsync(route, body, cancellationToken);
+        // Use the same session and origin policy as the browser; there is no connector bypass.
+        await OpenLocalSession(cancellationToken);
+        using var request = new HttpRequestMessage(HttpMethod.Post, route) { Content = JsonContent.Create(body) };
+        AddLocalRequestHeaders(request);
+        using var response = await _http.SendAsync(request, cancellationToken);
         if (!response.IsSuccessStatusCode) throw new HttpRequestException("The local app refused the operation.", null, response.StatusCode);
         using var document = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cancellationToken), cancellationToken: cancellationToken);
         if (document.RootElement.ValueKind != JsonValueKind.Object ||

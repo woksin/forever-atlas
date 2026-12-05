@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-export type SupportBundle = { text: string; bytes: Uint8Array; recorded: boolean };
+export type SupportBundle = { files: string[]; bytes: Uint8Array; recorded: boolean };
 
 const options = { cache: 'no-store', redirect: 'error', mode: 'same-origin' } as const;
 
@@ -27,15 +27,17 @@ export const buildBundle = async (signal: AbortSignal, crashReports: string[] = 
     const response = await fetch(url, { ...options, method: 'POST', signal });
     if (!response.ok) throw new BundleRequestError(response.status);
     const bytes = new Uint8Array(await response.arrayBuffer());
-    return { bytes, text: new TextDecoder().decode(bytes), recorded: response.headers.get('X-Diagnostics-Recorded') === 'true' };
+    const files = response.headers.get('X-Support-Bundle-Files')?.split(',') ?? [];
+    if (files.length === 0 || !files.every(file => /^[a-z-]+\.(json|txt)$/.test(file))) throw new BundleRequestError(response.status);
+    return { bytes, files, recorded: response.headers.get('X-Diagnostics-Recorded') === 'true' };
 };
 
 /** Saves the previewed bytes locally without another request. */
 export const saveBundle = async (bundle: SupportBundle): Promise<void> =>
-    saveDiagnosticsFile(bundle.bytes as BlobPart, 'forever-atlas-support-bundle.json');
+    saveDiagnosticsFile(bundle.bytes as BlobPart, 'forever-atlas-support-bundle.zip', 'application/zip');
 
-export const saveDiagnosticsFile = (payload: BlobPart, filename: string): void => {
-    const url = URL.createObjectURL(new Blob([payload], { type: 'application/json' }));
+export const saveDiagnosticsFile = (payload: BlobPart, filename: string, type = 'application/json'): void => {
+    const url = URL.createObjectURL(new Blob([payload], { type }));
     const link = document.createElement('a');
     link.href = url;
     link.download = filename;

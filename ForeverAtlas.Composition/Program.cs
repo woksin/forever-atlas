@@ -19,7 +19,9 @@ var chronicle = builder
 // so hand it the address Aspire assigned, with the development client credentials.
 var chronicleGrpc = chronicle.GetEndpoint("grpc");
 
+// This AppHost always uses the development Chronicle image and supports the local Vite proxy.
 builder.AddProject<Projects.ForeverAtlas>("backend")
+    .WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
     .WithReference(chronicle)
     .WithEnvironment(
         "Cratis__Chronicle__ConnectionString",
