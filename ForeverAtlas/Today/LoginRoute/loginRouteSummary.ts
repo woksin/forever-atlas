@@ -1,0 +1,40 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { formatRelative } from '../../Design/format';
+import { LoginPriority } from './LoginPriority';
+import type { LoginReason } from './LoginReason';
+import type { useLoginRoute } from './useLoginRoute';
+
+type Route = ReturnType<typeof useLoginRoute>;
+type Stop = Route['stops'][number];
+
+export const reasonAge = (reason: LoginReason, { now, checklistText, format }: Route): string => {
+    const ageLabel = reason.adviceRank === undefined ? checklistText.evidenceAge : checklistText.oldestEvidenceAge;
+    return reason.evidenceAt ? format.fill(ageLabel, { age: formatRelative(reason.evidenceAt, now, format.locale) }) : checklistText.unknownAge;
+};
+
+export const reasonWarning = (reason: LoginReason, { text }: Route): string | undefined =>
+    reason.stale ? text.stale : reason.priority === LoginPriority.Verify ? text.verify : undefined;
+
+export const stopState = ({ stale, verifyOnly, fits }: Stop, { text }: Route): string | undefined =>
+    stale ? text.stale : verifyOnly ? text.verify : fits === true ? text.inSession : fits === false ? text.later : undefined;
+
+const reasonLine = (reason: LoginReason, route: Route): string =>
+    [reason.label, reasonAge(reason, route), reason.someUndated ? route.checklistText.undatedEvidence : undefined,
+        reasonWarning(reason, route), reason.usesFixture ? route.checklistText.fixture : undefined].filter(Boolean).join(' · ');
+
+/** The route as plain text: one numbered stop per character, every reason with its evidence age and warning. */
+export const loginRouteSummary = (route: Route): string => {
+    const { text, stops, availableMinutes, format } = route;
+    if (stops.length === 0) return '';
+    const budget = availableMinutes === undefined ? text.noBudget : format.fill(text.budget, { minutes: availableMinutes });
+    return [
+        text.title,
+        `${budget} · ${text.estimateNote}`,
+        ...stops.flatMap((stop, index) => [
+            [`${index + 1}. ${stop.character.name.toString()}`, stopState(stop, route), format.fill(text.range, { low: stop.low, high: stop.high })].filter(Boolean).join(' · '),
+            ...stop.rows.map(row => `   - ${reasonLine(row, route)}`),
+        ]),
+    ].join('\n');
+};

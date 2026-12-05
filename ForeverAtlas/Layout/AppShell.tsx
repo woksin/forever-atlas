@@ -38,13 +38,13 @@ const ShellContent = ({ workspaceSelector, workspaceContext, demoBadge }: AppShe
 
     const content = (
         <Box sx={{ display: 'flex', minHeight: '100vh' }}>
-            <Box component='a' href='#main-content' sx={{ position: 'absolute', left: -9999, '&:focus': { left: 8, top: 8, zIndex: 10, p: 1, bgcolor: 'background.paper' } }}>{shell.skipToContent}</Box>
+            <Box component='a' href='#main-content' className='atlas-no-print' sx={{ position: 'absolute', left: -9999, '&:focus': { left: 8, top: 8, zIndex: 10, p: 1, bgcolor: 'background.paper' } }}>{shell.skipToContent}</Box>
             {compact ? (
                 <Drawer open={drawerOpen} onClose={() => setDrawerOpen(false)} slotProps={{ paper: { sx: { width: atlasLayout.sidebar, maxWidth: '85vw', backgroundImage: 'none' } } }}>
                     <Sidebar onNavigate={() => setDrawerOpen(false)} />
                 </Drawer>
             ) : (
-                <Box sx={{ width: atlasLayout.sidebar, flex: 'none', position: 'sticky', top: 0, height: '100vh', borderRight: '1px solid var(--atlas-border)' }}>
+                <Box className='atlas-no-print' sx={{ width: atlasLayout.sidebar, flex: 'none', position: 'sticky', top: 0, height: '100vh', borderRight: '1px solid var(--atlas-border)' }}>
                     <Sidebar />
                 </Box>
             )}

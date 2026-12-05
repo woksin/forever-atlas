@@ -10,8 +10,9 @@ import { MailPlan } from './Planning';
 import { MailCapacityStatus } from './MailCapacityStatus';
 import { MailCapacitySummary } from './MailCapacitySummary';
 import { SectionCompleteness } from '../../../Accounts/Import/SectionCompleteness';
-import { ItemLabel, type ItemNames } from '../../ItemCatalog/Listing/ItemLabel';
+import { ItemLabel, itemName, type ItemNames } from '../../ItemCatalog/Listing/ItemLabel';
 import { DemoChip } from '../../../Design/Planning';
+import { PrintActions } from '../../../Design/PrintActions';
 import { formatRelative } from '../../../Design/format';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { inventoryText } from '../../inventoryText';
@@ -67,14 +68,22 @@ const ReserveLocation = ({ line }: { line: Line }) => {
     return format.fill(text.reserve.split, { bags: quantity(line.inBags), bank: quantity(bank) });
 };
 
-const MailLineChip = ({ line, capacity }: { line: Line; capacity: CapacityByDestination }) => {
-    const { mail: { plan: text } } = useTranslation(inventoryText);
+type PlanText = ReturnType<typeof useMailPlanText>['text'];
+
+/** The status label and whether the line is ready to mail now (routed and the destination's bags have room). */
+const lineStatus = (line: Line, capacity: CapacityByDestination, text: PlanText) => {
     const status = Number(line.status);
     const capacityState = capacity.get(line.destinationId.toString()) ?? MailCapacityStatus.unknown;
     const isReady = status === ready && capacityState === MailCapacityStatus.fitsBags;
     let label = text.statuses[status] ?? text.statusUnknown;
     if (status === keptForReserve) label = text.reserve.held;
     if (status === ready && !isReady) label = text.capacity.states[capacityState] ?? text.capacity.states[MailCapacityStatus.unknown];
+    return { label, isReady };
+};
+
+const MailLineChip = ({ line, capacity }: { line: Line; capacity: CapacityByDestination }) => {
+    const { mail: { plan: text } } = useTranslation(inventoryText);
+    const { label, isReady } = lineStatus(line, capacity, text);
     return <Chip size='small' variant={isReady ? 'filled' : 'outlined'} color={isReady ? 'success' : 'warning'} label={label} />;
 };
 
@@ -162,13 +171,18 @@ const SourceCard = ({ source, names, capacity }: { source: Source; names: ItemNa
 
 /** The mail plan: per character, what its observed bags and bank hold that a rule sends elsewhere. */
 export const MailPlanView = ({ plan, names }: { plan: MailPlan; names: ItemNames }) => {
-    const { text } = useMailPlanText();
+    const { text, format, quantity, ageLabel, where } = useMailPlanText();
     const lines = plan.sources.flatMap(source => source.lines);
     const anyBindingUnknown = lines.some(line => Number(line.status) === bindingUnknown);
     const destinations = plan.destinationCapacity ?? [];
     const capacity = new Map(destinations.map(destination => [destination.destinationId.toString(), Number(destination.status)] as const));
+    const summary = plan.sources.flatMap(source => [
+        `${source.characterName} · ${format.fill(text.sourceAges, { bags: ageLabel(source.bags), bank: ageLabel(source.bank) })}`,
+        ...source.lines.map(line => `- ${itemName(line.itemId, names)} x${quantity(line.quantity)} · ${where(line)} → ${line.destinationName} · ${lineStatus(line, capacity, text).label}${line.reason && Number(line.status) !== bindingUnknown && Number(line.status) !== bound ? ` · ${line.reason}` : ''}`),
+    ]).join('\n');
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <PrintActions text={summary} />
             <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
                 {plan.isDemo && <DemoChip />}
                 <Typography variant='body2' color='text.secondary'>

@@ -167,3 +167,76 @@ body {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
 }
+
+/*
+ * Print view (B-375). Hides navigation and chrome, prints dark text on white and keeps every label and age.
+ * Status chips and warnings get a visible outline so meaning never rests on colour alone.
+ */
+@media print {
+    :root,
+    :root[data-theme='dark'],
+    :root[data-theme='light'] {
+        color-scheme: light;
+        --atlas-canvas: #fff;
+        --atlas-panel: #fff;
+        --atlas-elevated: #fff;
+        --atlas-text: #000;
+        --atlas-secondary: #000;
+        --atlas-muted: #000;
+        --atlas-primary: #000;
+        --atlas-positive: #000;
+        --atlas-negative: #000;
+        --atlas-information: #000;
+    }
+
+    body,
+    #root {
+        background: #fff !important;
+        color: #000 !important;
+    }
+
+    .atlas-no-print,
+    header,
+    nav,
+    button,
+    .MuiDrawer-root,
+    .MuiSnackbar-root,
+    .atlas-copy-fallback {
+        display: none !important;
+    }
+
+    main {
+        max-width: none !important;
+        padding: 0 !important;
+    }
+
+    * {
+        color: #000 !important;
+        background-image: none !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+        text-shadow: none !important;
+    }
+
+    .MuiPaper-root {
+        background: #fff !important;
+        border: 1px solid #000 !important;
+        break-inside: avoid-page;
+    }
+
+    .MuiChip-root,
+    .MuiAlert-root {
+        background: #fff !important;
+        border: 1px solid #000 !important;
+    }
+
+    a {
+        text-decoration: underline !important;
+    }
+
+    /* Closed details would hide the extra reasons on paper. */
+    details::details-content {
+        content-visibility: visible !important;
+        display: block !important;
+    }
+}

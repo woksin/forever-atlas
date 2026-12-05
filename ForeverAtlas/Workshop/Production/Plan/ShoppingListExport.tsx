@@ -12,6 +12,7 @@ import { WhereToGetIt } from '../../../Farming/LootLog/Listing/WhereToGetIt';
 import { ShoppingExportLine } from './ShoppingExportLine';
 import { toCsv, toPlainText } from './shoppingListFormats';
 import { auctionatorFormatWarning, toAuctionatorImportString } from './auctionatorImportString';
+import { PrintActions } from '../../../Design/PrintActions';
 import { stackedFormSx } from '../../../Design/responsive';
 
 const fixtureFileTag = 'fixture';
@@ -80,6 +81,7 @@ export const ShoppingListExport = ({ lines, saved = false, workspaceId, fileTag 
                     <Box><Button size='small' variant='outlined' onClick={() => copy(auctionator, text.labelImportString)}>{text.copyImportString}</Button></Box>
                 </Box>
             )}
+            <PrintActions />
             <Typography variant='caption' color='text.secondary'>
                 {caption ?? <>{text.caption}{saved ? text.captionSaved : text.captionLive}{text.captionEnd}</>}
             </Typography>
