@@ -9,14 +9,17 @@ internal static class AuctionHouseTkScreener
     const long MaxPlausibleCopper = 100_000_000_000;
     const long MaxMarketCount = 10_000_000;
     static readonly TimeSpan _maxAge = TimeSpan.FromHours(48);
+    static readonly TimeSpan _clockSkew = TimeSpan.FromMinutes(10);
 
     internal static ProviderResult<MarketBatch> Read(JsonElement root, AuctionHouseTkColumns mapping, DiscoveredMarket market, DateTimeOffset retrievedAt)
     {
         if (!TryReadHeader(root, out var fields, out var observedAt))
             return Invalid("The screener response has no declared field list or no observation time.");
 
-        if (observedAt > retrievedAt || retrievedAt - observedAt > _maxAge)
+        var age = retrievedAt - observedAt;
+        if (age < -_clockSkew || age > _maxAge)
             return Invalid("The screener response has an implausible observation time.");
+        if (observedAt > retrievedAt) observedAt = retrievedAt;
 
         var columns = ReadColumns(fields);
         if (columns is null) return Invalid("The screener response has an invalid field list.");
@@ -111,10 +114,10 @@ internal static class AuctionHouseTkScreener
         internal ScreenerRow? Read(JsonElement row)
         {
             if (row.ValueKind != JsonValueKind.Array || row.GetArrayLength() != columns.Count ||
-                !ReadNumber(row, _id, out var id) || id is null || !ReadNumber(row, _minimum, out var minimum) ||
-                !ReadNumber(row, _median, out var median) || !ReadNumber(row, _listings, out var listings) ||
+                !ReadNumber(row, _id, out var id) || id is null || !ReadPrice(row, _minimum, out var minimum) ||
+                !ReadPrice(row, _median, out var median) || !ReadNumber(row, _listings, out var listings) ||
                 !ReadNumber(row, _quantity, out var quantity)) return null;
-            var cell = _name < 0 ? default : row[_name];
+            var cell = CellAt(row, _name);
             if (cell.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
                 return new(id.Value, minimum, median, listings, quantity, null);
             return cell.ValueKind == JsonValueKind.String && AuctionHouseTkMarketList.IsText(cell.GetString())
@@ -122,26 +125,41 @@ internal static class AuctionHouseTkScreener
                 : null;
         }
 
+        static JsonElement CellAt(JsonElement row, int index) => index < 0 ? default : row[index];
+
         static bool ReadNumber(JsonElement row, int index, out long? number)
         {
             number = null;
-            if (index < 0 || row[index].ValueKind == JsonValueKind.Null) return true;
-            if (row[index].ValueKind != JsonValueKind.Number || !row[index].TryGetInt64(out var value)) return false;
+            var cell = CellAt(row, index);
+            if (cell.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined) return true;
+            if (cell.ValueKind != JsonValueKind.Number || !cell.TryGetInt64(out var value)) return false;
             number = value;
+            return true;
+        }
+
+        static bool ReadPrice(JsonElement row, int index, out decimal? price)
+        {
+            price = null;
+            var cell = CellAt(row, index);
+            if (cell.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined) return true;
+            if (cell.ValueKind != JsonValueKind.Number || !cell.TryGetDecimal(out var value)) return false;
+            price = value;
             return true;
         }
     }
 
-    sealed record ScreenerRow(long Id, long? Minimum, long? Median, long? Listings, long? Quantity, string? Name)
+    sealed record ScreenerRow(long Id, decimal? Minimum, decimal? Median, long? Listings, long? Quantity, string? Name)
     {
         internal bool IsPlausible => Id is > 0 and <= int.MaxValue && IsPrice(Minimum) && IsPrice(Median) &&
             !(Minimum > Median) && IsCount(Listings) && IsCount(Quantity) &&
             (Listings != 0 || (Minimum is null && Median is null && Quantity is null or 0));
 
         internal ItemSnapshots ToItem(DateTimeOffset observedAt) => new((int)Id, Name ?? $"Item {Id}", ItemCategories.Other,
-            [new(observedAt, Minimum, Median, (int?)Listings, Quantity, Depth: null)]);
+            [new(observedAt, ToCopper(Minimum), ToCopper(Median), (int?)Listings, Quantity, Depth: null)]);
 
-        static bool IsPrice(long? price) => price is null or (> 0 and <= MaxPlausibleCopper);
+        static bool IsPrice(decimal? price) => price is null or (>= 1 and <= MaxPlausibleCopper);
+
+        static long? ToCopper(decimal? price) => price is { } value ? (long)Math.Round(value, MidpointRounding.ToEven) : null;
 
         static bool IsCount(long? count) => count is null or (>= 0 and <= MaxMarketCount);
     }

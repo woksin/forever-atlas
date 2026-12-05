@@ -40,6 +40,8 @@ public class when_refreshing_from_an_untrusted_provider : Specification
     [InlineData("""{"f":["id","min"],"ts":"2026-12-04T11:00:00Z"}""")]
     [InlineData("""{"f":["id","min","MIN"],"rows":[[414,100,110]],"ts":"2026-12-04T11:00:00Z"}""")]
     [InlineData("""{"f":["id","min"],"rows":[[414,100],[415,"100"]],"ts":"2026-12-04T11:00:00Z"}""")]
+    [InlineData("""{"f":["id","min","med"],"rows":[[414,100,1e100]],"ts":"2026-12-04T11:00:00Z"}""")]
+    [InlineData("""{"f":["id","min","qty"],"rows":[[414,100,10.5]],"ts":"2026-12-04T11:00:00Z"}""")]
     [InlineData("""{"f":["id","min"],"rows":[[414]],"ts":"2026-12-04T11:00:00Z"}""")]
     [InlineData("""{"f":["id","min"],"rows":[[414,100],[414,110]],"ts":"2026-12-04T11:00:00Z"}""")]
     public async Task should_not_emit_partial_facts_from_an_invalid_screener(string response) => await ShouldRefuse(Json(response));
@@ -47,11 +49,28 @@ public class when_refreshing_from_an_untrusted_provider : Specification
     [Theory]
     [InlineData("253402300800")]
     [InlineData("9223372036854775807")]
-    [InlineData("\"2026-12-04T12:00:01Z\"")]
+    [InlineData("\"2026-12-04T12:10:01Z\"")]
     [InlineData("\"2026-12-02T11:59:59Z\"")]
     [InlineData("\"2026-12-04T11:00:00\"")]
     public async Task should_not_emit_facts_for_an_unusable_timestamp(string value) =>
         await ShouldRefuse(Json(ValidScreener.Replace("\"2026-12-04T11:00:00Z\"", value, StringComparison.Ordinal)));
+
+    [Theory]
+    [InlineData("2026-12-04T12:00:01Z")]
+    [InlineData("2026-12-04T12:10:00Z")]
+    public async Task should_clamp_an_observation_within_provider_clock_skew_to_retrieval_time(string timestamp)
+    {
+        var (_, events) = await Refresh(Json(ValidScreener.Replace("2026-12-04T11:00:00Z", timestamp, StringComparison.Ordinal)));
+        events.OfType<MarketSnapshotsObserved>().Single().Snapshots.Single().ObservedAt.ShouldEqual(_retrievedAt);
+    }
+
+    [Fact]
+    public async Task should_round_fractional_asks_to_whole_copper()
+    {
+        var (_, events) = await Refresh(Json("""{"f":["id","min","med"],"rows":[[414,999.75,1250.5]],"ts":"2026-12-04T11:00:00Z"}"""));
+        var snapshot = events.OfType<MarketSnapshotsObserved>().Single().Snapshots.Single();
+        (snapshot.MinAskCopper, snapshot.MedianAskCopper).ShouldEqual(((long?)1000, (long?)1250));
+    }
 
     [Fact]
     public async Task should_surface_a_failure_if_every_row_is_implausible() =>
@@ -60,7 +79,9 @@ public class when_refreshing_from_an_untrusted_provider : Specification
     [Theory]
     [InlineData("[415,-1,200,10]")]
     [InlineData("[415,100000000001,null,10]")]
+    [InlineData("[415,100000000000.1,null,10]")]
     [InlineData("[415,201,200,10]")]
+    [InlineData("[415,100.4,100.3,10]")]
     [InlineData("[415,100,200,-1]")]
     [InlineData("[415,100,200,10000001]")]
     public async Task should_count_the_rejected_row_and_record_provenance_only_for_the_plausible_observation(string rejected)
