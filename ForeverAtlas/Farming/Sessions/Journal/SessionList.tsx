@@ -22,7 +22,7 @@ import { formatDuration, formatInstant, formatOptionalCopper, formatRate, format
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { farmingText, type FarmingText } from '../../farmingText';
 import { cashKindLabels, costCategoryLabels, saleChannelLabels, valueBasisLabels } from './labels';
-import { panelPadding, scrollTableSx } from '../../Design/responsive';
+import { panelPadding, scrollTableSx } from '../../../Design/responsive';
 
 const SellLoot = ({ session, line }: { session: FarmSessionView; line: FarmLootView }) => {
     const [sale] = RecordFarmLootSale.use();

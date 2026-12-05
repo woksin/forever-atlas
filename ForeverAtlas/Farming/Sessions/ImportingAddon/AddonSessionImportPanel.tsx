@@ -18,7 +18,7 @@ import {
 import { AddonSessionReview } from './AddonSessionReview';
 import type { ItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { ImportAddonFarmSession } from './ImportingAddon';
-import { panelPadding } from '../../Design/responsive';
+import { panelPadding } from '../../../Design/responsive';
 
 type Review = { fileName: string; content: string; preview: AddonFarmSessionPreview };
 

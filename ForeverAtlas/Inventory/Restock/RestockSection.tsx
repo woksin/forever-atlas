@@ -18,7 +18,7 @@ import { RestockProfileEditor, type RestockItemOption } from './Profile/RestockP
 import { RestockInWorkspace, RestockOverview } from './Shortfall/Shortfall';
 import { inventoryText } from '../inventoryText';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
-import { panelPadding, scrollTableSx } from '../Design/responsive';
+import { panelPadding, scrollTableSx } from '../../Design/responsive';
 
 type RestockCharacter = RestockOverview['characters'][number];
 type RestockLine = RestockCharacter['lines'][number];

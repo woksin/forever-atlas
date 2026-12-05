@@ -14,7 +14,7 @@ import { useCommandRunner } from '../../useCommandRunner';
 import { fromLocalInput, parseGoldToCopper } from '../../money';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { farmingText } from '../../farmingText';
-import { panelPadding, stackedFormSx } from '../../Design/responsive';
+import { panelPadding, stackedFormSx } from '../../../Design/responsive';
 
 interface LootDraft {
     itemId: number;

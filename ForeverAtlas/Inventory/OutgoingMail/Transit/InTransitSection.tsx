@@ -9,7 +9,7 @@ import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { ItemLabel, type ItemNames } from '../../ItemCatalog/Listing/ItemLabel';
 import { outgoingMailText } from '../outgoingMailText';
 import { type InTransitMail, MailInTransitForWorkspace } from './Transit';
-import { scrollTableSx } from '../../Design/responsive';
+import { scrollTableSx } from '../../../Design/responsive';
 
 const matchesCharacter = (mail: InTransitMail, characterId?: string) =>
     !characterId || mail.senderId.toString() === characterId || mail.recipientId?.toString() === characterId;

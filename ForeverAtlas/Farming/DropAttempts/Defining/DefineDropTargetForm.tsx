@@ -13,7 +13,7 @@ import { useCommandRunner } from '../../useCommandRunner';
 import { fromLocalInput } from '../../money';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { farmingText } from '../../farmingText';
-import { panelPadding, stackedFormSx } from '../../Design/responsive';
+import { panelPadding, stackedFormSx } from '../../../Design/responsive';
 
 const row = { display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start', ...stackedFormSx } as const;
 const instanceListId = 'drop-target-observed-instances';

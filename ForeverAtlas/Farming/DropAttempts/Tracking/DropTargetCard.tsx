@@ -18,7 +18,7 @@ import { useCommandRunner } from '../../useCommandRunner';
 import { formatInstant } from '../../money';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { farmingText } from '../../farmingText';
-import { panelPadding, stackedFormSx } from '../../Design/responsive';
+import { panelPadding, stackedFormSx } from '../../../Design/responsive';
 
 const row = { display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', ...stackedFormSx } as const;
 
