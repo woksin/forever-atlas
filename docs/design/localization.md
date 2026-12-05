@@ -53,4 +53,6 @@ Migrated on `track/localize-modules-4`: Farming (`Farming/farmingText.ts`, inclu
 
 Content (`Content/contentText.ts`; the label maps in `labels.ts` and `Corrections/labels.ts` are now functions of the catalog, and Content timestamps stay UTC with a localized "Unknown").
 
+Progression is migrating by sub-area, each with its own `<area>Text.ts` catalog and shared enum labels in `Progression/progressionText.ts`: Gear (`Gear/gearText.ts`; the Pawn tag parser takes the catalog's `pawn` messages).
+
 Server messages, third-party control labels, and game-data localization are separate work.

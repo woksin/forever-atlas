@@ -1,6 +1,9 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { fillTemplate } from '../../../Localization/fillTemplate';
+import type { GearText } from '../gearText';
+
 export const maximumPawnTagLength = 4096;
 
 // Audited names and exact client tokens: docs/integrations/pawn.md.
@@ -56,55 +59,58 @@ export type PawnPreview = { kind: 'preview'; name: string; mapped: MappedEntry[]
 
 const validName = (name: string) => name.trim().length > 0 && name.trim().length <= 80 && !/["\p{Cc}]/u.test(name);
 const invalid = (error: string): Invalid => ({ kind: 'invalid', error });
+
+/** The localized messages the parser reports; see the `pawn` section of the Gear catalog. */
+export type PawnMessages = GearText['pawn'];
 const isExclusion = (value: string, weight: number) => /^[xX]$/.test(value) || (Number.isFinite(weight) && weight <= -1000000);
 const isTooSmall = (value: string, weight: number) => weight === 0
     ? /[1-9]/.test(value.split(/[eE]/, 1)[0])
     : Math.abs(weight) < 1e-28;
 
-const parseEntry = (stat: string, value: string): MappedEntry | IgnoredEntry | Invalid => {
-    if (stat === 'Class' || stat === 'Spec') return { kind: 'ignored', stat, value, reason: 'Pawn template defaults are not imported' };
+const parseEntry = (stat: string, value: string, messages: PawnMessages): MappedEntry | IgnoredEntry | Invalid => {
+    if (stat === 'Class' || stat === 'Spec') return { kind: 'ignored', stat, value, reason: messages.defaults };
     const token = clientTokenByPawnStat.get(stat);
-    if (!token) return { kind: 'ignored', stat, value, reason: 'no client stat mapping' };
+    if (!token) return { kind: 'ignored', stat, value, reason: messages.noMapping };
 
     const weight = decimal.test(value) ? Number(value) : NaN;
     if (isExclusion(value, weight)) {
-        return { kind: 'ignored', stat, value, reason: 'Pawn item exclusion, not a weight' };
+        return { kind: 'ignored', stat, value, reason: messages.exclusion };
     }
     if (!Number.isFinite(weight) || Math.abs(weight) > 1000) {
-        return invalid(`${stat} must have a numeric weight between −1000 and 1000.`);
+        return invalid(fillTemplate(messages.badWeight, { stat }));
     }
     if (isTooSmall(value, weight)) {
-        return invalid(`${stat} has a weight too small to store without rounding to zero.`);
+        return invalid(fillTemplate(messages.tooSmall, { stat }));
     }
     return { kind: 'mapped', stat, token, weight };
 };
 
-const previewStats = (name: string, stats: string): PawnPreview | Invalid => {
+const previewStats = (name: string, stats: string, messages: PawnMessages): PawnPreview | Invalid => {
     const mapped: MappedEntry[] = [];
     const ignored: IgnoredEntry[] = [];
     const seen = new Set<string>();
     for (const pair of stats.split(',')) {
         const match = /^([A-Za-z0-9]+)\s*=\s*([A-Za-z0-9.+-]+)$/.exec(pair.trim());
-        if (!match) return invalid('Each stat must be written as Stat=Value, separated by commas.');
+        if (!match) return invalid(messages.badPair);
         const [, stat, value] = match;
-        if (seen.has(stat)) return invalid(`${stat} is listed more than once.`);
+        if (seen.has(stat)) return invalid(fillTemplate(messages.duplicate, { stat }));
         seen.add(stat);
-        const entry = parseEntry(stat, value);
+        const entry = parseEntry(stat, value, messages);
         if (entry.kind === 'invalid') return entry;
         if (entry.kind === 'mapped') mapped.push(entry);
         else ignored.push(entry);
     }
-    if (mapped.length > 32) return invalid('A workspace scale can store up to 32 weights.');
+    if (mapped.length > 32) return invalid(messages.tooMany);
     return { kind: 'preview', name, mapped, ignored };
 };
 
-export const parsePawnScaleTag = (text: string): PawnPreview | Invalid => {
-    if (text.length > maximumPawnTagLength) return invalid(`Paste one Pawn tag of at most ${maximumPawnTagLength} characters.`);
+export const parsePawnScaleTag = (text: string, messages: PawnMessages): PawnPreview | Invalid => {
+    if (text.length > maximumPawnTagLength) return invalid(fillTemplate(messages.tooLong, { max: maximumPawnTagLength }));
     const tag = /^\(\s*Pawn\s*:\s*v1\s*:\s*"([^"]+)"\s*:\s*([\s\S]+)\)$/.exec(text.trim());
-    if (!tag) return invalid('Paste a Pawn v1 tag: ( Pawn: v1: "Name": Stat=Value, … )');
+    if (!tag) return invalid(messages.badTag);
     const [, name, stats] = tag;
-    if (!validName(name)) return invalid('The scale name must have 1 to 80 plain-text characters.');
-    return previewStats(name.trim(), stats);
+    if (!validName(name)) return invalid(messages.badName);
+    return previewStats(name.trim(), stats, messages);
 };
 
 // Use a plain decimal even for tiny weights: Pawn v1's lexer does not accept a sign inside an exponent.
