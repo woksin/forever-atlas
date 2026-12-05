@@ -3,7 +3,29 @@ name: Connector Windows specs
 on:
   push:
     branches: [main]
+    paths:
+      - 'ForeverAtlas.Connector/**'
+      - 'ForeverAtlas.Infrastructure/**'
+      - 'ForeverAtlas.Specs/Connector/**'
+      - 'ForeverAtlas.Specs/ForeverAtlas.Specs.csproj'
+      - 'ForeverAtlas/Accounts/Import/SavedVariables/**'
+      - 'ForeverAtlas/Diagnostics/**'
+      - 'ForeverAtlas/Settings/Addons/Report/**'
+      - 'Directory.*'
+      - 'global.json'
+      - '.github/workflows/connector-windows.yml'
   pull_request:
+    paths:
+      - 'ForeverAtlas.Connector/**'
+      - 'ForeverAtlas.Infrastructure/**'
+      - 'ForeverAtlas.Specs/Connector/**'
+      - 'ForeverAtlas.Specs/ForeverAtlas.Specs.csproj'
+      - 'ForeverAtlas/Accounts/Import/SavedVariables/**'
+      - 'ForeverAtlas/Diagnostics/**'
+      - 'ForeverAtlas/Settings/Addons/Report/**'
+      - 'Directory.*'
+      - 'global.json'
+      - '.github/workflows/connector-windows.yml'
 
 permissions:
   contents: read
