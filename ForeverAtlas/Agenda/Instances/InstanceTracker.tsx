@@ -56,7 +56,7 @@ export const InstanceTracker = ({ workspaceId, characters, now }: { workspaceId:
     };
 
     return (
-        <Paper variant='outlined' component='section' aria-labelledby='instance-tracker-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Paper variant='outlined' component='section' aria-labelledby='instance-tracker-title' sx={{ p: { xs: 1.5, sm: 2 }, display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Typography id='instance-tracker-title' variant='h2' component='h2'>{text.title}</Typography>
             <Typography color='text.secondary'>{text.note}</Typography>
             {imported.length === 0 && <Typography color='text.secondary'>{text.none}</Typography>}
@@ -82,7 +82,7 @@ export const InstanceTracker = ({ workspaceId, characters, now }: { workspaceId:
                     </Typography>
                 </Box>
             )}
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start' }}>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start', '& > .MuiTextField-root, & > .MuiButton-root': { width: { xs: '100%', sm: 'auto' } } }}>
                 <TextField select size='small' label={text.character} value={characterId} onChange={e => setCharacterId(e.target.value)} sx={{ minWidth: 170 }}>
                     {characters.options.map(option => <MenuItem key={option.id} value={option.id}>{option.name}</MenuItem>)}
                 </TextField>
@@ -90,7 +90,7 @@ export const InstanceTracker = ({ workspaceId, characters, now }: { workspaceId:
                 <TextField size='small' type='datetime-local' label={text.enteredAt} value={enteredText} onChange={e => setEnteredText(e.target.value)} helperText={fillTemplate(text.enteredAtHint, { now: toLocalInput(now).replace('T', ' ') })} slotProps={{ inputLabel: { shrink: true } }} />
                 <Button variant='contained' disabled={runner.busy || !characterId || !instance.trim()} onClick={logEntry}>{text.log}</Button>
             </Box>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start' }}>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start', '& > .MuiTextField-root, & > .MuiButton-root': { width: { xs: '100%', sm: 'auto' } } }}>
                 <TextField size='small' type='number' label={text.capLabel} value={capText} placeholder={cap?.capPerHour.toString()} onChange={e => setCapText(e.target.value)} helperText={text.capHint} slotProps={{ htmlInput: { min: 1, max: 100 } }} sx={{ minWidth: 220 }} />
                 <Button variant='outlined' disabled={runner.busy || !capValid} onClick={saveCap}>{text.saveCap}</Button>
             </Box>
