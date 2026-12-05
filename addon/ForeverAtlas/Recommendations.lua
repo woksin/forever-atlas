@@ -239,7 +239,7 @@ local function validate()
 end
 
 local scopeMismatch = "Advice belongs to another character, account or game build"
-local function connectorScopeProblem(scope)
+local function connectorScopeProblem(scope, selectedCharacterKey)
     -- The client loads SavedVariables for the active account. Import preserves the token and build,
     -- and Today emits the original character key (not its imported digest).
     local db = ns.Value(ForeverAtlasDB, "table")
@@ -247,13 +247,15 @@ local function connectorScopeProblem(scope)
     local character = account and ns.LiveCharacterKey()
     local build = character and ns.LiveGameBuild()
     if not build then return "Advice scope unavailable" end
-    if scope.accountAlias ~= account or scope.characterKey ~= character or scope.build ~= build then return scopeMismatch end
+    if scope.accountAlias ~= account or scope.characterKey ~= (selectedCharacterKey or character) or scope.build ~= build then
+        return scopeMismatch
+    end
 end
 
 local cacheSummaries = {}
 local function readCache(key, raw, validateCache, scopeProblem)
     local data, unavailable = nil, "missing"
-    local function state()
+    local function state(characterKey)
         if raw ~= nil then
             local value = ns.Value(raw, "table")
             local empty = value and getmetatable(value) == nil and next(value) == "schema" and next(value, "schema") == nil
@@ -266,23 +268,23 @@ local function readCache(key, raw, validateCache, scopeProblem)
             raw = nil
         end
         if not data then return unavailable end
-        if scopeProblem and scopeProblem(data.scope) then return "scope" end
+        if scopeProblem and scopeProblem(data.scope, characterKey) then return "scope" end
         local now = ns.Now()
-        if not now then return "clock", nil, true end
-        if now < data.generatedAt then return "future", now, true end
-        if now >= data.expiresAt then return "expired", now, true end
-        return "ready", now, true
+        if not now then return "clock", nil, data end
+        if now < data.generatedAt then return "future", now, data end
+        if now >= data.expiresAt then return "expired", now, data end
+        return "ready", now, data
     end
     cacheSummaries[key] = function()
         local status, _, matched = state()
         -- Never expose metadata when a login-scoped cache does not match.
-        if matched then return status, data.generatedAt, data.expiresAt end
+        if matched then return status, matched.generatedAt, matched.expiresAt end
         return status
     end
     return function()
-        local status, now = state()
-        if status == "ready" then return data, now end
-    end
+        local status, now, matched = state()
+        if status == "ready" then return matched, now end
+    end, state
 end
 
 local function scopedCache(key, raw, validateCache)
@@ -376,8 +378,15 @@ local function validateAgenda(raw)
     if valid and valid.scope.market == "agenda" then return valid end
 end
 
-ns.CachedAgenda = scopedCache("agenda", rawAgenda, validateAgenda)
+local readAgenda, agendaState = scopedCache("agenda", rawAgenda, validateAgenda)
+ns.CachedAgenda = readAgenda
 rawAgenda = nil
+
+-- Only the explicit due command can inspect a named local character or expired Agenda rows.
+function ns.AgendaForDue(characterKey)
+    local status, now, matched = agendaState(characterKey)
+    if status == "ready" or status == "expired" then return matched, now end
+end
 
 local shoppingKeys = { itemId = true, name = true, quantity = true, observedQuantity = true, observedBagQuantity = true,
     maxUnitPriceCopper = true, source = true }

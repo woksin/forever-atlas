@@ -2,7 +2,21 @@ local _, ns = ...
 local locale = ns.Read(GetLocale, "string")
 if locale ~= "nbNO" and locale ~= "nb" then return end
 
-ns.L.slashHelp = "Bruk /fatlas, /fatlas status, /fatlas stale, /fatlas session eller /fatlas export."
+ns.L.slashHelp = "Bruk /fatlas, /fatlas status, /fatlas stale, /fatlas due [karakter], /fatlas session eller /fatlas export."
+ns.L.due = {
+    title = "Lagret agenda for %s · Alder på lagrede data: %s",
+    stale = " · utdatert; oppdater agendaeksporten i appen.",
+    row = "%s · %s: %s",
+    staleSnapshot = " (utdatert øyeblikksbilde)",
+    empty = "Ingen kommende frister i de lagrede dataene.",
+    unknownCharacter = "Ingen lokalt observerte karakterer har det navnet.",
+    ambiguous = "Flere observerte karakterer har det navnet. Logg inn på karakteren og bruk /fatlas due uten navn.",
+    unavailable = "Ingen gyldig lagret agenda for den karakteren. Eksporter agendaen i appen, skriv den med Connector og last inn på nytt manuelt.",
+    kinds = {
+        ["profession-cooldown"] = "Nedkjølingstid for yrke", ["lockout-reset"] = "Nullstilling av låsing",
+        ["mail-expiry"] = "Post utløper", reminder = "Påminnelse", ["gold-goal"] = "Frist for gullmål",
+    },
+}
 ns.L.stale = {
     title = "Manglende observasjoner eller øyeblikksbilder eldre enn %d dager på denne karakteren:",
     noGaps = "Ingen manglende observasjoner eller øyeblikksbilder eldre enn %d dager i aktiverte, støttede deler.",
