@@ -46,7 +46,8 @@ public record ExportedSections(
     ExportedAuctionMail? AuctionMail = null,
     ExportedClientBuild? ClientBuild = null,
     ExportedTalents? Talents = null,
-    ExportedInstanceEntries? InstanceEntries = null);
+    ExportedInstanceEntries? InstanceEntries = null,
+    ExportedRecipes? Recipes = null);
 
 public record ExportedInventory(
     [property: JsonConverter(typeof(JsonStringEnumConverter<SectionCompleteness>))] SectionCompleteness Completeness,

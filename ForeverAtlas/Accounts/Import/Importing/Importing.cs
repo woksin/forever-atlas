@@ -85,6 +85,7 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
                         sections.RuleFor(value => value.AuctionMail).Must(ValidAuctionMail);
                         sections.RuleFor(value => value.Equipment).Must(ValidEquipment);
                         sections.RuleFor(value => value.Professions).Must(ValidProfessions);
+                        sections.RuleFor(value => value.Recipes).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.Lockouts).Must(ValidLockouts);
                         sections.RuleFor(value => value.InstanceEntries).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.Reputation).Must(ValidStandingRows);

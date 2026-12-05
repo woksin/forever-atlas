@@ -29,40 +29,55 @@ public record ProfessionMatrix(
             character.Name.Value,
             character.Professions?.Completeness ?? SectionCompleteness.Unknown,
             character.Professions?.ObservedAt,
-            [.. state.Professions.Where(profession => profession.CharacterId == character.Id).Select(ProfessionFrom)]));
+            [.. state.Professions.Where(profession => profession.CharacterId == character.Id).Select(profession => ProfessionFrom(profession, state.Catalog))]));
         return new(
             snapshot.IsDemo, SyntheticCatalog.Version, SyntheticCatalog.Notice, SkillColor.ChanceModel,
-            [.. keys], [.. characters], [.. state.Professions.SelectMany(RecipesOf)], [.. CooldownsOf(state, snapshot.Now)]);
+            [.. keys], [.. characters], [.. state.Professions.SelectMany(profession => RecipesOf(profession, state.Catalog))], [.. CooldownsOf(state, snapshot.Now)]);
     }
 
-    static MatrixProfession ProfessionFrom(EffectiveProfession profession)
+    static MatrixProfession ProfessionFrom(EffectiveProfession profession, RecipeLookup lookup)
     {
-        var catalog = SyntheticCatalog.RecipesOf(profession.ProfessionKey).ToArray();
-        return new(
+        var catalog = lookup.Recipes.Where(recipe => recipe.ProfessionKey == profession.ProfessionKey).ToArray();
+        return new MatrixProfession(
             profession.ProfessionKey, profession.Skill, profession.MaxSkill, profession.Source, profession.RecordedAt, profession.Knowledge,
-            catalog.Count(recipe => profession.Knows(recipe.RecipeId)), catalog.Length);
+            catalog.Count(recipe => profession.Knows(recipe.RecipeId)), catalog.Length)
+        {
+            IsSkillKnown = profession.SkillKnown
+        };
     }
 
-    static IEnumerable<MatrixRecipe> RecipesOf(EffectiveProfession profession) =>
-        SyntheticCatalog.RecipesOf(profession.ProfessionKey).Select(recipe => new MatrixRecipe(
-            profession.CharacterId, profession.CharacterName, profession.ProfessionKey, recipe.RecipeId, recipe.Name,
-            profession.Knows(recipe.RecipeId), SkillColor.Of(recipe, profession.Skill), SkillColor.Chance(recipe, profession.Skill),
-            recipe.RequiredSkill, recipe.YellowAt, recipe.GreenAt, recipe.GreyAt, recipe.TrainingCostCopper, recipe.CooldownGroup));
+    static IEnumerable<MatrixRecipe> RecipesOf(EffectiveProfession profession, RecipeLookup lookup) =>
+        lookup.Recipes.Where(recipe => recipe.ProfessionKey == profession.ProfessionKey).Select(recipe =>
+        {
+            var observation = recipe.Observations.FirstOrDefault(row => row.CharacterId == profession.CharacterId);
+            return new MatrixRecipe(
+                profession.CharacterId, profession.CharacterName, profession.ProfessionKey, recipe.RecipeId, recipe.Name,
+                profession.Knows(recipe.RecipeId), recipe.IsObserved ? observation?.Recipe.Difficulty ?? "unknown" : SkillColor.Of(recipe, profession.Skill),
+                recipe.IsObserved ? 0 : SkillColor.Chance(recipe, profession.Skill),
+                recipe.RequiredSkill, recipe.YellowAt, recipe.GreenAt, recipe.GreyAt, recipe.TrainingCostCopper, recipe.CooldownGroup)
+            {
+                CatalogSource = recipe.IsObserved ? "observed" : "synthetic",
+                ObservedAt = observation?.ObservedAt
+            };
+        });
 
     static IEnumerable<MatrixCooldown> CooldownsOf(ProfessionState state, DateTimeOffset now)
     {
         foreach (var profession in state.Professions)
         {
-            var groups = SyntheticCatalog.RecipesOf(profession.ProfessionKey)
+            var groups = state.Catalog.Recipes.Where(recipe => recipe.ProfessionKey == profession.ProfessionKey)
                 .Where(recipe => recipe.CooldownGroup is not null && profession.Knows(recipe.RecipeId))
                 .GroupBy(recipe => recipe.CooldownGroup!);
             foreach (var group in groups)
             {
                 var cooldown = state.CooldownOf(profession.CharacterId, group.Key);
-                yield return new(
+                yield return new MatrixCooldown(
                     profession.CharacterId, profession.CharacterName, profession.ProfessionKey, group.Key, group.Max(recipe => recipe.CooldownHours),
                     cooldown?.ReadyAt, cooldown?.RecordedAt, state.CooldownStatus(profession.CharacterId, group.Key, now),
-                    [.. group.Select(recipe => recipe.Name)]);
+                    [.. group.Select(recipe => recipe.Name)])
+                {
+                    Source = cooldown?.Source
+                };
             }
         }
     }
@@ -83,7 +98,10 @@ public record MatrixProfession(
     DateTimeOffset? RecordedAt,
     string Knowledge,
     int KnownRecipeCount,
-    int CatalogRecipeCount);
+    int CatalogRecipeCount)
+{
+    public bool IsSkillKnown { get; init; } = true;
+}
 
 public record MatrixRecipe(
     CharacterId CharacterId,
@@ -99,7 +117,11 @@ public record MatrixRecipe(
     int GreenAt,
     int GreyAt,
     long? TrainingCostCopper,
-    string? CooldownGroup);
+    string? CooldownGroup)
+{
+    public string CatalogSource { get; init; } = "synthetic";
+    public DateTimeOffset? ObservedAt { get; init; }
+}
 
 /// <summary>
 /// Readiness of one cooldown group for one character. All recipes of a group share one cooldown.
@@ -113,4 +135,7 @@ public record MatrixCooldown(
     DateTimeOffset? ReadyAt,
     DateTimeOffset? RecordedAt,
     string Status,
-    IEnumerable<string> Recipes);
+    IEnumerable<string> Recipes)
+{
+    public string? Source { get; init; }
+}

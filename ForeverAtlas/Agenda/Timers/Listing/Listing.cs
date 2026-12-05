@@ -156,16 +156,17 @@ public record AgendaTimer(
         record.WorkspaceId,
         record.Id,
         TimerKind.ProfessionCooldown,
-        cooldown.CooldownGroup,
+        cooldown.RecipeName ?? cooldown.CooldownGroup,
         cooldown.CooldownGroup,
         cooldown.ReadyAt,
         cooldown.ReadyAt,
         false,
-        TimerSource.Manual,
+        cooldown.Source == RecordedCooldown.Addon ? TimerSource.Observed : TimerSource.Manual,
         cooldown.RecordedAt,
         TimerRules.Classify(cooldown.ReadyAt, cooldown.RecordedAt, now))
     {
-        IsProfessionRecord = true
+        IsProfessionRecord = true,
+        Provenance = cooldown.Source
     };
 }
 

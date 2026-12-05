@@ -43,11 +43,11 @@ public record WorkshopComparison(
     {
         var snapshot = await AccountSnapshot.Load(workspaceId, rm, clock);
         var state = await ProfessionState.Load(workspaceId, snapshot, rm);
-        var prices = await PriceBook.Load(priceLookups, marketKey, snapshot.AvailableTotals());
-        var costing = new CraftCosting(prices);
-        var recipes = SyntheticCatalog.Recipes.Select(recipe => RecipeFrom(recipe, snapshot, state, costing)).ToArray();
+        var prices = await PriceBook.Load(priceLookups, marketKey, snapshot.AvailableTotals(), state.Catalog.ObservedItems);
+        var costing = new CraftCosting(prices, state.Catalog);
+        var recipes = state.Catalog.Recipes.Select(recipe => RecipeFrom(recipe, snapshot, state, costing)).ToArray();
         var disposalIds = SyntheticCatalog.Items
-            .Where(item => prices.Owned(item.ItemId) > 0 || SyntheticCatalog.RecipesProducing(item.ItemId).Any())
+            .Where(item => prices.Owned(item.ItemId) > 0 || state.Catalog.Producing(item.ItemId).Any())
             .Select(item => item.ItemId);
         return new(
             snapshot.IsDemo, SyntheticCatalog.Version, SyntheticCatalog.Notice,
@@ -60,29 +60,59 @@ public record WorkshopComparison(
 
     static RecipeComparison RecipeFrom(CatalogRecipe recipe, AccountSnapshot snapshot, ProfessionState state, CraftCosting costing)
     {
-        var prices = costing.Prices;
         var output = recipe.Output;
         var craftCost = costing.CostOf(recipe) is { } cost ? (long?)Math.Ceiling(cost) : null;
-        var buy = prices.Purchase(output.ItemId);
-        var buyCost = buy.Copper * output.Quantity;
-        var vendorValue = SyntheticCatalog.Item(output.ItemId)?.VendorSellCopper * output.Quantity;
-        var reference = prices.Quote(output.ItemId)?.ReferenceCopper * output.Quantity;
-        var reagents = recipe.Reagents.Select(reagent =>
+        var values = OutputValuesOf(recipe, costing.Prices);
+        var (verdict, explanation) = RecipeVerdict(recipe, values, craftCost);
+        return new RecipeComparison(
+            recipe.RecipeId, recipe.Name, recipe.ProfessionKey, recipe.RequiredSkill, output.ItemId,
+            OutputLabel(recipe), output.Quantity, craftCost, values.BuyCost, values.Buy.Basis, values.Buy.AvailableQuantity, values.Buy.ObservedAt,
+            values.VendorValue, values.Reference,
+            values.VendorValue - craftCost, values.Reference - craftCost,
+            verdict, explanation, recipe.CooldownGroup, recipe.CooldownHours, CraftsFromOwned(recipe, costing.Prices),
+            [.. ProducersOf(recipe, snapshot, state)], [.. ReagentsOf(recipe, costing)])
         {
-            var unit = costing.Cheapest(reagent.ItemId);
-            return new ReagentLine(
-                reagent.ItemId, SyntheticCatalog.ItemLabel(reagent.ItemId), reagent.Quantity,
-                unit.UnitCopper is { } copper ? (long?)Math.Ceiling(copper) : null, unit.Basis, prices.Owned(reagent.ItemId));
-        }).ToArray();
-        var (verdict, explanation) = Verdict(craftCost, buyCost, buy, output.Quantity);
-        return new(
-            recipe.RecipeId, recipe.Name, recipe.ProfessionKey, recipe.RequiredSkill, output.ItemId, SyntheticCatalog.ItemLabel(output.ItemId),
-            output.Quantity, craftCost, buyCost, buy.Basis, buy.AvailableQuantity, buy.ObservedAt, vendorValue, reference,
-            craftCost is null || vendorValue is null ? null : vendorValue - craftCost,
-            craftCost is null || reference is null ? null : reference - craftCost,
-            verdict, explanation, recipe.CooldownGroup, recipe.CooldownHours,
-            (int)Math.Min(int.MaxValue, recipe.Reagents.Min(reagent => prices.Owned(reagent.ItemId) / reagent.Quantity)),
-            [.. ProducersOf(recipe, snapshot, state)], reagents);
+            CatalogSource = recipe.IsObserved ? "observed" : "synthetic",
+            MaxOutputQuantity = recipe.LatestObservation?.Recipe.MaxMade,
+            Observations = recipe.Observations.Select(row => new RecipeProvenance(row.CharacterId,
+                snapshot.Characters.First(character => character.Id == row.CharacterId).Name.Value, row.ObservedAt)).ToArray()
+        };
+    }
+
+    static string OutputLabel(CatalogRecipe recipe) => !recipe.IsObserved ? SyntheticCatalog.ItemLabel(recipe.Output.ItemId) :
+        recipe.Output.ItemId > 0 ? $"Item #{recipe.Output.ItemId}" : "Unknown item";
+
+    static int CraftsFromOwned(CatalogRecipe recipe, PriceBook prices) => recipe.HasKnownReagents && recipe.Reagents.Count != 0
+        ? (int)Math.Min(int.MaxValue, recipe.Reagents.Min(reagent => prices.Owned(reagent.ItemId) / reagent.Quantity)) : 0;
+
+    static OutputValues OutputValuesOf(CatalogRecipe recipe, PriceBook prices)
+    {
+        if (recipe.Output is not { ItemId: > 0, Quantity: > 0 } output)
+        {
+            return new(UnitPrice.Unknown, null, null, null);
+        }
+
+        var buy = prices.Purchase(output.ItemId);
+        return new(buy, buy.Copper * output.Quantity, SyntheticCatalog.Item(output.ItemId)?.VendorSellCopper * output.Quantity,
+            prices.Quote(output.ItemId)?.ReferenceCopper * output.Quantity);
+    }
+
+    static (string Verdict, string Explanation) RecipeVerdict(CatalogRecipe recipe, OutputValues values, long? craftCost) =>
+        !recipe.HasKnownReagents ? (Unknown, "The client did not expose all reagent details.") :
+        recipe.Output is not { ItemId: > 0, Quantity: > 0 } ? (Unknown, "The client did not expose an item and minimum quantity for the output.") :
+        Verdict(craftCost, values.BuyCost, values.Buy, recipe.Output.Quantity);
+
+    static IEnumerable<ReagentLine> ReagentsOf(CatalogRecipe recipe, CraftCosting costing) => recipe.IsObserved
+        ? (recipe.LatestObservation?.Recipe.Reagents ?? []).Select(reagent => ReagentFrom(reagent.ItemId, reagent.Count, reagent.Name, costing))
+        : recipe.Reagents.Select(reagent => ReagentFrom(reagent.ItemId, reagent.Quantity, SyntheticCatalog.ItemLabel(reagent.ItemId), costing));
+
+    sealed record OutputValues(UnitPrice Buy, long? BuyCost, long? VendorValue, long? Reference);
+
+    static ReagentLine ReagentFrom(int? itemId, int? count, string? name, CraftCosting costing)
+    {
+        var unit = itemId.HasValue ? costing.Cheapest(itemId.Value) : ItemCost.Unknown;
+        return new(itemId ?? 0, name ?? (itemId is { } id ? $"Item #{id}" : "Unknown reagent"), count ?? 0,
+            unit.UnitCopper is { } copper ? (long?)Math.Ceiling(copper) : null, unit.Basis, itemId is { } item ? costing.Prices.Owned(item) : 0);
     }
 
     static (string Verdict, string Explanation) Verdict(long? craftCost, long? buyCost, UnitPrice buy, int quantity)
@@ -111,16 +141,19 @@ public record WorkshopComparison(
         state.Professions.Where(profession => profession.ProfessionKey == recipe.ProfessionKey).Select(profession =>
         {
             var cooldown = recipe.CooldownGroup is null ? null : state.CooldownOf(profession.CharacterId, recipe.CooldownGroup);
-            var hasMaterials = recipe.Reagents.All(reagent => snapshot.AvailableTo(profession.CharacterId, reagent.ItemId) >= reagent.Quantity);
+            var hasMaterials = recipe.HasKnownReagents && recipe.Reagents.All(reagent => snapshot.AvailableTo(profession.CharacterId, reagent.ItemId) >= reagent.Quantity);
             return new RecipeProducer(
                 profession.CharacterId, profession.CharacterName, profession.Skill, profession.Source, profession.Knowledge,
-                profession.Knows(recipe.RecipeId), profession.Skill >= recipe.RequiredSkill, hasMaterials,
-                state.CooldownStatus(profession.CharacterId, recipe.CooldownGroup, snapshot.Now), cooldown?.ReadyAt);
+                profession.Knows(recipe.RecipeId), recipe.IsObserved ? profession.Knows(recipe.RecipeId) : profession.SkillKnown && profession.Skill >= recipe.RequiredSkill, hasMaterials,
+                state.CooldownStatus(profession.CharacterId, recipe.CooldownGroup, snapshot.Now), cooldown?.ReadyAt)
+            {
+                IsSkillKnown = profession.SkillKnown
+            };
         });
 
     static IEnumerable<CooldownChoice> CooldownChoices(IEnumerable<RecipeComparison> recipes)
     {
-        foreach (var group in recipes.Where(recipe => recipe.CooldownGroup is not null).GroupBy(recipe => recipe.CooldownGroup!))
+        foreach (var group in recipes.Where(recipe => recipe.CooldownGroup is not null && recipe.CatalogSource == "synthetic").GroupBy(recipe => recipe.CooldownGroup!))
         {
             var ranked = group
                 .Select(recipe => (Recipe: recipe, Margin: recipe.MarketMarginCopper ?? recipe.VendorMarginCopper,
@@ -243,7 +276,14 @@ public record RecipeComparison(
     int? CooldownHours,
     int MaxCraftsFromOwned,
     IEnumerable<RecipeProducer> Producers,
-    IEnumerable<ReagentLine> Reagents);
+    IEnumerable<ReagentLine> Reagents)
+{
+    public string CatalogSource { get; init; } = "synthetic";
+    public int? MaxOutputQuantity { get; init; }
+    public IEnumerable<RecipeProvenance> Observations { get; init; } = [];
+}
+
+public record RecipeProvenance(CharacterId CharacterId, string CharacterName, DateTimeOffset ObservedAt);
 
 /// <summary>
 /// A character with the profession of a recipe, and whether it can make the recipe now.
@@ -258,7 +298,10 @@ public record RecipeProducer(
     bool MeetsSkill,
     bool HasAllMaterials,
     string CooldownStatus,
-    DateTimeOffset? CooldownReadyAt);
+    DateTimeOffset? CooldownReadyAt)
+{
+    public bool IsSkillKnown { get; init; } = true;
+}
 
 public record ReagentLine(int ItemId, string Name, int Quantity, long? UnitCopper, string Basis, long OwnedQuantity);
 

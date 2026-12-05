@@ -12,10 +12,14 @@ public class PriceBook(IReadOnlyDictionary<int, ItemPriceQuote> quotes, IReadOnl
 
     public bool HasMarketPrices => quotes.Count > 0;
 
-    public static async Task<PriceBook> Load(IEnumerable<IItemPriceLookup> lookups, string? marketKey, IReadOnlyDictionary<int, long> owned)
+    public static Task<PriceBook> Load(IEnumerable<IItemPriceLookup> lookups, string? marketKey, IReadOnlyDictionary<int, long> owned) =>
+        Load(lookups, marketKey, owned, []);
+
+    internal static async Task<PriceBook> Load(
+        IEnumerable<IItemPriceLookup> lookups, string? marketKey, IReadOnlyDictionary<int, long> owned, IEnumerable<int> observedItems)
     {
         var key = string.IsNullOrWhiteSpace(marketKey) ? DefaultMarketKey : marketKey.Trim();
-        var itemIds = SyntheticCatalog.Items.Select(item => item.ItemId).ToArray();
+        var itemIds = SyntheticCatalog.Items.Select(item => item.ItemId).Union(observedItems).ToArray();
         var quotes = new Dictionary<int, ItemPriceQuote>();
         foreach (var lookup in lookups)
         {

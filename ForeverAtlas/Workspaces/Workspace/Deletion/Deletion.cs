@@ -1,6 +1,8 @@
 using Cratis.Arc.Validation;
 using Cratis.Monads;
 using ForeverAtlas.Inventory.Availability;
+using ForeverAtlas.Inventory.Holdings;
+using ForeverAtlas.Professions.Recipes.Observing;
 using ForeverAtlas.Notifications.AlertHistory.Recording;
 
 namespace ForeverAtlas.Workspaces.Workspace.Deletion;
@@ -9,7 +11,7 @@ namespace ForeverAtlas.Workspaces.Workspace.Deletion;
 public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
 {
     public async Task<Result<WorkspaceRemoval, ValidationResult>> Provide(
-        WorkspaceContents? contents, WorkspaceAlertIndex? alerts, ForeverAtlasDbContext db, CancellationToken cancellationToken)
+        WorkspaceContents? contents, WorkspaceAlertIndex? alerts, ForeverAtlasDbContext db, IReadModels rm, CancellationToken cancellationToken)
     {
         if (contents is null || contents.IsDeleted || Confirmation != "DELETE")
         {
@@ -21,11 +23,13 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
             .Select(character => character.Id).ToArrayAsync(cancellationToken);
         var batches = await db.ImportBatches.Where(batch => batch.WorkspaceId == WorkspaceId)
             .Select(batch => batch.Id).ToArrayAsync(cancellationToken);
+        var recipes = await rm.Current<KnownRecipeObservation>(recipe => recipe.WorkspaceId == WorkspaceId);
         return new WorkspaceRemoval(contents.CharacterIds.Union(characters.Select(id => id.Value))
             .Union(contents.BatchIds).Union(batches.Select(id => id.Value))
             .Union(contents.ProductionPlanIds ?? [])
             .Union((contents.ItemInfo ?? []).Select(item => item.Id))
             .Union(alerts?.AlertIds ?? [])
+            .Union(recipes.Select(recipe => recipe.Id))
             .Append(AvailabilityPolicyId.For(WorkspaceId).Value).Distinct().ToArray());
     }
 

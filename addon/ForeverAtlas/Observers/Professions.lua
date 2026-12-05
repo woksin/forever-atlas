@@ -1,30 +1,36 @@
 local _, ns = ...
-local open = false
+local tradeOpen, craftOpen = false, false
 
-ns.On("TRADE_SKILL_SHOW", function() open = true end)
-ns.On("TRADE_SKILL_CLOSE", function() open = false end)
-ns.On("PLAYER_ENTERING_WORLD", function() open = false end)
+ns.On("TRADE_SKILL_SHOW", function() tradeOpen = true end)
+ns.On("TRADE_SKILL_CLOSE", function() tradeOpen = false end)
+ns.On("CRAFT_SHOW", function() craftOpen = true end)
+ns.On("CRAFT_CLOSE", function() craftOpen = false end)
+ns.On("PLAYER_ENTERING_WORLD", function() tradeOpen, craftOpen = false, false end)
 
-local function store(skill, book)
+local function store(book)
     -- Replace only the profession just observed; do not erase other windows' snapshots.
     local sections = ns.character and ns.character.sections
     if not sections then return end
-    local skills, books = { skill }, { book }
-    local previousSkills = sections.professions and sections.professions.skills or {}
-    local previousBooks = sections.recipes and sections.recipes.books or {}
-    for _, previous in ipairs(previousSkills) do
-        if previous.professionKey ~= skill.professionKey and #skills < 16 then skills[#skills + 1] = previous end
+    if book.rank then
+        local skills = { { professionKey = book.professionKey, skill = book.rank, maxSkill = book.maxRank } }
+        for _, previous in ipairs(sections.professions and sections.professions.skills or {}) do
+            if previous.professionKey ~= book.professionKey and #skills < 16 then skills[#skills + 1] = previous end
+        end
+        ns.SetSection("professions", { completeness = "partial", skills = skills })
     end
-    for _, previous in ipairs(previousBooks) do
-        if previous.professionKey ~= skill.professionKey and #books < 8 then books[#books + 1] = previous end
+    if not book.recipes then return end
+    local books = { book }
+    for _, previous in ipairs(sections.recipes and sections.recipes.books or {}) do
+        if previous.professionKey ~= book.professionKey and #books < 8 then books[#books + 1] = previous end
     end
-    ns.SetSection("professions", { completeness = "partial", skills = skills })
-    if book then ns.SetSection("recipes", { completeness = "partial", books = books }, "professions") end
+    ns.SetSection("recipes", { version = 2, completeness = "partial", books = books }, "professions")
 end
 
-local function recipe(id, output, remaining, now)
-    local seconds = ns.Integer(remaining, 0)
-    return { recipeId = id, outputItemId = output, readyAt = seconds and now + seconds }
+local function expiry(remaining, now)
+    local seconds = ns.Value(remaining, "number")
+    if seconds and seconds >= 0 and seconds <= 2147483647 then
+        return ns.Integer(now + math.ceil(seconds), 1, 253402300799)
+    end
 end
 
 local function captureModern(now, base)
@@ -34,79 +40,133 @@ local function captureModern(now, base)
         or (ns.Api(trade, "IsNPCCrafting") and ns.Read(ns.Api(trade, "IsNPCCrafting"), "boolean") ~= false) then return end
     local info = ns.Read(base, "table")
     if not info then return end
-    local id, rank = ns.Integer(info.skillLineID, 1), ns.Integer(info.skillLevel, 0)
-    if not id or not rank then return end
-    local key = "skill-line:" .. id
-    local skill = { professionKey = key, skill = rank, maxSkill = ns.Integer(info.maxSkillLevel, 1) }
+    local id = ns.Integer(info.skillLineID, 1)
+    if not id then return end
+    local book = { professionKey = "skill-line:" .. id, observedAt = now, name = ns.Plain(info.professionName, 96),
+        rank = ns.Integer(info.skillLevel, 0), maxRank = ns.Integer(info.maxSkillLevel, 1) }
     local ids = ns.Read(ns.Api(trade, "GetAllRecipeIDs"), "table")
     local readInfo = ns.Api(trade, "GetRecipeInfo")
-    if not ids or not readInfo then store(skill); return end
-    local readSchematic = ns.Api(trade, "GetRecipeSchematic")
-    local readCooldown = ns.Api(trade, "GetRecipeCooldown")
-    local recipes = {}
-    for i = 1, math.min(#ids, 1024) do
-        local recipeId = ns.Integer(ids[i], 1)
-        local row = recipeId and ns.Read(readInfo, "table", recipeId)
-        if row and ns.Value(row.learned, "boolean") == true then
-            local schematic = ns.Read(readSchematic, "table", recipeId, false)
-            local output = schematic and ns.Integer(schematic.outputItemID, 1)
-            recipes[#recipes + 1] = recipe(recipeId, output, ns.Read(readCooldown, "number", recipeId), now)
-            if #recipes >= 320 then break end
+    if ids and readInfo then
+        local readSchematic = ns.Api(trade, "GetRecipeSchematic")
+        local readCooldown = ns.Api(trade, "GetRecipeCooldown")
+        book.recipes = {}
+        for i = 1, math.min(#ids, 1024) do
+            local idAtIndex = ns.Integer(ids[i], 1)
+            local row = idAtIndex and ns.Read(readInfo, "table", idAtIndex)
+            if row and ns.Value(row.learned, "boolean") == true then
+                local schematic = ns.Read(readSchematic, "table", idAtIndex, false)
+                book.recipes[#book.recipes + 1] = { recipeId = idAtIndex, name = ns.Plain(row.name, 192),
+                    outputItemId = schematic and ns.Integer(schematic.outputItemID, 1),
+                    minMade = schematic and ns.Integer(schematic.quantityMin, 1, 1000),
+                    maxMade = schematic and ns.Integer(schematic.quantityMax, 1, 1000),
+                    readyAt = expiry(ns.Read(readCooldown, "number", idAtIndex), now) }
+                if #book.recipes >= 320 then break end
+            end
         end
     end
-    store(skill, { professionKey = key, observedAt = now, name = ns.Plain(info.professionName, 96), recipes = recipes })
+    store(book)
 end
 
-local function explicitlyNotLinked(api)
-    local ok, linked = ns.Call(api)
-    return ok and not ns.IsSecret(linked) and (linked == false or linked == nil)
+local function notLinked(api)
+    if type(api) ~= "function" then return true end
+    local ok, value = ns.Call(api)
+    return ok and not ns.IsSecret(value) and (value == false or value == nil)
 end
 
-local function captureLegacy(now)
-    if not explicitlyNotLinked(IsTradeSkillLinked)
-        or (type(IsTradeSkillGuild) == "function" and not explicitlyNotLinked(IsTradeSkillGuild)) then return end
-    local ok, name, rank, maximum = ns.Call(GetTradeSkillLine)
-    name, rank = ns.Plain(name, 96), ns.Integer(rank, 0)
-    if not ok or not name or not rank then return end
-    local key = "legacy:" .. name
-    local skill = { professionKey = key, skill = rank, maxSkill = ns.Integer(maximum, 1) }
-    local count = ns.Integer(ns.Read(GetNumTradeSkills, "number"), 0)
-    if not count or type(GetTradeSkillRecipeLink) ~= "function" then store(skill); return end
-    local recipes, seen = {}, {}
-    for i = 1, math.min(count, 600) do
-        local link = ns.Read(GetTradeSkillRecipeLink, "string", i)
-        local id = ns.LinkID(link, "enchant") or ns.LinkID(link, "spell")
-        if id and not seen[id] then
-            seen[id] = true
-            local output = ns.LinkID(ns.Read(GetTradeSkillItemLink, "string", i), "item")
-            recipes[#recipes + 1] = recipe(id, output, ns.Read(GetTradeSkillCooldown, "number", i), now)
-            if #recipes >= 320 then break end
+local colors = { optimal = "orange", medium = "yellow", easy = "green", trivial = "grey" }
+
+local function reagentsFor(api, index)
+    local count = ns.Integer(ns.Read(api.reagentCount, "number", index), 0, 32)
+    if not count then return end
+    local reagents = {}
+    for i = 1, count do
+        local _, name, _, needed = ns.Call(api.reagentInfo, index, i)
+        local link = ns.Read(api.reagentLink, "string", index, i)
+        reagents[i] = { itemId = ns.LinkID(link, "item"), count = ns.Integer(needed, 1, 1000), name = ns.Plain(name, 192) }
+    end
+    return reagents
+end
+
+local function captureClassic(now, api, name, rank, maximum)
+    name = ns.Plain(name, 96)
+    if not name then return end
+    local book = { professionKey = "legacy:" .. name, name = name, observedAt = now,
+        rank = ns.Integer(rank, 0), maxRank = ns.Integer(maximum, 1) }
+    local count = ns.Integer(ns.Read(api.count, "number"), 0)
+    if count and type(api.info) == "function" then
+        local seen = {}
+        book.recipes = {}
+        for i = 1, math.min(count, 600) do
+            local recipeName, difficulty = api.readInfo(api.info, i)
+            recipeName, difficulty = ns.Plain(recipeName, 192), ns.Value(difficulty, "string")
+            if recipeName and difficulty ~= "header" and difficulty ~= "subheader" then
+                local link = ns.Read(api.recipeLink, "string", i)
+                local id = ns.LinkID(link, "enchant") or ns.LinkID(link, "spell")
+                local key = id and ("id:" .. id) or ("name:" .. recipeName)
+                if (difficulty or id) and not seen[key] then
+                    seen[key] = true
+                    local _, minimum, maximumMade = ns.Call(api.numMade, i)
+                    book.recipes[#book.recipes + 1] = { recipeId = id, name = recipeName, difficulty = difficulty and colors[difficulty],
+                        outputItemId = ns.LinkID(ns.Read(api.itemLink, "string", i), "item"),
+                        minMade = ns.Integer(minimum, 1, 1000), maxMade = ns.Integer(maximumMade, 1, 1000),
+                        reagents = reagentsFor(api, i), readyAt = expiry(ns.Read(api.cooldown, "number", i), now) }
+                    if #book.recipes >= 320 then break end
+                end
+            end
         end
     end
-    store(skill, { professionKey = key, observedAt = now, name = name, recipes = recipes })
+    store(book)
+end
+
+local function readTradeInfo(api, index)
+    local _, name, difficulty = ns.Call(api, index)
+    return name, difficulty
+end
+
+local function readCraftInfo(api, index)
+    local _, name, rank, difficulty = ns.Call(api, index)
+    name, rank = ns.Plain(name, 96), ns.Plain(rank, 92)
+    return name and rank and (name .. " (" .. rank .. ")") or name, difficulty
 end
 
 local function capture()
-    if not open or not ns.character or not ns.capabilities.professions then return end
+    if not ns.character or not ns.capabilities.professions then return end
     local now = ns.Now()
     if not now then return end
-    local base = ns.Api(C_TradeSkillUI, "GetBaseProfessionInfo")
-    if base and ns.Api(C_TradeSkillUI, "IsTradeSkillLinked") and ns.Api(C_TradeSkillUI, "IsTradeSkillGuild") then
-        captureModern(now, base)
-    else
-        captureLegacy(now)
+    if tradeOpen then
+        local base = ns.Api(C_TradeSkillUI, "GetBaseProfessionInfo")
+        if type(GetTradeSkillLine) == "function" and type(GetNumTradeSkills) == "function" then
+            if not notLinked(IsTradeSkillLinked) or not notLinked(IsTradeSkillGuild) then return end
+            local _, name, rank, maximum = ns.Call(GetTradeSkillLine)
+            captureClassic(now, { count = GetNumTradeSkills, info = GetTradeSkillInfo, readInfo = readTradeInfo,
+                recipeLink = GetTradeSkillRecipeLink, itemLink = GetTradeSkillItemLink, numMade = GetTradeSkillNumMade,
+                reagentCount = GetTradeSkillNumReagents, reagentInfo = GetTradeSkillReagentInfo,
+                reagentLink = GetTradeSkillReagentItemLink, cooldown = GetTradeSkillCooldown }, name, rank, maximum)
+        elseif base and ns.Api(C_TradeSkillUI, "IsTradeSkillLinked") and ns.Api(C_TradeSkillUI, "IsTradeSkillGuild") then
+            captureModern(now, base)
+        end
+    end
+    if craftOpen then
+        local _, name, rank, maximum = ns.Call(GetCraftDisplaySkillLine)
+        name = ns.Plain(name, 96) or ns.Read(GetCraftName, "string")
+        captureClassic(now, { count = GetNumCrafts, info = GetCraftInfo, readInfo = readCraftInfo,
+            recipeLink = GetCraftRecipeLink, itemLink = GetCraftItemLink, numMade = GetCraftNumMade,
+            reagentCount = GetCraftNumReagents, reagentInfo = GetCraftReagentInfo,
+            reagentLink = GetCraftReagentItemLink, cooldown = GetCraftCooldown }, name, rank, maximum)
     end
 end
 
 ns.Capability("professions", function()
     return (ns.Api(C_TradeSkillUI, "GetBaseProfessionInfo") and ns.Api(C_TradeSkillUI, "IsTradeSkillLinked")
-        and ns.Api(C_TradeSkillUI, "IsTradeSkillGuild")) or (type(GetTradeSkillLine) == "function" and type(IsTradeSkillLinked) == "function")
+        and ns.Api(C_TradeSkillUI, "IsTradeSkillGuild")) or type(GetTradeSkillLine) == "function"
+        or type(GetCraftDisplaySkillLine) == "function" or type(GetCraftName) == "function"
 end)
 ns.Capability("recipes", function()
     return (ns.Api(C_TradeSkillUI, "GetAllRecipeIDs") and ns.Api(C_TradeSkillUI, "GetRecipeInfo"))
-        or (type(GetTradeSkillRecipeLink) == "function" and type(GetNumTradeSkills) == "function")
+        or (type(GetTradeSkillInfo) == "function" and type(GetNumTradeSkills) == "function")
+        or (type(GetCraftInfo) == "function" and type(GetNumCrafts) == "function")
 end)
 ns.Capability("recipeCooldowns", function()
-    return ns.Api(C_TradeSkillUI, "GetRecipeCooldown", GetTradeSkillCooldown)
+    return ns.Api(C_TradeSkillUI, "GetRecipeCooldown", GetTradeSkillCooldown) or type(GetCraftCooldown) == "function"
 end)
-ns.Observe("professions", capture, "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE", "TRADE_SKILL_LIST_UPDATE", "SKILL_LINES_CHANGED")
+ns.Observe("professions", capture, "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE", "TRADE_SKILL_LIST_UPDATE", "CRAFT_SHOW", "CRAFT_UPDATE", "SKILL_LINES_CHANGED")

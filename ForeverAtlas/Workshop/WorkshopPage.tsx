@@ -8,6 +8,7 @@ import { CompareForWorkspace, CooldownChoice, DisposalComparison, RecipeComparis
 import { ProductionPlanner } from './Production/Plan/ProductionPlanner';
 import { SavedPlansPanel } from './Production/Listing/SavedPlansPanel';
 import { NoHoldingsYet } from './Demo/Load/NoHoldingsYet';
+import { useRecipeRevision } from '../Professions/Recipes/Observing/useRecipeRevision';
 import { useAccountRevision } from '../Inventory/Holdings/useAccountRevision';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { DemoChip, EstimateChip, FixtureNotice, KnowledgeChip, Money, NoteList, Panel, basisLabel, observedLabel } from '../Design/Planning';
@@ -39,8 +40,11 @@ const RecipesTable = ({ recipes, selectedId, onSelect }: { recipes: RecipeCompar
                     const able = recipe.producers.filter(producer => producer.knowsRecipe && producer.meetsSkill);
                     return (
                         <TableRow key={recipe.recipeId} hover selected={recipe.recipeId === selectedId} tabIndex={0} sx={{ cursor: 'pointer' }} onClick={() => onSelect(recipe.recipeId)} onKeyDown={event => { if (event.key === 'Enter') onSelect(recipe.recipeId); }}>
-                            <TableCell>{recipe.recipeName}{recipe.outputQuantity > 1 ? ` (makes ${recipe.outputQuantity})` : ''}</TableCell>
-                            <TableCell sx={{ textTransform: 'capitalize' }}>{recipe.professionKey} {recipe.requiredSkill}</TableCell>
+                            <TableCell>
+                                {recipe.recipeName}{recipe.outputQuantity > 1 ? ` (makes ${recipe.outputQuantity})` : ''}
+                                {' '}<Chip size='small' variant='outlined' label={recipe.catalogSource === 'observed' ? 'Observed' : 'Synthetic'} />
+                            </TableCell>
+                            <TableCell sx={{ textTransform: 'capitalize' }}>{recipe.professionKey} {recipe.catalogSource === 'synthetic' ? recipe.requiredSkill : ''}</TableCell>
                             <TableCell><Money copper={recipe.craftCostCopper} /></TableCell>
                             <TableCell><Money copper={recipe.buyCopper} /></TableCell>
                             <TableCell>{basisLabel(recipe.buyBasis)}</TableCell>
@@ -57,14 +61,38 @@ const RecipesTable = ({ recipes, selectedId, onSelect }: { recipes: RecipeCompar
     </TableContainer>
 );
 
+const ObservationSummary = ({ recipe }: { recipe: RecipeComparison }) => {
+    if (recipe.observations.length === 0) return null;
+    const variableOutput = recipe.maxOutputQuantity && recipe.maxOutputQuantity > recipe.outputQuantity && recipe.outputQuantity > 0;
+    return (
+        <Typography variant='body2' color='text.secondary'>
+            Observed by {recipe.observations.map(row => `${row.characterName} (${new Date(row.observedAt).toLocaleString()})`).join(', ')}.
+            {variableOutput ? ` Makes ${recipe.outputQuantity}–${recipe.maxOutputQuantity}; estimates use the minimum.` : ''}
+        </Typography>
+    );
+};
+
+const reagentLabel = (recipe: RecipeComparison, reagent: RecipeComparison['reagents'][number]) => {
+    const idLabel = `Item #${reagent.itemId}`;
+    return recipe.catalogSource === 'observed' && reagent.itemId > 0 && reagent.name !== idLabel
+        ? `${reagent.name} (#${reagent.itemId})` : reagent.name;
+};
+
+const cooldownText = (recipe: RecipeComparison) => {
+    if (!recipe.cooldownGroup) return recipe.catalogSource === 'observed' ? ' Cooldown not observed.' : '';
+    return recipe.catalogSource === 'observed' ? ' Cooldown observed separately for each crafter.' :
+        ` Uses the ${recipe.cooldownGroup} cooldown${recipe.cooldownHours ? ` (${recipe.cooldownHours} h, fixture)` : ''}.`;
+};
+
 const RecipeDetail = ({ recipe }: { recipe: RecipeComparison }) => (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         <Typography variant='body2'><VerdictChip verdict={recipe.verdict} /> {recipe.explanation}</Typography>
+        <ObservationSummary recipe={recipe} />
         <Typography variant='body2' color='text.secondary'>
             Buy price: {basisLabel(recipe.buyBasis)}
             {recipe.buyBasis === 'auction' ? `, ${observedLabel(recipe.buyObservedAt).toLowerCase()}, ${recipe.buyAvailableQuantity ?? 'unknown quantity'} listed` : ''}.
             {' '}Vendor sale value of the output: <Money copper={recipe.vendorSellCopper} />. Auction reference: <Money copper={recipe.marketReferenceCopper} />.
-            {recipe.cooldownGroup ? ` Uses the ${recipe.cooldownGroup} cooldown${recipe.cooldownHours ? ` (${recipe.cooldownHours} h, fixture)` : ''}.` : ''}
+            {cooldownText(recipe)}
         </Typography>
         <TableContainer component={Paper} variant='outlined'>
             <Table size='small' aria-label='Reagents'>
@@ -72,10 +100,10 @@ const RecipeDetail = ({ recipe }: { recipe: RecipeComparison }) => (
                     <TableRow>{['Reagent', 'Per craft', 'Unit cost', 'Cheapest known route', 'Owned (transferable)'].map(heading => <TableCell key={heading}>{heading}</TableCell>)}</TableRow>
                 </TableHead>
                 <TableBody>
-                    {recipe.reagents.map(reagent => (
-                        <TableRow key={reagent.itemId}>
-                            <TableCell>{reagent.name}</TableCell>
-                            <TableCell>{reagent.quantity}</TableCell>
+                    {recipe.reagents.map((reagent, index) => (
+                        <TableRow key={`${reagent.itemId}:${index}`}>
+                            <TableCell>{reagentLabel(recipe, reagent)}</TableCell>
+                            <TableCell>{reagent.quantity || 'Unknown'}</TableCell>
                             <TableCell><Money copper={reagent.unitCopper} /></TableCell>
                             <TableCell>{basisLabel(reagent.basis)}</TableCell>
                             <TableCell>{reagent.ownedQuantity.toLocaleString('en-US')}</TableCell>
@@ -96,10 +124,10 @@ const RecipeDetail = ({ recipe }: { recipe: RecipeComparison }) => (
                             {recipe.producers.map(producer => (
                                 <TableRow key={producer.characterId.toString()}>
                                     <TableCell>{producer.characterName}</TableCell>
-                                    <TableCell>{producer.skill}</TableCell>
+                                    <TableCell>{producer.isSkillKnown ? producer.skill : 'Unknown'}</TableCell>
                                     <TableCell><Box sx={{ display: 'flex', gap: 0.5 }}><Chip size='small' variant='outlined' label={producer.source === 'manual' ? 'Manual entry' : 'Imported'} /><KnowledgeChip knowledge={producer.knowledge} /></Box></TableCell>
-                                    <TableCell>{producer.knowsRecipe ? 'Yes' : 'Not known'}</TableCell>
-                                    <TableCell>{producer.meetsSkill ? 'Yes' : 'No'}</TableCell>
+                                    <TableCell>{producer.knowsRecipe ? 'Yes' : recipe.catalogSource === 'observed' ? 'Not observed' : 'Not known'}</TableCell>
+                                    <TableCell>{producer.meetsSkill ? 'Yes' : recipe.catalogSource === 'observed' ? 'Unknown' : 'No'}</TableCell>
                                     <TableCell>{producer.hasAllMaterials ? 'Yes' : 'No'}</TableCell>
                                     <TableCell>
                                         {producer.cooldownStatus === 'none' ? '—' : cooldownLabels[producer.cooldownStatus] ?? producer.cooldownStatus}
@@ -171,7 +199,9 @@ const DisposalTable = ({ disposals }: { disposals: DisposalComparison[] }) => (
 
 const WorkshopView = ({ workspaceId }: { workspaceId: Guid }) => {
     const [comparison, refresh] = CompareForWorkspace.use({ workspaceId, marketKey });
-    const { revision, hasNoCharacters } = useAccountRevision(workspaceId);
+    const { revision: accountRevision, hasNoCharacters } = useAccountRevision(workspaceId);
+    const recipeRevision = useRecipeRevision(workspaceId);
+    const revision = `${accountRevision}|${recipeRevision}`;
     const [selectedId, setSelectedId] = useState<number>();
 
     // Holdings, manual profession records and reserves arrive live; the comparison is computed, so it is asked for again when any changes.

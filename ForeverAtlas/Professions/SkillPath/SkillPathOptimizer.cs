@@ -28,9 +28,12 @@ public static class SkillPathOptimizer
     // Two to the power of this many subsets are searched; more learnable recipes than this are cut by required skill.
     const int MaxLearnable = 10;
 
-    public static SkillPathRoute Plan(SkillPathRequest request, CraftCosting costing)
+    public static SkillPathRoute Plan(SkillPathRequest request, CraftCosting costing) =>
+        Plan(request, costing, SyntheticCatalog.RecipesOf(request.ProfessionKey));
+
+    internal static SkillPathRoute Plan(SkillPathRequest request, CraftCosting costing, IEnumerable<CatalogRecipe> recipes)
     {
-        var candidates = Candidates(request.ProfessionKey, costing).ToArray();
+        var candidates = Candidates(recipes, costing).ToArray();
         var known = candidates.Where(candidate => request.KnownRecipeIds.Contains(candidate.Recipe.RecipeId)).ToArray();
         var learnable = request.IncludeLearnable
             ? candidates
@@ -58,9 +61,12 @@ public static class SkillPathOptimizer
     /// <summary>
     /// Every recipe of the profession that can be costed and repeated. Cooldown recipes cannot be repeated for skill.
     /// </summary>
-    public static IEnumerable<(CatalogRecipe Recipe, decimal Gross, decimal Recovery)> Candidates(string professionKey, CraftCosting costing)
+    public static IEnumerable<(CatalogRecipe Recipe, decimal Gross, decimal Recovery)> Candidates(string professionKey, CraftCosting costing) =>
+        Candidates(SyntheticCatalog.RecipesOf(professionKey), costing);
+
+    static IEnumerable<(CatalogRecipe Recipe, decimal Gross, decimal Recovery)> Candidates(IEnumerable<CatalogRecipe> recipes, CraftCosting costing)
     {
-        foreach (var recipe in SyntheticCatalog.RecipesOf(professionKey).Where(recipe => recipe.CooldownGroup is null))
+        foreach (var recipe in recipes.Where(recipe => recipe.CooldownGroup is null))
         {
             if (costing.CostOf(recipe) is { } gross)
             {

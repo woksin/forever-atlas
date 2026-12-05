@@ -68,7 +68,10 @@ public record ProductionPlan(
         Func<Task<AccountSnapshot>> loadSnapshot)
     {
         var (workspaceId, recipeId, quantity, marketKey, crafterId) = input;
-        if (SyntheticCatalog.Recipe(recipeId) is not { } recipe)
+        var snapshot = await loadSnapshot();
+        var state = await ProfessionState.Load(workspaceId, snapshot, rm);
+        IRecipeLookup catalog = state.Catalog;
+        if (catalog.Find(recipeId) is not { } recipe)
         {
             return (Refused(recipeId, string.Empty, quantity, "The recipe is not in the catalog."), null);
         }
@@ -78,9 +81,12 @@ public record ProductionPlan(
             return (Refused(recipeId, recipe.Name, quantity, $"The quantity must be between 1 and {MaxQuantity}."), null);
         }
 
-        var snapshot = await loadSnapshot();
-        var state = await ProfessionState.Load(workspaceId, snapshot, rm);
-        var prices = await PriceBook.Load(priceLookups, marketKey, snapshot.AvailableTotals());
+        if (!recipe.HasKnownReagents || recipe.Output is not { ItemId: > 0, Quantity: > 0 })
+        {
+            return (Refused(recipeId, recipe.Name, quantity, "The observed recipe is missing its output or reagent details."), null);
+        }
+
+        var prices = await PriceBook.Load(priceLookups, marketKey, snapshot.AvailableTotals(), state.Catalog.ObservedItems);
         var blockers = new List<string>();
         var producer = ChooseProducer(recipe, snapshot, state, crafterId, blockers, out var reason);
         if (producer is null)
@@ -88,10 +94,11 @@ public record ProductionPlan(
             return (Refused(recipeId, recipe.Name, quantity, [.. blockers]), null);
         }
 
-        var work = new Workings(snapshot, state, new(prices), producer);
+        var work = new Workings(snapshot, state, new(prices, catalog), catalog, producer);
         if (recipe.CooldownGroup is not null && quantity > 1)
         {
-            blockers.Add($"{recipe.Name} uses the {recipe.CooldownGroup} cooldown: only one can be made per cooldown, so the plan covers one.");
+            var group = recipe.IsObserved ? "a per-recipe" : $"the {recipe.CooldownGroup}";
+            blockers.Add($"{recipe.Name} uses {group} cooldown: only one can be made per cooldown, so the plan covers one.");
             quantity = 1;
         }
 
@@ -105,7 +112,7 @@ public record ProductionPlan(
             blockers.Count > 0 ? Blocked : shopping.Length > 0 || transfers.Length > 0 ? NeedsAction : Ready,
             recipe.RecipeId, recipe.Name, quantity, producer.CharacterId, producer.CharacterName, reason,
             hasUnknownSpend ? null : known, known, work.EconomicCost(),
-            work.CraftSteps(), transfers, shopping, [.. AssumptionsOf(prices, snapshot), .. work.ReserveNotes], blockers), prices);
+            work.CraftSteps(), transfers, shopping, [.. AssumptionsOf(prices, snapshot, recipe), .. work.ReserveNotes], blockers), prices);
     }
 
     static ProductionPlan Refused(int recipeId, string recipeName, int quantity, params string[] blockers) => new(
@@ -121,11 +128,13 @@ public record ProductionPlan(
     {
         reason = string.Empty;
         var withProfession = state.Professions.Where(profession => profession.ProfessionKey == recipe.ProfessionKey).ToArray();
-        var eligible = withProfession.Where(profession => profession.Knows(recipe.RecipeId) && profession.Skill >= recipe.RequiredSkill &&
+        var eligible = withProfession.Where(profession => profession.Knows(recipe.RecipeId) && (recipe.IsObserved || (profession.SkillKnown && profession.Skill >= recipe.RequiredSkill)) &&
             (crafterId is null || profession.CharacterId == crafterId)).ToArray();
         if (eligible.Length == 0)
         {
-            blockers.Add(crafterId is not null
+            blockers.Add(recipe.IsObserved
+                ? "No eligible crafter in this workspace has been observed knowing the recipe."
+                : crafterId is not null
                 ? $"The selected crafter is not known to have the recipe at skill {recipe.RequiredSkill} in this workspace."
                 : withProfession.Length == 0
                 ? $"No character is known to have {recipe.ProfessionKey}."
@@ -138,7 +147,7 @@ public record ProductionPlan(
             .Select(profession => (
                 Profession: profession,
                 Cooldown: state.CooldownStatus(profession.CharacterId, recipe.CooldownGroup, snapshot.Now),
-                Held: recipe.Reagents.Sum(reagent => Math.Min(reagent.Quantity, snapshot.AvailableTo(profession.CharacterId, reagent.ItemId)))))
+                Held: recipe.Reagents.Sum(reagent => (long)Math.Min(reagent.Quantity, snapshot.AvailableTo(profession.CharacterId, reagent.ItemId)))))
             .OrderBy(entry => entry.Cooldown is ProfessionState.CooldownNone or ProfessionState.CooldownReady ? 0 :
                 entry.Cooldown == ProfessionState.CooldownUnknown ? 1 : 2)
             .ThenByDescending(entry => entry.Held)
@@ -150,14 +159,9 @@ public record ProductionPlan(
             : eligible.Length == 1
             ? "The only character known to have the recipe."
             : $"Chosen from {eligible.Length} characters with the recipe: cooldown readiness first, then reagents already held.";
-        if (chosen.Cooldown == ProfessionState.CooldownWaiting)
+        if (CooldownBlocker(recipe, state, chosen.Profession, chosen.Cooldown) is { } blocker)
         {
-            var readyAt = state.CooldownOf(chosen.Profession.CharacterId, recipe.CooldownGroup!)!.ReadyAt;
-            blockers.Add($"The {recipe.CooldownGroup} cooldown of {chosen.Profession.CharacterName} is not ready until {readyAt:u}.");
-        }
-        else if (chosen.Cooldown == ProfessionState.CooldownUnknown)
-        {
-            blockers.Add($"The {recipe.CooldownGroup} cooldown of {chosen.Profession.CharacterName} was never recorded, so readiness is unknown. Record it under Professions.");
+            blockers.Add(blocker);
         }
 
         if (chosen.Profession.Knowledge == Knowledge.Stale)
@@ -168,8 +172,24 @@ public record ProductionPlan(
         return chosen.Profession;
     }
 
-    static IEnumerable<string> AssumptionsOf(PriceBook prices, AccountSnapshot snapshot)
+    static string? CooldownBlocker(CatalogRecipe recipe, ProfessionState state, EffectiveProfession profession, string status)
     {
+        var name = recipe.IsObserved ? recipe.Name : recipe.CooldownGroup;
+        return status switch
+        {
+            ProfessionState.CooldownWaiting => $"The {name} cooldown of {profession.CharacterName} is not ready until {state.CooldownOf(profession.CharacterId, recipe.CooldownGroup!)!.ReadyAt:u}.",
+            ProfessionState.CooldownUnknown => $"The {name} cooldown of {profession.CharacterName} was never recorded, so readiness is unknown. Record it under Professions.",
+            _ => null
+        };
+    }
+
+    static IEnumerable<string> AssumptionsOf(PriceBook prices, AccountSnapshot snapshot, CatalogRecipe recipe)
+    {
+        if (recipe.IsObserved)
+        {
+            yield return "Observed recipe from the addon. If the output varies, the plan uses the observed minimum. An unreported cooldown is unverified; duration and sharing are not inferred.";
+        }
+
         yield return SyntheticCatalog.Notice;
         yield return "Estimate. Owned stock is used first, after keeping back reserves; then the cheapest known route: vendor, auction ask or crafting the intermediate.";
         yield return "New spend is cash still to pay. Economic cost also values owned stock at what it could be bought or sold for; owned materials are not free.";
@@ -196,7 +216,7 @@ public record ProductionPlan(
     /// <summary>
     /// The mutable working state of one plan: remaining stock, crafts, purchases and transfers.
     /// </summary>
-    sealed class Workings(AccountSnapshot snapshot, ProfessionState state, CraftCosting costing, EffectiveProfession producer)
+    sealed class Workings(AccountSnapshot snapshot, ProfessionState state, CraftCosting costing, IRecipeLookup catalog, EffectiveProfession producer)
     {
         // Workshop stock is the shared availability rule (ADR 0027): bags and bank anywhere, plus the producer's own fresh
         // non-COD mailbox by policy. Another character's mailbox needs a transfer step, so it is never drawn from, and own
@@ -211,6 +231,12 @@ public record ProductionPlan(
         readonly SortedDictionary<int, long> _purchases = [];
         readonly Dictionary<(CharacterId From, int ItemId), long> _transfers = [];
         readonly Dictionary<int, long> _consumed = [];
+        readonly Dictionary<int, string?> _observedNames = [];
+        const int MaxCraftSteps = 128;
+        const long MaxMaterialUnits = 50_000_000;
+
+        bool _expansionLimited;
+        long _materialUnits;
 
         public List<string> Blockers { get; } = [];
 
@@ -221,6 +247,12 @@ public record ProductionPlan(
 
         public void Craft(CatalogRecipe recipe, long crafts, int depth)
         {
+            if (_crafts.Count >= MaxCraftSteps || crafts > MaxMaterialUnits)
+            {
+                LimitExpansion();
+                return;
+            }
+
             var crafter = depth == 0 ? producer : CrafterOf(recipe);
             if (crafter is null)
             {
@@ -230,7 +262,29 @@ public record ProductionPlan(
             _crafts.Add((recipe, crafts, depth, crafter));
             foreach (var reagent in recipe.Reagents)
             {
-                Need(reagent.ItemId, crafts * reagent.Quantity, depth);
+                var quantity = crafts * reagent.Quantity;
+                if (_expansionLimited || quantity > MaxMaterialUnits - _materialUnits)
+                {
+                    LimitExpansion();
+                    break;
+                }
+
+                _materialUnits += quantity;
+                if (recipe.IsObserved && _observedNames.GetValueOrDefault(reagent.ItemId) is null)
+                {
+                    _observedNames[reagent.ItemId] = reagent.Name;
+                }
+
+                Need(reagent.ItemId, quantity, depth);
+            }
+        }
+
+        void LimitExpansion()
+        {
+            if (!_expansionLimited)
+            {
+                Blockers.Add("The recipe tree exceeds the production planning limit.");
+                _expansionLimited = true;
             }
         }
 
@@ -243,7 +297,7 @@ public record ProductionPlan(
                     craft.Depth > 0, craft.Crafter is not null && craft.Crafter.CharacterId != producer.CharacterId
                         ? $"Crafted by {craft.Crafter.CharacterName}; send the result to {producer.CharacterName}."
                         : string.Empty)
-                    { CrafterId = craft.Crafter?.CharacterId })
+                    { CrafterId = craft.Crafter?.CharacterId, CatalogSource = craft.Recipe.IsObserved ? "observed" : "synthetic" })
         ];
 
         public IEnumerable<TransferLine> TransferLines() => _transfers
@@ -261,7 +315,7 @@ public record ProductionPlan(
                 }
 
                 return new TransferLine(
-                    transfer.Key.ItemId, SyntheticCatalog.ItemLabel(transfer.Key.ItemId), transfer.Value, transfer.Key.From,
+                    transfer.Key.ItemId, MaterialLabel(transfer.Key.ItemId), transfer.Value, transfer.Key.From,
                     holding.CharacterName, producer.CharacterName, holding.Knowledge, sameFaction, note);
             });
 
@@ -270,7 +324,7 @@ public record ProductionPlan(
             foreach (var (itemId, quantity) in _purchases)
             {
                 var price = costing.Prices.Purchase(itemId);
-                var name = SyntheticCatalog.ItemLabel(itemId);
+                var name = MaterialLabel(itemId);
                 if (price.Copper is not { } unit)
                 {
                     yield return new(itemId, name, quantity, PriceBasis.Unknown, null, null, null, quantity, null,
@@ -297,7 +351,7 @@ public record ProductionPlan(
                     return null;
                 }
 
-                total += unit * quantity;
+                total += (decimal)unit * quantity;
             }
 
             foreach (var (itemId, quantity) in _purchases)
@@ -307,7 +361,7 @@ public record ProductionPlan(
                     return null;
                 }
 
-                total += unit * quantity;
+                total += (decimal)unit * quantity;
             }
 
             return (long)Math.Ceiling(total);
@@ -315,6 +369,11 @@ public record ProductionPlan(
 
         void Need(int itemId, long quantity, int depth)
         {
+            if (_expansionLimited)
+            {
+                return;
+            }
+
             var remaining = quantity - TakeFromStock(itemId, quantity);
             if (remaining <= 0)
             {
@@ -322,7 +381,7 @@ public record ProductionPlan(
             }
 
             var route = costing.Cheapest(itemId);
-            if (depth < MaxDepth && route.ViaRecipeId is { } recipeId && SyntheticCatalog.Recipe(recipeId) is { } recipe)
+            if (depth < MaxDepth && route.ViaRecipeId is { } recipeId && catalog.Find(recipeId) is { } recipe)
             {
                 Craft(recipe, (long)Math.Ceiling(remaining / (decimal)recipe.Output.Quantity), depth + 1);
                 return;
@@ -374,13 +433,17 @@ public record ProductionPlan(
             return usable;
         }
 
-        static string ReserveNote(int itemId, long reserved) =>
-            $"{reserved} {SyntheticCatalog.ItemLabel(itemId)} stay in reserve and are not used; the plan buys or crafts the rest instead.";
+        string MaterialLabel(int itemId) => _observedNames.TryGetValue(itemId, out var name)
+            ? name ?? $"Item #{itemId}"
+            : SyntheticCatalog.ItemLabel(itemId);
+
+        string ReserveNote(int itemId, long reserved) =>
+            $"{reserved} {MaterialLabel(itemId)} stay in reserve and are not used; the plan buys or crafts the rest instead.";
 
         EffectiveProfession? CrafterOf(CatalogRecipe recipe)
         {
             bool CanCraft(EffectiveProfession profession) =>
-                profession.ProfessionKey == recipe.ProfessionKey && profession.Knows(recipe.RecipeId) && profession.Skill >= recipe.RequiredSkill;
+                profession.ProfessionKey == recipe.ProfessionKey && profession.Knows(recipe.RecipeId) && (recipe.IsObserved || (profession.SkillKnown && profession.Skill >= recipe.RequiredSkill));
 
             return state.Professions.FirstOrDefault(profession => profession.CharacterId == producer.CharacterId && CanCraft(profession))
                 ?? state.Professions.Where(CanCraft).OrderBy(profession => profession.CharacterName, StringComparer.Ordinal).FirstOrDefault();
@@ -391,6 +454,7 @@ public record ProductionPlan(
 public record CraftStep(int Order, int RecipeId, string RecipeName, long Crafts, string CrafterName, bool IsIntermediate, string Note)
 {
     public CharacterId? CrafterId { get; init; }
+    public string CatalogSource { get; init; } = "synthetic";
 }
 
 /// <summary>

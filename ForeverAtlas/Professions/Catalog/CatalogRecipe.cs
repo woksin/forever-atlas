@@ -1,3 +1,5 @@
+using ForeverAtlas.Professions.Recipes.Observing;
+
 namespace ForeverAtlas.Professions.Catalog;
 
 /// <summary>
@@ -16,6 +18,16 @@ public record CatalogRecipe(
     RecipeQuantity Output,
     long? TrainingCostCopper = null,
     string? CooldownGroup = null,
-    int? CooldownHours = null);
+    int? CooldownHours = null)
+{
+    internal IReadOnlyList<KnownRecipeObservation> Observations { get; init; } = [];
+    internal KnownRecipeObservation? LatestObservation => Observations.FirstOrDefault();
+    internal bool IsObserved => Observations.Count > 0;
+    internal bool HasKnownReagents => !IsObserved ||
+        LatestObservation?.Recipe.Reagents is { } reagents && reagents.All(reagent => reagent is { ItemId: > 0, Count: > 0 });
+}
 
-public record RecipeQuantity(int ItemId, int Quantity);
+public record RecipeQuantity(int ItemId, int Quantity)
+{
+    internal string? Name { get; init; }
+}

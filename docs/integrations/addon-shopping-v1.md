@@ -1,6 +1,6 @@
 # Cached addon Shopping, schema 1
 
-In **Workshop**, choose a recipe and quantity, run **Plan production**, then open **Addon shopping-list export**. Choose a SavedVariables-imported character and enter the exact key under `ForeverAtlasDB.characters` (not the character name). Choose **Selected character only** to plan against that character's stock and known recipes, or **Whole workspace** to include the workspace's characters. Both choices keep workspace reserves and both make a cache for the selected character only. The app recalculates against the latest observations; it refuses blocked plans and does not export demo data. Workshop catalog names and recipes are fixtures, not verified Forever game data.
+In **Workshop**, choose a recipe and quantity, run **Plan production**, then open **Addon shopping-list export**. Choose a SavedVariables-imported character and enter the exact key under `ForeverAtlasDB.characters` (not the character name). Choose **Selected character only** to plan against that character's stock and known recipes, or **Whole workspace** to include the workspace's characters. Both choices keep workspace reserves and both make a cache for the selected character only. The app recalculates against the latest observations; it refuses blocked plans and does not export demo data. Workshop prefers recipes observed by the addon and labels synthetic fallback recipes. Vendor and other fixture values are not verified Forever game data.
 
 ## JSON from the app
 

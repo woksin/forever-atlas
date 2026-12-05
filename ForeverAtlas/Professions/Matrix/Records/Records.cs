@@ -3,12 +3,12 @@ using ForeverAtlas.Professions.Cooldowns.Record;
 using ForeverAtlas.Professions.Matrix.ManualEntry;
 using ForeverAtlas.Professions.Recipes.MarkKnown;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Professions.Matrix.Records;
 
 /// <summary>
-/// What the user recorded by hand for one character: profession skills, known recipes and cooldowns.
-/// Imported observations stay in the character's own read model; the two are combined when queried.
+/// Manual profession skills and recipe knowledge, plus manual and addon-observed cooldowns for one character.
 /// </summary>
 [ReadModel]
 public record CharacterProfessionRecords(
@@ -23,6 +23,8 @@ public record CharacterProfessionRecords(
 
     public static async Task<CharacterProfessionRecords?> ProfessionRecordsByCharacter(CharacterId id, IReadModels rm) =>
         await rm.GetInstanceById<CharacterProfessionRecords>(id.Value);
+
+    public static CharacterProfessionRecords? Reduce(WorkspaceItemRemoved removed, CharacterProfessionRecords? current) => null;
 
     public static CharacterProfessionRecords Reduce(CharacterObserved observed, CharacterProfessionRecords? current, EventContext context) =>
         current ?? new(new CharacterId(Guid.Parse(context.EventSourceId.Value)), observed.WorkspaceId, [], [], []);
@@ -44,18 +46,36 @@ public record CharacterProfessionRecords(
         };
 
     public static CharacterProfessionRecords? Reduce(ProfessionCooldownRecorded recorded, CharacterProfessionRecords? current, EventContext context) =>
-        current is null ? null : current with
+        current?.WithCooldown(new(recorded.CooldownGroup, recorded.ReadyAt, context.Occurred));
+
+    public static CharacterProfessionRecords? Reduce(AddonRecipeCooldownObserved observed, CharacterProfessionRecords? current) =>
+        current?.WithCooldown(new RecordedCooldown(observed.CooldownGroup, observed.ReadyAt, observed.ObservedAt, RecordedCooldown.Addon, observed.RecipeName)
         {
-            Cooldowns =
-            [
-                .. current.Cooldowns.Where(cooldown => cooldown.CooldownGroup != recorded.CooldownGroup),
-                new(recorded.CooldownGroup, recorded.ReadyAt, context.Occurred)
-            ]
+            DemonstratedCooldown = observed.ReadyAt > observed.ObservedAt
+        });
+
+    CharacterProfessionRecords WithCooldown(RecordedCooldown incoming)
+    {
+        var prior = Cooldowns.FirstOrDefault(cooldown => cooldown.CooldownGroup == incoming.CooldownGroup);
+        var latest = incoming.Source == RecordedCooldown.Addon && prior is not null && prior.RecordedAt >= incoming.RecordedAt
+            ? prior : incoming;
+        var effective = latest with
+        {
+            DemonstratedCooldown = incoming.DemonstratedCooldown || prior?.DemonstratedCooldown == true,
+            RecipeName = latest.RecipeName ?? prior?.RecipeName ?? incoming.RecipeName
         };
+        return this with { Cooldowns = [.. Cooldowns.Where(cooldown => cooldown.CooldownGroup != incoming.CooldownGroup), effective] };
+    }
 }
 
 public record ManualProfession(string ProfessionKey, int Skill, int? MaxSkill, DateTimeOffset RecordedAt);
 
 public record ManualRecipe(string ProfessionKey, int RecipeId, DateTimeOffset RecordedAt);
 
-public record RecordedCooldown(string CooldownGroup, DateTimeOffset ReadyAt, DateTimeOffset RecordedAt);
+public record RecordedCooldown(
+    string CooldownGroup, DateTimeOffset ReadyAt, DateTimeOffset RecordedAt, string? Source = null, string? RecipeName = null)
+{
+    public const string Addon = "addon";
+
+    public bool DemonstratedCooldown { get; init; }
+}
