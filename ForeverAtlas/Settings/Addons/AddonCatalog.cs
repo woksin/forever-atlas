@@ -1,5 +1,6 @@
 using ForeverAtlas.Accounts.Import.Journalator;
 using ForeverAtlas.Accounts.Import.SavedVariables;
+using ForeverAtlas.Market.Providers.SavedPrices;
 
 namespace ForeverAtlas.Settings.Addons;
 
@@ -43,9 +44,15 @@ public static class AddonCatalog
         (["Altoholic", "Altoholic_Forever", "DataStore"], new("Altoholic (Forever edition)", "Alts and inventory", "Bags, gear, professions, reputations, quests and auctions through DataStore modules.", AdapterStatus.None, "No licence detected", Inventory)),
         (["Bagnon"], new("Bagnon", "Bags", "Combined bag window that remembers other characters. Display layer.", AdapterStatus.None, "Unverified")),
         (["Auctionator"], new("Auctionator", "Auction and economy", "Posting, price tracking and shopping lists. Atlas tooltips already defer to it; Atlas imports its price scans from the Market sources tab.", AdapterStatus.Supported, "Unverified (source repository not reachable)", Market, "B-311", "/market?tab=sources")),
-        (["TradeSkillMaster"], new("TradeSkillMaster", "Auction and economy", "Rule-based posting, crafting queues and a gold ledger.", AdapterStatus.None, "Terms unreviewed; no adapter before a terms review", Market, "B-325")),
-        (["Auctioneer"], new("Auctioneer Suite", "Auction and economy", "Classic-era scan, appraise and post.", AdapterStatus.None, "Unverified", Market)),
-        (["AHDB"], new("Auction House DataBase", "Auction and economy", "Full scans and price history.", AdapterStatus.None, "Unverified", Market)),
+        (["TradeSkillMaster"], new("TradeSkillMaster", "Auction and economy", "Rule-based posting, crafting queues and a gold ledger.", AdapterStatus.None,
+            "v4.15.9: All Rights Reserved; permission for local price ingestion unclear. No import (ADR 0114).", Market, "B-325")),
+        (["Auctioneer"], new("Auctioneer Suite", "Auction and economy", "Classic-era scan, appraise and post. Only the pinned Classic Era Auc-ScanData module is supported for import.", AdapterStatus.None, "Other builds not reviewed (ADR 0114).", Market, "B-325")),
+        (["Auc-ScanData"], new("Auctioneer Suite (Classic Era scan data)", "Auction and economy", "Dated unit buyout asks from the v1.15.9.2 Classic Era compatibility port only; not the Forever port.",
+            AdapterStatus.Supported, "GPL-2.0; no addon code or data bundled.", Market, "B-325", "/settings#import-auctioneer",
+            AuctioneerScanProvider.Revision, "AucScanData.Version 1.4; scans[realm_faction].ropes (literal scan rows)")),
+        (["AuctionDB", "AHDB"], new("Auction House DataBase", "Auction and economy", "Dated full-scan asks from the Forever v2.8.3 file only.",
+            AdapterStatus.Supported, "Source declares LGPL-3.0; root LICENSE is GPL-3.0. No addon code or data bundled.", Market, "B-325", "/settings#import-ahdb",
+            AuctionHouseDatabaseScanProvider.Revision, "AuctionDBForeverSaved.houses[key].items[numericItemId] and .scans")),
         (["Journalator"], new("Journalator", "Ledger", "Legacy uncompressed auction sales, purchases, postings and failures; Atlas auction mail takes precedence. Current archives are not supported.",
             AdapterStatus.Supported, "MIT (upstream LICENSE at tag 0.48); no addon code or assets reused.", null, "B-102", "/settings#import-journalator",
             JournalatorFile.Revision, JournalatorFile.Schema)),

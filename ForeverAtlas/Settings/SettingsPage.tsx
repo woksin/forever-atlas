@@ -17,6 +17,7 @@ import { LoadDemoButton } from '../Accounts/Import/Demo/LoadDemoButton';
 import { LoadWorkshopDemoButton } from '../Workshop/Demo/Load/LoadWorkshopDemoButton';
 import { ImportHistoryList } from '../Accounts/Import/History/ImportHistoryList';
 import { AddonCompatibilityPanel } from './Addons/AddonCompatibilityPanel';
+import { SavedPriceImportPanel } from '../Market/Sources/SavedPriceImporting/SavedPriceImportPanel';
 import { ThemeMode } from '../Design/ThemeMode';
 import { useThemeMode } from '../Design/useThemeMode';
 import { BrowserNotificationSettings } from '../Notifications/BrowserNotificationSettings';
@@ -70,6 +71,12 @@ export const SettingsPage = () => {
             </Section>
             <Section title='Import history'>
                 <ImportHistoryList workspaceId={workspaceId} />
+            </Section>
+            <Section title='Auction House DataBase prices' id='import-ahdb'>
+                <SavedPriceImportPanel key={workspaceId} sourceId='ahdb-scan' />
+            </Section>
+            <Section title='Auctioneer scan prices' id='import-auctioneer'>
+                <SavedPriceImportPanel key={workspaceId} sourceId='auctioneer-classic-era-scan' />
             </Section>
             <Section title='Data coverage' id='coverage'>
                 <Typography color='text.secondary'>Which sections each character's imports observed, how complete and how old, with what to do in game for each gap.</Typography>

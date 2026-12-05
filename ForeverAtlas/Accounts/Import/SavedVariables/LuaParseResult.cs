@@ -10,10 +10,10 @@ public sealed record LuaParseLimits(
 {
     public static readonly LuaParseLimits Default = new();
 
-    internal LuaParseLimits Bounded() => new(
+    internal LuaParseLimits Bounded(int maxStringBytes = 64 * 1024) => new(
         Math.Clamp(MaxInputBytes, 0, Default.MaxInputBytes),
         Math.Clamp(MaxDepth, 0, Default.MaxDepth),
-        Math.Clamp(MaxStringBytes, 0, Default.MaxStringBytes),
+        Math.Clamp(MaxStringBytes, 0, maxStringBytes),
         Math.Clamp(MaxEntries, 0, Default.MaxEntries),
         Math.Clamp(MaxEntriesPerTable, 0, Default.MaxEntriesPerTable),
         Math.Clamp(MaxNumberCharacters, 0, Default.MaxNumberCharacters));
