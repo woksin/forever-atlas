@@ -34,7 +34,9 @@ public static class WorkspaceImportFile
         nameof(WorkspaceExport.SchemaVersion), nameof(WorkspaceExport.IsDemo), nameof(WorkspaceExport.AccountExports),
         nameof(WorkspaceExport.DropTargets), nameof(WorkspaceExport.GearSets), nameof(WorkspaceExport.RestockProfiles),
         nameof(WorkspaceExport.MailRoutingRules), nameof(WorkspaceExport.DealPreferences),
-        nameof(WorkspaceExport.NotificationDelivery), nameof(WorkspaceExport.CharacterIdentities)
+        nameof(WorkspaceExport.NotificationDelivery), nameof(WorkspaceExport.CharacterIdentities),
+        nameof(WorkspaceExport.GoldGoals), nameof(WorkspaceExport.CollectionGoals), nameof(WorkspaceExport.ReputationGoals),
+        nameof(WorkspaceExport.GearUpgradeGoals), nameof(WorkspaceExport.AccountGoals)
     ];
 
     /// <summary>

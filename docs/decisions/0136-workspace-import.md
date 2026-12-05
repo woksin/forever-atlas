@@ -81,8 +81,27 @@ Nothing was added to the export or the plan. No new section, cap or event type; 
 | Deal thresholds and exclusions | Yes. |
 | Outgoing mail, currency balances, played time, mounts, world buffs | Yes, inside the account snapshots. |
 | Production plan step inputs (`ProductionPlanStepInputsRecorded`) | No. They belong to a saved plan, and saved plans are not exported. They are also derived from the plan's preview, not entered by the player. |
-| Gold goals, collection, reputation and gear upgrade goals | No. Needs a section with a validator per goal kind and character mapping. |
+| Gold goals, collection, reputation and gear upgrade goals | Yes, the open goals (see "Goals" below). |
+| Goal tree (ADR 0143) | Yes, the goals in the tree now (see "Goals" below). |
 | Reminders, sell thresholds and keep items, watchlist, price source preferences, planning and leveling preferences, accessibility preferences, AI privacy settings | No. Candidates for a later section, one at a time. |
 | Crash report consent and reports | No, by design. They are app-scoped, not part of the workspace (ADR 0135). |
 
 Adding any of these follows the rule above: export first, then the section in `WorkspaceImportFile.HandledSections`, a cap in `WorkspaceImportLimits`, the plan, and the preview text in English and Norwegian Bokmål.
+
+## Goals
+
+Five trailing sections, all optional and absent when empty: `goldGoals`, `collectionGoals`, `reputationGoals`, `gearUpgradeGoals`, `accountGoals`. The export writes the current state only: open gold goals, open collection targets (with the manual acquired mark), open reputation goals, the open gear upgrade goal per slot, and the goals in the tree with parent, dependencies, owners, deadline and done mark. Closed, superseded and archived goals, and their events, are not exported; archiving removes a goal from the tree, so an archived goal is not current state. Schema version stays 2; no event type changes.
+
+**Caps** (checked on the parsed JSON before deserialization): 50 gold goals, 200 collection goals, 10 000 reputation goals, 20 000 gear upgrade goals, 200 tree goals with at most 20 owners and 10 dependencies each. The 100 000 event cap applies.
+
+**Validation.** Gold: `SetGoldGoalValidator` and `SetGoldGoal.Handle`. Collection: `SetCollectionGoalValidator` and `Handle`. Reputation and gear: `SetReputationGoalValidator`, `SetGearUpgradeGoalValidator`. Tree: `DefineAccountGoalValidator` and `DefineAccountGoal.Handle` against the tree built so far, so targets, owners, depth (6), dependency cycles and the goal cap are the command's own. A refused entry refuses the file.
+
+**Ids.** Gold goal and tree goal ids become new ids derived from the new workspace and the old id. Characters go through the character mapping. A tree measure of kind gold follows its gold goal to the new id; one that points at a gold goal the file does not hold (closed since) keeps pointing at a derived id that does not exist, so it stays "set it again", as in the source. Collection targets are identified by kind and catalog id, which are not workspace ids, and are kept as they are.
+
+**Refused files.** Duplicate goal ids, a gold, collection, reputation or gear duplicate (same kind and id, character and faction, character and slot), a parent or dependency that is not in the file, a cycle (including a goal waiting on itself), depth over 6, repeated owners or dependencies, and empty ids.
+
+**Left out, with a warning.** A goal for a character the file does not identify is left out (gold goals, reputation, gear, tree goals), as restock profiles are; a tree goal that sits under or waits on a left-out goal is left out with it, so the tree never has a dangling link. Gold goals of removed characters are the realistic case.
+
+**Replay order.** Tree goals are defined parents and dependencies first (stable by defined time), each followed by its done mark, in the same append as the rest; the entered time is kept in `Occurred`.
+
+**Preview.** One line per goal kind with restored and skipped counts, and two warnings, in English and Norwegian Bokmål.

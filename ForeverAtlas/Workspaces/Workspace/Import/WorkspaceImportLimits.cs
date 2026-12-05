@@ -1,4 +1,6 @@
 using System.Text.Json;
+using ForeverAtlas.Goals.Gold.Progress;
+using ForeverAtlas.Goals.Tree;
 using ForeverAtlas.Inventory.MailRouting;
 using ForeverAtlas.Market.Deals.Preferences;
 using ForeverAtlas.Progression.Gear.GearSets;
@@ -30,6 +32,15 @@ public static class WorkspaceImportLimits
     /// <summary>Deal kinds a thresholds entry may name.</summary>
     public const int MaxDealKinds = 32;
 
+    /// <summary>Open collection targets, as the command allows.</summary>
+    public const int MaxCollectionGoals = 200;
+
+    /// <summary>Open reputation goals in the file: one per character and faction, so bounded by the characters.</summary>
+    public const int MaxReputationGoals = 10_000;
+
+    /// <summary>Open gear upgrade goals in the file: at most one per character and slot (19 slots).</summary>
+    public const int MaxGearUpgradeGoals = 20_000;
+
     /// <summary>Events one import may append. The import is one append, so this bounds it.</summary>
     public const int MaxEvents = 100_000;
 
@@ -50,6 +61,13 @@ public static class WorkspaceImportLimits
         (["restockProfiles", Any, "items"], MaxRestockItemsPerProfile),
         (["mailRoutingRules"], MailRoutingLimits.MaxRulesPerWorkspace),
         (["mailRoutingRules", Any, "itemIds"], MailRoutingLimits.MaxItemsPerRule),
+        (["goldGoals"], GoldGoalBook.MaximumGoals),
+        (["collectionGoals"], MaxCollectionGoals),
+        (["reputationGoals"], MaxReputationGoals),
+        (["gearUpgradeGoals"], MaxGearUpgradeGoals),
+        (["accountGoals"], GoalTree.MaximumGoals),
+        (["accountGoals", Any, "owners"], GoalTree.MaximumOwners),
+        (["accountGoals", Any, "dependsOn"], GoalTree.MaximumDependencies),
         (["dealPreferences", "excludedItemIds"], DealPreferences.MaximumExcludedItems),
         (["dealPreferences", "thresholds", "kinds"], MaxDealKinds)
     ];

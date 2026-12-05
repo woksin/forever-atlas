@@ -43,6 +43,11 @@ public static class WorkspaceImportSections
     public const string MailRoutingRules = "mailRoutingRules";
     public const string DealPreferences = "dealPreferences";
     public const string NotificationDelivery = "notificationDelivery";
+    public const string GoldGoals = "goldGoals";
+    public const string CollectionGoals = "collectionGoals";
+    public const string ReputationGoals = "reputationGoals";
+    public const string GearUpgradeGoals = "gearUpgradeGoals";
+    public const string AccountGoals = "accountGoals";
 }
 
 public static class WorkspaceImportWarnings
@@ -61,6 +66,12 @@ public static class WorkspaceImportWarnings
 
     /// <summary>Hand-counted drop attempts or an obtained mark were kept, without the character the file does not identify.</summary>
     public const string DropAttemptCharacterNotFound = "dropAttemptCharacterNotFound";
+
+    /// <summary>A gold, reputation, gear upgrade or account goal is for a character the file does not have.</summary>
+    public const string GoalCharacterNotFound = "goalCharacterNotFound";
+
+    /// <summary>An account goal sits under, or waits on, an account goal that was left out.</summary>
+    public const string AccountGoalLinkedToLeftOut = "accountGoalLinkedToLeftOut";
 }
 
 /// <summary>
@@ -72,7 +83,7 @@ public static class WorkspaceImportWarnings
 /// <param name="Sections">Counts per section, in file order.</param>
 /// <param name="Warnings">Why entries were left out.</param>
 /// <param name="UnknownSections">Sections of the file this version does not handle.</param>
-public sealed record WorkspaceImportPlan(
+public sealed partial record WorkspaceImportPlan(
     WorkspaceId WorkspaceId,
     IReadOnlyList<EventForEventSourceId> Events,
     WorkspaceImportSection[] Sections,
@@ -103,7 +114,7 @@ public sealed record WorkspaceImportPlan(
             : null;
     }
 
-    sealed class Builder(WorkspaceId workspace, WorkspaceExport export)
+    sealed partial class Builder(WorkspaceId workspace, WorkspaceExport export)
     {
         readonly Dictionary<Guid, CharacterId> _characters = [];
         readonly Dictionary<string, HashSet<CharacterId>> _charactersByKey = new(StringComparer.Ordinal);
@@ -126,7 +137,8 @@ public sealed record WorkspaceImportPlan(
             Func<string?>[] sections =
             [
                 AddAccounts, AddIdentities, AddDropTargets, AddGearSets, AddRestockProfiles, AddMailRoutingRules,
-                AddDealPreferences, AddNotificationDelivery
+                AddDealPreferences, AddNotificationDelivery, AddGoldGoals, AddCollectionGoals, AddReputationGoals, AddGearUpgradeGoals,
+                AddAccountGoals
             ];
             return sections.Select(add => add() ?? TooManyEvents()).FirstOrDefault(refusal => refusal is not null);
         }
