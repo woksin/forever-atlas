@@ -116,6 +116,8 @@ public static class ImportTranslation
             yield return new RecipeVendorSightingsObserved(workspaceId, batchId, vendors);
         if (sections.ProfessionSkillLines is { } lines && lines.IsValid())
             yield return new ProfessionSkillLinesObserved(batchId, lines);
+        if (sections.GuildBank is { } guildBank && guildBank.IsValid())
+            yield return new GuildBankTabsObserved(workspaceId, batchId, guildBank);
         if (sections.ObserverErrors is { } errors && errors.IsValid())
             yield return new AddonObserverErrorsObserved(workspaceId, batchId, errors);
         if (sections.Hearth is { } hearth && hearth.IsValid())

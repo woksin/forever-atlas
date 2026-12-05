@@ -233,6 +233,8 @@ public static class WorkspaceImportLimits
             Under(Section("xpGains"), "spans", ExportedXpGains.MaximumSpans),
             ([.. Section("xpGains"), "spans", Any, "gains"], ExportedXpGains.MaximumGainsPerSpan),
             Under(Section("deaths"), "records", ExportedDeaths.MaximumEntries),
+            Under(Section("guildBank"), "tabs", ExportedGuildBank.MaximumTabs),
+            ([.. Section("guildBank"), "tabs", Any, "stacks"], GuildBankTab.MaximumSlots),
             Under(Section("trainerVisits"), "visits", ExportedTrainerVisits.MaximumVisits),
             Under(Section("professionSkillLines"), "lines", ExportedProfessionSkillLines.MaximumLines),
             Under(Section("recipeVendorSightings"), "vendors", ExportedRecipeVendorSightings.MaximumVendors),

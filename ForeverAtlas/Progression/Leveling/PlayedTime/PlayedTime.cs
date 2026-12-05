@@ -17,6 +17,9 @@ public record CharacterPlayedTime(
 {
     public const int MaximumSnapshots = ExportedPlayedTime.MaximumEntries;
 
+    public static ISubject<IEnumerable<CharacterPlayedTime>> PlayedTimeForCharacter(WorkspaceId workspaceId, CharacterId characterId, IReadModels rm) =>
+        rm.Observe<CharacterPlayedTime>(row => row.WorkspaceId == workspaceId && row.Id == characterId).AsLiveQuery();
+
     public static CharacterPlayedTime Reduce(PlayedTimeObserved observed, CharacterPlayedTime? current, EventContext context)
     {
         // Prefer the previously observed record for a repeated key. A new batch is not a new snapshot.

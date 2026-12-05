@@ -107,7 +107,7 @@ export const CharacterDetailPage = () => {
                         <CharacterHubSections characterId={c.id.toString()} workspaceId={c.workspaceId.toString()} characterName={c.name.toString()} />
                         <HearthPanel characterId={c.id} workspaceId={c.workspaceId} />
                         <ForeverProgressionPanel characterId={c.id} />
-                        <JourneyPanel characterId={c.id.toString()} workspaceId={c.workspaceId.toString()} isDemo={c.isDemo} />
+                        <JourneyPanel characterId={c.id.toString()} workspaceId={c.workspaceId.toString()} isDemo={c.isDemo} identity={c} />
                     </>
                 )}
             </QueryState>

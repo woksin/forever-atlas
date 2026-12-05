@@ -22,6 +22,7 @@ Observers/LootLog.lua
 Observers/OwnLoot.lua
 Observers/SessionLoot.lua
 Observers/Bank.lua
+Observers/GuildBank.lua
 Observers/Equipment.lua
 Observers/Hearth.lua
 Observers/FlightMaps.lua

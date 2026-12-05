@@ -213,7 +213,8 @@ public static class ForeverAtlasSavedVariablesNormalizer
             ObserverErrors: ReadObserverErrors(fields),
             OwnLoot: fields.Section("ownLoot", OwnLoot),
             RecipeVendorSightings: fields.Section("recipeVendorSightings", ProfessionEvidenceFields.VendorSightings),
-            ProfessionSkillLines: fields.Section("professionSkillLines", ProfessionEvidenceFields.SkillLines));
+            ProfessionSkillLines: fields.Section("professionSkillLines", ProfessionEvidenceFields.SkillLines),
+            GuildBank: fields.Section("guildBank", GuildBankFields.Read));
         fields.WarnAboutUnknownFields();
         return sections;
     }
