@@ -1,0 +1,43 @@
+using Cratis.Arc.Chronicle.Commands;
+using Cratis.Arc.Commands;
+using Cratis.Arc.Validation;
+using Cratis.Monads;
+using ForeverAtlas.Accounts.Import.SavedVariables;
+using ForeverAtlas.Farming.GatherMate.Density;
+using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace;
+
+namespace ForeverAtlas.Farming.GatherMate.Importing;
+
+[Command]
+public record ImportGatherMateNodes(WorkspaceId WorkspaceId, [property: NotAudited] string Content) : ICanProvideEventSourceId
+{
+    public EventSourceId GetEventSourceId() => WorkspaceId is not null ? WorkspaceId : EventSourceId.Unspecified;
+
+    public Result<GatherMateNodeSnapshot, ValidationResult> Provide([LookUpBy(nameof(WorkspaceId))] WorkspaceContents? workspace)
+    {
+        if (workspace is not { IsDeleted: false, IsDemo: false })
+        {
+            return ValidationResult.Error("Choose an existing non-demo workspace.", [nameof(WorkspaceId)]);
+        }
+
+        return GatherMateFile.Parse(Content);
+    }
+
+    public IEnumerable<GatherMateNodesImported> Handle(GatherMateNodeSnapshot snapshot, GatherMateDensity? current) =>
+        current?.Snapshot.Fingerprint == snapshot.Fingerprint ? [] : [new(snapshot.Fingerprint, snapshot.Nodes)];
+}
+
+public class ImportGatherMateNodesValidator : CommandValidator<ImportGatherMateNodes>
+{
+    public ImportGatherMateNodesValidator()
+    {
+        RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
+        RuleFor(command => command.Content).NotEmpty().MaximumLength(LuaParseLimits.Default.MaxInputBytes);
+    }
+}
+
+[EventType("gathermate-nodes-imported")]
+public record GatherMateNodesImported(string Fingerprint, GatherMateNode[] Nodes);
+
+public record GatherMateNodeSnapshot(string Fingerprint, GatherMateNode[] Nodes);
