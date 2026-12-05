@@ -26,6 +26,7 @@ import { BrowserNotificationSettings } from '../Notifications/BrowserNotificatio
 import { SetupChecklist } from '../Onboarding/Checklist/SetupChecklist';
 import { LocaleSetting } from './Display/LocaleSetting';
 import { displayText } from './Display/displayText';
+import { BackupInstructions } from './Backups/BackupInstructions';
 
 const Section = ({ title, id, children }: { title: string; id?: string; children: ReactNode }) => (
     <Box component='section' id={id} sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
@@ -105,6 +106,9 @@ export const SettingsPage = () => {
                 <Typography color='text.secondary'>Which addons are installed, whether they declare the game's Interface number, how fresh their SavedVariables are and where Forever Atlas overlaps with them. Only addon metadata and file ages are read, never SavedVariables content.</Typography>
                 <Box><Button component={RouterLink} to='/settings/coverage'>View observed client facts in Data coverage</Button></Box>
                 <AddonCompatibilityPanel workspaceId={workspaceId} />
+            </Section>
+            <Section title='Backups' id='backups'>
+                <BackupInstructions />
             </Section>
             <Section title='Diagnostics'>
                 <Typography color='text.secondary'>Health checks and a redacted support bundle you can preview before saving.</Typography>

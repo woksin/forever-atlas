@@ -41,6 +41,41 @@ Sync uses a per-source file watcher, debounce, two bounded reads with a hash sta
 
 `addons` prints, and `addons --send` posts to the app, a bounded report of the addons installed under the user-approved install folder. Configure `addonsInstall` as `{ "root": 0, "path": "_forever_" }` (a relative folder below one of `wowRoots`; an empty path is the root itself). The scan uses the same confinement as other file access: no symlinks or reparse points, no traversal, at most 300 addon folders, 32 KiB per `.toc`, 2 MiB of `.toc` in total and 4000 SavedVariables file probes. Per addon it reads only `Title`, `Version`, `Author`, `Interface`, `SavedVariables` and `SavedVariablesPerCharacter` from the `.toc`, and stats (size and last write, never content) the matching files under `WTF/Account/*/SavedVariables` and `WTF/Account/*/*/*/SavedVariables`. Account folders are reported as `Account 1`, `Account 2` in sorted order; realm and character folder names, absolute paths and text that looks like a path are never reported. The app sanitizes the report again and judges it against `Addons:TargetInterface` (default 16001) in `appsettings.json`. Which `.toc` file the game client prefers for Forever builds is unverified, so `_Camelot`, `-Camelot`, `_Forever` and plain names are tried in order.
 
+## Back up and restore addon settings
+
+WTF backups are local, independent of sync and app pairing. Use `discover` to identify the install and the exact `WTF/Account` folder name. Create a **private** backup directory outside all configured WoW roots. Use ordinary local directories that only your OS user can change; avoid shared, synced, redirected or aliased directories (including mount or substituted-drive aliases). Add these settings to `connector.json`, replacing the example paths and account folder:
+
+```json
+{
+  "wowRoots": ["/Applications/World of Warcraft"],
+  "wtfBackup": {
+    "directory": "/Users/your-user/Private/WoW-Backups",
+    "install": { "root": 0, "path": "_forever_" },
+    "account": "SAMPLE",
+    "keep": 5
+  }
+}
+```
+
+`root` is the zero-based `wowRoots` index; use an empty `path` when the root itself contains `WTF`. The account directory must already exist. A restore is bound to the same configured WoW root, install path and account spelling, not to a workspace ID. Do not edit manifests or remap backups to another install or account. The Connector prints IDs locally and Settings → Backups shows instructions, not a backup listing.
+
+```sh
+ForeverAtlas.Connector backup
+ForeverAtlas.Connector backup --include-settings
+ForeverAtlas.Connector verify <backup-id>
+ForeverAtlas.Connector restore <backup-id> --confirm --game-closed
+ForeverAtlas.Connector restore <backup-id> --confirm --game-closed --only <AddonName>
+```
+
+Replace the angle-bracketed values with the actual ID and, for `--only`, the SavedVariables filename without `.lua`; quote an argument if it contains spaces. Put `--config <absolute-config>` before the subcommand if not using the default config.
+
+- **Backup:** Exit WoW first for a consistent snapshot and to flush settings. The command reads account-level and realm/character-level `SavedVariables/*.lua`. Opt in to `config-cache.wtf` and `AddOns.txt` at the same two levels. It does not write to WTF or include other accounts, game-wide settings, `.lua.bak` or addon installations. Each UTC timestamped ID folder has a size/SHA-256 manifest and numbered payload files in manifest order. The limit is 1,024 files, 32 MiB per file, 128 MiB total and 12,000 scanned directory entries. A backup exceeding a limit fails rather than skipping files.
+- **Verify:** Checks every listed payload's size and SHA-256, and rejects unexpected or missing entries. This detects corruption; it does not authenticate the backup. Backups contain unencrypted addon data and relative paths that may include character names. Do not share the directory or restore untrusted or edited files.
+- **Restore:** Close the game completely, including Wine/Proton instances, and stop sync or other tools that might change WTF. `--game-closed` is your acknowledgement, not a process check. The Connector checks the entire backup even with `--only`. It then creates and verifies a safety backup of the current versions of files it will replace, prints the safety ID, and replaces files one at a time. It may recreate missing directories and files. It never removes unrelated game files. If interrupted, leave the game closed, fix the cause and use the safety ID with `restore` to recover previous versions. Files that did not exist before the restore have no previous version; a safety restore will not remove them.
+- **Retention:** `keep` defaults to 5 (range 1–30), separately for regular and safety backups of the same root/install/account. The fresh backup and a safety backup just restored are both kept, even at `keep: 1`. Retention runs only after successful backup or restore. A failed restore keeps its safety backup. Retention warns and stops on unexpected or inaccessible backup entries; folders with non-backup names are not pruned. An interrupted `.pending-*` folder is not restorable. If you manage backups manually, stop the Connector first.
+
+See [ADR 0129](../decisions/0129-connector-wtf-backup.md) for the safety boundary and remaining limits.
+
 ## Remote design (not enabled)
 
 A future self-hosted mode should authenticate the user and register a device with an expiring, one-use invite bound to a workspace. It should mint short-lived scoped upload rights (separate from download), store refresh credentials in the OS credential store, enforce TLS and expected host/origin, reject cross-workspace requests, support rotation/revocation, and rate-limit uploads. Local paths stay local; send only consented source data and allow users to unlink safely. Retries keep stable batch IDs. Do not expose Chronicle or its administration surfaces. Remote mode requires a separate tenancy, security and erasure review before enabling it.
