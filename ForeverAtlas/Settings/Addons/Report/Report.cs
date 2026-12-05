@@ -26,7 +26,7 @@ public class ReportAddonInventoryValidator : CommandValidator<ReportAddonInvento
             .Must(_ => workspace is { IsDeleted: false }).WithMessage("Pair the addon report with an existing workspace.");
         RuleFor(command => command.Report).NotNull().DependentRules(() =>
         {
-            RuleFor(command => command.Report.Schema).Equal(1);
+            RuleFor(command => command.Report.Schema).InclusiveBetween(1, 2);
             RuleFor(command => command.Report.Addons).NotNull();
         });
     }
@@ -50,7 +50,10 @@ public record ReportedAddon(
     IEnumerable<int> Interfaces,
     IEnumerable<string> SavedVariables,
     IEnumerable<string> SavedVariablesPerCharacter,
-    IEnumerable<ReportedSavedVariablesFile> Files);
+    IEnumerable<ReportedSavedVariablesFile> Files,
+    IEnumerable<string>? RequiredDependencies = null,
+    IEnumerable<string>? OptionalDependencies = null,
+    DateTimeOffset? NewestFileAt = null);
 
 /// <summary>
 /// File system metadata of a declared SavedVariables file. For the character scope the newest of the account's

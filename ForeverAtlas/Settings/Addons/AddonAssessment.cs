@@ -14,7 +14,10 @@ public record InstalledAddon(
     InterfaceMatch InterfaceMatch,
     IEnumerable<string> SavedVariables,
     IEnumerable<ReportedSavedVariablesFile> Files,
-    KnownAddon? Known);
+    KnownAddon? Known,
+    IEnumerable<string>? RequiredDependencies = null,
+    IEnumerable<string>? OptionalDependencies = null,
+    DateTimeOffset? NewestFileAt = null);
 
 /// <summary>
 /// Judges a sanitized addon report against the target Interface number and the known-addon catalog.
@@ -32,7 +35,7 @@ public static class AddonAssessment
     public static IReadOnlyList<InstalledAddon> Describe(AddonInventoryReport report, int target) => report.Addons
         .Select(addon => new InstalledAddon(addon.Folder, addon.Title, addon.Version, addon.Author, addon.Interfaces,
             MatchInterface(addon.Interfaces, target), addon.SavedVariables.Concat(addon.SavedVariablesPerCharacter).ToArray(),
-            addon.Files, AddonCatalog.Find(addon.Folder)))
+            addon.Files, AddonCatalog.Find(addon.Folder), addon.RequiredDependencies, addon.OptionalDependencies, addon.NewestFileAt))
         .ToArray();
 
     public static IReadOnlyList<string> Recommend(IReadOnlyList<InstalledAddon> addons, int target)

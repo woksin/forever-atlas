@@ -19,6 +19,9 @@ public static partial class AddonReportSanitizer
     [GeneratedRegex(@"^[A-Za-z0-9_][A-Za-z0-9_.\- ]{0,63}$")]
     private static partial Regex FolderName();
 
+    [GeneratedRegex(@"^[A-Za-z0-9_][A-Za-z0-9_.\-]{0,63}$")]
+    private static partial Regex DependencyName();
+
     [GeneratedRegex(@"^[A-Za-z_][A-Za-z0-9_]{0,63}$")]
     private static partial Regex VariableName();
 
@@ -33,10 +36,11 @@ public static partial class AddonReportSanitizer
 
     public static AddonInventoryReport Clean(AddonInventoryReport report)
     {
-        var addons = (report.Addons ?? []).Take(MaximumAddons + 1).Where(addon => addon is not null && FolderName().IsMatch(addon.Folder ?? string.Empty))
-            .GroupBy(addon => addon.Folder, StringComparer.OrdinalIgnoreCase).Select(group => CleanAddon(group.First())).Take(MaximumAddons)
-            .OrderBy(addon => addon.Folder, StringComparer.OrdinalIgnoreCase).ToArray();
-        return new(1, report.GeneratedAt, report.Truncated || (report.Addons?.Take(MaximumAddons + 1).Count() ?? 0) > MaximumAddons,
+        var incoming = (report.Addons ?? []).Take(MaximumAddons + 1).ToArray();
+        var addons = incoming.Where(addon => addon is not null && FolderName().IsMatch(addon.Folder ?? string.Empty))
+            .GroupBy(addon => addon.Folder, StringComparer.OrdinalIgnoreCase).Take(MaximumAddons)
+            .Select(group => CleanAddon(group.First(), report)).OrderBy(addon => addon.Folder, StringComparer.OrdinalIgnoreCase).ToArray();
+        return new(report.Schema, report.GeneratedAt, report.Truncated || (report.Schema == 2 && incoming.Length > addons.Length),
             Math.Clamp(report.AccountCount, 0, 99), addons);
     }
 
@@ -51,7 +55,7 @@ public static partial class AddonReportSanitizer
         return text.Length > maximumLength ? text[..maximumLength] : text;
     }
 
-    static ReportedAddon CleanAddon(ReportedAddon addon) => new(
+    static ReportedAddon CleanAddon(ReportedAddon addon, AddonInventoryReport report) => new(
         addon.Folder,
         Text(addon.Title, 80),
         Text(addon.Version, 40),
@@ -63,7 +67,17 @@ public static partial class AddonReportSanitizer
         (addon.Files ?? []).Where(file => file is not null && VariableName().IsMatch(file.Name ?? string.Empty) && file.Scope is "account" or "character")
             .Take(MaximumFiles).Select(file => new ReportedSavedVariablesFile(file.Name, file.Scope,
                 AccountAlias().IsMatch(file.Account ?? string.Empty) ? file.Account : UnknownAccount,
-                file.LastWrite, Math.Max(0, file.SizeBytes), Math.Clamp(file.FileCount, 1, 10_000))).ToArray());
+                file.LastWrite, Math.Max(0, file.SizeBytes), Math.Clamp(file.FileCount, 1, 10_000))).ToArray(),
+        report.Schema == 2 && addon.TocStatus == "read" ? DependencyNames(addon.RequiredDependencies) : null,
+        report.Schema == 2 && addon.TocStatus == "read" ? DependencyNames(addon.OptionalDependencies) : null,
+        report.Schema == 2 && addon.NewestFileAt is { } at && at > DateTimeOffset.UnixEpoch && at <= report.GeneratedAt ? at : null);
+
+    static string[]? DependencyNames(IEnumerable<string>? names)
+    {
+        var supplied = names?.Take(MaximumNames + 1).ToArray();
+        return supplied is { Length: <= MaximumNames } && supplied.All(name => name is not null && DependencyName().IsMatch(name) && !PathLike().IsMatch(name))
+            ? supplied.Distinct(StringComparer.OrdinalIgnoreCase).ToArray() : null;
+    }
 
     static string[] Names(IEnumerable<string>? names) => (names ?? []).Where(name => name is not null && VariableName().IsMatch(name))
         .Distinct().Take(MaximumNames).ToArray();

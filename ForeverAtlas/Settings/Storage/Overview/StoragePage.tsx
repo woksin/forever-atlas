@@ -7,6 +7,8 @@ import { CardTable } from '../../../Design/CardTable';
 import { QueryState } from '../../../Design/QueryState';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { LocalStorageOverview, type StorageOverview } from './Overview';
+import { useSelectedWorkspace } from '../../../Workspaces/Workspace/Listing/useSelectedWorkspace';
+import { BeforeUpdateBackupCard } from '../BackupCard/BeforeUpdateBackupCard';
 import { RetentionPanel } from '../Pruning/RetentionPanel';
 import { storageText } from './storageText';
 
@@ -67,28 +69,33 @@ export const StoragePage = () => {
     const number = new Intl.NumberFormat(locale);
     const [result] = LocalStorageOverview.use();
     const overview = result.data;
+    const { selected } = useSelectedWorkspace();
+    const workspaceId = selected?.id.toString();
 
     return (
         <Stack spacing={3}>
-            <Box>
-                <Typography variant='h1' component='h1'>{text.title}</Typography>
-                <Typography color='text.secondary'>{text.intro}</Typography>
-            </Box>
-            <QueryState {...result} hasData={result.hasData} isEmpty={!overview} emptyMessage={text.unavailable}>
-                {overview && <>
-                    <StoreSizes stores={overview.stores} number={number} />
-                    <EventCounts overview={overview} number={number} />
-                </>}
-            </QueryState>
-            <Box component='section'>
-                <Typography variant='h2' component='h2' sx={{ fontSize: 18 }}>{text.connector}</Typography>
-                <Typography color='text.secondary'>{text.connectorUnavailable}</Typography>
-            </Box>
-            <Box component='section'>
-                <Typography variant='h2' component='h2' sx={{ fontSize: 18 }}>{text.retention}</Typography>
-                <RetentionPanel />
-                <Typography color='text.secondary' sx={{ mt: 2 }}>{text.deletion}</Typography>
-            </Box>
+            <Stack spacing={3} className='atlas-no-print'>
+                <Box>
+                    <Typography variant='h1' component='h1'>{text.title}</Typography>
+                    <Typography color='text.secondary'>{text.intro}</Typography>
+                </Box>
+                <QueryState {...result} hasData={result.hasData} isEmpty={!overview} emptyMessage={text.unavailable}>
+                    {overview && <>
+                        <StoreSizes stores={overview.stores} number={number} />
+                        <EventCounts overview={overview} number={number} />
+                    </>}
+                </QueryState>
+                <Box component='section'>
+                    <Typography variant='h2' component='h2' sx={{ fontSize: 18 }}>{text.connector}</Typography>
+                    <Typography color='text.secondary'>{text.connectorUnavailable}</Typography>
+                </Box>
+                <Box component='section'>
+                    <Typography variant='h2' component='h2' sx={{ fontSize: 18 }}>{text.retention}</Typography>
+                    <RetentionPanel />
+                    <Typography color='text.secondary' sx={{ mt: 2 }}>{text.deletion}</Typography>
+                </Box>
+            </Stack>
+            <BeforeUpdateBackupCard key={workspaceId} workspaceId={workspaceId} />
         </Stack>
     );
 };

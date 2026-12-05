@@ -25,6 +25,7 @@ export const workspacesText = defineTranslations('en', {
     },
     exporting: {
         overLimit: 'The export is withheld: {section} holds {count} entries, and an import accepts at most {limit}. Remove some so the file can be imported again. Nothing is cut from the file.',
+        downloadUnavailable: 'Could not download the workspace export. Try again.',
         limitsUnavailable: 'Could not check whether the export fits what an import accepts, so the download is withheld. Try again.',
     },
     importing: {
@@ -180,6 +181,7 @@ export const workspacesText = defineTranslations('en', {
         },
         exporting: {
             overLimit: 'Eksporten holdes tilbake: {section} har {count} oppføringer, og en import godtar høyst {limit}. Fjern noen, slik at filen kan importeres igjen. Ingenting kuttes fra filen.',
+            downloadUnavailable: 'Kunne ikke laste ned arbeidsområdeeksporten. Prøv igjen.',
             limitsUnavailable: 'Kunne ikke sjekke om eksporten passer med det en import godtar, så nedlastingen holdes tilbake. Prøv igjen.',
         },
         importing: {
