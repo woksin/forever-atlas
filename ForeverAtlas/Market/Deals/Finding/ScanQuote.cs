@@ -1,3 +1,4 @@
+using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Market.Prices;
 using ForeverAtlas.Market.Prices.Current;
 using ForeverAtlas.Market.Prices.SourceObservations;
@@ -16,28 +17,42 @@ internal record ScanQuote(
 {
     internal static ScanQuote? From(ItemSourceObservations row, PriceSourceRule[]? order, bool demoWorkspace, DateTimeOffset now, TimeSpan maxAge)
     {
-        var own = row.Sources.Where(source => OwnScanSources.Includes(source.ProviderId, source.IsFixture, demoWorkspace)
-            && source.MinAskCopper is > 0 && source.Quantity is null or > 0 && source.ObservedAt <= now).ToArray();
-        // A custom source order (ADR 0118) ranks the scans; without one the newest scan speaks for the item.
-        var chosen = order is null
-            ? own.MaxBy(source => source.ObservedAt)
-            : order.Select(rule => own.FirstOrDefault(source =>
-                source.ProviderId == rule.ProviderId && now - source.ObservedAt <= TimeSpan.FromHours(rule.MaxAgeHours)))
-                .FirstOrDefault(source => source is not null);
+        var chosen = ChooseSource(row.Sources ?? [], order, demoWorkspace, now, maxAge);
         if (chosen is null)
         {
             return null;
         }
 
-        var earlier = chosen.Window.Where(point => point.ObservedAt < chosen.ObservedAt && point.MedianCopper is > 0)
-            .Select(point => point.MedianCopper!.Value).ToArray();
-        // An inferred time is the latest the scan can have happened, so it is never treated as fresh.
-        var stale = chosen.FactType == FactTypes.Inferred || now - chosen.ObservedAt > maxAge;
+        var earlier = EarlierPrices(chosen);
         return new(
             row.ItemId, chosen.MinAskCopper!.Value, chosen.Quantity, chosen.ObservedAt, chosen.ProviderId.Value, chosen.FactType,
-            chosen.IsFixture, stale, RobustStatistics.Median(earlier, RobustStatistics.MinimumSamplesForReference), earlier.Length,
+            chosen.IsFixture, IsStale(chosen, now, maxAge), RobustStatistics.Median(earlier, RobustStatistics.MinimumSamplesForReference), earlier.Length,
             ItemPrice.ConfidenceOf(chosen.MinAskCopper, earlier.Length, chosen.Quantity));
     }
+
+    static AuctionSourceObservation? ChooseSource(
+        AuctionSourceObservation[] sources, PriceSourceRule[]? order, bool demoWorkspace, DateTimeOffset now, TimeSpan maxAge)
+    {
+        var own = sources.Where(source => OwnScanSources.Includes(source.ProviderId, source.IsFixture, demoWorkspace)
+            && source.MinAskCopper is > 0 and <= VendorFloorQuote.MaxSafeCopper && source.Quantity is null or > 0
+            && source.ObservedAt > DateTimeOffset.UnixEpoch && source.ObservedAt <= now).ToArray();
+        // Rank eligible fresh scans first. The stale fallback is counted even when the workspace hides it.
+        var ranked = order is null
+            ? own.OrderBy(source => source.IsFixture).ThenByDescending(source => source.ObservedAt)
+            : order.SelectMany(rule => own.Where(source => source.ProviderId == rule.ProviderId
+                && now - source.ObservedAt <= TimeSpan.FromHours(rule.MaxAgeHours)));
+        return ranked.OrderBy(source => IsStale(source, now, maxAge)).FirstOrDefault();
+    }
+
+    static long[] EarlierPrices(AuctionSourceObservation chosen) =>
+        (chosen.Window ?? []).Where(point => point.ObservedAt < chosen.ObservedAt
+                && chosen.ObservedAt - point.ObservedAt <= ItemPrice.Horizon
+                && point.MedianCopper is > 0 and <= VendorFloorQuote.MaxSafeCopper)
+            .Select(point => point.MedianCopper!.Value).ToArray();
+
+    // An inferred time is the latest the scan can have happened, so it is never treated as fresh.
+    static bool IsStale(AuctionSourceObservation source, DateTimeOffset now, TimeSpan maxAge) =>
+        source.FactType == FactTypes.Inferred || now - source.ObservedAt > maxAge;
 
     internal DealEvidence Evidence() => new(Source, FactType, ObservedAt, IsStale, IsFixture, SampleCount, Confidence, UnitsListed);
 }

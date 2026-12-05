@@ -28,7 +28,7 @@ public record DealPreferencesId(Guid Value) : EventSourceId<Guid>(Value)
 /// <param name="ShowStale">Whether deals from stale scans are listed, marked stale, instead of left out.</param>
 /// <param name="MinimumHistorySamples">Fewest earlier priced observations a typical price is computed from.</param>
 /// <param name="MinimumConfidence">Lowest evidence class of a typical price, one of <see cref="ConfidenceClasses"/>.</param>
-/// <param name="MinimumProfitCopper">Smallest estimated profit per unit or per craft a deal must show.</param>
+/// <param name="MinimumProfitCopper">Smallest comparison gap in copper per unit or per craft a deal must show.</param>
 /// <param name="Kinds">The deal kinds to include, from <see cref="DealKinds.Computed"/>.</param>
 public record DealThresholds(
     int BelowTypicalPercent, int MaxScanAgeHours, bool ShowStale, int MinimumHistorySamples, string MinimumConfidence,

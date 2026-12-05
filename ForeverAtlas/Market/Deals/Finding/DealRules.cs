@@ -15,91 +15,95 @@ internal record DealInputs(
     IReadOnlyDictionary<int, VendorFloorQuote> VendorFloors,
     SellFeeEvidence? Fees,
     KnownRecipes Recipes,
-    Func<int, (string Name, string Category)> Label,
-    bool DemoWorkspace);
+    Func<int, (string Name, string Category)> Label);
 
 internal static class DealRules
 {
-    internal const string NoCutOnVendorSale = "No auction-house cut applies to a vendor sale.";
-    internal const string OneListingKnown = "Only the cheapest listing is known. How many units are at this price is not observed.";
-    internal const string AskIsNotSale = "The typical price is a median of asks seen in your scans, not of sales. A sale at that price is not guaranteed.";
-    internal const string ReagentAsks = "Each reagent is costed at its cheapest observed ask. Buying more than one listing can cost more.";
+    static readonly DealAssumption _noCutOnVendorSale = new("vendor-no-cut", "No auction-house cut applies to a vendor sale.");
+    static readonly DealAssumption _vendorPrice = new("vendor-price", "The vendor price is the sell price your item catalog observed for this item.");
+    static readonly DealAssumption _depthUnknown = new("depth-unknown", "Only the cheapest unit price is known. How many units are at this price is not observed.");
+    static readonly DealAssumption _askIsNotSale = new("ask-not-sale", "The typical price is a median of asks seen in your scans, not of sales. A sale at that price is not guaranteed.");
+    static readonly DealAssumption _grossGap = new("gross-gap", "This compares two asks before any fees. It does not estimate resale proceeds.");
+    static readonly DealAssumption _reagentAsks = new("reagent-asks", "Each reagent is costed at its cheapest observed ask. Buying the required quantity can cost more.");
+    static readonly DealAssumption _cooldown = new("cooldown", "This recipe has a cooldown, so it cannot be repeated freely.");
+    static readonly DealAssumption _depositUnknown = new("deposit-unknown", "No deposit is recorded, so none is considered. A deposit is lost when a listing does not sell.");
 
     internal static IEnumerable<MarketDeal> BelowVendor(DealInputs inputs) =>
         from quote in inputs.Quotes.Values
         // A synthetic ask is never compared with a real vendor price.
-        where !quote.IsFixture && inputs.VendorFloors.TryGetValue(quote.ItemId, out var floor) && !floor.IsFixture && quote.AskCopper < floor.UnitCopper
+        where !quote.IsFixture && inputs.VendorFloors.TryGetValue(quote.ItemId, out var floor) && !floor.IsFixture
+            && floor.TotalFor(1) is { } vendorCopper && quote.AskCopper < vendorCopper
         let vendor = inputs.VendorFloors[quote.ItemId]
         let label = inputs.Label(quote.ItemId)
         select new MarketDeal(
             DealKinds.BelowVendor, quote.ItemId, label.Name, label.Category, quote.AskCopper, vendor.UnitCopper, quote.AskCopper,
             vendor.UnitCopper - quote.AskCopper, null, quote.Evidence(), vendor.ObservedAt, null,
-            [NoCutOnVendorSale, "The vendor price is the sell price your item catalog observed for this item.", OneListingKnown]);
+            [_noCutOnVendorSale, _vendorPrice, _depthUnknown]);
 
     internal static IEnumerable<MarketDeal> BelowTypical(DealInputs inputs, DealThresholds thresholds) =>
         from quote in inputs.Quotes.Values
         where HasTypical(quote, thresholds) && quote.AskCopper * 100m < quote.TypicalCopper!.Value * (decimal)thresholds.BelowTypicalPercent
         let typical = quote.TypicalCopper!.Value
         let label = inputs.Label(quote.ItemId)
-        let resale = inputs.Fees is { } fees ? AfterCut(typical, fees.CutBasisPoints) : typical
         select new MarketDeal(
             DealKinds.BelowTypical, quote.ItemId, label.Name, label.Category, quote.AskCopper, typical, quote.AskCopper,
-            resale - quote.AskCopper, Math.Round((double)quote.AskCopper / typical * 100, 1), quote.Evidence(), null, null,
-            [AskIsNotSale, .. FeeAssumptions(inputs.Fees), OneListingKnown]);
+            typical - quote.AskCopper, Math.Round((double)quote.AskCopper / typical * 100, 1), quote.Evidence(), null, null,
+            [_askIsNotSale, _grossGap, _depthUnknown]);
 
     /// <summary>Craft spreads need the recorded auction-house cut; without one the kind is not computed.</summary>
     internal static IEnumerable<MarketDeal> CraftSpread(DealInputs inputs, DealThresholds thresholds)
     {
-        if (inputs.Fees is not { } fees)
+        if (inputs.Fees is null)
         {
             yield break;
         }
 
-        var book = new PriceBook(
-            inputs.Quotes.Values.ToDictionary(quote => quote.ItemId, quote => new ItemPriceQuote(
-                quote.ItemId, quote.AskCopper, null, quote.UnitsListed, quote.ObservedAt, quote.Source, quote.IsFixture)),
-            new Dictionary<int, long>());
-        var costing = new CraftCosting(book, inputs.Recipes);
-        foreach (var recipe in inputs.Recipes.All.Where(recipe => recipe.Output is { ItemId: > 0, Quantity: > 0 }))
+        foreach (var recipe in inputs.Recipes.All)
         {
-            if (!inputs.Quotes.TryGetValue(recipe.Output.ItemId, out var output) || !HasTypical(output, thresholds)
-                || costing.CostOf(recipe) is not { } cost || Reagents(recipe, costing, inputs) is not { } reagents)
+            if (!inputs.Quotes.TryGetValue(recipe.Output.ItemId, out var output) || !HasTypical(output, thresholds))
             {
                 continue;
             }
 
-            var typical = output.TypicalCopper!.Value;
-            var gross = (decimal)typical * recipe.Output.Quantity;
-            if (gross > VendorFloorQuote.MaxSafeCopper || cost > VendorFloorQuote.MaxSafeCopper)
+            if (Reagents(recipe, inputs) is { } reagents && CraftDeal(recipe, output, reagents, inputs) is { } deal)
             {
-                continue;
+                yield return deal;
             }
-
-            var total = (long)decimal.Ceiling(cost);
-            var proceeds = AfterCut((long)gross, fees.CutBasisPoints);
-            if (proceeds <= total)
-            {
-                continue;
-            }
-
-            var oldest = reagents.Select(reagent => reagent.ObservedAt).OfType<DateTimeOffset>().Append(output.ObservedAt).Min();
-            var evidence = output.Evidence() with
-            {
-                ObservedAt = oldest,
-                IsStale = output.IsStale || reagents.Any(reagent => reagent.IsStale),
-                IsFixture = output.IsFixture || reagents.Any(reagent => reagent.IsFixture)
-            };
-            var label = inputs.Label(recipe.Output.ItemId);
-            yield return new(
-                DealKinds.CraftSpread, recipe.Output.ItemId, label.Name, label.Category, null, proceeds, total, proceeds - total,
-                null, evidence, null,
-                new(recipe.Name, recipe.ProfessionKey, recipe.Output.Quantity, inputs.Recipes.KnownBy(recipe), reagents, typical),
-                [
-                    AskIsNotSale, ReagentAsks, .. FeeAssumptions(fees),
-                    "The scan time shown is the oldest observation among the output and the reagents.",
-                    .. (string[])(recipe.CooldownGroup is null ? [] : ["This recipe has a cooldown, so it cannot be repeated freely."])
-                ]);
         }
+    }
+
+    static MarketDeal? CraftDeal(CatalogRecipe recipe, ScanQuote output, DealReagent[] reagents, DealInputs inputs)
+    {
+        var typical = output.TypicalCopper!.Value;
+        var gross = (decimal)typical * recipe.Output.Quantity;
+        var cost = reagents.Sum(reagent => (decimal)reagent.Quantity * reagent.UnitCopper);
+        if (gross > VendorFloorQuote.MaxSafeCopper || cost > VendorFloorQuote.MaxSafeCopper)
+        {
+            return null;
+        }
+
+        var fees = inputs.Fees!;
+        var total = (long)cost;
+        var proceeds = AfterCut((long)gross, fees.CutBasisPoints);
+        if (proceeds <= total)
+        {
+            return null;
+        }
+
+        var evidence = output.Evidence() with
+        {
+            IsStale = output.IsStale || reagents.Any(reagent => reagent.IsStale),
+            IsFixture = !recipe.IsObserved || output.IsFixture || reagents.Any(reagent => reagent.IsFixture)
+        };
+        var label = inputs.Label(recipe.Output.ItemId);
+        return new(
+            DealKinds.CraftSpread, recipe.Output.ItemId, label.Name, label.Category, null, proceeds, total, proceeds - total,
+            null, evidence, null,
+            new(recipe.RecipeId, recipe.Name, recipe.ProfessionKey, recipe.Output.Quantity, inputs.Recipes.KnownBy(recipe), reagents, typical),
+            [
+                _askIsNotSale, _reagentAsks, .. FeeAssumptions(fees),
+                .. (recipe.CooldownGroup is null ? Array.Empty<DealAssumption>() : new[] { _cooldown })
+            ]);
     }
 
     internal static long AfterCut(long gross, int cutBasisPoints) => (long)decimal.Floor(gross * (10_000m - cutBasisPoints) / 10_000m);
@@ -116,40 +120,30 @@ internal static class DealRules
         quote.TypicalCopper is > 0 && quote.SampleCount >= thresholds.MinimumHistorySamples
         && Rank(quote.Confidence) >= Rank(thresholds.MinimumConfidence);
 
-    static string[] FeeAssumptions(SellFeeEvidence? fees) => fees is null
-        ? ["No auction-house cut is recorded for this market, so none is subtracted. Record it under Sell or keep to see profit after the cut."]
-        :
+    static DealAssumption[] FeeAssumptions(SellFeeEvidence fees) =>
         [
-            string.Create(CultureInfo.InvariantCulture, $"Auction-house cut of {fees.CutBasisPoints / 100m:0.##}% subtracted, as you recorded it ({fees.Source})."),
+            new("cut-applied", string.Create(CultureInfo.InvariantCulture, $"Auction-house cut of {fees.CutBasisPoints / 100m:0.##}% subtracted, as you recorded it ({fees.Source})."),
+                fees.CutBasisPoints / 100m, fees.Source),
             fees.DepositCopper is { } deposit
-                ? string.Create(CultureInfo.InvariantCulture, $"Deposit of {deposit}c per listing, as you recorded it, is not subtracted. It is lost when a listing does not sell.")
-                : "No deposit is recorded, so none is considered. It is lost when a listing does not sell."
+                ? new("deposit-not-deducted", string.Create(CultureInfo.InvariantCulture, $"Deposit of {deposit}c per listing, as you recorded it, is not subtracted. It is lost when a listing does not sell."), deposit)
+                : _depositUnknown
         ];
 
-    // The raw materials behind one craft. Null when a material has no observed ask, so the cost is not a scan fact.
-    static DealReagent[]? Reagents(CatalogRecipe recipe, CraftCosting costing, DealInputs inputs)
+    // Direct purchase of one craft's whole reagents. Don't substitute synthetic vendor prices or fractional intermediate crafts.
+    static DealReagent[]? Reagents(CatalogRecipe recipe, DealInputs inputs)
     {
-        var materials = new Dictionary<int, decimal>();
-        foreach (var reagent in recipe.Reagents)
-        {
-            costing.AddRawMaterials(reagent.ItemId, reagent.Quantity, materials);
-        }
-
         var rows = new List<DealReagent>();
-        foreach (var (itemId, quantity) in materials.OrderBy(material => material.Key))
+        foreach (var reagent in recipe.Reagents.OrderBy(reagent => reagent.ItemId))
         {
-            var price = costing.Prices.Acquisition(itemId);
-            var fromScan = price.Basis == PriceBasis.Auction && inputs.Quotes.ContainsKey(itemId);
-            // A demo workspace may also use the synthetic vendor prices of the fixture catalog; they are marked as fixture.
-            if (price.Copper is not { } copper || (!fromScan && !inputs.DemoWorkspace))
+            if (!inputs.Quotes.TryGetValue(reagent.ItemId, out var quote)
+                || (quote.UnitsListed is { } available && available < reagent.Quantity))
             {
                 return null;
             }
 
-            var quote = fromScan ? inputs.Quotes[itemId] : null;
             rows.Add(new(
-                itemId, inputs.Label(itemId).Name, quantity, copper, quote?.ObservedAt, quote?.Source ?? "synthetic vendor price",
-                quote?.IsStale ?? false, quote?.IsFixture ?? true));
+                reagent.ItemId, inputs.Label(reagent.ItemId).Name, reagent.Quantity, quote.AskCopper, quote.ObservedAt, quote.Source,
+                quote.FactType, quote.IsStale, quote.IsFixture));
         }
 
         return [.. rows];

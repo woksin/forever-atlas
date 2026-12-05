@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useTranslation } from '@cratis/arc.react';
 import { useState } from 'react';
 import {
     Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Checkbox, Chip, FormControlLabel, MenuItem, Switch, TextField, Typography,
@@ -8,7 +9,8 @@ import {
 import { Guid } from '@cratis/fundamentals';
 import { useCommandRunner } from '../../../Design/useCommandRunner';
 import { formatPrice, parsePrice } from '../../marketFormat';
-import { computedKinds, kindLabel } from '../dealText';
+import { useMessageFormat } from '../../../Localization/useMessageFormat';
+import { computedKinds, confidenceLevels, dealLabel, dealText } from '../dealText';
 import { SetDealItemExclusion } from '../Excluding/Excluding';
 import { SetDealThresholds } from '../Setting/Setting';
 import { DealPreferences } from './Preferences';
@@ -28,15 +30,17 @@ const wholeBetween = (text: string, minimum: number, maximum: number) =>
     text.trim() !== '' && Number.isInteger(Number(text)) && Number(text) >= minimum && Number(text) <= maximum;
 
 const ThresholdEditor = ({ workspaceId, current }: { workspaceId: Guid; current: Thresholds }) => {
+    const { settings, kinds: kindLabels, confidence: confidenceLabels } = useTranslation(dealText);
     const [percent, setPercent] = useState(String(current.belowTypicalPercent));
     const [hours, setHours] = useState(String(current.maxScanAgeHours));
     const [showStale, setShowStale] = useState(current.showStale);
     const [samples, setSamples] = useState(String(current.minimumHistorySamples));
     const [confidence, setConfidence] = useState(current.minimumConfidence);
-    const [profit, setProfit] = useState(formatPrice(current.minimumProfitCopper));
+    // The price parser accepts g/s/c input but not grouping separators.
+    const [profit, setProfit] = useState(formatPrice(current.minimumProfitCopper).replace(/,/g, ''));
     const [kinds, setKinds] = useState<string[]>([...current.kinds]);
     const [command] = SetDealThresholds.use();
-    const { busy, errors, succeeded, run } = useCommandRunner('Could not save the deal thresholds.');
+    const { busy, errors, succeeded, run } = useCommandRunner(settings.saveFailure);
 
     const profitCopper = parsePrice(profit);
     const percentValid = wholeBetween(percent, 1, 99);
@@ -59,37 +63,39 @@ const ThresholdEditor = ({ workspaceId, current }: { workspaceId: Guid; current:
     });
 
     return <Box sx={{ display: 'grid', gap: 1 }}>
-        <Typography variant='h3'>Thresholds</Typography>
+        <Typography variant='h3'>{settings.thresholds}</Typography>
         <Box sx={formRow}>
-            <TextField size='small' type='number' label='Below typical: ask under % of typical' value={percent} error={!percentValid}
-                helperText='1 to 99' onChange={event => setPercent(event.target.value)} sx={{ minWidth: 260 }} />
-            <TextField size='small' type='number' label='Max scan age in hours' value={hours} error={!hoursValid}
-                helperText='1 to 168' onChange={event => setHours(event.target.value)} />
-            <TextField size='small' type='number' label='Minimum earlier priced scans' value={samples} error={!samplesValid}
-                helperText='3 to 500, within 7 days' onChange={event => setSamples(event.target.value)} />
-            <TextField select size='small' label='Minimum confidence' value={confidence} helperText='Of the typical price'
+            <TextField size='small' type='number' label={settings.typical} value={percent} error={!percentValid}
+                helperText={settings.typicalHelp} onChange={event => setPercent(event.target.value)} sx={{ minWidth: 260 }} />
+            <TextField size='small' type='number' label={settings.age} value={hours} error={!hoursValid}
+                helperText={settings.ageHelp} onChange={event => setHours(event.target.value)} />
+            <TextField size='small' type='number' label={settings.history} value={samples} error={!samplesValid}
+                helperText={settings.historyHelp} onChange={event => setSamples(event.target.value)} />
+            <TextField select size='small' label={settings.confidence} value={confidence} helperText={settings.confidenceHelp}
                 onChange={event => setConfidence(event.target.value)} sx={{ minWidth: 180 }}>
-                {['low', 'medium', 'high'].map(level => <MenuItem key={level} value={level}>{level}</MenuItem>)}
+                {confidenceLevels.map(level => <MenuItem key={level} value={level}>{dealLabel(confidenceLabels, level)}</MenuItem>)}
             </TextField>
-            <TextField size='small' label='Minimum gap' value={profit} error={!profitValid}
-                helperText='For example 50s or 1g 20s' onChange={event => setProfit(event.target.value)} />
+            <TextField size='small' label={settings.gap} value={profit} error={!profitValid}
+                helperText={settings.gapHelp} onChange={event => setProfit(event.target.value)} />
         </Box>
         <Box sx={formRow}>
-            {computedKinds.map(kind => <FormControlLabel key={kind} label={kindLabel(kind)}
+            {computedKinds.map(kind => <FormControlLabel key={kind} label={dealLabel(kindLabels, kind)}
                 control={<Checkbox checked={kinds.includes(kind)} onChange={event => toggleKind(kind, event.target.checked)} />} />)}
             <FormControlLabel control={<Switch checked={showStale} onChange={event => setShowStale(event.target.checked)} />}
-                label='List deals from stale scans, marked stale' />
-            <Button disabled={busy || !valid} onClick={save}>Save thresholds</Button>
+                label={settings.showStale} />
+            <Button disabled={busy || !valid} onClick={save}>{settings.save}</Button>
         </Box>
-        {succeeded && <Typography variant='body2' role='status'>Thresholds saved.</Typography>}
+        {succeeded && <Typography variant='body2' role='status'>{settings.saved}</Typography>}
         {errors.map(error => <Alert key={error} severity='error'>{error}</Alert>)}
     </Box>;
 };
 
 const ExcludedItems = ({ workspaceId, itemIds }: { workspaceId: Guid; itemIds: number[] }) => {
+    const { settings } = useTranslation(dealText);
+    const format = useMessageFormat();
     const [itemId, setItemId] = useState('');
     const [command] = SetDealItemExclusion.use();
-    const { busy, errors, run } = useCommandRunner('Could not update the excluded items.');
+    const { busy, errors, run } = useCommandRunner(settings.exclusionFailure);
     const id = Number(itemId);
     const valid = Number.isInteger(id) && id > 0 && id <= 2147483647;
     const setExcluded = async (item: number, excluded: boolean) => {
@@ -101,15 +107,15 @@ const ExcludedItems = ({ workspaceId, itemIds }: { workspaceId: Guid; itemIds: n
         }) && excluded) setItemId('');
     };
     return <Box sx={{ display: 'grid', gap: 1 }}>
-        <Typography variant='h3'>Excluded items</Typography>
-        <Typography variant='body2'>An excluded item never appears as a deal in this workspace. Remove an entry to consider it again.</Typography>
+        <Typography variant='h3'>{settings.exclusions}</Typography>
+        <Typography variant='body2'>{settings.exclusionsHelp}</Typography>
         <Box sx={formRow}>
-            <TextField size='small' type='number' label='Item ID' value={itemId} onChange={event => setItemId(event.target.value)} />
-            <Button disabled={!valid || busy || itemIds.includes(id)} onClick={() => setExcluded(id, true)}>Exclude item</Button>
+            <TextField size='small' type='number' label={settings.itemId} value={itemId} onChange={event => setItemId(event.target.value)} />
+            <Button disabled={!valid || busy || itemIds.includes(id)} onClick={() => setExcluded(id, true)}>{settings.addExclusion}</Button>
         </Box>
         <Box sx={formRow}>
-            {itemIds.length === 0 && <Typography variant='body2'>No excluded items.</Typography>}
-            {itemIds.map(item => <Chip key={item} label={`Item ${item}`} disabled={busy} onDelete={() => setExcluded(item, false)} />)}
+            {itemIds.length === 0 && <Typography variant='body2'>{settings.noExclusions}</Typography>}
+            {itemIds.map(item => <Chip key={item} label={format.fill(settings.excludedItem, { id: item })} disabled={busy} onDelete={() => setExcluded(item, false)} />)}
         </Box>
         {errors.map(error => <Alert key={error} severity='error'>{error}</Alert>)}
     </Box>;
@@ -117,9 +123,10 @@ const ExcludedItems = ({ workspaceId, itemIds }: { workspaceId: Guid; itemIds: n
 
 /** Deal thresholds and excluded items of the workspace. Saving them recomputes the list. */
 export const DealSettings = ({ workspaceId, preferences }: { workspaceId: Guid; preferences?: DealPreferences }) => {
+    const { settings } = useTranslation(dealText);
     const thresholds = preferences?.thresholds ?? defaultThresholds;
     return <Accordion variant='outlined' disableGutters>
-        <AccordionSummary><Typography>Deal settings</Typography></AccordionSummary>
+        <AccordionSummary><Typography>{settings.title}</Typography></AccordionSummary>
         <AccordionDetails sx={{ display: 'grid', gap: 3 }}>
             <ThresholdEditor key={JSON.stringify(thresholds)} workspaceId={workspaceId} current={thresholds} />
             <ExcludedItems workspaceId={workspaceId} itemIds={preferences?.excludedItemIds ?? []} />
