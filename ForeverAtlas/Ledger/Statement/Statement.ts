@@ -111,6 +111,7 @@ export class JournalatorLedgerEvidence {
     @field(String) reason!: string;
     @field(Number) reportedDepositCopper?: number;
     @field(Boolean) isVendorOverlap!: boolean;
+    @field(Boolean) isUnmatchedVendorOverlap!: boolean;
 }
 
 export class LedgerStatement {

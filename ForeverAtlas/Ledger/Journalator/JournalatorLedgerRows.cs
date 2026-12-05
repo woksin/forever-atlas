@@ -10,7 +10,10 @@ namespace ForeverAtlas.Ledger.Journalator;
 
 /// <summary>A Journalator row visible in the Ledger but excluded from realized cash.</summary>
 public sealed record JournalatorLedgerEvidence(
-    Guid Key, CharacterId CharacterId, DateTimeOffset At, string Description, string Source, long? SignedCopper, string Reason, long? ReportedDepositCopper = null, bool IsVendorOverlap = false);
+    Guid Key, CharacterId CharacterId, DateTimeOffset At, string Description, string Source, long? SignedCopper, string Reason, long? ReportedDepositCopper = null, bool IsVendorOverlap = false)
+{
+    public bool IsUnmatchedVendorOverlap { get; init; }
+}
 
 sealed record JournalatorLedgerRows(IReadOnlyList<LedgerLine> Cash, IReadOnlyList<JournalatorLedgerEvidence> Evidence)
 {
@@ -28,7 +31,7 @@ sealed record JournalatorLedgerRows(IReadOnlyList<LedgerLine> Cash, IReadOnlyLis
         var ownVendor = sessions.Where(session => !session.IsSample && session.CharacterId is not null)
             .SelectMany(session => session.Cash.Where(cash => cash is { Kind: FarmCashKind.Sale, Channel: FarmSaleChannel.Vendor, ItemId: not null })
                 .Select(cash => (Character: session.CharacterId, Cash: cash)))
-            .ToLookup(line => (line.Character, line.Cash.ItemId, line.Cash.Amount.Value), line => line.Cash);
+            .ToLookup(line => (line.Character, line.Cash.ItemId), line => line.Cash);
 
         var cash = new List<LedgerLine>();
         var evidence = new List<JournalatorLedgerEvidence>();
@@ -38,11 +41,9 @@ sealed record JournalatorLedgerRows(IReadOnlyList<LedgerLine> Cash, IReadOnlyLis
             if (row.LogRow.SignedCopper is { } amount && count == 0)
             {
                 if (row.LogRow.Kind == JournalatorRowKind.VendorSale &&
-                    ownVendor[(row.Log.CharacterId, row.LogRow.ItemId, amount)].Any(cash =>
-                        (cash.At - row.LogRow.At).Duration() <= ReconciliationMath.Window &&
-                        (cash.Quantity is null || cash.Quantity == row.LogRow.Quantity)))
+                    VendorOverlap(row, ownVendor[(row.Log.CharacterId, row.LogRow.ItemId)]) is { } overlap)
                 {
-                    evidence.Add(row.ToEvidence("Possible overlap with a Forever Atlas farm vendor sale. The Forever Atlas observation takes precedence.") with { IsVendorOverlap = true });
+                    evidence.Add(overlap);
                     continue;
                 }
 
@@ -53,10 +54,33 @@ sealed record JournalatorLedgerRows(IReadOnlyList<LedgerLine> Cash, IReadOnlyLis
             var matched = count == 1 && invoice is { IsPending: false } && candidateCounts[invoice.Id] == 1 && ExactInvoice(row.LogRow, invoice);
             evidence.Add(row.ToEvidence(matched ? "Matches a Forever Atlas auction invoice. The Forever Atlas observation takes precedence."
                 : count > 0 ? "Unmatched: possible overlap with Forever Atlas auction mail. Only the Forever Atlas observations can count."
-                : "Auction activity only. This row does not establish a cash movement."));
+                : row.LogRow.Kind is JournalatorRowKind.VendorSale or JournalatorRowKind.VendorPurchase
+                    ? "Vendor activity only. This row does not establish a cash movement."
+                    : "Auction activity only. This row does not establish a cash movement."));
         }
         return new(cash, evidence);
     }
+
+    static JournalatorLedgerEvidence? VendorOverlap(SourceRow row, IEnumerable<FarmCashLine> sales)
+    {
+        var possible = false;
+        foreach (var sale in sales.Where(sale => (sale.At - row.LogRow.At).Duration() <= ReconciliationMath.Window))
+        {
+            if (ExactVendorSale(row.LogRow, sale))
+            {
+                return row.ToEvidence("Possible overlap with a Forever Atlas farm vendor sale. The Forever Atlas observation takes precedence.")
+                    with { IsVendorOverlap = true };
+            }
+            possible = true;
+        }
+        return possible
+            ? row.ToEvidence("Unmatched: possible overlap with a Forever Atlas farm vendor sale. Only the Forever Atlas observations can count.")
+                with { IsVendorOverlap = true, IsUnmatchedVendorOverlap = true }
+            : null;
+    }
+
+    static bool ExactVendorSale(JournalatorLogRow row, FarmCashLine sale) =>
+        sale.Amount.Value == row.SignedCopper && (sale.Quantity is null || sale.Quantity == row.Quantity);
 
     static (int Count, AuctionMailOutcome? Last) RecordCandidates(
         JournalatorLogRow row, IEnumerable<AuctionMailOutcome> invoices, Dictionary<AuctionMailRecordId, int> candidateCounts)

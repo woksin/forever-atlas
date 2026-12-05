@@ -30,6 +30,7 @@ public sealed record JournalatorFile(JournalatorFileCharacter[] Characters, int 
         var archive = values.TryGetValue("JOURNALATOR_ARCHIVE", out var stored) && stored is not LuaNil;
         var legacy = values.TryGetValue("JOURNALATOR_LOGS", out var value) && value is LuaTable table && Integer(table, "Version") == 1
             ? table : null;
+        // Archivist v1 has its own version; the decoded Journalator payload uses a separate revision (15 at the source pin).
         var (stores, skippedStores) = archive ? JournalatorArchive.Read(stored!) : (Array.Empty<LuaTable>(), 0);
         if (!archive && legacy is null)
         {
@@ -54,12 +55,17 @@ public sealed record JournalatorFile(JournalatorFileCharacter[] Characters, int 
         var rows = new List<JournalatorFileRow>();
         var total = 0;
         var skipped = 0;
-        var unsupported = 0;
+        var unsupportedSections = new HashSet<string>(StringComparer.Ordinal);
+        var invalidSectionKeys = 0;
         result = new([], 0, 0);
         foreach (var root in legacy is null ? stores : stores.Append(legacy))
         {
             var isLegacy = ReferenceEquals(root, legacy);
-            unsupported += root.Entries.Count(entry => entry.Key is not LuaString name || name.Value != "Version" && !_sections.Contains(name.Value));
+            foreach (var entry in root.Entries)
+            {
+                if (entry.Key is not LuaString name) invalidSectionKeys++;
+                else if (name.Value != "Version" && !_sections.Contains(name.Value)) unsupportedSections.Add(name.Value);
+            }
             foreach (var section in _sections)
             {
                 var value = Field(root, section);
@@ -84,7 +90,7 @@ public sealed record JournalatorFile(JournalatorFileCharacter[] Characters, int 
                 }
             }
         }
-        result = new([.. rows], skipped, unsupported);
+        result = new([.. rows], skipped, unsupportedSections.Count + invalidSectionKeys);
         return true;
     }
 
