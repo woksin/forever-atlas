@@ -1,0 +1,93 @@
+using Cratis.Arc.Chronicle.Commands;
+using Cratis.Arc.Validation;
+using Microsoft.Extensions.Options;
+using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
+
+namespace ForeverAtlas.Settings.Addons.Report;
+
+/// <summary>
+/// Records the addons found in a user-approved AddOns folder, as read by the connector from TOC metadata and
+/// file timestamps only. The report is sanitized again here and judged against the configured target Interface.
+/// </summary>
+[Command]
+public record ReportAddonInventory(WorkspaceId WorkspaceId, AddonInventoryReport Report)
+{
+    public IEnumerable<EventForEventSourceId> Handle(IOptions<AddonOptions> options) =>
+        [new(WorkspaceId, new AddonInventoryReported(options.Value.TargetInterface, AddonReportSanitizer.Clean(Report)))];
+}
+
+public class ReportAddonInventoryValidator : CommandValidator<ReportAddonInventory>
+{
+    public ReportAddonInventoryValidator([LookUpBy(nameof(ReportAddonInventory.WorkspaceId))] WorkspaceContents? workspace)
+    {
+        RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet)
+            .Must(_ => workspace is { IsDeleted: false }).WithMessage("Pair the addon report with an existing workspace.");
+        RuleFor(command => command.Report).NotNull().DependentRules(() =>
+        {
+            RuleFor(command => command.Report.Schema).Equal(1);
+            RuleFor(command => command.Report.Addons).NotNull();
+        });
+    }
+}
+
+/// <summary>
+/// The addon report as the connector sends it. No path, account name or file content is part of it: account folders
+/// are aliased "Account 1", "Account 2" in sorted order, and addons are identified by their folder name.
+/// </summary>
+public record AddonInventoryReport(int Schema, DateTimeOffset GeneratedAt, bool Truncated, int AccountCount, IEnumerable<ReportedAddon> Addons);
+
+/// <summary>
+/// One addon folder. <paramref name="TocStatus"/> is read, missing, unreadable or oversized; metadata is only present when read.
+/// </summary>
+public record ReportedAddon(
+    string Folder,
+    string? Title,
+    string? Version,
+    string? Author,
+    string TocStatus,
+    IEnumerable<int> Interfaces,
+    IEnumerable<string> SavedVariables,
+    IEnumerable<string> SavedVariablesPerCharacter,
+    IEnumerable<ReportedSavedVariablesFile> Files);
+
+/// <summary>
+/// File system metadata of a declared SavedVariables file. For the character scope the newest of the account's
+/// character files is reported and <paramref name="FileCount"/> says how many exist.
+/// </summary>
+public record ReportedSavedVariablesFile(string Name, string Scope, string Account, DateTimeOffset LastWrite, long SizeBytes, int FileCount);
+
+/// <summary>
+/// An addon inventory was reported for a workspace, judged against the target Interface number in effect at the time.
+/// </summary>
+[EventType("addon-inventory-reported")]
+public record AddonInventoryReported(int TargetInterface, AddonInventoryReport Report);
+
+/// <summary>
+/// The latest addon compatibility report of a workspace. The catalog match, Interface comparison and
+/// recommendations are derived from the reported facts and the target Interface recorded with them.
+/// </summary>
+[ReadModel]
+public record AddonCompatibility(
+    WorkspaceId Id,
+    DateTimeOffset ReportedAt,
+    DateTimeOffset ScannedAt,
+    int TargetInterface,
+    bool Truncated,
+    int AccountCount,
+    IEnumerable<InstalledAddon> Addons,
+    IEnumerable<string> Recommendations)
+{
+    public static ISubject<IEnumerable<AddonCompatibility>> AddonCompatibilityForWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
+        rm.Observe<AddonCompatibility>(compatibility => compatibility.Id == workspaceId);
+
+    public static AddonCompatibility? Reduce(WorkspaceDeleted deleted, AddonCompatibility? current) => null;
+
+    public static AddonCompatibility Reduce(AddonInventoryReported reported, AddonCompatibility? current, EventContext context)
+    {
+        var addons = AddonAssessment.Describe(reported.Report, reported.TargetInterface);
+        return new(new(Guid.Parse(context.EventSourceId.Value)), context.Occurred, reported.Report.GeneratedAt, reported.TargetInterface,
+            reported.Report.Truncated, reported.Report.AccountCount, addons, AddonAssessment.Recommend(addons, reported.TargetInterface));
+    }
+}

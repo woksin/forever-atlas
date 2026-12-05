@@ -12,6 +12,7 @@ import { UploadImport } from '../Accounts/Import/Upload/UploadImport';
 import { LoadDemoButton } from '../Accounts/Import/Demo/LoadDemoButton';
 import { LoadWorkshopDemoButton } from '../Workshop/Demo/Load/LoadWorkshopDemoButton';
 import { ImportHistoryList } from '../Accounts/Import/History/ImportHistoryList';
+import { AddonCompatibilityPanel } from './Addons/AddonCompatibilityPanel';
 import { ThemeMode } from '../Design/ThemeMode';
 import { useThemeMode } from '../Design/useThemeMode';
 
@@ -54,6 +55,10 @@ export const SettingsPage = () => {
                     <Box><Button variant='outlined' component='a' href={`/api/workspaces/${selected.id}/export`}>Download canonical JSON</Button></Box>
                     <WorkspaceDeletion key={workspaceId} id={selected.id} name={selected.name} />
                 </>}
+            </Section>
+            <Section title='Addons'>
+                <Typography color='text.secondary'>Which addons are installed, whether they declare the game's Interface number, how fresh their SavedVariables are and where Forever Atlas overlaps with them. Only addon metadata and file ages are read, never SavedVariables content.</Typography>
+                <AddonCompatibilityPanel workspaceId={workspaceId} />
             </Section>
             <Section title='Theme'>
                 <Box><Button variant='outlined' onClick={toggle}>{mode === ThemeMode.Light ? 'Switch to dark theme' : 'Switch to light theme'}</Button></Box>

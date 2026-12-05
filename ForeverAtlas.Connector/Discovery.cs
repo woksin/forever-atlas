@@ -57,7 +57,7 @@ internal static class Discovery
         catch (IOException) { return []; }
     }
 
-    static bool SafeDirectory(string path) => Safe(path, Directory.Exists);
+    internal static bool SafeDirectory(string path) => Safe(path, Directory.Exists);
     static bool SafeFile(string path) => Safe(path, File.Exists);
 
     static bool Safe(string path, Func<string, bool> exists)

@@ -26,6 +26,9 @@ internal sealed class AppClient(ConnectorSettings settings) : IDisposable
         await Send("/api/accounts/import/importing", new { settings.WorkspaceId, Export = preview.GetProperty("export"), ViaConnector = true }, cancellationToken);
     }
 
+    internal async Task ReportAddons(AddonReport report, CancellationToken cancellationToken) =>
+        await Send("/api/settings/addons/report", new { settings.WorkspaceId, Report = report }, cancellationToken);
+
     static bool IsPreview(JsonElement response) => response.ValueKind == JsonValueKind.Object &&
         response.TryGetProperty("export", out var export) && export.ValueKind == JsonValueKind.Object &&
         response.TryGetProperty("characters", out var characters) && characters.ValueKind == JsonValueKind.Array &&
