@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useState } from 'react';
-import { Alert, Box, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Alert, Box, ButtonBase, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
 import { useMessageFormat } from '../Localization/useMessageFormat';
@@ -51,9 +51,12 @@ const RecipesTable = ({ recipes, selectedId, onSelect }: { recipes: RecipeCompar
                 {recipes.map(recipe => {
                     const able = recipe.producers.filter(producer => producer.knowsRecipe && producer.meetsSkill);
                     return (
-                        <TableRow key={recipe.recipeId} hover selected={recipe.recipeId === selectedId} tabIndex={0} aria-current={recipe.recipeId === selectedId ? 'true' : undefined} sx={{ cursor: 'pointer' }} onClick={() => onSelect(recipe.recipeId)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelect(recipe.recipeId); } }}>
+                        <TableRow key={recipe.recipeId} hover selected={recipe.recipeId === selectedId}>
                             <TableCell>
-                                {recipe.recipeName}{recipe.outputQuantity > 1 ? format.fill(text.makes, { quantity: recipe.outputQuantity }) : ''}
+                                <ButtonBase onClick={() => onSelect(recipe.recipeId)} aria-current={recipe.recipeId === selectedId ? 'true' : undefined}
+                                    sx={{ font: 'inherit', textAlign: 'left', textDecoration: 'underline' }}>
+                                    {recipe.recipeName}{recipe.outputQuantity > 1 ? format.fill(text.makes, { quantity: recipe.outputQuantity }) : ''}
+                                </ButtonBase>
                                 {' '}<Chip size='small' variant='outlined' label={recipe.catalogSource === 'observed' ? text.observed : text.synthetic} />
                             </TableCell>
                             <TableCell sx={{ textTransform: 'capitalize' }}>{recipe.professionKey} {recipe.catalogSource === 'synthetic' ? recipe.requiredSkill : ''}</TableCell>

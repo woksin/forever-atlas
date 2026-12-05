@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useState } from 'react';
-import { Alert, Box, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Alert, Box, ButtonBase, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { MatrixCharacter, MatrixForWorkspace, MatrixProfession, ProfessionMatrix } from './Matrix/Overview/Overview';
 import { ManualProfessionForm } from './Matrix/ManualEntry/ManualProfessionForm';
@@ -33,13 +33,15 @@ interface Selection {
 const ProfessionCell = ({ profession, isSelected, onSelect }: { profession?: MatrixProfession; isSelected: boolean; onSelect: () => void }) => {
     if (!profession) return <TableCell><Typography variant='body2' color='text.secondary'>Unknown</Typography></TableCell>;
     return (
-        <TableCell tabIndex={0} sx={{ cursor: 'pointer', bgcolor: isSelected ? 'action.selected' : undefined }} onClick={onSelect} aria-current={isSelected ? 'true' : undefined} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelect(); } }}>
-            <Typography variant='body2'>{profession.isSkillKnown ? profession.skill : 'Unknown'} / {profession.maxSkill ?? 'unknown max'}</Typography>
-            <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', my: 0.5 }}>
-                <Chip size='small' variant='outlined' label={profession.source === 'manual' ? 'Manual entry' : 'Imported'} />
-                <KnowledgeChip knowledge={profession.knowledge} />
-            </Box>
-            <Typography variant='caption' color='text.secondary'>{profession.knownRecipeCount} of {profession.catalogRecipeCount} catalog recipes known · {observedLabel(profession.recordedAt).toLowerCase()}</Typography>
+        <TableCell sx={{ bgcolor: isSelected ? 'action.selected' : undefined }}>
+            <ButtonBase onClick={onSelect} aria-current={isSelected ? 'true' : undefined} sx={{ display: 'block', width: '100%', textAlign: 'left', font: 'inherit' }}>
+                <Typography variant='body2' component='span' display='block'>{profession.isSkillKnown ? profession.skill : 'Unknown'} / {profession.maxSkill ?? 'unknown max'}</Typography>
+                <Box component='span' sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', my: 0.5 }}>
+                    <Chip size='small' variant='outlined' label={profession.source === 'manual' ? 'Manual entry' : 'Imported'} />
+                    <KnowledgeChip knowledge={profession.knowledge} />
+                </Box>
+                <Typography variant='caption' component='span' display='block' color='text.secondary'>{profession.knownRecipeCount} of {profession.catalogRecipeCount} catalog recipes known · {observedLabel(profession.recordedAt).toLowerCase()}</Typography>
+            </ButtonBase>
         </TableCell>
     );
 };

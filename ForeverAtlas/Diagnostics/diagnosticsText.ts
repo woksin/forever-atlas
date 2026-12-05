@@ -27,6 +27,7 @@ export const diagnosticsText = defineTranslations('en', {
         clear: 'Clear all reports',
         confirmClear: 'Delete all crash reports from this device? This cannot be undone.',
         unavailable: 'The crash report action could not be completed.',
+        unreadable: 'The crash report store is unreadable. Clear it to start again.',
         renderFailed: 'This page encountered an error.',
         reloadApp: 'Reload app',
         sources: {
@@ -69,6 +70,7 @@ export const diagnosticsText = defineTranslations('en', {
             clear: 'Slett alle rapporter',
             confirmClear: 'Vil du slette alle krasjrapporter fra denne enheten? Dette kan ikke angres.',
             unavailable: 'Handlingen for krasjrapporter kunne ikke fullføres.',
+            unreadable: 'Krasjrapportlageret kan ikke leses. Slett det for å starte på nytt.',
             renderFailed: 'Det oppsto en feil på denne siden.',
             reloadApp: 'Last inn appen på nytt',
             sources: {

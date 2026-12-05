@@ -20,6 +20,7 @@ export const CrashReportsPanel = ({ attachments, changeAttachments }: Props) => 
     const [viewId, setViewId] = useState<string>();
     const [busy, setBusy] = useState(false);
     const [failed, setFailed] = useState(false);
+    const [unreadable, setUnreadable] = useState(false);
     const [copied, setCopied] = useState(false);
 
     const report = state?.reports.find(item => item.id === viewId);
@@ -27,7 +28,7 @@ export const CrashReportsPanel = ({ attachments, changeAttachments }: Props) => 
 
     useEffect(() => {
         const controller = new AbortController();
-        readCrashReports(controller.signal).then(setState, () => { if (!controller.signal.aborted) setFailed(true); });
+        readCrashReports(controller.signal).then(setState, () => { if (!controller.signal.aborted) setUnreadable(true); });
         return () => controller.abort();
     }, []);
 
@@ -41,7 +42,10 @@ export const CrashReportsPanel = ({ attachments, changeAttachments }: Props) => 
     };
 
     const refresh = () => run(async () => {
-        const next = await readCrashReports();
+        setUnreadable(false);
+        let next: CrashReports;
+        try { next = await readCrashReports(); }
+        catch { setUnreadable(true); throw new Error('Crash report store unreadable'); }
         setState(next);
         const available = new Set(next.reports.map(item => item.id));
         const retained = attachments.filter(id => available.has(id));
@@ -58,6 +62,10 @@ export const CrashReportsPanel = ({ attachments, changeAttachments }: Props) => 
         const result = await confirm(id ? text.delete : text.clear, id ? text.confirmDelete : text.confirmClear, DialogButtons.YesNo);
         if (result !== DialogResult.Yes) return;
         await deleteCrashReports(id);
+        if (unreadable && id === undefined) {
+            setState(await readCrashReports());
+            setUnreadable(false);
+        }
         changeAttachments(id === undefined ? [] : attachments.filter(attachment => attachment !== id));
         setState(current => current && { ...current, reports: id === undefined ? [] : current.reports.filter(item => item.id !== id) });
         if (id === undefined || id === viewId) setViewId(undefined);
@@ -70,7 +78,7 @@ export const CrashReportsPanel = ({ attachments, changeAttachments }: Props) => 
             disabled={busy || state === undefined} onChange={event => { void setEnabled(event.target.checked); }} />} /></Box>
         <Stack direction='row' gap={1} flexWrap='wrap'>
             <Button disabled={busy} onClick={() => { void refresh(); }}>{text.refresh}</Button>
-            <Button color='error' disabled={busy || !state?.reports.length} onClick={() => { void remove(); }}>{text.clear}</Button>
+            <Button color='error' disabled={busy || (!unreadable && !state?.reports.length)} onClick={() => { void remove(); }}>{text.clear}</Button>
         </Stack>
         {state?.reports.length === 0 && <Typography color='text.secondary'>{text.empty}</Typography>}
         {!!state?.reports.length && <List dense sx={{ maxHeight: 240, overflow: 'auto' }} aria-label={text.title}>
@@ -93,6 +101,7 @@ export const CrashReportsPanel = ({ attachments, changeAttachments }: Props) => 
             </Stack>
         </>}
         {copied && <Alert severity='success'>{text.copied}</Alert>}
-        {failed && <Alert severity='warning'>{text.unavailable}</Alert>}
+        {unreadable && <Alert severity='warning'>{text.unreadable}</Alert>}
+        {failed && !unreadable && <Alert severity='warning'>{text.unavailable}</Alert>}
     </Stack>;
 };
