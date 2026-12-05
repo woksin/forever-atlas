@@ -43,6 +43,8 @@ import { RecentChangesPanel } from '../Workspaces/Changes/Listing/RecentChangesP
 import { changesText } from '../Workspaces/Changes/changesText';
 import { syncedFolderText } from './Storage/SyncedFolder/syncedFolderText';
 import { storageText } from './Storage/Overview/storageText';
+import { PlayersMetPanel } from '../Workspaces/PlayersMet/PlayersMetPanel';
+import { playersMetText } from '../Workspaces/PlayersMet/playersMetText';
 
 const Section = ({ title, id, children }: { title: string; id?: string; children: ReactNode }) => {
     const headingId = useId();
@@ -63,6 +65,7 @@ export const SettingsPage = () => {
     const { settings: tour } = useTranslation(tourText);
     const storage = useTranslation(storageText);
     const { routine: multiComputer } = useTranslation(syncedFolderText);
+    const playersMet = useTranslation(playersMetText);
     const { title: dataQualityTitle } = useTranslation(dataQualityText);
     const { title: recentChangesTitle } = useTranslation(changesText);
     const workspaceId = selected?.id.toString();
@@ -140,6 +143,9 @@ export const SettingsPage = () => {
                 <Typography color='text.secondary'>{page.addonsIntro}</Typography>
                 <Box><Button component={RouterLink} to='/settings/coverage'>{page.viewClientFacts}</Button></Box>
                 <AddonCompatibilityPanel workspaceId={workspaceId} />
+            </Section>
+            <Section title={playersMet.title} id='players-met'>
+                <PlayersMetPanel key={workspaceId} workspaceId={selected?.isDemo ? undefined : workspaceId} />
             </Section>
             <Section title={page.backups} id='backups'>
                 <BackupInstructions />

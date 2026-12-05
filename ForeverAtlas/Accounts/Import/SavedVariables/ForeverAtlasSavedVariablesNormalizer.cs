@@ -30,7 +30,8 @@ public static class ForeverAtlasSavedVariablesNormalizer
                 throw new InvalidSavedVariablesException("ForeverAtlasDB must be a table. Choose the Forever Atlas SavedVariables file.");
             }
 
-            if (assignments.Count > 1)
+            // Private group history never enters the account export, relative to workspace consent or otherwise.
+            if (assignments.Keys.Any(key => key is not ("ForeverAtlasDB" or AtlasPrivateSavedVariables.Assignment)))
             {
                 warnings.Add("Ignored assignments outside ForeverAtlasDB.");
             }

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
+using ForeverAtlas.Accounts.Import.SavedVariables;
 using System.Text.Json.Serialization;
 
 namespace ForeverAtlas.Connector;
@@ -85,9 +86,14 @@ internal sealed class WtfBackupStore(string vault)
         foreach (var relative in paths)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (WtfBackupPaths.IsSavedVariablesFor(relative, AtlasPrivateSavedVariables.Assignment)) continue;
             var path = source.Target(relative);
             if (safety && !WtfBackupPaths.ExistingFile(path)) continue;
             var bytes = await Read(path, Math.Min(remaining, MaxFileBytes), cancellationToken);
+            // WoW writes both globals to ForeverAtlas.lua. Strip the private one before writing any backup payload.
+            if (WtfBackupPaths.IsSavedVariablesFor(relative, "ForeverAtlas"))
+                bytes = AtlasPrivateSavedVariables.WithoutHistory(bytes) ??
+                    throw new WtfBackupException("Forever Atlas history could not be excluded safely; no backup was created.");
             remaining -= bytes.Length;
             await WriteNew(pending, PayloadName(files.Count), bytes, written, cancellationToken);
             files.Add(new(relative, bytes.Length, Hash(bytes)));

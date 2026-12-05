@@ -1,0 +1,52 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { defineTranslations } from '@cratis/arc/localization';
+
+export const playersMetText = defineTranslations('en', {
+    title: 'Players met',
+    notice: 'Off by default. If you opt in here and in the addon, this workspace keeps visits with players in your own groups for at most 30 days. This history never goes into backups, exports, shareable snapshots or assistant tools.',
+    addon: 'To stop capture at the source, turn it off in the addon too. The app cannot erase your existing local SavedVariables files.',
+    enable: 'Enable for this workspace',
+    disable: 'Turn off and delete history',
+    forgetAll: 'Forget all',
+    forgetPerson: 'Forget this player',
+    confirm: 'Delete',
+    cancel: 'Cancel',
+    confirmAll: 'Delete all players met from this workspace?',
+    confirmDisable: 'Turn off players met and delete this workspace’s history?',
+    confirmPerson: 'Delete all encounters with this player from this workspace?',
+    empty: 'No group encounters within the last 30 days.',
+    loading: 'Loading group history…',
+    error: 'Group history could not be updated. Try again.',
+    unavailable: 'Available for a real workspace on the local app.',
+    previous: 'Previous',
+    next: 'Next',
+    joined: 'Joined: {time}',
+    left: 'Left: {time}',
+    level: 'Level {level}',
+}, {
+    nb: {
+        title: 'Spillere du har møtt',
+        notice: 'Av som standard. Hvis du aktiverer funksjonen her og i tillegget, lagrer arbeidsområdet møter med spillere fra dine egne grupper i maksimalt 30 dager. Historikken tas aldri med i sikkerhetskopier, eksporter, delbare øyeblikksbilder eller assistentverktøy.',
+        addon: 'Slå den også av i tillegget for å stoppe registreringen. Appen kan ikke slette eksisterende lokale SavedVariables-filer.',
+        enable: 'Aktiver for dette arbeidsområdet',
+        disable: 'Slå av og slett historikken',
+        forgetAll: 'Glem alle',
+        forgetPerson: 'Glem denne spilleren',
+        confirm: 'Slett',
+        cancel: 'Avbryt',
+        confirmAll: 'Vil du slette alle spillere du har møtt fra dette arbeidsområdet?',
+        confirmDisable: 'Vil du slå av funksjonen og slette historikken i dette arbeidsområdet?',
+        confirmPerson: 'Vil du slette alle møter med denne spilleren fra arbeidsområdet?',
+        empty: 'Ingen gruppemøter de siste 30 dagene.',
+        loading: 'Laster gruppehistorikk …',
+        error: 'Kunne ikke oppdatere gruppehistorikken. Prøv igjen.',
+        unavailable: 'Tilgjengelig for et ekte arbeidsområde i den lokale appen.',
+        previous: 'Forrige',
+        next: 'Neste',
+        joined: 'Ble med: {time}',
+        left: 'Forlot: {time}',
+        level: 'Nivå {level}',
+    },
+});

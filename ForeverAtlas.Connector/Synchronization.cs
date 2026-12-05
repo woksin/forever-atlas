@@ -142,6 +142,7 @@ internal sealed class Synchronization(ConnectorSettings settings, string cursorP
             }
             var preview = await app.Preview(snapshot.Text, source.AccountToken, cancellationToken);
             await app.Import(preview, cancellationToken);
+            await app.ImportPlayersMet(snapshot.Text, cancellationToken);
         }
 
         var next = await SaveCursor(cursor, entry.Key, new(snapshot.Hash, DateTimeOffset.UtcNow), cancellationToken);

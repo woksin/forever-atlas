@@ -12,12 +12,13 @@ sealed partial class LuaLiteralReader(string content, LuaParseLimits limits)
 
     bool End => _index >= content.Length;
 
-    internal IReadOnlyDictionary<string, LuaValue> ReadAssignments()
+    internal IReadOnlyDictionary<string, LuaValue> ReadAssignments(Action<string, int, int>? track = null)
     {
         var values = new Dictionary<string, LuaValue>(StringComparer.Ordinal);
         SkipTrivia();
         while (!End)
         {
+            var start = _index;
             var name = ReadAssignmentName();
             if (values.ContainsKey(name))
             {
@@ -27,8 +28,10 @@ sealed partial class LuaLiteralReader(string content, LuaParseLimits limits)
             Expect('=', ExpectedAssignment);
             CountEntry();
             values.Add(name, ReadValue(0));
+            var end = _index;
             SkipTrivia();
-            Take(';');
+            if (Take(';')) end = _index;
+            track?.Invoke(name, start, end);
             SkipTrivia();
         }
 

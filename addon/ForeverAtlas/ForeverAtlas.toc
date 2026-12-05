@@ -4,7 +4,7 @@
 ## Notes: Private character snapshots (including bag families and inbox attachments), manual farm sessions and optional cached companion advice.
 ## Version: 0.2.1
 ## Author: Forever Atlas contributors
-## SavedVariables: ForeverAtlasDB
+## SavedVariables: ForeverAtlasDB, ForeverAtlasPlayersMet
 ## SavedVariablesPerCharacter: ForeverAtlasCharacterToken
 
 Core.lua
@@ -38,6 +38,7 @@ Observers/Reputation.lua
 Observers/Lockouts.lua
 Observers/WorldBuffs.lua
 Observers/InstanceEntries.lua
+Observers/PlayersMet.lua
 Observers/PlayedTime.lua
 Observers/Experience.lua
 Observers/Deaths.lua

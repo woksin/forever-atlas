@@ -221,6 +221,11 @@ ns.L.sessionPanel = {
 }
 ns.L.storage.sections.xpGains = "Perioder med erfaringsgevinst"
 ns.L.storage.sections.deaths = "Dødslogg"
+ns.L.playersMet = {
+    note = "Valgfritt: husk spillere i dine egne grupper i 30 dager. Aktiver også historikk i arbeidsområdet i appen. Slår du av funksjonen, slettes historikken i tillegget.",
+    enable = "Registrer spillere du har møtt",
+    disable = "Stopp registreringen og slett historikken i tillegget",
+}
 ns.L.qolTitle = "Hjelpefunksjoner"
 ns.L.qolOptions = {
     { "mailSummary", "postoversikt" }, { "vendorJunk", "salgsråd for grå gjenstander" },

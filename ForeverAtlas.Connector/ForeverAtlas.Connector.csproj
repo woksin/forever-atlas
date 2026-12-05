@@ -7,6 +7,8 @@
         <LangVersion>latest</LangVersion>
     </PropertyGroup>
     <ItemGroup>
+        <Compile Include="../ForeverAtlas/Accounts/Import/SavedVariables/Lua*.cs" Link="SavedVariables/%(Filename)%(Extension)" />
+        <Compile Include="../ForeverAtlas/Accounts/Import/SavedVariables/AtlasPrivateSavedVariables.cs" Link="SavedVariables/AtlasPrivateSavedVariables.cs" />
         <Compile Include="../ForeverAtlas/Settings/Addons/Report/OwnInstallIssue.cs" Link="OwnInstallIssue.cs" />
     </ItemGroup>
 </Project>

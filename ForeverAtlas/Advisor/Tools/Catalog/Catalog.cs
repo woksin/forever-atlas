@@ -38,6 +38,7 @@ internal static class ToolCatalog
     public const string GdkpLedger = "get_gdkp_ledger";
     public const string PlaceNotes = "list_place_notes";
 
+    // Explicit assistant/MCP allowlist: do not register players-met, even for an opted-in workspace.
     public static CatalogEntry[] Entries =>
     [
         new("get_capability_catalog", "Advisor", "available"),

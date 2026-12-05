@@ -261,6 +261,11 @@ ns.L = {
     mailCopy = "Copy recipient name:",
     mailPrevious = "Previous rows",
     mailNext = "Next rows",
+    playersMet = {
+        note = "Optional: remember players in your own groups for 30 days. Enable it separately in the app workspace. Turning this off clears the addon history.",
+        enable = "Record players met",
+        disable = "Stop recording and clear addon history",
+    },
     qolTitle = "Quality of life",
     qolOptions = {
         { "mailSummary", "mailbox summary" }, { "vendorJunk", "merchant grey-item advice" },

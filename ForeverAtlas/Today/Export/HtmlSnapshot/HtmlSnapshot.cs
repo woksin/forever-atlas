@@ -40,6 +40,7 @@ public class HtmlSnapshotController(IReadModels models, TimeProvider clock, IEnu
         var now = clock.GetUtcNow();
         var characters = await models.Current<CharacterDetail>(row => row.WorkspaceId == workspace.Id);
         var projection = new SnapshotProjection(workspace.Id, characters, models, clock, now, request.IncludeGoldAndLedger, cancellationToken);
+        // Explicit snapshot allowlist: the separate players-met store is not a snapshot source, even when enabled.
         var sections = new List<SnapshotSection>();
         if (request.Today)
         {

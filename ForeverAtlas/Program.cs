@@ -12,6 +12,7 @@ using ForeverAtlas.Diagnostics.Crashes;
 using ForeverAtlas.Diagnostics.Crashes.Capture;
 using ForeverAtlas.Settings.Addons;
 using ForeverAtlas.Workspaces.Workspace.Import;
+using ForeverAtlas.Workspaces.PlayersMet;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -21,6 +22,8 @@ builder.Services.AddScoped<ForeverAtlas.Diagnostics.DiagnosticsSnapshot>();
 builder.Services.TryAddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<CrashReportStore>();
 builder.Services.AddHostedService<CrashReportRetention>();
+builder.Services.AddSingleton<PlayersMetStore>();
+builder.Services.AddHostedService<PlayersMetRetention>();
 builder.Services.AddMarket(builder.Configuration);
 builder.Services.TryAddTransient<IVendorPriceLookup, ObservedVendorPriceLookup>();
 builder.Services.Configure<AddonOptions>(builder.Configuration.GetSection(AddonOptions.Section));
