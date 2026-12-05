@@ -1,3 +1,4 @@
+using ForeverAtlas.Characters.Pets.Roster;
 using ForeverAtlas.Progression.Sightings.Observing;
 using ForeverAtlas.Accounts.Import.AddonCost;
 using ForeverAtlas.Agenda.WorldBuffs;
@@ -48,6 +49,8 @@ public static class ImportTranslation
             // Keep receipt evidence on its exact source character. A routed observation must not prove another record received loot.
             if (!isDemo && character.Sections.RareSightings is { } rareSightings && rareSightings.IsValid())
                 yield return new(id, new RareSightingsObserved(batchId, rareSightings));
+            if (!isDemo && character.Sections.HunterPets is { } hunterPets && hunterPets.IsValid())
+                yield return new(id, new HunterPetsObserved(batchId, hunterPets));
             if (!isDemo && character.Sections.InstanceRecaps is { } recaps && recaps.IsValid())
                 yield return new(id, new InstanceRecapsObserved(batchId, recaps));
             if (!isDemo && id == sourceId && character.Sections.OwnLoot is { } ownLoot &&

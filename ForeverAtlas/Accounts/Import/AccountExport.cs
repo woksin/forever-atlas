@@ -1,3 +1,4 @@
+using ForeverAtlas.Characters.Pets.Roster;
 using ForeverAtlas.Progression.Sightings.Observing;
 using ForeverAtlas.Progression.Instances.Recaps;
 using System.Text.Json.Serialization;
@@ -86,7 +87,8 @@ public record ExportedSections(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedProfessionSkillLines? ProfessionSkillLines = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedGuildBank? GuildBank = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedInstanceRecaps? InstanceRecaps = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedRareSightings? RareSightings = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedRareSightings? RareSightings = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedHunterPets? HunterPets = null);
 
 public record ExportedInventory(
     [property: JsonConverter(typeof(JsonStringEnumConverter<SectionCompleteness>))] SectionCompleteness Completeness,

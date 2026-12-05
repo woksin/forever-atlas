@@ -1,3 +1,4 @@
+using ForeverAtlas.Characters.Pets.Roster;
 using ForeverAtlas.Progression.Sightings.Observing;
 using ForeverAtlas.Progression.Instances.Recaps;
 using System.Text.Json;
@@ -229,6 +230,7 @@ public static class WorkspaceImportLimits
             Under(Section("talents"), "tabs", ExportedTalents.MaximumTabs),
             ([.. Section("talents"), "tabs", Any, "talents"], ObservedTalentTab.MaximumTalents),
             Under(Section("rareSightings"), "rows", ExportedRareSightings.MaximumRows),
+            ([.. Section("hunterPets"), "stable", "pets"], ExportedHunterPets.MaximumRows),
             Under(Section("instanceRecaps"), "rows", ExportedInstanceRecaps.MaximumRows),
             Under(Section("instanceEntries"), "entries", ExportedInstanceEntries.MaximumEntries),
             Under(Section("recipes"), "books", ExportedRecipes.MaximumBooks),

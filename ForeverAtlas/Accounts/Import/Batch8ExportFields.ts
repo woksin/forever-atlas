@@ -1,6 +1,7 @@
 import { Fields, field } from '@cratis/fundamentals';
 import { InstanceRecap } from '../../Progression/Instances/Recaps/RecapQuery';
 import { RareSighting } from '../../Progression/Sightings/Observing/SightingQuery';
+import { ExportedHunterPets } from '../../Characters/Pets/Roster/HunterPetQuery';
 import { ExportedSections } from './AccountExport';
 
 class ExportedInstanceRecaps {
@@ -17,6 +18,9 @@ class ExportedRareSightings {
 
 // Keep evidence through preview/confirmation until the AccountExport proxy is regenerated.
 export function registerBatch8ExportFields() {
+    if (!Fields.getFieldsForType(ExportedSections).some(field => field.name === 'hunterPets')) {
+        Fields.addFieldToType(ExportedSections, 'hunterPets', ExportedHunterPets, false, [], []);
+    }
     if (!Fields.getFieldsForType(ExportedSections).some(field => field.name === 'rareSightings')) {
         Fields.addFieldToType(ExportedSections, 'rareSightings', ExportedRareSightings, false, [], []);
     }

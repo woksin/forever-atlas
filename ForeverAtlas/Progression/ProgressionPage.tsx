@@ -8,6 +8,7 @@ import { Box, MenuItem, Tab, Tabs, TextField, Typography } from '@mui/material';
 import { CharactersInWorkspace } from '../Characters/Roster/Directory/Directory';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { SightingsPanel } from './Sightings/Observing/SightingsPanel';
+import { HunterPetsPanel } from '../Characters/Pets/Roster/HunterPetsPanel';
 import { InstanceRecapPanel } from './Instances/Recaps/InstanceRecapPanel';
 import { HubOverview } from './Hub/Overview/HubOverview';
 import { ForeverProgressionPanel } from './ForeverMechanics/Observing/ForeverProgressionPanel';
@@ -40,6 +41,7 @@ const tabs = [
     { key: 'reputation', perCharacter: true },
     { key: 'raids', perCharacter: false },
     { key: 'sightings', perCharacter: false },
+    { key: 'hunterPets', perCharacter: false },
     { key: 'recaps', perCharacter: false },
     { key: 'training', perCharacter: true },
     { key: 'forever', perCharacter: true },
@@ -79,6 +81,7 @@ export const ProgressionPage = () => {
             {!selected && <EmptyState reason='noImport' message={page.selectWorkspace} />}
             {selected && tab.key === 'hub' && <HubOverview workspaceId={selected.id} onOpen={open} />}
             {selected && tab.key === 'sightings' && <SightingsPanel workspaceId={selected.id} />}
+            {selected && tab.key === 'hunterPets' && <HunterPetsPanel workspaceId={selected.id} />}
             {selected && tab.key === 'recaps' && <InstanceRecapPanel workspaceId={selected.id} />}
             {selected && tab.key === 'raids' && (
                 <RaidsTab workspaceId={selected.id} isDemo={selected.isDemo} characters={characters.map(c => ({ id: c.id, name: String(c.name), isDemo: c.isDemo }))} />

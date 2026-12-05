@@ -11,3 +11,7 @@ The Progression card uses positive B-415 death observations strictly within the 
 ## B-469: Rare and elite sightings
 
 Record the client's name, classification and zone at throttled, out-of-combat target/mouseover events. Persist no unit identity, third-party list or combat data. The app shows the last observed sighting per character, name, classification and zone. **Respawn windows deferred:** there is no verified out-of-combat personal kill source on Forever. A dead target, XP notification or later sighting cannot prove the player's kill; the UI explicitly leaves the window unknown. Revisit only with a verified personal observation and no live combat or boss timers.
+
+## B-470: Hunter pets
+
+Observe stable contents only in the opened stable and the active pet only at relevant pet/login events, for hunters and out of combat. Feature-detect Mainline and legacy readers; unsupported shapes are unknown, and loyalty/happiness are optional. The app labels the dated stable and active readings as last observed, not live. Keep them separate so reopening the stable or dismissing a pet cannot manufacture a pet change.
