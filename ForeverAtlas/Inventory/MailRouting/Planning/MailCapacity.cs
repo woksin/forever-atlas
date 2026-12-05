@@ -52,7 +52,7 @@ static class MailCapacity
         return (minimum, complete);
     }
 
-    static MailCapacitySpace Space(DatedStorageCapacity? observation, InventoryContainer section, DateTimeOffset now)
+    internal static MailCapacitySpace Space(DatedStorageCapacity? observation, InventoryContainer section, DateTimeOffset now)
     {
         if (observation is null) return new(null, null, Knowledge.Unknown);
 
@@ -68,7 +68,7 @@ static class MailCapacity
         return new(free, observedAt, Knowledge.Of(SectionCompleteness.Partial, observedAt, now), partialMainBank);
     }
 
-    static int? CurrentFree(MailCapacitySpace space) => space.Knowledge == Knowledge.Known ? space.FreeSlots : null;
+    internal static int? CurrentFree(MailCapacitySpace space) => space.Knowledge == Knowledge.Known ? space.FreeSlots : null;
 
     static MailCapacityStatus Judge((long Minimum, bool IsComplete) demand, int? bags, int? bank)
     {
