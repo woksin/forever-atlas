@@ -89,7 +89,7 @@ internal sealed record WorkspaceMergeSeed(
 /// <param name="Events">Every event of the merge, appended together. The last one is the ledger entry.</param>
 /// <param name="Sections">The sections that record something.</param>
 /// <param name="Warnings">Why entries were left out.</param>
-internal sealed record WorkspaceMergePlan(
+public sealed record WorkspaceMergePlan(
     IReadOnlyList<EventForEventSourceId> Events, WorkspaceMergedSection[] Sections, WorkspaceImportWarning[] Warnings);
 
 /// <summary>
