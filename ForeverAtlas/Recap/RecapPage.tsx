@@ -12,7 +12,6 @@ import { CurrencyHistoryInWorkspace } from '../Characters/Roster/Currencies/Hist
 import { CharacterDirectoryEntry, CharactersInWorkspace } from '../Characters/Roster/Directory/Directory';
 import { useAccessibility } from '../Design/AccessibilityContext';
 import { GoldGoalsInWorkspace } from '../Goals/Gold/Progress/Progress';
-import { GoalReachedRecorder } from '../Goals/Milestones/Observing/GoalReachedRecorder';
 import { GoalMilestonesInWorkspace } from '../Goals/Milestones/Listing/Listing';
 import { GoalTreeInWorkspace } from '../Goals/Tree/Overview/Overview';
 import { AuctionOutcomesInPeriod } from '../Market/Selling/Outcomes/Outcomes';
@@ -162,7 +161,6 @@ const RecapContent = ({ workspaceId, period, now, isDemo }: ContentProps) => {
     ];
     return (
         <>
-            <GoalReachedRecorder workspaceId={workspaceId} isDemo={isDemo} />
             {characters.map(character => <JourneyRead key={character.id.toString()} id={character.id} report={timelines.report} />)}
             <CopyRecap key={`${period.start}/${period.end}/${period.timeZone}`} period={period} isDemo={isDemo} blocks={blocks} />
             {blocks.map(block => <RecapSection key={block.title} block={block} />)}

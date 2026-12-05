@@ -10,6 +10,9 @@ import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSele
 import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directory';
 import { RaidPlansInWorkspace } from '../../Progression/Raids/Plans/Plans';
 import { useLinkedRaidPrep } from '../../Progression/RaidPrep/Summary/useLinkedRaidPrep';
+import { goldGoalProgress, treeGoalProgress, workspaceGoalOverview } from '../../Goals/goalProgress';
+import { GoalTreeInWorkspace } from '../../Goals/Tree/Overview/Overview';
+import { goalTreeText } from '../../Goals/Tree/goalTreeText';
 import { UpcomingResets } from '../Resets/Upcoming/Upcoming';
 import { useAgendaItems } from '../useAgendaItems';
 import { useNow } from '../useNow';
@@ -18,6 +21,7 @@ import { useCharacterFilter } from '../../Characters/Filter/useCharacterFilter';
 import { CharacterFilterSelect } from '../../Characters/Filter/CharacterFilterSelect';
 import { QueryState } from '../../Design/QueryState';
 import { buildWeek, isValidZone, WeekItem } from './weekItems';
+import { goalWeekItems } from './goalWeekItems';
 import { downloadWeekCalendar } from './downloadWeekCalendar';
 import { agendaText } from '../agendaText';
 import { fillTemplate } from '../../Localization/fillTemplate';
@@ -25,8 +29,11 @@ import { fillTemplate } from '../../Localization/fillTemplate';
 const browserZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone;
 const today = (): string => new Date().toLocaleDateString('en-CA');
 
-const timeIn = (at: Date, timeZone: string, locale: string): string =>
-    new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZoneName: 'short', timeZone }).format(at);
+const timeIn = (at: Date, timeZone: string, locale: string, showDate?: boolean): string => {
+    // Intl does not allow timeZoneName together with timeStyle or dateStyle.
+    const date: Intl.DateTimeFormatOptions = showDate ? { year: 'numeric', month: 'short', day: 'numeric' } : {};
+    return new Intl.DateTimeFormat(locale, { ...date, hour: 'numeric', minute: '2-digit', timeZoneName: 'short', timeZone }).format(at);
+};
 const dayTitle = (date: string, locale: string): string =>
     new Intl.DateTimeFormat(locale, { dateStyle: 'full', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
 
@@ -39,7 +46,7 @@ const WeekRow = ({ item, timeZone, showDate, prep }: { item: WeekItem; timeZone:
         <Box sx={{ flexGrow: 1, minWidth: { xs: 0, sm: 220 }, overflowWrap: 'anywhere' }}>
             <Typography sx={item.cancelled ? { textDecoration: 'line-through' } : undefined}>{item.title}</Typography>
             <Typography variant='caption' color='text.secondary' component='div'>
-                {item.sourceLabel} · {showDate ? new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZoneName: 'short', timeZone }).format(item.at) : timeIn(item.at, timeZone, locale)}
+                {item.sourceLabel} · {timeIn(item.at, timeZone, locale, showDate)}
                 {item.unverified && text.week.verifyPlaceholder}
                 {!item.cancelled && prep && fillTemplate(text.week.prep, { prep })}
             </Typography>
@@ -54,6 +61,10 @@ const Week = ({ workspaceId }: { workspaceId: Guid }) => {
     const args = { workspaceId };
     const now = useNow();
     const { items: agendaItems, timers, reminders, mail, goldGoals, equipment } = useAgendaItems(workspaceId, now);
+    const [trees] = GoalTreeInWorkspace.use(args);
+    const { state: goalStates } = useTranslation(goalTreeText);
+    const tree = workspaceGoalOverview(trees, workspaceId);
+    const gold = workspaceGoalOverview(goldGoals, workspaceId);
     const [raids] = RaidPlansInWorkspace.use(args);
     const prep = useLinkedRaidPrep(workspaceId);
     const prepByPlan = new Map(prep.map(summary => [summary.raidPlanId.toString(), `${summary.readyCount}/${summary.totalCount}`]));
@@ -67,21 +78,24 @@ const Week = ({ workspaceId }: { workspaceId: Guid }) => {
 
     const zoneOk = isValidZone(timeZone);
     const dateOk = /^\d{4}-\d{2}-\d{2}$/.test(startDate) && !Number.isNaN(new Date(`${startDate}T00:00:00Z`).getTime());
-    const ready = timers.isSuccess && reminders.isSuccess && mail.isSuccess && goldGoals.isSuccess && raids.isSuccess && resets.isSuccess;
+    const ready = timers.isSuccess && reminders.isSuccess && mail.isSuccess && !!tree && !!gold && raids.isSuccess && resets.isSuccess;
 
     const week = useMemo(() => {
         if (!zoneOk || !dateOk) return undefined;
         const regions = new Set(directory.data.map(character => character.region.toString()));
         const known = resets.data.filter(reset => regions.has(reset.region.toString()));
+        const nameOf = (id?: string) => characters.nameOf(id);
+        const goals = [...(tree?.goals.map(treeGoalProgress) ?? []), ...(gold?.goals.map(goldGoalProgress) ?? [])];
+        const deadlines = goalWeekItems(goals, nameOf, filter.characterId, text, goalStates, locale);
         return buildWeek(
             startDate,
             timeZone,
             agendaItems
-                .filter(item => !filter.characterId || item.characterId === filter.characterId),
+                .filter(item => item.type !== 'goldGoal' && (!filter.characterId || item.characterId === filter.characterId)),
             known.length > 0 ? known : resets.data,
             raids.data.filter(plan => plan.workspaceId.toString() === workspaceId.toString()),
-            id => characters.nameOf(id), text, locale);
-    }, [text, locale, zoneOk, dateOk, startDate, timeZone, agendaItems, raids.data,
+            nameOf, text, locale, deadlines);
+    }, [text, locale, zoneOk, dateOk, startDate, timeZone, agendaItems, raids.data, tree, gold, goalStates,
         resets.data, directory.data, now, characters, workspaceId, filter.characterId]);
 
     const exportWeek = () => {
@@ -102,6 +116,9 @@ const Week = ({ workspaceId }: { workspaceId: Guid }) => {
             <Paper variant='outlined' component='section' aria-labelledby='week-title' sx={{ p: { xs: 1.5, sm: 2 }, display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Typography id='week-title' variant='h2' component='h2'>{text.week.sevenDays}</Typography>
                 <CharacterFilterSelect characters={characters} filter={filter} />
+                {(!trees.isAuthorized || !goldGoals.isAuthorized) && <Alert severity='warning'>{text.week.goalsUnauthorized}</Alert>}
+                {[trees, goldGoals].some(result => result.isAuthorized && !result.isSuccess && !result.isPerforming) &&
+                    <Alert severity='error'>{text.week.goalsFailed}</Alert>}
                 {!equipment.isAuthorized && <Alert severity='warning'>{text.page.equipmentUnauthorized}</Alert>}
                 {equipment.isAuthorized && !equipment.isSuccess && !equipment.isPerforming && <Alert severity='error'>{text.page.equipmentFailed}</Alert>}
                 {filter.characterId && <Typography variant='caption' color='text.secondary'>{text.week.sharedNote}</Typography>}
