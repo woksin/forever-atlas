@@ -97,4 +97,4 @@ The file is parsed by the bounded literal Lua parser (16 MiB, depth 32, entry li
 
 - No build, spec, lint or app run. The React component imports command proxies that the next build generates.
 - No real Syndicator SavedVariables file from a Forever client was seen; the layout comes from reading the writer code only.
-- BagSync is not started.
+- BagSync has its own adapter: see [BagSync inventory import](bagsync.md).

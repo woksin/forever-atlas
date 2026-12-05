@@ -21,13 +21,14 @@ internal static class Discovery
                 var hasAccounts = SafeDirectory(accountRoot);
                 if (!hasAccounts && !SafeDirectory(Path.Combine(install, "Interface"))) continue;
                 string[] accounts = hasAccounts ? Directories(accountRoot, 64).ToArray() : [];
-                // Syndicator.lua is listed so it can be found, but it is not a sync source: its import needs the character choices made in the app.
-                var sources = accounts.SelectMany(account => new[] { "ForeverAtlas.lua", "AltsForever.lua", "Syndicator.lua" }
+                // Syndicator.lua and BagSync.lua are listed so they can be found, but they are not sync sources: their import needs the character choices made in the app.
+                var sources = accounts.SelectMany(account => new[] { "ForeverAtlas.lua", "AltsForever.lua", "Syndicator.lua", "BagSync.lua" }
                     .Select(file => Path.Combine(account, "SavedVariables", file))).Where(SafeFile).ToArray();
                 var atlas = await ReadAddon(install, "ForeverAtlas", cancellationToken);
                 var alts = await ReadAddon(install, "AltsForever", cancellationToken);
                 var syndicator = await ReadAddon(install, "Syndicator", cancellationToken);
-                yield return new(install, accounts, sources, [atlas, alts, syndicator]);
+                var bagSync = await ReadAddon(install, "BagSync", cancellationToken);
+                yield return new(install, accounts, sources, [atlas, alts, syndicator, bagSync]);
             }
         }
     }
@@ -44,7 +45,7 @@ internal static class Discovery
             var version = entry is null ? null : entry[prefix.Length..].Trim();
             var safeVersion = version is { Length: > 0 and <= 40 } && version.All(value => char.IsAsciiLetterOrDigit(value) || value is '.' or '-' or '_' or '+')
                 ? version : null;
-            return new(name, safeVersion, (name, safeVersion) is ("AltsForever", "1.16.0") or ("Syndicator", "294") ? "source shape verified" : "version unverified");
+            return new(name, safeVersion, (name, safeVersion) is ("AltsForever", "1.16.0") or ("Syndicator", "294") or ("BagSync", "20.52") ? "source shape verified" : "version unverified");
         }
         catch (Exception error) when (!cancellationToken.IsCancellationRequested && Errors.IsExpected(error))
         {
