@@ -39,6 +39,7 @@ using ForeverAtlas.Workspaces;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
 using WorkspaceEntry = ForeverAtlas.Workspaces.Workspace.Listing.Workspace;
 
@@ -121,14 +122,16 @@ public abstract class two_workspaces : Specification
         return status == StatusCodes.Status200OK ? result : throw new InvalidOperationException($"MCP refused with status {status}.");
     }
 
-    private protected async Task<(int Status, T Result)> ThroughBoundary<T>(Func<LocalMcpTools, Task<T>> call, bool directLoopback = true)
+    private protected async Task<(int Status, T Result)> ThroughBoundary<T>(Func<LocalMcpTools, Task<T>> call, bool directLoopback = true,
+        ILogger<LocalMcpTools>? auditLogger = null)
     {
-        await using var services = new ServiceCollection()
+        var registrations = new ServiceCollection()
             .AddLogging()
             .AddSingleton(_models)
             .AddSingleton<TimeProvider>(_clock)
-            .AddScoped(_ => new WorkspaceReads(null!, _clock, _models))
-            .BuildServiceProvider();
+            .AddScoped(_ => new WorkspaceReads(null!, _clock, _models));
+        if (auditLogger is not null) registrations.AddSingleton(auditLogger);
+        await using var services = registrations.BuildServiceProvider();
         var http = new DefaultHttpContext { RequestServices = services };
         http.Request.Method = HttpMethods.Post;
         http.Request.ContentType = "application/json";

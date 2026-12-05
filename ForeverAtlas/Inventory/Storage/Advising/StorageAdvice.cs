@@ -30,7 +30,7 @@ static class StorageAdvice
     {
         var items = holder.Stock.ItemIds.Where(id => !commitments.ProtectedItems.Contains(id))
             .Select(id => VendorItem(id, holder.Stock.Quantity(id), catalog.GetValueOrDefault(id))).OfType<StorageVendorItem>().ToArray();
-        var bags = StorageSpaces.Describe(holder.Stock.Bags.Age, capacity?.Bags, now);
+        var bags = StorageSpaces.DescribeBags(holder.Stock.Bags.Age, capacity?.Bags, now);
         var bank = StorageSpaces.Describe(holder.Stock.Bank.Age, capacity?.Bank, now);
         return new(holder.Character.Id, holder.Character.Name.Value, bags, bank, VendorTotal(items, bags.Age, bank.Age), items);
     }

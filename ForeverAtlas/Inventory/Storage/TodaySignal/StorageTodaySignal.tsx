@@ -18,7 +18,7 @@ export const StorageTodaySignal = ({ workspaceId }: { workspaceId: Guid }) => {
     if (!data) return null;
     const { vendorCandidates, partialStackItems, surplusItems } = data.counts;
     const nearFull = data.nearFullBags.length > 0;
-    const hasAdvice = vendorCandidates + partialStackItems + surplusItems > 0;
+    const hasAdvice = vendorCandidates + partialStackItems > 0;
     if (!nearFull && !hasAdvice) return null;
 
     return (
