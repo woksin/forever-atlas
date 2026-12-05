@@ -402,3 +402,7 @@ Shell (drawer, compact topbar, full-screen palette), Today, Agenda list and Char
 ## Auction scan workspace ownership (ADR 0141)
 
 Manual Auctionator, Auction House Database and Auctioneer imports record the selected workspace; Connector Auctionator imports record the paired workspace. `DealsForWorkspace` filters owned scan histories on the server and supplies Today's deal hint. Market → Deals, shared prices and coverage keep their existing behavior. Legacy scans and fixture refreshes do not supply owned deal evidence. No advisor tool or workspace export support for owned scans yet. Build, proxy generation, replay and two-workspace behavior are unverified. See [ADR 0141](decisions/0141-scan-workspace-ownership.md).
+
+## Workspace export completeness audit (ADR 0136)
+
+Audited what the workspace export and import round-trip. No code change. Character currency history is restored only as its newest snapshot (the export holds the latest `currencyBalances`; older retained snapshots are not exported). Workspace-owned auction scans are deliberately not exported; re-import the scan file into the new workspace. Not round-tripped: gold and other goals, saved production plans and their step inputs, reminders, sell/watchlist/price source preferences, planning, leveling, accessibility and AI privacy settings. Crash report settings are app-scoped by design. The full table is in [ADR 0136](decisions/0136-workspace-import.md). Docs only; nothing built or run.
