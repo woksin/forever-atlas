@@ -11,6 +11,7 @@ import { CashDirection } from './CashDirection';
 import { LedgerOrigin } from './LedgerOrigin';
 import { LedgerLineStatus } from './LedgerLineStatus';
 import { ReconciliationPanel } from './Reconciliation/Candidates/ReconciliationPanel';
+import { GoldGoalsPanel } from '../Goals/Gold/GoldGoalsPanel';
 import { TransferButton } from './Reconciliation/Transfers/TransferButton';
 import { categoryLabels, originLabels, statusLabels } from './labels';
 import { QueryState } from '../Design/QueryState';
@@ -158,6 +159,7 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                     </>
                 )}
             </QueryState>
+            <GoldGoalsPanel workspaceId={workspaceId} characters={characters} />
             <ReconciliationPanel workspaceId={workspaceId} characters={characters} />
             <Paper variant='outlined' component='section' aria-labelledby='ledger-record-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 <Typography id='ledger-record-title' variant='h2' component='h2'>Record a cash flow</Typography>

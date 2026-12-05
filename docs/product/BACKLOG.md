@@ -71,6 +71,7 @@ Ordering inside a priority follows milestone order. "Blocked by" names the main 
 | B-117 | Optional anonymous crash reporting with preview and redaction | M6+ | §17 | B-025 |
 | B-118 | Windows CI matrix for connector paths | M6 | §19 | B-022 |
 | B-119 | Linux (Proton/Bazzite) support verification | M6+ | §6.3 | B-022 |
+| B-327 | Gold goals: player-entered target, scope and deadline against observed gold and realized ledger pace | M4 / M5 | §11.2, §11.6, §22 | B-002, B-017 |
 
 ## P2 - full guide
 
