@@ -20,7 +20,8 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
         var batches = await db.ImportBatches.Where(batch => batch.WorkspaceId == WorkspaceId)
             .Select(batch => batch.Id).ToArrayAsync(cancellationToken);
         return new WorkspaceRemoval(contents.CharacterIds.Union(characters.Select(id => id.Value))
-            .Union(contents.BatchIds).Union(batches.Select(id => id.Value)).ToArray());
+            .Union(contents.BatchIds).Union(batches.Select(id => id.Value))
+            .Union(contents.ProductionPlanIds ?? []).ToArray());
     }
 
     public IEnumerable<EventForEventSourceId> Handle(WorkspaceRemoval removal) =>

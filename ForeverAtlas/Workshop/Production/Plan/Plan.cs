@@ -34,13 +34,24 @@ public record ProductionPlan(
     public const string Blocked = "blocked";
 
     const int MaxDepth = 8;
-    const int MaxQuantity = 10_000;
+    internal const int MaxQuantity = 10_000;
 
-    public static async Task<ProductionPlan> PlanProduction(
+    public static Task<ProductionPlan> PlanProduction(
         WorkspaceId workspaceId,
         int recipeId,
         int quantity,
         string marketKey,
+        IReadModels rm,
+        TimeProvider clock,
+        IEnumerable<IItemPriceLookup> priceLookups) =>
+        Compute(workspaceId, recipeId, quantity, marketKey, null, rm, clock, priceLookups);
+
+    internal static async Task<ProductionPlan> Compute(
+        WorkspaceId workspaceId,
+        int recipeId,
+        int quantity,
+        string marketKey,
+        CharacterId? crafterId,
         IReadModels rm,
         TimeProvider clock,
         IEnumerable<IItemPriceLookup> priceLookups)
@@ -59,7 +70,7 @@ public record ProductionPlan(
         var state = await ProfessionState.Load(workspaceId, snapshot, rm);
         var prices = await PriceBook.Load(priceLookups, marketKey, snapshot.TransferableTotals());
         var blockers = new List<string>();
-        var producer = ChooseProducer(recipe, snapshot, state, blockers, out var reason);
+        var producer = ChooseProducer(recipe, snapshot, state, crafterId, blockers, out var reason);
         if (producer is null)
         {
             return Refused(recipeId, recipe.Name, quantity, [.. blockers]);
@@ -92,15 +103,19 @@ public record ProductionPlan(
         CatalogRecipe recipe,
         AccountSnapshot snapshot,
         ProfessionState state,
+        CharacterId? crafterId,
         List<string> blockers,
         out string reason)
     {
         reason = string.Empty;
         var withProfession = state.Professions.Where(profession => profession.ProfessionKey == recipe.ProfessionKey).ToArray();
-        var eligible = withProfession.Where(profession => profession.Knows(recipe.RecipeId) && profession.Skill >= recipe.RequiredSkill).ToArray();
+        var eligible = withProfession.Where(profession => profession.Knows(recipe.RecipeId) && profession.Skill >= recipe.RequiredSkill &&
+            (crafterId is null || profession.CharacterId == crafterId)).ToArray();
         if (eligible.Length == 0)
         {
-            blockers.Add(withProfession.Length == 0
+            blockers.Add(crafterId is not null
+                ? $"The selected crafter is not known to have the recipe at skill {recipe.RequiredSkill} in this workspace."
+                : withProfession.Length == 0
                 ? $"No character is known to have {recipe.ProfessionKey}."
                 : $"No character is known to have the recipe at skill {recipe.RequiredSkill}. Known {recipe.ProfessionKey}: " +
                   string.Join(", ", withProfession.Select(profession => $"{profession.CharacterName} ({profession.Skill})")) + ".");
@@ -120,7 +135,9 @@ public record ProductionPlan(
             .ThenBy(entry => entry.Profession.CharacterName, StringComparer.Ordinal)
             .ToArray();
         var chosen = ranked[0];
-        reason = eligible.Length == 1
+        reason = crafterId is not null
+            ? "Selected crafter."
+            : eligible.Length == 1
             ? "The only character known to have the recipe."
             : $"Chosen from {eligible.Length} characters with the recipe: cooldown readiness first, then reagents already held.";
         if (chosen.Cooldown == ProfessionState.CooldownWaiting)
@@ -204,7 +221,8 @@ public record ProductionPlan(
                     index + 1, craft.Recipe.RecipeId, craft.Recipe.Name, craft.Crafts, craft.Crafter?.CharacterName ?? string.Empty,
                     craft.Depth > 0, craft.Crafter is not null && craft.Crafter.CharacterId != producer.CharacterId
                         ? $"Crafted by {craft.Crafter.CharacterName}; send the result to {producer.CharacterName}."
-                        : string.Empty))
+                        : string.Empty)
+                    { CrafterId = craft.Crafter?.CharacterId })
         ];
 
         public IEnumerable<TransferLine> TransferLines() => _transfers
@@ -349,7 +367,10 @@ public record ProductionPlan(
     }
 }
 
-public record CraftStep(int Order, int RecipeId, string RecipeName, long Crafts, string CrafterName, bool IsIntermediate, string Note);
+public record CraftStep(int Order, int RecipeId, string RecipeName, long Crafts, string CrafterName, bool IsIntermediate, string Note)
+{
+    public CharacterId? CrafterId { get; init; }
+}
 
 /// <summary>
 /// A suggested move of owned stock to the crafter. <paramref name="IsSameFaction"/> false means the move needs checking.
