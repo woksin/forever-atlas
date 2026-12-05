@@ -86,7 +86,7 @@ public record ProductionPlan(
             return (Refused(recipeId, recipe.Name, quantity, "The observed recipe is missing its output or reagent details."), null);
         }
 
-        var prices = await PriceBook.Load(priceLookups, marketKey, snapshot.AvailableTotals(), state.Catalog.ObservedItems);
+        var prices = await PriceBook.Load(priceLookups, marketKey, snapshot.AvailableTotals(), state.Catalog.ObservedItems, workspaceId);
         var blockers = new List<string>();
         var producer = ChooseProducer(recipe, snapshot, state, crafterId, blockers, out var reason);
         if (producer is null)
@@ -112,7 +112,7 @@ public record ProductionPlan(
             blockers.Count > 0 ? Blocked : shopping.Length > 0 || transfers.Length > 0 ? NeedsAction : Ready,
             recipe.RecipeId, recipe.Name, quantity, producer.CharacterId, producer.CharacterName, reason,
             hasUnknownSpend ? null : known, known, work.EconomicCost(),
-            work.CraftSteps(), transfers, shopping, [.. AssumptionsOf(prices, snapshot, recipe), .. work.ReserveNotes], blockers), prices);
+            work.CraftSteps(), transfers, shopping, [.. AssumptionsOf(prices, snapshot, recipe), .. work.ReserveNotes, .. prices.SourceEvidence()], blockers), prices);
     }
 
     static ProductionPlan Refused(int recipeId, string recipeName, int quantity, params string[] blockers) => new(

@@ -133,7 +133,7 @@ public record ItemPrice(
     /// <summary>
     /// Evidence class of the current price. It rates how much was observed, not how fresh it is: staleness is judged at read time.
     /// </summary>
-    static string ConfidenceOf(long? ask, int samples, long? quantity) => (ask, samples, quantity) switch
+    internal static string ConfidenceOf(long? ask, int samples, long? quantity) => (ask, samples, quantity) switch
     {
         (null, _, _) => ConfidenceClasses.None,
         (_, >= 24, >= 5) => ConfidenceClasses.High,

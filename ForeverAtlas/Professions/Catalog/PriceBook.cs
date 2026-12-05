@@ -1,4 +1,5 @@
 using ForeverAtlas.Economy.Pricing;
+using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Professions.Catalog;
 
@@ -10,20 +11,26 @@ public class PriceBook(IReadOnlyDictionary<int, ItemPriceQuote> quotes, IReadOnl
 {
     public const string DefaultMarketKey = "default";
 
+    readonly HashSet<int> _consulted = [];
+
     public bool HasMarketPrices => quotes.Count > 0;
 
     public static Task<PriceBook> Load(IEnumerable<IItemPriceLookup> lookups, string? marketKey, IReadOnlyDictionary<int, long> owned) =>
         Load(lookups, marketKey, owned, []);
 
     internal static async Task<PriceBook> Load(
-        IEnumerable<IItemPriceLookup> lookups, string? marketKey, IReadOnlyDictionary<int, long> owned, IEnumerable<int> observedItems)
+        IEnumerable<IItemPriceLookup> lookups, string? marketKey, IReadOnlyDictionary<int, long> owned, IEnumerable<int> observedItems,
+        WorkspaceId? workspaceId = null)
     {
         var key = string.IsNullOrWhiteSpace(marketKey) ? DefaultMarketKey : marketKey.Trim();
         var itemIds = SyntheticCatalog.Items.Select(item => item.ItemId).Union(observedItems).ToArray();
         var quotes = new Dictionary<int, ItemPriceQuote>();
         foreach (var lookup in lookups)
         {
-            foreach (var (itemId, quote) in await lookup.GetQuotes(key, itemIds))
+            var candidates = workspaceId is null
+                ? await lookup.GetQuotes(key, itemIds)
+                : await lookup.GetQuotes(key, itemIds, workspaceId);
+            foreach (var (itemId, quote) in candidates)
             {
                 quotes.TryAdd(itemId, quote);
             }
@@ -34,7 +41,30 @@ public class PriceBook(IReadOnlyDictionary<int, ItemPriceQuote> quotes, IReadOnl
 
     public long Owned(int itemId) => owned.GetValueOrDefault(itemId);
 
-    public ItemPriceQuote? Quote(int itemId) => quotes.GetValueOrDefault(itemId);
+    public ItemPriceQuote? Quote(int itemId)
+    {
+        var quote = quotes.GetValueOrDefault(itemId);
+        if (quote?.SourceEvidence is not null)
+        {
+            _consulted.Add(itemId);
+        }
+
+        return quote;
+    }
+
+    // Kept in the existing assumptions channel, including for saved/recomputed production plans.
+    internal IEnumerable<string> SourceEvidence() => _consulted.Order().Select(itemId =>
+    {
+        var quote = quotes[itemId];
+        var basis = (quote.AskCopper is not null, quote.ReferenceCopper is not null) switch
+        {
+            (true, true) => $"minimum ask and {quote.ReferenceBasis ?? "reference price"}",
+            (true, false) => "minimum ask",
+            _ => quote.ReferenceBasis ?? "reference price"
+        };
+        return $"Selected quote considered for {SyntheticCatalog.ItemLabel(itemId)} (#{itemId}): {basis} · {quote.Source}" +
+            $"{(quote.IsFixture ? " (synthetic fixture)" : "")} · {quote.ObservedAt:O} · {quote.SourceEvidence}.";
+    });
 
     /// <summary>
     /// The cheapest known way to buy one more unit: vendor or auction ask. Unknown when neither exists.
