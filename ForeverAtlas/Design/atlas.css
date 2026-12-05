@@ -43,6 +43,46 @@
     --atlas-focus: #315ca2;
 }
 
+:root[data-theme='dark'][data-contrast='high'] {
+    --atlas-canvas: #000000;
+    --atlas-navigation: #000000;
+    --atlas-panel: #000000;
+    --atlas-elevated: #0a0a0a;
+    --atlas-border: #ffffff;
+    --atlas-text: #ffffff;
+    --atlas-secondary: #f0f0f0;
+    --atlas-muted: #d8d8d8;
+    --atlas-primary: #ffd27a;
+    --atlas-on-primary: #000000;
+    --atlas-positive: #7df0d6;
+    --atlas-negative: #ffb1aa;
+    --atlas-information: #a9c6ff;
+    --atlas-soft: rgb(255 210 122 / 16%);
+    --atlas-focus: #a9c6ff;
+}
+
+:root[data-theme='light'][data-contrast='high'] {
+    --atlas-canvas: #ffffff;
+    --atlas-navigation: #ffffff;
+    --atlas-panel: #ffffff;
+    --atlas-elevated: #f2f2f2;
+    --atlas-border: #000000;
+    --atlas-text: #000000;
+    --atlas-secondary: #1a1a1a;
+    --atlas-muted: #333333;
+    --atlas-primary: #5c3500;
+    --atlas-on-primary: #ffffff;
+    --atlas-positive: #005247;
+    --atlas-negative: #8a0014;
+    --atlas-information: #00378f;
+    --atlas-soft: #f2e6d4;
+    --atlas-focus: #00378f;
+}
+
+:root[data-contrast='high'] :focus-visible {
+    outline-width: 3px;
+}
+
 @media (forced-colors: none) {
     :root,
     :root[data-theme='dark'],
@@ -106,11 +146,12 @@ body {
     outline-offset: 2px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-        animation-duration: 0.01ms !important;
-        transition-duration: 0.01ms !important;
-    }
+/* Set by AtlasThemeProvider from the workspace preference, or the OS preference when the choice is "system". */
+:root[data-motion='reduced'] *,
+:root[data-motion='reduced'] *::before,
+:root[data-motion='reduced'] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
 }

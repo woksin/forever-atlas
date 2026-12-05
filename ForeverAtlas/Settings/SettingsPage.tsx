@@ -58,6 +58,10 @@ export const SettingsPage = () => {
             <Section title='Theme'>
                 <Box><Button variant='outlined' onClick={toggle}>{mode === ThemeMode.Light ? 'Switch to dark theme' : 'Switch to light theme'}</Button></Box>
             </Section>
+            <Section title='Accessibility'>
+                <Typography color='text.secondary'>Reduced motion, contrast, text size and time format for this workspace.</Typography>
+                <Box><Button variant='outlined' component={RouterLink} to='/settings/accessibility'>Open accessibility settings</Button></Box>
+            </Section>
         </Box>
     );
 };
