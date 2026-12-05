@@ -16,6 +16,7 @@ import { CharacterDetailPage } from './Characters/Roster/Detail/CharacterDetailP
 import { ContentPage } from './Content/ContentPage';
 import { WelcomePage } from './Onboarding/WelcomePage';
 import { SettingsPage } from './Settings/SettingsPage';
+import { CoveragePage } from './Settings/Coverage/CoveragePage';
 import { AccessibilitySettingsPage } from './Settings/Accessibility/AccessibilitySettingsPage';
 import { AccessibilitySync } from './Settings/Accessibility/AccessibilitySync';
 import { MarketPage } from './Market/MarketPage';
@@ -54,6 +55,7 @@ function App() {
                         <Route path='/welcome' element={<WelcomePage />} />
                         <Route path='/advisor' element={<AdvisorPage />} />
                         <Route path='/settings' element={<SettingsPage />} />
+                        <Route path='/settings/coverage' element={<CoveragePage />} />
                         <Route path='/settings/diagnostics' element={<DiagnosticsPage />} />
                         <Route path='/settings/accessibility' element={<AccessibilitySettingsPage />} />
                         <Route path='/farming' element={<FarmingPage />} />

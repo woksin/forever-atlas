@@ -45,6 +45,10 @@ export const SettingsPage = () => {
             <Section title='Import history'>
                 <ImportHistoryList workspaceId={workspaceId} />
             </Section>
+            <Section title='Data coverage'>
+                <Typography color='text.secondary'>Which sections each character's imports observed, how complete and how old, with what to do in game for each gap.</Typography>
+                <Box><Button variant='outlined' component={RouterLink} to='/settings/coverage'>Open data coverage</Button></Box>
+            </Section>
             <Section title='Sources & sync health'>
                 <SourceHealth workspace={selected?.id} />
                 <CharacterMapping key={workspaceId} workspace={selected?.id} />

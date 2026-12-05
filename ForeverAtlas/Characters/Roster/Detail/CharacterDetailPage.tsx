@@ -71,6 +71,7 @@ export const CharacterDetailPage = () => {
                             <SectionCard title='Professions' completeness={c.professions?.completeness} observedAt={c.professions?.observedAt} detail={c.professions ? `${c.professions.skills.length} professions` : undefined} howToRefresh='Open your profession windows with the addon enabled.' />
                             <SectionCard title='Currency' completeness={c.currency?.completeness} observedAt={c.currency?.observedAt} detail={c.currency?.copper != null ? formatCopper(c.currency.copper) : undefined} howToRefresh='Log in with the addon enabled to record money.' />
                         </Box>
+                        <Box><Button size='small' component={RouterLink} to='/settings/coverage'>Data coverage</Button></Box>
                         <CharacterHubSections characterId={c.id.toString()} workspaceId={c.workspaceId.toString()} characterName={c.name.toString()} />
                         <JourneyPanel characterId={c.id.toString()} workspaceId={c.workspaceId.toString()} isDemo={c.isDemo} />
                     </>
