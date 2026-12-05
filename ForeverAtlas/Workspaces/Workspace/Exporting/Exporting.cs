@@ -12,6 +12,8 @@ using ForeverAtlas.Characters.Roster.Currencies.History;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Characters.Roster.Roles;
 using ForeverAtlas.Characters.Talents.SpecSnapshot;
+using ForeverAtlas.Characters.Travel.FlightMaps;
+using ForeverAtlas.Characters.Travel.Hearth;
 using ForeverAtlas.Farming.DropAttempts;
 using ForeverAtlas.Farming.DropAttempts.Tracking;
 using ForeverAtlas.Farming.Places.Listing;
@@ -209,7 +211,11 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             .DistinctBy(row => row.Id).ToDictionary(row => row.Id, row => row.Evidence);
         var specs = (await readModels.Current<CharacterSpecSnapshot>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
             .DistinctBy(row => row.Id).ToDictionary(row => row.Id, row => row.Snapshot);
-        var supplemental = new SupplementalCharacterSections(playedTimes, outgoing, experience, deaths, pvp, specs);
+        var hearths = (await readModels.Current<CharacterHearth>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
+            .DistinctBy(row => row.Id).ToDictionary(row => row.Id);
+        var flightMaps = (await readModels.Current<CharacterFlightMaps>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
+            .DistinctBy(row => row.Id).ToDictionary(row => row.Id);
+        var supplemental = new SupplementalCharacterSections(playedTimes, outgoing, experience, deaths, pvp, specs, hearths, flightMaps);
         var accounts = characters.GroupBy(character => character.AccountAlias ?? alias)
             .SelectMany(account => account.Chunk(200).Select(batch => WithWorldBuffs(ExportAccount(account.Key, batch, supplemental: supplemental), batch, worldBuffs)));
         // Recorded timer events belong to an account, not a character, so each log is a page of its own.
@@ -439,7 +445,9 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         IReadOnlyDictionary<CharacterId, CharacterExperience> Experience,
         IReadOnlyDictionary<CharacterId, CharacterDeaths> Deaths,
         IReadOnlyDictionary<CharacterId, ExportedPvpProgress> Pvp,
-        IReadOnlyDictionary<CharacterId, ExportedSpecSnapshot> Specs);
+        IReadOnlyDictionary<CharacterId, ExportedSpecSnapshot> Specs,
+        IReadOnlyDictionary<CharacterId, CharacterHearth> Hearths,
+        IReadOnlyDictionary<CharacterId, CharacterFlightMaps> FlightMaps);
 
     static SourceCharacterKey CharacterKey(CharacterDetail character) =>
         character.SourceCharacterKey ?? new SourceCharacterKey(character.Id.Value.ToString("N"));
@@ -452,6 +460,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             character.Professions is { } professions ? new(professions.Completeness, professions.ObservedAt, professions.Skills) : null,
             character.Currency is { } currency ? new(currency.Completeness, currency.ObservedAt, currency.Copper, currency.Currencies) : null,
             Mounts: character.Mounts,
+            Hearth: supplemental?.Hearths.GetValueOrDefault(character.Id)?.Reading,
+            FlightMaps: supplemental?.FlightMaps.GetValueOrDefault(character.Id)?.Maps,
             PlayedTime: supplemental?.Played.GetValueOrDefault(character.Id) is not { } played || !played.Snapshots.Any() ? null
                 : new(ExportedPlayedTime.CurrentVersion, SectionCompleteness.Partial, played.ObservedAt, played.Snapshots),
             OutgoingMail: supplemental?.Outgoing.GetValueOrDefault(character.Id),

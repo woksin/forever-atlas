@@ -422,6 +422,7 @@
           "$ref": "#/$defs/currencyBalances"
         },
         "hearth": {
+          "description": "Latest bind and hearthstone reading from the Forever Atlas addon or a workspace snapshot.",
           "type": ["object", "null"],
           "properties": {
             "observedAt": { "type": "string", "format": "date-time" },
@@ -435,6 +436,7 @@
           ]
         },
         "flightMaps": {
+          "description": "Latest opened flight map per reported zone from the Forever Atlas addon or a workspace snapshot.",
           "type": ["array", "null"],
           "maxItems": 64,
           "items": {
