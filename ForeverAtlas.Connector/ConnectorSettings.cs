@@ -23,6 +23,8 @@ internal sealed record ConnectorSettings
     public string? SellInputRoot { get; init; }
     public RecommendationScope? SellScope { get; init; }
     public string? RouteInputRoot { get; init; }
+    public string? MailInputRoot { get; init; }
+    public RecommendationScope? MailScope { get; init; }
 
     internal static async Task<ConnectorSettings> Load(string path, CancellationToken cancellationToken)
     {

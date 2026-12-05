@@ -41,6 +41,11 @@ if ! printf '%s\n' 'ForeverAtlasRoute = { schema = 1 }' | cmp -s - "$addon/Gener
     exit 1
 fi
 
+if ! printf '%s\n' 'ForeverAtlasMail = { schema = 1 }' | cmp -s - "$addon/Generated/Mail.lua"; then
+    printf 'Refusing to package a non-default Generated/Mail.lua. Use a clean release checkout.\n' >&2
+    exit 1
+fi
+
 if command -v luac5.1 >/dev/null 2>&1; then
     luac=luac5.1
 elif command -v luac >/dev/null 2>&1; then

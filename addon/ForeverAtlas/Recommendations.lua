@@ -10,6 +10,8 @@ local rawRaidPrep = ForeverAtlasRaidPrep
 ForeverAtlasRaidPrep = nil
 local rawSell = ForeverAtlasSell
 ForeverAtlasSell = nil
+local rawMail = ForeverAtlasMail
+ForeverAtlasMail = nil
 local rawRoute = ForeverAtlasRoute
 ForeverAtlasRoute = nil
 
@@ -419,6 +421,33 @@ local readSell = scopedCache("sell", rawSell, validateSell)
 rawSell = nil
 function ns.CachedSell()
     local data = readSell()
+    if data then return data end
+end
+
+local mailKeys = { destination = true, itemId = true, name = true, quantity = true, status = true }
+local mailStatuses = { ready = true, bound = true, ["binding-unknown"] = true }
+local function validateMail(raw)
+    local data = shape(raw, connectorKeys)
+    if not data or not ns.Integer(data.schema, 1, 1) then return end
+    local seen = {}
+    local valid = validateConnector(data, function(row)
+        if not shape(row, mailKeys) then return false end
+        local id = ns.Integer(row.itemId, 1, 2147483647)
+        local status = ns.Value(row.status, "string")
+        if not id or not status or not mailStatuses[status] or not ns.Integer(row.quantity, 1, maxSafeInteger)
+            or not connectorText(row.destination, 120) or not connectorText(row.name, 180) then return false end
+        local key = status .. ":" .. id
+        if seen[key] then return false end
+        seen[key] = true
+        return true
+    end, 300, 6 * 3600)
+    if valid and valid.scope.market == "mail" then return valid end
+end
+
+local readMail = scopedCache("mail", rawMail, validateMail)
+rawMail = nil
+function ns.CachedMail()
+    local data = readMail()
     if data then return data end
 end
 

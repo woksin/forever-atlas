@@ -75,13 +75,15 @@ static class MailPlanRules
     static readonly bool?[] _keptFirst = [true, null, false];
 
     internal static MailPlan Compose(
-        MailRoutingRule[] rules, CharacterDetail[] characters, SavedPlan[] plans, CharacterGearSets[] gearSets, DateTimeOffset now)
+        MailRoutingRule[] rules, CharacterDetail[] characters, SavedPlan[] plans, CharacterGearSets[] gearSets, DateTimeOffset now,
+        CharacterId? sourceId = null)
     {
         var byId = characters.ToDictionary(character => character.Id);
         var problems = new List<MailRuleProblem>();
         var routes = Routes(rules, byId, plans, problems);
         var inGearSets = SellStock.GearSetItems(new AccountSnapshot(characters, [], [], now), gearSets);
         var sources = routes.Count == 0 ? Array.Empty<MailPlanSource>() : characters
+            .Where(character => sourceId is null || character.Id == sourceId)
             .OrderBy(character => character.Name.Value, StringComparer.Ordinal).ThenBy(character => character.Id.Value)
             .Select(character =>
             {

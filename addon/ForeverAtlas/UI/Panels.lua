@@ -36,7 +36,7 @@ local function exportState(view, advice)
     view.Secondary("Last advice: " .. (advice and ns.Age(advice.generatedAt or advice.issuedAt) or "unavailable"))
 end
 
-local hubCaches = { "agenda", "shopping", "raidPrep", "sell", "route" }
+local hubCaches = { "agenda", "shopping", "raidPrep", "sell", "route", "mail" }
 function panels.hub(view)
     view.Title(L.hub)
     local exported = ns.db.exportGeneration > 0 and ns.Integer(ns.db.exportedAt, 1, 253402300799)
@@ -48,7 +48,9 @@ function panels.hub(view)
     view.Title(L.hubCaches)
     for _, tab in ipairs(hubCaches) do
         local status, generated, expires = ns.CacheSummary(tab)
-        view.Action(string.format(L.hubCacheState, L[tab], L.hubStates[status]), function() ns.Open(tab) end)
+        local title = string.format(L.hubCacheState, L[tab], L.hubStates[status])
+        if tab == "mail" then view.Secondary(title)
+        else view.Action(title, function() ns.Open(tab) end) end
         if generated then view.Secondary(string.format(L.hubCacheTimes, ns.Age(generated), ns.AgendaTime(expires))) end
     end
     return true
