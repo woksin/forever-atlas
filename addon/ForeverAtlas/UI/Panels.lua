@@ -36,7 +36,7 @@ local function exportState(view, advice)
     view.Secondary("Last advice: " .. (advice and ns.Age(advice.generatedAt or advice.issuedAt) or "unavailable"))
 end
 
-local hubCaches = { "agenda", "shopping", "raidPrep", "sell" }
+local hubCaches = { "agenda", "shopping", "raidPrep", "sell", "route" }
 function panels.hub(view)
     view.Title(L.hub)
     local exported = ns.db.exportGeneration > 0 and ns.Integer(ns.db.exportedAt, 1, 253402300799)

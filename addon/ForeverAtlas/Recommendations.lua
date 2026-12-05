@@ -12,7 +12,6 @@ local rawSell = ForeverAtlasSell
 ForeverAtlasSell = nil
 local rawRoute = ForeverAtlasRoute
 ForeverAtlasRoute = nil
-local route
 
 local function shape(value, keys)
     value = ns.Value(value, "table")
@@ -178,8 +177,8 @@ local function validWaypoint(row)
     return label and not label:find("[^ -~]")
 end
 
-local function validateRoute()
-    local data = shape(rawRoute, routeKeys)
+local function validateRoute(raw)
+    local data = shape(raw, routeKeys)
     if not data or not ns.Integer(data.schema, 1, 1) then return end
     local scope = shape(data.scope, routeScopeKeys)
     if not scope or not workspaceId(scope.workspaceId) then return end
@@ -187,16 +186,6 @@ local function validateRoute()
     local expires = ns.Integer(data.expiresAt, 1, 253402300799)
     if not generated or not expires or expires <= generated or expires - generated > 86400 then return end
     if array(data.waypoints, 300, validWaypoint) and #data.waypoints > 0 then return data end
-end
-
-function ns.CachedRoute()
-    if rawRoute ~= nil then
-        local ok, validated = pcall(validateRoute)
-        if ok then route = validated end
-        rawRoute = nil
-    end
-    local now = route and ns.Now()
-    if now and route.generatedAt <= now and now < route.expiresAt then return route end
 end
 
 local rootKeys = { schema = true, scope = true, issuedAt = true, expiresAt = true, importedAt = true,
@@ -246,7 +235,7 @@ local function connectorScopeProblem(scope)
 end
 
 local cacheSummaries = {}
-local function scopedCache(key, raw, validateCache)
+local function readCache(key, raw, validateCache, scopeProblem)
     local data, unavailable = nil, "missing"
     local function state()
         if raw ~= nil then
@@ -261,7 +250,7 @@ local function scopedCache(key, raw, validateCache)
             raw = nil
         end
         if not data then return unavailable end
-        if connectorScopeProblem(data.scope) then return "scope" end
+        if scopeProblem and scopeProblem(data.scope) then return "scope" end
         local now = ns.Now()
         if not now then return "clock", nil, true end
         if now < data.generatedAt then return "future", now, true end
@@ -270,7 +259,7 @@ local function scopedCache(key, raw, validateCache)
     end
     cacheSummaries[key] = function()
         local status, _, matched = state()
-        -- Never expose metadata from a cache for another login.
+        -- Never expose metadata when a login-scoped cache does not match.
         if matched then return status, data.generatedAt, data.expiresAt end
         return status
     end
@@ -278,6 +267,18 @@ local function scopedCache(key, raw, validateCache)
         local status, now = state()
         if status == "ready" then return data, now end
     end
+end
+
+local function scopedCache(key, raw, validateCache)
+    return readCache(key, raw, validateCache, connectorScopeProblem)
+end
+
+-- Route exports are workspace-only and carry no character scope to match in the client.
+local readRoute = readCache("route", rawRoute, validateRoute)
+rawRoute = nil
+function ns.CachedRoute()
+    local data = readRoute()
+    if data then return data end
 end
 
 function ns.CacheSummary(key)

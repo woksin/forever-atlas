@@ -46,6 +46,7 @@ UI/Tooltips.lua
 UI/Window.lua
 UI/Panels.lua
 UI/Sell.lua
+UI/Vendor.lua
 UI/Route.lua
 UI/Session.lua
 UI/Settings.lua

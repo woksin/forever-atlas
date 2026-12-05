@@ -2,8 +2,9 @@
 
 ## Unreleased
 
-- Added Atlas hub with cache status, age and expiry for Agenda, Shopping, Raid prep and Sell, and the last local export time. The draggable minimap launcher opens Atlas hub or Settings and uses optional runtime broker libraries when available.
-- Added configurable item tooltip lines for raid prep shortages, shopping needs and cached Post/Vendor advice, with cache age and more lines when hovering with Shift. The current Sell cache does not export Keep decisions or detailed reasons. Live Forever behavior is unverified.
+- Added an opt-in merchant Sell helper that matches Vendor and Keep advice to live bag slots, shows cached unit values for Vendor advice, and highlights slots without selling. Live Forever behavior is unverified.
+- Added Atlas hub with cache status, age and expiry for Agenda, Shopping, Raid prep, Sell and Route, and the last local export time. The draggable minimap launcher opens Atlas hub or Settings and uses optional runtime broker libraries when available.
+- Added configurable item tooltip lines for raid prep shortages, shopping needs and cached Sell advice, with cache age and more lines when hovering with Shift. Sell schema 2 adds Keep decisions with reasons and Post/Vendor reason codes. Live Forever behavior is unverified.
 - Added a Route tab for cached Farming waypoints. With TomTom loaded, add pins explicitly and clear only the temporary pins created by Atlas in the current UI session. No pins are added automatically. Live Forever behavior is unverified.
 
 - Record observed dungeon and raid entries in a versioned SavedVariables section. This is not the game’s instance cap counter.

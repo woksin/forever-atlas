@@ -57,10 +57,20 @@ function ns.ReadContainers(primary, first, last, location)
     return { completeness = complete and "complete" or "partial", items = items }
 end
 
-function ns.CaptureBags()
+function ns.ReadBags()
     local backpack = ns.BagIndex("Backpack", BACKPACK_CONTAINER)
     local count = ns.Integer(NUM_TOTAL_EQUIPPED_BAG_SLOTS, 0, 12) or ns.Integer(NUM_BAG_SLOTS, 0, 12)
-    local section = ns.ReadContainers(backpack, 1, count, "bag")
+    return ns.ReadContainers(backpack, 1, count, "bag")
+end
+
+function ns.ReadBagSlot(bag, slot)
+    local _, modern, legacy = containerAPIs()
+    local _, itemId, quantity = readSlot(modern, legacy, bag, slot)
+    return itemId, quantity
+end
+
+function ns.CaptureBags()
+    local section = ns.ReadBags()
     if section then ns.SetSection("bags", section)
     elseif ns.SessionObservation then ns.SessionObservation("bags") end
 end
