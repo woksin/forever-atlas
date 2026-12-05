@@ -5,8 +5,10 @@ import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Alert, Box, Chip, MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { InflationIndex } from './Series/Series';
+import { BasketSimulation } from './BasketSimulation';
 import { PriceBasket } from './Listing/Listing';
 import { forecastingText } from '../../forecastingText';
+import { scenarioText } from '../../scenarioText';
 import { useForecastLabels } from '../../useForecastLabels';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { ForecastSeries } from '../../Baselines/Viewing/Viewing';
@@ -59,11 +61,12 @@ export const InflationIndexPanel = ({ basket, series }: InflationIndexPanelProps
     const { index: text, common } = useTranslation(forecastingText);
     const format = useMessageFormat();
     const { policyLabels, percentOf } = useForecastLabels();
+    const { builtIn } = useTranslation(scenarioText);
     const instant = (value: Date | string | null | undefined) => value == null ? common.unknown : formatInstant(value);
     const markets = [...new Map(series.map(s => [s.market as unknown as string, s.marketName])).entries()];
     const [market, setMarket] = useState('');
-    const [version, setVersion] = useState<number>();
-    const wanted = version ?? basket.latestVersion;
+    const [version, setVersion] = useState(basket.preferredVersion ?? basket.latestVersion);
+    const wanted = version;
     const [result] = InflationIndex.when(market !== '').use(market ? { basketId: basket.id, market: market as never, version: wanted } : undefined);
     const data = result.data;
     const view = data && data.basketId?.toString() === basket.id.toString() && data.market as unknown as string === market && data.version === wanted ? data : undefined;
@@ -87,7 +90,7 @@ export const InflationIndexPanel = ({ basket, series }: InflationIndexPanelProps
                             <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
                                 <Chip size='small' label={text.asksChip} variant='outlined' />
                                 {view.isFixture && <Chip size='small' color='warning' variant='outlined' label={common.fixtureData} />}
-                                <Typography variant='body2'>{format.fill(text.heading, { name: view.name, version: view.version, at: instant(view.computedAt) })}</Typography>
+                                <Typography variant='body2'>{format.fill(text.heading, { name: basket.isBuiltIn ? builtIn : view.name, version: view.version, at: instant(view.computedAt) })}</Typography>
                             </Box>
                             <Alert severity={view.isFixture ? 'warning' : 'info'}>{text.asksNotSales} {format.fill(text.sourceNote, { source: view.sourceLabel })}</Alert>
                             <Paper variant='outlined' sx={{ p: 2 }}>
@@ -113,6 +116,7 @@ export const InflationIndexPanel = ({ basket, series }: InflationIndexPanelProps
                                 </TableContainer>
                             </Paper>
                             {view.version !== view.latestVersion && <Alert severity='info'>{format.fill(text.newerVersion, { latest: view.latestVersion, version: view.version })}</Alert>}
+                            <BasketSimulation key={`${view.basketId}:${view.market}:${view.version}`} points={view.points} computedAt={view.computedAt} />
                             <IndexChart points={[...view.points].map(p => ({ at: new Date(p.day).getTime(), value: p.value ?? null }))} />
                             {[...view.points].length === 0 && <Alert severity='info'>{text.noDays}</Alert>}
                             {[...view.points].length > 0 && (

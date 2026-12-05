@@ -5,7 +5,8 @@ import { useState } from 'react';
 import { PriceHistoryLabel } from '../../../Economy/Pricing/PriceHistoryLabel';
 import { useTranslation } from '@cratis/arc.react';
 import { Alert, Box, Chip, MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
-import { ForecastForItem, ForecastSeries } from './Viewing';
+import { ForecastSeries } from './Viewing';
+import { ForecastForItem } from './ViewingClient';
 import { SeriesPicker } from './SeriesPicker';
 import { ForecastHorizon } from '../../ForecastHorizon';
 import { ForecastUnavailableReason } from '../ForecastUnavailableReason';
@@ -24,6 +25,9 @@ import { formatRange } from '../../../Design/evidence';
 import { ChartAlternative } from '../../../Design/ChartAlternative';
 import { chartText } from '../../../Design/chartText';
 import { summarizeSeries } from '../../../Design/chartSummary';
+import { scenarioText } from '../../scenarioText';
+import { ScenariosForItem } from '../Scenarios/Scenarios';
+import { ForecastScenarios } from '../Scenarios/ForecastScenarios';
 
 interface Point { at: number; price: number | null }
 
@@ -73,19 +77,29 @@ const BandChart = ({ series, cutoff, horizonHours, band, describedBy, markers }:
 /** Forecast per series and horizon, with the naive baseline next to every model. */
 export const ForecastPanel = () => {
     const { forecast, common } = useTranslation(forecastingText);
+    const whatIf = useTranslation(scenarioText);
     const format = useMessageFormat();
     const { confidenceLabels, confidenceReasonLabels, horizonLabels, percent, unavailableLabels, verdictLabels } = useForecastLabels();
     const instant = (value: Date | string | null | undefined) => value == null ? common.unknown : formatInstant(value);
     const money = (copper: number) => formatCopper(copper, format.locale);
     const [chosen, setChosen] = useState<ForecastSeries>();
     const [horizon, setHorizon] = useState<ForecastHorizon>(ForecastHorizon.oneDay);
+    const [coldItem, setColdItem] = useState('');
     const [result] = ForecastForItem.when(!!chosen).use(chosen ? { market: chosen.market as never, item: chosen.item as never, horizon } : undefined);
     const data = result.data;
     const view = data && chosen && data.market === chosen.market && data.item === chosen.item && data.horizon === horizon ? data : undefined;
     const { selected: workspace } = useSelectedWorkspace();
+    const analogMarket = chosen && !chosen.isFixture ? chosen.market : undefined;
+    const id = /^[1-9]\d{0,9}$/.test(coldItem.trim()) && Number(coldItem) <= 2_147_483_647 ? coldItem.trim() : undefined;
+    const scenarioItem = id ? `item:${id}` : chosen?.item;
+    const scenarioArgs = workspace && analogMarket && scenarioItem ? { workspaceId: workspace.id, market: analogMarket, item: scenarioItem, horizon } : undefined;
+    const [scenarioResult] = ScenariosForItem.when(!!scenarioArgs).use(scenarioArgs);
+    const scenarioData = scenarioResult.data;
+    const scenarios = scenarioArgs && scenarioData?.workspaceId?.toString() === workspace?.id.toString() && scenarioData?.market === analogMarket &&
+        scenarioData?.item === scenarioItem && scenarioData?.horizon === horizon ? scenarioData : undefined;
     const markers = useBuildMarkers(view && !view.isFixture ? workspace?.id : undefined);
     const models = view ? [...view.models] : [];
-    const shown = models.find(m => !m.isBaseline && m.quantiles) ?? models.find(m => m.quantiles);
+    const shown = models.find(m => m.eventAdjusted && m.quantiles) ?? models.find(m => !m.isBaseline && m.quantiles) ?? models.find(m => m.quantiles);
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -95,6 +109,13 @@ export const ForecastPanel = () => {
                     {(Object.entries(horizonLabels) as [string, string][]).map(([value, label]) => <MenuItem key={value} value={Number(value)}>{label}</MenuItem>)}
                 </TextField>
             </Box>
+            {workspace && <TextField size='small' label={whatIf.analogItem} helperText={whatIf.useObservedMarket} disabled={!analogMarket}
+                value={coldItem} onChange={event => setColdItem(event.target.value)} slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 10 } }} />}
+            {scenarioArgs && id && (
+                <QueryState isPerforming={scenarioResult.isPerforming} hasData={!!scenarios} isAuthorized={scenarioResult.isAuthorized} isSuccess={scenarioResult.isSuccess}>
+                    {scenarios && <ForecastScenarios scenarios={scenarios} />}
+                </QueryState>
+            )}
             {chosen && (
                 <QueryState isPerforming={result.isPerforming} hasData={!!view} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!view} emptyMessage={forecast.noHistory}>
                     {view && (
@@ -105,6 +126,7 @@ export const ForecastPanel = () => {
                             </Box>
                             <PriceHistoryLabel depth={view.historyDepth} />
                             <Alert severity='info'>{forecast.notAPromise}</Alert>
+                            <ForecastScenarios adjustment={view.eventAdjustment} scenarios={id ? undefined : scenarios} />
                             {view.unavailable !== ForecastUnavailableReason.none
                                 ? <Alert severity='warning'>{unavailableLabels[view.unavailable]}</Alert>
                                 : (

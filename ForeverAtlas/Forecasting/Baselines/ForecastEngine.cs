@@ -14,7 +14,12 @@ public readonly record struct PricePoint(DateTimeOffset At, double Price, bool A
 /// <param name="KnownAt">When the fact was verified.</param>
 /// <param name="EffectiveAt">When the change takes effect.</param>
 /// <param name="Reference">Identifier of the fact, for audit.</param>
-public record ForecastMarker(DateTimeOffset KnownAt, DateTimeOffset EffectiveAt, string Reference);
+public record ForecastMarker(DateTimeOffset KnownAt, DateTimeOffset EffectiveAt, string Reference)
+{
+    public string? Kind { get; init; }
+
+    public string? Label { get; init; }
+}
 
 /// <summary>
 /// Everything a model may see at a cutoff: observations at or before it and content changes known at or before it.

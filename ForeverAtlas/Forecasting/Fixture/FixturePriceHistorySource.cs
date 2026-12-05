@@ -23,7 +23,11 @@ public class FixturePriceHistorySource(TimeProvider clock) : IPriceHistorySource
         new(ContentFixture.PotionA.Key.Value, 42_000, 23, 0.04, 60, false),
         new(ContentFixture.OreB.Key.Value, 6_500, 37, 0.35, 60, false),
         new(ContentFixture.BarB.Key.Value, 15_000, 41, 0.04, 60, false),
-        new(ContentFixture.ClothC.Key.Value, 900, 53, 0.04, 4, false)
+        new(ContentFixture.ClothC.Key.Value, 900, 53, 0.04, 4, false),
+        new("item:2589", 240, 61, 0.15, 365, false, "Linen Cloth"),
+        new("item:2770", 870, 67, 0.12, 365, false, "Copper Ore"),
+        new("item:2318", 650, 71, 0.10, 365, false, "Light Leather"),
+        new("item:2447", 460, 73, 0.14, 365, false, "Peacebloom")
     ];
 
     /// <inheritdoc/>
@@ -65,13 +69,13 @@ public class FixturePriceHistorySource(TimeProvider clock) : IPriceHistorySource
     }
 
     static string NameOf(FixtureSeries series) =>
-        ContentFixture.Names.FirstOrDefault(name => name.Key.Key.Value == series.Item).Value ?? series.Item;
+        series.Name ?? ContentFixture.Names.FirstOrDefault(name => name.Key.Key.Value == series.Item).Value ?? series.Item;
 
     static long FloorHour(DateTimeOffset instant) => (long)Math.Floor(instant.ToUnixTimeSeconds() / 3600d);
 
     static long CeilingHour(DateTimeOffset instant) => (long)Math.Ceiling(instant.ToUnixTimeSeconds() / 3600d);
 
-    sealed record FixtureSeries(string Item, double BaseCopper, int Seed, double MissingShare, int RetainedDays, bool ShiftsLevel)
+    sealed record FixtureSeries(string Item, double BaseCopper, int Seed, double MissingShare, int RetainedDays, bool ShiftsLevel, string? Name = null)
     {
         const int SlowKnotHours = 72;
 

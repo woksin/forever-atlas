@@ -46,9 +46,12 @@ public record InflationIndexSeries(
         IReadModels readModels,
         TimeProvider clock)
     {
-        var basket = await readModels.GetInstanceById<PriceBasket>(basketId.Value);
+        if (basketId is null || string.IsNullOrWhiteSpace(market?.Value)) return null;
+
+        var basket = basketId == DefaultPriceBasket.Id ? DefaultPriceBasket.BuiltIn :
+            await readModels.GetInstanceById<PriceBasket>(basketId.Value);
         var chosen = basket?.Versions.FirstOrDefault(candidate => candidate.Version == (version ?? basket.LatestVersion));
-        if (basket is null || chosen is null || string.IsNullOrWhiteSpace(market?.Value))
+        if (basket is null || chosen is null)
         {
             return null;
         }

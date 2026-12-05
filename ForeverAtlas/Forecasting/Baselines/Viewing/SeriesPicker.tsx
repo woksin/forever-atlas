@@ -4,7 +4,8 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Box, Button, MenuItem, TextField, Typography } from '@mui/material';
-import { ForecastSeries, ForecastSeriesPage, SearchSeries } from './Viewing';
+import { ForecastSeries } from './Viewing';
+import { ForecastSeriesPage, SearchSeries } from './ViewingClient';
 import { forecastingText } from '../../forecastingText';
 import { QueryState } from '../../../Design/QueryState';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
