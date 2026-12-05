@@ -5,6 +5,7 @@ import { Box, Chip, Table, TableBody, TableCell, TableContainer, TableHead, Tabl
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { QueryState } from '../../../Design/QueryState';
+import { formatRange } from '../../../Design/evidence';
 import { formatRelative } from '../../../Design/format';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
@@ -148,7 +149,7 @@ export const PlayedTimePanel = ({ workspaceId, characterId }: { workspaceId: Gui
                                         </Box>
                                         {row.xpPerPlayedHour != null && row.paceFrom && row.paceTo && (
                                             <Typography variant='caption' color='text.secondary' component='div'>
-                                                {fillTemplate(text.range, { from: formatInstant(row.paceFrom, undefined, locale), to: formatInstant(row.paceTo, undefined, locale) })}
+                                                {formatRange(formatInstant(row.paceFrom, undefined, locale), formatInstant(row.paceTo, undefined, locale), locale)}
                                             </Typography>
                                         )}
                                     </TableCell>

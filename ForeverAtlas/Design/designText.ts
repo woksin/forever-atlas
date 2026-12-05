@@ -34,6 +34,7 @@ export const designText = defineTranslations('en', {
         demo: 'Demo data',
         observed: 'Observed {time}',
         neverObserved: 'Never observed',
+        rangeTo: 'to',
     },
     priceBasis: {
         'vendor': 'Vendor (fixture catalog)',
@@ -83,6 +84,7 @@ export const designText = defineTranslations('en', {
             demo: 'Demodata',
             observed: 'Observert {time}',
             neverObserved: 'Aldri observert',
+            rangeTo: 'til',
         },
         priceBasis: {
             'vendor': 'Forhandler (syntetisk katalog)',

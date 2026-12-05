@@ -10,6 +10,7 @@ import { professionsText } from '../../professionsText';
 import { PlanSkillPath, PlanSkillPathParameters, SkillPathPlan } from './Plan';
 import { SkillColorChip } from '../../Recipes/MarkKnown/RecipeTable';
 import { EstimateChip, Metric, Money, NoteList, basisLabel, percent } from '../../../Design/Planning';
+import { formatRange } from '../../../Design/evidence';
 import { QueryState } from '../../../Design/QueryState';
 import { useRefreshOn } from '../../../Design/useRefreshOn';
 import { scrollTableSx } from '../../../Design/responsive';
@@ -32,7 +33,7 @@ export interface SkillPathPlannerProps {
 
 const marketKey = 'default';
 const optionKey = (option: SkillPathOption) => `${option.characterId}:${option.professionKey}`;
-const chanceRange = (min: number, max: number, locale?: string) => min === max ? percent(min, locale) : `${percent(min, locale)}–${percent(max, locale)}`;
+const chanceRange = (min: number, max: number, locale?: string) => formatRange(percent(min, locale), percent(max, locale), locale);
 
 const statusSeverities: Record<string, 'success' | 'warning' | 'error'> = { planned: 'success', partial: 'warning', unavailable: 'error' };
 

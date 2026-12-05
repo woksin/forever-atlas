@@ -1,3 +1,4 @@
+using ForeverAtlas.Staleness;
 namespace ForeverAtlas.Market.Auctions.Monitoring;
 
 public enum AuctionComparison
@@ -15,7 +16,7 @@ public enum AuctionComparison
 internal static class AuctionComparisonRules
 {
     // Use the watchlist's freshness window for both observations: a listing can have ended before its reported expiry.
-    static readonly TimeSpan _freshFor = TimeSpan.FromHours(4);
+    static readonly TimeSpan _freshFor = StalenessLimits.MarketFresh;
 
     internal static AuctionComparison Evaluate(OwnListing listing, RetainedAsk? ask, DateTimeOffset now)
     {

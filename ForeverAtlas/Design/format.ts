@@ -3,6 +3,7 @@
 
 import { SectionCompleteness } from '../Accounts/Import/SectionCompleteness';
 import { designText } from './designText';
+import { isOlderThanLimit } from './evidence';
 
 /** Presentation only: formats a copper amount as gold/silver/copper. Summation happens server-side. */
 export const formatCopper = (copper: number, locale = 'en-US'): string => {
@@ -34,9 +35,9 @@ export const formatRelative = (value: Date | string | undefined, now: Date = new
     return new Intl.RelativeTimeFormat(locale, { style: 'short' }).format(-elapsed, unit.unit);
 };
 
-/** Mirrors the server's seven day rule for the Stale chip; the Today count itself is computed server-side. */
+/** Mirrors the server's seven day rule for the Stale chip; the Today count itself is computed server-side. The limit lives in evidence.ts. */
 export const isStale = (observedAt: Date | string, now: Date = new Date()): boolean =>
-    now.getTime() - new Date(observedAt).getTime() > 7 * 86400 * 1000;
+    isOlderThanLimit(observedAt, now, 'characterSection');
 
 export const completenessLabel = (completeness: SectionCompleteness | undefined, locale = 'en'): string => {
     const { evidence } = designText.forLocale(locale);
