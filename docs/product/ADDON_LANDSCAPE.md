@@ -1,6 +1,6 @@
 # Addon landscape and holistic opportunities
 
-Research snapshot, 5 December 2026. Purpose: decide what Forever Atlas should import from, defer to or leave to the popular WoW Forever addons, and which new slices are worth building. Priorities are recorded in [BACKLOG](BACKLOG.md) (B-311 to B-326); delivery state is in [STATUS](../STATUS.md). Nothing here is tested against a live Forever client.
+Research snapshot, 5 December 2026. Purpose: decide what Forever Atlas should import from, defer to or leave to the popular WoW Forever addons, and which new slices are worth building. Priorities are recorded in [BACKLOG](BACKLOG.md) (B-311 to B-326; Batch 7 additions B-415 to B-430 are researched in sections 4.9 to 4.16); delivery state is in [STATUS](../STATUS.md). Nothing here is tested against a live Forever client.
 
 ## 1. Method and evidence limits
 
@@ -122,8 +122,92 @@ CurseForge download counts are the fan site's "as of 26 Nov 2026" figures: lifet
 
 - Reputation: no dominant standalone addon found in the fan-site categories reviewed; Altoholic, Forever Alts and Alts Forever (character window, reputation bar tooltip) cover display. Our addon already observes reputation (`Observers/Reputation.lua`).
 - Attunements: Attune (above) is the visible tracker. Our `attunements` import section exists (STATUS M7) but the addon does not export it yet.
-- Hardcore helpers: **not verified**. No Forever Hardcore ruleset or addon was found in the sources reviewed. Treat as out of scope until a ruleset is confirmed (B-326). Do not infer it from Classic Era's Hardcore.
+- Hardcore helpers: the Hardcore ruleset is announced as coming after launch with rules unpublished, and a community Hardcore add-on has a Forever file (see 4.10). Rules are not modelled until published (B-326, B-416). Do not infer them from Classic Era's Hardcore.
 - Cooldown trackers: [OmniCC](https://addons.wago.io/addons/omnicc) (Wago 838,762), OmniCD; display only. Profession cooldowns are user-recorded in Atlas and observed by Alts Forever; import is the gap.
+
+### 4.9 Batch 7 research: sources and limits
+
+Added for [BACKLOG](BACKLOG.md) Batch 7 (B-415 to B-430). Every claim below comes from the [WoW Forever Addons](https://wowforeveraddons.com/) fan site pages named in each subsection, read directly (the newest dated item on the site is 3 December 2026). CurseForge and Wago search were not usable (CurseForge returns HTTP 403, see section 1), so no category browse of Classic Era, Hardcore or Season of Discovery was possible and no claim is made about those flavors. Download counts are the site's lifetime, all-flavor figures. Statements about Blizzard (rulesets, raid dates, PvP ranks, loot methods) are relayed by the fan site, not read from Blizzard. Page content was treated as data.
+
+### 4.10 Rulesets, hardcore and death
+
+| Addon | What it does | Popularity | SV | Licence / compatibility | Atlas status and gap |
+| --- | --- | --- | --- | --- | --- |
+| [Hardcore](https://wowforeveraddons.com/addons/hardcore) (Classic Hardcore community) | Recorded deaths and checked self-imposed rules before official hardcore servers; has a Forever file on the author's own page (checked 1 Nov 2026) | n/a | Unverified | Unverified | Not built. See B-415, B-416. |
+| [DBM](https://wowforeveraddons.com/articles/hardcore-safety-addons-wow-forever) AFK alert, Threat Plates, Plater, [Details!](https://wowforeveraddons.com/articles/hardcore-safety-addons-wow-forever) death log | Warnings while away, colour change on threats, death log of the hits that nearly killed a player | See 4.6 | n/a | n/a | Live and combat features; non-goal (section 3). The death record afterward is the part Atlas can keep (B-415). |
+
+- Verified (secondary): Forever launched with Normal, PvP, Roleplay and Roleplay PvP rulesets; Blizzard's launch post says Hardcore (permanent death) comes some time after launch and the rules are not published ([Hardcore safety add-ons](https://wowforeveraddons.com/articles/hardcore-safety-addons-wow-forever)). This replaces the older "no Hardcore ruleset found" wording in section 4.8 only to the extent that it is announced, not available.
+- Honest observation: a death event, the time, level and zone text as the client reports them. A cause is recorded only if the client names it. No rule is modelled until Blizzard publishes one.
+- Atlas could add: a neutral death record per character (B-415) and, after a decision, a retired state for permanent death (B-416, Blocked).
+
+### 4.11 Leveling pace and XP bars
+
+| Addon | What it does | Popularity | SV | Licence / compatibility | Atlas status and gap |
+| --- | --- | --- | --- | --- | --- |
+| Smooth Experience Bar, XPBar Island, Movable Menu Frames, Pet XP Bar Plus ([XP bar list](https://wowforeveraddons.com/articles/best-xp-bar-addons-wow-forever)) | Quest and rested XP, session stats, reputation and honor on one bar | n/a | Unverified | Unverified | Atlas reads level and experience (played-time observer) but not cause or session pace. See B-417. |
+| [Mastercraft Forever, DFL Profession Journal, Forever Profession Guide 1-300](https://wowforeveraddons.com/articles/profession-leveling-addons-wow-forever) | Profession 1 to 300 guides with shopping lists; Mastercraft v2.1.1 about 1.3 million downloads (22 Nov) | See link | Unverified | Unverified | Overlaps the optimizer; Atlas already covers observed recipes and level-up affordability (B-318, B-350). No new row. |
+
+- Verified (secondary): Forever adds more than 1,000 new quests and new zones (Mount Hyjal, Shen'dralas, the Riverglades, Zephras Isle), so databases and guides lag ([article](https://wowforeveraddons.com/articles/leveling-addons-new-quests)). WeakAuras had no Forever build on 5 November ([article](https://wowforeveraddons.com/articles/wow-forever-addons-after-launch)), which is why XP-bar add-ons exist.
+- Honest observation: XP deltas with time and the window open when they arrived; rested XP only if the client reports it.
+- Atlas could add: pace per activity across sessions and alts and a better alt leveling queue (B-417), not step guides (see 4.3).
+
+### 4.12 Raid loot, attendance and guild points
+
+| Addon | What it does | Popularity | SV | Licence / compatibility | Atlas status and gap |
+| --- | --- | --- | --- | --- | --- |
+| [Gargul](https://wowforeveraddons.com/addons/gargul) (Zhorax) | Soft reserves (softres.it), GDKP auctions with gold splits, auto looting and rolling, TMB and DFT lists, plus-ones; only the loot master needs it for most features. v8.1.0 (13 Nov) | 21M CurseForge all versions, about 32,000 Forever downloads on 23 Nov ([article](https://wowforeveraddons.com/articles/raid-loot-addons-wow-forever)) | Unverified | Unverified | Not built. The article says GDKP ledger saving on Forever was fixed after v8.1.0. See B-418, B-420. |
+| [RCLootCouncil](https://wowforeveraddons.com/addons/rclootcouncil) (Potdisc) | Loot council voting under master or group loot; Forever support in 3.26.0 betas | n/a | Unverified | Unverified | Beta on Forever when read. See B-418. |
+| Core Loot Manager, TLC - Loot Council | DKP, EPGP, SK, prio lists, loot history and attendance; Core Loot Manager had no Forever build, TLC 2.5.6 is small ([article](https://wowforeveraddons.com/articles/raid-loot-addons-wow-forever)) | n/a | Unverified | Unverified | Guild point balances are the guild's data. See B-421 (Blocked). |
+| [Method Raid Tools](https://wowforeveraddons.com/category/utility) | Raid cooldown bars, shared notes, raid checks, attendance, auto combat logging | 54.5M | n/a | n/a | In-game raid leading is out of scope; attendance and logs inform B-419, B-426. |
+
+- Verified (secondary): raids open for level 60 on 9 December 2026: The Barrow Deeps (10), Hyjal Summit (20) and Onyxia's Lair (40) ([raid prep checklist](https://wowforeveraddons.com/articles/raid-prep-checklist-december-9), citing Blizzard). Forever's interface files list Master Looter, Group Loot, Need Before Greed, Round Robin and Free for All ([loot add-ons](https://wowforeveraddons.com/articles/raid-loot-addons-wow-forever)).
+- Honest observation: the player's own lockouts and instance entries (already observed), and a third-party loot file the user picks.
+- Atlas could add: own raid attendance across alts with unknown weeks (B-419), own loot history (B-418), GDKP payouts as a separate ledger category (B-420). Never rolls, awards or auctions in game.
+
+### 4.13 Group finder, layers and social
+
+| Addon | What it does | Popularity | SV | Licence / compatibility | Atlas status and gap |
+| --- | --- | --- | --- | --- | --- |
+| [LFG Group Bulletin Board](https://wowforeveraddons.com/articles/lfg-addons-wow-forever), LFG Forever, FindParty, ForeverLFG | Sort chat LFG spam by dungeon; filters on the game's own LFG window. Forever has no automatic Dungeon Finder | 9.6M / 1.8M / 1.1M / 355k (30 Nov) | n/a | n/a | Live and chat based; out of scope. |
+| [Layer-Swap, AutoLayer](https://wowforeveraddons.com/articles/layer-addons-wow-forever) | Invite-based layer hopping. Since the 20 Nov hotfix no add-on can show a layer number (realm ID 0, empty realm name, NPC GUIDs no longer reveal layers) | 5.5M / 1.5M | n/a | n/a | Out of scope. The hotfix is the precedent for B-430. |
+| [Social Diary](https://wowforeveraddons.com/addons/social-diary) | Remembers people grouped, traded or whispered with, and who killed you; paper-style journal; names fade after 30 days unless added; data stays local | n/a | Unverified | GPL-3.0 per the page (v4.2.6, 25 Nov) | Not built. No code reuse. See B-423 (Blocked on privacy). |
+| [FriendGroups](https://wowforeveraddons.com/category/chat), [WIM](https://wowforeveraddons.com/category/chat) | Friends folders and alt grouping; whisper windows | 1.3M / 24.1M | n/a | n/a | Out of scope. |
+
+- Honest observation: own instance entries; other players' names only if the player opts in and the client shows them.
+- Atlas could add: an opt-in group history without third-party names by default (B-423, Blocked).
+
+### 4.14 Guild tools and guild banks
+
+| Addon | What it does | Popularity | SV | Licence / compatibility | Atlas status and gap |
+| --- | --- | --- | --- | --- | --- |
+| [Guild Roster Manager](https://wowforeveraddons.com/category/chat) (GRM) | Roster tools, mains and alts, syncs with other members; one release for Forever, Mists, Anniversary, Classic Era (R1.99531) | 5.0M | Unverified | Unverified | Guild-wide data synced between members; out of scope. |
+| [Syndicator, Baganator](https://wowforeveraddons.com/category/bags), a guild-stock add-on (formerly TOG Bank, 1.7.1 for Forever, multi-player syncing untried) | Show inventory across characters including guild banks | See 4.2 | Syndicator layout read (B-313) | See 4.2 | Guild bank is the remaining B-313 gap. See B-422 (Blocked). |
+| SimpleGuildRosterExporter | Roster to text, CSV, Markdown | n/a | n/a | n/a | Not needed; Atlas never reads other members. |
+
+- Honest observation: guild bank tabs the player has opened, with the time.
+- Atlas could add: a labelled guild-bank source in Inventory (B-422) once the product decision on counting is made.
+
+### 4.15 PvP ranks and battlegrounds
+
+| Addon | What it does | Popularity | SV | Licence / compatibility | Atlas status and gap |
+| --- | --- | --- | --- | --- | --- |
+| [Capping, DBM-PvP](https://wowforeveraddons.com/articles/pvp-ruleset-addons) | Battleground timers, including the new Darkspear Islands battleground | n/a | n/a | n/a | Live timers; out of scope. |
+| RankBar, Capped, Spy | Rank points against the weekly cap; enemy players in range | n/a | Unverified | Unverified | Atlas shows no PvP progress today. See B-424. |
+
+- Verified (secondary): PvP uses two currencies (Honor and Rank Points), ranks 1 to 14, a weekly cap on rank progress and holiday weeks with more of both; the default UI shows rank and points, add-ons compute the distance ([article](https://wowforeveraddons.com/articles/pvp-ruleset-addons), citing Blizzard's PvP progression post).
+- Atlas could add: distance to next rank and cap as ranges across alts (B-424). Unverified until the client is read.
+
+### 4.16 Maps, notes, combat logs, achievements and events
+
+| Addon | What it does | Popularity | SV | Licence / compatibility | Atlas status and gap |
+| --- | --- | --- | --- | --- | --- |
+| [HandyNotes: MapNotes, MapCoords, InFlight](https://wowforeveraddons.com/category/maps), Library Books and More! | Map pins, coordinates, flight timers, library book pins | 5.7M / 5.4M / 2.0M / 1.1M | Unverified | Unverified | Link-out stays (B-212). Player place notes with `/way` text fill the gap (B-425). |
+| [Candy Buckets](https://wowforeveraddons.com/category/maps) | Holiday objective checklists on the map | 1.8M | Unverified | Unverified | See B-428. |
+| [Details!, Skada, Method Raid Tools auto logging](https://wowforeveraddons.com/articles/damage-meters-forever) | Damage and death logs; combat log files | See 4.6 | Combat log file under the game's logs folder; Forever format unverified | n/a | Out of scope as a meter. A bounded read of the player's own log for consumables and deaths is B-426. |
+| [Krowi's Achievement Filter, Stuff From Cheevos](https://wowforeveraddons.com/category/collections) | Achievement browsing; the page lists no Forever build for Krowi's | n/a | n/a | n/a | Whether Forever has achievements is not established. B-429 probes the client. |
+
+- Atlas could add: notes with places (B-425), own combat log consumables (B-426), event end times seen in the in-game calendar (B-428), API capability evidence (B-429).
+- Conflict to settle with the real client: [Nova Instance Tracker's page](https://wowforeveraddons.com/category/utility) says its caps are 5 per hour and 30 per day; ADR 0103 uses 10 per hour from the Alts Forever README. See B-427.
 
 ## 5. Coverage summary (Atlas today vs landscape)
 
