@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { ReactNode } from 'react';
+import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { Alert, Box, Button, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
@@ -16,7 +17,10 @@ import { GoldGoalsPanel } from '../Goals/Gold/GoldGoalsPanel';
 import { GoldHistoryPanel } from '../Goals/Gold/History/GoldHistoryPanel';
 import { TransferButton } from './Reconciliation/Transfers/TransferButton';
 import { JournalatorEvidencePanel } from './Journalator/JournalatorEvidencePanel';
-import { categoryLabels, originLabels, statusLabels } from './labels';
+import { designText } from '../Design/designText';
+import { ledgerText } from './ledgerText';
+import { useLedgerLabels } from './useLedgerLabels';
+import { useMessageFormat } from '../Localization/useMessageFormat';
 import { QueryState } from '../Design/QueryState';
 import { useCharacterNames } from '../Farming/useCharacterNames';
 import { FarmVendorFloorsInWorkspace } from '../Farming/Pricing/VendorFloors/VendorFloors';
@@ -35,38 +39,49 @@ const Figure = ({ label, value, note }: { label: string; value: string; note?: R
 );
 
 const VoidButton = ({ line }: { line: LedgerLine }) => {
+    const { page: text } = useTranslation(ledgerText);
     const [command] = VoidLedgerEntry.use();
     const runner = useCommandRunner();
     return (
         <>
-            <Button size='small' disabled={runner.busy} onClick={() => runner.run(() => { command.entryId = line.originId as never; return command.execute(); }, 'The entry could not be voided.')}>Void</Button>
+            <Button size='small' disabled={runner.busy} onClick={() => runner.run(() => { command.entryId = line.originId as never; return command.execute(); }, text.voidFailed)}>{text.voidAction}</Button>
             {runner.error && <Typography variant='caption' color='error' component='div'>{runner.error}</Typography>}
         </>
     );
 };
 
 const SampleDataChip = ({ shown, totals = false }: { shown: boolean; totals?: boolean }) => {
+    const { page: text } = useTranslation(ledgerText);
     if (!shown) {
         return null;
     }
 
     return totals ? (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Chip size='small' variant='outlined' label='Sample data' />
-            <Typography variant='caption' color='text.secondary'>Sample farm sessions are shown in the ledger but excluded from totals.</Typography>
+            <Chip size='small' variant='outlined' label={text.sampleData} />
+            <Typography variant='caption' color='text.secondary'>{text.sampleNote}</Typography>
         </Box>
-    ) : <Chip size='small' variant='outlined' label='Sample data' sx={{ ml: 1 }} />;
+    ) : <Chip size='small' variant='outlined' label={text.sampleData} sx={{ ml: 1 }} />;
 };
 
 const VendorFloorFigure = ({ workspaceId }: { workspaceId: string }) => {
+    const { evidence } = useTranslation(designText);
+    const { page: text } = useTranslation(ledgerText);
+    const format = useMessageFormat();
     const [floors] = FarmVendorFloorsInWorkspace.use({ workspaceId: Guid.parse(workspaceId) });
     const minimum = floors.data?.account;
     return <QueryState {...floors}>
-        {minimum && <Figure label='Unsold farm loot · vendor floor (minimum)' value={formatOptionalCopper(minimum.totalCopper)} note={<LootVendorMinimumNote minimum={minimum} />} />}
+        {minimum && <Figure label={text.vendorFloorFigure} value={formatOptionalCopper(minimum.totalCopper, evidence.unknown, format.locale)} note={<LootVendorMinimumNote minimum={minimum} />} />}
     </QueryState>;
 };
 
 const Ledger = ({ workspaceId }: { workspaceId: string }) => {
+    const { evidence } = useTranslation(designText);
+    const { page: text } = useTranslation(ledgerText);
+    const { categoryLabels, originLabels, statusLabels } = useLedgerLabels();
+    const format = useMessageFormat();
+    const signed = (copper: number, alwaysSign = false) => formatSignedCopper(copper, alwaysSign, format.locale);
+    const optional = (copper: number | undefined | null) => formatOptionalCopper(copper, evidence.unknown, format.locale);
     const [result] = StatementForWorkspace.use({ workspaceId: workspaceId as never });
     const characters = useCharacterNames(workspaceId);
     const filter = useCharacterFilter(characters);
@@ -77,43 +92,40 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
 
     return (
         <>
-            <Alert severity='info'>
-                The ledger holds realized cash only: entries you recorded, the coin, sales and costs of farm sessions, your manual market trades and the auction sales and purchases the addon read from your mailbox. Imported Journalator sales and purchases can count when they do not overlap with Atlas mail. A sale that was still pending in the mailbox is listed but not counted. A cash flow you link as a duplicate or mark as an internal transfer is listed but not counted. The estimated value of
-                unsold farm loot is shown beside it and is never added to a realized total. It is not a reconciliation against your in-game gold.
-            </Alert>
+            <Alert severity='info'>{text.intro}</Alert>
             <CharacterFilterSelect characters={characters} filter={filter} />
-            {filter.characterId && <Typography variant='caption' color='text.secondary'>Account totals and categories cover the whole account. The per-character table and the cash flow lines are filtered.</Typography>}
+            {filter.characterId && <Typography variant='caption' color='text.secondary'>{text.filterNote}</Typography>}
             <QueryState isPerforming={result.isPerforming} hasData={ready} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
                 {ready && (
                     <>
                         <SampleDataChip shown={statement.containsSampleData} totals />
-                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5 }} role='group' aria-label='Account totals'>
-                            <Figure label='Realized income' value={formatSignedCopper(statement.account.incomeCopper)} />
-                            <Figure label='Realized expenses' value={formatSignedCopper(statement.account.expenseCopper)} />
-                            <Figure label='Realized net' value={formatSignedCopper(statement.account.netCopper, true)} />
+                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5 }} role='group' aria-label={text.accountTotals}>
+                            <Figure label={text.realizedIncome} value={signed(statement.account.incomeCopper)} />
+                            <Figure label={text.realizedExpenses} value={signed(statement.account.expenseCopper)} />
+                            <Figure label={text.realizedNet} value={signed(statement.account.netCopper, true)} />
                             <Figure
-                                label='Unsold farm loot (estimate)'
-                                value={formatOptionalCopper(statement.account.estimatedUnsoldLootCopper)}
-                                note={<>Not realized. Synthetic reference prices.{statement.unpricedLootLines > 0 ? ` ${statement.unpricedLootLines} loot lines have no price and are left out.` : ''}</>} />
+                                label={text.unsoldLoot}
+                                value={optional(statement.account.estimatedUnsoldLootCopper)}
+                                note={<>{text.unsoldNote}{statement.unpricedLootLines > 0 ? format.fill(text.unpricedLines, { count: statement.unpricedLootLines }) : ''}</>} />
                             <VendorFloorFigure workspaceId={workspaceId} />
                         </Box>
 
                         <Paper variant='outlined' component='section' aria-labelledby='ledger-characters-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
-                            <Typography id='ledger-characters-title' variant='h2' component='h2'>Per character</Typography>
-                            {shownTotals.length === 0 ? <Typography color='text.secondary'>No cash flows yet.</Typography> : (
+                            <Typography id='ledger-characters-title' variant='h2' component='h2'>{text.perCharacter}</Typography>
+                            {shownTotals.length === 0 ? <Typography color='text.secondary'>{text.noCashFlows}</Typography> : (
                                 <TableContainer>
-                                    <Table size='small' aria-label='Totals per character'>
+                                    <Table size='small' aria-label={text.totalsAria}>
                                         <TableHead>
-                                            <TableRow>{['Character', 'Income', 'Expenses', 'Realized net', 'Unsold loot (estimate)'].map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
+                                            <TableRow>{text.totalsHeadings.map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
                                         </TableHead>
                                         <TableBody>
                                             {shownTotals.map(totals => (
                                                 <TableRow key={totals.characterId?.toString() ?? 'account'}>
                                                     <TableCell>{characters.nameOf(totals.characterId)}</TableCell>
-                                                    <TableCell>{formatSignedCopper(totals.incomeCopper)}</TableCell>
-                                                    <TableCell>{formatSignedCopper(totals.expenseCopper)}</TableCell>
-                                                    <TableCell>{formatSignedCopper(totals.netCopper, true)}</TableCell>
-                                                    <TableCell>{formatOptionalCopper(totals.estimatedUnsoldLootCopper)}</TableCell>
+                                                    <TableCell>{signed(totals.incomeCopper)}</TableCell>
+                                                    <TableCell>{signed(totals.expenseCopper)}</TableCell>
+                                                    <TableCell>{signed(totals.netCopper, true)}</TableCell>
+                                                    <TableCell>{optional(totals.estimatedUnsoldLootCopper)}</TableCell>
                                                 </TableRow>
                                             ))}
                                         </TableBody>
@@ -124,31 +136,31 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
 
                         {statement.byCategory.length > 0 && (
                             <Paper variant='outlined' component='section' aria-labelledby='ledger-categories-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
-                                <Typography id='ledger-categories-title' variant='h2' component='h2'>By category</Typography>
+                                <Typography id='ledger-categories-title' variant='h2' component='h2'>{text.byCategory}</Typography>
                                 <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
                                     {statement.byCategory.map(total => (
                                         <Chip
                                             key={`${total.category}:${total.direction}`}
                                             variant='outlined'
                                             color={total.direction === CashDirection.income ? 'success' : 'default'}
-                                            label={`${categoryLabels[total.category]} ${formatSignedCopper(total.direction === CashDirection.income ? total.copper : -total.copper, true)} (${total.entries})`} />
+                                            label={`${categoryLabels[total.category]} ${signed(total.direction === CashDirection.income ? total.copper : -total.copper, true)} (${total.entries})`} />
                                     ))}
                                 </Box>
                             </Paper>
                         )}
 
                         <Paper variant='outlined' component='section' aria-labelledby='ledger-lines-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
-                            <Typography id='ledger-lines-title' variant='h2' component='h2'>Realized cash flows</Typography>
-                            {shownLines.length === 0 ? <Typography color='text.secondary'>Nothing recorded yet. Record an entry below or end a farm session.</Typography> : (
+                            <Typography id='ledger-lines-title' variant='h2' component='h2'>{text.realizedFlows}</Typography>
+                            {shownLines.length === 0 ? <Typography color='text.secondary'>{text.nothingRecorded}</Typography> : (
                                 <TableContainer>
-                                    <Table size='small' aria-label='Realized cash flows'>
+                                    <Table size='small' aria-label={text.realizedFlows}>
                                         <TableHead>
-                                            <TableRow>{['When', 'Character', 'Category', 'Description', 'Source', 'Amount', ''].map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
+                                            <TableRow>{text.flowHeadings.map((h, index) => <TableCell key={index}>{h}</TableCell>)}</TableRow>
                                         </TableHead>
                                         <TableBody>
                                             {shownLines.map(line => (
                                                 <TableRow key={line.key}>
-                                                    <TableCell>{formatInstant(line.at)}</TableCell>
+                                                    <TableCell>{formatInstant(line.at, evidence.unknown, format.locale)}</TableCell>
                                                     <TableCell>{characters.nameOf(line.characterId)}</TableCell>
                                                     <TableCell>{categoryLabels[line.category]}</TableCell>
                                                     <TableCell>{line.description ?? ''}</TableCell>
@@ -162,7 +174,7 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                                                             </Box>
                                                         )}
                                                     </TableCell>
-                                                    <TableCell>{formatSignedCopper(line.signedCopper, true)}</TableCell>
+                                                    <TableCell>{signed(line.signedCopper, true)}</TableCell>
                                                     <TableCell>
                                                         {line.origin === LedgerOrigin.manualEntry && <VoidButton line={line} />}
                                                         {line.status !== LedgerLineStatus.pending && <TransferButton workspaceId={workspaceId} line={line} />}
@@ -174,7 +186,7 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                                 </TableContainer>
                             )}
                             {statement.totalLines > statement.lines.length && (
-                                <Typography variant='caption' color='text.secondary'>Showing the newest {statement.lines.length} of {statement.totalLines}. Totals cover all counted non-sample entries.</Typography>
+                                <Typography variant='caption' color='text.secondary'>{format.fill(text.showingNewest, { shown: statement.lines.length, total: statement.totalLines })}</Typography>
                             )}
                         </Paper>
                     </>
@@ -185,7 +197,7 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
             <GoldHistoryPanel workspaceId={workspaceId} characters={characters} />
             <ReconciliationPanel workspaceId={workspaceId} characters={characters} />
             <Paper variant='outlined' component='section' aria-labelledby='ledger-record-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                <Typography id='ledger-record-title' variant='h2' component='h2'>Record a cash flow</Typography>
+                <Typography id='ledger-record-title' variant='h2' component='h2'>{text.recordTitle}</Typography>
                 <RecordEntryForm workspaceId={workspaceId} characters={characters} />
             </Paper>
         </>
@@ -193,13 +205,14 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
 };
 
 export const LedgerPage = () => {
+    const { page: text } = useTranslation(ledgerText);
     const { selected, isLoading } = useSelectedWorkspace();
     return (
         <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Typography variant='h1' component='h1'>Ledger</Typography>
+            <Typography variant='h1' component='h1'>{text.title}</Typography>
             {selected
                 ? <Ledger key={selected.id.toString()} workspaceId={selected.id.toString()} />
-                : <Typography color='text.secondary'>{isLoading ? 'Loading…' : 'No workspace yet.'}</Typography>}
+                : <Typography color='text.secondary'>{isLoading ? text.loading : text.noWorkspace}</Typography>}
         </Box>
     );
 };
