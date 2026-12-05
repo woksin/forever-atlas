@@ -1,4 +1,6 @@
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Inventory.MailRouting;
+using ForeverAtlas.Inventory.MailRouting.Defining;
 using ForeverAtlas.Inventory.Reservations;
 using ForeverAtlas.Inventory.Reservations.Reserve;
 using ForeverAtlas.Professions.Cooldowns.Record;
@@ -11,7 +13,7 @@ namespace ForeverAtlas.Workshop.Demo.Load;
 /// <summary>
 /// Synthetic characters for the Inventory, Professions and Workshop screens. Every name, quantity and skill is
 /// invented. The set is chosen to show each state once: complete, partial, stale and never observed sections,
-/// a manual profession entry, a reserve, a waiting cooldown and a cross-faction holding.
+/// a manual profession entry, a reserve, a waiting cooldown, a cross-faction holding and a mail routing rule.
 /// </summary>
 public static class WorkshopDemoFixture
 {
@@ -36,6 +38,13 @@ public static class WorkshopDemoFixture
         yield return new(
             ItemReserveId.For(workspaceId, MageweaveCloth),
             new ItemReserveSet(workspaceId, MageweaveCloth, 10, "Kept for a later tailoring goal"));
+
+        // One mail routing rule, so Inventory → Mail routing has lines: cloth goes to the tailor, and the reserve
+        // above is what the other holder of mageweave keeps. The demo records no binding, so no line is ready to mail.
+        yield return new(
+            MailRoutingRuleId.New(),
+            new MailRoutingRuleDefined(workspaceId, "Cloth to the tailor", MailRoutingMatch.ItemList,
+                [.. new[] { SilkCloth, MageweaveCloth }.Order()], null, Character(workspaceId, Weaver), 0, 0));
     }
 
     static CharacterId Character(WorkspaceId workspaceId, string key) => CharacterId.For(workspaceId, Alias, key);

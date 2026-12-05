@@ -1,4 +1,8 @@
+using Cratis.Arc.Validation;
+using Cratis.Monads;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Inventory.Holdings;
+using ForeverAtlas.Inventory.MailRouting.Listing;
 using ForeverAtlas.Workshop.Production;
 using ForeverAtlas.Workspaces;
 
@@ -21,39 +25,33 @@ public record DefineMailRoutingRule(
     PlanId? PlanId,
     CharacterId DestinationId,
     int KeepOnSource,
-    int Priority)
+    int Priority) : IMailRoutingRuleInput
 {
+    // The count is read without a guard: two rules added at the same moment may pass the cap by one, which is harmless.
+    public async Task<Result<MailRoutingRuleRoom, ValidationResult>> Provide(IReadModels rm)
+    {
+        var count = (await rm.Current<MailRoutingRule>(rule => rule.WorkspaceId == WorkspaceId)).Count;
+        return count >= MailRoutingLimits.MaxRulesPerWorkspace
+            ? ValidationResult.Error(
+                $"A workspace holds at most {MailRoutingLimits.MaxRulesPerWorkspace} routing rules. Remove or edit one first.", [nameof(WorkspaceId)])
+            : new MailRoutingRuleRoom(MailRoutingLimits.MaxRulesPerWorkspace - count);
+    }
+
     // The event is addressed explicitly: the command names a workspace, not the new rule.
-    public (MailRoutingRuleId, IEnumerable<EventForEventSourceId>) Handle([GeneratedValue] MailRoutingRuleId id) =>
-        (id, [new(id, new MailRoutingRuleDefined(WorkspaceId, Name?.Trim() ?? string.Empty, Match,
-            Match == MailRoutingMatch.SavedPlanInputs ? [] : [.. (ItemIds ?? []).Distinct().Order()],
-            Match == MailRoutingMatch.SavedPlanInputs ? PlanId : null,
+    public (MailRoutingRuleId, IEnumerable<EventForEventSourceId>) Handle(MailRoutingRuleRoom room, [GeneratedValue] MailRoutingRuleId id) =>
+        (id, [new(id, new MailRoutingRuleDefined(WorkspaceId, this.NameOf(), Match, this.ItemIdsOf(), this.PlanIdOf(),
             DestinationId, KeepOnSource, Priority))]);
 }
+
+/// <summary>How many more rules the workspace may hold. Only provided when there is room for one.</summary>
+public record MailRoutingRuleRoom(int Remaining);
 
 public class DefineMailRoutingRuleValidator : CommandValidator<DefineMailRoutingRule>
 {
     public DefineMailRoutingRuleValidator()
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
-        RuleFor(command => command.Name).MaximumLength(MailRoutingLimits.MaxNameLength);
-        RuleFor(command => command.Match).IsInEnum();
-        RuleFor(command => command.ItemIds)
-            .Must(ids => ids is { Length: 1 } && ids[0] > 0)
-            .When(command => command.Match == MailRoutingMatch.Item)
-            .WithMessage("Enter one item ID.");
-        RuleFor(command => command.ItemIds)
-            .Must(ids => ids is { Length: >= 1 and <= MailRoutingLimits.MaxItemsPerRule } && ids.All(id => id > 0))
-            .When(command => command.Match == MailRoutingMatch.ItemList)
-            .WithMessage($"Enter 1 to {MailRoutingLimits.MaxItemsPerRule} item IDs.");
-        RuleFor(command => command.PlanId)
-            .Must(planId => planId is not null && planId.Value != Guid.Empty)
-            .When(command => command.Match == MailRoutingMatch.SavedPlanInputs)
-            .WithMessage("Choose the saved production plan whose reagents the rule routes.");
-        RuleFor(command => command.DestinationId).NotNull().NotEqual(CharacterId.NotSet)
-            .WithMessage("Choose the character the items are mailed to.");
-        RuleFor(command => command.KeepOnSource).InclusiveBetween(0, MailRoutingLimits.MaxKeepOnSource);
-        RuleFor(command => command.Priority).InclusiveBetween(0, MailRoutingLimits.MaxPriority);
+        this.RequireRuleInput();
     }
 }
 

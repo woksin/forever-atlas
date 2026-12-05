@@ -82,11 +82,8 @@ public class MailExportController(IReadModels models, TimeProvider clock) : Cont
 
     async Task<MailPlanSource?> ReadSource(WorkspaceId workspace, CharacterId character, DateTimeOffset now)
     {
-        var rules = await models.Current<MailRoutingRule>(rule => rule.WorkspaceId == workspace);
-        var characters = await models.Current<CharacterDetail>(entry => entry.WorkspaceId == workspace);
-        var plans = await models.Current<SavedPlan>(plan => plan.WorkspaceId == workspace);
-        var gearSets = await models.Current<CharacterGearSets>(set => set.WorkspaceId == workspace);
-        return MailPlanRules.Compose([.. rules], [.. characters.Where(entry => !entry.IsDemo)], [.. plans], [.. gearSets], now, character)
+        var inputs = await MailPlanInputs.Load(workspace, models);
+        return MailPlanRules.Compose(inputs with { Characters = [.. inputs.Characters.Where(entry => !entry.IsDemo)] }, now, character)
             .Sources.SingleOrDefault();
     }
 

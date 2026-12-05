@@ -40,7 +40,7 @@ internal static class SellStock
     {
         var inGearSets = GearSetItems(snapshot, gearSets ?? []);
         var keep = keepItemIds.ToHashSet();
-        var planned = savedPlans.Where(plan => plan.CompletedSteps.Distinct().Count() < plan.Snapshot.StepCount)
+        var planned = savedPlans.Where(PlanNeeds.IsUnfinished)
             .OrderBy(plan => plan.Name, StringComparer.Ordinal)
             .SelectMany(plan => plan.Snapshot.Reagents.Select(reagent => (reagent.ItemId, plan.Name)))
             .GroupBy(reagent => reagent.ItemId).ToDictionary(group => group.Key, group => group.First().Name);

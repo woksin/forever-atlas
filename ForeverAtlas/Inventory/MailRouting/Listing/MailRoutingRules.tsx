@@ -1,10 +1,12 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { Fragment, useState } from 'react';
 import { Alert, Box, Button, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { MailRoutingRulesInWorkspace } from './Listing';
 import { RemoveMailRoutingRule } from '../Removing/Removing';
+import { EditMailRoutingRuleForm } from '../Updating/EditMailRoutingRuleForm';
 import { MailRoutingMatch } from '../MailRoutingMatch';
 import { SavedPlansInWorkspace } from '../../../Workshop/Production/Listing/Listing';
 import { type ItemNames, itemName } from '../../ItemCatalog/Listing/ItemLabel';
@@ -30,6 +32,7 @@ export const MailRoutingRules = ({ workspaceId, characters, names, problems }: M
     const [plans] = SavedPlansInWorkspace.use({ workspaceId });
     const [remove] = RemoveMailRoutingRule.use();
     const runner = useCommandRunner();
+    const [editingId, setEditingId] = useState<string>();
 
     const ordered = [...rules.data].sort((a, b) =>
         b.priority - a.priority || new Date(a.definedAt).getTime() - new Date(b.definedAt).getTime() || a.id.toString().localeCompare(b.id.toString()));
@@ -67,8 +70,10 @@ export const MailRoutingRules = ({ workspaceId, characters, names, problems }: M
                             <TableBody>
                                 {ordered.map(rule => {
                                     const problem = problems.get(rule.id.toString());
+                                    const id = rule.id.toString();
                                     return (
-                                        <TableRow key={rule.id.toString()}>
+                                        <Fragment key={id}>
+                                        <TableRow>
                                             <TableCell>{rule.priority}</TableCell>
                                             <TableCell>
                                                 {rule.name && <Typography variant='body2' sx={{ fontWeight: 600 }}>{rule.name}</Typography>}
@@ -77,11 +82,26 @@ export const MailRoutingRules = ({ workspaceId, characters, names, problems }: M
                                             </TableCell>
                                             <TableCell>{characters.nameOf(rule.destinationId)}</TableCell>
                                             <TableCell align='right'>{rule.keepOnSource.toLocaleString('en-US')}</TableCell>
-                                            <TableCell align='right'>
+                                            <TableCell align='right' sx={{ whiteSpace: 'nowrap' }}>
+                                                <Button size='small' color='inherit' disabled={runner.busy || editingId === id} onClick={() => setEditingId(id)}
+                                                    aria-label={`Edit rule ${rule.name || matches(rule)}`}>Edit</Button>
                                                 <Button size='small' color='inherit' disabled={runner.busy} onClick={() => removeRule(rule)}
                                                     aria-label={`Remove rule ${rule.name || matches(rule)}`}>Remove</Button>
                                             </TableCell>
                                         </TableRow>
+                                        {editingId === id && (
+                                            <TableRow>
+                                                <TableCell colSpan={5}>
+                                                    <EditMailRoutingRuleForm workspaceId={workspaceId} ruleId={rule.id} characters={characters}
+                                                        onClose={() => setEditingId(undefined)}
+                                                        rule={{
+                                                            name: rule.name, match: rule.match, itemIds: rule.itemIds, planId: rule.planId?.toString(),
+                                                            destinationId: rule.destinationId.toString(), keepOnSource: rule.keepOnSource, priority: rule.priority,
+                                                        }} />
+                                                </TableCell>
+                                            </TableRow>
+                                        )}
+                                        </Fragment>
                                     );
                                 })}
                             </TableBody>
@@ -91,7 +111,7 @@ export const MailRoutingRules = ({ workspaceId, characters, names, problems }: M
             {ordered.length > 0 && (
                 <Box>
                     <Typography variant='caption' color='text.secondary'>
-                        Each item has one destination: that of the highest-priority rule matching it, the oldest rule on a tie. To change a rule, remove it and add it again.
+                        Each item has one destination: that of the highest-priority rule matching it, the oldest rule on a tie. Editing a rule keeps its age. A workspace holds up to 500 rules.
                     </Typography>
                 </Box>
             )}
