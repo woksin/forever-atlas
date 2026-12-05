@@ -2,7 +2,8 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useMemo, useState } from 'react';
-import { Alert, Box, Button, Chip, Paper, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { Link as RouterLink } from 'react-router-dom';
+import { Alert, Box, Button, Chip, Link, Paper, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { CharactersInWorkspace } from '../Characters/Roster/Directory/Directory';
 import { TimersInWorkspace } from './Timers/Listing/Listing';
@@ -94,6 +95,7 @@ const Agenda = ({ workspaceId }: { workspaceId: string }) => {
                 an Agenda cooldown with the same character and shared group. "Ready (inferred)" means the ready time passed after your last
                 entry; "Stale" means more than seven days have passed since the later of the ready time and the recorded time.
             </Alert>
+            <Link component={RouterLink} to='/agenda/week' sx={{ alignSelf: 'flex-start' }}>See the next seven days</Link>
             <Paper variant='outlined' component='section' aria-labelledby='agenda-list-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'center' }}>
                     <Typography id='agenda-list-title' variant='h2' component='h2' sx={{ flexGrow: 1 }}>Cooldowns, lockouts and reminders</Typography>
