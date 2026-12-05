@@ -46,6 +46,58 @@ internal sealed class CandidateStore(MarketAnalyticsStore analytics, TimeProvide
         return published;
     }
 
+    internal async Task<OpportunityCandidate[]> ReadForAi(WorkspaceId workspace, MarketKey market, int offset, int limit,
+        CancellationToken cancellationToken)
+    {
+        if (offset is < 0 or > 1_980) throw new ArgumentOutOfRangeException(nameof(offset));
+        if (limit is < 1 or > 21) throw new ArgumentOutOfRangeException(nameof(limit));
+        await using var connection = await analytics.OpenExisting(cancellationToken, [OpportunityTables.Candidate]);
+        if (connection is null) return [];
+        var now = clock.GetUtcNow();
+        connection.CreateFunction<string, bool>("candidate_may_be_shown", payload =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return CanReadForAi(JsonSerializer.Deserialize<OpportunityCandidate>(payload, _json), workspace, market, now);
+        });
+
+        using var query = connection.CreateCommand();
+        query.CommandText = $"""
+            SELECT payload_json FROM {OpportunityTables.Candidate}
+            WHERE workspace_id = $workspace AND market_key = $market AND expires_at > $now
+                AND candidate_may_be_shown(payload_json)
+            ORDER BY generated_at DESC, item_id, strategy
+            LIMIT $limit OFFSET $offset
+            """;
+        BindScope(query, workspace, market);
+        query.Parameters.AddWithValue("$now", now.ToUnixTimeMilliseconds());
+        query.Parameters.AddWithValue("$limit", limit);
+        query.Parameters.AddWithValue("$offset", offset);
+        using var rows = await query.ExecuteReaderAsync(cancellationToken);
+        var result = new List<OpportunityCandidate>(limit);
+        while (await rows.ReadAsync(cancellationToken))
+            result.Add(JsonSerializer.Deserialize<OpportunityCandidate>(rows.GetString(0), _json)!);
+        return result.ToArray();
+    }
+
+    static bool CanReadForAi(OpportunityCandidate? row, WorkspaceId workspace, MarketKey market, DateTimeOffset now) =>
+        row is { IsFixture: false, Evidence: { } evidence } && row.WorkspaceId == workspace && row.MarketKey == market &&
+        row.EvaluatedAt <= now && evidence.RetrievedAt <= now && evidence.ValidUntil > now && CanShowToAi(evidence);
+
+    internal static bool CanShowToAi(CandidateEvidence evidence) => evidence.Sources is { Length: > 0 } &&
+        evidence.Sources.Contains(evidence.Source, StringComparer.Ordinal) &&
+        evidence.SnapshotIds?.Contains(evidence.SnapshotId, StringComparer.Ordinal) == true &&
+        evidence.Sources.All(source => SourceRights.CanShowToAi(new(source), SourceCapabilities.DerivedPersistence) &&
+            SourceRights.CanShowToAi(new(source), SourceCapabilities.ObservedAt)) &&
+        (evidence.Coverage switch
+        {
+            nameof(BookCoverage.SummaryOnly) => SourceRights.CanShowToAi(new(evidence.Source), SourceCapabilities.ItemSummary),
+            // Candidate lineage does not identify the execution mode, so require both depth grants.
+            nameof(BookCoverage.Complete) or nameof(BookCoverage.Partial) =>
+                SourceRights.CanShowToAi(new(evidence.Source), SourceCapabilities.AggregateDepth) &&
+                SourceRights.CanShowToAi(new(evidence.Source), SourceCapabilities.ExecutableLots),
+            _ => false
+        });
+
     static bool CanPersist(OpportunityCandidate row) => !row.IsFixture && row.Evidence.Sources.Length > 0 &&
         row.Evidence.SnapshotIds.Contains(row.Evidence.SnapshotId, StringComparer.Ordinal) &&
         row.Evidence.Sources.Contains(row.Evidence.Source, StringComparer.Ordinal) &&

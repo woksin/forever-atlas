@@ -2,7 +2,7 @@ namespace ForeverAtlas.Advisor.Tools.Catalog;
 
 internal static class ToolCatalog
 {
-    public const string Version = "1.14.0";
+    public const string Version = "1.15.0";
     public const string Characters = "list_characters";
     public const string Character = "get_character";
     public const string Inventory = "get_inventory_summary";
@@ -18,6 +18,12 @@ internal static class ToolCatalog
     public const string QuietHours = "get_notification_quiet_hours";
     public const string Search = "search_workspace";
     public const string Deals = "find_deals";
+    public const string DiscoverMarkets = "discover_markets";
+    public const string MarketOverview = "get_market_overview";
+    public const string ItemHistory = "get_item_history";
+    public const string MarketDepth = "get_market_depth";
+    public const string SourceHealth = "get_source_health";
+    public const string FindOpportunities = "find_opportunities";
     public const string GoalTree = "get_account_goal_tree";
     public const string SellThrough = "get_sell_through_outcomes";
     public const string Storage = "get_storage_advice";
@@ -62,7 +68,10 @@ internal static class ToolCatalog
         .. Planned("Progression", "get_gear_upgrades", "get_quest_and_unlock_plan"),
         .. Planned("Professions", "get_profession_plan", "get_profitable_recipes"),
         .. Planned("Agenda", "get_ready_cooldowns", "get_agenda"),
-        .. Planned("Market", "discover_markets", "get_market_overview", "get_item_history", "get_market_depth", "get_source_health"),
+        new(DiscoverMarkets, "Market", "available"), new(MarketOverview, "Market", "available"),
+        new(ItemHistory, "Market", "available"), new(MarketDepth, "Market", "available"),
+        new(SourceHealth, "Market", "available"), new(FindOpportunities, "Market", "available"),
+        .. Planned("Market", "get_opportunity_plan"),
         .. Planned("Workshop", "compare_item_dispositions"),
         new(PlaceNotes, "Farming", "available"),
         .. Planned("Farming", "rank_farming_activities"),

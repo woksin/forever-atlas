@@ -755,8 +755,10 @@ Versioned read-only tools with typed inputs, bounded results, workspace authoriz
 | `get_quest_and_unlock_plan` | character, goal; prerequisites, evidence and unknowns |
 | `get_profession_plan` | skill goal, constraints, recovery choice; expected path and scenarios |
 | `get_ready_cooldowns`, `get_agenda` | scope, horizon; readiness/unknown and timezone |
-| `discover_markets`, `get_market_overview` | allowed market filters; metadata and source age |
-| `get_item_history`, `get_market_depth` | market/item/date/quantity; bounded observations, method |
+| `discover_markets`, `get_market_overview` | workspace evidence and market; permitted metadata and source age |
+| `get_item_history`, `get_market_depth` | market/item/date/quantity; bounded observations and method; no inferred depth from summary quantities |
+| `find_opportunities` | market; unexpired research candidates with AI-permitted lineage |
+| `get_opportunity_plan` | planned; requires opportunity plans |
 | `compare_item_dispositions` | item, qty, character/market; AH/vendor/DE/keep and confidence |
 | `get_profitable_recipes` | scope, filters, budget/horizon; batch sizes, known recipes |
 | `rank_farming_activities` | character, duration, style, risk; estimates vs realized |
@@ -765,7 +767,7 @@ Versioned read-only tools with typed inputs, bounded results, workspace authoriz
 | `simulate_investment` | budget and choices; scenario outcomes and downside |
 | `plan_play_session` | goals, time, budget, restrictions; actionable ranked plan |
 | `get_recommendation_evidence` | recommendation ID; source references, assumptions, alternatives |
-| `get_source_health` | scope; current capabilities, freshness and missing data |
+| `get_source_health` | workspace and market; AI-permitted capabilities and observed freshness, not live provider health |
 
 MCP returns structured data, not raw unbounded database dumps. For expensive backtest jobs, use actual job status and cancellable bounds; do not block UI or overwhelm server. Authorize every call server-side independent of AI. Include tool tests for cross-workspace leakage, injection, stale data, invalid IDs and oversized query. Document setup and revocation. Optional write tools only with narrowly scoped consent and idempotent approved command; keep default read-only.
 
