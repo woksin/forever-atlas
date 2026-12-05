@@ -20,6 +20,15 @@ This is the design for the local account bridge. See [branch status](../STATUS.m
 
 The import records a present section as one event even when its completeness is explicitly unknown. An absent section emits no event. Inventory emits one event per container, not extra events for each item. Bags and bank `ObservedItem` now have optional `VendorSellCopper`; older event payloads replay with unknown prices. `EquipmentObserved` already carries per-slot durability and its observation time. `CharacterDetail` keeps the newest dated repair quote independently of equipment; imports lacking a quote leave the last quote in place. Staleness is a read-time calculation; it is not a fact to append.
 
+## Unverified client observations (B-428, B-429)
+
+| Event | Event source | Payload |
+| --- | --- | --- |
+| `EventCalendarObserved` (`event-calendar-observed`) | `WorkspaceId` | `Rows[]`: fixed `Kind` (`holiday` or `world`), client `Title`, `ObservedAt`, `ReportedEndAt` |
+| `ApiCapabilitiesObserved` (`api-capabilities-observed`) | `WorkspaceId` | `Rows[]`: allowlisted `Group`, fixed `State` (`answered`, `absent`, `empty`), `FirstSeenAt`, `LastSeenAt` |
+
+Optional import sections produce no observation event for an absent, empty or unchanged section. Calendar rows are positive sightings, not schedule entries or verified facts; a repeat of the same UTC day, kind, title and end is not a new fact. `WorkspaceContents` reduces to at most 256 sightings and unions first/last times by API group and state. No API payload, error text, or actor identity is recorded by the probe. Workspace snapshots preserve both sections; the read-only live query exposes them separately from verified content. See [ADR 0216](../decisions/0216-calendar-and-capability-probe.md).
+
 ## Read models
 
 | Read model | Storage and source | Key fields and access |

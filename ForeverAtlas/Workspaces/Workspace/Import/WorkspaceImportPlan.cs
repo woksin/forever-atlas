@@ -1,4 +1,5 @@
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Accounts.Import.ClientObservations;
 using ForeverAtlas.Accounts.Import.Importing;
 using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Farming;
@@ -39,6 +40,8 @@ public static class WorkspaceImportSections
     public const string Characters = "characters";
     public const string ItemCatalog = "itemCatalog";
     public const string WorldBuffTimers = "worldBuffTimers";
+    public const string EventCalendar = "eventCalendar";
+    public const string ApiCapabilities = "apiCapabilities";
 
     /// <summary>Loot log observations. A new-workspace import restores them with the account snapshots; only a merge names them, as not merged (ADR 0161).</summary>
     public const string LootLog = "lootLog";
@@ -273,6 +276,9 @@ public sealed partial record WorkspaceImportPlan(
         readonly HashSet<Guid> _linkedAway = [];
         int _items;
         int _timers;
+        WorkspaceClientObservations _observations = seed?.ClientObservations ?? WorkspaceClientObservations.Empty;
+        int _calendar;
+        int _capabilities;
 
         public WorkspaceId Workspace => workspace;
         public List<EventForEventSourceId> Events { get; } = [];
@@ -367,7 +373,14 @@ public sealed partial record WorkspaceImportPlan(
             Sections.Add(new(WorkspaceImportSections.Characters, _present.Count, 0));
             if (_items > 0) Sections.Add(new(WorkspaceImportSections.ItemCatalog, _items, 0));
             if (_timers > 0) Sections.Add(new(WorkspaceImportSections.WorldBuffTimers, _timers, 0));
+            AddClientObservationSections();
             return null;
+        }
+
+        void AddClientObservationSections()
+        {
+            if (_calendar > 0) Sections.Add(new(WorkspaceImportSections.EventCalendar, seed is null ? _observations.Calendar.Length : _calendar, 0));
+            if (_capabilities > 0) Sections.Add(new(WorkspaceImportSections.ApiCapabilities, seed is null ? _observations.Capabilities.Length : _capabilities, 0));
         }
 
         static bool Importable(ImportAccountExportValidator validator, ImportAccountExport command) =>
@@ -378,7 +391,9 @@ public sealed partial record WorkspaceImportPlan(
         {
             // The decision the importer would read from the workspace: what earlier snapshots in this file already indexed.
             // A merge also hands it the confirmed links, so observations of a linked alias are recorded on the kept character.
-            foreach (var @event in command.Handle(null, new(true, [.. _itemInfo.Values], [.. _lootWindows], seed?.IdentityRoutes)))
+            var decision = new ImportAccountExport.ImportWorkspaceDecision(true, [.. _itemInfo.Values], [.. _lootWindows],
+                seed?.IdentityRoutes, _observations, seed is not null);
+            foreach (var @event in command.Handle(null, decision))
             {
                 Events.Add(@event);
                 Index(@event.Event);
@@ -409,6 +424,14 @@ public sealed partial record WorkspaceImportPlan(
                     break;
                 case WorkspaceLootWindowsIndexed windows:
                     _lootWindows.UnionWith(windows.Ids);
+                    break;
+                case EventCalendarObserved calendar:
+                    _observations = _observations.Apply(calendar);
+                    _calendar += calendar.Rows.Length;
+                    break;
+                case ApiCapabilitiesObserved capabilities:
+                    _observations = _observations.Apply(capabilities);
+                    _capabilities += capabilities.Rows.Length;
                     break;
                 case ItemInfoObserved:
                     _items++;

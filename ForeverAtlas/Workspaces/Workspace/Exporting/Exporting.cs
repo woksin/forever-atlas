@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Accounts.Import.ClientObservations;
 using ForeverAtlas.Agenda.Pvp.NoteSetting;
 using ForeverAtlas.Agenda.WorldBuffs.Observing;
 using ForeverAtlas.Characters.Deaths.Observing;
@@ -210,6 +211,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         var timerPages = (await readModels.Current<WorldBuffTimerLog>(log => log.WorkspaceId == id).WaitAsync(cancellationToken))
             .Where(log => log.Events.Any()).OrderBy(log => log.AccountAlias.Value, StringComparer.Ordinal)
             .Select(log => ExportAccount(log.AccountAlias, []) with { WorldBuffTimers = new([.. log.Events]) });
+        var client = (await readModels.GetInstanceById<WorkspaceContents>(workspaceId).WaitAsync(cancellationToken))?.ClientObservations;
+        var clientPages = ClientObservationPage(alias, client);
         // Catalog observations belong to the workspace, not a particular character or account.
         var catalogPages = catalog.Select(row => row.Observation).OrderBy(item => item.ItemId)
             .Chunk(ItemInfoObservation.MaximumRows).Select(items => ExportAccount(alias, [], items));
@@ -294,7 +297,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         if (placeNotes is { Length: > PlaceNoteBook.MaximumNotes })
             overLimitFound.Add(new(WorkspaceImportSections.PlaceNotes, placeNotes.Length, PlaceNoteBook.MaximumNotes));
 
-        var export = new WorkspaceExport(2, workspace.IsDemo, [.. accounts, .. catalogPages, .. timerPages], dropTargets.Length == 0 ? null : dropTargets,
+        var export = new WorkspaceExport(2, workspace.IsDemo, [.. accounts, .. catalogPages, .. timerPages, .. clientPages], dropTargets.Length == 0 ? null : dropTargets,
             gearSets.Length == 0 ? null : gearSets, restockProfiles.Length == 0 ? null : restockProfiles,
             mailRoutingRules.Length == 0 ? null : mailRoutingRules,
             DealPreferences: dealPreferences is null ? null : new(dealPreferences.Thresholds, dealPreferences.ExcludedItemIds),
@@ -398,6 +401,16 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             ? [.. items.OrderBy(item => item.OwnerId.Value).ThenBy(item => item.ItemId)
                 .Select(item => new WantedItemExport(item.OwnerId.Value, item.ItemId, item.TargetCopper, item.Note))]
             : null;
+    }
+
+    AccountExport[] ClientObservationPage(AccountAlias alias, WorkspaceClientObservations? observations)
+    {
+        if (observations is null || observations.Calendar.Length + observations.Capabilities.Length == 0) return [];
+        return [ExportAccount(alias, []) with
+        {
+            EventCalendar = observations.Calendar.Length == 0 ? null : new(ExportedEventCalendar.CurrentVersion, observations.Calendar),
+            ApiCapabilities = observations.Capabilities.Length == 0 ? null : new(ExportedApiCapabilities.CurrentVersion, observations.Capabilities)
+        }];
     }
 
     AccountExport ExportAccount(AccountAlias alias, CharacterDetail[] characters, ItemInfoObservation[]? items = null,

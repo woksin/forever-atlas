@@ -50,10 +50,16 @@ local function captureTraits()
     local tree = ns.Integer(legacy.LEGACY_TREE_ADVENTURE_ID, 1)
     if not tree then return end
     local config = ns.Integer(ns.Read(ns.Api(C_Traits, "GetConfigIDByTreeID"), "number", tree), 1)
-    if not config then return end
+    if not config then
+        ns.NoteApiReply("foreverLegacyPoints", false)
+        ns.NoteApiReply("foreverWellRested", false)
+        return
+    end
     local points = readPoints(config, tree, now)
     local node = ns.Read(ns.Api(C_Traits, "GetNodeInfo"), "table", config, wellRestedNode)
     local rank = node and ns.Integer(node.ID, 1) == wellRestedNode and ns.Integer(node.currentRank, 0, 5)
+    ns.NoteApiReply("foreverLegacyPoints", points ~= nil)
+    ns.NoteApiReply("foreverWellRested", type(rank) == "number")
     if points or rank then
         save({ legacyPoints = points, wellRested = rank and { rank = rank, observedAt = now } or nil })
     end
@@ -93,6 +99,7 @@ local function captureChallenges()
     local rewardApi = ns.Api(C_Traits, "GetTraitCurrencyForAchievement")
     if not now or not rewardApi or not legacyConstants() or not ns.LiveCharacterKey() then return end
     local rows = readChallenges(rewardApi)
+    ns.NoteApiReply("foreverLegacyChallenges", rows ~= nil and #rows > 0)
     if rows and #rows > 0 then save({ challenges = { rows = rows, observedAt = now } }) end
 end
 
@@ -104,9 +111,13 @@ local function captureBooks()
     local now, completed = ns.Now(), bookCompletionApi()
     if not now or not completed or not legacyConstants() or not ns.LiveCharacterKey() then return end
     local rows = {}
+    local answered = false
     for _, id in ipairs(bookQuests) do
-        if ns.Read(completed, "boolean", id) == true then rows[#rows + 1] = { questId = id } end
+        local complete = ns.Read(completed, "boolean", id)
+        if complete ~= nil then answered = true end
+        if complete == true then rows[#rows + 1] = { questId = id } end
     end
+    ns.NoteApiReply("foreverLibraryBooks", answered)
     if #rows > 0 then save({ libraryBooks = { rows = rows, observedAt = now } }) end
 end
 

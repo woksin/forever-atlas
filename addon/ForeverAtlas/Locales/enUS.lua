@@ -121,6 +121,7 @@ ns.L = {
             foreverProgression = "Forever progression", hearth = "Bind location and hearthstone", flightMaps = "Flight maps", mounts = "Mounts", clientBuild = "Client probe", items = "Item catalog",
             pvpProgress = "PvP rank and honor (unverified)",
             lootLog = "Loot log", journal = "Observation journal", sessions = "Finished farm sessions",
+            eventCalendar = "Unverified calendar sightings", apiCapabilities = "Unverified client API probe",
             activeSession = "Active or paused farm session",
         },
     },
@@ -487,6 +488,7 @@ ns.collectionOrder = {
     { "foreverProgression", "Forever progression" },
     { "pvpProgress", "PvP rank and honor (unverified)" },
     { "lootLog", "Personal loot log" },
+    { "eventCalendar", "Calendar sightings at login (unverified)" }, { "apiCapabilities", "Client API probe (unverified)" },
     { "playedTime", "Played time and level snapshots" }, { "xpGains", "XP gains and pace" }, { "deaths", "Death log" },
     { "mounts", "Collected mount journal IDs" }, { "clientBuild", "Client build and realm" }, { "sessions", "Manual farm sessions" },
 }

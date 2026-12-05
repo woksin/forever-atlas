@@ -68,6 +68,9 @@ Classic talent snapshots flow from the [addon SavedVariables export](integration
 
 The [addon storage-budget audit](integrations/addon-storage-budget.md) documents observer bounds and cache limits. **Settings → Data** counts local records on entry and offers confirmed age pruning and per-section clearing without resetting import identities or affecting installed caches. The item writer enforces its existing cap on the next write to an oversized inherited catalog. Live dialog, import replay and login/reload measurements are pending.
 
+### Calendar sightings and API probe (B-428, B-429)
+
+Guarded login calendar sightings appear as unverified dated reports on **Content → Timeline**, with the client-reported end and no schedule or prediction. Empty is unknown. **Settings → Data coverage** and the support bundle show the probe’s first/last observations by API group and state; the probe stores no achievement content. Both optional sections round-trip in workspace export, restore and merge. English and Norwegian Bokmål; MCP unchanged. Not built, tested or run; Arc proxy generation, import replay and live Forever behavior remain unverified. See [ADR 0216](decisions/0216-calendar-and-capability-probe.md).
 ### Durability, repair quote and bag vendor floor (B-408, B-409)
 
 [ADR 0211](decisions/0211-durability-repair-and-vendor-captures.md) records the guarded capture and comparison rules. The character equipment audit, group run prep and the login checklist's low-durability entry show the age and bracket of the last observed repair quote, or unknown. Inventory item detail and Market Deals compare owned bag and bank stacks' client-reported vendor floors with qualifying auction estimates and count stacks with unknown vendor price. The addon only reads. These are unverified client data; B-007, builds, specs and CI are pending for this slice.

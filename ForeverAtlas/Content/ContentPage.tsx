@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Box, Button, Tab, Tabs, Typography } from '@mui/material';
+import { ClientCalendar } from './Timeline/ClientCalendar/ClientCalendar';
 import { ContentTimeline } from './Timeline/Listing/ContentTimeline';
 import { Timeline, AllAnnouncements } from './Timeline/Listing/Listing';
 import { IngestAnnouncementForm } from './Timeline/Ingesting/IngestAnnouncementForm';
@@ -49,6 +50,7 @@ export const ContentPage = () => {
                 <LoadContentFixtureButton />
                 <ContentTimeline onOpenFact={setOpenFact} />
                 <ContentFactPanel fact={fact} />
+                <ClientCalendar />
                 <IngestAnnouncementForm />
                 <ProposeFactForm announcements={announcements.data.map(a => ({ id: a.id.toString(), label: a.headlineKey }))} />
                 </>

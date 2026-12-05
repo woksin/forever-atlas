@@ -234,6 +234,8 @@ ns.L.tooltipText = {
     cache = "Lagret · %s · %s · %s",
 }
 
+ns.L.storage.sections.eventCalendar = "Ubekreftede kalenderobservasjoner"
+ns.L.storage.sections.apiCapabilities = "Ubekreftet sjekk av klient-API-er"
 ns.L.storage.sections.repairQuote = "Reparasjonspris (ubekreftede klientdata)"
 
 -- Titles of the observation categories and tooltip modules shown in Settings.
@@ -245,6 +247,7 @@ local collectionTitles = {
     reputation = "Omdømme", lockouts = "Instans-lockouts", instanceEntries = "Instansinnganger",
     worldBuffs = "Verdensforsterkninger på karakteren ved inn- og utlogging", auctions = "Egne auksjonsoppføringer",
     items = "Gjenstandsdetaljer for observerte gjenstands-ID-er", foreverProgression = "Forever-progresjon",
+    eventCalendar = "Kalenderobservasjoner ved innlogging (ubekreftet)", apiCapabilities = "Sjekk av klient-API-er (ubekreftet)",
     pvpProgress = "PvP-rang og ære (ubekreftet)",
     lootLog = "Personlig byttelogg", playedTime = "Spilletid og nivåøyeblikksbilder", xpGains = "Erfaringsgevinst og tempo", deaths = "Dødslogg", hearth = "Bindested og hjemstein", flightMaps = "Flyrutekart",
     mounts = "Innsamlede ID-er fra riddyrjournalen", clientBuild = "Klientbygg og realm", sessions = "Manuelle farmøkter",

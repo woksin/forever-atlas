@@ -62,6 +62,7 @@ export const workspacesText = defineTranslations('en', {
             choices: {
                 skip: 'Skip',
                 import: 'Import (newest observation stands)',
+                combineProbe: 'Combine first and last observations',
                 addNew: 'Add new entries',
                 keepCurrent: 'Add new, keep mine where they differ',
                 takeIncoming: 'Add new, take the file\'s where they differ',
@@ -86,6 +87,8 @@ export const workspacesText = defineTranslations('en', {
             characters: 'Characters, with bags, bank, equipment, professions, gold, currency balances, mounts, played time, world buffs and outgoing mail as exported',
             itemCatalog: 'Item catalog observations',
             worldBuffTimers: 'World buff timer events',
+            eventCalendar: 'Calendar sightings',
+            apiCapabilities: 'Client API probe',
             lootLog: 'Loot log observations',
             dropTargets: 'Drop targets, with hand-counted attempts',
             gearSets: 'Gear sets',
@@ -214,6 +217,7 @@ export const workspacesText = defineTranslations('en', {
                 choices: {
                     skip: 'Hopp over',
                     import: 'Importer (nyeste observasjon gjelder)',
+                    combineProbe: 'Slå sammen første og siste observasjon',
                     addNew: 'Legg til nye oppføringer',
                     keepCurrent: 'Legg til nye, behold mine der de avviker',
                     takeIncoming: 'Legg til nye, bruk filens der de avviker',
@@ -238,6 +242,8 @@ export const workspacesText = defineTranslations('en', {
                 characters: 'Karakterer, med vesker, bank, utstyr, yrker, gull, valutasaldoer, mounts, spilletid, verdensbuffer og utgående post slik de ble eksportert',
                 itemCatalog: 'Observasjoner i gjenstandskatalogen',
                 worldBuffTimers: 'Tidtakerhendelser for verdensbuffer',
+                eventCalendar: 'Kalenderobservasjoner',
+                apiCapabilities: 'Sjekk av klient-API-er',
                 lootLog: 'Observasjoner i loot-loggen',
                 dropTargets: 'Dropmål, med håndtalte forsøk',
                 gearSets: 'Utstyrssett',

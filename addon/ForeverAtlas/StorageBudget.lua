@@ -62,7 +62,8 @@ local countsBySection = {
     instanceEntries = fields("entries"), playedTime = fields("snapshots"), xpGains = fields("spans"), deaths = fields("records"), quests = fields("active", "activeNames", "completed"),
     reputation = fields("factions", "standings"), foreverProgression = progressionCount, mounts = fields("ownedMountJournalIds"),
 }
-local rootOrder = { "items", "lootLog", "journal", "sessions" }
+local rootOrder = { "items", "lootLog", "journal", "sessions", "eventCalendar", "apiCapabilities" }
+local clientFields = { eventCalendar = "observedAt", apiCapabilities = "lastSeenAt" }
 
 function ns.StorageCounts()
     local db, counts, present = ns.db, {}, {}
@@ -72,6 +73,7 @@ function ns.StorageCounts()
     counts.lootLog = ns.Integer(list(db.lootLog).rows, 0) or mapCount(list(db.lootLog).windows)
     counts.journal, counts.sessions = #list(db.journal), #list(db.sessions)
     counts.activeSession = tableValue(db.activeSession) and 1 or 0
+    for name in pairs(clientFields) do counts[name] = #list(list(db[name]).rows) end
     for _, name in ipairs(rootOrder) do present[name] = counts[name] > 0 end
     present.items = db.items ~= nil
     for _, character in pairs(db.characters) do
@@ -209,7 +211,22 @@ end
 
 ns.On("PLAYER_LOGIN", ns.PruneOutgoingMail)
 
+local function removeClientRows(name, cutoff, field)
+    local section = tableValue(ns.db[name])
+    if not section then return false end
+    if not cutoff then
+        ns.db[name] = nil
+        return true
+    end
+    if section.version ~= 1 then return false end
+    local kept = retain(list(section.rows), cutoff, field)
+    if not kept then return false end
+    ns.db[name] = #kept > 0 and { version = 1, rows = kept } or nil
+    return true
+end
+
 local function removeRoot(name, cutoff)
+    if clientFields[name] then return removeClientRows(name, cutoff, clientFields[name]) end
     if name == "items" then return ns.RemoveItemObservations(cutoff) end
     if name == "lootLog" then return ns.RemoveLootObservations(cutoff) end
     local rows = list(ns.db[name])

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Accounts.Import.ClientObservations;
 using ForeverAtlas.Accounts.Import.Importing;
 using ForeverAtlas.Characters.Identity.Dismissing;
 using ForeverAtlas.Characters.Roster.Currencies.History;
@@ -160,6 +161,8 @@ public static class WorkspaceImportLimits
         return
         [
             Under(snapshot, "items", ItemInfoObservation.MaximumRows),
+            ([.. snapshot, "eventCalendar", "rows"], ExportedEventCalendar.MaximumRows),
+            ([.. snapshot, "apiCapabilities", "rows"], ExportedApiCapabilities.MaximumRows),
             ([.. snapshot, "worldBuffTimers", "events"], ExportedWorldBuffTimers.MaximumEvents),
             ([.. snapshot, "lootLog", "windows"], LootLogExport.MaximumRows),
             ([.. snapshot, "lootLog", "windows", Any, "sources"], LootWindowObservation.MaximumRows),
