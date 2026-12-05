@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added a Raid prep tab for cached character assignments, with live remaining item counts where supported and read-only manual check states. An optional login reminder for upcoming linked raids is off by default. Live Forever behavior is unverified.
+
 - Added the Shopping tab for cached Workshop lists, with remaining quantities adjusted for net gains in the current character's bags and a manual-shopping highlight when the auction house is open. No auction queries or purchases are made.
 - Added the Agenda tab for a separate, character-matched cached export of upcoming dates, with client-local times, generation time and recorded provenance. Added an optional login count for the next 24 hours (off by default).
 - Expanded the optional `talents` section to include observed Classic talent tabs, ranks, points spent per tab and unspent points where the client exposes them. No loadout or build is inferred; live Forever behavior is unverified.

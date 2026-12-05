@@ -14,9 +14,9 @@ if (command is ["--config", var path, ..])
 
 // Keep argument validation independent of file access.
 if (command is not (["status"] or ["discover"] or ["import", "--dry-run"] or ["import", "--dry-run", _] or ["sync"] or ["addons"] or ["addons", "--send"] or ["doctor"] or
-    ["export-diagnostics"] or ["write-recommendations", "--from", _] or ["write-agenda", "--from", _] or ["write-shopping", "--from", _]))
+    ["export-diagnostics"] or ["write-recommendations", "--from", _] or ["write-agenda", "--from", _] or ["write-shopping", "--from", _] or ["write-raidprep", "--from", _]))
 {
-    Console.Error.WriteLine("Usage: Connector [--config <file>] status | discover | addons [--send] | import --dry-run [source-number] | sync | doctor | export-diagnostics | write-recommendations --from <relative-json> | write-agenda --from <relative-json> | write-shopping --from <relative-json>");
+    Console.Error.WriteLine("Usage: Connector [--config <file>] status | discover | addons [--send] | import --dry-run [source-number] | sync | doctor | export-diagnostics | write-recommendations --from <relative-json> | write-agenda --from <relative-json> | write-shopping --from <relative-json> | write-raidprep --from <relative-json>");
     return 2;
 }
 
@@ -65,6 +65,10 @@ try
         case ["write-shopping", "--from", var shoppingInput]:
             await Shopping.Write(settings, shoppingInput, cancellationToken);
             Console.WriteLine("Shopping list written. Reload the game manually when convenient.");
+            break;
+        case ["write-raidprep", "--from", var raidPrepInput]:
+            await RaidPrep.Write(settings, raidPrepInput, cancellationToken);
+            Console.WriteLine("Raid prep written. Reload the game manually when convenient.");
             break;
         case ["doctor"]:
         case ["status"]:

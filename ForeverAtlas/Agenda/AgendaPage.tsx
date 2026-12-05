@@ -13,6 +13,7 @@ import { TimersInWorkspace } from './Timers/Listing/Listing';
 import { RemindersInWorkspace } from './Reminders/Listing/Listing';
 import { MailExpiriesInWorkspace } from './Mailbox/Expiring/Expiring';
 import { AgendaDownload } from './Export/Upcoming/AgendaDownload';
+import { RaidPrepDownload } from '../Progression/RaidPrep/Export/RaidPrepDownload';
 import { RemoveCharacterTimer } from './Timers/Removing/Removing';
 import { SnoozeReminder } from './Reminders/Snoozing/Snoozing';
 import { CompleteReminder } from './Reminders/Completing/Completing';
@@ -158,6 +159,7 @@ const Agenda = ({ workspaceId }: { workspaceId: string }) => {
                 <CreateReminderForm workspaceId={workspaceId} characters={characters} />
             </Paper>
             <AgendaDownload workspaceId={workspaceId} />
+            <RaidPrepDownload workspaceId={workspaceId} />
             <Link component={RouterLink} to='/settings#browser-notifications' sx={{ alignSelf: 'flex-start' }}>Browser notification settings</Link>
             <InstanceTracker workspaceId={workspaceId} characters={characters} now={now} />
             <RegionalResets regions={regions} now={now} />

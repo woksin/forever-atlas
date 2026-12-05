@@ -4,10 +4,12 @@ local width, height = 616, 490
 local window, scroll, inner, header
 local buttons, rows = {}, {}
 local selected, used, top = "today", 0, 0
-local tabs = { "today", "agenda", "shopping", "characters", "inventory", "professions", "timers", "session", "guide", "settings" }
+local tabs = { "today", "agenda", "shopping", "raidPrep", "characters", "inventory", "professions", "timers", "session", "guide", "settings" }
+local tabsPerRow = 5
+local contentTop = -70 - math.ceil(#tabs / tabsPerRow) * 28
 local colors = {
     title = { 0.89, 0.72, 0.43 }, text = { 0.91, 0.94, 0.97 }, secondary = { 0.69, 0.76, 0.83 },
-    status = { 0.47, 0.82, 0.72 },
+    status = { 0.47, 0.82, 0.72 }, satisfied = { 0.51, 0.87, 0.54 },
 }
 
 local function paint(frame, layer, r, g, b, a)
@@ -93,6 +95,7 @@ end
 
 function view.Text(text) line(text) end
 function view.Secondary(text) line(text, "secondary") end
+function view.Satisfied(text) line(text, "satisfied") end
 function view.Title(text) line(text, "title") end
 function view.Action(text, action) line(text, "title", action) end
 
@@ -156,11 +159,11 @@ local function build()
     close:SetPoint("TOPRIGHT", -9, -8)
     for i, tab in ipairs(tabs) do
         local button = ns.Button(window, 114, 24, L[tab], function() ns.Open(tab) end)
-        button:SetPoint("TOPLEFT", 13 + (i - 1) % 5 * 119, -66 - math.floor((i - 1) / 5) * 28)
+        button:SetPoint("TOPLEFT", 13 + (i - 1) % tabsPerRow * 119, -66 - math.floor((i - 1) / tabsPerRow) * 28)
         buttons[tab] = button
     end
     scroll = CreateFrame("ScrollFrame", nil, window)
-    scroll:SetPoint("TOPLEFT", 14, -126)
+    scroll:SetPoint("TOPLEFT", 14, contentTop)
     scroll:SetPoint("BOTTOMRIGHT", -14, 42)
     inner = CreateFrame("Frame", nil, scroll)
     inner:SetSize(width - 36, 1)
@@ -176,11 +179,11 @@ local function build()
     footer:SetText("LOCAL SNAPSHOTS  /  CACHE IS NOT LIVE  /  /fatlas export")
     window:Hide()
     if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "ForeverAtlasWindow") end
-    ns.BuildControls(window)
+    ns.BuildControls(window, contentTop + 4)
 end
 
 local adviceElapsed = 0
-local adviceReaders = { agenda = ns.CachedAgenda, shopping = ns.CachedShopping }
+local adviceReaders = { agenda = ns.CachedAgenda, shopping = ns.CachedShopping, raidPrep = ns.CachedRaidPrep }
 local function checkVisibleAdvice(self, elapsed)
     adviceElapsed = adviceElapsed + elapsed
     if adviceElapsed < 1 then return end
@@ -194,7 +197,7 @@ function ns.RefreshUI(resetScroll)
     if not window or not window:IsShown() or ns.InCombat() then return end
     local offset = resetScroll == true and 0 or scroll:GetVerticalScroll()
     local inset = ns.ShowControls(selected)
-    scroll:SetPoint("TOPLEFT", 14, -126 - inset)
+    scroll:SetPoint("TOPLEFT", 14, contentTop - inset)
     header:SetText((ns.character and ns.CharacterLabel(ns.characterKey) or L.noCharacter) .. "   |   " .. ns.db.gameBuild)
     used, top = 0, 0
     local draw = ns.Panels[selected]
