@@ -23,6 +23,7 @@ public static class AddonCatalog
     public const string Inventory = "inventory";
     public const string Market = "market";
     public const string Guides = "guides";
+    internal const string GatherMateImportPath = "/farming#import-gathermate2";
 
     static readonly (string[] Folders, KnownAddon Addon)[] Entries =
     [
@@ -44,7 +45,13 @@ public static class AddonCatalog
         (["Guidelime", "Guidelime_Camelot"], new("Guidelime", "Questing", "Self-ticking checklist guides; Atlas consumes only completion state.", AdapterStatus.Planned, "All Rights Reserved per its TOC: no reuse of code or guides", Guides, "B-315")),
         (["AllTheThings"], new("AllTheThings", "Collections", "Account-wide collection and completion tracker; Atlas observes mounts only.", AdapterStatus.Planned, "MIT (GitHub API)", null, "B-320")),
         (["AutoBiographer"], new("AutoBiographer", "Character journey", "Life log of levels, kills, travel and notes.", AdapterStatus.Supported, "No licence detected", null, "B-323", "/characters")),
-        (["GatherMate2", "GatherMate2_Data"], new("GatherMate2", "Farming and gathering", "Remembers herbs, ore and fishing nodes; Atlas's farm routes are synthetic today.", AdapterStatus.Planned, "Unverified; check data pack provenance", null, "B-319")),
+        (["GatherMate2"], new("GatherMate2", "Farming and gathering",
+            "Manual base SavedVariables import, pinned to Nevcairiel/GatherMate2 1.52.7 (b8a6ff4dc6f39bdf39f7f1fb619cc9c67886e831). " +
+            "GatherMate2HerbDB, GatherMate2MineDB, GatherMate2FishDB, GatherMate2GasDB, GatherMate2TreasureDB, GatherMate2ArchaeologyDB and GatherMate2LoggingDB " +
+            "store [uiMapID][packed coordinate] = node type ID within the category. For normalized X or Y, q(v) = floor(min(v, 0.9999) × 10,000 + 0.5); " +
+            "packed = q(X) × 1,000,000 + q(Y) × 100. Atlas shows map and node type IDs and ignores GatherMate2DB settings.",
+            AdapterStatus.Supported, "LICENSE.txt: GPL-2.0-or-later; TOC X-License: ARR. No addon code or data packs bundled.", null, "B-319", GatherMateImportPath)),
+        (["GatherMate2_Data"], new("GatherMate2 Data", "Farming and gathering", "Separate node data pack; Atlas does not read or bundle it directly.", AdapterStatus.None, "Unverified data pack provenance")),
         (["Routes"], new("Routes", "Farming and gathering", "In-game route lines between nodes. Atlas does not duplicate in-game routing.", AdapterStatus.None, "Unverified")),
         (["LootAppraiser", "LootAppraiserReloaded"], new("LootAppraiser Reloaded", "Farming", "Farm sessions with loot valued by a price source; Atlas has its own farm journal.", AdapterStatus.Planned, "Unverified", null, "B-317")),
         (["AtlasLootClassic", "AtlasLootClassic_Forever"], new("AtlasLoot Classic", "Loot tables", "Loot tables and BiS lists shipped as addon data. Atlas has no loot source data yet.", AdapterStatus.None, "GPL-2.0: its data cannot be bundled into MIT code")),

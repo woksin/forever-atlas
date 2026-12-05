@@ -37,9 +37,7 @@ public static class AddonAssessment
     {
         var recommendations = new List<string>();
         foreach (var addon in addons.Where(addon => addon.Known is { Adapter: AdapterStatus.Supported } && addon.Folder != "ForeverAtlas"))
-            recommendations.Add(addon.Files.Any()
-                ? $"{addon.Known!.Name} detected: import available. Import its SavedVariables from Settings or sync it with the connector."
-                : $"{addon.Known!.Name} detected: import available once the game has written its SavedVariables. Log out of the game once.");
+            recommendations.Add(RecommendImport(addon));
 
         foreach (var group in addons.Where(addon => addon.Known?.OverlapGroup is not null).GroupBy(addon => addon.Known!.OverlapGroup!))
         {
@@ -59,5 +57,19 @@ public static class AddonAssessment
         if (addons.All(addon => addon.Folder != "ForeverAtlas"))
             recommendations.Add("The Forever Atlas addon was not found in the scanned folder.");
         return recommendations;
+    }
+
+    static string RecommendImport(InstalledAddon addon)
+    {
+        var known = addon.Known!;
+        var name = known.Name;
+        if (!addon.Files.Any())
+        {
+            return $"{name} detected: import available once the game has written its SavedVariables. Log out of the game once.";
+        }
+
+        return known.ImportPath == AddonCatalog.GatherMateImportPath
+            ? $"{name} detected: import its base SavedVariables from Farming. Connector sync is not supported."
+            : $"{name} detected: import available. Import its SavedVariables from Settings or sync it with the connector.";
     }
 }
