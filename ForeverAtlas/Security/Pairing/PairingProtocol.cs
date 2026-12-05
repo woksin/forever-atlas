@@ -41,13 +41,14 @@ internal static class PairingProtocol
         switch (pairing.Pair(input?.Code, input?.Name, out var credential))
         {
             case PairingOutcome.Paired:
-                http.Response.Cookies.Append(CookieName(pairing.Access!.Port), credential!, new()
+                var issued = credential!;
+                http.Response.Cookies.Append(CookieName(pairing.Access!.Port), issued.Value, new()
                 {
                     HttpOnly = true,
                     SameSite = SameSiteMode.Strict,
                     Secure = http.Request.IsHttps,
                     Path = "/",
-                    MaxAge = TimeSpan.FromDays(365)
+                    Expires = issued.AbsoluteExpiresAt
                 });
                 return Results.NoContent();
             case PairingOutcome.Refused: return Results.StatusCode(StatusCodes.Status403Forbidden);
