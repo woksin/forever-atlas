@@ -376,6 +376,10 @@ Progression → Upgrades can preview and paste a Pawn v1 tag as a new workspace 
 
 A setup checklist on the last `/welcome` step and in Settings > Setup lists each step as done, to do or not applicable, with why and the next action. It is derived from existing reads only (workspace, addon compatibility report, import history, character directory, notification state, directory section times). Per detected third-party addon it shows the adapter status from `AddonCatalog` and an import link (`ImportPath`) or a no-adapter note. Auctionator, AutoBiographer and Syndicator / Baganator are now marked `Supported` there. It can be dismissed per workspace in this browser. Not built, linted or run; the generated `KnownAddon.importPath` proxy field is expected from the next proxy generation.
 
+### Goal-driven onboarding presets (B-335)
+
+The last `/welcome` step asks what the player wants to do first: level an alt, earn gold, level professions, get raid-ready, or collect. Before applying, the player sees the objective and preferred Today activities that would change, plus the first setup steps. Skip leaves the workspace unchanged; Settings → Setup can run the picker again. Applying uses the existing planning preferences command, keeping other settings and exclusions. The goal checklist links to existing imports and feature pages and the Data-quality inbox. The checklist choice is remembered per workspace in this browser; saved Today preferences remain editable and workspace-wide. Navigation is unchanged because there is no goal-based navigation preference. English and Norwegian Bokmål; not built, tested, or run. See [ADR 0157](decisions/0157-onboarding-goal-presets.md).
+
 ## Accessibility audit (B-214)
 
 Static audit of shell, design components and Today/Characters/Agenda/Economy/Settings; the shell was already largely compliant. Added live-region roles in `QueryState`, an OS reduced-motion CSS fallback, and a few missing names. Token contrast passes AA, so no values changed. Not verified in a browser or with a screen reader. Farming, Progression, Market and Workshop remain follow-ups. See `docs/design/accessibility.md`.

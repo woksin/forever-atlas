@@ -25,7 +25,7 @@ import { stackedFormSx } from '../Design/responsive';
 import { ThemeMode } from '../Design/ThemeMode';
 import { useThemeMode } from '../Design/useThemeMode';
 import { BrowserNotificationSettings } from '../Notifications/BrowserNotificationSettings';
-import { SetupChecklist } from '../Onboarding/Checklist/SetupChecklist';
+import { GoalSetup } from '../Onboarding/Presets/GoalSetup';
 import { LocaleSetting } from './Display/LocaleSetting';
 import { displayText } from './Display/displayText';
 import { WorkspaceExportDownload } from '../Workspaces/Workspace/Exporting/WorkspaceExportDownload';
@@ -60,7 +60,7 @@ export const SettingsPage = () => {
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <Typography variant='h1' component='h1'>{page.title}</Typography>
             <Section title={page.setup} id='setup'>
-                <SetupChecklist workspaceId={workspaceId} />
+                <GoalSetup workspace={selected} />
             </Section>
             <BrowserNotificationSettings />
             <Section title={page.importOnboarding} id='import-atlas'>

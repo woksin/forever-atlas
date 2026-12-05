@@ -12,7 +12,7 @@ import { LoadDemoButton } from '../Accounts/Import/Demo/LoadDemoButton';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { CharacterMapping } from './Setup/Mapping/CharacterMapping';
 import { SourceHealth } from './Setup/SourceHealth';
-import { SetupChecklist } from './Checklist/SetupChecklist';
+import { GoalSetup } from './Presets/GoalSetup';
 
 type Source = 'atlas' | 'alts' | 'portable' | 'demo';
 
@@ -85,7 +85,7 @@ export const WelcomePage = () => {
                             <Typography component='li'>{text.summaryMapping}</Typography>
                         </Stack>
                         <SourceHealth workspace={selected?.id} />
-                        <SetupChecklist workspaceId={workspace} />
+                        <GoalSetup workspace={selected} onboarding />
                         <Alert severity='info'>{text.partial}</Alert>
                     </>}
                 </Stack>
