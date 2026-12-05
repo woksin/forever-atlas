@@ -2,34 +2,57 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { MdAccountBalance, MdArticle, MdAutoAwesome, MdBuild, MdEvent, MdGrass, MdGroups, MdHome, MdInventory2, MdNotifications, MdScience, MdSettings, MdShowChart, MdTaskAlt } from 'react-icons/md';
+import { useTranslation } from '@cratis/arc.react';
+import { useMemo } from 'react';
 import { NavGroup } from './NavGroup';
 import { NavItem } from './NavItem';
+import { layoutText } from './layoutText';
 
 /** Single source for routes, labels, groups, icons and milestones of the app shell. */
-export const navigationItems: readonly NavItem[] = [
-    { path: '/today', label: 'Today', group: NavGroup.Play, icon: MdHome },
-    { path: '/characters', label: 'Characters', group: NavGroup.Play, icon: MdGroups },
-    { path: '/inventory', label: 'Inventory', group: NavGroup.Play, icon: MdInventory2, milestone: 'M3', description: 'Item holdings across characters and banks, with reservation and transfer planning.' },
-    { path: '/progression', label: 'Progression', group: NavGroup.Play, icon: MdTaskAlt },
-    { path: '/guide', label: 'Guide', group: NavGroup.Play, icon: MdArticle },
-    { path: '/agenda', label: 'Agenda', group: NavGroup.Play, icon: MdEvent },
-    { path: '/raid-prep', label: 'Raid prep', group: NavGroup.Play, icon: MdTaskAlt },
-    { path: '/alerts', label: 'Alert history', group: NavGroup.Play, icon: MdNotifications },
-    { path: '/recap', label: 'Recap', group: NavGroup.Play, icon: MdArticle },
-    { path: '/market', label: 'Market', group: NavGroup.Economy, icon: MdShowChart },
-    { path: '/workshop', label: 'Workshop', group: NavGroup.Economy, icon: MdBuild, milestone: 'M3', description: 'Craft, buy, vendor and disenchant comparisons with a shopping and transfer plan.' },
-    { path: '/professions', label: 'Professions', group: NavGroup.Economy, icon: MdScience, milestone: 'M3', description: 'Profession matrix, known recipes, cooldowns and skill-path planning.' },
-    { path: '/farming', label: 'Farming', group: NavGroup.Economy, icon: MdGrass },
-    { path: '/ledger', label: 'Ledger', group: NavGroup.Economy, icon: MdAccountBalance },
-    { path: '/content', label: 'Content', group: NavGroup.Intelligence, icon: MdArticle },
-    { path: '/advisor', label: 'AI advisor', group: NavGroup.Intelligence, icon: MdAutoAwesome, tag: 'OPT' },
-    { path: '/settings', label: 'Settings', group: NavGroup.Intelligence, icon: MdSettings },
+const entries: readonly (Omit<NavItem, 'label' | 'description' | 'tag'> & {
+    label: keyof ReturnType<typeof layoutText.forLocale>['nav'];
+    description?: keyof ReturnType<typeof layoutText.forLocale>['plannedDescription'];
+    tag?: keyof ReturnType<typeof layoutText.forLocale>['navTag'];
+})[] = [
+    { path: '/today', label: 'today', group: NavGroup.Play, icon: MdHome },
+    { path: '/characters', label: 'characters', group: NavGroup.Play, icon: MdGroups },
+    { path: '/inventory', label: 'inventory', group: NavGroup.Play, icon: MdInventory2, milestone: 'M3', description: 'inventory' },
+    { path: '/progression', label: 'progression', group: NavGroup.Play, icon: MdTaskAlt },
+    { path: '/guide', label: 'guide', group: NavGroup.Play, icon: MdArticle },
+    { path: '/agenda', label: 'agenda', group: NavGroup.Play, icon: MdEvent },
+    { path: '/raid-prep', label: 'raidPrep', group: NavGroup.Play, icon: MdTaskAlt },
+    { path: '/alerts', label: 'alerts', group: NavGroup.Play, icon: MdNotifications },
+    { path: '/recap', label: 'recap', group: NavGroup.Play, icon: MdArticle },
+    { path: '/market', label: 'market', group: NavGroup.Economy, icon: MdShowChart },
+    { path: '/workshop', label: 'workshop', group: NavGroup.Economy, icon: MdBuild, milestone: 'M3', description: 'workshop' },
+    { path: '/professions', label: 'professions', group: NavGroup.Economy, icon: MdScience, milestone: 'M3', description: 'professions' },
+    { path: '/farming', label: 'farming', group: NavGroup.Economy, icon: MdGrass },
+    { path: '/ledger', label: 'ledger', group: NavGroup.Economy, icon: MdAccountBalance },
+    { path: '/content', label: 'content', group: NavGroup.Intelligence, icon: MdArticle },
+    { path: '/advisor', label: 'advisor', group: NavGroup.Intelligence, icon: MdAutoAwesome, tag: 'optional' },
+    { path: '/settings', label: 'settings', group: NavGroup.Intelligence, icon: MdSettings },
 ];
 
 /** Shipped screens that still carry milestone descriptions in the sidebar catalog. */
 const builtRoutes = ['/inventory', '/professions', '/workshop'];
 
-export const plannedNavigationItems = navigationItems.filter(item => item.milestone && item.description && !builtRoutes.includes(item.path));
-export const shippedNavigationItems = navigationItems.filter(item => !plannedNavigationItems.includes(item));
+const forText = (text: ReturnType<typeof layoutText.forLocale>) => {
+    const navigationItems: readonly NavItem[] = entries.map(({ label, description, tag, ...item }) => ({
+        ...item,
+        label: text.nav[label],
+        ...(description && { description: text.plannedDescription[description] }),
+        ...(tag && { tag: text.navTag[tag] }),
+    }));
+    const plannedNavigationItems = navigationItems.filter(item => item.milestone && item.description && !builtRoutes.includes(item.path));
+    const shippedNavigationItems = navigationItems.filter(item => !plannedNavigationItems.includes(item));
+    return { navigationItems, plannedNavigationItems, shippedNavigationItems };
+};
+
+export const { navigationItems, plannedNavigationItems, shippedNavigationItems } = forText(layoutText.forLocale('en'));
+
+export const useNavigation = () => {
+    const text = useTranslation(layoutText);
+    return useMemo(() => forText(text), [text]);
+};
 
 export const navigationGroups: readonly NavGroup[] = [NavGroup.Play, NavGroup.Economy, NavGroup.Intelligence];

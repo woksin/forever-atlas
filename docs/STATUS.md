@@ -318,3 +318,7 @@ A setup checklist on the last `/welcome` step and in Settings > Setup lists each
 ## Accessibility audit (B-214)
 
 Static audit of shell, design components and Today/Characters/Agenda/Economy/Settings; the shell was already largely compliant. Added live-region roles in `QueryState`, an OS reduced-motion CSS fallback, and a few missing names. Token contrast passes AA, so no values changed. Not verified in a browser or with a screen reader. Farming, Progression, Market and Workshop remain follow-ups. See `docs/design/accessibility.md`.
+
+## Web localization (B-215)
+
+Settings → Display lets users opt into Norsk bokmål or follow the browser (System); the default and fallback are English. The choice persists in this browser like theme mode. Layout, navigation, command palette and shared Design defaults use typed Arc catalogs. No new fixture data. Module-specific copy and direct formatting calls are not yet migrated; server and addon messages are unchanged. Not built, tested or exercised in the app. See the [localization guide](design/localization.md) and [ADR 0124](decisions/0124-arc-web-localization.md).

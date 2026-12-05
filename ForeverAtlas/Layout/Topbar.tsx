@@ -2,11 +2,13 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { ReactNode } from 'react';
+import { useTranslation } from '@cratis/arc.react';
 import { Box, IconButton, Typography } from '@mui/material';
 import { MdDarkMode, MdLightMode, MdMenu } from 'react-icons/md';
 import { ThemeMode } from '../Design/ThemeMode';
 import { useThemeMode } from '../Design/useThemeMode';
 import { CommandPalette } from './Search/CommandPalette';
+import { layoutText } from './layoutText';
 
 export interface TopbarProps {
     /** Shows the menu button that opens the navigation drawer (below the 1024px breakpoint). */
@@ -21,6 +23,7 @@ export interface TopbarProps {
 }
 
 export const Topbar = ({ showMenuButton, onMenuClick, workspaceSelector, workspaceContext, demoBadge }: TopbarProps) => {
+    const { shell } = useTranslation(layoutText);
     const { mode, toggle } = useThemeMode();
     const toDark = mode === ThemeMode.Light;
 
@@ -28,16 +31,16 @@ export const Topbar = ({ showMenuButton, onMenuClick, workspaceSelector, workspa
         <Box component='header' sx={{ position: 'sticky', top: 0, zIndex: 4, height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, px: { xs: 2, md: 3.25 }, bgcolor: 'color-mix(in srgb, var(--atlas-canvas) 95%, transparent)', backdropFilter: 'blur(14px)', borderBottom: '1px solid var(--atlas-border)' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
                 {showMenuButton && (
-                    <IconButton onClick={onMenuClick} aria-label='Open navigation' edge='start'><MdMenu /></IconButton>
+                    <IconButton onClick={onMenuClick} aria-label={shell.openNavigation} edge='start'><MdMenu /></IconButton>
                 )}
-                <Typography component='span' sx={{ fontSize: 12, color: 'text.secondary', display: { xs: 'none', sm: 'inline' } }}>Workspace</Typography>
-                {workspaceSelector ?? <Typography component='span' sx={{ fontSize: 13, color: 'text.secondary' }}>No workspace selected</Typography>}
+                <Typography component='span' sx={{ fontSize: 12, color: 'text.secondary', display: { xs: 'none', sm: 'inline' } }}>{shell.workspace}</Typography>
+                {workspaceSelector ?? <Typography component='span' sx={{ fontSize: 13, color: 'text.secondary' }}>{shell.noWorkspace}</Typography>}
                 {workspaceContext && <Typography component='span' sx={{ fontSize: 12, color: 'text.secondary', display: { xs: 'none', lg: 'inline' }, whiteSpace: 'nowrap' }}>{workspaceContext}</Typography>}
             </Box>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flexShrink: 0 }}>
                 {demoBadge}
                 <CommandPalette />
-                <IconButton onClick={toggle} aria-label={toDark ? 'Switch to dark theme' : 'Switch to light theme'} sx={{ border: '1px solid var(--atlas-border)', borderRadius: '8px' }}>
+                <IconButton onClick={toggle} aria-label={toDark ? shell.switchToDark : shell.switchToLight} sx={{ border: '1px solid var(--atlas-border)', borderRadius: '8px' }}>
                     {toDark ? <MdDarkMode /> : <MdLightMode />}
                 </IconButton>
             </Box>

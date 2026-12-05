@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { ReactNode, useState } from 'react';
+import { useTranslation } from '@cratis/arc.react';
 import { Box, Drawer, useMediaQuery } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { Outlet } from 'react-router-dom';
@@ -9,6 +10,7 @@ import { atlasLayout } from '../Design/tokens';
 import { BrowserNotifications } from '../Notifications/BrowserNotifications';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
+import { layoutText } from './layoutText';
 
 export interface AppShellProps {
     workspaceSelector?: ReactNode;
@@ -18,13 +20,14 @@ export interface AppShellProps {
 
 /** Layout route: sidebar (drawer below 1024px), topbar and the routed content. */
 export const AppShell = ({ workspaceSelector, workspaceContext, demoBadge }: AppShellProps) => {
+    const { shell } = useTranslation(layoutText);
     const theme = useTheme();
     const compact = useMediaQuery(theme.breakpoints.down('md'));
     const [drawerOpen, setDrawerOpen] = useState(false);
 
     return (
         <Box sx={{ display: 'flex', minHeight: '100vh' }}>
-            <Box component='a' href='#main-content' sx={{ position: 'absolute', left: -9999, '&:focus': { left: 8, top: 8, zIndex: 10, p: 1, bgcolor: 'background.paper' } }}>Skip to content</Box>
+            <Box component='a' href='#main-content' sx={{ position: 'absolute', left: -9999, '&:focus': { left: 8, top: 8, zIndex: 10, p: 1, bgcolor: 'background.paper' } }}>{shell.skipToContent}</Box>
             {compact ? (
                 <Drawer open={drawerOpen} onClose={() => setDrawerOpen(false)} slotProps={{ paper: { sx: { width: atlasLayout.sidebar, backgroundImage: 'none' } } }}>
                     <Sidebar onNavigate={() => setDrawerOpen(false)} />
