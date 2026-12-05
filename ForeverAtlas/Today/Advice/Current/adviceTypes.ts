@@ -24,6 +24,7 @@ export const kindLabels: Record<string, string> = {
     'instance-cap': 'Instance cap estimates',
     'alert-history': 'Alert history',
     'profession-training': 'Profession training',
+    'market-deal': 'Market deals',
 };
 
 export const objectiveLabels: Record<string, string> = {

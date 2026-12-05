@@ -343,3 +343,12 @@ Settings → Display lets users opt into Norsk bokmål or follow the browser (Sy
 ## World buffs (Agenda)
 
 **Unverified on Forever.** Agenda has a World buffs section showing, per character, the Classic Era world buffs a source recorded with the remaining duration at that observation, and the timer events (drop, yell, NPC killed, Songflower picked) an addon recorded with their age. Every row is labelled "observed at <time>, may be stale"; nothing is counted down and no next drop or cooldown is predicted. Sources: a NovaWorldBuffs SavedVariables import (layout verified from the pinned 3.51 Wago release, licence not established, reference only) and a small Forever Atlas addon observer (`worldBuffs` section, version 1, read at login and logout). Workspace export and deletion cover both read models. No alerts or Today hints. Not built, tested or run, and never exercised on a Forever client; whether Forever has these buffs is unknown. See [ADR 0123](decisions/0123-world-buff-observations.md) and the [NovaWorldBuffs note](integrations/novaworldbuffs.md).
+
+## Market deal finder (ADR 0130)
+
+- Added: `ForeverAtlas/Market/Deals` (below vendor, below typical, craft spread; preferences commands and read model),
+  a Deals tab on the Market page with watch and exclude actions, one Today hint, export and deletion coverage.
+- Blocked: flip candidates. No local scan source retains per-listing depth.
+- Not verified: the code was written without a build, test or app run. No specs were added. The generated TypeScript
+  proxies for the new commands and queries do not exist until a build runs.
+- Gaps: deal preferences are exported but not imported; the deposit is not subtracted from the gap.
