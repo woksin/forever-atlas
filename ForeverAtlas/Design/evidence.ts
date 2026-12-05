@@ -33,11 +33,11 @@ export const isOlderThanLimit = (observedAt: Date | string, now: Date = new Date
     now.getTime() - new Date(observedAt).getTime() > stalenessLimits[source];
 
 /**
- * A range as one label: `low–high` for compact values, `low to high` when either end contains a space (such as a price).
+ * A range as one label: `low–high` for compact values, `low to high` when either end contains an ordinary space (such as a price).
  * Equal ends read as the one value, and a missing end is never invented: the caller shows its own unknown text.
  */
 export const formatRange = (low: string, high: string, locale = 'en'): string => {
     if (low === high) return low;
-    if (/\s/.test(low) || /\s/.test(high)) return `${low} ${designText.forLocale(locale).evidence.rangeTo} ${high}`;
+    if (low.includes(' ') || high.includes(' ')) return `${low} ${designText.forLocale(locale).evidence.rangeTo} ${high}`;
     return `${low}–${high}`;
 };

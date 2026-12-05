@@ -45,7 +45,7 @@ export const workshopText = defineTranslations('en', {
     },
     detail: {
         observedBy: 'Observed by {observations}.',
-        variableOutput: ' Makes {min}–{max}; estimates use the minimum.',
+        variableOutput: ' Makes {range}; estimates use the minimum.',
         buyPrice: 'Buy price: {basis}',
         auctionDetail: ', {observed}, {quantity} listed',
         unknownQuantity: 'unknown quantity',
@@ -319,7 +319,7 @@ export const workshopText = defineTranslations('en', {
         },
         detail: {
             observedBy: 'Observert av {observations}.',
-            variableOutput: ' Lager {min}–{max}; anslagene bruker minimum.',
+            variableOutput: ' Lager {range}; anslagene bruker minimum.',
             buyPrice: 'Kjøpspris: {basis}',
             auctionDetail: ', {observed}, {quantity} oppført',
             unknownQuantity: 'ukjent antall',

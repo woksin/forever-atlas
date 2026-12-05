@@ -163,7 +163,6 @@ export const todayText = defineTranslations('en', {
     },
     gold: {
         pointEstimate: 'point estimate',
-        range: '{low} to {high}',
         middle: 'middle {mid}',
         unknown: 'Unknown',
     },
@@ -207,7 +206,7 @@ export const todayText = defineTranslations('en', {
         noReturnEstimate: 'No return estimate for this step.',
         noAlternative: 'No alternative fits this slot',
         noGoldTotal: 'No step has a return estimate, so the plan has no gold total.',
-        sum: 'Sum of the step ranges: {low} to {high}, middle {mid}. This is a sum of estimates, not a probability interval.',
+        sum: 'Sum of the step ranges: {range}, middle {mid}. This is a sum of estimates, not a probability interval.',
         withoutEstimate: '{count} step(s) have no estimate and are not in the sum.',
         verifyFirst: 'Verify first',
         notes: 'Plan notes',
@@ -510,7 +509,6 @@ export const todayText = defineTranslations('en', {
         },
         gold: {
             pointEstimate: 'punktanslag',
-            range: '{low} til {high}',
             middle: 'midt {mid}',
             unknown: 'Ukjent',
         },
@@ -554,7 +552,7 @@ export const todayText = defineTranslations('en', {
             noReturnEstimate: 'Ingen avkastningsanslag for dette steget.',
             noAlternative: 'Ingen alternativer passer i dette tidsrommet',
             noGoldTotal: 'Ingen steg har avkastningsanslag, så planen har ingen gold-sum.',
-            sum: 'Sum av stegenes intervaller: {low} til {high}, midt {mid}. Dette er en sum av anslag, ikke et sannsynlighetsintervall.',
+            sum: 'Sum av stegenes intervaller: {range}, midt {mid}. Dette er en sum av anslag, ikke et sannsynlighetsintervall.',
             withoutEstimate: '{count} steg mangler anslag og er ikke med i summen.',
             verifyFirst: 'Bekreft først',
             notes: 'Planmerknader',
