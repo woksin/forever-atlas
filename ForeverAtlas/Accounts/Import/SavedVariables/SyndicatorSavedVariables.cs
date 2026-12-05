@@ -122,7 +122,8 @@ public sealed record SyndicatorFile(
                 ? new ExportedCurrency(SectionCompleteness.Partial, null, money is > 0 ? new Copper(money.Value) : null, currencies.Length > 0 ? currencies : null)
                 : null,
             Mail: mail.Length == 0 ? null : new ExportedInventory(SectionCompleteness.Partial, null, mail),
-            Auctions: auctions.Length == 0 ? null : new ExportedAuctions(SectionCompleteness.Partial, null, auctions));
+            Auctions: auctions.Length == 0 ? null : new ExportedAuctions(SectionCompleteness.Partial, null, auctions),
+            CurrencyBalances: currencies.Length == 0 ? null : new(SectionCompleteness.Partial, null, [.. currencies.Select(ObservedCurrencyBalance.FromLegacy)]));
         if (sections is { Bags: null, Bank: null, Mail: null, Auctions: null, Currency: null }) return null;
 
         return new(key, Label(details, "character") ?? key, Label(details, "realm"), Label(details, "className"),

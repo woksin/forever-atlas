@@ -162,9 +162,16 @@ public static class ImportTranslation
             yield return new ProfessionsObserved(batchId, professions.Completeness, professions.ObservedAt, professions.Skills ?? []);
         }
 
+        if (sections.CurrencyBalances is { } balances)
+        {
+            var original = source.Value == AccountExport.WorkspaceSnapshotSource ? balances.Source : source.Value;
+            yield return new CurrencyBalancesObserved(batchId, balances.Completeness, balances.ObservedAt, balances.Balances, original);
+        }
+
         if (sections.Currency is { } currency)
         {
-            yield return new CurrencyObserved(batchId, currency.Completeness, currency.ObservedAt, currency.Copper, currency.Currencies, source.Value);
+            yield return new CurrencyObserved(batchId, currency.Completeness, currency.ObservedAt, currency.Copper, currency.Currencies,
+                source.Value, sections.CurrencyBalances is not null);
         }
 
         if (sections.Mounts is { } mounts)

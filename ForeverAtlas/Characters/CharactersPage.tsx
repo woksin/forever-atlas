@@ -3,6 +3,7 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import { Box, Typography } from '@mui/material';
+import { AccountCurrencyTotals } from './Roster/Currencies/AccountCurrencyTotals';
 import { CharacterDirectory } from './Roster/Directory/CharacterDirectoryPage';
 import { charactersText } from './charactersText';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
@@ -13,7 +14,10 @@ export const CharactersPage = () => {
     return (
         <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Typography variant='h1' component='h1'>{page.title}</Typography>
-            {selected ? <CharacterDirectory workspaceId={selected.id.toString()} /> : <Typography color='text.secondary'>{isLoading ? page.loading : page.noWorkspace}</Typography>}
+            {selected ? <>
+                <CharacterDirectory workspaceId={selected.id.toString()} />
+                <AccountCurrencyTotals workspaceId={selected.id} />
+            </> : <Typography color='text.secondary'>{isLoading ? page.loading : page.noWorkspace}</Typography>}
         </Box>
     );
 };

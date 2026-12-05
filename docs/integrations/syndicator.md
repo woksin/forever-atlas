@@ -29,7 +29,7 @@ The file is `Syndicator.lua` in an **account's** `SavedVariables` folder. `SYNDI
 | Mail | `mail[n] = { itemID, itemCount, iconTexture, itemLink, quality, expirationTime }`, one entry per attachment | Yes: `itemID`, `itemCount` |
 | Own auctions | `auctions[n] = { itemID, itemCount, … }`; the modern auction house form adds `auctionID` and `expirationTime` | Yes: quantity, and auction id and expiry when present. Buyout is not stored by Syndicator and stays unknown |
 | Money | `money` in copper | Yes, when above zero |
-| Currencies | `currencies[currencyID] = quantity`, `currencyByHeader` | Yes: id and quantity from `currencies`, as an optional list on `CurrencyObserved`. Syndicator stores no currency names, so the name stays empty (shown as "Currency <id>"); `currencyByHeader` is not read; entries without a positive quantity are counted as skipped |
+| Currencies | `currencies[currencyID] = quantity`, `currencyByHeader` | Yes: id and quantity from `currencies` in `CurrencyBalancesObserved`. Names, maximums and observation times are unknown; `currencyByHeader` is not read; entries without a positive quantity are counted as skipped |
 | Guild bank | `Guilds["<guild>-<realm>"] = { bank = { { slots, name, … } }, money, details = { guild, realm, faction, … } }` | **No**: there is no guild bank container in the inventory model, and the key is a guild name. Guilds are counted as skipped; names are not read into any output |
 | Account-wide bank | `Warband[1] = { bank, money, details }` | No (not a character container). Counted |
 | Equipped | `equipped[slot]` | No. Counted |
@@ -52,10 +52,11 @@ Import uses the existing events through the shared section translation (`ImportT
 | `AccountExportImported` (source `syndicator`, account alias unknown, game build unknown, `ExportedAt` = import time) | Import batch id: `ImportBatchId.For(workspace, "syndicator:" + SHA-256(file content hash + sorted character choices))` |
 | `InventorySectionObserved` for Bags, Bank, Mail | The chosen existing character id |
 | `AuctionListingsObserved` | The chosen existing character id |
-| `CurrencyObserved` | The chosen existing character id |
+| `CurrencyObserved` (legacy money and currency payload used by Inventory) | The chosen existing character id |
+| `CurrencyBalancesObserved` (independent balances used by Characters) | The chosen existing character id |
 | `WorkspaceImportIndexed` | The workspace id (so removing the workspace removes the batch) |
 
-No new event type and no `CharacterObserved` is written: the import never creates a character or changes its name, level or last-observed time. The same file with the same choices is one batch and is recorded once. Every section event carries the batch id and, since the provenance change, an optional `Source` (`syndicator` here; `forever-atlas-addon` or `alts-forever` for the other imports; null on events recorded earlier). The character, directory and inventory read models keep the source per container, and Inventory (observation state and currency), the character page and the data coverage page show it.
+No `CharacterObserved` is written: the import never creates a character or changes its name, level or last-observed time. The same file with the same choices is one batch and is recorded once. Every section event carries the batch id and, since the provenance change, an optional `Source` (`syndicator` here; `forever-atlas-addon` or `alts-forever` for the other imports; null on events recorded earlier). The character, directory and inventory read models keep the source per container, and Inventory (observation state and currency), the character page and the data coverage page show it.
 
 Item locations are `syndicator:bags:<bag>:<slot>`, `syndicator:bank:<bag or tab>:<slot>` and `syndicator:mail:<n>`.
 
@@ -93,7 +94,7 @@ The file is parsed by the bounded literal Lua parser (16 MiB, depth 32, entry li
 
 ## Not verified
 
-- Named currencies: Syndicator's `currencies` shape was read from the package; no real file was seen. The addon's `currencies` section (`Observers/Money.lua`, `currencyId` and `quantity`) is already exported by the addon, but the SavedVariables normalizer does not read it yet; ingesting it needs a decision on merging it with the `money` section, which has its own completeness and time, so it was left out.
+- Syndicator's `currencies` shape was read from the package; no real file was seen. The independent snapshot follows [ADR 0139](../decisions/0139-character-currencies.md) and does not borrow the money snapshot's time or coverage.
 
 - No build, spec, lint or app run. The React component imports command proxies that the next build generates.
 - No real Syndicator SavedVariables file from a Forever client was seen; the layout comes from reading the writer code only.

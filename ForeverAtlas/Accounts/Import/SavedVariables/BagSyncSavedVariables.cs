@@ -157,7 +157,8 @@ public sealed record BagSyncFile(
                 ? new ExportedCurrency(SectionCompleteness.Partial, null, money is > 0 ? new Copper(money.Value) : null, currencies.Length > 0 ? currencies : null)
                 : null,
             Mail: mail.Length == 0 ? null : new ExportedInventory(SectionCompleteness.Partial, null, mail, MailExpiries(mailbox, skipped)),
-            Auctions: auctions);
+            Auctions: auctions,
+            CurrencyBalances: currencies.Length == 0 ? null : new(SectionCompleteness.Partial, null, [.. currencies.Select(ObservedCurrencyBalance.FromLegacy)]));
         if (sections is { Bags: null, Bank: null, Mail: null, Auctions: null, Currency: null }) return null;
 
         return new(string.Concat(name, KeySeparator, realm), name, realm, Label(fields, "class"),

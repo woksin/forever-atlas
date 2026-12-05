@@ -13,7 +13,7 @@ No active observer writes an unbounded list on this baseline. The item catalog h
 | `bank` | `Bank.lua`, shared container reader | 480 item slots | Replace on a successful capture while open; same partial behavior as bags. |
 | `equipment` | `Equipment.lua` | 31 combined occupied and known-empty slots | Replace the snapshot; inventory indices 0–30. |
 | `money` | `Money.lua` | 1 purse snapshot | Replace on successful read. |
-| `currencies` | `Money.lua` | 200 distinct currency rows | Replace the partial snapshot from the capped visible list. |
+| `currencies` | `Money.lua` | 200 visible list positions; at most 200 distinct rows, optional name up to 200 bytes | Replace the partial snapshot from the capped visible list. No capture without supported readers; no history or header expansion. |
 | `stats` | `Character.lua` | 1 snapshot, up to 6 named values | Replace when values are readable. |
 | `talents` | `Talents.lua` | 8 tabs × 60 talents, plus one unspent-points value | Replace the snapshot from the capped client lists. |
 | `professions` | `Professions.lua` | 16 skills | Replace the matching profession at the front; drop the least recently scanned skill first. |
