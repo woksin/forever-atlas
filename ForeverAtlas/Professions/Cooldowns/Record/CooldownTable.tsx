@@ -12,10 +12,11 @@ import { formatRelative } from '../../../Design/format';
 import { useCommandRunner } from '../../../Design/useCommandRunner';
 
 const StatusChip = ({ status }: { status: string }) => {
+    const { cooldowns: text } = useTranslation(professionsText);
     switch (status) {
-        case 'ready': return <Chip size='small' color='success' label='Ready' />;
-        case 'waiting': return <Chip size='small' color='warning' label='Waiting' />;
-        default: return <Chip size='small' variant='outlined' label='Unknown' />;
+        case 'ready': return <Chip size='small' color='success' label={text.ready} />;
+        case 'waiting': return <Chip size='small' color='warning' label={text.waiting} />;
+        default: return <Chip size='small' variant='outlined' label={text.unknown} />;
     }
 };
 
@@ -23,12 +24,12 @@ const rowKey = (cooldown: MatrixCooldown) => `${cooldown.characterId}:${cooldown
 
 /** Cooldown groups of known recipes. Readiness uses the latest addon observation or manual record. */
 export const CooldownTable = ({ cooldowns }: { cooldowns: MatrixCooldown[] }) => {
-    const { aria } = useTranslation(professionsText);
+    const { aria, cooldowns: text } = useTranslation(professionsText);
     const format = useMessageFormat();
     const [command] = RecordProfessionCooldown.use();
     const [editing, setEditing] = useState<string>();
     const [readyAt, setReadyAt] = useState('');
-    const { busy, errors, run } = useCommandRunner('The cooldown could not be recorded.');
+    const { busy, errors, run } = useCommandRunner(text.failed);
 
     const labels = (cooldown: MatrixCooldown) => ({ group: cooldown.cooldownGroup.startsWith('recipe:') ? cooldown.recipes.join(', ') : cooldown.cooldownGroup, character: cooldown.characterName });
     const parsed = readyAt ? new Date(readyAt) : undefined;
@@ -45,37 +46,37 @@ export const CooldownTable = ({ cooldowns }: { cooldowns: MatrixCooldown[] }) =>
     };
 
     if (cooldowns.length === 0) {
-        return <Typography color='text.secondary'>No character is known to have a recipe with a cooldown.</Typography>;
+        return <Typography color='text.secondary'>{text.empty}</Typography>;
     }
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <TableContainer component={Paper} variant='outlined'>
-                <Table size='small' aria-label='Profession cooldowns'>
+                <Table size='small' aria-label={text.label}>
                     <TableHead>
                         <TableRow>
-                            {['Character', 'Cooldown group', 'Shared by', 'Length', 'Readiness', 'Ready at', 'Recorded', ''].map(heading => <TableCell key={heading}>{heading}</TableCell>)}
+                            {[text.headings.character, text.headings.group, text.headings.sharedBy, text.headings.length, text.headings.readiness, text.headings.readyAt, text.headings.recorded, ''].map((heading, index) => <TableCell key={index}>{heading}</TableCell>)}
                         </TableRow>
                     </TableHead>
                     <TableBody>
                         {cooldowns.map(cooldown => (
                             <TableRow key={rowKey(cooldown)}>
                                 <TableCell>{cooldown.characterName}</TableCell>
-                                <TableCell>{cooldown.cooldownGroup.startsWith('recipe:') ? 'Per recipe' : cooldown.cooldownGroup}</TableCell>
+                                <TableCell>{cooldown.cooldownGroup.startsWith('recipe:') ? text.perRecipe : cooldown.cooldownGroup}</TableCell>
                                 <TableCell>{cooldown.recipes.join(', ')}</TableCell>
-                                <TableCell>{cooldown.cooldownHours !== undefined && cooldown.cooldownHours !== null ? `${cooldown.cooldownHours} h (fixture)` : 'Unknown'}</TableCell>
+                                <TableCell>{cooldown.cooldownHours !== undefined && cooldown.cooldownHours !== null ? format.fill(text.fixtureHours, { hours: cooldown.cooldownHours }) : text.unknown}</TableCell>
                                 <TableCell><StatusChip status={cooldown.status} /></TableCell>
-                                <TableCell>{cooldown.readyAt ? new Date(cooldown.readyAt).toLocaleString() : 'Never recorded'}</TableCell>
-                                <TableCell>{cooldown.recordedAt ? `${formatRelative(cooldown.recordedAt)} · ${cooldown.source === 'addon' ? 'Addon' : 'Manual'}` : '—'}</TableCell>
+                                <TableCell>{cooldown.readyAt ? format.dateTime(cooldown.readyAt) : text.neverRecorded}</TableCell>
+                                <TableCell>{cooldown.recordedAt ? format.fill(text.recordedBy, { when: formatRelative(cooldown.recordedAt, undefined, format.locale), source: cooldown.source === 'addon' ? text.addon : text.manual }) : '—'}</TableCell>
                                 <TableCell>
                                     {editing === rowKey(cooldown) ? (
                                         <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-                                            <TextField size='small' type='datetime-local' label='Ready at' value={readyAt} onChange={event => setReadyAt(event.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
-                                            <Button size='small' variant='contained' aria-label={format.fill(aria.saveCooldown, labels(cooldown))} onClick={() => save(cooldown)} disabled={busy || !isValid}>Save</Button>
-                                            <Button size='small' aria-label={format.fill(aria.cancelCooldown, labels(cooldown))} onClick={() => setEditing(undefined)} disabled={busy}>Cancel</Button>
+                                            <TextField size='small' type='datetime-local' label={text.readyAtField} value={readyAt} onChange={event => setReadyAt(event.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
+                                            <Button size='small' variant='contained' aria-label={format.fill(aria.saveCooldown, labels(cooldown))} onClick={() => save(cooldown)} disabled={busy || !isValid}>{text.save}</Button>
+                                            <Button size='small' aria-label={format.fill(aria.cancelCooldown, labels(cooldown))} onClick={() => setEditing(undefined)} disabled={busy}>{text.cancel}</Button>
                                         </Box>
                                     ) : (
-                                        <Button size='small' aria-label={format.fill(aria.recordCooldown, labels(cooldown))} onClick={() => { setEditing(rowKey(cooldown)); setReadyAt(''); }}>Record</Button>
+                                        <Button size='small' aria-label={format.fill(aria.recordCooldown, labels(cooldown))} onClick={() => { setEditing(rowKey(cooldown)); setReadyAt(''); }}>{text.record}</Button>
                                     )}
                                 </TableCell>
                             </TableRow>
@@ -83,7 +84,7 @@ export const CooldownTable = ({ cooldowns }: { cooldowns: MatrixCooldown[] }) =>
                     </TableBody>
                 </Table>
             </TableContainer>
-            <Typography variant='caption' color='text.secondary'>Recipes in one group share one cooldown per character. Enter the time the game shows as ready; a time in the past records it as ready.</Typography>
+            <Typography variant='caption' color='text.secondary'>{text.hint}</Typography>
             {errors.map(error => <Alert key={error} severity='error'>{error}</Alert>)}
         </Box>
     );
