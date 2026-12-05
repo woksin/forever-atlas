@@ -35,6 +35,7 @@ export const MarketItemPage = () => {
                     {market.isFixture && <Alert severity='warning'>Synthetic fixture data for {market.label}. The prices are invented.</Alert>}
                     <ItemPriceSummary
                         marketKey={market.key}
+                        itemWorkspaceId={market.isFixture || workspace?.isDemo ? undefined : workspace?.id}
                         itemId={itemId}
                         watched={watched}
                         actions={workspaceId

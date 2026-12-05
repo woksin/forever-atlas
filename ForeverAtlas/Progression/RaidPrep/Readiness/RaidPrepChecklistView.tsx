@@ -4,6 +4,7 @@
 import { useId, useState } from 'react';
 import { Alert, Box, Button, Checkbox, FormControlLabel, Paper, Stack, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
+import { isItemIdLabel, ItemLabel, itemName, type ItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { completenessLabel, formatRelative } from '../../../Design/format';
 import { useCommandRunner } from '../../../Farming/useCommandRunner';
 import { toPlainText } from '../../../Workshop/Production/Plan/shoppingListFormats';
@@ -25,9 +26,9 @@ const itemStatus = (item: RaidPrepItemReadiness): string => {
     return 'Not confirmed — refresh incomplete or stale observations';
 };
 
-const ChecklistItem = ({ item, now }: { item: RaidPrepItemReadiness; now: Date }) => (
+const ChecklistItem = ({ item, now, names }: { item: RaidPrepItemReadiness; now: Date; names?: ItemNames }) => (
     <Box component='li' sx={{ mb: 1 }}>
-        <Typography fontWeight={600}>{item.itemName} (#{item.itemId}) · {itemStatus(item)}</Typography>
+        <Typography fontWeight={600}><ItemLabel itemId={item.itemId} fallback={item.itemName} names={isItemIdLabel(item.itemId, item.itemName) ? names : undefined} /> (#{item.itemId}) · {itemStatus(item)}</Typography>
         <Typography variant='body2'>Required: {item.requiredQuantity} · Observed in last snapshots: {item.observedQuantity ?? 'Unknown'} · Confirmed in fresh bags or bank: {item.freshUsableQuantity > 0 ? item.freshUsableQuantity : 'None confirmed'}</Typography>
         <Box component='ul' sx={{ pl: 2.5, m: 0 }}>
             {item.holdings.map(holding => (
@@ -39,10 +40,10 @@ const ChecklistItem = ({ item, now }: { item: RaidPrepItemReadiness; now: Date }
     </Box>
 );
 
-const MissingItemsExport = ({ items }: { items: readonly RaidPrepItemReadiness[] }) => {
+const MissingItemsExport = ({ items, names }: { items: readonly RaidPrepItemReadiness[]; names?: ItemNames }) => {
     const [status, setStatus] = useState('');
     const text = toPlainText(items.flatMap(item => item.missingQuantity != null && item.missingQuantity > 0
-        ? [{ itemId: item.itemId, name: `${item.itemName} (#${item.itemId})`, quantity: item.missingQuantity }]
+        ? [{ itemId: item.itemId, name: `${itemName(item.itemId, isItemIdLabel(item.itemId, item.itemName) ? names : undefined, item.itemName)} (#${item.itemId})`, quantity: item.missingQuantity }]
         : []));
     if (!text) return null;
     const copy = async () => {
@@ -64,8 +65,8 @@ const MissingItemsExport = ({ items }: { items: readonly RaidPrepItemReadiness[]
     );
 };
 
-export const RaidPrepChecklistView = ({ workspaceId, checklist, character, raid, now }: {
-    workspaceId: Guid; checklist: RaidPrepChecklist; character: string; raid?: string; now: Date;
+export const RaidPrepChecklistView = ({ workspaceId, checklist, character, raid, now, names }: {
+    workspaceId: Guid; checklist: RaidPrepChecklist; character: string; raid?: string; now: Date; names?: ItemNames;
 }) => {
     const titleId = useId();
     const runner = useCommandRunner();
@@ -82,7 +83,7 @@ export const RaidPrepChecklistView = ({ workspaceId, checklist, character, raid,
                 <Typography component='h3' variant='h3' id={titleId}>{character} · {assignment.templateName}</Typography>
                 <Typography variant='body2'>{readyCount}/{totalCount} ready{assignment.role ? ` · Role: ${assignment.role}` : ''}{raid ? ` · ${raid}` : ' · No linked raid plan'}</Typography>
                 {items.length > 0 && <Box component='ul' sx={{ pl: 2.5, m: 0 }}>
-                    {items.map(item => <ChecklistItem item={item} key={item.itemId} now={now} />)}
+                    {items.map(item => <ChecklistItem item={item} key={item.itemId} now={now} names={names} />)}
                 </Box>}
                 {manualChecks.length > 0 && (
                     <Box component='fieldset' sx={{ m: 0, p: 1.5, border: 1, borderColor: 'divider', borderRadius: 1, minWidth: 0 }}>
@@ -95,7 +96,7 @@ export const RaidPrepChecklistView = ({ workspaceId, checklist, character, raid,
                     </Box>
                 )}
                 {runner.error && <Alert severity='error'>{runner.error}</Alert>}
-                <MissingItemsExport items={items} />
+                <MissingItemsExport items={items} names={names} />
             </Stack>
         </Paper>
     );

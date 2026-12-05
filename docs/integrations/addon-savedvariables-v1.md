@@ -125,11 +125,28 @@ The talent observer uses the Classic tab and talent APIs on login or supported t
 
 | Optional root field | Meaning |
 | --- | --- |
-| `capabilities` | Boolean flags for detected client entry points (`identity`, `playerGUID`, `region`, `clientBuild`, `secretValues`, `containers`, `bank`, `equipment`, `money`, `currencies`, `mail`, `auctionInvoices`, `auctions`, `professions`, `recipes`, `recipeCooldowns`, `reputation`, `lockouts`, `quests`, `questHistory`, `mounts`, `stats`, `talents`). An available API may still return no data or a secret value. Flags reflect the current client's API checks, not the provenance of every historical character. |
+| `capabilities` | Boolean flags for detected client entry points (`identity`, `playerGUID`, `region`, `clientBuild`, `secretValues`, `containers`, `bank`, `equipment`, `money`, `currencies`, `mail`, `auctionInvoices`, `auctions`, `professions`, `recipes`, `recipeCooldowns`, `reputation`, `lockouts`, `quests`, `questHistory`, `mounts`, `stats`, `talents`, `items`). An available API may still return no data or a secret value. Flags reflect the current client's API checks, not the provenance of every historical character. |
 | `journalSequence` / `journal` | Increasing device-local sequence and up to 120 recent records `{ sequence, kind, category, at, characterKey? }`. Journal kinds are `character`, `observation`, `session-running`, `session-paused`, and `session-ended`. Journal rows are markers, not replayable game events. If consumed, use device ID plus sequence as the record identity. |
 | `sessions` / `activeSession` | Up to 30 ended sessions and at most one active or paused session. Rows contain `{ id, characterKey, startedAt, endedAt?, elapsedSeconds, runningSince?, rawCopper?, manualCostCopper?, note?, loot, lootObserved?, lootTruncated?, lootGap?, moneyGap? }`. `loot` is capped at 64 item rows `{ itemId, quantity }`; gains come from comparable full bag snapshots and may include transfers and purchases. `rawCopper` is signed observed net purse movement, not loot income or profit. Explicit costs are separate, not automatically subtracted. Local notes are user-entered, at most 180 plain bytes. Offline and paused intervals are excluded. |
+| `items` | Account-wide optional item details: `{ version = 2, byId = { [itemId] = observation } }`. See below. |
 | `settings` / `guide` | Local collection, frame and tooltip preferences; manual checklist state for at most one plan. These are not importable observations. |
 
 New Atlas data is bounded before export (200 character keys and a conservative 12 MiB section estimate beneath the parser's limits, plus the capped lists above). A cap may leave an earlier snapshot in place; it is not confirmation of fresh data. Pre-existing v1 data is not silently discarded to make room. This additive extension requires no destructive migration. Before upgrading or resetting, back up the existing files with the client closed if you want recovery. An explicitly confirmed local reset starts a new device/account generation and cannot erase imported or backed-up copies.
 
 `/fatlas export` prepares a new generation. A normal logout or reload also seals a new generation when data has changed since it was last sealed. Preparing a generation does not prove that the file has been flushed or that the companion imported it. If observations change between preparing an export and the actual logout/reload, the written generation can be newer.
+
+## Observed item information (section version 2)
+
+`ForeverAtlasDB.items` is an optional account-wide section. The root `schema` stays `1`; the `items` section has its own version, `2`. Older exports without it, and exports with an unsupported item-section version, still import without adding item observations.
+
+```lua
+items = { version = 2, byId = {
+  [13463] = { observedAt = 1764849300, name = "Dreamfoil", quality = 1 },
+} },
+```
+
+`byId` has at most 512 distinct positive integer item IDs as keys. Each row requires its own UTC Unix `observedAt` and a plain client-localized `name` (at most 128 bytes). Optional fields are `quality`, `itemLevel`, `requiredLevel`, `classId`, `subclassId` (nonnegative integers), `equipSlot` (plain string, at most 64 bytes), `stackSize` (positive integer), `vendorSellCopper` (nonnegative safe integer per unit), and `icon` (a decimal file ID or plain texture path, at most 256 bytes). Unreadable fields, secret values, item links and unresolved names are not exported. This is base item metadata for the ID, not per-instance or equipped scaling. Zero sell value is a client observation, not a price default.
+
+The addon only requests IDs from its own exported bags, bank, equipment, mail, auction listings/invoices and recipe outputs. A cache miss waits for `GET_ITEM_INFO_RECEIVED` (up to 128 pending IDs, 30 seconds, and two event-driven retries after the initial lookup). Known rows are refreshed at most daily for currently observed IDs; new observations displace the oldest when the section is full. Collection can be disabled without discarding retained observations. API shape and cache behavior still require verification in the live Forever client.
+
+The app normalizes these rows into optional canonical `AccountExport.items`. Each workspace retains the latest observation per item ID. Older or equal timestamps and repeat imports do not replace it; omitted rows do not remove retained observations. Item names and quality are display metadata, not market prices, recipe knowledge, or evidence that an item is still held.

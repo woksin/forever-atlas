@@ -48,6 +48,10 @@ The [cached Raid prep export](integrations/addon-raidprep-v1.md) adds the Agenda
 
 Classic talent snapshots flow from the [addon SavedVariables export](integrations/addon-savedvariables-v1.md) to the character hub and data coverage matrix. Unknown points stay unknown and ranks are never inferred. Build, import, and live-client verification are pending.
 
+### Observed item catalog
+
+The [item-info section](integrations/addon-savedvariables-v1.md#observed-item-information-section-version-2) captures bounded `GetItemInfo` results for item IDs already exported by the addon. Account imports retain the newest observation per item ID in the workspace. Inventory, Farming bag gains, Raid prep and Market ID-only labels can use the observed name and quality colour; missing names fall back to `Item #id` where no other label is available. Synthetic fixtures and profession recipes are unchanged. Client API behavior, import/replay and generated proxies have not been verified. Vendor sell copper is retained as metadata only; a distinct workspace-scoped vendor-floor quote would need a pricing contract that does not treat it as a market ask or reference price.
+
 ## Track A — Market (M2)
 
 The original Market slice built in an earlier integration round. Subsequent changes, including the alert inbox and the Forecasting adapter, have not been built or run.
@@ -88,7 +92,7 @@ What is implemented:
 
 What is fixture or placeholder data:
 
-- Reference prices (`ReferencePriceTable`) and the loot picker are synthetic. Imported addon bag gains are shown by item ID and are not priced.
+- Reference prices (`ReferencePriceTable`) and the loot picker are synthetic. Imported addon bag gains can show observed item names (falling back to item ID) and are not priced.
 - The route catalog and its benchmarks (`FarmRouteCatalog`) are synthetic.
 - The regional reset schedule (`ResetScheduleFixture`) is an unverified placeholder for US and EU and is flagged "verify" in the UI.
 

@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { Alert, Box, Chip, MenuItem, Paper, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { InventoryForWorkspace, InventoryOverview } from './Holdings/Search/Search';
+import { ItemLabel, type ItemNames, useItemNames } from './ItemCatalog/Listing/ItemLabel';
 import { useAccountRevision } from './Holdings/useAccountRevision';
 import { DirectTransferPlanner } from './Transfers/Plan/DirectTransferPlanner';
 import { AvailabilityPolicyEditor } from './Availability/Policy/AvailabilityPolicyEditor';
@@ -40,7 +41,6 @@ type TabKey = typeof tabs[number]['key'];
 
 const locationLabels: Record<string, string> = { bags: 'Bags', bank: 'Bank', mail: 'Mail', auction: 'Auction listings', equipped: 'Equipped' };
 const locationLabel = (location: string) => locationLabels[location] ?? location;
-const itemLabel = (itemId: number, name: string | undefined) => name ?? `Item #${itemId}`;
 
 const notTransferableReasons: Record<string, string> = {
     equipped: 'No — equipped',
@@ -65,7 +65,7 @@ const matches = (text: string, ...values: (string | number | undefined)[]) => {
     return wanted === '' || values.some(value => value !== undefined && String(value).toLowerCase().includes(wanted));
 };
 
-const HoldingsTable = ({ rows, selectedItemId, onSelect }: { rows: Row[]; selectedItemId?: number; onSelect: (itemId: number) => void }) => (
+const HoldingsTable = ({ rows, names, selectedItemId, onSelect }: { rows: Row[]; names?: ItemNames; selectedItemId?: number; onSelect: (itemId: number) => void }) => (
     <TableContainer component={Paper} variant='outlined'>
         <Table size='small' aria-label='Holdings'>
             <TableHead>
@@ -76,7 +76,7 @@ const HoldingsTable = ({ rows, selectedItemId, onSelect }: { rows: Row[]; select
             <TableBody>
                 {rows.map((row, index) => (
                     <TableRow key={`${row.characterId}:${row.location}:${row.itemId}:${index}`} hover selected={row.itemId === selectedItemId} tabIndex={0} sx={{ cursor: 'pointer' }} onClick={() => onSelect(row.itemId)} onKeyDown={event => { if (event.key === 'Enter') onSelect(row.itemId); }}>
-                        <TableCell>{itemLabel(row.itemId, row.itemName)}</TableCell>
+                        <TableCell><ItemLabel itemId={row.itemId} names={names} fallback={row.itemName} /></TableCell>
                         <TableCell>{row.itemId}</TableCell>
                         <TableCell>{row.characterName}</TableCell>
                         <TableCell>{locationLabel(row.location)}</TableCell>
@@ -93,7 +93,7 @@ const HoldingsTable = ({ rows, selectedItemId, onSelect }: { rows: Row[]; select
     </TableContainer>
 );
 
-const TotalsTable = ({ totals, selectedItemId, onSelect }: { totals: Total[]; selectedItemId?: number; onSelect: (itemId: number) => void }) => (
+const TotalsTable = ({ totals, names, selectedItemId, onSelect }: { totals: Total[]; names?: ItemNames; selectedItemId?: number; onSelect: (itemId: number) => void }) => (
     <TableContainer component={Paper} variant='outlined'>
         <Table size='small' aria-label='Account totals and reserves'>
             <TableHead>
@@ -104,7 +104,7 @@ const TotalsTable = ({ totals, selectedItemId, onSelect }: { totals: Total[]; se
             <TableBody>
                 {totals.map(total => (
                     <TableRow key={total.itemId} hover selected={total.itemId === selectedItemId} tabIndex={0} sx={{ cursor: 'pointer' }} onClick={() => onSelect(total.itemId)} onKeyDown={event => { if (event.key === 'Enter') onSelect(total.itemId); }}>
-                        <TableCell>{itemLabel(total.itemId, total.itemName)}</TableCell>
+                        <TableCell><ItemLabel itemId={total.itemId} names={names} fallback={total.itemName} /></TableCell>
                         <TableCell>{total.knownQuantity.toLocaleString('en-US')}</TableCell>
                         <TableCell>{total.staleQuantity.toLocaleString('en-US')}</TableCell>
                         <TableCell>{total.isLowerBound ? 'At least ' : ''}{total.transferableQuantity.toLocaleString('en-US')}</TableCell>
@@ -175,13 +175,15 @@ const CurrenciesTable = ({ currencies }: { currencies: Currency[] }) => (
     </TableContainer>
 );
 
-const ItemDetail = ({ workspaceId, itemId, rows, total, recipients, revision }: { workspaceId: Guid; itemId: number; rows: Row[]; total?: Total; recipients: Location[]; revision: string }) => {
+const ItemDetail = ({ workspaceId, itemId, names, rows, total, recipients, revision }: { workspaceId: Guid; itemId: number; names?: ItemNames; rows: Row[]; total?: Total; recipients: Location[]; revision: string }) => {
     const first = rows[0];
-    const name = itemLabel(itemId, first?.itemName ?? total?.itemName);
+    const fixtureName = first?.itemName ?? total?.itemName;
     const usedIn = first?.usedInRecipes ?? [];
     return (
-        <Panel title={name} aside={<Chip size='small' variant='outlined' label={`Item ID ${itemId}`} />}>
-            {!first?.itemName && !total?.itemName && <Alert severity='info' variant='outlined'>This item is not in the fixture catalog, so its name, vendor value and recipe usage are unknown.</Alert>}
+        <Panel title={<ItemLabel itemId={itemId} names={names} fallback={fixtureName} />} aside={<Chip size='small' variant='outlined' label={`Item ID ${itemId}`} />}>
+            {!fixtureName && <Alert severity='info' variant='outlined'>{names?.has(itemId)
+                ? 'Name observed in game. No vendor value or recipe usage from the fixture catalog.'
+                : 'This item is not in the fixture catalog, so its name, vendor value and recipe usage are unknown.'}</Alert>}
             <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
                 <Box>
                     <Typography variant='subtitle2' color='text.secondary'>Where it was observed</Typography>
@@ -231,6 +233,7 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
     useRefreshOn(revision, () => { refresh({ workspaceId }); });
 
     const data = overview.hasData ? overview.data : undefined;
+    const names = useItemNames(data?.isDemo ? undefined : workspaceId);
     const rows = useMemo(() => data?.rows ?? [], [data]);
     const totals = useMemo(() => data?.totals ?? [], [data]);
     const locations = data?.locations ?? [];
@@ -240,8 +243,8 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
     const visibleRows = rows.filter(row =>
         ofCharacter(row.characterId) && (tab === 'all' || row.location === tab) &&
         (state === 'any' || row.knowledge === state) &&
-        matches(search, row.itemName, row.itemId, row.characterName));
-    const visibleTotals = totals.filter(total => matches(search, total.itemName, total.itemId));
+        matches(search, names.get(row.itemId)?.name, row.itemName, row.itemId, row.characterName));
+    const visibleTotals = totals.filter(total => matches(search, names.get(total.itemId)?.name, total.itemName, total.itemId));
     const unknownForTab = shownLocations.filter(location => location.location === tab && location.knowledge === 'unknown');
 
     return (
@@ -281,7 +284,7 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
                     )}
                     {(tab === 'all' || tab === 'bags' || tab === 'bank' || tab === 'equipped' || tab === 'mail' || tab === 'auction') && (
                         visibleRows.length > 0
-                            ? <HoldingsTable rows={visibleRows} selectedItemId={selectedItemId} onSelect={setSelectedItemId} />
+                            ? <HoldingsTable rows={visibleRows} names={names} selectedItemId={selectedItemId} onSelect={setSelectedItemId} />
                             : <Typography color='text.secondary'>{rows.length === 0 ? 'No holdings have been observed.' : 'No observed holdings match.'}</Typography>
                     )}
                     {tab === 'totals' && (
@@ -289,14 +292,14 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
                             <Typography variant='body2' color='text.secondary'>Each item is counted once, where it was observed. Equipped copies, uncollected mail and own auction listings are listed apart and are not transferable. Select an item to set a reserve.</Typography>
                             {filter.characterId && <Alert severity='info' variant='outlined'>Totals and reserves cover the whole workspace and are not filtered by character.</Alert>}
                             {visibleTotals.length > 0
-                                ? <TotalsTable totals={visibleTotals} selectedItemId={selectedItemId} onSelect={setSelectedItemId} />
+                                ? <TotalsTable totals={visibleTotals} names={names} selectedItemId={selectedItemId} onSelect={setSelectedItemId} />
                                 : <Typography color='text.secondary'>No items match.</Typography>}
                         </>
                     )}
                     {tab === 'currencies' && <CurrenciesTable currencies={shownCurrencies} />}
                     {tab === 'sources' && <SourcesTable locations={shownLocations} />}
                     {selectedItemId !== undefined && tab !== 'currencies' && tab !== 'sources' && (
-                        <ItemDetail recipients={locations.filter(location => location.location === 'bags')} revision={revision} workspaceId={workspaceId} itemId={selectedItemId} rows={rows.filter(row => row.itemId === selectedItemId)} total={totals.find(total => total.itemId === selectedItemId)} />
+                        <ItemDetail names={names} recipients={locations.filter(location => location.location === 'bags')} revision={revision} workspaceId={workspaceId} itemId={selectedItemId} rows={rows.filter(row => row.itemId === selectedItemId)} total={totals.find(total => total.itemId === selectedItemId)} />
                     )}
                 </>
             )}

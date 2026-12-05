@@ -3,6 +3,8 @@ using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
 using ForeverAtlas.Accounts.Import.History;
+using ForeverAtlas.Inventory.ItemCatalog;
+using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 
@@ -23,17 +25,30 @@ public record ImportAccountExport(WorkspaceId WorkspaceId, [property: NotAudited
             return ValidationResult.Error("Pair the connector with an existing workspace.", [nameof(WorkspaceId)]);
         if (ViaConnector is true && workspace?.IsDemo is true)
             return ValidationResult.Error("Choose a real workspace for connector imports.", [nameof(WorkspaceId)]);
-        return new ImportWorkspaceDecision(workspace is not null);
+        return new ImportWorkspaceDecision(workspace is not null, workspace?.ItemInfo ?? []);
     }
 
     public IEnumerable<EventForEventSourceId> Handle(ImportBatch? existing, ImportWorkspaceDecision workspace)
     {
         if (existing is not null) return [];
         var translated = ImportTranslation.Translate(WorkspaceId, Export, isDemo: false, viaConnector: ViaConnector);
-        return workspace.ShouldIndex ? translated.Append(WorkspaceImportIndexed.For(WorkspaceId, Export)) : translated;
+        var updates = NewItemObservations(workspace.ItemInfo);
+        if (workspace.ShouldIndex || updates.Length > 0) translated = translated.Append(WorkspaceImportIndexed.For(WorkspaceId, Export));
+        if (updates.Length == 0) return translated;
+
+        return translated.Concat(updates.Select(update => new EventForEventSourceId(update.Id, new ItemInfoObserved(WorkspaceId, update.Item))))
+            .Append(new(WorkspaceId, new WorkspaceItemInfoIndexed([.. updates.Select(update => new WorkspaceItemInfoEntry(update.Id.Value, update.Item.ObservedAt))])));
     }
 
-    public sealed record ImportWorkspaceDecision(bool ShouldIndex);
+    (ItemInfoId Id, ItemInfoObservation Item)[] NewItemObservations(WorkspaceItemInfoEntry[] itemInfo)
+    {
+        if (Export.Items is not { Length: > 0 } items) return [];
+        var retained = itemInfo.ToDictionary(item => item.Id, item => item.ObservedAt);
+        return [.. items.Select(item => (Id: ItemInfoId.For(WorkspaceId, item.ItemId), Item: item))
+            .Where(update => retained.GetValueOrDefault(update.Id.Value) < update.Item.ObservedAt)];
+    }
+
+    public sealed record ImportWorkspaceDecision(bool ShouldIndex, WorkspaceItemInfoEntry[] ItemInfo);
 }
 
 public class ImportAccountExportValidator : CommandValidator<ImportAccountExport>
@@ -50,6 +65,7 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
                 .When(command => command.Export.Characters?.Any(character => character?.Sections?.Mounts is not null) is true);
             RuleFor(command => command.Export.Source).NotNull();
             RuleFor(command => command.Export.Game).NotNull();
+            RuleFor(command => command.Export.Items).Must(ValidItemInfo);
             RuleFor(command => command.Export.Characters)
                 .Must(characters => characters is not null && characters.Take(201).Count() is >= 1 and <= 200)
                 .WithMessage("An account export must contain 1 to 200 characters.")
@@ -79,6 +95,10 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
                 }));
         });
     }
+
+    static bool ValidItemInfo(ItemInfoObservation[]? items) => items is null ||
+        (items.Length <= ItemInfoObservation.MaximumRows && items.All(item => item is not null && item.IsValid()) &&
+            items.Select(item => item.ItemId).Distinct().Count() == items.Length);
 
     static bool HasSourceIdentity(string? key) => !string.IsNullOrWhiteSpace(key) && !key.Trim().Equals("Unknown", StringComparison.OrdinalIgnoreCase);
 

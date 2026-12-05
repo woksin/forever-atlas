@@ -24,6 +24,7 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
         return new WorkspaceRemoval(contents.CharacterIds.Union(characters.Select(id => id.Value))
             .Union(contents.BatchIds).Union(batches.Select(id => id.Value))
             .Union(contents.ProductionPlanIds ?? [])
+            .Union((contents.ItemInfo ?? []).Select(item => item.Id))
             .Union(alerts?.AlertIds ?? [])
             .Append(AvailabilityPolicyId.For(WorkspaceId).Value).Distinct().ToArray());
     }

@@ -109,7 +109,10 @@ sealed class SavedVariablesFields(LuaTable table, string path, List<string> warn
         return value;
     }
 
-    internal T[]? Array<T>(string field, Func<SavedVariablesFields, T> transform, int maxEntries = 5000)
+    internal T[]? Array<T>(string field, Func<SavedVariablesFields, T> transform, int maxEntries = 5000) =>
+        IndexedRows(field, (_, fields) => transform(fields), maxEntries);
+
+    internal T[]? IndexedRows<T>(string field, Func<long, SavedVariablesFields, T> transform, int maxEntries)
     {
         var array = OptionalObject(field);
         if (array is null)
@@ -133,10 +136,10 @@ sealed class SavedVariablesFields(LuaTable table, string path, List<string> warn
             items.Add(index, value);
         }
 
-        return items.Values.Select((table, index) =>
+        return items.Select((entry, index) =>
         {
-            var reader = new SavedVariablesFields(table, $"{path}.{field}[{index + 1}]", warnings);
-            var item = transform(reader);
+            var reader = new SavedVariablesFields(entry.Value, $"{path}.{field}[{index + 1}]", warnings);
+            var item = transform(entry.Key, reader);
             reader.WarnAboutUnknownFields();
             return item;
         }).ToArray();
