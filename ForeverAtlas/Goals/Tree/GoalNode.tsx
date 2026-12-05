@@ -17,6 +17,7 @@ import { GoalState } from './Overview/GoalState';
 import { GoalStepKind } from './Overview/GoalStepKind';
 import { GoalStepView, GoalView, stepLink } from './goalTreeModel';
 import { goalTreeText } from './goalTreeText';
+import { EntityCardTrigger } from '../../Layout/Cards/EntityCard';
 
 const stateKeys: Record<GoalState, 'unknown' | 'open' | 'reached' | 'markedDone'> = {
     [GoalState.unknown]: 'unknown',
@@ -159,7 +160,7 @@ export const GoalNode = ({ goal, goals, visibleIds, itemNames, characters, works
         <Box component='li' sx={{ listStyle: 'none' }}>
             <Paper variant='outlined' sx={{ p: 1.5, display: 'flex', flexDirection: 'column', gap: 0.75 }}>
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
-                    <Typography variant='h6' component='h3' sx={{ overflowWrap: 'anywhere' }}>{goal.name}</Typography>
+                    <Typography variant='h6' component='h3' sx={{ overflowWrap: 'anywhere' }}>{goal.name}<EntityCardTrigger entity={{ kind: 'goal', id: goal.goalId.toString() }} name={goal.name} /></Typography>
                     <Chip size='small' color={stateColors[goal.state]} variant={goal.state === GoalState.markedDone ? 'outlined' : 'filled'} label={stateLabel ?? ''} />
                     {goal.isOverdue && <Chip size='small' color='error' label={text.overdue} />}
                     <Typography color='text.secondary'>{owners}</Typography>

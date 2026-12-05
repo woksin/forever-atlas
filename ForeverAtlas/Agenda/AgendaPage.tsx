@@ -39,6 +39,7 @@ import { useCharacterFilter } from '../Characters/Filter/useCharacterFilter';
 import { CharacterFilterSelect } from '../Characters/Filter/CharacterFilterSelect';
 import { CommandRunner, useCommandRunner } from '../Farming/useCommandRunner';
 import { formatInstant } from '../Farming/money';
+import { EntityCardTrigger } from '../Layout/Cards/EntityCard';
 
 const stateColors: Record<AgendaState, 'success' | 'info' | 'default' | 'warning' | 'error'> = {
     ready: 'success',
@@ -117,17 +118,26 @@ const ReminderActions = ({ reminder, runner }: { reminder: Reminder; runner: Com
     );
 };
 
+/** The goal id of a tree goal's agenda key (`account-goal:<id>`); undefined for any other key. */
+const accountGoalId = (key: string) => key.startsWith('account-goal:') ? key.slice('account-goal:'.length) : undefined;
+
 const AgendaRow = ({ item, now, owner, workspaceId }: { item: AgendaItem; now: Date; owner?: string; workspaceId: string }) => {
     const [remove] = RemoveCharacterTimer.use();
     const runner = useCommandRunner();
     const text = useTranslation(agendaText);
     const locale = useLocale()?.formatLocale ?? 'en';
+    const goalId = item.type === 'accountGoal' ? accountGoalId(item.key) : undefined;
 
     return (
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', py: 0.75, borderTop: 1, borderColor: 'divider' }}>
             <Chip size='small' variant='outlined' color={stateColors[item.state]} label={item.stateLabel ?? text.states[item.state]} sx={{ minWidth: { xs: 0, sm: 110 } }} />
             <Box sx={{ flexGrow: 1, minWidth: { xs: 0, sm: 220 }, flexBasis: { xs: '100%', sm: 'auto' }, overflowWrap: 'anywhere' }}>
-                <Typography>{owner ? `${owner} · ` : ''}{item.title}</Typography>
+                <Typography>
+                    {owner && <>{owner}{item.characterId && <EntityCardTrigger entity={{ kind: 'character', id: item.characterId }} name={owner} />}{' · '}</>}
+                    {item.title}
+                    {item.timer && <EntityCardTrigger entity={{ kind: 'timer', id: item.timer.id.toString(), characterId: item.timer.characterId.toString() }} name={item.title} />}
+                    {goalId && <EntityCardTrigger entity={{ kind: 'goal', id: goalId }} name={item.title} />}
+                </Typography>
                 <Typography variant='caption' color='text.secondary' component='div'>
                     {agendaDetail(item, now, text, locale)}
                 </Typography>

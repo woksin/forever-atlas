@@ -19,6 +19,7 @@ import { QueryState } from '../../../Design/QueryState';
 import { useRefreshOn } from '../../../Design/useRefreshOn';
 import { scrollTableSx } from '../../../Design/responsive';
 import { stackedFormSx } from '../../../Design/responsive';
+import { EntityCardTrigger } from '../../../Layout/Cards/EntityCard';
 
 export interface ProductionPlannerProps {
     workspaceId: Guid;
@@ -68,7 +69,7 @@ const PlanResult = ({ plan, workspaceId }: { plan: ProductionPlan; workspaceId: 
                                     <TableCell>{step.order}</TableCell>
                                     <TableCell>{step.recipeName}{step.catalogSource ? ` · ${step.catalogSource}` : ''}</TableCell>
                                     <TableCell>{count(step.crafts)}</TableCell>
-                                    <TableCell>{step.crafterName || text.unknown}</TableCell>
+                                    <TableCell>{step.crafterName || text.unknown}{step.crafterName && step.crafterId && <EntityCardTrigger entity={{ kind: 'character', id: step.crafterId.toString() }} name={step.crafterName} />}</TableCell>
                                     <TableCell>{step.isIntermediate ? text.intermediate : text.final}</TableCell>
                                     <TableCell>{step.note || '—'}</TableCell>
                                 </TableRow>
@@ -86,9 +87,9 @@ const PlanResult = ({ plan, workspaceId }: { plan: ProductionPlan; workspaceId: 
                         <TableBody>
                             {plan.transfers.map(transfer => (
                                 <TableRow key={`${transfer.fromCharacterId}:${transfer.itemId}`}>
-                                    <TableCell>{transfer.name}</TableCell>
+                                    <TableCell>{transfer.name}<EntityCardTrigger entity={{ kind: 'item', id: String(transfer.itemId) }} name={transfer.name} /></TableCell>
                                     <TableCell>{count(transfer.quantity)}</TableCell>
-                                    <TableCell>{transfer.fromName}</TableCell>
+                                    <TableCell>{transfer.fromName}<EntityCardTrigger entity={{ kind: 'character', id: transfer.fromCharacterId.toString() }} name={transfer.fromName} /></TableCell>
                                     <TableCell>{transfer.toName}</TableCell>
                                     <TableCell><KnowledgeChip knowledge={transfer.knowledge} /></TableCell>
                                     <TableCell>{transfer.isSameFaction ? text.sameFaction : text.needsChecking}</TableCell>
@@ -108,7 +109,7 @@ const PlanResult = ({ plan, workspaceId }: { plan: ProductionPlan; workspaceId: 
                         <TableBody>
                             {plan.shopping.map(line => (
                                 <TableRow key={line.itemId}>
-                                    <TableCell>{line.name}</TableCell>
+                                    <TableCell>{line.name}<EntityCardTrigger entity={{ kind: 'item', id: String(line.itemId) }} name={line.name} /></TableCell>
                                     <TableCell>{count(line.quantity)}</TableCell>
                                     <TableCell>{basisLabel(line.source, format.locale)}</TableCell>
                                     <TableCell><Money copper={line.unitCopper} /></TableCell>

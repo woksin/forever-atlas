@@ -23,6 +23,7 @@ import { inventoryText } from '../inventoryText';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { panelPadding, scrollTableSx } from '../../Design/responsive';
 import { formatRange } from '../../Design/evidence';
+import { EntityCardTrigger } from '../../Layout/Cards/EntityCard';
 
 type RestockCharacter = RestockOverview['characters'][number];
 type RestockLine = RestockCharacter['lines'][number];
@@ -104,7 +105,7 @@ const ShortfallTable = ({ character, names }: { character: RestockCharacter; nam
                 {character.lines.map(line => {
                     const linked = String(line.itemId) === itemId;
                     return <TableRow key={line.itemId} selected={linked} tabIndex={linked ? -1 : undefined} ref={linked ? reveal : undefined}>
-                        <TableCell component='th' scope='row'><ItemLabel itemId={line.itemId} names={names} fallback={line.itemName} /></TableCell>
+                        <TableCell component='th' scope='row'><ItemLabel itemId={line.itemId} names={names} fallback={line.itemName} /><EntityCardTrigger entity={{ kind: 'item', id: String(line.itemId) }} name={itemName(line.itemId, names, line.itemName)} /></TableCell>
                         <TableCell>{line.itemId}</TableCell>
                         <TableCell>
                             {quantity(line.targetQuantity)}

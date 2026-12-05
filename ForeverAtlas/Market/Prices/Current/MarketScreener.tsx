@@ -16,6 +16,7 @@ import { ConfidenceChip, FreshnessChip } from '../../MarketChips';
 import { WatchedItem } from '../../WatchedItem';
 import { freshnessOf } from '../../marketFormat';
 import { usePricesLabels } from '../usePricesLabels';
+import { EntityCardTrigger } from '../../../Layout/Cards/EntityCard';
 
 export interface MarketScreenerProps {
     marketKey: string;
@@ -152,7 +153,7 @@ export const MarketScreener = ({ marketKey, watchlist, renderWatch, itemWorkspac
                                         <TableCell component='th' scope='row'>
                                             <Typography variant='body2'>{!price.isFixture && isItemIdLabel(price.itemId, price.itemName)
                                                 ? <ItemLabel itemId={price.itemId} names={names} fallback={price.itemName} />
-                                                : price.itemName}</Typography>
+                                                : price.itemName}<EntityCardTrigger entity={{ kind: 'item', id: String(price.itemId) }} name={price.itemName} /></Typography>
                                             <Typography variant='caption' color='text.secondary'>{format.fill(text.screener.categoryLine, { category: categoryLabel(price.category), id: price.itemId })}</Typography>
                                             {' '}<AlertChip askCopper={price.askCopper} watched={watched.get(price.itemId)} />
                                         </TableCell>

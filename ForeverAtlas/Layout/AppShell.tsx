@@ -14,6 +14,7 @@ import { BottomNavigation } from './BottomNavigation';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 import { layoutText } from './layoutText';
+import { CardBackLink } from './Cards/CardBackLink';
 import { SaveCurrentView } from './SavedViews/SaveCurrentView';
 import { SavedViewsProvider } from './SavedViews/SavedViewsProvider';
 
@@ -53,6 +54,7 @@ const ShellContent = ({ workspaceSelector, workspaceContext, demoBadge }: AppShe
                 <Topbar showMenuButton={compact && !narrow} onMenuClick={() => setDrawerOpen(true)} workspaceSelector={workspaceSelector} workspaceContext={workspaceContext} demoBadge={demoBadge} />
                 <Box component='main' id='main-content' tabIndex={-1} sx={{ maxWidth: atlasLayout.maximumContentWidth, mx: 'auto', px: { xs: 2, md: 3.5 }, pt: { xs: 2, md: 3.25 }, pb: { xs: 3, md: 5 }, ...(narrow && { pb: 'calc(6rem + env(safe-area-inset-bottom))' }), '&:focus': { outline: 'none' } }}>
                     <BrowserNotifications>
+                        <CardBackLink />
                         <SaveCurrentView />
                         <Outlet />
                     </BrowserNotifications>

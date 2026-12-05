@@ -8,6 +8,7 @@ import { Link as RouterLink } from 'react-router-dom';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { GoalTreeInWorkspace } from './Overview/Overview';
 import { goalTreeText } from './goalTreeText';
+import { EntityCardTrigger } from '../../Layout/Cards/EntityCard';
 
 /**
  * Optional Today hint: shown only while the goal tree has an open goal with no open sub-goal. It names the first
@@ -24,7 +25,7 @@ export const GoalTreeTodaySignal = ({ workspaceId }: { workspaceId: Guid }) => {
         <Alert severity={overview.overdueGoals > 0 ? 'warning' : 'info'}>
             {format.fill(overview.openLeafGoals === 1 ? text.signalOne : text.signalMany, { count: overview.openLeafGoals })}
             {overview.overdueGoals > 0 && format.fill(overview.overdueGoals === 1 ? text.overdueOne : text.overdueMany, { count: overview.overdueGoals })}
-            {first && format.fill(text.first, { name: first.name })}{' '}
+            {first && format.fill(text.first, { name: first.name })}{first && <EntityCardTrigger entity={{ kind: 'goal', id: first.goalId.toString() }} name={first.name} />}{' '}
             <Link component={RouterLink} to={`/goals?workspace=${workspaceId}`}>{text.open}</Link>
         </Alert>
     );
