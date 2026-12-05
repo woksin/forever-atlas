@@ -100,7 +100,7 @@ public static class LedgerMath
     {
         var farmed = sessions.ToArray();
         var invoices = auctionMail?.ToArray() ?? [];
-        var imported = JournalatorLedgerRows.Build(journalator ?? [], invoices);
+        var imported = JournalatorLedgerRows.Build(journalator ?? [], invoices, farmed);
         var allLines = CollectLines(entries, farmed, trades ?? [], reconciliation, invoices, imported.Cash);
         // Only counted lines are in a total: a linked duplicate, an internal transfer or a pending sale is listed but never summed.
         var lines = allLines.Where(IsCounted).ToArray();
@@ -159,7 +159,8 @@ public static class LedgerMath
         IEnumerable<JournalatorCharacterLog>? journalator = null)
     {
         var invoices = auctionMail?.ToArray() ?? [];
-        return CollectLines(entries, sessions, trades, reconciliation, invoices, JournalatorLedgerRows.Build(journalator ?? [], invoices).Cash);
+        var farmed = sessions.ToArray();
+        return CollectLines(entries, farmed, trades, reconciliation, invoices, JournalatorLedgerRows.Build(journalator ?? [], invoices, farmed).Cash);
     }
 
     static LedgerLine[] CollectLines(

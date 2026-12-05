@@ -60,7 +60,6 @@ public record TradePerformance(string FromDate, string ThroughDate, IEnumerable<
             return new BehaviorSubject<TradePerformance>(new(string.Empty, string.Empty, [], "Enter a recognized time zone."));
         }
 
-        // A legacy Journalator log does not identify an auction market or link outcomes to postings.
         var history = LedgerStatement.ObserveWorkspace(workspaceId, rm, (entries, sessions, trades, reconciliation, invoices, journalator) =>
             TradingHistory.FromLedger(entries, sessions, trades, reconciliation, invoices, journalator));
         var characters = rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId);
@@ -84,6 +83,8 @@ public record TradePerformance(string FromDate, string ThroughDate, IEnumerable<
 
 internal record TradingHistory((PositionId PositionId, TradeCashLine Trade, int Index)[] Trades, AuctionMailOutcome[] Invoices)
 {
+    public (CharacterId Character, JournalatorLogRow Row)[] Journalator { get; init; } = [];
+
     public static TradingHistory FromLedger(
         IEnumerable<LedgerEntry> entries, IEnumerable<FarmSessionView> sessions, IEnumerable<PositionCashFlows> trades,
         LedgerReconciliation? reconciliation, IEnumerable<AuctionMailOutcome> invoices, IEnumerable<JournalatorCharacterLog>? journalator = null)
@@ -91,10 +92,15 @@ internal record TradingHistory((PositionId PositionId, TradeCashLine Trade, int 
         // Dismissing a candidate rejects a proposed match. Only ledger-confirmed links and transfers remove cash here.
         var counted = LedgerMath.Lines(entries, sessions, trades, reconciliation, invoices, journalator)
             .Where(LedgerMath.IsCounted).Select(line => line.Key).ToHashSet(StringComparer.Ordinal);
-        return new(
+        return new TradingHistory(
             [.. trades.SelectMany(position => position.Lines.Select((trade, index) => (PositionId: position.Id, Trade: trade, Index: index)))
                 .Where(line => counted.Contains(CashFlowKeys.Trade(line.PositionId.Value, line.Index)))],
-            [.. invoices.Where(invoice => counted.Contains(CashFlowKeys.Mail(invoice.Id.Value)))]);
+            [.. invoices.Where(invoice => counted.Contains(CashFlowKeys.Mail(invoice.Id.Value)))])
+        {
+            Journalator = [.. (journalator ?? []).SelectMany(log => log.Rows
+                .Where(row => counted.Contains(CashFlowKeys.Journalator(row.Key)))
+                .Select(row => (log.CharacterId, row)))]
+        };
     }
 }
 
@@ -145,7 +151,18 @@ internal static class TradingPerformanceMath
         .Concat(history.Invoices.Select(invoice => new Movement(
             MarketScope.Of(invoice.CharacterId, roster.GetValueOrDefault(invoice.CharacterId)), invoice.ItemId, invoice.ItemName?.Trim() ?? string.Empty,
             invoice.Kind == AuctionMailKind.Purchase ? TradeSide.Buy : TradeSide.Sell,
-            invoice.Quantity, invoice.GrossCopper, invoice.ObservedAt, invoice.Id.Value, 0, invoice)));
+            invoice.Quantity, invoice.GrossCopper, invoice.ObservedAt, invoice.Id.Value, 0,
+            new(invoice.GrossCopper, invoice.FeeCopper, invoice.DepositCopper, invoice.SignedCopper))))
+        .Concat(history.Journalator.Select(entry => FromJournalator(entry.Character, entry.Row, roster)));
+
+    static Movement FromJournalator(CharacterId character, JournalatorLogRow row, IReadOnlyDictionary<CharacterId, CharacterDetail> roster)
+    {
+        var signed = row.SignedCopper.GetValueOrDefault();
+        var sale = signed > 0 ? new SaleAmounts(row.GrossCopper.GetValueOrDefault(), row.CutCopper.GetValueOrDefault(),
+            row.Kind == JournalatorRowKind.AuctionSale ? row.DepositCopper.GetValueOrDefault() : 0, signed) : null;
+        return new(MarketScope.Of(character, roster.GetValueOrDefault(character)), row.ItemId, row.ItemName ?? string.Empty,
+            signed > 0 ? TradeSide.Sell : TradeSide.Buy, row.Quantity, Math.Abs(signed), row.At, row.Key, 0, sale);
+    }
 
     static ItemKey ItemOf(Movement move, ILookup<(MarketScope, string), int> idsByName)
     {
@@ -161,8 +178,8 @@ internal static class TradingPerformanceMath
     static RealizedAuctionSales? SumSales(IEnumerable<Movement> movements, DateOnly from, TimeZoneInfo zone, bool identified)
     {
         var basis = new WeightedBasis(identified);
-        var sales = new List<(AuctionMailOutcome Invoice, decimal? Basis)>();
-        // Earlier purchases and disposals still affect the opening basis. Manual sales consume units but aren't invoice proceeds.
+        var sales = new List<(SaleAmounts Amounts, long? Quantity, decimal? Basis)>();
+        // Earlier purchases and disposals still affect the opening basis. Manual sales consume units but aren't imported proceeds.
         foreach (var move in movements.OrderBy(move => move.At).ThenBy(move => move.SourceId).ThenBy(move => move.Index))
         {
             if (move.Side == TradeSide.Buy)
@@ -172,15 +189,15 @@ internal static class TradingPerformanceMath
             }
 
             var cost = basis.Sell(move.Quantity);
-            if (move.Invoice is { } invoice && LocalDay(move.At, zone) >= from) sales.Add((invoice, cost));
+            if (move.Sale is { } sale && LocalDay(move.At, zone) >= from) sales.Add((sale, move.Quantity, cost));
         }
 
         if (sales.Count == 0) return null;
-        var net = sales.Sum(sale => (decimal)sale.Invoice.SignedCopper);
+        var net = sales.Sum(sale => (decimal)sale.Amounts.NetCopper);
         decimal? soldBasis = sales.Any(sale => sale.Basis is null) ? null : sales.Sum(sale => sale.Basis);
-        return new(sales.Count, sales.Any(sale => sale.Invoice.Quantity is null) ? null : sales.Sum(sale => (long)sale.Invoice.Quantity!.Value),
-            sales.Sum(sale => (decimal)sale.Invoice.GrossCopper), sales.Sum(sale => (decimal)sale.Invoice.FeeCopper),
-            sales.Sum(sale => (decimal)sale.Invoice.DepositCopper), net, soldBasis, net - soldBasis);
+        return new(sales.Count, sales.Any(sale => sale.Quantity is null) ? null : sales.Sum(sale => (long)sale.Quantity!.Value),
+            sales.Sum(sale => (decimal)sale.Amounts.GrossCopper), sales.Sum(sale => (decimal)sale.Amounts.FeesCopper),
+            sales.Sum(sale => (decimal)sale.Amounts.ReturnedDepositCopper), net, soldBasis, net - soldBasis);
     }
 
     static Dictionary<ItemKey, int> ScheduledEnds(IEnumerable<CharacterDetail> characters, DateOnly from, TimeZoneInfo zone, DateTimeOffset now) =>
@@ -217,7 +234,9 @@ internal static class TradingPerformanceMath
     }
 
     sealed record Movement(MarketScope Scope, int? ItemId, string Name, TradeSide Side, long? Quantity,
-        decimal Copper, DateTimeOffset At, Guid SourceId, int Index, AuctionMailOutcome? Invoice = null);
+        decimal Copper, DateTimeOffset At, Guid SourceId, int Index, SaleAmounts? Sale = null);
+
+    sealed record SaleAmounts(long GrossCopper, long FeesCopper, long ReturnedDepositCopper, long NetCopper);
 
     sealed class WeightedBasis(bool identified)
     {

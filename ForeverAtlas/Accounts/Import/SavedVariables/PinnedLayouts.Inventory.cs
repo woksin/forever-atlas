@@ -17,7 +17,7 @@ static partial class PinnedLayouts
         Single("bagsync", "BagSync", "BagSyncDB", CheckBagSync),
         Single("syndicator", "Syndicator", "SYNDICATOR_DATA", CheckSyndicator),
         new("datastore", "DataStore", [.. _dataStoreModules.SelectMany(group => group)], CheckDataStore),
-        Single("journalator", "Journalator", "JOURNALATOR_LOGS", CheckJournalator),
+        Several("journalator", "Journalator", ["JOURNALATOR_LOGS", "JOURNALATOR_ARCHIVE"], CheckJournalator),
         Single("questie", "Questie", "QuestieConfig", root => root.Field("char").Rows(character =>
             character.Table(row => row.Field("complete").Rows(quest => quest.Boolean(), "integer", optional: true)), "string")),
         Single("restedxp", "RestedXP", "RXPCTrackingData", CheckRestedXp)
@@ -32,26 +32,9 @@ static partial class PinnedLayouts
         root.Field("Characters").Table();
     }
 
-    static void CheckJournalator(LayoutShape root)
-    {
-        IntegerVersion(1)(root.Field("Version"));
-        foreach (var section in new[] { "Invoices", "Failures", "Posting" })
-            root.Field(section).Rows(entry => entry.Table(row =>
-            {
-                var kind = row.Field(section == "Invoices" ? "invoiceType" : "failedType");
-                if (section != "Posting") kind.Text();
-                if (section == "Invoices" && !kind.Is(new LuaString("buyer")) && !kind.Is(new LuaString("seller"))) return;
-                if (section == "Failures" && !kind.Is(new LuaString("expired")) && !kind.Is(new LuaString("cancelled"))) return;
-                row.Field("source").Table(source => Fields(source, ["character", "realm"]));
-                row.EitherField(["itemName", "itemLink"], "string");
-                row.Field("itemLink").Text(optional: true);
-                row.Field("itemName").Text(optional: true);
-                row.Field("time").Integer();
-                row.Field("count").Integer(optional: section == "Invoices");
-                if (section == "Invoices") row.Field("value").Integer();
-                foreach (var field in new[] { "buyout", "bid", "deposit", "consignment" }) row.Field(field).Integer(optional: true);
-            }), "integer", optional: true);
-    }
+    // Check only root versions; unsupported stores and malformed rows are counted by the importer.
+    static void CheckJournalator(string root, LayoutShape shape) =>
+        IntegerVersion(1)(shape.Field(root == "JOURNALATOR_LOGS" ? "Version" : "internalVersion"));
 
     static void CheckRestedXp(LayoutShape root)
     {

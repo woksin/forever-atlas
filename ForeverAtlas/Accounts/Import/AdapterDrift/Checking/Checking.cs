@@ -31,13 +31,13 @@ public record CheckAdapterLayout(WorkspaceId WorkspaceId, string AdapterId, [pro
         PinnedLayouts.Layout? layout = null;
         foreach (var file in Files)
         {
-            var parsed = AdapterId == "auctioneer" ? LuaDataParser.ParsePackedAssignments(file, AuctioneerScanProvider.OuterLimits)
-                : LuaDataParser.Parse(file, AdapterId switch
-                {
-                    "journalator" => JournalatorFile.Limits,
-                    "allthethings" => AllTheThingsFile.Limits,
-                    _ => LuaParseLimits.Default
-                });
+            var parsed = AdapterId switch
+            {
+                "auctioneer" => LuaDataParser.ParsePackedAssignments(file, AuctioneerScanProvider.OuterLimits),
+                "journalator" => LuaDataParser.ParsePackedAssignments(file, JournalatorFile.Limits),
+                "allthethings" => LuaDataParser.Parse(file, AllTheThingsFile.Limits),
+                _ => LuaDataParser.Parse(file, LuaParseLimits.Default)
+            };
             if (parsed.Values is not { } values) continue; // Syntax and size errors are not evidence of a new layout.
             layout = AdapterId switch
             {

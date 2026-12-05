@@ -10,7 +10,9 @@ public enum JournalatorRowKind
     AuctionPurchase = 1,
     AuctionExpired = 2,
     AuctionCancelled = 3,
-    AuctionPosted = 4
+    AuctionPosted = 4,
+    VendorSale = 5,
+    VendorPurchase = 6
 }
 
 /// <summary>A dated log row, not a trade fill or a current listing. A posting bid and buyout are asks, not cash.</summary>
@@ -21,7 +23,8 @@ public sealed record JournalatorLogRow(
     internal long? SignedCopper => Kind switch
     {
         JournalatorRowKind.AuctionSale => GrossCopper + DepositCopper - CutCopper,
-        JournalatorRowKind.AuctionPurchase => -GrossCopper,
+        JournalatorRowKind.VendorSale => GrossCopper,
+        JournalatorRowKind.AuctionPurchase or JournalatorRowKind.VendorPurchase => -GrossCopper,
         _ => null
     };
 }

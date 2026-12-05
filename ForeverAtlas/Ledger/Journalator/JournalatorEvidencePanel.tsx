@@ -42,8 +42,9 @@ export const JournalatorEvidencePanel = ({ statement, characterId, characters }:
                                 <TableCell>{characters.nameOf(row.characterId)}</TableCell>
                                 <TableCell>{row.description}</TableCell>
                                 <TableCell>{row.source}</TableCell>
-                                <TableCell>{row.signedCopper == null ? '—' : formatSignedCopper(row.signedCopper, true)}</TableCell>
-                                <TableCell>{row.reason}</TableCell>
+                                <TableCell>{row.signedCopper != null ? formatSignedCopper(row.signedCopper, true, format.locale)
+                                    : row.reportedDepositCopper != null ? format.fill(text.reportedDeposit, { amount: formatSignedCopper(row.reportedDepositCopper, false, format.locale) }) : '—'}</TableCell>
+                                <TableCell>{row.isVendorOverlap ? text.vendorOverlap : row.reason}</TableCell>
                             </TableRow>
                         ))}
                     </TableBody>

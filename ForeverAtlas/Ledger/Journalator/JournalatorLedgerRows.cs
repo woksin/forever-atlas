@@ -1,27 +1,34 @@
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Farming.Sessions;
+using ForeverAtlas.Farming.Sessions.Journal;
 using ForeverAtlas.Ledger.AuctionMail;
 using ForeverAtlas.Ledger.Reconciliation;
+using ForeverAtlas.Ledger.Reconciliation.Candidates;
 using ForeverAtlas.Ledger.Statement;
 
 namespace ForeverAtlas.Ledger.Journalator;
 
 /// <summary>A Journalator row visible in the Ledger but excluded from realized cash.</summary>
 public sealed record JournalatorLedgerEvidence(
-    Guid Key, CharacterId CharacterId, DateTimeOffset At, string Description, string Source, long? SignedCopper, string Reason);
+    Guid Key, CharacterId CharacterId, DateTimeOffset At, string Description, string Source, long? SignedCopper, string Reason, long? ReportedDepositCopper = null, bool IsVendorOverlap = false);
 
 sealed record JournalatorLedgerRows(IReadOnlyList<LedgerLine> Cash, IReadOnlyList<JournalatorLedgerEvidence> Evidence)
 {
-    static readonly TimeSpan _clockAllowance = TimeSpan.FromHours(48);
-
-    internal static JournalatorLedgerRows Build(IEnumerable<JournalatorCharacterLog> logs, IEnumerable<AuctionMailOutcome> mail)
+    internal static JournalatorLedgerRows Build(IEnumerable<JournalatorCharacterLog> logs, IEnumerable<AuctionMailOutcome> mail, IEnumerable<FarmSessionView> sessions)
     {
         var rows = logs.SelectMany(log => log.Rows.Select(row => new SourceRow(log, row))).ToArray();
         if (rows.Length == 0) return new([], []);
 
         var ownMail = mail.Where(invoice => !invoice.IsSample).ToLookup(invoice => (invoice.CharacterId, invoice.Kind));
         var candidateCounts = new Dictionary<AuctionMailRecordId, int>();
-        var possible = rows.Where(row => row.LogRow.SignedCopper.HasValue).ToDictionary(row => row.LogRow.Key,
+        var possible = rows.Where(row => row.LogRow.SignedCopper.HasValue &&
+            row.LogRow.Kind is JournalatorRowKind.AuctionSale or JournalatorRowKind.AuctionPurchase).ToDictionary(row => row.LogRow.Key,
             row => RecordCandidates(row.LogRow, ownMail[(row.Log.CharacterId, MailKind(row.LogRow))], candidateCounts));
+
+        var ownVendor = sessions.Where(session => !session.IsSample && session.CharacterId is not null)
+            .SelectMany(session => session.Cash.Where(cash => cash is { Kind: FarmCashKind.Sale, Channel: FarmSaleChannel.Vendor, ItemId: not null })
+                .Select(cash => (Character: session.CharacterId, Cash: cash)))
+            .ToLookup(line => (line.Character, line.Cash.ItemId, line.Cash.Amount.Value), line => line.Cash);
 
         var cash = new List<LedgerLine>();
         var evidence = new List<JournalatorLedgerEvidence>();
@@ -30,6 +37,15 @@ sealed record JournalatorLedgerRows(IReadOnlyList<LedgerLine> Cash, IReadOnlyLis
             var (count, invoice) = possible.GetValueOrDefault(row.LogRow.Key);
             if (row.LogRow.SignedCopper is { } amount && count == 0)
             {
+                if (row.LogRow.Kind == JournalatorRowKind.VendorSale &&
+                    ownVendor[(row.Log.CharacterId, row.LogRow.ItemId, amount)].Any(cash =>
+                        (cash.At - row.LogRow.At).Duration() <= ReconciliationMath.Window &&
+                        (cash.Quantity is null || cash.Quantity == row.LogRow.Quantity)))
+                {
+                    evidence.Add(row.ToEvidence("Possible overlap with a Forever Atlas farm vendor sale. The Forever Atlas observation takes precedence.") with { IsVendorOverlap = true });
+                    continue;
+                }
+
                 cash.Add(row.ToCash(amount));
                 continue;
             }
@@ -59,8 +75,8 @@ sealed record JournalatorLedgerRows(IReadOnlyList<LedgerLine> Cash, IReadOnlyLis
     static AuctionMailKind MailKind(JournalatorLogRow row) => row.Kind == JournalatorRowKind.AuctionSale ? AuctionMailKind.Sale : AuctionMailKind.Purchase;
 
     static bool CouldOverlap(JournalatorLogRow row, AuctionMailOutcome invoice) =>
-        invoice.ObservedAt - row.At <= _clockAllowance &&
-        (invoice.MailExpiresAt is not { } expires || row.At - expires <= _clockAllowance) &&
+        invoice.ObservedAt - row.At <= ReconciliationMath.Window &&
+        (invoice.MailExpiresAt is not { } expires || row.At - expires <= ReconciliationMath.Window) &&
         (row.GrossCopper == invoice.GrossCopper || ItemMatches(row, invoice) || (invoice.ItemName is null && invoice.ItemId is null));
 
     static bool ExactInvoice(JournalatorLogRow row, AuctionMailOutcome invoice) =>
@@ -76,23 +92,32 @@ sealed record JournalatorLedgerRows(IReadOnlyList<LedgerLine> Cash, IReadOnlyLis
     {
         internal LedgerLine ToCash(long amount)
         {
-            var sale = LogRow.Kind == JournalatorRowKind.AuctionSale;
+            var category = LogRow.Kind switch
+            {
+                JournalatorRowKind.AuctionSale => LedgerCategory.AuctionSale,
+                JournalatorRowKind.VendorSale => LedgerCategory.VendorSale,
+                _ => LedgerCategory.Purchase
+            };
             return new(CashFlowKeys.Journalator(LogRow.Key), LedgerOrigin.Journalator, LogRow.Key, Log.CharacterId, LogRow.At,
-                sale ? CashDirection.Income : CashDirection.Expense, sale ? LedgerCategory.AuctionSale : LedgerCategory.Purchase,
-                amount, Description(), Provenance: sale
-                    ? "Journalator mail log time. Proceeds include the returned deposit minus the auction house cut."
-                    : "Journalator mail log time, not the purchase time.");
+                amount > 0 ? CashDirection.Income : CashDirection.Expense, category,
+                amount, Description(), Provenance: LogRow.Kind switch
+                {
+                    JournalatorRowKind.AuctionSale => "Journalator mail log time. Proceeds include the returned deposit minus the auction house cut.",
+                    JournalatorRowKind.AuctionPurchase => "Journalator mail log time, not the purchase time.",
+                    _ => Log.Source
+                });
         }
 
         internal JournalatorLedgerEvidence ToEvidence(string reason) =>
-            new(LogRow.Key, Log.CharacterId, LogRow.At, Description(), Log.Source, LogRow.SignedCopper, reason);
+            new(LogRow.Key, Log.CharacterId, LogRow.At, Description(), Log.Source, LogRow.SignedCopper, reason,
+                LogRow.Kind == JournalatorRowKind.AuctionPosted ? LogRow.DepositCopper : null);
 
         string Description()
         {
             var action = LogRow.Kind switch
             {
-                JournalatorRowKind.AuctionSale => "Sold",
-                JournalatorRowKind.AuctionPurchase => "Bought",
+                JournalatorRowKind.AuctionSale or JournalatorRowKind.VendorSale => "Sold",
+                JournalatorRowKind.AuctionPurchase or JournalatorRowKind.VendorPurchase => "Bought",
                 JournalatorRowKind.AuctionExpired => "Expired:",
                 JournalatorRowKind.AuctionCancelled => "Cancelled:",
                 _ => "Posted"

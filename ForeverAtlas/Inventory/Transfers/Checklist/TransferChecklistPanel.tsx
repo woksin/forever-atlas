@@ -13,6 +13,7 @@ import { Panel } from '../../../Design/Planning';
 import { PrintActions } from '../../../Design/PrintActions';
 import { QueryState } from '../../../Design/QueryState';
 import { itemName, type ItemNames } from '../../ItemCatalog/Listing/ItemLabel';
+import { AuctionatorShoppingExport } from '../../../Workshop/Production/Plan/AuctionatorShoppingExport';
 import { checklistText } from './checklistText';
 
 const useChecklistDescription = (plan: TransferChecklist, to: string, names: ItemNames) => {
@@ -51,6 +52,7 @@ const useChecklistDescription = (plan: TransferChecklist, to: string, names: Ite
 
 const ChecklistResult = ({ plan, recipient, names }: { plan: TransferChecklist; recipient: string; names: ItemNames }) => {
     const { heading, status, counts, evidence, steps, warning } = useChecklistDescription(plan, recipient, names);
+    const remaining = (plan.shortfall ?? 0) - plan.plannedQuantity;
     const copy = [heading, status, counts, ...evidence, warning,
         ...steps.map(({ lines }, index) => `${index + 1}. ${lines.join('\n   ')}`)].filter(Boolean).join('\n');
     return <>
@@ -67,6 +69,9 @@ const ChecklistResult = ({ plan, recipient, names }: { plan: TransferChecklist; 
             </Box>
             <PrintActions text={copy} print={false} />
         </>}
+        {remaining > 0 && plan.status !== 'checkMail' && <AuctionatorShoppingExport
+            lines={[{ itemId: plan.need.itemId, name: plan.need.itemName ?? '', quantity: remaining }]}
+            names={names} listName='Forever Atlas Transfer' />}
     </>;
 };
 

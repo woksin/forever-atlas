@@ -53,7 +53,7 @@ Ordering inside a priority follows milestone order. "Blocked by" names the main 
 | ID | Item | Milestone | Spec | Blocked by |
 | --- | --- | --- | --- | --- |
 | B-101 | Second market and cross-market context; additional permitted providers (Auctionator import) | M2 | §9.1 | B-009 |
-| B-102 | Journalator adapter for realized profit | M2 / M4 | §9.1, §11.6 | B-017 |
+| B-102 | Journalator archive and legacy import for realized profit — implemented; [ADR 0268](../decisions/0268-auctionator-shopping-export-and-journalator.md) | M2 / M4 | §9.1, §11.6 | B-017 |
 | B-103 | Transfer and logistics planner (reservations, mail, unobserved-bank blockers) | M3 | §11.4 | B-012 |
 | B-104 | Portfolio and trading views, sell-through, expiry estimates | M4 | §11.6 | B-017 |
 | B-105 | Calendar and notifications: quiet hours, grouping, OS notifications, addon timer export | M4 | §11.14 | B-016 |
@@ -121,7 +121,7 @@ Source: [ADDON_LANDSCAPE](ADDON_LANDSCAPE.md) section 6. Rows are in rank order.
 | B-313 | [P1, M] Syndicator and BagSync inventory adapters with dedup against Alts Forever (auctions, guild banks, currencies). Syndicator bags, bank, mail, own auctions and money are written (not compiled, see `docs/integrations/syndicator.md`); BagSync bags, bank, mail, own auctions, money and named currencies are written (not compiled, see `docs/integrations/bagsync.md`); guild bank and BagSync equipment (no slot stored) remain | M1 / M3 | §10 | B-004, B-012, verified schemas |
 | B-314 | [P1, M] Lockout and instance-cap import (own addon, Alts Forever, AltStable, Nova Instance Tracker) into Agenda; verify the 10-per-hour account cap | M4 | §8.3, §11.14 | B-016, live client verification |
 | B-315 | [P1, M] Quest progress adapters (Questie, Guidelime, RestedXP) and addon export of quests, reputation and attunement sections | M7 | §11.12, §11.13 | B-108, verified schemas, licence review |
-| B-316 | [P1, M] Shopping-list export from Workshop plans to Auctionator; TSM groups only after terms review | M3 / M5 | §11.8 | B-013, verified import formats |
+| B-316 | [P1, M] Workshop, restock and transfer shopping-list export to Auctionator — implemented; [ADR 0268](../decisions/0268-auctionator-shopping-export-and-journalator.md). TSM groups excluded pending terms review. | M3 / M5 | §11.8 | B-013 |
 | B-317 | [P1, M] Farm-session importers (Gathering, LootAppraiser Reloaded, Kiwi Farm) | M4 | §11.10 | B-015, verified schemas |
 | B-318 | [P2, L] Real recipe catalog and known-recipe import (Alts Forever, AltStable, Forever Alts, Recipe Master) | M3 | §11.7, §11.8 | B-013, permitted recipe dataset |
 | B-319 | [P2, M] GatherMate2 node import for farm route ranking by zone and node density | M4 | §11.10 | B-015, verified schema, data provenance |

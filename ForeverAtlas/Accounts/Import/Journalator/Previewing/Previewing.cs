@@ -44,6 +44,8 @@ public record PreviewJournalatorLog(WorkspaceId WorkspaceId, [property: NotAudit
                 character.Rows.Count(row => row.Kind == JournalatorRowKind.AuctionExpired),
                 character.Rows.Count(row => row.Kind == JournalatorRowKind.AuctionCancelled),
                 character.Rows.Count(row => row.Kind == JournalatorRowKind.AuctionPosted),
+                character.Rows.Count(row => row.Kind == JournalatorRowKind.VendorSale),
+                character.Rows.Count(row => row.Kind == JournalatorRowKind.VendorPurchase),
                 character.Rows.Min(row => row.At), character.Rows.Max(row => row.At),
                 mapped?.CharacterId ?? (sameName.Length == 1 ? sameName[0].Id : null), eligible);
         }).ToArray();
@@ -65,7 +67,7 @@ public class PreviewJournalatorLogValidator : CommandValidator<PreviewJournalato
 public sealed record JournalatorLogPreview(JournalatorPreviewCharacter[] Characters, int SkippedRows, int UnsupportedSections, bool HasArchive);
 
 public sealed record JournalatorPreviewCharacter(
-    string Key, string Name, string Realm, int Sales, int Purchases, int Expirations, int Cancellations, int Postings,
+    string Key, string Name, string Realm, int Sales, int Purchases, int Expirations, int Cancellations, int Postings, int VendorSales, int VendorPurchases,
     DateTimeOffset FirstAt, DateTimeOffset LastAt, CharacterId? SuggestedCharacterId, JournalatorTarget[] Targets);
 
 public sealed record JournalatorTarget(CharacterId Id, CharacterName Name, GameRegion Region, GameRuleset Ruleset);
