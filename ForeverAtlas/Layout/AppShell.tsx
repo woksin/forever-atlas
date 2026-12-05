@@ -9,6 +9,7 @@ import { Outlet } from 'react-router-dom';
 import { atlasLayout } from '../Design/tokens';
 import { GuidedTour } from '../Tour/GuidedTour';
 import { BrowserNotifications } from '../Notifications/BrowserNotifications';
+import { SyncedFolderWarning } from '../Settings/Storage/SyncedFolder/SyncedFolderWarning';
 import { VisitProvider } from '../Today/SinceLastVisit/VisitProvider';
 import { BottomNavigation } from './BottomNavigation';
 import { Sidebar } from './Sidebar';
@@ -56,6 +57,7 @@ const ShellContent = ({ workspaceSelector, workspaceContext, demoBadge }: AppShe
                     <BrowserNotifications>
                         <CardBackLink />
                         <SaveCurrentView />
+                        <SyncedFolderWarning />
                         <Outlet />
                     </BrowserNotifications>
                 </Box>

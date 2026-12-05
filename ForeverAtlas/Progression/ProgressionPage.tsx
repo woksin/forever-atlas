@@ -10,6 +10,7 @@ import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelecte
 import { HubOverview } from './Hub/Overview/HubOverview';
 import { ForeverProgressionPanel } from './ForeverMechanics/Observing/ForeverProgressionPanel';
 import { GearTab } from './Gear/GearTab';
+import { SimulatorExportPanel } from './Gear/SimulatorExport/SimulatorExportPanel';
 import { GearSetsPanel } from './Gear/GearSets/Listing/GearSetsPanel';
 import { GearTargetBoard } from './Gear/Targets/ReadingBoard/GearTargetBoard';
 import { UpgradeAdvisorTab } from './Gear/UpgradeAdvisor/Comparing/UpgradeAdvisorTab';
@@ -81,6 +82,7 @@ export const ProgressionPage = () => {
             )}
             {selected && character && tab.key === 'gear' && <GearTab key={character.id.toString()} characterId={character.id} workspaceId={selected.id} />}
             {selected && character && character.retiredAt == null && tab.key === 'gear' && <GearTargetBoard key={`targets-${character.id.toString()}`} workspaceId={selected.id} characterId={character.id} />}
+            {selected && character && tab.key === 'gear' && <SimulatorExportPanel key={`sim-${character.id.toString()}`} workspaceId={selected.id} characterId={character.id} />}
             {selected && character && tab.key === 'gear' && <GearSetsPanel key={`sets-${character.id.toString()}`} workspaceId={selected.id} characterId={character.id} />}
             {selected && tab.key === 'pvp' && <PvpProgressPanel workspaceId={selected.id} characterId={params.get('character') ?? undefined} />}
             {selected && tab.key === 'upgrades' && <UpgradeAdvisorTab workspaceId={selected.id} characterId={character?.id} />}

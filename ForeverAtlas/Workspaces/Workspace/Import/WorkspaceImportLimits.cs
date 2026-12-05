@@ -2,6 +2,7 @@ using System.Text.Json;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.ClientObservations;
 using ForeverAtlas.Accounts.Import.Importing;
+using ForeverAtlas.Agenda.GuildPoints.Listing;
 using ForeverAtlas.Agenda.SoftReserves.Listing;
 using ForeverAtlas.Characters.Identity.Dismissing;
 using ForeverAtlas.Characters.Roster.Currencies.History;
@@ -131,6 +132,7 @@ public static class WorkspaceImportLimits
         (["watchlist"], MaxWatchlistEntries),
         (["wantedItems"], WantedList.MaximumItems),
         (["softReserves"], SoftReserveBook.MaximumEntries),
+        (["guildPoints"], GuildPointsBook.MaximumEntries),
         (["gearTargets"], GearTargetList.MaximumTargets),
         (["placeNotes"], PlaceNoteBook.MaximumNotes),
         (["priceSourcePreferences", "sources"], MaxPriceSources),

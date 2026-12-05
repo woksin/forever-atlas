@@ -892,3 +892,7 @@ Market reference prices, bands and forecasts show the depth of the underlying sc
 ## Bag families and gold waiting in mail (B-448, B-449, ADR 0231)
 
 Storage shows free slots by bag family, including unknown family; restock separates general and known specialty room. Mail routing and the login route do not count specialty slots as general-purpose. Character detail and the login route show observed inbox gold, its age and any reported expiry. Attached gold is not owned gold until it appears in a purse observation and is never added to net worth or goals from the inbox. Existing v1 inputs remain valid; workspace snapshots carry the dated evidence through export/import/merge and deletion. English and Norwegian Bokmål; new demo workspaces have synthetic bag-family and inbox-gold readings. Build, proxy generation and tests were not run; Forever API verification remains open (B-007). See [ADR 0231](decisions/0231-bag-families-and-inbox-gold.md).
+
+## Simulator export, multi-computer workflow and guild points (B-442, B-399, B-421)
+
+Progression copies observed gear as WoWSims-style JSON or plain IDs; the gear-target overlay is optional and there are no new fixture observations. Startup warns for recognizable synced database folders and links to the export/merge workflow. Character detail stores player-entered guild points; Goals and Raid prep hide expired values. Guild history travels with workspace backups. See [ADR 0254](decisions/0254-sim-export-synced-folder-warning-guild-points.md) for limitations and outstanding verification.

@@ -14,6 +14,7 @@ import { fillTemplate } from '../../Localization/fillTemplate';
 import { useItemNames } from '../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { RaidPlansInWorkspace, type RaidPlan } from '../Raids/Plans/Plans';
 import { RaidPrepAssignmentForm } from './Assigning/RaidPrepAssignmentForm';
+import { GuildPointsSummary } from '../../Agenda/GuildPoints/GuildPointsSummary';
 import { GroupRunPrepCard } from './GroupRun/GroupRunPrepCard';
 import { RaidPrepChecklistView } from './Readiness/RaidPrepChecklistView';
 import { RaidPrepInWorkspace } from './Readiness/Readiness';
@@ -43,6 +44,7 @@ const WorkspaceRaidPrep = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo:
     return (
         <>
             <GroupRunPrepCard workspaceId={workspaceId} roster={roster} raids={raids} prep={prep} names={names} now={now} isDemo={isDemo} />
+            {!isDemo && <GuildPointsSummary workspaceId={workspaceId} characters={characters} />}
             <QueryState {...prep} isEmpty={!overview} emptyMessage={text.noData}>
                 {overview && <>
                     <QueryState {...roster}>
