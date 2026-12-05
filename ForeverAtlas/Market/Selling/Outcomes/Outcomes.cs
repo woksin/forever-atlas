@@ -42,14 +42,6 @@ public record AuctionOutcomeHistory(int WindowDays, int MinimumOutcomes, Observe
         WorkspaceId workspaceId, CharacterId? characterId, int? itemId, IReadModels models, TimeProvider clock) =>
         Observe(workspaceId, new(characterId, itemId), models, clock);
 
-    internal static IObservable<OutcomeEvidence> ObserveEvidence(WorkspaceId workspaceId, IReadModels models) =>
-        Observable.CombineLatest(
-            models.Observe<WorkspaceContents>(workspace => workspace.Id == workspaceId),
-            models.Observe<JournalatorLogBook>(book => book.Id == workspaceId),
-            models.Observe<AuctionMailOutcome>(mail => mail.WorkspaceId == workspaceId && !mail.IsSample),
-            models.Observe<ReturnedAuctionMail>(mail => mail.WorkspaceId == workspaceId && !mail.IsSample),
-            (workspaces, books, invoices, returns) => new OutcomeEvidence(workspaces.FirstOrDefault(), books.FirstOrDefault(), invoices, returns));
-
     internal static int MinimumOutcomes => Minimum;
 
     static ISubject<AuctionOutcomeHistory> Observe(WorkspaceId workspaceId, OutcomeFilter filter, IReadModels models, TimeProvider clock) =>
@@ -229,7 +221,7 @@ public record AuctionOutcomePeriod(int MinimumOutcomes, ObservedItemOutcomes[] R
 
         var from = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(start.ToDateTime(TimeOnly.MinValue), zone), TimeSpan.Zero);
         var to = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(end.AddDays(1).ToDateTime(TimeOnly.MinValue), zone), TimeSpan.Zero);
-        return AuctionOutcomeHistory.ObserveEvidence(workspaceId, models)
+        return AuctionOutcomeHistory.Evidence(workspaceId, models)
             .Select(evidence =>
             {
                 var now = clock.GetUtcNow();
