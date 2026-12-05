@@ -25,20 +25,43 @@ public sealed partial record WorkspaceImportPlan
             if (!AreConsistent(links) || !AreConsistent(dismissed) || !AreConsistent(archived))
                 return $"The character identity decisions section {Invalid}";
 
-            var planned = links.Count(Restore) + dismissed.Count(Restore) + archived.Count(Restore);
+            var scopes = links.Length > 0 ? ReadIdentityScopes() : [];
+            var planned = links.Count(link => Restore(link, scopes)) + dismissed.Count(Restore) + archived.Count(Restore);
             var total = links.Length + dismissed.Length + archived.Length;
             if (total > 0) Sections.Add(new(WorkspaceImportSections.CharacterIdentityDecisions, planned, total - planned));
             return null;
         }
 
+        Dictionary<CharacterId, (GameRuleset Ruleset, DateTimeOffset ObservedAt)> ReadIdentityScopes()
+        {
+            var scopes = seed?.CharacterScopes is { } held
+                ? new Dictionary<CharacterId, (GameRuleset Ruleset, DateTimeOffset ObservedAt)>(held)
+                : [];
+            foreach (var recorded in Events)
+            {
+                if (recorded.Event is not CharacterObserved observed) continue;
+                var id = new CharacterId(Guid.Parse(recorded.EventSourceId.Value));
+                // As on the roster, an older observation cannot change the scope, and the first known ruleset sticks.
+                if (scopes.TryGetValue(id, out var current) &&
+                    (current.Ruleset != GameRuleset.Unknown || observed.ObservedAt < current.ObservedAt)) continue;
+                scopes[id] = (observed.Ruleset, observed.ObservedAt);
+            }
+
+            return scopes;
+        }
+
         // The live command only links characters of the workspace; two old ids never map to one character.
-        bool Restore(IdentityLinkExport link)
+        bool Restore(IdentityLinkExport link, IReadOnlyDictionary<CharacterId, (GameRuleset Ruleset, DateTimeOffset ObservedAt)> scopes)
         {
             if (Pair(link.KeptCharacterId, link.AliasCharacterId) is not ({ } kept, { } alias)) return LeaveOut();
             if (IsLinkedAway(link.KeptCharacterId) || IsLinkedAway(link.AliasCharacterId)) return NotApplicable();
             // Links are restored before the file's own archive marks, so this only holds what an existing workspace
             // archived: a merge links neither from nor to an archived character (ADR 0191).
             if (_archived.Contains(kept) || _archived.Contains(alias)) return NotApplicable();
+            // Older backups may have no ruleset on one or both characters; keep their links when scope is unknown.
+            if (scopes.TryGetValue(kept, out var keptScope) && scopes.TryGetValue(alias, out var aliasScope) &&
+                keptScope.Ruleset != GameRuleset.Unknown && aliasScope.Ruleset != GameRuleset.Unknown &&
+                keptScope.Ruleset != aliasScope.Ruleset) return NotApplicable();
 
             // The file's ids were checked; the same must hold for the characters they map to here.
             var chains = _linkedAliases.Contains(kept) || _linkedKept.Contains(alias);

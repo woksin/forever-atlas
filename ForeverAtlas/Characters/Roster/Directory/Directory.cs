@@ -61,8 +61,8 @@ public record CharacterDirectoryEntry(
 
     public static CharacterDirectoryEntry? Reduce(CharacterContextSet mapping, CharacterDirectoryEntry? current) => current is null ? null : current with
     {
-        Region = mapping.Region ?? current.Region,
-        Ruleset = mapping.Ruleset ?? current.Ruleset,
+        Region = current.Region == GameRegion.Unknown ? mapping.Region ?? current.Region : current.Region,
+        Ruleset = current.Ruleset == GameRuleset.Unknown ? mapping.Ruleset ?? current.Ruleset : current.Ruleset,
         Faction = mapping.Faction ?? current.Faction
     };
 

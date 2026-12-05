@@ -115,6 +115,7 @@ public static class WorkspaceMergeWarnings
 /// <param name="SpecSnapshots">The protected character spec snapshot index for the account importer.</param>
 /// <param name="CombatLogIds">Receipt streams the workspace has indexed, including those not yet projected.</param>
 /// <param name="FarmSessions">Portable and native farm session stream IDs already held by the workspace.</param>
+/// <param name="CharacterScopes">The existing characters' rulesets and observation times before restoring links.</param>
 internal sealed record WorkspaceMergeSeed(
     WorkspaceId Workspace,
     string Salt,
@@ -133,7 +134,8 @@ internal sealed record WorkspaceMergeSeed(
     WorkspaceClientObservations? ClientObservations = null,
     SpecSnapshotIndexEntry[]? SpecSnapshots = null,
     Guid[]? CombatLogIds = null,
-    FarmSessionBackupKeys? FarmSessions = null);
+    FarmSessionBackupKeys? FarmSessions = null,
+    IReadOnlyDictionary<CharacterId, (GameRuleset Ruleset, DateTimeOffset ObservedAt)>? CharacterScopes = null);
 
 /// <summary>
 /// What the merge reads of the workspace through the command pipeline. In the merge command these are injected, so
@@ -461,7 +463,8 @@ internal sealed class WorkspaceMerge
             [.. (_file.GoldGoals ?? []).Select(goal => goal.Id)], draft.GoldGoalsAdded ? Array.Empty<Guid>() : _newGoldGoals.ToArray(), _heldAccountGoals, _tree,
             draft.KeepDealThresholds, _contents.IdentityRoutes,
             [.. _archivedHere], _contents.GdkpCashIds, _contents.ClientObservations, _contents.SpecSnapshots, CombatLogIds: _contents.CombatLogIds,
-            FarmSessions: _farmSessions);
+            FarmSessions: _farmSessions,
+            CharacterScopes: export.CharacterIdentityDecisions?.Links is { Length: > 0 } ? LiveCharacterScopes() : null);
         if (WorkspaceImportPlan.BuildInto(export, seed, out refusal, providers) is not { } plan) return null;
 
         // The ledger names what the builder wrote, not what was chosen: an entry it left out is counted as left out.
@@ -604,6 +607,21 @@ internal sealed class WorkspaceMerge
         foreach (var identity in _live.CharacterIdentities ?? [])
             characters.TryAdd((identity.AccountAlias.Value, identity.CharacterKey.Value), new CharacterId(identity.CharacterId));
         return characters;
+    }
+
+    Dictionary<CharacterId, (GameRuleset Ruleset, DateTimeOffset ObservedAt)> LiveCharacterScopes()
+    {
+        var scopes = new Dictionary<CharacterId, (GameRuleset Ruleset, DateTimeOffset ObservedAt)>();
+        foreach (var account in _live.AccountExports)
+        {
+            foreach (var character in account.Characters)
+            {
+                if (_liveCharacters.TryGetValue((account.AccountAlias.Value, character.SourceCharacterKey.Value), out var id))
+                    scopes.TryAdd(id, (character.Ruleset ?? account.Game.Ruleset, character.ObservedAt));
+            }
+        }
+
+        return scopes;
     }
 
     string Observation(object row)

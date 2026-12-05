@@ -95,8 +95,8 @@ public record CharacterDetail(
 
     public static CharacterDetail? Reduce(CharacterContextSet mapping, CharacterDetail? current) => current is null ? null : current with
     {
-        Region = mapping.Region ?? current.Region,
-        Ruleset = mapping.Ruleset ?? current.Ruleset,
+        Region = current.Region == GameRegion.Unknown ? mapping.Region ?? current.Region : current.Region,
+        Ruleset = current.Ruleset == GameRuleset.Unknown ? mapping.Ruleset ?? current.Ruleset : current.Ruleset,
         Faction = mapping.Faction ?? current.Faction
     };
 
