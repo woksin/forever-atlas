@@ -109,6 +109,29 @@ Ordering inside a priority follows milestone order. "Blocked by" names the main 
 | B-309 | Raid roster with member consent | Post-M10 | §11.13 | Provider terms and consent flow |
 | B-310 | Supported server database after load tests | Post-M10 | §6.3 | Measured need |
 
+## Addon landscape opportunities
+
+Source: [ADDON_LANDSCAPE](ADDON_LANDSCAPE.md) section 6. Rows are in rank order. Effort (S, M, L) and priority are suggestions pending an ADR (see §20). The Spec column cites the existing design they extend; every adapter needs a pinned upstream schema and a consented fixture, and complements the in-game addon rather than duplicating it.
+
+| ID | Item | Milestone | Spec | Blocked by |
+| --- | --- | --- | --- | --- |
+| B-311 | [P1, M] Auctionator price adapter: aged, labelled price snapshot from a user-chosen SavedVariables file | M2 | §9.1, §10 | B-008, B-009, consented sample and verified schema |
+| B-312 | [P0/P1, S] Addon compatibility and coexistence center: TOC scan of approved AddOns folder, Interface and SavedVariables age, overlap and adapter status | M1 / M6 | §10, §11.1 | B-005 |
+| B-313 | [P1, M] Syndicator and BagSync inventory adapters with dedup against Alts Forever (auctions, guild banks, currencies) | M1 / M3 | §10 | B-004, B-012, verified schemas |
+| B-314 | [P1, M] Lockout and instance-cap import (own addon, Alts Forever, AltStable, Nova Instance Tracker) into Agenda; verify the 10-per-hour account cap | M4 | §8.3, §11.14 | B-016, live client verification |
+| B-315 | [P1, M] Quest progress adapters (Questie, Guidelime, RestedXP) and addon export of quests, reputation and attunement sections | M7 | §11.12, §11.13 | B-108, verified schemas, licence review |
+| B-316 | [P1, M] Shopping-list export from Workshop plans to Auctionator; TSM groups only after terms review | M3 / M5 | §11.8 | B-013, verified import formats |
+| B-317 | [P1, M] Farm-session importers (Gathering, LootAppraiser Reloaded, Kiwi Farm) | M4 | §11.10 | B-015, verified schemas |
+| B-318 | [P2, L] Real recipe catalog and known-recipe import (Alts Forever, AltStable, Forever Alts, Recipe Master) | M3 | §11.7, §11.8 | B-013, permitted recipe dataset |
+| B-319 | [P2, M] GatherMate2 node import for farm route ranking by zone and node density | M4 | §11.10 | B-015, verified schema, data provenance |
+| B-320 | [P2, L] AllTheThings collection adapter and ATT-derived collectible catalog evaluation (MIT) | M10 | §11.16 | B-209, bounded parser limits |
+| B-321 | [P2, M] Forever-only progression observers: Legacy points and challenges, Well Rested rank, library books, new-in-Forever quests | M7 | §11.12, §13 | B-007, verified APIs |
+| B-322 | [P2, L] Item source and drop lookup from a permissive dataset (ATT first; AtlasLoot is GPL-2.0) | M7 | §11.11 | Licence review |
+| B-323 | [P2, S] AutoBiographer character journey import (timeline of levels, travel, events) | M10 | §11.16 | B-003, licence check |
+| B-324 | [P2, S] Mail expiry and cooldown reminders in Agenda with OS notification | M4 | §11.14 | B-105 |
+| B-325 | [P3, S review then M] Terms review and optional adapters for TradeSkillMaster, Auctioneer and Auction House DataBase | M2 | §9.1 | Terms review |
+| B-326 | [P3, S] Ruleset and flavor probe: confirm Forever rulesets (including any Hardcore-like mode), Classic Era and Anniversary clients as separate flavors | M1 / Post-M10 | §11.16, §22 | Live clients, B-308 |
+
 ## Non-goals (§3, §22)
 
 Live combat decisions, automated actions or purchases, automatic account login, remote game client control, unapproved cross-account or guild bank transactions, a public multi-tenant service without review, copying premium guide text, forecasts promised without history, a required AI provider, a required cloud account, any monetization decision before the policy review in §17.
