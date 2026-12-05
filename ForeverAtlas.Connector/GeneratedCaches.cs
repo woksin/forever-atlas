@@ -7,6 +7,7 @@ internal sealed class GeneratedCaches(ConnectorSettings settings, string cursorP
     static readonly Dictionary<string, Func<ConnectorSettings, string, CancellationToken, Task<bool>>> _writers = new(StringComparer.Ordinal)
     {
         ["agenda"] = Agenda.Write,
+        ["also-on"] = AlsoOn.Write,
         ["goals"] = Goals.Write,
         ["mail"] = Mail.Write,
         ["raidprep"] = RaidPrep.Write,

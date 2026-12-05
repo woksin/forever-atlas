@@ -25,6 +25,8 @@ internal sealed record ConnectorSettings
     public RecommendationScope? SellScope { get; init; }
     public string? SellHintsInputRoot { get; init; }
     public RecommendationScope? SellHintsScope { get; init; }
+    public string? AlsoOnInputRoot { get; init; }
+    public RecommendationScope? AlsoOnScope { get; init; }
     public string? RouteInputRoot { get; init; }
     public string? TargetsInputRoot { get; init; }
     public RecommendationScope? TargetsScope { get; init; }

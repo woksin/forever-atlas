@@ -12,6 +12,8 @@ local rawSell = ForeverAtlasSell
 ForeverAtlasSell = nil
 local rawSellHints = ForeverAtlasSellHints
 ForeverAtlasSellHints = nil
+local rawAlsoOn = ForeverAtlasAlsoOn
+ForeverAtlasAlsoOn = nil
 local rawMail = ForeverAtlasMail
 ForeverAtlasMail = nil
 local rawRoute = ForeverAtlasRoute
@@ -462,6 +464,50 @@ rawSellHints = nil
 function ns.CachedSellHint(itemId)
     local data = ns.CachedSellHints()
     if data then return sellHintsById[itemId], data.generatedAt end
+end
+
+local alsoOnKeys = { schema = true, scope = true, generatedAt = true, expiresAt = true, characters = true, items = true }
+local alsoOnItemKeys = { itemId = true, owners = true }
+local alsoOnOwnerKeys = { characterIndex = true, observedAt = true, bags = true, bank = true, mail = true, auction = true }
+local alsoOnLifetime = 86400
+local alsoOnById = {}
+
+local function validAlsoOnOwner(row, data, seen)
+    if not shape(row, alsoOnOwnerKeys) then return end
+    local index = ns.Integer(row.characterIndex, 1, #data.characters)
+    if not index or seen[index] or not ns.Integer(row.observedAt, math.max(1, data.generatedAt - alsoOnLifetime), data.generatedAt)
+        or not optionalInt(row, "bags", 1, 2147483647) or not optionalInt(row, "bank", 1, 2147483647)
+        or not optionalInt(row, "mail", 1, 2147483647) or not optionalInt(row, "auction", 1, 2147483647)
+        or not (row.bags or row.bank or row.mail or row.auction) then return end
+    seen[index] = true
+    return true
+end
+
+local function validateAlsoOn(data)
+    if not shape(data, alsoOnKeys) or ns.Integer(data.schema, 1, 1) ~= 1
+        or not validateConnectorHeader(data, alsoOnLifetime) or data.scope.market ~= "also-on" then return end
+    if not array(data.characters, 8, function(name) return connectorText(name, 64) end) then return end
+    local index = {}
+    local items = array(data.items, 100, function(item)
+        if not shape(item, alsoOnItemKeys) then return end
+        local itemId = ns.Integer(item.itemId, 1)
+        if not itemId or index[itemId] then return end
+        local seen = {}
+        local owners = array(item.owners, #data.characters, function(row) return validAlsoOnOwner(row, data, seen) end)
+        if not owners or #owners == 0 then return end
+        index[itemId] = owners
+        return true
+    end)
+    if not items then return end
+    alsoOnById = index
+    return data
+end
+
+local readAlsoOn = scopedCache("alsoOn", rawAlsoOn, validateAlsoOn)
+rawAlsoOn = nil
+function ns.CachedAlsoOn(itemId)
+    local data, now = readAlsoOn()
+    if data and alsoOnById[itemId] then return alsoOnById[itemId], data.characters, now, alsoOnLifetime end
 end
 
 local targetsKeys = { schema = true, scope = true, generatedAt = true, expiresAt = true, restock = true, drops = true }
