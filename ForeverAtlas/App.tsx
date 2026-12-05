@@ -17,6 +17,7 @@ import { ContentPage } from './Content/ContentPage';
 import { WelcomePage } from './Onboarding/WelcomePage';
 import { GlossaryPage } from './Glossary/GlossaryPage';
 import { SettingsPage } from './Settings/SettingsPage';
+import { CatalogCoveragePage, catalogCoveragePath } from './Settings/CatalogCoverage/Report/CatalogCoveragePage';
 import { StoragePage } from './Settings/Storage/Overview/StoragePage';
 import { CoveragePage } from './Settings/Coverage/CoveragePage';
 import { DataQualityPage } from './Settings/DataQuality/DataQualityPage';
@@ -85,6 +86,7 @@ function App() {
                         <Route path='/glossary' element={<GlossaryPage />} />
                         <Route path='/settings' element={<SettingsPage />} />
                         <Route path='/settings/coverage' element={<CoveragePage />} />
+                        <Route path={catalogCoveragePath} element={<CatalogCoveragePage />} />
                         <Route path={dataQualityPath} element={<DataQualityPage />} />
                         <Route path='/settings/diagnostics' element={<DiagnosticsPage />} />
                         <Route path='/settings/storage' element={<StoragePage />} />

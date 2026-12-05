@@ -933,3 +933,7 @@ Settings → Diagnostics previews the entry list for a local, allowlisted suppor
 ## Character and market ruleset scope (B-443)
 
 2026-12-05 — Implemented, unverified. The addon reports Hardcore when the client exposes it. Characters keep their first known ruleset, with one-time assignment for unscoped characters. Identity links and character merges reject mismatched scopes, and Forever price imports use the five known codes. See [ADR 0257](decisions/0257-ruleset-scope.md). Integration and B-007/B-326 client verification are outstanding.
+
+## Catalog coverage report (B-216)
+
+Settings → Catalog coverage report compares selected workspace references against local game catalogs, shows verification counts and flags version mismatches in saved raid and Workshop plans. Built-in progression, Workshop, collections, routes and market catalogs remain synthetic; unmatched reference types and unversioned observations stay unknown. See [ADR 0264](decisions/0264-catalog-coverage-report.md). Build, generated proxy and specs are unverified.
