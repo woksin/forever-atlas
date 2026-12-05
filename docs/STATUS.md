@@ -528,7 +528,7 @@ The last `/welcome` step asks what the player wants to do first: level an alt, e
 
 ## Accessibility audit (B-214)
 
-Static audit of shell, design components and Today/Characters/Agenda/Economy/Settings; the shell was already largely compliant. Added live-region roles in `QueryState`, an OS reduced-motion CSS fallback, and a few missing names. Token contrast passes AA, so no values changed. Not verified in a browser or with a screen reader. Farming, Progression, Market and Workshop remain follow-ups. See `docs/design/accessibility.md`.
+Static audit of shell, design components and Today/Characters/Agenda/Economy/Settings; the shell was already largely compliant. Added live-region roles in `QueryState`, an OS reduced-motion CSS fallback, and a few missing names. Token contrast passes AA, so no values changed. [B-027](adr/0285-core-browser-smoke.md) adds core-route keyboard and axe checks, including Progression, Market and Workshop; not run. Manual screen-reader checks and a Farming audit remain. See `docs/design/accessibility.md`.
 
 ## Group run prep card (B-378)
 
@@ -629,6 +629,11 @@ Portable workspace JSON includes active-roster farm sessions (manual and addon-i
 ## Mobile views (B-217, partial)
 Round 4 (ADR 0290, not verified in a browser): data tables collapse to labelled cards below `sm` on Today, Agenda (lockout matrix, attendance, resets), Inventory, Market screener, Workshop shopping list, and Progression raid prep, journal and gear; reputation controls fill the width. Shared `CardTable` and `stackedRowsSx`; desktop layout unchanged.
 Shell (drawer, compact topbar, full-screen palette), Today, Agenda list and Characters directory have reduced small-screen layouts; approach and remaining modules in `docs/design/mobile.md`. Not verified in a browser.
+Shell (drawer, compact topbar, full-screen palette), Today, Agenda list and Characters directory have reduced small-screen layouts; approach and remaining modules in `docs/design/mobile.md`. [B-027](adr/0285-core-browser-smoke.md) adds core-route overflow and keyboard checks at 390 px; not run.
+
+## Core browser smoke tests (B-027)
+
+Added a Playwright and axe matrix for nine routes, both themes, three widths and separate real/demo workspaces. It has not been run. [ADR 0285](adr/0285-core-browser-smoke.md) records the known Market fixture isolation risk and the deferred lockfile.
 
 ## Auction scan workspace ownership (ADR 0141)
 

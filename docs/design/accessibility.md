@@ -1,6 +1,6 @@
 # Accessibility audit (B-214, MASTER_SPEC §15.5)
 
-Static code audit only; no browser, screen-reader or automated (axe) run was performed. Verify with Playwright + axe and a manual pass before release.
+The audit was static. [B-027's Playwright suite](../../e2e/README.md) adds keyboard and axe checks for the core routes in both themes and at three widths; it has not been run. Manual screen-reader, reduced-motion and zoom checks remain before release.
 
 ## Checklist
 
@@ -60,4 +60,4 @@ Run on each change to a page that holds a chart, and on Progression → Shared q
 4. Tab to each chart: the range buttons and "Show as table" are reachable, show a focus ring and operate with Enter/Space. The table container is focusable and scrolls with the arrow keys.
 5. A screen reader reads the chart group label and summary; the table has column headers.
 6. With a chart that has gaps, the summary and table state the gap instead of a trend through it.
-7. Record the date, browser and result in the pull request. Not automated yet (Playwright core routes, B-027).
+7. Record the date, browser and result in the pull request. This manual checklist is not covered by the B-027 smoke suite.

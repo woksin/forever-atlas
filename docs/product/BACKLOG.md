@@ -45,7 +45,7 @@ Ordering inside a priority follows milestone order. "Blocked by" names the main 
 | B-024 | Release site, user docs, privacy, known limitations. Source pages written (website/ with features, install, privacy, limitations and FAQ; docs/user/); not deployed, deployment needs owner approval; claims unverified against a build | M6 | §14.2, §21 | B-022 |
 | B-025 | Diagnostics, support bundle, observability baseline | M6 | §19 | B-001 |
 | B-026 | Security review against the §17 threat list. [Implemented; static review and follow-ups recorded](../security/threat-review.md). Runtime verification pending. | M6 | §17 | B-021 |
-| B-027 | Playwright core routes at 1440/1024/390, keyboard, light/dark, no demo values in real mode | M6 | §18, §15.5 | B-018 |
+| B-027 | Playwright and axe smoke matrix added at 1440/1024/390, light/dark, with keyboard, overflow and real-workspace isolation checks; not run. See [ADR 0285](../adr/0285-core-browser-smoke.md) for the known Market isolation risk. | M6 | §18, §15.5 | B-018 |
 | B-028 | Self-hosted device pairing and revocation ([ADR 0265](../decisions/0265-device-pairing.md); Tier A verification pending) | M6 | §6.3, §7.2 | B-020 |
 
 ## P1 - economics and progression expansion
@@ -90,10 +90,10 @@ Ordering inside a priority follows milestone order. "Blocked by" names the main 
 | B-211 | Secondary and class professions where verified | M10 | §11.7 | B-014 |
 | B-212 | Rich routes, TomTom waypoint export, existing leveling addon link | M10 | §11.12 | B-202 |
 | B-213 | Multi-goal, multi-day scheduling. Delivery note (implemented, unverified: no build, test or browser run): `/agenda/week` has a goal schedule proposal. The player states weekly play windows (new event `play-windows-set`); open leaf goals are ordered by dependencies, then earliest deadline, then tree order, and placed in the free time of those windows around planned blocks, with the reason per block. Durations come from gold goal farm estimates and collection block lengths, else the player enters minutes or the goal stays unscheduled. Accepting places ordinary week blocks with source `goal-schedule`. See [ADR 0262](../decisions/0262-multi-day-scheduling.md). | M10 | §12.6 | B-210 |
-| B-214 | Accessibility audit and fixes (keyboard, screen reader, contrast, motion). Static audit and fixes done, see [ADR 0263](../decisions/0263-accessibility-audit.md) and [accessibility notes](../design/accessibility.md); browser, screen-reader and axe verification remains with B-027. | M10 | §15.5 | B-027 |
+| B-214 | Accessibility audit and fixes (keyboard, screen reader, contrast, motion). Static audit and fixes done, see [ADR 0263](../decisions/0263-accessibility-audit.md) and [accessibility notes](../design/accessibility.md); B-027 adds core-route keyboard and axe checks (not run); manual screen-reader, motion and zoom verification remains. | M10 | §15.5 | B-027 |
 | B-215 | Localization infrastructure and locale fallback | M10 | §11.16 | None |
 | B-216 | Catalog coverage report (implemented; [ADR 0264](../decisions/0264-catalog-coverage-report.md)) | M10 | §11.15 | B-201 (fixture graph; permitted data still open) |
-| B-217 | Mobile-oriented reduced views for planning and reading. Implemented, unverified in a browser ([ADR 0290](../decisions/0290-mobile-cards-and-goal-step-links.md)): tables collapse to cards on Today, Agenda, Inventory, Market screener, Workshop shopping list and the Progression raid-prep, gear and reputation tabs. | M6+ | §11 | B-027 |
+| B-217 | Mobile-oriented reduced views for planning and reading. Implemented, unverified in a browser ([ADR 0290](../decisions/0290-mobile-cards-and-goal-step-links.md)): tables collapse to cards on Today, Agenda, Inventory, Market screener, Workshop shopping list and the Progression raid-prep, gear and reputation tabs. B-027 adds core-route page-overflow and keyboard checks at 390 px (not run). | M6+ | §11 | B-027 |
 
 ## P3 - community and advanced
 
