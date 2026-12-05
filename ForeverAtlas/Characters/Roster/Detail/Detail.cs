@@ -28,7 +28,8 @@ public record CharacterDetail(
     SourceCharacterKey? SourceCharacterKey = null,
     ExportedMountJournal? Mounts = null,
     InventorySection? Mail = null,
-    AuctionSection? Auctions = null)
+    AuctionSection? Auctions = null,
+    ExportedClientBuild? ClientBuild = null)
 {
     public static async Task<CharacterDetail?> CharacterById(CharacterId id, IReadModels rm) =>
         await rm.GetInstanceById<CharacterDetail>(id.Value);
@@ -104,6 +105,11 @@ public record CharacterDetail(
         current is not null && SectionMerge.ShouldReplace(current.Mounts?.Completeness, current.Mounts?.ObservedAt,
             observed.Snapshot.Completeness, observed.Snapshot.ObservedAt)
             ? current with { Mounts = observed.Snapshot } : current;
+
+    public static CharacterDetail? Reduce(ClientBuildObserved observed, CharacterDetail? current) =>
+        current is not null && SectionMerge.ShouldReplace(current.ClientBuild?.Completeness, current.ClientBuild?.ObservedAt,
+            observed.Snapshot.Completeness, observed.Snapshot.ObservedAt)
+            ? current with { ClientBuild = observed.Snapshot } : current;
 
     public static CharacterDetail? Reduce(CurrencyObserved observed, CharacterDetail? current) =>
         current is not null && SectionMerge.ShouldReplace(current.Currency?.Completeness, current.Currency?.ObservedAt,

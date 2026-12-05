@@ -15,7 +15,8 @@ public record ReputationState(
     SectionCompleteness Completeness,
     DateTimeOffset? ObservedAt,
     IEnumerable<ObservedFaction> Factions,
-    IEnumerable<ReputationGoal> Goals)
+    IEnumerable<ReputationGoal> Goals,
+    IEnumerable<ObservedFactionStanding>? Standings = null)
 {
     public static ISubject<IEnumerable<ReputationState>> ReputationStateForCharacter(CharacterId characterId, IReadModels rm) =>
         rm.Observe<ReputationState>(state => state.Id == characterId);
@@ -28,7 +29,8 @@ public record ReputationState(
             {
                 Completeness = observed.Completeness,
                 ObservedAt = observed.ObservedAt,
-                Factions = observed.Completeness == SectionCompleteness.Unknown ? [] : observed.Factions
+                Factions = observed.Completeness == SectionCompleteness.Unknown ? [] : observed.Factions,
+                Standings = observed.Completeness == SectionCompleteness.Unknown ? null : observed.Standings
             }
             : current;
     }
@@ -65,7 +67,8 @@ public record ReputationProgress(
     SectionCompleteness Completeness,
     DateTimeOffset? ObservedAt,
     IEnumerable<FactionProgress> Factions,
-    CatalogVersion Catalog)
+    CatalogVersion Catalog,
+    IEnumerable<ObservedFactionStanding> Standings)
 {
     public static async Task<ReputationProgress?> ReputationForCharacter(CharacterId characterId, IReadModels rm)
     {
@@ -87,7 +90,8 @@ public record ReputationProgress(
             state?.Completeness ?? SectionCompleteness.Unknown,
             state?.ObservedAt,
             [.. factions.Select(faction => ReputationEstimates.For(faction, state))],
-            FixtureCatalog.Version);
+            FixtureCatalog.Version,
+            state?.Standings ?? []);
     }
 }
 

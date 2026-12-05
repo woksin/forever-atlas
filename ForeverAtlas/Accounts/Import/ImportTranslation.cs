@@ -25,6 +25,11 @@ public static class ImportTranslation
                 yield return new(id, fact);
             }
 
+            if (character.Sections.ClientBuild is { } clientBuild)
+            {
+                yield return new(id, new ClientBuildObserved(batchId, clientBuild));
+            }
+
             foreach (var outcome in AuctionMailOf(workspaceId, batchId, id, character.Sections.AuctionMail, isDemo))
             {
                 yield return outcome;
@@ -105,7 +110,7 @@ public static class ImportTranslation
 
         if (sections.Reputation is { } reputation)
         {
-            yield return new ReputationObserved(batchId, reputation.Completeness, reputation.ObservedAt, reputation.Factions ?? []);
+            yield return new ReputationObserved(batchId, reputation.Completeness, reputation.ObservedAt, reputation.Factions ?? [], reputation.Standings);
         }
 
         if (sections.Attunements is { } attunements)

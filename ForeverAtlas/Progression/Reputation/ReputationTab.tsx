@@ -13,6 +13,31 @@ import { formatRelative } from '../../Design/format';
 import { CatalogNotice, DemoChip, Panel, RunError, evidenceLabels, label, standings, useRun } from '../progressionShared';
 
 const goalTargets = [5, 6, 7, 8];
+const standingRank = (id?: number | null) => id != null && id >= 1 && id <= 8 ? id : 0;
+
+type ReputationProgress = NonNullable<ReturnType<typeof ReputationForCharacter.use>[0]['data']>;
+
+const ObservedStandings = ({ rows }: { rows: ReputationProgress['standings'] }) => {
+    const observed = (rows ?? [])
+        .filter(row => row.isHeader !== true)
+        .sort((a, b) => standingRank(b.standingId) - standingRank(a.standingId) || (a.name ?? '').localeCompare(b.name ?? ''));
+    if (observed.length === 0) return null;
+
+    return (
+        <Panel title='Client-observed standings'>
+            <Typography variant='body2' color='text.secondary'>Only non-header factions visible in the last client observation are shown.</Typography>
+            <Box component='ul' sx={{ m: 0, pl: 2.5 }}>
+                {observed.map((row, index) => (
+                    <li key={index}>
+                        <Typography variant='body2' component='span'>
+                            {row.name ?? (row.factionId != null ? `Faction ${row.factionId}` : 'Unnamed faction')} · {label(standings, standingRank(row.standingId))}
+                        </Typography>
+                    </li>
+                ))}
+            </Box>
+        </Panel>
+    );
+};
 
 /** Standing, goals and repeatable sources per faction for one character. */
 export const ReputationTab = ({ characterId }: { characterId: Guid }) => {
@@ -40,6 +65,7 @@ export const ReputationTab = ({ characterId }: { characterId: Guid }) => {
         <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!data || !data.name} emptyMessage='Character not found.'>
             {data && (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <ObservedStandings rows={data.standings} />
                     <CatalogNotice catalog={data.catalog} />
                     <Panel title='Reputation' action={
                         <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
