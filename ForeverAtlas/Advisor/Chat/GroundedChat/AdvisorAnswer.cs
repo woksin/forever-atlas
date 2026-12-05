@@ -1,6 +1,8 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using ForeverAtlas.Advisor.Chat.Evidence;
 
 namespace ForeverAtlas.Advisor.Chat.GroundedChat;
@@ -14,7 +16,9 @@ internal sealed record AdvisorAnswer(string Answer, EvidenceItem[] Evidence, str
     public int? InputTokens { get; init; }
     public int? OutputTokens { get; init; }
 
-    public static AdvisorAnswer Resolve(string? output, EvidenceItem[] supplied)
+    static readonly Regex MarkupOrLink = new(@"\[[^\]]*\]\(|<[a-zA-Z/!]", RegexOptions.NonBacktracking);
+
+    public static AdvisorAnswer Resolve(string? output, EvidenceItem[] supplied, string nonce)
     {
         if (output is null || output.Length > 6000) return Unknown();
         using var document = JsonDocument.Parse(output, new JsonDocumentOptions { MaxDepth = 6 });
@@ -31,17 +35,19 @@ internal sealed record AdvisorAnswer(string Answer, EvidenceItem[] Evidence, str
         var answer = text.GetString()!;
         // Never pass free-form numeric claims through as facts. Exact values stay in deterministic evidence.
         if (discarded > 0 || evidence.Length == 0 || string.IsNullOrWhiteSpace(answer) || answer.Length > 2400 ||
-            assumptions.Concat(uncertainties).Prepend(answer).Any(ContainsNumber)) return Unknown(evidence, discarded);
+            assumptions.Concat(uncertainties).Prepend(answer).Any(value => IsUnsafe(value, nonce))) return Unknown(evidence, discarded);
         return new(answer, evidence, assumptions, uncertainties, 0, false);
     }
 
     public static AdvisorAnswer Unknown(EvidenceItem[]? evidence = null, int discarded = 0) =>
         new("Unknown — the advisor could not verify an answer with the available evidence.", evidence ?? [], [], [], discarded, true);
 
-    static bool ContainsNumber(string value)
+    static bool IsUnsafe(string value, string nonce)
     {
+        if (value.Contains("://", StringComparison.Ordinal) || value.Contains("www.", StringComparison.OrdinalIgnoreCase) ||
+            value.Contains(nonce, StringComparison.OrdinalIgnoreCase) || MarkupOrLink.IsMatch(value)) return true;
         foreach (var rune in value.EnumerateRunes())
-            if (Rune.IsNumber(rune)) return true;
+            if (Rune.IsNumber(rune) || (rune.Value != '\n' && Rune.GetUnicodeCategory(rune) is UnicodeCategory.Control or UnicodeCategory.Format)) return true;
         return false;
     }
 

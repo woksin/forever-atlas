@@ -16,7 +16,7 @@ using ForeverAtlas.Workspaces;
 namespace ForeverAtlas.Advisor;
 
 internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, ProviderCredentials credentials,
-    AdvisorRuns runs, AdvisorEvidence evidence, AdvisorProvider provider, ConversationStore conversations, TimeProvider clock, ILogger<AdvisorApi> logger)
+    AdvisorRuns runs, AdvisorBudget budget, AdvisorEvidence evidence, AdvisorProvider provider, ConversationStore conversations, TimeProvider clock, ILogger<AdvisorApi> logger)
 {
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { MaxDepth = 8, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow };
 
@@ -63,7 +63,8 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
             provider = destination,
             allowed = (int)(settings?.DataClasses ?? AdvisorDataClasses.None),
             consent = consent is null ? null : new { host = consent.Host.Value, consent.ConsentedAt },
-            consentRequired = ConsentRequired(settings)
+            consentRequired = ConsentRequired(settings),
+            remainingToday = budget.RemainingToday
         }));
     }
 

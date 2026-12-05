@@ -13,10 +13,10 @@ export const dataClasses = [
 ] as const;
 
 export type Provider = { kind: ProviderKind; host: string; model: string; local: boolean };
-export type AdvisorStatus = { provider: Provider | null; allowed: number; consent: { host: string; consentedAt: string } | null; consentRequired: boolean };
-export type Evidence = { id: string; tool: string; source: string; observation: unknown; localAliases?: Record<string, string> | null };
+export type AdvisorStatus = { provider: Provider | null; allowed: number; consent: { host: string; consentedAt: string } | null; consentRequired: boolean; remainingToday: number };
+export type Evidence = { id: string; tool: string; source: string; observation: unknown; localAliases?: Record<string, string> | null; localLink?: string | null };
 export type Preview = { id: string; expiresAt: string; question: string; evidence: Evidence[]; provider: Provider };
-export type Answer = { answer: string; evidence: Evidence[]; assumptions: string[]; uncertainties: string[]; discardedCitations: number; unsupported: boolean; conversationSaved?: boolean };
+export type Answer = { answer: string; evidence: Evidence[]; assumptions: string[]; uncertainties: string[]; discardedCitations: number; unsupported: boolean; inputTokens?: number | null; outputTokens?: number | null; conversationSaved?: boolean };
 
 class LocalRequestError extends Error {
     constructor(readonly status: number) { super('The local advisor request failed.'); }

@@ -6,14 +6,10 @@ namespace ForeverAtlas.Advisor;
 internal sealed record LocalBoundary(bool Mcp);
 internal sealed class PaidRequest { }
 
-internal sealed class AdvisorBoundary(McpGrant? grant, TimeProvider clock) : IDisposable
+internal sealed class AdvisorBoundary(McpGrant? grant, TimeProvider clock, AdvisorBudget dailyModelBudget) : IDisposable
 {
     readonly TokenBucketRateLimiter _mcpBudget = Budget(20, 3);
     readonly TokenBucketRateLimiter _modelBudget = Budget(6, 1);
-    readonly FixedWindowRateLimiter _dailyModelBudget = new(new()
-    {
-        PermitLimit = 60, Window = TimeSpan.FromDays(1), QueueLimit = 0, AutoReplenishment = true
-    });
     readonly ConcurrencyLimiter _localRequests = new(new() { PermitLimit = 1, QueueLimit = 0 });
     readonly ConcurrencyLimiter _mcpRequests = new(new() { PermitLimit = 4, QueueLimit = 0 });
 
@@ -36,7 +32,7 @@ internal sealed class AdvisorBoundary(McpGrant? grant, TimeProvider clock) : IDi
 
         var paid = endpoint!.Metadata.GetMetadata<PaidRequest>() is not null;
         using var budget = SelectBudget(boundary.Mcp, paid)?.AttemptAcquire();
-        using var daily = paid && budget?.IsAcquired == true ? _dailyModelBudget.AttemptAcquire() : null;
+        using var daily = paid && budget?.IsAcquired == true ? dailyModelBudget.AttemptAcquire() : null;
         if (budget?.IsAcquired == false || daily?.IsAcquired == false)
         {
             http.Response.StatusCode = StatusCodes.Status429TooManyRequests;
@@ -50,7 +46,6 @@ internal sealed class AdvisorBoundary(McpGrant? grant, TimeProvider clock) : IDi
     {
         _mcpBudget.Dispose();
         _modelBudget.Dispose();
-        _dailyModelBudget.Dispose();
         _localRequests.Dispose();
         _mcpRequests.Dispose();
     }

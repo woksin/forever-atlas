@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using ForeverAtlas.Advisor.Tools.WorkspaceReads;
+using ForeverAtlas.Today.Planning;
 
 namespace ForeverAtlas.Advisor.Chat.Evidence;
 
@@ -10,6 +11,10 @@ internal sealed record EgressCharacter(string Ref, string? Name, int? Level, Dat
 internal sealed record EgressInventory(string Ref, string? Name, EgressSection Bags, EgressSection Bank, bool IsDemo);
 internal sealed record EgressImport(DateTimeOffset ExportedAt, DateTimeOffset ImportedAt, int CharacterCount, bool IsDemo, string Source);
 internal sealed record EgressPage<T>(string Source, T[] Items, int? NextPage, bool HasMore);
+
+internal sealed record EgressActivity(string Id, int Rank, string Kind, string Module, string ReasonCode, int Minutes,
+    string Confidence, string Eligibility, DateTimeOffset? Deadline, string? CharacterRef, string? Title, EgressEvidence[] Evidence);
+internal sealed record EgressEvidence(string Id, string Source, string FactType, DateTimeOffset? ObservedAt, bool IsFixture, bool IsStale);
 
 internal static class Egress
 {
@@ -25,6 +30,13 @@ internal static class Egress
 
     public static EgressPage<TOutput> Page<TInput, TOutput>(ToolPage<TInput> page, Func<TInput, TOutput> map) =>
         new(Clean(page.Source), [.. page.Items.Select(map)], page.NextPage, page.HasMore);
+
+    public static EgressActivity Activity(string id, RankedActivity activity, string? reference, bool includeTitle, EgressEvidence[] evidence) =>
+        new(Clean(id), activity.Rank, Clean(activity.Kind), Clean(activity.Module), Clean(activity.ReasonCode), activity.Minutes,
+            Clean(activity.Confidence), Clean(activity.Eligibility), activity.Deadline, reference, includeTitle ? Clean(activity.Title) : null, evidence);
+
+    public static EgressEvidence Evidence(string id, EvidenceRef evidence) =>
+        new(Clean(id), Clean(evidence.Source), Clean(evidence.FactType), evidence.ObservedAt, evidence.IsFixture, evidence.IsStale);
 
     public static string Clean(string value, int max = 64)
     {

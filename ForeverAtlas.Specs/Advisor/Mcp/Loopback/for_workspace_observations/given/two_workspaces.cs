@@ -144,7 +144,8 @@ public abstract class two_workspaces : Specification
         http.Connection.LocalIpAddress = IPAddress.Loopback;
         http.Connection.RemoteIpAddress = directLoopback ? IPAddress.Loopback : IPAddress.Parse("192.0.2.1");
         http.SetEndpoint(new Endpoint(_ => Task.CompletedTask, new EndpointMetadataCollection(new LocalBoundary(true)), "/mcp"));
-        using var boundary = new AdvisorBoundary(new McpGrant(_granted, SHA256.HashData(Convert.FromHexString(Token)), _clock.GetUtcNow().AddHours(1)), _clock);
+        using var budget = new AdvisorBudget();
+        using var boundary = new AdvisorBoundary(new McpGrant(_granted, SHA256.HashData(Convert.FromHexString(Token)), _clock.GetUtcNow().AddHours(1)), _clock, budget);
         T result = default!;
         var accessor = Substitute.For<IHttpContextAccessor>();
         accessor.HttpContext.Returns(http);
