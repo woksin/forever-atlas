@@ -15,6 +15,7 @@ import { CharactersPage } from './Characters/CharactersPage';
 import { CharacterDetailPage } from './Characters/Roster/Detail/CharacterDetailPage';
 import { ContentPage } from './Content/ContentPage';
 import { WelcomePage } from './Onboarding/WelcomePage';
+import { GlossaryPage } from './Glossary/GlossaryPage';
 import { SettingsPage } from './Settings/SettingsPage';
 import { CoveragePage } from './Settings/Coverage/CoveragePage';
 import { DataQualityPage } from './Settings/DataQuality/DataQualityPage';
@@ -69,6 +70,7 @@ function App() {
                         <Route path='/content/review' element={<ContentPage />} />
                         <Route path='/welcome' element={<WelcomePage />} />
                         <Route path='/advisor' element={<AdvisorPage />} />
+                        <Route path='/glossary' element={<GlossaryPage />} />
                         <Route path='/settings' element={<SettingsPage />} />
                         <Route path='/settings/coverage' element={<CoveragePage />} />
                         <Route path={dataQualityPath} element={<DataQualityPage />} />

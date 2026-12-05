@@ -3,6 +3,8 @@
 
 import { Chip, Tooltip } from '@mui/material';
 import { StateShape, useStateIcon } from '../Design/StateIcon';
+import { WithGlossary } from '../Glossary/GlossaryHint';
+import { GlossaryTermKey } from '../Glossary/glossaryTerms';
 import { Freshness } from './Freshness';
 import { freshnessOf } from './marketFormat';
 import { useMarketFormat } from './useMarketFormat';
@@ -25,6 +27,13 @@ const confidenceShape: Record<string, StateShape> = { high: 'good', medium: 'par
 
 const inferredFactType = 'inferred';
 
+const freshnessTerm: Record<Freshness, GlossaryTermKey> = {
+    [Freshness.Fresh]: 'fresh',
+    [Freshness.Aging]: 'fresh',
+    [Freshness.Stale]: 'stale',
+    [Freshness.Unknown]: 'unknown',
+};
+
 /**
  * Age of an observation with its state in words, so the state never depends on colour alone.
  * An inferred time is the latest the value can have been observed, so it is never shown as fresh.
@@ -42,6 +51,7 @@ export const FreshnessChip = ({ observedAt, factType }: { observedAt: Date | str
     const freshness = isUpperBound && byAge === Freshness.Fresh ? Freshness.Aging : byAge;
     const icon = useStateIcon(freshnessShape[freshness]);
     return (
+        <WithGlossary term={isUpperBound ? 'inferred' : freshnessTerm[freshness]}>
         <Tooltip title={format.fill(isUpperBound ? text.freshness.observedNoLaterThan : text.freshness.observed, { time: dateTime(observedAt) })}>
             <Chip
                 size='small'
@@ -51,6 +61,7 @@ export const FreshnessChip = ({ observedAt, factType }: { observedAt: Date | str
                 label={observedAt ? format.fill(text.freshness.label, { state: freshnessLabel[freshness], age: relative(observedAt) }) : text.freshness.neverObserved}
             />
         </Tooltip>
+        </WithGlossary>
     );
 };
 
@@ -62,9 +73,11 @@ export const ConfidenceChip = ({ confidence }: { confidence: string }) => {
     const key = (confidence in confidenceColor ? confidence : 'none') as 'high' | 'medium' | 'low' | 'none';
     const icon = useStateIcon(confidenceShape[key]);
     return (
-        <Tooltip title={text.confidence[`${key}Why` as const]}>
-            <Chip size='small' icon={icon} variant='outlined' color={confidenceColor[key]} label={format.fill(text.confidence.label, { level: text.confidence[key] })} />
-        </Tooltip>
+        <WithGlossary term='confidence'>
+            <Tooltip title={text.confidence[`${key}Why` as const]}>
+                <Chip size='small' icon={icon} variant='outlined' color={confidenceColor[key]} label={format.fill(text.confidence.label, { level: text.confidence[key] })} />
+            </Tooltip>
+        </WithGlossary>
     );
 };
 
@@ -72,8 +85,10 @@ export const ConfidenceChip = ({ confidence }: { confidence: string }) => {
 export const FixtureChip = () => {
     const { text } = useMarketFormat();
     return (
-        <Tooltip title={text.fixture.chipHint}>
-            <Chip size='small' color='warning' label={text.fixture.chip} />
-        </Tooltip>
+        <WithGlossary term='fixture'>
+            <Tooltip title={text.fixture.chipHint}>
+                <Chip size='small' color='warning' label={text.fixture.chip} />
+            </Tooltip>
+        </WithGlossary>
     );
 };
