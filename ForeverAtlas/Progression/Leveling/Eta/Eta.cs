@@ -14,7 +14,7 @@ namespace ForeverAtlas.Progression.Leveling.Eta;
 public record LevelingEta(CharacterId CharacterId, int? Level, int? LevelCap, bool IsDemo, LevelPace PlayedTime, LevelPace CalendarTime)
 {
     // The supported WoW Forever cap is documented in docs/product/ADDON_LANDSCAPE.md §2 (see ADR 0156).
-    const int ForeverLevelCap = 60;
+    internal const int ForeverLevelCap = 60;
 
     public XpActivityPace? ActivityPace { get; init; }
 

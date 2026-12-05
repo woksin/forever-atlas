@@ -40,6 +40,10 @@ Verify the placeholder TOC interface number and guarded API behavior in a live F
 
 Implementation has continued across the later tracks below. Their presence in the integration branch is not evidence of a passing combined build or a releasable alpha.
 
+### Progression — training and leveling investments
+
+[ADR 0266](decisions/0266-training-and-leveling-investment.md) covers the per-character Training assistant and read-only Leveling investment panel. The former reports what retained trainer readings support; the latter compares eligible, evidenced costs with spendable gold and a conservative realized ledger pace. Trainer details, purchase prices and benefits can remain unknown. The legacy training catalog remains visible only for demo characters. Source only: build, specs and Forever client verification are pending.
+
 ### Track D — in-game addon
 
 [Addon quality of life](decisions/0137-addon-qol.md) adds four separate opt-in helpers: inbox totals with COD and expiry warnings, grey-item advice with Sell v2 and a local Never sell list, a repair estimate with a warning threshold, and base item level in tooltips. Loaded overlapping addons take precedence and are named in Settings. Mail collection, sales and repair are manual; the addon does not invoke transaction APIs. Client behavior and release verification are pending; no builds, tests, CI or live-client runs were performed for the slice.

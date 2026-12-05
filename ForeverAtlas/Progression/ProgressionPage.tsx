@@ -15,6 +15,7 @@ import { GearSetsPanel } from './Gear/GearSets/Listing/GearSetsPanel';
 import { GearTargetBoard } from './Gear/Targets/ReadingBoard/GearTargetBoard';
 import { UpgradeAdvisorTab } from './Gear/UpgradeAdvisor/Comparing/UpgradeAdvisorTab';
 import { LevelingEtaPanel } from './Leveling/Eta/LevelingEtaPanel';
+import { LevelingInvestmentPanel } from './Leveling/Investment/LevelingInvestmentPanel';
 import { LevelingTab } from './Leveling/LevelingTab';
 import { PlayedTimePanel } from './Leveling/PlayedTime/PlayedTimePanel';
 import { LevelingQueuePanel } from './Leveling/Queue/LevelingQueuePanel';
@@ -23,6 +24,7 @@ import { WatchedQuestsPanel } from './Quests/Watching/WatchedQuestsPanel';
 import { AltQuestOverlapPanel } from './Quests/Overlap/AltQuestOverlapPanel';
 import { ReputationTab } from './Reputation/ReputationTab';
 import { RaidsTab } from './Raids/RaidsTab';
+import { TrainingAssistantPanel } from './Training/Assistant/TrainingAssistantPanel';
 import { TrainingTab } from './Training/Needs/TrainingTab';
 import { TrainingVisitsPanel } from './Training/Visits/TrainingVisitsPanel';
 import { PvpProgressPanel } from './Pvp/Overview/PvpProgressPanel';
@@ -93,6 +95,7 @@ export const ProgressionPage = () => {
                         <>
                             <LevelingEtaPanel key={character.id.toString()} workspaceId={selected.id} characterId={character.id} />
                             <LevelingTab key={character.id.toString()} characterId={character.id} />
+                            <LevelingInvestmentPanel key={`investment-${character.id.toString()}`} workspaceId={selected.id} characterId={character.id} />
                             <PlayedTimePanel workspaceId={selected.id} characterId={character.id} />
                         </>
                     )}
@@ -105,8 +108,9 @@ export const ProgressionPage = () => {
             {selected && tab.key === 'questOverlap' && <AltQuestOverlapPanel workspaceId={selected.id} />}
             {selected && character && tab.key === 'reputation' && <ReputationTab key={character.id.toString()} workspaceId={selected.id} characterId={character.id} />}
             {selected && character && tab.key === 'training' && <>
+                <TrainingAssistantPanel key={`assistant-${character.id.toString()}`} workspaceId={selected.id} characterId={character.id} />
                 <TrainingVisitsPanel key={character.id.toString()} workspaceId={selected.id} characterId={character.id} level={character.level} isDemo={character.isDemo} />
-                <TrainingTab key={`catalog-${character.id.toString()}`} characterId={character.id} />
+                {character.isDemo && <TrainingTab key={`catalog-${character.id.toString()}`} characterId={character.id} />}
             </>}
             {selected && character && tab.key === 'forever' && <ForeverProgressionPanel key={character.id.toString()} characterId={character.id} detailed />}
         </Box>

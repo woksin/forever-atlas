@@ -180,8 +180,11 @@ public static class GoldFeasibilityMath
     // A window counts only when recorded history reaches back past its start. Otherwise days without records would
     // be read as days without income, which is not known.
     internal static LedgerPaceEvidence LedgerPace(GoldGoal goal, IReadOnlyCollection<LedgerLine> countedLines, DateTimeOffset now)
+        => LedgerPace(goal.CharacterId, countedLines, now);
+
+    internal static LedgerPaceEvidence LedgerPace(CharacterId? characterId, IReadOnlyCollection<LedgerLine> countedLines, DateTimeOffset now)
     {
-        var inScope = LedgerHistory(goal, countedLines, now).ToArray();
+        var inScope = LedgerHistory(characterId, countedLines, now).ToArray();
         var longest = now - TimeSpan.FromDays(_windows[^1]);
         var recent = inScope.Count(line => line.At > longest);
         if (inScope.Length == 0) return new(null, null, [], 0, 0, MinimumCashFlows, _windows[0]);
@@ -206,7 +209,10 @@ public static class GoldFeasibilityMath
     }
 
     internal static IEnumerable<LedgerLine> LedgerHistory(GoldGoal goal, IEnumerable<LedgerLine> countedLines, DateTimeOffset now) =>
-        countedLines.Where(line => line.At <= now && (goal.CharacterId is null || line.CharacterId == goal.CharacterId));
+        LedgerHistory(goal.CharacterId, countedLines, now);
+
+    static IEnumerable<LedgerLine> LedgerHistory(CharacterId? characterId, IEnumerable<LedgerLine> countedLines, DateTimeOffset now) =>
+        countedLines.Where(line => line.At <= now && (characterId is null || line.CharacterId == characterId));
 
     internal static (GoldFeasibilityVerdict Verdict, long? ShortfallLow, long? ShortfallHigh) Verdict(long? required, LedgerPaceEvidence pace)
     {
