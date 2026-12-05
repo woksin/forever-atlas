@@ -397,3 +397,12 @@ Settings → Workspace data → **Import workspace…** reads a portable workspa
 
 ## Mobile views (B-217, partial)
 Shell (drawer, compact topbar, full-screen palette), Today, Agenda list and Characters directory have reduced small-screen layouts; approach and remaining modules in `docs/design/mobile.md`. Not verified in a browser.
+
+## Goal tree (B-210, ADR 0143)
+
+- Added: `ForeverAtlas/Goals/Tree`. A **Goals** page (`/goals`, Play group) holds a player-authored tree: goals with sub-goals, "waits on" dependencies, owner characters and an optional deadline. Events on the workspace event source: `account-goal-defined`, `account-goal-renamed`, `account-goal-linked`, `account-goal-completion-marked`, `account-goal-archived`. Reducer `GoalTree`; composed read model `GoalTreeOverview.GoalTreeInWorkspace`.
+- Measures, each read from an existing read model: an existing gold goal (observed coin), character level, reputation standing, profession skill (import or manual entry), items held in available stock, an existing collection target (its acquired mark), or manual. A missing observation leaves the goal "Not observed"; the player's own mark reads "Marked done", apart from "Reached (observed)".
+- Next steps for open leaf goals that wait on nothing: links to Ledger, Farming, Progression, Professions, Inventory, Market item page, Workshop, Guide and import, with the observed shortfall where one is known. No game data is added and nothing is done in the game.
+- Today shows one hint line while a goal is ready to work on.
+- Not verified: written without a build, test or app run. No specs. The TypeScript proxies for the new commands, query and enums do not exist until a build runs.
+- Gaps: a goal's measure, owners and deadline cannot be edited after it is defined (archive and define again). Goals are not in workspace export/import. Deadlines do not appear in Agenda. Steps link to a screen, not to a specific row (no shopping need or route is computed per goal). Item goals take an item id, not a name search. Played time is not a measure. A parent goal does not complete from its sub-goals. A reputation import alone refreshes the page only on the next character change or the five-minute tick.

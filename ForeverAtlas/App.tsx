@@ -26,6 +26,7 @@ import { FarmingPage } from './Farming/FarmingPage';
 import { LootLogPage } from './Farming/LootLog/Listing/LootLogPage';
 import { DropAttemptsPage } from './Farming/DropAttempts/Tracking/DropAttemptsPage';
 import { GuidePage } from './Guide/GuidePage';
+import { GoalTreePage } from './Goals/Tree/GoalTreePage';
 import { AgendaPage } from './Agenda/AgendaPage';
 import { WeekPage } from './Agenda/Week/WeekPage';
 import { LedgerPage } from './Ledger/LedgerPage';
@@ -75,6 +76,7 @@ function App() {
                         <Route path='/progression' element={<ProgressionPage />} />
                         <Route path='/raid-prep' element={<RaidPrepPage />} />
                         <Route path='/guide' element={<GuidePage />} />
+                        <Route path='/goals' element={<GoalTreePage />} />
                         <Route path='/inventory' element={<InventoryPage />} />
                         <Route path='/professions' element={<ProfessionsPage />} />
                         <Route path='/workshop' element={<WorkshopPage />} />

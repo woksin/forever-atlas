@@ -10,6 +10,7 @@ import { TodayAdvisor } from '../Advice/Current/TodayAdvisor';
 import { RaidPrepTodaySignal } from '../../Progression/RaidPrep/Summary/RaidPrepTodaySignal';
 import { DropAttemptsTodaySignal } from '../../Farming/DropAttempts/Tracking/DropAttemptsTodaySignal';
 import { RestockTodaySignal } from '../../Inventory/Restock/Shortfall/RestockTodaySignal';
+import { GoalTreeTodaySignal } from '../../Goals/Tree/GoalTreeTodaySignal';
 import { MailRoutingTodaySignal } from '../../Inventory/MailRouting/WaitingPlans/MailRoutingTodaySignal';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { QueryState } from '../../Design/QueryState';
@@ -71,6 +72,7 @@ export const TodayPage = () => {
             {selected && <DropAttemptsTodaySignal key={`drops:${selected.id.toString()}`} workspaceId={selected.id} />}
             {selected && <RestockTodaySignal key={`restock:${selected.id.toString()}`} workspaceId={selected.id} />}
             {selected && <MailRoutingTodaySignal key={`mail-routing:${selected.id.toString()}`} workspaceId={selected.id} />}
+            {selected && <GoalTreeTodaySignal key={`goals:${selected.id.toString()}`} workspaceId={selected.id} />}
             {selected && <TodayAdvisor workspaceId={selected.id} />}
         </Box>
     );
