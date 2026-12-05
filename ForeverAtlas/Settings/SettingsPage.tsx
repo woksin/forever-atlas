@@ -15,6 +15,7 @@ import { ImportHistoryList } from '../Accounts/Import/History/ImportHistoryList'
 import { AddonCompatibilityPanel } from './Addons/AddonCompatibilityPanel';
 import { ThemeMode } from '../Design/ThemeMode';
 import { useThemeMode } from '../Design/useThemeMode';
+import { BrowserNotificationSettings } from '../Notifications/BrowserNotificationSettings';
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
     <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
@@ -31,6 +32,7 @@ export const SettingsPage = () => {
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <Typography variant='h1' component='h1'>Settings</Typography>
+            <BrowserNotificationSettings />
             <Section title='Import & onboarding'>
                 <Box><Button component={RouterLink} to='/welcome'>Open setup wizard</Button></Box>
                 <Typography color='text.secondary'>Import the SavedVariables file written by the ForeverAtlas addon. You see a preview before anything is recorded.</Typography>

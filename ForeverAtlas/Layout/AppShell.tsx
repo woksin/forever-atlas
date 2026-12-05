@@ -6,6 +6,7 @@ import { Box, Drawer, useMediaQuery } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { Outlet } from 'react-router-dom';
 import { atlasLayout } from '../Design/tokens';
+import { BrowserNotifications } from '../Notifications/BrowserNotifications';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 
@@ -36,7 +37,9 @@ export const AppShell = ({ workspaceSelector, workspaceContext, demoBadge }: App
             <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Topbar showMenuButton={compact} onMenuClick={() => setDrawerOpen(true)} workspaceSelector={workspaceSelector} workspaceContext={workspaceContext} demoBadge={demoBadge} />
                 <Box component='main' id='main-content' tabIndex={-1} sx={{ maxWidth: atlasLayout.maximumContentWidth, mx: 'auto', px: { xs: 2, md: 3.5 }, pt: 3.25, pb: 5, '&:focus': { outline: 'none' } }}>
-                    <Outlet />
+                    <BrowserNotifications>
+                        <Outlet />
+                    </BrowserNotifications>
                 </Box>
             </Box>
         </Box>
