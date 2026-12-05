@@ -11,7 +11,7 @@ The Farming journal can import completed manual sessions from `ForeverAtlas.lua`
 
 ## Preview and confirm LootAppraiser Reloaded sessions
 
-1. Save the session to LootAppraiser Reloaded's history, then let the game write the account-level `LootAppraiserReloaded.lua` file. A save while running captures timings and an estimate only through the saved end time.
+1. In LootAppraiser Reloaded, start a new session to finish the current one and save it to history. Then let the game write the account-level `LootAppraiserReloaded.lua` file. Avoid importing an interim manual save: the pinned addon writes both saves in the same format, with no completion marker. Atlas cannot distinguish them.
 2. In a real workspace, open **Farming → Import addon farm sessions** and choose that file. The preview labels the addon, reported player, timings and any supported estimate. A reported player name is not linked to an Atlas character.
 3. Confirm one session at a time. The live journal labels the imported source. Open the session's details for the addon-reported estimate and its rate per active hour, when available; neither is recorded as cash or Atlas loot valuation. If the addon saves the same session again, Atlas keeps the first imported observation.
 

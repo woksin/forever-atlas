@@ -23,10 +23,16 @@ The pinned [`LootAppraiserReloaded.toc`](https://github.com/berickus/LootApprais
 | `LALootDB.global.dbVersion` | If present, must be `2`. AceDB can omit default values. |
 | `LALootDB.global.sessions` | Optional positive-integer-indexed table of up to 500 saved rows. Legacy `global.session`, `global.location` and `global.loot` are not read. |
 | `.sessions[n].id`, `.player`, `.startTime` | Positive integer ID, exact nonblank player text (at most 128 characters), and start Unix seconds. All three contribute to a stable workspace- and source-scoped key. Player text is provenance only; it does not resolve to an Atlas character. |
-| `.sessions[n].endTime`, `.duration` | End Unix seconds and reported active seconds. Atlas requires a positive window no longer than 24 hours and positive active time no longer than the window. No pause intervals are inferred. A manual save from a running session is a snapshot through the saved end time, not proof of completion in the addon. |
+| `.sessions[n].endTime`, `.duration` | End Unix seconds and reported active seconds. Atlas requires a positive window no longer than 24 hours and positive active time no longer than the window. No pause intervals are inferred. The writer sets `endTime = time()` for both manual saves and resets. It is the snapshot time, not proof of completion. |
 | `.sessions[n].totalValue` | `currentSession.liv`, an addon loot estimate. Only a positive integer up to 10,000,000,000 copper is retained, in the session note. From 60 active seconds onward, the note also shows the rounded estimate per active hour. Neither number contributes to Atlas expected or realized returns. |
 
 Other fields are not used. Loot history can include group drops; it does not establish ownership. `currencyLooted` is not reliable at this pin: the writer reads `currentSession.currencyLooted`, while `Core/LootProcessing.lua` accumulates `totalLootedCurrency`. Vendor sales are not attributed to the session's loot, so realized cash and cash/hour are unknown unless cash is subsequently recorded in Atlas. No valuation or synthetic repricing is applied.
+
+## Finality is blocked at the LootAppraiser pin
+
+[`Core/Commands.lua`](https://github.com/berickus/LootAppraiserReloaded/blob/cbe7c21ddfd555df2b9ec5c1ac18c64e9e3398fc/Core/Commands.lua) and [`Core/History/SessionHistoryUI.lua`](https://github.com/berickus/LootAppraiserReloaded/blob/cbe7c21ddfd555df2b9ec5c1ac18c64e9e3398fc/Core/History/SessionHistoryUI.lua) call `SaveCurrentSession`, an alias for `SaveSession`. [`Core/Session.lua`](https://github.com/berickus/LootAppraiserReloaded/blob/cbe7c21ddfd555df2b9ec5c1ac18c64e9e3398fc/Core/Session.lua) calls the same writer in `Session.New`, before replacing the active session. `private.sessionIsRunning` and the active session are in memory. Neither is serialized in the history or represented by another persisted field. A later row, longer duration or larger estimate cannot distinguish a final reset from another manual save.
+
+The importer therefore cannot selectively skip running saves or recognize the final snapshot without also risking an overwrite of an ended import. No event or importer behavior changes at this pin. Revisit once there is a pinned persisted completion marker; until then, take the file after ending the desired session by starting a new session in the addon, and do not import interim history if you want the final timings.
 
 ## Consequences
 
