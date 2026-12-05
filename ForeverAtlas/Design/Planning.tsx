@@ -2,53 +2,70 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { ReactNode } from 'react';
+import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Alert, Box, Chip, Paper, Typography } from '@mui/material';
 import { formatCopper, formatRelative } from './format';
+import { designText } from './designText';
 
 /** Formats a copper amount that may be negative, such as a margin. Presentation only. */
-export const formatSignedCopper = (copper: number): string =>
-    copper < 0 ? `−${formatCopper(-copper)}` : formatCopper(copper);
+export const formatSignedCopper = (copper: number, locale?: string): string =>
+    copper < 0 ? `−${formatCopper(-copper, locale)}` : formatCopper(copper, locale);
 
 /** A copper amount, or the word Unknown. An unknown amount is never shown as zero. */
-export const Money = ({ copper, unknown = 'Unknown' }: { copper: number | undefined | null; unknown?: string }) =>
-    copper === undefined || copper === null
-        ? <Typography component='span' variant='body2' color='text.secondary'>{unknown}</Typography>
-        : <span>{formatSignedCopper(copper)}</span>;
+export const Money = ({ copper, unknown }: { copper: number | undefined | null; unknown?: string }) => {
+    const { evidence } = useTranslation(designText);
+    const locale = useLocale();
+    return copper === undefined || copper === null
+        ? <Typography component='span' variant='body2' color='text.secondary'>{unknown ?? evidence.unknown}</Typography>
+        : <span>{formatSignedCopper(copper, locale?.formatLocale)}</span>;
+};
 
 const knowledgeColor = (knowledge: string | undefined) => knowledge === 'known' ? 'success' : knowledge === 'stale' ? 'warning' : 'default';
-const knowledgeLabel = (knowledge: string | undefined) => knowledge === 'known' ? 'Known' : knowledge === 'stale' ? 'Stale' : 'Unknown';
 
 /** Known, stale or unknown, as the server judged the observation. */
-export const KnowledgeChip = ({ knowledge }: { knowledge: string | undefined }) => (
-    <Chip size='small' label={knowledgeLabel(knowledge)} color={knowledgeColor(knowledge)} variant={knowledge === 'known' || knowledge === 'stale' ? 'filled' : 'outlined'} />
-);
+export const KnowledgeChip = ({ knowledge }: { knowledge: string | undefined }) => {
+    const { evidence } = useTranslation(designText);
+    const label = knowledge === 'known' ? evidence.known : knowledge === 'stale' ? evidence.stale : evidence.unknown;
+    return <Chip size='small' label={label} color={knowledgeColor(knowledge)} variant={knowledge === 'known' || knowledge === 'stale' ? 'filled' : 'outlined'} />;
+};
 
-export const EstimateChip = ({ label = 'Estimate' }: { label?: string }) => <Chip size='small' variant='outlined' color='info' label={label} />;
+export const EstimateChip = ({ label }: { label?: string }) => {
+    const { evidence } = useTranslation(designText);
+    return <Chip size='small' variant='outlined' color='info' label={label ?? evidence.estimate} />;
+};
 
-export const DemoChip = () => <Chip size='small' color='warning' label='Demo data' />;
-
-const priceBasisLabels: Record<string, string> = {
-    'vendor': 'Vendor (fixture catalog)',
-    'auction': 'Auction',
-    'owned-vendor-floor': 'Owned, valued at vendor sale price',
-    'craft': 'Crafted from reagents',
-    'disenchant': 'Disenchant',
-    'unknown': 'Unknown',
+export const DemoChip = () => {
+    const { evidence } = useTranslation(designText);
+    return <Chip size='small' color='warning' label={evidence.demo} />;
 };
 
 /** Evidence label for where a price comes from. */
-export const basisLabel = (basis: string | undefined): string => priceBasisLabels[basis ?? 'unknown'] ?? basis ?? 'Unknown';
+export const basisLabel = (basis: string | undefined, locale = 'en'): string => {
+    const { priceBasis, evidence } = designText.forLocale(locale);
+    if (basis === undefined || basis === 'unknown') return evidence.unknown;
+    return Object.prototype.hasOwnProperty.call(priceBasis, basis) ? priceBasis[basis as keyof typeof priceBasis] : basis;
+};
 
-export const observedLabel = (observedAt: Date | string | undefined): string => observedAt ? `Observed ${formatRelative(observedAt)}` : 'Never observed';
+export const observedLabel = (observedAt: Date | string | undefined, locale = 'en'): string => {
+    const { evidence } = designText.forLocale(locale);
+    return observedAt ? evidence.observed.replace('{time}', formatRelative(observedAt, undefined, locale)) : evidence.neverObserved;
+};
 
-export const percent = (chance: number): string => `${Math.round(chance * 100)}%`;
+export const percent = (chance: number, locale = 'en'): string => {
+    const rounded = Math.round(chance * 100);
+    if (new Intl.Locale(locale).language === 'en') return `${rounded}%`;
+    return new Intl.NumberFormat(locale, { style: 'percent', useGrouping: false }).format(rounded === 0 ? 0 : rounded / 100);
+};
 
 /** States the catalog version and that its values are invented fixture values. */
-export const FixtureNotice = ({ version, notice }: { version: string; notice?: string }) => (
-    <Alert severity='info' variant='outlined'>
-        Catalog <strong>{version}</strong>. {notice ?? 'Item names, vendor prices and recipes come from a synthetic fixture catalog, not verified game data.'}
-    </Alert>
-);
+export const FixtureNotice = ({ version, notice }: { version: string; notice?: string }) => {
+    const { fixture } = useTranslation(designText);
+    return (
+        <Alert severity='info' variant='outlined'>
+            {fixture.catalog} <strong>{version}</strong>. {notice ?? fixture.notice}
+        </Alert>
+    );
+};
 
 /** A titled list of assumptions, evidence or gaps. Renders nothing when the list is empty. */
 export const NoteList = ({ title, notes, severity }: { title: string; notes: readonly string[] | undefined; severity?: 'info' | 'warning' | 'error' }) => {

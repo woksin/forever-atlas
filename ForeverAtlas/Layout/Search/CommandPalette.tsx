@@ -4,9 +4,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Box, Button, Dialog, DialogActions, DialogTitle } from '@mui/material';
 import { MdSearch } from 'react-icons/md';
+import { useTranslation } from '@cratis/arc.react';
+import { layoutText } from '../layoutText';
 import { PaletteSearch } from './PaletteSearch';
 
 export const CommandPalette = () => {
+    const { search } = useTranslation(layoutText);
     const [open, setOpen] = useState(false);
     const titleId = useId();
     const trigger = useRef<HTMLButtonElement>(null);
@@ -36,20 +39,20 @@ export const CommandPalette = () => {
                 variant='outlined'
                 color='inherit'
                 onClick={event => { event.currentTarget.focus(); setOpen(true); }}
-                aria-label='Open search'
+                aria-label={search.open}
                 aria-haspopup='dialog'
                 aria-keyshortcuts='Control+K Meta+K'
                 sx={{ minWidth: 36, flexShrink: 0, gap: 1, px: { xs: 0.75, sm: 1.25 }, borderColor: 'var(--atlas-border)' }}
             >
                 <MdSearch aria-hidden='true' size={18} />
-                <Box component='span' sx={{ display: { xs: 'none', sm: 'inline' } }}>Search</Box>
-                <Box component='kbd' aria-hidden='true' sx={{ display: { xs: 'none', lg: 'inline' }, px: 0.75, border: '1px solid var(--atlas-border)', borderRadius: '4px', fontSize: 10, fontFamily: 'inherit' }}>Ctrl/⌘ K</Box>
+                <Box component='span' sx={{ display: { xs: 'none', sm: 'inline' } }}>{search.title}</Box>
+                <Box component='kbd' aria-hidden='true' sx={{ display: { xs: 'none', lg: 'inline' }, px: 0.75, border: '1px solid var(--atlas-border)', borderRadius: '4px', fontSize: 10, fontFamily: 'inherit' }}>{search.shortcut}</Box>
             </Button>
             {open && (
                 <Dialog open onClose={close} aria-labelledby={titleId} maxWidth='sm' fullWidth>
-                    <DialogTitle id={titleId}>Search</DialogTitle>
+                    <DialogTitle id={titleId}>{search.title}</DialogTitle>
                     <PaletteSearch onNavigate={close} />
-                    <DialogActions><Button onClick={close}>Close</Button></DialogActions>
+                    <DialogActions><Button onClick={close}>{search.close}</Button></DialogActions>
                 </Dialog>
             )}
         </>

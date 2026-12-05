@@ -7,18 +7,18 @@ import { muiUiLibrary } from '@cratis/components.mui';
 import ReactDOM from 'react-dom/client';
 import './index.css';
 import React from 'react';
-import { Arc } from '@cratis/arc.react';
+import { AtlasLocaleProvider } from '../Localization/AtlasLocaleProvider.tsx';
 import App from '../App.tsx';
 import { AtlasThemeProvider } from '../Design/AtlasThemeProvider.tsx';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
-        <Arc>
+        <AtlasLocaleProvider>
             <AtlasThemeProvider>
                 <CratisComponentsProvider value={{ locale: 'en-US' }} library={muiUiLibrary} toaster>
                     <App />
                 </CratisComponentsProvider>
             </AtlasThemeProvider>
-        </Arc>
+        </AtlasLocaleProvider>
     </React.StrictMode>
 );

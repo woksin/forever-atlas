@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { ReactNode, useEffect } from 'react';
+import { useTranslation } from '@cratis/arc.react';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { SourceHealth } from '../Onboarding/Setup/SourceHealth';
 import { CharacterMapping } from '../Onboarding/Setup/Mapping/CharacterMapping';
@@ -23,6 +24,8 @@ import { ThemeMode } from '../Design/ThemeMode';
 import { useThemeMode } from '../Design/useThemeMode';
 import { BrowserNotificationSettings } from '../Notifications/BrowserNotificationSettings';
 import { SetupChecklist } from '../Onboarding/Checklist/SetupChecklist';
+import { LocaleSetting } from './Display/LocaleSetting';
+import { displayText } from './Display/displayText';
 
 const Section = ({ title, id, children }: { title: string; id?: string; children: ReactNode }) => (
     <Box component='section' id={id} sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
@@ -34,6 +37,7 @@ const Section = ({ title, id, children }: { title: string; id?: string; children
 export const SettingsPage = () => {
     const { selected, select } = useSelectedWorkspace();
     const { mode, toggle } = useThemeMode();
+    const display = useTranslation(displayText);
     const workspaceId = selected?.id.toString();
     const { hash } = useLocation();
     useEffect(() => {
@@ -105,6 +109,9 @@ export const SettingsPage = () => {
             <Section title='Diagnostics'>
                 <Typography color='text.secondary'>Health checks and a redacted support bundle you can preview before saving.</Typography>
                 <Box><Button variant='outlined' component={RouterLink} to='/settings/diagnostics'>Open diagnostics</Button></Box>
+            </Section>
+            <Section title={display.heading} id='display'>
+                <LocaleSetting />
             </Section>
             <Section title='Theme'>
                 <Box><Button variant='outlined' onClick={toggle}>{mode === ThemeMode.Light ? 'Switch to dark theme' : 'Switch to light theme'}</Button></Box>

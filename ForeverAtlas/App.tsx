@@ -80,7 +80,7 @@ function App() {
                         <Route path='/workshop' element={<WorkshopPage />} />
                         <Route path='/workshop/plans/:planId' element={<SavedPlanPage />} />
                         {plannedNavigationItems.map(item => (
-                            <Route key={item.path} path={item.path} element={<PlannedPage title={item.label} milestone={item.milestone!} description={item.description!} />} />
+                            <Route key={item.path} path={item.path} element={<PlannedPage title={item.label} milestone={item.milestone!} description={item.description!} path={item.path} />} />
                         ))}
                     </Route>
                 </Routes>

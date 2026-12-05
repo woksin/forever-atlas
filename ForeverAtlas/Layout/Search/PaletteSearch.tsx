@@ -4,13 +4,17 @@
 import { KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { DialogContent, List, ListItemButton, ListItemText, TextField, Typography } from '@mui/material';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocale, useTranslation } from '@cratis/arc.react';
 import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directory';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
-import { shippedNavigationItems } from '../navigation';
-
-const pages = [...shippedNavigationItems, { path: '/welcome', label: 'Welcome' }];
+import { layoutText } from '../layoutText';
+import { useNavigation } from '../navigation';
 
 export const PaletteSearch = ({ onNavigate }: { onNavigate: () => void }) => {
+    const { search } = useTranslation(layoutText);
+    const locale = useLocale()?.formatLocale ?? 'en';
+    const { shippedNavigationItems } = useNavigation();
+    const pages = [...shippedNavigationItems, { path: '/welcome', label: search.welcome }];
     const { selected, isLoading, isFailed } = useSelectedWorkspace();
     const [directory] = CharactersInWorkspace.when(!!selected).use(selected ? { workspaceId: selected.id } : undefined);
     const [searchParams] = useSearchParams();
@@ -27,12 +31,12 @@ export const PaletteSearch = ({ onNavigate }: { onNavigate: () => void }) => {
     const term = query.trim().toLowerCase();
     const results = [
         ...pages.filter(page => page.label.toLowerCase().includes(term) || page.path.includes(term))
-            .map(page => ({ path: page.path, label: page.label, detail: 'Page' })),
+            .map(page => ({ path: page.path, label: page.label, detail: search.page })),
         ...characters.filter(character => character.name.toLowerCase().includes(term))
             .map(character => ({
                 path: `/characters/${character.id}`,
                 label: character.name,
-                detail: ['Character', character.class, character.region, character.ruleset].filter(Boolean).join(' · '),
+                detail: [search.character, character.class, character.region, character.ruleset].filter(Boolean).join(' · '),
             })),
     ];
     const activeIndex = Math.max(0, results.findIndex(result => result.path === highlightedPath));
@@ -63,10 +67,15 @@ export const PaletteSearch = ({ onNavigate }: { onNavigate: () => void }) => {
     };
 
     let characterStatus = '';
-    if (isLoading || (selected && directory.isPerforming && !directory.hasData)) characterStatus = 'Loading workspace characters…';
-    else if (selected && !directory.isAuthorized) characterStatus = 'You are not authorized to search these characters.';
-    else if (isFailed || (selected && !directory.isSuccess)) characterStatus = 'Could not load workspace characters.';
-    else if (!selected) characterStatus = 'Select a workspace to search characters.';
+    if (isLoading || (selected && directory.isPerforming && !directory.hasData)) characterStatus = search.loading;
+    else if (selected && !directory.isAuthorized) characterStatus = search.unauthorized;
+    else if (isFailed || (selected && !directory.isSuccess)) characterStatus = search.failed;
+    else if (!selected) characterStatus = search.selectWorkspace;
+
+    const count = new Intl.NumberFormat(locale, { useGrouping: false }).format(results.length);
+    const resultStatus = results.length > 0
+        ? (results.length === 1 ? search.oneResult : search.manyResults).replace('{count}', count)
+        : !characterStatus && search.noMatches;
 
     return (
         <DialogContent>
@@ -74,7 +83,7 @@ export const PaletteSearch = ({ onNavigate }: { onNavigate: () => void }) => {
                 fullWidth
                 autoFocus
                 size='small'
-                label='Search pages and characters'
+                label={search.inputLabel}
                 value={query}
                 onChange={event => { setQuery(event.target.value); setHighlightedPath(undefined); }}
                 slotProps={{ htmlInput: {
@@ -89,10 +98,10 @@ export const PaletteSearch = ({ onNavigate }: { onNavigate: () => void }) => {
                 sx={{ mt: 1 }}
             />
             <Typography role='status' variant='body2' color='text.secondary' sx={{ my: 1 }}>
-                {results.length > 0 ? `${results.length} ${results.length === 1 ? 'result' : 'results'}.` : !characterStatus && 'No matches.'}{' '}{characterStatus}
+                {resultStatus}{' '}{characterStatus}
             </Typography>
             {results.length > 0 && (
-                <List id={listId} role='listbox' aria-label='Search results' disablePadding sx={{ maxHeight: 'min(45dvh, 24rem)', overflowY: 'auto' }}>
+                <List id={listId} role='listbox' aria-label={search.resultsLabel} disablePadding sx={{ maxHeight: 'min(45dvh, 24rem)', overflowY: 'auto' }}>
                     {results.map(({ path, label, detail }, index) => (
                         <ListItemButton
                             component='li'
