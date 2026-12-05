@@ -1,4 +1,5 @@
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Content;
 
 namespace ForeverAtlas.Today.Planning;
 
@@ -88,7 +89,19 @@ public record GoldRange(long LowCopper, long MidCopper, long HighCopper, string 
 /// <summary>
 /// One input an activity rests on: where it came from, what kind of fact it is and when it was observed.
 /// </summary>
-public record EvidenceRef(string Source, string FactType, string Detail, DateTimeOffset? ObservedAt, bool IsFixture, bool IsStale = false);
+public record EvidenceRef(string Source, string FactType, string Detail, DateTimeOffset? ObservedAt, bool IsFixture, bool IsStale = false, string? Link = null);
+
+/// <summary>
+/// A verified content fact that touches an activity through the content impact graph. A flag only: it never changes a score.
+/// </summary>
+/// <param name="FactId">The content fact.</param>
+/// <param name="Assertion">What the fact asserts.</param>
+/// <param name="Status">Review state of the fact: confirmed or rescheduled, never tentative or cancelled.</param>
+/// <param name="EffectiveAt">When the fact takes effect, in UTC; for a rescheduled fact the new instant.</param>
+/// <param name="SourceUrl">The recorded source link of the fact, when the announcement is known.</param>
+/// <param name="IsFixture">True when the fact or the impact relations are synthetic fixture data.</param>
+/// <param name="CatalogLabel">Where the impact relations come from.</param>
+public record ContentAffect(Guid FactId, string Assertion, ContentFactStatus Status, DateTimeOffset EffectiveAt, string? SourceUrl, bool IsFixture, string CatalogLabel);
 
 /// <summary>
 /// An activity a module proposes. It carries facts and stated assumptions only; ranking happens in the engine.
@@ -141,6 +154,9 @@ public record ActivityCandidate(
 
     public int? Quantity { get; init; }
 
+    /// <summary>Gets the verified upcoming or recently effective content facts that touch the activity.</summary>
+    public IReadOnlyList<ContentAffect> ContentAffects { get; init; } = [];
+
     /// <summary>Gets a value indicating whether the title holds text the player typed, which never leaves the app.</summary>
     public bool HasPlayerText { get; init; }
 }
@@ -192,7 +208,8 @@ public record PlanningContext(
     double MaxRisk,
     IReadOnlyCollection<string> AvoidedKinds,
     IReadOnlyCollection<string> PreferredKinds,
-    IReadOnlyDictionary<string, ActivityMark> Marks);
+    IReadOnlyDictionary<string, ActivityMark> Marks,
+    bool DemoteContentAffected = false);
 
 /// <summary>
 /// One term of a score: the raw rate, its rank among the candidates, the weight and what it adds.
@@ -235,7 +252,8 @@ public record RankedActivity(
     string? Link,
     int? ItemId,
     int? Quantity,
-    bool HasPlayerText);
+    bool HasPlayerText,
+    IEnumerable<ContentAffect> ContentAffectedBy);
 
 public record PlanStep(
     int Order,

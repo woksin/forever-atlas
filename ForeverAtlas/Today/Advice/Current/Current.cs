@@ -4,6 +4,8 @@ using ForeverAtlas.Agenda.Reminders.Listing;
 using ForeverAtlas.Agenda.Resets.Upcoming;
 using ForeverAtlas.Agenda.Timers;
 using ForeverAtlas.Agenda.Timers.Listing;
+using ForeverAtlas.Content.Impact;
+using ForeverAtlas.Content.Timeline.Listing;
 using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Farming.Routes.Ranking;
 using ForeverAtlas.Farming.Sessions.Journal;
@@ -70,7 +72,8 @@ public record AppliedPreferences(
     double ProgressWeight,
     double RiskWeight,
     double PreferenceWeight,
-    bool IsSaved);
+    bool IsSaved,
+    bool DemoteContentAffected);
 
 /// <summary>
 /// One step towards having enough data for advice, and whether it is already done.
@@ -110,13 +113,15 @@ public record TodayAdvice(
     /// <param name="rm">Chronicle read models.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="priceLookups">Registered price sources.</param>
+    /// <param name="catalog">The content impact relations used to flag candidates touched by verified content facts.</param>
     /// <returns>The advice.</returns>
     public static async Task<TodayAdvice> AdviceForWorkspace(
         WorkspaceId workspaceId,
         string marketKey,
         IReadModels rm,
         TimeProvider clock,
-        IEnumerable<IItemPriceLookup> priceLookups)
+        IEnumerable<IItemPriceLookup> priceLookups,
+        IContentImpactCatalog catalog)
     {
         var lookups = priceLookups.ToArray();
         var snapshot = await AccountSnapshot.Load(workspaceId, rm, clock);
@@ -163,9 +168,12 @@ public record TodayAdvice(
             states.GroupBy(state => state.ActivityKey, StringComparer.Ordinal).ToDictionary(
                 group => group.Key,
                 group => new ActivityMark(group.First().IsBookmarked, group.First().IsDismissed, group.First().SnoozedUntil, group.First().CompletedOccurrence),
-                StringComparer.Ordinal));
+                StringComparer.Ordinal),
+            applied.DemoteContentAffected);
         var durations = states.Where(state => state.DurationMinutes.HasValue).ToDictionary(state => state.ActivityKey, state => state.DurationMinutes!.Value);
-        var adjusted = candidates.Select(candidate => durations.TryGetValue(candidate.Key, out var duration)
+        var flagged = ContentAwareCandidates.Annotate(
+            candidates, await rm.GetInstances<ContentTimelineEntry>(), await rm.GetInstances<ContentAnnouncement>(), catalog, now);
+        var adjusted = flagged.Select(candidate => durations.TryGetValue(candidate.Key, out var duration)
             ? candidate with { Minutes = duration, Assumptions = [.. candidate.Assumptions, $"Manual override: allow {duration} minutes for the same activity and outcome."] }
             : candidate);
         var result = PlanningEngine.Plan(adjusted, context);
@@ -264,7 +272,8 @@ public record TodayAdvice(
         preferences.ProgressWeight,
         preferences.RiskWeight,
         preferences.PreferenceWeight,
-        isSaved);
+        isSaved,
+        preferences.DemoteContentAffected);
 
     // Why the next action ranks above the two after it: the score term that differs most, in each direction.
     static IEnumerable<string> Compare(RankedActivity hero, IEnumerable<RankedActivity> others)

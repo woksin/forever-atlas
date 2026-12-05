@@ -20,7 +20,8 @@ public record SetPlanningPreferences(
     double GoldWeight,
     double ProgressWeight,
     double RiskWeight,
-    double PreferenceWeight) : ICanProvideEventSourceId
+    double PreferenceWeight,
+    bool DemoteContentAffected = false) : ICanProvideEventSourceId
 {
     public EventSourceId GetEventSourceId() => WorkspaceId is null ? EventSourceId.Unspecified : WorkspaceId;
 
@@ -35,7 +36,8 @@ public record SetPlanningPreferences(
         ProgressWeight,
         RiskWeight,
         PreferenceWeight,
-        Objectives.ModelVersion);
+        Objectives.ModelVersion,
+        DemoteContentAffected);
 }
 
 public class SetPlanningPreferencesValidator : CommandValidator<SetPlanningPreferences>
@@ -68,7 +70,8 @@ public record PlanningPreferencesSet(
     double ProgressWeight,
     double RiskWeight,
     double PreferenceWeight,
-    string ModelVersion);
+    string ModelVersion,
+    bool DemoteContentAffected = false);
 
 /// <summary>
 /// The planning preferences of a workspace. The last set wins; a workspace that never set any plans with
@@ -88,13 +91,14 @@ public record PlanningPreferences(
     double RiskWeight,
     double PreferenceWeight,
     string ModelVersion,
-    DateTimeOffset? SetAt)
+    DateTimeOffset? SetAt,
+    bool DemoteContentAffected = false)
 {
     public const int MinimumMinutes = 5;
     public const int MaximumMinutes = 480;
 
     public static PlanningPreferences Default(WorkspaceId workspaceId) =>
-        new(workspaceId, Objectives.Balanced, 60, 0, 1, [], [], 0.6, 0.6, 0.3, 0.2, Objectives.ModelVersion, null);
+        new(workspaceId, Objectives.Balanced, 60, 0, 1, [], [], 0.6, 0.6, 0.3, 0.2, Objectives.ModelVersion, null, false);
 
     public static ISubject<IEnumerable<PlanningPreferences>> PreferencesForWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<PlanningPreferences>(preferences => preferences.Id == workspaceId);
@@ -112,5 +116,6 @@ public record PlanningPreferences(
         set.RiskWeight,
         set.PreferenceWeight,
         set.ModelVersion,
-        context.Occurred);
+        context.Occurred,
+        set.DemoteContentAffected);
 }

@@ -3,7 +3,7 @@
 
 import { ReactNode } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
-import { Box, Button, Chip, Divider, Drawer, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Box, Button, Chip, Divider, Drawer, Link, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { Activity, Gold, Plan, confidenceLabels, eligibilityLabels, kindLabels, placedLabels, riskLabel } from './adviceTypes';
 import { ActivityActions } from '../../Actions/ActivityActions';
@@ -30,6 +30,7 @@ export const ActivityChips = ({ activity }: { activity: Activity }) => (
     <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap' }}>
         <EligibilityChip eligibility={activity.eligibility} />
         <Chip size='small' variant='outlined' label={confidenceLabels[activity.confidence] ?? activity.confidence} />
+        {activity.contentAffectedBy.length > 0 && <Chip size='small' variant='outlined' color='warning' label='Affected by content change' title='A verified upcoming or recently effective content fact touches this action. See its evidence.' />}
         {activity.hasStaleInputs && <Chip size='small' variant='outlined' color='warning' label='Stale input' />}
         {activity.evidence.some(evidence => evidence.isFixture) && <Chip size='small' variant='outlined' color='warning' label='Fixture data' />}
         {activity.onFrontier && <Chip size='small' variant='outlined' color='info' label='Best trade-off' title='No other eligible activity is at least as good on gold per hour, progress, risk and time, and better on one.' />}
@@ -244,7 +245,17 @@ export const EvidenceDrawer = ({ workspaceId, activity, evaluatedAt, modelVersio
                         <Typography variant='caption' color='text.secondary'>
                             {evidence.detail} {evidence.observedAt ? `Observed ${new Date(evidence.observedAt).toLocaleString()} (${formatRelative(evidence.observedAt)}).` : 'No observation time.'}
                         </Typography>
+                        {evidence.link && (
+                            <Typography variant='caption' component='div'>
+                                <Link href={evidence.link} target='_blank' rel='noopener noreferrer'>Source link</Link>
+                            </Typography>
+                        )}
                     </Box>
+                ))}
+                {activity.contentAffectedBy.map(affect => (
+                    <Typography key={affect.factId} variant='caption' color='text.secondary' component='div'>
+                        Content change{affect.isFixture ? ' (fixture)' : ''}: effective {new Date(affect.effectiveAt).toLocaleString()} local.
+                    </Typography>
                 ))}
                 <NoteList title='Assumptions' notes={activity.assumptions} severity='info' />
 

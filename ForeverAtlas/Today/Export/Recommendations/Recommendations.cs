@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Mvc;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Content.Impact;
 using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Today.Advice.Current;
 using ForeverAtlas.Today.Planning;
@@ -57,7 +58,7 @@ public record ExportRequest(Guid WorkspaceId, Guid CharacterId, string MarketKey
 // The exact local key is supplied in a POST body, never in a URL. Only a digest was imported.
 [ApiController]
 [Route("api/today/export/recommendations")]
-public class RecommendationsController(IReadModels models, TimeProvider clock, IEnumerable<IItemPriceLookup> prices) : ControllerBase
+public class RecommendationsController(IReadModels models, TimeProvider clock, IEnumerable<IItemPriceLookup> prices, IContentImpactCatalog catalog) : ControllerBase
 {
     const int SchemaVersion = 1;
     const int MaxItems = 200;
@@ -93,7 +94,7 @@ public class RecommendationsController(IReadModels models, TimeProvider clock, I
             return Refuse("The game build of the character's last import is unknown, and the addon only accepts a dataset for its exact build.");
         }
 
-        var advice = await TodayAdvice.AdviceForWorkspace(workspaceId, request.MarketKey, models, clock, prices);
+        var advice = await TodayAdvice.AdviceForWorkspace(workspaceId, request.MarketKey, models, clock, prices, catalog);
         var scope = new RecommendationScope(request.WorkspaceId, identity.AccountToken.Value, request.CharacterKey, advice.Strip.MarketKey, build.Value);
         var rejections = new List<string>();
         Require(rejections, "scope.accountAlias", scope.AccountAlias, 120);

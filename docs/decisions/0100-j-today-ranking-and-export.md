@@ -8,6 +8,14 @@ Today composes the selected workspace’s module read models and price book. Mis
 
 The live preview is not an outcome or a saved decision. Explicit **Regenerate** appends a plan and per-step recommendation facts, preserving timing, expected copper and the previous plan ID but not player-entered labels or raw price payloads. The preview signature and expiry indicate when a saved decision is out of date. Manual completion is not a ledger receipt.
 
+## Content-aware flags
+
+Today flags a candidate that a **verified** content fact touches through the content impact graph: confirmed or rescheduled facts (at the new effective instant) that take effect within 7 days before or 14 days after the evaluation. Tentative, rejected and cancelled facts are never used, and no forecast or scenario enters the ranking. The candidate shows an "Affected by content change" chip and an evidence entry: the fact, its effective instant in UTC (the drawer also shows local time), status and the announcement's source link. Scores, eligibility and the default order do not change.
+
+An item candidate matches a content subject of kind item whose key is the decimal item id. Only the fixture impact relations exist today, and their subjects use `fixture:` keys, so no real candidate is flagged until the game catalog supplies relations; flags from fixture facts or relations carry the fixture label.
+
+The planning preference **Move actions affected by verified content changes below unaffected ones** (`demoteContentAffected`, default off, saved with the other planning preferences) only reorders: within a tier (eligible, verify first, blocked) affected candidates follow unaffected ones, each group still ordered by score. This can change which of two actions claiming the same outcome is kept and the session plan, and the preference is part of the preview signature.
+
 ## Connector handoff
 
 POST `/api/today/export/recommendations` with a local JSON body `{ "workspaceId": "<uuid>", "characterId": "<uuid>", "marketKey": "<market>", "characterKey": "<exact local addon key>" }`. Do not log the request or dataset. A refusal yields HTTP 422 with reasons and no dataset. A successful response is the schema-1 document accepted by Connector `write-recommendations`: `schema`, integer UTC Unix seconds `generatedAt` and `expiresAt` (six hours later), `scope` (`workspaceId`, `accountAlias`, `characterKey`, `market`, `build`), and `items` (an array of up to 200 rows with positive integer `itemId`, `title`, optional `note` and `reasonCode`). The JSON is capped at 256 KiB. Today exports item-linked ranked advice that applies to the selected character, including workspace watchlist signals. It does not invent item IDs for other actions, turn session steps into item rows, include player-entered reminder text, or put total estimates or gross market asks in `copper`.
