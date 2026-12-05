@@ -6,6 +6,7 @@ import { Alert, Chip, Paper, Stack, Table, TableBody, TableCell, TableContainer,
 import { Guid } from '@cratis/fundamentals';
 import { AddonCompatibilityForWorkspace } from './Report/Report';
 import { AdapterDriftNotice } from '../../Accounts/Import/AdapterDrift/AdapterDriftNotice';
+import { LatestClientProbeForWorkspace } from '../../Accounts/Import/BuildMarkers/BuildMarkers';
 import { ClientChangeNotices } from '../../Accounts/Import/ClientChanges/ClientChangeNotices';
 import { AdapterDriftForWorkspace } from '../../Accounts/Import/AdapterDrift/Reporting/Reporting';
 import { AdapterStatus } from './AdapterStatus';
@@ -63,7 +64,18 @@ export const AddonCompatibilityPanel = ({ workspaceId }: { workspaceId?: string 
     };
     const [result] = AddonCompatibilityForWorkspace.when(!!workspaceId).use(workspaceId ? { workspaceId: Guid.parse(workspaceId) } : undefined);
     const [drift] = AdapterDriftForWorkspace.when(!!workspaceId).use(workspaceId ? { workspaceId: Guid.parse(workspaceId) } : undefined);
-    const report = result.data[0];
+    const [probeResult] = LatestClientProbeForWorkspace.when(!!workspaceId).use(workspaceId ? { workspaceId: Guid.parse(workspaceId) } : undefined);
+    const probe = probeResult.hasData && probeResult.data?.workspaceId?.toString() === workspaceId ? probeResult.data : undefined;
+    const report = result.data.find(item => item.id.toString() === workspaceId);
+    const folders = new Set(report?.addons.map(addon => addon.folder.toLowerCase()));
+    const dependencies = (names?: readonly string[] | null) => names == null ? text.unknown : names.join(', ') || text.noneDeclared;
+    const missing = (names?: readonly string[] | null) => {
+        if (names == null) return text.unknown;
+        if (names.length === 0) return text.noneDeclared;
+        const absent = names.filter(name => !folders.has(name.toLowerCase()));
+        if (absent.length === 0) return text.allFound;
+        return format.fill(report?.truncated ? text.notSeen : text.missingRequired, { names: absent.join(', ') });
+    };
     return (
         <Stack spacing={2}>
             <ClientChangeNotices workspaceId={workspaceId} />
@@ -75,6 +87,12 @@ export const AddonCompatibilityPanel = ({ workspaceId }: { workspaceId?: string 
                         {format.fill(text.scanned, { when: format.dateTime(report.scannedAt), interface: report.targetInterface })}
                         {report.truncated && text.truncated}
                     </Typography>
+                    <Typography color='text.secondary'>
+                        {probe?.observedAt == null ? text.clientUnknown : format.fill(text.observedClient, {
+                            build: probe.build ?? text.unknown, interface: probe.interfaceVersion ?? text.unknown, when: format.dateTime(probe.observedAt),
+                        })}
+                    </Typography>
+                    <Typography variant='body2' color='text.secondary'>{text.reviewLimits}</Typography>
                     {report.recommendations.map(recommendation => <Alert key={recommendation} severity='info'>{recommendation}</Alert>)}
                     <TableContainer component={Paper} variant='outlined'>
                         <Table size='small' aria-label={text.tableAria} sx={scrollTableSx}>
@@ -88,6 +106,18 @@ export const AddonCompatibilityPanel = ({ workspaceId }: { workspaceId?: string 
                                             {addon.interfaceMatch === InterfaceMatch.different && <Chip size='small' color='warning' label={format.fill(text.declares, { interfaces: addon.interfaces.join(', ') })} />}
                                             {addon.interfaceMatch === InterfaceMatch.undeclared && <Chip size='small' label={text.notDeclared} />}
                                         </TableCell>
+                                        <TableCell>
+                                            {addon.interfaces.length === 0 ? text.comparisonUnknown : probe?.interfaceVersion == null ?
+                                                `${addon.interfaces.join(', ')} · ${text.comparisonUnknown}` : format.fill(addon.interfaces.includes(probe.interfaceVersion) ? text.observedMatch : text.observedMismatch, {
+                                                    interfaces: addon.interfaces.join(', '), interface: probe.interfaceVersion,
+                                                })}
+                                        </TableCell>
+                                        <TableCell>
+                                            <Typography variant='body2'>{format.fill(text.required, { names: dependencies(addon.requiredDependencies) })}</Typography>
+                                            <Typography variant='body2'>{format.fill(text.optional, { names: dependencies(addon.optionalDependencies) })}</Typography>
+                                            <Typography variant='body2'>{missing(addon.requiredDependencies)}</Typography>
+                                        </TableCell>
+                                        <TableCell>{addon.newestFileAt == null ? text.unknown : format.dateTime(addon.newestFileAt)}</TableCell>
                                         <TableCell>{addon.savedVariables.length === 0 ? text.noneDeclared : ageLabel(addon.files.map(file => file.lastWrite))}</TableCell>
                                         <TableCell>
                                             {overlapLabel(addon.folder, addon.known)}

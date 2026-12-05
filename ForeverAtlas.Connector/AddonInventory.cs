@@ -5,7 +5,8 @@ namespace ForeverAtlas.Connector;
 internal sealed record AddonReport(int Schema, DateTimeOffset GeneratedAt, bool Truncated, int AccountCount, AddonEntry[] Addons);
 
 internal sealed record AddonEntry(string Folder, string? Title, string? Version, string? Author, string TocStatus, int[] Interfaces,
-    string[] SavedVariables, string[] SavedVariablesPerCharacter, AddonFile[] Files);
+    string[] SavedVariables, string[] SavedVariablesPerCharacter, AddonFile[] Files,
+    string[]? RequiredDependencies, string[]? OptionalDependencies, DateTimeOffset? NewestFileAt);
 
 internal sealed record AddonFile(string Name, string Scope, string Account, DateTimeOffset LastWrite, long SizeBytes, int FileCount);
 
@@ -25,6 +26,8 @@ internal static partial class AddonInventory
     internal const int MaximumFileProbes = 4000;
     internal const int MaximumNames = 32;
     internal const int MaximumFilesPerAddon = 64;
+    const int MaximumAddonEntries = 20_000;
+    const int MaximumAddonDepth = 12;
     const int EnumerationLimit = 1000;
 
     // Authors of Forever builds use a Camelot suffix; which TOC the client prefers is unverified, so try each in order.
@@ -32,6 +35,9 @@ internal static partial class AddonInventory
 
     [GeneratedRegex(@"^[A-Za-z0-9_][A-Za-z0-9_.\- ]{0,63}$")]
     private static partial Regex FolderName();
+
+    [GeneratedRegex(@"^[A-Za-z0-9_][A-Za-z0-9_.\-]{0,63}$")]
+    private static partial Regex DependencyName();
 
     [GeneratedRegex(@"^[A-Za-z_][A-Za-z0-9_]{0,63}$")]
     private static partial Regex VariableName();
@@ -49,30 +55,51 @@ internal static partial class AddonInventory
         if (!Discovery.SafeDirectory(addonsDirectory)) throw new InvalidDataException("The approved folder has no Interface/AddOns directory.");
 
         var walk = new Walk(install);
-        var names = Names(addonsDirectory, EnumerationLimit).Where(FolderName().IsMatch)
-            .OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToArray();
-        var truncated = names.Length > MaximumFolders;
+        var (names, truncated) = FindAddonFolders(addonsDirectory, cancellationToken);
         var tocs = new List<Toc>();
         foreach (var name in names.Take(MaximumFolders))
         {
             cancellationToken.ThrowIfCancellationRequested();
             try { tocs.Add(await walk.ReadToc(addonsDirectory, name, cancellationToken)); }
-            catch (InvalidDataException) { }
+            catch (Exception error) when (!cancellationToken.IsCancellationRequested && Errors.IsExpected(error)) { truncated = true; }
         }
 
         var accounts = walk.Accounts();
         var characters = walk.CharacterDirectories(tocs.Any(toc => toc.PerCharacter.Length > 0) ? accounts : []);
         var addons = tocs.Select(toc => new AddonEntry(toc.Folder, toc.Title, toc.Version, toc.Author, toc.Status, toc.Interfaces, toc.Variables,
-            toc.PerCharacter, walk.Files(accounts, characters, toc.Variables, toc.PerCharacter).Take(MaximumFilesPerAddon).ToArray())).ToArray();
-        return new(1, DateTimeOffset.UtcNow, truncated || walk.OverBudget, accounts.Length, addons);
+            toc.PerCharacter, walk.Files(accounts, characters, toc.Variables, toc.PerCharacter).Take(MaximumFilesPerAddon).ToArray(),
+            toc.Required, toc.Optional, walk.NewestFile(addonsDirectory, toc.Folder, cancellationToken))).ToArray();
+        return new(2, DateTimeOffset.UtcNow, truncated || walk.OverBudget, accounts.Length, addons);
     }
 
-    internal static (string? Title, string? Version, string? Author, int[] Interfaces, string[] Variables, string[] PerCharacter) ParseToc(string text)
+    static (string[] Names, bool Truncated) FindAddonFolders(string directory, CancellationToken cancellationToken)
+    {
+        var names = new List<string>();
+        var visited = 0;
+        var truncated = false;
+        foreach (var entry in Directory.EnumerateFileSystemEntries(directory))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (visited++ >= EnumerationLimit) return (Sorted(names), true);
+            var name = Path.GetFileName(entry);
+            if (!FolderName().IsMatch(name)) continue;
+            var attributes = File.GetAttributes(entry);
+            if ((attributes & FileAttributes.ReparsePoint) != 0) truncated = true;
+            else if ((attributes & FileAttributes.Directory) != 0) names.Add(name);
+        }
+        return (Sorted(names), truncated || names.Count > MaximumFolders);
+
+        static string[] Sorted(List<string> folders) => folders.OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToArray();
+    }
+
+    static Toc ParseToc(string folder, string text)
     {
         string? title = null, version = null, author = null;
         var interfaces = new List<int>();
         var variables = new List<string>();
         var perCharacter = new List<string>();
+        var required = new List<string>();
+        var optional = new List<string>();
         foreach (var raw in text.TrimStart('\uFEFF').Split('\n'))
         {
             var line = raw.Trim();
@@ -87,11 +114,14 @@ internal static partial class AddonInventory
             else if (key.Equals("Interface", StringComparison.OrdinalIgnoreCase) || key.Equals("Interface-Camelot", StringComparison.OrdinalIgnoreCase))
                 interfaces.AddRange(value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
                     .Select(part => int.TryParse(part, out var number) && number is > 0 and <= 999_999 ? number : 0).Where(number => number > 0));
+            else if (key.Equals("Dependencies", StringComparison.OrdinalIgnoreCase) || key.Equals("RequiredDeps", StringComparison.OrdinalIgnoreCase))
+                required.AddRange(Dependencies(value));
+            else if (key.Equals("OptionalDeps", StringComparison.OrdinalIgnoreCase)) optional.AddRange(Dependencies(value));
             else if (key.Equals("SavedVariables", StringComparison.OrdinalIgnoreCase)) variables.AddRange(Variables(value));
             else if (key.Equals("SavedVariablesPerCharacter", StringComparison.OrdinalIgnoreCase)) perCharacter.AddRange(Variables(value));
         }
-        return (title, version, author, interfaces.Distinct().Take(8).ToArray(), variables.Distinct().Take(MaximumNames).ToArray(),
-            perCharacter.Distinct().Take(MaximumNames).ToArray());
+        return new(folder, title, version, author, "read", interfaces.Distinct().Take(8).ToArray(), variables.Distinct().Take(MaximumNames).ToArray(),
+            perCharacter.Distinct().Take(MaximumNames).ToArray(), DistinctDependencies(required), DistinctDependencies(optional));
     }
 
     /// <summary>Game markup and control characters removed; text that looks like a path is dropped.</summary>
@@ -103,6 +133,11 @@ internal static partial class AddonInventory
         return text.Length > maximumLength ? text[..maximumLength] : text;
     }
 
+    static IEnumerable<string> Dependencies(string value) => value.Split([',', ' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
+
+    static string[]? DistinctDependencies(IEnumerable<string> names) => names.All(name => DependencyName().IsMatch(name) && !PathLike().IsMatch(name))
+        ? names.Distinct(StringComparer.OrdinalIgnoreCase).Take(MaximumNames + 1).ToArray() : null;
+
     static IEnumerable<string> Variables(string value) => value.Split([',', ' ', '\t'], StringSplitOptions.RemoveEmptyEntries).Where(VariableName().IsMatch);
 
     static string[] Names(string directory, int limit)
@@ -112,15 +147,17 @@ internal static partial class AddonInventory
         catch (IOException) { return []; }
     }
 
-    sealed record Toc(string Folder, string? Title, string? Version, string? Author, string Status, int[] Interfaces, string[] Variables, string[] PerCharacter)
+    sealed record Toc(string Folder, string? Title, string? Version, string? Author, string Status, int[] Interfaces, string[] Variables, string[] PerCharacter,
+        string[]? Required, string[]? Optional)
     {
-        internal static Toc Unread(string folder, string status) => new(folder, null, null, null, status, [], [], []);
+        internal static Toc Unread(string folder, string status) => new(folder, null, null, null, status, [], [], [], null, null);
     }
 
     sealed class Walk(string install)
     {
         int _tocBytes;
         int _probes;
+        int _addonEntries;
 
         public bool OverBudget { get; private set; }
 
@@ -130,20 +167,28 @@ internal static partial class AddonInventory
             if (!Directory.Exists(LocalFiles.Confined(addonsDirectory, name))) throw new InvalidDataException("Not a directory.");
             foreach (var suffix in TocSuffixes)
             {
-                var path = LocalFiles.Confined(addonsDirectory, $"{name}/{name}{suffix}.toc");
                 try
                 {
+                    var path = LocalFiles.Confined(addonsDirectory, $"{name}/{name}{suffix}.toc");
                     var info = new FileInfo(path);
                     if (!info.Exists) continue;
-                    if (info.Length > MaximumTocBytes) return Toc.Unread(name, "oversized");
-                    if (_tocBytes + info.Length > MaximumTotalTocBytes)
+                    if ((info.Attributes & (FileAttributes.ReparsePoint | FileAttributes.Device)) != 0) return Toc.Unread(name, "unreadable");
+                    var length = info.Length;
+                    if (length == 0) return ParseToc(name, string.Empty);
+                    if (length > MaximumTocBytes) return Toc.Unread(name, "oversized");
+                    if (_tocBytes + length > MaximumTotalTocBytes)
                     {
                         OverBudget = true;
                         return Toc.Unread(name, "unreadable");
                     }
-                    _tocBytes += (int)info.Length;
-                    var toc = ParseToc(LocalFiles.Utf8.GetString(await LocalFiles.Read(path, MaximumTocBytes, cancellationToken)));
-                    return new(name, toc.Title, toc.Version, toc.Author, "read", toc.Interfaces, toc.Variables, toc.PerCharacter);
+                    _tocBytes += (int)length;
+                    var toc = ParseToc(name, LocalFiles.Utf8.GetString(await LocalFiles.Read(path, (int)length, cancellationToken)));
+                    if (toc.Required is { Length: > MaximumNames } || toc.Optional is { Length: > MaximumNames }) OverBudget = true;
+                    return toc with
+                    {
+                        Required = toc.Required is { Length: <= MaximumNames } ? toc.Required : null,
+                        Optional = toc.Optional is { Length: <= MaximumNames } ? toc.Optional : null,
+                    };
                 }
                 catch (Exception error) when (!cancellationToken.IsCancellationRequested && error is IOException or UnauthorizedAccessException or ArgumentException or InvalidDataException)
                 {
@@ -151,6 +196,41 @@ internal static partial class AddonInventory
                 }
             }
             return Toc.Unread(name, "missing");
+        }
+
+        /// <summary>Newest modification time of ordinary files only. No file is opened for this walk.</summary>
+        public DateTimeOffset? NewestFile(string addonsDirectory, string name, CancellationToken cancellationToken)
+        {
+            try
+            {
+                var newest = NewestInDirectory(LocalFiles.Confined(addonsDirectory, name), 0, cancellationToken);
+                return newest > DateTimeOffset.UnixEpoch ? newest : null;
+            }
+            catch (Exception error) when (!cancellationToken.IsCancellationRequested && Errors.IsExpected(error))
+            {
+                OverBudget = true;
+                return null;
+            }
+        }
+
+        DateTimeOffset NewestInDirectory(string directory, int depth, CancellationToken cancellationToken)
+        {
+            LocalFiles.VerifyNoLinks(directory);
+            var newest = DateTimeOffset.UnixEpoch;
+            foreach (var entry in Directory.EnumerateFileSystemEntries(directory))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (_addonEntries >= MaximumAddonEntries || depth >= MaximumAddonDepth)
+                    throw new InvalidDataException("Addon metadata scan limit reached.");
+                _addonEntries++;
+                var attributes = File.GetAttributes(entry);
+                if ((attributes & (FileAttributes.ReparsePoint | FileAttributes.Device)) != 0) continue;
+                var at = (attributes & FileAttributes.Directory) != 0
+                    ? NewestInDirectory(entry, depth + 1, cancellationToken)
+                    : new DateTimeOffset(File.GetLastWriteTimeUtc(entry));
+                if (at > newest) newest = at;
+            }
+            return newest;
         }
 
         /// <summary>The account folders in sorted order with their alias. The folder name is never reported.</summary>

@@ -15,6 +15,13 @@ public record WorkspaceBuildMarkers(WorkspaceId WorkspaceId, BuildMarker[] Marke
     public static ISubject<WorkspaceBuildMarkers> BuildMarkersForWorkspace(
         WorkspaceId workspaceId, IReadModels models, IEventLog log, IEventTypes eventTypes, TimeProvider clock)
     {
+        var history = new BuildProbeHistory(log, eventTypes, clock);
+        return Observe(workspaceId, models, new WorkspaceBuildMarkers(workspaceId, []),
+            (ids, token) => history.ReadChanges(workspaceId, ids, token));
+    }
+
+    internal static ISubject<T> Observe<T>(WorkspaceId workspaceId, IReadModels models, T empty, Func<CharacterId[], CancellationToken, Task<T>> read)
+    {
         var activeRoster = models.Observe<CharacterDirectoryEntry>(character =>
                 character.WorkspaceId == workspaceId && character.RetiredAt == null && !character.IsDemo)
             .Select(characters => characters.Select(character => character.Id).OrderBy(id => id.Value).ToArray())
@@ -23,12 +30,24 @@ public record WorkspaceBuildMarkers(WorkspaceId WorkspaceId, BuildMarker[] Marke
             .Select(workspaces => workspaces.SingleOrDefault() is { IsDeleted: false, IsDemo: false } workspace
                 ? (int?)workspace.BatchIds.Length : null)
             .DistinctUntilChanged();
-        var history = new BuildProbeHistory(log, eventTypes, clock);
         return activeRoster.CombineLatest(imports, (ids, importCount) => importCount is null
-                ? Observable.Return(new WorkspaceBuildMarkers(workspaceId, []))
-                : Observable.FromAsync(token => history.ReadChanges(workspaceId, ids, token)))
+                ? Observable.Return(empty)
+                : Observable.FromAsync(token => read(ids, token)))
             .Switch()
             .AsLiveQuery();
+    }
+}
+
+/// <summary>The newest dated client probe from the active observers, not an installed or live client version.</summary>
+[ReadModel]
+public record LatestClientProbe(WorkspaceId WorkspaceId, DateTimeOffset? ObservedAt, string? Build, int? InterfaceVersion)
+{
+    public static ISubject<LatestClientProbe> LatestClientProbeForWorkspace(
+        WorkspaceId workspaceId, IReadModels models, IEventLog log, IEventTypes eventTypes, TimeProvider clock)
+    {
+        var history = new BuildProbeHistory(log, eventTypes, clock);
+        return WorkspaceBuildMarkers.Observe(workspaceId, models, new LatestClientProbe(workspaceId, null, null, null),
+            (ids, token) => history.ReadLatest(workspaceId, ids, token));
     }
 }
 
@@ -49,6 +68,22 @@ internal sealed class BuildProbeHistory(IEventLog log, IEventTypes eventTypes, T
     public async Task<WorkspaceBuildMarkers> ReadChanges(WorkspaceId workspaceId, CharacterId[] ids, CancellationToken cancellationToken)
     {
         var asOf = clock.GetUtcNow();
+        var probes = await ReadProbes(workspaceId, ids, asOf, cancellationToken);
+        return new(workspaceId, [.. probes.GroupBy(probe => probe.Scope)
+            .SelectMany(group => BuildProbe.Changes(group, asOf)).Distinct().OrderBy(marker => marker.ObservedAt)]);
+    }
+
+    public async Task<LatestClientProbe> ReadLatest(WorkspaceId workspaceId, CharacterId[] ids, CancellationToken cancellationToken)
+    {
+        var probes = await ReadProbes(workspaceId, ids, clock.GetUtcNow(), cancellationToken);
+        var latest = probes.Max(probe => (DateTimeOffset?)probe.At);
+        if (latest is null) return new(workspaceId, null, null, null);
+        var values = BuildProbeValues.Agreed([.. probes.Where(probe => probe.At == latest).Select(probe => probe.Values)]);
+        return new(workspaceId, latest, values.Build, values.InterfaceVersion);
+    }
+
+    async Task<List<BuildProbe>> ReadProbes(WorkspaceId workspaceId, CharacterId[] ids, DateTimeOffset asOf, CancellationToken cancellationToken)
+    {
         var probes = new List<BuildProbe>();
         foreach (var chunk in ids.Chunk(8))
         {
@@ -56,8 +91,7 @@ internal sealed class BuildProbeHistory(IEventLog log, IEventTypes eventTypes, T
             probes.AddRange(recorded.SelectMany(entries => entries));
         }
 
-        return new(workspaceId, [.. probes.GroupBy(probe => probe.Scope)
-            .SelectMany(group => BuildProbe.Changes(group, asOf)).Distinct().OrderBy(marker => marker.ObservedAt)]);
+        return probes;
     }
 
     async Task<List<BuildProbe>> ReadStream(WorkspaceId workspaceId, CharacterId id, DateTimeOffset asOf, CancellationToken cancellationToken)
