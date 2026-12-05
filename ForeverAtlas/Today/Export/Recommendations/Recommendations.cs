@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Mvc;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Inventory.Holdings;
@@ -38,12 +40,12 @@ public record CharacterAddonIdentity(
 /// The game build an import batch was exported from.
 /// </summary>
 [ReadModel]
-public record ImportedGameBuild(ImportBatchId Id, WorkspaceId WorkspaceId, GameBuild GameBuild)
+public record ImportedGameBuild(ImportBatchId Id, WorkspaceId WorkspaceId, GameBuild GameBuild, SourceName Source)
 {
     public static ImportedGameBuild Reduce(AccountExportImported imported, ImportedGameBuild? current, EventContext context) => new(
         current?.Id ?? new ImportBatchId(Guid.Parse(context.EventSourceId.Value)),
         imported.WorkspaceId,
-        imported.GameBuild);
+        imported.GameBuild, imported.SourceName);
 }
 
 public record AddonScope(string AccountToken, string CharacterKey, string GameBuild, string Market);
@@ -53,10 +55,10 @@ public record AddonAction(string Title, string ReasonCode, string Reason, string
 public record AddonStep(string Id, string Title, int? ItemId, int? Quantity, string? Prerequisite);
 
 /// <summary>
-/// Cached values of one item. The writer renders these rows as the <c>items</c> map keyed by <see cref="ItemId"/>.
+/// Cached values of one item. The writer renders these rows as the <c>items</c> map keyed by item ID.
 /// The market net value is left out: the app only knows gross reference prices.
 /// </summary>
-public record AddonItem(int ItemId, int? VendorCopper, int? DisenchantCopper);
+public record AddonItem(int? VendorCopper, int? DisenchantCopper);
 
 /// <summary>
 /// The typed dataset of <c>Generated/Recommendations.lua</c>, schema 1. It holds data only; the writer renders it
@@ -72,13 +74,12 @@ public record AddonRecommendations(
     string PlanId,
     IEnumerable<AddonAction> Actions,
     IEnumerable<AddonStep> Steps,
-    IEnumerable<AddonItem> Items);
+    IReadOnlyDictionary<int, AddonItem> Items);
 
 /// <summary>
 /// The recommendation export for one character: the dataset when it is valid, otherwise the reasons it was
 /// rejected. A rejected export has no dataset, so a writer can never write a partial file.
 /// </summary>
-[ReadModel]
 public record AddonRecommendationsExport(
     bool IsValid,
     bool IsDemo,
@@ -99,14 +100,16 @@ public record AddonRecommendationsExport(
     /// </summary>
     /// <param name="workspaceId">Workspace the character belongs to.</param>
     /// <param name="characterId">Character the addon dataset is scoped to.</param>
+    /// <param name="characterKey">Exact local SavedVariables key, checked against the imported digest.</param>
     /// <param name="marketKey">Market the advice reads prices from.</param>
     /// <param name="rm">Chronicle read models.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="priceLookups">Registered price sources.</param>
     /// <returns>The export, valid or rejected.</returns>
-    public static async Task<AddonRecommendationsExport> RecommendationsForCharacter(
+    internal static async Task<AddonRecommendationsExport> RecommendationsForCharacter(
         WorkspaceId workspaceId,
         CharacterId characterId,
+        string characterKey,
         string marketKey,
         IReadModels rm,
         TimeProvider clock,
@@ -122,14 +125,19 @@ public record AddonRecommendationsExport(
             return new(false, advice.IsDemo, ["The character has no addon identity in this workspace: it was never imported from the addon."], [], null, null);
         }
 
-        var build = (await rm.Current<ImportedGameBuild>(candidate => candidate.WorkspaceId == workspaceId)).FirstOrDefault(candidate => candidate.Id == identity.LatestBatchId)?.GameBuild;
+        var batch = (await rm.Current<ImportedGameBuild>(candidate => candidate.WorkspaceId == workspaceId)).FirstOrDefault(candidate => candidate.Id == identity.LatestBatchId);
+        var build = batch?.GameBuild;
+        if (batch?.Source.Value != "forever-atlas-addon" || !Fits(characterKey, 128) || Hash(characterKey)[..32] != identity.CharacterKey.Value)
+        {
+            return new(false, advice.IsDemo, ["The supplied local character key does not match a SavedVariables import."], [], null, null);
+        }
         if (build is null || build == GameBuild.Unknown || string.IsNullOrWhiteSpace(build.Value))
         {
             rejections.Add("The game build of the character's last import is unknown, and the addon only accepts a dataset for its exact build.");
         }
 
         var scope = new AddonScope(
-            identity.AccountToken.Value, identity.CharacterKey.Value, build?.Value ?? string.Empty,
+            identity.AccountToken.Value, characterKey, build?.Value ?? string.Empty,
             advice.Strip.MarketIsFixture ? $"{advice.Strip.MarketKey} (fixture, not live)" : advice.Strip.MarketKey);
         Require(rejections, "scope.accountToken", scope.AccountToken, 128);
         Require(rejections, "scope.characterKey", scope.CharacterKey, 128);
@@ -141,7 +149,6 @@ public record AddonRecommendationsExport(
             .Where(activity => activity.Eligibility != Eligibilities.Blocked && activity.SupersededByKey is null)
             .Where(activity => activity.CharacterId is null || activity.CharacterId == characterId)
             .ToArray();
-        var fallbacks = advice.Plan.Steps.Where(step => step.FallbackTitle is not null).ToDictionary(step => step.Key, step => step.FallbackTitle!, StringComparer.Ordinal);
         var actions = new List<AddonAction>();
         foreach (var activity in mine)
         {
@@ -150,9 +157,9 @@ public record AddonRecommendationsExport(
                 activity.ReasonCode,
                 Clean(activity.Why),
                 ConfidenceOf(activity),
-                Optional(activity.Prerequisites.FirstOrDefault(prerequisite => prerequisite.State == PrerequisiteStates.Unknown) is { } unknown ? unknown.Resolution ?? unknown.Label : null),
+                activity.HasPlayerText ? null : Optional(activity.Prerequisites.FirstOrDefault(prerequisite => prerequisite.State == PrerequisiteStates.Unknown) is { } unknown ? unknown.Resolution ?? unknown.Label : null),
                 Optional(activity.Gold?.Basis ?? activity.GoldUnknownReason),
-                Optional(fallbacks.GetValueOrDefault(activity.Key)));
+                null);
             if (!Fits(action.Title, 96) || !Fits(action.Reason, 240) || !IsCode(action.ReasonCode) ||
                 !FitsOptional(action.Prerequisite) || !FitsOptional(action.Assumption) || !FitsOptional(action.Alternative))
             {
@@ -190,14 +197,10 @@ public record AddonRecommendationsExport(
         var comparison = await WorkshopComparison.CompareForWorkspace(workspaceId, advice.Strip.MarketKey, rm, clock, lookups);
         var items = comparison.Disposals
             .Where(disposal => disposal.OwnedQuantity > 0 && disposal.ItemId > 0)
-            .Select(disposal => new AddonItem(
-                disposal.ItemId,
-                Int32OrNull(disposal.VendorCopper),
-                disposal.DisenchantStatus == WorkshopComparison.DisenchantValued ? Int32OrNull(disposal.DisenchantExpectedCopper) : null))
-            .Where(item => item.VendorCopper is not null || item.DisenchantCopper is not null)
-            .OrderBy(item => item.ItemId)
-            .Take(MaxItems)
-            .ToArray();
+            .Select(disposal => (disposal.ItemId, Item: new AddonItem(Int32OrNull(disposal.VendorCopper),
+                disposal.DisenchantStatus == WorkshopComparison.DisenchantValued ? Int32OrNull(disposal.DisenchantExpectedCopper) : null)))
+            .Where(row => row.Item.VendorCopper is not null || row.Item.DisenchantCopper is not null)
+            .OrderBy(row => row.ItemId).Take(MaxItems).ToDictionary(row => row.ItemId, row => row.Item);
 
         if (rejections.Count > 0)
         {
@@ -214,8 +217,10 @@ public record AddonRecommendationsExport(
             // The plan id follows the content, so an unchanged guide keeps its id and a changed one gets a new one.
             Hash(body)[..16],
             actions, steps, items);
-        return new(true, advice.IsDemo, [], omissions, Hash(JsonSerializer.Serialize(dataset)), dataset);
+        return new(true, advice.IsDemo, [], omissions, Hash(JsonSerializer.Serialize(dataset, WireOptions)), dataset);
     }
+
+    internal static readonly JsonSerializerOptions WireOptions = new(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
 
     // Timer labels and reminder texts are typed by the player and stay in the app; the addon gets a neutral title.
     static string TitleOf(RankedActivity activity) => !activity.HasPlayerText ? activity.Title : activity.Kind switch
@@ -270,4 +275,21 @@ public record AddonRecommendationsExport(
     static int? Int32OrNull(long? copper) => copper is >= 0 and <= int.MaxValue ? (int)copper.Value : null;
 
     static string Hash(string text) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
+}
+
+public record ExportRequest(Guid WorkspaceId, Guid CharacterId, string MarketKey, string CharacterKey);
+
+// The connector supplies the exact local key in a POST body, never in a URL. Only a digest was imported.
+[ApiController]
+[Route("api/today/export/recommendations")]
+public class RecommendationsController(IReadModels models, TimeProvider clock, IEnumerable<IItemPriceLookup> prices) : ControllerBase
+{
+    [HttpPost]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Export([FromBody] ExportRequest request)
+    {
+        var result = await AddonRecommendationsExport.RecommendationsForCharacter(request.WorkspaceId, request.CharacterId,
+            request.CharacterKey, request.MarketKey, models, clock, prices);
+        return result.IsValid ? new JsonResult(result.Dataset, AddonRecommendationsExport.WireOptions) : UnprocessableEntity(result.Rejections);
+    }
 }

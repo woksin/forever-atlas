@@ -136,8 +136,8 @@ public record TodayAdvice(
         var characters = snapshot.Characters.ToDictionary(character => character.Id);
         ActivityCandidate[] candidates =
         [
-            .. CandidateSources.Crafts(comparison, market, now),
-            .. CandidateSources.Disposals(comparison, market, now),
+            .. CandidateSources.Crafts(comparison, market, now, snapshot),
+            .. CandidateSources.Disposals(comparison, market, now, snapshot),
             .. CandidateSources.Cooldowns(matrix),
             .. CandidateSources.Timers(timers, characters),
             .. CandidateSources.Reminders(reminders, characters, now),

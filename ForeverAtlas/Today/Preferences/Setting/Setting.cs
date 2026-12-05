@@ -20,8 +20,10 @@ public record SetPlanningPreferences(
     double GoldWeight,
     double ProgressWeight,
     double RiskWeight,
-    double PreferenceWeight)
+    double PreferenceWeight) : ICanProvideEventSourceId
 {
+    public EventSourceId GetEventSourceId() => WorkspaceId is null ? EventSourceId.Unspecified : WorkspaceId;
+
     public PlanningPreferencesSet Handle() => new(
         Objective,
         AvailableMinutes,

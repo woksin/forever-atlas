@@ -8,6 +8,7 @@ using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Farming.Routes;
 using ForeverAtlas.Farming.Routes.Ranking;
 using ForeverAtlas.Ledger.Statement;
+using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Market;
 using ForeverAtlas.Market.Watchlist.Listing;
 using ForeverAtlas.Professions.Catalog;
@@ -40,7 +41,7 @@ public static class CandidateSources
     const string TimeAssumption = "Minutes are a fixed planning assumption of the advisor model, not a measurement.";
     const string RiskAssumption = "The risk value is a fixed class per activity kind in the advisor model, not a probability.";
 
-    public static IEnumerable<ActivityCandidate> Crafts(WorkshopComparison comparison, MarketState market, DateTimeOffset now)
+    public static IEnumerable<ActivityCandidate> Crafts(WorkshopComparison comparison, MarketState market, DateTimeOffset now, AccountSnapshot snapshot)
     {
         var candidates = new List<ActivityCandidate>();
         foreach (var recipe in comparison.Recipes)
@@ -66,7 +67,7 @@ public static class CandidateSources
             var prerequisites = new List<Prerequisite>();
             if (producer is null)
             {
-                prerequisites.Add(new($"A character knows {recipe.RecipeName} at {recipe.ProfessionKey} skill {recipe.RequiredSkill}", PrerequisiteStates.Unsatisfied, "Learn the recipe, or record it under Professions if a character already has it."));
+                prerequisites.Add(new($"A character knows {recipe.RecipeName} at {recipe.ProfessionKey} skill {recipe.RequiredSkill}", PrerequisiteStates.Unknown, "Verify the recipe, or record it under Professions if a character already has it."));
             }
             else if (producer.CooldownStatus == ProfessionState.CooldownWaiting)
             {
@@ -86,6 +87,19 @@ public static class CandidateSources
             var low = vendorMargin is { } floor ? Math.Min(floor, mid) : mid;
             var usesMarket = marketMargin is not null && marketMargin >= (vendorMargin ?? long.MinValue);
             var claims = new List<string> { $"item:{recipe.OutputItemId}:craft" };
+            foreach (var reagent in recipe.Reagents)
+            {
+                claims.Add($"reagent:{reagent.ItemId}"); // Conservative: do not allocate the same stack twice.
+                var reserve = snapshot.Reserves.FirstOrDefault(row => row.ItemId == reagent.ItemId)?.Quantity ?? 0;
+                if (reserve > 0 && reagent.OwnedQuantity - reagent.Quantity < reserve)
+                {
+                    prerequisites.Add(new($"Keep {reserve} × {reagent.Name} reserved", PrerequisiteStates.Unsatisfied, "Revise the reservation or collect more stock."));
+                }
+            }
+            if (needsPurchase)
+            {
+                prerequisites.Add(new("Missing materials can be obtained", PrerequisiteStates.Unknown, "Verify the available quantities and cash spend in Workshop before crafting."));
+            }
             if (recipe.CooldownGroup is not null && producer is not null)
             {
                 claims.Add(CooldownClaim(recipe.CooldownGroup, producer.CharacterId));
@@ -143,7 +157,7 @@ public static class CandidateSources
         return Top(candidates);
     }
 
-    public static IEnumerable<ActivityCandidate> Disposals(WorkshopComparison comparison, MarketState market, DateTimeOffset now)
+    public static IEnumerable<ActivityCandidate> Disposals(WorkshopComparison comparison, MarketState market, DateTimeOffset now, AccountSnapshot snapshot)
     {
         var candidates = new List<ActivityCandidate>();
         foreach (var disposal in comparison.Disposals.Where(disposal => disposal.OwnedQuantity > 0 && disposal.BestKnown != WorkshopComparison.Unknown))
@@ -161,7 +175,8 @@ public static class CandidateSources
                 continue;
             }
 
-            var quantity = disposal.OwnedQuantity;
+            var quantity = disposal.OwnedQuantity - (snapshot.Reserves.FirstOrDefault(row => row.ItemId == disposal.ItemId)?.Quantity ?? 0);
+            if (quantity <= 0) continue;
             var vendorOnly = disposal.BestKnown == PriceBasis.Vendor;
             var evidence = new List<EvidenceRef>
             {
@@ -185,7 +200,7 @@ public static class CandidateSources
                     disposal.VendorCopper is null ? "Point estimate at the best known gross value; the spread is unknown." : "Low: vendor value. Middle and high: best known gross value; auction fees are not deducted."),
                 Risk = vendorOnly ? 0 : 0.1,
                 RiskReason = vendorOnly ? "A vendor sale is certain." : "A listing may not sell.",
-                ClaimKeys = [$"item:{disposal.ItemId}:disposition"],
+                ClaimKeys = [$"item:{disposal.ItemId}:disposition", "ledger:unsold-loot"],
                 Evidence = evidence,
                 Assumptions = [.. disposal.Evidence, TimeAssumption, RiskAssumption],
                 Link = "/workshop",
@@ -465,6 +480,7 @@ public static class CandidateSources
                 "Farm sessions hold loot that was valued but has no recorded sale.",
                 unsold.ToString(CultureInfo.InvariantCulture), 10, AdvisorConfidence.Estimated)
             {
+                Prerequisites = [new("The unsold items are still held", PrerequisiteStates.Unknown, "Check current inventory against the session log before selling.")],
                 Gold = new(0, unsold, unsold, "Middle and high: the estimate recorded with the sessions. Low is 0 because no sale is guaranteed."),
                 Risk = 0.1,
                 RiskReason = "A listing may not sell.",

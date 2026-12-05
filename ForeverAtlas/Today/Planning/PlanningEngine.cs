@@ -148,7 +148,7 @@ public static class PlanningEngine
 
     static void Score(Scored[] scored, PlanningContext context)
     {
-        var rankable = scored.Where(entry => entry.Eligibility != Eligibilities.Blocked).ToArray();
+        var rankable = scored.Where(entry => entry.Eligibility == Eligibilities.Eligible).ToArray();
         var gold = PercentileRanks([.. rankable.Where(entry => entry.GoldRate is not null).Select(entry => entry.GoldRate!.Value)]);
         var progress = PercentileRanks([.. rankable.Where(entry => entry.ProgressRate > 0).Select(entry => entry.ProgressRate)]);
         foreach (var entry in scored)
@@ -181,7 +181,7 @@ public static class PlanningEngine
 
             var below = Ascending.Count(other => other < value);
             var equal = Ascending.Count(other => other == value);
-            return (below + ((equal - 1) / 2d)) / (Ascending.Length - 1);
+            return Math.Clamp((below + ((equal - 1) / 2d)) / (Ascending.Length - 1), 0, 1);
         }
     }
 
@@ -274,7 +274,7 @@ public static class PlanningEngine
         var kept = new List<(Scored Entry, string Because)>();
         foreach (var pick in sequence)
         {
-            if (pick.Entry.Candidate.CostCopper > balance)
+            if (pick.Entry.Candidate.CostCopper > 0 && pick.Entry.Candidate.CostCopper > balance)
             {
                 notes.Add($"InsufficientBudget: {pick.Entry.Candidate.Title} was left out because earlier steps use the gold above the reserve.");
                 continue;
