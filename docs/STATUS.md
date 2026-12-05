@@ -297,6 +297,8 @@ B-354 adds four read-only MCP prompt templates and the fixed `atlas://workspace/
 
 B-355 adds `explain_figure` in catalog 1.6: one bounded explanation for a gold-goal ledger or farm component, a storage figure, leveling ETA or a Recap scorecard row. Shared-price quotes, sell-through-adjusted value and feasibility liquid stock are `unknown`; no shared-price read path changed. Added grant-isolation, price-boundary and invalid-ID audit specs; build, specs and protocol behavior are unverified.
 
+B-386 adds `what_changed_since` and `list_data_gaps` in catalog 1.7. The Today digest and Settings Data-quality inbox use the same workspace queries as the new read-only tools. MCP pages and clips findings, cites sources and ages, and reports shared-market skipped rows as `unknown` without reading shared health. Settings retains those diagnostics. No new events. Build, specs, generated proxies, UI and protocol behavior are unverified. See [ADR 0183](decisions/0183-mcp-hygiene-reads.md).
+
 B-303 adds **Assistant proposals** in `/advisor`: separately opt in to local MCP proposals for one Agenda reminder or manual collection goal at a time. Approve the exact preview to run the existing command, reject it, or let it expire after 24 hours. See [ADR 0081](decisions/0081-h-mcp-write-proposals.md). Build, protocol, SQLite replay and approval behavior are unverified.
 ## M7 — Progression
 

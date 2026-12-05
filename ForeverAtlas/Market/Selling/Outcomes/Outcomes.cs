@@ -60,11 +60,16 @@ public record AuctionOutcomeHistory(int WindowDays, int MinimumOutcomes, Observe
         models.Observe<ReturnedAuctionMail>(mail => mail.WorkspaceId == workspaceId && !mail.IsSample),
         (workspaces, books, invoices, returns) => new OutcomeEvidence(workspaces.FirstOrDefault(), books.FirstOrDefault(), invoices, returns));
 
-    internal static AuctionOutcomeHistory Summarize(OutcomeEvidence evidence, OutcomeFilter filter, DateTimeOffset from, DateTimeOffset now)
+    internal static AuctionOutcomeHistory Summarize(OutcomeEvidence evidence, OutcomeFilter filter, DateTimeOffset from, DateTimeOffset now,
+        Action<string, IEnumerable<Observation>>? collectEvidence = null)
     {
         var rows = Select(evidence, filter, from, now).Outcomes
             .GroupBy(entry => entry.Item, entry => entry.Row)
-            .Select(group => Count(group.Key, group))
+            .Select(group =>
+            {
+                collectEvidence?.Invoke(group.Key.Key, group);
+                return Count(group.Key, group);
+            })
             .OrderByDescending(row => row.SampleSize).ThenBy(row => row.ItemName, StringComparer.OrdinalIgnoreCase)
             .ThenBy(row => row.Key, StringComparer.Ordinal);
         return new(Days, Minimum, [.. rows]);
@@ -241,18 +246,22 @@ public record AuctionOutcomePeriod(int MinimumOutcomes, ObservedItemOutcomes[] R
     static ISubject<AuctionOutcomePeriod> ObservePeriod(
         WorkspaceId workspaceId, DateTimeOffset from, DateTimeOffset to, IReadModels models, TimeProvider clock) =>
         AuctionOutcomeHistory.Evidence(workspaceId, models)
-            .Select(evidence =>
-            {
-                var now = clock.GetUtcNow();
-                var summary = AuctionOutcomeHistory.Summarize(evidence, new(null, null), from, to < now ? to : now);
-                return new AuctionOutcomePeriod(summary.MinimumOutcomes, summary.Rows, evidence.Workspace?.IsDemo ?? false);
-            })
+            .Select(evidence => SummarizePeriod(evidence, from, to, clock.GetUtcNow()))
             .AsLiveQuery();
+
+    internal static AuctionOutcomePeriod SummarizePeriod(AuctionOutcomeHistory.OutcomeEvidence evidence, DateTimeOffset from,
+        DateTimeOffset to, DateTimeOffset now, Action<string, IEnumerable<AuctionOutcomeHistory.Observation>>? collectEvidence = null)
+    {
+        var summary = AuctionOutcomeHistory.Summarize(evidence, new(null, null), from, to < now ? to : now, collectEvidence);
+        return new(summary.MinimumOutcomes, summary.Rows, evidence.Workspace?.IsDemo ?? false);
+    }
 
     static bool TryDate(string value, out DateOnly date) =>
         DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
 
-    static bool TryVisitTime(string value, out DateTimeOffset at) =>
-        DateTimeOffset.TryParseExact(value, "yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture,
+    internal const string VisitTimeFormat = "yyyy-MM-dd'T'HH:mm:ss.fff'Z'";
+
+    internal static bool TryVisitTime(string? value, out DateTimeOffset at) =>
+        DateTimeOffset.TryParseExact(value, VisitTimeFormat, CultureInfo.InvariantCulture,
             DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out at);
 }
