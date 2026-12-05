@@ -18,7 +18,7 @@ public record RecordFarmRawGold(FarmSessionId SessionId, Copper Amount)
 public class RecordFarmRawGoldValidator : CommandValidator<RecordFarmRawGold>
 {
     public RecordFarmRawGoldValidator() =>
-        RuleFor(command => command.Amount).NotNull()
+        RuleFor<Copper>(command => command.Amount).NotNull()
             .Must(amount => amount is { Value: > 0 and <= SessionLimits.MaxCopperPerEntry })
             .WithMessage("Enter an amount above zero.");
 }

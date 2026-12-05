@@ -20,7 +20,7 @@ public class RecordFarmCostValidator : CommandValidator<RecordFarmCost>
     public RecordFarmCostValidator()
     {
         RuleFor(command => command.Category).IsInEnum();
-        RuleFor(command => command.Amount).NotNull()
+        RuleFor<Copper>(command => command.Amount).NotNull()
             .Must(amount => amount is { Value: > 0 and <= SessionLimits.MaxCopperPerEntry })
             .WithMessage("Enter an amount above zero.");
         RuleFor(command => command.Description).MaximumLength(SessionLimits.MaxTextLength);

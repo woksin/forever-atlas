@@ -14,5 +14,5 @@ static class LiveQueries
     /// <param name="source">The derived observable, typically a mapped <c>IReadModels.Observe</c>.</param>
     /// <returns>A subject that ignores writes and forwards the source.</returns>
     public static ISubject<T> AsLiveQuery<T>(this IObservable<T> source) =>
-        Subject.Create<T>(Observer.Create<T>(_ => { }), source);
+        System.Reactive.Subjects.Subject.Create<T>(Observer.Create<T>(_ => { }), source);
 }

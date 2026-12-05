@@ -32,7 +32,7 @@ public class RecordFarmLootSaleValidator : CommandValidator<RecordFarmLootSale>
     {
         RuleFor(command => command.Quantity).InclusiveBetween(1, SessionLimits.MaxQuantityPerEntry);
         RuleFor(command => command.Channel).IsInEnum();
-        RuleFor(command => command.NetProceeds).NotNull()
+        RuleFor<Copper>(command => command.NetProceeds).NotNull()
             .Must(amount => amount is { Value: >= 0 and <= SessionLimits.MaxCopperPerEntry })
             .WithMessage("Enter the proceeds after fees.");
     }

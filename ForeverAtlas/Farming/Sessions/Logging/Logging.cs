@@ -69,7 +69,7 @@ public class LogFarmSessionValidator : CommandValidator<LogFarmSession>
             RuleFor(command => command.Session.RouteId)
                 .Must(routeId => routeId is null || FarmRouteCatalog.Find(routeId) is not null)
                 .WithMessage("The route is not in the catalog.");
-            RuleFor(command => command.Session.RawGold)
+            RuleFor<Copper?>(command => command.Session.RawGold)
                 .Must(amount => amount is null or { Value: >= 0 and <= SessionLimits.MaxCopperPerEntry })
                 .WithMessage("Raw gold cannot be negative.");
             RuleFor(command => command.Session.Note).MaximumLength(SessionLimits.MaxTextLength);

@@ -120,7 +120,7 @@ public class RequestBacktestValidator : CommandValidator<RequestBacktest>
     public RequestBacktestValidator()
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
-        RuleFor(command => command.Market).NotNull().Must(market => !string.IsNullOrWhiteSpace(market?.Value));
+        RuleFor<MarketKey>(command => command.Market).NotNull().Must(market => !string.IsNullOrWhiteSpace(market?.Value));
         RuleFor(command => command.Horizon).IsInEnum();
         RuleFor(command => command.Items)
             .Must(items => items is not null && items.Take(MaxItems + 1).Count() is >= 1 and <= MaxItems)
