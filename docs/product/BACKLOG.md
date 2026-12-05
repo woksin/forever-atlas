@@ -92,7 +92,7 @@ Ordering inside a priority follows milestone order. "Blocked by" names the main 
 | B-213 | Multi-goal, multi-day scheduling | M10 | §12.6 | B-210 |
 | B-214 | Accessibility audit and fixes (keyboard, screen reader, contrast, motion) | M10 | §15.5 | B-027 |
 | B-215 | Localization infrastructure and locale fallback | M10 | §11.16 | None |
-| B-216 | Catalog coverage report | M10 | §11.15 | B-201 |
+| B-216 | Catalog coverage report (implemented; [ADR 0264](../decisions/0264-catalog-coverage-report.md)) | M10 | §11.15 | B-201 (fixture graph; permitted data still open) |
 | B-217 | Mobile-oriented reduced views for planning and reading | M6+ | §11 | B-027 |
 
 ## P3 - community and advanced

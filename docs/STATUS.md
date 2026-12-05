@@ -924,3 +924,7 @@ Settings now stores equipment warning thresholds and evidence age limits for the
 ## Guild bank reference and Hardcore facts (B-422, B-416)
 
 Inventory lists dated guild bank tabs the player viewed, separately from all owned stock and totals. The character journey shows observed level, played time, retained deaths and the existing client Hardcore flag (unknown if absent), with no rule or eligibility evaluation. Workspace files preserve the readings. English and Norwegian Bokmål; no synthetic guild or Hardcore readings were added. See [ADR 0255](decisions/0255-guild-bank-reference-and-hardcore-facts.md). Live Forever capture (B-007), generated proxies, build and specs remain unverified.
+
+## Catalog coverage report (B-216)
+
+Settings → Catalog coverage report compares selected workspace references against local game catalogs, shows verification counts and flags version mismatches in saved raid and Workshop plans. Built-in progression, Workshop, collections, routes and market catalogs remain synthetic; unmatched reference types and unversioned observations stay unknown. See [ADR 0264](decisions/0264-catalog-coverage-report.md). Build, generated proxy and specs are unverified.

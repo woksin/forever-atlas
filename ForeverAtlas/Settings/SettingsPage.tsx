@@ -36,6 +36,8 @@ import { EquipmentWarningsPanel } from './EquipmentWarnings/Preferences/Equipmen
 import { EvidenceAgeLimitsPanel } from './Evidence/Preferences/EvidenceAgeLimitsPanel';
 import { dataQualityPath } from './DataQuality/DataQualityContext';
 import { dataQualityText } from './DataQuality/dataQualityText';
+import { catalogCoveragePath } from './CatalogCoverage/Report/CatalogCoveragePage';
+import { catalogCoverageText } from './CatalogCoverage/Report/catalogCoverageText';
 import { TourSettings } from '../Tour/TourSettings';
 import { tourText } from '../Tour/tourText';
 import { BackupInstructions } from './Backups/BackupInstructions';
@@ -62,6 +64,7 @@ export const SettingsPage = () => {
     const { mode, toggle } = useThemeMode();
     const display = useTranslation(displayText);
     const { page } = useTranslation(settingsText);
+    const { title: catalogCoverageTitle } = useTranslation(catalogCoverageText);
     const { settings: tour } = useTranslation(tourText);
     const storage = useTranslation(storageText);
     const { routine: multiComputer } = useTranslation(syncedFolderText);
@@ -121,6 +124,7 @@ export const SettingsPage = () => {
                 <Box>
                     <Button variant='outlined' component={RouterLink} to='/settings/coverage'>{page.openCoverage}</Button>
                     {' '}<Button variant='outlined' component={RouterLink} to={dataQualityPath}>{dataQualityTitle}</Button>
+                    {' '}<Button variant='outlined' component={RouterLink} to={catalogCoveragePath}>{catalogCoverageTitle}</Button>
                 </Box>
             </Section>
             <Section title={page.sources} id='sources'>
