@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Addon.Export;
+using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Market.Selling.Advisor;
 using ForeverAtlas.Today.Export.Recommendations;
 using ForeverAtlas.Workspaces;
@@ -48,32 +49,65 @@ public class SellExportController(IReadModels models, TimeProvider clock) : Cont
     IActionResult Download(RecommendationScope scope, IEnumerable<SellAdvice> advice)
     {
         var now = clock.GetUtcNow();
-        var candidates = advice.Where(row => (row.Decision is SellDecision.Post or SellDecision.Vendor) &&
-            row.EvidenceExpiresAt?.ToUnixTimeSeconds() > now.ToUnixTimeSeconds()).ToArray();
-        var items = candidates.GroupBy(row => (row.ItemId, row.Decision)).Select(group => Row(group.Key.ItemId, group.Key.Decision, group)).ToArray();
+        var generatedAt = now.ToUnixTimeSeconds();
+        var candidates = advice.Select(row => (Advice: row, ExpiresAt: CacheExpiry(row, now)?.ToUnixTimeSeconds()))
+            .Where(row => row.ExpiresAt > generatedAt).ToArray();
+        var items = candidates.Select(row => row.Advice).GroupBy(row => (row.ItemId, row.Decision))
+            .Select(group => Row(group.Key.ItemId, group.Key.Decision, group.ToArray())).ToArray();
         if (items.Length > MaxRows || items.Any(row => row.Quantity > SellValuation.MaxSafeCopper))
             return Refuse("The sell export exceeds the addon row or quantity limit.");
-        var generatedAt = now.ToUnixTimeSeconds();
-        var expiresAt = candidates.Select(row => row.EvidenceExpiresAt!.Value.ToUnixTimeSeconds())
+        var expiresAt = candidates.Select(row => row.ExpiresAt!.Value)
             .Append(generatedAt + 6 * 3600).Min();
         if (generatedAt <= 0 || expiresAt > MaxUnixSecond || expiresAt <= generatedAt)
             return Refuse("The export is not current. Check your observations and system clock.");
 
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(new SellDocument(1, generatedAt, expiresAt, scope, items), _wire);
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(new SellDocument(2, generatedAt, expiresAt, scope, items), _wire);
         if (bytes.Length > MaxDocumentBytes) return Refuse("The sell export exceeds the Connector's 256 KiB file limit.");
         return File(bytes, "application/json");
     }
 
-    static SellItem Row(int itemId, SellDecision decision, IEnumerable<SellAdvice> group)
+    static DateTimeOffset? CacheExpiry(SellAdvice row, DateTimeOffset now) => row.Decision switch
     {
-        var first = group.First();
-        var name = AddonExportScope.Clean(first.ItemName);
-        var post = decision == SellDecision.Post;
-        return new(itemId, AddonExportScope.Fits(name, 180) ? name : $"Item {itemId}", group.Sum(row => (long)row.Quantity),
-            post ? "post" : "vendor", (post ? first.AuctionUnitCopper : first.Vendor?.UnitCopper)!.Value);
+        SellDecision.Keep when row.StockKnowledge == Knowledge.Known && row.StockObservedAt is { } observedAt && observedAt <= now =>
+            observedAt.AddDays(Knowledge.StaleAfterDays),
+        SellDecision.Post or SellDecision.Vendor => row.EvidenceExpiresAt,
+        _ => null
+    };
+
+    static SellItem Row(int itemId, SellDecision decision, SellAdvice[] group)
+    {
+        var first = group[0];
+        var name = first.Auction is { IsFixture: true } ? "" : AddonExportScope.Clean(first.ItemName);
+        if (!AddonExportScope.Fits(name, 180)) name = $"Item {itemId}";
+        var quantity = group.Sum(row => (long)row.Quantity);
+        return decision switch
+        {
+            SellDecision.Keep => new(itemId, name, quantity, "keep", null, KeepReason(group), null),
+            SellDecision.Post => new(itemId, name, quantity, "post", first.AuctionUnitCopper, null, first.CacheReasonCode),
+            SellDecision.Vendor => new(itemId, name, quantity, "vendor", first.Vendor?.UnitCopper, null, first.CacheReasonCode),
+            _ => throw new InvalidOperationException("Only Keep, Post and Vendor decisions are exported.")
+        };
+    }
+
+    static string KeepReason(SellAdvice[] group)
+    {
+        var reasons = new List<string>();
+        var plan = group.Select(row => row.Protection.PlanName).FirstOrDefault(name => name is not null);
+        if (plan is not null) reasons.Add(PlanReason(plan));
+        if (group.Any(row => row.Protection.RaidPrep)) reasons.Add("Raid prep");
+        if (group.Any(row => row.Protection.Reserve)) reasons.Add("Reserve");
+        if (group.Any(row => row.Protection.KeepList)) reasons.Add("Keep-list");
+        return string.Join("; ", reasons);
+    }
+
+    static string PlanReason(string plan)
+    {
+        var name = AddonExportScope.Clean(plan.Replace('\u2028', ' ').Replace('\u2029', ' '));
+        if (name.Length > 64) name = name[..63].TrimEnd() + "…";
+        return name.Length == 0 ? "Needed by a plan" : $"Needed by plan {name}";
     }
 
     IActionResult Refuse(string reason) => UnprocessableEntity(new[] { reason });
     sealed record SellDocument(int Schema, long GeneratedAt, long ExpiresAt, RecommendationScope Scope, SellItem[] Items);
-    sealed record SellItem(int ItemId, string Name, long Quantity, string Action, long UnitCopper);
+    sealed record SellItem(int ItemId, string Name, long Quantity, string Action, long? UnitCopper, string? Reason, string? ReasonCode);
 }

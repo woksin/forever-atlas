@@ -13,7 +13,12 @@ public record ExportedClientBuild(
     string? Date,
     int? TocVersion,
     string? Realm,
-    bool? HardcoreActive);
+    bool? HardcoreActive,
+    string? NormalizedRealm = null,
+    string? Portal = null,
+    int? ProjectId = null,
+    bool? SeasonActive = null,
+    int? ActiveSeasonId = null);
 
 [EventType("client-build-observed")]
 public record ClientBuildObserved(ImportBatchId ImportBatchId, ExportedClientBuild Snapshot);

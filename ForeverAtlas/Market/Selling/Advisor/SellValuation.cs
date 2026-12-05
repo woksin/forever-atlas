@@ -14,7 +14,10 @@ internal static class SellValuation
     internal static SellAdvice Evaluate(SellStack stack, SellPriceEvidence prices, SellThreshold threshold, DateTimeOffset now)
     {
         var advice = CreateAdvice(stack, prices);
-        if (stack.KeepReasons.Length > 0) return advice with { Decision = SellDecision.Keep, Reasons = stack.KeepReasons };
+        if (stack.Protection.IsProtected) return advice with
+        {
+            Decision = SellDecision.Keep, Reasons = [.. stack.Protection.Reasons()], Protection = stack.Protection
+        };
         if (!stack.IsCurrent(now)) return Unknown(advice, "The holding is stale or undated; refresh the inventory observation.");
         if (prices.Market is null) return Unknown(advice, "The character's market scope is unknown.");
         if (advice.Auction is not { } quote) return Unknown(advice, "No auction observation in the character's market; liquidity is unknown.");
@@ -55,7 +58,7 @@ internal static class SellValuation
         var vendor = quote.IsFixture ? null : StackValue(advice.Vendor?.UnitCopper, advice.Quantity);
         if (quote.AskCopper is null && noSupply)
             return vendor is { } fallback
-                ? Vendor(advice, fallback, "The fresh auction observation explicitly shows no listings or units; use the observed vendor value.")
+                ? Vendor(advice, fallback, "no-supply", "The fresh auction observation explicitly shows no listings or units; use the observed vendor value.")
                 : Unknown(advice, "No listings or units were reported, and no usable real vendor comparison is available.");
         if (quote.AskCopper is not > 0 || noSupply)
             return Unknown(advice, "There is no usable current ask; liquidity is unknown.");
@@ -81,13 +84,15 @@ internal static class SellValuation
     {
         var net = afterCut - deposit;
         if (vendor is { } proceeds && proceeds > (net ?? afterCut))
-            return Vendor(advice, proceeds, net.HasValue ? "The observed vendor value exceeds net auction proceeds."
-                : "The observed vendor value exceeds auction proceeds even before any deposit loss.");
+            return net.HasValue
+                ? Vendor(advice, proceeds, "beats-net", "The observed vendor value exceeds net auction proceeds.")
+                : Vendor(advice, proceeds, "beats-upper-bound", "The observed vendor value exceeds auction proceeds even before any deposit loss.");
         if ((net ?? afterCut) <= 0) return Unknown(advice, "No positive net auction proceeds are supported by the fee evidence.");
         if (net is null && vendor is not null) return Unknown(advice, "Unknown deposit loss prevents a net comparison with the vendor.");
         return advice with
         {
             Decision = SellDecision.Post,
+            CacheReasonCode = "fresh-ask",
             ProceedsCopper = net,
             Reasons = [net is null ? "Fresh qualifying ask after the recorded cut; net proceeds are unknown without a deposit estimate."
                 : "Fresh qualifying ask supports a positive after-fee scenario; a sale is not guaranteed."]
@@ -96,8 +101,8 @@ internal static class SellValuation
 
     static SellAdvice Unknown(SellAdvice advice, string reason) => advice with { Reasons = [reason] };
 
-    static SellAdvice Vendor(SellAdvice advice, long proceeds, string reason) =>
-        advice with { Decision = SellDecision.Vendor, Reasons = [reason], ProceedsCopper = proceeds };
+    static SellAdvice Vendor(SellAdvice advice, long proceeds, string code, string reason) =>
+        advice with { Decision = SellDecision.Vendor, Reasons = [reason], ProceedsCopper = proceeds, CacheReasonCode = code };
 
     static long? StackValue(long? unit, int quantity) => (decimal?)unit * quantity is > 0 and <= MaxSafeCopper
         ? unit!.Value * quantity : null;

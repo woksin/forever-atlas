@@ -25,19 +25,22 @@ internal sealed record GeneratedAddonFile(string OutputPath, string TableName, s
     }
 
     internal static bool IsCurrent(int schema, long generatedAt, long expiresAt, long now) =>
-        schema == 1 && generatedAt > 0 && generatedAt <= now && expiresAt > now && expiresAt <= generatedAt + 7 * 86400;
+        schema == 1 && HasCurrentTimestamps(generatedAt, expiresAt, now);
+
+    internal static bool HasCurrentTimestamps(long generatedAt, long expiresAt, long now) =>
+        generatedAt > 0 && generatedAt <= now && expiresAt > now && expiresAt <= generatedAt + 7 * 86400;
 
     internal static bool MatchesScope(RecommendationScope? scope, Guid workspaceId, RecommendationScope? configured) =>
         scope is { WorkspaceId: var workspace, AccountAlias.Length: > 0 and <= 120,
             CharacterKey.Length: > 0 and <= 120, Market.Length: > 0 and <= 120, Build.Length: > 0 and <= 40 } &&
         workspace != Guid.Empty && workspace == workspaceId && scope == configured;
 
-    internal StringBuilder OpenTable(long generatedAt, long expiresAt) =>
-        new(FormattableString.Invariant($"{TableName} = {{ schema = 1, generatedAt = {generatedAt}, expiresAt = {expiresAt},\n"));
+    internal StringBuilder OpenTable(long generatedAt, long expiresAt, int schema = 1) =>
+        new(FormattableString.Invariant($"{TableName} = {{ schema = {schema}, generatedAt = {generatedAt}, expiresAt = {expiresAt},\n"));
 
-    internal StringBuilder OpenTable(long generatedAt, long expiresAt, RecommendationScope scope)
+    internal StringBuilder OpenTable(long generatedAt, long expiresAt, RecommendationScope scope, int schema = 1)
     {
-        var lua = OpenTable(generatedAt, expiresAt);
+        var lua = OpenTable(generatedAt, expiresAt, schema);
         lua.Append("  scope = { workspaceId = ").Append(Literal(scope.WorkspaceId.ToString("D")))
             .Append(", accountAlias = ").Append(Literal(scope.AccountAlias))
             .Append(", characterKey = ").Append(Literal(scope.CharacterKey))

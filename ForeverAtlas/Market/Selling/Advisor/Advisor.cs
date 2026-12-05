@@ -20,6 +20,9 @@ public record SellAdvice(
     SellQuote? Auction, SellFeeEvidence? Fees, SellVendorEvidence? Vendor, long? AuctionUnitCopper,
     long? AfterCutCopper, long? ProceedsCopper, DateTimeOffset? EvidenceExpiresAt)
 {
+    internal SellProtection Protection { get; init; }
+    internal string? CacheReasonCode { get; init; }
+
     public static Task<IEnumerable<SellAdvice>> SellOrKeep(WorkspaceId workspaceId, CharacterId? characterId, IReadModels models, TimeProvider clock) =>
         Calculate(workspaceId, characterId, models, clock, allowFixture: true);
 

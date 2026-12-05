@@ -8,7 +8,7 @@ import { downloadAddonExport } from '../../../Addon/Export/downloadAddonExport';
 export const SellDownload = ({ workspaceId }: { workspaceId: Guid }) => (
     <AddonExportForm workspaceId={workspaceId}
         title='Addon sell export'
-        description='Recalculate and download one imported character’s post/vendor advice. Fixture prices and table filters are not exported. Keep this file private. Write it with Connector, then reload the game manually.'
+        description='Recalculate and download one imported character’s Keep, Post and Vendor advice. Fixture prices and table filters are not exported. Keep this file private. Write it with Connector, then reload the game manually.'
         downloadLabel='Download sell JSON'
         failureMessage='Could not download sell advice. Check that the local app is running and try again.'
         download={(characterId, characterKey, signal) => downloadAddonExport(

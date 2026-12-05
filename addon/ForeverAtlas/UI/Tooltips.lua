@@ -88,8 +88,10 @@ local function appendSellAdvice(lines, itemId)
     local cache = ns.CachedSell()
     for _, entry in ipairs(rowsFor(cache, itemId)) do
         local row = entry.row
-        lines[#lines + 1] = string.format(L.tooltipSellActions[row.action], row.quantity,
-            ns.Copper(row.unitCopper), ns.Age(cache.generatedAt))
+        local detail = row.reason or ns.Copper(row.unitCopper)
+        local label = string.format(L.tooltipSellActions[row.action], row.quantity, detail, ns.Age(cache.generatedAt))
+        if row.reasonCode then label = label .. " · " .. L.sellReasons[row.reasonCode] end
+        lines[#lines + 1] = label
     end
 end
 
@@ -120,8 +122,9 @@ local function appendCacheNeeds(lines, itemId)
     if allowed("sellAdvice") then appendSellAdvice(lines, itemId) end
     if not allowed("raidPrepNeeds") then return end
     local expanded = ns.Read(IsShiftKeyDown, "boolean") == true
-    -- Shopping and Sell are bounded to one and two rows per item. Leave room for both before raid assignments.
-    if appendRaidNeeds(lines, itemId, first + (expanded and 10 or 4)) then
+    -- Leave room for at least one raid assignment, even with one Shopping row and all three Sell actions.
+    local limit = math.max(#lines + 1, first + (expanded and 10 or 4))
+    if appendRaidNeeds(lines, itemId, limit) then
         lines[#lines + 1] = not expanded and type(IsShiftKeyDown) == "function" and L.tooltipNeedsExpand or L.tooltipNeedsMore
     end
 end

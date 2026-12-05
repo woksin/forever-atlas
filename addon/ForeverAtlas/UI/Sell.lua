@@ -21,11 +21,16 @@ function ns.Panels.sell(view)
     view.Title(string.format(L.sellCachedAt, ns.AgendaTime(advice.generatedAt)))
     view.Secondary(L.sellCacheNotice)
     local count = #advice.items
-    if count == 0 then view.Text(L.sellEmpty) end
+    if count == 0 then view.Text(advice.schema == 2 and L.sellEmptyV2 or L.sellEmpty) end
     if currentPage > 1 then view.Action(L.sellPrevious, function() changePage(currentPage - 1) end) end
     for index = (currentPage - 1) * pageSize + 1, math.min(count, currentPage * pageSize) do
         local row = advice.items[index]
-        local label = string.format(row.action == "post" and L.sellPost or L.sellVendor, row.name, row.quantity, row.unitCopper)
+        local label
+        if row.action == "keep" then
+            label = string.format(L.sellKeep, row.name, row.quantity, row.reason)
+        else
+            label = string.format(row.action == "post" and L.sellPost or L.sellVendor, row.name, row.quantity, row.unitCopper)
+        end
         local bags = ns.SellBagCount(row.itemId)
         if bags and bags > 0 then
             view.Satisfied(label)
@@ -34,6 +39,7 @@ function ns.Panels.sell(view)
             view.Text(label)
             view.Secondary(bags == 0 and L.sellAbsent or L.sellBagsUnavailable)
         end
+        if row.reasonCode then view.Secondary(L.sellReasons[row.reasonCode]) end
     end
     if count > currentPage * pageSize then view.Action(L.sellNext, function() changePage(currentPage + 1) end) end
     return true

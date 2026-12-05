@@ -308,8 +308,20 @@ public static class ForeverAtlasSavedVariablesNormalizer
         {
             throw fields.Invalid("tocVersion", "must be a positive integer when present");
         }
+        var projectId = fields.OptionalInt32("projectId");
+        if (projectId is <= 0)
+        {
+            throw fields.Invalid("projectId", "must be a positive integer when present");
+        }
+        var activeSeasonId = fields.OptionalInt32("activeSeasonId");
+        if (activeSeasonId is < 0)
+        {
+            throw fields.Invalid("activeSeasonId", "must be a nonnegative integer when present");
+        }
         return new(completeness, observedAt, ObservedText(fields, "version", 32), ObservedText(fields, "build", 32),
-            ObservedText(fields, "date", 32), tocVersion, ObservedText(fields, "realm", 128), fields.OptionalBoolean("hardcoreActive"));
+            ObservedText(fields, "date", 32), tocVersion, ObservedText(fields, "realm", 128), fields.OptionalBoolean("hardcoreActive"),
+            ObservedText(fields, "normalizedRealm", 128), ObservedText(fields, "portal", 32), projectId,
+            fields.OptionalBoolean("seasonActive"), activeSeasonId);
     }
 
     static string? ObservedText(SavedVariablesFields fields, string field, int maximum)
