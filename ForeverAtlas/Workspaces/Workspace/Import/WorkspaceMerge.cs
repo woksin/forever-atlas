@@ -635,6 +635,9 @@ internal sealed class WorkspaceMerge
     string CharacterObservation(ExportedCharacter row)
     {
         var content = Observation(row);
+        if (row.Sections?.Companions is { } companions) content = Text(content, companions.ObservedAt?.UtcTicks);
+        if (row.Sections?.Titles is { } titles) content = Text(content, titles.ObservedAt?.UtcTicks);
+        if (row.Sections?.Toys is { } toys) content = Text(content, toys.ObservedAt?.UtcTicks);
         if (row.Sections?.PvpProgress is { } pvp) content = Text(content, pvp.ObservedAt.UtcTicks);
         if (row.Sections?.AddonCost is { } cost) content = Text(content, cost.ObservedAt.UtcTicks);
         if (row.Sections?.Bags is { Capacity: not null } bags) content = Text(content, bags.CapacityDate?.UtcTicks);

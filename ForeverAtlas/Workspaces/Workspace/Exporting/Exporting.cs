@@ -604,6 +604,9 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             RecipeVendorSightings: supplemental?.RecipeVendors.GetValueOrDefault(character.Id),
             ProfessionSkillLines: character.ProfessionSkillLines?.ToExport(),
             GuildBank: supplemental?.Inventories.GuildBanks.GetValueOrDefault(character.Id),
+            Companions: character.Companions,
+            Titles: character.Titles,
+            Toys: character.Toys,
             ClientBuild: character.ClientBuild is { HardcoreActive: not null } build ? build : null),
         character.Region, character.Ruleset);
 

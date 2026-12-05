@@ -5,6 +5,7 @@ import { useTranslation } from '@cratis/arc.react';
 import { Alert, Stack, Typography } from '@mui/material';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { CollectionCoverage } from '../Collections/Catalog/Coverage/CollectionCoverage';
+import { CollectionProgressPanel } from '../Collections/Tracking/Progress/CollectionProgressPanel';
 import { CollectionGoalForm } from '../Collections/Goals/Setting/CollectionGoalForm';
 import { AllTheThingsCollections } from '../Collections/Observations/AllTheThings/AllTheThingsCollections';
 import { MountEvidence } from '../Collections/Mounts/Evidence/MountEvidence';
@@ -21,6 +22,7 @@ export const GuidePage = () => {
         {selected ? <Stack spacing={3} key={selected.id.toString()}>
             <Alert severity='info'>{selected.isDemo && page.demoPrefix}{page.goalsNotice}</Alert>
             <GoalProgress workspaceId={selected.id} />
+            <CollectionProgressPanel key={selected.id.toString()} workspaceId={selected.id} />
             <MountEvidence workspaceId={selected.id} />
             {!selected.isDemo && <AllTheThingsCollections key={selected.id.toString()} workspaceId={selected.id} />}
             <CollectionCoverage workspaceId={selected.id} />

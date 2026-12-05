@@ -121,6 +121,9 @@ public record ImportPreview(AccountExport Export, bool AlreadyImported, IEnumera
         .. sections.XpGains is { } xp ? new[] { new ImportPreviewSection("xpGains", xp.Completeness, xp.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. sections.Deaths is { } deaths ? new[] { new ImportPreviewSection("deaths", deaths.Completeness, deaths.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. sections.PlayedTime is { } playedTime ? new[] { new ImportPreviewSection("Played time and level snapshots", playedTime.Completeness, playedTime.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
+        .. sections.Companions is { } companions ? new[] { new ImportPreviewSection("companions", companions.Completeness, companions.ObservedAt) } : [],
+        .. sections.Titles is { } titles ? new[] { new ImportPreviewSection("titles", titles.Completeness, titles.ObservedAt) } : [],
+        .. sections.Toys is { } toys ? new[] { new ImportPreviewSection("toys", toys.Completeness, toys.ObservedAt) } : [],
         .. sections.Mounts is { } mounts ? new[] { new ImportPreviewSection("Mount journal (positive evidence)", mounts.Completeness, mounts.ObservedAt) } : Array.Empty<ImportPreviewSection>()
     ];
 }

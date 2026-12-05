@@ -52,7 +52,7 @@ Ordering inside a priority follows milestone order. "Blocked by" names the main 
 
 | ID | Item | Milestone | Spec | Blocked by |
 | --- | --- | --- | --- | --- |
-| B-101 | Second market and cross-market context; additional permitted providers (Auctionator import) | M2 | §9.1 | B-009 |
+| B-101 | Market item cross-market references and informational neutral-AH spreads implemented (unverified); Auctionator import via B-311 | M2 | §9.1 | [ADR 0269](../decisions/0269-collections-progress-and-cross-market.md) |
 | B-102 | Journalator adapter for realized profit | M2 / M4 | §9.1, §11.6 | B-017 |
 | B-103 | Transfer and logistics planner (reservations, mail, unobserved-bank blockers) | M3 | §11.4 | B-012 |
 | B-104 | Portfolio and trading views, sell-through, expiry estimates | M4 | §11.6 | B-017 |
@@ -85,7 +85,7 @@ Ordering inside a priority follows milestone order. "Blocked by" names the main 
 | B-206 | Event-aware forecast adjustments, cold-start analog scenarios | M8 | §12.5 | B-111, B-110 |
 | B-207 | Warcraft Logs opt-in evidence (verify Forever support) | M7 | §9.1, §11.13 | Terms review |
 | B-208 | Class-specific plugin capabilities (for example hunter pets) after verified rules | M7 | §11.11 | Verified mechanics |
-| B-209 | Collections: observed sections, catalog, progress | M10 | §11.16 | Verified account scope |
+| B-209 | Collections: character-scoped progress, observed recipes across alts, catalog-only gaps and quick leads implemented (unverified) | M10 | §11.16 | [ADR 0269](../decisions/0269-collections-progress-and-cross-market.md); verified live ownership scope/catalog still pending |
 | B-210 | Goal tree and opportunity planning | M10 | §11.16 | B-018 |
 | B-211 | Secondary and class professions where verified | M10 | §11.7 | B-014 |
 | B-212 | Rich routes, TomTom waypoint export, existing leveling addon link | M10 | §11.12 | B-202 |
