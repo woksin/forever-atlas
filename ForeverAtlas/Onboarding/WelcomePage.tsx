@@ -9,6 +9,7 @@ import { LoadDemoButton } from '../Accounts/Import/Demo/LoadDemoButton';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { CharacterMapping } from './Setup/Mapping/CharacterMapping';
 import { SourceHealth } from './Setup/SourceHealth';
+import { SetupChecklist } from './Checklist/SetupChecklist';
 
 type Source = 'atlas' | 'alts' | 'portable' | 'demo';
 const steps = ['Connection', 'Privacy', 'Source', 'Review & mapping', 'Checklist'];
@@ -71,6 +72,7 @@ export const WelcomePage = () => {
                             <Typography component='li'>Mapping: leave unknown values unmapped unless you can confirm them.</Typography>
                         </Stack>
                         <SourceHealth workspace={selected?.id} />
+                        <SetupChecklist workspaceId={workspace} />
                         <Alert severity='info'>Partial observations do not imply empty banks or missing items. The connector sees only files flushed to disk.</Alert>
                     </>}
                 </Stack>

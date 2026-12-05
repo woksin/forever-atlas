@@ -1,8 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { ReactNode } from 'react';
-import { Link as RouterLink } from 'react-router-dom';
+import { ReactNode, useEffect } from 'react';
+import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { SourceHealth } from '../Onboarding/Setup/SourceHealth';
 import { CharacterMapping } from '../Onboarding/Setup/Mapping/CharacterMapping';
 import { WorkspaceDeletion } from '../Workspaces/Workspace/Deletion/WorkspaceDeletion';
@@ -17,9 +17,10 @@ import { AddonCompatibilityPanel } from './Addons/AddonCompatibilityPanel';
 import { ThemeMode } from '../Design/ThemeMode';
 import { useThemeMode } from '../Design/useThemeMode';
 import { BrowserNotificationSettings } from '../Notifications/BrowserNotificationSettings';
+import { SetupChecklist } from '../Onboarding/Checklist/SetupChecklist';
 
-const Section = ({ title, children }: { title: string; children: ReactNode }) => (
-    <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+const Section = ({ title, id, children }: { title: string; id?: string; children: ReactNode }) => (
+    <Box component='section' id={id} sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         <Typography variant='h2' component='h2' sx={{ fontSize: 18 }}>{title}</Typography>
         {children}
     </Box>
@@ -29,17 +30,24 @@ export const SettingsPage = () => {
     const { selected, select } = useSelectedWorkspace();
     const { mode, toggle } = useThemeMode();
     const workspaceId = selected?.id.toString();
+    const { hash } = useLocation();
+    useEffect(() => {
+        if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+    }, [hash, workspaceId]);
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <Typography variant='h1' component='h1'>Settings</Typography>
+            <Section title='Setup' id='setup'>
+                <SetupChecklist workspaceId={workspaceId} />
+            </Section>
             <BrowserNotificationSettings />
-            <Section title='Import & onboarding'>
+            <Section title='Import & onboarding' id='import-atlas'>
                 <Box><Button component={RouterLink} to='/welcome'>Open setup wizard</Button></Box>
                 <Typography color='text.secondary'>Import the SavedVariables file written by the ForeverAtlas addon. You see a preview before anything is recorded.</Typography>
                 <UploadImport key={workspaceId} workspaceId={workspaceId} />
             </Section>
-            <Section title='Syndicator inventory'>
+            <Section title='Syndicator inventory' id='import-syndicator'>
                 <SyndicatorImport key={workspaceId} workspaceId={workspaceId} />
             </Section>
             <Section title='Demo'>
@@ -51,11 +59,11 @@ export const SettingsPage = () => {
             <Section title='Import history'>
                 <ImportHistoryList workspaceId={workspaceId} />
             </Section>
-            <Section title='Data coverage'>
+            <Section title='Data coverage' id='coverage'>
                 <Typography color='text.secondary'>Which sections each character's imports observed, how complete and how old, with what to do in game for each gap.</Typography>
                 <Box><Button variant='outlined' component={RouterLink} to='/settings/coverage'>Open data coverage</Button></Box>
             </Section>
-            <Section title='Sources & sync health'>
+            <Section title='Sources & sync health' id='sources'>
                 <SourceHealth workspace={selected?.id} />
                 <CharacterMapping key={workspaceId} workspace={selected?.id} />
             </Section>
@@ -66,7 +74,7 @@ export const SettingsPage = () => {
                     <WorkspaceDeletion key={workspaceId} id={selected.id} name={selected.name} />
                 </>}
             </Section>
-            <Section title='Addons'>
+            <Section title='Addons' id='addons'>
                 <Typography color='text.secondary'>Which addons are installed, whether they declare the game's Interface number, how fresh their SavedVariables are and where Forever Atlas overlaps with them. Only addon metadata and file ages are read, never SavedVariables content.</Typography>
                 <AddonCompatibilityPanel workspaceId={workspaceId} />
             </Section>

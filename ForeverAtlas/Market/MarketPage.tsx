@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { Alert, Box, Tab, Tabs, Typography } from '@mui/material';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { MyAuctions } from './Auctions/Monitoring/MyAuctions';
 import { MarketSelector } from './MarketSelector';
 import { FixtureChip } from './MarketChips';
@@ -41,7 +41,8 @@ const WorkspaceAuctions = ({ workspaceId }: { workspaceId?: string }) => workspa
 export const MarketPage = () => {
     const { selected: workspace } = useSelectedWorkspace();
     const { markets, selected: market, select, isLoading, isFailed } = useSelectedMarket();
-    const [tab, setTab] = useState(MarketTab.Screener);
+    const [params] = useSearchParams();
+    const [tab, setTab] = useState(params.get('tab') === MarketTab.Sources ? MarketTab.Sources : MarketTab.Screener);
     const usesSelectedMarket = tab !== MarketTab.MyAuctions;
     const workspaceId = workspace?.id.toString();
     const watchlist = useWatchlist(workspaceId, market?.key);
