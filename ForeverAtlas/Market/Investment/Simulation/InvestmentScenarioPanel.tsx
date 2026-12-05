@@ -6,6 +6,7 @@ import { useTranslation } from '@cratis/arc.react';
 import { Freshness } from '../../Freshness';
 import { FixtureChip, FreshnessChip } from '../../MarketChips';
 import { ItemPrice } from '../../Prices/Current/Current';
+import { useEvidenceAgeLimits } from '../../../Design/EvidenceAgeContext';
 import { freshnessOf } from '../../marketFormat';
 import { useMarketFormat } from '../../useMarketFormat';
 import { investmentText } from '../investmentText';
@@ -15,7 +16,7 @@ import { isCopperAmount } from './simulateInvestment';
 const ScenarioEntry = ({ price }: { price: ItemPrice }) => {
     const { panel: text } = useTranslation(investmentText);
     const { format, price: formatPrice, dateTime: formatDateTime } = useMarketFormat();
-    const freshness = freshnessOf(price.observedAt);
+    const freshness = freshnessOf(price.observedAt, undefined, useEvidenceAgeLimits());
     const hasProvenance = !!price.providerId?.trim() && freshness !== Freshness.Unknown;
 
     return (

@@ -31,6 +31,9 @@ import { LocaleSetting } from './Display/LocaleSetting';
 import { displayText } from './Display/displayText';
 import { WorkspaceExportDownload } from '../Workspaces/Workspace/Exporting/WorkspaceExportDownload';
 import { settingsText } from './settingsText';
+import { workspaceSettingsText } from './workspaceSettingsText';
+import { EquipmentWarningsPanel } from './EquipmentWarnings/Preferences/EquipmentWarningsPanel';
+import { EvidenceAgeLimitsPanel } from './Evidence/Preferences/EvidenceAgeLimitsPanel';
 import { dataQualityPath } from './DataQuality/DataQualityContext';
 import { dataQualityText } from './DataQuality/dataQualityText';
 import { TourSettings } from '../Tour/TourSettings';
@@ -52,6 +55,7 @@ const Section = ({ title, id, children }: { title: string; id?: string; children
 };
 
 export const SettingsPage = () => {
+    const { equipment, age } = useTranslation(workspaceSettingsText);
     const { selected, select } = useSelectedWorkspace();
     const { mode, toggle } = useThemeMode();
     const display = useTranslation(displayText);
@@ -157,6 +161,14 @@ export const SettingsPage = () => {
             <Section title={tour.heading} id='tour'>
                 <TourSettings />
             </Section>
+            {selected && <>
+                <Section title={equipment.title} id='group-run-equipment-warnings'>
+                    <EquipmentWarningsPanel key={workspaceId} workspaceId={selected.id} />
+                </Section>
+                <Section title={age.title} id='evidence-age-limits'>
+                    <EvidenceAgeLimitsPanel key={workspaceId} workspaceId={selected.id} />
+                </Section>
+            </>}
             <Section title={page.accessibility}>
                 <Typography color='text.secondary'>{page.accessibilityIntro}</Typography>
                 <Box><Button variant='outlined' component={RouterLink} to='/settings/accessibility'>{page.openAccessibility}</Button></Box>

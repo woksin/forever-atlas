@@ -3,22 +3,24 @@
 
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
-import { readEquipmentAuditPreferences } from '../../../Characters/Equipment/Audit/equipmentPreferences';
+import { useEquipmentWarnings } from '../../../Settings/EquipmentWarnings/useEquipmentWarnings';
 import { agendaText } from '../../agendaText';
 import { AddonExportForm } from '../../../Addon/Export/AddonExportForm';
 import { downloadAddonExport } from '../../../Addon/Export/downloadAddonExport';
 
 export const AgendaDownload = ({ workspaceId }: { workspaceId: string }) => {
     const { download: text } = useTranslation(agendaText);
+    const id = Guid.parse(workspaceId);
+    const { policy: { repairThreshold } } = useEquipmentWarnings(id);
     return (
-    <AddonExportForm workspaceId={Guid.parse(workspaceId)}
+    <AddonExportForm workspaceId={id}
         title={text.title}
         description={text.description}
         downloadLabel={text.downloadLabel}
         failureMessage={text.failure}
         download={(characterId, characterKey, signal) => downloadAddonExport(
             '/api/agenda/export/upcoming', 'Agenda', 'agenda',
-            text.refused, { workspaceId, characterId, characterKey, repairThreshold: readEquipmentAuditPreferences(workspaceId).repairThreshold }, signal
+            text.refused, { workspaceId, characterId, characterKey, repairThreshold }, signal
         )} />
     );
 };

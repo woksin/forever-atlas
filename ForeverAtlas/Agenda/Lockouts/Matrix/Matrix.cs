@@ -13,7 +13,10 @@ public record MatrixCharacter(CharacterId Id, CharacterName Name, CharacterRole[
 
 public record MatrixLockoutCell(
     CharacterId CharacterId, MatrixLockoutState State, MatrixLockoutEvidence Evidence,
-    DateTimeOffset? EvidenceAt, DateTimeOffset? ResetsAt, SourceName? Source);
+    DateTimeOffset? EvidenceAt, DateTimeOffset? ResetsAt, SourceName? Source)
+{
+    public bool UnsavedEvidence { get; init; }
+}
 
 public record MatrixInstance(
     string Name, TimerKind Kind, int? DifficultyId, string? Difficulty, MatrixLockoutCell[] Cells)

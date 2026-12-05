@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useEvidenceAgeLimits } from '../../../Design/EvidenceAgeContext';
 import { ReactNode, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Box, Checkbox, FormControlLabel, Paper, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TableSortLabel, Tabs, TextField, Typography } from '@mui/material';
@@ -85,6 +86,7 @@ export const MarketScreener = ({ marketKey, watchlist, renderWatch, itemWorkspac
     const [sortKey, setSortKey] = useState<SortKey>('itemName');
     const [descending, setDescending] = useState(false);
 
+    const ageLimits = useEvidenceAgeLimits();
     const watched = useMemo(() => new Map(watchlist.map(item => [item.itemId, item])), [watchlist]);
 
     const rows = useMemo(() => {
@@ -96,11 +98,11 @@ export const MarketScreener = ({ marketKey, watchlist, renderWatch, itemWorkspac
             .filter(({ price }) => view === ScreenerView.All || (view === ScreenerView.Watchlist ? watched.has(price.itemId) : price.category === view))
             .filter(({ price, name }) => !text || name.toLowerCase().includes(text) || price.itemId.toString() === text)
             .filter(({ price }) => !onlyListed || price.askCopper != null)
-            .filter(({ price }) => !hideStale || freshnessOf(price.observedAt) !== Freshness.Stale)
+            .filter(({ price }) => !hideStale || freshnessOf(price.observedAt, undefined, ageLimits) !== Freshness.Stale)
             .sort((a, b) => sortKey === 'itemName'
                 ? a.name.localeCompare(b.name) * (descending ? -1 : 1)
                 : compare(a.price, b.price, sortKey, descending));
-    }, [result.data, view, search, onlyListed, hideStale, sortKey, descending, watched, names]);
+    }, [result.data, view, search, onlyListed, hideStale, sortKey, descending, watched, names, ageLimits]);
 
     const drawn = useRowWindow(rows);
 

@@ -6,9 +6,9 @@ using ForeverAtlas.Accounts.Import.AdapterDrift.Reporting;
 using ForeverAtlas.Accounts.Import.ClientChanges;
 using ForeverAtlas.Characters.Identity.Review;
 using ForeverAtlas.Characters.Roster.Directory;
-using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Settings.Addons;
 using ForeverAtlas.Settings.Addons.Report;
+using ForeverAtlas.Settings.Evidence.Preferences;
 using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Settings.DataQuality.Observing;
@@ -30,9 +30,10 @@ public record DataQualityInbox(MappingGap[]? Mapping, CharacterLinkSuggestion[]?
             // Client changes read every active character's stream; start empty so the rest of the inbox does not wait for it.
             WorkspaceClientChanges.ClientChangesForWorkspace(workspaceId, models, log, eventTypes, clock).OrUnavailable()
                 .StartWith((WorkspaceClientChanges?)null),
+            EvidenceAgeLimits.EvidenceAgeLimitsInWorkspace(workspaceId, models).OrUnavailable(),
             Observable.Timer(TimeSpan.Zero, TimeSpan.FromMinutes(1)),
-            (mapping, identity, evidence, files, drift, clientChanges, _) => new DataQualityInbox(mapping, identity,
-                evidence is null ? null : CoverageGaps(evidence, clock.GetUtcNow()),
+            (mapping, identity, evidence, files, drift, clientChanges, ageLimits, _) => new DataQualityInbox(mapping, identity,
+                evidence is null ? null : CoverageGaps(evidence, clock.GetUtcNow(), ageLimits?.FirstOrDefault()?.Limits ?? EvidenceAgeLimitsSet.Defaults),
                 evidence is null ? null : CatalogGaps(evidence), files, drift, clientChanges)).AsLiveQuery();
 
     static bool MissingContext(string? value) => value is null or "" or "Unknown";
@@ -42,12 +43,12 @@ public record DataQualityInbox(MappingGap[]? Mapping, CharacterLinkSuggestion[]?
             MissingContext(character.Ruleset?.Value) || character.Faction is not ("Alliance" or "Horde")))
             .Select(character => new MappingGap(character.Id, character.Name.Value, character.LastObservedAt))];
 
-    static CoverageGap[] CoverageGaps(IEnumerable<CharacterQualityEvidence> characters, DateTimeOffset now) =>
+    static CoverageGap[] CoverageGaps(IEnumerable<CharacterQualityEvidence> characters, DateTimeOffset now, EvidenceAgeLimitsSet limits) =>
         [.. characters.SelectMany(character => character.Readings.Select(reading =>
         {
-            // Readings contains only sections with exposed coverage. Like Data coverage, partial alone is not stale.
+            // These are character-section captures, including mail. Like Data coverage, partial alone is not stale.
             var missing = reading.ObservedAt is null || reading.Completeness == SectionCompleteness.Unknown;
-            var stale = reading.ObservedAt is { } at && now - at > TimeSpan.FromDays(Knowledge.StaleAfterDays);
+            var stale = reading.ObservedAt is { } at && now - at > TimeSpan.FromHours(limits.CharacterSection);
             return missing || stale ? new CoverageGap(character.CharacterId, character.Name, reading.Section, missing, reading.ObservedAt,
                 CaptureHints.StepFor(reading.Section), reading.AddonVersion) : null;
         }).OfType<CoverageGap>())];

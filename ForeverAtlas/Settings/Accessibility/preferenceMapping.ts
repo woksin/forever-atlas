@@ -4,7 +4,9 @@
 import { ContrastLevel } from './ContrastLevel';
 import { ReducedMotion } from './ReducedMotion';
 import { TimeFormat } from './TimeFormat';
-import { ContrastPreference, MotionPreference, TimePreference } from '../../Design/DisplayPreferences';
+import { RowDensity } from './RowDensity';
+import type { AccessibilityPreferences } from './Preferences/Preferences';
+import type { ContrastPreference, DisplayPreferences, MotionPreference, RowDensity as Density, TimePreference } from '../../Design/DisplayPreferences';
 
 export const motionFromServer: Record<ReducedMotion, MotionPreference> = {
     [ReducedMotion.system]: 'system',
@@ -34,3 +36,22 @@ export const contrastToServer: Record<ContrastPreference, ContrastLevel> = {
 export const timeToServer: Record<TimePreference, TimeFormat> = {
     system: TimeFormat.system, hour24: TimeFormat.hour24, hour12: TimeFormat.hour12,
 };
+
+const densityFromServer: Record<RowDensity, Density> = {
+    [RowDensity.standard]: 'standard',
+    [RowDensity.compact]: 'compact',
+    [RowDensity.relaxed]: 'relaxed',
+};
+
+export const densityToServer: Record<Density, RowDensity> = {
+    standard: RowDensity.standard, compact: RowDensity.compact, relaxed: RowDensity.relaxed,
+};
+
+export const displayFromServer = (stored: AccessibilityPreferences): DisplayPreferences => ({
+    reducedMotion: motionFromServer[stored.reducedMotion],
+    contrast: contrastFromServer[stored.contrast],
+    textScalePercent: stored.textScalePercent,
+    timeFormat: timeFromServer[stored.timeFormat],
+    rowDensity: densityFromServer[stored.rowDensity ?? RowDensity.standard],
+    chipIcons: stored.chipIcons ?? false,
+});

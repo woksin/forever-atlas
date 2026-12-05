@@ -32,6 +32,32 @@ export const stalenessLimits: Record<EvidenceSource, number> = {
 export const isOlderThanLimit = (observedAt: Date | string, now: Date = new Date(), source: EvidenceSource = 'characterSection'): boolean =>
     now.getTime() - new Date(observedAt).getTime() > stalenessLimits[source];
 
+export type EvidenceAgeHours = Record<EvidenceSource, number>;
+export const evidenceSources = Object.keys(stalenessLimits) as EvidenceSource[];
+export const defaultAgeHours = Object.fromEntries(evidenceSources.map(source => [source, stalenessLimits[source] / hour])) as EvidenceAgeHours;
+
+export const clampAgeHours = (source: EvidenceSource, hours: number): number =>
+    Math.min(2 * defaultAgeHours[source], Math.max(0, Math.trunc(hours)));
+
+export const assessEvidenceAge = (observedAt: Date | string | null | undefined, source: EvidenceSource,
+    limits?: EvidenceAgeHours, now: Date = new Date()) => {
+    const age = observedAt == null ? NaN : now.getTime() - new Date(observedAt).getTime();
+    const limit = limits ? clampAgeHours(source, limits[source]) * hour : stalenessLimits[source];
+    return {
+        stale: age > limit,
+        olderThanDefault: age > stalenessLimits[source],
+        custom: Number.isFinite(age) && limit !== stalenessLimits[source],
+    };
+};
+
+export const evidenceAgeMarkers = (assessment: Pick<ReturnType<typeof assessEvidenceAge>, 'olderThanDefault' | 'custom'>, locale?: string): string[] => {
+    const { evidence } = designText.forLocale(locale ?? 'en');
+    return [
+        ...(assessment.olderThanDefault ? [evidence.olderThanDefault] : []),
+        ...(assessment.custom ? [evidence.customLimit] : []),
+    ];
+};
+
 /**
  * A range as one label: `low–high` for compact values, `low to high` when either end contains an ordinary space (such as a price).
  * Equal ends read as the one value, and a missing end is never invented: the caller shows its own unknown text.

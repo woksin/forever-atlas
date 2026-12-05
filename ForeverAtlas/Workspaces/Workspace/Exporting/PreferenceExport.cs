@@ -105,8 +105,11 @@ public record GoalDeadlineLeadExport(int LeadDays)
 }
 
 /// <summary>The accessibility display preferences of the workspace.</summary>
-public record AccessibilityPreferencesExport(ReducedMotion ReducedMotion, ContrastLevel Contrast, int TextScalePercent, TimeFormat TimeFormat)
+public record AccessibilityPreferencesExport(ReducedMotion ReducedMotion, ContrastLevel Contrast, int TextScalePercent, TimeFormat TimeFormat,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] RowDensity? RowDensity = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? ChipIcons = null)
 {
     internal static AccessibilityPreferencesExport? From(AccessibilityPreferences? preferences) =>
-        preferences is null ? null : new(preferences.ReducedMotion, preferences.Contrast, preferences.TextScalePercent, preferences.TimeFormat);
+        preferences is null ? null : new(preferences.ReducedMotion, preferences.Contrast, preferences.TextScalePercent, preferences.TimeFormat,
+            RowDensity: preferences.RowDensity, ChipIcons: preferences.ChipIcons);
 }

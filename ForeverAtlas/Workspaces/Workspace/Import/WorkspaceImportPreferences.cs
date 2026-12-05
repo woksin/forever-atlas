@@ -262,7 +262,8 @@ public sealed partial record WorkspaceImportPlan
         string? AddAccessibilityPreferences()
         {
             if (export.AccessibilityPreferences is not { } accessibility) return null;
-            var set = new SetAccessibilityPreferences(workspace, accessibility.ReducedMotion, accessibility.Contrast, accessibility.TextScalePercent, accessibility.TimeFormat);
+            var set = new SetAccessibilityPreferences(workspace, accessibility.ReducedMotion, accessibility.Contrast, accessibility.TextScalePercent, accessibility.TimeFormat,
+                RowDensity: accessibility.RowDensity, ChipIcons: accessibility.ChipIcons);
             if (!new SetAccessibilityPreferencesValidator().Validate(set).IsValid) return $"The accessibility preferences section {Invalid}";
             Events.Add(new(workspace, set.Handle()));
             Sections.Add(new(WorkspaceImportSections.AccessibilityPreferences, 1, 0));

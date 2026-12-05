@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { stalenessLimits } from '../Design/evidence';
+import { assessEvidenceAge, stalenessLimits, type EvidenceAgeHours } from '../Design/evidence';
 import { Freshness } from './Freshness';
 
 /** Up to this age an observation is shown as fresh: one missed provider update at the expected hourly to two-hourly cadence. */
@@ -10,13 +10,16 @@ export const freshForMs = stalenessLimits.marketFresh;
 /** Past this age an observation is shown as stale and should not drive a decision. */
 export const staleAfterMs = stalenessLimits.marketStale;
 
-export const freshnessOf = (observedAt: Date | string | undefined, now: Date = new Date()): Freshness => {
-    if (!observedAt) return Freshness.Unknown;
-    const age = now.getTime() - new Date(observedAt).getTime();
-    if (Number.isNaN(age)) return Freshness.Unknown;
-    if (age <= freshForMs) return Freshness.Fresh;
-    return age <= staleAfterMs ? Freshness.Aging : Freshness.Stale;
+export const marketEvidenceAge = (observedAt: Date | string | undefined, now: Date = new Date(), limits?: EvidenceAgeHours) => {
+    const fresh = assessEvidenceAge(observedAt, 'marketFresh', limits, now);
+    const stale = assessEvidenceAge(observedAt, 'marketStale', limits, now);
+    const freshness = !observedAt || !Number.isFinite(new Date(observedAt).getTime()) ? Freshness.Unknown
+        : stale.stale ? Freshness.Stale : fresh.stale ? Freshness.Aging : Freshness.Fresh;
+    return { freshness, assessment: { olderThanDefault: fresh.olderThanDefault || stale.olderThanDefault, custom: fresh.custom || stale.custom } };
 };
+
+export const freshnessOf = (observedAt: Date | string | undefined, now?: Date, limits?: EvidenceAgeHours): Freshness =>
+    marketEvidenceAge(observedAt, now, limits).freshness;
 
 /** Compact price: `12g 34s 56c`, dropping leading zero units. Missing stays missing; it is never shown as zero. */
 export const formatPrice = (copper: number | undefined | null, locale = 'en-US'): string => {
