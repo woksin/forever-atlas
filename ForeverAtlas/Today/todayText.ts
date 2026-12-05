@@ -43,6 +43,7 @@ export const todayText = defineTranslations('en', {
         'instance-cap': 'Instance cap estimates',
         'alert-history': 'Alert history',
         'profession-training': 'Profession training',
+        'market-deal': 'Market deals',
     },
     objective: {
         'liquid-gold': 'Liquid gold',
@@ -378,6 +379,7 @@ export const todayText = defineTranslations('en', {
             'instance-cap': 'Anslag for instansgrense',
             'alert-history': 'Varselhistorikk',
             'profession-training': 'Yrkestrening',
+            'market-deal': 'Markedskupp',
         },
         objective: {
             'liquid-gold': 'Likvid gold',

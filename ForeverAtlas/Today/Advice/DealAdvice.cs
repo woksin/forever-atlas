@@ -1,0 +1,53 @@
+using System.Globalization;
+using ForeverAtlas.Market;
+using ForeverAtlas.Market.Deals;
+using ForeverAtlas.Market.Deals.Finding;
+using ForeverAtlas.Today.Planning;
+using ForeverAtlas.Workspaces;
+
+namespace ForeverAtlas.Today.Advice;
+
+/// <summary>
+/// One hint for the largest deal the workspace's own fresh scans show. A deal from a stale scan never becomes a hint.
+/// </summary>
+internal static class DealAdvice
+{
+    internal static async Task<ActivityCandidate[]> Load(WorkspaceId workspaceId, string marketKey, IReadModels models, TimeProvider clock)
+    {
+        var deals = await MarketDeals.Find(workspaceId, marketKey, models, clock);
+        // The list is ordered fresh first, then by gap.
+        return deals.Deals.FirstOrDefault(deal => !deal.Evidence.IsStale) is { } top ? [Candidate(top, marketKey)] : [];
+    }
+
+    static ActivityCandidate Candidate(MarketDeal deal, string marketKey)
+    {
+        var evidence = deal.Evidence;
+        var (code, what) = deal.Kind switch
+        {
+            DealKinds.BelowVendor => ("DEAL_BELOW_VENDOR", "the cheapest ask was below the observed vendor sell price"),
+            DealKinds.CraftSpread => ("DEAL_CRAFT_SPREAD", "the reagents cost less than the output's typical price after the recorded cut"),
+            _ => ("DEAL_BELOW_TYPICAL", "the cheapest ask was well below the item's typical price")
+        };
+        return new(
+            $"market:deal:{marketKey}", ActivityKinds.MarketDeal, "Market", $"Check a possible deal: {deal.ItemName}", code,
+            string.Create(CultureInfo.InvariantCulture, $"Observed in your scans at {evidence.ObservedAt:u}: {what}. The gap was {deal.ProfitCopper}c under the stated assumptions. It is not a guaranteed return."),
+            string.Create(CultureInfo.InvariantCulture, $"{deal.Kind}:{deal.ItemId}:{evidence.ObservedAt.UtcTicks}"),
+            5, AdvisorConfidence.Estimated)
+        {
+            Prerequisites = [new("The listing is still on the auction house at the observed price", PrerequisiteStates.Unknown, "Check the auction house in game; a scan is a snapshot.")],
+            GoldUnknownReason = "A price gap in a scan is a signal, not a return estimate.",
+            CostCopper = deal.CostCopper,
+            ProgressPoints = 1,
+            Risk = 0.2,
+            RiskReason = "The listing may be gone, and a resale at the typical price is not guaranteed.",
+            Evidence =
+            [
+                new($"Your scan ({evidence.Source})", evidence.IsFixture ? FactTypes.Fixture : evidence.FactType,
+                    $"{evidence.Confidence} confidence from {evidence.SampleCount} earlier priced scans in 7 days.", evidence.ObservedAt, evidence.IsFixture)
+            ],
+            Assumptions = [.. deal.Assumptions, WorkspaceAdvice.TimeAssumption],
+            Link = "/market?tab=deals",
+            ItemId = deal.ItemId
+        };
+    }
+}

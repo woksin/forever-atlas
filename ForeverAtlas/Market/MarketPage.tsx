@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Alert, Box, Tab, Tabs, Typography } from '@mui/material';
 import { Link, useSearchParams } from 'react-router-dom';
 import { MyAuctions } from './Auctions/Monitoring/MyAuctions';
+import { DealsPanel } from './Deals/DealsPanel';
 import { MarketSelector } from './MarketSelector';
 import { FixtureChip } from './MarketChips';
 import { useSelectedMarket } from './useSelectedMarket';
@@ -33,6 +34,7 @@ enum MarketTab {
     Screener = 'screener',
     MyAuctions = 'my-auctions',
     Sell = 'sell',
+    Deals = 'deals',
     Alerts = 'alerts',
     Portfolio = 'portfolio',
     Sources = 'sources',
@@ -49,7 +51,7 @@ export const MarketPage = () => {
     const { markets, selected: market, select, isLoading, isFailed } = useSelectedMarket();
     const [params] = useSearchParams();
     const requestedTab = params.get('tab');
-    const [tab, setTab] = useState(requestedTab === MarketTab.Sources || requestedTab === MarketTab.Sell ? requestedTab : MarketTab.Screener);
+    const [tab, setTab] = useState(requestedTab === MarketTab.Sources || requestedTab === MarketTab.Sell || requestedTab === MarketTab.Deals ? requestedTab : MarketTab.Screener);
     const usesSelectedMarket = tab !== MarketTab.MyAuctions && tab !== MarketTab.Sell;
     const workspaceId = workspace?.id.toString();
     const watchlist = useWatchlist(workspaceId, market?.key);
@@ -81,6 +83,7 @@ export const MarketPage = () => {
                 <Tab value={MarketTab.Screener} label='Screener' />
                 <Tab value={MarketTab.MyAuctions} label='My auctions' />
                 <Tab value={MarketTab.Sell} label='Sell or keep' />
+                <Tab value={MarketTab.Deals} label='Deals' />
                 <Tab value={MarketTab.Alerts} label='Watchlist alerts' />
                 <Tab value={MarketTab.Portfolio} label='Portfolio' />
                 <Tab value={MarketTab.Sources} label='Sources' />
@@ -117,6 +120,12 @@ export const MarketPage = () => {
             {tab === MarketTab.Sell && (workspace
                 ? <SellAdvisorPanel key={workspaceId} workspaceId={workspace.id} />
                 : <Typography color='text.secondary'>Select a workspace to see sell or keep advice.</Typography>)}
+
+            {tab === MarketTab.Deals && (
+                market && workspace
+                    ? <DealsPanel key={`${workspaceId}:${market.key}`} workspaceId={workspace.id} marketKey={market.key} />
+                    : <Typography color='text.secondary'>Select a workspace and load market data to see deals from your scans.</Typography>
+            )}
 
             {tab === MarketTab.Alerts && (
                 market && workspaceId

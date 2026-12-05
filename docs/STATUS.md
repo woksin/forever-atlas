@@ -350,3 +350,11 @@ Settings → Display lets users opt into Norsk bokmål or follow the browser (Sy
 ## Time played & pace (Progression → Leveling)
 
 The addon's optional `playedTime` section records level and experience snapshots at login, logout and level-up, and total and this-level played time whenever the game reports it (`/played`, or the opt-in once-per-login request in the addon settings, off by default; chat output is not suppressed). The import appends `PlayedTimeObserved` per character. Progression → Leveling shows a "Time played & pace" panel: per character the latest total, time on the level, when it was observed, the last observed login and XP per played hour, the workspace total with a count of unknown characters (per account when there are several), and a level timeline for the selected character. Values from two `/played` observations are exact as of those observations; values approximated from observed login sessions carry an Estimate chip. A character without a `/played` observation shows Unknown. Recap has a "Time played" block with the difference between observations in the period. The read model is removed with the workspace and included in the workspace export. Demo: invented snapshots for two demo characters; the third stays unknown. Gaps: not built or run; no specs; every client API used is unverified on Forever; pace at the level cap is diluted; no per-level XP table is shipped, so pace across levels needs observed bar sizes. See [ADR 0127](decisions/0127-played-time-and-leveling-pace.md).
+## Market deal finder (ADR 0130)
+
+- Added: `ForeverAtlas/Market/Deals` (below vendor, below typical, craft spread; preferences commands and read model),
+  a Deals tab on the Market page with watch and exclude actions, one Today hint, export and deletion coverage.
+- Blocked: flip candidates. No local scan source retains per-listing depth.
+- Not verified: the code was written without a build, test or app run. No specs were added. The generated TypeScript
+  proxies for the new commands and queries do not exist until a build runs.
+- Gaps: deal preferences are exported but not imported; the deposit is not subtracted from the gap.

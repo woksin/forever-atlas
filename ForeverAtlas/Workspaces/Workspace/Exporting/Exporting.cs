@@ -14,6 +14,7 @@ using ForeverAtlas.Inventory.MailRouting.Listing;
 using ForeverAtlas.Progression.Gear.GearSets;
 using ForeverAtlas.Progression.Leveling.PlayedTime;
 using ForeverAtlas.Inventory.Restock.Listing;
+using ForeverAtlas.Market.Deals.Preferences;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
@@ -74,9 +75,12 @@ public class WorkspaceExportController(
         // Only the rules the player entered; the mail plan is derived again from them and the observed inventory.
         var mailRoutingRules = (await readModels.Current<MailRoutingRule>(rule => rule.WorkspaceId == id).WaitAsync(cancellationToken))
             .OrderBy(rule => rule.DefinedAt).ThenBy(rule => rule.Id.Value).Select(MailRoutingRuleExport.From).ToArray();
+        // Only what the player set; the deals are derived again from retained scans. Absent when nothing was ever set.
+        var dealPreferences = await readModels.GetInstanceById<DealPreferences>(DealPreferencesId.For(id).Value);
         var document = new WorkspaceExport(2, workspace.IsDemo, [.. accounts, .. catalogPages, .. timerPages], dropTargets.Length == 0 ? null : dropTargets,
             gearSets.Length == 0 ? null : gearSets, restockProfiles.Length == 0 ? null : restockProfiles,
-            mailRoutingRules.Length == 0 ? null : mailRoutingRules);
+            mailRoutingRules.Length == 0 ? null : mailRoutingRules,
+            DealPreferences: dealPreferences is null ? null : new(dealPreferences.Thresholds, dealPreferences.ExcludedItemIds));
         var result = JsonSerializer.SerializeToNode(document, json.Value.JsonSerializerOptions);
         if (result is not null) UseCanonicalCompleteness(result);
         return File(JsonSerializer.SerializeToUtf8Bytes(result), "application/json", "forever-atlas-workspace.json");
@@ -142,7 +146,9 @@ public class WorkspaceExportController(
 
 /// <param name="GearSets">Imported gear sets per character, keyed like the characters in the account exports. Absent when there are none. Importing a workspace export does not read it.</param>
 /// <param name="MailRoutingRules">Mail routing rules as entered. Absent when there are none. Importing a workspace export does not read it.</param>
+/// <param name="DealPreferences">Market deal thresholds and excluded items as set. Absent when none were set. Importing a workspace export does not read it.</param>
 public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] AccountExports, DropTargetExport[]? DropTargets = null, ExportedGearSets[]? GearSets = null, RestockProfileExport[]? RestockProfiles = null,
-    MailRoutingRuleExport[]? MailRoutingRules = null);
+    MailRoutingRuleExport[]? MailRoutingRules = null,
+    DealPreferencesExport? DealPreferences = null);
 
 public record ExportedGearSets(SourceCharacterKey CharacterKey, CharacterName CharacterName, GearSet[] Sets);
