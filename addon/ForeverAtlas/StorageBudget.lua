@@ -51,7 +51,7 @@ end
 
 local sectionOrder = {
     "bags", "bank", "equipment", "repairQuote", "money", "currencies", "stats", "talents", "specSnapshot", "professions", "recipes", "mail", "outgoingMail",
-    "auctionMail", "auctions", "lockouts", "worldBuffs", "instanceEntries", "playedTime", "xpGains", "deaths", "quests", "watchedQuests", "trainerVisits", "reputation",
+    "auctionMail", "auctions", "lockouts", "worldBuffs", "instanceEntries", "playedTime", "xpGains", "deaths", "quests", "watchedQuests", "trainerVisits", "ownLoot", "reputation",
     "foreverProgression", "pvpProgress", "mounts", "clientBuild", "hearth", "flightMaps", "addonCost", "observerErrors",
 }
 local countsBySection = {
@@ -62,7 +62,7 @@ local countsBySection = {
     outgoingMail = nested("records", "items"),
     auctions = fields("listings"), lockouts = fields("instances"), worldBuffs = fields("buffs"),
     instanceEntries = fields("entries"), playedTime = fields("snapshots"), xpGains = fields("spans"), deaths = fields("records"), quests = fields("active", "activeNames", "completed"),
-    trainerVisits = nested("visits", "services"), watchedQuests = fields("rows"), observerErrors = fields("rows"),
+    ownLoot = fields("rows"), trainerVisits = nested("visits", "services"), watchedQuests = fields("rows"), observerErrors = fields("rows"),
     reputation = fields("factions", "standings"), foreverProgression = progressionCount, mounts = fields("ownedMountJournalIds"),
 }
 local rootOrder = { "items", "lootLog", "journal", "sessions", "eventCalendar", "apiCapabilities" }
@@ -113,7 +113,7 @@ end
 
 local logFields = { instanceEntries = { "entries", "enteredAtServer", "enteredAtUtc" },
     playedTime = { "snapshots", "at" }, xpGains = { "spans", "endedAt", "startedAt" }, recipes = { "books", "observedAt" },
-    trainerVisits = { "visits", "at" }, watchedQuests = { "rows", "at" },
+    ownLoot = { "rows", "at" }, trainerVisits = { "visits", "at" }, watchedQuests = { "rows", "at" },
     deaths = { "records", "at" }, outgoingMail = { "records", "sentAt" }, flightMaps = { "maps", "observedAt" },
     observerErrors = { "rows", "lastAt" } }
 
@@ -179,7 +179,7 @@ local function removeSection(name, section, cutoff, now)
         replacement.snapshots = {} -- Keep the per-character high-water mark even after clearing all rows.
         return true, replacement
     end
-    if (name == "playedTime" or name == "instanceEntries" or name == "xpGains" or name == "deaths" or name == "trainerVisits" or name == "watchedQuests" or name == "foreverProgression" or name == "outgoingMail" or name == "repairQuote") and section.version ~= 1 then return false end
+    if (name == "playedTime" or name == "instanceEntries" or name == "xpGains" or name == "deaths" or name == "trainerVisits" or name == "ownLoot" or name == "watchedQuests" or name == "foreverProgression" or name == "outgoingMail" or name == "repairQuote") and section.version ~= 1 then return false end
     if name == "flightMaps" and section.version ~= 1 then return false end
     if name == "recipes" and section.version ~= nil and section.version ~= 1 and section.version ~= 2 then return false end
     if name == "auctionMail" then

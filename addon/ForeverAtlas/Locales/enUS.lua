@@ -128,7 +128,7 @@ ns.L = {
             money = "Money", currencies = "Currencies", stats = "Stats", talents = "Talents", specSnapshot = "Spec snapshot (unverified)", professions = "Professions",
             recipes = "Recipe books, recipes and reagents", mail = "Mailbox", outgoingMail = "Sent mail", auctionMail = "Auction mail",
             auctions = "Owned auctions", lockouts = "Saved lockouts", worldBuffs = "World buffs",
-            instanceEntries = "Instance entries", playedTime = "Played time", xpGains = "XP gain windows", deaths = "Death log", quests = "Quests", watchedQuests = "Watched quest readings", trainerVisits = "Trainer visits", reputation = "Reputation",
+            instanceEntries = "Instance entries", playedTime = "Played time", xpGains = "XP gain windows", deaths = "Death log", quests = "Quests", watchedQuests = "Watched quest readings", trainerVisits = "Trainer visits", ownLoot = "Own loot receipts", reputation = "Reputation",
             foreverProgression = "Forever progression", hearth = "Bind location and hearthstone", flightMaps = "Flight maps", mounts = "Mounts", clientBuild = "Client probe", items = "Item catalog", addonCost = "Forever Atlas addon cost (unverified)",
             pvpProgress = "PvP rank and honor (unverified)",
             observerErrors = "Addon observer errors",
@@ -508,7 +508,7 @@ ns.collectionOrder = {
     { "pvpProgress", "PvP rank and honor (unverified)" },
     { "lootLog", "Personal loot log" },
     { "eventCalendar", "Calendar sightings at login (unverified)" }, { "apiCapabilities", "Client API probe (unverified)" },
-    { "watchedQuests", "Watched quest readings" }, { "trainerVisits", "Trainer visits" },
+    { "watchedQuests", "Watched quest readings" }, { "trainerVisits", "Trainer visits" }, { "ownLoot", "Own loot receipts" },
     { "playedTime", "Played time and level snapshots" }, { "xpGains", "XP gains and pace" }, { "deaths", "Death log" },
     { "mounts", "Collected mount journal IDs" }, { "clientBuild", "Client build and realm" }, { "addonCost", "Forever Atlas addon cost (unverified)" }, { "sessions", "Manual farm sessions" },
 }

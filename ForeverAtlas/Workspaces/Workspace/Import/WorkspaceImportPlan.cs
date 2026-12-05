@@ -98,6 +98,8 @@ public static class WorkspaceImportSections
     public const string FarmSessions = "farmSessions";
 
     internal const string FarmSessionFacts = "farmSessionFacts";
+
+    public const string SoftReserves = "softReserves";
 }
 
 public static class WorkspaceImportWarnings
@@ -317,7 +319,7 @@ public sealed partial record WorkspaceImportPlan(
                 AddAccountGoals, AddReminders, AddSellPreferences, AddWatchlist, AddPriceSourcePreferences, AddPlanningPreferences,
                 AddLevelingPreferences, AddAccessibilityPreferences, AddGoalDeadlineLead, AddWeekBlocks, AddSectionSourcePreferences,
                 AddCharacterRoles, AddCharacterGoldReserves, AddProductionPlans, AddCurrencyHistory, AddGdkpCash, .. late, AddWantedItems, AddGearTargets, AddPlaceNotes, AddPvpBonusWeekNote,
-                AddCombatLogs, AddPrepWindows, AddFarmSessions
+                AddCombatLogs, AddPrepWindows, AddFarmSessions, AddSoftReserves
             ];
             return sections.Select(add => add() ?? TooManyEvents()).FirstOrDefault(refusal => refusal is not null);
         }

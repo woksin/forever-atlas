@@ -6,6 +6,7 @@ import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
 import { Box, Button, Chip, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
 import { ObservedLockoutsInWorkspace } from '../../../Agenda/Lockouts/Observing/Observing';
+import { SoftReservesPanel } from '../../../Agenda/SoftReserves/SoftReservesPanel';
 import { TimersInWorkspace } from '../../../Agenda/Timers/Listing/Listing';
 import { readEquipmentAuditPreferences } from '../../../Characters/Equipment/Audit/equipmentPreferences';
 import { EquipmentInWorkspace } from '../../../Characters/Roster/Detail/EquipmentQuery';
@@ -214,6 +215,8 @@ export const GroupRunPrepCard = ({ roster, ...evidence }: WorkspaceEvidence & { 
                             {characters.map(row => <MenuItem value={row.id.toString()} key={row.id.toString()}>{row.name.toString()}</MenuItem>)}
                         </TextField>
                         <CharacterPrep key={character.id.toString()} character={character} {...evidence} />
+                        {!evidence.isDemo && !character.isDemo && <SoftReservesPanel key={`reserve:${character.id}`} workspaceId={evidence.workspaceId}
+                            ownerId={character.id} names={evidence.names} />}
                     </>}
                 </QueryState>
             </Stack>

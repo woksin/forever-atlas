@@ -4,6 +4,8 @@ using System.Text;
 using ForeverAtlas.Accounts.Import.AddonCost;
 using ForeverAtlas.Progression.Quests.Watching;
 
+using ForeverAtlas.Farming.LootLog.OwnLoot;
+
 namespace ForeverAtlas.Accounts.Import.SavedVariables;
 
 public sealed record NormalizationResult(AccountExport? AccountExport, IReadOnlyList<string> Warnings, IReadOnlyList<string> Errors)
@@ -208,7 +210,8 @@ public static class ForeverAtlasSavedVariablesNormalizer
             {
                 Rows = [.. readings.Where(row => watchedIds.Contains(row.QuestId))]
             },
-            ObserverErrors: ReadObserverErrors(fields));
+            ObserverErrors: ReadObserverErrors(fields),
+            OwnLoot: fields.Section("ownLoot", OwnLoot));
         fields.WarnAboutUnknownFields();
         return sections;
     }
@@ -249,6 +252,14 @@ public static class ForeverAtlasSavedVariablesNormalizer
         {
             return null;
         }
+    }
+
+    static ExportedOwnLoot OwnLoot(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? at)
+    {
+        var evidence = new ExportedOwnLoot(fields.Int32("version"), at ?? default,
+            fields.Array("rows", row => new OwnLootReceipt(row.Int32("itemId"), row.Timestamp("at")), maxEntries: ExportedOwnLoot.MaximumRows) ?? []);
+        return completeness == SectionCompleteness.Partial && evidence.IsValid() ? evidence
+            : throw fields.Invalid("rows", "must contain bounded, dated own-loot receipts");
     }
 
     static ExportedRecipes? RecipeBooks(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt)

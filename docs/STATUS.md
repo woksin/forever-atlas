@@ -68,6 +68,10 @@ Classic talent snapshots flow from the [addon SavedVariables export](integration
 
 The [addon storage-budget audit](integrations/addon-storage-budget.md) documents observer bounds and cache limits. **Settings → Data** counts local records on entry and offers confirmed age pruning and per-section clearing without resetting import identities or affecting installed caches. The item writer enforces its existing cap on the next write to an oversized inherited catalog. Live dialog, import replay and login/reload measurements are pending.
 
+### Soft reserves and trade chat (B-444, B-456)
+
+[Raid prep soft reserves and Market trade chat](decisions/0230-d-soft-reserves-and-trade-chat.md) are implemented for imported workspaces, not demo fixtures. The group run card keeps per-character raid-week notes and marks only matching later own-loot receipts. B-418 loot-history import remains blocked. Market builds copy-only WTS/WTB lines from observed stacks and own asks or a typed price. Its browser-local maximum defaults to 255 UTF-8 bytes; the Forever limit is unverified. No build, specs, browser or live addon checks have been run for these slices.
+
 ### Own addon cost and quest reward values (B-431, B-438)
 
 - B-431: `/fatlas cost` (or `/atlas cost` when the alias is available) and logout sample Atlas's cached counters and a bounded SavedVariables size estimate. Data coverage and the redacted support bundle report the dated partial readings; workspace snapshots preserve them. The readings alone cannot say whether Atlas slows the game down.

@@ -269,6 +269,16 @@ Design: [ADR 0165](../decisions/0165-recurring-custom-reminders.md).
 
 `PrepWindowDetails` carries the title, UTC start and end, place, lead hours, wanted item IDs, optional player note and optional copied unverified `CalendarSighting`. `PrepWindowBook` folds those events in the workspace stream and is removed by `WorkspaceDeleted`. Create and edit validate the intervals, new wanted selections and calendar provenance against the workspace. No reminder occurrence, price, price note interpretation or inferred event schedule is persisted. The optional `prepWindows` workspace snapshot section validates dates, fields, bounds and unique IDs before restore; restore appends creates and guarded merge appends only new IDs. The snapshot omits removed windows and the edit trail; the offline deployment backup retains the event store and read-model sink. See [ADR 0222](../decisions/0222-event-prep-window.md).
 
+## Soft-reserve memos and own loot receipts (B-444, ADR 0230)
+
+| Event | Event source | Payload and effect |
+| --- | --- | --- |
+| `SoftReserveSet` (`soft-reserve-set`) | `WorkspaceId` | `SoftReserveDetails Details`, `DateTimeOffset NotedAt`. Upserts by own `CharacterId`, UTC week start, raid, and catalog item ID or typed name; the rest of the details are raid date, optional note and optional loot tool. |
+| `SoftReserveCleared` (`soft-reserve-cleared`) | `WorkspaceId` | `SoftReserveKey Key`. Clears the memo for that key. |
+| `OwnLootObserved` (`own-loot-observed`) | `CharacterId` | `WorkspaceId`, `ImportBatchId`, `ExportedOwnLoot Evidence` (version, observation time and rows of item ID and receipt time). Retains up to 128 distinct recent receipts for the exact source character. |
+
+`SoftReserveBook` replays the memo events; `WorkspaceDeleted` clears the book and `WorkspaceItemRemoved` clears `CharacterOwnLoot`. Export/restore retains memo time and replays the set events; add-only merge never replaces a live memo. The view joins own character, item ID and a later receipt in the same UTC week without recording a verification or award event. No loot history or other-player data is read. Trade chat (B-456) reads stacks and own asks and copies text; it writes no events. See [ADR 0230](../decisions/0230-d-soft-reserves-and-trade-chat.md).
+
 ## Market wanted items (B-364, ADR 0170)
 
 | Event | Event source | Payload |

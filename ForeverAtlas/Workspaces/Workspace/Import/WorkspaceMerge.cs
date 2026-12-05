@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.ClientObservations;
 using ForeverAtlas.Agenda.EventPrep.Listing;
+using ForeverAtlas.Agenda.SoftReserves.Listing;
 using ForeverAtlas.Agenda.Pvp.NoteSetting;
 using ForeverAtlas.Accounts.Import.Importing;
 using ForeverAtlas.Characters.Identity;
@@ -149,11 +150,12 @@ internal sealed record WorkspaceMergeSeed(
 /// <param name="GearTargets">The workspace’s gear target list (ADR 0221).</param>
 /// <param name="PrepWindows">The workspace’s saved event prep windows (ADR 0222).</param>
 /// <param name="FarmSessions">The guarded index of sessions restored or merged from backups (ADR 0226).</param>
+/// <param name="SoftReserves">The workspace’s own-character soft-reserve memos (ADR 0230).</param>
 internal sealed record WorkspaceMergeGuards(
     WorkspaceContents? Contents, WorkspaceMergeLedger? Ledger, GoalTree? Tree, GoldGoalBook? GoldGoals, CollectionGoalBook? CollectionGoals,
     NotificationDeliveryPreferences? Delivery, PlanningPreferences? Planning, AccessibilityPreferences? Accessibility, GoalDeadlineLead? DeadlineLead,
     WantedList? Wanted, CharacterIdentityLedger? Identities, RestockTemplateBook? RestockTemplates, PlaceNoteBook? Places = null,
-    PvpBonusWeekNote? BonusWeekNote = null, GearTargetList? GearTargets = null, PrepWindowBook? PrepWindows = null, FarmSessionBackupIndex? FarmSessions = null)
+    PvpBonusWeekNote? BonusWeekNote = null, GearTargetList? GearTargets = null, PrepWindowBook? PrepWindows = null, FarmSessionBackupIndex? FarmSessions = null, SoftReserveBook? SoftReserves = null)
 {
     /// <summary>
     /// The goals and the workspace-wide settings as these models hold them, in place of what the advisory read of
@@ -178,6 +180,7 @@ internal sealed record WorkspaceMergeGuards(
         PlaceNotes = PlaceNoteExport.From(Places, (Tree?.Goals ?? []).Select(goal => goal.Id.Value)),
         PvpBonusWeekNote = PvpBonusWeekNoteExport.From(BonusWeekNote),
         PrepWindows = PrepWindowExport.From(PrepWindows),
+        SoftReserves = SoftReserveExport.From(SoftReserves),
         CharacterIdentityDecisions = Decisions(live.CharacterIdentityDecisions?.Archived),
         RestockTemplates = RestockTemplates?.Templates is { Length: > 0 } templates
             ? [.. templates.OrderBy(template => template.Id.Value).Select(RestockTemplateExport.From)]
@@ -711,6 +714,12 @@ internal sealed class WorkspaceMerge
         Rows(WorkspaceImportSections.PrepWindows, _entries, _file.PrepWindows, _live.PrepWindows,
             (window, _) => window.Id.ToString("N"), (window, _) => Setting(window.Details.Normalized(window.Details.Calendar)),
             (draft, taken) => draft.Export = draft.Export with { PrepWindows = taken }, PrepWindowBook.MaximumWindows);
+        Placed(WorkspaceImportSections.SoftReserves, _entries, _file.SoftReserves, _live.SoftReserves,
+            reserve => reserve.Details.Key.OwnerId.Value,
+            reserve => Setting(reserve.Details.Key.Identity() with { OwnerId = CharacterId.NotSet }),
+            reserve => Setting(reserve with { Details = reserve.Details.Normalized() with
+                { Key = reserve.Details.Key.Identity() with { OwnerId = CharacterId.NotSet } } }),
+            (draft, taken) => draft.Export = draft.Export with { SoftReserves = taken }, SoftReserveBook.MaximumEntries);
         ComparePlaceNotes();
         CompareIdentityDecisions();
     }
