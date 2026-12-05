@@ -16,6 +16,7 @@ import { WhereToGetIt } from '../Farming/LootLog/Listing/WhereToGetIt';
 import { useAccountRevision } from './Holdings/useAccountRevision';
 import { AlsoOnDownload } from './Holdings/AlsoOn/AlsoOnDownload';
 import { DirectTransferPlanner } from './Transfers/Plan/DirectTransferPlanner';
+import { TransferChecklistPanel } from './Transfers/Checklist/TransferChecklistPanel';
 import { AvailabilityPolicyEditor } from './Availability/Policy/AvailabilityPolicyEditor';
 import { ReserveEditor } from './Reservations/Reserve/ReserveEditor';
 import { RestockSection } from './Restock/RestockSection';
@@ -40,7 +41,7 @@ type Total = InventoryOverview['totals'][number];
 type Location = InventoryOverview['locations'][number];
 type Currency = InventoryOverview['currencies'][number];
 
-const tabKeys = ['all', 'bags', 'bank', 'equipped', 'mail', 'auction', 'totals', 'restock', 'currencies', 'sources', 'routing'] as const;
+const tabKeys = ['all', 'bags', 'bank', 'equipped', 'mail', 'auction', 'totals', 'restock', 'currencies', 'sources', 'routing', 'checklist'] as const;
 
 type TabKey = typeof tabKeys[number];
 
@@ -333,7 +334,8 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
                         </>
                     )}
                     {tab === 'routing' && <MailRoutingSection workspaceId={workspaceId} characters={characters} names={names} />}
-                    {selectedItemId !== undefined && tab !== 'currencies' && tab !== 'sources' && tab !== 'restock' && tab !== 'routing' && (
+                    {tab === 'checklist' && <TransferChecklistPanel workspaceId={workspaceId} characters={characters} names={names} />}
+                    {selectedItemId !== undefined && tab !== 'currencies' && tab !== 'sources' && tab !== 'restock' && tab !== 'routing' && tab !== 'checklist' && (
                         <ItemDetail names={names} recipients={locations.filter(location => location.location === 'bags')} revision={revision} workspaceId={workspaceId} itemId={selectedItemId} rows={rows.filter(row => row.itemId === selectedItemId)} total={totals.find(total => total.itemId === selectedItemId)} />
                     )}
                 </>

@@ -31,6 +31,7 @@ export const inventoryText = defineTranslations('en', {
         currencies: 'Currencies',
         sources: 'Observation state',
         routing: 'Mail routing',
+        checklist: 'Transfer checklist',
     },
     transferable: {
         yes: 'Yes',
@@ -373,6 +374,7 @@ export const inventoryText = defineTranslations('en', {
             currencies: 'Valutaer',
             sources: 'Observasjonsstatus',
             routing: 'Postruting',
+            checklist: 'Sjekkliste for overføring',
         },
         transferable: {
             yes: 'Ja',
