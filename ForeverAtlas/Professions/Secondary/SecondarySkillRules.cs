@@ -93,13 +93,15 @@ public static class SecondarySkillRules
 
         var next = Ranks[index + 1];
         var near = points is { } left && left <= NearCapMargin;
-        var step = points switch
-        {
-            null => $"Next rank: {next.Name} (cap {next.Cap}). The skill was not reported.",
-            0 => $"At the {rank.Name} cap. Train {next.Name} (cap {next.Cap}) to keep gaining skill.",
-            { } few when near => $"{few} from the {rank.Name} cap. Train {next.Name} (cap {next.Cap}) next.",
-            { } many => $"Next rank: {next.Name} (cap {next.Cap}), {many} points below the current cap."
-        };
+        var step = StepTowards(rank, next, points, near);
         return new(rank.Name, next.Name, next.Cap, points, near, step);
     }
+
+    static string StepTowards(TrainerRank rank, TrainerRank next, int? points, bool near) => points switch
+    {
+        null => $"Next rank: {next.Name} (cap {next.Cap}). The skill was not reported.",
+        0 => $"At the {rank.Name} cap. Train {next.Name} (cap {next.Cap}) to keep gaining skill.",
+        { } few when near => $"{few} from the {rank.Name} cap. Train {next.Name} (cap {next.Cap}) next.",
+        { } many => $"Next rank: {next.Name} (cap {next.Cap}), {many} points below the current cap."
+    };
 }
