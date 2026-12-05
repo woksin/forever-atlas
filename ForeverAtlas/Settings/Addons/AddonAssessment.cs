@@ -1,3 +1,5 @@
+using ForeverAtlas.Settings.Addons.Report;
+
 namespace ForeverAtlas.Settings.Addons;
 
 /// <summary>
@@ -68,8 +70,11 @@ public static class AddonAssessment
             return $"{name} detected: import available once the game has written its SavedVariables. Log out of the game once.";
         }
 
-        return known.ImportPath == AddonCatalog.GatherMateImportPath
-            ? $"{name} detected: import its base SavedVariables from Farming. Connector sync is not supported."
-            : $"{name} detected: import available. Import its SavedVariables from Settings or sync it with the connector.";
+        return known.ImportPath switch
+        {
+            AddonCatalog.GatherMateImportPath => $"{name} detected: import its base SavedVariables from Farming. Connector sync is not supported.",
+            AddonCatalog.BagSyncImportPath => $"{name} detected: import its SavedVariables from Settings. Connector sync is not supported.",
+            _ => $"{name} detected: import available. Import its SavedVariables from Settings or sync it with the connector."
+        };
     }
 }
