@@ -1,13 +1,6 @@
 local _, ns = ...
 local logLimit, historyLimit = 200, 20000
 
--- Candidate final-step quest IDs from public Classic Era references; unverified in the Forever client.
--- Only content whose access is the quest completion flag itself is listed.
-local attunementQuests = {
-    { key = "molten-core", quests = { 7848, 7487 } },
-    { key = "blackwing-lair", quests = { 7761 } },
-    { key = "naxxramas", quests = { 9121, 9122, 9123 } },
-}
 
 local completed
 local historyStale = true
@@ -20,9 +13,6 @@ local function historyApi()
     return ns.Api(C_QuestLog, "GetAllCompletedQuestIDs", GetQuestsCompleted)
 end
 
-local function flagApi()
-    return ns.Api(C_QuestLog, "IsQuestFlaggedCompleted", IsQuestFlaggedCompleted)
-end
 
 local function readActive()
     if not ns.capabilities.quests then return end
@@ -67,27 +57,6 @@ local function readHistory()
     return ids
 end
 
--- A row needs positive evidence: a completion flag read as true, or a listed quest in the visible log.
-local function readAttunements(active)
-    local flagged = ns.capabilities.questFlags and flagApi()
-    if not flagged and not active then return end
-    local inLog = {}
-    for _, id in ipairs(active or {}) do inLog[id] = true end
-    local rows = {}
-    for _, attunement in ipairs(attunementQuests) do
-        local state
-        for _, id in ipairs(attunement.quests) do
-            if flagged and ns.Read(flagged, "boolean", id) == true then
-                state = "complete"
-                break
-            elseif inLog[id] then
-                state = "inProgress"
-            end
-        end
-        if state then rows[#rows + 1] = { key = attunement.key, state = state } end
-    end
-    return rows
-end
 
 local function capture()
     local active = readActive()
@@ -99,10 +68,7 @@ local function capture()
     if active or completed then
         ns.SetSection("quests", { completeness = "partial", active = active, completed = completed })
     end
-    local attunements = readAttunements(active)
-    if attunements then
-        ns.SetSection("attunements", { completeness = "partial", attunements = attunements }, "quests")
-    end
+    -- Attunements are derived in the app from completed quest IDs against a verified catalog; the addon ships no quest-ID table.
 end
 
 ns.Capability("quests", function()
@@ -110,7 +76,6 @@ ns.Capability("quests", function()
     return count and row
 end)
 ns.Capability("questHistory", historyApi)
-ns.Capability("questFlags", flagApi)
 -- Completion history is reread on world entry and after a turn-in, not on every quest log update.
 ns.On("PLAYER_ENTERING_WORLD", function() historyStale = true end)
 ns.On("QUEST_TURNED_IN", function() historyStale = true end)

@@ -3,8 +3,7 @@
 ## Unreleased
 
 - Added the current character's completed quest IDs to the `quests` section where the client exposes completion history, capped at 20,000 IDs. The section stays partial.
-- Added the `attunements` section, with rows only for positive quest evidence: a completion flag read as true, or a listed quest in the visible log. The packaged quest IDs are candidates and unverified in the Forever client.
-- Added the `questHistory` and `questFlags` capability flags. The quest collection setting covers all three observations.
+- Added the `questHistory` capability flag. The quest collection setting covers the quest log and completion history.
 
 ## 0.2.0
 
