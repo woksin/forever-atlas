@@ -4,7 +4,7 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { changesText } from './changesText';
+import { changesText, undoRefusalText } from './changesText';
 import { UndoChange } from './Undoing/Undoing';
 
 /** Runs the undo command for one recent change and keeps the refusal text the server gave. */
@@ -25,7 +25,7 @@ export const useUndoChange = (workspaceId?: Guid) => {
             command.streamId = streamId ?? undefined;
             const outcome = await command.execute();
             if (!outcome.isSuccess) {
-                setError(outcome.validationResults?.map(result => result.message).filter(Boolean).join(' ') || text.undoFailed);
+                setError(undoRefusalText(outcome.validationResults, text.refusals) || text.undoFailed);
             }
             return outcome.isSuccess;
         } catch {

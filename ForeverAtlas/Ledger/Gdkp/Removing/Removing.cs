@@ -27,3 +27,7 @@ public class RemoveGdkpCashValidator : CommandValidator<RemoveGdkpCash>
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
     }
 }
+
+/// <summary>Returns a voided GDKP entry to the ledger without changing its authored fields.</summary>
+[EventType("gdkp-cash-unvoided")]
+public record GdkpCashUnvoided;

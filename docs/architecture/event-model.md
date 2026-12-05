@@ -124,7 +124,7 @@ A raid plan stores the planned instant in UTC; the time zone is display metadata
 | `PvpProgressObserved` (`pvp-progress-observed`) | `CharacterId` | `WorkspaceId`, `BatchId`, `Source`, `Progress` (version, partial completeness, capture time, unverified flag, optional rank, balances, weekly readings, threshold/cap bounds and reset instant). |
 | `PvpBonusWeekNoteSet` (`pvp-bonus-week-note-set`) | `WorkspaceId` | `ResetDate` (`yyyy-MM-dd`), `Text` (up to 300 characters). Both null clear the note. |
 
-`CharacterPvpProgress` retains the newest capture intact; a missing section emits no event. `WorkspaceItemRemoved` removes the character projection. The cross-alt query joins active workspace characters to these observations. The app computes distances and applies Agenda reset rules on read, without storing estimates. `SetPvpBonusWeekNote` is restricted to an active, non-demo workspace. `PvpBonusWeekNote` stores one optional player note and is removed by `WorkspaceDeleted`. Its contents never enter the PvP calculations. See [ADR 0214](../decisions/0214-pvp-progress-observations.md).
+`CharacterPvpProgress` retains the newest capture intact; a missing section emits no event. `WorkspaceItemRemoved` removes the character projection. The cross-alt query joins active workspace characters to these observations. The app computes distances and applies Agenda reset rules on read, without storing estimates. `SetPvpBonusWeekNote` is restricted to an active, non-demo workspace. `PvpBonusWeekNote` stores one optional player note and is removed by `WorkspaceDeleted`. Its contents never enter the PvP calculations. Undo reuses `PvpBonusWeekNoteSet` ([ADR 0218](../decisions/0218-undo-gdkp-place-notes.md)). See [ADR 0214](../decisions/0214-pvp-progress-observations.md).
 
 ## Alt gold distribution (B-365, ADR 0173)
 
@@ -253,8 +253,9 @@ The optional `wantedItems` workspace snapshot section restores `WantedItemSet` e
 | --- | --- | --- |
 | `PlaceNoteSaved` (`place-note-saved`) | `WorkspaceId` | `PlaceNoteId Id`, `PlaceNoteDetails Details`: required zone and note, optional X and Y map percentages (each 0–100), optional attachment with kind and key. Goal and item keys are IDs; rare, vendor and farm-spot keys are player labels. |
 | `PlaceNoteRemoved` (`place-note-removed`) | `WorkspaceId` | `PlaceNoteId Id`. |
+| `PlaceNoteRestored` (`place-note-restored`) | `WorkspaceId` | `PlaceNoteId Id`, `PlaceNoteDetails Details`, `DateTimeOffset SavedAt`. Undo of an edit or removal preserves the earlier save time. |
 
-`SavePlaceNote` creates or changes a note; `RemovePlaceNote` removes one currently held in the workspace. `PlaceNoteBook` folds the events by note ID, stamps the last save from event context and is cleared by `WorkspaceDeleted`. `PlaceNotesInWorkspace` derives the list and safe clipboard line on read; neither clipboard text nor game actions are events. Workspace restore and merge append `PlaceNoteSaved` with remapped IDs and the saved time from the optional `placeNotes` snapshot section. The journal does not list or undo these events. See [ADR 0209](../decisions/0209-place-notes-and-waypoint-text.md).
+`SavePlaceNote` creates or changes a note; `RemovePlaceNote` removes one currently held in the workspace. `PlaceNoteBook` folds the events by note ID, stamps the last save from event context and is cleared by `WorkspaceDeleted`. `PlaceNotesInWorkspace` derives the list and safe clipboard line on read; neither clipboard text nor game actions are events. Workspace restore and merge append `PlaceNoteSaved` with remapped IDs and the saved time from the optional `placeNotes` snapshot section. The journal lists these changes and can undo them ([ADR 0218](../decisions/0218-undo-gdkp-place-notes.md)). See [ADR 0209](../decisions/0209-place-notes-and-waypoint-text.md).
 
 ## Reputation farming evidence (B-376, ADR 0182)
 
@@ -307,6 +308,12 @@ All six are appended only by `UndoChange` and `UndoChanges`.
 
 `Reminder`, `WeekBlock`, `MailRoutingRule` and `RestockProfile` fold the new events of their own stream. No event is deleted or rewritten, and no observation event is folded into `StreamChanges`.
 
+## Undo for GDKP and notes (ADR 0218)
+
+`StreamChanges` also folds the GDKP ledger events on `LedgerEntryId`, including the shared `LedgerEntryVoided` only for a journal with a GDKP entry. `RecentChanges` folds place note events (tracked per note ID) and the singleton `PvpBonusWeekNoteSet` on `WorkspaceId`. These journal entries retain the authored state before and after each change. There are no new commands or journal markers. The same undo commands append `LedgerEntryVoided`, `GdkpCashRevised` or `GdkpCashUnvoided` and then `StreamChangeUndone` on the ledger stream; for the workspace notes they append `PlaceNoteRemoved`, `PlaceNoteRestored` or `PvpBonusWeekNoteSet` and then `ChangeUndone` on the workspace stream.
+
+A protected read of the current authored model must match the recorded after-state. A later, not-undone change to the same entry blocks undo even if its fields happen to match. Group simulation folds the compensation into both the journal and the authored model. Workspace backup schema and merge rules are unchanged: export reads current active GDKP entries, surviving place notes and the optional PvP note, not the compensation or journal events. See [ADR 0218](../decisions/0218-undo-gdkp-place-notes.md).
+
 ## Bulk edit and group undo (B-374, ADR 0189)
 
 No new event. A bulk edit issues the existing single-row commands (`EditAccountGoal`, `MarkAccountGoalCompletion`, `ArchiveAccountGoal`, `SetWantedItem`, `RemoveWantedItem`, `SaveRestockProfile`, `CompleteReminder`, `SnoozeReminder`) once per changed row. Deleting saved views in bulk is one write to browser storage.
@@ -331,6 +338,7 @@ See [ADR 0208](../decisions/0208-manual-gdkp-ledger.md). These events record onl
 | `GdkpCashRevised` (`gdkp-cash-revised`) | `LedgerEntryId` | optional `CharacterId`, `GdkpRaidName`, `GdkpRaidDate`, `CashDirection`, positive `Copper` |
 | `WorkspaceGdkpCashIndexed` (`workspace-gdkp-cash-indexed`) | `WorkspaceId` | `Guid EntryId`; appended with creation and used by workspace deletion |
 | `LedgerEntryVoided` (`ledger-entry-voided`, reused) | `LedgerEntryId` | None; the entry stays in history but is absent from active views, totals and workspace exports |
+| `GdkpCashUnvoided` (`gdkp-cash-unvoided`) | `LedgerEntryId` | None; undo restores a voided GDKP entry to active views, totals and workspace exports without changing its authored fields |
 
 ## Instance-entry cap settings (B-427, ADR 0207)
 

@@ -2,6 +2,7 @@ using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Ledger.Entries.Recording;
 using ForeverAtlas.Ledger.Entries.Voiding;
 using ForeverAtlas.Ledger.Gdkp.Recording;
+using ForeverAtlas.Ledger.Gdkp.Removing;
 using ForeverAtlas.Ledger.Gdkp.Revising;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
@@ -42,4 +43,7 @@ public record LedgerEntry(
 
     public static LedgerEntry? Reduce(LedgerEntryVoided voided, LedgerEntry? current) =>
         current is null ? null : current with { IsVoided = true };
+
+    public static LedgerEntry? Reduce(GdkpCashUnvoided unvoided, LedgerEntry? current) =>
+        current is { Category: LedgerCategory.Gdkp, IsVoided: true } ? current with { IsVoided = false } : current;
 }

@@ -43,10 +43,11 @@ public record UndoChange(WorkspaceId WorkspaceId, long ChangeId, Guid? StreamId 
         if (tree is { IsDeleted: true } || workspace is { IsDeleted: true }) return Refuse("Choose an active workspace.", nameof(WorkspaceId));
         if (StreamId is { } streamId) return await UndoOnStream(streamId, workspace, reads, models, clock.GetUtcNow());
         if (changes?.Find(ChangeId) is not { } change) return Refuse("That change is no longer in the recent changes list.");
+        var notes = await WorkspaceNoteUndo.ReadIfNeeded(change.IsNote, workspace, WorkspaceId, reads);
         var (compensation, problem) = await Decide(
             WorkspaceId, changes, change, tree, wanted, goldGoals, collections, workspace?.IdentityRoutes ?? [],
-            async id => (await reads.Get<CharacterDetail>(id)).Instance, clock.GetUtcNow());
-        if (compensation is null) return Refuse(problem ?? "That change cannot be undone.");
+            async id => (await reads.Get<CharacterDetail>(id)).Instance, clock.GetUtcNow(), notes);
+        if (compensation is null) return Refuse(problem?.Message ?? "That change cannot be undone.", reasonDetail: problem?.Code);
 
         return Result<IEnumerable<EventForEventSourceId>, ValidationResult>.Success(
         [
@@ -81,7 +82,7 @@ public record UndoChange(WorkspaceId WorkspaceId, long ChangeId, Guid? StreamId 
         }
 
         var (compensation, problem) = await StreamUndo.Decide(journal, change, undoReads, now);
-        if (compensation is null) return Refuse(problem ?? "That change cannot be undone.");
+        if (compensation is null) return Refuse(problem?.Message ?? "That change cannot be undone.", reasonDetail: problem?.Code);
 
         return Result<IEnumerable<EventForEventSourceId>, ValidationResult>.Success(
             [new EventForEventSourceId(journal.Id, compensation), new EventForEventSourceId(journal.Id, new StreamChangeUndone(ChangeId))]);
@@ -91,28 +92,30 @@ public record UndoChange(WorkspaceId WorkspaceId, long ChangeId, Guid? StreamId 
     /// The compensating event for one change against the given state, or the reason it is refused. Undoing a group
     /// (ADR 0189) asks this for each change in turn, against the state the earlier compensations would leave.
     /// </summary>
-    internal static async Task<(object? Compensation, string? Problem)> Decide(
+    internal static async Task<(object? Compensation, UndoProblem? Problem)> Decide(
         WorkspaceId workspaceId, RecentChanges changes, RecentChange change, GoalTree? tree, WantedList? wanted,
         GoldGoalBook? goldGoals, CollectionGoalBook? collections, IEnumerable<CharacterIdentityRoute> routes,
-        Func<Guid, Task<CharacterDetail?>> character, DateTimeOffset now)
+        Func<Guid, Task<CharacterDetail?>> character, DateTimeOffset now, WorkspaceNoteUndo? notes = null)
     {
-        if (Unavailable(changes.AvailabilityOf(change, now)) is { } unavailable) return (null, unavailable);
+        var availability = changes.AvailabilityOf(change, now);
+        if (Unavailable(availability, change.IsNote) is { } unavailable) return (null, unavailable);
+        if (change.IsNote) return WorkspaceNoteUndo.Decide(notes, change, tree);
 
         var (compensation, problem) = change.Kind is RecentChangeKind.WantedItemAdded or RecentChangeKind.WantedItemChanged or RecentChangeKind.WantedItemRemoved
             ? await UndoWanted(workspaceId, change, wanted, character)
             : change.Kind == RecentChangeKind.CharacterLinked ? UndoLink(change, routes)
             : UndoGoal(change, tree ?? new GoalTree(workspaceId, [], false), target => EditAccountGoal.HasLinkedTarget(target, goldGoals, collections));
-        return compensation is null ? (null, problem ?? "That change cannot be undone.") : (compensation, null);
+        return compensation is null ? (null, new UndoProblem(problem ?? "That change cannot be undone.")) : (compensation, null);
     }
 
-    static string? Unavailable(UndoAvailability availability) => availability switch
+    static UndoProblem? Unavailable(UndoAvailability availability, bool isNote) => availability switch
     {
         UndoAvailability.Available => null,
-        UndoAvailability.Undone => "That change was already undone.",
-        UndoAvailability.Superseded => "A later change was made to a goal or wanted item this change involves. Undo the later change first.",
-        UndoAvailability.NotSupported => "This kind of change cannot be undone here. Make the change by hand instead.",
-        UndoAvailability.Expired => $"Only changes from the last {RecentChanges.UndoWindow.Days} days can be undone.",
-        _ => "The goal or wanted item is no longer where this change left it."
+        UndoAvailability.Undone => new("That change was already undone."),
+        UndoAvailability.Superseded => isNote ? UndoProblem.Superseded : new("A later change was made to a goal or wanted item this change involves. Undo the later change first."),
+        UndoAvailability.NotSupported => new("This kind of change cannot be undone here. Make the change by hand instead."),
+        UndoAvailability.Expired => new($"Only changes from the last {RecentChanges.UndoWindow.Days} days can be undone."),
+        _ => isNote ? UndoProblem.StateChanged : new("The goal or wanted item is no longer where this change left it.")
     };
 
     // The link is undone only while it stands as this change made it. What imports recorded on the kept character
@@ -196,7 +199,8 @@ public record UndoChange(WorkspaceId WorkspaceId, long ChangeId, Guid? StreamId 
         return (new WantedItemSet(ownerId, itemId, prior.TargetCopper, prior.Note), null);
     }
 
-    static ValidationResult Refuse(string message, string member = nameof(ChangeId)) => ValidationResult.Error(message, [member]);
+    static ValidationResult Refuse(string message, string member = nameof(ChangeId), string? reasonDetail = null) =>
+        ValidationResult.Error(message, [member], reasonDetail: reasonDetail);
 }
 
 public class UndoChangeValidator : CommandValidator<UndoChange>

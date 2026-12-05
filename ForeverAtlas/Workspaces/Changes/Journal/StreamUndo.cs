@@ -16,8 +16,15 @@ using ForeverAtlas.Inventory.MailRouting.Restoring;
 using ForeverAtlas.Inventory.MailRouting.Updating;
 using ForeverAtlas.Inventory.Reservations.Reserve;
 using ForeverAtlas.Inventory.Restock.Undoing;
+using ForeverAtlas.Ledger;
+using ForeverAtlas.Ledger.Entries;
+using ForeverAtlas.Ledger.Entries.Voiding;
+using ForeverAtlas.Ledger.Gdkp;
+using ForeverAtlas.Ledger.Gdkp.Removing;
+using ForeverAtlas.Ledger.Gdkp.Revising;
 using ForeverAtlas.Market.Selling.Keeping;
 using ForeverAtlas.Workspaces.Changes.Listing;
+using ForeverAtlas.Workspaces.Changes.Undoing;
 using ForeverAtlas.Workspaces.Workspace;
 
 namespace ForeverAtlas.Workspaces.Changes.Journal;
@@ -25,11 +32,12 @@ namespace ForeverAtlas.Workspaces.Changes.Journal;
 /// <summary>
 /// What an undo reads beyond the change lists: the workspace, single read models by key, and the number of mail
 /// routing rules. When several changes are undone together (ADR 0189), <see cref="Apply"/> folds each decided
-/// event in, so a later decision in the group sees the characters and the rule count the earlier ones leave.
+/// event in, so a later decision sees the ledger state, characters and rule count the earlier ones leave.
 /// </summary>
 internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents workspace, IDecisionReads reads, IReadModels models)
 {
     readonly Dictionary<Guid, CharacterDetail?> _characters = [];
+    readonly Dictionary<Guid, LedgerEntry?> _ledgerEntries = [];
     int? _rules;
     int _rulesDelta;
 
@@ -43,6 +51,13 @@ internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents works
         return character;
     }
 
+    internal async Task<LedgerEntry?> Ledger(Guid id)
+    {
+        if (!_ledgerEntries.TryGetValue(id, out var entry))
+            _ledgerEntries[id] = entry = (await reads.Get<LedgerEntry>(id)).Instance;
+        return entry;
+    }
+
     internal async Task<StreamChanges?> Journal(Guid streamId) => (await reads.Get<StreamChanges>(streamId)).Instance;
 
     // The count is a query over the stored rules, not a guarded decision read (ADR 0202, limits).
@@ -51,7 +66,7 @@ internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents works
 
     /// <summary>
     /// Folds an event the undo will append into what later decisions read: character events with the reducers of
-    /// <see cref="CharacterDetail"/>, and a removed or restored mail routing rule into the rule count.
+    /// <see cref="CharacterDetail"/>, GDKP events with the reducers of <see cref="LedgerEntry"/>, and rule changes into the count.
     /// </summary>
     /// <param name="streamId">The stream the event goes to.</param>
     /// <param name="appended">The event.</param>
@@ -60,6 +75,9 @@ internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents works
     {
         switch (appended)
         {
+            case LedgerEntryVoided or GdkpCashRevised or GdkpCashUnvoided:
+                _ledgerEntries[streamId] = FoldLedger(appended, await Ledger(streamId));
+                break;
             case MailRoutingRuleRemoved: _rulesDelta--; break;
             case MailRoutingRuleRestored: _rulesDelta++; break;
             case CharacterRestored restored: _characters[streamId] = CharacterDetail.Reduce(restored, await Character(streamId)); break;
@@ -67,6 +85,14 @@ internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents works
             case CharacterRolesSet set: _characters[streamId] = CharacterDetail.Reduce(set, await Character(streamId)); break;
         }
     }
+
+    static LedgerEntry? FoldLedger(object appended, LedgerEntry? entry) => appended switch
+    {
+        LedgerEntryVoided voided => LedgerEntry.Reduce(voided, entry),
+        GdkpCashRevised revised => LedgerEntry.Reduce(revised, entry),
+        GdkpCashUnvoided unvoided => LedgerEntry.Reduce(unvoided, entry),
+        _ => entry
+    };
 }
 
 /// <summary>
@@ -76,10 +102,18 @@ internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents works
 /// </summary>
 internal static class StreamUndo
 {
-    internal static async Task<(object? Compensation, string? Problem)> Decide(StreamChanges journal, StreamChange change, UndoReads reads, DateTimeOffset now)
+    internal static async Task<(object? Compensation, UndoProblem? Problem)> Decide(StreamChanges journal, StreamChange change, UndoReads reads, DateTimeOffset now)
     {
-        if (Unavailable(journal.AvailabilityOf(change, now)) is { } unavailable) return (null, unavailable);
+        var availability = journal.AvailabilityOf(change, now);
+        if (Unavailable(availability, change.GdkpAfter is not null) is { } unavailable) return (null, unavailable);
+        if (change.Kind is RecentChangeKind.GdkpCashRecorded or RecentChangeKind.GdkpCashRevised or RecentChangeKind.GdkpCashVoided)
+            return await UndoGdkp(journal.Id.Value, change, reads);
+        var (compensation, problem) = await DecideOther(journal, change, reads);
+        return (compensation, problem is null ? null : new UndoProblem(problem));
+    }
 
+    static async Task<(object? Compensation, string? Problem)> DecideOther(StreamChanges journal, StreamChange change, UndoReads reads)
+    {
         var prior = change.Prior;
         var current = journal.State;
         return change.Kind switch
@@ -115,15 +149,40 @@ internal static class StreamUndo
         };
     }
 
-    static string? Unavailable(UndoAvailability availability) => availability switch
+    static UndoProblem? Unavailable(UndoAvailability availability, bool isGdkp) => availability switch
     {
         UndoAvailability.Available => null,
-        UndoAvailability.Undone => "That change was already undone.",
-        UndoAvailability.Superseded => "A later change was made to what this change involves. Undo the later change first.",
-        UndoAvailability.NotSupported => "This kind of change cannot be undone here. Make the change by hand instead.",
-        UndoAvailability.Expired => $"Only changes from the last {RecentChanges.UndoWindow.Days} days can be undone.",
-        _ => "What this change involves is no longer where the change left it."
+        UndoAvailability.Undone => new("That change was already undone."),
+        UndoAvailability.Superseded => isGdkp ? UndoProblem.Superseded : new(UndoProblem.Superseded.Message),
+        UndoAvailability.NotSupported => new("This kind of change cannot be undone here. Make the change by hand instead."),
+        UndoAvailability.Expired => new($"Only changes from the last {RecentChanges.UndoWindow.Days} days can be undone."),
+        _ => isGdkp ? UndoProblem.StateChanged : new(UndoProblem.StateChanged.Message)
     };
+
+    static async Task<(object? Compensation, UndoProblem? Problem)> UndoGdkp(Guid streamId, StreamChange change, UndoReads reads)
+    {
+        var current = await reads.Ledger(streamId);
+        if (!MatchesGdkp(current, change.GdkpAfter, reads.WorkspaceId)) return (null, UndoProblem.StateChanged);
+        if (change.Kind == RecentChangeKind.GdkpCashRecorded) return (new LedgerEntryVoided(), null);
+        if (change.Prior.Gdkp is not { } before) return (null, UndoProblem.GdkpPriorMissing);
+        if (!await CanRestoreGdkpOwner(before.CharacterId, reads)) return (null, UndoProblem.GdkpOwnerGone);
+
+        if (change.Kind == RecentChangeKind.GdkpCashVoided) return (new GdkpCashUnvoided(), null);
+        if (before.Description is not { } raid) return (null, UndoProblem.GdkpPriorMissing);
+        return (new GdkpCashRevised(before.CharacterId, new(raid), new(GdkpRaidDate.FromLedgerDate(before.HappenedAt)),
+            before.Direction, before.Amount), null);
+    }
+
+    static bool MatchesGdkp(LedgerEntry? current, LedgerEntry? expected, WorkspaceId workspace) =>
+        current is { Category: LedgerCategory.Gdkp } && current.WorkspaceId == workspace && current == expected;
+
+    static async Task<bool> CanRestoreGdkpOwner(CharacterId? owner, UndoReads reads)
+    {
+        if (owner is null) return true;
+        if (!reads.Workspace.CharacterIds.Contains(owner.Value)) return false;
+        var character = await reads.Character(owner.Value);
+        return character is { RetiredAt: null } && character.WorkspaceId == reads.WorkspaceId;
+    }
 
     // As when placing: a block for a character outside the roster could not be exported and imported again.
     static (object? Compensation, string? Problem) RestoreBlock(WeekBlock before, UndoReads reads) =>

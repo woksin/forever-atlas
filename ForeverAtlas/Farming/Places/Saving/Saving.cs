@@ -49,3 +49,7 @@ public class SavePlaceNoteValidator : CommandValidator<SavePlaceNote>
 
 [EventType("place-note-saved")]
 public record PlaceNoteSaved(PlaceNoteId Id, PlaceNoteDetails Details);
+
+/// <summary>Returns a place note to its earlier authored details and save time.</summary>
+[EventType("place-note-restored")]
+public record PlaceNoteRestored(PlaceNoteId Id, PlaceNoteDetails Details, DateTimeOffset SavedAt);

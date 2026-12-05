@@ -3,9 +3,12 @@ using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Chronicle.ReadModels;
 using Cratis.Monads;
+using ForeverAtlas.Agenda.Pvp.NoteSetting;
 using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Collections.Goals.Progress;
+using ForeverAtlas.Farming.Places.Removing;
+using ForeverAtlas.Farming.Places.Saving;
 using ForeverAtlas.Goals.Gold.Progress;
 using ForeverAtlas.Goals.Tree;
 using ForeverAtlas.Goals.Tree.Archiving;
@@ -58,8 +61,9 @@ public record UndoChanges(WorkspaceId WorkspaceId, long[] ChangeIds, Guid[]? Str
             return Refuse("One of those changes is no longer in the recent changes list. Nothing was undone.");
 
         var now = clock.GetUtcNow();
+        var notes = await WorkspaceNoteUndo.ReadIfNeeded(ids.Any(id => changes?.Find(id)?.IsNote == true), workspace, WorkspaceId, reads);
         var state = new Simulated(
-            changes ?? new RecentChanges(WorkspaceId, [], [], []), tree ?? new GoalTree(WorkspaceId, [], false), wanted, workspace?.IdentityRoutes ?? []);
+            changes ?? new RecentChanges(WorkspaceId, [], [], []), tree ?? new GoalTree(WorkspaceId, [], false), wanted, workspace?.IdentityRoutes ?? [], notes);
         var sequence = (ulong)(changes?.Entries ?? []).Select(entry => entry.Id)
             .Concat(journals.Values.SelectMany(candidate => candidate.Entries.Select(entry => entry.Id))).Max();
         var events = new List<EventForEventSourceId>();
@@ -75,8 +79,8 @@ public record UndoChanges(WorkspaceId WorkspaceId, long[] ChangeIds, Guid[]? Str
             if (state.Changes.Find(id) is { } change)
             {
                 var (compensation, problem) = await UndoChange.Decide(
-                    WorkspaceId, state.Changes, change, state.Tree, state.Wanted, goldGoals, collections, state.Routes, character, now);
-                if (compensation is null) return Refuse($"Nothing was undone. {problem}");
+                    WorkspaceId, state.Changes, change, state.Tree, state.Wanted, goldGoals, collections, state.Routes, character, now, state.Notes);
+                if (compensation is null) return Refuse($"Nothing was undone. {problem?.Message}", reasonDetail: problem?.Code);
 
                 var undone = new ChangeUndone(change.Id);
                 state = state.After(compensation, Context(WorkspaceId, ++sequence, now)).After(undone, Context(WorkspaceId, ++sequence, now));
@@ -92,7 +96,7 @@ public record UndoChanges(WorkspaceId WorkspaceId, long[] ChangeIds, Guid[]? Str
             else if (undoReads is not null && journals.Values.FirstOrDefault(candidate => candidate.Find(id) is not null) is { } journal)
             {
                 var (compensation, problem) = await StreamUndo.Decide(journal, journal.Find(id)!, undoReads, now);
-                if (compensation is null) return Refuse($"Nothing was undone. {problem}");
+                if (compensation is null) return Refuse($"Nothing was undone. {problem?.Message}", reasonDetail: problem?.Code);
 
                 var undone = new StreamChangeUndone(id);
                 journals[journal.Id.Value] = journal.After(compensation, Context(journal.Id, ++sequence, now))
@@ -127,13 +131,14 @@ public record UndoChanges(WorkspaceId WorkspaceId, long[] ChangeIds, Guid[]? Str
     static EventContext Context(EventSourceId stream, ulong sequence, DateTimeOffset now) =>
         EventContext.EmptyWithEventSourceId(stream) with { SequenceNumber = sequence, Occurred = now };
 
-    static ValidationResult Refuse(string message, string member = nameof(ChangeIds)) => ValidationResult.Error(message, [member]);
+    static ValidationResult Refuse(string message, string member = nameof(ChangeIds), string? reasonDetail = null) =>
+        ValidationResult.Error(message, [member], reasonDetail: reasonDetail);
 
     /// <summary>
     /// The decision state as it will be once the events decided so far are appended. It is folded with the read
     /// models' own reducers, so the simulation cannot drift from what the append produces.
     /// </summary>
-    record Simulated(RecentChanges Changes, GoalTree Tree, WantedList? Wanted, IEnumerable<CharacterIdentityRoute> Routes)
+    record Simulated(RecentChanges Changes, GoalTree Tree, WantedList? Wanted, IEnumerable<CharacterIdentityRoute> Routes, WorkspaceNoteUndo? Notes)
     {
         internal Simulated After(object appended, EventContext context) => appended switch
         {
@@ -151,6 +156,14 @@ public record UndoChanges(WorkspaceId WorkspaceId, long[] ChangeIds, Guid[]? Str
                 Routes = [.. Routes.Where(route => route.AliasCharacterId != unlinked.AliasCharacterId.Value)]
             },
             ChangeUndone undone => this with { Changes = RecentChanges.Reduce(undone, Changes, context) },
+            _ => AfterNote(appended, context)
+        };
+
+        Simulated AfterNote(object appended, EventContext context) => appended switch
+        {
+            PlaceNoteRemoved removed => this with { Changes = RecentChanges.Reduce(removed, Changes, context), Notes = Notes?.After(removed) },
+            PlaceNoteRestored restored => this with { Changes = RecentChanges.Reduce(restored, Changes, context), Notes = Notes?.After(restored, context) },
+            PvpBonusWeekNoteSet set => this with { Changes = RecentChanges.Reduce(set, Changes, context), Notes = Notes?.After(set, context) },
             _ => throw new InvalidOperationException($"No simulation for {appended.GetType().Name}.")
         };
     }
