@@ -6,6 +6,7 @@ import type { useMessageFormat } from '../../Localization/useMessageFormat';
 import type { settingsText } from '../settingsText';
 import type { QualityIssue } from './DataQualityContext';
 import type { dataQualityText } from './dataQualityText';
+import { captureDetail } from '../Coverage/coverage';
 import type { AdapterFileGap, CatalogGap, CoverageGap, MappingGap } from './Observing/Inbox';
 import type { SharedMarketGap } from './Observing/SharedMarketGaps';
 
@@ -35,13 +36,16 @@ export const identityIssues = (suggestions: CharacterLinkSuggestion[], { text, f
         };
     });
 
-export const coverageIssues = (gaps: CoverageGap[], coverage: CoverageText, { text, fill }: IssueFormat): QualityIssue[] =>
+export const coverageIssues = (gaps: CoverageGap[], coverage: CoverageText, { text, fill }: IssueFormat, locale = 'en'): QualityIssue[] =>
     gaps.map(gap => {
         const section = coverage.sections[gap.section as keyof CoverageText['sections']];
         return {
             id: `coverage:${gap.characterId}:${gap.section}`,
             title: fill(gap.missing ? text.missing : text.stale, { character: gap.name, section: section.label }),
-            description: fill(coverage.guidance, { action: fill(section.action, { name: gap.name }) }),
+            description: [
+                fill(coverage.capture.afterStep, { step: fill(coverage.capture.steps[gap.step as keyof CoverageText['capture']['steps']], { name: gap.name }) }),
+                captureDetail(gap.observedAt, gap.addonVersion ?? null, coverage.capture, fill, locale),
+            ].join(' '),
             action: text.openCoverage,
             path: '/settings/coverage',
         };

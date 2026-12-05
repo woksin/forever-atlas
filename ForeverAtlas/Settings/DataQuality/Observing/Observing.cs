@@ -1,5 +1,6 @@
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Accounts.Import.History;
 using ForeverAtlas.Agenda.Lockouts.Observing;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Characters.Talents.Observing;
@@ -26,11 +27,14 @@ public record CharacterQualityEvidence(
         var catalog = rm.Observe<ItemInfo>(item => item.WorkspaceId == workspaceId)
             .Select(items => items.Select(item => item.Observation.ItemId).ToHashSet());
 
-        return characters.Publish(roster => roster.CombineLatest(
+        var batches = ImportBatch.ImportHistory(workspaceId, rm).Select(rows => rows.ToDictionary(batch => batch.Id));
+
+        return characters.Publish(roster => Observable.CombineLatest(
+            roster,
             roster.Select(rows => rows.Select(character => character.Id).OrderBy(id => id.Value).ToArray())
                 .DistinctUntilChanged(ids => string.Join(",", ids.Select(id => id.Value)))
                 .Select(ids => ObserveSections(ids, rm)).Switch(),
-            catalog, Compose)).AsLiveQuery();
+            catalog, batches, Compose)).AsLiveQuery();
     }
 
     static IObservable<RelatedSections> ObserveSections(CharacterId[] ids, IReadModels rm) => ids.Length == 0
@@ -44,14 +48,16 @@ public record CharacterQualityEvidence(
             (lockouts, quests, talents, reputation, mechanics) => new RelatedSections(ids, lockouts, quests, talents, reputation, mechanics));
 
     static IEnumerable<CharacterQualityEvidence> Compose(
-        IEnumerable<CharacterDetail> roster, RelatedSections related, HashSet<int> catalog)
+        IEnumerable<CharacterDetail> roster, RelatedSections related, HashSet<int> catalog,
+        IReadOnlyDictionary<ImportBatchId, ImportBatch> batches)
     {
         var lockouts = related.Lockouts.ToDictionary(row => row.Id);
         var journals = related.Quests.ToDictionary(row => row.Id);
         var talents = related.Talents.ToDictionary(row => row.Id);
         var reputations = related.Reputation.ToDictionary(row => row.Id);
         var mechanics = related.Mechanics.ToDictionary(row => row.Id);
-        return roster.Where(character => related.CharacterIds.Contains(character.Id))
+        // Archived and linked-away characters are not captured under this identity, so they have no gaps to close.
+        return roster.Where(character => related.CharacterIds.Contains(character.Id) && character.ArchivedAt is null && character.LinkedInto is null)
             .OrderBy(character => character.Name.Value, StringComparer.Ordinal)
             .Select(character =>
             {
@@ -59,7 +65,8 @@ public record CharacterQualityEvidence(
                 var reputation = reputations.GetValueOrDefault(character.Id);
                 return new CharacterQualityEvidence(character.Id, character.Name.Value,
                     Coverage(character, lockouts.GetValueOrDefault(character.Id), quests, talents.GetValueOrDefault(character.Id),
-                        reputation, mechanics.GetValueOrDefault(character.Id)?.Evidence),
+                        reputation, mechanics.GetValueOrDefault(character.Id)?.Evidence)
+                        .Select(reading => reading with { AddonVersion = CaptureHints.AddonVersionFor(character, reading.ObservedAt, batches) }).ToArray(),
                     Summarize(ObservedItems(character).Where(id => !catalog.Contains(id))),
                     Summarize(UncataloguedQuests(quests)),
                     Summarize(UncataloguedFactions(reputation)));
@@ -115,6 +122,6 @@ public record CharacterQualityEvidence(
         IEnumerable<CharacterTalents> Talents, IEnumerable<ReputationState> Reputation, IEnumerable<CharacterForeverProgression> Mechanics);
 }
 
-public record CoverageReading(string Section, SectionCompleteness? Completeness, DateTimeOffset? ObservedAt);
+public record CoverageReading(string Section, SectionCompleteness? Completeness, DateTimeOffset? ObservedAt, string? AddonVersion = null);
 
 public record UncataloguedIds(int Count, int[] Sample);
