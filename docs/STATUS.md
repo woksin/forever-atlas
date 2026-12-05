@@ -121,6 +121,7 @@ Known gaps:
 - Specializations, trainers and recipe sources are not modelled; cooldowns are user-recorded only.
 - Skill path: owned stock, reserves and market depth do not constrain the route; net and gross objectives only.
 - Production plans are not stored and have no progress; reserves are per item, not per character or goal.
+- The production plan's shopping list exports as text, CSV (max unit price only from an ask observed in the last 24 hours) or an Auctionator import string whose format is assumed and unverified for Forever. Names come from the synthetic catalog; no purchase automation.
 - No specs for the optimizer, costing, reserve rules or reducers.
 
 Decisions: ADR 0020–0026.
