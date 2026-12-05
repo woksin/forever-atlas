@@ -27,8 +27,19 @@ internal static class SellValuation
         var stockExpiry = stack.Holding.ObservedAt!.Value.AddDays(Knowledge.StaleAfterDays);
         var quoteExpiry = quote.ObservedAt + maxAge;
         advice = advice with { EvidenceExpiresAt = stockExpiry < quoteExpiry ? stockExpiry : quoteExpiry };
-        return Compare(advice, quote, threshold);
+        return NeverPostBound(Compare(advice, quote, threshold), stack);
     }
+
+    // A stack observed as bound cannot be listed, so it is never Post. Vendor advice stands, and unknown binding
+    // changes nothing: most sources do not record it (ADR 0128).
+    static SellAdvice NeverPostBound(SellAdvice advice, SellStack stack) =>
+        stack.Bound == true && advice.Decision == SellDecision.Post
+            ? advice with
+            {
+                Decision = SellDecision.Unknown, CacheReasonCode = null, ProceedsCopper = null,
+                Reasons = ["Observed as bound to this character, so it cannot be posted on the auction house."]
+            }
+            : advice;
 
     static SellAdvice CreateAdvice(SellStack stack, SellPriceEvidence prices)
     {

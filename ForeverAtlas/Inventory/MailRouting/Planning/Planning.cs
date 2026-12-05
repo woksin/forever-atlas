@@ -43,11 +43,12 @@ public record MailPlanSource(
     IEnumerable<MailPlanLine> Lines);
 
 /// <summary>
-/// One item a rule matched on a character.
+/// One item a rule matched on a character, for the stacks of one observed binding: an item held both bound and
+/// unbound, or partly from a source that does not record binding, gives one line for each.
 /// </summary>
 /// <param name="Quantity">Observed in bags and bank, less what the rule keeps on the source. A lower bound when a container is partial.</param>
 /// <param name="InBags">The part of the quantity observed in bags; the rest is in the bank and has to be withdrawn first.</param>
-/// <param name="KeptOnSource">What the rule leaves on the source.</param>
+/// <param name="KeptOnSource">What the rule leaves on the source, across all lines of the item. Bound stacks are kept first.</param>
 /// <param name="Status">Only <see cref="MailLineStatus.Ready"/> is a routing.</param>
 /// <param name="Reason">Why the line is not routed. Empty when it is.</param>
 /// <param name="ScopeBlockers">What is different or unknown between the two characters. Empty when their observed scope matches.</param>
@@ -69,6 +70,9 @@ public record MailRuleProblem(MailRoutingRuleId RuleId, string Problem);
 static class MailPlanRules
 {
     internal const string BindingUnknown = "Binding unknown – check in game.";
+    internal const string Bound = "Bound – cannot mail.";
+
+    static readonly bool?[] _keptFirst = [true, null, false];
 
     internal static MailPlan Compose(
         MailRoutingRule[] rules, CharacterDetail[] characters, SavedPlan[] plans, CharacterGearSets[] gearSets, DateTimeOffset now)
@@ -82,7 +86,7 @@ static class MailPlanRules
             .Select(character =>
             {
                 var stock = ObservedStock.Of(character, now);
-                var lines = stock.ItemIds.Select(itemId => Line(character, stock, itemId, routes, byId, inGearSets)).OfType<MailPlanLine>().ToArray();
+                var lines = stock.ItemIds.SelectMany(itemId => Lines(character, stock, itemId, routes, byId, inGearSets)).ToArray();
                 return (Source: new MailPlanSource(character.Id, character.Name.Value, stock.Bags.Age, stock.Bank.Age, lines), stock.IsFullyObserved);
             })
             // A character with an unobserved container stays listed: nothing matched is not the same as nothing to mail.
@@ -124,37 +128,46 @@ static class MailPlanRules
     static int[]? PlanInputs(PlanId? planId, Dictionary<PlanId, int[]> planInputs) =>
         planId is not null && planInputs.TryGetValue(planId, out var inputs) ? inputs : null;
 
-    static MailPlanLine? Line(
+    // One item gives up to three lines, one per observed binding of its stacks. What the rule keeps on the source is
+    // taken from the bound stacks first, then from those of unknown binding, so that what can be mailed is kept last.
+    // An item kept for a gear set is one line whatever its binding: it is not routed either way.
+    static IEnumerable<MailPlanLine> Lines(
         CharacterDetail source, ObservedStock stock, int itemId, Dictionary<int, MailRoutingRule> routes,
         Dictionary<CharacterId, CharacterDetail> characters,
         Dictionary<int, (CharacterId Owner, string OwnerName, string Set)[]> inGearSets)
     {
-        if (!routes.TryGetValue(itemId, out var rule) || rule.DestinationId == source.Id) return null;
-        var quantity = stock.Quantity(itemId) - rule.KeepOnSource;
-        if (quantity <= 0) return null;
+        if (!routes.TryGetValue(itemId, out var rule) || rule.DestinationId == source.Id) yield break;
         var destination = characters[rule.DestinationId];
         var blockers = string.Join(" ", TransferScope.Blockers(source, destination));
-        var (status, reason) = Judge(source, itemId, blockers, inGearSets);
-        return new(itemId, quantity, Math.Min(quantity, stock.Bags.Quantities.GetValueOrDefault(itemId)), rule.KeepOnSource,
-            destination.Id, destination.Name.Value, rule.Id, rule.Name, status, reason, blockers);
-    }
+        MailPlanLine? LineOf(long inBags, long held, long keep, MailLineStatus status, string reason) =>
+            held - keep is > 0 and var quantity
+                ? new(itemId, quantity, Math.Min(quantity, inBags), rule.KeepOnSource,
+                    destination.Id, destination.Name.Value, rule.Id, rule.Name, status, reason, blockers)
+                : null;
 
-    static (MailLineStatus Status, string Reason) Judge(
-        CharacterDetail source, int itemId, string scopeBlockers, Dictionary<int, (CharacterId Owner, string OwnerName, string Set)[]> inGearSets)
-    {
-        if (SellStock.GearSetOf(inGearSets, itemId, source.Id) is { } gearSet) return (MailLineStatus.KeptForGearSet, $"In gear set {gearSet}.");
-        return IsBound(source, itemId) switch
+        if (SellStock.GearSetOf(inGearSets, itemId, source.Id) is { } gearSet)
         {
-            null => (MailLineStatus.BindingUnknown, BindingUnknown),
-            true => (MailLineStatus.Soulbound, "Soulbound."),
-            false when scopeBlockers.Length > 0 => (MailLineStatus.ScopeUnconfirmed, scopeBlockers),
-            false => (MailLineStatus.Ready, string.Empty)
-        };
+            if (LineOf(stock.Bags.Quantities.GetValueOrDefault(itemId), stock.Quantity(itemId), rule.KeepOnSource,
+                    MailLineStatus.KeptForGearSet, $"In gear set {gearSet}.") is { } kept) yield return kept;
+            yield break;
+        }
+
+        long keep = rule.KeepOnSource;
+        foreach (var bound in _keptFirst)
+        {
+            var inBags = stock.Bags.Quantity(itemId, bound);
+            var held = inBags + stock.Bank.Quantity(itemId, bound);
+            var (status, reason) = Judge(bound, blockers);
+            if (LineOf(inBags, held, keep, status, reason) is { } line) yield return line;
+            keep = Math.Max(0, keep - held);
+        }
     }
 
-    // No inventory source records binding today: an observed item is an id, a location and a quantity, and the item
-    // catalog has no bind type. Every line is therefore unknown, and nothing is guessed from the item (ADR 0126).
-#pragma warning disable IDE0060, RCS1163 // The arguments are what a source that records binding will be asked about.
-    static bool? IsBound(CharacterDetail holder, int itemId) => null;
-#pragma warning restore IDE0060, RCS1163
+    static (MailLineStatus Status, string Reason) Judge(bool? bound, string scopeBlockers) => bound switch
+    {
+        null => (MailLineStatus.BindingUnknown, BindingUnknown),
+        true => (MailLineStatus.Soulbound, Bound),
+        false when scopeBlockers.Length > 0 => (MailLineStatus.ScopeUnconfirmed, scopeBlockers),
+        false => (MailLineStatus.Ready, string.Empty)
+    };
 }

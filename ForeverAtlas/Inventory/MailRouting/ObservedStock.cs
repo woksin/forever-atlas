@@ -31,14 +31,24 @@ sealed record ObservedStock(ObservedContainer Bags, ObservedContainer Bank)
     internal long Quantity(int itemId) => Bags.Quantities.GetValueOrDefault(itemId) + Bank.Quantities.GetValueOrDefault(itemId);
 }
 
-sealed record ObservedContainer(ObservedSectionAge Age, IReadOnlyDictionary<int, long> Quantities)
+/// <summary>
+/// One container's stacks, summed per item and, apart, per item and observed binding. A null binding is a stack
+/// whose source did not say: unknown, never unbound (ADR 0128).
+/// </summary>
+sealed record ObservedContainer(
+    ObservedSectionAge Age, IReadOnlyDictionary<int, long> Quantities, IReadOnlyDictionary<(int ItemId, bool? Bound), long> ByBinding)
 {
-    static readonly ObservedContainer _unknown = new(new(false, Knowledge.Unknown, null, null), new Dictionary<int, long>());
+    static readonly ObservedContainer _unknown =
+        new(new(false, Knowledge.Unknown, null, null), new Dictionary<int, long>(), new Dictionary<(int, bool?), long>());
+
+    internal long Quantity(int itemId, bool? bound) => ByBinding.GetValueOrDefault((itemId, bound));
 
     internal static ObservedContainer Of(InventorySection? section, DateTimeOffset now) =>
         section?.Items is not { } items || section.Completeness == SectionCompleteness.Unknown
             ? _unknown
             : new(new(true, Knowledge.Of(section.Completeness, section.ObservedAt, now), section.Completeness, section.ObservedAt),
                 items.Where(item => item.Quantity > 0).GroupBy(item => item.ItemId)
+                    .ToDictionary(group => group.Key, group => group.Sum(item => (long)item.Quantity)),
+                items.Where(item => item.Quantity > 0).GroupBy(item => (item.ItemId, item.Bound))
                     .ToDictionary(group => group.Key, group => group.Sum(item => (long)item.Quantity)));
 }

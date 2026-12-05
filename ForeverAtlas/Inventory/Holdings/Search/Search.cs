@@ -42,7 +42,7 @@ public record InventoryOverview(
             holding.CharacterId, holding.CharacterName, holding.ItemId, item?.Name, holding.Location, holding.Quantity, holding.Stacks,
             holding.Knowledge, holding.Completeness, holding.ObservedAt, holding.IsTransferable, item?.VendorSellCopper,
             [.. SyntheticCatalog.RecipesUsing(holding.ItemId).Select(recipe => recipe.Name)],
-            holding.BuyoutCopper, TimeLeftOf(holding, now));
+            holding.BuyoutCopper, TimeLeftOf(holding, now), holding.BoundQuantity, holding.UnboundQuantity);
     }
 
     // The auction house buckets: short under 30 minutes, medium under 2 hours, long under 12 hours, otherwise very long.
@@ -145,7 +145,9 @@ public record InventoryRow(
     long? VendorSellCopper,
     IEnumerable<string> UsedInRecipes,
     long? BuyoutCopper = null,
-    string? TimeLeft = null);
+    string? TimeLeft = null,
+    long BoundQuantity = 0,
+    long UnboundQuantity = 0);
 
 /// <summary>
 /// Account-wide quantity of one item. Equipped copies, mail and items in own auction listings are reported apart and

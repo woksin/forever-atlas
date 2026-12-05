@@ -65,6 +65,19 @@ const listingLabel = (row: Row) => row.location !== 'auction'
     ? '—'
     : `${row.buyoutCopper === undefined || row.buyoutCopper === null ? 'Buyout unknown' : `Buyout ${row.buyoutCopper.toLocaleString('en-US')} copper`}, ${row.timeLeft ? timeLeftLabels[row.timeLeft] ?? row.timeLeft : 'time left unknown'}`;
 
+/** Binding as observed per stack. Only bag and bank stacks can carry it; anything not observed stays unknown, never unbound. */
+const bindingLabel = (row: Row) => {
+    if (row.location !== 'bags' && row.location !== 'bank') return '—';
+    const bound = row.boundQuantity ?? 0;
+    const unbound = row.unboundQuantity ?? 0;
+    const unknown = row.quantity - bound - unbound;
+    if (bound === 0 && unbound === 0) return 'Unknown';
+    if (bound === row.quantity) return 'Bound';
+    if (unbound === row.quantity) return 'Not bound';
+    return [bound > 0 && `${bound.toLocaleString('en-US')} bound`, unbound > 0 && `${unbound.toLocaleString('en-US')} not bound`, unknown > 0 && `${unknown.toLocaleString('en-US')} unknown`]
+        .filter(Boolean).join(', ');
+};
+
 const matches = (text: string, ...values: (string | number | undefined)[]) => {
     const wanted = text.trim().toLowerCase();
     return wanted === '' || values.some(value => value !== undefined && String(value).toLowerCase().includes(wanted));
@@ -75,7 +88,7 @@ const HoldingsTable = ({ rows, names, selectedItemId, onSelect }: { rows: Row[];
         <Table size='small' aria-label='Holdings'>
             <TableHead>
                 <TableRow>
-                    {['Item', 'Item ID', 'Character', 'Location', 'Observed quantity', 'Stacks', 'Transferable', 'Listing', 'State', 'Observed'].map(heading => <TableCell key={heading}>{heading}</TableCell>)}
+                    {['Item', 'Item ID', 'Character', 'Location', 'Observed quantity', 'Stacks', 'Binding', 'Transferable', 'Listing', 'State', 'Observed'].map(heading => <TableCell key={heading}>{heading}</TableCell>)}
                 </TableRow>
             </TableHead>
             <TableBody>
@@ -87,6 +100,7 @@ const HoldingsTable = ({ rows, names, selectedItemId, onSelect }: { rows: Row[];
                         <TableCell>{locationLabel(row.location)}</TableCell>
                         <TableCell>{row.quantity.toLocaleString('en-US')}</TableCell>
                         <TableCell>{row.stacks}</TableCell>
+                        <TableCell>{bindingLabel(row)}</TableCell>
                         <TableCell>{row.isTransferable ? 'Yes' : notTransferableReasons[row.location] ?? 'No'}</TableCell>
                         <TableCell>{listingLabel(row)}</TableCell>
                         <TableCell><Box sx={{ display: 'flex', gap: 0.5 }}><KnowledgeChip knowledge={row.knowledge} /><CompletenessChip completeness={row.completeness} /></Box></TableCell>

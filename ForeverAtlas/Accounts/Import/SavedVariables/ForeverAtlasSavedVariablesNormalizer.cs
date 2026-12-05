@@ -202,7 +202,9 @@ public static class ForeverAtlasSavedVariablesNormalizer
 
     static ExportedInventory Inventory(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt) =>
         new(completeness, observedAt, fields.Array("items", item => new ObservedItem(
-            item.Int32("itemId"), item.Text("location"), item.PositiveInt32("quantity"), item.OptionalBoolean("suffixFree"))));
+            item.Int32("itemId"), item.Text("location"), item.PositiveInt32("quantity"), item.OptionalBoolean("suffixFree"),
+            // Absent on older addons and on clients that do not report binding: unknown, never unbound.
+            item.OptionalBoolean("bound"))));
 
     // The addon reads at most 100 inbox rows and keeps at most 256 attachments, and marks anything it cut as partial.
     static ExportedInventory Mail(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt) =>

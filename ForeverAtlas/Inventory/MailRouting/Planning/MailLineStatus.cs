@@ -6,13 +6,13 @@ namespace ForeverAtlas.Inventory.MailRouting.Planning;
 /// </summary>
 public enum MailLineStatus
 {
-    /// <summary>Known not to be bound, and nothing else stands in the way.</summary>
+    /// <summary>Observed as not bound, and nothing else stands in the way.</summary>
     Ready = 0,
 
-    /// <summary>Nothing observed says whether the item is bound. Not routed; the player checks in game.</summary>
+    /// <summary>The source of the stacks does not say whether they are bound. Not routed; the player checks in game.</summary>
     BindingUnknown = 1,
 
-    /// <summary>Observed as soulbound. Never routed.</summary>
+    /// <summary>Observed as bound to the character, whatever kind of binding the client means. Cannot be mailed; never routed.</summary>
     Soulbound = 2,
 
     /// <summary>In an imported gear set, so the Sell advisor keeps it too. Never routed.</summary>
