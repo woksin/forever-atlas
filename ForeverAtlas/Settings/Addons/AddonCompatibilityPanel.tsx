@@ -48,7 +48,11 @@ export const AddonCompatibilityPanel = ({ workspaceId }: { workspaceId?: string 
                                         {addon.interfaceMatch === InterfaceMatch.undeclared && <Chip size='small' label='Not declared' />}
                                     </TableCell>
                                     <TableCell>{addon.savedVariables.length === 0 ? 'None declared' : ageLabel(addon.files.map(file => file.lastWrite))}</TableCell>
-                                    <TableCell>{addon.known ? `${addon.known.category}. ${addon.known.overlap}` : 'Not in the known-addon catalog.'}</TableCell>
+                                    <TableCell>
+                                        {addon.known ? `${addon.known.category}. ${addon.known.overlap}` : 'Not in the known-addon catalog.'}
+                                        {addon.known?.savedVariablesSchema && <Typography variant='caption' display='block'>{addon.known.savedVariablesSchema}</Typography>}
+                                        {addon.known?.sourceRevision && <Typography variant='caption' display='block' sx={{ overflowWrap: 'anywhere' }}>Schema pin: {addon.known.sourceRevision}</Typography>}
+                                    </TableCell>
                                     <TableCell>{addon.known ? adapterLabel[addon.known.adapter as AdapterStatus] : '-'}</TableCell>
                                     <TableCell>{addon.known?.licence ?? '-'}</TableCell>
                                 </TableRow>

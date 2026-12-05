@@ -1,6 +1,7 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Progression.Quests.ManualCompletion;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Progression.Quests.Journal;
 
@@ -14,23 +15,70 @@ public record QuestJournal(
     DateTimeOffset? ObservedAt,
     IEnumerable<int> ObservedCompleted,
     IEnumerable<int> ObservedActive,
-    IEnumerable<ManualQuestCompletion> Manual)
+    IEnumerable<ManualQuestCompletion> Manual,
+    string? Source = null,
+    ObservedQuestName[]? ActiveNames = null,
+    DateTimeOffset? ActiveObservedAt = null,
+    DateTimeOffset? CompletedObservedAt = null,
+    string? ActiveSource = null,
+    string? CompletedSource = null)
 {
     public static ISubject<IEnumerable<QuestJournal>> QuestJournalForCharacter(CharacterId characterId, IReadModels rm) =>
         rm.Observe<QuestJournal>(journal => journal.Id == characterId);
 
+    public static QuestJournal? Reduce(WorkspaceItemRemoved removed, QuestJournal? current) => null;
+
     public static QuestJournal Reduce(QuestStateObserved observed, QuestJournal? current, EventContext context)
     {
         current ??= Empty(context);
-        return SectionMerge.ShouldReplace(current.Completeness, current.ObservedAt, observed.Completeness, observed.ObservedAt)
-            ? current with
+        if (observed.ActiveObservedAt is null && observed.CompletedObservedAt is null)
+        {
+            return ApplyCombinedObservation(current, observed);
+        }
+
+        if (observed.Completeness == SectionCompleteness.Unknown) return current;
+
+        var merged = current;
+        if (observed.ActiveObservedAt is { } activeAt && CanRefresh(current, current.ActiveObservedAt, observed.Completeness, activeAt))
+        {
+            merged = merged with
             {
-                Completeness = observed.Completeness,
-                ObservedAt = observed.ObservedAt,
-                ObservedCompleted = observed.Completeness == SectionCompleteness.Unknown ? [] : observed.CompletedQuestIds,
-                ObservedActive = observed.Completeness == SectionCompleteness.Unknown ? [] : observed.ActiveQuestIds
-            }
-            : current;
+                ObservedActive = observed.ActiveQuestIds, ActiveNames = observed.ActiveNames,
+                ActiveObservedAt = activeAt, ActiveSource = observed.Source
+            };
+        }
+        if (observed.CompletedObservedAt is { } completedAt && CanRefresh(current, current.CompletedObservedAt, observed.Completeness, completedAt))
+        {
+            merged = merged with
+            {
+                ObservedCompleted = observed.CompletedQuestIds, CompletedObservedAt = completedAt, CompletedSource = observed.Source
+            };
+        }
+        return SectionMerge.ShouldReplace(current.Completeness, current.ObservedAt, observed.Completeness, observed.ObservedAt)
+            ? merged with { Completeness = observed.Completeness, ObservedAt = observed.ObservedAt, Source = observed.Source }
+            : merged;
+    }
+
+    static bool CanRefresh(QuestJournal current, DateTimeOffset? currentTime,
+        SectionCompleteness completeness, DateTimeOffset observedAt) =>
+        SectionMerge.ShouldReplace(current.Completeness, currentTime, completeness, observedAt);
+
+    static QuestJournal ApplyCombinedObservation(QuestJournal current, QuestStateObserved observed)
+    {
+        if (!SectionMerge.ShouldReplace(current.Completeness, current.ObservedAt, observed.Completeness, observed.ObservedAt)) return current;
+
+        var known = observed.Completeness != SectionCompleteness.Unknown;
+        return current with
+        {
+            Completeness = observed.Completeness,
+            ObservedAt = observed.ObservedAt,
+            Source = observed.Source,
+            ObservedCompleted = known ? observed.CompletedQuestIds : [],
+            ObservedActive = known ? observed.ActiveQuestIds : [],
+            ActiveNames = known ? observed.ActiveNames : null,
+            ActiveObservedAt = null, CompletedObservedAt = null,
+            ActiveSource = observed.Source, CompletedSource = observed.Source
+        };
     }
 
     public static QuestJournal Reduce(QuestMarkedCompleteManually marked, QuestJournal? current, EventContext context)

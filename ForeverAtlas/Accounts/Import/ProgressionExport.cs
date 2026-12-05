@@ -6,7 +6,12 @@ public record ExportedQuests(
     [property: JsonConverter(typeof(JsonStringEnumConverter<SectionCompleteness>))] SectionCompleteness Completeness,
     DateTimeOffset? ObservedAt,
     IEnumerable<int>? Completed,
-    IEnumerable<int>? Active);
+    IEnumerable<int>? Active,
+    ObservedQuestName[]? ActiveNames = null,
+    DateTimeOffset? ActiveObservedAt = null,
+    DateTimeOffset? CompletedObservedAt = null);
+
+public record ObservedQuestName(int QuestId, string? Name);
 
 public record ExportedReputation(
     [property: JsonConverter(typeof(JsonStringEnumConverter<SectionCompleteness>))] SectionCompleteness Completeness,

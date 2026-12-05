@@ -4,6 +4,7 @@
 import { useCallback } from 'react';
 import { Box, Button, Chip, LinearProgress, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
+import { QuestObservations } from './QuestObservations';
 import { QuestLogForCharacter } from './Journal/Journal';
 import { AttunementChainsForCharacter } from './Attunements/Attunements';
 import { MarkQuestCompleteManually } from './ManualCompletion/ManualCompletion';
@@ -54,6 +55,7 @@ export const QuestsTab = ({ characterId }: { characterId: Guid }) => {
                     ))}
                 </QueryState>
             </Panel>
+            <QuestObservations characterId={characterId} />
             <Panel title='Quest journal' action={
                 <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
                     <Typography variant='body2' color='text.secondary'>Observed {log.data?.observedAt ? formatRelative(log.data.observedAt) : 'never'}</Typography>
@@ -62,7 +64,7 @@ export const QuestsTab = ({ characterId }: { characterId: Guid }) => {
             }>
                 <QueryState isPerforming={log.isPerforming} hasData={log.hasData} isAuthorized={log.isAuthorized} isSuccess={log.isSuccess} isEmpty={entries.length === 0} emptyMessage='The catalog has no quests.'>
                     {(log.data?.conflicts ?? 0) > 0 && <Typography variant='body2' color='warning.main'>{log.data?.conflicts} quest(s) are marked complete by you but observed as not complete. The observation decides eligibility.</Typography>}
-                    {(log.data?.observedCompletedOutsideCatalog ?? 0) > 0 && <Typography variant='caption' color='text.secondary'>{log.data?.observedCompletedOutsideCatalog} observed completed quests are not in the catalog and are not listed.</Typography>}
+                    {(log.data?.observedCompletedOutsideCatalog ?? 0) > 0 && <Typography variant='caption' color='text.secondary'>{log.data?.observedCompletedOutsideCatalog} observed completed quests are outside the catalog. See Quest progress for their IDs.</Typography>}
                     <TableContainer>
                         <Table size='small' aria-label='Quest journal'>
                             <TableHead>

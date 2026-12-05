@@ -197,6 +197,10 @@ B-303 adds **Assistant proposals** in `/advisor`: separately opt in to local MCP
 
 The addon exports partial, visible reputation standings, including rows without a faction ID. Progression lists those observations by standing without inferring identities or caps. The character detail read model records client build, realm, and the raw Hardcore flag when available; it does not infer a ruleset. Source only: compilation, generated proxies, replay, UI and live Forever APIs remain unverified.
 
+### Quest observations and SavedVariables adapters (B-315)
+
+The existing addon v1 quest export now records visible titles when available and separate observation times for the active log and completion history. Progression lists the per-character client data (including uncatalogued IDs), plus separate undated Questie flags and RestedXP leveling-tracker turn-ins from confirmed, idempotent imports in Settings. Coverage separates the active log and completed history. Guidelime is blocked: checklist and account-wide guide recordings do not establish per-character quest state. No attunement chains were named in the design; fixture chains remain fixture-only. See [ADR 0101](decisions/0101-quest-progress-and-savedvariables.md) for pins, licences and fields. No build, tests, replay or live-client checks were run.
+
 ### Track I — alpha delivery
 
 Added single-machine Compose packaging, publish profiles, a local launcher, stopped-volume backup and isolated restore, opt-in app readiness, release workflow and [operator guides](operations/README.md). The static site is not deployed. Tag builds stage a draft prerelease; CurseForge is separate and off until authorized and verified. No build, app, release workflow, fresh install or restore drill was run for this track. Demo data remains synthetic. The package is a developer preview with public security, platform and live-client verification still outstanding.
