@@ -8,8 +8,8 @@ The [deal finder](0130-market-deal-finder.md) was not exposed in catalog 1.2. Im
 
 ## Addendum: catalog 1.3
 
-After [scan workspace ownership](0141-scan-workspace-ownership.md), MCP uses `DealsForWorkspace` for the requested market and only the grant’s workspace. Foreign owned scans, legacy unowned scans and the market-wide read path are never used. Comparisons include dated evidence, scan age and sample counts.
+After [scan workspace ownership](0141-scan-workspace-ownership.md), MCP uses `DealsForWorkspace` for the requested market and only the grant’s workspace. Foreign owned scans, legacy unowned scans and the market-wide read path are never used. Craft spreads exclude unobserved fixture recipes. Comparisons include dated evidence, nonnegative scan age and sample counts.
 
 The [account goal tree](0143-goal-tree.md) reads `GoalTreeInWorkspace`, resolving goal owners and next-step characters only inside the grant. Next steps name an existing screen without returning a link. [Sell-through outcomes](0142-sell-through.md) read attributed Journalator outcomes in the grant over a 30-day window; the tool returns counts but withholds rates for unidentified items or fewer than ten outcomes. Neither tool writes data or predicts game outcomes.
 
-All three additions use the same bounded page envelope and clipped, untrusted text. The shared content timeline remains untrusted in search. Search audit hashes add the validated grant’s public ID as a salt, without logging the term. Integration verification is pending.
+All three additions use the same bounded page envelope and clipped, untrusted text. The shared content timeline remains untrusted in search. Audit input hashes use HMAC-SHA256 with a private in-memory key unique to the grant. Rejected arguments are not hashed. Integration verification is pending.

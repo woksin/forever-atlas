@@ -30,7 +30,7 @@ internal sealed partial class WorkspaceReads
         [.. craft.Reagents.Take(MaximumDealReagents).Select(row => new DealReagentObservation(row.ItemId, Clip(row.ItemName), row.Quantity,
             row.UnitCopper, Clip(row.Source), Clip(row.FactType), row.ObservedAt, ScanAge(asOf, row.ObservedAt), row.IsStale, row.IsFixture))]);
 
-    static long ScanAge(DateTimeOffset asOf, DateTimeOffset observedAt) => (long)(asOf - observedAt).TotalSeconds;
+    static long ScanAge(DateTimeOffset asOf, DateTimeOffset observedAt) => Math.Max(0, (long)(asOf - observedAt).TotalSeconds);
 }
 
 public sealed record DealObservations(int ScannedItems, int StaleItems, int HiddenDeals, int MaxScanAgeHours, int? CutBasisPoints,

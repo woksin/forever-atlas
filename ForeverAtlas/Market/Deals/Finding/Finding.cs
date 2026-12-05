@@ -87,8 +87,9 @@ public record MarketDeals(
         var thresholds = preferences.Thresholds;
         var order = (await models.GetInstanceById<PriceSourcePreference>(PriceSourcePreferenceId.For(workspaceId).Value))?.Sources;
         var maxAge = TimeSpan.FromHours(thresholds.MaxScanAgeHours);
+        var allowFixtures = !workspaceOnly && workspace.IsDemo;
         var scans = await scope.ReadScans(models);
-        var all = scans.Select(row => ScanQuote.From(row.ItemId, row.Sources, order, !workspaceOnly && workspace.IsDemo, now, maxAge))
+        var all = scans.Select(row => ScanQuote.From(row.ItemId, row.Sources, order, allowFixtures, now, maxAge))
             .OfType<ScanQuote>().ToArray();
         var quotes = all.Where(quote => thresholds.ShowStale || !quote.IsStale).ToDictionary(quote => quote.ItemId);
 
@@ -97,7 +98,7 @@ public record MarketDeals(
         var fees = await RecordedFees(workspaceId, marketKey, models);
         var snapshot = await AccountSnapshot.Load(workspaceId, models, clock);
         var professions = await ProfessionState.Load(workspaceId, snapshot, models);
-        var recipes = new KnownRecipes(professions.Catalog, professions.Professions, workspace.IsDemo);
+        var recipes = new KnownRecipes(professions.Catalog, professions.Professions, allowFixtures);
         var prices = await scope.ReadMarketLabels(models);
         var names = catalog.ToDictionary(item => item.Observation.ItemId, item => item.Observation.Name);
         var inputs = new DealInputs(quotes, floors, fees, recipes, itemId => Label(itemId, prices, names, workspace.IsDemo));
