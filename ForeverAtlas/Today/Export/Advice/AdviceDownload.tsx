@@ -1,8 +1,13 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useTranslation } from '@cratis/arc.react';
 import { Box, Button, Typography } from '@mui/material';
-import { type Advice, type Activity, eligibilityLabels, hiddenLabels, kindLabels } from '../../Advice/Current/adviceTypes';
+import { type Advice, type Activity } from '../../Advice/Current/adviceTypes';
+import { labelOf, todayText } from '../../todayText';
+
+// The downloaded files are documents, not UI: their wording stays English whatever language the app shows.
+const { kind: kindLabels, eligibility: eligibilityLabels, hiddenReason: hiddenLabels } = todayText.forLocale('en');
 
 const text = (value: string): string => value.replace(/\s+/g, ' ').replace(/[\\`*_{}[\]()#+.!|<>~&-]/g, '\\$&');
 const at = (value?: Date | string): string => value ? new Date(value).toISOString() : 'time unknown';
@@ -10,7 +15,7 @@ const at = (value?: Date | string): string => value ? new Date(value).toISOStrin
 const actionLines = (activity: Activity): string[] => [
     `### ${activity.rank}. ${text(activity.title)}`,
     '',
-    `${text(kindLabels[activity.kind] ?? activity.kind)} · ${text(eligibilityLabels[activity.eligibility]?.label ?? activity.eligibility)}`
+    `${text(labelOf(kindLabels, activity.kind))} · ${text(labelOf(eligibilityLabels, activity.eligibility))}`
         + ` · ${text(activity.confidence)} · ${activity.minutes} min · score ${activity.score}${activity.hasStaleInputs ? ' · stale inputs' : ''}`,
     ...(activity.characterName ? [`Character: ${text(activity.characterName)}`] : []),
     ...(activity.deadline ? [`Deadline: ${at(activity.deadline)}`] : []),
@@ -43,7 +48,7 @@ const markdown = (advice: Advice): string => [
     ...advice.activities.flatMap(actionLines),
     '## Not shown by the advisor',
     '',
-    ...advice.hidden.map(row => `- ${text(row.title)} (${text(hiddenLabels[row.reason] ?? row.reason)})${row.until ? ` until ${at(row.until)}` : ''}`),
+    ...advice.hidden.map(row => `- ${text(row.title)} (${text(labelOf(hiddenLabels, row.reason))})${row.until ? ` until ${at(row.until)}` : ''}`),
     '',
 ].join('\n');
 
@@ -57,10 +62,13 @@ const download = (body: string, type: string, extension: string): void => {
 };
 
 /** Downloads the workspace advice snapshot, not an addon/Connector document. */
-export const AdviceDownload = ({ advice }: { advice: Advice }) => (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-        <Typography variant='body2'>Full Today advice (all kinds, ignoring table filters). May include private workspace details.</Typography>
-        <Button size='small' variant='outlined' onClick={() => download(JSON.stringify(advice, null, 2), 'application/json', 'json')}>Download advice JSON</Button>
-        <Button size='small' variant='outlined' onClick={() => download(markdown(advice), 'text/markdown;charset=utf-8', 'md')}>Download advice Markdown</Button>
-    </Box>
-);
+export const AdviceDownload = ({ advice }: { advice: Advice }) => {
+    const { exports: label } = useTranslation(todayText);
+    return (
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+            <Typography variant='body2'>{label.adviceNote}</Typography>
+            <Button size='small' variant='outlined' onClick={() => download(JSON.stringify(advice, null, 2), 'application/json', 'json')}>{label.adviceJson}</Button>
+            <Button size='small' variant='outlined' onClick={() => download(markdown(advice), 'text/markdown;charset=utf-8', 'md')}>{label.adviceMarkdown}</Button>
+        </Box>
+    );
+};

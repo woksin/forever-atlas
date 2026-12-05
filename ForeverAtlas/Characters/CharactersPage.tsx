@@ -1,16 +1,19 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useTranslation } from '@cratis/arc.react';
 import { Box, Typography } from '@mui/material';
 import { CharacterDirectory } from './Roster/Directory/CharacterDirectoryPage';
+import { charactersText } from './charactersText';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 
 export const CharactersPage = () => {
+    const { page } = useTranslation(charactersText);
     const { selected, isLoading } = useSelectedWorkspace();
     return (
         <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Typography variant='h1' component='h1'>Characters</Typography>
-            {selected ? <CharacterDirectory workspaceId={selected.id.toString()} /> : <Typography color='text.secondary'>{isLoading ? 'Loading…' : 'No workspace yet.'}</Typography>}
+            <Typography variant='h1' component='h1'>{page.title}</Typography>
+            {selected ? <CharacterDirectory workspaceId={selected.id.toString()} /> : <Typography color='text.secondary'>{isLoading ? page.loading : page.noWorkspace}</Typography>}
         </Box>
     );
 };

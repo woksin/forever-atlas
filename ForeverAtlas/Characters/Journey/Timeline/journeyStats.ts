@@ -2,6 +2,10 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { JourneyMomentKind } from '../JourneyMoment';
+import { charactersText, type CharactersText } from '../../charactersText';
+
+type MessageFormat = { fill: (template: string, values: Record<string, string | number>) => string };
+const plainFormat: MessageFormat = { fill: (template, values) => template.replace(/\{(\w+)\}/g, (match, name: string) => name in values ? String(values[name]) : match) };
 
 export type MomentLike = { kind: JourneyMomentKind; occurredAt: Date | string; number?: number | null };
 
@@ -28,11 +32,11 @@ export const timeToLevel = (moments: readonly MomentLike[]): LevelDuration[] => 
         });
 };
 
-export const formatDuration = (seconds: number): string => {
+export const formatDuration = (seconds: number, text: CharactersText['journey'] = charactersText.forLocale('en').journey, format: Pick<MessageFormat, 'fill'> = plainFormat): string => {
     const days = Math.floor(seconds / 86400);
     const hours = Math.floor((seconds % 86400) / 3600);
     const minutes = Math.floor((seconds % 3600) / 60);
-    if (days > 0) return `${days}d ${hours}h`;
-    if (hours > 0) return `${hours}h ${minutes}m`;
-    return `${minutes}m`;
+    if (days > 0) return format.fill(text.durationDays, { days, hours });
+    if (hours > 0) return format.fill(text.durationHours, { hours, minutes });
+    return format.fill(text.durationMinutes, { minutes });
 };

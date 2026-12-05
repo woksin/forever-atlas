@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useTranslation } from '@cratis/arc.react';
 import { useNow } from '../../../Agenda/useNow';
 import { useSearchParams } from 'react-router-dom';
 import { GenerateSessionPlan, PlansInMarket } from '../../Sessions/Generate/Generate';
@@ -9,7 +10,7 @@ import { Link as RouterLink } from 'react-router-dom';
 import { Alert, Box, Button, Chip, MenuItem, Paper, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { AdviceForWorkspace } from './Current';
-import { Advice, Hidden, hiddenLabels, kindLabels, objectiveLabels } from './adviceTypes';
+import { Advice, Hidden } from './adviceTypes';
 import { ActivityTable, EvidenceDrawer, HeroAction, SessionPlanPanel } from './ActivityViews';
 import { RestoreButton } from '../../Actions/ActivityActions';
 import { ActivityStatesInWorkspace } from '../../Actions/Listing/Listing';
@@ -24,89 +25,100 @@ import { DemoChip, Metric, Money, Panel } from '../../../Design/Planning';
 import { QueryState } from '../../../Design/QueryState';
 import { useRefreshOn } from '../../../Design/useRefreshOn';
 import { formatRelative } from '../../../Design/format';
+import { useMessageFormat } from '../../../Localization/useMessageFormat';
+import { labelOf, todayText } from '../../todayText';
 
 const time = (value: Date | string | undefined) => value ? new Date(value).getTime() : 0;
 
 const TopStrip = ({ advice, onRegenerate, busy }: { advice: Advice; onRegenerate: () => void; busy: boolean }) => {
+    const { strip: text } = useTranslation(todayText);
+    const format = useMessageFormat();
     const strip = advice.strip;
+    const relative = (value: Date | string | undefined) => formatRelative(value, undefined, format.locale);
     return (
-        <Paper variant='outlined' sx={{ p: 1.5, display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }} component='section' aria-label='Advice context'>
+        <Paper variant='outlined' sx={{ p: 1.5, display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }} component='section' aria-label={text.ariaLabel}>
             {advice.isDemo && <DemoChip />}
-            <Chip size='small' variant='outlined' label={`Market: ${strip.marketKey}`} />
+            <Chip size='small' variant='outlined' label={format.fill(text.market, { market: strip.marketKey })} />
             {strip.hasMarketData
-                ? <Chip size='small' variant='outlined' color={strip.marketIsStale ? 'warning' : 'default'} label={`Market data ${formatRelative(strip.marketDataAt)}${strip.marketIsStale ? ' · stale' : ''}`} />
-                : <Chip size='small' variant='outlined' color='warning' label='No market data: prices unknown' />}
-            {strip.hasMarketData && strip.marketIsFixture && <Chip size='small' variant='outlined' color='warning' label='Fixture market, not live' />}
-            <Chip size='small' variant='outlined' label={strip.latestCharacterObservationAt ? `Characters observed ${formatRelative(strip.latestCharacterObservationAt)}` : 'No characters observed'} />
+                ? <Chip size='small' variant='outlined' color={strip.marketIsStale ? 'warning' : 'default'} label={format.fill(strip.marketIsStale ? text.marketDataStale : text.marketData, { time: relative(strip.marketDataAt) })} />
+                : <Chip size='small' variant='outlined' color='warning' label={text.noMarketData} />}
+            {strip.hasMarketData && strip.marketIsFixture && <Chip size='small' variant='outlined' color='warning' label={text.fixtureMarket} />}
+            <Chip size='small' variant='outlined' label={strip.latestCharacterObservationAt ? format.fill(text.charactersObserved, { time: relative(strip.latestCharacterObservationAt) }) : text.noCharacters} />
             {strip.nextResetAt && (
                 <Chip
                     size='small' variant='outlined'
-                    label={`${strip.nextResetLabel}: ${new Date(strip.nextResetAt).toLocaleString()}${strip.nextResetIsVerified ? '' : ' · unverified'}`}
+                    label={format.fill(strip.nextResetIsVerified ? text.reset : text.resetUnverified, { label: strip.nextResetLabel, time: format.dateTime(strip.nextResetAt) })}
                 />
             )}
-            <Chip size='small' variant='outlined' label={`Catalog ${strip.catalogVersion}`} />
+            <Chip size='small' variant='outlined' label={format.fill(text.catalog, { version: strip.catalogVersion })} />
             <Box sx={{ flexGrow: 1 }} />
-            <Typography variant='caption' color='text.secondary'>Computed {formatRelative(advice.evaluatedAt)} · {advice.modelVersion}</Typography>
-            <Button size='small' variant='outlined' disabled={busy} onClick={onRegenerate}>Regenerate</Button>
+            <Typography variant='caption' color='text.secondary'>{format.fill(text.computed, { time: relative(advice.evaluatedAt), model: advice.modelVersion })}</Typography>
+            <Button size='small' variant='outlined' disabled={busy} onClick={onRegenerate}>{text.regenerate}</Button>
         </Paper>
     );
 };
 
 const AdviceMetrics = ({ advice }: { advice: Advice }) => {
+    const { metrics: text } = useTranslation(todayText);
+    const format = useMessageFormat();
     const metrics = advice.metrics;
     return (
         <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
-            <Metric label='Can do now' value={metrics.eligibleActions} hint={`${metrics.verifyFirstActions} to verify first · ${metrics.blockedActions} blocked`} />
-            <Metric label='Ready timers' value={metrics.readyTimers} hint={`${metrics.unknownTimers} with an unknown or stale state`} />
-            <Metric label='Session plan' value={`${advice.plan.plannedMinutes} of ${advice.plan.availableMinutes} min`} hint={`${advice.plan.steps.length} steps`} />
-            <Metric label='Realized net' value={<Money copper={metrics.realizedNetCopper} />} hint='Recorded cash flows only' />
-            <Metric label='Unsold farm loot' value={<Money copper={metrics.estimatedUnsoldLootCopper} />} hint='Estimate; not part of the realized net' />
+            <Metric label={text.canDo} value={format.number(metrics.eligibleActions)} hint={format.fill(text.canDoHint, { verify: metrics.verifyFirstActions, blocked: metrics.blockedActions })} />
+            <Metric label={text.readyTimers} value={format.number(metrics.readyTimers)} hint={format.fill(text.readyTimersHint, { count: metrics.unknownTimers })} />
+            <Metric label={text.sessionPlan} value={format.fill(text.sessionPlanValue, { planned: advice.plan.plannedMinutes, available: advice.plan.availableMinutes })} hint={format.fill(text.sessionPlanHint, { count: advice.plan.steps.length })} />
+            <Metric label={text.realizedNet} value={<Money copper={metrics.realizedNetCopper} />} hint={text.realizedNetHint} />
+            <Metric label={text.unsoldLoot} value={<Money copper={metrics.estimatedUnsoldLootCopper} />} hint={text.unsoldLootHint} />
         </Box>
     );
 };
 
 /** What to collect before advice is possible, each step with where to do it and whether it is done. */
-export const CollectionSteps = ({ steps }: { steps: Advice['collectionSteps'] }) => (
-    <Panel title='What to collect next'>
-        <Box component='ol' sx={{ m: 0, pl: 2.5, display: 'flex', flexDirection: 'column', gap: 1 }}>
-            {steps.map(step => (
-                <Box component='li' key={step.title}>
-                    <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-                        <Typography variant='body2' sx={{ fontWeight: 600 }}>{step.title}</Typography>
-                        <Chip size='small' variant='outlined' color={step.isDone ? 'success' : 'default'} label={step.isDone ? 'Done' : 'Not yet'} />
-                        {!step.isDone && <Button size='small' component={RouterLink} to={step.link}>Go</Button>}
+export const CollectionSteps = ({ steps }: { steps: Advice['collectionSteps'] }) => {
+    const { collect } = useTranslation(todayText);
+    return (
+        <Panel title={collect.title}>
+            <Box component='ol' sx={{ m: 0, pl: 2.5, display: 'flex', flexDirection: 'column', gap: 1 }}>
+                {steps.map(step => (
+                    <Box component='li' key={step.title}>
+                        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+                            <Typography variant='body2' sx={{ fontWeight: 600 }}>{step.title}</Typography>
+                            <Chip size='small' variant='outlined' color={step.isDone ? 'success' : 'default'} label={step.isDone ? collect.done : collect.notYet} />
+                            {!step.isDone && <Button size='small' component={RouterLink} to={step.link}>{collect.go}</Button>}
+                        </Box>
+                        <Typography variant='body2' color='text.secondary'>{step.detail}</Typography>
                     </Box>
-                    <Typography variant='body2' color='text.secondary'>{step.detail}</Typography>
-                </Box>
-            ))}
-        </Box>
-    </Panel>
-);
+                ))}
+            </Box>
+        </Panel>
+    );
+};
 
-const HiddenList = ({ workspaceId, hidden, onChanged }: { workspaceId: Guid; hidden: Hidden[]; onChanged: () => void }) => hidden.length === 0 ? null : (
-    <Panel title={`Not shown (${hidden.length})`}>
-        {hidden.map(entry => {
-            const canRestore = entry.reason === 'dismissed' || entry.reason === 'snoozed' || entry.reason === 'completed';
-            return (
-                <Box key={entry.key} sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', py: 0.25 }}>
-                    <Typography variant='body2'>{entry.title}</Typography>
-                    <Chip size='small' variant='outlined' label={`${hiddenLabels[entry.reason] ?? entry.reason}${entry.until ? ` until ${new Date(entry.until).toLocaleString()}` : ''}`} />
-                    {canRestore && <RestoreButton workspaceId={workspaceId} activityKey={entry.key} onChanged={onChanged} />}
-                </Box>
-            );
-        })}
-    </Panel>
-);
+const HiddenList = ({ workspaceId, hidden, onChanged }: { workspaceId: Guid; hidden: Hidden[]; onChanged: () => void }) => {
+    const { hidden: text, hiddenReason } = useTranslation(todayText);
+    const format = useMessageFormat();
+    return hidden.length === 0 ? null : (
+        <Panel title={format.fill(text.title, { count: hidden.length })}>
+            {hidden.map(entry => {
+                const canRestore = entry.reason === 'dismissed' || entry.reason === 'snoozed' || entry.reason === 'completed';
+                return (
+                    <Box key={entry.key} sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', py: 0.25 }}>
+                        <Typography variant='body2'>{entry.title}</Typography>
+                        <Chip size='small' variant='outlined' label={entry.until ? format.fill(text.until, { reason: labelOf(hiddenReason, entry.reason), time: format.dateTime(entry.until) }) : labelOf(hiddenReason, entry.reason)} />
+                        {canRestore && <RestoreButton workspaceId={workspaceId} activityKey={entry.key} onChanged={onChanged} />}
+                    </Box>
+                );
+            })}
+        </Panel>
+    );
+};
 
-const eligibilityFilters = [
-    { value: 'all', label: 'All states' },
-    { value: 'eligible', label: 'Can do now' },
-    { value: 'verify-first', label: 'Verify first' },
-    { value: 'blocked', label: 'Blocked' },
-];
+const eligibilityFilters = ['all', 'eligible', 'verify-first', 'blocked'];
 
 /** The advisor of the Today page: context strip, metrics, next action, session plan, ranked list and goals. */
 export const TodayAdvisor = ({ workspaceId }: { workspaceId: Guid }) => {
+    const { advisor: text, kind: kindLabels, objective: objectiveLabels, eligibility: eligibilityText } = useTranslation(todayText);
+    const format = useMessageFormat();
     const { markets, selected: market, select } = useSelectedMarket();
     // Without a delivered market the default price book is read; it has no prices, so they stay unknown.
     const marketKey = market?.key ?? 'default';
@@ -125,7 +137,7 @@ export const TodayAdvisor = ({ workspaceId }: { workspaceId: Guid }) => {
     const setSelectedKey = (key?: string) => setParam('evidence', key);
     const [generate] = GenerateSessionPlan.use();
     const [saved] = PlansInMarket.use({ workspaceId, marketKey });
-    const runner = useCommandRunner('Could not record the session plan.');
+    const runner = useCommandRunner(text.recordFailure);
     const latest = [...saved.data].sort((a,b) => time(b.evaluatedAt) - time(a.evaluatedAt))[0];
     const frontier = params.get('frontier') === '1';
     const kind = params.get('kind') ?? 'all';
@@ -163,18 +175,21 @@ export const TodayAdvisor = ({ workspaceId }: { workspaceId: Guid }) => {
                         generate.workspaceId = workspaceId; generate.marketKey = marketKey; return generate.execute();
                     }).then(ok => { if (ok) regenerate(); })} busy={advice.isPerforming || runner.busy} />
                     {runner.errors.map(error => <Alert severity='error' key={error}>{error}</Alert>)}
-                    {latest && <Typography variant='body2'><RouterLink to={`/today/plan/${latest.id}`}>Last generated plan</RouterLink>: {time(latest.validUntil) <= Date.now() ? 'Expired' : latest.inputStamp !== data.inputStamp ? 'Inputs changed — regenerate to save the new plan' : 'Fresh'} · {formatRelative(latest.evaluatedAt)}</Typography>}
+                    {latest && <Typography variant='body2'><RouterLink to={`/today/plan/${latest.id}`}>{text.lastPlan}</RouterLink>{format.fill(text.planStatus, {
+                        status: time(latest.validUntil) <= Date.now() ? text.planExpired : latest.inputStamp !== data.inputStamp ? text.planInputsChanged : text.planFresh,
+                        time: formatRelative(latest.evaluatedAt, undefined, format.locale),
+                    })}</Typography>}
                     {markets.length > 1 && <MarketSelector markets={markets} selected={market} onSelect={select} />}
                     {!data.hasCharacters && (
                         <Alert severity='info' variant='outlined'>
-                            No characters have been observed in this workspace, so there is nothing to rank yet. Nothing below is filled in with sample numbers.
+                            {text.noCharacters}
                         </Alert>
                     )}
                     {data.hasCharacters && <AdviceMetrics advice={data} />}
                     {hero && <HeroAction activity={hero} comparison={data.heroComparison} onEvidence={() => setSelectedKey(hero.key)} />}
                     {data.hasCharacters && !hero && (
                         <Alert severity='info' variant='outlined'>
-                            Nothing can be recommended as a next action right now: no activity has all of its prerequisites known and met. The steps and the list below show what to verify or collect.
+                            {text.noHero}
                         </Alert>
                     )}
                     {(!data.hasCharacters || !hero || data.collectionSteps.some(step => !step.isDone)) && <CollectionSteps steps={data.collectionSteps} />}
@@ -182,23 +197,23 @@ export const TodayAdvisor = ({ workspaceId }: { workspaceId: Guid }) => {
                     <AdviceDownload advice={data} />
                     {data.hasCharacters && <RecommendationDownload key={`${workspaceId}:${marketKey}`} workspaceId={workspaceId} marketKey={marketKey} />}
                     {activities.length > 0 && (
-                        <Panel title={`Ranked actions (${filtered.length} of ${activities.length})`}>
+                        <Panel title={format.fill(text.ranked, { shown: filtered.length, total: activities.length })}>
                             <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', mb: 1.5 }}>
-                                <Button size='small' aria-pressed={frontier} onClick={() => setParam('frontier', frontier ? undefined : '1')}>{frontier ? 'Show all trade-offs' : 'Best trade-offs only'}</Button>
-                                <TextField select size='small' label='Kind' value={kind} onChange={event => setParam('kind', event.target.value === 'all' ? undefined : event.target.value)} sx={{ minWidth: 200 }}>
-                                    <MenuItem value='all'>All kinds</MenuItem>
-                                    {kinds.map(entry => <MenuItem key={entry} value={entry}>{kindLabels[entry] ?? entry}</MenuItem>)}
+                                <Button size='small' aria-pressed={frontier} onClick={() => setParam('frontier', frontier ? undefined : '1')}>{frontier ? text.showAllTradeOffs : text.bestTradeOffsOnly}</Button>
+                                <TextField select size='small' label={text.kind} value={kind} onChange={event => setParam('kind', event.target.value === 'all' ? undefined : event.target.value)} sx={{ minWidth: 200 }}>
+                                    <MenuItem value='all'>{text.allKinds}</MenuItem>
+                                    {kinds.map(entry => <MenuItem key={entry} value={entry}>{labelOf(kindLabels, entry)}</MenuItem>)}
                                 </TextField>
-                                <TextField select size='small' label='State' value={eligibility} onChange={event => setParam('eligibility', event.target.value === 'all' ? undefined : event.target.value)} sx={{ minWidth: 160 }}>
-                                    {eligibilityFilters.map(entry => <MenuItem key={entry.value} value={entry.value}>{entry.label}</MenuItem>)}
+                                <TextField select size='small' label={text.state} value={eligibility} onChange={event => setParam('eligibility', event.target.value === 'all' ? undefined : event.target.value)} sx={{ minWidth: 160 }}>
+                                    {eligibilityFilters.map(entry => <MenuItem key={entry} value={entry}>{entry === 'all' ? text.allStates : labelOf(eligibilityText, entry)}</MenuItem>)}
                                 </TextField>
-                                <TextField select size='small' label='Character' value={character} onChange={event => setParam('character', event.target.value === 'all' ? undefined : event.target.value)} sx={{ minWidth: 180 }}>
-                                    <MenuItem value='all'>All characters</MenuItem>
+                                <TextField select size='small' label={text.character} value={character} onChange={event => setParam('character', event.target.value === 'all' ? undefined : event.target.value)} sx={{ minWidth: 180 }}>
+                                    <MenuItem value='all'>{text.allCharacters}</MenuItem>
                                     {characters.map(name => <MenuItem key={name} value={name}>{name}</MenuItem>)}
                                 </TextField>
                             </Box>
                             {filtered.length === 0
-                                ? <Typography variant='body2' color='text.secondary'>No action matches these filters.</Typography>
+                                ? <Typography variant='body2' color='text.secondary'>{text.noMatch}</Typography>
                                 : <ActivityTable activities={filtered} onSelect={setSelectedKey} />}
                         </Panel>
                     )}

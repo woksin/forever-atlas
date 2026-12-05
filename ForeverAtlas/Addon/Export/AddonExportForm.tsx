@@ -10,6 +10,7 @@ import { QueryState } from '../../Design/QueryState';
 
 interface AddonExportFormProps {
     workspaceId: Guid;
+    initialCharacterId?: string;
     title: string;
     description: string;
     downloadLabel: string;
@@ -18,9 +19,9 @@ interface AddonExportFormProps {
     download: (characterId: string, characterKey: string, signal: AbortSignal) => Promise<string[]>;
 }
 
-export const AddonExportForm = ({ workspaceId, title, description, downloadLabel, failureMessage, options, download }: AddonExportFormProps) => {
+export const AddonExportForm = ({ workspaceId, initialCharacterId = '', title, description, downloadLabel, failureMessage, options, download }: AddonExportFormProps) => {
     const [roster] = CharactersInWorkspace.use({ workspaceId });
-    const [character, setCharacter] = useState('');
+    const [character, setCharacter] = useState(initialCharacterId);
     const [characterKey, setCharacterKey] = useState('');
     const [errors, setErrors] = useState<string[]>([]);
     const [busy, setBusy] = useState(false);
