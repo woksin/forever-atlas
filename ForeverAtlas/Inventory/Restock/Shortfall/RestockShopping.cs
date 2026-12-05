@@ -3,6 +3,8 @@ using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Inventory.Restock.Listing;
+using ForeverAtlas.Inventory.Restock.Templates;
+using ForeverAtlas.Inventory.Restock.Templates.Listing;
 
 namespace ForeverAtlas.Inventory.Restock.Shortfall;
 
@@ -21,6 +23,7 @@ internal static class RestockShopping
         var workspaceId = shopper.WorkspaceId;
         var profile = (await models.Current<RestockProfile>(candidate => candidate.WorkspaceId == workspaceId))
             .FirstOrDefault(candidate => candidate.CharacterId == shopper.Id);
+        profile = EffectiveRestock.ForCharacter(await RestockTemplateBook.Load(workspaceId, models), shopper, profile);
         if (profile is not { Items.Length: > 0 }) return [];
 
         var names = (await models.Current<ItemInfo>(item => item.WorkspaceId == workspaceId))

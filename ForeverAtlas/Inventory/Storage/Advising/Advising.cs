@@ -7,6 +7,8 @@ using ForeverAtlas.Inventory.MailRouting.Listing;
 using ForeverAtlas.Inventory.OutgoingMail.Transit;
 using ForeverAtlas.Inventory.Reservations.Listing;
 using ForeverAtlas.Inventory.Restock.Listing;
+using ForeverAtlas.Inventory.Restock.Templates;
+using ForeverAtlas.Inventory.Restock.Templates.Listing;
 using ForeverAtlas.Inventory.Storage.Capacity;
 using ForeverAtlas.Progression.Gear.GearSets;
 using ForeverAtlas.Workshop.Production.Listing;
@@ -39,23 +41,25 @@ public record StorageOverview(bool IsDemo, StorageCharacter[] Characters, Storag
     static IObservable<IEnumerable<StorageOverview>> ObserveStorage(WorkspaceContents workspace, IReadModels models, TimeProvider clock)
     {
         var id = workspace.Id;
-        var commitments = Observable.CombineLatest(
+        var stockAndCommitments = Observable.CombineLatest(
+            models.Observe<CharacterDetail>(character => character.WorkspaceId == id && character.IsDemo == workspace.IsDemo),
             models.Observe<SavedPlan>(plan => plan.WorkspaceId == id),
             models.Observe<ItemReserve>(reserve => reserve.WorkspaceId == id),
             models.Observe<RestockProfile>(profile => profile.WorkspaceId == id),
+            RestockTemplateBook.Observe(id, models),
             models.Observe<CharacterGearSets>(sets => sets.WorkspaceId == id),
             models.Observe<MailRoutingRule>(rule => rule.WorkspaceId == id),
-            (plans, reserves, restock, gearSets, routes) => StorageCommitments.From(plans, reserves, restock, gearSets, routes));
+            (characters, plans, reserves, restock, templates, gearSets, routes) => (Characters: characters,
+                Needs: StorageCommitments.From(plans, reserves, EffectiveRestock.Apply(templates, characters, restock), gearSets, routes)));
 
         return Observable.CombineLatest(
-            models.Observe<CharacterDetail>(character => character.WorkspaceId == id && character.IsDemo == workspace.IsDemo),
+            stockAndCommitments,
             models.Observe<CharacterOutgoingMail>(mail => mail.WorkspaceId == id),
             models.Observe<CharacterStorageCapacity>(capacity => capacity.WorkspaceId == id),
             ItemInfo.ItemInfoInWorkspace(id, models),
-            commitments,
             Observable.Timer(TimeSpan.Zero, TimeSpan.FromHours(1)),
-            (characters, outgoing, capacity, items, needs, _) => (IEnumerable<StorageOverview>)
-                [StorageAdvice.Compose(workspace.IsDemo, characters, outgoing, capacity, items, needs, clock.GetUtcNow())]);
+            (stock, outgoing, capacity, items, _) => (IEnumerable<StorageOverview>)
+                [StorageAdvice.Compose(workspace.IsDemo, stock.Characters, outgoing, capacity, items, stock.Needs, clock.GetUtcNow())]);
     }
 }
 

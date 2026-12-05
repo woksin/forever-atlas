@@ -127,6 +127,15 @@ A raid plan stores the planned instant in UTC; the time zone is display metadata
 
 On the player's request, a checklist assignment's item requirements become stock targets for its character. A higher existing target wins; rows and notes for other items are preserved. Repeating the copy when all targets are covered appends nothing. There is no new event type or requirement-to-profile link. `RestockProfile` is the same reducer used by the manual editor and optional workspace `restockProfiles` export/import. `workspace-item-removed` removes it on deletion. Readiness, observations, and calculated shortfalls are read-side evidence, not events.
 
+## Class and role restock templates (B-381, ADR 0185)
+
+| Command | Event | Event source |
+| --- | --- | --- |
+| `SaveRestockTemplate` | `restock-template-saved` (`TemplateId`, `Name`, optional `Class` and `Role`, `Items` with `ItemId`, `TargetQuantity`, optional `Note`) | `WorkspaceId` |
+| `RemoveRestockTemplate` | `restock-template-removed` (`TemplateId`) | `WorkspaceId` |
+
+`RestockTemplateBook` replaces or removes a definition by ID and is removed by `workspace-deleted`. Effective restock targets are read-side data based on active roster class, `character-roles-set` and personal profiles; neither template application nor roster changes write a copy to a character stream. A personal target takes precedence over inherited targets; see [ADR 0185](../decisions/0185-class-restock-templates.md) for template overlap rules. The optional workspace `restockTemplates` section backs up definitions, not expanded targets, and is restored on new-workspace import but not merged into existing workspaces.
+
 ## Goal tree checklist measure (B-358)
 
 `AccountGoalDefined` (`account-goal-defined`) and `AccountGoalEdited` (`account-goal-edited`) can carry `Target.Measure = SubGoals` (7). This target has no measure-specific fields. Older goals keep the measure already recorded. Checklist completion, deadlines as Agenda rows, and item-name matching are all derived on read; none introduces an event or records a game observation. The existing account-goal export/import carries the target, links, and player completion marks; workspace deletion still clears the workspace goal tree. See [ADR 0168](../decisions/0168-goal-tree-gaps.md).

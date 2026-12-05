@@ -4,11 +4,14 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Addon.Export;
+using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Farming.DropAttempts.Tracking;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Inventory.Restock;
 using ForeverAtlas.Inventory.Restock.Listing;
+using ForeverAtlas.Inventory.Restock.Templates;
+using ForeverAtlas.Inventory.Restock.Templates.Listing;
 using ForeverAtlas.Today.Export.Recommendations;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
@@ -61,7 +64,11 @@ public class TargetsExportController(IReadModels models, TimeProvider clock) : C
     async Task<RestockRow[]> RestockRows(WorkspaceId workspace, CharacterId character)
     {
         var profile = await models.GetInstanceById<RestockProfile>(RestockProfileId.For(workspace, character).Value);
-        if (profile is not { Items.Length: > 0 } || profile.WorkspaceId != workspace || profile.CharacterId != character) return [];
+        if (profile is not null && (profile.WorkspaceId != workspace || profile.CharacterId != character)) profile = null;
+        var templates = await RestockTemplateBook.Load(workspace, models);
+        if (templates.Length > 0 && await models.GetInstanceById<CharacterDetail>(character.Value) is { } rosterEntry && rosterEntry.WorkspaceId == workspace)
+            profile = EffectiveRestock.ForCharacter(templates, rosterEntry, profile);
+        if (profile is not { Items.Length: > 0 }) return [];
 
         var names = (await models.Current<ItemInfo>(item => item.WorkspaceId == workspace))
             .GroupBy(item => item.Observation.ItemId).ToDictionary(group => group.Key, group => group.First().Observation.Name);

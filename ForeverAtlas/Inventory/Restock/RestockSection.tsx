@@ -17,6 +17,7 @@ import { ShoppingListExport } from '../../Workshop/Production/Plan/ShoppingListE
 import type { ShoppingExportLine } from '../../Workshop/Production/Plan/ShoppingExportLine';
 import { ItemLabel, type ItemNames, itemName } from '../ItemCatalog/Listing/ItemLabel';
 import { RestockProfileEditor, type RestockItemOption } from './Profile/RestockProfileEditor';
+import { RestockTemplatesPanel } from './Templates/RestockTemplatesPanel';
 import { RestockInWorkspace, RestockOverview } from './Shortfall/Shortfall';
 import { inventoryText } from '../inventoryText';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
@@ -199,7 +200,8 @@ export const RestockSection = ({ workspaceId, names, observedItems, characters, 
                 {text.intro}
             </Typography>
             <Typography variant='body2' color='text.secondary'>{text.consumptionHint}</Typography>
-            <RestockProfileEditor workspaceId={workspaceId} characters={characters} profiles={all} options={options} names={names} initialCharacterId={characterId} />
+            <RestockProfileEditor workspaceId={workspaceId} characters={characters} options={options} names={names} initialCharacterId={characterId} />
+            <RestockTemplatesPanel key={workspaceId.toString()} workspaceId={workspaceId} characters={characters} />
             <TargetsDownload workspaceId={workspaceId} initialCharacterId={characterId} />
             {shown.length === 0
                 ? <Typography color='text.secondary'>{all.length === 0 ? text.noneYet : text.noneForCharacter}</Typography>

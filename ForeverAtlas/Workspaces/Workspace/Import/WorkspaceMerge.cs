@@ -213,6 +213,7 @@ internal sealed class WorkspaceMerge
         .. _file.CharacterIdentityDecisions is { Links.Length: > 0 } or { Dismissed.Length: > 0 } or { Archived.Length: > 0 }
             ? new[] { WorkspaceImportSections.CharacterIdentityDecisions } : [],
         .. _file.CharacterRoles is { Length: > 0 } ? new[] { WorkspaceImportSections.CharacterRoles } : [],
+        .. _file.RestockTemplates is { Length: > 0 } ? new[] { WorkspaceImportSections.RestockTemplates } : [],
         .. _file.WantedItems is { Length: > 0 } ? new[] { WorkspaceImportSections.WantedItems } : [],
         .. _file.CharacterGoldReserves is { Length: > 0 } ? new[] { WorkspaceImportSections.CharacterGoldReserves } : []
     ];
