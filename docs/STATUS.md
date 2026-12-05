@@ -228,6 +228,8 @@ What is implemented:
 
 **Observed recipes (B-318, unverified):** Opening your own Classic Trade Skill or Craft window records partial recipe books with rank, quantity, reagents, difficulty and cooldown expiry when exposed. Imported recipes form a workspace union with character/time provenance and positive per-character knowledge. Professions and Workshop label observed and synthetic recipes and prefer unambiguous observations (ADR 0104). Production estimates use the observed minimum yield and refuse missing recipe details; skill paths still require fixture skill-up thresholds. No item-name catalog, inferred cooldown duration or shared cooldown group was added. Build, generated proxies and in-client API behavior have not been verified.
 
+**Idle profession cooldowns (B-380):** Workshop shows elapsed ready time for observed cooldowns, distinguishes seen-ready from inferred readiness, and counts active characters without a known observed timer. Today links to the tracker when rows are present. The gross value of one waiting craft uses observed output quantities and the existing auction reference or observed vendor value, with source, age and auction sample count when available. Missed crafts and total lost value stay unknown: the addon provides an expiry, not a full duration or a craft ledger. Archived, linked-away and demo characters do not contribute. No new events or fixture data. See [ADR 0178](decisions/0178-idle-profession-cooldowns.md). Build, proxy generation, specs and runtime behavior are unverified.
+
 What is demo or fixture data:
 
 - Synthetic fallback recipes, vendor prices, skill-up thresholds, cooldown lengths and disenchant rates come from `SyntheticCatalog` (`synthetic-fixture-v1`), invented and labelled (ADR 0023).
