@@ -1,4 +1,5 @@
 using ForeverAtlas.Economy.Pricing;
+using ForeverAtlas.Market.Opportunities.Fixture;
 using ForeverAtlas.Market.Prices.Current;
 using ForeverAtlas.Market.Providers.Auctionator;
 using ForeverAtlas.Market.Providers.AuctionHouseTk;
@@ -27,6 +28,7 @@ public static class MarketServices
         services.AddSingleton<IMarketProvider, AuctionHouseDatabaseScanProvider>();
         services.AddTransient<MarketProviderRegistry>();
         services.AddSingleton<Analytics.MarketAnalyticsStore>();
+        services.AddSingleton<OpportunityFixtureSource>();
 
         services.TryAddTransient<IItemPriceLookup, ItemPriceLookup>();
         return services;

@@ -23,5 +23,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="../fixtures/**" CopyToOutputDirectory="PreserveNewest" LinkBase="fixtures" />
+    <None Include="../docs/features/market-opportunities/market-reset-fixtures.json"
+          Link="fixtures/market-reset-fixtures.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
