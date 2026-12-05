@@ -410,8 +410,8 @@ Non-negotiables carried from the spec: no automated buying/posting/cancelling, n
 | ID | Item | Milestone | Spec | Depends on |
 | --- | --- | --- | --- | --- |
 | B-473 | Workspace authorization coverage for Arc commands, queries and subscriptions and all custom HTTP routes; verify with two-workspace negative cases. | M6 | §17 | B-026 |
-| B-474 | Connector filesystem boundary and SavedVariables import resource-limit verification. | M6 | §17 | B-026 |
-| B-475 | Backup/restore and workspace import integrity, with isolated recovery and replay rehearsals. | M6 | §17 | B-020, B-026 |
+| B-474 | Partial: Connector handle/path verification and opened-stream size caps implemented; existing Lua depth, total-entry and string caps retained. Cross-platform filesystem verification, upload/normalization limits and parser fuzzing remain. | M6 | §17 | B-026 |
+| B-475 | Partial: Compose restore validates archive members and limits and verifies SHA-256 before staging. Server workspace import uses bounded JSON, not archives. Isolated recovery and workspace replay/merge rehearsals remain. | M6 | §17 | B-020, B-026 |
 | B-476 | Classify private versus shareable exports and verify minimization and previews for player identifiers and free text. | M6 | §17 | B-026 |
 | B-477 | Device pairing transport and credential lifecycle verification. **Implemented in source** (HTTPS by default, absolute and idle expiry, pairing code abuse specs); Tier A execution pending. See [ADR 0265](../decisions/0265-device-pairing.md#follow-up-b-477). | M6 | §17 | B-026, B-028 |
 | B-478 | Release provenance, dependency pinning, SBOM/license/secret scanning and addon artifact verification. | M6 | §17 | B-023, B-026 |

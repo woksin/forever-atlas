@@ -70,7 +70,7 @@ jobs:
           mkdir -p artifacts/bundle/scripts artifacts/bundle/docs dist
           cp docker-compose.yml .env.example LICENSE SECURITY.md artifacts/bundle/
           cp -R docs/operations artifacts/bundle/docs/operations
-          cp scripts/local.mjs artifacts/bundle/scripts/
+          cp scripts/local.mjs scripts/local-backup.mjs artifacts/bundle/scripts/
           docker save "forever-atlas/app:$VERSION" "forever-atlas/chronicle:$VERSION" \
             | gzip -n > "artifacts/bundle/forever-atlas-images-$VERSION.tar.gz"
           tar -C artifacts/bundle -czf "dist/ForeverAtlas-self-host-linux-x64-$VERSION.tar.gz" .
