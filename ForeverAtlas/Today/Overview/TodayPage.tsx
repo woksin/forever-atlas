@@ -7,6 +7,7 @@ import { useTranslation } from '@cratis/arc.react';
 import { Alert, Box, Button, Paper, Typography } from '@mui/material';
 import { SummaryForWorkspace } from './Overview';
 import { TodayAdvisor } from '../Advice/Current/TodayAdvisor';
+import { SinceLastVisitCard } from '../SinceLastVisit/SinceLastVisitCard';
 import { RaidPrepTodaySignal } from '../../Progression/RaidPrep/Summary/RaidPrepTodaySignal';
 import { DropAttemptsTodaySignal } from '../../Farming/DropAttempts/Tracking/DropAttemptsTodaySignal';
 import { RestockTodaySignal } from '../../Inventory/Restock/Shortfall/RestockTodaySignal';
@@ -50,6 +51,7 @@ export const TodayPage = () => {
     return (
         <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
             <Typography variant='h1' component='h1'>{page.title}</Typography>
+            {selected && <SinceLastVisitCard workspaceId={selected.id} />}
             {!selected ? (isLoading ? <Typography color='text.secondary'>{page.loading}</Typography> : <EmptyState />) : (
                 <QueryState isPerforming={summary.isPerforming} hasData={summary.hasData} isAuthorized={summary.isAuthorized} isSuccess={summary.isSuccess} isEmpty={!data || data.characterCount === 0} emptyMessage={<EmptyState />}>
                     {data && (

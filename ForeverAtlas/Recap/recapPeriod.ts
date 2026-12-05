@@ -63,10 +63,27 @@ export const recapDayOf = (timeZone: string, now: Date) => {
     };
 };
 
+type Instant = Date | string | null | undefined;
+const instantAt = (value: Instant): number => value == null ? NaN : +new Date(value);
+
+/** Visit windows are exact instants, not whole days. The lower bound is exclusive. */
+export const containsVisitInstant = (from: Date, to: Date) => (value: Instant): boolean => {
+    const at = instantAt(value);
+    return at > +from && at <= +to;
+};
+
 export const containsInstant = (period: RecapPeriod, now: Date) => {
     const dayOf = recapDayOf(period.timeZone, now);
     return (value: Date | string | null | undefined): boolean => {
         const day = dayOf(value);
         return day != null && day >= period.start && day <= period.end;
     };
+};
+
+export const formatInZone = (locale: string | undefined, timeZone: string, timeFormat: 'system' | 'hour12' | 'hour24') => {
+    const dateTime = new Intl.DateTimeFormat(locale, {
+        dateStyle: 'medium', timeStyle: 'short', timeZone,
+        hour12: timeFormat === 'system' ? undefined : timeFormat === 'hour12',
+    });
+    return (date: Date) => dateTime.format(new Date(date));
 };

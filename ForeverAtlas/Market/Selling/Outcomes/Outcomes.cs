@@ -194,9 +194,8 @@ public record AuctionOutcomeHistory(int WindowDays, int MinimumOutcomes, Observe
 }
 
 /// <summary>
-/// Observed auction outcomes inside a range of local dates (the Recap period). It is built from the same sources and
-/// the same per-character source choice as <see cref="AuctionOutcomeHistory"/>. A demo workspace holds no outcome
-/// history, so its range is empty and says so rather than showing figures.
+/// Observed auction outcomes inside a Recap calendar period or a Today visit window. It uses the same sources and
+/// per-character source choice as <see cref="AuctionOutcomeHistory"/>. Demo workspaces hold no outcome history.
 /// </summary>
 [ReadModel]
 public record AuctionOutcomePeriod(int MinimumOutcomes, ObservedItemOutcomes[] Rows, bool IsDemo, string? InputError = null)
@@ -219,16 +218,41 @@ public record AuctionOutcomePeriod(int MinimumOutcomes, ObservedItemOutcomes[] R
 
         var from = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(start.ToDateTime(TimeOnly.MinValue), zone), TimeSpan.Zero);
         var to = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(end.AddDays(1).ToDateTime(TimeOnly.MinValue), zone), TimeSpan.Zero);
-        return AuctionOutcomeHistory.Evidence(workspaceId, models)
+        return ObservePeriod(workspaceId, from, to, models, clock);
+    }
+
+    public static ISubject<AuctionOutcomePeriod> AuctionOutcomesInVisit(
+        WorkspaceId workspaceId, string previousVisit, string currentVisit, IReadModels models, TimeProvider clock)
+    {
+        if (!TryVisitTime(previousVisit, out var from) || !TryVisitTime(currentVisit, out var to) || from >= to)
+        {
+            return new BehaviorSubject<AuctionOutcomePeriod>(new(AuctionOutcomeHistory.Minimum, [], false, "Choose a valid visit window."));
+        }
+
+        if (workspaceId is null || workspaceId == WorkspaceId.NotSet)
+        {
+            return new BehaviorSubject<AuctionOutcomePeriod>(new(AuctionOutcomeHistory.Minimum, [], false));
+        }
+
+        // The visit window excludes its start so adjacent digests do not count the same outcome twice.
+        return ObservePeriod(workspaceId, from.AddTicks(1), to, models, clock);
+    }
+
+    static ISubject<AuctionOutcomePeriod> ObservePeriod(
+        WorkspaceId workspaceId, DateTimeOffset from, DateTimeOffset to, IReadModels models, TimeProvider clock) =>
+        AuctionOutcomeHistory.Evidence(workspaceId, models)
             .Select(evidence =>
             {
                 var now = clock.GetUtcNow();
                 var summary = AuctionOutcomeHistory.Summarize(evidence, new(null, null), from, to < now ? to : now);
-                return new AuctionOutcomePeriod(minimum, summary.Rows, evidence.Workspace?.IsDemo ?? false);
+                return new AuctionOutcomePeriod(summary.MinimumOutcomes, summary.Rows, evidence.Workspace?.IsDemo ?? false);
             })
             .AsLiveQuery();
-    }
 
     static bool TryDate(string value, out DateOnly date) =>
         DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
+
+    static bool TryVisitTime(string value, out DateTimeOffset at) =>
+        DateTimeOffset.TryParseExact(value, "yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture,
+            DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out at);
 }

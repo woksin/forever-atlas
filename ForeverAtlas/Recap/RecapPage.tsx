@@ -25,10 +25,10 @@ import { PlayedTimeInWorkspace } from '../Progression/Leveling/PlayedTime/Played
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { fillTemplate } from '../Localization/fillTemplate';
 import { JourneyRead, JourneyReadResult } from './JourneyRead';
-import { alertsBlock, auctionOutcomesBlock, cooldownBlock, currencyBlock, farmBlock, goalsBlock, goldBlock, importsBlock, journeyBlocks, ledgerBlock, mailInTransitBlock, playedTimeBlock, sentMailBlock, RecapBlock, RecapContext } from './recapBlocks';
+import { alertsBlock, auctionOutcomesBlock, cooldownBlock, currencyBlock, farmBlock, goalsBlock, goldBlock, importsBlock, journeyBlocks, ledgerBlock, mailInTransitBlock, playedTimeBlock, readStatus, sentMailBlock, RecapBlock, RecapContext } from './recapBlocks';
 import { recapHighlights } from './recapHighlights';
 import { recapMarkdown } from './recapMarkdown';
-import { containsInstant, recapPeriod, RecapPeriod } from './recapPeriod';
+import { containsInstant, formatInZone, recapPeriod, RecapPeriod } from './recapPeriod';
 import { useLedgerLabels } from '../Ledger/useLedgerLabels';
 import { notificationsText } from '../Notifications/notificationsText';
 import { recapText } from './recapText';
@@ -37,9 +37,6 @@ import { panelPadding } from '../Design/responsive';
 import { stackedFormSx } from '../Design/responsive';
 
 type ReadStatus = RecapBlock['status'];
-
-const readStatus = (read: { isReady: boolean; isSuccess: boolean; isAuthorized: boolean }): ReadStatus =>
-    !read.isAuthorized || !read.isSuccess ? 'unavailable' : !read.isReady ? 'loading' : undefined;
 
 const combinedStatus = (...reads: Parameters<typeof readStatus>[]): ReadStatus =>
     reads.some(read => readStatus(read) === 'unavailable') ? 'unavailable' : reads.some(read => readStatus(read) === 'loading') ? 'loading' : undefined;
@@ -103,14 +100,6 @@ const useTimelines = (characters: CharacterDirectoryEntry[]) => {
     const moments = results.flatMap(({ character, result }) => result?.status === 'ready'
         ? result.moments.map(moment => ({ name: character.name, characterId: character.id.toString(), isDemo: character.isDemo, moment })) : []);
     return { report, status, moments };
-};
-
-const formatInZone = (locale: string | undefined, timeZone: string, timeFormat: 'system' | 'hour12' | 'hour24') => {
-    const dateTime = new Intl.DateTimeFormat(locale, {
-        dateStyle: 'medium', timeStyle: 'short', timeZone,
-        hour12: timeFormat === 'system' ? undefined : timeFormat === 'hour12',
-    });
-    return (date: Date) => dateTime.format(new Date(date));
 };
 
 type ContentProps = { workspaceId: Guid; period: RecapPeriod; now: Date; isDemo: boolean; copyOnly: boolean };
