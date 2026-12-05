@@ -13,6 +13,7 @@ import { LedgerCategory } from '../../LedgerCategory';
 import { CharacterNames } from '../../../Farming/useCharacterNames';
 import { useCommandRunner } from '../../../Farming/useCommandRunner';
 import { fromLocalInput, parseGoldToCopper, toLocalInput } from '../../../Farming/money';
+import { stackedFormSx } from '../../../Design/responsive';
 
 /** Manual entry of a cash movement that actually happened. */
 export const RecordEntryForm = ({ workspaceId, characters }: { workspaceId: string; characters: CharacterNames }) => {
@@ -52,7 +53,7 @@ export const RecordEntryForm = ({ workspaceId, characters }: { workspaceId: stri
     };
 
     return (
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start' }}>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start', ...stackedFormSx }}>
             <TextField select size='small' label={text.character} value={characterId} onChange={e => setCharacterId(e.target.value)} sx={{ minWidth: 170 }}>
                 <MenuItem value=''>{text.account}</MenuItem>
                 {characters.options.map(option => <MenuItem key={option.id} value={option.id}>{option.name}</MenuItem>)}

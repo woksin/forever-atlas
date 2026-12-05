@@ -24,7 +24,7 @@ export const UpgradesSection = ({ workspaceId, characterId }: HubProps) => {
     const message = overview?.hasWeights ? text.noScored
         : overview?.scaleId == null ? text.assignScale : text.noWeights;
     return (
-        <Paper component='section' variant='outlined' sx={{ p: 2, display: 'grid', gap: 1, alignContent: 'start' }}>
+        <Paper component='section' variant='outlined' sx={{ p: { xs: 1.5, sm: 2 }, display: 'grid', gap: 1, alignContent: 'start' }}>
             <Typography variant='h6' component='h2'>{text.title}</Typography>
             <QueryState {...query} isEmpty={upgrades.length === 0} emptyMessage={message}>
                 <HubRows label={text.ariaLabel}>

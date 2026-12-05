@@ -58,7 +58,7 @@ const AuditPreferences = ({ workspaceId, saved, onSaved }: AuditPreferencesProps
             <TextField size='small' label={text.enchantSlots} value={enchantSlots}
                 onChange={event => setEnchantSlots(event.target.value)} error={parsedSlots === undefined}
                 helperText={text.enchantHelp} slotProps={{ htmlInput: { maxLength: 128 } }} />
-            <Button type='submit' size='small' sx={{ justifySelf: 'start' }} disabled={repairThreshold === undefined || parsedSlots === undefined}>{text.save}</Button>
+            <Button type='submit' size='small' sx={{ justifySelf: { sm: 'start' } }} disabled={repairThreshold === undefined || parsedSlots === undefined}>{text.save}</Button>
             {saveFailed && <Typography variant='caption' color='error' role='alert'>{text.saveFailed}</Typography>}
         </Box>
     );

@@ -11,6 +11,7 @@ import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { CatalogNotice, DemoChip, Panel, formatInstant, label, useProgressionLabels } from '../../progressionShared';
 import { progressionText } from '../../progressionText';
 import { hubText } from '../hubText';
+import { panelPadding, scrollTableSx } from '../../../Design/responsive';
 
 export interface HubOverviewProps {
     workspaceId: Guid;
@@ -33,11 +34,11 @@ export const HubOverview = ({ workspaceId, onOpen }: HubOverviewProps) => {
         <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={characters.length === 0} emptyMessage={page.noCharacters}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <CatalogNotice catalog={data?.catalog} />
-                <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))' }}>
+                <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))' }}>
                     {characters.map(card => {
                         const id = card.characterId.toString();
                         return (
-                            <Paper key={id} variant='outlined' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
+                            <Paper key={id} variant='outlined' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1 }}>
                                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
                                     <Typography variant='h6' component='h2'>{String(card.name)}</Typography>
                                     <DemoChip isDemo={card.isDemo} />
@@ -78,7 +79,7 @@ export const HubOverview = ({ workspaceId, onOpen }: HubOverviewProps) => {
                 <Panel title={text.upcoming} action={<Button size='small' onClick={() => onOpen('raids')}>{text.openRaids}</Button>}>
                     {raids.length === 0 ? <Typography color='text.secondary'>{text.noRaids}</Typography> : (
                         <TableContainer>
-                            <Table size='small' aria-label={text.upcoming}>
+                            <Table size='small' aria-label={text.upcoming} sx={scrollTableSx}>
                                 <TableHead>
                                     <TableRow>{Object.values(text.columns).map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
                                 </TableHead>

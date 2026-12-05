@@ -34,7 +34,7 @@ export const CreateReminderForm = ({ workspaceId, characters }: { workspaceId: s
     };
 
     return (
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start' }}>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start', '& > .MuiTextField-root, & > .MuiButton-root': { width: { xs: '100%', sm: 'auto' } } }}>
             <TextField select size='small' label={form.character} value={characterId} onChange={e => setCharacterId(e.target.value)} sx={{ minWidth: 170 }}>
                 <MenuItem value=''>{form.account}</MenuItem>
                 {characters.options.map(option => <MenuItem key={option.id} value={option.id}>{option.name}</MenuItem>)}

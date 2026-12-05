@@ -15,6 +15,7 @@ import { QueryState } from '../../../Design/QueryState';
 import { CharacterNames } from '../../../Farming/useCharacterNames';
 import { useCommandRunner } from '../../../Farming/useCommandRunner';
 import { formatInstant, formatSignedCopper } from '../../../Farming/money';
+import { panelPadding, scrollTableSx } from '../../../Design/responsive';
 
 const LineSummary = ({ line, characters }: { line: LedgerLine; characters: CharacterNames }) => {
     const { categoryLabels, originLabels } = useLedgerLabels();
@@ -83,7 +84,7 @@ export const ReconciliationPanel = ({ workspaceId, characters }: { workspaceId: 
     const ready = result.hasData && !!view?.candidates;
 
     return (
-        <Paper variant='outlined' component='section' aria-labelledby='ledger-reconcile-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
+        <Paper variant='outlined' component='section' aria-labelledby='ledger-reconcile-title' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Typography id='ledger-reconcile-title' variant='h2' component='h2'>{text.title}</Typography>
             <Typography variant='body2' color='text.secondary'>
                 {format.fill(text.intro, { window: view ? format.fill(text.window, { hours: view.windowHours }) : text.noWindow })}
@@ -93,7 +94,7 @@ export const ReconciliationPanel = ({ workspaceId, characters }: { workspaceId: 
                     <>
                         {view.candidates.length === 0 ? <Typography color='text.secondary'>{text.none}</Typography> : (
                             <TableContainer>
-                                <Table size='small' aria-label={text.candidatesAria}>
+                                <Table size='small' aria-label={text.candidatesAria} sx={scrollTableSx}>
                                     <TableHead>
                                         <TableRow>{text.candidateHeadings.map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
                                     </TableHead>
@@ -115,7 +116,7 @@ export const ReconciliationPanel = ({ workspaceId, characters }: { workspaceId: 
                             <>
                                 <Typography variant='h3' component='h3'>{text.linkedTitle}</Typography>
                                 <TableContainer>
-                                    <Table size='small' aria-label={text.linkedAria}>
+                                    <Table size='small' aria-label={text.linkedAria} sx={scrollTableSx}>
                                         <TableHead>
                                             <TableRow>{text.linkedHeadings.map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
                                         </TableHead>

@@ -32,7 +32,7 @@ const SectionCard = ({ title, completeness, observedAt, detail, howToRefresh }: 
     const unknown = completeness === undefined || completeness === SectionCompleteness.unknown;
     const stale = !unknown && freshnessOf(observedAt, completeness) === 'stale';
     return (
-        <Paper variant='outlined' sx={{ p: 2, flex: '1 1 260px' }}>
+        <Paper variant='outlined' sx={{ p: { xs: 1.5, sm: 2 }, flex: { xs: '1 1 100%', sm: '1 1 260px' } }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
                 <Typography variant='h6' component='h2'>{title}</Typography>
                 <Box sx={{ display: 'flex', gap: 0.5 }}>
@@ -65,7 +65,7 @@ export const CharacterDetailPage = () => {
                 {c && (
                     <>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
-                            <Typography variant='h1' component='h1'>{c.name}</Typography>
+                            <Typography variant='h1' component='h1' sx={{ overflowWrap: 'anywhere' }}>{c.name}</Typography>
                             {c.isDemo && <Chip size='small' color='warning' label={text.demoData} />}
                         </Box>
                         <Typography color='text.secondary'>

@@ -18,6 +18,7 @@ import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { CatalogNotice, DemoChip, Notes, Panel, RunError, copperOrUnknown, label, useProgressionLabels, useRun } from '../progressionShared';
 import { progressionText } from '../progressionText';
 import { levelingText } from './levelingText';
+import { stackedFormSx } from '../../Design/responsive';
 
 type Route = NonNullable<ReturnType<typeof LevelingRouteForCharacter.use>[0]['data']>;
 
@@ -42,7 +43,7 @@ const PreferencesForm = ({ characterId, route, onChanged }: { characterId: Guid;
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
+            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center', ...stackedFormSx }}>
                 <TextField select size='small' label={text.style} value={style} onChange={e => setStyle(Number(e.target.value))} sx={{ minWidth: 200 }}>
                     {labels.levelingStyles.map((name, index) => <MenuItem key={name} value={index}>{name}</MenuItem>)}
                 </TextField>

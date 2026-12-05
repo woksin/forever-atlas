@@ -9,6 +9,8 @@ import { SkillColorChip } from '../../Recipes/MarkKnown/RecipeTable';
 import { EstimateChip, Metric, Money, NoteList, basisLabel, percent } from '../../../Design/Planning';
 import { QueryState } from '../../../Design/QueryState';
 import { useRefreshOn } from '../../../Design/useRefreshOn';
+import { scrollTableSx } from '../../../Design/responsive';
+import { stackedFormSx } from '../../../Design/responsive';
 
 export interface SkillPathOption {
     characterId: Guid;
@@ -57,7 +59,7 @@ const PlanResult = ({ plan }: { plan: SkillPathPlan }) => {
                         Optimized for {plan.objective === 'gross' ? 'lowest gross spend' : 'lowest net cost'}. {plan.usesMarketPrices ? 'Uses auction asks where they are cheaper than a vendor.' : 'No market prices: vendor prices and the vendor value of owned stock only.'}
                     </Typography>
                     <TableContainer component={Paper} variant='outlined'>
-                        <Table size='small' aria-label='Route segments'>
+                        <Table size='small' aria-label='Route segments' sx={scrollTableSx}>
                             <TableHead>
                                 <TableRow>
                                     {['Skill', 'Recipe', 'Skill-up chance', 'Expected crafts', 'With buffer', 'Gross spend', 'Recovery', 'Net cost', 'Net per point', 'To learn'].map(heading => <TableCell key={heading}>{heading}</TableCell>)}
@@ -86,7 +88,7 @@ const PlanResult = ({ plan }: { plan: SkillPathPlan }) => {
             )}
             {plan.materials.length > 0 && (
                 <TableContainer component={Paper} variant='outlined'>
-                    <Table size='small' aria-label='Expected materials'>
+                    <Table size='small' aria-label='Expected materials' sx={scrollTableSx}>
                         <TableHead>
                             <TableRow>
                                 {['Material', 'Expected quantity', 'Owned (transferable)', 'Shortfall', 'Unit cost', 'Price basis'].map(heading => <TableCell key={heading}>{heading}</TableCell>)}
@@ -111,7 +113,7 @@ const PlanResult = ({ plan }: { plan: SkillPathPlan }) => {
                 <Box>
                     <Typography variant='subtitle2' color='text.secondary' sx={{ mb: 0.5 }}>Evidence: every recipe considered at the current skill</Typography>
                     <TableContainer component={Paper} variant='outlined'>
-                        <Table size='small' aria-label='Recipes considered at the current skill'>
+                        <Table size='small' aria-label='Recipes considered at the current skill' sx={scrollTableSx}>
                             <TableHead>
                                 <TableRow>
                                     {['Recipe', 'Known', 'Skill-up', 'Chance', 'Gross per craft', 'Recovery per craft', 'Net per craft', 'Per expected point', 'Note'].map(heading => <TableCell key={heading}>{heading}</TableCell>)}
@@ -173,7 +175,7 @@ export const SkillPathPlanner = ({ workspaceId, options, revision }: SkillPathPl
     }
 
     return (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, ...stackedFormSx }}>
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'flex-start' }}>
                 <TextField size='small' select label='Character and profession' value={selected} onChange={event => setSelected(event.target.value)} sx={{ width: 280 }}>
                     {options.map(candidate => <MenuItem key={optionKey(candidate)} value={optionKey(candidate)}>{candidate.characterName} — {candidate.professionKey} ({candidate.skill})</MenuItem>)}

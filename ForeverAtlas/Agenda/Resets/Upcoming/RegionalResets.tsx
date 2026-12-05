@@ -21,13 +21,13 @@ export const RegionalResets = ({ regions, now }: { regions: string[]; now: Date 
     const shown = known.length > 0 ? known : result.data;
 
     return (
-        <Paper variant='outlined' component='section' aria-labelledby='resets-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
+        <Paper variant='outlined' component='section' aria-labelledby='resets-title' sx={{ p: { xs: 1.5, sm: 2 }, display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Typography id='resets-title' variant='h2' component='h2'>{text.title}</Typography>
             <Alert severity='warning'>{text.verify}</Alert>
             {known.length === 0 && result.hasData && <Typography variant='body2' color='text.secondary'>{text.noRegion}</Typography>}
             <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={result.data.length === 0} emptyMessage={text.empty}>
                 <TableContainer>
-                    <Table size='small' aria-label={text.title}>
+                    <Table size='small' aria-label={text.title} sx={{ minWidth: 640, '& td:first-of-type, & th:first-of-type': { position: 'sticky', left: 0, zIndex: 1, bgcolor: 'background.paper' } }}>
                         <TableHead>
                             <TableRow>{[text.columns.region, text.columns.reset, text.columns.next, text.columns.in, text.columns.rule, text.columns.status].map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
                         </TableHead>

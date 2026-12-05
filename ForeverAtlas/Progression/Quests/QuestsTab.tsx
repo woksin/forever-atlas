@@ -16,6 +16,7 @@ import { fillTemplate } from '../../Localization/fillTemplate';
 import { CatalogNotice, Panel, RunError, label, stateColor, useProgressionLabels, useRun } from '../progressionShared';
 import { progressionText } from '../progressionText';
 import { questsText } from './questsText';
+import { scrollTableSx } from '../../Design/responsive';
 
 /** Quest journal and attunement chains of one character, with observed and manual state kept apart. */
 export const QuestsTab = ({ characterId }: { characterId: Guid }) => {
@@ -73,7 +74,7 @@ export const QuestsTab = ({ characterId }: { characterId: Guid }) => {
                     {(log.data?.conflicts ?? 0) > 0 && <Typography variant='body2' color='warning.main'>{fillTemplate(text.conflicts, { count: log.data?.conflicts ?? 0 })}</Typography>}
                     {(log.data?.observedCompletedOutsideCatalog ?? 0) > 0 && <Typography variant='caption' color='text.secondary'>{fillTemplate(text.outsideCatalog, { count: log.data?.observedCompletedOutsideCatalog ?? 0 })}</Typography>}
                     <TableContainer>
-                        <Table size='small' aria-label={text.journal}>
+                        <Table size='small' aria-label={text.journal} sx={scrollTableSx}>
                             <TableHead>
                                 <TableRow>{[...Object.values(text.columns), ''].map((h, i) => <TableCell key={i}>{h}</TableCell>)}</TableRow>
                             </TableHead>

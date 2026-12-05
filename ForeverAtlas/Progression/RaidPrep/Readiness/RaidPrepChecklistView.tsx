@@ -15,6 +15,7 @@ import { fillTemplate } from '../../../Localization/fillTemplate';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { RaidPrepText, raidPrepText } from '../raidPrepText';
 import { RaidPrepChecklist, RaidPrepHolding, RaidPrepItemReadiness } from './Readiness';
+import { panelPadding } from '../../../Design/responsive';
 
 type ChecklistText = RaidPrepText['checklist'];
 
@@ -90,7 +91,7 @@ export const RaidPrepChecklistView = ({ workspaceId, checklist, character, raid,
     }, msg.manualFailure);
 
     return (
-        <Paper component='article' aria-labelledby={titleId} variant='outlined' sx={{ p: 2 }}>
+        <Paper component='article' aria-labelledby={titleId} variant='outlined' sx={{ p: panelPadding }}>
             <Stack spacing={1.5}>
                 <Typography component='h3' variant='h3' id={titleId}>{fillTemplate(msg.heading, { character, template: assignment.templateName })}</Typography>
                 <Typography variant='body2'>{fillTemplate(msg.summary, { ready: readyCount, total: totalCount, role: assignment.role ? fillTemplate(msg.role, { role: assignment.role }) : '', raid: raid ? ` · ${raid}` : msg.noRaid })}</Typography>

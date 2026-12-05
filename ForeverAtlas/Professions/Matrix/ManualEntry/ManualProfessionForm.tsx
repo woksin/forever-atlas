@@ -6,6 +6,7 @@ import { Alert, Autocomplete, Box, Button, MenuItem, TextField } from '@mui/mate
 import { Guid } from '@cratis/fundamentals';
 import { RecordProfessionManually } from './ManualEntry';
 import { useCommandRunner } from '../../../Design/useCommandRunner';
+import { stackedFormSx } from '../../../Design/responsive';
 
 export interface ManualProfessionFormProps {
     characters: { characterId: Guid; characterName: string }[];
@@ -42,7 +43,7 @@ export const ManualProfessionForm = ({ characters, professionKeys }: ManualProfe
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'flex-start' }}>
+            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'flex-start', ...stackedFormSx }}>
                 <TextField size='small' select label='Character' value={characterId} onChange={event => setCharacterId(event.target.value)} sx={{ width: 200 }}>
                     {characters.map(candidate => <MenuItem key={candidate.characterId.toString()} value={candidate.characterId.toString()}>{candidate.characterName}</MenuItem>)}
                 </TextField>

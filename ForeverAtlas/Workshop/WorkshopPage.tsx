@@ -19,6 +19,7 @@ import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelecte
 import { DemoChip, EstimateChip, FixtureNotice, KnowledgeChip, Money, NoteList, Panel, basisLabel, observedLabel } from '../Design/Planning';
 import { QueryState } from '../Design/QueryState';
 import { useRefreshOn } from '../Design/useRefreshOn';
+import { scrollTableSx } from '../Design/responsive';
 
 const marketKey = 'default';
 const useSaleBasisLabel = () => {
@@ -41,7 +42,7 @@ const RecipesTable = ({ recipes, selectedId, onSelect }: { recipes: RecipeCompar
     const format = useMessageFormat();
     return (
     <TableContainer component={Paper} variant='outlined'>
-        <Table size='small' aria-label={text.ariaLabel}>
+        <Table size='small' aria-label={text.ariaLabel} sx={scrollTableSx}>
             <TableHead>
                 <TableRow>
                     {text.headings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}
@@ -119,7 +120,7 @@ const RecipeDetail = ({ recipe }: { recipe: RecipeComparison }) => {
             {cooldownNote()}
         </Typography>
         <TableContainer component={Paper} variant='outlined'>
-            <Table size='small' aria-label={text.reagentsAria}>
+            <Table size='small' aria-label={text.reagentsAria} sx={scrollTableSx}>
                 <TableHead>
                     <TableRow>{text.reagentHeadings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}</TableRow>
                 </TableHead>
@@ -140,7 +141,7 @@ const RecipeDetail = ({ recipe }: { recipe: RecipeComparison }) => {
             ? <Alert severity='warning' variant='outlined'>{format.fill(text.noProducers, { profession: recipe.professionKey })}</Alert>
             : (
                 <TableContainer component={Paper} variant='outlined'>
-                    <Table size='small' aria-label={text.producersAria}>
+                    <Table size='small' aria-label={text.producersAria} sx={scrollTableSx}>
                         <TableHead>
                             <TableRow>{text.producerHeadings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}</TableRow>
                         </TableHead>
@@ -196,7 +197,7 @@ const DisposalTable = ({ disposals }: { disposals: DisposalComparison[] }) => {
     const saleBasisLabel = useSaleBasisLabel();
     return (
     <TableContainer component={Paper} variant='outlined'>
-        <Table size='small' aria-label={text.ariaLabel}>
+        <Table size='small' aria-label={text.ariaLabel} sx={scrollTableSx}>
             <TableHead>
                 <TableRow>
                     {text.headings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}

@@ -12,6 +12,7 @@ import { formatRelative } from '../../../Design/format';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { foreverText } from '../foreverText';
 import { CharacterForeverProgression, ForeverProgressionForCharacter } from './Observing';
+import { panelPadding, scrollTableSx } from '../../../Design/responsive';
 
 type Evidence = CharacterForeverProgression['evidence'];
 type Origins = CharacterForeverProgression['origins'];
@@ -44,7 +45,7 @@ const ChallengeTable = ({ rows }: { rows: NonNullable<Evidence['challenges']>['r
     const { challenges: text } = useTranslation(foreverText);
     return (
     <TableContainer sx={{ maxHeight: 320 }} tabIndex={0} aria-label={text.tableLabel}>
-        <Table stickyHeader size='small' aria-label={text.table}>
+        <Table stickyHeader size='small' aria-label={text.table} sx={scrollTableSx}>
             <TableHead><TableRow><TableCell>{text.challenge}</TableCell><TableCell>{text.completion}</TableCell><TableCell align='right'>{text.rewardPoints}</TableCell></TableRow></TableHead>
             <TableBody>{rows.map(row => <TableRow key={row.achievementId}>
                 <TableCell component='th' scope='row'>{row.title ?? fillTemplate(text.achievement, { id: row.achievementId })}</TableCell>
@@ -98,7 +99,7 @@ export const ForeverProgressionPanel = ({ characterId, detailed = false }: { cha
     const [result] = ForeverProgressionForCharacter.use({ characterId });
     const progress = result.data?.[0];
     return (
-        <Paper variant='outlined' sx={{ p: 2 }}>
+        <Paper variant='outlined' sx={{ p: panelPadding }}>
             <Typography component='h2' variant='h6'>{text.title}</Typography>
             <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
                 isEmpty={!progress} emptyMessage={text.empty}>

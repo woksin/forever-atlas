@@ -8,12 +8,13 @@ import { CompletenessChip } from '../../../Design/CompletenessChip';
 import { KnowledgeChip, NoteList, Panel, observedLabel } from '../../../Design/Planning';
 import { QueryState } from '../../../Design/QueryState';
 import { useRefreshOn } from '../../../Design/useRefreshOn';
+import { scrollTableSx } from '../../../Design/responsive';
 
 const level = (skill: SecondarySkill) => `${skill.skill ?? 'Unknown'} / ${skill.maxSkill ?? 'unknown max'}`;
 
 const WhoHasWhat = ({ characters, columns }: { characters: SecondaryCharacter[]; columns: { key: string; name: string; category: string }[] }) => (
     <TableContainer component={Paper} variant='outlined'>
-        <Table size='small' aria-label='Secondary professions and class skills by character'>
+        <Table size='small' aria-label='Secondary professions and class skills by character' sx={scrollTableSx}>
             <TableHead>
                 <TableRow>
                     <TableCell>Character</TableCell>
@@ -45,7 +46,7 @@ const WhoHasWhat = ({ characters, columns }: { characters: SecondaryCharacter[];
 
 const SkillRows = ({ skills }: { skills: SecondarySkill[] }) => (
     <TableContainer component={Paper} variant='outlined'>
-        <Table size='small' aria-label='Secondary profession ranks and next training step'>
+        <Table size='small' aria-label='Secondary profession ranks and next training step' sx={scrollTableSx}>
             <TableHead>
                 <TableRow>
                     <TableCell>Character</TableCell>

@@ -8,6 +8,7 @@ import { QueryState } from '../../../Design/QueryState';
 import { formatInstant, formatSignedCopper } from '../../../Farming/money';
 import type { CharacterNames } from '../../../Farming/useCharacterNames';
 import { CharacterGoldHistory, GoldHistoryInWorkspace } from './History';
+import { panelPadding, scrollTableSx } from '../../../Design/responsive';
 
 const CharacterHistory = ({ history, name }: { history: CharacterGoldHistory; name: string }) => {
     const label = history.isDemo ? `${name} (demo)` : name;
@@ -19,7 +20,7 @@ const CharacterHistory = ({ history, name }: { history: CharacterGoldHistory; na
             <Typography component='summary' variant='body2' sx={{ cursor: 'pointer' }}>
                 {label} · {formatSignedCopper(latest.copper)} last observed · {completenessLabel(latest.completeness)}
             </Typography>
-            <Table size='small' aria-label={`Gold observations for ${label}`}>
+            <Table size='small' aria-label={`Gold observations for ${label}`} sx={scrollTableSx}>
                 <TableHead>
                     <TableRow>
                         <TableCell>Observed at</TableCell>
@@ -46,7 +47,7 @@ export const GoldHistoryPanel = ({ workspaceId, characters }: { workspaceId: str
     const histories = [...result.data].sort((left, right) => characters.nameOf(left.id).localeCompare(characters.nameOf(right.id)));
 
     return (
-        <Paper variant='outlined' component='section' aria-labelledby='gold-history-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
+        <Paper variant='outlined' component='section' aria-labelledby='gold-history-title' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Typography id='gold-history-title' variant='h2' component='h2'>Observed gold history</Typography>
             <Typography color='text.secondary'>Latest import observation per UTC day, up to 30 days with observations per character. Gaps do not mean zero gold.</Typography>
             <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}

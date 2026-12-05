@@ -11,6 +11,7 @@ import { fillTemplate } from '../../../Localization/fillTemplate';
 import { RaidPrepOverview } from '../Readiness/Readiness';
 import { raidPrepText } from '../raidPrepText';
 import { SaveRaidPrepTemplate } from './Templates';
+import { panelPadding } from '../../../Design/responsive';
 
 type RaidPrepTemplate = RaidPrepOverview['templates'][number];
 
@@ -117,7 +118,7 @@ export const RaidPrepTemplateForm = ({ workspaceId, templates, characters }: { w
     const [selectedId, setSelectedId] = useState('');
     const selected = templates.find(template => template.id.toString() === selectedId);
     return (
-        <Paper variant='outlined' component='section' aria-labelledby={titleId} sx={{ p: 2 }}>
+        <Paper variant='outlined' component='section' aria-labelledby={titleId} sx={{ p: panelPadding }}>
             <Stack spacing={1.5}>
                 <Typography component='h2' variant='h2' id={titleId}>{text.title}</Typography>
                 <Typography variant='body2' color='text.secondary'>{text.intro}</Typography>

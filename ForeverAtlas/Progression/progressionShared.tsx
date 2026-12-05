@@ -7,6 +7,7 @@ import { Alert, Box, Chip, Paper, Typography } from '@mui/material';
 import { formatCopper } from '../Design/format';
 import { fillTemplate } from '../Localization/fillTemplate';
 import { progressionText, ProgressionText } from './progressionText';
+import { panelPadding } from '../Design/responsive';
 
 /** The enum label lists for the active locale, indexed by the numeric wire value in the order the backend enums declare their members. */
 export const progressionLabels = (enums: ProgressionText['enums']) => ({
@@ -96,7 +97,7 @@ export const Notes = ({ title, items, severity = 'info' }: { title: string; item
 };
 
 export const Panel = ({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) => (
-    <Paper variant='outlined' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+    <Paper variant='outlined' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
             <Typography variant='h6' component='h2'>{title}</Typography>
             {action}

@@ -35,8 +35,8 @@ const WeekRow = ({ item, timeZone, showDate, prep }: { item: WeekItem; timeZone:
     const locale = useLocale()?.formatLocale ?? 'en';
     return (
     <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', py: 0.5 }}>
-        <Chip size='small' variant='outlined' color={item.statusTone} label={item.statusLabel} sx={{ minWidth: 110 }} />
-        <Box sx={{ flexGrow: 1, minWidth: 220 }}>
+        <Chip size='small' variant='outlined' color={item.statusTone} label={item.statusLabel} sx={{ minWidth: { sm: 110 } }} />
+        <Box sx={{ flexGrow: 1, minWidth: { xs: 0, sm: 220 }, overflowWrap: 'anywhere' }}>
             <Typography sx={item.cancelled ? { textDecoration: 'line-through' } : undefined}>{item.title}</Typography>
             <Typography variant='caption' color='text.secondary' component='div'>
                 {item.sourceLabel} · {showDate ? new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZoneName: 'short', timeZone }).format(item.at) : timeIn(item.at, timeZone, locale)}
@@ -99,13 +99,13 @@ const Week = ({ workspaceId }: { workspaceId: Guid }) => {
             <Alert severity='info'>
                 {text.week.note}
             </Alert>
-            <Paper variant='outlined' component='section' aria-labelledby='week-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Paper variant='outlined' component='section' aria-labelledby='week-title' sx={{ p: { xs: 1.5, sm: 2 }, display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Typography id='week-title' variant='h2' component='h2'>Seven days</Typography>
                 <CharacterFilterSelect characters={characters} filter={filter} />
                 {!equipment.isAuthorized && <Alert severity='warning'>{text.page.equipmentUnauthorized}</Alert>}
                 {equipment.isAuthorized && !equipment.isSuccess && !equipment.isPerforming && <Alert severity='error'>{text.page.equipmentFailed}</Alert>}
                 {filter.characterId && <Typography variant='caption' color='text.secondary'>{text.week.sharedNote}</Typography>}
-                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'flex-start' }}>
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'flex-start', '& > .MuiTextField-root, & > .MuiButton-root': { width: { xs: '100%', sm: 'auto' } } }}>
                     <TextField label={text.week.startDate} type='date' size='small' value={startDate} onChange={event => setStartDate(event.target.value)}
                         error={!dateOk} helperText={dateOk ? undefined : text.week.dateInvalid} slotProps={{ inputLabel: { shrink: true } }} />
                     <TextField label={text.week.timeZone} size='small' value={timeZone} onChange={event => setTimeZone(event.target.value.trim())}

@@ -13,6 +13,8 @@ import { CloseGoldGoal } from './Closing/Closing';
 import { GoldGoalStatus } from './GoldGoalStatus';
 import { GoldGoalProgress, GoldGoalsInWorkspace } from './Progress/Progress';
 import { SetGoldGoal } from './Setting/Setting';
+import { panelPadding } from '../../Design/responsive';
+import { stackedFormSx } from '../../Design/responsive';
 
 const statusLabels: Record<GoldGoalStatus, string> = {
     [GoldGoalStatus.unknown]: 'Gold not observed',
@@ -182,7 +184,7 @@ export const GoldGoalsPanel = ({ workspaceId, characters }: { workspaceId: strin
     }, 'The gold goal could not be closed.');
 
     return (
-        <Paper variant='outlined' component='section' aria-labelledby='gold-goals-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+        <Paper variant='outlined' component='section' aria-labelledby='gold-goals-title' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             <Typography id='gold-goals-title' variant='h2' component='h2'>Gold goals</Typography>
             <Typography color='text.secondary'>
                 Progress compares your target with the gold last observed by an import. Pace is the realized ledger net over the window you choose, so it only knows the cash flows recorded here. A projected date is arithmetic on that history, not a forecast.
@@ -208,7 +210,7 @@ export const GoldGoalsPanel = ({ workspaceId, characters }: { workspaceId: strin
                 )}
             </QueryState>
             <Typography variant='h6' component='h3'>{draft.goalId ? 'Edit gold goal' : 'Set a gold goal'}</Typography>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start' }}>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start', ...stackedFormSx }}>
                 <TextField size='small' label='Goal name' value={draft.name} onChange={e => change({ name: e.target.value })} sx={{ minWidth: 200 }} slotProps={{ htmlInput: { maxLength: 80 } }} />
                 <TextField size='small' label='Target (gold)' value={draft.target} onChange={e => change({ target: e.target.value })} error={!!draft.target && (targetCopper === undefined || targetCopper <= 0)} helperText='For example 1000 or 12.5' sx={{ width: 170 }} />
                 <TextField select size='small' label='Counts gold of' value={draft.characterId} onChange={e => change({ characterId: e.target.value })} sx={{ minWidth: 180 }}>
