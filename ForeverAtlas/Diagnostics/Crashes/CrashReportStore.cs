@@ -50,6 +50,15 @@ public sealed class CrashReportStore(TimeProvider clock)
     {
         lock (_gate)
         {
+            if (id is null)
+            {
+                // Clear all must work on an oversized or corrupt store, so delete the fixed-path files without parsing.
+                var path = StorePath();
+                File.Delete(path + ".pending");
+                File.Delete(path);
+                return;
+            }
+
             var state = Load();
             if (state.Reports.RemoveAll(report => id is null || report.Id == id) > 0) Save(state);
         }
