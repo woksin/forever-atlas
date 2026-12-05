@@ -37,13 +37,16 @@ Generated/Agenda.lua
 Generated/Shopping.lua
 Generated/RaidPrep.lua
 Generated/Sell.lua
+Generated/Route.lua
 Recommendations.lua
 Integrations/Coexistence.lua
+Integrations/TomTom.lua
 UI/Data.lua
 UI/Tooltips.lua
 UI/Window.lua
 UI/Panels.lua
 UI/Sell.lua
+UI/Route.lua
 UI/Session.lua
 UI/Settings.lua
 UI/Launcher.lua

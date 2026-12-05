@@ -4,6 +4,11 @@
 // Integer units of 1/10,000 of the map, as recorded by GatherMate2.
 export type MapPoint = Readonly<{ x: number; y: number }>;
 export type RouteRequest = Readonly<{ mapId: number; points: readonly MapPoint[]; startIndex: number }>;
+// Addon coordinates use the normalized 0–1 units expected by TomTom's API.
+type AddonWaypoint = Readonly<{ mapId: number; x: number; y: number; label: string }>;
+export type RoutePreview = Readonly<{ lines: readonly string[]; waypoints: readonly AddonWaypoint[] | undefined }>;
+
+export const addonWaypointLimit = 300;
 
 export const decodeCoordinate = (packed: number): MapPoint => ({
     x: Math.floor(packed / 1_000_000),
@@ -28,18 +33,21 @@ const closestSlot = (from: MapPoint, points: readonly MapPoint[], remaining: rea
     return best;
 };
 
-export const waypointLines = ({ mapId, points, startIndex }: RouteRequest) => {
+export const buildRoutePreview = ({ mapId, points, startIndex }: RouteRequest): RoutePreview => {
     const remaining = points.map((_, index) => index);
     const lines: string[] = [];
+    const waypoints: AddonWaypoint[] | undefined = points.length <= addonWaypointLimit ? [] : undefined;
     let slot = startIndex;
     while (remaining.length > 0) {
         const point = points[remaining[slot]];
-        lines.push(`/way #${mapId} ${mapPercent(point.x)} ${mapPercent(point.y)} Atlas ${lines.length + 1}`);
+        const label = `Atlas ${lines.length + 1}`;
+        lines.push(`/way #${mapId} ${mapPercent(point.x)} ${mapPercent(point.y)} ${label}`);
+        waypoints?.push({ mapId, x: point.x / 10_000, y: point.y / 10_000, label });
         remaining[slot] = remaining[remaining.length - 1];
         remaining.pop();
         slot = closestSlot(point, points, remaining);
     }
-    return lines;
+    return { lines, waypoints };
 };
 
 // The generated text is ASCII. Budget two bytes per line break even when copying LF.

@@ -33,6 +33,10 @@ Sync uses a per-source file watcher, debounce, two bounded reads with a hash sta
 
 `write-agenda --from <relative-json>` writes a separate `Generated/Agenda.lua` using the same guarded offline writer. The [Agenda contract and setup](addon-agenda-v1.md) describe the data, `agendaInputRoot` and `agendaScope`, and the manual handoff to the addon.
 
+## Cached waypoint route
+
+`write-route --from <relative-json>` writes `Generated/Route.lua` with the guarded offline writer, separate from sync. Set `routeInputRoot` to an absolute input directory and match `workspaceId` to the app export. See the [Route contract](addon-route-v1.md) for limits, setup and the manual TomTom handoff.
+
 ## Addon compatibility report (B-312)
 
 `addons` prints, and `addons --send` posts to the app, a bounded report of the addons installed under the user-approved install folder. Configure `addonsInstall` as `{ "root": 0, "path": "_forever_" }` (a relative folder below one of `wowRoots`; an empty path is the root itself). The scan uses the same confinement as other file access: no symlinks or reparse points, no traversal, at most 300 addon folders, 32 KiB per `.toc`, 2 MiB of `.toc` in total and 4000 SavedVariables file probes. Per addon it reads only `Title`, `Version`, `Author`, `Interface`, `SavedVariables` and `SavedVariablesPerCharacter` from the `.toc`, and stats (size and last write, never content) the matching files under `WTF/Account/*/SavedVariables` and `WTF/Account/*/*/*/SavedVariables`. Account folders are reported as `Account 1`, `Account 2` in sorted order; realm and character folder names, absolute paths and text that looks like a path are never reported. The app sanitizes the report again and judges it against `Addons:TargetInterface` (default 16001) in `appsettings.json`. Which `.toc` file the game client prefers for Forever builds is unverified, so `_Camelot`, `-Camelot`, `_Forever` and plain names are tried in order.

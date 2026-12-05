@@ -3,14 +3,13 @@
 
 import { Alert, Button, Stack, TextField, Typography } from '@mui/material';
 import { useEffect, useMemo, useState } from 'react';
-import { macroChunks, type RouteRequest } from './waypointRoute';
+import { addonWaypointLimit, macroChunks, type RoutePreview, type RouteRequest } from './waypointRoute';
 
-const downloadText = (mapId: number, lines: readonly string[]) => {
-    const file = new Blob([lines.join('\n'), '\n'], { type: 'text/plain;charset=utf-8' });
+const download = (file: Blob, filename: string) => {
     const url = URL.createObjectURL(file);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `forever-atlas-map-${mapId}-waypoints.txt`;
+    link.download = filename;
     try {
         document.body.append(link);
         link.click();
@@ -20,10 +19,26 @@ const downloadText = (mapId: number, lines: readonly string[]) => {
     }
 };
 
-const CommandChunks = ({ mapId, lines }: { mapId: number; lines: readonly string[] }) => {
+const downloadText = (mapId: number, lines: readonly string[]) =>
+    download(new Blob([lines.join('\n'), '\n'], { type: 'text/plain;charset=utf-8' }), `forever-atlas-map-${mapId}-waypoints.txt`);
+
+const CommandChunks = ({ mapId, workspaceId, preview: { lines, waypoints } }: { mapId: number; workspaceId: string; preview: RoutePreview }) => {
     const chunks = useMemo(() => macroChunks(lines), [lines]);
     const [index, setIndex] = useState(0);
     const [copyStatus, setCopyStatus] = useState('');
+    const [addonStatus, setAddonStatus] = useState('');
+    const exportToAddon = () => {
+        if (!waypoints?.length) return;
+        const generatedAt = Math.floor(Date.now() / 1000);
+        const document = { schema: 1, generatedAt, expiresAt: generatedAt + 86_400, scope: { workspaceId }, waypoints };
+        const file = new Blob([JSON.stringify(document)], { type: 'application/json' });
+        if (file.size > 256 * 1024) {
+            setAddonStatus('The route is too large for the addon cache. Download the text route instead.');
+            return;
+        }
+        download(file, 'forever-atlas-route.json');
+        setAddonStatus('Use Connector write-route --from forever-atlas-route.json, then reload and open Route in Forever Atlas.');
+    };
     const copyChunk = async () => {
         try {
             await navigator.clipboard.writeText(chunks[index]);
@@ -46,19 +61,23 @@ const CommandChunks = ({ mapId, lines }: { mapId: number; lines: readonly string
                 <Button onClick={() => setIndex(index + 1)} disabled={index + 1 >= chunks.length}>Next chunk</Button>
                 <Button variant='outlined' onClick={copyChunk}>Copy chunk</Button>
                 <Button variant='outlined' onClick={() => downloadText(mapId, lines)}>Download all waypoints</Button>
+                <Button variant='outlined' disabled={!waypoints?.length} onClick={exportToAddon}>Send to addon</Button>
             </Stack>
             {copyStatus && <Typography variant='caption' role='status'>{copyStatus}</Typography>}
+            {waypoints ? <Typography variant='caption'>Send to addon downloads a JSON file that expires in 24 hours.</Typography>
+                : <Typography variant='caption'>The addon export supports up to {addonWaypointLimit} waypoints. The text export is still available.</Typography>}
+            {addonStatus && <Typography variant='caption' role='status'>{addonStatus}</Typography>}
         </Stack>
     );
 };
 
-export const WaypointCommands = ({ mapId, points, startIndex }: RouteRequest) => {
-    const [result, setResult] = useState<string[] | 'failed'>();
+export const WaypointCommands = ({ workspaceId, mapId, points, startIndex }: RouteRequest & { workspaceId: string }) => {
+    const [result, setResult] = useState<RoutePreview | 'failed'>();
 
     useEffect(() => {
         try {
             const worker = new Worker(new URL('./waypointRoute.worker.ts', import.meta.url), { type: 'module' });
-            worker.onmessage = (event: MessageEvent<string[]>) => setResult(event.data);
+            worker.onmessage = (event: MessageEvent<RoutePreview>) => setResult(event.data);
             worker.onerror = () => setResult('failed');
             worker.onmessageerror = () => setResult('failed');
             worker.postMessage({ mapId, points, startIndex } satisfies RouteRequest);
@@ -70,5 +89,5 @@ export const WaypointCommands = ({ mapId, points, startIndex }: RouteRequest) =>
 
     if (result === 'failed') return <Alert severity='error'>Could not generate the route. Close the preview to try again.</Alert>;
     if (!result) return <Typography role='status'>Ordering waypoints…</Typography>;
-    return <CommandChunks mapId={mapId} lines={result} />;
+    return <CommandChunks mapId={mapId} workspaceId={workspaceId} preview={result} />;
 };

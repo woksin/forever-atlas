@@ -42,6 +42,10 @@ The build regenerates the Arc TypeScript proxies; update the backend source rath
 
 Extract `ForeverAtlas-<version>.zip` into the game's `Interface/AddOns` folder so `Interface/AddOns/ForeverAtlas/ForeverAtlas.toc` exists. Enable Forever Atlas in the client, log in, and use `/fatlas status`. When ready, run `/fatlas export` and log out or `/reload` so the client writes the file. See the [addon guide](addon/ForeverAtlas/README.md) and [format v1](docs/integrations/addon-savedvariables-v1.md).
 
+### Send a waypoint route to the addon
+
+In **Farming → TomTom waypoint export**, generate a route from imported GatherMate2 nodes and select **Send to addon**. Write the downloaded JSON with `Connector write-route --from <relative-json>`, reload the game manually, then open **Route** in Forever Atlas. With TomTom installed and loaded, select **Add to TomTom** to create pins. See [Route cache setup and limits](docs/integrations/addon-route-v1.md). The text export still works independently.
+
 ## Known limitations
 
 - **Unverified in a live Forever client.** The TOC interface number and the available game APIs still need client verification. The addon is not listed on CurseForge; use the zip for testing.

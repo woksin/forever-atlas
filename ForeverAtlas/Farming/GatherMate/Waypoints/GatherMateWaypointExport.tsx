@@ -19,7 +19,7 @@ const filterMaps = createFilterOptions<number>({ limit: 80 });
 const filterTypes = createFilterOptions<string>({ limit: 80 });
 const filterStarts = createFilterOptions<StartOption>({ limit: 80 });
 
-const MapRoutePlanner = ({ mapId, nodes }: { mapId: number; nodes: readonly ImportedNode[] }) => {
+const MapRoutePlanner = ({ workspaceId, mapId, nodes }: { workspaceId: string; mapId: number; nodes: readonly ImportedNode[] }) => {
     const [types, setTypes] = useState<string[]>([]);
     const [start, setStart] = useState<StartOption | null>(null);
     const [showCommands, setShowCommands] = useState(false);
@@ -48,12 +48,12 @@ const MapRoutePlanner = ({ mapId, nodes }: { mapId: number; nodes: readonly Impo
                     {showCommands ? 'Close route preview' : 'Generate route'}
                 </Button>
             </Stack>
-            {showCommands && startIndex >= 0 && <WaypointCommands mapId={mapId} points={points} startIndex={startIndex} />}
+            {showCommands && startIndex >= 0 && <WaypointCommands workspaceId={workspaceId} mapId={mapId} points={points} startIndex={startIndex} />}
         </>
     );
 };
 
-const MapSelector = ({ nodes }: { nodes: readonly ImportedNode[] }) => {
+const MapSelector = ({ workspaceId, nodes }: { workspaceId: string; nodes: readonly ImportedNode[] }) => {
     const [mapId, setMapId] = useState<number | null>(null);
     const maps = useMemo(() => [...new Set(nodes.map(node => node.mapId))].sort((a, b) => a - b), [nodes]);
     const nodesOnMap = useMemo(() => nodes.filter(node => node.mapId === mapId), [nodes, mapId]);
@@ -61,7 +61,7 @@ const MapSelector = ({ nodes }: { nodes: readonly ImportedNode[] }) => {
         <>
             <Autocomplete size='small' options={maps} value={mapId} filterOptions={filterMaps} getOptionLabel={id => `Map ${id}`}
                 onChange={(_, value) => setMapId(value)} renderInput={params => <TextField {...params} label='Map' />} />
-            {mapId !== null && <MapRoutePlanner key={mapId} mapId={mapId} nodes={nodesOnMap} />}
+            {mapId !== null && <MapRoutePlanner key={mapId} workspaceId={workspaceId} mapId={mapId} nodes={nodesOnMap} />}
         </>
     );
 };
@@ -74,7 +74,7 @@ const ImportedRoutes = ({ workspaceId }: { workspaceId: string }) => {
             isEmpty={!snapshot} emptyMessage='Import a GatherMate2 SavedVariables file to plan a route.'>
             {snapshot && <>
                 <Typography variant='caption' color='text.secondary'>GatherMate2 base data · imported {formatInstant(snapshot.importedAt)}</Typography>
-                <MapSelector key={snapshot.fingerprint} nodes={snapshot.nodes} />
+                <MapSelector key={snapshot.fingerprint} workspaceId={workspaceId} nodes={snapshot.nodes} />
             </>}
         </QueryState>
     );
@@ -91,7 +91,7 @@ export const GatherMateWaypointExport = ({ workspaceId }: { workspaceId: string 
             <Stack direction='row'>
                 <Button onClick={() => setOpen(!open)} aria-expanded={open}>{open ? 'Close planner' : 'Plan a waypoint route'}</Button>
             </Stack>
-            {open && <ImportedRoutes workspaceId={workspaceId} />}
+            {open && <ImportedRoutes key={workspaceId} workspaceId={workspaceId} />}
         </Panel>
     );
 };
