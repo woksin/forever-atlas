@@ -38,6 +38,7 @@ import { tourText } from '../Tour/tourText';
 import { BackupInstructions } from './Backups/BackupInstructions';
 import { RecentChangesPanel } from '../Workspaces/Changes/Listing/RecentChangesPanel';
 import { changesText } from '../Workspaces/Changes/changesText';
+import { storageText } from './Storage/Overview/storageText';
 
 const Section = ({ title, id, children }: { title: string; id?: string; children: ReactNode }) => {
     const headingId = useId();
@@ -55,6 +56,7 @@ export const SettingsPage = () => {
     const display = useTranslation(displayText);
     const { page } = useTranslation(settingsText);
     const { settings: tour } = useTranslation(tourText);
+    const storage = useTranslation(storageText);
     const { title: dataQualityTitle } = useTranslation(dataQualityText);
     const { title: recentChangesTitle } = useTranslation(changesText);
     const workspaceId = selected?.id.toString();
@@ -134,6 +136,9 @@ export const SettingsPage = () => {
             </Section>
             <Section title={page.backups} id='backups'>
                 <BackupInstructions />
+            </Section>
+            <Section title={storage.title} id='storage'>
+                <Box><Button variant='outlined' component={RouterLink} to='/settings/storage'>{storage.open}</Button></Box>
             </Section>
             <Section title={page.diagnostics}>
                 <Typography color='text.secondary'>{page.diagnosticsIntro}</Typography>

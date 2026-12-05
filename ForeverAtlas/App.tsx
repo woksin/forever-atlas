@@ -17,6 +17,7 @@ import { ContentPage } from './Content/ContentPage';
 import { WelcomePage } from './Onboarding/WelcomePage';
 import { GlossaryPage } from './Glossary/GlossaryPage';
 import { SettingsPage } from './Settings/SettingsPage';
+import { StoragePage } from './Settings/Storage/Overview/StoragePage';
 import { CoveragePage } from './Settings/Coverage/CoveragePage';
 import { DataQualityPage } from './Settings/DataQuality/DataQualityPage';
 import { DataQualityProvider } from './Settings/DataQuality/DataQualityProvider';
@@ -75,6 +76,7 @@ function App() {
                         <Route path='/settings/coverage' element={<CoveragePage />} />
                         <Route path={dataQualityPath} element={<DataQualityPage />} />
                         <Route path='/settings/diagnostics' element={<DiagnosticsPage />} />
+                        <Route path='/settings/storage' element={<StoragePage />} />
                         <Route path='/settings/accessibility' element={<AccessibilitySettingsPage />} />
                         <Route path='/farming' element={<FarmingPage />} />
                         <Route path='/farming/loot-log' element={<LootLogPage />} />
