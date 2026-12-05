@@ -11,6 +11,7 @@ import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { DemoChip, Panel, formatInstant } from '../../progressionShared';
 import { LevelingText, levelingText } from '../levelingText';
 import { CharacterPlayedTimeRow, LevelTimelineEntry, PlayedTimeInWorkspace } from './PlayedTime';
+import { scrollTableSx } from '../../../Design/responsive';
 
 type PlayedText = LevelingText['played'];
 
@@ -55,7 +56,7 @@ const Timeline = ({ row }: { row: CharacterPlayedTimeRow }) => {
             ? <Typography color='text.secondary'>{text.noSnapshots}</Typography>
             : (
                 <TableContainer>
-                    <Table size='small' aria-label={fillTemplate(text.timelineLabel, { name: String(row.name) })}>
+                    <Table size='small' aria-label={fillTemplate(text.timelineLabel, { name: String(row.name) })} sx={scrollTableSx}>
                         <TableHead>
                             <TableRow>
                                 <TableCell>{text.level}</TableCell>
@@ -119,7 +120,7 @@ export const PlayedTimePanel = ({ workspaceId, characterId }: { workspaceId: Gui
                     </Box>
                 )}
                 <TableContainer>
-                    <Table size='small' aria-label={text.perCharacter}>
+                    <Table size='small' aria-label={text.perCharacter} sx={scrollTableSx}>
                         <TableHead>
                             <TableRow>
                                 <TableCell>{text.character}</TableCell>

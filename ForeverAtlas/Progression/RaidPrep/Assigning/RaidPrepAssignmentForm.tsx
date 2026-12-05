@@ -14,6 +14,7 @@ import { fillTemplate } from '../../../Localization/fillTemplate';
 import { RaidPrepOverview } from '../Readiness/Readiness';
 import { raidPrepText } from '../raidPrepText';
 import { AssignRaidPrep } from './Assigning';
+import { panelPadding } from '../../../Design/responsive';
 
 type RaidPrepTemplate = RaidPrepOverview['templates'][number];
 
@@ -49,7 +50,7 @@ export const RaidPrepAssignmentForm = ({ workspaceId, templates, characters, rai
     };
 
     return (
-        <Paper component='section' aria-labelledby={titleId} variant='outlined' sx={{ p: 2 }}>
+        <Paper component='section' aria-labelledby={titleId} variant='outlined' sx={{ p: panelPadding }}>
             <Stack component='form' onSubmit={assign} spacing={1.5}>
                 <Typography component='h2' variant='h2' id={titleId}>{text.title}</Typography>
                 {!templates.length && <Typography color='text.secondary'>{text.createFirst}</Typography>}

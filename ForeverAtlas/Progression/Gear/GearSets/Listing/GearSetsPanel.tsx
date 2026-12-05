@@ -12,6 +12,7 @@ import { gearText, GearText } from '../../gearText';
 import { GearSetsForCharacter } from './Listing';
 import { GearSetsImport } from './GearSetsImport';
 import { gearSetAddons, notFoundPlace, placeLabel } from './gearSetLabels';
+import { scrollTableSx } from '../../../../Design/responsive';
 
 type Overview = ReturnType<typeof GearSetsForCharacter.use>[0]['data'][number];
 type SetView = Overview['sets'][number];
@@ -32,7 +33,7 @@ const GearSetCard = ({ set }: { set: SetView }) => {
             {fillTemplate(text.saved, { when: set.observedAt ? formatRelative(set.observedAt) : text.timeUnknown, imported: formatRelative(set.importedAt) })}
         </Typography>
         <TableContainer>
-            <Table size='small' aria-label={fillTemplate(text.slotsOf, { name: set.name })}>
+            <Table size='small' aria-label={fillTemplate(text.slotsOf, { name: set.name })} sx={scrollTableSx}>
                 <TableHead>
                     <TableRow>
                         <TableCell>{text.slot}</TableCell>

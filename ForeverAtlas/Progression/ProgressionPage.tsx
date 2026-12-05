@@ -53,7 +53,7 @@ export const ProgressionPage = () => {
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
                 <Typography variant='h1' component='h1'>{page.title}</Typography>
                 {tab.perCharacter && characters.length > 0 && character && (
-                    <TextField select size='small' label={page.character} value={character.id.toString()} onChange={e => open(tab.key, e.target.value)} sx={{ minWidth: 220 }}>
+                    <TextField select size='small' label={page.character} value={character.id.toString()} onChange={e => open(tab.key, e.target.value)} sx={{ minWidth: 220, width: { xs: '100%', sm: 'auto' } }}>
                         {characters.map(c => <MenuItem key={c.id.toString()} value={c.id.toString()}>{String(c.name)}{c.level != null ? ` (${c.level})` : ''}{c.isDemo ? page.demoSuffix : ''}</MenuItem>)}
                     </TextField>
                 )}

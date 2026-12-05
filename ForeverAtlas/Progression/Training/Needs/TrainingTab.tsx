@@ -11,6 +11,7 @@ import { fillTemplate } from '../../../Localization/fillTemplate';
 import { CatalogNotice, Notes, Panel, copperOrUnknown, label, stateColor, useProgressionLabels } from '../../progressionShared';
 import { progressionText } from '../../progressionText';
 import { trainingText } from '../trainingText';
+import { scrollTableSx } from '../../../Design/responsive';
 
 /** Trainer and riding needs of one character. */
 export const TrainingTab = ({ characterId }: { characterId: Guid }) => {
@@ -38,7 +39,7 @@ export const TrainingTab = ({ characterId }: { characterId: Guid }) => {
                         </Typography>
                         {needs.length === 0 ? <Typography color='text.secondary'>{text.empty}</Typography> : (
                             <TableContainer>
-                                <Table size='small' aria-label={text.tableLabel}>
+                                <Table size='small' aria-label={text.tableLabel} sx={scrollTableSx}>
                                     <TableHead>
                                         <TableRow>{Object.values(text.columns).map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
                                     </TableHead>

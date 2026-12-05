@@ -21,6 +21,8 @@ import {
 } from '../progressionShared';
 import { progressionText } from '../progressionText';
 import { gearText, GearText } from './gearText';
+import { scrollTableSx } from '../../Design/responsive';
+import { stackedFormSx } from '../../Design/responsive';
 
 type Upgrades = NonNullable<ReturnType<typeof UpgradesForCharacter.use>[0]['data']>;
 type Slot = Upgrades['slots'][number];
@@ -123,7 +125,7 @@ const BuildSelector = ({ characterId, workspaceId, current, onChanged }: { chara
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
+            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center', ...stackedFormSx }}>
                 <TextField select size='small' label={build.role} value={role} onChange={e => setRole(Number(e.target.value))} sx={{ minWidth: 130 }}>
                     {labels.gearRoles.map((name, index) => <MenuItem key={name} value={index}>{name}</MenuItem>)}
                 </TextField>
@@ -224,7 +226,7 @@ export const GearTab = ({ characterId, workspaceId }: { characterId: Guid; works
                     }>
                         <RunError error={error} />
                         <TableContainer>
-                            <Table size='small' aria-label={tab.tableLabel}>
+                            <Table size='small' aria-label={tab.tableLabel} sx={scrollTableSx}>
                                 <TableHead>
                                     <TableRow>{[tab.columns.slot, tab.columns.item, tab.columns.stats, tab.columns.score, tab.columns.change, tab.columns.assessment, tab.columns.sources, ''].map((h, i) => <TableCell key={i}>{h}</TableCell>)}</TableRow>
                                 </TableHead>

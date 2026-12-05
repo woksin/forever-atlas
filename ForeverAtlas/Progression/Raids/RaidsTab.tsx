@@ -22,6 +22,8 @@ import {
 } from '../progressionShared';
 import { progressionText } from '../progressionText';
 import { raidsText } from './raidsText';
+import { scrollTableSx } from '../../Design/responsive';
+import { stackedFormSx } from '../../Design/responsive';
 
 export interface RaidCharacterOption {
     id: Guid;
@@ -67,7 +69,7 @@ const PlanReadiness = ({ raidPlanId }: { raidPlanId: Guid }) => {
                                 <Typography variant='caption' color='text.secondary'>{fillTemplate(text.counts, { notReady: character.notReady, unknown: character.unknown, open: character.open })}</Typography>
                             </Box>
                             <TableContainer>
-                                <Table size='small' aria-label={fillTemplate(text.tableLabel, { name: String(character.name) })}>
+                                <Table size='small' aria-label={fillTemplate(text.tableLabel, { name: String(character.name) })} sx={scrollTableSx}>
                                     <TableBody>
                                         {character.items.map(item => (
                                             <TableRow key={item.key}>
@@ -130,7 +132,7 @@ const CreatePlan = ({ workspaceId, characters }: { workspaceId: Guid; characters
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
+            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center', ...stackedFormSx }}>
                 <TextField select size='small' label={text.content} value={contentKey} onChange={e => setContentKey(e.target.value)} sx={{ minWidth: 220 }}>
                     {entries.map(entry => <MenuItem key={String(entry.key)} value={String(entry.key)}>{entry.name} ({label(labels.contentTypes, entry.type, shared.unknown)})</MenuItem>)}
                 </TextField>
@@ -257,7 +259,7 @@ export const RaidsTab = ({ workspaceId, isDemo, characters }: { workspaceId: Gui
             <Panel title={text.journal}>
                 <QueryState isPerforming={content.isPerforming} hasData={content.hasData} isAuthorized={content.isAuthorized} isSuccess={content.isSuccess} isEmpty={(content.data?.entries ?? []).length === 0} emptyMessage={text.noContent}>
                     <TableContainer>
-                        <Table size='small' aria-label={text.journal}>
+                        <Table size='small' aria-label={text.journal} sx={scrollTableSx}>
                             <TableHead>
                                 <TableRow>{Object.values(text.columns).map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
                             </TableHead>
