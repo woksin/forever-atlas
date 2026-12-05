@@ -249,8 +249,9 @@ export const agendaText = defineTranslations('en', {
         },
         regionalOwner: 'Regional resets · {region}',
         schedule: {
-            title: 'Goal schedule proposal',
-            intro: 'A proposal for when to work on your open goals over the shown days. It uses only what you stated and what Atlas already holds: your play windows, your goal tree and its deadlines, timers and lockouts, and durations. It is not a prediction and not an optimum. Nothing is placed until you add it, and an added block is an ordinary planned block that you can move or remove.',
+            title: 'Proposed week layout',
+            activities: { edit: 'Edit before adding', reset: 'Based on the next regional weekly reset; verify in game.', loading: 'All agenda sources must be available before adding the layout.', raid: 'Preparation for the planned raid.', prep: 'From the saved event preparation window.', opportunity: 'Adopted opportunity, before its evidence expires.', after: 'Available from {when}.', slot: 'First free time in your play windows at this rank.', estimate: 'Estimated work: {minutes} min.' },
+            intro: 'A layout for your goals, saved plans, timers, mail and preparation inside your stated play windows. It is not a prediction and not an optimum. Nothing is placed until you add it, and an added block is an ordinary planned block that you can move or remove.',
             rules: 'How the order is decided: a goal comes after everything it waits on. Among the rest, the earliest deadline goes first, and a goal also carries the deadline of a goal that needs it. Without a deadline, the order of the goal tree decides. Each goal takes the earliest free time in your play windows and may be split across them. Blocks never overlap each other or your planned blocks, so one character is online at a time.',
             goalsLink: 'Open Goals',
             windows: {
@@ -273,8 +274,8 @@ export const agendaText = defineTranslations('en', {
                 },
             },
             durations: {
-                title: 'How long each goal takes',
-                note: 'Atlas shows a duration only where your own data gives one. Enter minutes for the others, or to replace an estimate. Your entry is used while this page is open and is kept only in the blocks you add.',
+                title: 'Time needed for each activity',
+                note: 'Saved plans supply their own minutes or an estimate. Enter minutes for the others, or to replace an estimate. Your entry is used while this page is open and is kept only in the blocks you add.',
                 minutes: 'Minutes',
                 fromFarmSessions: 'Estimate from {sessions} of your farm sessions: {minutes} min of active farming.',
                 fromCollection: 'Your block length for this collection target: {minutes} min.',
@@ -286,7 +287,7 @@ export const agendaText = defineTranslations('en', {
                 title: 'Proposed blocks',
                 status: 'Proposed',
                 none: 'Nothing can be proposed for these days. See the reasons below.',
-                noGoals: 'There is no open goal to schedule. Define goals on the Goals page.',
+                noGoals: 'No open activities to schedule.',
                 time: '{start}–{end} · {minutes} min',
                 part: '{title} ({part}/{parts})',
                 late: 'After the deadline',
@@ -332,7 +333,7 @@ export const agendaText = defineTranslations('en', {
             todayReason: 'A step of the Today plan saved {when}, estimated at {minutes} min.',
             todayExpired: ' That plan is past its validity time; generate a new one before relying on the estimate.',
             workshopTitle: 'Craft: {name}',
-            workshopReason: 'Saved Workshop plan with {open} of {total} steps not checked off. Workshop plans carry no time estimate; {minutes} min is a placeholder to change.',
+            workshopReason: 'Saved Workshop plan with {open} of {total} steps not checked off. Estimated remaining work: {minutes} min.',
             suggestion: 'Suggested {day} at {time}: the shown day, today or later, with the least planned time, at the free half hour nearest 19:00. Change it as you like.',
             suggestionNoFree: 'Suggested {day} at {time}: the shown day, today or later, with the least planned time. No half hour that day is clear of quiet hours and your other blocks, so choose a time yourself.',
             form: {
@@ -355,6 +356,7 @@ export const agendaText = defineTranslations('en', {
             sources: {
                 manual: 'added by you',
                 todayPlan: 'from a saved Today plan',
+                agenda: 'from the agenda',
                 workshopPlan: 'from a saved Workshop plan',
                 goalSchedule: 'from the goal schedule proposal',
             },
@@ -623,8 +625,9 @@ export const agendaText = defineTranslations('en', {
             },
             regionalOwner: 'Regionale resets · {region}',
             schedule: {
-                title: 'Forslag til målplan',
-                intro: 'Et forslag til når du kan jobbe med de åpne målene dine de viste dagene. Det bruker bare det du har oppgitt og det Atlas allerede har: spilletidene dine, måltreet og fristene i det, timere og lockouts, og varigheter. Det er ingen prognose og ikke nødvendigvis den beste planen. Ingenting plasseres før du legger det til, og en blokk du legger til er en vanlig planlagt blokk som du kan flytte eller fjerne.',
+                title: 'Forslag til ukeplan',
+                activities: { edit: 'Edit before adding', reset: 'Based on the next regional weekly reset; verify in game.', loading: 'Alle agendakilder må være tilgjengelige før planen kan legges til.', raid: 'Forberedelse til det planlagte raidet.', prep: 'Fra det lagrede forberedelsesvinduet.', opportunity: 'Valgt mulighet, før grunnlaget utløper.', after: 'Tilgjengelig fra {when}.', slot: 'Første ledige tid i spilletidene dine med denne prioriteten.', estimate: 'Anslått arbeid: {minutes} min.' },
+                intro: 'Et forslag til når mål, lagrede planer, timere, post og forberedelser får plass i spilletidene dine. Det er ingen prognose og ikke nødvendigvis den beste planen. Ingenting plasseres før du legger det til, og en blokk du legger til er en vanlig planlagt blokk som du kan flytte eller fjerne.',
                 rules: 'Slik bestemmes rekkefølgen: et mål kommer etter alt det venter på. Blant resten går den tidligste fristen først, og et mål tar også med seg fristen til et mål som trenger det. Uten frist avgjør rekkefølgen i måltreet. Hvert mål får den tidligste ledige tiden i spilletidene dine og kan deles over flere av dem. Blokker overlapper aldri hverandre eller de planlagte blokkene dine, så bare én karakter er pålogget om gangen.',
                 goalsLink: 'Åpne Mål',
                 windows: {
@@ -647,8 +650,8 @@ export const agendaText = defineTranslations('en', {
                     },
                 },
                 durations: {
-                    title: 'Hvor lang tid hvert mål tar',
-                    note: 'Atlas viser en varighet bare der dine egne data gir en. Skriv inn minutter for de andre, eller for å erstatte et anslag. Det du skriver brukes mens denne siden er åpen og lagres bare i blokkene du legger til.',
+                    title: 'Tidsbruk per aktivitet',
+                    note: 'Lagrede planer gir en varighet eller et anslag. Skriv inn minutter for de andre, eller for å erstatte et anslag. Det du skriver brukes mens denne siden er åpen og lagres bare i blokkene du legger til.',
                     minutes: 'Minutter',
                     fromFarmSessions: 'Anslag fra {sessions} av farmøktene dine: {minutes} min aktiv farming.',
                     fromCollection: 'Blokklengden din for dette samlemålet: {minutes} min.',
@@ -660,7 +663,7 @@ export const agendaText = defineTranslations('en', {
                     title: 'Foreslåtte blokker',
                     status: 'Foreslått',
                     none: 'Ingenting kan foreslås for disse dagene. Se årsakene nedenfor.',
-                    noGoals: 'Det finnes ingen åpne mål å planlegge. Definer mål på Mål-siden.',
+                    noGoals: 'Ingen åpne aktiviteter å planlegge.',
                     time: '{start}–{end} · {minutes} min',
                     part: '{title} ({part}/{parts})',
                     late: 'Etter fristen',
@@ -706,7 +709,7 @@ export const agendaText = defineTranslations('en', {
                 todayReason: 'Et steg i I dag-planen lagret {when}, estimert til {minutes} min.',
                 todayExpired: ' Den planen er forbi gyldighetstiden sin; lag en ny før du stoler på estimatet.',
                 workshopTitle: 'Crafting: {name}',
-                workshopReason: 'Lagret Verksted-plan der {open} av {total} steg ikke er krysset av. Verksted-planer har ikke noe tidsestimat; {minutes} min er en plassholder du bør endre.',
+                workshopReason: 'Lagret Verksted-plan der {open} av {total} steg ikke er krysset av. Anslått gjenstående arbeid: {minutes} min.',
                 suggestion: 'Foreslått {day} kl. {time}: den viste dagen, i dag eller senere, med minst planlagt tid, på den ledige halvtimen nærmest 19:00. Endre det som du vil.',
                 suggestionNoFree: 'Foreslått {day} kl. {time}: den viste dagen, i dag eller senere, med minst planlagt tid. Ingen halvtime den dagen er fri for stilleperioden og de andre blokkene dine, så velg et tidspunkt selv.',
                 form: {
@@ -729,6 +732,7 @@ export const agendaText = defineTranslations('en', {
                 sources: {
                     manual: 'lagt til av deg',
                     todayPlan: 'fra en lagret I dag-plan',
+                    agenda: 'fra agendaen',
                     workshopPlan: 'fra en lagret Verksted-plan',
                     goalSchedule: 'fra forslaget til målplan',
                 },

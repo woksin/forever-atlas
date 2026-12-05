@@ -26,7 +26,8 @@ import { downloadWeekCalendar } from './downloadWeekCalendar';
 import { WeekBlocksInWorkspace } from '../WeekPlan/Listing/Listing';
 import { NotificationDeliveryForWorkspace } from '../../Notifications/Delivery/Preferences/Preferences';
 import { PrintActions } from '../../Design/PrintActions';
-import { plannedBlockLine, PlannedBlockRow, WeekPlanner } from './WeekPlanner';
+import { plannedBlockLine, PlannedBlockRow, WeekPlanner, type WeekBlockDraft } from './WeekPlanner';
+import { useSavedCandidates } from './useSavedCandidates';
 import { GoalSchedulePanel } from './GoalSchedulePanel';
 import type { PlannedBlock } from './weekPlan';
 import { agendaText } from '../agendaText';
@@ -75,6 +76,12 @@ const Week = ({ workspaceId }: { workspaceId: Guid }) => {
     const args = { workspaceId };
     const now = useNow();
     const { items: agendaItems, timers, reminders, mail, goldGoals, equipment } = useAgendaItems(workspaceId, now);
+    const [editing, setEditing] = useState<{ revision: number; draft: WeekBlockDraft }>();
+    const editProposal = (draft: WeekBlockDraft) => {
+        setEditing(previous => ({ revision: (previous?.revision ?? 0) + 1, draft }));
+        requestAnimationFrame(() => document.getElementById('week-block-editor')?.scrollIntoView());
+    };
+    const saved = useSavedCandidates(workspaceId, now);
     const [trees] = GoalTreeInWorkspace.use(args);
     const { state: goalStates } = useTranslation(goalTreeText);
     const tree = workspaceGoalOverview(trees, workspaceId);
@@ -189,12 +196,12 @@ const Week = ({ workspaceId }: { workspaceId: Guid }) => {
                 {exportFailed && <Typography color='error' role='alert'>{text.week.exportFailed}</Typography>}
                 {!blockQuery.isPerforming && (!blockQuery.isAuthorized || !blockQuery.isSuccess) && <Alert severity='error'>{text.week.plan.loadFailed}</Alert>}
                 {zoneOk && dateOk && (
-                    <WeekPlanner workspaceId={workspaceId} dates={weekDates(startDate)} today={dateInZone(now, timeZone)}
-                        blocks={allBlocks} quiet={quiet} characters={characters} now={now} />
+                    <WeekPlanner key={editing?.revision ?? 0} initialDraft={editing?.draft} saved={saved.candidates} sourcesFailed={saved.sourcesFailed} workspaceId={workspaceId} dates={weekDates(startDate)} today={dateInZone(now, timeZone)}
+                        blocks={allBlocks} quiet={quiet} characters={characters} />
                 )}
                 {zoneOk && dateOk && (
-                    <GoalSchedulePanel workspaceId={workspaceId} dates={scheduleDates} timeZone={timeZone} now={now}
-                        blocks={allBlocks} blocksLoaded={blockQuery.isSuccess && !blockQuery.isPerforming} quiet={quiet} characters={characters} goals={tree?.goals ?? noGoals} goldGoals={gold?.goals ?? noGoldGoals}
+                    <GoalSchedulePanel onEdit={editProposal} saved={saved.candidates} items={agendaItems} raids={raids.data} workspaceId={workspaceId} dates={scheduleDates} timeZone={timeZone} now={now}
+                        blocks={allBlocks} blocksLoaded={saved.loaded && [timers, mail, trees, goldGoals, raids, directory, resets, delivery, blockQuery].every(query => query.isSuccess && query.isAuthorized && !query.isPerforming)} quiet={quiet} characters={characters} goals={tree?.goals ?? noGoals} goldGoals={gold?.goals ?? noGoldGoals}
                         timers={timers.data} resets={resets.data} regions={regions} />
                 )}
                 {week && (
