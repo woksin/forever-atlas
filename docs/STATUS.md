@@ -412,6 +412,10 @@ The last `/welcome` step asks what the player wants to do first: level an alt, e
 
 Static audit of shell, design components and Today/Characters/Agenda/Economy/Settings; the shell was already largely compliant. Added live-region roles in `QueryState`, an OS reduced-motion CSS fallback, and a few missing names. Token contrast passes AA, so no values changed. Not verified in a browser or with a screen reader. Farming, Progression, Market and Workshop remain follow-ups. See `docs/design/accessibility.md`.
 
+## Group run prep card (B-378)
+
+Raid prep and the link on Today open a read-only card for an active character, with an optional raid plan or recorded instance. It shows observed level, equipment and repair flags, linked and general raid-prep stock, Restock targets (including any player-entered reagents), recorded lockouts, profession cooldowns, character gold and the saved workspace planning reserve. The stock sections are not added together. Ages and evidence gaps are visible; missing lockouts do not imply availability, and repair cost is not observed. **Copy as text** leaves out gold amounts and requires the player to paste by hand. English and Norwegian Bokmål; no new stored data, fixtures, events or in-game actions. Build, tests and live behavior are unverified.
+
 ## Raid prep to Restock (B-361)
 
 On an assigned checklist, **Add items to Restock** copies the player-entered item requirements to that character's restock profile, with or without a linked raid plan. Higher targets, existing notes and unrelated items are kept. Follow the character link to see bags and bank observation age and the restock shortfall; incomplete observations do not produce a guessed shopping quantity. Known shortfalls use the existing shopping outputs. Archived and linked-away characters are skipped. Copied targets persist independently of the raid and round-trip through the optional `restockProfiles` workspace section; the bridge adds no portable raid assignments, new events, fixture consumables or in-game actions. See [ADR 0167](decisions/0167-raid-prep-to-restock.md). Build, specs and live behavior are unverified.

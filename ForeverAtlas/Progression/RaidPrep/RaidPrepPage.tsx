@@ -14,6 +14,7 @@ import { fillTemplate } from '../../Localization/fillTemplate';
 import { useItemNames } from '../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { RaidPlansInWorkspace, type RaidPlan } from '../Raids/Plans/Plans';
 import { RaidPrepAssignmentForm } from './Assigning/RaidPrepAssignmentForm';
+import { GroupRunPrepCard } from './GroupRun/GroupRunPrepCard';
 import { RaidPrepChecklistView } from './Readiness/RaidPrepChecklistView';
 import { RaidPrepInWorkspace } from './Readiness/Readiness';
 import { RaidPrepTemplateForm } from './Templates/RaidPrepTemplateForm';
@@ -40,30 +41,33 @@ const WorkspaceRaidPrep = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo:
     const plansById = new Map(plans.map(plan => [plan.id.toString(), plan]));
 
     return (
-        <QueryState {...prep} isEmpty={!overview} emptyMessage={text.noData}>
-            {overview && <>
-                <QueryState {...roster}>
-                    <RaidPrepTemplateForm workspaceId={workspaceId} templates={overview.templates} characters={characters} />
-                    <QueryState {...raids}>
-                        <RaidPrepAssignmentForm workspaceId={workspaceId} templates={overview.templates} characters={characters} raids={plans} />
+        <>
+            <GroupRunPrepCard workspaceId={workspaceId} roster={roster} raids={raids} prep={prep} names={names} now={now} isDemo={isDemo} />
+            <QueryState {...prep} isEmpty={!overview} emptyMessage={text.noData}>
+                {overview && <>
+                    <QueryState {...roster}>
+                        <RaidPrepTemplateForm workspaceId={workspaceId} templates={overview.templates} characters={characters} />
+                        <QueryState {...raids}>
+                            <RaidPrepAssignmentForm workspaceId={workspaceId} templates={overview.templates} characters={characters} raids={plans} />
+                        </QueryState>
                     </QueryState>
-                </QueryState>
-                <Typography component='h2' variant='h2'>{text.readiness}</Typography>
-                <Typography variant='body2' color='text.secondary'>
-                    {text.policy}
-                </Typography>
-                {overview.checklists.length === 0 && <Typography color='text.secondary'>{text.noChecklists}</Typography>}
-                {overview.checklists.map(checklist => {
-                    const linked = checklist.assignment.raidPlanId;
-                    const plan = linked ? plansById.get(linked.toString()) : undefined;
-                    const raid = plan ? fillTemplate(text.raid, { content: plan.contentName, when: formatDateTime(plan.plannedAt, preferences.timeFormat, locale), cancelled: plan.cancelled ? text.cancelled : '' }) : linked ? text.linkedUnavailable : undefined;
-                    const characterId = checklist.assignment.characterId.toString();
-                    const canRestock = charactersById.has(characterId) && (!linked || planAllowsRestock(plan, characterId));
-                    return <RaidPrepChecklistView key={checklist.assignment.id.toString()} workspaceId={workspaceId} checklist={checklist} names={names}
-                        character={charactersById.get(characterId) ?? text.unknownCharacter} raid={raid} now={now} canRestock={canRestock} />;
-                })}
-            </>}
-        </QueryState>
+                    <Typography component='h2' variant='h2'>{text.readiness}</Typography>
+                    <Typography variant='body2' color='text.secondary'>
+                        {text.policy}
+                    </Typography>
+                    {overview.checklists.length === 0 && <Typography color='text.secondary'>{text.noChecklists}</Typography>}
+                    {overview.checklists.map(checklist => {
+                        const linked = checklist.assignment.raidPlanId;
+                        const plan = linked ? plansById.get(linked.toString()) : undefined;
+                        const raid = plan ? fillTemplate(text.raid, { content: plan.contentName, when: formatDateTime(plan.plannedAt, preferences.timeFormat, locale), cancelled: plan.cancelled ? text.cancelled : '' }) : linked ? text.linkedUnavailable : undefined;
+                        const characterId = checklist.assignment.characterId.toString();
+                        const canRestock = charactersById.has(characterId) && (!linked || planAllowsRestock(plan, characterId));
+                        return <RaidPrepChecklistView key={checklist.assignment.id.toString()} workspaceId={workspaceId} checklist={checklist} names={names}
+                            character={charactersById.get(characterId) ?? text.unknownCharacter} raid={raid} now={now} canRestock={canRestock} />;
+                    })}
+                </>}
+            </QueryState>
+        </>
     );
 };
 
