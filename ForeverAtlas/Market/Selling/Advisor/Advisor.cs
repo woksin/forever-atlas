@@ -37,7 +37,7 @@ public record SellAdvice(
         return rows.Select((row, index) => row with { SellThroughValue = estimates[index] }).ToArray();
     }
 
-    static ListingQuote? ListingQuoteFor(SellAdvice row) => row is
+    internal static ListingQuote? ListingQuoteFor(SellAdvice row) => row is
         { Decision: SellDecision.Post, Auction: { IsFixture: false } auction, AuctionUnitCopper: { } target, AfterCutCopper: { } afterCut }
             ? new(row.ItemId, target, auction.AskCopper, afterCut, row.Fees?.DepositCopper)
             : null;

@@ -7,6 +7,8 @@ import { Box, Button, Chip, LinearProgress, Link, Paper, Typography } from '@mui
 import { formatCopper, formatRelative } from '../../Design/format';
 import { CharacterNames } from '../../Farming/useCharacterNames';
 import { formatInstant } from '../../Farming/money';
+import { GoldFeasibilityNote } from '../Gold/Feasibility/GoldFeasibility';
+import { GoldGoalFeasibility } from '../Gold/Feasibility/Feasibility';
 import { useCollectionKindLabels } from '../../Collections/Goals/collectionKindLabels';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { label, useProgressionLabels } from '../../Progression/progressionShared';
@@ -45,6 +47,8 @@ interface GoalNodeProps {
     characters: CharacterNames;
     workspaceId: string;
     actions: GoalNodeActions;
+    /** Deadline feasibility of gold goals by gold goal id; absent for goals without one. */
+    goldFeasibility?: ReadonlyMap<string, GoldGoalFeasibility>;
 }
 
 /** What the goal asks for and what was observed, in words. Unknown values read "unknown", never zero. */
@@ -114,7 +118,7 @@ const StepLine = ({ step, characters, workspaceId }: { step: GoalStepView; chara
 };
 
 /** One goal with its observed progress, next steps and sub-goals. All values come from the server. */
-export const GoalNode = ({ goal, goals, characters, workspaceId, actions }: GoalNodeProps) => {
+export const GoalNode = ({ goal, goals, characters, workspaceId, actions, goldFeasibility }: GoalNodeProps) => {
     const { node: text, state } = useTranslation(goalTreeText);
     const format = useMessageFormat();
     const progressLine = useProgressLine();
@@ -122,6 +126,9 @@ export const GoalNode = ({ goal, goals, characters, workspaceId, actions }: Goal
     const id = goal.goalId.toString();
     const children = goals.filter(candidate => candidate.parentId?.toString() === id);
     const done = goal.state === GoalState.reached || goal.state === GoalState.markedDone;
+    const feasibility = !done && goal.target.measure === GoalMeasure.gold && goal.target.goldGoalId
+        ? goldFeasibility?.get(goal.target.goldGoalId.toString())
+        : undefined;
     const measured = goal.target.measure !== GoalMeasure.manual && goal.target.measure !== GoalMeasure.collection;
     const percent = measured && goal.observed != null && goal.required != null && goal.required > 0
         ? Math.min(100, Math.floor((goal.observed / goal.required) * 100))
@@ -154,6 +161,7 @@ export const GoalNode = ({ goal, goals, characters, workspaceId, actions }: Goal
                 )}
                 {goal.markedDoneAt && <Typography variant='body2'>{format.fill(text.markedDoneAt, { when: formatRelative(goal.markedDoneAt, undefined, locale) })}</Typography>}
                 {goal.deadline && <Typography variant='body2'>{format.fill(text.deadline, { when: formatInstant(goal.deadline, undefined, locale) })}</Typography>}
+                {feasibility && <GoldFeasibilityNote feasibility={feasibility} compact />}
                 {waitingOn.length > 0 && <Typography variant='body2'>{format.fill(text.waitingOn, { goals: waitingOn.join(', ') })}</Typography>}
                 {goal.children > 0 && (
                     <Typography variant='body2'>
@@ -180,7 +188,7 @@ export const GoalNode = ({ goal, goals, characters, workspaceId, actions }: Goal
             </Paper>
             {children.length > 0 && (
                 <Box component='ul' sx={{ m: 0, mt: 1, pl: { xs: 1.5, sm: 3 }, display: 'flex', flexDirection: 'column', gap: 1, borderLeft: 1, borderColor: 'divider' }}>
-                    {children.map(child => <GoalNode key={child.goalId.toString()} goal={child} goals={goals} characters={characters} workspaceId={workspaceId} actions={actions} />)}
+                    {children.map(child => <GoalNode key={child.goalId.toString()} goal={child} goals={goals} characters={characters} workspaceId={workspaceId} actions={actions} goldFeasibility={goldFeasibility} />)}
                 </Box>
             )}
         </Box>
