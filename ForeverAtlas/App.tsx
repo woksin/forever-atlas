@@ -49,7 +49,6 @@ function App() {
                         <Route path='/agenda' element={<AgendaPage />} />
                         <Route path='/ledger' element={<LedgerPage />} />
                         <Route path='/progression' element={<ProgressionPage />} />
-                        {navigationItems.filter(item => item.milestone && item.description).map(item => (
                         <Route path='/inventory' element={<InventoryPage />} />
                         <Route path='/professions' element={<ProfessionsPage />} />
                         <Route path='/workshop' element={<WorkshopPage />} />

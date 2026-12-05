@@ -43,15 +43,7 @@ public record PreviewSavedVariables(WorkspaceId WorkspaceId, [property: NotAudit
             return ValidationResult.Error(normalized.Errors[0], [nameof(Content)]);
         }
 
-        var batchId = ImportBatchId.For(WorkspaceId, export.BatchId);
-        // A session read folds the batch's events instead of waiting for its materialized row.
-        var alreadyImported = await rm.GetInstanceById<ImportBatch>(batchId.Value, ReadModelSessionId.New()).WaitAsync(cancellationToken) is not null;
-        var directory = await CharacterDirectoryEntry.CharactersInWorkspace(WorkspaceId, rm).FirstAsync().ToTask(cancellationToken);
-        var knownIds = directory.Select(character => character.Id).ToHashSet();
-        var characters = export.Characters.Select(character => new ImportPreviewCharacter(character.Name, character.Level,
-            SectionsOf(character.Sections), knownIds.Contains(CharacterId.For(WorkspaceId, export.AccountAlias, character.SourceCharacterKey))));
-        return new ImportPreview(export, alreadyImported, characters.ToArray(), normalized.Warnings);
-        return await ImportPreview.Build(WorkspaceId, export, hasAlts ? "Alts Forever" : "Forever Atlas addon", normalized.Warnings, db, cancellationToken);
+        return await ImportPreview.Build(WorkspaceId, export, hasAlts ? "Alts Forever" : "Forever Atlas addon", normalized.Warnings, rm, cancellationToken);
     }
 
     public ImportPreview Handle(ImportPreview preview) => preview;
@@ -70,12 +62,12 @@ public record ImportPreview(AccountExport Export, bool AlreadyImported, IEnumera
     IEnumerable<string> Warnings, string Format)
 {
     internal static async Task<ImportPreview> Build(WorkspaceId workspaceId, AccountExport export, string format,
-        IEnumerable<string> warnings, ForeverAtlasDbContext db, CancellationToken cancellationToken)
+        IEnumerable<string> warnings, IReadModels rm, CancellationToken cancellationToken)
     {
-        BatchKey batchKey = export.BatchId;
-        var alreadyImported = await db.ImportBatches.AnyAsync(batch => batch.WorkspaceId == workspaceId && batch.BatchKey == batchKey, cancellationToken);
-        var known = await db.CharacterDirectory.Where(character => character.WorkspaceId == workspaceId)
-            .Select(character => new { character.Id, character.Name }).ToArrayAsync(cancellationToken);
+        var batchId = ImportBatchId.For(workspaceId, export.BatchId);
+        // A session read folds the batch's events instead of waiting for its materialized row.
+        var alreadyImported = await rm.GetInstanceById<ImportBatch>(batchId.Value, ReadModelSessionId.New()).WaitAsync(cancellationToken) is not null;
+        var known = (await CharacterDirectoryEntry.CharactersInWorkspace(workspaceId, rm).FirstAsync().ToTask(cancellationToken)).ToArray();
         var ids = known.Select(character => character.Id).ToHashSet();
         var names = known.Select(character => character.Name.Value).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var characters = export.Characters.Select(character =>

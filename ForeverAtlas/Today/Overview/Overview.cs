@@ -21,21 +21,23 @@ public record AccountSummary(
     const int StaleAfterDays = 7;
 
     public static ISubject<AccountSummary> SummaryForWorkspace(WorkspaceId workspaceId, IReadModels rm, TimeProvider clock) =>
-        Subject.Create<AccountSummary>(Observer.Create<AccountSummary>(_ => { }), CharacterDirectoryEntry.CharactersInWorkspace(workspaceId, rm).Select(observation =>
-        {
-            var characters = observation.ToArray();
-            var staleBefore = clock.GetUtcNow().AddDays(-StaleAfterDays);
-            var completeCurrency = characters
-                .Where(character => character.CurrencyCompleteness == SectionCompleteness.Complete && character.CurrencyCopper is not null)
-                .Select(character => character.CurrencyCopper!.Value)
-                .ToArray();
-            return new AccountSummary(
-                characters.Length,
-                characters.Count(character => character.LastObservedAt < staleBefore),
-                completeCurrency.Length == 0 ? null : completeCurrency.Sum(),
-                characters.Length - completeCurrency.Length,
-                characters.Count(character => character.BankCompleteness == SectionCompleteness.Unknown),
-                characters.Any(character => character.IsDemo),
-                characters.Max(character => (DateTimeOffset?)character.LastObservedAt));
-        }));
+        Subject.Create<AccountSummary>(Observer.Create<AccountSummary>(_ => { }), CharacterDirectoryEntry.CharactersInWorkspace(workspaceId, rm)
+            .Select(observation => FromCharacters(observation.ToArray(), clock.GetUtcNow())));
+
+    internal static AccountSummary FromCharacters(CharacterDirectoryEntry[] characters, DateTimeOffset now)
+    {
+        var staleBefore = now.AddDays(-StaleAfterDays);
+        var completeCurrency = characters
+            .Where(character => character.CurrencyCompleteness == SectionCompleteness.Complete && character.CurrencyCopper is not null)
+            .Select(character => character.CurrencyCopper!.Value)
+            .ToArray();
+        return new AccountSummary(
+            characters.Length,
+            characters.Count(character => character.LastObservedAt < staleBefore),
+            completeCurrency.Length == 0 ? null : completeCurrency.Sum(),
+            characters.Length - completeCurrency.Length,
+            characters.Count(character => character.BankCompleteness == SectionCompleteness.Unknown),
+            characters.Any(character => character.IsDemo),
+            characters.Max(character => (DateTimeOffset?)character.LastObservedAt));
+    }
 }

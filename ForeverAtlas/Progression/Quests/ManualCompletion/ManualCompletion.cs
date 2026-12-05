@@ -17,7 +17,7 @@ public class MarkQuestCompleteManuallyValidator : CommandValidator<MarkQuestComp
     public MarkQuestCompleteManuallyValidator()
     {
         RuleFor(command => command.CharacterId).NotNull().NotEqual(CharacterId.NotSet);
-        RuleFor(command => command.Quest).NotNull().Must(quest => quest is null || quest.Value > 0).WithMessage("A quest id is a positive number.");
+        RuleFor<QuestKey>(command => command.Quest).NotNull().Must(quest => quest is null || quest.Value > 0).WithMessage("A quest id is a positive number.");
     }
 }
 

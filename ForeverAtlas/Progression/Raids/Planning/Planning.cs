@@ -33,7 +33,7 @@ public class CreateRaidPlanValidator : CommandValidator<CreateRaidPlan>
     public CreateRaidPlanValidator()
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
-        RuleFor(command => command.Content)
+        RuleFor<ContentKey>(command => command.Content)
             .Must(content => content is not null && FixtureCatalog.ContentFor(content.Value) is not null)
             .WithMessage("The content is not in the active catalog.");
         RuleFor(command => command.PlannedAt).NotEqual(default(DateTimeOffset));

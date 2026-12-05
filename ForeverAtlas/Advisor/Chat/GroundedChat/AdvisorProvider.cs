@@ -59,7 +59,7 @@ internal sealed class AdvisorProvider(AdvisorTransport transport, ProviderCreden
         if (!response.IsSuccessStatusCode || response.Content.Headers.ContentLength > ResponseByteLimit) return null;
         await using var stream = await response.Content.ReadAsStreamAsync(deadline.Token);
         var buffer = new byte[ResponseByteLimit + 1];
-        var length = await stream.ReadAtLeastAsync(buffer, buffer.Length, throwIfEndOfStream: false, cancellationToken: deadline.Token);
+        var length = await stream.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false, cancellationToken: deadline.Token);
         if (length > ResponseByteLimit) return null;
         using var body = JsonDocument.Parse(buffer.AsMemory(0, length), new JsonDocumentOptions { MaxDepth = 20 });
         var output = kind switch

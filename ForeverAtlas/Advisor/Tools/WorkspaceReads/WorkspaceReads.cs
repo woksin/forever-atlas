@@ -46,10 +46,11 @@ internal sealed class WorkspaceReads(ForeverAtlasDbContext db, TimeProvider cloc
     {
         // Reuse Today's accounting rules. Refuse outsized workspaces instead of silently summarizing a subset.
         const int maxSummaryRows = 2_000;
-        if (await Roster(scope).Take(maxSummaryRows + 1).CountAsync(token) > maxSummaryRows)
+        var characters = await Roster(scope).Take(maxSummaryRows + 1).ToArrayAsync(token);
+        if (characters.Length > maxSummaryRows)
             throw new InvalidOperationException("Workspace is too large for an advisor summary.");
         token.ThrowIfCancellationRequested();
-        return await AccountSummary.SummaryForWorkspace(scope.WorkspaceId, db, clock);
+        return AccountSummary.FromCharacters(characters, clock.GetUtcNow());
     }
 
     public async Task<ToolPage<ImportObservation>> Imports(WorkspaceToolScope scope, int page, CancellationToken token)

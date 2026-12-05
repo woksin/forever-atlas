@@ -21,6 +21,9 @@ public record CharacterProfessionRecords(
     public static ISubject<IEnumerable<CharacterProfessionRecords>> ProfessionRecordsInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<CharacterProfessionRecords>(records => records.WorkspaceId == workspaceId);
 
+    public static async Task<CharacterProfessionRecords?> ProfessionRecordsByCharacter(CharacterId id, IReadModels rm) =>
+        await rm.GetInstanceById<CharacterProfessionRecords>(id.Value);
+
     public static CharacterProfessionRecords Reduce(CharacterObserved observed, CharacterProfessionRecords? current, EventContext context) =>
         current ?? new(new CharacterId(Guid.Parse(context.EventSourceId.Value)), observed.WorkspaceId, [], [], []);
 

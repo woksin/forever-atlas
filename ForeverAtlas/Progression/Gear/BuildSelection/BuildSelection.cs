@@ -26,7 +26,7 @@ public class SelectTargetBuildValidator : CommandValidator<SelectTargetBuild>
         RuleFor(command => command.CharacterId).NotNull().NotEqual(CharacterId.NotSet);
         RuleFor(command => command.Role).IsInEnum();
         RuleFor(command => command.Stage).NotEmpty().MaximumLength(60);
-        RuleFor(command => command.ContentGoal)
+        RuleFor<ContentKey?>(command => command.ContentGoal)
             .Must(content => content is null || string.IsNullOrEmpty(content.Value) || FixtureCatalog.ContentFor(content.Value) is not null)
             .WithMessage("The content goal is not in the active catalog.");
         RuleFor(command => command.WeightSetKey)
