@@ -1,5 +1,6 @@
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Characters.Roster.Currencies;
 using ForeverAtlas.Onboarding.Setup.Mapping;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 using ForeverAtlas.Workspaces;
@@ -30,7 +31,8 @@ public record CharacterDetail(
     ExportedMountJournal? Mounts = null,
     InventorySection? Mail = null,
     AuctionSection? Auctions = null,
-    ExportedClientBuild? ClientBuild = null)
+    ExportedClientBuild? ClientBuild = null,
+    CurrencyBalanceSnapshot? CurrencyBalances = null)
 {
     public static async Task<CharacterDetail?> CharacterById(CharacterId id, IReadModels rm) =>
         await rm.GetInstanceById<CharacterDetail>(id.Value);
@@ -38,6 +40,14 @@ public record CharacterDetail(
     public static ISubject<IEnumerable<CharacterEquipment>> EquipmentInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId && character.Equipment != null)
             .Select(characters => characters.Select(character => new CharacterEquipment(character.Id, character.Equipment!)))
+            .AsLiveQuery();
+
+    public static async Task<CurrencyBalanceSnapshot?> CurrencyBalancesOnCharacter(CharacterId id, IReadModels rm) =>
+        (await CharacterById(id, rm))?.ObservedBalances();
+
+    public static ISubject<IEnumerable<AccountCurrencyTotal>> CurrencyTotalsInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
+        rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId)
+            .Select(AccountCurrencyTotal.FromCharacters)
             .AsLiveQuery();
 
     public static CharacterDetail? Reduce(WorkspaceItemRemoved removed, CharacterDetail? current) => null;
@@ -117,11 +127,35 @@ public record CharacterDetail(
             observed.Snapshot.Completeness, observed.Snapshot.ObservedAt)
             ? current with { ClientBuild = observed.Snapshot } : current;
 
-    public static CharacterDetail? Reduce(CurrencyObserved observed, CharacterDetail? current) =>
-        current is not null && SectionProvenanceMerge.ShouldReplace(current.Currency?.Completeness, current.Currency?.ObservedAt,
-            current.Currency?.Source, observed.Completeness, observed.ObservedAt, observed.Source)
-            ? current with { Currency = new(observed.Completeness, observed.ObservedAt, observed.Copper, observed.Source, observed.Currencies) }
-            : current;
+    public static CharacterDetail? Reduce(CurrencyObserved observed, CharacterDetail? current)
+    {
+        if (current is null) return null;
+        var incoming = new CurrencySnapshot(observed.Completeness, observed.ObservedAt, observed.Copper, observed.Source, observed.Currencies);
+        var money = SectionProvenanceMerge.ShouldReplace(current.Currency?.Completeness, current.Currency?.ObservedAt,
+            current.Currency?.Source, incoming.Completeness, incoming.ObservedAt, incoming.Source) ? incoming : current.Currency;
+        var balances = MergeBalances(current.ObservedBalances(), observed.HasIndependentBalances ? null : LegacyBalances(incoming));
+        return money == current.Currency && balances == current.CurrencyBalances
+            ? current
+            : current with { Currency = money, CurrencyBalances = balances };
+    }
+
+    internal CurrencyBalanceSnapshot? ObservedBalances() => CurrencyBalances ?? LegacyBalances(Currency);
+
+    // Old events and previously projected characters carry these rows in the copper section.
+    static CurrencyBalanceSnapshot? LegacyBalances(CurrencySnapshot? snapshot) =>
+        snapshot is { Completeness: not SectionCompleteness.Unknown, Currencies: { } rows } && rows.Any()
+            ? new(SectionCompleteness.Partial, snapshot.ObservedAt, [.. rows.Select(ObservedCurrencyBalance.FromLegacy)], snapshot.Source)
+            : null;
+
+    public static CharacterDetail? Reduce(CurrencyBalancesObserved observed, CharacterDetail? current) =>
+        current is null ? null : current with
+        {
+            CurrencyBalances = MergeBalances(current.ObservedBalances(), new(observed.Completeness, observed.ObservedAt, observed.Balances, observed.Source))
+        };
+
+    static CurrencyBalanceSnapshot? MergeBalances(CurrencyBalanceSnapshot? prior, CurrencyBalanceSnapshot? incoming) =>
+        incoming is not null && SectionProvenanceMerge.ShouldReplace(prior?.Completeness, prior?.ObservedAt, prior?.Source,
+            incoming.Completeness, incoming.ObservedAt, incoming.Source) ? incoming : prior;
 
     static bool ShouldReplace(InventorySection? current, InventorySectionObserved observed) =>
         SectionProvenanceMerge.ShouldReplace(current?.Completeness, current?.ObservedAt, current?.Source,
@@ -144,6 +178,8 @@ public record EquipmentSection(
     int[]? EmptySlots = null);
 
 public record ProfessionsSection(SectionCompleteness Completeness, DateTimeOffset? ObservedAt, IEnumerable<ObservedProfession> Skills);
+
+public record CurrencyBalanceSnapshot(SectionCompleteness Completeness, DateTimeOffset? ObservedAt, ObservedCurrencyBalance[] Balances, string? Source);
 
 public record CurrencySnapshot(SectionCompleteness Completeness, DateTimeOffset? ObservedAt, Copper? Copper,
     string? Source = null, IEnumerable<ObservedCurrency>? Currencies = null);

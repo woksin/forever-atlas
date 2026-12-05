@@ -30,7 +30,7 @@ An **item** is a string: `"itemID"` (one item), `"itemID;count"`, or `"itemID;co
 | Mail | `mailbox = { item, … }`, one entry per attachment, with `mailexp` when available | Yes: item id, count and attachment expiry |
 | Own auctions | `auction = { bag = { item, … }, count, lastscan }`; each item has `auction=<expiry>` and, on the modern auction house, `aid=<auction id>` | Yes: quantity, expiry, auction id when present, and `lastscan` as the observation time. Buyout is not stored by BagSync and stays unknown |
 | Money | `money` in copper, written at login and on every money change | Yes, when above zero |
-| Currencies | `currency[currencyID] = { name, header, count, icon }` | Yes: id, `name` and `count` as the named list on `CurrencyObserved`; `header` and `icon` are not read; entries without a positive count are counted as skipped |
+| Currencies | `currency[currencyID] = { name, header, count, icon }` | Yes: id, `name` and `count` in `CurrencyBalancesObserved`; maximum and time are unknown, `header` and `icon` are not read, and entries without a positive count are counted as skipped |
 | Equipped | `equip = { item, … }`: equipped items in scan order with empty slots left out, so the slot is not recoverable | **No**: `EquipmentObserved` needs a slot. Counted |
 | Equipped bags | `equipbags = { bag = { item, … }, bank = { item, … } }` | No. Counted |
 | Reagent bank, void storage | `reagents[bagId]`, `void` | No (no such container). Counted |
@@ -60,7 +60,8 @@ Import uses the existing events through the shared section translation (`ImportT
 | `InventorySectionObserved` for Bags, Bank, Mail (`Source = "bagsync"`, partial, undated) | The chosen existing character id |
 | `MailExpiriesObserved` (`Source = "bagsync"`, partial, undated; when at least one importable attachment has a valid expiry) | The chosen existing character id |
 | `AuctionListingsObserved` (`Source = "bagsync"`, partial, observed at `lastscan` when believable) | The chosen existing character id |
-| `CurrencyObserved` (`Source = "bagsync"`, partial, undated; money and named currencies) | The chosen existing character id |
+| `CurrencyObserved` (`Source = "bagsync"`, partial, undated; legacy payload used by Inventory) | The chosen existing character id |
+| `CurrencyBalancesObserved` (`Source = "bagsync"`, partial, undated; independent balances used by Characters, [ADR 0139](../decisions/0139-character-currencies.md)) | The chosen existing character id |
 | `WorkspaceImportIndexed` | The workspace id |
 
 No `CharacterObserved` is written: the import never creates a character or changes its name, level or last-observed time. The same file with the same choices is one batch and is recorded once.

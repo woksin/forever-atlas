@@ -120,7 +120,9 @@ public class WorkspaceExportController(
             Mounts: character.Mounts,
             PlayedTime: supplemental?.Played.GetValueOrDefault(character.Id) is not { } played || !played.Snapshots.Any() ? null
                 : new(ExportedPlayedTime.CurrentVersion, SectionCompleteness.Partial, played.ObservedAt, played.Snapshots),
-            OutgoingMail: supplemental?.Outgoing.GetValueOrDefault(character.Id)),
+            OutgoingMail: supplemental?.Outgoing.GetValueOrDefault(character.Id),
+            CurrencyBalances: character.ObservedBalances() is { } balances
+                ? new(balances.Completeness, balances.ObservedAt, balances.Balances, balances.Source) : null),
         character.Region, character.Ruleset);
 
     // The character rows are in batch order. Each observation keeps the source that first recorded it.

@@ -117,6 +117,7 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
                         sections.RuleFor(value => value.ClientBuild).Must(ValidClientBuild);
                         sections.RuleFor(value => value.Mounts).Must(section => section is null || section.IsPositiveSnapshot());
                         sections.RuleFor(value => value.Currency).Must(ValidCurrency).WithState(_ => "currency-observation");
+                        sections.RuleFor(value => value.CurrencyBalances).Must(balances => balances?.IsValid() ?? true).WithState(_ => "currency-balances-observation");
                     });
                 }));
         });
@@ -206,7 +207,7 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
                 section.Currencies.All(currency => currency is { CurrencyId: > 0, Quantity: >= 0 } && (currency.Name is null or { Length: <= 200 })) &&
                 section.Currencies.Select(currency => currency.CurrencyId).Distinct().Count() == section.Currencies.Count()));
 
-    const int MaxCurrencies = 500;
+    const int MaxCurrencies = ExportedCurrencyBalances.MaximumBalances;
 
     static bool ValidObservation(SectionCompleteness completeness, DateTimeOffset? observedAt) =>
         Enum.IsDefined(completeness) && (completeness != SectionCompleteness.Complete || observedAt.HasValue);

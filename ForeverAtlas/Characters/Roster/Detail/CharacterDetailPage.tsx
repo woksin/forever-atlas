@@ -8,6 +8,7 @@ import { Box, Button, Chip, Paper, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { ForeverProgressionPanel } from '../../../Progression/ForeverMechanics/Observing/ForeverProgressionPanel';
 import { CharacterById } from './Detail';
+import { CurrencyBalancesPanel } from '../Currencies/CurrencyBalancesPanel';
 import { JourneyPanel } from '../../Journey/Timeline/JourneyPanel';
 import { CharacterHubSections } from '../../Hub/CharacterHubSections';
 import { freshnessOf } from '../../Hub/freshness';
@@ -87,6 +88,7 @@ export const CharacterDetailPage = () => {
                             <SectionCard title={text.currency} completeness={c.currency?.completeness} observedAt={c.currency?.observedAt} detail={c.currency?.copper != null ? formatCopper(c.currency.copper, format.locale) : undefined} howToRefresh={text.currencyRefresh} />
                         </Box>
                         <Box><Button size='small' component={RouterLink} to='/settings/coverage'>{text.coverage}</Button></Box>
+                        <CurrencyBalancesPanel characterId={c.id} />
                         <CharacterHubSections characterId={c.id.toString()} workspaceId={c.workspaceId.toString()} characterName={c.name.toString()} />
                         <ForeverProgressionPanel characterId={c.id} />
                         <JourneyPanel characterId={c.id.toString()} workspaceId={c.workspaceId.toString()} isDemo={c.isDemo} />
