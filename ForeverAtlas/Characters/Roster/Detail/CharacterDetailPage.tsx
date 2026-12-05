@@ -52,6 +52,11 @@ export const CharacterDetailPage = () => {
                         <Typography color='text.secondary'>
                             {[c.level != null ? `Level ${c.level}` : 'Level unknown', c.race, c.class, c.faction].filter(Boolean).join(' · ')} — {c.region} · {c.ruleset} — last observed {formatRelative(c.lastObservedAt)}
                         </Typography>
+                        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                            {[['gear', 'Gear'], ['leveling', 'Leveling'], ['quests', 'Quests & attunements'], ['reputation', 'Reputation'], ['training', 'Training']].map(([tab, text]) => (
+                                <Button key={tab} size='small' variant='outlined' component={RouterLink} to={`/progression?tab=${tab}&character=${c.id}`}>{text}</Button>
+                            ))}
+                        </Box>
                         <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
                             <SectionCard title='Bags' completeness={c.bags?.completeness} observedAt={c.bags?.observedAt} detail={c.bags?.items ? `${c.bags.items.length} item stacks` : undefined} howToRefresh='Log in with the addon and open your bags to record them.' />
                             <SectionCard title='Bank' completeness={c.bank?.completeness} observedAt={c.bank?.observedAt} detail={c.bank?.items ? `${c.bank.items.length} item stacks` : undefined} howToRefresh='Open the bank at a banker with the addon enabled, then re-export.' />

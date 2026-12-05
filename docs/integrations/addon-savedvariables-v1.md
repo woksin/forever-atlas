@@ -47,6 +47,29 @@ ForeverAtlasDB = {
 
 Absence is not an explicit unknown observation, and neither means known empty. A never-observed bank is `{ completeness = "unknown" }`, without an `items` array or observation time. A completely observed, empty inventory has `items = {}`. The addon only reads the bank while open; previously observed data is a snapshot, not evidence that the bank is still current.
 
+## v1 optional extension: `quests`, `reputation`, `attunements`
+
+These three optional `sections` tables are read by the importer for Progression (M7). They do not change `schema`, which stays `1`. The addon does not export them yet; the importer accepts them when present. Each uses the same `completeness` and `observedAt` rules as the other sections, and absence emits nothing.
+
+```lua
+quests = { completeness = "partial", observedAt = 1764849300,
+  completed = { 9910001, 9910002 }, active = { 9910003 } },
+reputation = { completeness = "partial", observedAt = 1764849300, factions = {
+  { factionId = 9920001, standing = 5, value = 1800, max = 6000 },
+} },
+attunements = { completeness = "partial", observedAt = 1764849300, attunements = {
+  { key = "fixture-vault-key", state = "inProgress" },
+} },
+```
+
+| Section | Contract |
+| --- | --- |
+| `quests` | `completed` and `active` are optional arrays of nonnegative integer quest IDs (game IDs), indexed from 1, at most 50,000 entries each. Anything else is rejected. An omitted array stays unknown, not empty. |
+| `reputation` | `factions` entries have integer `factionId`, optional `standing` (the game's standing 1 to 8: Hated, Hostile, Unfriendly, Neutral, Friendly, Honored, Revered, Exalted), and optional `value` and `max` (progress inside the current standing). A missing or out-of-range `standing` normalizes to Unknown. |
+| `attunements` | `attunements` entries have a string `key` and optional `state`: `complete`, `inProgress`, or anything else/absent as Unknown. |
+
+Import emits one event per present section (`QuestStateObserved`, `ReputationObserved`, `AttunementStateObserved`).
+
 ## Import mapping and parser boundary
 
 The normalizer reads `ForeverAtlasDB` and derives batch ID `addon:<deviceId>:<exportGeneration>`. It maps `accountToken` to the account alias and uses the first 32 hex characters of SHA-256 of the addon character key as the opaque source key. Unix timestamps convert to UTC. The importer ignores unknown keys and reports warnings; other schema numbers are rejected (`unsupported addon schema N; update Forever Atlas`).

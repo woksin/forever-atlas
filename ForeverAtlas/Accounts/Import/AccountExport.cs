@@ -33,7 +33,10 @@ public record ExportedSections(
     ExportedInventory? Bank = null,
     ExportedEquipment? Equipment = null,
     ExportedProfessions? Professions = null,
-    ExportedCurrency? Currency = null);
+    ExportedCurrency? Currency = null,
+    ExportedQuests? Quests = null,
+    ExportedReputation? Reputation = null,
+    ExportedAttunements? Attunements = null);
 
 public record ExportedInventory(
     [property: JsonConverter(typeof(JsonStringEnumConverter<SectionCompleteness>))] SectionCompleteness Completeness,

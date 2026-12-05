@@ -10,7 +10,7 @@ export const navigationItems: readonly NavItem[] = [
     { path: '/today', label: 'Today', group: NavGroup.Play, icon: MdHome },
     { path: '/characters', label: 'Characters', group: NavGroup.Play, icon: MdGroups },
     { path: '/inventory', label: 'Inventory', group: NavGroup.Play, icon: MdInventory2, milestone: 'M3', description: 'Item holdings across characters and banks, with reservation and transfer planning.' },
-    { path: '/progression', label: 'Progression', group: NavGroup.Play, icon: MdTaskAlt, milestone: 'M7', description: 'Gear upgrades, quest and attunement chains, leveling and raid readiness per character.' },
+    { path: '/progression', label: 'Progression', group: NavGroup.Play, icon: MdTaskAlt },
     { path: '/agenda', label: 'Agenda', group: NavGroup.Play, icon: MdEvent },
     { path: '/market', label: 'Market', group: NavGroup.Economy, icon: MdShowChart },
     { path: '/workshop', label: 'Workshop', group: NavGroup.Economy, icon: MdBuild, milestone: 'M3', description: 'Craft, buy, vendor and disenchant comparisons with a shopping and transfer plan.' },

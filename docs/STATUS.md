@@ -125,3 +125,24 @@ Implemented the Alts Forever SavedVariables adapter against [pinned public sourc
 ## M9 — AI advisor and application MCP (track H)
 
 Track implementation pending integration verification. `/advisor` stays off until a workspace provider is configured. It previews the selected observations for explicit consent, then returns an AI interpretation with deterministic evidence. Application MCP is independently opt-in, read-only and scoped to one workspace; see [local client setup](integrations/mcp.md). Tools read existing workspace projections; demo rows retain their demo flag. Later-module capabilities are listed as planned, not stubbed. Streaming, conversation persistence/export, MCP client management and automated trust-boundary coverage are deferred. No builds, tests or live provider/MCP calls were run on this track.
+## M7 — Progression
+
+**Not built, not tested, not verified.** Branch `track/progression` was written without running a build, specs, generated proxies or the UI. Treat it as unverified code.
+
+**What exists (code under `ForeverAtlas/Progression/`):**
+
+- A static, synthetic fixture catalog with provenance ([ADR 0060](decisions/0060-progression-fixture-catalog-and-scoring.md)) and a `CatalogStatus` read model. All catalog data is fixture data; none describes the real game.
+- Gear: custom stat weight sets, target build selection/retirement, upgrade goals, gear plan, upgrade candidates and slot comparison (weighted-sum score, buckets, unknown stays null), and an acquisition graph.
+- Quests and attunements: quest journal and log, manual completion, attunement progress and chains.
+- Reputation goals and progress; leveling route with preferences, skip and defer; training needs.
+- Raids: plans (create, reschedule, cancel), prep acknowledgement, readiness, content journal; hub overview.
+- `ProgressionPage` with hub, gear, leveling, quests, reputation, raids and training tabs (unbuilt).
+- Additive import: optional `quests`, `reputation` and `attunements` sections in the addon v1 normalizer, three observation events, and demo fixture data.
+
+**Gaps:**
+
+- No real catalog data or catalog store; no permitted data source chosen.
+- The addon does not yet export the three new sections; only the importer reads them. Not tried against a live Forever client.
+- Scores omit set bonuses, enchants and gems, talents, caps, weapon skill, conditional effects and simulation.
+- No specs recorded as run, no generated TypeScript proxy refresh, no UI check, no CodeScene result recorded here.
+- Event and read-model storage layout on SQLite is unverified.

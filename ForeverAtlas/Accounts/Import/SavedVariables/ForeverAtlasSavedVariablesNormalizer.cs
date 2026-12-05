@@ -92,7 +92,10 @@ public static class ForeverAtlasSavedVariablesNormalizer
             fields.Section("bank", Inventory),
             fields.Section("equipment", Equipment),
             fields.Section("professions", Professions),
-            fields.Section("money", Currency));
+            fields.Section("money", Currency),
+            fields.Section("quests", Quests),
+            fields.Section("reputation", Reputation),
+            fields.Section("attunements", Attunements));
         fields.WarnAboutUnknownFields();
         return sections;
     }
@@ -107,6 +110,25 @@ public static class ForeverAtlasSavedVariablesNormalizer
     static ExportedProfessions Professions(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt) =>
         new(completeness, observedAt, fields.Array("skills", skill => new ObservedProfession(
             skill.Text("professionKey"), skill.Int32("skill"), skill.OptionalInt32("maxSkill"), [])));
+
+    static ExportedQuests Quests(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt) =>
+        new(completeness, observedAt, fields.Integers("completed"), fields.Integers("active"));
+
+    static ExportedReputation Reputation(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt) =>
+        new(completeness, observedAt, fields.Array("factions", faction => new ObservedFaction(
+            faction.Int32("factionId"), Standing(faction.OptionalInt32("standing")), faction.OptionalInt32("value"), faction.OptionalInt32("max"))));
+
+    static ExportedAttunements Attunements(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt) =>
+        new(completeness, observedAt, fields.Array("attunements", attunement => new ObservedAttunement(
+            attunement.Text("key"), attunement.OptionalText("state") switch
+            {
+                "complete" => AttunementState.Complete,
+                "inProgress" => AttunementState.InProgress,
+                _ => AttunementState.Unknown
+            })));
+
+    // A standing the addon could not read, or one outside the game's 1 to 8 range, stays unknown.
+    static ReputationStanding Standing(int? value) => value is >= 1 and <= 8 ? (ReputationStanding)value.Value : ReputationStanding.Unknown;
 
     static ExportedCurrency Currency(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt)
     {

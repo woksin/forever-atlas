@@ -22,6 +22,7 @@ import { LedgerPage } from './Ledger/LedgerPage';
 import { InventoryPage } from './Inventory/InventoryPage';
 import { ProfessionsPage } from './Professions/ProfessionsPage';
 import { WorkshopPage } from './Workshop/WorkshopPage';
+import { ProgressionPage } from './Progression/ProgressionPage';
 import { WorkspaceSelector } from './Workspaces/Workspace/Listing/WorkspaceSelector';
 import { DemoBadge, WorkspaceContext } from './Workspaces/Workspace/Listing/WorkspaceContext';
 
@@ -47,6 +48,7 @@ function App() {
                         <Route path='/farming' element={<FarmingPage />} />
                         <Route path='/agenda' element={<AgendaPage />} />
                         <Route path='/ledger' element={<LedgerPage />} />
+                        <Route path='/progression' element={<ProgressionPage />} />
                         {navigationItems.filter(item => item.milestone && item.description).map(item => (
                         <Route path='/inventory' element={<InventoryPage />} />
                         <Route path='/professions' element={<ProfessionsPage />} />
