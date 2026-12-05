@@ -14,9 +14,15 @@ namespace ForeverAtlas.Professions.Cooldowns.Idle;
 [ReadModel]
 public record IdleCooldownOverview(IdleCooldownRow[] Rows, int CharactersWithoutKnownTimers)
 {
-    public static async Task<IdleCooldownOverview> IdleCooldownsForWorkspace(
+    public static Task<IdleCooldownOverview> IdleCooldownsForWorkspace(
         WorkspaceId workspaceId, MarketKey? marketKey, IReadModels models, TimeProvider clock,
-        IItemPriceLookup prices, IVendorPriceLookup vendorPrices)
+        IItemPriceLookup prices, IVendorPriceLookup vendorPrices) => Read(workspaceId, marketKey, models, clock, prices, vendorPrices);
+
+    internal static Task<IdleCooldownOverview> WorkspaceEvidence(WorkspaceId workspaceId, IReadModels models,
+        TimeProvider clock, IVendorPriceLookup vendorPrices) => Read(workspaceId, null, models, clock, null, vendorPrices);
+
+    static async Task<IdleCooldownOverview> Read(WorkspaceId workspaceId, MarketKey? marketKey, IReadModels models, TimeProvider clock,
+        IItemPriceLookup? prices, IVendorPriceLookup vendorPrices)
     {
         var now = clock.GetUtcNow();
         var readiness = await IdleReadiness.Load(workspaceId, models, now);
@@ -30,14 +36,23 @@ public record IdleCooldownOverview(IdleCooldownRow[] Rows, int CharactersWithout
         var values = await new IdleCooldownValues(models, prices, vendorPrices).Load(workspaceId, marketKey, outputs, now);
         var rows = readiness.Timers.Select(timer => new IdleCooldownRow(
             timer.Id, readiness.Names[timer.CharacterId], timer.Label, timer.EffectiveReadyAt!.Value,
-            timer.RecordedAt, timer.Status == TimerStatus.InferredReady, values.GetValueOrDefault(timer.Id)));
+            timer.RecordedAt, timer.Status == TimerStatus.InferredReady, values.GetValueOrDefault(timer.Id))
+        {
+            CharacterId = timer.CharacterId,
+            Output = outputs.GetValueOrDefault(timer.Id)
+        });
         return new([.. rows], readiness.CharactersWithoutKnownTimers);
     }
 }
 
 public record IdleCooldownRow(
     TimerId TimerId, string CharacterName, string Label, DateTimeOffset ReadySince,
-    DateTimeOffset RecordedAt, bool IsInferredReady, IdleCraftValue? ValuePerCraft);
+    DateTimeOffset RecordedAt, bool IsInferredReady, IdleCraftValue? ValuePerCraft)
+{
+    internal CharacterId CharacterId { get; init; } = null!;
+
+    internal CraftOutput? Output { get; init; }
+}
 
 /// <summary>Gross value of one waiting craft at observed output quantities, not earnings or a lost total.</summary>
 public record IdleCraftValue(long? MinimumCopper, long? MaximumCopper, string Source, DateTimeOffset ObservedAt, bool IsAuction, int? SampleCount);

@@ -10,14 +10,20 @@ using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Agenda.Lockouts.Matrix;
 
-public record MatrixCharacter(CharacterId Id, CharacterName Name, CharacterRole[] Roles, bool IsDemo);
+public record MatrixCharacter(CharacterId Id, CharacterName Name, CharacterRole[] Roles, bool IsDemo)
+{
+    internal DateTimeOffset? LastObservedAt { get; init; }
+}
 
 public record MatrixLockoutCell(
     CharacterId CharacterId, MatrixLockoutState State, MatrixLockoutEvidence Evidence,
     DateTimeOffset? EvidenceAt, DateTimeOffset? ResetsAt, SourceName? Source);
 
 public record MatrixInstance(
-    string Name, TimerKind Kind, int? DifficultyId, string? Difficulty, MatrixLockoutCell[] Cells);
+    string Name, TimerKind Kind, int? DifficultyId, string? Difficulty, MatrixLockoutCell[] Cells)
+{
+    internal Guid EvidenceId { get; init; }
+}
 
 public record MatrixAccountEntries(AccountAlias AccountAlias, SourceName Source, int ObservedInLastHour, DateTimeOffset? ObservedAt);
 

@@ -1,3 +1,4 @@
+using System.Globalization;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Agenda.Instances.Observing;
 using ForeverAtlas.Agenda.Instances.Tracking;
@@ -33,14 +34,14 @@ sealed class MatrixEvidence
     {
         var facts = _lists.Values.SelectMany(list => list.Instances.Select(row => FromImport(list, row)))
             .Concat(timers.Where(timer => _owners.ContainsKey(timer.CharacterId)).Select(FromTimer));
-        var instances = facts.GroupBy(fact => fact.Key).Select(Instance)
+        var instances = facts.GroupBy(fact => fact.Key).Select(group => Instance(workspaceId, group))
             .OrderBy(row => row.Name, StringComparer.OrdinalIgnoreCase).ThenBy(row => row.Kind)
             .ThenBy(row => row.DifficultyId).ThenBy(row => row.Difficulty, StringComparer.OrdinalIgnoreCase);
-        return new(workspaceId, [.. _active.Select(row => new MatrixCharacter(row.Id, row.Name, row.Roles ?? [], row.IsDemo))],
+        return new(workspaceId, [.. _active.Select(row => new MatrixCharacter(row.Id, row.Name, row.Roles ?? [], row.IsDemo) { LastObservedAt = row.LastObservedAt })],
             [.. instances], Counts(logs.Where(log => _owners.ContainsKey(log.Id))));
     }
 
-    MatrixInstance Instance(IGrouping<InstanceKey, Fact> facts)
+    MatrixInstance Instance(WorkspaceId workspaceId, IGrouping<InstanceKey, Fact> facts)
     {
         var matching = facts.GroupBy(fact => fact.Cell.CharacterId).ToDictionary(group => group.Key, group => group.MaxBy(Rank)!);
         var anchors = matching.Values.Where(fact => fact.Cell is
@@ -49,7 +50,12 @@ sealed class MatrixEvidence
             .ToDictionary(group => group.Key, group => group.Min(fact => fact.Cell.EvidenceAt!.Value));
         var cells = _active.Select(owner => matching.TryGetValue(owner.Id, out var match) ? match.Cell : FromSnapshot(owner, facts.Key, anchors));
         var label = matching.Values.MaxBy(Rank)!;
-        return new(label.Name, facts.Key.Kind, facts.Key.DifficultyId, label.Difficulty, [.. cells.OfType<MatrixLockoutCell>()]);
+        var (name, kind, difficultyId, difficulty) = facts.Key;
+        return new(label.Name, kind, difficultyId, label.Difficulty, [.. cells.OfType<MatrixLockoutCell>()])
+        {
+            EvidenceId = ObservationIdentifier.For("matrix-instance", workspaceId, name, kind.ToString(),
+                difficultyId?.ToString(CultureInfo.InvariantCulture) ?? "", difficulty ?? "")
+        };
     }
 
     // Prefer usable client evidence to a manual timer. Don't let an older, unusable import mask a newer record.

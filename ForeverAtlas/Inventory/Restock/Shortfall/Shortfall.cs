@@ -29,11 +29,18 @@ public record RestockLine(
     string State)
 {
     public RestockConsumption? Consumption { get; init; }
+
+    internal RestockTargetEvidence? TargetEvidence { get; init; }
 }
 
 /// <summary>Observed weekly depletion range; the rates and durations are absent below the minimum sample count.</summary>
 public record RestockConsumption(int SampleCount, int ExcludedCount, double? MinimumPerWeek = null, double? MaximumPerWeek = null,
-    RestockDays? TargetDays = null, RestockDays? ObservedDays = null);
+    RestockDays? TargetDays = null, RestockDays? ObservedDays = null)
+{
+    internal DateTimeOffset? OldestSampleAt { get; init; }
+
+    internal DateTimeOffset? NewestSampleAt { get; init; }
+}
 
 public record RestockDays(double Minimum, double Maximum);
 
@@ -52,7 +59,12 @@ public record RestockCharacter(
     int ShortCount,
     int UnknownCount,
     DateTimeOffset? NextRaidAt,
-    string? NextRaidName);
+    string? NextRaidName)
+{
+    internal Guid? NextRaidId { get; init; }
+
+    internal DateTimeOffset? NextRaidScheduledAt { get; init; }
+}
 
 /// <summary>Shortfalls and consumption estimates are recalculated from observations on read.</summary>
 [ReadModel]
@@ -103,12 +115,16 @@ internal static class RestockShortfalls
     {
         var bags = Counted.From(InventoryLocation.Bags, character.Bags, now);
         var bank = Counted.From(InventoryLocation.Bank, character.Bank, now);
-        var lines = profile.Items.Select(target => Line(target, bags, bank)).ToArray();
+        var lines = profile.Items.Select(target => Line(target, bags, bank) with { TargetEvidence = profile.EvidenceFor(target.ItemId) }).ToArray();
         return new(character.Id, character.Name.Value, character.IsDemo, bags.Section, bank.Section,
             bags.Section.Knowledge == Knowledge.Stale || bank.Section.Knowledge == Knowledge.Stale,
             profile.SavedAt, lines,
             lines.Count(line => line.State == RestockState.Short), lines.Count(line => line.State == RestockState.Unknown),
-            nextRaid?.PlannedAt, nextRaid?.ContentName);
+            nextRaid?.PlannedAt, nextRaid?.ContentName)
+        {
+            NextRaidId = nextRaid?.Id.Value,
+            NextRaidScheduledAt = nextRaid?.History.LastOrDefault()?.ReplacedAt ?? nextRaid?.CreatedAt
+        };
     }
 
     static RestockLine Line(RestockTarget target, Counted bags, Counted bank)

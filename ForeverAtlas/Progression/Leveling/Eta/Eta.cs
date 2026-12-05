@@ -38,8 +38,8 @@ public record LevelingEta(CharacterId CharacterId, int? Level, int? LevelCap, bo
         var reachedAt = ReachedAt(snapshots, moments);
         var (level, observedAt) = LatestHighestLevel(character, snapshots, moments);
         return (new(character.Id, level, level > ForeverLevelCap ? null : ForeverLevelCap, character.IsDemo,
-            LevelPace.FromConsecutiveStarts(PlayedTimeRules.PlayedAtLevelStart(snapshots), (from, to) => to - from),
-            LevelPace.FromConsecutiveStarts(reachedAt, (from, to) => (to - from).TotalSeconds)), observedAt);
+            LevelPace.FromConsecutiveStarts(PlayedTimeRules.PlayedAtLevelStart(snapshots), (from, to) => to.Seconds - from.Seconds, start => start.ObservedAt),
+            LevelPace.FromConsecutiveStarts(reachedAt, (from, to) => (to - from).TotalSeconds, start => start)), observedAt);
     }
 
     // Age belongs to the evidence for the displayed level, not to a more recent import that may not have seen it.
@@ -69,18 +69,37 @@ public record LevelPace(int SampleCount, double? MinimumSeconds, double? MedianS
     const int MinimumSamples = 2;
     const int MaximumSamples = 5;
 
-    internal static LevelPace FromConsecutiveStarts<T>(IReadOnlyDictionary<int, T> starts, Func<T, T, double> secondsBetween)
+    internal DateTimeOffset? OldestSampleAt { get; init; }
+
+    internal DateTimeOffset? NewestSampleAt { get; init; }
+
+    internal LevelPace ForLevels(int levels) => this with
     {
-        var seconds = starts.Where(start => starts.ContainsKey(start.Key - 1))
-            .Select(start => (Level: start.Key, Seconds: secondsBetween(starts[start.Key - 1], start.Value)))
+        MinimumSeconds = MinimumSeconds * levels,
+        MedianSeconds = MedianSeconds * levels,
+        MaximumSeconds = MaximumSeconds * levels
+    };
+
+    internal static LevelPace FromConsecutiveStarts<T>(IReadOnlyDictionary<int, T> starts, Func<T, T, double> secondsBetween,
+        Func<T, DateTimeOffset> observedAt)
+    {
+        var samples = starts.Where(start => starts.ContainsKey(start.Key - 1))
+            .Select(start => (Level: start.Key, From: starts[start.Key - 1], To: start.Value))
+            .Select(pair => (pair.Level, Seconds: secondsBetween(pair.From, pair.To), From: observedAt(pair.From), To: observedAt(pair.To)))
             .Where(sample => sample.Seconds > 0)
             .OrderByDescending(sample => sample.Level)
             .Take(MaximumSamples)
-            .Select(sample => sample.Seconds)
-            .Order()
             .ToArray();
-        return seconds.Length < MinimumSamples
-            ? new(seconds.Length, null, null, null)
-            : new(seconds.Length, seconds[0], (seconds[(seconds.Length - 1) / 2] + seconds[seconds.Length / 2]) / 2, seconds[^1]);
+        if (samples.Length == 0) return new(0, null, null, null);
+
+        var seconds = samples.Select(sample => sample.Seconds).Order().ToArray();
+        var pace = seconds.Length < MinimumSamples
+            ? new LevelPace(seconds.Length, null, null, null)
+            : new LevelPace(seconds.Length, seconds[0], (seconds[(seconds.Length - 1) / 2] + seconds[seconds.Length / 2]) / 2, seconds[^1]);
+        return pace with
+        {
+            OldestSampleAt = samples.Min(sample => sample.From <= sample.To ? sample.From : sample.To),
+            NewestSampleAt = samples.Max(sample => sample.From >= sample.To ? sample.From : sample.To)
+        };
     }
 }

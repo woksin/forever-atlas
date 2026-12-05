@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Directory;
+using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Today.Overview;
 using ForeverAtlas.Workspaces;
 using Workspace = ForeverAtlas.Workspaces.Workspace.Listing.Workspace;
@@ -17,10 +18,11 @@ internal static class WorkspaceToolAccess
             ? new(workspaceId) : null;
 }
 
-internal sealed partial class WorkspaceReads(ForeverAtlasDbContext db, TimeProvider clock, IReadModels models)
+internal sealed partial class WorkspaceReads(ForeverAtlasDbContext db, TimeProvider clock, IReadModels models, IVendorPriceLookup vendorPrices)
 {
     readonly IReadModels _models = models;
     readonly TimeProvider _clock = clock;
+    readonly IVendorPriceLookup _vendorPrices = vendorPrices;
 
     public const int PageSize = 20;
     public const int MaxPage = 99;

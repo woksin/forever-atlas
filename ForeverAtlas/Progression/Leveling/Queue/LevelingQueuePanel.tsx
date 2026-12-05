@@ -24,9 +24,7 @@ const QueueEvidence = ({ entry }: { entry: LevelingQueueEntry }) => {
     const etaText = useTranslation(levelingEtaText);
     const { played } = useTranslation(levelingText);
     const { fill, locale } = useMessageFormat();
-    const { eta, levelObservedAt, totalPlayedSeconds, playedObservedAt } = entry;
-    const { level, levelCap } = eta;
-    const target = level != null ? levelCap ?? level + 1 : undefined;
+    const { eta: { level }, levelObservedAt, totalPlayedSeconds, playedObservedAt, targetLevel: target, playedEstimate, calendarEstimate } = entry;
 
     return <Stack spacing={0.75}>
         <Typography variant='body2'>
@@ -45,10 +43,10 @@ const QueueEvidence = ({ entry }: { entry: LevelingQueueEntry }) => {
         ) : (
             <>
                 <Typography variant='subtitle2'>{fill(text.estimate, { target })}</Typography>
-                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                    <LevelPaceRange label={etaText.played} sample={etaText.playedSample} pace={eta.playedTime} levels={target - level} />
-                    <LevelPaceRange label={etaText.calendar} sample={etaText.calendarSample} pace={eta.calendarTime} levels={target - level} />
-                </Stack>
+                {playedEstimate && calendarEstimate && <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                    <LevelPaceRange label={etaText.played} sample={etaText.playedSample} pace={playedEstimate} />
+                    <LevelPaceRange label={etaText.calendar} sample={etaText.calendarSample} pace={calendarEstimate} />
+                </Stack>}
             </>
         ))}
     </Stack>;
