@@ -412,3 +412,7 @@ Manual Auctionator, Auction House Database and Auctioneer imports record the sel
 - Today shows one hint line while a goal is ready to work on.
 - Not verified: written without a build, test or app run. No specs. The TypeScript proxies for the new commands, query and enums do not exist until a build runs.
 - Gaps: a goal's measure, owners and deadline cannot be edited after it is defined (archive and define again). Goals are not in workspace export/import. Deadlines do not appear in Agenda. Steps link to a screen, not to a specific row (no shopping need or route is computed per goal). Item goals take an item id, not a name search. Played time is not a measure. A parent goal does not complete from its sub-goals. A reputation import alone refreshes the page only on the next character change or the five-minute tick.
+
+## Workspace export completeness audit (ADR 0136)
+
+Audited what the workspace export and import round-trip. No code change. Character currency history is restored only as its newest snapshot (the export holds the latest `currencyBalances`; older retained snapshots are not exported). Workspace-owned auction scans are deliberately not exported; re-import the scan file into the new workspace. Not round-tripped: gold and other goals, saved production plans and their step inputs, reminders, sell/watchlist/price source preferences, planning, leveling, accessibility and AI privacy settings. Crash report settings are app-scoped by design. The full table is in [ADR 0136](decisions/0136-workspace-import.md). Docs only; nothing built or run.

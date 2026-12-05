@@ -63,3 +63,26 @@ Hand-counted drop attempts and obtained marks are the player's own numbers; they
 - **Identities.** A repeated old character id, two old ids for one character, or an identity that contradicts the id a character was exported under refuses the file. Two restock profiles resolving to one character refuse the file.
 - **Sections added to the export since (ADR 0132, 0139).** Outgoing mail and currency balances are per-character observed sections inside the account snapshots; they are restored as exported through the account importer. No user-authored top-level section was added.
 
+
+## Completeness audit (export-completeness track)
+
+Nothing was added to the export or the plan. No new section, cap or event type; the audit found only gaps that need a design of their own. Findings:
+
+**Character currency history (ADR 0139, `CharacterCurrencyHistory`).** Restored implicitly, but only its newest entry. The export writes each character's latest observed balances as `currencyBalances` in the account snapshot. The account importer replays that as one `CurrencyBalancesObserved` (source taken from the exported `source`), and the history reducer builds a one-snapshot history from it. The older retained snapshots (up to 32) are not in the file, so a period comparison in an imported workspace has nothing to compare until new SavedVariables are imported. No section is added: a history section would carry observations the importer would have to replay as extra events per character.
+
+**Workspace-owned auction scans (ADR 0141, `AuctionScanImportedIntoWorkspace`).** Not exported, and so not imported. The owned rows are per-item, per-market, per-source ask histories. Exporting them means writing the full `MarketSnapshotsObserved` payloads and market keys, which the file does not carry for any other purpose; the volume would also need its own caps against the 16 MB file limit. Remapping would only change the workspace id, but the shared market facts the scans belong to would be missing on a different installation. Re-import the Auctionator, Auction House Database or Auctioneer file into the new workspace; that records both the shared facts and the ownership event. Until then, the strict `DealsForWorkspace` query and Today's deal hint have no evidence in an imported workspace. Deal thresholds and exclusions are restored.
+
+**Other user-authored or workspace-owned data added since this ADR.**
+
+| Data | Round-tripped? |
+|---|---|
+| Notification quiet hours and grouping | Yes (`notificationDelivery`). |
+| Mail routing rules (define, update, remove) | The current rules, yes. Their change history is not kept. |
+| Deal thresholds and exclusions | Yes. |
+| Outgoing mail, currency balances, played time, mounts, world buffs | Yes, inside the account snapshots. |
+| Production plan step inputs (`ProductionPlanStepInputsRecorded`) | No. They belong to a saved plan, and saved plans are not exported. They are also derived from the plan's preview, not entered by the player. |
+| Gold goals, collection, reputation and gear upgrade goals | No. Needs a section with a validator per goal kind and character mapping. |
+| Reminders, sell thresholds and keep items, watchlist, price source preferences, planning and leveling preferences, accessibility preferences, AI privacy settings | No. Candidates for a later section, one at a time. |
+| Crash report consent and reports | No, by design. They are app-scoped, not part of the workspace (ADR 0135). |
+
+Adding any of these follows the rule above: export first, then the section in `WorkspaceImportFile.HandledSections`, a cap in `WorkspaceImportLimits`, the plan, and the preview text in English and Norwegian Bokmål.

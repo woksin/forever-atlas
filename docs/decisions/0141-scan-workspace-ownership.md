@@ -20,4 +20,4 @@ The existing Market → Deals UI continues to call the shared-market compatibili
 
 ## Consequences
 
-Shared current prices, price history, source comparisons and source health remain market-wide, including contributions from new scans. Workspace deletion removes the owned scan read-model rows, not the shared market facts; the strict query also refuses a deleted workspace. Owned scans are not included in portable workspace export/import. The dual write adds one event per accepted item; the existing item limits remain in place.
+Shared current prices, price history, source comparisons and source health remain market-wide, including contributions from new scans. Workspace deletion removes the owned scan read-model rows, not the shared market facts; the strict query also refuses a deleted workspace. Owned scans are not included in portable workspace export/import; the reasoning is in the completeness audit of [ADR 0136](0136-workspace-import.md). The dual write adds one event per accepted item; the existing item limits remain in place.
