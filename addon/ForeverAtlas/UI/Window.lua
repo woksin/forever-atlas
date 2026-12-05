@@ -180,6 +180,7 @@ local function build()
     window:Hide()
     if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "ForeverAtlasWindow") end
     ns.BuildControls(window, contentTop + 4)
+    ns.BuildHoldingsSearch(window, contentTop + 4)
 end
 
 local adviceElapsed = 0
@@ -198,7 +199,7 @@ end
 function ns.RefreshUI(resetScroll)
     if not window or not window:IsShown() or ns.InCombat() then return end
     local offset = resetScroll == true and 0 or scroll:GetVerticalScroll()
-    local inset = ns.ShowControls(selected)
+    local inset = math.max(ns.ShowControls(selected), ns.ShowHoldingsSearch(selected))
     scroll:SetPoint("TOPLEFT", 14, contentTop - inset)
     header:SetText((ns.character and ns.CharacterLabel(ns.characterKey) or L.noCharacter) .. "   |   " .. ns.db.gameBuild)
     used, top = 0, 0

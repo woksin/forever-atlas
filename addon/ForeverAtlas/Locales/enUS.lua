@@ -293,6 +293,16 @@ ns.L = {
         ready = "Available", expired = "Expired", future = "Not yet valid", clock = "Clock unavailable",
         missing = "Not installed", invalid = "Invalid cache", scope = "Account, character or build not verified",
     },
+    holdingsSearch = {
+        title = "Where is it?", input = "Search cached alt holdings by item name or ID",
+        age = "Holdings export: %s",
+        coverage = "Only recorded counts are shown. Unlisted stock is unknown. If a name is missing, try the item ID.",
+        unavailable = "No current alt holdings cache for this character. Export it from Inventory in the companion.",
+        deferred = "Alt holdings search is left to %s while it is loaded.",
+        noMatch = "No match in the current cache. Holdings may be unknown or no longer current.",
+        namedItem = "%s (#%d)", itemId = "Item #%d", owner = "%s · %s · Oldest observation: %s",
+        more = "Showing %d of %d matching items. Narrow the search to see more.",
+    },
     launcherControls = "Left-click for Atlas hub, right-click for Settings. Drag the minimap button to move it.",
     dataBroker = {
         due = "Atlas: %d due", suggested = "Atlas: %d suggested", unknown = "Atlas: ?",

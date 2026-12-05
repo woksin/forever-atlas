@@ -45,6 +45,7 @@ function panels.hub(view)
     else
         view.Secondary(L.hubNoExport)
     end
+    ns.DrawHoldingsSearch(view)
     view.Title(L.hubCaches)
     for _, tab in ipairs(hubCaches) do
         local status, generated, expires = ns.CacheSummary(tab)
