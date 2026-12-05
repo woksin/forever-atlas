@@ -1,4 +1,5 @@
 using ForeverAtlas.Market.Providers.Fixture;
+using ForeverAtlas.Progression.Leveling.PlayedTime;
 using static ForeverAtlas.Accounts.Import.DemoAccountFixture;
 using static ForeverAtlas.Professions.Catalog.SyntheticCatalog;
 
@@ -23,7 +24,7 @@ internal static class DemoObservations
                     Stats: [new("ITEM_MOD_STAMINA_SHORT", 2)]),
                 new(Robe, now.AddHours(-5), "Demo quilted robe", RequiredLevel: 20, EquipSlot: "INVTYPE_ROBE",
                     Stats: [new("ITEM_MOD_STAMINA_SHORT", 5)]),
-                new(SilkCloth, now.AddHours(-2), "Silk Cloth", StackSize: 20, VendorSellCopper: 150)
+                new(Wand, now.AddHours(-2), "Sample driftwood wand", EquipSlot: "INVTYPE_RANGEDRIGHT")
             ],
             WorldBuffTimers = new([new("sample-buff-drop", KnownWorldBuffs.Songflower, "picked", now.AddMinutes(-40), Realm, "Horde")])
         };
@@ -40,7 +41,7 @@ internal static class DemoObservations
             Ruleset = FixtureMarketProvider.Ruleset,
             Sections = sections with
             {
-                ClientBuild = new(SectionCompleteness.Partial, character.ObservedAt, null, null, null, null, Realm, null)
+                ClientBuild = new(SectionCompleteness.Partial, character.ObservedAt, null, "sample-build-01", null, null, Realm, null)
             }
         };
     }
@@ -56,6 +57,7 @@ internal static class DemoObservations
                 new(BoltOfMageweave, "bag:0:3", 4, Bound: false), new(SilkenThread, "bag:0:4", 6),
                 new(BlackMageweaveVest, "bag:0:5", 1, Bound: false)
             ]),
+            Bank = new(SectionCompleteness.Complete, at, [new(SilkCloth, "bank:-1:1", 10)]),
             Equipment = new(SectionCompleteness.Partial, at, [new(1, 1234), new(5, Vest, 21, 40, ItemLevel: 16, SuffixFree: true)], [17]),
             Professions = new(SectionCompleteness.Complete, at,
             [
@@ -66,11 +68,14 @@ internal static class DemoObservations
             Mail = new(SectionCompleteness.Partial, at, [new(SilkCloth, "mail:1:1", 5)], [new(now.AddHours(10), 1, null, false, null)]),
             Auctions = new(SectionCompleteness.Partial, at, [new(BlackMageweaveVest, 1, 9952011, 36_000, now.AddHours(12))]),
             Lockouts = new(SectionCompleteness.Complete, at, [new(Instance, null, null, true, false, false, now.AddHours(30))]),
-            Quests = new(SectionCompleteness.Partial, at, [9910005], [9910006, 9910010],
+            InstanceEntries = new(ExportedInstanceEntries.CurrentVersion, SectionCompleteness.Partial, now.AddMinutes(-4),
+                [new("sample-instance-1", Instance, null, null, null, null, now.AddMinutes(-32))]),
+            Quests = new(SectionCompleteness.Partial, at, [9910001, 9910002, 9910005], [9910003, 9910006, 9910010],
                 [new(9910006, "Reach: Archive Fragments"), new(9910010, "Vault: A Key in Three Parts")]),
             Reputation = new(SectionCompleteness.Partial, at, [new(9920001, ReputationStanding.Friendly, 2100, 6000)]),
             Attunements = new(SectionCompleteness.Partial, at, [new("fixture-vault-key", AttunementState.InProgress)]),
             Mounts = new(SectionCompleteness.Partial, at, [990001]), // Sample glider, FixtureCollectibleCatalog.
+            PlayedTime = character.Level is { } level ? DemoPlayedTime.SingleObservation("demo-aster-progress", level, at) : null,
             WorldBuffs = new(ExportedWorldBuffs.CurrentVersion, SectionCompleteness.Partial, at,
                 [new(null, KnownWorldBuffs.Songflower, "Sample songflower aura", 9_000)])
         };

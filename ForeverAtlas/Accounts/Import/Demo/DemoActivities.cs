@@ -25,15 +25,15 @@ internal static class DemoActivities
         var tailor = CharacterId.For(workspace, Alias, Aster);
         var courier = CharacterId.For(workspace, Alias, Ember);
         const string timer = "Sample supply cache";
-        yield return new(ReminderId.New(), new ReminderCreated(workspace, tailor, "Sample: check expedition supplies", now.AddHours(3)));
+        yield return new(ReminderId.New(), new ReminderCreated(workspace, tailor, "Sample: check expedition supplies", now.AddMinutes(-15)));
         yield return new(TimerId.For(workspace, tailor, TimerKind.Other, timer),
-            new CharacterTimerSet(workspace, tailor, TimerKind.Other, timer, null, now.AddMinutes(45), TimerSource.Manual));
+            new CharacterTimerSet(workspace, tailor, TimerKind.Other, timer, null, now.AddMinutes(-5), TimerSource.Manual));
         yield return new(RaidPlanId.New(), new RaidPlanCreated(workspace, "fx-vault", "Fixture Vault", now.AddDays(2), "UTC",
             [tailor, courier], FixtureCatalog.Build, FixtureCatalog.Version.Version));
 
         var tracker = InstanceTrackerId.For(workspace);
         yield return new(tracker, new InstanceEntryCapSet(workspace, 3));
-        foreach (var minutesAgo in new[] { 52, 33, 14 })
+        foreach (var minutesAgo in new[] { 32, 19, 6 })
         {
             yield return new(tracker, new InstanceEntryLogged(workspace, tailor, DemoObservations.Instance, now.AddMinutes(-minutesAgo)));
         }

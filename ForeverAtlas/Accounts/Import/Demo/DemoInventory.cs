@@ -23,6 +23,6 @@ internal static class DemoInventory
         yield return new(RestockProfileId.For(workspace, tailor), new RestockProfileSaved(workspace, tailor,
             [new(SilkCloth, "Silk Cloth", 60, "Sample workshop supplies"), new(BoltOfMageweave, "Bolt of Mageweave", 2, null)]));
         yield return new(tailor, new GearSetsObserved(workspace, GearSetAddon.ItemRack, now.AddHours(-2),
-            [new("Sample expedition set", [new(5, Vest), new(16, 9951003), new(17, null)])]));
+            [new("Sample expedition set", [new(5, Vest), new(16, Wand), new(17, null)])]));
     }
 }

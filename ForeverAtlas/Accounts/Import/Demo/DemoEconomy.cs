@@ -20,13 +20,13 @@ internal static class DemoEconomy
         var now = export.ExportedAt;
         var tailor = CharacterId.For(workspace, Alias, Aster);
         var courier = CharacterId.For(workspace, Alias, Ember);
-        yield return new(tailor, new ProfessionCooldownRecorded(TransmuteCooldown, now.AddHours(4)));
+        yield return new(tailor, new ProfessionCooldownRecorded(TransmuteCooldown, now.AddMinutes(-30)));
         yield return new(LedgerEntryId.New(), new LedgerEntryRecorded(workspace, tailor,
             CashDirection.Income, LedgerCategory.AuctionSale, 45_000, now.AddDays(-1), "Sample sale proceeds"));
         yield return new(LedgerEntryId.New(), new LedgerEntryRecorded(workspace, courier,
             CashDirection.Expense, LedgerCategory.Training, 12_000, now.AddDays(-2), "Sample training fee"));
         yield return new(DropTargetId.New(), new DropTargetDefined(workspace, 9952012, "Sample observatory lens",
-            AttemptBasis.InstanceEntry, DemoObservations.Instance, null, "Fixture Reach", null, now.AddDays(-7)));
+            AttemptBasis.InstanceEntry, DemoObservations.Instance, null, null, null, now.AddDays(-7)));
 
         foreach (var farmEvent in SampleFarmSessions.Build(workspace, courier, now))
         {

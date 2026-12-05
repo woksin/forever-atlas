@@ -10,6 +10,7 @@ public static class DemoAccountFixture
     internal const string Ember = "demo-ember";
     internal const int Vest = 9951001;
     internal const int Robe = 9951002;
+    internal const int Wand = 9951003;
 
     public static AccountExport Build(DateTimeOffset now) => Build(now, includeWorkspaceSamples: false);
 
