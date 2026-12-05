@@ -139,7 +139,7 @@ public record AddonRecommendationsExport(
 
         var scope = new AddonScope(
             identity.AccountToken.Value, characterKey, build?.Value ?? string.Empty,
-            advice.Strip.MarketIsFixture ? $"{advice.Strip.MarketKey} (fixture, not live)" : advice.Strip.MarketKey);
+            advice.Strip.MarketKey);
         Require(rejections, "scope.accountToken", scope.AccountToken, 128);
         Require(rejections, "scope.characterKey", scope.CharacterKey, 128);
         Require(rejections, "scope.gameBuild", scope.GameBuild, 80);
@@ -212,7 +212,7 @@ public record AddonRecommendationsExport(
         var body = JsonSerializer.Serialize(new { scope, actions, steps, items, advice.ModelVersion });
         var dataset = new AddonRecommendations(
             SchemaVersion, scope, issuedAt, issuedAt + (long)_lifetime.TotalSeconds,
-            advice.IsDemo ? "Forever Atlas demo fixtures (synthetic)" : "Forever Atlas local advisor",
+            advice.IsDemo ? "Forever Atlas demo fixtures (synthetic)" : "Forever Atlas local advisor (includes synthetic catalog values)",
             advice.ModelVersion,
 
             // The plan id follows the content, so an unchanged guide keeps its id and a changed one gets a new one.

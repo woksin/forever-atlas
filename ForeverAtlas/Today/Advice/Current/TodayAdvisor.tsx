@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useState } from 'react';
+import { useNow } from '../../../Agenda/useNow';
 import { useSearchParams } from 'react-router-dom';
 import { GenerateSessionPlan, PlansInMarket } from '../../Sessions/Generate/Generate';
 import { useCommandRunner } from '../../../Design/useCommandRunner';
@@ -115,23 +115,26 @@ export const TodayAdvisor = ({ workspaceId }: { workspaceId: Guid }) => {
     const [preferences] = PreferencesForWorkspace.use({ workspaceId });
     const [params, setParams] = useSearchParams();
     const selectedKey = params.get('evidence');
-    const setSelectedKey = (key?: string) => setParams(previous => {
+    const setParam = (name: string, value?: string) => setParams(previous => {
         const next = new URLSearchParams(previous);
-        if (key) next.set('evidence', key); else next.delete('evidence');
+        if (value) next.set(name, value); else next.delete(name);
         return next;
     });
+    const setSelectedKey = (key?: string) => setParam('evidence', key);
     const [generate] = GenerateSessionPlan.use();
     const [saved] = PlansInMarket.use({ workspaceId, marketKey });
     const runner = useCommandRunner('Could not record the session plan.');
     const latest = [...saved.data].sort((a,b) => time(b.evaluatedAt) - time(a.evaluatedAt))[0];
-    const [frontier, setFrontier] = useState(false);
-    const [kind, setKind] = useState('all');
-    const [eligibility, setEligibility] = useState('all');
-    const [character, setCharacter] = useState('all');
+    const frontier = params.get('frontier') === '1';
+    const kind = params.get('kind') ?? 'all';
+    const eligibility = params.get('eligibility') ?? 'all';
+    const character = params.get('character') ?? 'all';
+    const now = useNow(60000);
 
     // The advice is computed, not stored: it is asked for again whenever something it reads changes.
     const signature = [
         marketKey,
+        Math.floor(now.getTime() / 60000),
         revision,
         ...states.data.map(state => `${state.activityKey}:${state.durationMinutes}:${state.isBookmarked}:${state.isDismissed}:${time(state.snoozedUntil)}:${state.completedOccurrence ?? ''}`),
         ...preferences.data.map(entry => `p:${time(entry.setAt)}`),
@@ -177,15 +180,15 @@ export const TodayAdvisor = ({ workspaceId }: { workspaceId: Guid }) => {
                     {activities.length > 0 && (
                         <Panel title={`Ranked actions (${filtered.length} of ${activities.length})`}>
                             <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', mb: 1.5 }}>
-                                <Button size='small' aria-pressed={frontier} onClick={() => setFrontier(!frontier)}>{frontier ? 'Show all trade-offs' : 'Best trade-offs only'}</Button>
-                                <TextField select size='small' label='Kind' value={kind} onChange={event => setKind(event.target.value)} sx={{ minWidth: 200 }}>
+                                <Button size='small' aria-pressed={frontier} onClick={() => setParam('frontier', frontier ? undefined : '1')}>{frontier ? 'Show all trade-offs' : 'Best trade-offs only'}</Button>
+                                <TextField select size='small' label='Kind' value={kind} onChange={event => setParam('kind', event.target.value === 'all' ? undefined : event.target.value)} sx={{ minWidth: 200 }}>
                                     <MenuItem value='all'>All kinds</MenuItem>
                                     {kinds.map(entry => <MenuItem key={entry} value={entry}>{kindLabels[entry] ?? entry}</MenuItem>)}
                                 </TextField>
-                                <TextField select size='small' label='State' value={eligibility} onChange={event => setEligibility(event.target.value)} sx={{ minWidth: 160 }}>
+                                <TextField select size='small' label='State' value={eligibility} onChange={event => setParam('eligibility', event.target.value === 'all' ? undefined : event.target.value)} sx={{ minWidth: 160 }}>
                                     {eligibilityFilters.map(entry => <MenuItem key={entry.value} value={entry.value}>{entry.label}</MenuItem>)}
                                 </TextField>
-                                <TextField select size='small' label='Character' value={character} onChange={event => setCharacter(event.target.value)} sx={{ minWidth: 180 }}>
+                                <TextField select size='small' label='Character' value={character} onChange={event => setParam('character', event.target.value === 'all' ? undefined : event.target.value)} sx={{ minWidth: 180 }}>
                                     <MenuItem value='all'>All characters</MenuItem>
                                     {characters.map(name => <MenuItem key={name} value={name}>{name}</MenuItem>)}
                                 </TextField>

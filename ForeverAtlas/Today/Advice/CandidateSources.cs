@@ -304,6 +304,7 @@ public static class CandidateSources
                 CharacterName = character?.Name.Value,
                 GoldUnknownReason = "A reminder has no return estimate.",
                 ProgressPoints = 1,
+                Deadline = due,
                 Risk = 0,
                 RiskReason = "No known risk.",
                 Evidence = [new("Agenda", FactTypes.Manual, $"Reminder due {due:u}.", reminder.CreatedAt, false)],

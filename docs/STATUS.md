@@ -118,3 +118,9 @@ Known gaps:
 - No specs for the optimizer, costing, reserve rules or reducers.
 
 Decisions: ADR 0020–0026.
+
+## Track J: Today advisor (M5)
+
+`/today` now composes Workshop, Professions, Agenda, Farming, Inventory, Ledger and Market data with the observed workspace summary. Includes editable goals, time and cash reserve, tri-state eligibility, deterministic ranking/frontier and session scheduling, explainable evidence and URL filters, duration overrides, bookmark/dismiss/snooze/manual completion and explicit regeneration. The previous generated plan is compared with the preview. Realized cash, estimated loot, fixture catalog values and synthetic farm benchmarks stay separate. For the connector JSON endpoint and key matching, see [ADR 0100](decisions/0100-j-today-ranking-and-export.md).
+
+**Integration gaps:** No outcome calibration: current ledger, farm and workshop facts do not carry an activity/recommendation link, and matching by amount or title would invent attribution. Evidence opens on current advice, not historical retained provider data. Saved plans do not yet have a separate history page. Connector delivery receipts, imported addon advice status and the Settings panel need cross-track integration. No builds, specs, UI runs or accessibility checks on this worktree per track brief; validate generated proxies, replay and endpoint binding in the integration build.
