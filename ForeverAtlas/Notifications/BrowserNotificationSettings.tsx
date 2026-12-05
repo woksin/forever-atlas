@@ -4,6 +4,8 @@
 import { useContext } from 'react';
 import { Box, Button, Checkbox, FormControlLabel, FormGroup, Paper, Typography } from '@mui/material';
 import { useTranslation } from '@cratis/arc.react';
+import { QueryState } from '../Design/QueryState';
+import { NotificationDeliverySettings } from './Delivery/Preferences/NotificationDeliverySettings';
 import { notificationsText } from './notificationsText';
 import { BrowserNotificationContext } from './BrowserNotificationContext';
 import { NotificationCategory } from './NotificationCategory';
@@ -38,6 +40,10 @@ export const BrowserNotificationSettings = () => {
                 {permission === 'unsupported' && <Typography variant='caption' color='text.secondary'>{text.unsupported}</Typography>}
                 {permission === 'denied' && <Typography variant='caption' color='text.secondary'>{text.denied}</Typography>}
             </Box>
+            <QueryState {...notifications.deliveryQuery}>
+                {notifications.deliveryPolicy && <NotificationDeliverySettings key={notifications.workspaceId.toString()}
+                    workspaceId={notifications.workspaceId} policy={notifications.deliveryPolicy} />}
+            </QueryState>
         </Paper>
     );
 };

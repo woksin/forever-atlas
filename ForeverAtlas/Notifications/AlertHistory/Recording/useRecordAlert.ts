@@ -29,7 +29,7 @@ export const useRecordAlert = () => {
                 // Another tab may have recorded this occurrence or updated the workspace. Re-decide once on fresh state.
                 if (result.validationResults.some(finding => finding.reason === 'concurrencyViolation') && (await command.execute()).isSuccess) return;
             } catch {
-                // The browser notification already fired. Report an incomplete history rather than delivering it again.
+                // The alert was already handled. Report an incomplete history rather than delivering it again.
             }
             setFailedWorkspaces(previous => new Set(previous).add(workspaceId.toString()));
         });

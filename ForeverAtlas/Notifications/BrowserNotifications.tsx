@@ -26,7 +26,7 @@ export const BrowserNotifications = ({ children }: { children: ReactNode }) => {
     const notifications = useBrowserNotifications(workspaceId);
     return (
         <BrowserNotificationContext.Provider value={notifications}>
-            {workspaceId && notifications?.enabled && (
+            {workspaceId && notifications?.enabled && notifications.deliveryPolicy && (
                 <Sources key={workspaceId.toString()} workspaceId={workspaceId} categories={notifications.categories} />
             )}
             {children}
