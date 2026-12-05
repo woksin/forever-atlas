@@ -8,7 +8,7 @@ namespace ForeverAtlas.Diagnostics.Redaction;
 /// </summary>
 public static partial class DiagnosticsRedaction
 {
-    public const string RulesetVersion = "3";
+    public const string RulesetVersion = "4";
     public const string Redacted = "[redacted]";
 
     const int MaxTextLength = 2048;
@@ -136,7 +136,7 @@ public static partial class DiagnosticsRedaction
     [GeneratedRegex(@"(?i)\b((?:(?:proxy-)?authorization|(?:set-)?cookie|x-[a-z0-9-]+)\b[""']?\s*[:=]\s*)[\s\S]*", Linear, 250)]
     private static partial Regex HeaderTail();
 
-    [GeneratedRegex(@"(?i)\b((?:api[ _-]?key|access[ _-]?key|private[ _-]?key|(?:access[ _-]?|refresh[ _-]?|session[ _-]?)?token|(?:session[ _-]?|device[ _-]?)?secret|password|passwd|pwd|(?:device[ _-]?)?credentials?|pairing[ _-]?code|foreveratlas\.(?:device|lanSession|localSession)\.\d+|(?:character|realm|player|account)(?:[ _-]?(?:name|alias))?|notes?|comments?)\b[""']?\s*[:=]\s*)[\s\S]*", Linear, 250)]
+    [GeneratedRegex(@"(?i)\b([\w-]*(?:(?:api|access|private)[ _-]?key|token|secret|password|passwd|pwd|credentials?|authorization|cookies?|pairing[ _-]?code|foreveratlas\.(?:device|lanSession|localSession)\.\d+|(?:character|realm|player|account)(?:[ _-]?(?:name|alias))?|notes?|comments?)[\w-]*[""']?\s*[:=]\s*)[\s\S]*", Linear, 250)]
     private static partial Regex Assignment();
 
     [GeneratedRegex(@"\b(?:sk|pk|rk)-[A-Za-z0-9_\-]{16,}|\bgh[pousr]_[A-Za-z0-9]{16,}|\bxox[abprs]-[A-Za-z0-9\-]{10,}|\bAIza[A-Za-z0-9_\-]{20,}", Linear, 250)]

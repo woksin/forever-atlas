@@ -48,6 +48,17 @@ public class when_redacting_text : Specification
         DiagnosticsRedaction.RedactText(text, _names).Contains(secret, StringComparison.OrdinalIgnoreCase).ShouldBeFalse();
 
     [Theory]
+    [InlineData("client_secret", "7")]
+    [InlineData("OPENAI_API_KEY", "'a!'")]
+    [InlineData("authToken", "x")]
+    [InlineData("service-private-key", "a b")]
+    [InlineData("service_TOKEN_backup", "k")]
+    [InlineData("customApiKeyValue", "d")]
+    [InlineData("sessionCookie", "3")]
+    public void should_redact_the_whole_value_of_compound_sensitive_keys(string key, string value) =>
+        DiagnosticsRedaction.RedactText($"{key}={value}", []).ShouldEqual($"{key}={DiagnosticsRedaction.Redacted}");
+
+    [Theory]
     [InlineData("/Users/jane/PrivateCharacter/file.lua")]
     [InlineData("/home/Jane Doe/config")]
     [InlineData("file:///home/jane/PrivateCharacter/file.lua")]
