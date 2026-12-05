@@ -202,7 +202,17 @@ The TypeScript proxies under `Goals/Gold/` are hand-written stand-ins to be repl
 
 ### B-382: Settings → Storage (unverified)
 
-The read-only view shows local SQLite file names and sizes (including the read-model store) and installation-wide Chronicle event counts by type and source metadata. It does not expose directories, source IDs or payloads. Connector status does not supply WTF backup count or size. Workspace deletion removes read models and records a tombstone; it does not erase Chronicle history in this deployment. B-382 retention settings, dry-run previews and pruning remain unavailable and depend on B-010. No builds, tests or runtime checks were run. See [ADR 0188](decisions/0188-read-only-storage-overview.md).
+The read-only view shows local SQLite file names and sizes (including the read-model store) and installation-wide Chronicle event counts by type and source metadata. It does not expose directories, source IDs or payloads. Connector status does not supply WTF backup count or size. Workspace deletion removes read models and records a tombstone; it does not erase Chronicle history in this deployment. No builds, tests or runtime checks were run. See [ADR 0188](decisions/0188-read-only-storage-overview.md).
+
+Retention and pruning (B-010, B-382; [ADR 0201](decisions/0201-analytical-market-store-retention-and-prune.md); unverified):
+
+- `market.db` is a new analytical SQLite store, projected from `MarketSnapshotsObserved` by the reactor `project-market-analytics`. It holds single observations and, after a prune, hourly and daily buckets with minimum, median, maximum and count. The Storage view lists its size.
+- Retention is set per source for the installation (`SetMarketRetention`): days of single observations, of hourly buckets and of daily buckets. Default 90 / 365 / kept. Saving removes nothing.
+- The prune preview is a dry run: rows by source, resolution and age, and the number a prune would remove.
+- `PruneMarketAnalytics` needs the word `PRUNE` and the previewed row count. It writes the buckets, then deletes rows from the two tables of `market.db` only, in one transaction, and records `MarketAnalyticsPruned`. It cannot reach Chronicle events, read models, goals or ledger rows: the store opens one file, refuses the read-model and Chronicle database paths, deletes only from its two named tables and aborts if the file holds any other table.
+- Chronicle events are not erased by a prune. The observations remain in the event log, and the disk space they use is not freed. The page says so.
+- Forecasts and backtests read raw observations, then hourly, then daily buckets (as the bucket median at its last observation, marked as an aggregate; confidence drops one step with the reason "aggregated history"). They are no longer limited to 1,500 points per item. Price bands use a bucket only when no recent observation is near a listing, and only when the bucket's lowest and highest ask give the same band.
+- Gaps: no scheduled prune; the item chart does not show buckets; connector backup count and size are still not reported; whether the new reactor catches up from the first event on an existing installation is unverified; no specs; the generated proxies `Retention.ts` and `Pruning.ts` do not exist until the next build.
 
 ### B-117: Local crash reports (unverified)
 

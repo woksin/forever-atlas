@@ -1,0 +1,71 @@
+# ADR 0201: Analytical market store, downsampling, retention and prune
+
+Status: Accepted (B-010, and the retention, dry-run and prune parts of B-382). Unverified: no build, test or runtime check was run.
+
+## Context
+
+Market observations arrive as `MarketSnapshotsObserved` events. The only derived history was the `ItemPriceHistory` read model, capped at the 1,500 newest points per item. Forecasts, backtests and price bands read it, so a busy item lost its older history silently, and nothing could be thinned or removed on purpose. Spec §6.2 asks for an analytical SQLite store with a raw window, hourly and daily aggregates and retention per source. B-382 asks for per-source retention settings, a dry run and a prune that never touches goals or ledger rows. ADR 0188 delivered the read-only storage view and left this open.
+
+Chronicle events are immutable and are the source of truth.
+
+## Decision
+
+### What is and is not retained
+
+- Retention, downsampling and pruning apply to **derived analytical data only**: the new SQLite file `market.db`.
+- **No Chronicle event is changed or removed, by anything in this ADR.** The `MarketSnapshotsObserved` events that the observations came from stay in the event log after a prune. A prune therefore shrinks `market.db` only; it does not free the disk space the events use, and it is not a way to erase data. The interface says this next to the prune button.
+- Read models (the read-model SQLite database) are not touched either. `ItemPriceHistory` stays a bounded read model of the 1,500 newest points per item and still backs the item chart.
+
+### Store
+
+- `MarketAnalyticsStore` (`Market/Analytics`) owns `market.db`. Path: `ConnectionStrings:Market` when set, otherwise `market.db` beside the read-model database. Compose and the Aspire host set it explicitly. The store is unavailable (no file, no prune) when the path is not a separate local file: it refuses the read-model database path and any name of the Chronicle cluster's databases.
+- Two tables. `observations`: one row per market key, item, source, fixture flag and observation instant, with minimum ask, median ask, listings and quantity. `aggregates`: one row per the same series, resolution (one hour or one UTC day) and bucket start, with sample count, priced count, lowest, median and highest minimum ask, and the first and last observation instant.
+- The reactor `project-market-analytics` writes observations from `MarketSnapshotsObserved`. It is idempotent (upsert by key) and is not once-only, so it fills the store from existing events and after a replay. A snapshot in a day that already has a daily bucket is skipped, so a replay does not bring pruned raw rows back.
+
+### Downsampling
+
+- Downsampling happens at prune time, never on read and never in the background. Until the first prune the store holds only raw observations.
+- A prune turns the raw observations before the raw cutoff into buckets: per source, market, item and fixture flag, one bucket per UTC day and one per hour. A bucket keeps **minimum, median, maximum and count**, plus how many observations had an ask and the first and last instant. An observation without an ask counts as a sample and never as a price of zero. Cutoffs are starts of UTC days, so a day is aggregated once, from all of its observations.
+- No single value stands in for a bucket as if it had been observed. Readers get the range and the counts:
+  - **Forecasts and backtests** (`MarketPriceHistorySource`) read raw observations and, beyond the raw window, hourly buckets, then daily buckets. A bucket enters the series as its median at its last observation instant (so a cutoff never sees a later price), marked with `PriceObservation.Aggregate` (resolution, sample count, low, high). A period is never read at two resolutions. The source label states how many entries are medians of how many pruned observations, and a forecast whose data window contains any gets the new confidence reason `AggregatedHistory`, which lowers confidence one step. If the store has nothing for a series, the bounded read model is used as before.
+  - **Price bands** (panel, relist worklist, sell-through value, sell hints) still decide from the recent observations in `ItemPriceHistory`. Only when no recent observation is within the market staleness limit of a listing do they look at the bucket covering it, and then a band is given only if the listing falls in the same band against both the lowest and the highest ask of the bucket. Otherwise the listing counts as "no market value", as before.
+- The default raw window is 90 days, the forecast data window, so forecasts change only when the user shortens it.
+
+### Retention settings
+
+- Installation-scoped, per source. Market observations belong to a market scope, not to a workspace, and several workspaces share them, so a per-workspace setting would let one workspace prune another's evidence.
+- `SetMarketRetention(UseDefault, Sources[])` appends `MarketRetentionChanged` to one fixed stream (`MarketRetentionId.Installation`), following the pattern of `SetPriceSourcePreference` (a `Provide` that validates, restore-default flag, whole-list replacement). A rule is raw days (7 to 3,650), hourly days (at least raw), daily days (at least hourly) or none to keep daily buckets. Default: 90 / 365 / kept. Saving removes nothing.
+- Read models: `MarketRetention` (saved rules, last prune) and the computed `MarketRetentionOptions` (every registered source with the rule that applies).
+
+### Dry run and prune
+
+- `PreviewMarketPrune` is a query: per source, the rows stored at each resolution with oldest and newest instant, the cutoff, and the rows before the cutoff. It writes nothing. Its `RowsToRemove` is the total a prune would delete.
+- `PruneMarketAnalytics(Confirmation, ExpectedRows)` requires the exact word `PRUNE` (as workspace deletion requires `DELETE`) and the `RowsToRemove` of the preview. In one SQLite transaction it recounts; if the count differs from the preview it rolls back and asks for a new preview. Otherwise, per source: write the buckets for raw rows before the raw cutoff, delete those raw rows, delete hourly buckets before the hourly cutoff, delete daily buckets before the daily cutoff (if any). It then appends `MarketAnalyticsPruned` with the counts per source, as an audit record.
+- **A prune deletes rows of `observations` and `aggregates` in `market.db`, and nothing else.**
+
+### Why a prune cannot touch goals or ledger rows
+
+Enforced in code, not by convention:
+
+1. The prune lives in `MarketAnalyticsStore`, which opens exactly one file. The path is rejected at start-up if it is the read-model database or a Chronicle database.
+2. Every delete statement takes its table name through `Own()`, which accepts only `observations` and `aggregates`.
+3. Before deleting, the prune lists the tables of the open database and aborts if any table is not one of those two.
+4. The command has no event-store or read-model write access; goals and ledger entries exist only as Chronicle events and their read models.
+
+## Consequences
+
+- Forecast and backtest history is no longer cut at 1,500 points per item.
+- After a prune the single observations of the pruned period are gone from `market.db`. They still exist as events, but nothing rebuilds them automatically; deleting `market.db` while the application is stopped and replaying the reactor would.
+- Daily buckets that are themselves pruned leave no marker, so a later replay of the reactor writes those very old observations again as raw rows; the next preview shows them as past retention.
+- If the event append fails after the SQLite transaction committed, the prune has happened without its audit event. The command then reports a failure; the next preview shows the real state.
+- Hourly buckets add nothing over raw for a source that reports once an hour; they matter for denser sources and local scans.
+- Median ask, listings and quantity are stored raw but not aggregated. Depth is not stored.
+- The Storage view lists `market.db` with its size. Event counts are unchanged by a prune, which the page states.
+- `market.db` is derived and can be rebuilt from events, except that pruned periods come back as raw observations.
+
+## Not done
+
+- No automatic or scheduled prune.
+- No backfill tooling beyond the reactor's own catch-up; whether the reactor replays from the first event on an existing installation is unverified.
+- The item chart (`HistoryForItem`) does not show buckets.
+- No specs were added and nothing was built or run. Generated Arc proxies (`Retention.ts`, `Pruning.ts`, and the changed `Overview.ts`, `Viewing.ts`, `ConfidenceReason.ts`) come from the next build; the frontend is written against them.
