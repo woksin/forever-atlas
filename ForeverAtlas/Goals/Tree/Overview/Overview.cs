@@ -57,6 +57,10 @@ public record AccountGoalProgress(
 
     /// <summary>Distinguishes an observed reach from a reached measure that relies on a manual statement.</summary>
     public bool ReachedByObservation { get; init; }
+
+    public DateTimeOffset? LastEditedAt { get; init; }
+
+    public int DeadlineRevision { get; init; }
 }
 
 public record GoldGoalOption(GoldGoalId Id, string Name);
@@ -179,7 +183,9 @@ public static class GoalTreeMath
                 openLeaf,
                 openLeaf && waitingOn.Length == 0 ? [.. Steps(goal, states[goal.Id], measurement, evidence)] : [])
             {
-                ReachedByObservation = states[goal.Id] == GoalState.Reached && ReachedByObservation(goal.Target.Measure, measurement)
+                ReachedByObservation = states[goal.Id] == GoalState.Reached && ReachedByObservation(goal.Target.Measure, measurement),
+                LastEditedAt = goal.LastEditedAt,
+                DeadlineRevision = goal.DeadlineRevision
             };
         }).ToArray();
 

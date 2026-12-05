@@ -10,9 +10,18 @@ import { NotificationCategory } from './NotificationCategory';
 import { browserPermission, isCategoryEnabled, isOptedIn } from './browserNotificationPreferences';
 import { claimNotifications, holdNotifications, readLegacyAgendaHistory, takeHeldNotifications } from './notificationHistory';
 
+type QueuedNotification = NotificationCandidate & { queueScope: string | undefined };
+
 const dispatchWindowMs = 250;
 const isCurrent = (candidate: NotificationCandidate) => Date.now() <= (candidate.validUntil ?? Infinity);
 const activeCandidates = (batch: Map<string, NotificationCandidate>) => [...batch].filter(([, candidate]) => isCurrent(candidate));
+
+const dropQueueScope = (batch: Map<string, QueuedNotification>, queueScope?: string) => {
+    if (queueScope === undefined) return;
+    for (const [key, candidate] of batch) {
+        if (candidate.queueScope === queueScope) batch.delete(key);
+    }
+};
 
 export const createDispatcher = (workspaceId: Guid, settings: {
     policy: () => DeliveryPolicy | undefined;
@@ -23,7 +32,7 @@ export const createDispatcher = (workspaceId: Guid, settings: {
     const id = workspaceId.toString();
     const legacyAgendaHistory = readLegacyAgendaHistory(id);
     const attempted = new Set<string>();
-    const queued = new Map<NotificationCategory, Map<string, NotificationCandidate>>();
+    const queued = new Map<NotificationCategory, Map<string, QueuedNotification>>();
     let timer: number | undefined;
 
     const policyFor = (category?: NotificationCategory) => browserPermission() === 'granted' && isOptedIn(workspaceId) &&
@@ -83,13 +92,15 @@ export const createDispatcher = (workspaceId: Guid, settings: {
         queued.clear();
     };
 
-    const announce = (category: NotificationCategory, candidates: NotificationCandidate[]) => {
+    // A scoped announcement replaces the source's pending snapshot, including when it becomes empty.
+    const announce = (category: NotificationCategory, candidates: NotificationCandidate[], queueScope?: string) => {
+        const batch = queued.get(category) ?? new Map<string, QueuedNotification>();
+        dropQueueScope(batch, queueScope);
         if (!policyFor(category)) return;
-        const batch = queued.get(category) ?? new Map<string, NotificationCandidate>();
         for (const candidate of candidates) {
             if (category === NotificationCategory.Agenda && legacyAgendaHistory.has(candidate.key)) continue;
             const key = JSON.stringify([id, category, candidate.key]);
-            if (!attempted.has(key) && isCurrent(candidate)) batch.set(key, candidate);
+            if (!attempted.has(key) && isCurrent(candidate)) batch.set(key, { ...candidate, queueScope });
         }
         if (!batch.size) return;
         queued.set(category, batch);
