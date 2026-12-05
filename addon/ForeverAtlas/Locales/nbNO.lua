@@ -224,7 +224,7 @@ ns.L.settingsPanel = {
     syncTitle = "Lokal synkronisering og personvern",
     syncNote = "Klienten skriver SavedVariables ved utlogging eller vanlig /reload. Addonen sender aldri data og utløser aldri en innlasting på nytt.",
     prepare = "Klargjør eksport · /fatlas export", limitReached = "Lagringsgrensen er nådd. Noen nye observasjoner ble ikke lagret.",
-    captureFailed = "Noen klienthendelser eller observasjoner feilet. Rå API-feil logges ikke.",
+    captureFailed = "Noen klienthendelser eller observasjoner feilet. Logg ut og importer eksporten; Datadekning viser registrerte observatørfeil. Rå feilmeldinger lagres ikke.",
     windowTitle = "Vindu og startknapp", scale = "Ønsket skala: %.0f%% (tilpasses skjermen automatisk)",
     decrease = "Reduser skala", increase = "Øk skala", showLauncher = "Vis knapp ved minikartet", hideLauncher = "Skjul knapp ved minikartet",
     categories = "Observasjonskategorier",
@@ -247,6 +247,7 @@ ns.L.tooltipText = {
 
 ns.L.storage.sections.eventCalendar = "Ubekreftede kalenderobservasjoner"
 ns.L.storage.sections.apiCapabilities = "Ubekreftet sjekk av klient-API-er"
+ns.L.storage.sections.observerErrors = "Feil i addonobservatører"
 ns.L.storage.sections.repairQuote = "Reparasjonspris (ubekreftede klientdata)"
 ns.L.storage.sections.specSnapshot = "Spesialisering (ubekreftet)"
 

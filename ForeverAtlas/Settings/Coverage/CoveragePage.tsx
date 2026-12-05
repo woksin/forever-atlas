@@ -32,6 +32,8 @@ import { CoverageCell, CoverageSectionId, captureDetail, captureStep, cellOf, co
 import { DataQualityForWorkspace } from '../DataQuality/Observing/Inbox';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { settingsText } from '../settingsText';
+import { OwnAddonInstallCheck } from '../Addons/Report/OwnAddonInstallCheck';
+import { ObserverErrorLedger, ObserverGapHint, useObserverErrors } from './ObserverErrors/ObserverErrorLedger';
 
 const CoverageChip = ({ cell, clientBuild }: { cell: CoverageCell; clientBuild?: CharacterDetail['clientBuild'] }) => {
     const { coverage: text } = useTranslation(settingsText);
@@ -188,6 +190,7 @@ export const CoveragePage = () => {
     const sectionLabel = (id: CoverageSectionId) => text.sections[id].label;
     const { selected } = useSelectedWorkspace();
     const workspaceId = selected?.id.toString();
+    const observerErrors = useObserverErrors(selected?.id);
     const [characters] = CharactersInWorkspace.when(!!workspaceId).use(workspaceId ? { workspaceId: workspaceId as never } : undefined);
     const [history] = ImportHistory.when(!!workspaceId).use(workspaceId ? { workspaceId: Guid.parse(workspaceId) } : undefined);
     const [lockouts] = ObservedLockoutsInWorkspace.when(!!workspaceId).use(workspaceId ? { workspaceId: Guid.parse(workspaceId) } : undefined);
@@ -214,6 +217,7 @@ export const CoveragePage = () => {
                 <Typography color='text.secondary'>{text.intro}</Typography>
                 <Typography color='text.secondary'>{text.clientBuildNote}</Typography>
             </Box>
+            <OwnAddonInstallCheck workspace={selected?.id} />
             <QueryState isPerforming={characters.isPerforming} hasData={characters.hasData} isAuthorized={characters.isAuthorized} isSuccess={characters.isSuccess} isEmpty={list.length === 0} emptyMessage={text.empty}>
                 <Typography role='status' variant='h6' component='p'>
                     {format.fill(list.length === 1 ? text.summaryOne : text.summaryOther, { fresh: summary.fresh, total: summary.total, count: list.length })}
@@ -252,6 +256,7 @@ export const CoveragePage = () => {
                     {list.map(character => {
                         const cells = visible[character.id.toString()] ?? [];
                         const gaps = cells.filter(isGap);
+                        const ledger = observerErrors.data?.find(row => row.id.toString() === character.id.toString());
                         const name = character.name.toString();
                         return (
                             <Box key={character.id.toString()}>
@@ -269,6 +274,7 @@ export const CoveragePage = () => {
                                                         {' '}
                                                         {captureDetail(cell.observedAt, versionFor(character.id.toString(), cell.id), text.capture, format.fill, format.locale)}
                                                     </Typography>
+                                                    <ObserverGapHint ledger={ledger} section={cell.id} observedAt={cell.observedAt} />
                                                 </li>
                                             ))}
                                         </Box>
@@ -279,6 +285,7 @@ export const CoveragePage = () => {
                 </Box>
             </QueryState>
             {workspaceId && history.hasData && <CoverageImportDiff key={workspaceId} workspaceId={workspaceId} batches={history.data} />}
+            {workspaceId && <ObserverErrorLedger result={observerErrors} characters={list} />}
             <ApiCapabilityProbe />
             <ThirdPartySources workspaceId={workspaceId} />
         </Box>

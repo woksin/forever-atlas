@@ -1,10 +1,10 @@
 local _, ns = ...
 local open, ready = false, false
 
-ns.On("MAIL_SHOW", function() open, ready = true, false end)
-ns.On("MAIL_INBOX_UPDATE", function() if open then ready = true end end)
-ns.On("MAIL_CLOSED", function() open, ready = false, false end)
-ns.On("PLAYER_ENTERING_WORLD", function() open, ready = false, false end)
+ns.ObserveEvent("mail", "MAIL_SHOW", function() open, ready = true, false end)
+ns.ObserveEvent("mail", "MAIL_INBOX_UPDATE", function() if open then ready = true end end)
+ns.ObserveEvent("mail", "MAIL_CLOSED", function() open, ready = false, false end)
+ns.ObserveEvent("mail", "PLAYER_ENTERING_WORLD", function() open, ready = false, false end)
 
 -- Expiry evidence for one inbox row. Only the remaining days, attached money and cash-on-delivery are read; the
 -- sender and subject returned by the same call are never kept. Anything unreadable is left out, not guessed.

@@ -6,7 +6,7 @@ end)
 
 -- Capture while the player-opened merchant is still available. A non-repair merchant,
 -- a missing API or an unreadable quote must not erase the last usable repairer visit.
-ns.On("MERCHANT_SHOW", function()
+ns.ObserveEvent("repairQuote", "MERCHANT_SHOW", function()
     if not ns.db or not ns.character or not ns.Enabled("repairQuote") then return end
     if ns.Read(CanMerchantRepair, "boolean") ~= true then return end
     local ok, cost, needed = ns.Call(GetRepairAllCost)

@@ -91,16 +91,17 @@ ns.Capability("quests", function()
     return count and row
 end)
 ns.Capability("questHistory", historyApi)
-ns.On("PLAYER_ENTERING_WORLD", function() historyStale = true end)
-ns.On("QUEST_TURNED_IN", function()
+ns.ObserveEvent("quests", "PLAYER_ENTERING_WORLD", function() historyStale = true end)
+ns.ObserveEvent("quests", "QUEST_TURNED_IN", function()
     -- The completion flag can arrive after QUEST_TURNED_IN. Coalesce turn-ins and refresh after the client catches up.
     historyRefresh = historyRefresh + 1
     local refresh = historyRefresh
-    if not ns.Call(ns.Api(C_Timer, "After"), 1, function()
+    local function queueRefresh()
         if refresh ~= historyRefresh then return end
         historyStale = true
         ns.QueueCategory("quests")
-    end) then
+    end
+    if not ns.Call(ns.Api(C_Timer, "After"), 1, function() ns.RunObserver("quests", queueRefresh) end) then
         historyStale = true
         ns.QueueCategory("quests")
     end

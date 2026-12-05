@@ -196,9 +196,22 @@ public static class ForeverAtlasSavedVariablesNormalizer
             FlightMaps: fields.Section("flightMaps", TravelFields.FlightMaps),
             RepairQuote: fields.Section("repairQuote", RepairQuote),
             PvpProgress: fields.Section("pvpProgress", PvpProgressSavedVariables.Read),
-            SpecSnapshot: fields.Section("specSnapshot", SpecSnapshot));
+            SpecSnapshot: fields.Section("specSnapshot", SpecSnapshot),
+            ObserverErrors: fields.Section("observerErrors", ObserverErrors));
         fields.WarnAboutUnknownFields();
         return sections;
+    }
+
+    static ExportedObserverErrors ObserverErrors(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt)
+    {
+        var version = fields.Int32("version");
+        var rows = fields.Array("rows", row => new ObserverFailure(row.Text("observer"), row.Text("message"), row.Int32("count"),
+            row.Timestamp("firstAt"), row.Timestamp("lastAt"), row.OptionalText("addonVersion"), row.OptionalText("clientBuild")),
+            ExportedObserverErrors.MaximumRows);
+        var snapshot = new ExportedObserverErrors(version, observedAt ?? default, rows ?? []);
+        if (completeness != SectionCompleteness.Partial || !snapshot.IsValid())
+            throw fields.Invalid("rows", "must contain valid bounded observer diagnostics");
+        return snapshot;
     }
 
     static ExportedRecipes? RecipeBooks(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt)

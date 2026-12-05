@@ -53,6 +53,6 @@ ns.Capability("worldBuffs", function()
 end)
 ns.Observe("worldBuffs", capture, "PLAYER_ENTERING_WORLD")
 -- The queue cannot run after logout, so read at once. This runs before Export.lua seals the export.
-ns.On("PLAYER_LOGOUT", function()
+ns.ObserveEvent("worldBuffs", "PLAYER_LOGOUT", function()
     if ns.Enabled("worldBuffs") then capture() end
 end)

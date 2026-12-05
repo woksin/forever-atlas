@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace ForeverAtlas.Connector;
 
-internal sealed record AddonReport(int Schema, DateTimeOffset GeneratedAt, bool Truncated, int AccountCount, AddonEntry[] Addons);
+internal sealed record AddonReport(int Schema, DateTimeOffset GeneratedAt, bool Truncated, int AccountCount, AddonEntry[] Addons, string[]? OwnInstallIssues = null);
 
 internal sealed record AddonEntry(string Folder, string? Title, string? Version, string? Author, string TocStatus, int[] Interfaces,
     string[] SavedVariables, string[] SavedVariablesPerCharacter, AddonFile[] Files);
@@ -28,7 +28,7 @@ internal static partial class AddonInventory
     const int EnumerationLimit = 1000;
 
     // Authors of Forever builds use a Camelot suffix; which TOC the client prefers is unverified, so try each in order.
-    static readonly string[] TocSuffixes = ["_Camelot", "-Camelot", "_Forever", string.Empty];
+    internal static readonly string[] TocSuffixes = ["_Camelot", "-Camelot", "_Forever", string.Empty];
 
     [GeneratedRegex(@"^[A-Za-z0-9_][A-Za-z0-9_.\- ]{0,63}$")]
     private static partial Regex FolderName();
@@ -45,9 +45,11 @@ internal static partial class AddonInventory
     internal static async Task<AddonReport> Scan(ConnectorSettings settings, CancellationToken cancellationToken)
     {
         var install = settings.AddonsInstallPath();
-        var addonsDirectory = LocalFiles.Confined(install, "Interface/AddOns");
-        if (!Discovery.SafeDirectory(addonsDirectory)) throw new InvalidDataException("The approved folder has no Interface/AddOns directory.");
+        var ownInstallIssues = await OwnAddonInstall.Check(settings, install, cancellationToken);
+        if (!Discovery.SafeDirectory(Path.Combine(install, "Interface", "AddOns")))
+            return new(1, DateTimeOffset.UtcNow, true, 0, [], OwnInstallIssues: ownInstallIssues);
 
+        var addonsDirectory = LocalFiles.Confined(install, "Interface/AddOns");
         var walk = new Walk(install);
         var names = Names(addonsDirectory, EnumerationLimit).Where(FolderName().IsMatch)
             .OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToArray();
@@ -64,7 +66,7 @@ internal static partial class AddonInventory
         var characters = walk.CharacterDirectories(tocs.Any(toc => toc.PerCharacter.Length > 0) ? accounts : []);
         var addons = tocs.Select(toc => new AddonEntry(toc.Folder, toc.Title, toc.Version, toc.Author, toc.Status, toc.Interfaces, toc.Variables,
             toc.PerCharacter, walk.Files(accounts, characters, toc.Variables, toc.PerCharacter).Take(MaximumFilesPerAddon).ToArray())).ToArray();
-        return new(1, DateTimeOffset.UtcNow, truncated || walk.OverBudget, accounts.Length, addons);
+        return new(1, DateTimeOffset.UtcNow, truncated || walk.OverBudget, accounts.Length, addons, OwnInstallIssues: ownInstallIssues);
     }
 
     internal static (string? Title, string? Version, string? Author, int[] Interfaces, string[] Variables, string[] PerCharacter) ParseToc(string text)

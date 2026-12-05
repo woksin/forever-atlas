@@ -9,6 +9,8 @@ using ForeverAtlas.Advisor.Providers.Configuration;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Diagnostics.Redaction;
 using ForeverAtlas.Market.Sources.Health;
+using ForeverAtlas.Settings.Addons.Report;
+using ForeverAtlas.Settings.Coverage.ObserverErrors;
 using ForeverAtlas.Workspaces.Workspace;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
@@ -43,6 +45,8 @@ public sealed class DiagnosticsSnapshot(
             ["imports"] = await Check(() => Imports(cancellationToken)),
             ["clientApiProbe"] = await Check(() => ClientApiProbe(cancellationToken)),
             ["connector"] = await Check(() => Connector(cancellationToken)),
+            ["ownAddonInstall"] = await Check(() => OwnAddonInstall(cancellationToken)),
+            ["addonObserverErrors"] = await Check(() => ObserverErrors(cancellationToken)),
             ["marketSources"] = await Check(() => MarketSources(includeFreeText)),
             ["features"] = await Check(Features),
             ["disk"] = await Check(() => Task.FromResult(Disk()))
@@ -190,6 +194,54 @@ public sealed class DiagnosticsSnapshot(
         if (version is not { Length: > 0 and <= 32 }) return false;
         try { return _sourceVersion.IsMatch(version); }
         catch (RegexMatchTimeoutException) { return false; }
+    }
+
+    async Task<JsonNode> OwnAddonInstall(CancellationToken cancellationToken)
+    {
+        var page = (await readModels.Materialized.GetInstances<AddonCompatibility>(0, MaxRows + 1).WaitAsync(cancellationToken)).ToArray();
+        var reports = new JsonArray();
+        foreach (var report in page.Take(MaxRows).Where(report => report.OwnInstallIssues is not null))
+        {
+            // Reconstruct the fixed guidance from allowlisted codes, not the stored display text.
+            var issues = OwnInstallIssue.Describe(report.OwnInstallIssues?.Select(issue => issue.Code).ToArray()) ?? [];
+            reports.Add(new JsonObject
+            {
+                ["scannedAt"] = report.ScannedAt,
+                ["truncated"] = report.Truncated,
+                ["issues"] = new JsonArray(issues.Select(issue => (JsonNode)new JsonObject
+                {
+                    ["code"] = issue.Code, ["en"] = issue.En, ["nb"] = issue.Nb
+                }).ToArray())
+            });
+        }
+        return new JsonObject { ["truncated"] = page.Length > MaxRows, ["reports"] = reports };
+    }
+
+    async Task<JsonNode> ObserverErrors(CancellationToken cancellationToken)
+    {
+        var page = (await readModels.Materialized.GetInstances<CharacterObserverErrors>(0, MaxRows + 1).WaitAsync(cancellationToken)).ToArray();
+        var rows = new JsonArray();
+        foreach (var entry in page.Take(MaxRows).Where(entry => entry.Snapshot.IsValid()))
+        {
+            rows.Add(new JsonObject
+            {
+                // This label is local to this check. It does not expose a name, id or account.
+                ["character"] = $"character-{rows.Count + 1}",
+                ["observedAt"] = entry.Snapshot.ObservedAt,
+                ["failures"] = new JsonArray(entry.Snapshot.Rows.Select(failure => (JsonNode)new JsonObject
+                {
+                    ["observer"] = failure.Observer, ["message"] = failure.Message, ["count"] = failure.Count,
+                    ["firstAt"] = failure.FirstAt, ["lastAt"] = failure.LastAt,
+                    ["addonVersion"] = failure.AddonVersion, ["clientBuild"] = failure.ClientBuild
+                }).ToArray())
+            });
+        }
+        return new JsonObject
+        {
+            ["truncated"] = page.Length > MaxRows,
+            ["meaning"] = "Historical Atlas observer failures may explain missing captures; a later capture may have succeeded.",
+            ["characters"] = rows
+        };
     }
 
     async Task<JsonNode> Connector(CancellationToken cancellationToken)

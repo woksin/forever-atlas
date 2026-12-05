@@ -13,16 +13,16 @@ local function observe(cause)
 end
 
 local function track(kind, show, close)
-    ns.On(show, function() observe(); open[kind] = true end)
-    ns.On(close, function() observe(); open[kind] = nil end)
+    ns.ObserveEvent("coinMovement", show, function() observe(); open[kind] = true end)
+    ns.ObserveEvent("coinMovement", close, function() observe(); open[kind] = nil end)
 end
 
 for _, window in ipairs(windows) do track(unpack(window)) end
 for _, event in ipairs({ "QUEST_DETAIL", "QUEST_PROGRESS", "QUEST_GREETING" }) do
-    ns.On(event, function() observe(); open.questTurnIn = nil end)
+    ns.ObserveEvent("coinMovement", event, function() observe(); open.questTurnIn = nil end)
 end
-ns.On("PLAYER_ENTERING_WORLD", function() observe(); open = {} end)
-ns.On("PLAYER_MONEY", function()
+ns.ObserveEvent("coinMovement", "PLAYER_ENTERING_WORLD", function() observe(); open = {} end)
+ns.ObserveEvent("coinMovement", "PLAYER_MONEY", function()
     local kind = next(open)
     observe(kind and not next(open, kind) and kind or nil)
 end)

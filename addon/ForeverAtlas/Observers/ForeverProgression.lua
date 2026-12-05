@@ -132,16 +132,16 @@ ns.Capability("foreverLegacyChallenges", function()
         and ns.Value(GetCategoryNumAchievements, "function") and ns.Value(GetAchievementInfo, "function")
 end)
 ns.Capability("foreverLibraryBooks", function() return legacyConstants() and bookCompletionApi() end)
-ns.Observe(category, captureTraits, "PLAYER_ENTERING_WORLD", "TRAIT_CONFIG_UPDATED", "TRAIT_TREE_CURRENCY_INFO_UPDATED")
-ns.Observe(category, captureChallenges, "PLAYER_ENTERING_WORLD", "RECEIVED_ACHIEVEMENT_LIST", "ACHIEVEMENT_EARNED")
-ns.Observe(category, captureBooks, "PLAYER_ENTERING_WORLD")
-ns.On("QUEST_TURNED_IN", function(questId)
+ns.ObserveAs("legacyPoints", category, captureTraits, "PLAYER_ENTERING_WORLD", "TRAIT_CONFIG_UPDATED", "TRAIT_TREE_CURRENCY_INFO_UPDATED")
+ns.ObserveAs("legacyChallenges", category, captureChallenges, "PLAYER_ENTERING_WORLD", "RECEIVED_ACHIEVEMENT_LIST", "ACHIEVEMENT_EARNED")
+ns.ObserveAs("libraryBooks", category, captureBooks, "PLAYER_ENTERING_WORLD")
+ns.ObserveEvent("libraryBooks", "QUEST_TURNED_IN", function(questId)
     questId = ns.Integer(questId, 1)
     for _, id in ipairs(bookQuests) do
         if questId == id then
             -- The completion query can lag behind the turn-in event.
             local function refresh() ns.QueueCategory(category) end
-            if not ns.Call(ns.Api(C_Timer, "After"), 1, refresh) then refresh() end
+            if not ns.Call(ns.Api(C_Timer, "After"), 1, function() ns.RunObserver("libraryBooks", refresh) end) then refresh() end
             return
         end
     end

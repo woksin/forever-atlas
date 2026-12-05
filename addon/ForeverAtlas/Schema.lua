@@ -153,7 +153,7 @@ function ns.SetSection(name, section, category, observedAt)
     end
     if ns.SessionObservation then ns.SessionObservation(name, section) end
     if changed then ns.Journal("observation", name) else ns.Touch() end
-    if ns.ObserveItemInfo then ns.ObserveItemInfo(name, section, now) end
+    if ns.ObserveItemInfo and name ~= "observerErrors" then ns.RunObserver("items", ns.ObserveItemInfo, name, section, now) end
 end
 
 -- Cleanup keeps the original observation time; deletion is not a new observation.
@@ -169,7 +169,8 @@ end
 function ns.SealExport(manual)
     local now = ns.Now()
     if not now or not next(ns.db.characters) then return false end
-    if ns.PruneOutgoingMail then ns.PruneOutgoingMail() end
+    if ns.PruneOutgoingMail then ns.RunObserver("outgoingMail", ns.PruneOutgoingMail) end
+    pcall(ns.FlushObserverErrors)
     if manual or dirty then
         ns.db.exportGeneration = ns.db.exportGeneration + 1
         ns.db.exportedAt = now
@@ -189,6 +190,7 @@ function ns.Reset()
     ns.characterKey, ns.character, ns.captureFailed, ns.limitReached = nil, nil, nil, nil
     ns.inventoryRevision = (ns.inventoryRevision or 0) + 1
     ns.Initialize()
+    ns.ResetObserverErrors()
     ns.SetCapabilities(ns.capabilities)
     if ns.ResetSession then ns.ResetSession() end
     ns.QueueCategory("identity")

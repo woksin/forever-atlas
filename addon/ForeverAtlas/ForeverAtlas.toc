@@ -12,6 +12,7 @@ Schema.lua
 Identity.lua
 Locales/enUS.lua
 Locales/nbNO.lua
+ObserverErrors.lua
 Observers/Character.lua
 Observers/Talents.lua
 Observers/ClientBuild.lua

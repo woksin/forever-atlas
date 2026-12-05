@@ -173,12 +173,12 @@ local function close()
         for _, source in ipairs(window.sources) do
             for _, item in ipairs(source.items) do items[#items + 1] = item end
         end
-        ns.ObserveItemInfo("lootLog", { items = items }, window.observedAt)
+        ns.RunObserver("items", ns.ObserveItemInfo, "lootLog", { items = items }, window.observedAt)
     end
 end
 
 ns.Capability("lootLog", function() return ns.Api(nil, nil, GetNumLootItems) and ns.Api(nil, nil, GetLootSlotLink) end)
-ns.On("LOOT_READY", capture)
-ns.On("LOOT_OPENED", capture)
-ns.On("LOOT_CLOSED", close)
-ns.On("PLAYER_LOGOUT", close)
+ns.ObserveEvent("lootLog", "LOOT_READY", capture)
+ns.ObserveEvent("lootLog", "LOOT_OPENED", capture)
+ns.ObserveEvent("lootLog", "LOOT_CLOSED", close)
+ns.ObserveEvent("lootLog", "PLAYER_LOGOUT", close)

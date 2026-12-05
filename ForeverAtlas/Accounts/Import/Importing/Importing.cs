@@ -153,6 +153,7 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
                         sections.RuleFor(value => value.Talents).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.SpecSnapshot).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.ClientBuild).Must(ValidClientBuild);
+                        sections.RuleFor(value => value.ObserverErrors).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.Hearth).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.FlightMaps).Must(ExportedFlightMap.ValidCollection);
                         sections.RuleFor(value => value.Mounts).Must(section => section is null || section.IsPositiveSnapshot());

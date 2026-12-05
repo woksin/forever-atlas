@@ -58,6 +58,7 @@ try
                 using var addonApp = new AppClient(settings);
                 await addonApp.ReportAddons(addonReport, cancellationToken);
                 Console.WriteLine($"Addon report sent: {addonReport.Addons.Length} addon folders.");
+                OwnAddonInstall.Print(addonReport.OwnInstallIssues ?? []);
             }
             else Console.WriteLine(JsonSerializer.Serialize(addonReport, ConnectorSettings.Json));
             break;

@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Validation;
 using Microsoft.Extensions.Options;
@@ -36,7 +37,8 @@ public class ReportAddonInventoryValidator : CommandValidator<ReportAddonInvento
 /// The addon report as the connector sends it. No path, account name or file content is part of it: account folders
 /// are aliased "Account 1", "Account 2" in sorted order, and addons are identified by their folder name.
 /// </summary>
-public record AddonInventoryReport(int Schema, DateTimeOffset GeneratedAt, bool Truncated, int AccountCount, IEnumerable<ReportedAddon> Addons);
+public record AddonInventoryReport(int Schema, DateTimeOffset GeneratedAt, bool Truncated, int AccountCount, IEnumerable<ReportedAddon> Addons,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string[]? OwnInstallIssues = null);
 
 /// <summary>
 /// One addon folder. <paramref name="TocStatus"/> is read, missing, unreadable or oversized; metadata is only present when read.
@@ -77,7 +79,8 @@ public record AddonCompatibility(
     bool Truncated,
     int AccountCount,
     IEnumerable<InstalledAddon> Addons,
-    IEnumerable<string> Recommendations)
+    IEnumerable<string> Recommendations,
+    OwnInstallIssue[]? OwnInstallIssues = null)
 {
     public static ISubject<IEnumerable<AddonCompatibility>> AddonCompatibilityForWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<AddonCompatibility>(compatibility => compatibility.Id == workspaceId);
@@ -88,6 +91,7 @@ public record AddonCompatibility(
     {
         var addons = AddonAssessment.Describe(reported.Report, reported.TargetInterface);
         return new(new(Guid.Parse(context.EventSourceId.Value)), context.Occurred, reported.Report.GeneratedAt, reported.TargetInterface,
-            reported.Report.Truncated, reported.Report.AccountCount, addons, AddonAssessment.Recommend(addons, reported.TargetInterface));
+            reported.Report.Truncated, reported.Report.AccountCount, addons, AddonAssessment.Recommend(addons, reported.TargetInterface),
+            OwnInstallIssues: OwnInstallIssue.Describe(reported.Report.OwnInstallIssues));
     }
 }

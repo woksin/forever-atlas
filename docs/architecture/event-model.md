@@ -30,6 +30,15 @@ The import records a present section as one event even when its completeness is 
 
 Optional import sections produce no observation event for an absent, empty or unchanged section. Calendar rows are positive sightings, not schedule entries or verified facts; a repeat of the same UTC day, kind, title and end is not a new fact. `WorkspaceContents` reduces to at most 256 sightings and unions first/last times by API group and state. No API payload, error text, or actor identity is recorded by the probe. Workspace snapshots preserve both sections; the read-only live query exposes them separately from verified content. See [ADR 0216](../decisions/0216-calendar-and-capability-probe.md).
 
+## Own addon diagnostics (B-451, B-452)
+
+| Event | Event source | Payload |
+| --- | --- | --- |
+| `AddonInventoryReported` (`addon-inventory-reported`, existing) | `WorkspaceId` | Existing bounded inventory report plus optional `OwnInstallIssues`: allowlisted diagnostic codes only. Absent on older reports. |
+| `AddonObserverErrorsObserved` (`addon-observer-errors-observed`) | `CharacterId` | `WorkspaceId`, `ImportBatchId`, `ExportedObserverErrors` v1: capture time and up to 32 rows with fixed observer ID, fixed message, count, first/last failure times and optional numeric versions. |
+
+The latest inventory report supplies the install guidance; a report without the optional field is not a clean check. The character ledger retains the latest dated snapshot without summing overlapping imports; an absent section does not change it. `WorkspaceItemRemoved` removes the projected ledger. It travels with each character in portable snapshots; the local install report does not. Neither diagnostic changes inventory completeness or verified compatibility. See [ADR 0227](../decisions/0227-own-addon-diagnostics.md).
+
 ## Read models
 
 | Read model | Storage and source | Key fields and access |

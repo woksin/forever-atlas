@@ -125,6 +125,15 @@ The addon does not export `attunements`. It ships no table of attunement quest I
 
 Import emits one event per present section (`QuestStateObserved`, `ReputationObserved`, `AttunementStateObserved`). `ReputationObserved` carries `standings` when present and is appended to the character's event source.
 
+## Own observer error ledger (B-452)
+
+`characters[key].sections.observerErrors` is optional: `{ version = 1, completeness = "partial", observedAt, rows }`.
+Rows are `{ observer, message, count, firstAt, lastAt, addonVersion?, clientBuild? }`. Times are Unix seconds; `firstAt <= lastAt <= observedAt`. Each character retains up to 32 distinct observer IDs in order of last recorded failure, evicting the least recently written entry first. Counts saturate at 1,000,000 per retained row. The versions identify the most recent failure in the row and are omitted if unavailable or not numeric (dots are allowed for addon versions).
+
+The guarded runner classifies failure text into `Restricted client value` or `Observer raised a Lua error`. It never saves the original error, a substring, a stack trace, an API argument, a path, a player or realm name, or other addons' errors. Failures before identity are staged in memory and are not exported if the client never identifies a character in the session. An absent section does not mean that every observer succeeded. An API call deliberately treated as unavailable by an existing adapter is not a thrown observer failure.
+
+The importer validates the fixed observer IDs (with `probe:` for Atlas capability checks), messages, version format and bounds. It records the newest reported ledger separately from actual section observations and preserves it in portable workspace snapshots. A recorded error can explain a coverage gap; it is not proof of missing data, and later successful captures do not erase the history. See [ADR 0227](../decisions/0227-own-addon-diagnostics.md).
+
 ## Optional v1 client build observation
 
 `characters[key].sections.clientBuild` is a partial observation of the active character's client, with an `observedAt` timestamp. Its optional fields are:

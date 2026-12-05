@@ -78,15 +78,30 @@ function ns.On(event, handle)
     table.insert(handlers[event], handle)
 end
 
+function ns.RunObserver(name, capture, ...)
+    local ok, problem = pcall(capture, ...)
+    if not ok then
+        ns.captureFailed = true
+        -- A failure in diagnostics must not interrupt the remaining observers or the export.
+        pcall(ns.RecordObserverError, name, problem)
+    end
+    return ok, problem
+end
+
+function ns.ObserveEvent(name, event, handle)
+    ns.On(event, function(...) ns.RunObserver(name, handle, ...) end)
+end
+
 function ns.Flush()
     local queued = pending
     pending, scheduled = {}, false
     if not ns.db then return end
     for _, observer in ipairs(observers) do
         if queued[observer.capture] and ns.Enabled(observer.category) then
-            if not pcall(observer.capture) then ns.captureFailed = true end
+            ns.RunObserver(observer.name, observer.capture)
         end
     end
+    pcall(ns.FlushObserverErrors)
     if ns.RefreshUI then ns.RefreshUI() end
 end
 
@@ -100,11 +115,15 @@ local function queue(capture)
     if not scheduled then ns.Flush() end
 end
 
-function ns.Observe(category, capture, ...)
-    table.insert(observers, { category = category, capture = capture })
+function ns.ObserveAs(name, category, capture, ...)
+    table.insert(observers, { name = name, category = category, capture = capture })
     for _, event in ipairs({ ... }) do
-        ns.On(event, function() queue(capture) end)
+        ns.ObserveEvent(name, event, function() queue(capture) end)
     end
+end
+
+function ns.Observe(category, capture, ...)
+    ns.ObserveAs(category, category, capture, ...)
 end
 
 function ns.QueueCategory(category)
@@ -121,7 +140,7 @@ end
 local function refreshCapabilities()
     local flags = { secretValues = type(issecretvalue) == "function" }
     for name, available in pairs(capabilities) do
-        local ok, value = pcall(available)
+        local ok, value = ns.RunObserver("probe:" .. name, available)
         flags[name] = ok and not not value
     end
     ns.capabilities = flags
@@ -144,6 +163,7 @@ local function handleEvent(frame, event, ...)
     for _, handle in ipairs(handlers[event] or {}) do
         if not pcall(handle, ...) then ns.captureFailed = true end
     end
+    pcall(ns.FlushObserverErrors)
 end
 
 local frame = ns.Read(CreateFrame, "table", "Frame")

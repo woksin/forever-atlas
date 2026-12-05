@@ -1,9 +1,9 @@
 local _, ns = ...
 local open = false
 
-ns.On("BANKFRAME_OPENED", function() open = true end)
-ns.On("BANKFRAME_CLOSED", function() open = false end)
-ns.On("PLAYER_ENTERING_WORLD", function() open = false end)
+ns.ObserveEvent("bank", "BANKFRAME_OPENED", function() open = true end)
+ns.ObserveEvent("bank", "BANKFRAME_CLOSED", function() open = false end)
+ns.ObserveEvent("bank", "PLAYER_ENTERING_WORLD", function() open = false end)
 ns.Capability("bank", function() return ns.BagIndex("Bank", BANK_CONTAINER) ~= nil end)
 
 local function capture()

@@ -81,7 +81,7 @@ local function available()
 end
 
 ns.Capability("outgoingMail", available)
-ns.On("MAIL_SHOW", function()
+ns.ObserveEvent("outgoingMail", "MAIL_SHOW", function()
     candidate, pending = nil, nil
     local button = SendMailMailButton
     if not button or not available() then return end
@@ -94,13 +94,13 @@ ns.On("MAIL_SHOW", function()
         -- The compose controls still hold the attachments in PreClick. Do not replace the handler.
         buttonHooked = ns.Call(button.HookScript, button, "PreClick", function()
             candidate = nil
-            local ok, snapshot = pcall(draft)
-            if ok then candidate = snapshot else ns.captureFailed = true end
+            local ok, snapshot = ns.RunObserver("outgoingMail", draft)
+            if ok then candidate = snapshot end
         end)
         ns.Call(button.HookScript, button, "PostClick", function() candidate = nil end)
     end
 end)
-ns.On("MAIL_SEND_SUCCESS", store)
+ns.ObserveEvent("outgoingMail", "MAIL_SEND_SUCCESS", store)
 for _, event in ipairs({ "MAIL_FAILED", "MAIL_CLOSED", "PLAYER_ENTERING_WORLD" }) do
-    ns.On(event, function() candidate, pending = nil, nil end)
+    ns.ObserveEvent("outgoingMail", event, function() candidate, pending = nil, nil end)
 end

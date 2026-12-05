@@ -5,6 +5,11 @@ internal static class ConnectorDoctor
     internal static async Task<int> Run(ConnectorSettings settings, string cursorPath, CancellationToken cancellationToken)
     {
         var paired = ReportPairing(settings);
+        if (settings.AddonsInstall is not null)
+        {
+            try { OwnAddonInstall.Print(await OwnAddonInstall.Check(settings, settings.AddonsInstallPath(), cancellationToken)); }
+            catch (Exception error) when (!cancellationToken.IsCancellationRequested && Errors.IsExpected(error)) { OwnAddonInstall.Print(["scan-incomplete"]); }
+        }
         var cursor = await ReadCursor(cursorPath, cancellationToken);
         var count = settings.Sources.Length + settings.AuctionatorSources.Length;
         Console.WriteLine($"Configured sources: {count}.");

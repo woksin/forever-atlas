@@ -3,11 +3,11 @@ local open = false
 local source
 
 local function clear() open, source = false, nil end
-ns.On("AUCTION_HOUSE_SHOW", function() open, source = true, nil end)
-ns.On("AUCTION_HOUSE_CLOSED", clear)
-ns.On("PLAYER_ENTERING_WORLD", clear)
-ns.On("OWNED_AUCTIONS_UPDATED", function() if open then source = "modern" end end)
-ns.On("AUCTION_OWNED_LIST_UPDATE", function() if open then source = "legacy" end end)
+ns.ObserveEvent("auctions", "AUCTION_HOUSE_SHOW", function() open, source = true, nil end)
+ns.ObserveEvent("auctions", "AUCTION_HOUSE_CLOSED", clear)
+ns.ObserveEvent("auctions", "PLAYER_ENTERING_WORLD", clear)
+ns.ObserveEvent("auctions", "OWNED_AUCTIONS_UPDATED", function() if open then source = "modern" end end)
+ns.ObserveEvent("auctions", "AUCTION_OWNED_LIST_UPDATE", function() if open then source = "legacy" end end)
 
 local function modernAPIs()
     return ns.Api(C_AuctionHouse, "GetNumOwnedAuctions"), ns.Api(C_AuctionHouse, "GetOwnedAuctionInfo")
