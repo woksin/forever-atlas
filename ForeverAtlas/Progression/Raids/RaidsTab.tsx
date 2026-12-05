@@ -4,6 +4,8 @@
 import { useCallback, useState } from 'react';
 import { Box, Button, Chip, MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
+import { Button as CratisButton, Checkbox } from '@cratis/components/Common';
+import { downloadRaidCalendar } from './ExportCalendar/downloadRaidCalendar';
 import { RaidPlansInWorkspace } from './Plans/Plans';
 import { ReadinessForPlan } from './Readiness/Readiness';
 import { CatalogContent } from './Journal/Journal';
@@ -134,8 +136,10 @@ const CreatePlan = ({ workspaceId, characters }: { workspaceId: Guid; characters
     );
 };
 
+const emptyCalendarSelection = (workspaceKey: string) => ({ workspaceKey, ids: new Set<string>(), failed: false });
+
 /** Content journal, raid plans and per-plan readiness. */
-export const RaidsTab = ({ workspaceId, characters }: { workspaceId: Guid; characters: RaidCharacterOption[] }) => {
+export const RaidsTab = ({ workspaceId, isDemo, characters }: { workspaceId: Guid; isDemo: boolean; characters: RaidCharacterOption[] }) => {
     const [plans] = RaidPlansInWorkspace.use({ workspaceId });
     const [content] = CatalogContent.use();
     const [reschedule] = RescheduleRaidPlan.use();
@@ -144,7 +148,32 @@ export const RaidsTab = ({ workspaceId, characters }: { workspaceId: Guid; chara
     const [open, setOpen] = useState<string>();
     const [moves, setMoves] = useState<Record<string, string>>({});
     const [readinessVersion, setReadinessVersion] = useState(0);
-    const sorted = [...plans.data].sort((a, b) => new Date(a.plannedAt).getTime() - new Date(b.plannedAt).getTime());
+    const workspaceKey = workspaceId.toString();
+    const [calendar, setCalendar] = useState(() => emptyCalendarSelection(workspaceKey));
+    if (calendar.workspaceKey !== workspaceKey) setCalendar(emptyCalendarSelection(workspaceKey));
+
+    const sorted = plans.data.filter(plan => plan.workspaceId.toString() === workspaceKey)
+        .sort((a, b) => new Date(a.plannedAt).getTime() - new Date(b.plannedAt).getTime());
+    const selectedPlans = sorted.filter(plan => calendar.ids.has(plan.id.toString()));
+    const canExport = plans.isAuthorized && plans.isSuccess && plans.hasData && !plans.isPerforming && !busy && selectedPlans.length > 0;
+
+    const selectForCalendar = (id: string, checked: boolean) => {
+        setCalendar(previous => {
+            const ids = new Set(previous.ids);
+            if (checked) ids.add(id);
+            else ids.delete(id);
+            return { ...previous, ids, failed: false };
+        });
+    };
+    const exportCalendar = () => {
+        if (!canExport) return;
+        try {
+            downloadRaidCalendar(selectedPlans, isDemo);
+            setCalendar({ ...calendar, failed: false });
+        } catch {
+            setCalendar({ ...calendar, failed: true });
+        }
+    };
 
     const move = async (id: Guid) => {
         const value = moves[id.toString()];
@@ -170,13 +199,15 @@ export const RaidsTab = ({ workspaceId, characters }: { workspaceId: Guid; chara
             <Panel title='Raid plans'>
                 <RunError error={error} />
                 <QueryState isPerforming={plans.isPerforming} hasData={plans.hasData} isAuthorized={plans.isAuthorized} isSuccess={plans.isSuccess} isEmpty={sorted.length === 0} emptyMessage='No raid plan yet.'>
+                    <Typography variant='caption' color='text.secondary'>Download a one-time snapshot of the selected plans. It marks cancellations, but does not include resets or sync later changes.</Typography>
                     {sorted.map(plan => {
                         const id = plan.id.toString();
+                        const start = formatInstant(plan.plannedAt, plan.timeZoneId);
                         return (
                             <Paper key={id} variant='outlined' sx={{ p: 1.5, display: 'flex', flexDirection: 'column', gap: 1 }}>
                                 <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
                                     <Typography variant='subtitle1' component='h3'>{plan.contentName}</Typography>
-                                    <Typography variant='body2'>{formatInstant(plan.plannedAt, plan.timeZoneId)}</Typography>
+                                    <Typography variant='body2'>{start}</Typography>
                                     <Typography variant='caption' color='text.secondary'>UTC {new Date(plan.plannedAt).toISOString()}</Typography>
                                     <Chip size='small' variant='outlined' label={`${plan.characters.length} character(s)`} />
                                     {plan.cancelled && <Chip size='small' color='default' label={`Cancelled: ${label(cancelReasons, plan.cancelReason).toLowerCase()}`} />}
@@ -195,11 +226,17 @@ export const RaidsTab = ({ workspaceId, characters }: { workspaceId: Guid; chara
                                             <Button size='small' color='warning' disabled={busy} onClick={() => cancelPlan(plan.id)}>Cancel plan</Button>
                                         </>
                                     )}
+                                    <Checkbox label='Include in calendar export' aria-label={`Include in calendar export: ${plan.contentName}, ${start}`}
+                                        checked={calendar.ids.has(id)} onChange={checked => selectForCalendar(id, checked)} />
                                 </Box>
                                 {open === id && <PlanReadiness key={`${id}-${readinessVersion}`} raidPlanId={plan.id} />}
                             </Paper>
                         );
                     })}
+                    <Box>
+                        <CratisButton variant='outline' label='Download selected plans (.ics)' disabled={!canExport} onClick={exportCalendar} />
+                    </Box>
+                    <RunError error={calendar.failed ? 'Could not download the raid calendar. Try again.' : undefined} />
                 </QueryState>
             </Panel>
             <Panel title='Content journal'>

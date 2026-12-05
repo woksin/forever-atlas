@@ -55,7 +55,7 @@ export const ProgressionPage = () => {
             {!selected && <Typography color='text.secondary'>Select a workspace first.</Typography>}
             {selected && tab.key === 'hub' && <HubOverview workspaceId={selected.id} onOpen={open} />}
             {selected && tab.key === 'raids' && (
-                <RaidsTab workspaceId={selected.id} characters={characters.map(c => ({ id: c.id, name: String(c.name), isDemo: c.isDemo }))} />
+                <RaidsTab workspaceId={selected.id} isDemo={selected.isDemo} characters={characters.map(c => ({ id: c.id, name: String(c.name), isDemo: c.isDemo }))} />
             )}
             {selected && tab.perCharacter && !character && (
                 <Typography color='text.secondary'>No characters yet. Load the demo workspace or import SavedVariables from Settings.</Typography>
