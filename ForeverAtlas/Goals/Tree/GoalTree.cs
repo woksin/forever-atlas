@@ -102,7 +102,7 @@ public record GoalTree(WorkspaceId Id, AccountGoal[] Goals, bool IsDeleted)
         };
     }
 
-    // Restoring is the inverse of archiving: the goals return as authored and dependents get their links back.
+    // Restoring is the inverse of archiving: the goals return as authored and dependents get their full earlier list back.
     public static GoalTree Reduce(AccountGoalsRestored restored, GoalTree? current, EventContext context)
     {
         var tree = current ?? Empty(context);
@@ -209,8 +209,8 @@ public record GoalTree(WorkspaceId Id, AccountGoal[] Goals, bool IsDeleted)
             : null;
     }
 
-    internal GoalTree WithDependencies(AccountGoalId id, AccountGoalId[] added) =>
-        Change(id, goal => goal with { DependsOn = [.. goal.DependsOn.Union(added)] });
+    internal GoalTree WithDependencies(AccountGoalId id, AccountGoalId[] dependsOn) =>
+        Change(id, goal => goal with { DependsOn = dependsOn });
 
     GoalTree Change(AccountGoalId id, Func<AccountGoal, AccountGoal> change) =>
         this with { Goals = [.. Goals.Select(goal => goal.Id == id ? change(goal) : goal)] };

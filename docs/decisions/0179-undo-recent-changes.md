@@ -11,7 +11,7 @@
 - **What an entry touches.** A rename, edit or done mark touches its goal. A link change touches the goal and every goal at the other end of a dependency before or after the change. An archive touches every archived goal and every remaining goal that lost a dependency. A wanted item change touches its owner/item pair.
 - **Staleness.** An entry is stale when a later entry touches anything it touches. Because the later entry is always newer, the 50-entry cut can never hide it. An undone entry and the entry its undo created cancel out exactly, so neither counts as a later change; after undoing the newest change to a goal, the one before it can be undone.
 - **Other conditions.** The entry must be at most 7 days old, not already undone, and its target must be as the change left it. A defined goal must have no sub-goals and no goal depending on it.
-- **No redo.** The entry an undo creates is listed (marked as an undo) but is never undoable. This removes the cases where an undo of an undo could not be exact, such as re-archiving a restored subtree that was changed since, or re-marking a goal done with a new time. The player repeats the change by hand instead.
+- **No redo.** The entry an undo creates is listed (marked as an undo) but is never undoable. `ChangeUndone` tags the newest entry as undo-created even when adding it pushed the undone entry out of the 50. This removes the cases where an undo of an undo could not be exact, such as re-archiving a restored subtree that was changed since, or re-marking a goal done with a new time. The player repeats the change by hand instead.
 - The list length (50) and the window (7 days) are constants in v1. B-373 asks for settings; that is follow-on work.
 
 ## v1 scope
@@ -38,7 +38,7 @@ Listed but not undoable:
 
 `AccountGoalEdited` stamps `LastEditedAt` and advances `DeadlineRevision` whenever the deadline differs. Alert keys are built on that revision. Using it as the compensating event would report the undo as a fresh edit and would give a returning deadline a new revision. Writing the old revision back instead would let a later deadline reuse a revision number that an alert was already keyed on.
 
-So an edit that changed the deadline is not undoable in v1; the player edits the goal to set the deadline back, which is an ordinary deadline change. Any other edit is undone with `AccountGoalEditUndone`, which writes the earlier target, owners and `LastEditedAt` and never touches the deadline or its revision. Before appending, the command checks the earlier target with the same gold goal and collection target read that `EditAccountGoal` uses, and refuses when the linked gold goal or collection target is closed or gone.
+So an edit that changed the deadline is not undoable in v1; the player edits the goal to set the deadline back, which is an ordinary deadline change. Any other edit is undone with `AccountGoalEditUndone`, which writes the earlier target, owners and `LastEditedAt` and never touches the deadline or its revision. Before appending, the command always checks the earlier target, even when the edit changed only the owners, with the same gold goal and collection target read that `EditAccountGoal` uses, and refuses when the linked gold goal or collection target is closed or gone.
 
 Not in the list and not undoable in v1: reminders, restock profiles, mail routing rules, item reserves, week blocks, character roles, character links and archive, sell keep rules, gold, collection, reputation and gear goals, saved views and notes. Their events live on other streams (character, rule, block or composite IDs). A workspace-keyed reducer cannot fold them, so each needs its own before-state capture. The Settings panel names these as not covered.
 
@@ -52,7 +52,7 @@ A restore is all or nothing. It is refused, with the reason shown, when:
 
 - the parent goal is archived (restore the parent first);
 - a restored goal depended on a goal that is still archived (restore that goal first). Example: archive A, which depends on B, then archive B. Undoing A's archive is refused until B is back, so the A→B link is not lost;
-- a goal that depended on it is no longer in the tree, or cannot take the dependency back without a cycle or more than 10 dependencies;
+- a goal that depended on it is no longer in the tree, has a dependency list other than the one the archive left, or would form a cycle. `AccountGoalsRestored` carries each such goal's full dependency list in its earlier order, and the reducer replaces the list, so `[A, B]` returns as `[A, B]`;
 - the tree would exceed 200 goals or 6 levels, or a goal with that ID is already in the tree;
 - any restored goal measures a gold goal or collection target that is closed or no longer in the workspace. `UndoChange` reads `GoldGoalBook` and `CollectionGoalBook` as guarded decision state for this. Without the check the next workspace export would hold a goal whose gold goal is not in the file, and import refuses such a file.
 

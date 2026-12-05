@@ -93,7 +93,7 @@ public record UndoChange(WorkspaceId WorkspaceId, long ChangeId) : ICanProvideEv
     static (object? Compensation, string? Problem) UndoEdit(AccountGoal current, AccountGoal prior, Func<GoalTarget, bool> hasLinkedTarget)
     {
         if (current.Deadline != prior.Deadline) return (null, "The deadline changed with this edit. Edit the goal to set it back.");
-        if (prior.Target != current.Target && !hasLinkedTarget(prior.Target))
+        if (!hasLinkedTarget(prior.Target))
             return (null, "The earlier target is linked to a gold goal or collection target that is closed or no longer in this workspace. Edit the goal instead.");
         return (new AccountGoalEditUndone(prior.Id, prior.Target, prior.Owners, prior.LastEditedAt), null);
     }

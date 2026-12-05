@@ -218,7 +218,7 @@ The optional `wantedItems` workspace snapshot section restores `WantedItemSet` e
 
 | Event | Event source | Payload |
 | --- | --- | --- |
-| `AccountGoalsRestored` (`account-goals-restored`) | `WorkspaceId` | `AccountGoalId GoalId`, `RestoredGoal[] Goals` (ID, name, target, owners, deadline, parent, dependencies, defined, done-mark and last-edited times, deadline revision), `RestoredDependencies[] Dependents` (`AccountGoalId GoalId`, `AccountGoalId[] DependsOn`) |
+| `AccountGoalsRestored` (`account-goals-restored`) | `WorkspaceId` | `AccountGoalId GoalId`, `RestoredGoal[] Goals` (ID, name, target, owners, deadline, parent, dependencies, defined, done-mark and last-edited times, deadline revision), `RestoredDependencies[] Dependents` (`AccountGoalId GoalId`, `AccountGoalId[] DependsOn`: the goal's full ordered list from before the archive, which replaces its current list) |
 | `AccountGoalEditUndone` (`account-goal-edit-undone`) | `WorkspaceId` | `AccountGoalId GoalId`, `GoalTarget Target`, `CharacterId[] Owners`, `DateTimeOffset? LastEditedAt`. Never carries a deadline; the deadline revision is unchanged. |
 | `ChangeUndone` (`change-undone`) | `WorkspaceId` | `long ChangeId` (sequence number of the event that made the undone change) |
 
@@ -231,4 +231,4 @@ The optional `wantedItems` workspace snapshot section restores `WantedItemSet` e
 | `RecentChanges` | Reducer on the workspace stream of the goal tree events, `AccountGoalsRestored`, `AccountGoalEditUndone`, `WantedItemSet`, `WantedItemRemoved`, `ChangeUndone` and `WorkspaceDeleted` | `WorkspaceId`, the last 50 entries (event sequence number, time, kind, keys of the goals or wanted item it touches, authored state before the change, undone flag, the entry it undoes) and its own copy of the current goals and wanted items. Read by key in `UndoChange`; removed by `WorkspaceDeleted`. |
 | `RecentChangeRow` | Query only | `RecentChangesInWorkspace(workspaceId)` returns the entries of the last 7 days, newest first, each with `UndoAvailability`. |
 
-`GoalTree` folds `AccountGoalsRestored` by adding the goals back and returning the listed dependencies, and `AccountGoalEditUndone` by writing the earlier target, owners and edit time. No event is deleted or rewritten by an undo, and observation events are never folded into `RecentChanges`. Not in export or import.
+`GoalTree` folds `AccountGoalsRestored` by adding the goals back and replacing each listed dependent's dependency list, and `AccountGoalEditUndone` by writing the earlier target, owners and edit time. No event is deleted or rewritten by an undo, and observation events are never folded into `RecentChanges`. Not in export or import.

@@ -113,19 +113,18 @@ public record RecentChanges(WorkspaceId Id, RecentChange[] Entries, AccountGoal[
     }
 
     // The undo command appends this right after its compensating event, so the newest entry is that compensation.
+    // It is tagged as undo-created even when adding it pushed the undone entry out of the list.
     public static RecentChanges Reduce(ChangeUndone undone, RecentChanges? current, EventContext context)
     {
         var state = current ?? Empty(context);
-        if (state.Find(undone.ChangeId) is not { } change) return state;
-
-        var compensation = state.Entries.LastOrDefault(entry => entry.Id > change.Id && entry.UndoOf is null);
+        var compensation = state.Entries.LastOrDefault() is { UndoOf: null } newest && newest.Id > undone.ChangeId ? newest : null;
         return state with
         {
             Entries =
             [
                 .. state.Entries.Select(entry =>
-                    entry.Id == change.Id ? entry with { Undone = true }
-                    : entry.Id == compensation?.Id ? entry with { UndoOf = change.Id }
+                    entry.Id == undone.ChangeId ? entry with { Undone = true }
+                    : entry.Id == compensation?.Id ? entry with { UndoOf = undone.ChangeId }
                     : entry)
             ]
         };

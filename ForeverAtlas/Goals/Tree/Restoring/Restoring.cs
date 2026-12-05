@@ -34,7 +34,7 @@ public record RestoredGoal(
     };
 }
 
-/// <summary>Dependencies on restored goals that a goal still in the tree gets back.</summary>
+/// <summary>The full ordered dependency list, as it was before the archive, of a goal that stayed in the tree.</summary>
 public record RestoredDependencies(AccountGoalId GoalId, AccountGoalId[] DependsOn);
 
 /// <summary>Decides whether an archived subtree can return to the tree exactly as it was archived.</summary>
@@ -66,16 +66,15 @@ internal static class GoalRestoration
         var dependents = new List<RestoredDependencies>();
         foreach (var prior in priorDependents)
         {
+            // The earlier list returns whole and in its order, so the current list must be exactly what the archive left.
             var current = restored.Find(prior.Id)!;
-            AccountGoalId[] back = [.. prior.DependsOn.Where(id => returning.Contains(id) && !current.DependsOn.Contains(id))];
-            if (back.Length == 0) continue;
-            if (current.DependsOn.Length + back.Length > GoalTree.MaximumDependencies)
-                return (null, $"“{current.Name}” depended on this goal and now has too many dependencies to get that link back. Remove one first.");
-            if (back.Any(dependency => restored.DependsTransitively(dependency, current.Id)))
+            if (!current.DependsOn.SequenceEqual(prior.DependsOn.Where(id => !returning.Contains(id))))
+                return (null, $"The dependencies of “{current.Name}” changed since this goal was archived. Its earlier links cannot be put back.");
+            if (prior.DependsOn.Where(returning.Contains).Any(dependency => restored.DependsTransitively(dependency, current.Id)))
                 return (null, $"“{current.Name}” depended on this goal, and that link would now make goals wait on each other. Change its dependencies first.");
 
-            dependents.Add(new(current.Id, back));
-            restored = restored.WithDependencies(current.Id, back);
+            dependents.Add(new(current.Id, prior.DependsOn));
+            restored = restored.WithDependencies(current.Id, prior.DependsOn);
         }
 
         return (new(rootId, [.. archived.Select(RestoredGoal.From)], [.. dependents]), null);
