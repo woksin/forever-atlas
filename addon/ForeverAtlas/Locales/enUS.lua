@@ -21,6 +21,17 @@ ns.L = {
         ["not-ready"] = "Not ready", locked = "Locked", upcoming = "Upcoming", stale = "Stale snapshot",
         snoozed = "Snoozed", scheduled = "Scheduled",
     },
+    shopping = "Shopping",
+    shoppingUnavailable = "Cached shopping list unavailable",
+    shoppingCachedAt = "Cached shopping list · generated %s",
+    shoppingCacheNotice = "Workshop uses an unverified fixture catalog. Bag gains (including transfers) reduce the amount left. Other stock and prices are not live.",
+    shoppingAuctionHouse = "Auction house open · use this list for manual purchases.",
+    shoppingEmpty = "Nothing to buy in this export.",
+    shoppingRow = "%s · item %d",
+    shoppingRemaining = "%.0f remaining · %.0f planned · %.0f observed",
+    shoppingComplete = "Covered by current bags",
+    shoppingSnapshotOnly = "Exported quantity · live bag comparison unavailable",
+    shoppingMaxPrice = "Max unit price at export: %.0f copper",
     unknown = "Unknown", noCharacter = "No current character observation", noAdvice = "Companion advice unavailable",
 }
 ns.collectionOrder = {

@@ -7,6 +7,7 @@ import { Guid } from '@cratis/fundamentals';
 import { PlanProduction, PlanProductionParameters, ProductionPlan } from './Plan';
 import { EstimateChip, KnowledgeChip, Metric, Money, NoteList, basisLabel, observedLabel } from '../../../Design/Planning';
 import { ShoppingListExport } from './ShoppingListExport';
+import { ShoppingDownload } from './ShoppingDownload';
 import { QueryState } from '../../../Design/QueryState';
 import { useRefreshOn } from '../../../Design/useRefreshOn';
 
@@ -119,7 +120,10 @@ const PlanQuery = ({ request, revision }: { request: PlanProductionParameters; r
     useRefreshOn(revision, () => { refresh(request); });
     return (
         <QueryState isPerforming={plan.isPerforming} hasData={plan.hasData} isAuthorized={plan.isAuthorized} isSuccess={plan.isSuccess}>
-            {plan.hasData && <PlanResult plan={plan.data} />}
+            {plan.hasData && <>
+                <PlanResult plan={plan.data} />
+                <ShoppingDownload request={request} />
+            </>}
         </QueryState>
     );
 };

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added the Shopping tab for cached Workshop lists, with remaining quantities adjusted for net gains in the current character's bags and a manual-shopping highlight when the auction house is open. No auction queries or purchases are made.
 - Added the Agenda tab for a separate, character-matched cached export of upcoming dates, with client-local times, generation time and recorded provenance. Added an optional login count for the next 24 hours (off by default).
 
 - Added optional per-mail expiry evidence to the `mail` section: for each inbox mail with attachments or attached money (at most 100), the expiry derived from the remaining days at observation, attached money in copper and whether it is cash on delivery, with its amount. The sender, subject and body are not read. Omitted when the client does not expose it; importers without support ignore the new field.

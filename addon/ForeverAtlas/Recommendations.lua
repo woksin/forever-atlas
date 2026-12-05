@@ -5,6 +5,9 @@ local checked, dataset, rejected, expiryScheduled = false, nil, nil, false
 local rawAgenda = ForeverAtlasAgenda
 ForeverAtlasAgenda = nil
 local agenda
+local rawShopping = ForeverAtlasShopping
+ForeverAtlasShopping = nil
+local shopping
 
 local function shape(value, keys)
     value = ns.Value(value, "table")
@@ -141,17 +144,17 @@ end
 
 local connectorKeys = { schema = true, scope = true, generatedAt = true, expiresAt = true, items = true }
 local connectorScopeKeys = { workspaceId = true, accountAlias = true, characterKey = true, market = true, build = true }
-local function validateConnector(data, validRow)
+local function validateConnector(data, validRow, maxItems, maxLifetime)
     if not shape(data, connectorKeys) then return nil, "Unsupported advice schema" end
     local scope = shape(data.scope, connectorScopeKeys)
     if not scope or not workspaceId(scope.workspaceId) or not connectorText(scope.accountAlias, 120)
         or not connectorText(scope.characterKey, 120) or not connectorText(scope.market, 120)
         or not connectorText(scope.build, 40) then return nil, "Invalid advice scope" end
     local generated, expires = ns.Integer(data.generatedAt, 1, 253402300799), ns.Integer(data.expiresAt, 1, 253402300799)
-    if not generated or not expires or expires <= generated or expires - generated > 7 * 86400 then
+    if not generated or not expires or expires <= generated or expires - generated > (maxLifetime or 7 * 86400) then
         return nil, "Invalid advice timestamps"
     end
-    if not array(data.items, 200, validRow) then return nil, "Invalid advice content" end
+    if not array(data.items, maxItems or 200, validRow) then return nil, "Invalid advice content" end
     return data
 end
 
@@ -267,6 +270,49 @@ function ns.CachedAgenda()
     if not agenda or connectorScopeProblem(agenda.scope) then return end
     local now = ns.Now()
     if now and agenda.generatedAt <= now and now < agenda.expiresAt then return agenda, now end
+end
+
+local shoppingKeys = { itemId = true, name = true, quantity = true, observedQuantity = true, observedBagQuantity = true,
+    maxUnitPriceCopper = true, source = true }
+local shoppingSources = { ["workshop-character"] = true, ["workshop-workspace"] = true }
+local maxSafeInteger = 9007199254740991
+
+local function validateShopping()
+    local data = shape(rawShopping, connectorKeys)
+    if not data or ns.Integer(data.schema, 1, 1) ~= 1 then return end
+    local seen = {}
+    local valid = validateConnector(data, function(row)
+        if not shape(row, shoppingKeys) then return false end
+        local id = ns.Integer(row.itemId, 1)
+        local observed = ns.Integer(row.observedQuantity, 0, maxSafeInteger)
+        local source = code(row.source, 32)
+        if not id or seen[id] or not observed or not source or not shoppingSources[source]
+            or not connectorText(row.name, 180) or not ns.Integer(row.quantity, 1, maxSafeInteger)
+            or not optionalInt(row, "observedBagQuantity", 0, observed)
+            or not optionalInt(row, "maxUnitPriceCopper", 0, maxSafeInteger) then return false end
+        seen[id] = true
+        return true
+    end, 300, 6 * 3600)
+    if valid and valid.scope.market == "shopping" then return valid end
+end
+
+function ns.CachedShopping()
+    if rawShopping ~= nil then
+        local ok, validated = pcall(validateShopping)
+        if ok then shopping = validated end
+        rawShopping = nil
+    end
+    if not shopping or connectorScopeProblem(shopping.scope) then return end
+    local now = ns.Now()
+    if now and shopping.generatedAt <= now and now < shopping.expiresAt then return shopping end
+end
+
+function ns.ShoppingRemaining(item)
+    if item.observedBagQuantity == nil or not ns.Enabled("bags") then return item.quantity, false end
+    local count = ns.Integer(ns.Read(ns.Api(C_Item, "GetItemCount", GetItemCount), "number", item.itemId, false, false), 0, maxSafeInteger)
+    if count == nil then return item.quantity, false end
+    -- The exported shortfall already includes the last observed stock; count only net new bags.
+    return math.max(0, item.quantity - math.max(0, count - item.observedBagQuantity)), true
 end
 
 function ns.GuideDone(planId, stepId)

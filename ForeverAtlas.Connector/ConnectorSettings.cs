@@ -16,6 +16,8 @@ internal sealed record ConnectorSettings
     public RecommendationScope? RecommendationsScope { get; init; }
     public string? AgendaInputRoot { get; init; }
     public RecommendationScope? AgendaScope { get; init; }
+    public string? ShoppingInputRoot { get; init; }
+    public RecommendationScope? ShoppingScope { get; init; }
 
     internal static async Task<ConnectorSettings> Load(string path, CancellationToken cancellationToken)
     {

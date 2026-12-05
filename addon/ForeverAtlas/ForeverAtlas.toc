@@ -29,6 +29,7 @@ Sessions.lua
 Export.lua
 Generated/Recommendations.lua
 Generated/Agenda.lua
+Generated/Shopping.lua
 Recommendations.lua
 Integrations/Coexistence.lua
 UI/Data.lua

@@ -102,6 +102,38 @@ function panels.agenda(view)
     return true
 end
 
+local auctionHouseOpen = false
+local function refreshShopping()
+    if ns.Showing("shopping") then ns.RefreshUI() end
+end
+ns.On("AUCTION_HOUSE_SHOW", function() auctionHouseOpen = true; refreshShopping() end)
+ns.On("AUCTION_HOUSE_CLOSED", function() auctionHouseOpen = false; refreshShopping() end)
+ns.On("PLAYER_ENTERING_WORLD", function() auctionHouseOpen = false; refreshShopping() end)
+ns.On("BAG_UPDATE_DELAYED", refreshShopping)
+
+function panels.shopping(view)
+    local shopping = ns.CachedShopping()
+    if not shopping then
+        view.Secondary(L.shoppingUnavailable)
+        return
+    end
+    view.Title(string.format(L.shoppingCachedAt, ns.AgendaTime(shopping.generatedAt)))
+    view.Secondary(L.shoppingCacheNotice)
+    if auctionHouseOpen then view.Title(L.shoppingAuctionHouse) end
+    if #shopping.items == 0 then view.Text(L.shoppingEmpty) end
+    local first, last = page(view, "shopping", #shopping.items, 12)
+    for i = first, last do
+        local item = shopping.items[i]
+        local remaining, live = ns.ShoppingRemaining(item)
+        view.Text(string.format(L.shoppingRow, item.name, item.itemId))
+        view.Secondary(string.format(L.shoppingRemaining, remaining, item.quantity, item.observedQuantity))
+        if remaining == 0 then view.Secondary(L.shoppingComplete) end
+        if not live then view.Secondary(L.shoppingSnapshotOnly) end
+        if item.maxUnitPriceCopper then view.Secondary(string.format(L.shoppingMaxPrice, item.maxUnitPriceCopper)) end
+    end
+    return true
+end
+
 function panels.characters(view)
     local keys = ns.SortedCharacters()
     if #keys == 0 then view.Text(L.noCharacter); return end
