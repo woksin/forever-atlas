@@ -138,12 +138,15 @@ export const toAgendaItems = (
     })),
     ...reminders.filter(reminder => !reminder.completedAt).map((reminder): AgendaItem => {
         const at = reminderDueAt(reminder);
+        const snoozed = at > new Date(reminder.dueAt);
+        const rule = reminder.recurrence;
+        const detail = snoozed ? text.items.reminderSnoozed : text.items.reminder;
         return {
             key: `reminder:${reminder.id}`,
             type: 'reminder',
             characterId: reminder.characterId?.toString(),
             title: reminder.text,
-            detail: reminder.snoozedUntil && new Date(reminder.snoozedUntil) > new Date(reminder.dueAt) ? text.items.reminderSnoozed : text.items.reminder,
+            detail: rule ? `${detail} · ${fillTemplate(text.items.reminderRepeat, { days: rule.intervalDays, time: rule.localTime, zone: rule.timeZoneId })}` : detail,
             at,
             evidenceAt: asDate(reminder.createdAt),
             state: at <= now ? 'due' : 'upcoming',

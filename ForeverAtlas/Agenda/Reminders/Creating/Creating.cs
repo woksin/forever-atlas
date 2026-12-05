@@ -1,14 +1,33 @@
+using Cratis.Monads;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace;
 
 namespace ForeverAtlas.Agenda.Reminders.Creating;
 
 [Command]
 public record CreateReminder(WorkspaceId WorkspaceId, CharacterId? CharacterId, string Text, DateTimeOffset DueAt)
 {
-    // The events are addressed explicitly: the command also names a workspace and a character identity.
-    public (ReminderId, IEnumerable<EventForEventSourceId>) Handle([GeneratedValue] ReminderId id) =>
-        (id, [new(id, new ReminderCreated(WorkspaceId, CharacterId, Text.Trim(), DueAt))]);
+    public Result<ActiveWorkspace, ValidationResult> Provide(
+        [LookUpBy(nameof(WorkspaceId))] WorkspaceContents? workspace,
+        [LookUpBy(nameof(CharacterId))] CharacterDirectoryEntry? character)
+    {
+        if (workspace is not { IsDeleted: false })
+            return ValidationResult.Error("Choose an active workspace.", [nameof(WorkspaceId)]);
+        if (!ReminderOwner.IsActive(WorkspaceId, CharacterId, character))
+            return ValidationResult.Error("Choose an active character in this workspace.", [nameof(CharacterId)]);
+
+        return new ActiveWorkspace(workspace.Id);
+    }
+
+    // The event is addressed explicitly: the command also names a workspace and a character identity.
+    public (ReminderId, IEnumerable<EventForEventSourceId>) Handle(ActiveWorkspace workspace, [GeneratedValue] ReminderId id) =>
+        (id, [Event(id)]);
+
+    internal EventForEventSourceId Event(ReminderId id) => new(id, new ReminderCreated(WorkspaceId, CharacterId, Text.Trim(), DueAt));
+
+    public sealed record ActiveWorkspace(WorkspaceId Id);
 }
 
 public class CreateReminderValidator : CommandValidator<CreateReminder>

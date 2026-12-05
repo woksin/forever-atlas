@@ -13,13 +13,15 @@ import { RaidPrepDownload } from '../Progression/RaidPrep/Export/RaidPrepDownloa
 import { RemoveCharacterTimer } from './Timers/Removing/Removing';
 import { SnoozeReminder } from './Reminders/Snoozing/Snoozing';
 import { CompleteReminder } from './Reminders/Completing/Completing';
+import { AdvanceReminder } from './Reminders/Advancing/Advancing';
+import { Reminder } from './Reminders/Listing/Listing';
 import { TimerSource } from './Timers/TimerSource';
 import { InstanceTracker } from './Instances/InstanceTracker';
 import { WorldBuffsSection } from './WorldBuffs/WorldBuffsSection';
 import { SetTimerForm } from './Timers/Setting/SetTimerForm';
 import { CreateReminderForm } from './Reminders/Creating/CreateReminderForm';
 import { RegionalResets } from './Resets/Upcoming/RegionalResets';
-import { AgendaItem, AgendaState, formatUntil, groupByCharacter, groupByTime } from './agendaItems';
+import { AgendaItem, AgendaState, formatUntil, groupByCharacter, groupByTime, reminderDueAt } from './agendaItems';
 import { agendaText, AgendaText } from './agendaText';
 import { fillTemplate } from '../Localization/fillTemplate';
 import { useNow } from './useNow';
@@ -29,7 +31,7 @@ import { formatRelative } from '../Design/format';
 import { useCharacterNames } from '../Farming/useCharacterNames';
 import { useCharacterFilter } from '../Characters/Filter/useCharacterFilter';
 import { CharacterFilterSelect } from '../Characters/Filter/CharacterFilterSelect';
-import { useCommandRunner } from '../Farming/useCommandRunner';
+import { CommandRunner, useCommandRunner } from '../Farming/useCommandRunner';
 import { formatInstant } from '../Farming/money';
 
 const stateColors: Record<AgendaState, 'success' | 'info' | 'default' | 'warning' | 'error'> = {
@@ -59,19 +61,51 @@ const agendaDetail = (item: AgendaItem, now: Date, text: AgendaText, locale: str
     return `${detail} · ${when} · ${source}${superseded}`;
 };
 
-const AgendaRow = ({ item, now, owner }: { item: AgendaItem; now: Date; owner?: string }) => {
-    const [remove] = RemoveCharacterTimer.use();
+const ReminderActions = ({ reminder, runner }: { reminder: Reminder; runner: CommandRunner }) => {
     const [snooze] = SnoozeReminder.use();
     const [complete] = CompleteReminder.use();
+    const [advance] = AdvanceReminder.use();
+    const { row: text } = useTranslation(agendaText);
+
+    const repeating = !!reminder.recurrence;
+    const snoozeFor = (hours: number) => runner.run(() => {
+        const startingAt = repeating ? Math.max(Date.now(), reminderDueAt(reminder).getTime()) : Date.now();
+        snooze.reminderId = reminder.id as never;
+        snooze.until = new Date(startingAt + hours * 3600000);
+        snooze.occurrenceDueAt = repeating ? new Date(reminder.dueAt) : undefined;
+        return snooze.execute();
+    });
+    const advanceOccurrence = (skip: boolean) => runner.run(() => {
+        advance.reminderId = reminder.id as never;
+        advance.occurrenceDueAt = new Date(reminder.dueAt);
+        advance.skip = skip;
+        return advance.execute();
+    });
+    const closeReminder = () => runner.run(() => {
+        complete.reminderId = reminder.id as never;
+        return complete.execute();
+    });
+
+    return (
+        <>
+            <Button size='small' disabled={runner.busy} onClick={() => snoozeFor(1)}>{text.snooze1h}</Button>
+            <Button size='small' disabled={runner.busy} onClick={() => snoozeFor(24)}>{text.snooze1d}</Button>
+            {repeating ? (
+                <>
+                    <Button size='small' variant='outlined' disabled={runner.busy} onClick={() => advanceOccurrence(false)}>{text.done}</Button>
+                    <Button size='small' disabled={runner.busy} onClick={() => advanceOccurrence(true)}>{text.skipOnce}</Button>
+                    <Button size='small' disabled={runner.busy} onClick={closeReminder}>{text.stopRepeating}</Button>
+                </>
+            ) : <Button size='small' variant='outlined' disabled={runner.busy} onClick={closeReminder}>{text.done}</Button>}
+        </>
+    );
+};
+
+const AgendaRow = ({ item, now, owner }: { item: AgendaItem; now: Date; owner?: string }) => {
+    const [remove] = RemoveCharacterTimer.use();
     const runner = useCommandRunner();
     const text = useTranslation(agendaText);
     const locale = useLocale()?.formatLocale ?? 'en';
-
-    const snoozeFor = (hours: number) => runner.run(() => {
-        snooze.reminderId = item.reminder!.id as never;
-        snooze.until = new Date(Date.now() + hours * 3600000);
-        return snooze.execute();
-    });
 
     return (
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', py: 0.75, borderTop: 1, borderColor: 'divider' }}>
@@ -83,13 +117,7 @@ const AgendaRow = ({ item, now, owner }: { item: AgendaItem; now: Date; owner?: 
                 </Typography>
             </Box>
             {item.timer && !item.timer.isProfessionRecord && item.timer.source !== TimerSource.observed && <Button size='small' disabled={runner.busy} onClick={() => runner.run(() => { remove.timerId = item.timer!.id as never; return remove.execute(); })}>{text.row.remove}</Button>}
-            {item.reminder && (
-                <>
-                    <Button size='small' disabled={runner.busy} onClick={() => snoozeFor(1)}>{text.row.snooze1h}</Button>
-                    <Button size='small' disabled={runner.busy} onClick={() => snoozeFor(24)}>{text.row.snooze1d}</Button>
-                    <Button size='small' variant='outlined' disabled={runner.busy} onClick={() => runner.run(() => { complete.reminderId = item.reminder!.id as never; return complete.execute(); })}>{text.row.done}</Button>
-                </>
-            )}
+            {item.reminder && <ReminderActions reminder={item.reminder} runner={runner} />}
             {item.type === 'goldGoal' && <Button size='small' component={RouterLink} to='/ledger'>{text.row.openGoldGoals}</Button>}
             {runner.error && <Typography variant='caption' color='error' sx={{ width: '100%' }}>{runner.error}</Typography>}
         </Box>
