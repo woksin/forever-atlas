@@ -58,24 +58,24 @@ Implemented (ADR 0010–0012, `docs/architecture/market-event-model.md`):
 Gaps: no real market data; no scheduler, rate limiter or retry; no paging for large markets; no analytics database; no forecast; alerts are shown only, not notified; the market is chosen by hand and is not yet matched to a character's region, ruleset and faction; no specs.
 ## Track C: Farming, Agenda and Ledger (M4)
 
-**Not built, not run.** This track was written without `dotnet build`, `yarn build`, lint, specs or an app run, as directed. The React screens are written against proxy names the generator has not produced yet. Treat everything below as implemented but unverified.
+**Addon import follow-up not built or run.** The Farming panel uses the Arc command contracts. The normal backend build still needs to generate the `PreviewingAddon.ts` and `ImportingAddon.ts` proxies before the frontend build; neither proxy was written by hand.
 
 What is implemented:
 
-- **Farming** (`/farming`): session journal with start, pause, resume, end, loot, raw gold, costs, sales, notes and repricing; logging a finished session with deduplication; realized and provisional value kept apart; gold per hour on active time; route ranking that blends the catalog benchmark with measured sessions and shows confidence. ADR 0030, 0031.
+- **Farming** (`/farming`): session journal with start, pause, resume, end, loot, raw gold, costs, sales, notes and repricing; logging a finished session with deduplication; realized and provisional value kept apart; gold per hour on active time; route ranking that blends the catalog benchmark with measured sessions and shows confidence. The [addon import panel](integrations/farm-session-import.md) previews completed sessions, confirms one at a time, and shows accepted imports in the live journal. ADR 0030, 0031.
 - **Agenda** (`/agenda`): manual cooldowns and lockouts per character with ready / inferred / not ready / unknown / stale states, shared cooldown groups, reminders with snooze and complete, regional resets, grouping by time or character. ADR 0032.
 - **Ledger** (`/ledger`): manual realized cash flows with categories and void, farm session cash included, account and per-character totals, unsold loot estimate shown apart. ADR 0033.
 
 What is fixture or placeholder data:
 
-- Reference prices (`ReferencePriceTable`) and loot items are synthetic; loot can only be picked from that table.
+- Reference prices (`ReferencePriceTable`) and the loot picker are synthetic. Imported addon bag gains are shown by item ID and are not priced.
 - The route catalog and its benchmarks (`FarmRouteCatalog`) are synthetic.
 - The regional reset schedule (`ResetScheduleFixture`) is an unverified placeholder for US and EU and is flagged "verify" in the UI.
 
 Gaps:
 
 - No specs for these modules.
-- No addon farm telemetry; the proposed section is in `docs/integrations/farm-session-import.md`. The SavedVariables parser is unchanged.
+- No bulk or automatic addon session import. The workspace must already contain the character's account observations.
 - No imported cooldowns or lockouts; manual entry only.
 - No market prices; no realized auction sales from another source; no reconciliation of the ledger against observed gold.
 - Reminders do not notify outside the open page.

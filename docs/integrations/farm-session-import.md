@@ -6,8 +6,12 @@ The Farming journal can import completed manual sessions from `ForeverAtlas.lua`
 
 1. End the session in the addon and let the game write its SavedVariables (log out, reload the UI, or exit). Use the account-level `ForeverAtlas.lua`, not per-character SavedVariables or `AltsForever.lua`.
 2. Import account observations using the existing account flow in a real workspace. The session's exact account and character identity must already be indexed in that workspace; a matching display name alone is not enough.
-3. In the app's Swagger UI or an API client, call `PreviewAddonFarmSessions` (`POST /api/farming/sessions/previewing-addon`) with JSON `{ "workspaceId": "…", "content": "…" }`. `content` is the UTF-8 Lua file as a JSON string. The preview returns `sessions` and `warnings` without appending events. A row gives its `sessionId`, its report, `characterInWorkspace`, and `alreadyImported`.
-4. To import a row, call `ImportAddonFarmSession` (`POST /api/farming/sessions/importing-addon`) with the same `workspaceId` and `content` plus that row's `sessionId`. Submit one session per call. Confirmation reads the file again, checks scope against Chronicle and writes the completed session to the existing Farming journal. Preview is advisory, not authorization to write.
+3. Select that workspace, open **Farming → Import addon farm sessions**, and choose `ForeverAtlas.lua`. Preview lists supported completed sessions, shows why any rows were skipped, and flags sessions already in the journal or whose characters aren't in the workspace. Choosing the file does not write any events.
+4. Select **Import session** on an eligible row and confirm that session. The server checks the file and workspace again. The live journal shows the accepted session without a page reload. To import another session, confirm its row separately. If you switched workspaces or imported missing account observations, select the file again in the target workspace.
+
+### API handoff
+
+The panel uses the Arc-generated proxies for `PreviewAddonFarmSessions` (`POST /api/farming/sessions/previewing-addon`) and `ImportAddonFarmSession` (`POST /api/farming/sessions/importing-addon`). Preview sends `workspaceId` and `content` (the UTF-8 Lua file as a JSON string), returning `sessions` and `warnings`. A row gives its `sessionId`, `report`, `characterInWorkspace`, and `alreadyImported`. Import resubmits `workspaceId` and `content` plus the selected `sessionId`. Preview is advisory, not authorization to write. The existing `SessionsInWorkspace` observable is the source of journal updates.
 
 The identity is derived from the workspace, addon source, exact `accountToken`, `deviceId` and session `id`. File order, export generation, character display names and file path don't affect it. Reimport is a no-op; Chronicle's protected session read guards against concurrent double appends. If a concurrent write is refused, preview again before retrying. Reimport does not apply edits or undo facts that have since been recorded in Farming.
 
@@ -39,7 +43,7 @@ Invalid session rows are skipped with warnings. Repeated valid identities in a f
 
 ## Limits
 
-- There is no dedicated import screen, bulk confirmation, automatic import or connector workflow. Older character observations not indexed in the workspace must first be imported through the existing account flow with a fresh file.
+- The Farming panel imports one session per confirmation. There is no bulk confirmation, automatic import or connector workflow. Characters not indexed in the workspace must first be imported through the existing account flow.
 - `AddonTelemetry` sessions have no route, no synthetic items or prices, no automatic sales, and no valuation at end. Synthetic repricing is disabled for them. The journal's recorded net reflects only actual entries, such as the reported manual cost and any later manually recorded sales; it does not include observed purse movement or estimate overall profit.
 - Real sessions cannot be imported into demo or deleted workspaces. If a workspace already has samples, the journal shows them in a separate table from imported sessions. Samples never fill missing data.
 - Retention is determined by the addon's 30-session history. Old v1 files that predate session recording cannot reconstruct earlier activity.
