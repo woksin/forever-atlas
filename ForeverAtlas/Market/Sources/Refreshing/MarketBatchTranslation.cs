@@ -7,7 +7,10 @@ namespace ForeverAtlas.Market.Sources.Refreshing;
 /// </summary>
 public static class MarketBatchTranslation
 {
-    public static IEnumerable<EventForEventSourceId> Translate(SourceDescriptor source, ValidatedBatch validated)
+    /// <param name="source">The registered source the batch came from.</param>
+    /// <param name="validated">The batch after untrusted rows were dropped.</param>
+    /// <param name="factTypeOf">Evidence type per item, for a source whose items differ in it. Defaults to the source's own.</param>
+    public static IEnumerable<EventForEventSourceId> Translate(SourceDescriptor source, ValidatedBatch validated, Func<ItemSnapshots, string>? factTypeOf = null)
     {
         var batch = validated.Batch;
         var scope = batch.Market.Scope;
@@ -25,7 +28,7 @@ public static class MarketBatchTranslation
                     source.Id,
                     batch.Market.ProviderMarketKey,
                     batch.SchemaVersion,
-                    source.FactType,
+                    factTypeOf?.Invoke(item) ?? source.FactType,
                     batch.RetrievedAt,
                     source.IsFixture,
                     item.Snapshots));

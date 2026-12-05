@@ -20,11 +20,18 @@ const freshnessColor: Record<Freshness, 'success' | 'warning' | 'error' | 'defau
     [Freshness.Unknown]: 'default',
 };
 
-/** Age of an observation with its state in words, so the state never depends on colour alone. */
-export const FreshnessChip = ({ observedAt }: { observedAt: Date | string | undefined }) => {
-    const freshness = freshnessOf(observedAt);
+const inferredFactType = 'inferred';
+
+/**
+ * Age of an observation with its state in words, so the state never depends on colour alone.
+ * An inferred time is the latest the value can have been observed, so it is never shown as fresh.
+ */
+export const FreshnessChip = ({ observedAt, factType }: { observedAt: Date | string | undefined; factType?: string }) => {
+    const isUpperBound = factType === inferredFactType;
+    const byAge = freshnessOf(observedAt);
+    const freshness = isUpperBound && byAge === Freshness.Fresh ? Freshness.Aging : byAge;
     return (
-        <Tooltip title={`Observed ${formatDateTime(observedAt)}`}>
+        <Tooltip title={isUpperBound ? `Observed no later than ${formatDateTime(observedAt)} (file time; the scan may be older)` : `Observed ${formatDateTime(observedAt)}`}>
             <Chip
                 size='small'
                 variant={freshness === Freshness.Unknown ? 'outlined' : 'filled'}

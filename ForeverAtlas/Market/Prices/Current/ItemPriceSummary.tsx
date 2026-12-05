@@ -40,7 +40,7 @@ export const ItemPriceSummary = ({ marketKey, itemId, watched, actions, children
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
                         <Typography variant='h1' component='h1'>{price.itemName}</Typography>
                         {price.isFixture && <FixtureChip />}
-                        <FreshnessChip observedAt={price.observedAt} />
+                        <FreshnessChip observedAt={price.observedAt} factType={price.factType} />
                         <ConfidenceChip confidence={price.confidence} />
                         <AlertChip askCopper={price.askCopper} watched={watched} />
                         {actions}

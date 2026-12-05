@@ -157,7 +157,7 @@ export const MarketScreener = ({ marketKey, watchlist, renderWatch }: MarketScre
                                         <ChangeCell percent={price.change24hPercent} />
                                         <ChangeCell percent={price.change7dPercent} />
                                         <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{price.volatilityPercent == null ? '—' : `${price.volatilityPercent.toFixed(1)}%`}</TableCell>
-                                        <TableCell><FreshnessChip observedAt={price.observedAt} /></TableCell>
+                                        <TableCell><FreshnessChip observedAt={price.observedAt} factType={price.factType} /></TableCell>
                                         <TableCell><ConfidenceChip confidence={price.confidence} /></TableCell>
                                         <TableCell><Typography variant='body2' color={price.isFixture ? 'warning.main' : 'text.secondary'}>{price.isFixture ? `${price.providerId} (fixture)` : price.providerId}</Typography></TableCell>
                                         {renderWatch && <TableCell onClick={event => event.stopPropagation()}>{renderWatch(price.itemId, price.itemName)}</TableCell>}
