@@ -5,17 +5,17 @@ import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Alert, Button, Checkbox, FormControlLabel, Stack, Typography } from '@mui/material';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
-import { AdvisorStatus } from '../../advisorApi';
+import { AdvisorStatus, ConsentTarget } from '../../advisorApi';
 import { advisorText } from '../../advisorText';
 import { providerPolicy } from '../providerPolicy';
 
 export const ExternalConsent = ({ status, busy, onAllow, onRevoke }: {
-    status: AdvisorStatus; busy: boolean; onAllow: (host: string) => void; onRevoke: () => void;
+    status: AdvisorStatus; busy: boolean; onAllow: (target: ConsentTarget) => void; onRevoke: () => void;
 }) => {
     const { consent: text, chat } = useTranslation(advisorText);
     const format = useMessageFormat();
     const [acknowledged, setAcknowledged] = useState(false);
-    const { provider, consent } = status;
+    const { provider, consent, configurationRevision } = status;
     if (!provider) return null;
     if (provider.local) return <Alert severity='info'>{text.localNotice}</Alert>;
     const policy = providerPolicy(provider);
@@ -32,7 +32,8 @@ export const ExternalConsent = ({ status, busy, onAllow, onRevoke }: {
             </Alert>
             <FormControlLabel label={text.acknowledge} control={<Checkbox checked={acknowledged} disabled={busy}
                 onChange={event => setAcknowledged(event.target.checked)} />} />
-            <Button variant='outlined' disabled={busy || !acknowledged} onClick={() => onAllow(provider.host)}>
+            <Button variant='outlined' disabled={busy || !acknowledged || !configurationRevision}
+                onClick={() => configurationRevision && onAllow({ kind: provider.kind, host: provider.host, configurationRevision })}>
                 {format.fill(text.allow, { host: provider.host })}
             </Button>
         </>}

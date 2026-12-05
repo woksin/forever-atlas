@@ -23,11 +23,16 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
     public static void Map(RouteGroupBuilder group)
     {
         group.MapGet("/{workspaceId:guid}", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Status));
-        group.MapPost("/{workspaceId:guid}/provider", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Configure));
-        group.MapPost("/{workspaceId:guid}/disable", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Disable));
-        group.MapPost("/{workspaceId:guid}/privacy", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Privacy));
-        group.MapPost("/{workspaceId:guid}/consent", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Consent));
-        group.MapPost("/{workspaceId:guid}/revoke", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Revoke));
+        group.MapPost("/{workspaceId:guid}/provider", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Configure))
+            .WithMetadata(new AdvisorSettingsWrite());
+        group.MapPost("/{workspaceId:guid}/disable", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Disable))
+            .WithMetadata(new AdvisorSettingsWrite(StopsSends: true));
+        group.MapPost("/{workspaceId:guid}/privacy", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Privacy))
+            .WithMetadata(new AdvisorSettingsWrite());
+        group.MapPost("/{workspaceId:guid}/consent", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Consent))
+            .WithMetadata(new AdvisorSettingsWrite());
+        group.MapPost("/{workspaceId:guid}/revoke", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Revoke))
+            .WithMetadata(new AdvisorSettingsWrite(StopsSends: true));
         group.MapPost("/{workspaceId:guid}/preview", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Preview));
         group.MapPost("/{workspaceId:guid}/ask", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Ask))
             .WithMetadata(new PaidRequest());
@@ -39,7 +44,8 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
         {
             if (await WorkspaceToolAccess.AuthorizeLocalWorkspace(id, models) is not { } scope) return Results.NotFound();
             var settings = await models.GetInstanceById<AiProviderSettings>(id.Value);
-            return runs.IsCurrent(id, settings) ? await operation(scope, settings, http) : Results.Conflict();
+            var stopsSends = http.GetEndpoint()?.Metadata.GetMetadata<AdvisorSettingsWrite>()?.StopsSends == true;
+            return stopsSends || runs.IsCurrent(id, settings) ? await operation(scope, settings, http) : Results.Conflict();
         }
         catch (JsonException) { return Results.BadRequest(); }
         catch (BadHttpRequestException exception) when (exception.StatusCode == StatusCodes.Status413PayloadTooLarge)
@@ -61,10 +67,11 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
         return Task.FromResult(Results.Ok(new
         {
             provider = destination,
+            configurationRevision = settings?.Revision,
             allowed = (int)(settings?.DataClasses ?? AdvisorDataClasses.None),
             consent = consent is null ? null : new { host = consent.Host.Value, consent.ConsentedAt },
             consentRequired = ConsentRequired(settings),
-            remainingToday = budget.RemainingToday
+            remainingToday = budget.RemainingToday(scope.WorkspaceId)
         }));
     }
 
@@ -92,12 +99,12 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
 
     internal async Task<IResult> Disable(WorkspaceToolScope scope, AiProviderSettings? settings, HttpContext http)
     {
-        if (settings?.Kind is null) return Results.NoContent();
+        if (settings?.Kind is null && !runs.IsAwaitingProjection(scope.WorkspaceId)) return Results.NoContent();
         var revision = Guid.NewGuid();
-        var result = await commands.Execute(new RemoveAiProvider(scope.WorkspaceId, revision), http.RequestServices, http.RequestAborted);
-        if (!result.IsSuccess) return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
         runs.SettingsChanged(scope.WorkspaceId, revision);
-        RemoveCredential(settings.CredentialId);
+        var result = await commands.Execute(new RemoveAiProvider(scope.WorkspaceId, revision), http.RequestServices, CancellationToken.None);
+        if (!result.IsSuccess) return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+        RemoveCredential(settings?.CredentialId);
         return Results.Accepted();
     }
 
@@ -112,8 +119,9 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
     internal async Task<IResult> Consent(WorkspaceToolScope scope, AiProviderSettings? settings, HttpContext http)
     {
         var request = await http.Request.ReadFromJsonAsync<ConsentRequest>(Json, http.RequestAborted);
-        if (request is not { Acknowledged: true } || ExternalProvider(settings) is not { } destination || request.Host != destination.Host.Value)
-            return Results.BadRequest();
+        if (request is not { Acknowledged: true } || ExternalProvider(settings) is not { } destination) return Results.BadRequest();
+        if (request.Kind != destination.Kind || request.Host != Describe(settings)?.Host || request.ConfigurationRevision != settings?.Revision)
+            return Results.Conflict();
         var revision = Guid.NewGuid();
         var consent = new AiExternalSharingConsented(destination.Kind, destination.Host, revision);
         return await ChangeSettings(scope.WorkspaceId, revision, new ConsentToExternalSharing(scope.WorkspaceId, consent), http);
@@ -121,9 +129,11 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
 
     internal async Task<IResult> Revoke(WorkspaceToolScope scope, AiProviderSettings? settings, HttpContext http)
     {
-        if (MatchingConsent(settings) is null) return Results.NoContent();
+        if (MatchingConsent(settings) is null && !runs.IsAwaitingProjection(scope.WorkspaceId)) return Results.NoContent();
         var revision = Guid.NewGuid();
-        return await ChangeSettings(scope.WorkspaceId, revision, new RevokeExternalSharing(scope.WorkspaceId, revision), http);
+        runs.SettingsChanged(scope.WorkspaceId, revision);
+        var result = await commands.Execute(new RevokeExternalSharing(scope.WorkspaceId, revision), http.RequestServices, CancellationToken.None);
+        return result.IsSuccess ? Results.Accepted() : Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
     }
 
     async Task<IResult> ChangeSettings(WorkspaceId workspace, Guid revision, object command, HttpContext http)
@@ -143,9 +153,10 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
             request.DataClasses == AdvisorDataClasses.None || (request.DataClasses & ~settings.DataClasses) != 0) return Results.BadRequest();
 
         var sources = await evidence.Collect(scope, request.DataClasses, http.RequestAborted);
-        var input = JsonSerializer.Serialize(new { question, untrustedObservations = sources.Select(source => new { source.Id, source.Tool, source.Source, source.Observation }) }, Json);
+        var input = JsonSerializer.Serialize(new { question, untrustedObservations = sources.Select(source => source.ForProvider()) }, Json);
         if (Encoding.UTF8.GetByteCount(input) > 44_000) return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
         var preview = runs.Add(scope.WorkspaceId, settings.Revision, question, sources, input);
+        if (preview is null) return Results.Conflict();
         return Results.Ok(new { preview.Id, preview.ExpiresAt, preview.Question, preview.Evidence, Provider = destination });
     }
 
@@ -155,15 +166,26 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
         if (ConsentRequired(settings)) return Results.StatusCode(StatusCodes.Status428PreconditionRequired);
         var request = await http.Request.ReadFromJsonAsync<AskRequest>(Json, http.RequestAborted);
         if (request is not { Consent: true }) return Results.BadRequest();
-        if (runs.Consume(request.PreviewId, scope.WorkspaceId, settings.Revision) is not { } preview) return Results.Conflict();
+        await using var send = runs.Consume(request.PreviewId, scope.WorkspaceId, settings.Revision, http.RequestAborted);
+        if (send is null) return Results.Conflict();
+        if (send.Token.IsCancellationRequested) return Results.Conflict();
+        // Reserve durably before touching the transport. Admitted calls count even if they fail or are cancelled.
+        if (!budget.TryAcquire(scope.WorkspaceId)) return Results.StatusCode(StatusCodes.Status429TooManyRequests);
+        try { return await CompleteAsk(settings, request, send.Preview, send.Token); }
+        catch (OperationCanceledException) when (send.Token.IsCancellationRequested && !http.RequestAborted.IsCancellationRequested) { return Results.Conflict(); }
+    }
+
+    async Task<IResult> CompleteAsk(AiProviderSettings settings, AskRequest request, AdvisorPreview preview, CancellationToken token)
+    {
         var consentedAt = clock.GetUtcNow();
-        var answer = await provider.Ask(settings, preview, http.RequestAborted);
+        var answer = await provider.Ask(settings, preview, token);
+        token.ThrowIfCancellationRequested();
         if (answer is null) return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
         logger.LogInformation("Local advisor completed a consented request with {SourceCount} sources, {DiscardedCount} discarded citations, {InputTokens} input tokens and {OutputTokens} output tokens.",
             preview.Evidence.Length, answer.DiscardedCitations, answer.InputTokens, answer.OutputTokens);
         if (request.SaveConversation && Describe(settings) is { } destination)
         {
-            var saved = await SaveConversation(preview, answer, destination, consentedAt, http.RequestAborted);
+            var saved = await SaveConversation(preview, answer, destination, consentedAt, token);
             answer = answer with { ConversationSaved = saved };
         }
         return Results.Ok(answer);
@@ -213,7 +235,7 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
             ? new((int)kind, new ProviderDestination(host, port, ProviderDestination.IsLocal(kind)).Authority, model.Value, ProviderDestination.IsLocal(kind)) : null;
 
     sealed record ConfigureRequest(AiProviderKind Kind, string? Origin, string? Model, string? ApiKey);
-    sealed record ConsentRequest(string? Host, bool Acknowledged);
+    sealed record ConsentRequest(AiProviderKind? Kind, string? Host, Guid? ConfigurationRevision, bool Acknowledged);
     sealed record PrivacyRequest(AdvisorDataClasses Allowed);
     sealed record PreviewRequest(string? Question, AdvisorDataClasses DataClasses);
     sealed record AskRequest(Guid PreviewId, bool Consent, bool SaveConversation = false);

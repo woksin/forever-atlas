@@ -4,15 +4,24 @@
 import { useTranslation } from '@cratis/arc.react';
 import { Link } from 'react-router-dom';
 import { Button, Drawer, Stack, Typography } from '@mui/material';
+import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { Evidence } from '../../advisorApi';
 import { advisorText } from '../../advisorText';
 
-export const EvidenceDetails = ({ item }: { item: Evidence }) => <Stack spacing={1}>
-    <Typography variant='subtitle2'>{item.source} · {item.tool}</Typography>
-    <Typography component='pre' variant='body2' sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', m: 0 }}>
-        {JSON.stringify(item.observation, null, 2)}
-    </Typography>
-</Stack>;
+export const EvidenceDetails = ({ item }: { item: Evidence }) => {
+    const { evidence: text } = useTranslation(advisorText);
+    const format = useMessageFormat();
+    const minutes = item.tool === 'today_plan' ? (item.observation as { minutes?: unknown } | null)?.minutes : undefined;
+    return <Stack spacing={1}>
+        <Typography variant='subtitle2'>{item.localSource ?? item.source} · {item.tool}</Typography>
+        {typeof minutes === 'number' && Number.isSafeInteger(minutes) && minutes >= 0 && <Typography>
+            {format.fill(text.duration, { minutes })}
+        </Typography>}
+        <Typography component='pre' variant='body2' sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', m: 0 }}>
+            {JSON.stringify(item.observation, null, 2)}
+        </Typography>
+    </Stack>;
+};
 
 export const EvidenceDrawer = ({ item, onClose }: { item?: Evidence; onClose: () => void }) => {
     const { evidence: text, chat } = useTranslation(advisorText);

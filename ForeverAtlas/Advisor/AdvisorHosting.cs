@@ -53,7 +53,7 @@ internal static class AdvisorHosting
         if (mcpGrant is null && mcpConfiguration.Exists())
             app.Logger.LogWarning("MCP grant configuration was rejected. The MCP endpoint is disabled.");
 
-        var boundary = new AdvisorBoundary(mcpGrant, clock, app.Services.GetRequiredService<AdvisorBudget>());
+        var boundary = new AdvisorBoundary(mcpGrant, clock);
         app.Lifetime.ApplicationStopped.Register(boundary.Dispose);
         // Routing must run before the guard so aliases/escaping cannot bypass endpoint metadata checks.
         app.Use(boundary.Invoke);

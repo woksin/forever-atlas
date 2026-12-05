@@ -3,6 +3,9 @@ using System.Text.Json.Nodes;
 using ForeverAtlas.Advisor.Providers.Configuration;
 using ForeverAtlas.Advisor.Providers;
 using ForeverAtlas.Advisor.Providers.Consent;
+using ForeverAtlas.Advisor.Providers.Removal;
+using ForeverAtlas.Advisor.Tools.WorkspaceReads;
+using Microsoft.AspNetCore.Http;
 
 namespace ForeverAtlas.Specs.Advisor.Security.for_advisor_gateway;
 
@@ -122,32 +125,89 @@ public class when_using_the_advisor_gateway
     }
 
     [Theory]
-    [InlineData("api.openai.com", true, 202)]
-    [InlineData("api.openai.com", false, 400)]
-    [InlineData("different.example", true, 400)]
-    public async Task should_accept_only_acknowledged_consent_for_the_configured_host(string host, bool acknowledged, int status)
+    [InlineData("matches", 202)]
+    [InlineData("unacknowledged", 400)]
+    [InlineData("host", 409)]
+    [InlineData("kind", 409)]
+    [InlineData("revision", 409)]
+    [InlineData("missing-revision", 409)]
+    public async Task should_accept_consent_only_for_the_acknowledged_configuration(string change, int expectedStatus)
     {
         using var advisor = new an_advisor();
-        advisor.Project(advisor.Own, advisor.Cloud(consent: false));
-        var result = await advisor.Request(advisor.Api.Consent, new { host, acknowledged });
-        Assert.Equal(status, result.Status);
-        if (status == 202) Assert.Equal(host, Assert.IsType<ConsentToExternalSharing>(Assert.Single(advisor.Commands)).Consent.Host.Value);
+        var settings = advisor.Cloud(consent: false);
+        advisor.Project(advisor.Own, settings);
+        var status = await advisor.Request(advisor.Api.Status);
+        var displayed = JsonNode.Parse(status.Body)!;
+        var provider = displayed["provider"]!;
+        var request = new
+        {
+            kind = change == "kind" ? (int)AiProviderKind.Anthropic : provider["kind"]!.GetValue<int>(),
+            host = change == "host" ? "different.example" : provider["host"]!.GetValue<string>(),
+            configurationRevision = change == "missing-revision" ? (Guid?)null : displayed["configurationRevision"]!.GetValue<Guid>(),
+            acknowledged = change != "unacknowledged"
+        };
+        if (change == "revision") advisor.Project(advisor.Own, settings with { Revision = Guid.NewGuid(), Model = new("updated-model") });
+        var result = await advisor.Request(advisor.Api.Consent, request);
+        Assert.Equal(expectedStatus, result.Status);
+        if (expectedStatus == 202)
+        {
+            var consent = Assert.IsType<ConsentToExternalSharing>(Assert.Single(advisor.Commands)).Consent;
+            Assert.Equal(settings.Kind!.Value, consent.Kind);
+            Assert.Equal(settings.Host, consent.Host);
+        }
         else Assert.Empty(advisor.Commands);
     }
 
-    [Fact]
-    public async Task should_read_provider_usage_and_charge_an_admitted_ask_to_the_daily_budget()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task should_stop_an_in_flight_send_and_invalidate_previews_even_if_the_stop_request_disconnects(bool disable)
+    {
+        using var advisor = new an_advisor();
+        var settings = advisor.Cloud(advisor.Credentials.Store(an_advisor.KeyCanary));
+        advisor.Project(advisor.Own, settings);
+        var activePreview = await advisor.Preview();
+        var pendingPreview = await advisor.Preview();
+        advisor.Handler.Pause = true;
+        using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var ask = advisor.Request(advisor.Api.Ask, an_advisor.AskPayload(activePreview), requestAborted: cleanup.Token);
+        await advisor.Handler.Started.Task.WaitAsync(cleanup.Token);
+
+        Func<WorkspaceToolScope, AiProviderSettings?, HttpContext, Task<IResult>> stop = disable ? advisor.Api.Disable : advisor.Api.Revoke;
+        var refused = await advisor.Request(stop, new { }, origin: "https://foreign.example");
+        Assert.Equal(403, refused.Status);
+        Assert.False(advisor.Handler.Cancelled.Task.IsCompleted);
+
+        var response = await advisor.Request(stop, new { }, requestAborted: new CancellationToken(canceled: true));
+        Assert.Equal(202, response.Status);
+        await advisor.Handler.Cancelled.Task.WaitAsync(cleanup.Token);
+        Assert.Equal(409, (await ask.WaitAsync(cleanup.Token)).Status);
+        Assert.Equal(409, (await advisor.Request(advisor.Api.Ask, an_advisor.AskPayload(pendingPreview))).Status);
+        Assert.Equal(1, advisor.Handler.Calls);
+        var command = Assert.Single(advisor.Commands);
+        if (disable) Assert.IsType<RemoveAiProvider>(command);
+        else Assert.IsType<RevokeExternalSharing>(command);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task should_charge_the_daily_budget_even_if_an_admitted_ask_fails(bool transportFails)
     {
         using var advisor = new an_advisor();
         advisor.Project(advisor.Own, advisor.Local());
         var status = await advisor.Request(advisor.Api.Status);
         Assert.Equal(60, JsonNode.Parse(status.Body)!["remainingToday"]!.GetValue<int>());
-        var ask = await advisor.Request(advisor.Api.Ask, an_advisor.AskPayload(await advisor.Preview()), paid: true);
-        Assert.Equal(200, ask.Status);
-        var answer = JsonNode.Parse(ask.Body)!;
-        Assert.False(answer["unsupported"]!.GetValue<bool>());
-        Assert.Equal(80, answer["inputTokens"]!.GetValue<int>());
-        Assert.Equal(20, answer["outputTokens"]!.GetValue<int>());
+        advisor.Handler.Fail = transportFails;
+        var ask = await advisor.Request(advisor.Api.Ask, an_advisor.AskPayload(await advisor.Preview()));
+        Assert.Equal(transportFails ? 503 : 200, ask.Status);
+        if (!transportFails)
+        {
+            var answer = JsonNode.Parse(ask.Body)!;
+            Assert.False(answer["unsupported"]!.GetValue<bool>());
+            Assert.Equal(80, answer["inputTokens"]!.GetValue<int>());
+            Assert.Equal(20, answer["outputTokens"]!.GetValue<int>());
+        }
         status = await advisor.Request(advisor.Api.Status);
         Assert.Equal(59, JsonNode.Parse(status.Body)!["remainingToday"]!.GetValue<int>());
     }

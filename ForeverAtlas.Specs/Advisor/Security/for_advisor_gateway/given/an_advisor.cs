@@ -44,7 +44,7 @@ internal sealed class an_advisor : IDisposable
     readonly AdvisorRoster _database;
     readonly AdvisorTransport _transport;
     readonly AdvisorRuns _runs;
-    readonly AdvisorBudget _budget = new();
+    readonly AdvisorBudget _budget;
     readonly AdvisorBoundary _boundary;
     readonly ConversationStore _conversations;
     readonly IReadModels _models = Substitute.For<IReadModels>();
@@ -61,7 +61,7 @@ internal sealed class an_advisor : IDisposable
     public AdvisorApi Api { get; }
     public ProviderCredentials Credentials { get; }
     public IEnumerable<string> Logs => _logger.Lines;
-    public string[] ProtectedFiles => Directory.GetFiles(_directory, "*.protected");
+    public string[] ProtectedFiles => Directory.GetFiles(Path.Combine(_directory, "keys"), "*.protected");
     public DateTimeOffset Now => _clock.GetUtcNow();
 
     public an_advisor()
@@ -78,10 +78,11 @@ internal sealed class an_advisor : IDisposable
         });
         _database = AdvisorRoster.With([Row(Character, Own, Injection), Row(ForeignCharacter, Foreign, ForeignCanary)]);
         var protection = new EphemeralDataProtectionProvider();
-        Credentials = new(protection, _directory);
+        Credentials = new(protection, Path.Combine(_directory, "keys"));
+        _budget = new(_clock, Path.Combine(_directory, "budget.sqlite"));
         _runs = new(_clock);
         _transport = new(Handler);
-        _boundary = new(null, _clock, _budget);
+        _boundary = new(null, _clock);
         _conversations = new(protection, _clock);
         _evidence = new(new WorkspaceReads(_database, _clock, _models, new ObservedVendorPriceLookup(_models), [], new FixtureContentImpactCatalog()));
         Api = CreateApi(_evidence);
@@ -104,9 +105,9 @@ internal sealed class an_advisor : IDisposable
         _models.GetInstanceById<AiProviderSettings>(workspace.Value).Returns(Task.FromResult(settings));
 
     public async Task<(int Status, string Body)> Request(Func<WorkspaceToolScope, AiProviderSettings?, HttpContext, Task<IResult>> operation,
-        object? payload = null, WorkspaceId? workspace = null, string origin = "http://localhost", bool loopback = true, AdvisorApi? api = null, bool paid = false)
+        object? payload = null, WorkspaceId? workspace = null, string origin = "http://localhost", bool loopback = true, AdvisorApi? api = null, CancellationToken requestAborted = default)
     {
-        var http = new DefaultHttpContext { RequestServices = _services };
+        var http = new DefaultHttpContext { RequestServices = _services, RequestAborted = requestAborted };
         http.Features.Set(Substitute.For<IHttpMaxRequestBodySizeFeature>());
         http.Request.Method = payload is null ? HttpMethods.Get : HttpMethods.Post;
         http.Request.Host = new HostString("localhost");
@@ -123,8 +124,13 @@ internal sealed class an_advisor : IDisposable
         }
         using var body = new MemoryStream();
         http.Response.Body = body;
-        var metadata = paid ? new EndpointMetadataCollection(new LocalBoundary(false), new PaidRequest())
-            : new EndpointMetadataCollection(new LocalBoundary(false));
+        var metadata = operation.Method.Name switch
+        {
+            nameof(AdvisorApi.Ask) => new EndpointMetadataCollection(new LocalBoundary(false), new PaidRequest()),
+            nameof(AdvisorApi.Revoke) or nameof(AdvisorApi.Disable) => new EndpointMetadataCollection(new LocalBoundary(false), new AdvisorSettingsWrite(StopsSends: true)),
+            nameof(AdvisorApi.Consent) or nameof(AdvisorApi.Configure) or nameof(AdvisorApi.Privacy) => new EndpointMetadataCollection(new LocalBoundary(false), new AdvisorSettingsWrite()),
+            _ => new EndpointMetadataCollection(new LocalBoundary(false))
+        };
         http.SetEndpoint(new Endpoint(_ => Task.CompletedTask, metadata, "advisor"));
         await _boundary.Invoke(http, async _ => await (await (api ?? Api).Run(workspace ?? Own, http, operation)).ExecuteAsync(http));
         return (http.Response.StatusCode, System.Text.Encoding.UTF8.GetString(body.ToArray()));
@@ -144,7 +150,6 @@ internal sealed class an_advisor : IDisposable
     public void Dispose()
     {
         _boundary.Dispose();
-        _budget.Dispose();
         _conversations.Dispose();
         _transport.Dispose();
         _runs.Dispose();
@@ -167,6 +172,9 @@ internal sealed class an_advisor : IDisposable
         public int Calls { get; private set; }
         public string Response { get; set; } = ModelAnswer("Coverage is observed.");
         public bool Fail { get; set; }
+        public bool Pause { get; set; }
+        public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Cancelled { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
@@ -174,6 +182,16 @@ internal sealed class an_advisor : IDisposable
             Destination = request.RequestUri;
             Bearer = request.Headers.Authorization?.Parameter;
             Body = await request.Content!.ReadAsStringAsync(cancellationToken);
+            if (Pause)
+            {
+                Started.TrySetResult();
+                try { await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken); }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    Cancelled.TrySetResult();
+                    throw;
+                }
+            }
             if (Fail) throw new HttpRequestException($"Failure at {Destination}: {Bearer} {Body}");
             var content = Response == "$echo-marker" ? EchoMarker(Body) : Response;
             var payload = JsonSerializer.Serialize(new { choices = new[] { new { message = new { content } } },

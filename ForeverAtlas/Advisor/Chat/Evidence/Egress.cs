@@ -1,6 +1,10 @@
 using System.Globalization;
 using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 using ForeverAtlas.Advisor.Tools.WorkspaceReads;
+using ForeverAtlas.Diagnostics.Redaction;
+using ForeverAtlas.Market;
 using ForeverAtlas.Today.Planning;
 
 namespace ForeverAtlas.Advisor.Chat.Evidence;
@@ -14,6 +18,7 @@ internal sealed record EgressPage<T>(string Source, T[] Items, int? NextPage, bo
 
 internal sealed record EgressActivity(string Id, int Rank, string Kind, string Module, string ReasonCode, int Minutes,
     string Confidence, string Eligibility, DateTimeOffset? Deadline, string? CharacterRef, string? Title, EgressEvidence[] Evidence);
+internal sealed record EgressObservation(string Id, string Tool, string Source, JsonElement Observation);
 internal sealed record EgressEvidence(string Id, string Source, string FactType, DateTimeOffset? ObservedAt, bool IsFixture, bool IsStale);
 
 internal static class Egress
@@ -35,8 +40,28 @@ internal static class Egress
         new(Clean(id), activity.Rank, Clean(activity.Kind), Clean(activity.Module), Clean(activity.ReasonCode), activity.Minutes,
             Clean(activity.Confidence), Clean(activity.Eligibility), activity.Deadline, reference, includeTitle ? Clean(activity.Title) : null, evidence);
 
-    public static EgressEvidence Evidence(string id, EvidenceRef evidence) =>
-        new(Clean(id), Clean(evidence.Source), Clean(evidence.FactType), evidence.ObservedAt, evidence.IsFixture, evidence.IsStale);
+    static readonly Regex Label = new(@"\A[\p{L}\p{Nd}][\p{L}\p{Nd} ._()&'-]*\z", RegexOptions.NonBacktracking);
+    static readonly Regex SecretLike = new(@"\b(?:bearer|basic|password|passwd|secret|credentials?|tokens?|api[ _-]?key)\b|\b(?:sk|pk|rk)-|\b(?:gh[pousr]_|xox[abprs]-|AIza)|[\p{L}\p{Nd}_-]{20,}",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+
+    public static EgressEvidence Evidence(string id, EvidenceRef evidence, bool includeLabel)
+    {
+        var provenance = evidence.IsFixture ? FactTypes.Fixture : evidence.FactType switch
+        {
+            FactTypes.Official or FactTypes.Observed or FactTypes.Inferred or FactTypes.Estimated or FactTypes.Community or FactTypes.Manual or FactTypes.Fixture
+                => evidence.FactType,
+            _ => "unknown"
+        };
+        var label = includeLabel ? SafeLabel(evidence.Source) : null;
+        return new(Clean(id), label ?? provenance, provenance, evidence.ObservedAt, evidence.IsFixture, evidence.IsStale);
+    }
+
+    static string? SafeLabel(string label)
+    {
+        // Check the whole original label before truncation. Only send short, plain provenance labels that need no redaction.
+        if (label.Length is 0 or > 64 || !Label.IsMatch(label) || SecretLike.IsMatch(label)) return null;
+        return DiagnosticsRedaction.RedactText(label, []) == label ? Clean(label) : null;
+    }
 
     public static string Clean(string value, int max = 64)
     {

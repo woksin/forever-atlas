@@ -40,7 +40,21 @@ export const AdvisorChat = ({ workspace, allowed, provider, remainingToday, onSa
     const [cited, setCited] = useState<Evidence>();
     const [message, setMessage] = useState<string>();
     const run = useRef<AbortController | null>(null);
-    useEffect(() => () => run.current?.abort(), []);
+    const budgetRefresh = useRef<AbortController | null>(null);
+    useEffect(() => () => {
+        run.current?.abort();
+        run.current = null;
+        budgetRefresh.current?.abort();
+    }, []);
+
+    const refreshBudget = () => {
+        budgetRefresh.current?.abort();
+        const controller = new AbortController();
+        budgetRefresh.current = controller;
+        void advisorApi.status(workspace, controller.signal).then(status => {
+            if (!controller.signal.aborted) setRemaining(status.remainingToday);
+        }, () => { /* Keep the last server count if the refresh is unavailable. */ });
+    };
 
     const execute = async (next: Phase, operation: (signal: AbortSignal) => Promise<void>, failure: string) => {
         if (run.current) return;
@@ -52,6 +66,7 @@ export const AdvisorChat = ({ workspace, allowed, provider, remainingToday, onSa
         catch (error) { if (!controller.signal.aborted) setMessage(advisorFailure(error, failure, failures)); }
         finally {
             if (run.current === controller) {
+                if (next === 'asking') refreshBudget();
                 run.current = null;
                 setPhase('ready');
             }
@@ -71,7 +86,6 @@ export const AdvisorChat = ({ workspace, allowed, provider, remainingToday, onSa
         void execute('asking', async signal => {
             setPreview(undefined);
             const result = await advisorApi.ask(workspace, preview.id, saveConversation, signal);
-            setRemaining(current => Math.max(0, current - 1));
             if (signal.aborted) return;
             if (result.conversationSaved) onSaved();
             setTurns(previous => [...previous.slice(-7), { id: preview.id, question: preview.question, result }]);

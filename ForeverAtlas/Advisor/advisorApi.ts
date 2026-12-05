@@ -13,8 +13,9 @@ export const dataClasses = [
 ] as const;
 
 export type Provider = { kind: ProviderKind; host: string; model: string; local: boolean };
-export type AdvisorStatus = { provider: Provider | null; allowed: number; consent: { host: string; consentedAt: string } | null; consentRequired: boolean; remainingToday: number };
-export type Evidence = { id: string; tool: string; source: string; observation: unknown; localAliases?: Record<string, string> | null; localLink?: string | null };
+export type ConsentTarget = Pick<Provider, 'kind' | 'host'> & { configurationRevision: string };
+export type AdvisorStatus = { provider: Provider | null; configurationRevision: string | null; allowed: number; consent: { host: string; consentedAt: string } | null; consentRequired: boolean; remainingToday: number };
+export type Evidence = { id: string; tool: string; source: string; observation: unknown; localAliases?: Record<string, string> | null; localLink?: string | null; localSource?: string | null };
 export type Preview = { id: string; expiresAt: string; question: string; evidence: Evidence[]; provider: Provider };
 export type Answer = { answer: string; evidence: Evidence[]; assumptions: string[]; uncertainties: string[]; discardedCitations: number; unsupported: boolean; inputTokens?: number | null; outputTokens?: number | null; conversationSaved?: boolean };
 
@@ -39,7 +40,7 @@ export const advisorApi = {
             signal.throwIfAborted();
             try { return await request<AdvisorStatus>(workspace, '', signal); }
             catch (error) {
-                if (!(error instanceof LocalRequestError) || error.status !== 409 || attempt >= 20) throw error;
+                if (!(error instanceof LocalRequestError) || (error.status !== 409 && error.status !== 429) || attempt >= 20) throw error;
                 await new Promise(resolve => window.setTimeout(resolve, 250));
             }
         }
@@ -48,7 +49,7 @@ export const advisorApi = {
         request<void>(workspace, '/provider', signal, body),
     disable: (workspace: string, signal: AbortSignal) => request<void>(workspace, '/disable', signal, {}),
     privacy: (workspace: string, allowed: number, signal: AbortSignal) => request<void>(workspace, '/privacy', signal, { allowed }),
-    consent: (workspace: string, host: string, signal: AbortSignal) => request<void>(workspace, '/consent', signal, { host, acknowledged: true }),
+    consent: (workspace: string, target: ConsentTarget, signal: AbortSignal) => request<void>(workspace, '/consent', signal, { ...target, acknowledged: true }),
     revoke: (workspace: string, signal: AbortSignal) => request<void>(workspace, '/revoke', signal, {}),
     preview: (workspace: string, question: string, mask: number, signal: AbortSignal) =>
         request<Preview>(workspace, '/preview', signal, { question, dataClasses: mask }),

@@ -45,8 +45,8 @@ export const AdvisorSettings = ({ workspace }: { workspace: string }) => {
         {settings ? <AdvisorSetup key={version} status={settings} busy={busy}
             onConfigure={input => void update(signal => advisorApi.configure(workspace, input, signal))}
             onDisable={() => void update(signal => advisorApi.disable(workspace, signal))}>
-            <ExternalConsent status={settings} busy={busy}
-                onAllow={host => void update(signal => advisorApi.consent(workspace, host, signal))}
+            <ExternalConsent key={settings.configurationRevision ?? undefined} status={settings} busy={busy}
+                onAllow={target => void update(signal => advisorApi.consent(workspace, target, signal))}
                 onRevoke={() => void update(signal => advisorApi.revoke(workspace, signal))} />
             <AdvisorPrivacy allowed={settings.allowed} busy={busy} onSave={allowed => void update(signal => advisorApi.privacy(workspace, allowed, signal))} />
         </AdvisorSetup> : busy && <Typography>{text.loadingSettings}</Typography>}

@@ -8,7 +8,10 @@ using ForeverAtlas.Today.Planning;
 namespace ForeverAtlas.Advisor.Chat.Evidence;
 
 internal sealed record EvidenceItem(string Id, string Tool, string Source, JsonElement Observation,
-    IReadOnlyDictionary<string, string>? LocalAliases = null, string? LocalLink = null);
+    IReadOnlyDictionary<string, string>? LocalAliases = null, string? LocalLink = null, string? LocalSource = null)
+{
+    public EgressObservation ForProvider() => new(Id, Tool, Source, Observation);
+}
 
 internal sealed class AdvisorEvidence(WorkspaceReads tools)
 {
@@ -49,13 +52,16 @@ internal sealed class AdvisorEvidence(WorkspaceReads tools)
         foreach (var activity in plan)
         {
             var id = FormattableString.Invariant($"plan-{activity.Rank}");
-            var facts = activity.Evidence.Select((fact, index) => Egress.Evidence(FormattableString.Invariant($"{id}-e{index + 1}"), fact)).ToArray();
+            var observations = activity.Evidence.Select((fact, index) => (Fact: Egress.Evidence(FormattableString.Invariant($"{id}-e{index + 1}"), fact, includeName),
+                LocalSource: Egress.Clean(fact.Source))).ToArray();
+            var facts = observations.Select(row => row.Fact).ToArray();
             var reference = activity.CharacterId is { } character ? references[character.Value] : null;
             var aliases = reference is not null && activity.CharacterName is { } name
                 ? new Dictionary<string, string> { [reference] = Egress.Clean(name) } : null;
             yield return Item(id, tool, WorkspaceReads.RosterSource, Egress.Activity(id, activity, includeName ? reference : null, includeName, facts),
                 aliases, $"/today?workspace={scope.WorkspaceId.Value:D}");
-            foreach (var fact in facts) yield return Item(fact.Id, tool, fact.Source, fact);
+            foreach (var (fact, localSource) in observations)
+                yield return Item(fact.Id, tool, fact.Source, fact, localSource: localSource);
         }
     }
 
@@ -66,6 +72,6 @@ internal sealed class AdvisorEvidence(WorkspaceReads tools)
     static Dictionary<string, string> Aliases(IEnumerable<(Guid Id, string Name)> identities, Dictionary<Guid, string> references) =>
         identities.DistinctBy(row => row.Id).ToDictionary(row => references[row.Id], row => Egress.Clean(row.Name));
 
-    static EvidenceItem Item<T>(string id, string tool, string source, T observation, IReadOnlyDictionary<string, string>? aliases = null, string? link = null) =>
-        new(Egress.Clean(id), Egress.Clean(tool), Egress.Clean(source), JsonSerializer.SerializeToElement(observation, Json), aliases, link);
+    static EvidenceItem Item<T>(string id, string tool, string source, T observation, IReadOnlyDictionary<string, string>? aliases = null, string? link = null, string? localSource = null) =>
+        new(Egress.Clean(id), Egress.Clean(tool), Egress.Clean(source), JsonSerializer.SerializeToElement(observation, Json), aliases, link, localSource);
 }
