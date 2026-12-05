@@ -23,54 +23,13 @@ static partial class PinnedLayouts
         Single("restedxp", "RestedXP", "RXPCTrackingData", CheckRestedXp)
     ];
 
-    static void CheckBagSync(LayoutShape root)
-    {
-        IntegerVersion(3)(root.Field("forceDBReset§"));
-        root.Rows(realm => realm.Rows(character => character.Table(row =>
-        {
-            foreach (var field in new[] { "bag", "bank" }) row.Field(field).Rows(container =>
-                container.Rows(item => item.BagSyncItem(), "integer"), "integer", optional: true);
-            row.Field("mailbox").Rows(item => item.BagSyncItem(), "integer", optional: true);
-            row.Field("auction").Table(auction =>
-            {
-                auction.Field("bag").Rows(item => item.BagSyncItem(), "integer", optional: true);
-                auction.Field("lastscan").Integer(optional: true);
-            }, optional: true);
-            row.Field("money").Integer(optional: true);
-            row.Field("currency").Rows(currency => currency.Table(entry => entry.Field("count").Integer()), "integer", optional: true);
-        }), useKey: key => key is LuaString { Value: var name } && !name.Contains('©')),
-            useKey: key => key is LuaString { Value: var name } && !name.Contains('§'));
-    }
+    // Per-character and per-item shape does not hard-fail these readers. They count unusable rows as skips.
+    static void CheckBagSync(LayoutShape root) => IntegerVersion(3)(root.Field("forceDBReset§"));
 
     static void CheckSyndicator(LayoutShape root)
     {
         IntegerVersion(1, 2)(root.Field("Version"));
-        root.Field("Characters").Rows(character => character.Table(row =>
-        {
-            row.Field("details").Table(details =>
-            {
-                details.Field("character").Text(optional: true);
-                details.Field("realm").Text(optional: true);
-                details.Field("className").Text(optional: true);
-                details.Field("faction").Text(optional: true);
-            }, optional: true);
-            foreach (var field in new[] { "bags", "bank" }) row.Field(field).Rows(Slots, "integer", optional: true);
-            row.Field("bankTabs").Rows(tab => tab.Table(entry => entry.Field("slots").Table(_ => Slots(entry.Field("slots")))), "integer", optional: true);
-            foreach (var field in new[] { "mail", "auctions" }) row.Field(field).Rows(item => item.Table(Item), "integer", optional: true);
-            row.Field("money").Integer(optional: true);
-            row.Field("currencies").Rows(currency => currency.Integer(), "integer", optional: true);
-        }), "string");
-
-        static void Slots(LayoutShape slots) => slots.Rows(slot => slot.Table(entry =>
-        {
-            if (!entry.IsEmptyTable) Item(entry);
-        }), "integer", optional: true);
-        static void Item(LayoutShape entry)
-        {
-            Fields(entry, integers: ["itemID", "itemCount"]);
-            entry.Field("auctionID").Integer(optional: true);
-            entry.Field("expirationTime").Integer(optional: true);
-        }
+        root.Field("Characters").Table();
     }
 
     static void CheckJournalator(LayoutShape root)
@@ -136,12 +95,8 @@ static partial class PinnedLayouts
                 case "DataStore_Containers_Banks": CheckDataStoreSlots(row, "freeslots"); break;
                 case "DataStore_Characters_Info": row.Field("money").Integer(optional: true); break;
                 case "DataStore_Mails_Characters":
-                    row.Field("Mails").Rows(mail => mail.Table(attachment =>
-                    {
-                        attachment.Field("itemID").Integer();
-                        attachment.Field("count").Integer();
-                        attachment.Field("link").Text();
-                    }), "integer", optional: true);
+                    // The reader rejects a malformed row container, not an unusable itemID, count or link.
+                    row.Field("Mails").Rows(mail => mail.Table(), "integer", optional: true);
                     break;
                 case "DataStore_Auctions_Characters": row.Field("lastAuctionsScan").Integer(optional: true); break;
                 case "DataStore_Auctions_AuctionsList": row.Rows(auction => auction.EncodedRow(IsDataStoreAuction), "integer"); break;

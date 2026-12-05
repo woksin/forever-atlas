@@ -10,14 +10,13 @@ sealed class LayoutShape(string path, LuaValue? value, List<LayoutDifference> di
 
     internal LayoutShape Field(string field) => new($"{path}.{field}", value is LuaTable table && table.TryGetField(field, out var child) ? child : null, differences);
     internal bool IsMissing => value is null or LuaNil;
+    internal LuaTable? TableValue => value as LuaTable;
 
     internal void Text(bool optional = false) => Check("string", value is LuaString, optional);
     internal void Integer(bool optional = false) => Check("integer", value is LuaNumber { Integer: not null }, optional);
-    internal void Number(bool optional = false) => Check("number", value is LuaNumber, optional);
     internal void Boolean(bool optional = false) => Check("boolean", value is LuaBoolean, optional);
     internal void Version(Func<LuaValue?, bool> supported, bool optional = false) =>
         Check("supportedVersion", supported(value), optional, value is LuaNumber or LuaTable ? "unsupportedVersion" : null);
-    internal void BagSyncItem() => Check("pinnedFormat", BagSyncFile.HasItemShape(value), actual: value is LuaString ? "differentShape" : null);
 
     internal void EncodedRow(Func<string, bool> matches) => Check("pinnedFormat", value is LuaString text && matches(text.Value),
         actual: value is LuaString ? "differentShape" : null);
@@ -63,7 +62,6 @@ sealed class LayoutShape(string path, LuaValue? value, List<LayoutDifference> di
     }
 
     internal bool Is(LuaValue expected) => value == expected;
-    internal bool IsEmptyTable => value is LuaTable { Entries.Count: 0 };
 
     internal void EitherField(string[] fields, string expected)
     {
@@ -74,6 +72,8 @@ sealed class LayoutShape(string path, LuaValue? value, List<LayoutDifference> di
     {
         if (!matches && !(optional && IsMissing)) Add(new(path, expected, actual ?? TypeOf(value)), differences);
     }
+
+    internal void Add(LayoutDifference difference) => Add(difference, differences);
 
     internal static void Add(LayoutDifference difference, List<LayoutDifference> differences)
     {

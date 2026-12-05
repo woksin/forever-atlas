@@ -26,7 +26,7 @@ public class when_parsing_the_fixture : Specification
 
     [Fact]
     public void should_count_skipped_events_by_reason() =>
-        string.Join("|", _file.Skipped.Select(skipped => $"{skipped.Label}={skipped.Count}")).ShouldEqual("FirstKill=1|SpellLearned=1");
+        string.Join("|", _file.Skipped.Select(skipped => $"{skipped.Label}={skipped.Count}")).ShouldEqual("FirstKill=1|Malformed event=1|SpellLearned=1");
 
     [Fact]
     public void should_not_expose_the_stored_character_guid() => _file.SourceId!.Contains("SYNTHETIC", StringComparison.OrdinalIgnoreCase).ShouldBeFalse();

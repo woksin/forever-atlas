@@ -29,8 +29,25 @@ static partial class PinnedLayouts
     internal static ValidationResult? Refusal(IReadOnlyDictionary<string, LuaValue> values, params string[] allowed)
     {
         var layout = allowed.Length == 1 ? For(allowed[0]) : Identify(values, allowed);
-        if (layout is null || Check(layout, values) is not { Length: > 0 } differences) return null;
-        return ValidationResult.Error(Message(layout, differences), ["Content"]);
+        return Refusal(layout, values);
+    }
+
+    internal static ValidationResult? Refusal(Layout? layout, IReadOnlyDictionary<string, LuaValue> values) =>
+        layout is not null && Check(layout, values) is { Length: > 0 } differences
+            ? ValidationResult.Error(Message(layout, differences), ["Content"])
+            : null;
+
+    internal static Layout? IdentifyFarm(IReadOnlyDictionary<string, LuaValue> values, string? expectedId = null)
+    {
+        var layout = Identify(values, "forever-atlas-addon", "lootappraiser-reloaded");
+        // A filename hint can diagnose an absent root, but cannot choose between two present roots.
+        if (layout is null && (values.ContainsKey("ForeverAtlasDB") || values.ContainsKey("LALootDB"))) return null;
+        return (layout?.Id ?? expectedId) switch
+        {
+            "forever-atlas-addon" => AtlasFarmLayout,
+            "lootappraiser-reloaded" => For("lootappraiser-reloaded"),
+            _ => null
+        };
     }
 
     internal static string Message(Layout layout, LayoutDifference[] differences) =>

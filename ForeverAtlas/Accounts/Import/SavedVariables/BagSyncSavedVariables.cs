@@ -232,15 +232,6 @@ public sealed record BagSyncFile(
         return [.. items];
     }
 
-    internal static bool HasItemShape(LuaValue? value)
-    {
-        if (value is LuaNumber { Integer: not null }) return true;
-        if (value is not LuaString text) return false;
-        var parts = text.Value.Split(';', 3);
-        return int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out _) &&
-            (parts.Length == 1 || int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out _));
-    }
-
     // "itemID", "itemID;count" or "itemID;count;key=value|key=value". A missing count is one.
     static BagSyncItem? Item(LuaValue value)
     {

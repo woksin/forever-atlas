@@ -34,8 +34,6 @@ public static class NovaWorldBuffsSavedVariablesNormalizer
         .. Enumerable.Range(1, 10).Select(spot => ($"flower{spot.ToString(CultureInfo.InvariantCulture)}", KnownWorldBuffs.Songflower, "picked"))
     ];
 
-    internal static IEnumerable<string> TimerFields => _timerFields.Select(field => field.Field);
-
     static readonly Dictionary<string, (string Buff, string Event)> _logTypes = new(StringComparer.Ordinal)
     {
         ["r"] = (KnownWorldBuffs.Rend, "drop"),
@@ -71,7 +69,7 @@ public static class NovaWorldBuffsSavedVariablesNormalizer
         if (root is not LuaTable database || Field(database, "global") is not LuaTable global)
             return new(null, [], ["Expected a NovaWorldBuffs file (NWBdatabase.global)."]);
 
-        var buckets = Buckets(global);
+        var buckets = Buckets(global).ToArray();
         if (buckets.Length == 0)
             return new(null, [], ["Expected the NovaWorldBuffs 3.51 layout (NWBdatabase.global[realm][faction].myChars)."]);
 
@@ -93,10 +91,12 @@ public static class NovaWorldBuffsSavedVariablesNormalizer
             observedAt, characters, WorldBuffTimers: timers.Length > 0 ? new(timers) : null), warnings, []);
     }
 
-    static (string Realm, string Faction, LuaTable Data)[] Buckets(LuaTable global) => StringTables(global)
+    internal static bool HasCharacterBuckets(LuaTable global) => Buckets(global).Any();
+
+    static IEnumerable<(string Realm, string Faction, LuaTable Data)> Buckets(LuaTable global) => StringTables(global)
         .SelectMany(realm => StringTables(realm.Table).Select(faction => (Realm: realm.Key, Faction: faction.Key, Data: faction.Table)))
         .Where(bucket => Field(bucket.Data, "myChars") is LuaTable && Clean(bucket.Realm, 96) is not null && Clean(bucket.Faction, 32) is not null)
-        .Take(MaximumBuckets).ToArray();
+        .Take(MaximumBuckets);
 
     static IEnumerable<ExportedCharacter> ReadCharacters(string realm, string faction, LuaTable characters)
     {

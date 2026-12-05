@@ -31,31 +31,8 @@ static partial class PinnedLayouts
 
     static void CheckAutoBiographer(IReadOnlyDictionary<string, LuaValue> values, List<LayoutDifference> differences)
     {
-        LayoutShape.Root("AUTOBIOGRAPHER_EVENTS_CHAR", values, differences).Rows(entry => entry.Table(CheckJourney), "integer");
-        LayoutShape.Root("AUTOBIOGRAPHER_INFO_CHAR", values, differences).Table(info =>
-        {
-            info.Field("DatabaseVersion").Version(value => value is LuaNumber { Integer: 25 }, optional: true);
-            info.Field("PlayerGuid").Text(optional: true);
-        }, optional: true);
-    }
-
-    static void CheckJourney(LayoutShape row)
-    {
-        Fields(row, integers: ["Type", "SubType"]);
-        var type = row.Field("SubType");
-        if (!new long[] { 0, 6, 7, 8, 11, 12 }.Any(kind => type.Is(new LuaNumber(kind)))) return;
-        row.Field("Timestamp").Integer();
-        if (type.Is(new LuaNumber(0))) Fields(row, ["BossName"], ["BossId"]);
-        if (type.Is(new LuaNumber(6))) Fields(row, integers: ["LevelNum"]);
-        if (type.Is(new LuaNumber(7)))
-        {
-            row.Field("KillerLevel").Integer(optional: true);
-            row.Field("KillerCuid").Integer(optional: true);
-            row.Field("EnvironmentalType").Text(optional: true);
-        }
-        if (type.Is(new LuaNumber(8))) Fields(row, ["QuestTitle"], ["QuestId"]);
-        if (type.Is(new LuaNumber(11))) Fields(row, ["SubZoneName"]);
-        if (type.Is(new LuaNumber(12))) Fields(row, ["ZoneName"]);
+        // Event fields and optional character info never cause a whole-file failure.
+        LayoutShape.Root("AUTOBIOGRAPHER_EVENTS_CHAR", values, differences).Table();
     }
 
     static void CheckOutfitter(LayoutShape root)

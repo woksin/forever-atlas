@@ -48,7 +48,7 @@ public class when_parsing_the_fixture : Specification
             .ShouldEqual(((ExportedInventory?)null, (ExportedInventory?)null, (ExportedAuctions?)null, (ExportedCurrency?)null));
 
     [Fact]
-    public void should_count_what_it_skipped() => _file.Skipped.Sum(skipped => skipped.Count).ShouldEqual(5);
+    public void should_count_what_it_skipped() => _file.Skipped.Sum(skipped => skipped.Count).ShouldEqual(6);
 
     [Fact]
     public void should_not_carry_guild_names_or_item_links() =>

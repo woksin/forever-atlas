@@ -44,7 +44,7 @@ public record CheckAdapterLayout(WorkspaceId WorkspaceId, string AdapterId, [pro
                 "account" => PinnedLayouts.Identify(values, PinnedLayouts.AccountAdapterIds) ?? Expected(PinnedLayouts.AccountAdapterIds),
                 "gear" => PinnedLayouts.Identify(values, "itemrack", "outfitter") ?? Expected("itemrack", "outfitter"),
                 "quest" => PinnedLayouts.Identify(values, "questie", "restedxp") ?? Expected("questie", "restedxp"),
-                "farm" => PinnedLayouts.Identify(values, "forever-atlas-addon", "lootappraiser-reloaded") ?? Expected("forever-atlas-addon", "lootappraiser-reloaded"),
+                "farm" => PinnedLayouts.IdentifyFarm(values, ExpectedAdapterId),
                 _ => PinnedLayouts.For(AdapterId)
             };
             if (layout is null) continue;
