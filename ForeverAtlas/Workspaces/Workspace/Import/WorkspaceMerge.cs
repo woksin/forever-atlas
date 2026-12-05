@@ -588,7 +588,7 @@ internal sealed class WorkspaceMerge
         return node?.ToJsonString() ?? "null";
     }
 
-    // For sampled counters, PvP, addon cost and trainer visits, the reading's age is evidence even when the values did not change.
+    // For these samples, the reading's age is evidence even when the values did not change.
     string CharacterObservation(ExportedCharacter row)
     {
         var content = Observation(row);
@@ -597,7 +597,8 @@ internal sealed class WorkspaceMerge
         if (row.Sections?.Bags is { Capacity: not null } bags) content = Text(content, bags.CapacityDate?.UtcTicks);
         if (row.Sections?.Bank is { Capacity: not null } bank) content = Text(content, bank.CapacityDate?.UtcTicks);
         if (row.Sections?.Mail is { Mails: not null } inbox) content = Text(content, inbox.InboxDate?.UtcTicks);
-        return row.Sections?.TrainerVisits is { } trainers ? Text(content, trainers.ObservedAt.UtcTicks) : content;
+        if (row.Sections?.TrainerVisits is { } trainers) content = Text(content, trainers.ObservedAt.UtcTicks);
+        return row.Sections?.ProfessionSkillLines is { } lines ? Text(content, lines.ObservedAt.UtcTicks) : content;
     }
 
     string Setting(object value) => JsonSerializer.Serialize(value, value.GetType(), _json);

@@ -29,6 +29,7 @@ using ForeverAtlas.Progression.Leveling.Experience;
 using ForeverAtlas.Progression.Leveling.PlayedTime;
 using ForeverAtlas.Progression.Quests.Watching;
 using ForeverAtlas.Progression.Training.Visits;
+using ForeverAtlas.Workshop.Crafting.VendorSightings;
 using ForeverAtlas.Ledger.Entries;
 using ForeverAtlas.Ledger.Reconciliation;
 using ForeverAtlas.Market.Deals.Preferences;
@@ -112,6 +113,7 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
         .. await Ids<CharacterObserverErrors>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterExperience>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterDeaths>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        .. await Ids<CharacterRecipeVendorSightings>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterTrainerVisits>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterWatchedQuests>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         // Currency balances, roles and gold reserves are part of CharacterDetail; include rows missing a directory entry.

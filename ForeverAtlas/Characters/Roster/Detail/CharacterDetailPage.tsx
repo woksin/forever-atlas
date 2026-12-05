@@ -9,6 +9,7 @@ import { Guid } from '@cratis/fundamentals';
 import { RaidAttendancePanel } from '../../../Agenda/Lockouts/Attendance/RaidAttendancePanel';
 import { MailboxGoldPanel } from '../../../Agenda/Mailbox/Waiting/MailboxGoldPanel';
 import { ForeverProgressionPanel } from '../../../Progression/ForeverMechanics/Observing/ForeverProgressionPanel';
+import { ProfessionSkillLinesPanel } from '../../../Professions/Matrix/SkillLines/ProfessionSkillLinesPanel';
 import { CharacterById } from './Detail';
 import { CurrencyBalancesPanel } from '../Currencies/CurrencyBalancesPanel';
 import { SectionSourcesPanel } from '../Sources/SectionSourcesPanel';
@@ -58,6 +59,8 @@ export const CharacterDetailPage = () => {
     const { id } = useParams();
     const [result, reload] = CharacterById.when(!!id).use(id ? { id: Guid.parse(id) } : undefined);
     const c = result.data;
+    const professionSection = c?.professionSkillLines ?? c?.professions;
+    const professionCount = c?.professionSkillLines?.lines.length ?? c?.professions?.skills.length;
     const stacks = (count: number, source?: string | null) => {
         const detail = format.fill(text.bagsDetail, { count });
         return source ? format.fill(text.withSource, { detail, source }) : detail;
@@ -88,10 +91,11 @@ export const CharacterDetailPage = () => {
                             <SectionCard title={text.bags} completeness={c.bags?.completeness} observedAt={c.bags?.observedAt} detail={c.bags?.items ? stacks(c.bags.items.length, c.bags.source) : undefined} howToRefresh={text.bagsRefresh} />
                             <SectionCard title={text.bank} completeness={c.bank?.completeness} observedAt={c.bank?.observedAt} detail={c.bank?.items ? stacks(c.bank.items.length, c.bank.source) : undefined} howToRefresh={text.bankRefresh} />
                             <SectionCard title={text.equipment} completeness={c.equipment?.completeness} observedAt={c.equipment?.observedAt} detail={c.equipment ? format.fill(text.equipmentDetail, { count: c.equipment.slots.length }) : undefined} howToRefresh={text.equipmentRefresh} />
-                            <SectionCard title={text.professions} completeness={c.professions?.completeness} observedAt={c.professions?.observedAt} detail={c.professions ? format.fill(text.professionsDetail, { count: c.professions.skills.length }) : undefined} howToRefresh={text.professionsRefresh} />
+                            <SectionCard title={text.professions} completeness={professionSection?.completeness} observedAt={professionSection?.observedAt} detail={professionCount == null ? undefined : format.fill(text.professionsDetail, { count: professionCount })} howToRefresh={text.professionsRefresh} />
                             <SectionCard title={text.currency} completeness={c.currency?.completeness} observedAt={c.currency?.observedAt} detail={c.currency?.copper != null ? formatCopper(c.currency.copper, format.locale) : undefined} howToRefresh={text.currencyRefresh} />
                         </Box>
                         <Box><Button size='small' component={RouterLink} to='/settings/coverage'>{text.coverage}</Button></Box>
+                        <ProfessionSkillLinesPanel workspaceId={c.workspaceId} characterId={c.id} />
                         <SectionSourcesPanel characterId={c.id} onChanged={() => reload(id ? { id: Guid.parse(id) } : undefined)} />
                         <CurrencyBalancesPanel characterId={c.id} />
                         <MailboxGoldPanel workspaceId={c.workspaceId} characterId={c.id} />

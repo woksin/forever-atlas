@@ -2,6 +2,8 @@ using System.Text.Json.Serialization;
 using ForeverAtlas.Accounts.Import.AddonCost;
 using ForeverAtlas.Progression.Quests.Watching;
 using ForeverAtlas.Progression.Training.Visits;
+using ForeverAtlas.Professions.Matrix.SkillLines;
+using ForeverAtlas.Workshop.Crafting.VendorSightings;
 using ForeverAtlas.Accounts.Import.ClientObservations;
 using ForeverAtlas.Farming.LootLog;
 using ForeverAtlas.Inventory.ItemCatalog;
@@ -75,7 +77,9 @@ public record ExportedSections(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedAddonCost? AddonCost = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedTrainerVisits? TrainerVisits = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedWatchedQuests? WatchedQuests = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedObserverErrors? ObserverErrors = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedObserverErrors? ObserverErrors = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedRecipeVendorSightings? RecipeVendorSightings = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedProfessionSkillLines? ProfessionSkillLines = null);
 
 public record ExportedInventory(
     [property: JsonConverter(typeof(JsonStringEnumConverter<SectionCompleteness>))] SectionCompleteness Completeness,

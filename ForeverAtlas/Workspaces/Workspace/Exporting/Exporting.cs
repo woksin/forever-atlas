@@ -11,6 +11,7 @@ using ForeverAtlas.Agenda.EventPrep.Listing;
 using ForeverAtlas.Agenda.Mailbox.Expiring;
 using ForeverAtlas.Progression.Quests.Watching;
 using ForeverAtlas.Progression.Training.Visits;
+using ForeverAtlas.Workshop.Crafting.VendorSightings;
 using ForeverAtlas.Agenda.Pvp.NoteSetting;
 using ForeverAtlas.Agenda.WorldBuffs.Observing;
 using ForeverAtlas.Characters.Deaths.Observing;
@@ -252,6 +253,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             .DistinctBy(row => row.Id).ToDictionary(row => row.Id, row => row.Reading);
         var trainers = (await readModels.Current<CharacterTrainerVisits>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
             .DistinctBy(row => row.Id).ToDictionary(row => row.Id, row => row.Evidence);
+        var recipeVendors = (await readModels.Current<CharacterRecipeVendorSightings>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
+            .DistinctBy(row => row.Id).ToDictionary(row => row.Id, row => row.Evidence);
         var watchedQuests = (await readModels.Current<CharacterWatchedQuests>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
             .DistinctBy(row => row.Id).ToDictionary(row => row.Id, row => row.Evidence);
         var observerErrors = (await readModels.Current<CharacterObserverErrors>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
@@ -259,7 +262,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         var inventories = await ReadInventoryEvidence(id, cancellationToken);
         var supplemental = new SupplementalCharacterSections(Played: playedTimes, Outgoing: outgoing, Experience: experience,
             Deaths: deaths, Pvp: pvp, Specs: specs, Hearths: hearths, FlightMaps: flightMaps, AddonCosts: costs,
-            TrainerVisits: trainers, WatchedQuests: watchedQuests, ObserverErrors: observerErrors, Inventories: inventories);
+            TrainerVisits: trainers, RecipeVendors: recipeVendors, WatchedQuests: watchedQuests, ObserverErrors: observerErrors, Inventories: inventories);
         var accounts = characters.GroupBy(character => character.AccountAlias ?? alias)
             .SelectMany(account => account.Chunk(200).Select(batch => WithWorldBuffs(ExportAccount(account.Key, batch, supplemental: supplemental), batch, worldBuffs)));
         // Recorded timer events belong to an account, not a character, so each log is a page of its own.
@@ -536,6 +539,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         IReadOnlyDictionary<CharacterId, CharacterFlightMaps> FlightMaps,
         IReadOnlyDictionary<CharacterId, ExportedAddonCost> AddonCosts,
         IReadOnlyDictionary<CharacterId, ExportedTrainerVisits> TrainerVisits,
+        IReadOnlyDictionary<CharacterId, ExportedRecipeVendorSightings> RecipeVendors,
         IReadOnlyDictionary<CharacterId, ExportedWatchedQuests> WatchedQuests,
         IReadOnlyDictionary<CharacterId, ExportedObserverErrors> ObserverErrors,
         InventoryEvidence Inventories);
@@ -582,7 +586,9 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             PvpProgress: supplemental?.Pvp.GetValueOrDefault(character.Id),
             SpecSnapshot: supplemental?.Specs.GetValueOrDefault(character.Id),
             AddonCost: supplemental?.AddonCosts.GetValueOrDefault(character.Id),
-            ObserverErrors: supplemental?.ObserverErrors.GetValueOrDefault(character.Id)),
+            ObserverErrors: supplemental?.ObserverErrors.GetValueOrDefault(character.Id),
+            RecipeVendorSightings: supplemental?.RecipeVendors.GetValueOrDefault(character.Id),
+            ProfessionSkillLines: character.ProfessionSkillLines?.ToExport()),
         character.Region, character.Ruleset);
 
     // The character rows are in batch order. Each observation keeps the source that first recorded it.

@@ -19,6 +19,8 @@ using ForeverAtlas.Progression.CombatLogs;
 using ForeverAtlas.Progression.Gear.GearSets;
 using ForeverAtlas.Progression.Quests.Watching;
 using ForeverAtlas.Progression.Training.Visits;
+using ForeverAtlas.Professions.Matrix.SkillLines;
+using ForeverAtlas.Workshop.Crafting.VendorSightings;
 using ForeverAtlas.Today.Planning;
 
 namespace ForeverAtlas.Workspaces.Workspace.Import;
@@ -226,6 +228,9 @@ public static class WorkspaceImportLimits
             ([.. Section("xpGains"), "spans", Any, "gains"], ExportedXpGains.MaximumGainsPerSpan),
             Under(Section("deaths"), "records", ExportedDeaths.MaximumEntries),
             Under(Section("trainerVisits"), "visits", ExportedTrainerVisits.MaximumVisits),
+            Under(Section("professionSkillLines"), "lines", ExportedProfessionSkillLines.MaximumLines),
+            Under(Section("recipeVendorSightings"), "vendors", ExportedRecipeVendorSightings.MaximumVendors),
+            ([.. Section("recipeVendorSightings"), "vendors", Any, "items"], ExportedRecipeVendorSightings.MaximumItems),
             ([.. Section("trainerVisits"), "visits", Any, "services"], ExportedTrainerVisits.MaximumServices),
             Under(Section("watchedQuests"), "watches", ExportedWatchedQuests.MaximumWatches),
             Under(Section("watchedQuests"), "rows", ExportedWatchedQuests.MaximumWatches),

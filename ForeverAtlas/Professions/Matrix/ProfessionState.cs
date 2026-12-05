@@ -104,10 +104,18 @@ public record ProfessionState(IReadOnlyList<EffectiveProfession> Professions, IR
         CooldownOf(characterId, cooldownGroup) is not { } cooldown ? CooldownUnknown :
         cooldown.ReadyAt <= now ? CooldownReady : CooldownWaiting;
 
+    static int[] LegacyRecipeIds(ProfessionsSection? legacy, string key) => legacy is null || legacy.Completeness == SectionCompleteness.Unknown
+        ? []
+        : [.. legacy.Skills.Where(skill => ProfessionKeys.ForRecipeCatalog(skill.ProfessionKey) == key).SelectMany(skill => skill.KnownRecipeIds)];
+
     static IEnumerable<EffectiveProfession> ProfessionsOf(
         CharacterDetail character, CharacterProfessionRecords? manual, DateTimeOffset now, KnownRecipeObservation[] recipes)
     {
-        var section = character.Professions;
+        var legacy = character.Professions;
+        var section = character.ProfessionSkillLines is { } lines
+            ? new ProfessionsSection(lines.Completeness, lines.ObservedAt, lines.Lines.Select(line =>
+                new ObservedProfession(line.Key, line.Skill, line.MaxSkill, LegacyRecipeIds(legacy, line.Key))))
+            : legacy;
         var imported = section is null || section.Completeness == SectionCompleteness.Unknown
             ? new Dictionary<string, ObservedProfession>()
             : section.Skills.GroupBy(skill => ProfessionKeys.ForRecipeCatalog(skill.ProfessionKey)).ToDictionary(group => group.Key, group => group.First());
@@ -124,8 +132,9 @@ public record ProfessionState(IReadOnlyList<EffectiveProfession> Professions, IR
                 .Concat((manual?.Recipes ?? []).Where(recipe => ProfessionKeys.ForRecipeCatalog(recipe.ProfessionKey) == key).Select(recipe => recipe.RecipeId))
                 .Concat(observed[key].Select(row => ObservedRecipeIdentity.CatalogId(key, row.Recipe))).ToHashSet();
             // Per-book timestamps prevent a scan of a different profession from re-dating an old rank.
-            var useBookRank = bookWithRank is not null && (skill is null || section!.Completeness != SectionCompleteness.Complete ||
-                bookWithRank.ObservedAt >= section.ObservedAt);
+            var useBookRank = bookWithRank is not null && (skill is null ||
+                (character.ProfessionSkillLines is null && section!.Completeness != SectionCompleteness.Complete) ||
+                bookWithRank.ObservedAt >= section!.ObservedAt);
             var importedRank = useBookRank ? bookWithRank?.Rank : skill?.Skill;
             var importedTime = useBookRank ? bookWithRank?.ObservedAt : skill is not null ? section!.ObservedAt : null;
             if (entry is not null && (!importedRank.HasValue || Nullable.Compare<DateTimeOffset>(entry.RecordedAt, importedTime) > 0))

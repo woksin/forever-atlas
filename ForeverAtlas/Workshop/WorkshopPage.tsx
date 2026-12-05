@@ -17,6 +17,8 @@ import { MarketSelector } from '../Market/MarketSelector';
 import { type SelectedMarket, useSelectedMarket } from '../Market/useSelectedMarket';
 import { byListingValue, ListingValueEvidence, ListingValueHeading } from '../Market/Selling/ListingValues/ListingValueEvidence';
 import { listingValueText } from '../Market/Selling/ListingValues/listingValueText';
+import { RecipeVendorSightingsPanel } from './Crafting/VendorSightings/RecipeVendorSightingsPanel';
+import { ProfessionSkillLinesPanel } from '../Professions/Matrix/SkillLines/ProfessionSkillLinesPanel';
 import { WhoCanCraftPanel } from './Crafting/Crafters/WhoCanCraftPanel';
 import { craftersText } from './Crafting/Crafters/craftersText';
 import { ProductionPlanner } from './Production/Plan/ProductionPlanner';
@@ -322,10 +324,12 @@ const WorkshopView = ({ workspaceId }: { workspaceId: Guid }) => {
                         {search && matching.length === 0 && <Typography variant='body2'>{craftingLabels.noMatch}</Typography>}
                         <Typography variant='caption' color='text.secondary'>{text.selectHint}</Typography>
                     </Panel>
+                    {!selected && <RecipeVendorSightingsPanel workspaceId={workspaceId} search={search} />}
                     {selected && (
                         <Panel title={selected.recipeName} aside={<Chip size='small' variant='outlined' label={format.fill(text.makes, { quantity: selected.outputQuantity, output: selected.outputName })} />}>
                             <RecipeDetail recipe={selected} />
                             <WhoCanCraftPanel key={selected.recipeId} workspaceId={workspaceId} recipeId={selected.recipeId} revision={revision} />
+                            <RecipeVendorSightingsPanel workspaceId={workspaceId} search={search} recipeName={selected.recipeName} />
                             <Typography variant='h3' component='h3' sx={{ fontSize: 16, mt: 1 }}>{text.productionPlan}</Typography>
                             <ProductionPlanner key={`${selected.recipeId}:${initialCrafter ?? ''}`} initialCrafter={initialCrafter} workspaceId={workspaceId} recipeId={selected.recipeId} recipeName={selected.recipeName} marketKey={marketKey} producers={selected.producers} revision={revision} />
                         </Panel>
@@ -357,6 +361,7 @@ export const WorkshopPage = () => {
             {selected ? (
                 <>
                     <SavedPlansPanel key={`saved:${selected.id}`} workspaceId={selected.id} />
+                    <ProfessionSkillLinesPanel key={`professions:${selected.id}`} workspaceId={selected.id} includeCatalog />
                     <WorkshopView key={String(selected.id)} workspaceId={selected.id} />
                 </>
             ) : isLoading ? <Typography color='text.secondary'>{text.loading}</Typography> : <EmptyState reason='noImport' message={text.noWorkspace} />}
