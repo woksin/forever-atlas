@@ -45,7 +45,7 @@ export const WelcomePage = () => {
             <Stepper activeStep={step} alternativeLabel sx={{ display: { xs: 'none', md: 'flex' } }}>
                 {steps.map(label => <Step key={label}><StepLabel>{label}</StepLabel></Step>)}
             </Stepper>
-            <Paper variant='outlined' sx={{ p: 2.5 }}>
+            <Paper variant='outlined' sx={{ p: { xs: 1.5, sm: 2.5 } }}>
                 <Stack gap={2}>
                     <Typography variant='h2' component='h2'>{step + 1}. {steps[step]}</Typography>
                     {step === 0 && <>
@@ -59,7 +59,7 @@ export const WelcomePage = () => {
                         <Typography variant='body2' color='text.secondary'>{text.skipNote}</Typography>
                     </>}
                     {step === 2 && <>
-                        <TextField select label={text.chooseSource} value={source} onChange={event => setSource(event.target.value as Source)} sx={{ maxWidth: 340 }}>
+                        <TextField select label={text.chooseSource} value={source} onChange={event => setSource(event.target.value as Source)} sx={{ maxWidth: { sm: 340 } }}>
                             <MenuItem value='atlas'>{text.sourceAtlas}</MenuItem><MenuItem value='alts'>{text.sourceAlts}</MenuItem>
                             <MenuItem value='portable'>{text.sourcePortable}</MenuItem><MenuItem value='demo'>{text.sourceDemo}</MenuItem>
                         </TextField>

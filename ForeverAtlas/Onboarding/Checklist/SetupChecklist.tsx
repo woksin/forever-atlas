@@ -14,6 +14,7 @@ import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directo
 import { BrowserNotificationContext } from '../../Notifications/BrowserNotificationContext';
 import { cellOf, summarize } from '../../Settings/Coverage/coverage';
 import { buildChecklist, ChecklistInput, StepState } from './checklist';
+import { panelPadding } from '../../Design/responsive';
 
 const stateColor: Record<StepState, 'success' | 'warning' | 'default'> = { done: 'success', todo: 'warning', na: 'default' };
 
@@ -61,7 +62,7 @@ export const SetupChecklist = ({ workspaceId }: { workspaceId?: string }) => {
 
     if (dismissed) return <Box><Button size='small' onClick={() => setDismiss(false)}>{text.show}</Button></Box>;
     return (
-        <Paper variant='outlined' component='section' aria-label={text.ariaLabel} sx={{ p: 2 }}>
+        <Paper variant='outlined' component='section' aria-label={text.ariaLabel} sx={{ p: panelPadding }}>
             <Stack gap={1.5}>
                 <Stack direction='row' justifyContent='space-between' alignItems='center' gap={2}>
                     <Typography variant='h2' component='h2' sx={{ fontSize: 18 }}>{format.fill(text.title, { done, total: applicable.length })}</Typography>
