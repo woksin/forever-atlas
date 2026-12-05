@@ -27,14 +27,31 @@ public record LevelingEta(CharacterId CharacterId, int? Level, int? LevelCap, bo
     {
         if (character is null) return [];
 
-        var snapshots = (played?.Snapshots ?? []).ToArray();
-        var reachedAt = ReachedAt(snapshots, journey?.Moments ?? []);
-        var level = snapshots.Select(snapshot => snapshot.Level).Concat(reachedAt.Keys.Select(reached => (int?)reached))
-            .Append(character.Level).Where(observed => observed is > 0).Max();
-        return [new(character.Id, level, level > ForeverLevelCap ? null : ForeverLevelCap, character.IsDemo,
-            LevelPace.FromConsecutiveStarts(PlayedTimeRules.PlayedAtLevelStart(snapshots), (from, to) => to - from),
-            LevelPace.FromConsecutiveStarts(reachedAt, (from, to) => (to - from).TotalSeconds))];
+        return [Evaluate(character, played, journey).Eta];
     }
+
+    internal static (LevelingEta Eta, DateTimeOffset? LevelObservedAt) Evaluate(
+        CharacterDirectoryEntry character, CharacterPlayedTime? played, CharacterJourney? journey)
+    {
+        var snapshots = (played?.Snapshots ?? []).ToArray();
+        var moments = journey?.Moments ?? [];
+        var reachedAt = ReachedAt(snapshots, moments);
+        var (level, observedAt) = LatestHighestLevel(character, snapshots, moments);
+        return (new(character.Id, level, level > ForeverLevelCap ? null : ForeverLevelCap, character.IsDemo,
+            LevelPace.FromConsecutiveStarts(PlayedTimeRules.PlayedAtLevelStart(snapshots), (from, to) => to - from),
+            LevelPace.FromConsecutiveStarts(reachedAt, (from, to) => (to - from).TotalSeconds)), observedAt);
+    }
+
+    // Age belongs to the evidence for the displayed level, not to a more recent import that may not have seen it.
+    static (int? Level, DateTimeOffset? At) LatestHighestLevel(
+        CharacterDirectoryEntry character, IEnumerable<ObservedProgressSnapshot> snapshots, IEnumerable<JourneyMoment> moments) =>
+        snapshots.Select(snapshot => (snapshot.Level, At: (DateTimeOffset?)snapshot.At))
+            .Concat(moments.Where(moment => moment.Kind == JourneyMomentKind.LevelReached)
+                .Select(moment => (Level: moment.Number, At: (DateTimeOffset?)moment.OccurredAt)))
+            .Append((character.Level, character.LastObservedAt))
+            .Where(observation => observation.Level is > 0)
+            .OrderByDescending(observation => observation.Level).ThenByDescending(observation => observation.At)
+            .FirstOrDefault();
 
     // Both inputs are oldest first; prefer a directly observed level-up over an imported journey moment.
     static Dictionary<int, DateTimeOffset> ReachedAt(IEnumerable<ObservedProgressSnapshot> snapshots, IEnumerable<JourneyMoment> moments) =>

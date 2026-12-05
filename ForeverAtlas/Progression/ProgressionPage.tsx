@@ -15,6 +15,7 @@ import { UpgradeAdvisorTab } from './Gear/UpgradeAdvisor/Comparing/UpgradeAdviso
 import { LevelingEtaPanel } from './Leveling/Eta/LevelingEtaPanel';
 import { LevelingTab } from './Leveling/LevelingTab';
 import { PlayedTimePanel } from './Leveling/PlayedTime/PlayedTimePanel';
+import { LevelingQueuePanel } from './Leveling/Queue/LevelingQueuePanel';
 import { QuestsTab } from './Quests/QuestsTab';
 import { ReputationTab } from './Reputation/ReputationTab';
 import { RaidsTab } from './Raids/RaidsTab';
@@ -74,9 +75,18 @@ export const ProgressionPage = () => {
             {selected && character && tab.key === 'gear' && <GearTab key={character.id.toString()} characterId={character.id} workspaceId={selected.id} />}
             {selected && character && tab.key === 'gear' && <GearSetsPanel key={`sets-${character.id.toString()}`} workspaceId={selected.id} characterId={character.id} />}
             {selected && tab.key === 'upgrades' && <UpgradeAdvisorTab workspaceId={selected.id} characterId={character?.id} />}
-            {selected && character && tab.key === 'leveling' && <LevelingEtaPanel key={character.id.toString()} workspaceId={selected.id} characterId={character.id} />}
-            {selected && character && tab.key === 'leveling' && <LevelingTab key={character.id.toString()} characterId={character.id} />}
-            {selected && character && tab.key === 'leveling' && <PlayedTimePanel workspaceId={selected.id} characterId={character.id} />}
+            {selected && tab.key === 'leveling' && (
+                <>
+                    <LevelingQueuePanel key={selected.id.toString()} workspaceId={selected.id} roster={characters} />
+                    {character && (
+                        <>
+                            <LevelingEtaPanel key={character.id.toString()} workspaceId={selected.id} characterId={character.id} />
+                            <LevelingTab key={character.id.toString()} characterId={character.id} />
+                            <PlayedTimePanel workspaceId={selected.id} characterId={character.id} />
+                        </>
+                    )}
+                </>
+            )}
             {selected && character && tab.key === 'quests' && <QuestsTab key={character.id.toString()} characterId={character.id} />}
             {selected && character && tab.key === 'reputation' && <ReputationTab key={character.id.toString()} characterId={character.id} />}
             {selected && character && tab.key === 'training' && <TrainingTab key={character.id.toString()} characterId={character.id} />}

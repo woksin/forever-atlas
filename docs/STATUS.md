@@ -583,6 +583,12 @@ The character hub and Progression → Leveling show played-time and calendar-tim
 
 New demo seeds include labeled synthetic observations; existing demos are unchanged. Not built, tested or run; the ETA proxy is unverified. See [ADR 0156](decisions/0156-leveling-eta.md).
 
+## Alt leveling queue (B-368, ADR 0174)
+
+Progression → Leveling lets the player choose, order and remove active characters in a workspace queue. Rows show the observed level and its age, ADR 0156 ETA ranges when supported by the samples, and the latest observed total `/played` or unknown. Demo rows remain labeled; no new fixture data is used. The queue is removed with its workspace. English and Norwegian Bokmål.
+
+Rested XP is shown as **not recorded** until addon capture is verified on WoW Forever. No automatic ranking, profession dependencies, Today hint or workspace export for the queue. Not built, tested or run; the generated proxies are unverified. See [ADR 0174](decisions/0174-alt-leveling-queue.md).
+
 ## Honest empty states (B-345)
 - `Design/EmptyState.tsx` (also reachable via `QueryState` `emptyReason`/`emptyAction`) says why a screen is empty — nothing imported, filter hides everything, needs a setting, needs addon data, demo workspace — and offers one action (import, clear filter, settings, data coverage). English and Norwegian text in `designText`.
 - Applied to Today, Agenda (filter hides everything → clear filter), Characters, Inventory, Market, Workshop, Farming, Ledger, Progression, Recap and the Collections addon-fed lists. The Inventory/Workshop holdings empty state (`NoHoldingsYet`) already offered demo and import and is unchanged.
