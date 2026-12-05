@@ -1,4 +1,4 @@
-# 0101 — Import bounded instance-entry observations; estimate a configurable rolling cap
+# 0103 — Import bounded instance-entry observations; estimate a configurable rolling cap
 
 **Status:** Accepted for B-314. Upstream layouts verified in source; live Forever capture and the cap mechanism are unverified.
 
