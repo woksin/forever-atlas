@@ -209,9 +209,11 @@ public sealed partial record WorkspaceImportPlan(
         {
             foreach (var (identity, id) in merge.Characters)
             {
-                _present.Add(id);
+                // A linked alias is the character it was linked to (ADR 0160): nothing is placed on the retired one.
+                var kept = _route(id);
+                _present.Add(kept);
                 if (!_charactersByKey.TryGetValue(identity.Key, out var sameKey)) _charactersByKey[identity.Key] = sameKey = [];
-                sameKey.Add(id);
+                sameKey.Add(kept);
             }
 
             foreach (var entry in merge.ItemInfo) _itemInfo[entry.Id] = entry;
@@ -219,13 +221,14 @@ public sealed partial record WorkspaceImportPlan(
             _skippedGoldGoals.UnionWith(merge.WithheldGoldGoals);
         }
 
-        // An existing workspace keeps the id it gave a character, and a linked alias stands for the character it was
-        // linked to; a new one derives the id as the account importer does.
+        // An existing workspace keeps the id it gave a character; a new one derives the id as the account importer
+        // does. Either way a linked alias stands for the character it was linked to (ADR 0160), also when the
+        // workspace still lists the alias, so nothing that depends on the character is placed on a retired one.
         CharacterId CharacterFor(AccountAlias alias, SourceCharacterKey key) =>
-            seed is not null && seed.Characters.TryGetValue((alias.Value, key.Value), out var live) ? live : _route(CharacterId.For(workspace, alias, key));
+            _route(seed is not null && seed.Characters.TryGetValue((alias.Value, key.Value), out var live) ? live : CharacterId.For(workspace, alias, key));
 
-        // The part of a derived id that names the file's entry. A merge adds the file, so that an entry merged again
-        // from a later export never lands on the stream of one the player has since closed or removed.
+        // The part of a derived id that names the file's entry. A merge adds the file's fingerprint, so that an entry
+        // merged again from a later export never lands on the stream of one the player has since closed or removed.
         string Old(Guid id) => seed is null ? id.ToString("N") : seed.Salt + id.ToString("N");
 
         // The import is one append; the sections that can grow check this as they go, every section when it is done.
