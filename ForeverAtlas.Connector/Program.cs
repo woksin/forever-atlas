@@ -106,6 +106,9 @@ try
             Console.WriteLine("Mail plan written. Reload the game manually when convenient.");
             break;
         case ["doctor"]:
+            var doctorResult = await ConnectorDoctor.Run(settings, cursorPath, cancellationToken);
+            await ReportCacheWrites(settings, cursorPath, cancellationToken);
+            return doctorResult;
         case ["status"]:
         case ["export-diagnostics"]:
             return await Report(settings, cursorPath, arguments[0], cancellationToken);
@@ -197,7 +200,7 @@ static async Task<int> Report(ConnectorSettings settings, string cursorPath, str
                 Console.WriteLine($"Auctionator {settings.AuctionatorSources[index].Name} (unverified-0): {DescribeStatus(auctionator[index], "processed")}.");
             await ReportCacheWrites(settings, cursorPath, cancellationToken);
         }
-        return command == "doctor" && (!paired || allSources.Length == 0 || allSources.Any(source => !source.available)) ? 1 : 0;
+        return 0;
     }
 }
 

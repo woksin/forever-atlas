@@ -1,4 +1,5 @@
 using ForeverAtlas.Agenda.WorldBuffs;
+using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Professions.Cooldowns.Record;
 using ForeverAtlas.Professions.Matrix;
 using ForeverAtlas.Professions.Recipes.Observing;
@@ -8,8 +9,17 @@ namespace ForeverAtlas.Accounts.Import;
 
 public static class ImportTranslation
 {
-    public static IEnumerable<EventForEventSourceId> Translate(WorkspaceId workspaceId, AccountExport export, bool isDemo, bool? viaConnector = null)
+    /// <summary>Translates an account export into the events it records.</summary>
+    /// <param name="workspaceId">The workspace.</param>
+    /// <param name="export">The export.</param>
+    /// <param name="isDemo">Whether the export is demo data.</param>
+    /// <param name="viaConnector">Whether the connector sent it.</param>
+    /// <param name="route">Resolves a derived identity to the character it is recorded on; a confirmed link sends an alias to its kept character (ADR 0160).</param>
+    /// <returns>The events, each with the stream it belongs to.</returns>
+    public static IEnumerable<EventForEventSourceId> Translate(
+        WorkspaceId workspaceId, AccountExport export, bool isDemo, bool? viaConnector = null, Func<CharacterId, CharacterId>? route = null)
     {
+        route ??= IdentityRoutes.None;
         BatchKey batchKey = export.BatchId;
         var batchId = ImportBatchId.For(workspaceId, batchKey);
         var characters = export.Characters.ToArray();
@@ -19,7 +29,9 @@ public static class ImportTranslation
 
         foreach (var character in characters)
         {
-            var id = CharacterId.For(workspaceId, export.AccountAlias, character.SourceCharacterKey);
+            // The identity the export derives, and the character a confirmed link records it on (ADR 0160).
+            var sourceId = CharacterId.For(workspaceId, export.AccountAlias, character.SourceCharacterKey);
+            var id = route(sourceId);
             yield return new(id, new CharacterObserved(
                 workspaceId, batchId, export.AccountAlias, character.SourceCharacterKey, character.Name,
                 character.Class, character.Race, character.Level, character.Faction, character.Region ?? export.Game.Region,
@@ -37,7 +49,7 @@ public static class ImportTranslation
                 yield return observation;
             }
 
-            foreach (var outcome in AuctionMailOf(workspaceId, batchId, id, character.Sections.AuctionMail, isDemo))
+            foreach (var outcome in AuctionMailOf(workspaceId, batchId, sourceId, id, character.Sections.AuctionMail, isDemo))
             {
                 yield return outcome;
             }
@@ -113,12 +125,15 @@ public static class ImportTranslation
     }
 
     // Each mail is its own event source. Later exports that carry the same record address the same source.
+    // The source is keyed by the character the export derives, never by where a link routes it: a mail first seen
+    // before a link and seen again after it is still one stream, so it is counted once (ADR 0160). The payload
+    // names the character the mail is attributed to, which is the routed one.
     static IEnumerable<EventForEventSourceId> AuctionMailOf(
-        WorkspaceId workspaceId, ImportBatchId batchId, CharacterId characterId, ExportedAuctionMail? section, bool isDemo)
+        WorkspaceId workspaceId, ImportBatchId batchId, CharacterId sourceCharacterId, CharacterId characterId, ExportedAuctionMail? section, bool isDemo)
     {
         foreach (var record in (section?.Records ?? []).Where(record => record is not null && record.IsValid()).DistinctBy(record => record.RecordId))
         {
-            var id = AuctionMailRecordId.For(workspaceId, characterId, record.RecordId);
+            var id = AuctionMailRecordId.For(workspaceId, sourceCharacterId, record.RecordId);
             yield return record.Kind == AuctionMailKind.Sale
                 ? new EventForEventSourceId(id, new PersonalAuctionSaleObserved(
                     workspaceId, batchId, characterId, record.RecordId, record.ItemName, record.ItemId, record.Quantity,
@@ -130,7 +145,7 @@ public static class ImportTranslation
         }
         foreach (var record in (section?.Returns ?? []).Where(record => record is not null && record.IsValid()).DistinctBy(record => record.RecordId))
         {
-            var id = AuctionMailRecordId.For(workspaceId, characterId, record.RecordId);
+            var id = AuctionMailRecordId.For(workspaceId, sourceCharacterId, record.RecordId);
             yield return record.Kind == AuctionMailKind.Expired
                 ? new EventForEventSourceId(id, new PersonalAuctionExpiryObserved(
                     workspaceId, batchId, characterId, record.RecordId, record.ItemName, record.ItemId,

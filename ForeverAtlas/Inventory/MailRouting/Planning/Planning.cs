@@ -2,10 +2,12 @@ using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Inventory.Holdings;
+using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Inventory.MailRouting.Listing;
 using ForeverAtlas.Inventory.Reservations.Listing;
 using ForeverAtlas.Inventory.Restock.Listing;
 using ForeverAtlas.Inventory.OutgoingMail.Transit;
+using ForeverAtlas.Inventory.Storage.Capacity;
 using ForeverAtlas.Market.Selling.Advisor;
 using ForeverAtlas.Professions.Catalog;
 using ForeverAtlas.Progression.Gear.GearSets;
@@ -26,17 +28,21 @@ namespace ForeverAtlas.Inventory.MailRouting.Planning;
 [ReadModel]
 public record MailPlan(bool IsDemo, IEnumerable<MailPlanSource> Sources, IEnumerable<MailRuleProblem> RuleProblems, IEnumerable<MailItemName> ItemNames)
 {
+    /// <summary>Storage evidence and estimated slot demand for each destination of otherwise mailable lines.</summary>
+    public MailDestinationCapacity[] DestinationCapacity { get; init; } = [];
+
     public static ISubject<IEnumerable<MailPlan>> MailPlanForWorkspace(WorkspaceId workspaceId, IReadModels rm, TimeProvider clock) =>
         Observable.CombineLatest(
-                rm.Observe<MailRoutingRule>(rule => rule.WorkspaceId == workspaceId),
-                rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId),
-                rm.Observe<SavedPlan>(plan => plan.WorkspaceId == workspaceId),
-                rm.Observe<CharacterGearSets>(sets => sets.WorkspaceId == workspaceId),
-                rm.Observe<ItemReserve>(reserve => reserve.WorkspaceId == workspaceId),
-                rm.Observe<RestockProfile>(profile => profile.WorkspaceId == workspaceId),
-                rm.Observe<CharacterOutgoingMail>(mail => mail.WorkspaceId == workspaceId),
-                (rules, characters, plans, gearSets, reserves, restock, outgoing) => (IEnumerable<MailPlan>)
-                    [MailPlanRules.Compose(new([.. rules], [.. characters], [.. plans], [.. gearSets], [.. reserves], [.. restock], [.. outgoing]), clock.GetUtcNow())])
+                MailPlanInputs.Observe(workspaceId, rm),
+                rm.Observe<CharacterStorageCapacity>(capacity => capacity.WorkspaceId == workspaceId),
+                ItemInfo.ItemInfoInWorkspace(workspaceId, rm),
+                Observable.Timer(TimeSpan.Zero, TimeSpan.FromHours(1)),
+                (inputs, capacities, items, _) =>
+                {
+                    var now = clock.GetUtcNow();
+                    var plan = MailPlanRules.Compose(inputs, now);
+                    return (IEnumerable<MailPlan>)[MailCapacity.Assess(plan, capacities, items, now)];
+                })
             .AsLiveQuery();
 }
 
@@ -52,6 +58,17 @@ sealed record MailPlanInputs(
     RestockProfile[] RestockProfiles,
     CharacterOutgoingMail[] Outgoing)
 {
+    internal static IObservable<MailPlanInputs> Observe(WorkspaceId workspace, IReadModels models) => Observable.CombineLatest(
+        models.Observe<MailRoutingRule>(rule => rule.WorkspaceId == workspace),
+        models.Observe<CharacterDetail>(character => character.WorkspaceId == workspace),
+        models.Observe<SavedPlan>(plan => plan.WorkspaceId == workspace),
+        models.Observe<CharacterGearSets>(sets => sets.WorkspaceId == workspace),
+        models.Observe<ItemReserve>(reserve => reserve.WorkspaceId == workspace),
+        models.Observe<RestockProfile>(profile => profile.WorkspaceId == workspace),
+        models.Observe<CharacterOutgoingMail>(mail => mail.WorkspaceId == workspace),
+        (rules, characters, plans, gearSets, reserves, restock, outgoing) =>
+            new MailPlanInputs([.. rules], [.. characters], [.. plans], [.. gearSets], [.. reserves], [.. restock], [.. outgoing]));
+
     internal static async Task<MailPlanInputs> Load(WorkspaceId workspace, IReadModels models) => new(
         [.. await models.Current<MailRoutingRule>(rule => rule.WorkspaceId == workspace)],
         [.. await models.Current<CharacterDetail>(character => character.WorkspaceId == workspace)],
@@ -111,6 +128,13 @@ public record MailRuleProblem(MailRoutingRuleId RuleId, string Problem);
 
 public record MailItemName(int ItemId, string Name);
 
+/// <summary>Slot demand compared with the recipient's general-purpose bags and bank. Unknown evidence is not zero.</summary>
+public record MailDestinationCapacity(CharacterId DestinationId, string DestinationName, long? EstimatedSlots,
+    MailCapacitySpace Bags, MailCapacitySpace Bank, MailCapacityStatus Status);
+
+/// <summary>Free slots from one observation, independent of the items last seen in the container.</summary>
+public record MailCapacitySpace(int? FreeSlots, DateTimeOffset? ObservedAt, string Knowledge, int? MainBankFreeSlots = null);
+
 static class MailPlanRules
 {
     internal const string BindingUnknown = "Binding unknown – check in game.";
@@ -120,7 +144,8 @@ static class MailPlanRules
 
     internal static MailPlan Compose(MailPlanInputs inputs, DateTimeOffset now, CharacterId? sourceId = null)
     {
-        var characters = inputs.Characters;
+        // A retired entry retains historical observations, but is neither a source nor a destination.
+        var characters = inputs.Characters.Where(character => character.RetiredAt is null).ToArray();
         var outgoingById = inputs.Outgoing.ToDictionary(mail => mail.Id);
         var byId = characters.ToDictionary(character => character.Id);
         var stock = characters.ToDictionary(character => character.Id, character => ObservedStock.Of(character, now, outgoingById.GetValueOrDefault(character.Id)));
@@ -131,7 +156,7 @@ static class MailPlanRules
             inputs.Reserves.GroupBy(reserve => reserve.ItemId).ToDictionary(group => group.Key, group => new Reserve(group.MaxBy(reserve => reserve.Quantity)!)),
             inputs.RestockProfiles.SelectMany(profile => profile.Items.Select(item => (Key: (profile.CharacterId, item.ItemId), item.TargetQuantity)))
                 .GroupBy(target => target.Key).ToDictionary(group => group.Key, group => group.Max(target => target.TargetQuantity)));
-        var isDemo = characters.Any(character => character.IsDemo);
+        var isDemo = inputs.Characters.Any(character => character.IsDemo);
 
         // Evaluate every character in the same order for both reserve and plan need, even when only one source is requested.
         var sources = routes.Count == 0 ? Array.Empty<MailPlanSource>() : characters

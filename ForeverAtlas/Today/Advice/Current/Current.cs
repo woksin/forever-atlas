@@ -4,6 +4,7 @@ using ForeverAtlas.Agenda.Reminders.Listing;
 using ForeverAtlas.Agenda.Resets.Upcoming;
 using ForeverAtlas.Agenda.Timers;
 using ForeverAtlas.Agenda.Timers.Listing;
+using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Content.Impact;
 using ForeverAtlas.Content.Timeline.Listing;
 using ForeverAtlas.Economy.Pricing;
@@ -134,9 +135,15 @@ public record TodayAdvice(
         var market = MarketOf(key, await rm.Current<SourceHealth>(), now);
         var comparison = await WorkshopComparison.CompareWithVendorFloorsForWorkspace(workspaceId, key, rm, clock, lookups, vendorPrices);
         var matrix = await ProfessionMatrix.MatrixForWorkspace(workspaceId, rm, clock);
-        var timerRows = (await rm.Current<CharacterTimer>(timer => timer.WorkspaceId == workspaceId)).Where(timer => !timer.IsRemoved).ToArray();
+        // Archived and linked-away characters are off the roster (ADR 0160): their timers and reminders are not advice.
+        // A reminder for the whole workspace, and a timer of a character not observed yet, stay.
+        var retired = (await rm.Current<CharacterDetail>(character => character.WorkspaceId == workspaceId && character.RetiredAt != null))
+            .Select(character => character.Id).ToHashSet();
+        var timerRows = (await rm.Current<CharacterTimer>(timer => timer.WorkspaceId == workspaceId))
+            .Where(timer => !timer.IsRemoved && !retired.Contains(timer.CharacterId)).ToArray();
         var timers = TimerRules.ToAgenda(timerRows, now).ToArray();
-        var reminders = await rm.Current<Reminder>(reminder => reminder.WorkspaceId == workspaceId);
+        var reminders = (await rm.Current<Reminder>(reminder => reminder.WorkspaceId == workspaceId))
+            .Where(reminder => reminder.CharacterId is null || !retired.Contains(reminder.CharacterId)).ToArray();
         var sessions = (await rm.Current<FarmSession>(session => session.WorkspaceId == workspaceId)).Select(FarmSessionMath.ToView).ToArray();
         var entries = await rm.Current<LedgerEntry>(entry => entry.WorkspaceId == workspaceId);
         var statement = LedgerMath.Build(workspaceId, entries, sessions);

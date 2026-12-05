@@ -23,7 +23,7 @@ public record LevelingEta(CharacterId CharacterId, int? Level, int? LevelCap, bo
             (characters, played, journeys) => Compose(characters.FirstOrDefault(), played.FirstOrDefault(), journeys.FirstOrDefault()))
         .AsLiveQuery();
 
-    static IEnumerable<LevelingEta> Compose(CharacterDirectoryEntry? character, CharacterPlayedTime? played, CharacterJourney? journey)
+    internal static IEnumerable<LevelingEta> Compose(CharacterDirectoryEntry? character, CharacterPlayedTime? played, CharacterJourney? journey)
     {
         if (character is null) return [];
 

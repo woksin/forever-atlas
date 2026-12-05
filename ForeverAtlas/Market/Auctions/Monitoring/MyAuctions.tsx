@@ -2,10 +2,10 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
-import { Guid } from '@cratis/fundamentals';
+import type { Guid } from '@cratis/fundamentals';
 import { QueryState } from '../../../Design/QueryState';
 import { scrollTableSx } from '../../../Design/responsive';
-import { useItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
+import type { ItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { AuctionsInWorkspace } from './Monitoring';
 import { OwnAuctionRow } from './OwnAuctionRow';
 import { RelistExport } from './RelistExport';
@@ -13,12 +13,11 @@ import { defaultCopperStep } from './relistPrice';
 import { useAuctionLabels } from './useAuctionLabels';
 import { useRelistStep } from './useRelistStep';
 
-export const MyAuctions = ({ workspaceId }: { workspaceId: string }) => {
+export const MyAuctions = ({ workspaceId, names }: { workspaceId: Guid; names: ItemNames }) => {
     const { text, format } = useAuctionLabels();
-    const [result] = AuctionsInWorkspace.use({ workspaceId: Guid.parse(workspaceId) });
-    const { draft, step, changeStep, saveFailed } = useRelistStep(workspaceId);
+    const [result] = AuctionsInWorkspace.use({ workspaceId });
+    const { draft, step, changeStep, saveFailed } = useRelistStep(workspaceId.toString());
     const rows = result.data;
-    const names = useItemNames(Guid.parse(workspaceId));
 
     return (
         <Stack component='section' spacing={1.5} aria-labelledby='my-auctions-title'>

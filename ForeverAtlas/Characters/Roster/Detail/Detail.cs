@@ -1,5 +1,6 @@
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Characters.Roster.Currencies;
 using ForeverAtlas.Onboarding.Setup.Mapping;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
@@ -33,7 +34,11 @@ public record CharacterDetail(
     AuctionSection? Auctions = null,
     ExportedClientBuild? ClientBuild = null,
     CurrencyBalanceSnapshot? CurrencyBalances = null,
-    CharacterSectionSources? Sources = null)
+    CharacterSectionSources? Sources = null,
+    DateTimeOffset? FirstObservedAt = null,
+    DateTimeOffset? RetiredAt = null,
+    DateTimeOffset? ArchivedAt = null,
+    CharacterId? LinkedInto = null)
 {
     public static async Task<CharacterDetail?> CharacterById(CharacterId id, IReadModels rm) =>
         await rm.GetInstanceById<CharacterDetail>(id.Value);
@@ -47,11 +52,25 @@ public record CharacterDetail(
         (await CharacterById(id, rm))?.ObservedBalances();
 
     public static ISubject<IEnumerable<AccountCurrencyTotal>> CurrencyTotalsInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
-        rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId)
+        rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId && character.RetiredAt == null)
             .Select(AccountCurrencyTotal.FromCharacters)
             .AsLiveQuery();
 
     public static CharacterDetail? Reduce(WorkspaceItemRemoved removed, CharacterDetail? current) => null;
+
+    // Archived, or linked into another entry (ADR 0160). RetiredAt is set while either holds: the entry is off the
+    // roster, Today and totals, and nothing observed for it is dropped.
+    public static CharacterDetail? Reduce(CharacterArchived archived, CharacterDetail? current, EventContext context) =>
+        current is null ? null : current with { ArchivedAt = context.Occurred, RetiredAt = current.RetiredAt ?? context.Occurred };
+
+    public static CharacterDetail? Reduce(CharacterRestored restored, CharacterDetail? current) =>
+        current is null ? null : current with { ArchivedAt = null, RetiredAt = current.LinkedInto is null ? null : current.RetiredAt };
+
+    public static CharacterDetail? Reduce(CharacterIdentityAbsorbed absorbed, CharacterDetail? current, EventContext context) =>
+        current is null ? null : current with { LinkedInto = absorbed.IntoCharacterId, RetiredAt = current.RetiredAt ?? context.Occurred };
+
+    public static CharacterDetail? Reduce(CharacterIdentityReleased released, CharacterDetail? current) =>
+        current is null ? null : current with { LinkedInto = null, RetiredAt = current.ArchivedAt };
 
     public static CharacterDetail? Reduce(CharacterContextSet mapping, CharacterDetail? current) => current is null ? null : current with
     {
@@ -67,13 +86,23 @@ public record CharacterDetail(
             var id = new CharacterId(Guid.Parse(context.EventSourceId.Value));
             return new(id, observed.WorkspaceId, observed.Name, observed.Class, observed.Race, observed.Level, observed.Faction,
                 observed.Region, observed.Ruleset, observed.ObservedAt, observed.IsDemo, [observed.ImportBatchId],
-                AccountAlias: observed.AccountAlias, SourceCharacterKey: observed.SourceCharacterKey);
+                AccountAlias: observed.AccountAlias, SourceCharacterKey: observed.SourceCharacterKey, FirstObservedAt: observed.ObservedAt);
         }
 
         if (!current.Batches.Contains(observed.ImportBatchId))
         {
             current = current with { Batches = [.. current.Batches, observed.ImportBatchId] };
         }
+
+        // A first observation that was never recorded stays unknown; a known one only moves back.
+        if (current.FirstObservedAt is { } first && observed.ObservedAt < first)
+        {
+            current = current with { FirstObservedAt = observed.ObservedAt };
+        }
+
+        // An observation of a linked alias renames the character but leaves the identity its own stream derives from,
+        // so the workspace export still writes each entry under its own source key (ADR 0160).
+        var routed = IdentityRoutes.IsRouted(observed, current.Id);
 
         return observed.ObservedAt < current.LastObservedAt ? current : current with
         {
@@ -84,8 +113,8 @@ public record CharacterDetail(
             Faction = string.IsNullOrWhiteSpace(observed.Faction) || observed.Faction == "Unknown" ? current.Faction : observed.Faction,
             Region = observed.Region == GameRegion.Unknown ? current.Region : observed.Region,
             Ruleset = observed.Ruleset == GameRuleset.Unknown ? current.Ruleset : observed.Ruleset,
-            AccountAlias = observed.AccountAlias,
-            SourceCharacterKey = observed.SourceCharacterKey,
+            AccountAlias = routed ? current.AccountAlias : observed.AccountAlias,
+            SourceCharacterKey = routed ? current.SourceCharacterKey : observed.SourceCharacterKey,
             LastObservedAt = observed.ObservedAt
         };
     }

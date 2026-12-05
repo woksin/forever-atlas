@@ -16,6 +16,7 @@ export interface GoalProgress {
     source: 'gold' | 'tree';
     state: GoalState;
     deadline?: Date;
+    deadlineRevision?: number;
     ownerIds: string[];
     shortfall: number | null | undefined;
     shortfallBound?: 'upper' | 'lower';
@@ -36,12 +37,21 @@ export const treeGoalProgress = (goal: GoalView): GoalProgress => ({
     source: 'tree',
     state: goal.state,
     deadline: goal.deadline ? new Date(goal.deadline) : undefined,
+    deadlineRevision: goal.deadlineRevision,
     ownerIds: goal.owners.map(owner => owner.toString()),
     shortfall: goal.shortfall,
     shortfallBound: goal.isLowerBound ? 'upper' : goal.unknownOwners > 0 ? 'lower' : undefined,
     inCopper: goal.target.measure === GoalMeasure.gold,
     reachedByObservation: goal.reachedByObservation,
 });
+
+/** Preserve workspace-wide scope, but never treat a retired-only assignment as workspace-wide. */
+export const forActiveGoalOwners = (goals: readonly GoalProgress[], activeIds: ReadonlySet<string>): GoalProgress[] =>
+    goals.flatMap(goal => {
+        if (goal.ownerIds.length === 0) return [goal];
+        const ownerIds = goal.ownerIds.filter(id => activeIds.has(id));
+        return ownerIds.length > 0 ? [{ ...goal, ownerIds }] : [];
+    });
 
 export const goldGoalProgress = (goal: GoldGoalProgress): GoalProgress => ({
     key: goalKey(GoalKind.gold, goal.goalId),

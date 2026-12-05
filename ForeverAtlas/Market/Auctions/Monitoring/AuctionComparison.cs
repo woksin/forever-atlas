@@ -35,7 +35,7 @@ internal static class AuctionComparisonRules
         return (decimal)unitAsk * listing.Quantity < buyout ? AuctionComparison.Undercut : AuctionComparison.NotUndercut;
     }
 
-    static bool IsReal(RetainedAsk ask) => !ask.IsFixture && ask.FactType is FactTypes.Observed or FactTypes.Community or FactTypes.Official;
+    internal static bool IsReal(RetainedAsk ask) => !ask.IsFixture && ask.FactType is FactTypes.Observed or FactTypes.Community or FactTypes.Official;
 
-    static bool IsRecent(DateTimeOffset observedAt, DateTimeOffset now) => observedAt <= now && now - observedAt <= _freshFor;
+    internal static bool IsRecent(DateTimeOffset observedAt, DateTimeOffset now) => observedAt <= now && now - observedAt <= _freshFor;
 }

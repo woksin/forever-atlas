@@ -4,6 +4,7 @@ using Cratis.Monads;
 using ForeverAtlas.Advisor.Mcp.Proposals;
 using ForeverAtlas.Agenda.Instances;
 using ForeverAtlas.Agenda.Reminders.Listing;
+using ForeverAtlas.Agenda.WeekPlan.Listing;
 using ForeverAtlas.Agenda.Timers.Listing;
 using ForeverAtlas.Agenda.WorldBuffs.Observing;
 using ForeverAtlas.Characters.Roster.Detail;
@@ -17,6 +18,7 @@ using ForeverAtlas.Inventory.MailRouting.Listing;
 using ForeverAtlas.Inventory.OutgoingMail.Transit;
 using ForeverAtlas.Inventory.Storage.Capacity;
 using ForeverAtlas.Inventory.Reservations.Listing;
+using ForeverAtlas.Inventory.Restock;
 using ForeverAtlas.Inventory.Restock.Listing;
 using ForeverAtlas.Ledger.AuctionMail;
 using ForeverAtlas.Progression.Leveling.PlayedTime;
@@ -58,12 +60,16 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
             .Select(character => character.Id).ToArrayAsync(cancellationToken);
         var batches = await db.ImportBatches.Where(batch => batch.WorkspaceId == WorkspaceId)
             .Select(batch => batch.Id).ToArrayAsync(cancellationToken);
+        var characterIds = contents.CharacterIds.Union(characters.Select(id => id.Value)).ToArray();
         IEnumerable<Guid> indexed =
         [
-            .. contents.CharacterIds, .. characters.Select(id => id.Value),
+            .. characterIds,
+            // A raid prep copy may have appended a restock profile that has not projected yet.
+            .. characterIds.Select(id => RestockProfileId.For(WorkspaceId, new(id)).Value),
             .. contents.BatchIds, .. batches.Select(id => id.Value),
             .. contents.ProductionPlanIds ?? [],
             .. contents.LootWindowIds ?? [],
+            .. contents.WeekBlockIds ?? [],
             .. (contents.ItemInfo ?? []).Select(item => item.Id),
             .. alerts?.AlertIds ?? []
         ];
@@ -93,6 +99,7 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
         .. await Ids<CharacterOutgoingMail>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterStorageCapacity>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<Reminder>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        .. await Ids<WeekBlock>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterTimer>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<KnowledgeCorrection>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<FarmSession>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),

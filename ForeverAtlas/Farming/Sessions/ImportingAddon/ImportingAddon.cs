@@ -3,6 +3,7 @@ using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
 using ForeverAtlas.Accounts.Import.SavedVariables;
+using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Farming.Sessions.Journal;
 using ForeverAtlas.Farming.Sessions.Logging;
 using ForeverAtlas.Workspaces;
@@ -33,6 +34,11 @@ public record ImportAddonFarmSession(WorkspaceId WorkspaceId, FarmSessionId Sess
         if (selected is null)
         {
             return ValidationResult.Error("Select a completed session from the preview of this file in this workspace.", [nameof(SessionId)]);
+        }
+        // A session of a linked alias belongs to the character the player kept (ADR 0160).
+        if (selected.CharacterId is { } derived)
+        {
+            selected = selected with { CharacterId = IdentityRoutes.Resolver(workspace.IdentityRoutes)(derived) };
         }
         if (selected.CharacterId is not null && !selected.HasCharacterIn(workspace))
         {

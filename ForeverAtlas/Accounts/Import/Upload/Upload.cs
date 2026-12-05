@@ -6,7 +6,10 @@ using Cratis.Arc.Validation;
 using Cratis.Monads;
 using ForeverAtlas.Accounts.Import.History;
 using ForeverAtlas.Accounts.Import.SavedVariables;
+using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Characters.Roster.Directory;
+using ForeverAtlas.Inventory.Holdings;
+using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Accounts.Import.Upload;
@@ -77,12 +80,14 @@ public record ImportPreview(AccountExport Export, bool AlreadyImported, IEnumera
         var batchId = ImportBatchId.For(workspaceId, export.BatchId);
         // A session read folds the batch's events instead of waiting for its materialized row.
         var alreadyImported = await rm.GetInstanceById<ImportBatch>(batchId.Value, ReadModelSessionId.New()).WaitAsync(cancellationToken) is not null;
-        var known = (await CharacterDirectoryEntry.CharactersInWorkspace(workspaceId, rm).FirstAsync().ToTask(cancellationToken)).ToArray();
+        // Archived and linked entries are known too: an import adds to them, or to the character a link names (ADR 0160).
+        var known = await rm.Current<CharacterDirectoryEntry>(character => character.WorkspaceId == workspaceId).WaitAsync(cancellationToken);
+        var route = IdentityRoutes.Resolver((await rm.GetInstanceById<WorkspaceContents>(workspaceId.Value))?.IdentityRoutes);
         var ids = known.Select(character => character.Id).ToHashSet();
         var names = known.Select(character => character.Name.Value).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var characters = export.Characters.Select(character =>
         {
-            var isKnown = ids.Contains(CharacterId.For(workspaceId, export.AccountAlias, character.SourceCharacterKey));
+            var isKnown = ids.Contains(route(CharacterId.For(workspaceId, export.AccountAlias, character.SourceCharacterKey)));
             return new ImportPreviewCharacter(character.Name, character.Level, SectionsOf(character.Sections), isKnown,
                 !isKnown && names.Contains(character.Name.Value), character.ObservedAt);
         }).ToArray();

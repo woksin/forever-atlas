@@ -10,7 +10,7 @@ import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSele
 import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directory';
 import { RaidPlansInWorkspace } from '../../Progression/Raids/Plans/Plans';
 import { useLinkedRaidPrep } from '../../Progression/RaidPrep/Summary/useLinkedRaidPrep';
-import { goldGoalProgress, treeGoalProgress, workspaceGoalOverview } from '../../Goals/goalProgress';
+import { forActiveGoalOwners, goldGoalProgress, treeGoalProgress, workspaceGoalOverview } from '../../Goals/goalProgress';
 import { GoalTreeInWorkspace } from '../../Goals/Tree/Overview/Overview';
 import { goalTreeText } from '../../Goals/Tree/goalTreeText';
 import { UpcomingResets } from '../Resets/Upcoming/Upcoming';
@@ -20,9 +20,13 @@ import { useCharacterNames } from '../../Farming/useCharacterNames';
 import { useCharacterFilter } from '../../Characters/Filter/useCharacterFilter';
 import { CharacterFilterSelect } from '../../Characters/Filter/CharacterFilterSelect';
 import { QueryState } from '../../Design/QueryState';
-import { buildWeek, isValidZone, WeekItem } from './weekItems';
+import { buildWeek, dateInZone, isValidZone, weekDates, WeekItem } from './weekItems';
 import { goalWeekItems } from './goalWeekItems';
 import { downloadWeekCalendar } from './downloadWeekCalendar';
+import { WeekBlocksInWorkspace } from '../WeekPlan/Listing/Listing';
+import { NotificationDeliveryForWorkspace } from '../../Notifications/Delivery/Preferences/Preferences';
+import { PlannedBlockRow, WeekPlanner } from './WeekPlanner';
+import type { PlannedBlock } from './weekPlan';
 import { agendaText } from '../agendaText';
 import { fillTemplate } from '../../Localization/fillTemplate';
 
@@ -75,17 +79,38 @@ const Week = ({ workspaceId }: { workspaceId: Guid }) => {
     const [startDate, setStartDate] = useState(today);
     const [timeZone, setTimeZone] = useState(browserZone);
     const [exportFailed, setExportFailed] = useState(false);
+    const [blockQuery] = WeekBlocksInWorkspace.use(args);
+    const [delivery] = NotificationDeliveryForWorkspace.use(args);
+    const quiet = delivery.data.find(row => row.id.toString() === workspaceId.toString());
+    // Planned blocks are the player's own local day and clock time (ADR 0158); they are not instants and stay put when the zone changes.
+    const allBlocks = useMemo((): PlannedBlock[] => blockQuery.data.map(block => ({
+        id: block.id.toString(),
+        characterId: block.characterId ? block.characterId.toString() : undefined,
+        kind: block.kind,
+        title: block.title,
+        day: block.day,
+        startMinute: block.startMinute,
+        minutes: block.minutes,
+        source: block.source,
+        sourceId: block.sourceId ? block.sourceId.toString() : undefined,
+    })).sort((left, right) => left.day.localeCompare(right.day) || left.startMinute - right.startMinute || left.id.localeCompare(right.id)), [blockQuery.data]);
+    const shownBlocks = allBlocks.filter(block => !filter.characterId || block.characterId === filter.characterId);
 
     const zoneOk = isValidZone(timeZone);
     const dateOk = /^\d{4}-\d{2}-\d{2}$/.test(startDate) && !Number.isNaN(new Date(`${startDate}T00:00:00Z`).getTime());
-    const ready = timers.isSuccess && reminders.isSuccess && mail.isSuccess && !!tree && !!gold && raids.isSuccess && resets.isSuccess;
+    const ready = timers.isSuccess && reminders.isSuccess && mail.isSuccess && directory.isSuccess &&
+        !!tree && !!gold && raids.isSuccess && resets.isSuccess;
 
     const week = useMemo(() => {
         if (!zoneOk || !dateOk) return undefined;
         const regions = new Set(directory.data.map(character => character.region.toString()));
         const known = resets.data.filter(reset => regions.has(reset.region.toString()));
         const nameOf = (id?: string) => characters.nameOf(id);
-        const goals = [...(tree?.goals.map(treeGoalProgress) ?? []), ...(gold?.goals.map(goldGoalProgress) ?? [])];
+        const goals = forActiveGoalOwners(
+            [...(tree?.goals.map(treeGoalProgress) ?? []), ...(gold?.goals.map(goldGoalProgress) ?? [])],
+            new Set(directory.data
+                .filter(owner => owner.workspaceId.toString() === workspaceId.toString())
+                .map(owner => owner.id.toString())));
         const deadlines = goalWeekItems(goals, nameOf, filter.characterId, text, goalStates, locale);
         return buildWeek(
             startDate,
@@ -99,9 +124,11 @@ const Week = ({ workspaceId }: { workspaceId: Guid }) => {
         resets.data, directory.data, now, characters, workspaceId, filter.characterId]);
 
     const exportWeek = () => {
+        // Without the planned blocks the file would silently leave the plan out.
+        if (!blockQuery.isSuccess || blockQuery.isPerforming) return;
         if (!week) return;
         try {
-            downloadWeekCalendar(week, new Date());
+            downloadWeekCalendar(week, new Date(), shownBlocks, text.week.plan.calendarDescription);
             setExportFailed(false);
         } catch {
             setExportFailed(true);
@@ -127,9 +154,14 @@ const Week = ({ workspaceId }: { workspaceId: Guid }) => {
                         error={!dateOk} helperText={dateOk ? undefined : text.week.dateInvalid} slotProps={{ inputLabel: { shrink: true } }} />
                     <TextField label={text.week.timeZone} size='small' value={timeZone} onChange={event => setTimeZone(event.target.value.trim())}
                         error={!zoneOk} helperText={zoneOk ? text.week.timeZoneHint : text.week.timeZoneInvalid} />
-                    <Button variant='outlined' disabled={!week || !ready} onClick={exportWeek}>{text.week.download}</Button>
+                    <Button variant='outlined' disabled={!week || !ready || !blockQuery.isSuccess || blockQuery.isPerforming} onClick={exportWeek}>{text.week.download}</Button>
                 </Box>
                 {exportFailed && <Typography color='error' role='alert'>{text.week.exportFailed}</Typography>}
+                {!blockQuery.isPerforming && (!blockQuery.isAuthorized || !blockQuery.isSuccess) && <Alert severity='error'>{text.week.plan.loadFailed}</Alert>}
+                {zoneOk && dateOk && (
+                    <WeekPlanner workspaceId={workspaceId} dates={weekDates(startDate)} today={dateInZone(now, timeZone)}
+                        blocks={allBlocks} quiet={quiet} characters={characters} now={now} />
+                )}
                 {week && (
                     <QueryState
                         isPerforming={timers.isPerforming || reminders.isPerforming || raids.isPerforming || resets.isPerforming}
@@ -150,13 +182,21 @@ const Week = ({ workspaceId }: { workspaceId: Guid }) => {
                         {week.days.map(day => (
                             <Box key={day.date} component='section' aria-label={dayTitle(day.date, locale)} sx={{ mt: 1 }}>
                                 <Typography variant='h3' component='h3'>{dayTitle(day.date, locale)}</Typography>
-                                {day.groups.length === 0 && <Typography variant='body2' color='text.secondary'>{text.week.nothing}</Typography>}
+                                {day.groups.length === 0 && !shownBlocks.some(block => block.day === day.date) &&
+                                    <Typography variant='body2' color='text.secondary'>{text.week.nothing}</Typography>}
                                 {day.groups.map(group => (
                                     <Box key={group.key} sx={{ ml: 1 }}>
                                         <Typography variant='subtitle2' component='h4' color='text.secondary'>{group.title}</Typography>
                                         {group.items.map(item => <WeekRow key={item.key} item={item} timeZone={timeZone} prep={item.raidPlanId ? prepByPlan.get(item.raidPlanId) : undefined} />)}
                                     </Box>
                                 ))}
+                                {shownBlocks.some(block => block.day === day.date) && (
+                                    <Box sx={{ ml: 1 }}>
+                                        <Typography variant='subtitle2' component='h4' color='text.secondary'>{text.week.plan.dayHeading}</Typography>
+                                        {shownBlocks.filter(block => block.day === day.date).map(block =>
+                                            <PlannedBlockRow key={block.id} block={block} quiet={quiet} ownerTitle={characters.nameOf(block.characterId)} />)}
+                                    </Box>
+                                )}
                             </Box>
                         ))}
                         {week.unknown.length > 0 && (

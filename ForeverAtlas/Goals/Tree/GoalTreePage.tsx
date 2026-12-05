@@ -4,8 +4,9 @@
 import { useState } from 'react';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Box, Chip, Stack, Typography } from '@mui/material';
+import { Alert, Box, Chip, Stack, TextField, Typography } from '@mui/material';
 import { QueryState } from '../../Design/QueryState';
+import { designText } from '../../Design/designText';
 import { useCharacterNames } from '../../Farming/useCharacterNames';
 import { useCommandRunner } from '../../Farming/useCommandRunner';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
@@ -17,16 +18,21 @@ import { MarkAccountGoalCompletion } from './Completing/Completing';
 import { GoalTreeInWorkspace } from './Overview/Overview';
 import { GoalForm, GoalFormMode } from './GoalForm';
 import { GoalNode, GoalNodeActions } from './GoalNode';
-import { GoalView } from './goalTreeModel';
+import { goalIdsForItemName, GoalView } from './goalTreeModel';
+import { useGoalItems } from './useGoalItems';
 import { goalTreeText } from './goalTreeText';
 
 const formKey = (mode: GoalFormMode) => mode.kind === 'define' ? `define:${mode.parent?.goalId.toString() ?? ''}` : `${mode.kind}:${mode.goal.goalId.toString()}`;
 
 const GoalTree = ({ workspaceId }: { workspaceId: string }) => {
     const { page: text, node } = useTranslation(goalTreeText);
+    const { query } = useTranslation(designText);
     const format = useMessageFormat();
     const characters = useCharacterNames(workspaceId);
-    const [result] = GoalTreeInWorkspace.use({ workspaceId: Guid.parse(workspaceId) });
+    const id = Guid.parse(workspaceId);
+    const [result] = GoalTreeInWorkspace.use({ workspaceId: id });
+    const catalog = useGoalItems(id);
+    const [itemSearch, setItemSearch] = useState('');
     const [mark] = MarkAccountGoalCompletion.use();
     const [archive] = ArchiveAccountGoal.use();
     const runner = useCommandRunner();
@@ -35,7 +41,9 @@ const GoalTree = ({ workspaceId }: { workspaceId: string }) => {
     const [formRound, setFormRound] = useState(0);
     const overview = result.data?.[0];
     const goals = overview?.goals ?? [];
-    const roots = goals.filter(goal => !goal.parentId);
+    const term = itemSearch.trim().toLocaleLowerCase(format.locale);
+    const visibleIds = term ? goalIdsForItemName(goals, catalog.names, term, format.locale) : undefined;
+    const roots = goals.filter(goal => !goal.parentId && (!visibleIds || visibleIds.has(goal.goalId.toString())));
     // Asked again when a linked gold goal or its observed gold changes; the detail on Ledger carries the evidence.
     const goldFeasibility = useGoldFeasibility(workspaceId, JSON.stringify(goals
         .filter(goal => goal.target.measure === GoalMeasure.gold)
@@ -49,6 +57,7 @@ const GoalTree = ({ workspaceId }: { workspaceId: string }) => {
         busy: runner.busy,
         onAddSubGoal: goal => open({ kind: 'define', parent: goal }),
         onRename: goal => open({ kind: 'rename', goal }),
+        onEdit: goal => open({ kind: 'details', goal }),
         onLinks: goal => open({ kind: 'links', goal }),
         onMark: (goal: GoalView, completed: boolean) => {
             void runner.run(() => {
@@ -77,8 +86,16 @@ const GoalTree = ({ workspaceId }: { workspaceId: string }) => {
                         {format.fill(text.summary, { open: overview?.openGoals ?? 0, leaves: overview?.openLeafGoals ?? 0, overdue: overview?.overdueGoals ?? 0 })}
                     </Typography>
                 </Box>
+                <TextField size='small' type='search' label={text.findItemGoals} value={itemSearch}
+                    onChange={event => setItemSearch(event.target.value)}
+                    error={!!catalog.error}
+                    helperText={catalog.error}
+                    sx={{ maxWidth: 380 }} />
+                {visibleIds?.size === 0 && !catalog.error && (
+                    <Typography role='status' color='text.secondary'>{catalog.loading ? query.loading : text.noItemGoalsMatch}</Typography>
+                )}
                 <Box component='ul' aria-label={text.treeLabel} sx={{ m: 0, p: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    {roots.map(goal => <GoalNode key={goal.goalId.toString()} goal={goal} goals={goals} characters={characters} workspaceId={workspaceId} actions={actions} goldFeasibility={goldFeasibility} />)}
+                    {roots.map(goal => <GoalNode key={goal.goalId.toString()} goal={goal} goals={goals} visibleIds={visibleIds} itemNames={catalog.names} characters={characters} workspaceId={workspaceId} actions={actions} goldFeasibility={goldFeasibility} />)}
                 </Box>
             </QueryState>
             {runner.error && <Alert severity='error'>{runner.error}</Alert>}
@@ -89,6 +106,7 @@ const GoalTree = ({ workspaceId }: { workspaceId: string }) => {
                 goals={goals}
                 options={overview?.options}
                 characters={characters}
+                catalog={catalog}
                 onDone={() => {
                     setMode({ kind: 'define' });
                     setFormRound(round => round + 1);

@@ -36,6 +36,9 @@ export const dataQualityText = defineTranslations('en', {
     skipped: '{source}: {count} rows skipped',
     skippedDetails: 'Latest recorded batch for {market} (shared market data). Check the source or preview a fresh export before importing again.',
     openMarket: 'Review market source',
+    possibleSame: 'Possibly the same character: {earlier} and {later}',
+    possibleSameDetails: '{earlier} was last observed before {later} first appeared, on the same account with the same class. Nothing is linked until you confirm it. Link them so history, goals and pins follow the character, or dismiss the suggestion.',
+    openIdentity: 'Review character links',
 }, {
     nb: {
         title: 'Innboks for datakvalitet',
@@ -70,5 +73,8 @@ export const dataQualityText = defineTranslations('en', {
         skipped: '{source}: {count} rader hoppet over',
         skippedDetails: 'Sist registrerte import for {market} (delte markedsdata). Sjekk kilden eller forhåndsvis en ny eksport før du importerer igjen.',
         openMarket: 'Se markedskilden',
+        possibleSame: 'Muligens samme figur: {earlier} og {later}',
+        possibleSameDetails: '{earlier} ble sist observert før {later} dukket opp, på samme konto og med samme klasse. Ingenting kobles før du bekrefter det. Koble dem, slik at historikk, mål og festinger følger figuren, eller avvis forslaget.',
+        openIdentity: 'Se gjennom figurkoblinger',
     },
 });

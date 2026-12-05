@@ -44,7 +44,8 @@ internal static class AddonGoalRows
 
     static AddonGoalRow ToRow(AccountGoalProgress goal, IReadOnlyDictionary<CharacterId, string> names) => new(
         Plain(goal.Name, MaximumLabel) ?? "Unnamed goal",
-        goal.Target.Measure.ToString(),
+        // The v1 cache has no sub-goal measure. Unfinished checklist goals have no observable target.
+        (goal.Target.Measure == GoalMeasure.SubGoals ? GoalMeasure.Manual : goal.Target.Measure).ToString(),
         goal.State.ToString(),
         Subject(goal),
         goal.Observed,

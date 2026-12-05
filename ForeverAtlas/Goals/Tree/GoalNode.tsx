@@ -36,6 +36,7 @@ export interface GoalNodeActions {
     busy: boolean;
     onAddSubGoal: (goal: GoalView) => void;
     onRename: (goal: GoalView) => void;
+    onEdit: (goal: GoalView) => void;
     onLinks: (goal: GoalView) => void;
     onMark: (goal: GoalView, completed: boolean) => void;
     onArchive: (goal: GoalView) => void;
@@ -44,6 +45,8 @@ export interface GoalNodeActions {
 interface GoalNodeProps {
     goal: GoalView;
     goals: readonly GoalView[];
+    visibleIds?: ReadonlySet<string>;
+    itemNames: ReadonlyMap<number, string>;
     characters: CharacterNames;
     workspaceId: string;
     actions: GoalNodeActions;
@@ -52,7 +55,7 @@ interface GoalNodeProps {
 }
 
 /** What the goal asks for and what was observed, in words. Unknown values read "unknown", never zero. */
-const useProgressLine = () => {
+const useProgressLine = (itemNames: ReadonlyMap<number, string>) => {
     const { node: text } = useTranslation(goalTreeText);
     const format = useMessageFormat();
     const progression = useProgressionLabels();
@@ -61,6 +64,7 @@ const useProgressLine = () => {
     return (goal: GoalView): string => {
         const target = goal.target;
         switch (target.measure) {
+            case GoalMeasure.subGoals: return text.subGoalsMeasure;
             case GoalMeasure.gold:
                 return goal.subjectMissing ? text.goldMissing : format.fill(text.gold, {
                     name: goal.subjectName ?? '',
@@ -77,8 +81,10 @@ const useProgressLine = () => {
                 });
             case GoalMeasure.professionSkill:
                 return format.fill(text.profession, { profession: target.professionKey ?? '', observed: amount(goal.observed), required: amount(goal.required) });
-            case GoalMeasure.itemsHeld:
-                return format.fill(text.items, { item: `#${target.itemId ?? ''}`, observed: amount(goal.observed), required: amount(goal.required) });
+            case GoalMeasure.itemsHeld: {
+                const item = (target.itemId == null ? undefined : itemNames.get(target.itemId)) ?? `#${target.itemId ?? ''}`;
+                return format.fill(text.items, { item, observed: amount(goal.observed), required: amount(goal.required) });
+            }
             case GoalMeasure.collection:
                 return goal.subjectMissing ? text.collectionMissing : format.fill(text.collection, {
                     kind: target.collectionKind == null ? '' : collectionKinds[target.collectionKind],
@@ -117,19 +123,31 @@ const StepLine = ({ step, characters, workspaceId }: { step: GoalStepView; chara
     return <li>{to ? <Link component={RouterLink} to={to}>{line}</Link> : line}</li>;
 };
 
+const GoalDates = ({ deadline, lastEditedAt }: Pick<GoalView, 'deadline' | 'lastEditedAt'>) => {
+    const { node: text } = useTranslation(goalTreeText);
+    const format = useMessageFormat();
+    return <>
+        {deadline && <Typography variant='body2'>{format.fill(text.deadline, { when: formatInstant(deadline, undefined, format.locale) })}</Typography>}
+        {lastEditedAt && <Typography variant='caption' color='text.secondary'>{format.fill(text.lastEditedAt, { when: formatInstant(lastEditedAt, undefined, format.locale) })}</Typography>}
+    </>;
+};
+
 /** One goal with its observed progress, next steps and sub-goals. All values come from the server. */
-export const GoalNode = ({ goal, goals, characters, workspaceId, actions, goldFeasibility }: GoalNodeProps) => {
+export const GoalNode = ({ goal, goals, visibleIds, itemNames, characters, workspaceId, actions, goldFeasibility }: GoalNodeProps) => {
     const { node: text, state } = useTranslation(goalTreeText);
     const format = useMessageFormat();
-    const progressLine = useProgressLine();
+    const progressLine = useProgressLine(itemNames);
     const locale = format.locale;
     const id = goal.goalId.toString();
-    const children = goals.filter(candidate => candidate.parentId?.toString() === id);
+    const children = goals.filter(candidate => candidate.parentId?.toString() === id &&
+        (!visibleIds || visibleIds.has(candidate.goalId.toString())));
     const done = goal.state === GoalState.reached || goal.state === GoalState.markedDone;
     const feasibility = !done && goal.target.measure === GoalMeasure.gold && goal.target.goldGoalId
         ? goldFeasibility?.get(goal.target.goldGoalId.toString())
         : undefined;
-    const measured = goal.target.measure !== GoalMeasure.manual && goal.target.measure !== GoalMeasure.collection;
+    const measured = goal.target.measure !== GoalMeasure.manual && goal.target.measure !== GoalMeasure.collection && goal.target.measure !== GoalMeasure.subGoals;
+    const stateLabel = goal.state === GoalState.reached && goal.target.measure === GoalMeasure.subGoals
+        ? state.subGoalsDone : state[stateKeys[goal.state]];
     const percent = measured && goal.observed != null && goal.required != null && goal.required > 0
         ? Math.min(100, Math.floor((goal.observed / goal.required) * 100))
         : undefined;
@@ -143,7 +161,7 @@ export const GoalNode = ({ goal, goals, characters, workspaceId, actions, goldFe
             <Paper variant='outlined' sx={{ p: 1.5, display: 'flex', flexDirection: 'column', gap: 0.75 }}>
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
                     <Typography variant='h6' component='h3' sx={{ overflowWrap: 'anywhere' }}>{goal.name}</Typography>
-                    <Chip size='small' color={stateColors[goal.state]} variant={goal.state === GoalState.markedDone ? 'outlined' : 'filled'} label={state[stateKeys[goal.state]] ?? ''} />
+                    <Chip size='small' color={stateColors[goal.state]} variant={goal.state === GoalState.markedDone ? 'outlined' : 'filled'} label={stateLabel ?? ''} />
                     {goal.isOverdue && <Chip size='small' color='error' label={text.overdue} />}
                     <Typography color='text.secondary'>{owners}</Typography>
                 </Box>
@@ -160,7 +178,7 @@ export const GoalNode = ({ goal, goals, characters, workspaceId, actions, goldFe
                     <Typography variant='caption' color='text.secondary'>{format.fill(text.oldestObservation, { when: formatRelative(goal.oldestObservedAt, undefined, locale) })}</Typography>
                 )}
                 {goal.markedDoneAt && <Typography variant='body2'>{format.fill(text.markedDoneAt, { when: formatRelative(goal.markedDoneAt, undefined, locale) })}</Typography>}
-                {goal.deadline && <Typography variant='body2'>{format.fill(text.deadline, { when: formatInstant(goal.deadline, undefined, locale) })}</Typography>}
+                <GoalDates deadline={goal.deadline} lastEditedAt={goal.lastEditedAt} />
                 {feasibility && <GoldFeasibilityNote feasibility={feasibility} compact />}
                 {waitingOn.length > 0 && <Typography variant='body2'>{format.fill(text.waitingOn, { goals: waitingOn.join(', ') })}</Typography>}
                 {goal.children > 0 && (
@@ -182,13 +200,14 @@ export const GoalNode = ({ goal, goals, characters, workspaceId, actions, goldFe
                         ? <Button size='small' disabled={actions.busy} onClick={() => actions.onMark(goal, false)} aria-label={format.fill(text.reopenLabel, { name: goal.name })}>{text.reopen}</Button>
                         : goal.state !== GoalState.reached && <Button size='small' disabled={actions.busy} onClick={() => actions.onMark(goal, true)} aria-label={format.fill(text.markDoneLabel, { name: goal.name })}>{text.markDone}</Button>}
                     <Button size='small' disabled={actions.busy} onClick={() => actions.onRename(goal)} aria-label={format.fill(text.renameLabel, { name: goal.name })}>{text.rename}</Button>
+                    <Button size='small' disabled={actions.busy} onClick={() => actions.onEdit(goal)} aria-label={format.fill(text.editLabel, { name: goal.name })}>{text.edit}</Button>
                     <Button size='small' disabled={actions.busy} onClick={() => actions.onLinks(goal)} aria-label={format.fill(text.linksLabel, { name: goal.name })}>{text.links}</Button>
                     <Button size='small' disabled={actions.busy} onClick={() => actions.onArchive(goal)} aria-label={format.fill(text.archiveLabel, { name: goal.name })}>{text.archive}</Button>
                 </Box>
             </Paper>
             {children.length > 0 && (
                 <Box component='ul' sx={{ m: 0, mt: 1, pl: { xs: 1.5, sm: 3 }, display: 'flex', flexDirection: 'column', gap: 1, borderLeft: 1, borderColor: 'divider' }}>
-                    {children.map(child => <GoalNode key={child.goalId.toString()} goal={child} goals={goals} characters={characters} workspaceId={workspaceId} actions={actions} goldFeasibility={goldFeasibility} />)}
+                    {children.map(child => <GoalNode key={child.goalId.toString()} goal={child} goals={goals} visibleIds={visibleIds} itemNames={itemNames} characters={characters} workspaceId={workspaceId} actions={actions} goldFeasibility={goldFeasibility} />)}
                 </Box>
             )}
         </Box>

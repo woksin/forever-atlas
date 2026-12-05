@@ -99,3 +99,88 @@ A raid plan stores the planned instant in UTC; the time zone is display metadata
 | `TrainingNeeds` | Query: training needs per character. |
 | `RaidPlan`, `RaidReadiness`, `ContentJournal` | Raid plans, per-character readiness, and content history. |
 | `ProgressionOverview` | Hub cards and upcoming raids across characters. |
+
+## Goal tree edits (B-343)
+
+| Command | Event | Event source | Payload |
+| --- | --- | --- | --- |
+| `EditAccountGoal` | `AccountGoalEdited` (`account-goal-edited`) | `WorkspaceId` | `AccountGoalId GoalId`, `GoalTarget Target`, `CharacterId[] Owners`, `DateTimeOffset? Deadline` |
+
+`Target` contains the measure and only that measure's fields. An empty owner list means workspace scope; a null deadline in the event clears the date. The command can also keep the current deadline unchanged. The event replaces these authored fields on the existing goal. It does not replace the goal's definition, links or completion mark. The event's recorded time supplies the edit audit line; the deadline revision advances only when the deadline changes. Neither is an observation or a new milestone. See [ADR 0164](../decisions/0164-edit-goal-details.md).
+
+## Raid prep to restock (B-361, ADR 0167)
+
+| Command | Existing event | Event source |
+| --- | --- | --- |
+| `AddRaidPrepToRestock` | `restock-profile-saved` (`WorkspaceId`, `CharacterId`, full merged `Items`) | `RestockProfileId.For(workspace, character)` |
+
+On the player's request, a checklist assignment's item requirements become stock targets for its character. A higher existing target wins; rows and notes for other items are preserved. Repeating the copy when all targets are covered appends nothing. There is no new event type or requirement-to-profile link. `RestockProfile` is the same reducer used by the manual editor and optional workspace `restockProfiles` export/import. `workspace-item-removed` removes it on deletion. Readiness, observations, and calculated shortfalls are read-side evidence, not events.
+
+## Goal tree checklist measure (B-358)
+
+`AccountGoalDefined` (`account-goal-defined`) and `AccountGoalEdited` (`account-goal-edited`) can carry `Target.Measure = SubGoals` (7). This target has no measure-specific fields. Older goals keep the measure already recorded. Checklist completion, deadlines as Agenda rows, and item-name matching are all derived on read; none introduces an event or records a game observation. The existing account-goal export/import carries the target, links, and player completion marks; workspace deletion still clears the workspace goal tree. See [ADR 0168](../decisions/0168-goal-tree-gaps.md).
+
+## Agenda week plan (B-349, ADR 0158)
+
+A planned block is the player's intention for a day. Each block is its own event source (`WeekBlockId`). `Day` is a calendar date written `yyyy-MM-dd` and `StartMinute` a wall-clock minute, both in the player's own local time; neither is an instant. No event here is an observation of the game, and none says an activity was done.
+
+| Event | Appended by | Payload | Meaning |
+|---|---|---|---|
+| `workspace-week-block-indexed` | `PlaceWeekBlock` (also workspace import), on the workspace stream | `BlockId` | The block belongs to the workspace. `WorkspaceContents.WeekBlockIds` keeps the ids so deletion removes a block its read model has not projected yet. |
+| `week-block-placed` | `PlaceWeekBlock` (also workspace import) | `WorkspaceId`, `CharacterId?`, `Kind` (`farm`, `craft`, `other`), `Title`, `Day`, `StartMinute` (0–1439), `Minutes` (5–720), `Source` (`manual`, `today-plan`, `workshop-plan`), `SourceId?` | The player put a block on a day. `SourceId` points at the saved Today recommendation or Workshop plan it was placed from, for display only. |
+| `week-block-moved` | `MoveWeekBlock` | `Day`, `StartMinute`, `Minutes` | The player changed the day, start or length. |
+| `week-block-removed` | `RemoveWeekBlock` | none | The player took the block off the week. It does not mean done. |
+
+| Read model | Purpose |
+|---|---|
+| `WeekBlock` | Reducer per block; query `WeekBlocksInWorkspace`. Removed by `week-block-removed` and by `workspace-item-removed` when the workspace is deleted. |
+
+`SavedRecommendation` gained the query `RecommendationsForPlan` (no event change) so the planner can tell which steps of a saved Today plan are farm or crafting steps.
+
+Workspace export writes the blocks as the optional `weekBlocks` section without `SourceId`; import replays them through `PlaceWeekBlockValidator` with new ids (ADR 0136 pattern).
+
+## Character identity links and archive (B-348)
+
+Unbuilt and unverified. Design: [ADR 0160](../decisions/0160-character-identity-links-and-archive.md).
+
+### Events
+
+| Event | Event source | Payload |
+| --- | --- | --- |
+| `CharacterIdentitiesLinked` (`character-identities-linked`) | `WorkspaceId` | `CharacterId KeptCharacterId`, `CharacterId AliasCharacterId` |
+| `CharacterIdentitiesUnlinked` (`character-identities-unlinked`) | `WorkspaceId` | `CharacterId KeptCharacterId`, `CharacterId AliasCharacterId` |
+| `CharacterLinkSuggestionDismissed` (`character-link-suggestion-dismissed`) | `WorkspaceId` | `CharacterId EarlierCharacterId`, `CharacterId LaterCharacterId` |
+| `CharacterIdentityAbsorbed` (`character-identity-absorbed`) | `CharacterId` (the alias) | `WorkspaceId`, `CharacterId IntoCharacterId` |
+| `CharacterIdentityReleased` (`character-identity-released`) | `CharacterId` (the alias) | `WorkspaceId`, `CharacterId FromCharacterId` |
+| `CharacterArchived` (`character-archived`) | `CharacterId` | `WorkspaceId` |
+| `CharacterRestored` (`character-restored`) | `CharacterId` | `WorkspaceId` |
+
+A link or unlink appends its workspace event and its alias event in one append. While a link stands, an account import records every event of the alias on the kept character's stream; the `CharacterObserved` payload still names the observed account alias and source key. Auction mail streams stay keyed by the character the export names, so a mail seen before and after a link is one stream; the payload carries the routed character.
+
+### Commands
+
+| Command | Event source | Appends |
+| --- | --- | --- |
+| `LinkCharacterIdentities(WorkspaceId, KeptCharacterId, AliasCharacterId)` | `WorkspaceId` | `CharacterIdentitiesLinked`, `CharacterIdentityAbsorbed` |
+| `UnlinkCharacterIdentities(WorkspaceId, AliasCharacterId)` | `WorkspaceId` | `CharacterIdentitiesUnlinked`, `CharacterIdentityReleased` |
+| `DismissCharacterLinkSuggestion(WorkspaceId, EarlierCharacterId, LaterCharacterId)` | `WorkspaceId` | `CharacterLinkSuggestionDismissed`; nothing when the pair is already dismissed |
+| `ArchiveCharacter(WorkspaceId, CharacterId)` | `CharacterId` | `CharacterArchived` |
+| `RestoreCharacter(WorkspaceId, CharacterId)` | `CharacterId` | `CharacterRestored` |
+
+### Read models
+
+| Read model | Change |
+| --- | --- |
+| `WorkspaceContents` | `IdentityRoutes` (alias id, kept id) from the link events. `ImportAccountExport` reads it to choose the stream. Cleared on `WorkspaceDeleted`. |
+| `CharacterIdentityLedger` | New reducer keyed by `WorkspaceId`: confirmed links with the time confirmed, and dismissed pairs. Removed on `WorkspaceDeleted`. |
+| `CharacterDirectoryEntry` | `ArchivedAt`, `IsLinkedAlias`, and `RetiredAt`, set while either holds. `CharactersInWorkspace` returns entries without `RetiredAt`. |
+| `CharacterDetail` | `ArchivedAt`, `LinkedInto`, `RetiredAt` and `FirstObservedAt`. An observation routed from an alias updates the name and sections but not the entry's own account alias and source key. |
+| `CharacterIdentityReview` | Query only: `IdentityReviewForWorkspace(workspaceId)` returns suggested links, confirmed links and archived characters. Suggestions are computed on read and never stored. |
+
+### Scenarios
+
+- **Given** Foo with goals and pins, and a later import in which Foo is gone and Bar appears on the same account with the same class and a level not lower, **then** the review and the data-quality inbox suggest Foo → Bar and nothing is linked. **When** the player confirms, **then** Bar leaves the roster and Foo keeps its goals and pins.
+- **Given** that link, **when** a newer SavedVariables export containing Bar is imported, **then** its events are recorded on Foo's stream and the roster shows the character under the name Bar. **When** the same file is imported again, **then** nothing is recorded.
+- **Given** that link, **when** the player undoes it, **then** Bar is on the roster again with what was observed for it before the link, and the next import of Bar is recorded on Bar.
+- **Given** an archived character, **when** it is imported again, **then** its observations are recorded and it stays archived until the player restores it.
+- **Given** a workspace file whose `characterIdentityDecisions` links an alias twice or forms a chain, **when** it is imported, **then** the file is refused and nothing is appended. **Given** a decision naming a character the file does not hold, **then** that decision is left out and counted and the rest is imported.

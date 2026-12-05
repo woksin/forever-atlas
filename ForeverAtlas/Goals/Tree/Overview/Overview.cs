@@ -57,6 +57,10 @@ public record AccountGoalProgress(
 
     /// <summary>Distinguishes an observed reach from a reached measure that relies on a manual statement.</summary>
     public bool ReachedByObservation { get; init; }
+
+    public DateTimeOffset? LastEditedAt { get; init; }
+
+    public int DeadlineRevision { get; init; }
 }
 
 public record GoldGoalOption(GoldGoalId Id, string Name);
@@ -95,7 +99,7 @@ public record GoalTreeOverview(
     public static ISubject<IEnumerable<GoalTreeOverview>> GoalTreeInWorkspace(WorkspaceId workspaceId, IReadModels rm, TimeProvider clock) =>
         Observable.CombineLatest(
                 rm.Observe<GoalTree>(tree => tree.Id == workspaceId && !tree.IsDeleted),
-                rm.Observe<CharacterDirectoryEntry>(character => character.WorkspaceId == workspaceId),
+                rm.Observe<CharacterDirectoryEntry>(character => character.WorkspaceId == workspaceId && character.RetiredAt == null),
                 rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId),
                 rm.Observe<CharacterProfessionRecords>(records => records.WorkspaceId == workspaceId),
                 rm.Observe<GoldGoalBook>(book => book.Id == workspaceId && !book.IsDeleted),
@@ -142,14 +146,15 @@ public static class GoalTreeMath
         var now = evidence.Snapshot.Now;
         var goals = tree?.Goals ?? [];
         var measured = goals.ToDictionary(goal => goal.Id, goal => Measure(goal, evidence, now));
-        var states = goals.ToDictionary(goal => goal.Id, goal => StateOf(goal, measured[goal.Id]));
-        bool Done(AccountGoalId id) => states.GetValueOrDefault(id) is GoalState.Reached or GoalState.MarkedDone;
+        var childrenByParent = goals.ToLookup(goal => goal.ParentId);
+        var states = ResolveStates(goals, childrenByParent, measured);
+        bool Done(AccountGoalId id) => IsDone(states[id]);
 
         var progress = goals.OrderBy(goal => goal.DefinedAt).Select(goal =>
         {
             var measurement = measured[goal.Id];
             var done = Done(goal.Id);
-            var children = goals.Where(child => child.ParentId == goal.Id).ToArray();
+            var children = childrenByParent[goal.Id].ToArray();
             var openChildren = children.Count(child => !Done(child.Id));
 
             // A dependency that is no longer in the tree holds nothing back.
@@ -179,7 +184,9 @@ public static class GoalTreeMath
                 openLeaf,
                 openLeaf && waitingOn.Length == 0 ? [.. Steps(goal, states[goal.Id], measurement, evidence)] : [])
             {
-                ReachedByObservation = states[goal.Id] == GoalState.Reached && ReachedByObservation(goal.Target.Measure, measurement)
+                ReachedByObservation = states[goal.Id] == GoalState.Reached && ReachedByObservation(goal.Target.Measure, measurement),
+                LastEditedAt = goal.LastEditedAt,
+                DeadlineRevision = goal.DeadlineRevision
             };
         }).ToArray();
 
@@ -194,15 +201,39 @@ public static class GoalTreeMath
             now);
     }
 
+    static Dictionary<AccountGoalId, GoalState> ResolveStates(
+        AccountGoal[] goals, ILookup<AccountGoalId?, AccountGoal> childrenByParent, IReadOnlyDictionary<AccountGoalId, Measurement> measurements)
+    {
+        var states = new Dictionary<AccountGoalId, GoalState>();
+        GoalState Resolve(AccountGoal goal)
+        {
+            if (states.TryGetValue(goal.Id, out var state)) return state;
+            state = StateOf(goal, measurements[goal.Id]);
+            if (goal.Target.Measure == GoalMeasure.SubGoals && state == GoalState.Open)
+            {
+                var children = childrenByParent[goal.Id];
+                if (children.Any() && children.All(child => IsDone(Resolve(child)))) state = GoalState.Reached;
+            }
+
+            states.Add(goal.Id, state);
+            return state;
+        }
+
+        foreach (var goal in goals) Resolve(goal);
+        return states;
+    }
+
+    static bool IsDone(GoalState state) => state is GoalState.Reached or GoalState.MarkedDone;
+
     static GoalState StateOf(AccountGoal goal, Measurement measurement) =>
         goal.MarkedDoneAt is not null ? GoalState.MarkedDone :
         measurement.Reached is true ? GoalState.Reached :
-        measurement.Reached is false || goal.Target.Measure == GoalMeasure.Manual ? GoalState.Open :
+        measurement.Reached is false || goal.Target.Measure is GoalMeasure.Manual or GoalMeasure.SubGoals ? GoalState.Open :
         GoalState.Unknown;
 
     static bool ReachedByObservation(GoalMeasure measure, Measurement measurement) => measure switch
     {
-        GoalMeasure.Manual or GoalMeasure.Collection => false,
+        GoalMeasure.Manual or GoalMeasure.Collection or GoalMeasure.SubGoals => false,
         GoalMeasure.ProfessionSkill => measurement.Owners.All(owner => !owner.IsManual),
         _ => true
     };
@@ -330,7 +361,7 @@ public static class GoalTreeMath
     {
         var measure = goal.Target.Measure;
         if (measurement.SubjectMissing) return [new(measure == GoalMeasure.Gold ? GoalStepKind.SetGoldGoal : GoalStepKind.AddCollectionTarget, null, null, null)];
-        if (measure == GoalMeasure.Manual) return [new(GoalStepKind.MarkDone, null, null, null)];
+        if (measure is GoalMeasure.Manual or GoalMeasure.SubGoals) return [new(GoalStepKind.MarkDone, null, null, null)];
 
         // Something in scope has no observation: importing is the step that can change that.
         IEnumerable<GoalStep> import = state == GoalState.Unknown || measurement.UnknownOwners > 0

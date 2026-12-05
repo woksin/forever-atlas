@@ -36,6 +36,10 @@ public record SavedRecommendation(RecommendationId Id, Guid PlanId, WorkspaceId 
 {
     public static ISubject<IEnumerable<SavedRecommendation>> RecordedEvidence(WorkspaceId workspaceId, Guid recommendationId, IReadModels rm) =>
         rm.Observe<SavedRecommendation>(row => row.WorkspaceId == workspaceId && row.Id == new RecommendationId(recommendationId));
+
+    /// <summary>The saved recommendations of one saved plan, so a reader can tell what kind each step was and whose it was.</summary>
+    public static ISubject<IEnumerable<SavedRecommendation>> RecommendationsForPlan(WorkspaceId workspaceId, Guid planId, IReadModels rm) =>
+        rm.Observe<SavedRecommendation>(row => row.WorkspaceId == workspaceId && row.PlanId == planId);
 }
 
 [ReadModel]

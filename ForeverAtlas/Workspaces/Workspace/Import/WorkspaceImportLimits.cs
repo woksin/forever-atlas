@@ -1,6 +1,7 @@
 using System.Text.Json;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.Importing;
+using ForeverAtlas.Characters.Identity.Dismissing;
 using ForeverAtlas.Farming.LootLog;
 using ForeverAtlas.Goals.Gold.Progress;
 using ForeverAtlas.Goals.Tree;
@@ -52,6 +53,9 @@ public static class WorkspaceImportLimits
     /// <summary>Open reminders in the file. The command has no cap, so this one is the import's own.</summary>
     public const int MaxReminders = 5000;
 
+    /// <summary>Planned week blocks in the file. The command has no cap, so this one is the import's own.</summary>
+    public const int MaxWeekBlocks = 5000;
+
     /// <summary>Items kept from selling. The command has no cap, so this one is the import's own.</summary>
     public const int MaxSellKeepItems = 5000;
 
@@ -93,6 +97,7 @@ public static class WorkspaceImportLimits
         (["accountGoals", Any, "owners"], GoalTree.MaximumOwners),
         (["accountGoals", Any, "dependsOn"], GoalTree.MaximumDependencies),
         (["reminders"], MaxReminders),
+        (["weekBlocks"], MaxWeekBlocks),
         (["sellPreferences", "keepItemIds"], MaxSellKeepItems),
         (["watchlist"], MaxWatchlistEntries),
         (["priceSourcePreferences", "sources"], MaxPriceSources),
@@ -100,6 +105,9 @@ public static class WorkspaceImportLimits
         (["planningPreferences", "preferredKinds"], ActivityKinds.All.Length),
         (["levelingPreferences"], MaxCharacters),
         (["sectionSourcePreferences"], MaxSectionSourcePreferences),
+        (["characterIdentityDecisions", "links"], MaxCharacters),
+        (["characterIdentityDecisions", "dismissed"], DismissCharacterLinkSuggestion.MaximumDismissed),
+        (["characterIdentityDecisions", "archived"], MaxCharacters),
         (["dealPreferences", "excludedItemIds"], DealPreferences.MaximumExcludedItems),
         (["dealPreferences", "thresholds", "kinds"], MaxDealKinds)
     ];

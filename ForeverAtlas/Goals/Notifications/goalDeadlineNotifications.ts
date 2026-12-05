@@ -11,6 +11,7 @@ import { goalAlertKey } from './goalAlertKeys';
 
 type GoalAlertText = ReturnType<typeof notificationsText.forLocale>['goalAlerts'];
 const dayMs = 24 * 60 * 60 * 1000;
+const deadlineOccurrence = ({ key, deadlineRevision }: GoalProgress) => deadlineRevision ? `${key}:deadline-revision:${deadlineRevision}` : key;
 
 export const goalDeadlineNotificationsFor = (goals: readonly GoalProgress[], now: number,
     leadDays: number | undefined, text: GoalAlertText, locale?: string): NotificationCandidate[] => goals.flatMap((goal): NotificationCandidate[] => {
@@ -20,6 +21,7 @@ export const goalDeadlineNotificationsFor = (goals: readonly GoalProgress[], now
     if (!Number.isFinite(deadline)) return [];
     if (deadline > now && (leadDays === undefined || deadline - now > leadDays * dayMs)) return [];
     const body = fillTemplate(text.deadlineBody, { name: goal.name, deadline: formatInstant(goal.deadline, undefined, locale) });
-    if (deadline <= now) return [{ key: goalAlertKey(goal.key, 'deadline-passed'), title: text.passed, body, characterId }];
-    return [{ key: goalAlertKey(goal.key, 'deadline-soon'), title: text.approaching, body, characterId, validUntil: deadline - 1 }];
+    const occurrence = deadlineOccurrence(goal);
+    if (deadline <= now) return [{ key: goalAlertKey(occurrence, 'deadline-passed'), title: text.passed, body, characterId }];
+    return [{ key: goalAlertKey(occurrence, 'deadline-soon'), title: text.approaching, body, characterId, validUntil: deadline - 1 }];
 });
