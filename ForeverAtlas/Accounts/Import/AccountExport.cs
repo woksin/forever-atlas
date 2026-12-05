@@ -80,7 +80,13 @@ public record ExportedProfessions(
 public record ExportedCurrency(
     [property: JsonConverter(typeof(JsonStringEnumConverter<SectionCompleteness>))] SectionCompleteness Completeness,
     DateTimeOffset? ObservedAt,
-    Copper? Copper);
+    Copper? Copper,
+    IEnumerable<ObservedCurrency>? Currencies = null);
+
+/// <summary>
+/// One currency balance as the source gave it. <paramref name="Name"/> is null when the source stores only the id; no name is invented.
+/// </summary>
+public record ObservedCurrency(int CurrencyId, string? Name, long Quantity);
 
 public record ObservedItem(int ItemId, string Location, int Quantity);
 

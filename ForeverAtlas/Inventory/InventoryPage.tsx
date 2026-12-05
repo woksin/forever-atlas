@@ -126,7 +126,7 @@ const SourcesTable = ({ locations }: { locations: Location[] }) => (
         <Table size='small' aria-label='Observation state per character and location'>
             <TableHead>
                 <TableRow>
-                    {['Character', 'Location', 'Completeness', 'State', 'Observed', 'Distinct items', 'Note'].map(heading => <TableCell key={heading}>{heading}</TableCell>)}
+                    {['Character', 'Location', 'Completeness', 'State', 'Observed', 'Source', 'Distinct items', 'Note'].map(heading => <TableCell key={heading}>{heading}</TableCell>)}
                 </TableRow>
             </TableHead>
             <TableBody>
@@ -137,6 +137,7 @@ const SourcesTable = ({ locations }: { locations: Location[] }) => (
                         <TableCell><CompletenessChip completeness={location.completeness} /></TableCell>
                         <TableCell><KnowledgeChip knowledge={location.knowledge} /></TableCell>
                         <TableCell>{observedLabel(location.observedAt)}</TableCell>
+                        <TableCell>{location.source || '—'}</TableCell>
                         <TableCell>{location.knowledge === 'unknown' ? 'Unknown' : location.distinctItems}</TableCell>
                         <TableCell>{location.note || '—'}</TableCell>
                     </TableRow>
@@ -151,7 +152,7 @@ const CurrenciesTable = ({ currencies }: { currencies: Currency[] }) => (
         <Table size='small' aria-label='Currency per character'>
             <TableHead>
                 <TableRow>
-                    {['Character', 'Money', 'Completeness', 'State', 'Observed'].map(heading => <TableCell key={heading}>{heading}</TableCell>)}
+                    {['Character', 'Money', 'Other currencies', 'Completeness', 'State', 'Observed', 'Source'].map(heading => <TableCell key={heading}>{heading}</TableCell>)}
                 </TableRow>
             </TableHead>
             <TableBody>
@@ -159,9 +160,11 @@ const CurrenciesTable = ({ currencies }: { currencies: Currency[] }) => (
                     <TableRow key={currency.characterId.toString()}>
                         <TableCell>{currency.characterName}</TableCell>
                         <TableCell><Money copper={currency.copper} /></TableCell>
+                        <TableCell>{(currency.currencies ?? []).length === 0 ? '—' : currency.currencies.map(entry => `${entry.name ?? `Currency ${entry.currencyId}`}: ${entry.quantity.toLocaleString('en-US')}`).join(', ')}</TableCell>
                         <TableCell><CompletenessChip completeness={currency.completeness} /></TableCell>
                         <TableCell><KnowledgeChip knowledge={currency.knowledge} /></TableCell>
                         <TableCell>{observedLabel(currency.observedAt)}</TableCell>
+                        <TableCell>{currency.source || '—'}</TableCell>
                     </TableRow>
                 ))}
             </TableBody>

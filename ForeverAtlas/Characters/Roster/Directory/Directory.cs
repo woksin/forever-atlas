@@ -25,7 +25,10 @@ public record CharacterDirectoryEntry(
     Copper? CurrencyCopper = null,
     DateTimeOffset? CurrencyObservedAt = null,
     DateTimeOffset? BagsObservedAt = null,
-    DateTimeOffset? BankObservedAt = null)
+    DateTimeOffset? BankObservedAt = null,
+    string? BagsSource = null,
+    string? BankSource = null,
+    string? CurrencySource = null)
 {
     public static ISubject<IEnumerable<CharacterDirectoryEntry>> CharactersInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<CharacterDirectoryEntry>(character => character.WorkspaceId == workspaceId);
@@ -64,23 +67,24 @@ public record CharacterDirectoryEntry(
     public static CharacterDirectoryEntry? Reduce(InventorySectionObserved observed, CharacterDirectoryEntry? current) =>
         current is null ? null : observed.Container switch
         {
-            InventoryContainer.Bags when SectionMerge.ShouldReplace(current.BagsCompleteness, current.BagsObservedAt,
-                observed.Completeness, observed.ObservedAt) => current with
-                { BagsCompleteness = observed.Completeness, BagsObservedAt = observed.ObservedAt },
-            InventoryContainer.Bank when SectionMerge.ShouldReplace(current.BankCompleteness, current.BankObservedAt,
-                observed.Completeness, observed.ObservedAt) => current with
-                { BankCompleteness = observed.Completeness, BankObservedAt = observed.ObservedAt },
+            InventoryContainer.Bags when SectionProvenanceMerge.ShouldReplace(current.BagsCompleteness, current.BagsObservedAt,
+                current.BagsSource, observed.Completeness, observed.ObservedAt, observed.Source) => current with
+                { BagsCompleteness = observed.Completeness, BagsObservedAt = observed.ObservedAt, BagsSource = observed.Source },
+            InventoryContainer.Bank when SectionProvenanceMerge.ShouldReplace(current.BankCompleteness, current.BankObservedAt,
+                current.BankSource, observed.Completeness, observed.ObservedAt, observed.Source) => current with
+                { BankCompleteness = observed.Completeness, BankObservedAt = observed.ObservedAt, BankSource = observed.Source },
             _ => current
         };
 
     public static CharacterDirectoryEntry? Reduce(CurrencyObserved observed, CharacterDirectoryEntry? current) =>
-        current is not null && SectionMerge.ShouldReplace(current.CurrencyCompleteness, current.CurrencyObservedAt,
-            observed.Completeness, observed.ObservedAt)
+        current is not null && SectionProvenanceMerge.ShouldReplace(current.CurrencyCompleteness, current.CurrencyObservedAt,
+            current.CurrencySource, observed.Completeness, observed.ObservedAt, observed.Source)
             ? current with
             {
                 CurrencyCompleteness = observed.Completeness,
                 CurrencyCopper = observed.Copper,
-                CurrencyObservedAt = observed.ObservedAt
+                CurrencyObservedAt = observed.ObservedAt,
+                CurrencySource = observed.Source
             }
             : current;
 }

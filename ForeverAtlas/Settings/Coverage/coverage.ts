@@ -47,14 +47,15 @@ export interface CoverageCell {
 
 export const cellOf = (
     id: CoverageSectionId,
-    section: { completeness?: SectionCompleteness; observedAt?: Date | string | null } | undefined | null,
+    section: { completeness?: SectionCompleteness; observedAt?: Date | string | null; source?: string | null } | undefined | null,
     source?: string
 ): CoverageCell => ({
     id,
     completeness: section?.completeness,
     observedAt: section?.observedAt ?? undefined,
     freshness: freshnessOf(section?.observedAt, section?.completeness),
-    source: section?.observedAt ? source : undefined,
+    // A per-container source recorded with the observation wins; otherwise the latest batch's source is shown for dated sections.
+    source: section?.source ?? (section?.observedAt ? source : undefined),
 });
 
 /** A gap is anything not fresh and complete; partial data is a lower bound and stale data is a snapshot. */

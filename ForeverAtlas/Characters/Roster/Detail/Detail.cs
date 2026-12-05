@@ -89,10 +89,10 @@ public record CharacterDetail(
         };
 
     public static CharacterDetail? Reduce(AuctionListingsObserved observed, CharacterDetail? current) =>
-        current is not null && SectionMerge.ShouldReplace(current.Auctions?.Completeness, current.Auctions?.ObservedAt,
-            observed.Completeness, observed.ObservedAt)
+        current is not null && SectionProvenanceMerge.ShouldReplace(current.Auctions?.Completeness, current.Auctions?.ObservedAt,
+            current.Auctions?.Source, observed.Completeness, observed.ObservedAt, observed.Source)
             ? current with { Auctions = new(observed.Completeness, observed.ObservedAt,
-                observed.Completeness == SectionCompleteness.Unknown ? null : observed.Listings) }
+                observed.Completeness == SectionCompleteness.Unknown ? null : observed.Listings, observed.Source) }
             : current;
 
     public static CharacterDetail? Reduce(EquipmentObserved observed, CharacterDetail? current) =>
@@ -118,21 +118,22 @@ public record CharacterDetail(
             ? current with { ClientBuild = observed.Snapshot } : current;
 
     public static CharacterDetail? Reduce(CurrencyObserved observed, CharacterDetail? current) =>
-        current is not null && SectionMerge.ShouldReplace(current.Currency?.Completeness, current.Currency?.ObservedAt,
-            observed.Completeness, observed.ObservedAt)
-            ? current with { Currency = new(observed.Completeness, observed.ObservedAt, observed.Copper) }
+        current is not null && SectionProvenanceMerge.ShouldReplace(current.Currency?.Completeness, current.Currency?.ObservedAt,
+            current.Currency?.Source, observed.Completeness, observed.ObservedAt, observed.Source)
+            ? current with { Currency = new(observed.Completeness, observed.ObservedAt, observed.Copper, observed.Source, observed.Currencies) }
             : current;
 
     static bool ShouldReplace(InventorySection? current, InventorySectionObserved observed) =>
-        SectionMerge.ShouldReplace(current?.Completeness, current?.ObservedAt, observed.Completeness, observed.ObservedAt);
+        SectionProvenanceMerge.ShouldReplace(current?.Completeness, current?.ObservedAt, current?.Source,
+            observed.Completeness, observed.ObservedAt, observed.Source);
 
     static InventorySection InventoryFrom(InventorySectionObserved observed) =>
-        new(observed.Completeness, observed.ObservedAt, observed.Completeness == SectionCompleteness.Unknown ? null : observed.Items);
+        new(observed.Completeness, observed.ObservedAt, observed.Completeness == SectionCompleteness.Unknown ? null : observed.Items, observed.Source);
 }
 
-public record InventorySection(SectionCompleteness Completeness, DateTimeOffset? ObservedAt, IEnumerable<ObservedItem>? Items);
+public record InventorySection(SectionCompleteness Completeness, DateTimeOffset? ObservedAt, IEnumerable<ObservedItem>? Items, string? Source = null);
 
-public record AuctionSection(SectionCompleteness Completeness, DateTimeOffset? ObservedAt, IEnumerable<ObservedAuctionListing>? Listings);
+public record AuctionSection(SectionCompleteness Completeness, DateTimeOffset? ObservedAt, IEnumerable<ObservedAuctionListing>? Listings, string? Source = null);
 
 public record CharacterEquipment(CharacterId Id, EquipmentSection Equipment);
 
@@ -144,4 +145,5 @@ public record EquipmentSection(
 
 public record ProfessionsSection(SectionCompleteness Completeness, DateTimeOffset? ObservedAt, IEnumerable<ObservedProfession> Skills);
 
-public record CurrencySnapshot(SectionCompleteness Completeness, DateTimeOffset? ObservedAt, Copper? Copper);
+public record CurrencySnapshot(SectionCompleteness Completeness, DateTimeOffset? ObservedAt, Copper? Copper,
+    string? Source = null, IEnumerable<ObservedCurrency>? Currencies = null);

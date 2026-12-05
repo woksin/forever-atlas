@@ -38,14 +38,16 @@ public record InventorySectionObserved(
     InventoryContainer Container,
     SectionCompleteness Completeness,
     DateTimeOffset? ObservedAt,
-    IEnumerable<ObservedItem> Items);
+    IEnumerable<ObservedItem> Items,
+    string? Source = null);
 
 [EventType("auction-listings-observed")]
 public record AuctionListingsObserved(
     ImportBatchId ImportBatchId,
     SectionCompleteness Completeness,
     DateTimeOffset? ObservedAt,
-    IEnumerable<ObservedAuctionListing> Listings);
+    IEnumerable<ObservedAuctionListing> Listings,
+    string? Source = null);
 
 [EventType("equipment-observed")]
 public record EquipmentObserved(
@@ -67,4 +69,6 @@ public record CurrencyObserved(
     ImportBatchId ImportBatchId,
     SectionCompleteness Completeness,
     DateTimeOffset? ObservedAt,
-    Copper? Copper);
+    Copper? Copper,
+    IEnumerable<ObservedCurrency>? Currencies = null,
+    string? Source = null);

@@ -131,7 +131,12 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
         (ValidObservation(section.Completeness, section.ObservedAt) &&
             (section.Completeness == SectionCompleteness.Complete
                 ? section.Copper is { Value: >= 0 }
-                : section.Copper is null or { Value: > 0 }));
+                : section.Copper is null or { Value: > 0 }) &&
+            (section.Currencies is null || section.Currencies.Take(MaxCurrencies + 1).Count() <= MaxCurrencies &&
+                section.Currencies.All(currency => currency is { CurrencyId: > 0, Quantity: >= 0 } && (currency.Name is null or { Length: <= 200 })) &&
+                section.Currencies.Select(currency => currency.CurrencyId).Distinct().Count() == section.Currencies.Count()));
+
+    const int MaxCurrencies = 500;
 
     static bool ValidObservation(SectionCompleteness completeness, DateTimeOffset? observedAt) =>
         Enum.IsDefined(completeness) && (completeness != SectionCompleteness.Complete || observedAt.HasValue);
