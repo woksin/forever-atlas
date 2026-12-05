@@ -89,6 +89,8 @@ Gaps:
 
 - Auctionator prices (B-311): a user-chosen Auctionator SavedVariables file is previewed, then imported as aged asking-price snapshots (item id and minimum ask only) through the existing market validation and events. The format detector is labelled `unverified-0`. Rejected rows and skipped keys are counted. The user maps each realm key to region, ruleset and house, and nothing is inferred from the key. When scan days cannot be dated reliably, the file time is used and marked `inferred`, never fresh, and never alerts. Not compiled; two command proxies need generation.
 
+- AutoBiographer journey import (B-323): a user-chosen AutoBiographer SavedVariables file is previewed, then imported into a per-character timeline of level-ups, deaths, first zone and subzone visits, quest turn-ins and boss kills. Event kinds were checked against pinned upstream source commit 527bee0. Other kinds are skipped and counted. Re-importing is idempotent because each moment has a key from its content hash and occurrence index. Players and pets are never named, and the addon's player GUID is stored only as a hash. Upstream has no licence, so the parser is our own and copies no code. Not compiled; proxies need generation.
+
 ## M8: content intelligence and forecasting (track G)
 
 Design: `docs/design/milestones/m8-content-forecasting.md`. ADR: `docs/decisions/0070-forecasting-price-source-decoupling.md`. Not built or run in this track; the parent integration build is the first compile.
