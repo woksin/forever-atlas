@@ -1,25 +1,36 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
-using ForeverAtlas.Accounts.Import.SavedVariables;
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using ForeverAtlas.Accounts.Import.SavedVariables;
+using ForeverAtlas.Infrastructure.Http;
 
 namespace ForeverAtlas.Connector;
 
 internal sealed class AppClient(ConnectorSettings settings) : IDisposable
 {
+    const int MaxResponseBytes = 32 * 1024 * 1024; // Import previews can contain the normalized export.
+    const int MaxListingBytes = 1024 * 1024;
+    const int MaxCommandDepth = 32;
+    const string InvalidNotices = "The local app returned invalid client change notices.";
+    static readonly TimeSpan _timeout = TimeSpan.FromSeconds(30);
+    static readonly JsonSerializerOptions _responseJson = new(ConnectorSettings.Json)
+    {
+        PropertyNameCaseInsensitive = false,
+        NumberHandling = JsonNumberHandling.Strict
+    };
+
     readonly HttpClient _http = new(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false, UseCookies = true })
     {
-        BaseAddress = settings.LocalEndpoint(),
-        Timeout = TimeSpan.FromSeconds(30),
-        MaxResponseContentBufferSize = 32 * 1024 * 1024
+        BaseAddress = settings.LocalEndpoint()
     };
 
     async Task OpenLocalSession(CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/local-session");
         AddLocalRequestHeaders(request);
-        using var response = await _http.SendAsync(request, cancellationToken);
+        using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         if (!response.IsSuccessStatusCode) throw new HttpRequestException("The local app refused the operation.", null, response.StatusCode);
     }
 
@@ -36,7 +47,12 @@ internal sealed class AppClient(ConnectorSettings settings) : IDisposable
             new { settings.WorkspaceId, AdapterId = adapter, Files = new[] { text }, Report = report }, cancellationToken);
         if (response.ValueKind != JsonValueKind.Object || !response.TryGetProperty("drift", out var drift))
             throw new InvalidDataException("The local app did not return a valid adapter check.");
-        return drift.ValueKind == JsonValueKind.Null ? null : drift.Deserialize<ConnectorAdapterDrift>(ConnectorSettings.Json);
+        if (drift.ValueKind == JsonValueKind.Null) return null;
+        var check = drift.Deserialize<ConnectorAdapterDrift>(_responseJson);
+        if (check is not { Adapter.Length: > 0, Differences: { } differences } || differences.Any(field =>
+            field is not { Path.Length: > 0, Expected.Length: > 0, Actual.Length: > 0 }))
+            throw new InvalidDataException("The local app did not return a valid adapter check.");
+        return check;
     }
 
     internal async Task WriteClientChangeNotices(CancellationToken cancellationToken)
@@ -46,9 +62,15 @@ internal sealed class AppClient(ConnectorSettings settings) : IDisposable
         ClientChangeListing? listing;
         try
         {
-            using var response = await _http.GetAsync($"/api/accounts/import/client-changes/client-changes-for-workspace?workspaceId={settings.WorkspaceId:D}&waitForFirstResult=true&waitForFirstResultTimeout=2", deadline.Token);
+            using var response = await _http.GetAsync($"/api/accounts/import/client-changes/client-changes-for-workspace?workspaceId={settings.WorkspaceId:D}&waitForFirstResult=true&waitForFirstResultTimeout=2", HttpCompletionOption.ResponseHeadersRead, deadline.Token);
             if (!response.IsSuccessStatusCode) return;
-            listing = await response.Content.ReadFromJsonAsync<ClientChangeListing>(ConnectorSettings.Json, deadline.Token);
+            using var document = await ReadJson(response, MaxListingBytes, deadline.Token);
+            listing = document.Deserialize<ClientChangeListing>(_responseJson);
+        }
+        catch (Exception error) when (error is JsonException or InvalidDataException)
+        {
+            Console.Error.WriteLine(InvalidNotices);
+            return;
         }
         catch (Exception error) when (!cancellationToken.IsCancellationRequested && Errors.IsExpected(error))
         {
@@ -57,9 +79,16 @@ internal sealed class AppClient(ConnectorSettings settings) : IDisposable
         }
         if (listing is { IsSuccess: true, Data: { Notices: { } notices } data } && data.WorkspaceId == settings.WorkspaceId)
         {
-            foreach (var notice in notices) notice?.Write();
+            var now = DateTimeOffset.UtcNow;
+            var plausible = notices.OfType<ConnectorClientChangeNotice>().Where(notice => IsPlausible(notice, now)).ToArray();
+            if (plausible.Length < notices.Length) Console.Error.WriteLine(InvalidNotices);
+            foreach (var notice in plausible) notice.Write();
         }
     }
+
+    static bool IsPlausible(ConnectorClientChangeNotice notice, DateTimeOffset now) =>
+        notice.LatestObservationAt > DateTimeOffset.UnixEpoch && notice.LatestObservationAt <= now &&
+        (notice.FirstAffectedAt is not { } first || (first > DateTimeOffset.UnixEpoch && first <= notice.LatestObservationAt));
 
     internal async Task<JsonElement> Preview(string text, Guid? accountToken, CancellationToken cancellationToken)
     {
@@ -82,7 +111,8 @@ internal sealed class AppClient(ConnectorSettings settings) : IDisposable
         body.Headers.ContentType = new("application/octet-stream");
         using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/workspaces/{settings.WorkspaceId:D}/players-met/import") { Content = body };
         request.Headers.Add("X-Atlas-Players-Met", "import");
-        using var result = await _http.SendAsync(request, cancellationToken);
+        using var deadline = Deadline(cancellationToken);
+        using var result = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
         // Older or non-direct-loopback deployments still accept the ordinary character import.
         if (result.StatusCode is not (HttpStatusCode.NotFound or HttpStatusCode.Forbidden or HttpStatusCode.MethodNotAllowed))
             result.EnsureSuccessStatusCode();
@@ -99,7 +129,7 @@ internal sealed class AppClient(ConnectorSettings settings) : IDisposable
             DryRun = dryRun
         }, cancellationToken);
         if (outcome.ValueKind != JsonValueKind.Object || !outcome.TryGetProperty("items", out var items) ||
-            items.ValueKind != JsonValueKind.Number || !items.TryGetInt32(out _))
+            items.ValueKind != JsonValueKind.Number || !items.TryGetInt32(out var count) || count < 0)
             throw new InvalidDataException("The app did not return an Auctionator import outcome.");
         return outcome;
     }
@@ -109,9 +139,12 @@ internal sealed class AppClient(ConnectorSettings settings) : IDisposable
 
     internal async Task<bool> HasNonDemoWorkspace(CancellationToken cancellationToken)
     {
-        using var response = await _http.GetAsync("/api/workspaces/workspace/listing/all-workspaces?waitForFirstResult=true&waitForFirstResultTimeout=5", cancellationToken);
+        using var deadline = Deadline(cancellationToken);
+        using var response = await _http.GetAsync("/api/workspaces/workspace/listing/all-workspaces?waitForFirstResult=true&waitForFirstResultTimeout=5",
+            HttpCompletionOption.ResponseHeadersRead, deadline.Token);
         response.EnsureSuccessStatusCode();
-        var listing = await response.Content.ReadFromJsonAsync<WorkspaceListing>(ConnectorSettings.Json, cancellationToken);
+        using var document = await ReadJson(response, MaxListingBytes, deadline.Token);
+        var listing = document.Deserialize<WorkspaceListing>(_responseJson);
         return listing is { IsSuccess: true, Data: { } workspaces } &&
             workspaces.Any(workspace => workspace is { IsDemo: false } && workspace.Id == settings.WorkspaceId);
     }
@@ -130,22 +163,33 @@ internal sealed class AppClient(ConnectorSettings settings) : IDisposable
     async Task<JsonElement> Send<T>(string route, T body, CancellationToken cancellationToken)
     {
         // Use the same session and origin policy as the browser; there is no connector bypass.
-        await OpenLocalSession(cancellationToken);
+        using var deadline = Deadline(cancellationToken);
+        await OpenLocalSession(deadline.Token);
         using var request = new HttpRequestMessage(HttpMethod.Post, route) { Content = JsonContent.Create(body) };
         AddLocalRequestHeaders(request);
-        using var response = await _http.SendAsync(request, cancellationToken);
+        using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
         if (!response.IsSuccessStatusCode) throw new HttpRequestException("The local app refused the operation.", null, response.StatusCode);
-        using var document = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cancellationToken), cancellationToken: cancellationToken);
+        using var document = await BoundedHttpResponse.ReadJson(response.Content, MaxResponseBytes, MaxCommandDepth, deadline.Token);
         if (document.RootElement.ValueKind != JsonValueKind.Object ||
             !document.RootElement.TryGetProperty("isSuccess", out var success) || success.ValueKind != JsonValueKind.True)
             throw new InvalidDataException("The local app rejected the import data or workspace.");
         return document.RootElement.TryGetProperty("response", out var payload) ? payload.Clone() : default;
     }
 
+    static Task<JsonDocument> ReadJson(HttpResponseMessage response, int maxBytes, CancellationToken cancellationToken) =>
+        BoundedHttpResponse.ReadJson(response.Content, maxBytes, ConnectorSettings.Json.MaxDepth, cancellationToken);
+
+    static CancellationTokenSource Deadline(CancellationToken cancellationToken)
+    {
+        var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        deadline.CancelAfter(_timeout);
+        return deadline;
+    }
+
     public void Dispose() => _http.Dispose();
 
-    sealed record ClientChangeListing(bool IsSuccess, ClientChangeData? Data);
-    sealed record ClientChangeData(Guid WorkspaceId, ConnectorClientChangeNotice?[]? Notices);
-    sealed record WorkspaceListing(bool IsSuccess, WorkspaceRow?[]? Data);
-    sealed record WorkspaceRow(Guid Id, bool? IsDemo);
+    sealed record ClientChangeListing([property: JsonRequired] bool IsSuccess, ClientChangeData? Data);
+    sealed record ClientChangeData([property: JsonRequired] Guid WorkspaceId, ConnectorClientChangeNotice?[]? Notices);
+    sealed record WorkspaceListing([property: JsonRequired] bool IsSuccess, WorkspaceRow?[]? Data);
+    sealed record WorkspaceRow([property: JsonRequired] Guid Id, [property: JsonRequired] bool? IsDemo);
 }

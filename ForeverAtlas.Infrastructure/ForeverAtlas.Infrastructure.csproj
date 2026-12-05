@@ -7,6 +7,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <InternalsVisibleTo Include="ForeverAtlas" />
         <PackageReference Include="Cratis.OpenTelemetry" Version="7.36.1" />
         <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="11.0.1" />
         <PackageReference Include="Microsoft.Extensions.ServiceDiscovery" Version="11.0.1" />

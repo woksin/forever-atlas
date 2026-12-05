@@ -12,6 +12,9 @@ public record MarketBatch(
     DiscoveredMarket Market,
     DateTimeOffset RetrievedAt,
     string SchemaVersion,
-    IReadOnlyList<ItemSnapshots> Items);
+    IReadOnlyList<ItemSnapshots> Items)
+{
+    internal int RejectedProviderRows { get; init; }
+}
 
 public record ItemSnapshots(int ItemId, string Name, string Category, IReadOnlyList<ObservedSnapshot> Snapshots);

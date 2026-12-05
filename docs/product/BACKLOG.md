@@ -417,7 +417,7 @@ Non-negotiables carried from the spec: no automated buying/posting/cancelling, n
 | B-478 | Release provenance, dependency pinning, SBOM/license/secret scanning and addon artifact verification. | M6 | §17 | B-023, B-026 |
 | B-479 | Define and rehearse supported workspace erasure, including derived stores, connector state and backup rotation. | M6 | §17 | B-020, B-026 |
 | B-480 | Verify secret and personal-data redaction across log sinks, diagnostics, crash reports and support ZIPs. | M6 | §17 | B-025, B-026 |
-| B-481 | Bound provider response processing and exercise schema, plausibility and provenance validation. | M6 | §17 | B-009, B-026 |
+| B-481 | Bound provider response processing and exercise schema, plausibility and provenance validation. **Implemented in source**; specs and runtime verification pending. See [ADR 0278](../adr/0278-bounded-provider-responses.md). | M6 | §17 | B-009, B-026 |
 | B-482 | Verify AI/MCP workspace isolation, disclosure and cost limits, and approval for proposed writes. | M6 | §17 | B-026, B-473 |
 
 ## Non-goals (§3, §22)
