@@ -118,3 +118,7 @@ Known gaps:
 - No specs for the optimizer, costing, reserve rules or reducers.
 
 Decisions: ADR 0020–0026.
+
+## Track E — M1 connector and setup
+
+Implemented the Alts Forever SavedVariables adapter against [pinned public source](integrations/alts-forever.md), synthetic Lua fixture, detected-format preview, and [local companion](integrations/connector.md). The setup wizard is at `/welcome`; Settings shows source history, unknown character mappings, canonical download and confirmed workspace removal. Remote pairing is disabled. Removal is not historic event erasure; see [ADR 0050](decisions/0050-e-connector-and-workspace-retention.md). No build, tests, client check or app run on this track; verify proxies, import/deletion replay, CLI pairing/watcher/permissions and browser flows during integration.

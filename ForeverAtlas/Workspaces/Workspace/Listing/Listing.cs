@@ -1,9 +1,11 @@
 using ForeverAtlas.Workspaces.Workspace.Creation;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Workspaces.Workspace.Listing;
 
 [ReadModel]
 [FromEvent<WorkspaceCreated>]
+[RemovedWith<WorkspaceDeleted>]
 public record Workspace(
     WorkspaceId Id,
     WorkspaceName Name,

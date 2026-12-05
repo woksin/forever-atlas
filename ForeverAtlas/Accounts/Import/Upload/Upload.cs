@@ -12,7 +12,7 @@ using ForeverAtlas.Workspaces;
 namespace ForeverAtlas.Accounts.Import.Upload;
 
 [Command]
-public record PreviewSavedVariables(WorkspaceId WorkspaceId, [property: NotAudited] string Content)
+public record PreviewSavedVariables(WorkspaceId WorkspaceId, [property: NotAudited] string Content, Guid? AccountToken = null)
 {
     [Unprotected("Preview is advisory and appends no events; confirmation protects the import decision.")]
     public async Task<Result<ImportPreview, ValidationResult>> Provide(IReadModels rm, CancellationToken cancellationToken)
@@ -25,7 +25,19 @@ public record PreviewSavedVariables(WorkspaceId WorkspaceId, [property: NotAudit
                 [nameof(Content)], state: parseError.Reason.ToString());
         }
 
-        var normalized = ForeverAtlasSavedVariablesNormalizer.Normalize(parsed.Values!);
+        var assignments = parsed.Values!;
+        var hasAtlas = assignments.ContainsKey("ForeverAtlasDB");
+        var hasAlts = assignments.ContainsKey("AltsForeverDB");
+        if (hasAtlas && hasAlts)
+        {
+            return ValidationResult.Error("Choose a file with only one supported addon database.", [nameof(Content)]);
+        }
+
+        var normalized = hasAlts
+            ? assignments["AltsForeverDB"] is LuaTable table
+                ? AltsForeverSavedVariablesNormalizer.Normalize(table, AccountToken.GetValueOrDefault(), Content)
+                : new NormalizationResult(null, [], ["AltsForeverDB must be a table."])
+            : ForeverAtlasSavedVariablesNormalizer.Normalize(assignments);
         if (normalized.AccountExport is not { } export)
         {
             return ValidationResult.Error(normalized.Errors[0], [nameof(Content)]);
@@ -39,18 +51,10 @@ public record PreviewSavedVariables(WorkspaceId WorkspaceId, [property: NotAudit
         var characters = export.Characters.Select(character => new ImportPreviewCharacter(character.Name, character.Level,
             SectionsOf(character.Sections), knownIds.Contains(CharacterId.For(WorkspaceId, export.AccountAlias, character.SourceCharacterKey))));
         return new ImportPreview(export, alreadyImported, characters.ToArray(), normalized.Warnings);
+        return await ImportPreview.Build(WorkspaceId, export, hasAlts ? "Alts Forever" : "Forever Atlas addon", normalized.Warnings, db, cancellationToken);
     }
 
     public ImportPreview Handle(ImportPreview preview) => preview;
-
-    static ImportPreviewSection[] SectionsOf(ExportedSections sections) =>
-    [
-        new("Bags", sections.Bags?.Completeness ?? SectionCompleteness.Unknown, sections.Bags?.ObservedAt),
-        new("Bank", sections.Bank?.Completeness ?? SectionCompleteness.Unknown, sections.Bank?.ObservedAt),
-        new("Equipment", sections.Equipment?.Completeness ?? SectionCompleteness.Unknown, sections.Equipment?.ObservedAt),
-        new("Professions", sections.Professions?.Completeness ?? SectionCompleteness.Unknown, sections.Professions?.ObservedAt),
-        new("Currency", sections.Currency?.Completeness ?? SectionCompleteness.Unknown, sections.Currency?.ObservedAt)
-    ];
 }
 
 public class PreviewSavedVariablesValidator : CommandValidator<PreviewSavedVariables>
@@ -62,8 +66,38 @@ public class PreviewSavedVariablesValidator : CommandValidator<PreviewSavedVaria
     }
 }
 
-public record ImportPreview(AccountExport Export, bool AlreadyImported, IEnumerable<ImportPreviewCharacter> Characters, IEnumerable<string> Warnings);
+public record ImportPreview(AccountExport Export, bool AlreadyImported, IEnumerable<ImportPreviewCharacter> Characters,
+    IEnumerable<string> Warnings, string Format)
+{
+    internal static async Task<ImportPreview> Build(WorkspaceId workspaceId, AccountExport export, string format,
+        IEnumerable<string> warnings, ForeverAtlasDbContext db, CancellationToken cancellationToken)
+    {
+        BatchKey batchKey = export.BatchId;
+        var alreadyImported = await db.ImportBatches.AnyAsync(batch => batch.WorkspaceId == workspaceId && batch.BatchKey == batchKey, cancellationToken);
+        var known = await db.CharacterDirectory.Where(character => character.WorkspaceId == workspaceId)
+            .Select(character => new { character.Id, character.Name }).ToArrayAsync(cancellationToken);
+        var ids = known.Select(character => character.Id).ToHashSet();
+        var names = known.Select(character => character.Name.Value).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var characters = export.Characters.Select(character =>
+        {
+            var isKnown = ids.Contains(CharacterId.For(workspaceId, export.AccountAlias, character.SourceCharacterKey));
+            return new ImportPreviewCharacter(character.Name, character.Level, SectionsOf(character.Sections), isKnown,
+                !isKnown && names.Contains(character.Name.Value), character.ObservedAt);
+        }).ToArray();
+        return new(export, alreadyImported, characters, warnings, format);
+    }
 
-public record ImportPreviewCharacter(CharacterName Name, int? Level, IEnumerable<ImportPreviewSection> Sections, bool IsKnown);
+    static ImportPreviewSection[] SectionsOf(ExportedSections sections) =>
+    [
+        new("Bags", sections.Bags?.Completeness ?? SectionCompleteness.Unknown, sections.Bags?.ObservedAt),
+        new("Bank", sections.Bank?.Completeness ?? SectionCompleteness.Unknown, sections.Bank?.ObservedAt),
+        new("Equipment", sections.Equipment?.Completeness ?? SectionCompleteness.Unknown, sections.Equipment?.ObservedAt),
+        new("Professions", sections.Professions?.Completeness ?? SectionCompleteness.Unknown, sections.Professions?.ObservedAt),
+        new("Currency", sections.Currency?.Completeness ?? SectionCompleteness.Unknown, sections.Currency?.ObservedAt)
+    ];
+}
+
+public record ImportPreviewCharacter(CharacterName Name, int? Level, IEnumerable<ImportPreviewSection> Sections, bool IsKnown,
+    bool HasNameConflict, DateTimeOffset ObservedAt);
 
 public record ImportPreviewSection(string Name, SectionCompleteness Completeness, DateTimeOffset? ObservedAt);

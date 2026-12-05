@@ -1,0 +1,34 @@
+# Forever Atlas Connector (M1)
+
+The optional `ForeverAtlas.Connector` console app targets .NET 11. Start the app in local mode and select a workspace in `/welcome`; it shows the workspace ID. The companion never links to game memory, calls game APIs, logs into a game account, forces a reload, or uploads files off the local machine. Log out or reload manually to flush SavedVariables. The game may continue to show an earlier generated recommendation file until the next reload.
+
+## Local pairing and use
+
+1. Use `discover` to list WoW install and WTF account folders on this computer. Discovery checks common Windows Program Files and macOS Applications defaults, or explicit roots (including Wine/Proton). It does not enable any sources. Raw folder names are shown only in the local terminal; do not paste `discover` output into a support ticket. Discovery reads the two supported addon manifests, reports the declared versions and marks only the pinned Alts Forever source shape verified; this is not live-client verification. Confirm the game client before configuring sources.
+2. Create a private `connector.json` in the per-user LocalApplicationData `ForeverAtlas` directory, or pass `--config <absolute-config>` before a command. Keep it in a directory only your OS user can modify. Example (invented IDs and directory names):
+
+   ```json
+   {
+     "appUrl": "http://127.0.0.1:5000/",
+     "workspaceId": "11111111-1111-4111-8111-111111111111",
+     "wowRoots": ["/Applications/World of Warcraft"],
+     "sources": [
+       { "root": 0, "path": "_forever_/WTF/Account/SAMPLE/SavedVariables/ForeverAtlas.lua" },
+       { "root": 0, "path": "_forever_/WTF/Account/SAMPLE/SavedVariables/AltsForever.lua", "accountToken": "22222222-2222-4222-8222-222222222222" }
+     ]
+   }
+   ```
+
+   `appUrl` must be the actual loopback listener (`127.0.0.1` or `[::1]`), not a hostname. Use explicit, absolute roots and relative account paths. Only the two listed addon filenames may be read for import; backups are not automatically watched. File content is capped at 16 MiB. Treat explicitly configured directories as trusted against concurrent manipulation by another local process. The connector rejects links/reparse points and does not honor proxies, redirects or remote URLs. Prefer a single authoritative addon per character; same names in different sources are not automatically joined.
+3. Run `import --dry-run 1` (substitute a 1-based source number, or omit it if exactly one source is configured) to invoke the app's existing preview without recording an import or cursor. Output is a summary; use the app to review individual characters. Then run `sync` to opt in to automatic updates from exactly the configured sources. Sync pauses an unrecognized same-name conflict until a user reviews and confirms the correct source in the app. Ctrl+C stops sync. Restart after configuration edits; startup always rescans.
+4. `status` reports local source availability and the last successful sync seen in the cursor. `doctor` checks configured pairing shape and readable source paths; it does not prove the service is online. `export-diagnostics` prints aggregate JSON only, with no paths, names, IDs, URLs, timestamps, raw content or exceptions. No telemetry is sent. Settings shows the last recorded import and last recorded connector import; duplicate snapshots already imported manually update the local cursor, not the app's import history.
+
+Sync uses a per-source file watcher, debounce, two bounded reads with a hash stability check, retry backoff, and a one-minute reconciliation scan. A cursor beside the configuration stores scoped hashes and timestamps, not raw content; it advances only after an accepted import or a confirmed duplicate. The existing app batch key protects retries if the process stops before saving its cursor. Back up or remove connector configuration and cursors separately from the server data. Stop sync before unlinking a source or deleting a workspace.
+
+## Generated recommendations
+
+`write-recommendations --from <relative-json>` is separate from sync. Set `recommendationsInputRoot` to an absolute input directory and `addonDirectory` to the installed `ForeverAtlas` directory. The addon TOC must already declare `Generated/Recommendations.lua`. Set `recommendationsScope` in config to the exact intended `scope` object. Input is schema 1 JSON: `schema`, integer Unix `generatedAt` and `expiresAt` (future, within seven days of generation), `scope` (`workspaceId`, `accountAlias`, `characterKey`, `market`, `build`), and `items` (up to 200 entries, each with `itemId`, `title`, optional `note`, `copper` and `reasonCode`). The renderer emits one fixed table assignment with quoted Lua byte literals and atomic replacement, never functions, bytecode or commands. It writes no other addon files. This is an offline writer, not a recommendation generator or in-game expiry enforcement; the current addon only declares the generated file. Addon-side presentation, scope and expiry checks remain future work.
+
+## Remote design (not enabled)
+
+A future self-hosted mode should authenticate the user and register a device with an expiring, one-use invite bound to a workspace. It should mint short-lived scoped upload rights (separate from download), store refresh credentials in the OS credential store, enforce TLS and expected host/origin, reject cross-workspace requests, support rotation/revocation, and rate-limit uploads. Local paths stay local; send only consented source data and allow users to unlink safely. Retries keep stable batch IDs. Do not expose Chronicle or its administration surfaces. Remote mode requires a separate tenancy, security and erasure review before enabling it.

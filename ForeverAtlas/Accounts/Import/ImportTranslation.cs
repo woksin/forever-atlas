@@ -4,14 +4,14 @@ namespace ForeverAtlas.Accounts.Import;
 
 public static class ImportTranslation
 {
-    public static IEnumerable<EventForEventSourceId> Translate(WorkspaceId workspaceId, AccountExport export, bool isDemo)
+    public static IEnumerable<EventForEventSourceId> Translate(WorkspaceId workspaceId, AccountExport export, bool isDemo, bool? viaConnector = null)
     {
         BatchKey batchKey = export.BatchId;
         var batchId = ImportBatchId.For(workspaceId, batchKey);
         var characters = export.Characters.ToArray();
         yield return new(batchId, new AccountExportImported(
             workspaceId, batchKey, export.AccountAlias, export.Source.Id, export.Source.Version,
-            export.Source.ExportGeneration, export.Game.Build, export.ExportedAt, characters.Length, isDemo));
+            export.Source.ExportGeneration, export.Game.Build, export.ExportedAt, characters.Length, isDemo, viaConnector));
 
         foreach (var character in characters)
         {

@@ -1,4 +1,6 @@
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Onboarding.Setup.Mapping;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Characters.Roster.Detail;
@@ -21,10 +23,21 @@ public record CharacterDetail(
     InventorySection? Bank = null,
     EquipmentSection? Equipment = null,
     ProfessionsSection? Professions = null,
-    CurrencySnapshot? Currency = null)
+    CurrencySnapshot? Currency = null,
+    AccountAlias? AccountAlias = null,
+    SourceCharacterKey? SourceCharacterKey = null)
 {
     public static async Task<CharacterDetail?> CharacterById(CharacterId id, IReadModels rm) =>
         await rm.GetInstanceById<CharacterDetail>(id.Value);
+
+    public static CharacterDetail? Reduce(WorkspaceItemRemoved removed, CharacterDetail? current) => null;
+
+    public static CharacterDetail? Reduce(CharacterContextSet mapping, CharacterDetail? current) => current is null ? null : current with
+    {
+        Region = mapping.Region ?? current.Region,
+        Ruleset = mapping.Ruleset ?? current.Ruleset,
+        Faction = mapping.Faction ?? current.Faction
+    };
 
     public static CharacterDetail Reduce(CharacterObserved observed, CharacterDetail? current, EventContext context)
     {
@@ -32,7 +45,8 @@ public record CharacterDetail(
         {
             var id = new CharacterId(Guid.Parse(context.EventSourceId.Value));
             return new(id, observed.WorkspaceId, observed.Name, observed.Class, observed.Race, observed.Level, observed.Faction,
-                observed.Region, observed.Ruleset, observed.ObservedAt, observed.IsDemo, [observed.ImportBatchId]);
+                observed.Region, observed.Ruleset, observed.ObservedAt, observed.IsDemo, [observed.ImportBatchId],
+                AccountAlias: observed.AccountAlias, SourceCharacterKey: observed.SourceCharacterKey);
         }
 
         if (!current.Batches.Contains(observed.ImportBatchId))
@@ -46,9 +60,11 @@ public record CharacterDetail(
             Class = observed.Class,
             Race = observed.Race,
             Level = observed.Level,
-            Faction = observed.Faction,
-            Region = observed.Region,
-            Ruleset = observed.Ruleset,
+            Faction = string.IsNullOrWhiteSpace(observed.Faction) || observed.Faction == "Unknown" ? current.Faction : observed.Faction,
+            Region = observed.Region == GameRegion.Unknown ? current.Region : observed.Region,
+            Ruleset = observed.Ruleset == GameRuleset.Unknown ? current.Ruleset : observed.Ruleset,
+            AccountAlias = observed.AccountAlias,
+            SourceCharacterKey = observed.SourceCharacterKey,
             LastObservedAt = observed.ObservedAt
         };
     }

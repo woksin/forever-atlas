@@ -1,0 +1,119 @@
+using System.Text.Json;
+using ForeverAtlas.Connector;
+
+using var stopping = new CancellationTokenSource();
+Console.CancelKeyPress += (_, args) => { args.Cancel = true; stopping.Cancel(); };
+var cancellationToken = stopping.Token;
+var command = args;
+var config = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ForeverAtlas", "connector.json");
+if (command is ["--config", var path, ..])
+{
+    config = path;
+    command = command[2..];
+}
+
+// Keep argument validation independent of file access.
+if (command is not (["status"] or ["discover"] or ["import", "--dry-run"] or ["import", "--dry-run", _] or ["sync"] or ["doctor"] or
+    ["export-diagnostics"] or ["write-recommendations", "--from", _]))
+{
+    Console.Error.WriteLine("Usage: Connector [--config <file>] status | discover | import --dry-run [source-number] | sync | doctor | export-diagnostics | write-recommendations --from <relative-json>");
+    return 2;
+}
+
+var arguments = command;
+try
+{
+    config = Path.GetFullPath(config);
+    LocalFiles.VerifyNoLinks(config);
+    var settings = arguments is ["discover"] && !File.Exists(config) ? new ConnectorSettings() : await ConnectorSettings.Load(config, cancellationToken);
+    var cursorPath = config + ".cursor";
+    switch (arguments)
+    {
+        case ["discover"]:
+            await foreach (var install in Discovery.Find(settings.WowRoots, cancellationToken))
+            {
+                Console.WriteLine(install.Install);
+                foreach (var account in install.Accounts) Console.WriteLine($"  Account: {account}");
+                foreach (var source in install.Sources) Console.WriteLine($"  SavedVariables: {source}");
+                foreach (var addon in install.Addons) Console.WriteLine($"  {addon.Name}: {addon.Version ?? "unknown version"} ({addon.Compatibility})");
+            }
+            break;
+        case ["write-recommendations", "--from", var input]:
+            await Recommendations.Write(settings, input, cancellationToken);
+            Console.WriteLine("Recommendations written. Reload the game manually when convenient.");
+            break;
+        case ["doctor"]:
+        case ["status"]:
+        case ["export-diagnostics"]:
+            return await Report(settings, cursorPath, arguments[0], cancellationToken);
+        case ["import", "--dry-run"]:
+        case ["import", "--dry-run", _]:
+            var index = arguments.Length == 3 ? arguments[2] : settings.Sources.Length == 1 ? "1" : null;
+            if (!int.TryParse(index, out var selected) || selected < 1 || selected > settings.Sources.Length)
+            {
+                Console.Error.WriteLine("Choose a 1-based configured source number.");
+                return 2;
+            }
+            var source = settings.Sources[selected - 1];
+            using (var app = new AppClient(settings))
+            {
+                var snapshot = await Synchronization.Snapshot(settings.SourcePath(source), cancellationToken);
+                var preview = await app.Preview(snapshot.Text, source.AccountToken, cancellationToken);
+                Console.WriteLine(JsonSerializer.Serialize(new
+                {
+                    format = preview.GetProperty("format").GetString(),
+                    alreadyImported = preview.GetProperty("alreadyImported").GetBoolean(),
+                    characterCount = preview.GetProperty("characters").GetArrayLength(),
+                    hasNameConflicts = AppClient.HasConflicts(preview),
+                    warningCount = preview.GetProperty("warnings").GetArrayLength()
+                }, ConnectorSettings.Json));
+            }
+            break;
+        case ["sync"]:
+            using (var app = new AppClient(settings)) await new Synchronization(settings, cursorPath, app).Watch(cancellationToken);
+            break;
+    }
+    return 0;
+}
+catch (OperationCanceledException) when (stopping.IsCancellationRequested) { return 0; }
+catch (Exception error) when (Errors.IsExpected(error))
+{
+    Console.Error.WriteLine("Connector could not complete the operation. Check the local pairing, allowed paths, file size, encoding and app status.");
+    return 1;
+}
+
+static async Task<int> Report(ConnectorSettings settings, string cursorPath, string command, CancellationToken cancellationToken)
+{
+    var cursor = await Synchronization.LoadCursor(cursorPath, cancellationToken);
+    var paired = true;
+    AppClient? client = null;
+    try { client = new AppClient(settings); }
+    catch (InvalidDataException) { paired = false; }
+    using (client)
+    {
+        var sync = client is null ? null : new Synchronization(settings, cursorPath, client);
+        var sources = settings.Sources.Select(source =>
+        {
+            try
+            {
+                var file = new FileInfo(settings.SourcePath(source));
+                var available = file.Exists && file.Length <= LocalFiles.SnapshotLimit;
+                var lastSync = sync is not null && cursor.TryGetValue(sync.Key(source), out var entry) ? entry.SyncedAt : (DateTimeOffset?)null;
+                return new { available, lastSync };
+            }
+            catch (Exception error) when (Errors.IsExpected(error)) { return new { available = false, lastSync = (DateTimeOffset?)null }; }
+        }).ToArray();
+        if (command == "export-diagnostics")
+        {
+            Console.WriteLine(JsonSerializer.Serialize(new { schema = 1, pairedLocally = paired, sources = sources.Length,
+                readableSources = sources.Count(source => source.available), sourcesWithSuccessfulSync = sources.Count(source => source.lastSync.HasValue) }, ConnectorSettings.Json));
+        }
+        else
+        {
+            Console.WriteLine($"Local pairing: {(paired ? "configured" : "missing or invalid")}; sources: {sources.Length}.");
+            for (var index = 0; index < sources.Length; index++)
+                Console.WriteLine($"Source {index + 1}: {(sources[index].available ? "available" : "unavailable")}; last sync: {sources[index].lastSync?.ToString("O") ?? "never"}.");
+        }
+        return command == "doctor" && (!paired || sources.Length == 0 || sources.Any(source => !source.available)) ? 1 : 0;
+    }
+}

@@ -2,6 +2,10 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { ReactNode } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
+import { SourceHealth } from '../Onboarding/Setup/SourceHealth';
+import { CharacterMapping } from '../Onboarding/Setup/Mapping/CharacterMapping';
+import { WorkspaceDeletion } from '../Workspaces/Workspace/Deletion/WorkspaceDeletion';
 import { Box, Button, Typography } from '@mui/material';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { UploadImport } from '../Accounts/Import/Upload/UploadImport';
@@ -27,8 +31,9 @@ export const SettingsPage = () => {
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <Typography variant='h1' component='h1'>Settings</Typography>
             <Section title='Import & onboarding'>
+                <Box><Button component={RouterLink} to='/welcome'>Open setup wizard</Button></Box>
                 <Typography color='text.secondary'>Import the SavedVariables file written by the ForeverAtlas addon. You see a preview before anything is recorded.</Typography>
-                <UploadImport workspaceId={workspaceId} />
+                <UploadImport key={workspaceId} workspaceId={workspaceId} />
             </Section>
             <Section title='Demo'>
                 <Typography color='text.secondary'>Loads clearly labelled sample characters into a separate demo workspace.</Typography>
@@ -38,6 +43,17 @@ export const SettingsPage = () => {
             </Section>
             <Section title='Import history'>
                 <ImportHistoryList workspaceId={workspaceId} />
+            </Section>
+            <Section title='Sources & sync health'>
+                <SourceHealth workspace={selected?.id} />
+                <CharacterMapping key={workspaceId} workspace={selected?.id} />
+            </Section>
+            <Section title='Workspace data'>
+                <Typography color='text.secondary'>Exports current account snapshots, not import history, notes or connector settings. Treat the download as private.</Typography>
+                {selected && <>
+                    <Box><Button variant='outlined' component='a' href={`/api/workspaces/${selected.id}/export`}>Download canonical JSON</Button></Box>
+                    <WorkspaceDeletion key={workspaceId} id={selected.id} name={selected.name} />
+                </>}
             </Section>
             <Section title='Theme'>
                 <Box><Button variant='outlined' onClick={toggle}>{mode === ThemeMode.Light ? 'Switch to dark theme' : 'Switch to light theme'}</Button></Box>

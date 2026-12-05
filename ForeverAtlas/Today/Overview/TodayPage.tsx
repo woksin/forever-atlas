@@ -21,8 +21,8 @@ const EmptyState = () => (
     <Paper variant='outlined' sx={{ p: 3 }}>
         <Typography sx={{ mb: 2 }}>No characters have been observed yet. Load the demo workspace or import a SavedVariables export.</Typography>
         <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
-            <Button variant='contained' component={RouterLink} to='/settings'>Load demo workspace</Button>
-            <Button variant='outlined' component={RouterLink} to='/settings'>Import SavedVariables</Button>
+            <Button variant='contained' component={RouterLink} to='/welcome?source=demo'>Load demo workspace</Button>
+            <Button variant='outlined' component={RouterLink} to='/welcome'>Import SavedVariables</Button>
         </Box>
     </Paper>
 );

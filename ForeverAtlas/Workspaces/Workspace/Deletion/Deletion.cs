@@ -1,0 +1,39 @@
+using Cratis.Arc.Validation;
+using Cratis.Monads;
+
+namespace ForeverAtlas.Workspaces.Workspace.Deletion;
+
+[Command]
+public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
+{
+    public async Task<Result<WorkspaceRemoval, ValidationResult>> Provide(
+        WorkspaceContents? contents, ForeverAtlasDbContext db, CancellationToken cancellationToken)
+    {
+        if (contents is null || contents.IsDeleted || Confirmation != "DELETE")
+        {
+            return ValidationResult.Error("An active workspace and the exact confirmation DELETE are required.", [nameof(Confirmation)]);
+        }
+
+        // Older imports did not append index events. Include their pre-existing read models.
+        var characters = await db.CharacterDirectory.Where(character => character.WorkspaceId == WorkspaceId)
+            .Select(character => character.Id).ToArrayAsync(cancellationToken);
+        var batches = await db.ImportBatches.Where(batch => batch.WorkspaceId == WorkspaceId)
+            .Select(batch => batch.Id).ToArrayAsync(cancellationToken);
+        return new WorkspaceRemoval(contents.CharacterIds.Union(characters.Select(id => id.Value))
+            .Union(contents.BatchIds).Union(batches.Select(id => id.Value)).ToArray());
+    }
+
+    public IEnumerable<EventForEventSourceId> Handle(WorkspaceRemoval removal) =>
+    [
+        new(WorkspaceId, new WorkspaceDeleted()),
+        .. removal.ItemIds.Select(id => new EventForEventSourceId(new EventSourceId(id.ToString()), new WorkspaceItemRemoved()))
+    ];
+
+    public sealed record WorkspaceRemoval(Guid[] ItemIds);
+}
+
+[EventType("workspace-deleted")]
+public record WorkspaceDeleted;
+
+[EventType("workspace-item-removed")]
+public record WorkspaceItemRemoved;
