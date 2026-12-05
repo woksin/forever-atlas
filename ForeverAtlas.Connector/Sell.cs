@@ -1,5 +1,3 @@
-using System.Globalization;
-using System.Text;
 using static ForeverAtlas.Connector.GeneratedAddonFile;
 
 namespace ForeverAtlas.Connector;
@@ -42,18 +40,6 @@ internal static class Sell
     static bool ValidReasonCode(string action, string? code) => action == "post"
         ? code == "fresh-ask"
         : code is "no-supply" or "beats-net" or "beats-upper-bound";
-
-    static bool Plain(string? value, int limit)
-    {
-        if (string.IsNullOrWhiteSpace(value) || value.Length > limit) return false;
-        foreach (var rune in value.EnumerateRunes())
-        {
-            if (rune.Value == '|' || Rune.GetUnicodeCategory(rune) is UnicodeCategory.Control or UnicodeCategory.Format or
-                UnicodeCategory.PrivateUse or UnicodeCategory.OtherNotAssigned or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator)
-                return false;
-        }
-        return true;
-    }
 
     static string Render(SellDocument document)
     {

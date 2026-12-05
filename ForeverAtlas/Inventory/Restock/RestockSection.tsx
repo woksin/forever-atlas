@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { Alert, Box, Button, Chip, Link, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { Link as RouterLink } from 'react-router-dom';
+import { TargetsDownload } from '../../Addon/Targets/TargetsDownload';
 import { CompletenessChip } from '../../Design/CompletenessChip';
 import { KnowledgeChip, Panel, observedLabel } from '../../Design/Planning';
 import { QueryState } from '../../Design/QueryState';
@@ -128,6 +129,7 @@ export const RestockSection = ({ workspaceId, names, observedItems, characters, 
                 Set how many of an item a character should hold: reagents, ammunition, food, potions or anything else. Atlas compares the target with the last observed bags and bank. It ships no list of items; you choose them.
             </Typography>
             <RestockProfileEditor workspaceId={workspaceId} characters={characters} profiles={all} options={options} names={names} initialCharacterId={characterId} />
+            <TargetsDownload workspaceId={workspaceId} initialCharacterId={characterId} />
             {shown.length === 0
                 ? <Typography color='text.secondary'>{all.length === 0 ? 'No restock targets yet.' : 'This character has no restock targets.'}</Typography>
                 : shown.map(character => <CharacterShortfall key={character.characterId.toString()} character={character} names={names} />)}

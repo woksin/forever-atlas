@@ -52,6 +52,8 @@ The opt-in merchant Sell helper displays live Vendor and Keep bag matches from a
 
 The opt-in [auction-house Post helper](integrations/addon-sell-v1.md#manual-posting-at-the-auction-house) lists live bag slots from matched, unexpired Sell v2 Post advice, flags Keep conflicts, and shows exported unit value, cache age and reason code. Slot highlighting and a copyable unit price are optional aids; the helper never fills an auction field or transacts. It anchors to Blizzard's auction frame without reading Auctionator data. The events, frame, default bag highlight, price copying and layout with Auctionator are unverified on Forever.
 
+The [cached Targets export](integrations/addon-targets-v1.md) adds **Send to addon** on Restock and Drop attempts for a matching non-demo character. The guarded `write-targets` command writes a private 24-hour cache with hub status and configurable item tooltips: saved restock targets with live bag counts when available, and selected-character attempts as exported for open drop targets. Any rate shown is the player's own estimate; no fixture targets or inferred rates are exported. Build, packaging and live Forever verification are pending.
+
 Classic talent snapshots flow from the [addon SavedVariables export](integrations/addon-savedvariables-v1.md) to the character hub and data coverage matrix. Unknown points stay unknown and ranks are never inferred. Build, import, and live-client verification are pending.
 
 ### Observed item catalog

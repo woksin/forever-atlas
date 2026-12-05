@@ -4,6 +4,7 @@
 import { Alert, Box, Button, Stack, Typography } from '@mui/material';
 import type { Guid } from '@cratis/fundamentals';
 import { Link } from 'react-router-dom';
+import { TargetsDownload } from '../../../Addon/Targets/TargetsDownload';
 import { DropAttemptsInWorkspace } from './Tracking';
 import { DropTargetCard } from './DropTargetCard';
 import { DefineDropTargetForm } from '../Defining/DefineDropTargetForm';
@@ -19,6 +20,7 @@ const WorkspaceTargets = ({ workspaceId }: { workspaceId: Guid }) => {
     return (
         <>
             <DefineDropTargetForm workspaceId={workspaceId} observedInstances={board?.observedInstances ?? []} />
+            <TargetsDownload workspaceId={workspaceId} />
             <QueryState {...result} isEmpty={targets.length === 0} emptyMessage='No drop targets yet. Add an item you are hunting above.'>
                 {targets.map(target => <DropTargetCard key={target.id.toString()} target={target} characters={characters} />)}
             </QueryState>

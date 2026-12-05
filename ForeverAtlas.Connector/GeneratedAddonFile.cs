@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -38,14 +39,25 @@ internal sealed record GeneratedAddonFile(string OutputPath, string TableName, s
     internal StringBuilder OpenTable(long generatedAt, long expiresAt, int schema = 1) =>
         new(FormattableString.Invariant($"{TableName} = {{ schema = {schema}, generatedAt = {generatedAt}, expiresAt = {expiresAt},\n"));
 
-    internal StringBuilder OpenTable(long generatedAt, long expiresAt, RecommendationScope scope, int schema = 1)
-    {
-        var lua = OpenTable(generatedAt, expiresAt, schema);
+    internal StringBuilder OpenTable(long generatedAt, long expiresAt, RecommendationScope scope, int schema = 1) =>
+        AppendScope(OpenTable(generatedAt, expiresAt, schema), scope).Append("items = {\n");
+
+    internal static StringBuilder AppendScope(StringBuilder lua, RecommendationScope scope) =>
         lua.Append("  scope = { workspaceId = ").Append(Literal(scope.WorkspaceId.ToString("D")))
             .Append(", accountAlias = ").Append(Literal(scope.AccountAlias))
             .Append(", characterKey = ").Append(Literal(scope.CharacterKey))
-            .Append(", market = ").Append(Literal(scope.Market)).Append(", build = ").Append(Literal(scope.Build)).Append(" }, items = {\n");
-        return lua;
+            .Append(", market = ").Append(Literal(scope.Market)).Append(", build = ").Append(Literal(scope.Build)).Append(" }, ");
+
+    internal static bool Plain(string? value, int limit)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value.Length > limit) return false;
+        foreach (var rune in value.EnumerateRunes())
+        {
+            if (rune.Value == '|' || Rune.GetUnicodeCategory(rune) is UnicodeCategory.Control or UnicodeCategory.Format or
+                UnicodeCategory.PrivateUse or UnicodeCategory.OtherNotAssigned or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator)
+                return false;
+        }
+        return true;
     }
 
     static string? ConfinedAddonDirectory(ConnectorSettings settings)
