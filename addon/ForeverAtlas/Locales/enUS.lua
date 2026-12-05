@@ -116,7 +116,7 @@ ns.L = {
             money = "Money", currencies = "Currencies", stats = "Stats", talents = "Talents", professions = "Professions",
             recipes = "Recipe books, recipes and reagents", mail = "Mailbox", outgoingMail = "Sent mail", auctionMail = "Auction mail",
             auctions = "Owned auctions", lockouts = "Saved lockouts", worldBuffs = "World buffs",
-            instanceEntries = "Instance entries", playedTime = "Played time", quests = "Quests", reputation = "Reputation",
+            instanceEntries = "Instance entries", playedTime = "Played time", xpGains = "XP gain windows", deaths = "Death log", quests = "Quests", reputation = "Reputation",
             foreverProgression = "Forever progression", hearth = "Bind location and hearthstone", flightMaps = "Flight maps", mounts = "Mounts", clientBuild = "Client probe", items = "Item catalog",
             lootLog = "Loot log", journal = "Observation journal", sessions = "Finished farm sessions",
             activeSession = "Active or paused farm session",
@@ -484,7 +484,7 @@ ns.collectionOrder = {
     { "items", "Item details for observed item IDs" },
     { "foreverProgression", "Forever progression" },
     { "lootLog", "Personal loot log" },
-    { "playedTime", "Played time and level snapshots" },
+    { "playedTime", "Played time and level snapshots" }, { "xpGains", "XP gains and pace" }, { "deaths", "Death log" },
     { "mounts", "Collected mount journal IDs" }, { "clientBuild", "Client build and realm" }, { "sessions", "Manual farm sessions" },
 }
 ns.tooltipOrder = {

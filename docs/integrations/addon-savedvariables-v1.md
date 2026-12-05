@@ -299,6 +299,15 @@ Only these Classic Era spell ids are recorded. Whether Forever has these buffs o
 
 The category can be turned off in the addon's settings (`worldBuffs`). See [ADR 0123](../decisions/0123-world-buff-observations.md).
 
+## Optional `xpGains` section, version 1
+
+`characters[key].sections.xpGains` has `version = 1`, `completeness = "partial"`, an `observedAt` epoch timestamp and `spans` (up to eight, oldest first). Each stretch has an opaque `recordId`, `startedAt`, an optional `endedAt` and `gains` (1–80 rows). All times are epoch seconds. The same stretch ID can be exported again with more gains or its end; an absent end never contributes to pace. An end is at least five minutes after the start. Settings → Data can clear the section or age-prune whole stretches by end time (start time for a fragment), without deleting app evidence.
+
+A gain is `{ at, xp, cause, restedXp? }`. `xp` is a positive change confirmed by the player's XP bar. `cause` is `kill`, `quest`, `exploration`, or `other`. The last includes bar changes not reconciled with a named source. `restedXp` is a positive separately stated portion of a `kill` gain, not extra XP or a rested balance. No chat text, kill/discovery names or quest IDs are exported. Live Forever capture is unverified (B-007). The root schema stays `1`; older exports without the section import unchanged. See [ADR 0213](../decisions/0213-observed-xp-and-deaths.md).
+
+## Optional `deaths` section, version 1
+
+`characters[key].sections.deaths` has `version = 1`, `completeness = "partial"`, an `observedAt` epoch timestamp and `records` (1–128, oldest first in SavedVariables). A record is `{ recordId, at, level?, zone? }`. `recordId` is opaque and stable across exports; `at` is epoch seconds from the death notification. Level and zone text are omitted if unreadable. No death cause is collected or exported: `PLAYER_DEAD` supplies none, and the observer does not inspect combat data. The app shows the cause as unknown. These are unverified client observations (B-007). Age pruning uses `at`. The section's absence is not proof of zero deaths, and older exports import unchanged. See [ADR 0213](../decisions/0213-observed-xp-and-deaths.md).
 ## Optional travel and purse observations (B-410–412)
 
 All three additions are unverified against a live Forever client (B-007). Older files omit them. Unsupported section versions do not produce observations. The addon reads only; it does not use the hearthstone, take a flight, or operate a transaction window.

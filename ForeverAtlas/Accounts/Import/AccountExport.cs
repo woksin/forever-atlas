@@ -59,6 +59,8 @@ public record ExportedSections(
     ExportedPlayedTime? PlayedTime = null,
     ExportedOutgoingMail? OutgoingMail = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedCurrencyBalances? CurrencyBalances = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedXpGains? XpGains = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedDeaths? Deaths = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedHearth? Hearth = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedFlightMap[]? FlightMaps = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedRepairQuote? RepairQuote = null);

@@ -177,6 +177,8 @@ public static class ForeverAtlasSavedVariablesNormalizer
             fields.Section("playedTime", PlayedTime),
             fields.Section("outgoingMail", OutgoingMailFields.Read),
             fields.Section("currencies", CurrencyBalances),
+            XpGains: fields.Section("xpGains", ExperienceFields.Read),
+            Deaths: fields.Section("deaths", DeathFields.Read),
             Hearth: fields.Section("hearth", TravelFields.Hearth),
             FlightMaps: fields.Section("flightMaps", TravelFields.FlightMaps),
             RepairQuote: fields.Section("repairQuote", RepairQuote));

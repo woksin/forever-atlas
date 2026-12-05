@@ -35,6 +35,8 @@ Observers/Lockouts.lua
 Observers/WorldBuffs.lua
 Observers/InstanceEntries.lua
 Observers/PlayedTime.lua
+Observers/Experience.lua
+Observers/Deaths.lua
 Observers/Quests.lua
 Observers/ForeverProgression.lua
 Observers/Mounts.lua

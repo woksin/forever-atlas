@@ -205,6 +205,8 @@ ns.L.sessionPanel = {
     counted = "Bare tid mens økten pågår telles. Å laste inn på nytt eller logge ut setter økten på pause.",
     last = "Sist fullført · %s · %s", earlier = "Tidligere økter lagret lokalt", earlierRow = "%s · %s · %s · %s",
 }
+ns.L.storage.sections.xpGains = "Perioder med erfaringsgevinst"
+ns.L.storage.sections.deaths = "Dødslogg"
 ns.L.settingsPanel = {
     syncTitle = "Lokal synkronisering og personvern",
     syncNote = "Klienten skriver SavedVariables ved utlogging eller vanlig /reload. Addonen sender aldri data og utløser aldri en innlasting på nytt.",
@@ -241,7 +243,7 @@ local collectionTitles = {
     reputation = "Omdømme", lockouts = "Instans-lockouts", instanceEntries = "Instansinnganger",
     worldBuffs = "Verdensforsterkninger på karakteren ved inn- og utlogging", auctions = "Egne auksjonsoppføringer",
     items = "Gjenstandsdetaljer for observerte gjenstands-ID-er", foreverProgression = "Forever-progresjon",
-    lootLog = "Personlig byttelogg", playedTime = "Spilletid og nivåøyeblikksbilder", hearth = "Bindested og hjemstein", flightMaps = "Flyrutekart",
+    lootLog = "Personlig byttelogg", playedTime = "Spilletid og nivåøyeblikksbilder", xpGains = "Erfaringsgevinst og tempo", deaths = "Dødslogg", hearth = "Bindested og hjemstein", flightMaps = "Flyrutekart",
     mounts = "Innsamlede ID-er fra riddyrjournalen", clientBuild = "Klientbygg og realm", sessions = "Manuelle farmøkter",
 }
 for _, category in ipairs(ns.collectionOrder) do category[2] = collectionTitles[category[1]] or category[2] end

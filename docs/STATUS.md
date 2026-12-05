@@ -813,6 +813,13 @@ Hardcoded English in the addon Today, Characters, Inventory, Professions, Timers
 
 The Data-quality inbox, addon compatibility and import screens show which observer stopped reporting a realm name and the date of the first affected capture after its last good one. Old exports without a usable probe get a withheld comparison, not a change date. The notice explains why possible duplicate characters need review and does not change totals. The connector shows the app's notices in `status` and alongside drift when the app is available. The app and connector copy are in English and Norwegian Bokmål; MCP `list_data_gaps` includes the same findings. Uses existing capture events and import receipts; no new events. Other probe fields and patch attribution are out of scope. No builds, tests, runs, CI or specs; Arc query proxies need generation during integration.
 
+## Observed XP and activity pace (B-417)
+
+The addon can export a bounded, partial XP log. Leveling ETA shows XP/hour by observed cause (ranges only with three usable samples) and can estimate the next level from a suitably recent observed XP bar. Rates use observed online time, not inferred time spent on an activity. Alt queue ranking still uses completed-level evidence. The Forever API and message formats await B-007; no new demo data or live checks were run.
+
+## Character death log (B-415)
+
+The bounded, partial addon death log appears on the character journey timeline and in linked finished farm session details. Time, level and zone are retained when the client exposes them. The current non-combat notification does not give a cause. No cause is stored, and the app shows it as unknown pending a verified non-combat source. Capture still awaits B-007. A missing record is not a confirmed zero. No retirement rule or sample backfill is included.
 ## Observed travel and purse (B-410–412, ADR 0212)
 
 Implemented optional Forever Atlas addon observations and manual imports. Characters compares per-zone flight map readings across alts and distinguishes unknown maps from observed node names. The server login route and character detail show dated bind and estimated hearthstone readiness. Imported farm sessions show gold in/out by observed window (including Other), and Activity Yield presents fully observed purse rates separately from realized yield. English and Norwegian Bokmål are supported. B-007 real-client verification remains open for travel APIs, event timing and purse attribution.

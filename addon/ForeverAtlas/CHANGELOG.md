@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added the optional `deaths` section for the player’s observed deaths (B-415). No combat data is read; a missing cause stays unknown and live Forever support is unverified.
+
+- Added the optional `xpGains` section for observed XP changes and timed stretches. Cause and rested XP are recorded only when supported by the client report; live Forever behavior is unverified.
 - Added passive bind/hearthstone and opened flight-map readings for companion travel planning (B-410–411), plus gold in/out grouped by the open vendor, mailbox, trade, auction or turn-in window in farm sessions (B-412). All are optional and unverified on Forever. No items, travel or transactions are initiated.
 - Export the latest guarded total quote at a repairer the player opens (B-408); equipment durability keeps its own observation time. Include optional client-reported per-item vendor prices in bag and bank stack snapshots (B-409), with missing prices left unknown. Both are unverified client data. These observers do not open or interact with merchants, repair, or sell.
 
