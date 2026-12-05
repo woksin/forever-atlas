@@ -8,6 +8,7 @@ import { useTranslation } from '@cratis/arc.react';
 import { CharacterDirectoryEntry } from '../../Characters/Roster/Directory/Directory';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { useVisitDigest } from '../../Today/SinceLastVisit/visitContext';
+import { useDebounced } from '../../Design/useDebounced';
 import { SearchWorkspace } from '../../Workspaces/Search/Finding/Finding';
 import { Workspace } from '../../Workspaces/Workspace/Listing/Listing';
 import { ShortcutDisclosure } from '../Shortcuts/ShortcutList';
@@ -94,15 +95,6 @@ const describeHit: Partial<Record<Category, Describe>> = {
     }),
 };
 
-const useDebounced = (value: string) => {
-    const [debounced, setDebounced] = useState(value);
-    useEffect(() => {
-        const timer = window.setTimeout(() => setDebounced(value), debounceMilliseconds);
-        return () => window.clearTimeout(timer);
-    }, [value]);
-    return debounced;
-};
-
 interface PaletteSearchProps {
     selected?: Workspace;
     characters: CharacterDirectoryEntry[];
@@ -130,7 +122,7 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
     const answerId = useId();
 
     const workspaceId = selected?.id.toString();
-    const serverTerm = useDebounced(query).trim().slice(0, maximumTermLength);
+    const serverTerm = useDebounced(query, debounceMilliseconds).trim().slice(0, maximumTermLength);
     const isSearchable = !!selected && serverTerm.length >= minimumTermLength;
     const [found] = SearchWorkspace.when(isSearchable).use(selected && isSearchable ? { workspaceId: selected.id, term: serverTerm } : undefined);
 

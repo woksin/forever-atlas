@@ -30,6 +30,7 @@ import { useSelectedMarket } from '../../../Market/useSelectedMarket';
 import { MarketSelector } from '../../../Market/MarketSelector';
 import { DemoChip, Metric, Money, Panel } from '../../../Design/Planning';
 import { QueryState } from '../../../Design/QueryState';
+import { useDebounced } from '../../../Design/useDebounced';
 import { useRefreshOn } from '../../../Design/useRefreshOn';
 import { formatRelative } from '../../../Design/format';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
@@ -180,7 +181,7 @@ export const TodayAdvisor = ({ workspaceId }: { workspaceId: Guid }) => {
         ...preferences.data.map(entry => `p:${time(entry.setAt)}`),
     ].join('|');
     const regenerate = () => { refresh(args); };
-    useRefreshOn(signature, regenerate);
+    useRefreshOn(useDebounced(signature, 100), regenerate);
 
     const data = advice.hasData ? advice.data : undefined;
     const activities = data?.activities ?? [];

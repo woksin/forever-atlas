@@ -65,7 +65,7 @@ public record AccountSnapshot(
         var policy = policies.FirstOrDefault() is { } chosen
             ? new AvailabilityPolicy(chosen.CountMailAttachments, chosen.CountUnsoldListings)
             : AvailabilityPolicy.Default;
-        var ordered = characters.OrderBy(character => character.Name.Value, StringComparer.Ordinal).ToArray();
+        var ordered = characters.OrderBy(character => character.Name.Value, StringComparer.Ordinal).ThenBy(character => character.Id.Value).ToArray();
         return new(ordered, reserves, [.. ordered.SelectMany(character => HoldingsOf(character, now, cashOnDelivery.Contains(character.Id)))], now, policy);
     }
 

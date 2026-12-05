@@ -25,7 +25,7 @@ public record HtmlSnapshotRequest(Guid WorkspaceId, string MarketKey, int Repair
 [ApiController]
 [Route("api/today/export/html-snapshot")]
 public class HtmlSnapshotController(IReadModels models, TimeProvider clock, IEnumerable<IItemPriceLookup> prices,
-    IVendorPriceLookup vendorPrices, IContentImpactCatalog catalog) : ControllerBase
+    IVendorPriceLookup vendorPrices, IContentImpactCatalog catalog, AccountSnapshots? snapshots = null) : ControllerBase
 {
     [HttpPost]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
@@ -44,14 +44,14 @@ public class HtmlSnapshotController(IReadModels models, TimeProvider clock, IEnu
         var sections = new List<SnapshotSection>();
         if (request.Today)
         {
-            var advice = await TodayAdvice.AdviceForWorkspace(workspace.Id, request.MarketKey, models, clock, prices, vendorPrices, catalog);
+            var advice = await TodayAdvice.AdviceForWorkspace(workspace.Id, request.MarketKey, models, clock, prices, vendorPrices, catalog, snapshots);
             sections.Add(await projection.Today(advice));
         }
         if (request.Agenda) sections.Add(await projection.Agenda());
         if (request.LoginRoute)
         {
             var route = await LoginRoutePlan.LoginRouteInWorkspace(workspace.Id, request.MarketKey, request.RepairThreshold,
-                models, clock, prices, vendorPrices, catalog).SnapshotValue(cancellationToken);
+                models, clock, prices, vendorPrices, catalog, snapshots).SnapshotValue(cancellationToken);
             sections.Add(projection.LoginRoute(route));
         }
         if (request.Shopping) sections.Add(await projection.Shopping());

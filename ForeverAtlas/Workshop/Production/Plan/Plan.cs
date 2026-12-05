@@ -44,10 +44,10 @@ public record ProductionPlan(
         int quantity,
         string marketKey,
         IReadModels rm,
-        TimeProvider clock,
+        AccountSnapshots snapshots,
         IEnumerable<IItemPriceLookup> priceLookups) =>
         (await Calculate(new(workspaceId, recipeId, quantity, marketKey), rm, priceLookups,
-            () => AccountSnapshot.Load(workspaceId, rm, clock))).Plan;
+            () => snapshots.Read(workspaceId, rm))).Plan;
 
     internal static async Task<(ProductionPlan Plan, PlanStepInput[] StepInputs)> Compute(
         WorkspaceId workspaceId,

@@ -4,6 +4,7 @@ using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Content.Impact;
 using ForeverAtlas.Economy.Pricing;
+using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Today.Overview;
 using ForeverAtlas.Workspaces;
 using Workspace = ForeverAtlas.Workspaces.Workspace.Listing.Workspace;
@@ -21,13 +22,14 @@ internal static class WorkspaceToolAccess
 
 // Only the tool read contracts below feed advisor or MCP context. Never read the separate players-met store here.
 internal sealed partial class WorkspaceReads(ForeverAtlasDbContext db, TimeProvider clock, IReadModels models, IVendorPriceLookup vendorPrices,
-    IEnumerable<IItemPriceLookup> prices, IContentImpactCatalog contentCatalog)
+    IEnumerable<IItemPriceLookup> prices, IContentImpactCatalog contentCatalog, AccountSnapshots? snapshots = null)
 {
     readonly IReadModels _models = models;
     readonly TimeProvider _clock = clock;
     readonly IVendorPriceLookup _vendorPrices = vendorPrices;
     readonly IEnumerable<IItemPriceLookup> _prices = prices;
     readonly IContentImpactCatalog _contentCatalog = contentCatalog;
+    readonly AccountSnapshots? _snapshots = snapshots;
 
     public const int PageSize = 20;
     public const int MaxPage = 99;
@@ -44,12 +46,14 @@ internal sealed partial class WorkspaceReads(ForeverAtlasDbContext db, TimeProvi
         await Roster(scope).SingleOrDefaultAsync(character => character.Id == new CharacterId(characterId), token) is { } character
             ? Character((await PinnedSections.Apply([character], scope.WorkspaceId, _models))[0]) : null;
 
-    public async Task<ToolPage<InventoryObservation>> Inventory(WorkspaceToolScope scope, int page, CancellationToken token)
+    public async Task<InventoryObservationPage> Inventory(WorkspaceToolScope scope, int page, CancellationToken token)
     {
         var characters = await ReadCharacterPage(scope, page, token);
-        return Page(characters.Select(character => new InventoryObservation(character.Id.Value, Clip(character.Name.Value),
+        var total = await Roster(scope).CountAsync(token);
+        var result = Page(characters.Select(character => new InventoryObservation(character.Id.Value, Clip(character.Name.Value),
             Section(character.BagsCompleteness, character.BagsObservedAt), Section(character.BankCompleteness, character.BankObservedAt),
             character.IsDemo)).ToArray(), page, RosterSource);
+        return new(result, total);
     }
 
     public async Task<AccountSummary> Today(WorkspaceToolScope scope, CancellationToken token)
@@ -105,9 +109,17 @@ internal sealed partial class WorkspaceReads(ForeverAtlasDbContext db, TimeProvi
     }
 }
 
-public sealed record ToolPage<T>(string Source, T[] Items, int? NextPage, bool HasMore);
+public record ToolPage<T>(string Source, T[] Items, int? NextPage, bool HasMore);
 public sealed record SectionObservation(string Completeness, DateTimeOffset? ObservedAt);
 public sealed record CharacterObservation(Guid CharacterId, string Name, int? Level, DateTimeOffset ObservedAt, bool IsDemo,
     SectionObservation Bags, SectionObservation Bank, SectionObservation Currency);
+public sealed record InventoryObservationPage : ToolPage<InventoryObservation>
+{
+    internal InventoryObservationPage(ToolPage<InventoryObservation> page, int totalRowCount)
+        : base(page.Source, page.Items, page.NextPage, page.HasMore) => TotalRowCount = totalRowCount;
+
+    public int TotalRowCount { get; }
+}
+
 public sealed record InventoryObservation(Guid CharacterId, string Name, SectionObservation Bags, SectionObservation Bank, bool IsDemo);
 public sealed record ImportObservation(Guid BatchId, string Source, DateTimeOffset ExportedAt, DateTimeOffset ImportedAt, int CharacterCount, bool IsDemo);

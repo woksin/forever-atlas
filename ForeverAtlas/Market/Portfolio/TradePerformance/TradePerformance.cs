@@ -77,7 +77,7 @@ public record TradePerformance(string FromDate, string ThroughDate, IEnumerable<
 
     static IObservable<IEnumerable<ItemPrice>> ObservePrices(MarketKey[] markets, IReadModels rm) => markets.Length == 0
         ? Observable.Return(Enumerable.Empty<ItemPrice>())
-        : Observable.CombineLatest<IEnumerable<ItemPrice>>(markets.Select(market => ItemPrice.PricesInMarket(market, rm)))
+        : Observable.CombineLatest<IEnumerable<ItemPrice>>(markets.Select(market => ItemPrice.ObservePricesInMarket(market, rm)))
             .Select(prices => prices.SelectMany(house => house));
 }
 

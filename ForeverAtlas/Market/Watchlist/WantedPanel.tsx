@@ -83,7 +83,7 @@ const WantedPanel = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: boole
         <WantedBulkEdit workspaceId={workspaceId} rows={rows} names={names} selection={selection} onApplied={() => setEditing(undefined)} />
         <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
             isEmpty={!rows.length} emptyMessage={text.empty}>
-            {[...markets].map(([marketKey, rows]) => <WantedMarketRows key={marketKey ?? ''} marketKey={marketKey} rows={rows} names={names}
+            {[...markets].map(([marketKey, rows]) => <WantedMarketRows workspaceId={workspaceId} key={marketKey ?? ''} marketKey={marketKey} rows={rows} names={names}
                 isDemo={isDemo} busy={busy} onEdit={edit} onRemove={removeItem} selection={selection} />)}
         </QueryState>
         {undoToast.element}

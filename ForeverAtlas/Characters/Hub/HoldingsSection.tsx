@@ -5,6 +5,7 @@ import { useTranslation } from '@cratis/arc.react';
 import { Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { InventoryForWorkspace } from '../../Inventory/Holdings/Search/Search';
+import { useInventoryLabels } from '../../Inventory/useInventoryLabels';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { charactersText } from '../charactersText';
 import { freshnessOf, newest } from './freshness';
@@ -16,13 +17,13 @@ const top = 5;
 export const HoldingsSection = ({ characterId, workspaceId }: HubProps) => {
     const { hub: { holdings: text } } = useTranslation(charactersText);
     const format = useMessageFormat();
-    const [result] = InventoryForWorkspace.use({ workspaceId: Guid.parse(workspaceId) });
+    const { text: inventory } = useInventoryLabels();
+    const [result] = InventoryForWorkspace.use({ workspaceId: Guid.parse(workspaceId), characterId: Guid.parse(characterId), view: 'holdings', largestFirst: true, offset: 0, limit: top });
     const data = result.hasData ? result.data : undefined;
     const locations = (data?.locations ?? []).filter(location => location.characterId.toString() === characterId);
     const observed = locations.filter(location => freshnessOf(location.observedAt, location.completeness) !== 'none');
     const unobserved = locations.filter(location => !observed.includes(location));
-    const rows = (data?.rows ?? []).filter(row => row.characterId.toString() === characterId)
-        .sort((a, b) => b.quantity - a.quantity).slice(0, top);
+    const rows = data?.rows ?? [];
     const observedAt = newest(...observed.map(location => location.observedAt));
     return (
         <HubSection
@@ -36,11 +37,12 @@ export const HoldingsSection = ({ characterId, workspaceId }: HubProps) => {
                 {observed.map(location => <li key={location.location}>{format.fill(text.location, { location: location.location, count: location.distinctItems, stale: location.knowledge === 'stale' ? text.staleFlag : '', source: location.source ? format.fill(text.sourceFlag, { source: location.source }) : '' })}</li>)}
             </HubRows>
             {unobserved.length > 0 && <Typography variant='body2' color='text.secondary'>{format.fill(text.notObserved, { locations: unobserved.map(location => location.location).join(', ') })}</Typography>}
-            {rows.length > 0 && (
+            {data && rows.length > 0 && <>
                 <HubRows label={text.largestStacks}>
-                    {rows.map(row => <li key={`${row.itemId}:${row.location}`}>{format.fill(text.stack, { quantity: row.quantity.toLocaleString(format.locale), item: row.itemName ?? format.fill(text.itemFallback, { id: row.itemId }), location: row.location })}</li>)}
+                    {rows.map((row, index) => <li key={`${row.itemId}:${row.location}:${index}`}>{format.fill(text.stack, { quantity: row.quantity.toLocaleString(format.locale), item: row.itemName ?? format.fill(text.itemFallback, { id: row.itemId }), location: row.location })}</li>)}
                 </HubRows>
-            )}
+                <Typography variant='body2' color='text.secondary'>{format.fill(inventory.view.showing, { shown: rows.length, total: data.totalRowCount })}</Typography>
+            </>}
         </HubSection>
     );
 };
