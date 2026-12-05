@@ -24,6 +24,7 @@ import { CompletenessChip } from '../../Design/CompletenessChip';
 import { formatRelative } from '../../Design/format';
 import { freshnessOf } from '../../Characters/Hub/freshness';
 import { ClientBuildProbe } from './ClientBuildProbe';
+import { AuctionatorConnectorCoverageForWorkspace } from './ConnectorScans/ConnectorScans';
 import { CoverageCell, CoverageSectionId, cellOf, coverageSections, isGap, summarize } from './coverage';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { settingsText } from '../settingsText';
@@ -122,7 +123,23 @@ const thirdParty = [
     { name: 'Kiwi Farm', note: 'kiwiFarm' },
 ] as const;
 
-const ThirdPartySources = () => {
+const AuctionatorConnectorRow = ({ workspaceId }: { workspaceId: string }) => {
+    const { coverage: { thirdParty: text } } = useTranslation(settingsText);
+    const format = useMessageFormat();
+    const [connector] = AuctionatorConnectorCoverageForWorkspace.use({ workspaceId: Guid.parse(workspaceId) });
+    if (!connector.hasData) return null;
+    const lastImportedAt = connector.data[0]?.lastImportedAt;
+    return (
+        <TableRow>
+            <TableCell>{text.auctionatorConnector}</TableCell>
+            <TableCell>{lastImportedAt
+                ? format.fill(text.lastAuctionatorConnectorImport, { when: format.dateTime(lastImportedAt) })
+                : text.noAuctionatorConnectorImport}</TableCell>
+        </TableRow>
+    );
+};
+
+const ThirdPartySources = ({ workspaceId }: { workspaceId: string | undefined }) => {
     const { coverage: { thirdParty: text } } = useTranslation(settingsText);
     const format = useMessageFormat();
     const [health] = AllSourceHealth.use();
@@ -147,6 +164,7 @@ const ThirdPartySources = () => {
                                 </TableRow>
                             );
                         })}
+                        {workspaceId && <AuctionatorConnectorRow key={workspaceId} workspaceId={workspaceId} />}
                         {thirdParty.map(source => <TableRow key={source.name}><TableCell component='th' scope='row'>{source.name}</TableCell><TableCell>{text.notes[source.note]}</TableCell></TableRow>)}
                     </TableBody>
                 </Table>
@@ -241,7 +259,7 @@ export const CoveragePage = () => {
                     })}
                 </Box>
             </QueryState>
-            <ThirdPartySources />
+            <ThirdPartySources workspaceId={workspaceId} />
         </Box>
     );
 };

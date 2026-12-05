@@ -66,6 +66,8 @@ The Connector never links to game memory, never logs into your account, never fo
 4. `import --dry-run 1` previews the first source without recording anything. `sync` then watches exactly the configured sources. A same-name conflict pauses until you review it in the app. Ctrl+C stops sync.
 5. `status` shows source availability and the last sync; `doctor` checks the configuration shape. Neither proves the app is online.
 
+For Auctionator scans, add a [named market mapping](../integrations/connector.md#watch-auctionator-scans-b-311), dry-run it with `auctionator --dry-run <name>`, then start `sync` before the game writes its SavedVariables. These are asks only from an unverified format. **Settings → Data coverage** shows the last Connector import in the paired workspace.
+
 Connector commands also write cached advice files into the addon (`write-recommendations`, `write-agenda`, `write-shopping`, `write-raidprep`, `write-sell`, `write-route`, `write-targets`, `write-mail`). Always reload manually afterwards. The write-and-reload flow is unverified in a live client.
 
 ## Next
