@@ -433,7 +433,6 @@ A workspace-scoped, read-only advisor shows bag and bank freshness per character
 
 A read-through of the merged integration found no duplicate event type ids, duplicate type names within one namespace, duplicate DbSets, conflict markers, duplicate TS object keys or imports, or en/nb catalog gaps, and the addon TOC matches the Lua files on disk. Items left for the first real build:
 
-- Three slices declare more than one `[Command]` in one namespace (`Content.Corrections.KnowledgeCorrections`, `Ledger.Reconciliation.Transfers`, `Ledger.Reconciliation.Linking`). The project rule is one command per slice namespace because generated routes can collide.
 - Tracked, previously generated proxies (for example `Forecasting/Baselines/Viewing/Viewing.ts`, `Characters/Roster/Detail/Detail.ts`) predate queries that screens now import (`SearchSeries`, `CurrencyBalancesOnCharacter`, `CurrencyTotalsInWorkspace`). The next build regenerates them; if a name is missing afterwards, the query signature in C# is the cause.
 - Several record names exist in two namespaces (`CatalogItem`, `MarketKey`, `PlanId`, `UpgradeCandidate`, `AgendaTimer`). Only a file that imports both namespaces would be ambiguous; not checked beyond using-directives resolving to a declared namespace.
 - Symbol and member references between slices were checked only by namespace and type name, not by member signature.
