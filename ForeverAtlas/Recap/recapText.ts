@@ -173,11 +173,11 @@ export const recapText = defineTranslations('en', {
         },
         journey: {
             title: 'Reisehøydepunkter',
-            source: 'AutoBiographer-tidslinje; spilltidspunkter for level-ups, dødsfall, første besøk i soner og delsoner og boss-drap.',
-            questTitle: 'Fullførte quests',
-            questSource: 'AutoBiographer-tidslinje; daterte quest-innleveringer.',
+            source: 'AutoBiographer-tidslinje; spilltidspunkter for nivåøkninger, dødsfall, første besøk i soner og delsoner og bossdrap.',
+            questTitle: 'Fullførte oppdrag',
+            questSource: 'AutoBiographer-tidslinje; daterte oppdragsinnleveringer.',
             questSummary: '{count} registrerte innleveringer',
-            questNote: 'Innleveringer er ikke en samlet endring i fullføring. Quest-journalen beholder ikke historiske totaler.',
+            questNote: 'Innleveringer er ikke en samlet endring i fullføring. Oppdragsloggen beholder ikke historiske totaler.',
         },
         gold: {
             title: 'Observert gull',
@@ -195,10 +195,10 @@ export const recapText = defineTranslations('en', {
             note: 'Tidligere varsler er ikke fylt inn i ettertid. Varsler som ikke ble sendt eller ikke kunne lagres, telles ikke.',
         },
         cooldowns: {
-            title: 'Profesjons-cooldowns',
-            source: 'Profesjonsdata; siste manuelle timer per karakter og cooldown-gruppe, etter registreringsdato.',
+            title: 'Yrkescooldowns',
+            source: 'Yrkesdata; siste manuelle timer per karakter og cooldowngruppe, etter registreringsdato.',
             row: '{at} · {character} · {group} (timer registrert)',
-            note: 'Dette er timerregistreringer, ikke bekreftet bruk. Appen holder ikke historikk over cooldown-bruk.',
+            note: 'Dette er timerregistreringer, ikke bekreftet bruk. Appen holder ikke historikk over cooldownbruk.',
         },
         played: {
             title: 'Spilletid',
@@ -213,7 +213,7 @@ export const recapText = defineTranslations('en', {
         imports: {
             title: 'Importer gjort',
             source: 'Importhistorikk for kontoen; tidspunktet Forever Atlas godtok importen, ikke når den ble eksportert fra spillet.',
-            summary: '{count} kontoimport-batcher',
+            summary: '{count} kontoimportbatcher',
             row: '{at} · {count} {characters} · {kind}',
             demo: 'Demoimport',
             account: 'Kontoimport',
