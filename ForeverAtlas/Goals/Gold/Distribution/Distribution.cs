@@ -14,6 +14,7 @@ public record CharacterGoldDistribution(
     CharacterName Name,
     CharacterRole[] Roles,
     bool IsDemo,
+    bool HasKnownRealm,
     long? ObservedCopper,
     DateTimeOffset? ObservedAt,
     SectionCompleteness Completeness,
@@ -41,36 +42,46 @@ public record GoldDistributionOverview(
     {
         var needs = (goals?.Goals ?? []).Where(goal => goal.CharacterId is not null).ToLookup(goal => goal.CharacterId);
         var rows = characters.OrderBy(character => character.Name.Value, StringComparer.OrdinalIgnoreCase).ThenBy(character => character.Id.Value)
-            .Select(character => (Character: character, Row: Compare(character, needs[character.Id]))).ToArray();
-        // Unknown rulesets and unreported realms group separately from reported ones, not as wildcards.
-        var pools = rows.Where(entry => HasKnownContext(entry.Character)).GroupBy(entry => TransferContext(entry.Character));
-        return new(workspaceId, [.. rows.Select(entry => entry.Row)], [.. pools.SelectMany(pool => Allocate(pool.Select(entry => entry.Row)))]);
+            .Select(character =>
+            {
+                var context = TransferContext(character);
+                return (Context: context, Row: Compare(character, needs[character.Id], context.Realm is not null));
+            }).ToArray();
+        // Missing realm evidence is not evidence that two characters share a realm.
+        var pools = rows.Where(entry => CanSuggestTransfer(entry.Context))
+            .GroupBy(entry => entry.Context, entry => entry.Row);
+        return new(workspaceId, [.. rows.Select(entry => entry.Row)], [.. pools.SelectMany(Allocate)]);
     }
 
-    static CharacterGoldDistribution Compare(CharacterDetail character, IEnumerable<GoldGoal> goals)
+    static CharacterGoldDistribution Compare(CharacterDetail character, IEnumerable<GoldGoal> goals, bool hasKnownRealm)
     {
         var gold = character.Currency;
         var observed = gold is { Completeness: not SectionCompleteness.Unknown, Copper.Value: >= 0 } ? gold.Copper.Value : (long?)null;
         var comparable = gold is { Completeness: SectionCompleteness.Complete, ObservedAt: not null } ? observed : null;
-        return new(character.Id, character.Name, character.Roles ?? [], character.IsDemo, observed, gold?.ObservedAt,
+        return new(character.Id, character.Name, character.Roles ?? [], character.IsDemo, hasKnownRealm, observed, gold?.ObservedAt,
             gold?.Completeness ?? SectionCompleteness.Unknown, character.GoldReserveCopper, comparable - character.GoldReserveCopper,
             [.. goals.Select(goal => new DistributionGoalNeed(goal.Id, goal.Name, goal.TargetCopper,
                 comparable is { } balance ? Math.Max(0, goal.TargetCopper - balance) : null))]);
     }
 
-    static bool HasKnownContext(CharacterDetail character) =>
-        character.Faction is "Alliance" or "Horde" &&
-        character.Region != GameRegion.Unknown && !string.IsNullOrWhiteSpace(character.Region?.Value);
+    record TransferGroup(bool IsDemo, GameRegion Region, string? Ruleset, string? Faction, string? Realm);
 
-    static (bool IsDemo, GameRegion Region, string? Ruleset, string? Faction, string? Realm) TransferContext(CharacterDetail character)
+    static bool CanSuggestTransfer(TransferGroup group) =>
+        group.Realm is not null && group.Faction is "Alliance" or "Horde" &&
+        group.Region != GameRegion.Unknown && !string.IsNullOrWhiteSpace(group.Region?.Value);
+
+    static TransferGroup TransferContext(CharacterDetail character)
     {
-        var realm = character.ClientBuild?.NormalizedRealm;
-        if (string.IsNullOrWhiteSpace(realm)) realm = character.ClientBuild?.Realm;
         var ruleset = character.Ruleset == GameRuleset.Unknown ? null : Normalize(character.Ruleset?.Value);
-        return (character.IsDemo, character.Region, ruleset, character.Faction, Normalize(realm));
-
-        static string? Normalize(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim().ToUpperInvariant();
+        return new(character.IsDemo, character.Region, ruleset, character.Faction, KnownRealm(character.ClientBuild));
     }
+
+    static string? KnownRealm(ExportedClientBuild? build) => build is null or { Completeness: SectionCompleteness.Unknown }
+        ? null : RealmLabel(build.NormalizedRealm) ?? RealmLabel(build.Realm);
+
+    static string? RealmLabel(string? value) => Normalize(value) is { } realm && realm != "UNKNOWN" ? realm : null;
+
+    static string? Normalize(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim().ToUpperInvariant();
 
     static IEnumerable<SuggestedGoldTransfer> Allocate(IEnumerable<CharacterGoldDistribution> pool)
     {

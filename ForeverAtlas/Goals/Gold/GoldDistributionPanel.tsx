@@ -61,6 +61,14 @@ const ObservedGold = ({ row }: { row: CharacterGoldDistribution }) => {
     </Box>;
 };
 
+const DistributionCharacter = ({ label, hasKnownRealm }: { label: string; hasKnownRealm: boolean }) => {
+    const { unknownRealm } = useTranslation(goldDistributionText);
+    return <TableCell component='th' scope='row'>
+        {label}
+        {!hasKnownRealm && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{unknownRealm}</Typography>}
+    </TableCell>;
+};
+
 const DistributionRow = ({ row, label }: { row: CharacterGoldDistribution; label: string }) => {
     const text = useTranslation(goldDistributionText);
     const rolesText = useTranslation(characterRolesText);
@@ -72,7 +80,7 @@ const DistributionRow = ({ row, label }: { row: CharacterGoldDistribution; label
         : format.fill(difference > 0 ? text.spare : text.short, { amount: money(Math.abs(difference)) });
 
     return <TableRow>
-        <TableCell component='th' scope='row'>{label}</TableCell>
+        <DistributionCharacter label={label} hasKnownRealm={row.hasKnownRealm} />
         <TableCell>{roles.join(', ') || text.none}</TableCell>
         <TableCell><ObservedGold row={row} /></TableCell>
         <TableCell>{row.reserveCopper == null ? text.noReserve : money(row.reserveCopper)}</TableCell>
