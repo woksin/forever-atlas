@@ -17,6 +17,7 @@ import { WelcomePage } from './Onboarding/WelcomePage';
 import { SettingsPage } from './Settings/SettingsPage';
 import { MarketPage } from './Market/MarketPage';
 import { MarketItemPage } from './Market/MarketItemPage';
+import { MarketIndexPage } from './Market/MarketIndexPage';
 import { FarmingPage } from './Farming/FarmingPage';
 import { GuidePage } from './Guide/GuidePage';
 import { AgendaPage } from './Agenda/AgendaPage';
@@ -42,6 +43,7 @@ function App() {
                         <Route path='/characters/:id' element={<CharacterDetailPage />} />
                         <Route path='/market' element={<MarketPage />} />
                         <Route path='/market/items/:itemId' element={<MarketItemPage />} />
+                        <Route path='/market/index' element={<MarketIndexPage />} />
                         <Route path='/content' element={<ContentPage />} />
                         <Route path='/content/review' element={<ContentPage />} />
                         <Route path='/welcome' element={<WelcomePage />} />
