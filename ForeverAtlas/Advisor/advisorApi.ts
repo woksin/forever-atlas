@@ -14,13 +14,13 @@ export type Provider = { kind: ProviderKind; host: string; model: string; local:
 export type AdvisorStatus = { provider: Provider | null; allowed: number };
 export type Evidence = { id: string; tool: string; source: string; observation: unknown };
 export type Preview = { id: string; expiresAt: string; question: string; evidence: Evidence[]; provider: Provider };
-export type Answer = { answer: string; evidence: Evidence[]; assumptions: string[]; uncertainties: string[]; discardedCitations: number; unsupported: boolean };
+export type Answer = { answer: string; evidence: Evidence[]; assumptions: string[]; uncertainties: string[]; discardedCitations: number; unsupported: boolean; conversationSaved?: boolean };
 
 class LocalRequestError extends Error {
     constructor(readonly status: number) { super('The local advisor request failed.'); }
 }
 
-async function request<T>(workspace: string, path: string, signal: AbortSignal, body?: object): Promise<T> {
+export async function request<T>(workspace: string, path: string, signal: AbortSignal, body?: object): Promise<T> {
     const base = `/api/advisor/${encodeURIComponent(workspace)}`;
     const response = await fetch(`${base}${path}`, {
         signal, cache: 'no-store', redirect: 'error',
@@ -48,7 +48,8 @@ export const advisorApi = {
     privacy: (workspace: string, allowed: number, signal: AbortSignal) => request<void>(workspace, '/privacy', signal, { allowed }),
     preview: (workspace: string, question: string, mask: number, signal: AbortSignal) =>
         request<Preview>(workspace, '/preview', signal, { question, dataClasses: mask }),
-    ask: (workspace: string, previewId: string, signal: AbortSignal) => request<Answer>(workspace, '/ask', signal, { previewId, consent: true }),
+    ask: (workspace: string, previewId: string, saveConversation: boolean, signal: AbortSignal) =>
+        request<Answer>(workspace, '/ask', signal, { previewId, consent: true, saveConversation }),
 };
 
 export type AdvisorFailureMessages = { loopback: string; changed: string; busy: string; tooLarge: string };

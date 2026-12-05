@@ -6,6 +6,7 @@ import { useTranslation } from '@cratis/arc.react';
 import { Link } from 'react-router-dom';
 import { Alert, Button, Stack, Typography } from '@mui/material';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
+import { ConversationHistory } from './Chat/Conversations/ConversationHistory';
 import { AdvisorChat } from './Chat/GroundedChat/AdvisorChat';
 import { AssistantProposals } from './Mcp/Proposals/Inbox/AssistantProposals';
 import { AdvisorSetup } from './Providers/Configuration/AdvisorSetup';
@@ -14,8 +15,10 @@ import { advisorApi, advisorFailure, AdvisorStatus } from './advisorApi';
 import { advisorText } from './advisorText';
 
 const WorkspaceAdvisor = ({ workspace }: { workspace: string }) => {
-    const { page: text, failures } = useTranslation(advisorText);
+    const { page: text, conversations, failures } = useTranslation(advisorText);
     const [settings, setSettings] = useState<AdvisorStatus>();
+    const [historyOpen, setHistoryOpen] = useState(false);
+    const [historyRevision, setHistoryRevision] = useState(0);
     const [version, setVersion] = useState(0);
     const [busy, setBusy] = useState(true);
     const [message, setMessage] = useState<string>();
@@ -51,8 +54,13 @@ const WorkspaceAdvisor = ({ workspace }: { workspace: string }) => {
                 onDisable={() => void update(signal => advisorApi.disable(workspace, signal))}>
                 <AdvisorPrivacy allowed={settings.allowed} busy={busy} onSave={allowed => void update(signal => advisorApi.privacy(workspace, allowed, signal))} />
             </AdvisorSetup>
-            {settings.provider && <AdvisorChat key={version} workspace={workspace} allowed={settings.allowed} setupBusy={busy} />}
+            {settings.provider && <AdvisorChat key={version} workspace={workspace} allowed={settings.allowed} setupBusy={busy}
+                onSaved={() => setHistoryRevision(previous => previous + 1)} />}
         </> : busy && <Typography>{text.loadingSettings}</Typography>}
+        <Button sx={{ alignSelf: 'start' }} disabled={busy} aria-expanded={historyOpen} onClick={() => setHistoryOpen(value => !value)}>
+            {historyOpen ? conversations.hide : conversations.title}
+        </Button>
+        {historyOpen && <ConversationHistory workspace={workspace} revision={historyRevision} />}
         {(settings || !busy) && <AssistantProposals workspace={workspace} />}
     </Stack>;
 };

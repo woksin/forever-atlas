@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Cratis.Arc.Commands;
+using ForeverAtlas.Advisor.Chat.Conversations;
 using ForeverAtlas.Advisor.Chat.Evidence;
 using ForeverAtlas.Advisor.Chat.GroundedChat;
 using ForeverAtlas.Advisor.Providers;
@@ -14,7 +15,7 @@ using ForeverAtlas.Workspaces;
 namespace ForeverAtlas.Advisor;
 
 internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, ProviderCredentials credentials,
-    AdvisorRuns runs, AdvisorEvidence evidence, AdvisorProvider provider, ILogger<AdvisorApi> logger)
+    AdvisorRuns runs, AdvisorEvidence evidence, AdvisorProvider provider, ConversationStore conversations, TimeProvider clock, ILogger<AdvisorApi> logger)
 {
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { MaxDepth = 8, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow };
 
@@ -121,11 +122,30 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
         var request = await http.Request.ReadFromJsonAsync<AskRequest>(Json, http.RequestAborted);
         if (request is not { Consent: true }) return Results.BadRequest();
         if (runs.Consume(request.PreviewId, scope.WorkspaceId, settings.Revision) is not { } preview) return Results.Conflict();
+        var consentedAt = clock.GetUtcNow();
         var answer = await provider.Ask(settings, preview, http.RequestAborted);
         if (answer is null) return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
         logger.LogInformation("Local advisor completed a consented request with {SourceCount} sources and {DiscardedCount} discarded citations.",
             preview.Evidence.Length, answer.DiscardedCitations);
+        if (request.SaveConversation && Describe(settings) is { } destination)
+        {
+            var saved = await SaveConversation(preview, answer, destination, consentedAt, http.RequestAborted);
+            answer = answer with { ConversationSaved = saved };
+        }
         return Results.Ok(answer);
+    }
+
+    async Task<bool> SaveConversation(AdvisorPreview preview, AdvisorAnswer answer, ProviderDescription destination, DateTimeOffset consentedAt, CancellationToken token)
+    {
+        var answeredAt = clock.GetUtcNow();
+        var title = string.Concat(preview.Question.Trim().EnumerateRunes().Take(50)).ReplaceLineEndings(" ").Trim();
+        var conversation = new SavedConversation(preview.Id, title, preview.Question, preview.Evidence, answer, destination, consentedAt, answeredAt, answeredAt);
+        try { return await conversations.Save(preview.WorkspaceId, conversation, token); }
+        catch (Exception error) when (ConversationStore.IsStorageFailure(error))
+        {
+            logger.LogWarning("A completed advisor conversation could not be saved locally.");
+            return false;
+        }
     }
 
     void RemoveCredential(ProviderCredentialId? credential)
@@ -145,6 +165,5 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
     sealed record ConfigureRequest(AiProviderKind Kind, string? Origin, string? Model, string? ApiKey);
     sealed record PrivacyRequest(AdvisorDataClasses Allowed);
     sealed record PreviewRequest(string? Question, AdvisorDataClasses DataClasses);
-    sealed record AskRequest(Guid PreviewId, bool Consent);
-    sealed record ProviderDescription(int Kind, string Host, string Model, bool Local);
+    sealed record AskRequest(Guid PreviewId, bool Consent, bool SaveConversation = false);
 }
