@@ -9,6 +9,7 @@ import { ItemPrice, PricesInMarket } from './Current';
 import { AlertChip } from './AlertChip';
 import { ScreenerView } from './ScreenerView';
 import { QueryState } from '../../../Design/QueryState';
+import { RowWindowFooter, useRowWindow } from '../../../Design/RowWindow';
 import type { Guid } from '@cratis/fundamentals';
 import { isItemIdLabel, ItemLabel, itemName, useItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { Freshness } from '../../Freshness';
@@ -100,6 +101,8 @@ export const MarketScreener = ({ marketKey, watchlist, renderWatch, itemWorkspac
                 : compare(a.price, b.price, sortKey, descending));
     }, [result.data, view, search, onlyListed, hideStale, sortKey, descending, watched, names]);
 
+    const drawn = useRowWindow(rows);
+
     const sortBy = (key: SortKey) => {
         if (key === sortKey) setDescending(!descending);
         else { setSortKey(key); setDescending(key !== 'itemName'); }
@@ -131,6 +134,7 @@ export const MarketScreener = ({ marketKey, watchlist, renderWatch, itemWorkspac
             </Box>
             <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={result.data.length === 0} emptyMessage={text.screener.noPrices}>
                 {rows.length === 0 ? <Typography color='text.secondary'>{emptyMessage}</Typography> : (
+                    <>
                     <TableContainer component={Paper} variant='outlined'>
                         <Table size='small' aria-label={text.screener.tableLabel} sx={scrollTableSx}>
                             <TableHead>
@@ -148,7 +152,7 @@ export const MarketScreener = ({ marketKey, watchlist, renderWatch, itemWorkspac
                                 </TableRow>
                             </TableHead>
                             <TableBody>
-                                {rows.map(({ price, name }) => (
+                                {drawn.shown.map(({ price, name }) => (
                                     <TableRow key={price.itemId} hover tabIndex={0} sx={{ cursor: 'pointer' }} onClick={() => open(price.itemId)} onKeyDown={event => { if (event.key === 'Enter' && event.target === event.currentTarget) open(price.itemId); }}>
                                         <TableCell component='th' scope='row'>
                                             <Typography variant='body2'>{!price.isFixture && isItemIdLabel(price.itemId, price.itemName)
@@ -174,6 +178,8 @@ export const MarketScreener = ({ marketKey, watchlist, renderWatch, itemWorkspac
                             </TableBody>
                         </Table>
                     </TableContainer>
+                    <RowWindowFooter rows={drawn} />
+                    </>
                 )}
             </QueryState>
         </Box>

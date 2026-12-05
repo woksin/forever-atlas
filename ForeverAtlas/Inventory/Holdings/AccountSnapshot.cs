@@ -106,9 +106,17 @@ public record AccountSnapshot(
     /// <summary>
     /// Per-location quantities of one item, for one character or (null) the whole workspace.
     /// </summary>
-    public StockBreakdown BreakdownOf(int itemId, CharacterId? character = null)
+    public StockBreakdown BreakdownOf(int itemId, CharacterId? character = null) =>
+        BreakdownOf(Holdings.Where(holding => holding.ItemId == itemId && (character is null || holding.CharacterId == character)));
+
+    /// <summary>
+    /// The breakdown of holdings the caller already grouped, so a view of every item reads the holdings once instead of once per item.
+    /// </summary>
+    /// <param name="holdings">The holdings of one item.</param>
+    /// <returns>Where that stock is.</returns>
+    public StockBreakdown BreakdownOf(IEnumerable<Holding> holdings)
     {
-        var held = Holdings.Where(holding => holding.ItemId == itemId && (character is null || holding.CharacterId == character)).ToArray();
+        var held = holdings.ToArray();
         long Sum(Func<Holding, bool> where) => held.Where(where).Sum(holding => holding.Quantity);
         return new(
             Sum(holding => holding.Location == InventoryLocation.Bags),

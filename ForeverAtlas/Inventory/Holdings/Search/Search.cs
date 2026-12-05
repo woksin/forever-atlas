@@ -25,23 +25,34 @@ public record InventoryOverview(
     public static async Task<InventoryOverview> InventoryForWorkspace(WorkspaceId workspaceId, IReadModels rm, TimeProvider clock)
     {
         var snapshot = await AccountSnapshot.Load(workspaceId, rm, clock);
-        var rows = snapshot.Holdings.Select(holding => RowFrom(holding, snapshot.Now)).ToArray();
+        // Looked up once per item or character and location, not once per row: a large workspace has hundreds of
+        // thousands of holdings, and a scan per row or per total is quadratic (B-390).
+        var usedIn = new Dictionary<int, string[]>();
+        var rows = snapshot.Holdings.Select(holding => RowFrom(holding, snapshot.Now, usedIn)).ToArray();
+        var distinctItems = snapshot.Holdings.GroupBy(holding => (holding.CharacterId, holding.Location))
+            .ToDictionary(group => group.Key, group => group.Count());
         return new(
             snapshot.IsDemo,
             SyntheticCatalog.Version,
             rows,
             TotalsOf(snapshot),
-            [.. snapshot.Characters.SelectMany(character => LocationsOf(character, snapshot))],
+            [.. snapshot.Characters.SelectMany(character => LocationsOf(character, snapshot, distinctItems))],
             [.. snapshot.Characters.Select(character => CurrencyOf(character, snapshot.Now))]);
     }
 
-    static InventoryRow RowFrom(Holding holding, DateTimeOffset now)
+    static InventoryRow RowFrom(Holding holding, DateTimeOffset now, Dictionary<int, string[]> usedIn)
     {
         var item = SyntheticCatalog.Item(holding.ItemId);
+        if (!usedIn.TryGetValue(holding.ItemId, out var recipes))
+        {
+            recipes = [.. SyntheticCatalog.RecipesUsing(holding.ItemId).Select(recipe => recipe.Name)];
+            usedIn[holding.ItemId] = recipes;
+        }
+
         return new(
             holding.CharacterId, holding.CharacterName, holding.ItemId, item?.Name, holding.Location, holding.Quantity, holding.Stacks,
             holding.Knowledge, holding.Completeness, holding.ObservedAt, holding.IsTransferable, item?.VendorSellCopper,
-            [.. SyntheticCatalog.RecipesUsing(holding.ItemId).Select(recipe => recipe.Name)],
+            recipes,
             holding.BuyoutCopper, TimeLeftOf(holding, now), holding.BoundQuantity, holding.UnboundQuantity);
     }
 
@@ -67,14 +78,15 @@ public record InventoryOverview(
         var itemIds = held.Select(group => group.Key)
             .Union(snapshot.Reserves.Where(reserve => reserve.Quantity > 0 || reserve.Earmark.Length > 0).Select(reserve => reserve.ItemId))
             .Order();
+        var reserves = snapshot.Reserves.GroupBy(candidate => candidate.ItemId).ToDictionary(group => group.Key, group => group.First());
         return [.. itemIds.Select(itemId =>
         {
             var transferable = held[itemId].Where(holding => holding.IsTransferable).ToArray();
             var known = transferable.Where(holding => holding.Knowledge == Knowledge.Known).Sum(holding => holding.Quantity);
             var stale = transferable.Where(holding => holding.Knowledge == Knowledge.Stale).Sum(holding => holding.Quantity);
-            var reserve = snapshot.Reserves.FirstOrDefault(candidate => candidate.ItemId == itemId);
+            var reserve = reserves.GetValueOrDefault(itemId);
             var reserved = reserve?.Quantity ?? 0;
-            var breakdown = snapshot.BreakdownOf(itemId);
+            var breakdown = snapshot.BreakdownOf(held[itemId]);
             var available = known + stale + breakdown.Mailbox;
             return new ItemTotal(
                 itemId, SyntheticCatalog.ItemName(itemId), known, stale,
@@ -88,13 +100,14 @@ public record InventoryOverview(
         })];
     }
 
-    static IEnumerable<LocationStatus> LocationsOf(CharacterDetail character, AccountSnapshot snapshot)
+    static IEnumerable<LocationStatus> LocationsOf(
+        CharacterDetail character, AccountSnapshot snapshot, Dictionary<(CharacterId CharacterId, string Location), int> distinctItems)
     {
-        yield return StatusOf(character, InventoryLocation.Bags, character.Bags?.Completeness, character.Bags?.ObservedAt, snapshot, character.Bags?.Source);
-        yield return StatusOf(character, InventoryLocation.Bank, character.Bank?.Completeness, character.Bank?.ObservedAt, snapshot, character.Bank?.Source);
-        yield return StatusOf(character, InventoryLocation.Equipped, character.Equipment?.Completeness, character.Equipment?.ObservedAt, snapshot);
-        yield return StatusOf(character, InventoryLocation.Mail, character.Mail?.Completeness, character.Mail?.ObservedAt, snapshot, character.Mail?.Source);
-        yield return StatusOf(character, InventoryLocation.AuctionListing, character.Auctions?.Completeness, character.Auctions?.ObservedAt, snapshot, character.Auctions?.Source);
+        yield return StatusOf(character, InventoryLocation.Bags, character.Bags?.Completeness, character.Bags?.ObservedAt, snapshot, distinctItems, character.Bags?.Source);
+        yield return StatusOf(character, InventoryLocation.Bank, character.Bank?.Completeness, character.Bank?.ObservedAt, snapshot, distinctItems, character.Bank?.Source);
+        yield return StatusOf(character, InventoryLocation.Equipped, character.Equipment?.Completeness, character.Equipment?.ObservedAt, snapshot, distinctItems);
+        yield return StatusOf(character, InventoryLocation.Mail, character.Mail?.Completeness, character.Mail?.ObservedAt, snapshot, distinctItems, character.Mail?.Source);
+        yield return StatusOf(character, InventoryLocation.AuctionListing, character.Auctions?.Completeness, character.Auctions?.ObservedAt, snapshot, distinctItems, character.Auctions?.Source);
     }
 
     static LocationStatus StatusOf(
@@ -103,6 +116,7 @@ public record InventoryOverview(
         SectionCompleteness? completeness,
         DateTimeOffset? observedAt,
         AccountSnapshot snapshot,
+        Dictionary<(CharacterId CharacterId, string Location), int> distinctItems,
         string? source = null)
     {
         var knowledge = Knowledge.Of(completeness, observedAt, snapshot.Now);
@@ -116,7 +130,7 @@ public record InventoryOverview(
             knowledge == Knowledge.Stale ? $"Observed more than {Knowledge.StaleAfterDays} days ago." : string.Empty;
         return new(
             character.Id, character.Name.Value, location, completeness ?? SectionCompleteness.Unknown, observedAt, knowledge,
-            snapshot.Holdings.Count(holding => holding.CharacterId == character.Id && holding.Location == location), note, source);
+            distinctItems.GetValueOrDefault((character.Id, location)), note, source);
     }
 
     static CurrencyRow CurrencyOf(CharacterDetail character, DateTimeOffset now)

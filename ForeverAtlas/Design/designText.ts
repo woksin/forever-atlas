@@ -52,6 +52,10 @@ export const designText = defineTranslations('en', {
         justNow: 'just now',
         compactPast: '{value}{unit} ago',
     },
+    rowWindow: {
+        showing: 'Showing the first {shown} of {total} rows. Search and filters cover all of them.',
+        more: 'Show more rows',
+    },
 }, {
     nb: {
         query: {
@@ -101,6 +105,10 @@ export const designText = defineTranslations('en', {
             never: 'Aldri',
             justNow: 'akkurat nå',
             compactPast: 'for {value}{unit} siden',
+        },
+        rowWindow: {
+            showing: 'Viser de første {shown} av {total} radene. Søk og filtre gjelder alle.',
+            more: 'Vis flere rader',
         },
     },
 });
