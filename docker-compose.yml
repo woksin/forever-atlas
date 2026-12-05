@@ -9,8 +9,14 @@ services:
     command: [sh, -ec, 'mkdir -p /data/state && chown 1654:1654 /data /data/state && chmod 0700 /data /data/state']
 
   chronicle:
+    # The bundle tag is the app version. The Dockerfile pins upstream Chronicle to
+    # 19.208.0 (the app's client version), not the Aspire development package version.
     image: forever-atlas/chronicle:${FA_VERSION:?Set FA_VERSION to the bundle version}
     pull_policy: never
+    build:
+      context: .
+      dockerfile: packaging/Dockerfile
+      target: chronicle
     platform: linux/amd64
     user: '1654:1654'
     restart: unless-stopped
@@ -67,6 +73,10 @@ services:
   app:
     image: forever-atlas/app:${FA_VERSION:?Set FA_VERSION to the bundle version}
     pull_policy: never
+    build:
+      context: .
+      dockerfile: packaging/Dockerfile
+      target: app
     platform: linux/amd64
     user: '1654:1654'
     restart: unless-stopped
@@ -77,10 +87,11 @@ services:
     depends_on:
       chronicle:
         condition: service_healthy
+    # The app listens on the private bridge; only host loopback reaches its published port.
     ports:
       - '127.0.0.1:${FA_PORT:-8080}:8080'
     volumes:
-      # Chronicle creates its event storage and the SQLite sink in the same directory.
+      # Share the Chronicle SQLite sink and retain one offline backup of /data/state (ADR 0090).
       - atlas-data:/data
       - type: bind
         source: ./certs/ca.pem

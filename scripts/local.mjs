@@ -1,15 +1,37 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { closeSync, createReadStream, openSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { closeSync, createReadStream, openSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const [action, input, ...extra] = process.argv.slice(2);
+const packageRids = ['win-x64', 'osx-arm64', 'linux-x64'];
 const archive = input && resolve(input);
 const manifest = archive && `${archive}.json`;
 const dataTool = ['run', '--rm', '-T', '--no-deps', 'data-tool', 'sh', '-ec'];
 const requireDatabases = 'test -s chronicle.db && test -s chronicle+ForeverAtlas.db';
+
+function requireFrontend(directory) {
+    const index = statSync(resolve(directory, 'wwwroot/index.html'), { throwIfNoEntry: false });
+    if (!index?.isFile() || !index.size) {
+        throw new Error(`Missing built frontend in ${directory}/wwwroot. Build the Vite site before packaging.`);
+    }
+}
+
+function publishLocal(rid) {
+    requireFrontend(resolve(root, 'ForeverAtlas'));
+    for (const target of rid ? [rid] : packageRids) {
+        const output = resolve(root, 'artifacts/publish', target);
+        const result = spawnSync('dotnet', [
+            'publish', 'ForeverAtlas/ForeverAtlas.csproj', '-c', 'Release', '-r', target, '--self-contained',
+            '-p:CratisProxiesSkip=true', '-o', output,
+        ], { cwd: root, stdio: 'inherit' });
+        if (result.error) throw result.error;
+        if (result.status !== 0) throw new Error(`Publish failed for ${target} (${result.status ?? result.signal}).`);
+        requireFrontend(output);
+    }
+}
 
 function docker(args, stdio = 'inherit') {
     const result = spawnSync('docker', args, { cwd: root, stdio, encoding: 'utf8' });
@@ -112,13 +134,15 @@ try {
     if (action === 'start' && !input && !extra.length) {
         const release = version();
         docker(['load', '--input', `forever-atlas-images-${release}.tar.gz`]);
-        compose(['up', '-d', '--wait', '--wait-timeout', '240']);
+        compose(['up', '-d', '--no-build', '--wait', '--wait-timeout', '240']);
+    } else if (action === 'package' && (!input || packageRids.includes(input)) && !extra.length) {
+        publishLocal(input);
     } else if (action === 'backup' && archive && !extra.length) {
         await backup();
     } else if (action === 'restore' && archive && !extra.length) {
         await restore();
     } else {
-        throw new Error('Usage: node scripts/local.mjs start | backup <archive.tar.gz> | restore <archive.tar.gz>');
+        throw new Error('Usage: node scripts/local.mjs start | package [win-x64|osx-arm64|linux-x64] | backup <archive.tar.gz> | restore <archive.tar.gz>');
     }
 } catch (error) {
     console.error(error.message);

@@ -15,15 +15,14 @@ Status: none of this has been run end to end on a clean machine. Where a step is
 Platforms (from [install](../operations/install.md)):
 
 - Linux x64: the Docker bundle `ForeverAtlas-self-host-linux-x64-<version>.tar.gz` is the single-machine path. Not yet verified on a clean machine.
-- Windows: no standalone installer. Evaluating the Linux bundle with Docker Desktop (Linux containers, WSL2) is possible but unverified.
-- macOS / ARM: no native distribution.
+- Windows x64 and macOS arm64: [self-contained app binaries can be published from source](../operations/self-host.md#build-from-source). These are not installers and need a separate Chronicle setup. Native startup is unverified. Evaluating the Linux bundle with Docker Desktop (Linux containers, WSL2) on Windows is also unverified.
 - No public alpha download is listed yet. Check the [GitHub releases](https://github.com/woksin/forever-atlas/releases) for a bundle and its `SHA256SUMS`.
 
 Steps:
 
 1. Download the bundle and `SHA256SUMS` from the official release. Compare `sha256sum <bundle>` with the matching entry before extracting. There is no automatic updater or package signature.
 2. Extract into a private directory and follow [single-machine setup](../operations/self-host.md). It needs Docker Engine 28+ with Compose v2, Node.js 24 and OpenSSL 3, and has you create a `.env` and local certificates.
-3. Start the stack with `node scripts/local.mjs start`. Open `http://localhost:8080`, or the port you set in `FA_PORT`. Keep it on loopback; do not forward ports or put it behind a public proxy.
+3. Start the stack with `node scripts/local.mjs start`. Open `http://127.0.0.1:8080`, or the port you set in `FA_PORT`. Keep it on loopback; do not forward ports or put it behind a proxy. See [self-hosting](self-hosting.md) for persistence and optional paired LAN access.
 
 Running from source instead (developers): install the .NET 11 SDK, Docker and Node.js 24, then `corepack enable`, `(cd ForeverAtlas && yarn install --immutable)` and `dotnet run --project ForeverAtlas.Composition`. See the [root README](../../README.md).
 
