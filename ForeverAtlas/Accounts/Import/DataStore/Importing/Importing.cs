@@ -67,6 +67,12 @@ public record ImportDataStoreInventory(
             {
                 yield return new(target.CharacterId, fact);
             }
+
+            if (target.Sections.Bank?.Capacity is { } capacity)
+            {
+                yield return new(target.CharacterId, new StorageContainerCapacityObserved(
+                    WorkspaceId, batchId, InventoryContainer.Bank, null, capacity, DataStoreFiles.Source));
+            }
         }
         yield return new(WorkspaceId, new WorkspaceImportIndexed(batchId, [.. plan.Targets.Select(target => target.CharacterId.Value)]));
     }

@@ -35,6 +35,8 @@ The file is `Syndicator.lua` in an **account's** `SavedVariables` folder. `SYNDI
 | Equipped | `equipped[slot]` | No. Counted |
 | Void storage, container info | `void`, `containerInfo` | No |
 
+**Storage capacity: not available.** The verified layout documents empty slot entries, but does not establish complete slot coverage for each container or a size/free-slot mapping in `containerInfo`. Neither is used as capacity evidence.
+
 Syndicator writes **no observation timestamp** anywhere in `SYNDICATOR_DATA`. The only times are mail and modern-auction `expirationTime`, which are computed expiries, not observation times.
 
 Which auction form the Forever client uses (`AuctionCacheLegacy` or `AuctionCacheModern`, chosen by `IsLegacyAH`) is not verified against a live client; the parser accepts both.

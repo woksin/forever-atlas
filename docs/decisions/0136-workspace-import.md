@@ -80,6 +80,7 @@ Nothing was added to the export or the plan. No new section, cap or event type; 
 | Mail routing rules (define, update, remove) | The current rules, yes. Their change history is not kept. |
 | Deal thresholds and exclusions | Yes. |
 | Outgoing mail, currency balances, played time, mounts, world buffs | Yes, inside the account snapshots. |
+| Storage capacity and free-slot observations ([ADR 0144](0144-storage-advisor.md)) | No. The next SavedVariables import restores them if the source reports them. |
 | Production plan step inputs (`ProductionPlanStepInputsRecorded`) | No. They belong to a saved plan, and saved plans are not exported. They are also derived from the plan's preview, not entered by the player. |
 | Gold goals, collection, reputation and gear upgrade goals | Yes, the open goals (see "Goals" below). |
 | Goal tree (ADR 0143) | Yes, the goals in the tree now (see "Goals" below). |

@@ -6,6 +6,7 @@ namespace ForeverAtlas.Accounts.Import.DataStore;
 sealed class DataStoreObservations
 {
     const int MaxRows = 5000;
+    const int MaxSlotsPerContainer = 256;
     const long MaxLuaInteger = (1L << 53) - 1;
     const SectionCompleteness Partial = SectionCompleteness.Partial;
     readonly IReadOnlyDictionary<string, DataStoreTable> _roots;
@@ -43,12 +44,16 @@ sealed class DataStoreObservations
             scanned = true;
             ReadSlots(container, FormattableString.Invariant($"{(first == 0 ? "bag" : "bank")}-{bag}"), items);
         }
-        if (mainBank?.Integer("freeslots") is >= 0)
-        {
-            scanned = true;
-            ReadSlots(mainBank, "bank-main", items);
-        }
-        return scanned ? new(Partial, null, items) : null;
+        var free = mainBank?.Integer("freeslots");
+        if (mainBank is null || free is not >= 0)
+            return scanned ? new(Partial, null, items) : null;
+
+        ReadSlots(mainBank, "bank-main", items);
+        // The writer gives a free count for the main bank, not a total or counts for its attached bags.
+        StorageCapacityObservation? capacity = free <= MaxSlotsPerContainer
+            ? new(false, [new(StorageCapacityObservation.MainBankId, null, (int)free.Value, null, null)])
+            : null;
+        return new(Partial, null, items, Capacity: capacity);
     }
 
     static void ReadSlots(DataStoreTable container, string location, List<ObservedItem> items)
@@ -56,14 +61,14 @@ sealed class DataStoreObservations
         var slots = container.Table("items");
         if (slots is null) throw new InvalidSavedVariablesException("A scanned DataStore container does not have an items table.");
         var links = container.Table("links");
-        if (links is null || slots.Values.Count > 256)
+        if (links is null || slots.Values.Count > MaxSlotsPerContainer)
         {
             throw new InvalidSavedVariablesException("A scanned DataStore container does not have the expected slot layout.");
         }
 
         foreach (var (key, value) in slots.Values)
         {
-            if (DataStoreTable.PositiveInt(key) is not { } slot || slot > 256 || value is not LuaNumber { Integer: long packed })
+            if (DataStoreTable.PositiveInt(key) is not { } slot || slot > MaxSlotsPerContainer || value is not LuaNumber { Integer: long packed })
             {
                 throw new InvalidSavedVariablesException("A DataStore container has an invalid item slot.");
             }

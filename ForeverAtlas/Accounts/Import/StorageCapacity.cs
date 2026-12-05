@@ -7,7 +7,9 @@ namespace ForeverAtlas.Accounts.Import;
 public record StorageCapacityObservation([property: JsonRequired] bool Complete, StorageContainerSlots[] Containers)
 {
     internal const int MaximumContainers = 8;
+    internal const int MainBankId = -1;
 
+    // The account export contract requires a known total for every row. Adapters can record free-only evidence directly.
     internal bool IsValid(InventoryContainer section) => Containers is { Length: >= 1 and <= MaximumContainers } &&
         Containers.All(row => row is not null && row.IsValid(section)) &&
         Containers.DistinctBy(row => row.Id).Count() == Containers.Length &&
@@ -15,7 +17,9 @@ public record StorageCapacityObservation([property: JsonRequired] bool Complete,
 }
 
 public record StorageContainerSlots(
-    [property: JsonRequired] int Id, [property: JsonRequired] int Slots, int? FreeSlots, int? BagItemId, int? BagSubclass)
+    [property: JsonRequired] int Id,
+    [property: JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] int? Slots,
+    int? FreeSlots, int? BagItemId, int? BagSubclass)
 {
     internal const int MaximumSlots = 480;
 
@@ -24,7 +28,7 @@ public record StorageContainerSlots(
     bool InScope(InventoryContainer section) => section switch
     {
         InventoryContainer.Bags => Id is -2 or (>= 0 and <= 4),
-        InventoryContainer.Bank => Id is -1 or (>= 5 and <= 11),
+        InventoryContainer.Bank => Id is StorageCapacityObservation.MainBankId or (>= 5 and <= 11),
         _ => false
     };
 
@@ -37,4 +41,5 @@ public record StorageContainerSlots(
 
 [EventType("storage-container-capacity-observed")]
 public record StorageContainerCapacityObserved(
-    WorkspaceId WorkspaceId, ImportBatchId BatchId, InventoryContainer Section, DateTimeOffset ObservedAt, StorageCapacityObservation Capacity);
+    WorkspaceId WorkspaceId, ImportBatchId BatchId, InventoryContainer Section, DateTimeOffset? ObservedAt, StorageCapacityObservation Capacity,
+    SourceName? Source = null);
