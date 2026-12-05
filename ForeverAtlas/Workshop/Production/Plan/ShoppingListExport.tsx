@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { type ReactNode, useState } from 'react';
-import { Alert, Box, Button, MenuItem, TextField, Typography } from '@mui/material';
+import { Box, Button, MenuItem, TextField, Typography } from '@mui/material';
 import type { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
@@ -11,7 +11,7 @@ import { ItemLabel, useItemNames } from '../../../Inventory/ItemCatalog/Listing/
 import { WhereToGetIt } from '../../../Farming/LootLog/Listing/WhereToGetIt';
 import { ShoppingExportLine } from './ShoppingExportLine';
 import { toCsv, toPlainText } from './shoppingListFormats';
-import { auctionatorFormatWarning, toAuctionatorImportString } from './auctionatorImportString';
+import { AuctionatorShoppingExport } from './AuctionatorShoppingExport';
 import { PrintActions } from '../../../Design/PrintActions';
 import { stackedFormSx } from '../../../Design/responsive';
 
@@ -40,10 +40,8 @@ export const ShoppingListExport = ({ lines, saved = false, workspaceId, fileTag 
     const [sourceItemId, setSourceItemId] = useState('');
     const sourceLine = lines.find(line => String(line.itemId) === sourceItemId);
     const [status, setStatus] = useState<string>();
-    const [showAuctionator, setShowAuctionator] = useState(false);
     const plain = toPlainText(lines);
     const csv = toCsv(lines);
-    const auctionator = toAuctionatorImportString(lines);
 
     const copy = async (value: string, label: string) => {
         try {
@@ -72,15 +70,8 @@ export const ShoppingListExport = ({ lines, saved = false, workspaceId, fileTag 
                 <Button size='small' variant='outlined' onClick={() => download(plain, `forever-atlas-shopping-list-${fileTag}.txt`, 'text/plain;charset=utf-8')}>{text.downloadText}</Button>
                 <Button size='small' variant='outlined' onClick={() => copy(csv, text.labelCsv)}>{text.copyCsv}</Button>
                 <Button size='small' variant='outlined' onClick={() => download(csv, `forever-atlas-shopping-list-${fileTag}.csv`, 'text/csv;charset=utf-8')}>{text.downloadCsv}</Button>
-                <Button size='small' variant='outlined' onClick={() => setShowAuctionator(shown => !shown)}>{text.auctionator}</Button>
             </Box>
-            {showAuctionator && (
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    <Alert severity='warning' variant='outlined'>{auctionatorFormatWarning}{text.auctionatorNote}</Alert>
-                    <TextField size='small' multiline minRows={2} value={auctionator} slotProps={{ input: { readOnly: true } }} label={text.importString} />
-                    <Box><Button size='small' variant='outlined' onClick={() => copy(auctionator, text.labelImportString)}>{text.copyImportString}</Button></Box>
-                </Box>
-            )}
+            <AuctionatorShoppingExport lines={lines} names={names} listName={fileTag === 'restock' ? 'Forever Atlas Restock' : 'Forever Atlas'} />
             <PrintActions />
             <Typography variant='caption' color='text.secondary'>
                 {caption ?? <>{text.caption}{saved ? text.captionSaved : text.captionLive}{text.captionEnd}</>}

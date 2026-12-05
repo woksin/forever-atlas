@@ -44,11 +44,11 @@ export const JournalatorImport = ({ workspaceId }: { workspaceId?: string }) => 
         setBusy(true);
         try {
             const content = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
-            if (await drift.refuses(workspaceId, 'journalator', [content])) return;
             previewCommand.workspaceId = Guid.parse(workspaceId);
             previewCommand.content = content;
             const outcome = await previewCommand.execute();
             if (!outcome.isSuccess || !outcome.response) {
+                if (await drift.refuses(workspaceId, 'journalator', [content])) return;
                 setError(outcome.validationResults.map(result => result.message).filter(Boolean).join(' ') || format.fill(shared.previewFailed, { source: text.name }));
                 return;
             }
@@ -95,7 +95,6 @@ export const JournalatorImport = ({ workspaceId }: { workspaceId?: string }) => 
     const preview = review?.preview;
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            <ImportDriftNotices finding={drift.finding} workspaceId={workspaceId} />
             <Typography color='text.secondary'>{text.intro}</Typography>
             {!workspaceId && <Alert severity='info'>{text.noWorkspace}</Alert>}
             <Button variant='outlined' component='label' disabled={!workspaceId || busy} sx={{ alignSelf: 'flex-start' }}>
@@ -103,19 +102,21 @@ export const JournalatorImport = ({ workspaceId }: { workspaceId?: string }) => 
                 <input type='file' accept='.lua' hidden onChange={onFile} />
             </Button>
             {busy && !review && <Typography color='text.secondary'>{accounts.upload.reading}</Typography>}
+            <ImportDriftNotices finding={drift.finding} workspaceId={workspaceId} />
             {error && <Alert severity='error'>{error}</Alert>}
             {done && <Alert severity='success'>{text.complete}</Alert>}
             {preview && (
                 <Paper variant='outlined' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                     <Typography variant='subtitle1'>{text.heading}</Typography>
-                    {preview.hasArchive && <Alert severity='warning'>{text.archiveIgnored}</Alert>}
                     {preview.skippedRows > 0 && <Alert severity='warning'>{format.fill(text.skippedRows, { count: preview.skippedRows })}</Alert>}
                     {preview.unsupportedSections > 0 && <Alert severity='warning'>{format.fill(text.unsupportedSections, { count: preview.unsupportedSections })}</Alert>}
                     {preview.characters.map(character => (
                         <Box key={character.key} sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                             <Typography sx={{ fontWeight: 700 }}>{character.name} · {character.realm}</Typography>
                             <Typography variant='body2' color='text.secondary'>
-                                {format.fill(text.activity, { sales: character.sales, purchases: character.purchases, expirations: character.expirations, cancellations: character.cancellations, postings: character.postings })}
+                                {format.fill(text.activity, { sales: character.sales, purchases: character.purchases,
+                                    expirations: character.expirations, cancellations: character.cancellations, postings: character.postings,
+                                    vendorSales: character.vendorSales, vendorPurchases: character.vendorPurchases })}
                             </Typography>
                             <Typography variant='body2' color='text.secondary'>
                                 {new Date(character.firstAt).toLocaleDateString(format.locale)} – {new Date(character.lastAt).toLocaleDateString(format.locale)}
