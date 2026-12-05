@@ -9,6 +9,7 @@ import './index.css';
 import React from 'react';
 import { AtlasLocaleProvider } from '../Localization/AtlasLocaleProvider.tsx';
 import App from '../App.tsx';
+import { CrashCapture } from '../Diagnostics/Crashes/Capture/CrashCapture';
 import { AtlasThemeProvider } from '../Design/AtlasThemeProvider.tsx';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
@@ -16,7 +17,9 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         <AtlasLocaleProvider>
             <AtlasThemeProvider>
                 <CratisComponentsProvider value={{ locale: 'en-US' }} library={muiUiLibrary} toaster>
-                    <App />
+                    <CrashCapture>
+                        <App />
+                    </CrashCapture>
                 </CratisComponentsProvider>
             </AtlasThemeProvider>
         </AtlasLocaleProvider>
