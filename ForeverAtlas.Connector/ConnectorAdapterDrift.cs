@@ -7,18 +7,18 @@ internal sealed record ConnectorAdapterDrift(string Adapter, ConnectorLayoutDiff
     internal void Write(string label)
     {
         var bokmal = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName is "nb" or "no";
-        Console.Error.WriteLine(bokmal ? $"{label}: {Adapter}: Strukturen i SavedVariables er endret. Ingen rader importert; tidligere data er beholdt."
+        ConnectorLog.Error(bokmal ? $"{label}: {Adapter}: Strukturen i SavedVariables er endret. Ingen rader importert; tidligere data er beholdt."
             : $"{label}: {Adapter}: SavedVariables layout changed. No rows imported; earlier data was kept.");
         foreach (var field in Differences)
-            Console.Error.WriteLine($"  {field.Path}: {Type(field.Expected, bokmal)} → {Type(field.Actual, bokmal)}");
+            ConnectorLog.Error($"  {field.Path}: {Type(field.Expected, bokmal)} → {Type(field.Actual, bokmal)}");
         if (LastGoodImport is not { } lastGood)
         {
-            Console.Error.WriteLine(bokmal ? "  Ingen tidligere vellykket import er registrert." : "  No previous successful import is known.");
+            ConnectorLog.Error(bokmal ? "  Ingen tidligere vellykket import er registrert." : "  No previous successful import is known.");
             return;
         }
         var elapsed = DateTimeOffset.UtcNow - lastGood;
         var age = $"{Math.Max(0, elapsed.Days)}d {Math.Max(0, elapsed.Hours)}h {Math.Max(0, elapsed.Minutes)}m";
-        Console.Error.WriteLine(bokmal ? $"  Siste vellykkede import: {lastGood:g} ({age} siden)." : $"  Last good import: {lastGood:g} ({age} ago).");
+        ConnectorLog.Error(bokmal ? $"  Siste vellykkede import: {lastGood:g} ({age} siden)." : $"  Last good import: {lastGood:g} ({age} ago).");
     }
 
     static string Type(string type, bool bokmal) => (type, bokmal) switch

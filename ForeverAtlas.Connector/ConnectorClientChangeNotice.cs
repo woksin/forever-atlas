@@ -1,4 +1,5 @@
 using System.Globalization;
+using ForeverAtlas.Diagnostics.Redaction;
 
 namespace ForeverAtlas.Connector;
 
@@ -7,15 +8,12 @@ internal sealed record ConnectorClientChangeNotice(string? Name, DateTimeOffset 
     internal void Write()
     {
         var bokmal = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName is "nb" or "no";
-        var observer = string.Concat((Name ?? "").Where(IsPrintable).Take(120)).Trim();
-        if (observer.Length == 0) observer = bokmal ? "Ukjent figur" : "Unknown observer";
-        Console.Error.WriteLine(FirstAffectedAt is { } affected
+        // The returned name is workspace data, not a diagnostic identifier.
+        var observer = DiagnosticsRedaction.WithholdUntrustedText();
+        ConnectorLog.Error(FirstAffectedAt is { } affected
             ? Changed(observer, affected.ToLocalTime(), bokmal)
             : Withheld(observer, LatestObservationAt.ToLocalTime(), bokmal));
     }
-
-    static bool IsPrintable(char value) => char.GetUnicodeCategory(value) is not
-        (UnicodeCategory.Control or UnicodeCategory.Format or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator);
 
     static string Changed(string observer, DateTimeOffset affected, bool bokmal) => bokmal
         ? $"{observer}: Realmnavnet ble ikke lenger rapportert fra målingen {affected:g}. Dette er ikke bevis på duplikater eller tap av data og endrer ikke totalene. Se gjennom mulige duplikater før du bruker samlede totaler."

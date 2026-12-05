@@ -6,6 +6,7 @@ using ForeverAtlas.Advisor.Mcp.Proposals.Proposing;
 using ForeverAtlas.Advisor.Mcp.Proposals.Setting;
 using ForeverAtlas.Advisor.Tools.Catalog;
 using ForeverAtlas.Advisor.Tools.WorkspaceReads;
+using ForeverAtlas.Diagnostics.Logging;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -70,9 +71,8 @@ internal sealed class ProposalTools(IHttpContextAccessor accessor)
         }
         finally
         {
-            http.RequestServices.GetRequiredService<ILogger<ProposalTools>>().LogInformation(
-                "Local MCP {Tool} catalog {Version}: {Outcome} in {DurationMs} ms.",
-                call.Name, ToolCatalog.Version, outcome, clock.GetElapsedTime(started).TotalMilliseconds);
+            ReviewedDiagnostic.Log(http.RequestServices.GetRequiredService<ILogger<ProposalTools>>(), LogLevel.Information,
+                $"Local MCP {call.Name} catalog {ToolCatalog.Version}: {outcome} in {clock.GetElapsedTime(started).TotalMilliseconds} ms.");
         }
     }
 

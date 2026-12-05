@@ -73,7 +73,7 @@ internal sealed class WtfBackupStore(string vault)
             try { RemoveFiles(pending, written); }
             catch (Exception error) when (Errors.IsExpected(error) || error is WtfBackupException)
             {
-                Console.Error.WriteLine("An incomplete .pending backup could not be removed. It cannot be restored.");
+                ConnectorLog.Error("An incomplete .pending backup could not be removed. It cannot be restored.");
             }
             throw;
         }
@@ -146,7 +146,7 @@ internal sealed class WtfBackupStore(string vault)
         }
         catch (Exception error) when (Errors.IsExpected(error) || error is WtfBackupException)
         {
-            Console.Error.WriteLine("Backup retention did not finish. Check the backup directory for unexpected or inaccessible entries.");
+            ConnectorLog.Error("Backup retention did not finish. Check the backup directory for unexpected or inaccessible entries.");
         }
     }
 

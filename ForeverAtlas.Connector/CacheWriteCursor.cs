@@ -14,7 +14,7 @@ internal sealed record CacheWriteCursor(string ScopeHash, DateTimeOffset Written
         }
         catch (Exception error) when (!cancellationToken.IsCancellationRequested && Errors.IsExpected(error))
         {
-            Console.Error.WriteLine($"Cache {name} written, but its local write time could not be saved.");
+            ConnectorLog.Error($"Cache {name} written, but its local write time could not be saved.");
         }
     }
 

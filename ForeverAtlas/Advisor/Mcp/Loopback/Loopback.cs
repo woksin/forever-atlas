@@ -5,6 +5,7 @@ using System.Text;
 using ForeverAtlas.Advisor.Mcp.Proposals.Proposing;
 using ForeverAtlas.Advisor.Tools.Catalog;
 using ForeverAtlas.Advisor.Tools.WorkspaceReads;
+using ForeverAtlas.Diagnostics.Logging;
 using ForeverAtlas.Today.Overview;
 using ForeverAtlas.Workspaces;
 using ModelContextProtocol;
@@ -39,7 +40,7 @@ internal sealed class McpGrant(WorkspaceId workspaceId, byte[] tokenHash, DateTi
             Hash(header[7..]) is { } candidate && CryptographicOperations.FixedTimeEquals(tokenHash, candidate);
     }
 
-    internal string HashAuditInput(string input) => Convert.ToHexString(HMACSHA256.HashData(_auditKey, Encoding.UTF8.GetBytes(input)));
+    internal byte[] HashAuditInput(string input) => HMACSHA256.HashData(_auditKey, Encoding.UTF8.GetBytes(input));
 
     static byte[]? Hash(string? hex) => hex?.Length == 64 && hex.All(Uri.IsHexDigit) ? SHA256.HashData(Convert.FromHexString(hex)) : null;
 }
@@ -118,7 +119,7 @@ internal sealed partial class LocalMcpTools(IHttpContextAccessor accessor)
         var clock = http.RequestServices.GetRequiredService<TimeProvider>();
         var logger = http.RequestServices.GetRequiredService<ILogger<LocalMcpTools>>();
         var started = clock.GetTimestamp();
-        string? inputHash = null;
+        byte[]? inputHash = null;
         var outcome = "Denied";
         var itemCount = 0;
         try
@@ -144,8 +145,8 @@ internal sealed partial class LocalMcpTools(IHttpContextAccessor accessor)
         }
         finally
         {
-            logger.LogInformation("Local MCP {Tool} catalog {Version} input {InputHash}: {Outcome}, {Count} results in {DurationMs} ms.",
-                tool, ToolCatalog.Version, inputHash, outcome, itemCount, clock.GetElapsedTime(started).TotalMilliseconds);
+            ReviewedDiagnostic.Log(logger, LogLevel.Information,
+                $"Local MCP {tool} catalog {ToolCatalog.Version}: {outcome}, {itemCount} results in {clock.GetElapsedTime(started).TotalMilliseconds} ms.", inputHash);
         }
     }
 }

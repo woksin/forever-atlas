@@ -10,6 +10,7 @@ using ForeverAtlas.Advisor.Providers.Configuration;
 using ForeverAtlas.Advisor.Providers.Privacy;
 using ForeverAtlas.Advisor.Providers.Removal;
 using ForeverAtlas.Advisor.Tools.WorkspaceReads;
+using ForeverAtlas.Diagnostics.Logging;
 using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Advisor;
@@ -46,7 +47,7 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
         catch (Exception) when (!http.RequestAborted.IsCancellationRequested)
         {
             // Do not include body text, destinations, credentials, request/response data or exception values.
-            logger.LogWarning("A local advisor operation failed.");
+            ReviewedDiagnostic.Log(logger, LogLevel.Warning, "A local advisor operation failed.");
             return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
         }
     }
@@ -125,8 +126,8 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
         var consentedAt = clock.GetUtcNow();
         var answer = await provider.Ask(settings, preview, http.RequestAborted);
         if (answer is null) return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
-        logger.LogInformation("Local advisor completed a consented request with {SourceCount} sources and {DiscardedCount} discarded citations.",
-            preview.Evidence.Length, answer.DiscardedCitations);
+        ReviewedDiagnostic.Log(logger, LogLevel.Information,
+            $"Local advisor completed a consented request with {preview.Evidence.Length} sources and {answer.DiscardedCitations} discarded citations.");
         if (request.SaveConversation && Describe(settings) is { } destination)
         {
             var saved = await SaveConversation(preview, answer, destination, consentedAt, http.RequestAborted);
@@ -143,7 +144,7 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
         try { return await conversations.Save(preview.WorkspaceId, conversation, models, token); }
         catch (Exception) when (!token.IsCancellationRequested)
         {
-            logger.LogWarning("A completed advisor conversation could not be saved locally.");
+            ReviewedDiagnostic.Log(logger, LogLevel.Warning, "A completed advisor conversation could not be saved locally.");
             return false;
         }
     }
@@ -151,7 +152,7 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
     void RemoveCredential(ProviderCredentialId? credential)
     {
         try { credentials.Remove(credential); }
-        catch (Exception) { logger.LogWarning("A superseded advisor credential could not be deleted from the local store."); }
+        catch (Exception) { ReviewedDiagnostic.Log(logger, LogLevel.Warning, "A superseded advisor credential could not be deleted from the local store."); }
     }
 
     static bool IsSafeCloudConfiguration(string? key, string model, string host) =>

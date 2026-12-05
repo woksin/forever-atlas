@@ -143,6 +143,6 @@ internal sealed class OwnAddonInstall(CancellationToken cancellationToken)
     {
         var norwegian = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName is "nb" or "no";
         foreach (var issue in OwnInstallIssue.Describe(issues) ?? [])
-            Console.WriteLine($"  Forever Atlas: {(norwegian ? issue.Nb : issue.En)}");
+            ConnectorLog.Write($"  Forever Atlas: {(norwegian ? issue.Nb : issue.En)}");
     }
 }

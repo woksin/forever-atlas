@@ -416,7 +416,7 @@ Non-negotiables carried from the spec: no automated buying/posting/cancelling, n
 | B-477 | Device pairing transport and credential lifecycle verification. **Implemented in source** (HTTPS by default, absolute and idle expiry, pairing code abuse specs); Tier A execution pending. See [ADR 0265](../decisions/0265-device-pairing.md#follow-up-b-477). | M6 | §17 | B-026, B-028 |
 | B-478 | Release provenance, dependency pinning, SBOM/license/secret scanning and addon artifact verification. | M6 | §17 | B-023, B-026 |
 | B-479 | Workspace erasure scope defined in [ADR 0280](../adr/0280-workspace-erasure.md). Open: verify historical stream ownership, prevent late writes and replay resurrection, prove derived-store removal, and implement the owner-only flow and separate Connector cleanup. | M6 | §17 | B-020, B-026 |
-| B-480 | Verify secret and personal-data redaction across log sinks, diagnostics, crash reports and support ZIPs. | M6 | §17 | B-025, B-026 |
+| B-480 | Centralized redaction across app/Connector logs, diagnostics and crash exports; support ZIP allowlist and preview. Source and specs added; runtime verification pending. See the [sink inventory](../security/threat-review.md#b-480-diagnostic-sink-inventory). | M6 | §17 | B-025, B-026 |
 | B-481 | Bound provider response processing and exercise schema, plausibility and provenance validation. | M6 | §17 | B-009, B-026 |
 | B-482 | Verify AI/MCP workspace isolation, disclosure and cost limits, and approval for proposed writes. | M6 | §17 | B-026, B-473 |
 

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using ForeverAtlas.Advisor.Tools.WorkspaceReads;
+using ForeverAtlas.Diagnostics.Logging;
 using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Advisor.Chat.Conversations;
@@ -54,7 +55,7 @@ internal sealed class ConversationHistoryApi(IReadModels models, ConversationSto
         }
         catch (Exception) when (!http.RequestAborted.IsCancellationRequested)
         {
-            logger.LogWarning("A local advisor history operation failed.");
+            ReviewedDiagnostic.Log(logger, LogLevel.Warning, "A local advisor history operation failed.");
             return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
         }
     }
