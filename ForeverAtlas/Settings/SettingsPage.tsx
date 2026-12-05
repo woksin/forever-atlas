@@ -116,7 +116,7 @@ export const SettingsPage = () => {
                     <Box><WorkspaceExportDownload workspaceId={selected.id}>{page.downloadJson}</WorkspaceExportDownload></Box>
                     <WorkspaceDeletion key={workspaceId} id={selected.id} name={selected.name} />
                 </>}
-                <WorkspaceImport onImported={select} />
+                <WorkspaceImport key={workspaceId} onImported={select} workspace={selected && !selected.isDemo ? selected : undefined} />
             </Section>
             <Section title={page.addons} id='addons'>
                 <Typography color='text.secondary'>{page.addonsIntro}</Typography>

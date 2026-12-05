@@ -234,8 +234,8 @@ internal sealed class WorkspaceMerge
             return null;
         }
 
-        // A snapshot is one batch to the account importer. The parts merged name the batch, so a later merge of
-        // another part of the same snapshot is a batch of its own.
+        // A snapshot is one batch to the account importer. The file and the parts merged name the batch, so neither a
+        // later merge of another part of the same snapshot nor a later export lands on this batch's stream.
         var observed = string.Join('+', merged.Select(section => section.Section).Where(code =>
             code is WorkspaceImportSections.Characters or WorkspaceImportSections.ItemCatalog or WorkspaceImportSections.WorldBuffTimers));
         var export = draft.Export with
@@ -244,7 +244,7 @@ internal sealed class WorkspaceMerge
             [
                 .. draft.Export.AccountExports
                     .Where(account => account.Characters.Any() || account.Items is { Length: > 0 } || account.WorldBuffTimers is not null)
-                    .Select(account => account with { BatchId = $"{account.BatchId}:merge:{observed}" })
+                    .Select(account => account with { BatchId = $"merge:{_document.Fingerprint}:{observed}:{account.BatchId}" })
             ]
         };
         var seed = new WorkspaceMergeSeed(
