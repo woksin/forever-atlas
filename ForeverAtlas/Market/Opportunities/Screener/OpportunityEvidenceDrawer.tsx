@@ -9,11 +9,14 @@ import { Link, useNavigate } from 'react-router-dom';
 import { QueryState } from '../../../Design/QueryState';
 import { GenericOpportunitiesInMarket, type OpportunityCandidate } from '../Candidates/Candidates';
 import { opportunitiesText } from '../opportunitiesText';
+import { AdoptPlanForm } from '../Plans/Adopting/AdoptPlanForm';
+import { PlanActions } from '../Plans/PlanActions';
+import { PlansInWorkspace } from '../Plans/Plans';
 import { useOpportunityFormat } from './useOpportunityFormat';
 
 const closePath = '/market?tab=opportunities';
 
-const CandidateEvidence = ({ row }: { row: OpportunityCandidate }) => {
+const CandidateEvidence = ({ row, allowAdoption }: { row: OpportunityCandidate; allowAdoption: boolean }) => {
     const text = useTranslation(opportunitiesText);
     const { ask, copper, itemLabel, label, format, percent } = useOpportunityFormat();
     const evidence = row.evidence;
@@ -76,6 +79,7 @@ const CandidateEvidence = ({ row }: { row: OpportunityCandidate }) => {
                 {evidence.snapshotIds.map(id => <li key={id}>{id}</li>)}
             </Typography>
         </Box>
+        {allowAdoption && !row.isFixture && <AdoptPlanForm row={row} />}
         {row.itemNumber != null && <Button component={Link} to={`/market/items/${row.itemNumber}`}>{text.openItem}</Button>}
     </Stack>;
 };
@@ -93,6 +97,8 @@ export const OpportunityEvidenceDrawer = ({ workspaceId, marketKey, candidateId,
     const close = () => navigate(closePath);
     const request = { workspaceId, marketKey, candidateId, expectedVersion, page: 0 };
     const [result, refresh] = GenericOpportunitiesInMarket.use(request);
+    const [plans] = PlansInWorkspace.use({ workspaceId });
+    const plan = plans.data?.find(entry => entry.candidateKey === candidateId && entry.scenario.marketKey === marketKey);
     const row = result.data?.rows?.[0];
     const reason = result.data?.reason;
 
@@ -106,8 +112,10 @@ export const OpportunityEvidenceDrawer = ({ workspaceId, marketKey, candidateId,
             <QueryState {...result}>
                 {reason && <Alert severity='warning'>{label(text.reasons, reason)}</Alert>}
                 {reason === 'RefreshBusy' && <Button disabled={result.isPerforming} onClick={() => refresh(request)}>{text.refresh}</Button>}
-                {row && <CandidateEvidence key={`${row.id}:${row.version}`} row={row} />}
+                {row && <CandidateEvidence key={`${row.id}:${row.version}`} row={row} allowAdoption={plans.hasData && !plan} />}
             </QueryState>
+            {plan && <PlanActions key={String(plan.id)} workspaceId={workspaceId} plan={plan}
+                stale={plan.evidenceExpired || new Date(plan.validUntil).getTime() <= Date.now()} />}
         </Stack>
     </Drawer>;
 };

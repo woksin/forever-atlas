@@ -19,6 +19,7 @@ using ForeverAtlas.Farming.Places.Listing;
 using ForeverAtlas.Inventory.MailRouting;
 using ForeverAtlas.Inventory.Restock.Templates.Listing;
 using ForeverAtlas.Market.Deals.Preferences;
+using ForeverAtlas.Market.Opportunities.Plans;
 using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Market.Watchlist.ListingWantedItems;
 using ForeverAtlas.Progression.Gear.Targets.Listing;
@@ -755,6 +756,7 @@ internal sealed class WorkspaceMerge
         CompareGdkpCash();
         CompareCombatLogs();
         CompareFarmSessions();
+        CompareOpportunityPlans();
         Rows(WorkspaceImportSections.PrepWindows, _entries, _file.PrepWindows, _live.PrepWindows,
             (window, _) => window.Id.ToString("N"), (window, _) => Setting(window.Details.Normalized(window.Details.Calendar)),
             (draft, taken) => draft.Export = draft.Export with { PrepWindows = taken }, PrepWindowBook.MaximumWindows);
@@ -770,6 +772,17 @@ internal sealed class WorkspaceMerge
             _ => string.Empty, (draft, taken) => draft.Export = draft.Export with { GuildPoints = taken }, GuildPointsBook.MaximumEntries);
         ComparePlaceNotes();
         CompareIdentityDecisions();
+    }
+
+    void CompareOpportunityPlans()
+    {
+        if (_file.OpportunityPlans is not { Length: > 0 } incoming) return;
+        var live = (_live.OpportunityPlans ?? []).Select(plan => plan.CandidateKey).ToHashSet(StringComparer.Ordinal);
+        var additions = incoming.Where(plan => plan is null || !live.Contains(plan.CandidateKey)).ToArray();
+        // A candidate already adopted in the target cannot be adopted again, even if the file's state differs.
+        _parts.Add(new(WorkspaceImportSections.OpportunityPlans, _entries, additions.Length, incoming.Length - additions.Length, 0,
+            live.Count, additions.Length, PlanInputs.MaxPlans, false,
+            (draft, _) => draft.Export = draft.Export with { OpportunityPlans = additions }));
     }
 
     void CompareFarmSessions()

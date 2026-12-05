@@ -3,6 +3,8 @@ using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Goals.Gold.Progress;
 using ForeverAtlas.Inventory.MailRouting.Planning;
+using ForeverAtlas.Market;
+using ForeverAtlas.Market.Opportunities.Plans;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 
@@ -22,6 +24,8 @@ public record GoldClaim(
 {
     /// <summary>The extra amount charged after shared floors have been applied; null means unpriced.</summary>
     public GoldCopperRange? Counted { get; init; } = Amount;
+
+    internal MarketKey? FundingMarket { get; init; }
 }
 
 public record GoldCommitmentPosition(
@@ -54,12 +58,19 @@ public record GoldCommitment(
         var purchases = new PurchaseClaims(workspace, prices, now);
         var restock = await purchases.ReadRestock(inputs.RestockProfiles, byId);
         var relists = await RelistClaims.Read(workspaceId, roster, models, now);
+        var plans = await OpportunityPlans.Read(workspaceId, models);
         GoldClaim[] claims = [.. floors, .. restock, .. purchases.Crafts(inputs.Plans, byId),
-            .. GoldClaimSources.Postage(inputs with { Characters = roster }, byId, now), .. relists];
+            .. GoldClaimSources.Postage(inputs with { Characters = roster }, byId, now), .. relists, .. OpportunityBudgets(plans, now)];
         var byOwner = claims.ToLookup(claim => claim.CharacterId);
         return new(workspaceId, workspace.IsDemo, now, CommitmentPositions.For(roster, claims, now),
             [.. roster.Select(character => CharacterPosition(character, byOwner[character.Id], now))], claims);
     }
+
+    static IEnumerable<GoldClaim> OpportunityBudgets(IEnumerable<OpportunityPlans> plans, DateTimeOffset now) => plans
+        .Where(plan => plan.GoldBudgetCopper > 0 && plan.HasActiveAllocations(now)).Select(plan => new GoldClaim(
+            $"opportunity:{plan.Id.Value:D}", "opportunityPlan", plan.Scenario.Strategy, null, null, null,
+            GoldCopperRange.Exactly(plan.GoldBudgetCopper), [new("opportunityPlanAdopted", plan.AdoptedAt)])
+        { FundingMarket = plan.Scenario.MarketKey });
 
     static GoldCommitmentCharacter CharacterPosition(CharacterDetail character, IEnumerable<GoldClaim> claims, DateTimeOffset now) =>
         new(character.Id, character.Name.Value, character.Currency?.ObservedAt, character.Currency?.Completeness ?? SectionCompleteness.Unknown,

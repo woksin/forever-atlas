@@ -11,6 +11,7 @@ using ForeverAtlas.Agenda.EventPrep.Listing;
 using ForeverAtlas.Agenda.Mailbox.Expiring;
 using ForeverAtlas.Agenda.GuildPoints.Listing;
 using ForeverAtlas.Agenda.SoftReserves.Listing;
+using ForeverAtlas.Market.Opportunities.Plans;
 using ForeverAtlas.Progression.Quests.Watching;
 using ForeverAtlas.Progression.Training.Visits;
 using ForeverAtlas.Workshop.Crafting.VendorSightings;
@@ -369,6 +370,9 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         if (combatLogs.Length > CombatLogCapture.MaximumFiles)
             overLimitFound.Add(new(WorkspaceImportSections.CombatLogs, combatLogs.Length, CombatLogCapture.MaximumFiles));
 
+        var opportunityPlans = await OpportunityPlansAsync(id, cancellationToken);
+        overLimitFound.AddRange(OpportunityPlanLimits(opportunityPlans?.Length ?? 0));
+
         FarmSessionExport[]? sessionExports = null;
         if (farmSessions is not null)
         {
@@ -417,7 +421,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             // The sections above name characters by workspace identity; this is what lets an import find them again.
             CharacterIdentities: characters.Count == 0 ? null
                 : [.. characters.Select(character => new ExportedCharacterIdentity(character.Id.Value, character.AccountAlias ?? alias, CharacterKey(character)))],
-            FarmSessions: sessionExports);
+            FarmSessions: sessionExports, OpportunityPlans: opportunityPlans);
         return new(export, [.. overLimitFound]);
     }
 
@@ -443,12 +447,24 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
                 (WorkspaceImportSections.Watchlist, (await WatchedAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxWatchlistEntries),
                 (WorkspaceImportSections.WantedItems, (await WantedAsync(id, cancellationToken))?.Length ?? 0, WantedList.MaximumItems),
                 (WorkspaceImportSections.GearTargets, (await GearTargetsAsync(id, cancellationToken))?.Length ?? 0, GearTargetList.MaximumTargets),
+                (WorkspaceImportSections.OpportunityPlans, (await OpportunityPlansAsync(id, cancellationToken))?.Length ?? 0, PlanInputs.MaxPlans),
                 (WorkspaceImportSections.PlaceNotes, (await readModels.GetInstanceById<PlaceNoteBook>(workspaceId).WaitAsync(cancellationToken))?.Notes.Length ?? 0, PlaceNoteBook.MaximumNotes)
             }.Where(row => row.Count > row.Limit).Select(row => new ExportOverLimit(row.Section, row.Count, row.Limit)),
             .. RestockTemplateLimits(await RestockTemplatesAsync(id, cancellationToken)),
             .. ProductionPlanLimits(await ProductionPlansAsync(id, cancellationToken)),
             .. sessionLimit is { } limit ? new[] { limit } : Array.Empty<ExportOverLimit>()
         ];
+    }
+
+    static IEnumerable<ExportOverLimit> OpportunityPlanLimits(int count) => count > PlanInputs.MaxPlans
+        ? [new(WorkspaceImportSections.OpportunityPlans, count, PlanInputs.MaxPlans)] : [];
+
+    async Task<OpportunityPlanExport[]?> OpportunityPlansAsync(WorkspaceId id, CancellationToken cancellationToken)
+    {
+        var plans = await OpportunityPlans.Read(id, readModels).WaitAsync(cancellationToken);
+        var rows = plans.OrderBy(plan => plan.AdoptedAt).ThenBy(plan => plan.CandidateKey, StringComparer.Ordinal)
+            .Select(OpportunityPlanExport.From).ToArray();
+        return rows.Length == 0 ? null : rows;
     }
 
     internal async Task<FarmSession[]> FarmSessionsAsync(WorkspaceId id, CancellationToken cancellationToken) =>
@@ -694,6 +710,7 @@ public record ExportOverLimit(string Section, int Count, int Limit);
 /// <param name="GearTargets">Player-entered gear targets (ADR 0221). Absent when there are none.</param>
 /// <param name="FarmSessions">Own-character farm sessions and their recorded facts, when present.</param>
 /// <param name="GuildPoints">Player-entered guild points history (ADR 0254). Absent when empty.</param>
+/// <param name="OpportunityPlans">Plans and intended allocations. Restricted evidence is omitted (ADR 0239).</param>
 public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] AccountExports, DropTargetExport[]? DropTargets = null, ExportedGearSets[]? GearSets = null, RestockProfileExport[]? RestockProfiles = null,
     MailRoutingRuleExport[]? MailRoutingRules = null,
     DealPreferencesExport? DealPreferences = null,
@@ -729,7 +746,21 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PrepWindowExport[]? PrepWindows = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] FarmSessionExport[]? FarmSessions = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SoftReserveExport[]? SoftReserves = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GuildPointExport[]? GuildPoints = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GuildPointExport[]? GuildPoints = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] OpportunityPlanExport[]? OpportunityPlans = null);
+
+public record OpportunityPlanExport(string CandidateKey, OpportunityPlanScenario Scenario,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTimeOffset? ValidUntil,
+    OpportunityItemClaim[] ItemClaims, long GoldBudgetCopper, DateTimeOffset AdoptedAt, OpportunityPlanState State, bool EvidenceExpired,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] OpportunityPlanEvidence? Evidence)
+{
+    internal static OpportunityPlanExport From(OpportunityPlans plan)
+    {
+        var evidence = plan.Evidence is { } found && found.CanExport() ? found : null;
+        return new(plan.CandidateKey, plan.Scenario, evidence?.ValidUntil, plan.ItemClaims, plan.GoldBudgetCopper,
+            plan.AdoptedAt, plan.State, plan.EvidenceExpired, evidence);
+    }
+}
 
 public record RestockTemplateExport(Guid Id, string Name, string? Class, CharacterRole? Role, RestockTemplateTarget[] Items, DateTimeOffset SavedAt)
 {

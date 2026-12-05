@@ -52,7 +52,8 @@ public record PreviewWorkspaceMerge(
         if (merge is null) return ValidationResult.Error(refusal!, [nameof(Content)]);
 
         // The suggested choices when none are given. The screen asks again when the player changes a choice, so the
-        // counts always describe what a merge with the shown choices records (ADR 0191).
+        // counts always describe what a merge with the shown choices records (ADR 0191), including the warning when
+        // imported opportunity plans would be restored stale and would not claim stock or gold (ADR 0239).
         Dictionary<string, WorkspaceMergeChoice>? choices = null;
         if (Choices is not null)
         {

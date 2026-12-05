@@ -10,6 +10,7 @@ import { QueryState } from '../../../Design/QueryState';
 import { scrollTableSx } from '../../../Design/responsive';
 import { priceGapLabPath } from '../Lab/PriceGapLab';
 import { GenericOpportunitiesInMarket } from '../Candidates/Candidates';
+import { PlanList } from '../Plans/PlanList';
 import { opportunitiesText } from '../opportunitiesText';
 import { OpportunityEvidenceDrawer } from './OpportunityEvidenceDrawer';
 import { useOpportunityFormat } from './useOpportunityFormat';
@@ -91,6 +92,7 @@ export const OpportunityScreener = ({ workspaceId, marketKey, candidateId, expec
                 <Typography variant='body2' aria-live='polite'>{format.fill(text.page, { page: page + 1 })}</Typography>
                 <Button disabled={result.isPerforming || !data?.hasMore} onClick={() => setPage(page + 1)}>{text.next}</Button>
             </Stack>}
+            <PlanList key={String(workspaceId)} workspaceId={workspaceId} />
         </>}
     </Box>;
 };
