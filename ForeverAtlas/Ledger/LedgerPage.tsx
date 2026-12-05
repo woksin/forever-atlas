@@ -34,6 +34,7 @@ import { useCommandRunner } from '../Farming/useCommandRunner';
 import { formatInstant, formatOptionalCopper, formatSignedCopper } from '../Farming/money';
 import { panelPadding } from '../Design/responsive';
 import { CardTable } from '../Design/CardTable';
+import { LedgerDownloadHeading } from './LedgerDownloadHeading';
 
 const Figure = ({ label, value, note }: { label: string; value: string; note?: ReactNode }) => (
     <Paper variant='outlined' sx={{ p: 1.5, minWidth: 190, flexGrow: 1 }}>
@@ -155,7 +156,7 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                         )}
 
                         <Paper variant='outlined' component='section' aria-labelledby='ledger-lines-title' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1 }}>
-                            <Typography id='ledger-lines-title' variant='h2' component='h2'>{text.realizedFlows}</Typography>
+                            <LedgerDownloadHeading workspaceId={workspaceId} characterId={filter.characterId} />
                             {shownLines.length === 0 ? <Typography color='text.secondary'>{text.nothingRecorded}</Typography> : (
                                 <TableContainer>
                                     <CardTable size='small' aria-label={text.realizedFlows}>

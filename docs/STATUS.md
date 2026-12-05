@@ -957,3 +957,7 @@ Settings → Diagnostics previews the entry list for a local, allowlisted suppor
 ## Catalog coverage report (B-216)
 
 Settings → Catalog coverage report compares selected workspace references against local game catalogs, shows verification counts and flags version mismatches in saved raid and Workshop plans. Built-in progression, Workshop, collections, routes and market catalogs remain synthetic; unmatched reference types and unversioned observations stay unknown. See [ADR 0264](decisions/0264-catalog-coverage-report.md). Build, generated proxy and specs are unverified.
+
+## Ledger and farm-session CSV (B-466, B-467)
+
+Ledger and Farming now download workspace CSVs in English and Norwegian Bokmål. Ledger honors the character filter and includes reconciliation status beyond the visible row cap. Ended farm sessions report recorded net separately from estimated unsold loot. The files use invariant copper and gold, carry the evidence age and known cash bounds, and omit names and free text. B-466 remains blocked: do not infer ownership from the open trade or mailbox window or retain others' names to resolve ownership later. See [ADR 0270](decisions/0270-own-transfers-and-ledger-csv.md). Builds, specs and browser downloads were not run.

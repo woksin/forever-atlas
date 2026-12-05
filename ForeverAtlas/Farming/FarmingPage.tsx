@@ -27,6 +27,7 @@ import { LootVendorMinimumNote } from './Pricing/VendorFloors/LootVendorMinimumN
 import { useCharacterNames } from './useCharacterNames';
 import { farmingText } from './farmingText';
 import { useBuildMarkers } from '../Accounts/Import/BuildMarkers/useBuildMarkers';
+import { farmSessionsCsvHref } from '../Economy/Reporting/Exporting/accountingCsvDownloads';
 
 const FarmingLab = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: boolean }) => {
     const [sessions] = SessionsInWorkspace.use({ workspaceId: workspaceId as never });
@@ -58,6 +59,7 @@ const FarmingLab = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: bool
                 {sessions.data.length === 0 && <LoadSampleSessions workspaceId={workspaceId} characterId={characters.options[0]?.id} />}
                 <ActiveSessionPanel workspaceId={workspaceId} sessions={sessions.data} characters={characters} />
                 <LogSessionForm workspaceId={workspaceId} characters={characters} />
+                <Box><Button href={farmSessionsCsvHref(workspaceId)} size='small' variant='outlined'>{page.downloadSessionsCsv}</Button></Box>
                 <SessionList sessions={sessions.data} characters={characters} names={names} floors={floors.data?.sessions} markers={markers} />
             </QueryState>
             <RouteRanking workspaceId={workspaceId} markers={markers} />
