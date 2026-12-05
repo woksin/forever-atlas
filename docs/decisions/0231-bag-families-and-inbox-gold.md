@@ -4,7 +4,7 @@
 
 ## Bag families
 
-Record the optional unsigned family mask returned with free slots by the guarded container API. The backpack and main bank are intrinsically general-purpose when no mask is reported; the keyring is always separate. A missing mask on an equipped bag is unknown, not general-purpose. The bag item's subclass is not used as a proxy for its family mask. Storage lists family totals and free slots (including unknown family and unrecognized masks); restock distinguishes general-purpose and observed specialty space. Routing and low-space advice use only general-purpose slots. If coverage is incomplete or an unclassified bag might contribute free slots, general-purpose advice stays unknown. A free-only adapter reading cannot supply family or total capacity.
+Record the optional unsigned family mask returned with free slots by the guarded container API. The backpack and main bank are intrinsically general-purpose when no mask is reported; the keyring is always separate. Subclass is used only as the legacy fallback for events recorded before `BagFamily` existed: on rows without a mask, subclass zero means general-purpose and a positive subclass means specialty without identifying a family mask. An equipped bag with neither a mask nor a subclass stays unknown. Storage lists family totals and free slots (including unknown family and unrecognized masks); restock distinguishes general-purpose and observed specialty space. Routing and low-space advice use only general-purpose slots. If coverage is incomplete or an unclassified bag might contribute free slots, general-purpose advice stays unknown. A free-only adapter reading cannot supply family or total capacity.
 
 ## Inbox money
 
