@@ -3,6 +3,7 @@
 
 import { useCallback, useState } from 'react';
 import { Box, Button, Chip, MenuItem, Paper, TextField, Typography } from '@mui/material';
+import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { ReputationForCharacter } from './Progress/Progress';
 import { SetReputationGoal } from './GoalSetting/GoalSetting';
@@ -10,7 +11,10 @@ import { CloseReputationGoal } from './GoalClosing/GoalClosing';
 import { CompletenessChip } from '../../Design/CompletenessChip';
 import { QueryState } from '../../Design/QueryState';
 import { formatRelative } from '../../Design/format';
-import { CatalogNotice, DemoChip, Panel, RunError, evidenceLabels, label, standings, useRun } from '../progressionShared';
+import { fillTemplate } from '../../Localization/fillTemplate';
+import { CatalogNotice, DemoChip, Panel, RunError, label, useProgressionLabels, useRun } from '../progressionShared';
+import { progressionText } from '../progressionText';
+import { reputationText } from './reputationText';
 
 const goalTargets = [5, 6, 7, 8];
 const standingRank = (id?: number | null) => id != null && id >= 1 && id <= 8 ? id : 0;
@@ -18,19 +22,22 @@ const standingRank = (id?: number | null) => id != null && id >= 1 && id <= 8 ? 
 type ReputationProgress = NonNullable<ReturnType<typeof ReputationForCharacter.use>[0]['data']>;
 
 const ObservedStandings = ({ rows }: { rows: ReputationProgress['standings'] }) => {
+    const { observed: text } = useTranslation(reputationText);
+    const { common: shared } = useTranslation(progressionText);
+    const labels = useProgressionLabels();
     const observed = (rows ?? [])
         .filter(row => row.isHeader !== true)
         .sort((a, b) => standingRank(b.standingId) - standingRank(a.standingId) || (a.name ?? '').localeCompare(b.name ?? ''));
     if (observed.length === 0) return null;
 
     return (
-        <Panel title='Client-observed standings'>
-            <Typography variant='body2' color='text.secondary'>Only non-header factions visible in the last client observation are shown.</Typography>
+        <Panel title={text.title}>
+            <Typography variant='body2' color='text.secondary'>{text.note}</Typography>
             <Box component='ul' sx={{ m: 0, pl: 2.5 }}>
                 {observed.map((row, index) => (
                     <li key={index}>
                         <Typography variant='body2' component='span'>
-                            {row.name ?? (row.factionId != null ? `Faction ${row.factionId}` : 'Unnamed faction')} · {label(standings, standingRank(row.standingId))}
+                            {fillTemplate(text.line, { name: row.name ?? (row.factionId != null ? fillTemplate(text.faction, { id: row.factionId }) : text.unnamed), standing: label(labels.standings, standingRank(row.standingId), shared.unknown) })}
                         </Typography>
                     </li>
                 ))}
@@ -41,6 +48,9 @@ const ObservedStandings = ({ rows }: { rows: ReputationProgress['standings'] }) 
 
 /** Standing, goals and repeatable sources per faction for one character. */
 export const ReputationTab = ({ characterId }: { characterId: Guid }) => {
+    const { tab: text } = useTranslation(reputationText);
+    const { common: shared } = useTranslation(progressionText);
+    const labels = useProgressionLabels();
     const [result, perform] = ReputationForCharacter.use({ characterId });
     const refresh = useCallback(() => { perform({ characterId }); }, [perform, characterId]);
     const [setGoal] = SetReputationGoal.use();
@@ -62,15 +72,15 @@ export const ReputationTab = ({ characterId }: { characterId: Guid }) => {
     };
 
     return (
-        <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!data || !data.name} emptyMessage='Character not found.'>
+        <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!data || !data.name} emptyMessage={text.notFound}>
             {data && (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <ObservedStandings rows={data.standings} />
                     <CatalogNotice catalog={data.catalog} />
-                    <Panel title='Reputation' action={
+                    <Panel title={text.title} action={
                         <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
                             <DemoChip isDemo={data.isDemo} />
-                            <Typography variant='body2' color='text.secondary'>Observed {data.observedAt ? formatRelative(data.observedAt) : 'never'}</Typography>
+                            <Typography variant='body2' color='text.secondary'>{fillTemplate(text.observedAt, { when: data.observedAt ? formatRelative(data.observedAt) : text.never })}</Typography>
                             <CompletenessChip completeness={data.completeness} />
                         </Box>
                     }>
@@ -82,32 +92,32 @@ export const ReputationTab = ({ characterId }: { characterId: Guid }) => {
                                 <Paper key={key} variant='outlined' sx={{ p: 1.5, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                                     <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
                                         <Typography variant='subtitle1' component='h3'>{faction.name}</Typography>
-                                        <Chip size='small' variant={faction.observed ? 'filled' : 'outlined'} label={faction.observed ? label(standings, faction.standing) : 'Standing not observed'} />
-                                        {faction.observed && faction.value != null && <Typography variant='body2'>{faction.value}{faction.max != null ? ` / ${faction.max}` : ''}</Typography>}
-                                        {faction.goalTarget != null && <Chip size='small' color={faction.goalReached ? 'success' : 'info'} label={`Goal: ${label(standings, faction.goalTarget)}${faction.goalReached ? ' (reached)' : ''}`} />}
+                                        <Chip size='small' variant={faction.observed ? 'filled' : 'outlined'} label={faction.observed ? label(labels.standings, faction.standing, shared.unknown) : text.notObserved} />
+                                        {faction.observed && faction.value != null && <Typography variant='body2'>{faction.value}{faction.max != null ? fillTemplate(text.of, { max: faction.max }) : ''}</Typography>}
+                                        {faction.goalTarget != null && <Chip size='small' color={faction.goalReached ? 'success' : 'info'} label={`${fillTemplate(text.goal, { standing: label(labels.standings, faction.goalTarget, shared.unknown) })}${faction.goalReached ? text.reached : ''}`} />}
                                     </Box>
                                     {faction.goalTarget != null && !faction.goalReached && (
                                         <Typography variant='body2'>
-                                            {faction.remainingToGoal != null ? `${faction.remainingToGoal} reputation to go (estimate from catalog spans)` : faction.remainingUnknownReason ?? 'Remaining reputation unknown.'}
+                                            {faction.remainingToGoal != null ? fillTemplate(text.remaining, { amount: faction.remainingToGoal }) : faction.remainingUnknownReason ?? text.remainingUnknown}
                                         </Typography>
                                     )}
                                     {faction.sources.map(source => (
                                         <Typography key={source.key} variant='body2' color='text.secondary'>
-                                            {source.description} · {label(evidenceLabels, source.evidence)} · {source.repeatable ? 'repeatable' : 'once'}
-                                            {source.reputationPerCompletion != null ? ` · ${source.reputationPerCompletion} per completion` : ' · amount unknown'}
-                                            {source.completionsNeeded != null ? ` · about ${source.completionsNeeded} completions` : ''}
-                                            {source.minutesNeeded != null ? ` · about ${source.minutesNeeded} min (estimate)` : ''}
-                                            {source.usable === false ? ' · no longer usable at this standing' : ''}
-                                            {source.note ? ` — ${source.note}` : ''}
+                                            {fillTemplate(text.source, { description: source.description, evidence: label(labels.evidenceLabels, source.evidence, shared.unknown), frequency: source.repeatable ? text.repeatable : text.once })}
+                                            {source.reputationPerCompletion != null ? fillTemplate(text.perCompletion, { amount: source.reputationPerCompletion }) : text.amountUnknown}
+                                            {source.completionsNeeded != null ? fillTemplate(text.completions, { count: source.completionsNeeded }) : ''}
+                                            {source.minutesNeeded != null ? fillTemplate(text.minutes, { minutes: source.minutesNeeded }) : ''}
+                                            {source.usable === false ? text.notUsable : ''}
+                                            {source.note ? fillTemplate(text.note, { note: source.note }) : ''}
                                         </Typography>
                                     ))}
-                                    {faction.sources.length === 0 && <Typography variant='body2' color='text.secondary'>No reputation source is known for this faction.</Typography>}
+                                    {faction.sources.length === 0 && <Typography variant='body2' color='text.secondary'>{text.noSources}</Typography>}
                                     <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-                                        <TextField select size='small' label='Target' value={target} onChange={e => setTargets(previous => ({ ...previous, [key]: Number(e.target.value) }))} sx={{ minWidth: 130 }}>
-                                            {goalTargets.map(value => <MenuItem key={value} value={value}>{standings[value]}</MenuItem>)}
+                                        <TextField select size='small' label={text.target} value={target} onChange={e => setTargets(previous => ({ ...previous, [key]: Number(e.target.value) }))} sx={{ minWidth: 130 }}>
+                                            {goalTargets.map(value => <MenuItem key={value} value={value}>{labels.standings[value]}</MenuItem>)}
                                         </TextField>
-                                        <Button size='small' disabled={busy} onClick={() => set(faction.faction, target)}>{faction.goalTarget != null ? 'Change goal' : 'Set goal'}</Button>
-                                        {faction.goalTarget != null && <Button size='small' disabled={busy} onClick={() => close(faction.faction)}>Close goal</Button>}
+                                        <Button size='small' disabled={busy} onClick={() => set(faction.faction, target)}>{faction.goalTarget != null ? text.changeGoal : text.setGoal}</Button>
+                                        {faction.goalTarget != null && <Button size='small' disabled={busy} onClick={() => close(faction.faction)}>{text.closeGoal}</Button>}
                                     </Box>
                                 </Paper>
                             );
