@@ -16,7 +16,8 @@ internal sealed class GeneratedCaches(ConnectorSettings settings, string cursorP
         ["sell"] = Sell.Write,
         ["sell-hints"] = SellHints.Write,
         ["shopping"] = Shopping.Write,
-        ["targets"] = Targets.Write
+        ["targets"] = Targets.Write,
+        ["opportunity-checklist"] = OpportunityChecklist.Write
     };
 
     readonly (string Name, string Input)[] _enabled = settings.CacheRefreshInputs

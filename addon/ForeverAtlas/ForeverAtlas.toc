@@ -63,6 +63,7 @@ Generated/Shopping.lua
 Generated/RaidPrep.lua
 Generated/Sell.lua
 Generated/SellHints.lua
+Generated/OpportunityChecklist.lua
 Generated/AlsoOn.lua
 Generated/Route.lua
 Generated/Targets.lua

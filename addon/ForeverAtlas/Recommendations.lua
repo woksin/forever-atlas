@@ -12,6 +12,8 @@ local rawSell = ForeverAtlasSell
 ForeverAtlasSell = nil
 local rawSellHints = ForeverAtlasSellHints
 ForeverAtlasSellHints = nil
+local rawOpportunityChecklist = ns.opportunityChecklist
+ns.opportunityChecklist = nil
 local rawAlsoOn = ForeverAtlasAlsoOn
 ForeverAtlasAlsoOn = nil
 local rawMail = ForeverAtlasMail
@@ -570,6 +572,44 @@ rawSellHints = nil
 function ns.CachedSellHint(itemId)
     local data = ns.CachedSellHints()
     if data then return sellHintsById[itemId], data.generatedAt end
+end
+
+local checklistKeys = { planId = true, itemId = true, units = true, expiresAt = true, evidenceAgeBand = true, maxUnitPrice = true }
+local checklistPriceKeys = { totalCopper = true, units = true }
+local checklistBands = { ["under-hour"] = true, ["under-day"] = true, ["day-or-more"] = true }
+local function validChecklistPrice(value, units)
+    if ns.IsSecret(value) then return false end
+    return value == nil or (shape(value, checklistPriceKeys) and ns.Integer(value.totalCopper, 1, 9007199254740991)
+        and ns.Integer(value.units, 1, units))
+end
+
+local function validateOpportunityChecklist(raw)
+    local seen = {}
+    local data = validateConnector(raw, function(row)
+        if not shape(row, checklistKeys) or not workspaceId(row.planId) or seen[row.planId] then return false end
+        local band = code(row.evidenceAgeBand, 16)
+        if not band or not checklistBands[band] or not ns.Integer(row.itemId, 1) or not ns.Integer(row.units, 1, 2000)
+            or not ns.Integer(row.expiresAt, raw.generatedAt + 1, raw.expiresAt)
+            or not validChecklistPrice(row.maxUnitPrice, row.units) then return false end
+        seen[row.planId] = true
+        return true
+    end, 20, 6 * 3600)
+    if data and ns.Integer(data.schema, 1, 1) and data.scope.market == "opportunity-checklist" then return data end
+end
+
+local readOpportunityChecklist = scopedCache("opportunityChecklist", rawOpportunityChecklist, validateOpportunityChecklist)
+rawOpportunityChecklist = nil
+function ns.CachedOpportunityChecklist()
+    local data, now = readOpportunityChecklist()
+    if not data then return end
+    local active, nextExpiry = {}, nil
+    for _, row in ipairs(data.items) do
+        if row.expiresAt > now then
+            active[#active + 1] = row
+            nextExpiry = math.min(nextExpiry or row.expiresAt, row.expiresAt)
+        end
+    end
+    return active, nextExpiry
 end
 
 local alsoOnKeys = { schema = true, scope = true, generatedAt = true, expiresAt = true, characters = true, items = true }

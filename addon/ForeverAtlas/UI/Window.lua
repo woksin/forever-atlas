@@ -184,7 +184,7 @@ local function build()
 end
 
 local adviceElapsed = 0
-local adviceReaders = { agenda = ns.CachedAgenda, shopping = ns.CachedShopping, raidPrep = ns.CachedRaidPrep,
+local adviceReaders = { agenda = ns.CachedAgenda, shopping = function() return ns.ShoppingCachesCurrent() end, raidPrep = ns.CachedRaidPrep,
     sell = function() return ns.SellCachesCurrent() end, route = ns.CachedRoute, goals = ns.CachedGoals }
 local function checkVisibleAdvice(self, elapsed)
     adviceElapsed = adviceElapsed + elapsed
