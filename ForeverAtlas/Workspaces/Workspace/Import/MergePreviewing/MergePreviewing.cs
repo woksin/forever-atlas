@@ -5,6 +5,7 @@ using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Collections.Goals.Progress;
 using ForeverAtlas.Goals.Gold.Progress;
 using ForeverAtlas.Goals.Tree;
+using ForeverAtlas.Farming.Places.Listing;
 using ForeverAtlas.Inventory.Restock.Templates.Listing;
 using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Market.Watchlist.ListingWantedItems;
@@ -33,12 +34,12 @@ public record PreviewWorkspaceMerge(
     public async Task<Result<WorkspaceMergePreview, ValidationResult>> Provide(
         WorkspaceContents? contents, WorkspaceMergeLedger? ledger, GoalTree? tree, GoldGoalBook? goldGoals, CollectionGoalBook? collectionGoals,
         NotificationDeliveryPreferences? delivery, PlanningPreferences? planning, AccessibilityPreferences? accessibility, GoalDeadlineLead? deadlineLead,
-        WantedList? wanted, CharacterIdentityLedger? identities, RestockTemplateBook? restockTemplates,
+        WantedList? wanted, CharacterIdentityLedger? identities, RestockTemplateBook? restockTemplates, PlaceNoteBook? places,
         ForeverAtlasDbContext db, IReadModels rm, TimeProvider clock,
         IOptions<JsonOptions> json, MarketProviderRegistry providers, CancellationToken cancellationToken)
     {
         var (merge, refusal) = await WorkspaceMerge.ReadAsync(
-            WorkspaceId, Content, new(contents, ledger, tree, goldGoals, collectionGoals, delivery, planning, accessibility, deadlineLead, wanted, identities, restockTemplates),
+            WorkspaceId, Content, new(contents, ledger, tree, goldGoals, collectionGoals, delivery, planning, accessibility, deadlineLead, wanted, identities, restockTemplates, places),
             new WorkspaceExportReader(db, rm, clock),
             json.Value.JsonSerializerOptions, providers, cancellationToken);
         if (merge is null) return ValidationResult.Error(refusal!, [nameof(Content)]);

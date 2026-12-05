@@ -262,7 +262,11 @@ public sealed partial record WorkspaceImportPlan
             }
 
             // Replay order the reducer needs: every goal defined after its parent, then the dependencies, then the done marks.
-            foreach (var goal in byParent.Where(goal => defined.ContainsKey(goal.Id) && !leftOut.Contains(goal.Id))) Events.Add(At(new(workspace, defined[goal.Id]), goal.DefinedAt));
+            foreach (var goal in byParent.Where(goal => defined.ContainsKey(goal.Id) && !leftOut.Contains(goal.Id)))
+            {
+                Events.Add(At(new(workspace, defined[goal.Id]), goal.DefinedAt));
+                _restoredAccountGoals.Add(goal.Id);
+            }
             foreach (var goal in byDependency.Where(goal => links.ContainsKey(goal.Id) && !leftOut.Contains(goal.Id))) Events.Add(At(new(workspace, links[goal.Id]), goal.DefinedAt));
             foreach (var goal in byParent.Where(goal => goal.MarkedDoneAt is not null && defined.ContainsKey(goal.Id) && !leftOut.Contains(goal.Id)))
                 Events.Add(At(new(workspace, new AccountGoalCompletionMarked(AccountGoalFor(goal.Id), true)), goal.MarkedDoneAt!.Value));

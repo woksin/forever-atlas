@@ -237,6 +237,15 @@ Design: [ADR 0165](../decisions/0165-recurring-custom-reminders.md).
 
 The optional `wantedItems` workspace snapshot section restores `WantedItemSet` events after character identity decisions are applied, skipping missing or retired owners and counting them in an import warning. See [ADR 0170](../decisions/0170-workshop-wanted-items.md).
 
+## Place notes (B-425, ADR 0209)
+
+| Event | Event source | Payload |
+| --- | --- | --- |
+| `PlaceNoteSaved` (`place-note-saved`) | `WorkspaceId` | `PlaceNoteId Id`, `PlaceNoteDetails Details`: required zone and note, optional X and Y map percentages (each 0–100), optional attachment with kind and key. Goal and item keys are IDs; rare, vendor and farm-spot keys are player labels. |
+| `PlaceNoteRemoved` (`place-note-removed`) | `WorkspaceId` | `PlaceNoteId Id`. |
+
+`SavePlaceNote` creates or changes a note; `RemovePlaceNote` removes one currently held in the workspace. `PlaceNoteBook` folds the events by note ID, stamps the last save from event context and is cleared by `WorkspaceDeleted`. `PlaceNotesInWorkspace` derives the list and safe clipboard line on read; neither clipboard text nor game actions are events. Workspace restore and merge append `PlaceNoteSaved` with remapped IDs and the saved time from the optional `placeNotes` snapshot section. The journal does not list or undo these events. See [ADR 0209](../decisions/0209-place-notes-and-waypoint-text.md).
+
 ## Reputation farming evidence (B-376, ADR 0182)
 
 `SetFarmSessionReputationGoal` writes `FarmSessionReputationGoalSet` (`farm-session-reputation-goal-set`) on the `FarmSessionId` stream. Its only payload is nullable `FactionKey Faction`: null clears the assignment. The session already identifies the workspace and character, so a faction identifies the reputation goal without creating a second goal identity. `FarmSession` folds the assignment; replay does not invent links for old sessions.

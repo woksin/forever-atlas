@@ -7,6 +7,8 @@ import { Guid } from '@cratis/fundamentals';
 import { Box, Button, Chip, IconButton, Popover, Stack, Typography } from '@mui/material';
 import { MdInfoOutline } from 'react-icons/md';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
+import { AttachedPlaceNotes } from '../../Farming/Places/Listing/AttachedPlaceNotes';
+import { attachmentKinds } from '../../Farming/Places/attachmentLinks';
 import { formatCopper, formatRelative } from '../../Design/format';
 import { SectionCompleteness } from '../../Accounts/Import/SectionCompleteness';
 import { useInventoryLabels } from '../../Inventory/useInventoryLabels';
@@ -196,6 +198,8 @@ const EntityCardPopover = ({ id, anchor, entity, name, onClose }: { id: string; 
                 {!selected
                     ? <Typography variant='body2' role='status'>{isLoading ? text.loading : text.noWorkspace}</Typography>
                     : isItem ? <ItemBody workspaceId={selected.id} itemId={itemId} /> : <EntityBody workspaceId={selected.id} entity={entity} />}
+                {selected && (entity.kind === 'item' || entity.kind === 'goal') && <AttachedPlaceNotes workspaceId={selected.id}
+                    attachment={{ kind: attachmentKinds[entity.kind], key: entity.id }} onOpen={onClose} />}
                 <Stack direction='row' flexWrap='wrap' alignItems='center' gap={1}>
                     <Typography variant='caption' color='text.secondary'>{text.openIn}</Typography>
                     {entityDestinations(entity, location).map(destination => (
