@@ -1,0 +1,45 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { ReactNode, useId } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
+import { Box, Button, Chip, Paper, Typography } from '@mui/material';
+import { Freshness } from './freshness';
+import { formatRelative } from '../../Design/format';
+
+export interface HubSectionProps {
+    title: string;
+    freshness: Freshness;
+    observedAt?: Date | string;
+    /** What to do to get data when nothing was imported. */
+    howToImport: string;
+    link?: { to: string; label: string };
+    /** Shown while the section's own data is still loading. */
+    isLoading?: boolean;
+    children?: ReactNode;
+}
+
+/** A compact hub section: title, freshness chip, the top rows, and a link to the page that owns the data. Never an empty box. */
+export const HubSection = ({ title, freshness, observedAt, howToImport, link, isLoading, children }: HubSectionProps) => {
+    const headingId = useId();
+    return (
+        <Paper variant='outlined' component='section' aria-labelledby={headingId} sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                <Typography id={headingId} variant='h6' component='h2'>{title}</Typography>
+                {!isLoading && freshness === 'none' && <Chip size='small' variant='outlined' label='No data imported' />}
+                {!isLoading && freshness === 'stale' && <Chip size='small' color='warning' label={`Stale · ${formatRelative(observedAt)}`} />}
+                {!isLoading && freshness === 'fresh' && <Chip size='small' color='success' label={`Observed ${formatRelative(observedAt)}`} />}
+            </Box>
+            {isLoading && <Typography variant='body2' color='text.secondary'>Loading…</Typography>}
+            {!isLoading && freshness === 'none' && <Typography variant='body2' color='text.secondary'>{howToImport}</Typography>}
+            {!isLoading && freshness !== 'none' && children}
+            {link && <Button component={RouterLink} to={link.to} size='small' sx={{ alignSelf: 'flex-start' }}>{link.label}</Button>}
+        </Paper>
+    );
+};
+
+export const HubRows = ({ label, children }: { label: string; children: ReactNode }) => (
+    <Box component='ul' aria-label={label} sx={{ m: 0, pl: 2, display: 'grid', gap: 0.25 }}>{children}</Box>
+);
+
+export interface HubProps { characterId: string; workspaceId: string }

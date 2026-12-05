@@ -186,3 +186,7 @@ Guide also shows positive mount journal observations from compatible addon snaps
 ### Accessibility (M10)
 
 `/settings/accessibility` stores per-workspace reduced motion (system/on/off), contrast (standard/high), text scale (100–200% in 25% steps) and time format. The theme applies them app-wide; with no workspace or no saved choice, the app follows the OS. The shell has a skip-to-content link and visible focus outlines. English is the only UI language; localization is not implemented. No screen-reader, keyboard or 200% zoom audit has been run.
+
+## Character hub (`/characters/:id`)
+
+The character page now composes compact sections from existing read models: Today recommendations, holdings (bags, bank, mail, auctions), professions and cooldowns, completed quests, observed lockouts, hand-logged instance entries, mail expiry and ledger cash flows, above the existing AutoBiographer journey. Each section shows its top few rows, an explicit "No data imported" or "Stale" (over 7 days) state, and a link to the owning page. Only Progression (`?character=<id>`) and Today (`?character=<name>`) filter by character; the other links open the unfiltered page. Sections read the workspace-wide queries and filter on the client; no backend query, event or proxy was added. Not built, run or accessibility-checked: the sections import proxies that the next build generates (for example `ObservedLockoutsInWorkspace`), and field names follow the C# records.

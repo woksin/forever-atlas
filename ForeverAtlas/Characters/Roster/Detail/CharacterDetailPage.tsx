@@ -7,6 +7,8 @@ import { Box, Button, Chip, Paper, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { CharacterById } from './Detail';
 import { JourneyPanel } from '../../Journey/Timeline/JourneyPanel';
+import { CharacterHubSections } from '../../Hub/CharacterHubSections';
+import { freshnessOf } from '../../Hub/freshness';
 import { SectionCompleteness } from '../../../Accounts/Import/SectionCompleteness';
 import { CompletenessChip } from '../../../Design/CompletenessChip';
 import { QueryState } from '../../../Design/QueryState';
@@ -22,11 +24,15 @@ interface SectionCardProps {
 
 const SectionCard = ({ title, completeness, observedAt, detail, howToRefresh }: SectionCardProps) => {
     const unknown = completeness === undefined || completeness === SectionCompleteness.unknown;
+    const stale = !unknown && freshnessOf(observedAt, completeness) === 'stale';
     return (
         <Paper variant='outlined' sx={{ p: 2, flex: '1 1 260px' }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
                 <Typography variant='h6' component='h2'>{title}</Typography>
-                <CompletenessChip completeness={completeness} />
+                <Box sx={{ display: 'flex', gap: 0.5 }}>
+                    {stale && <Chip size='small' color='warning' label='Stale' />}
+                    <CompletenessChip completeness={completeness} />
+                </Box>
             </Box>
             <Typography variant='body2' color='text.secondary'>Observed: {observedAt ? formatRelative(observedAt) : 'Never'}</Typography>
             {detail && <Typography variant='body2' sx={{ mt: 0.5 }}>{detail}</Typography>}
@@ -65,6 +71,7 @@ export const CharacterDetailPage = () => {
                             <SectionCard title='Professions' completeness={c.professions?.completeness} observedAt={c.professions?.observedAt} detail={c.professions ? `${c.professions.skills.length} professions` : undefined} howToRefresh='Open your profession windows with the addon enabled.' />
                             <SectionCard title='Currency' completeness={c.currency?.completeness} observedAt={c.currency?.observedAt} detail={c.currency?.copper != null ? formatCopper(c.currency.copper) : undefined} howToRefresh='Log in with the addon enabled to record money.' />
                         </Box>
+                        <CharacterHubSections characterId={c.id.toString()} workspaceId={c.workspaceId.toString()} characterName={c.name.toString()} />
                         <JourneyPanel characterId={c.id.toString()} workspaceId={c.workspaceId.toString()} isDemo={c.isDemo} />
                     </>
                 )}
