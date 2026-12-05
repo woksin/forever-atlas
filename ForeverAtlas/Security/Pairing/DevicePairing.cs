@@ -14,15 +14,18 @@ public sealed class DevicePairing
     readonly Lock _gate = new();
     readonly Dictionary<Guid, CancellationTokenSource> _connections = [];
     readonly TimeProvider _clock;
+    readonly ILogger<DevicePairing> _logger;
     readonly PairingFile? _file;
     long _lastSeenWrite;
+    bool _restrictionWriteFailed;
     PairingState _state;
     PendingCode? _pending;
 
-    internal DevicePairing(LanAccess? access, TimeProvider clock)
+    internal DevicePairing(LanAccess? access, TimeProvider clock, ILogger<DevicePairing> logger)
     {
         Access = access;
         _clock = clock;
+        _logger = logger;
         _lastSeenWrite = clock.GetTimestamp();
         _file = access is null ? null : new(access);
         _state = _file?.Load() ?? new(string.Empty, false, []);
@@ -38,33 +41,51 @@ public sealed class DevicePairing
 
     internal bool SetEnabled(bool enabled)
     {
-        CancellationTokenSource[] connections = [];
         lock (_gate)
         {
-            if (_state.Enabled == enabled) return true;
-            if (!Save(_state with { Enabled = enabled })) return false;
-            if (!enabled)
-            {
-                _pending = null;
-                connections = [.. _connections.Values];
-                _connections.Clear();
-            }
+            if (_state.Enabled == enabled) return !_restrictionWriteFailed || PersistRestriction();
+            if (enabled) return Save(_state with { Enabled = true });
+
+            _state = _state with { Enabled = false };
+            _pending = null;
+            foreach (var connection in _connections.Values) Cancel(connection);
+            _connections.Clear();
+            return PersistRestriction();
         }
-        foreach (var connection in connections) connection.Cancel();
-        return true;
     }
 
     internal bool Revoke(Guid id)
     {
-        CancellationTokenSource? connection;
         lock (_gate)
         {
-            if (!_state.Devices.Any(device => device.Id == id)) return true;
-            if (!Save(_state with { Devices = _state.Devices.Where(device => device.Id != id).ToArray() })) return false;
-            _connections.Remove(id, out connection);
+            var devices = _state.Devices.Where(device => device.Id != id).ToArray();
+            if (devices.Length == _state.Devices.Count) return !_restrictionWriteFailed || PersistRestriction();
+
+            _state = _state with { Devices = devices };
+            if (_connections.Remove(id, out var connection)) Cancel(connection);
+            return PersistRestriction();
         }
-        connection?.Cancel();
-        return true;
+    }
+
+    void Cancel(CancellationTokenSource connection)
+    {
+        try { connection.Cancel(); }
+        catch (AggregateException)
+        {
+            _logger.LogWarning("A request abort callback failed after LAN access was restricted.");
+        }
+    }
+
+    bool PersistRestriction()
+    {
+        if (Persist(_state)) return true;
+
+        _restrictionWriteFailed = true;
+        if (_file?.Discard() == true)
+            _logger.LogError("Could not save the LAN access restriction. Access is restricted in memory; the old registry was discarded.");
+        else
+            _logger.LogCritical("Could not save the LAN access restriction or discard the old registry. Access is restricted in memory only. Remove the stale registry or LAN configuration before restarting.");
+        return false;
     }
 
     internal string? CreateCode()
@@ -122,13 +143,20 @@ public sealed class DevicePairing
             _state = _state with { Devices = _state.Devices.Select(device => device.Id == match.Id ? device with { LastSeenAt = now } : device).ToArray() };
         if (_clock.GetElapsedTime(_lastSeenWrite) < _lastSeenInterval) return;
         _lastSeenWrite = _clock.GetTimestamp();
-        _file?.Save(_state);
+        Persist(_state);
     }
 
     bool Save(PairingState state)
     {
-        if (_file?.Save(state) != true) return false;
+        if (!Persist(state)) return false;
         _state = state;
+        return true;
+    }
+
+    bool Persist(PairingState state)
+    {
+        if (_file?.Save(state) != true) return false;
+        _restrictionWriteFailed = false;
         return true;
     }
 

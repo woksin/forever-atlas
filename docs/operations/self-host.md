@@ -50,7 +50,7 @@ Adjust the port in the URLs if you changed `FA_PORT`. `start` loads the versione
 
 Keep the default setup if you do not need access from another device. Pairing is for a trusted private LAN, not the public Internet, guest networks, or a reverse proxy. Restrict access to the LAN listener with a host firewall. Use a dedicated hostname and HTTPS with a certificate that your devices trust and that matches that hostname. Do not bypass certificate warnings; HTTP exposes workspace traffic, codes and credentials to other devices on the network.
 
-A deployment needs two different ports on the **same application process**: a direct loopback listener for the owner and a LAN listener for devices. The stock bridge-mode Compose service cannot provide direct loopback administration from the host browser. In native hosting, bind Kestrel's admin endpoint to `127.0.0.1` (optionally `[::1]`) and the LAN endpoint to the chosen LAN interface. For Compose on Docker Engine for Linux, load the images with the normal start procedure, then stop the default stack and use a local override like the following. Do not use this override on Docker Desktop or publish Chronicle beyond host loopback.
+A deployment needs two different port numbers on the **same application process**: a direct loopback listener for the owner and a LAN listener for devices. The app refuses to start if the loopback listener uses the configured LAN port, even on a different address. The stock bridge-mode Compose service cannot provide direct loopback administration from the host browser. In native hosting, bind Kestrel's admin endpoint to `127.0.0.1` (optionally `[::1]`) and the LAN endpoint to the chosen LAN interface. For Compose on Docker Engine for Linux, load the images with the normal start procedure, then stop the default stack and use a local override like the following. Do not use this override on Docker Desktop or publish Chronicle beyond host loopback.
 
 For example, use `atlas.home.arpa` (local DNS must resolve it to this server's LAN address), port `8443`, and your server's actual LAN IP in place of `192.168.1.23`. Set `FA_LAN_CERT_PASSWORD` privately in `.env` for a TLS PFX readable by UID 1654. Mount only that PFX, not the CA key. Use Compose v2 with `!reset` support. The app keeps using the existing Chronicle TLS certificate name and authentication; only its host network route changes.
 
@@ -74,6 +74,7 @@ services:
         bind:
           create_host_path: false
     environment:
+      ASPNETCORE_URLS: !reset null
       LocalWeb__PublishedPort: !reset null
       LocalWeb__LanHost: atlas.home.arpa
       LocalWeb__LanPort: '8443'
@@ -89,6 +90,8 @@ services:
 Use `docker compose -f docker-compose.yml -f compose.lan.yaml up -d --wait` and the same file list for subsequent Compose operations. In this example the owner always opens `http://127.0.0.1:8080` **on the host** (not the LAN address). A preconfigured LAN listener refuses requests until enabled. In **Settings → Paired devices**, choose **Enable LAN access**, then **Create pairing code**. Open the displayed LAN address on the other device, choose a name, and submit that code within five minutes. A code is single-use; create a new one if it expires or runs out of attempts. Pair only devices you control; any paired device can access the instance's workspace data. Use **Refresh device list** for the latest seen times and **Revoke access** as soon as a device is lost. Disabling LAN access disconnects all devices; it does not revoke their credentials. Advisor and MCP access remain loopback-only.
 
 The application owns the device registry separately from workspaces. In this override it is under `/data/paired-devices`, outside the `/data/state` database archive. If recovering from a full volume snapshot, stop the app and move the old registry out of its configured location before restarting. Enable LAN access and re-pair trusted devices rather than restoring revoked credentials. Before returning to bridge mode, disable LAN access and remove the override. Do not put credential cookies, pairing codes or the registry in support requests.
+
+If the app reports that a disable or revoke could not be saved, it has restricted access in the running process and attempted to discard the stale registry. If the log says the discard also failed, the restriction may be lost on restart. Before restarting, remove the stale registry or remove the LAN listener and its settings. Keep LAN access off until storage is writable and the stale registry is gone, then re-pair trusted devices.
 
 ## From source
 

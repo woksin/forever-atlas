@@ -18,39 +18,41 @@ export const DevicePairingSettings = () => {
     const [revoke] = RevokeDevice.use();
     const [confirm] = useConfirmationDialog();
     const [busy, setBusy] = useState(false);
-    const [failed, setFailed] = useState(false);
+    const [failure, setFailure] = useState<string>();
     const [code, setCode] = useState<string>();
     const status = result.data;
 
-    const run = async (action: () => Promise<boolean>) => {
+    const run = async (action: () => Promise<void>) => {
         setBusy(true);
-        setFailed(false);
-        try { setFailed(!await action()); }
-        catch { setFailed(true); }
+        setFailure(undefined);
+        try { await action(); }
+        catch { setFailure(current => current ?? text.failed); }
         finally { setBusy(false); }
     };
 
     const changeAccess = () => run(async () => {
-        access.enabled = !status.enabled;
+        const enable = !status.enabled;
+        access.enabled = enable;
         const outcome = await access.execute();
-        if (outcome.response?.applied) setCode(undefined);
+        if (!enable || outcome.response?.applied) setCode(undefined);
+        if (!outcome.isSuccess || !outcome.response?.applied)
+            setFailure(!enable && outcome.response?.applied === false ? text.restrictionNotSaved : text.failed);
         await refresh();
-        return outcome.isSuccess && outcome.response?.applied === true;
     });
 
     const remove = (device: PairedDeviceSummary) => run(async () => {
         const answer = await confirm(text.revoke, format.fill(text.confirmRevoke, { name: device.name }), DialogButtons.YesNo);
-        if (answer !== DialogResult.Yes) return true;
+        if (answer !== DialogResult.Yes) return;
         revoke.deviceId = device.id;
         const outcome = await revoke.execute();
+        if (!outcome.isSuccess || !outcome.response?.applied)
+            setFailure(outcome.response?.applied === false ? text.restrictionNotSaved : text.failed);
         await refresh();
-        return outcome.isSuccess && outcome.response?.applied === true;
     });
 
     const issue = () => run(async () => {
         setCode(undefined);
         setCode(await createPairingCode());
-        return true;
     });
 
     return <QueryState {...result}>
@@ -66,7 +68,7 @@ export const DevicePairingSettings = () => {
                 <Typography component='p'>{text.codeHelp}</Typography>
                 <Typography component='code' variant='h5'>{code}</Typography>
             </Alert>}
-            <Button disabled={busy || result.isPerforming} onClick={() => run(async () => { await refresh(); return true; })}>{text.refresh}</Button>
+            <Button disabled={busy || result.isPerforming} onClick={() => run(async () => { await refresh(); })}>{text.refresh}</Button>
             {status.devices.length === 0 ? <Typography>{text.empty}</Typography> : <List sx={{ width: '100%' }}>
                 {status.devices.map(device => <ListItem key={String(device.id)} disableGutters sx={{ flexWrap: 'wrap', columnGap: 2 }}>
                     <ListItemText primary={device.name} sx={{ overflowWrap: 'anywhere' }} secondary={<>
@@ -76,7 +78,7 @@ export const DevicePairingSettings = () => {
                     <Button color='error' aria-label={`${text.revoke}: ${device.name}`} disabled={busy} onClick={() => remove(device)}>{text.revoke}</Button>
                 </ListItem>)}
             </List>}
-            {failed && <Alert severity='error'>{text.failed}</Alert>}
+            {failure && <Alert severity='error'>{failure}</Alert>}
         </Stack> : <Typography>{text.notConfigured}</Typography>}
     </QueryState>;
 };

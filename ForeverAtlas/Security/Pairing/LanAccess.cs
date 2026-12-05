@@ -30,6 +30,26 @@ internal sealed record LanAccess(string Host, int Port, string Scheme, string St
         return new(host!.ToLowerInvariant(), port.Value, scheme, directory);
     }
 
+    public bool SharesLoopbackPort(IConfiguration configuration, string defaultUrl)
+    {
+        var endpoints = configuration.GetSection("Kestrel:Endpoints").GetChildren().Select(endpoint => endpoint["Url"]).ToArray();
+        var urls = configuration["urls"];
+        var preferUrls = configuration.GetValue<bool>("preferHostingUrls") && !string.IsNullOrWhiteSpace(urls);
+        // Match Kestrel's precedence: declared endpoints override hosting URLs unless explicitly reversed.
+        if (endpoints.Length != 0 && !preferUrls) return endpoints.Any(IsLoopbackOnLanPort);
+
+        return (string.IsNullOrWhiteSpace(urls) ? defaultUrl : urls)
+            .Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Any(IsLoopbackOnLanPort);
+    }
+
+    bool IsLoopbackOnLanPort(string? url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var address) || address.Scheme is not ("http" or "https") || address.Port != Port)
+            return false;
+        if (address.IsLoopback) return true;
+        return IPAddress.TryParse(address.Host, out var ip) && ip.IsIPv4MappedToIPv6 && IPAddress.IsLoopback(ip.MapToIPv4());
+    }
+
     static bool IsLanHost(string? host)
     {
         if (string.IsNullOrEmpty(host) || host.Length > 253 || host.EndsWith('.') || host.Equals("localhost", StringComparison.OrdinalIgnoreCase) ||

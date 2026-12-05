@@ -58,6 +58,15 @@ internal sealed class PairingFile(LanAccess access)
         }
     }
 
+    // If a restrictive update cannot replace the file, prefer an empty registry on restart over stale access.
+    public bool Discard()
+    {
+        try { File.Delete(_path); }
+        catch (DirectoryNotFoundException) { }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return false; }
+        return true;
+    }
+
     static bool IsValid(PairingState state) => !string.IsNullOrEmpty(state.Authority) &&
         state.Devices is { Count: <= DevicePairing.DeviceLimit } &&
         state.Devices.All(device => device is not null && device.Id != Guid.Empty && DevicePairing.IsDeviceName(device.Name) &&

@@ -15,4 +15,6 @@ Forever Atlas is single-user and loopback-only by default. ADR 0258 establishes 
 
 ## Consequences
 
+Revocation and disabling restrict access in memory and cancel active connections before writing the registry. If that write fails, report the failure and attempt to discard the stale registry so restart defaults to LAN off with no trusted devices. If storage prevents both updating and discarding the registry, a restart can restore the old access. The operator must remove the stale registry or LAN configuration before restarting.
+
 Any paired device can read and change the single user's normal app data. Use trusted HTTPS and a LAN firewall allowlist; plain HTTP is vulnerable to interception and impersonation. No public exposure, shared hostnames with other services, proxies, replicas or tenant isolation. A stolen credential remains usable until revoked. Browser cookies expire after one year; users may also clear them and re-pair. The registry is not part of workspace or default database backups. Restoring a stale registry can resurrect revoked access; discard it and re-pair instead. See the [operator setup and recovery steps](../operations/self-host.md#optional-lan-device-pairing).
