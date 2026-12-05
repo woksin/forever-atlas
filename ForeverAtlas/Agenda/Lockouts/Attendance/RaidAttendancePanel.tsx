@@ -4,7 +4,8 @@
 import { useId, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Box, Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Box, Button, Paper, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { CardTable } from '../../../Design/CardTable';
 import { QueryState } from '../../../Design/QueryState';
 import { panelPadding } from '../../../Design/responsive';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
@@ -34,7 +35,7 @@ const AttendanceWeeks = ({ attendance, heading }: { attendance: RaidAttendance; 
             {format.fill(text.gaps, { count: attendance.notObservedWeeks })}
         </Typography>}
         <TableContainer role='region' aria-labelledby={heading} tabIndex={0}>
-            <Table size='small' aria-labelledby={heading}>
+            <CardTable size='small' aria-labelledby={heading}>
                 <TableHead><TableRow><TableCell>{text.week}</TableCell><TableCell>{text.observations}</TableCell></TableRow></TableHead>
                 <TableBody>{attendance.weeks.map(week => <TableRow key={new Date(week.startsAt).toISOString()}>
                     <TableCell component='th' scope='row' sx={{ verticalAlign: 'top' }}>
@@ -49,7 +50,7 @@ const AttendanceWeeks = ({ attendance, heading }: { attendance: RaidAttendance; 
                         </> : text.notObserved}
                     </TableCell>
                 </TableRow>)}</TableBody>
-            </Table>
+            </CardTable>
         </TableContainer>
     </>;
 };

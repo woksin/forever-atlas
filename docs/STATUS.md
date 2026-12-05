@@ -627,6 +627,7 @@ Settings → Workspace data → **Import workspace…** reads a portable workspa
 Portable workspace JSON includes active-roster farm sessions (manual and addon-imported) with dated timing, loot, notes, realized cash, recorded valuations and observed coin movement by cause. Reports with no matched own character and sample sessions stay out. Restore and add-only merge warn about unavailable owners and do not append duplicate sessions. Workspace deletion clears the live journals and backup index. No addon format change. Build, specs, and an export/restore/merge rehearsal are pending. See [ADR 0226](decisions/0226-farm-session-backups.md).
 
 ## Mobile views (B-217, partial)
+Round 4 (ADR 0290, not verified in a browser): data tables collapse to labelled cards below `sm` on Today, Agenda (lockout matrix, attendance, resets), Inventory, Market screener, Workshop shopping list, and Progression raid prep, journal and gear; reputation controls fill the width. Shared `CardTable` and `stackedRowsSx`; desktop layout unchanged.
 Shell (drawer, compact topbar, full-screen palette), Today, Agenda list and Characters directory have reduced small-screen layouts; approach and remaining modules in `docs/design/mobile.md`. Not verified in a browser.
 
 ## Auction scan workspace ownership (ADR 0141)
@@ -641,7 +642,7 @@ Manual Auctionator, Auction House Database and Auctioneer imports record the sel
 - Today shows one hint line while a goal is ready to work on.
 - [Addon Goals v1](integrations/addon-goals-v1.md): a manual API export and Connector writer cache open goals for one imported character plus workspace-wide goals. The read-only Goals tab shows the overview's observed progress, shortfall, owners, deadlines and up to five text hints per goal. Demo exports are refused. No companion download button or automatic refresh. Source only; the write/reload/display flow has not been run.
 - Not verified: written without a build, test or app run. B-343 adds a command validation spec, not yet run. The TypeScript proxies for the new commands, query and enums do not exist until a build runs.
-- Remaining gaps: Steps link to a screen, not to a specific row (no shopping need or route is computed per goal). Played time is not a measure. A reputation import alone refreshes the page only on the next character change or the five-minute tick.
+- Steps link to the exact row (B-359); each open leaf goal with a plan-backed shopping or production step also gets an "Open the shopping list" link to the saved plan. The overview now also observes reputation state, so a reputation import refreshes goal progress at once ([ADR 0290](decisions/0290-mobile-cards-and-goal-step-links.md), unverified). Remaining gaps: no shopping list is computed per goal; played time is not a measure.
 
 ### Account and gold goal deadlines
 

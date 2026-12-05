@@ -89,6 +89,7 @@ export const goalTreeText = defineTranslations('en', {
         recipe: 'Recipe: {name} ({character})',
         productionPlan: 'Continue production plan: {name}',
         farmRoute: 'Previously recorded farm route: {name}',
+        shoppingList: 'Open the shopping list',
     },
     form: {
         defineTitle: 'Define a goal',
@@ -246,6 +247,7 @@ export const goalTreeText = defineTranslations('en', {
             recipe: 'Oppskrift: {name} ({character})',
             productionPlan: 'Fortsett produksjonsplanen: {name}',
             farmRoute: 'Tidligere registrert farmingrute: {name}',
+            shoppingList: 'Åpne handlelisten',
         },
         form: {
             defineTitle: 'Definer et mål',

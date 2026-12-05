@@ -15,7 +15,7 @@ import { label, useProgressionLabels } from '../../Progression/progressionShared
 import { GoalMeasure } from './GoalMeasure';
 import { GoalState } from './Overview/GoalState';
 import { GoalStepKind } from './Overview/GoalStepKind';
-import { GoalStepView, GoalView, stepLink } from './goalTreeModel';
+import { GoalStepView, GoalView, shoppingListLink, stepLink } from './goalTreeModel';
 import { goalTreeText } from './goalTreeText';
 import { EntityCardTrigger } from '../../Layout/Cards/EntityCard';
 
@@ -136,7 +136,7 @@ const GoalDates = ({ deadline, lastEditedAt }: Pick<GoalView, 'deadline' | 'last
 
 /** One goal with its observed progress, next steps and sub-goals. All values come from the server. */
 export const GoalNode = ({ goal, goals, visibleIds, itemNames, characters, workspaceId, actions, goldFeasibility }: GoalNodeProps) => {
-    const { node: text, state, bulk } = useTranslation(goalTreeText);
+    const { node: text, state, bulk, step: stepText } = useTranslation(goalTreeText);
     const format = useMessageFormat();
     const progressLine = useProgressLine(itemNames);
     const locale = format.locale;
@@ -154,6 +154,7 @@ export const GoalNode = ({ goal, goals, visibleIds, itemNames, characters, works
         ? Math.min(100, Math.floor((goal.observed / goal.required) * 100))
         : undefined;
     const perOwner = goal.target.measure === GoalMeasure.level || goal.target.measure === GoalMeasure.reputation || goal.target.measure === GoalMeasure.professionSkill;
+    const shoppingList = shoppingListLink(goal, workspaceId);
     const owners = goal.owners.length === 0 ? text.wholeWorkspace : goal.owners.map(owner => characters.nameOf(owner)).join(', ');
     const waitingOn = goal.waitingOn
         .map(waiting => goals.find(candidate => candidate.goalId.toString() === waiting.toString())?.name)
@@ -198,6 +199,7 @@ export const GoalNode = ({ goal, goals, visibleIds, itemNames, characters, works
                         {goal.nextSteps.length > 0 ? <Box component='ul' sx={{ m: 0, pl: 2.5 }}>
                             {goal.nextSteps.map(step => <StepLine key={step.kind} step={step} characters={characters} workspaceId={workspaceId} />)}
                         </Box> : <Typography variant='body2' color='text.secondary'>{text.noKnownStep}</Typography>}
+                        {shoppingList && <Link component={RouterLink} variant='body2' to={shoppingList}>{stepText.shoppingList}</Link>}
                     </Box>
                 )}
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
