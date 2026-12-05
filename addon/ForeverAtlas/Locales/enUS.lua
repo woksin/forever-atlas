@@ -282,6 +282,13 @@ ns.L = {
         missing = "Not installed", invalid = "Invalid cache", scope = "Account, character or build not verified",
     },
     launcherControls = "Left-click for Atlas hub, right-click for Settings. Drag the minimap button to move it.",
+    dataBroker = {
+        due = "Atlas: %d due", suggested = "Atlas: %d suggested", unknown = "Atlas: ?",
+        agenda = "Agenda", recommendations = "Recommendations", age = "%s · Cache age: %s",
+        dueWindow = "Cached agenda items due in the next 24 hours", cached = "Cached suggestions, not live advice",
+        agendaRow = "%s · %s", expired = "Cache expired.", unavailable = "No current cache for this character.",
+        open = "Click to open Forever Atlas.",
+    },
     tooltipRaidPrep = "Cached raid prep needs",
     tooltipShopping = "Cached shopping needs",
     tooltipSell = "Cached sell advice",

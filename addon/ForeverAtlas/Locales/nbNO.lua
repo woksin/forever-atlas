@@ -30,6 +30,14 @@ ns.L.stale = {
     },
 }
 
+ns.L.dataBroker = {
+    due = "Atlas: %d forfaller", suggested = "Atlas: %d forslag", unknown = "Atlas: ?",
+    agenda = "Agenda", recommendations = "Anbefalinger", age = "%s · Alder på lagrede data: %s",
+    dueWindow = "Lagrede agendapunkter som forfaller de neste 24 timene", cached = "Lagrede forslag, ikke råd i sanntid",
+    agendaRow = "%s · %s", expired = "Lagrede data er utløpt.", unavailable = "Ingen gyldige lagrede data for denne karakteren.",
+    open = "Klikk for å åpne Forever Atlas.",
+}
+
 ns.L.tooltipAlsoOn = {
     row = "Også hos: %s %s (%s siden)",
     locations = { bags = "vesker %d", bank = "bank %d", mail = "post %d", auction = "auksjon %d" },

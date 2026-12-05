@@ -70,3 +70,4 @@ UI/Settings.lua
 UI/Storage.lua
 UI/Launcher.lua
 UI/Entry.lua
+Integrations/DataBroker.lua
