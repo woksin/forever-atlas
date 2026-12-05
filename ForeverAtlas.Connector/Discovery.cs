@@ -22,7 +22,7 @@ internal static class Discovery
                 if (!hasAccounts && !SafeDirectory(Path.Combine(install, "Interface"))) continue;
                 string[] accounts = hasAccounts ? Directories(accountRoot, 64).ToArray() : [];
                 // Syndicator.lua and BagSync.lua are listed so they can be found, but they are not sync sources: their import needs the character choices made in the app.
-                var sources = accounts.SelectMany(account => new[] { "ForeverAtlas.lua", "AltsForever.lua", "Syndicator.lua", "BagSync.lua" }
+                var sources = accounts.SelectMany(account => new[] { "ForeverAtlas.lua", "AltsForever.lua", "Syndicator.lua", "BagSync.lua", AuctionatorSource.FileName }
                     .Select(file => Path.Combine(account, "SavedVariables", file))).Where(SafeFile).ToArray();
                 var atlas = await ReadAddon(install, "ForeverAtlas", cancellationToken);
                 var alts = await ReadAddon(install, "AltsForever", cancellationToken);

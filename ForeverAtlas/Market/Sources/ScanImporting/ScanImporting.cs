@@ -6,6 +6,8 @@ using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Market.Providers.Auctionator;
 using ForeverAtlas.Market.Providers.Fixture;
 using ForeverAtlas.Market.Sources.Refreshing;
+using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace;
 
 namespace ForeverAtlas.Market.Sources.ScanImporting;
 
@@ -16,11 +18,15 @@ namespace ForeverAtlas.Market.Sources.ScanImporting;
 /// <param name="Content">The file's text. Not kept and not written to the audit trail.</param>
 /// <param name="FileModifiedAt">The file's modified time as the player's computer reports it. The latest any scan in it can have happened.</param>
 /// <param name="Mappings">The player's explicit choice of market scope for each key to import.</param>
+/// <param name="ConnectorWorkspaceId">The paired workspace for Connector coverage, omitted by manual imports.</param>
+/// <param name="DryRun">Return the same outcome without recording market or coverage events.</param>
 [Command]
 public record ImportAuctionatorScan(
     [property: NotAudited] string Content,
     DateTimeOffset FileModifiedAt,
-    IEnumerable<AuctionatorMarketMapping> Mappings)
+    IEnumerable<AuctionatorMarketMapping> Mappings,
+    WorkspaceId? ConnectorWorkspaceId = null,
+    bool DryRun = false)
 {
     const int MaxScopePartLength = 40;
 
@@ -30,9 +36,19 @@ public record ImportAuctionatorScan(
     // The same allowance the batch validation gives a provider clock.
     static readonly TimeSpan _clockSkew = TimeSpan.FromMinutes(10);
 
-    public Result<AuctionatorScanImport, ValidationResult> Provide(MarketProviderRegistry registry, TimeProvider clock)
+    public async Task<Result<AuctionatorScanImport, ValidationResult>> Provide(MarketProviderRegistry registry, TimeProvider clock, IReadModels readModels)
     {
-        var now = clock.GetUtcNow();
+        if (ConnectorWorkspaceId is { } pairedWorkspace &&
+            await readModels.GetInstanceById<WorkspaceContents>(pairedWorkspace.Value) is not { IsDeleted: false, IsDemo: false })
+        {
+            return ValidationResult.Error("Pair the connector with an existing non-demo workspace.", [nameof(ConnectorWorkspaceId)]);
+        }
+
+        return PrepareImport(registry, clock.GetUtcNow());
+    }
+
+    Result<AuctionatorScanImport, ValidationResult> PrepareImport(MarketProviderRegistry registry, DateTimeOffset now)
+    {
         if (registry.Find(AuctionatorScanProvider.Id) is not { Descriptor: { Policy.Enabled: true } source })
         {
             return ValidationResult.Error("The Auctionator scan source is not enabled.", [nameof(Mappings)]);
@@ -79,7 +95,10 @@ public record ImportAuctionatorScan(
         {
             // Entries the reader could not use count as rejected rows of the batch, beside those the shared validation dropped.
             var validated = market.Validated with { RejectedRows = market.Validated.RejectedRows + market.Table.InvalidRows };
-            events.AddRange(MarketBatchTranslation.Translate(import.Source, validated, item => AuctionatorScanBatches.FactTypeOf(market.Batch, item)));
+            if (!DryRun)
+            {
+                events.AddRange(MarketBatchTranslation.Translate(import.Source, validated, item => AuctionatorScanBatches.FactTypeOf(market.Batch, item)));
+            }
             var datedByFileTime = validated.Batch.Items.Count(item => market.Batch.ItemsDatedByFileTime.Contains(item.ItemId));
             outcome = outcome with
             {
@@ -90,6 +109,11 @@ public record ImportAuctionatorScan(
                 RejectedRows = outcome.RejectedRows + validated.RejectedRows,
                 SkippedItemKeys = outcome.SkippedItemKeys + market.Table.SkippedItemKeys
             };
+        }
+
+        if (!DryRun && outcome.Items > 0 && ConnectorWorkspaceId is { } pairedWorkspace)
+        {
+            events.Add(new(pairedWorkspace, new AuctionatorScanImportedByConnector()));
         }
 
         return (outcome, events);
@@ -157,6 +181,12 @@ public class ImportAuctionatorScanValidator : CommandValidator<ImportAuctionator
         RuleFor(command => command.Mappings).NotEmpty();
     }
 }
+
+/// <summary>
+/// The paired workspace received usable Auctionator asks from the Connector. The time is the event's occurrence, not the scan time.
+/// </summary>
+[EventType("auctionator-scan-imported-by-connector")]
+public record AuctionatorScanImportedByConnector;
 
 /// <summary>
 /// The player's explicit statement that one realm and faction key of their file is one market scope.

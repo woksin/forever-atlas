@@ -18,9 +18,9 @@ if (WtfBackupCommand.IsRequested(command))
 // Keep argument validation independent of file access.
 if (command is not (["status"] or ["discover"] or ["import", "--dry-run"] or ["import", "--dry-run", _] or ["sync"] or ["addons"] or ["addons", "--send"] or ["doctor"] or
     ["export-diagnostics"] or ["write-recommendations", "--from", _] or ["write-agenda", "--from", _] or ["write-shopping", "--from", _] or ["write-raidprep", "--from", _] or ["write-sell", "--from", _] or
-    ["write-route", "--from", _] or ["write-targets", "--from", _] or ["write-mail", "--from", _]))
+    ["auctionator", "--dry-run", _] or ["write-route", "--from", _] or ["write-targets", "--from", _] or ["write-mail", "--from", _]))
 {
-    Console.Error.WriteLine("Usage: Connector [--config <file>] status | discover | addons [--send] | import --dry-run [source-number] | sync | doctor | export-diagnostics | write-recommendations --from <relative-json> | write-agenda --from <relative-json> | write-shopping --from <relative-json> | write-raidprep --from <relative-json> | write-sell --from <relative-json> | write-route --from <relative-json> | write-mail --from <relative-json> | write-targets --from <relative-json>");
+    Console.Error.WriteLine("Usage: Connector [--config <file>] status | discover | addons [--send] | import --dry-run [source-number] | auctionator --dry-run <mapping-name> | sync | doctor | export-diagnostics | write-recommendations --from <relative-json> | write-agenda --from <relative-json> | write-shopping --from <relative-json> | write-raidprep --from <relative-json> | write-sell --from <relative-json> | write-route --from <relative-json> | write-mail --from <relative-json> | write-targets --from <relative-json>");
     return 2;
 }
 
@@ -42,7 +42,9 @@ try
                 {
                     Console.WriteLine(Path.GetFileName(sourcePath) is "Syndicator.lua" or "BagSync.lua"
                         ? $"  SavedVariables: {sourcePath} (not a sync source; import it in the app under Settings)"
-                        : $"  SavedVariables: {sourcePath}");
+                        : Path.GetFileName(sourcePath) == AuctionatorSource.FileName
+                            ? $"  SavedVariables: {sourcePath} (unverified; sync requires an explicit Auctionator mapping)"
+                            : $"  SavedVariables: {sourcePath}");
                 }
                 foreach (var addon in install.Addons) Console.WriteLine($"  {addon.Name}: {addon.Version ?? "unknown version"} ({addon.Compatibility})");
             }
@@ -117,6 +119,29 @@ try
                 }, ConnectorSettings.Json));
             }
             break;
+        case ["auctionator", "--dry-run", var mappingName]:
+            var auctionator = settings.AuctionatorSources.FirstOrDefault(candidate => string.Equals(candidate.Name, mappingName, StringComparison.OrdinalIgnoreCase));
+            if (auctionator is null)
+            {
+                Console.Error.WriteLine("Choose a configured Auctionator mapping by name.");
+                return 2;
+            }
+            using (var app = new AppClient(settings))
+            {
+                var snapshot = await Synchronization.Snapshot(auctionator.PathUnder(settings.WowRoots), cancellationToken);
+                var outcome = await app.ImportAuctionator(auctionator, snapshot, dryRun: true, cancellationToken);
+                Console.WriteLine(JsonSerializer.Serialize(new
+                {
+                    dryRun = true,
+                    format = "unverified-0",
+                    mapping = auctionator.Name,
+                    auctionator.Region,
+                    auctionator.Ruleset,
+                    auctionator.House,
+                    wouldImport = outcome
+                }, ConnectorSettings.Json));
+            }
+            break;
         case ["sync"]:
             using (var app = new AppClient(settings)) await new Synchronization(settings, cursorPath, app).Watch(cancellationToken);
             break;
@@ -141,27 +166,39 @@ static async Task<int> Report(ConnectorSettings settings, string cursorPath, str
     {
         var sync = client is null ? null : new Synchronization(settings, cursorPath, client);
         var sources = settings.Sources.Select(source =>
-        {
-            try
-            {
-                var file = new FileInfo(settings.SourcePath(source));
-                var available = file.Exists && file.Length <= LocalFiles.SnapshotLimit;
-                var lastSync = sync is not null && cursor.TryGetValue(sync.Key(source), out var entry) ? entry.SyncedAt : (DateTimeOffset?)null;
-                return new { available, lastSync };
-            }
-            catch (Exception error) when (Errors.IsExpected(error)) { return new { available = false, lastSync = (DateTimeOffset?)null }; }
-        }).ToArray();
+            SourceStatus(() => settings.SourcePath(source), _ => sync?.Key(source), cursor)).ToArray();
+        var auctionator = settings.AuctionatorSources.Select(source =>
+            SourceStatus(() => source.PathUnder(settings.WowRoots), path => sync?.AuctionatorKey(source, path), cursor)).ToArray();
+        var allSources = sources.Concat(auctionator).ToArray();
         if (command == "export-diagnostics")
         {
-            Console.WriteLine(JsonSerializer.Serialize(new { schema = 1, pairedLocally = paired, sources = sources.Length,
-                readableSources = sources.Count(source => source.available), sourcesWithSuccessfulSync = sources.Count(source => source.lastSync.HasValue) }, ConnectorSettings.Json));
+            Console.WriteLine(JsonSerializer.Serialize(new { schema = 1, pairedLocally = paired, sources = allSources.Length,
+                readableSources = allSources.Count(source => source.available), sourcesWithSuccessfulSync = allSources.Count(source => source.lastSync.HasValue) }, ConnectorSettings.Json));
         }
         else
         {
-            Console.WriteLine($"Local pairing: {(paired ? "configured" : "missing or invalid")}; sources: {sources.Length}.");
+            Console.WriteLine($"Local pairing: {(paired ? "configured" : "missing or invalid")}; sources: {allSources.Length}.");
             for (var index = 0; index < sources.Length; index++)
-                Console.WriteLine($"Source {index + 1}: {(sources[index].available ? "available" : "unavailable")}; last sync: {sources[index].lastSync?.ToString("O") ?? "never"}.");
+                Console.WriteLine($"Source {index + 1}: {DescribeStatus(sources[index], "sync")}.");
+            for (var index = 0; index < auctionator.Length; index++)
+                Console.WriteLine($"Auctionator {settings.AuctionatorSources[index].Name} (unverified-0): {DescribeStatus(auctionator[index], "processed")}.");
         }
-        return command == "doctor" && (!paired || sources.Length == 0 || sources.Any(source => !source.available)) ? 1 : 0;
+        return command == "doctor" && (!paired || allSources.Length == 0 || allSources.Any(source => !source.available)) ? 1 : 0;
     }
+}
+
+static string DescribeStatus((bool available, DateTimeOffset? lastSync) status, string operation) =>
+    $"{(status.available ? "available" : "unavailable")}; last {operation}: {status.lastSync?.ToString("O") ?? "never"}";
+
+static (bool available, DateTimeOffset? lastSync) SourceStatus(Func<string> sourcePath, Func<string, string?> keyFor,
+    Dictionary<string, CursorEntry> cursor)
+{
+    try
+    {
+        var file = new FileInfo(sourcePath());
+        var available = file.Exists && file.Length <= LocalFiles.SnapshotLimit;
+        var lastSync = keyFor(file.FullName) is { } key && cursor.TryGetValue(key, out var entry) ? entry.SyncedAt : (DateTimeOffset?)null;
+        return (available, lastSync);
+    }
+    catch (Exception error) when (Errors.IsExpected(error)) { return (false, null); }
 }
