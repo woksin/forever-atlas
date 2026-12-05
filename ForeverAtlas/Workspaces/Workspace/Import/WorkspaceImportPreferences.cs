@@ -3,6 +3,7 @@ using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Agenda.Reminders;
 using ForeverAtlas.Agenda.Reminders.Creating;
 using ForeverAtlas.Agenda.Reminders.Listing;
+using ForeverAtlas.Agenda.Reminders.Recurring;
 using ForeverAtlas.Agenda.Reminders.Snoozing;
 using ForeverAtlas.Agenda.WeekPlan;
 using ForeverAtlas.Agenda.WeekPlan.Placing;
@@ -22,6 +23,7 @@ using ForeverAtlas.Notifications.Delivery.GoalDeadline;
 using ForeverAtlas.Progression.Leveling.Preferences;
 using ForeverAtlas.Settings.Accessibility.Preferences;
 using ForeverAtlas.Today.Preferences.Setting;
+using ForeverAtlas.Workspaces.Workspace.Exporting;
 
 namespace ForeverAtlas.Workspaces.Workspace.Import;
 
@@ -32,12 +34,6 @@ public sealed partial record WorkspaceImportPlan
 {
     sealed partial class Builder
     {
-        // A snooze is checked against the moment the reminder was created, so the plan does not depend on the clock.
-        sealed class FixedClock(DateTimeOffset now) : TimeProvider
-        {
-            public override DateTimeOffset GetUtcNow() => now;
-        }
-
         string? AddReminders()
         {
             if (export.Reminders is not { } reminders) return null;
@@ -50,17 +46,8 @@ public sealed partial record WorkspaceImportPlan
                 if (reminder is null || reminder.Id == Guid.Empty || reminder.CharacterId == Guid.Empty || reminder.CreatedAt == default || !seen.Add(reminder.Id))
                     return $"A reminder {Invalid}";
                 var owner = Character(reminder.CharacterId);
-                var create = new CreateReminder(workspace, owner ?? (reminder.CharacterId is null ? null : CharacterId.New()), reminder.Text, reminder.DueAt);
-                if (!validator.Validate(create).IsValid) return $"The reminder \"{Shown(reminder.Text)}\" {Invalid}";
-                ReminderId id = ObservationIdentifier.For("imported-reminder", workspace, reminder.Id.ToString("N"));
-                ReminderSnoozed? snoozed = null;
-                if (reminder.SnoozedUntil is { } until)
-                {
-                    var open = new Reminder(id, workspace, owner, create.Text, reminder.DueAt, reminder.CreatedAt);
-                    if (!new SnoozeReminder(id, until).Handle(open, new FixedClock(reminder.CreatedAt)).TryGetResult(out var recorded))
-                        return $"The reminder \"{Shown(reminder.Text)}\" {Invalid}";
-                    snoozed = recorded;
-                }
+                if (!TryPlanReminder(reminder, owner, validator, out var events))
+                    return $"The reminder \"{Shown(reminder.Text)}\" {Invalid}";
 
                 if (reminder.CharacterId is not null && owner is null)
                 {
@@ -69,13 +56,39 @@ public sealed partial record WorkspaceImportPlan
                     continue;
                 }
 
-                Events.AddRange(create.Handle(id).Item2.Select(@event => At(@event, reminder.CreatedAt)));
-                if (snoozed is not null) Events.Add(At(new(id, snoozed), reminder.CreatedAt));
+                Events.AddRange(events);
                 restored++;
             }
 
             if (restored + skipped > 0) Sections.Add(new(WorkspaceImportSections.Reminders, restored, skipped));
             return null;
+        }
+
+        bool TryPlanReminder(ReminderExport snapshot, CharacterId? owner, CreateReminderValidator validator, out IEnumerable<EventForEventSourceId> events)
+        {
+            events = [];
+            var create = new CreateReminder(workspace, owner, snapshot.Text, snapshot.DueAt);
+            if (!validator.Validate(create).IsValid) return false;
+            if (snapshot.Recurrence is { } rule && ReminderSchedule.Parse(rule) is null) return false;
+
+            ReminderId id = ObservationIdentifier.For("imported-reminder", workspace, snapshot.Id.ToString("N"));
+            var open = new Reminder(id, workspace, owner, create.Text, snapshot.DueAt, snapshot.CreatedAt, Recurrence: snapshot.Recurrence);
+            if (!TryPlanSnooze(open, snapshot.SnoozedUntil, out var snoozed)) return false;
+
+            IEnumerable<EventForEventSourceId> created = snapshot.Recurrence is { } recurrence
+                ? new CreateRecurringReminder(workspace, owner, snapshot.Text, recurrence).Events(id, snapshot.DueAt)
+                : [create.Event(id)];
+            events = (snoozed is null ? created : created.Append(new(id, snoozed))).Select(@event => At(@event, snapshot.CreatedAt));
+            return true;
+        }
+
+        static bool TryPlanSnooze(Reminder reminder, DateTimeOffset? until, out ReminderSnoozed? snoozed)
+        {
+            snoozed = null;
+            if (until is null) return true;
+            // Use the snapshot's creation time, not the import clock: a portable snooze may now be past.
+            var snooze = new SnoozeReminder(reminder.Id, until.Value, reminder.Recurrence is null ? null : reminder.DueAt);
+            return snooze.Decide(reminder, reminder.CreatedAt).TryGetResult(out snoozed);
         }
 
         // A block keeps where it came from as a label only: saved Today and Workshop plans are not in the file, so the

@@ -93,7 +93,7 @@ internal static class AgendaExportItems
 
         return TimerItems(AgendaTimer.ComposeTimeline(timers, records, roster, lockouts, now))
             .Concat(MailItems(mail, now))
-            .Concat(ReminderItems(reminders, character))
+            .Concat(ReminderItems(reminders, roster.Any(entry => entry.Id == character && entry.RetiredAt is null) ? character : null))
             .Concat(GoalItems(books.SelectMany(book => book.Goals), character));
     }
 
@@ -132,7 +132,7 @@ internal static class AgendaExportItems
         }
     }
 
-    static IEnumerable<AgendaItem> ReminderItems(IEnumerable<Reminder> reminders, CharacterId character)
+    static IEnumerable<AgendaItem> ReminderItems(IEnumerable<Reminder> reminders, CharacterId? character)
     {
         foreach (var reminder in reminders.Where(row => row.CompletedAt is null && (row.CharacterId is null || row.CharacterId == character)))
         {
