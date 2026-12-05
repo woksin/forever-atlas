@@ -11,6 +11,7 @@ import { QueryState } from '../../../Design/QueryState';
 import { useCommandRunner } from '../../../Design/useCommandRunner';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { DemoChip, Panel } from '../../progressionShared';
+import { TrainingBillLine } from '../../Training/Visits/TrainingVisitsPanel';
 import { levelingEtaText } from '../Eta/levelingEtaText';
 import { formatPlayed } from '../formatPlayed';
 import { LevelPaceRange } from '../LevelPaceRange';
@@ -38,6 +39,7 @@ const QueueEvidence = ({ entry }: { entry: LevelingQueueEntry }) => {
                 : text.playedUnknown}
         </Typography>
         <Typography variant='body2' color='text.secondary'>{text.rested}</Typography>
+        {entry.bill && <TrainingBillLine bill={entry.bill} />}
         {target != null && level != null && (target === level ? (
             <Typography variant='body2'>{fill(etaText.capReached, { level })}</Typography>
         ) : (

@@ -1,4 +1,6 @@
 using System.Text.Json.Serialization;
+using ForeverAtlas.Progression.Quests.Watching;
+using ForeverAtlas.Progression.Training.Visits;
 using ForeverAtlas.Accounts.Import.ClientObservations;
 using ForeverAtlas.Farming.LootLog;
 using ForeverAtlas.Inventory.ItemCatalog;
@@ -68,7 +70,9 @@ public record ExportedSections(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedFlightMap[]? FlightMaps = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedRepairQuote? RepairQuote = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedPvpProgress? PvpProgress = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedSpecSnapshot? SpecSnapshot = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedSpecSnapshot? SpecSnapshot = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedTrainerVisits? TrainerVisits = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedWatchedQuests? WatchedQuests = null);
 
 public record ExportedInventory(
     [property: JsonConverter(typeof(JsonStringEnumConverter<SectionCompleteness>))] SectionCompleteness Completeness,

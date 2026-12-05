@@ -380,3 +380,12 @@ These addon API readings are unverified on Forever (B-007). The optional fields 
 | `WorkspaceCombatLogIndexed` (`workspace-combat-log-indexed`) | `WorkspaceId` | Imports index the receipt stream in the same append, guarding deduplication, the receipt cap and deletion. |
 
 `CombatLogFile` folds each receipt once and is removed by `WorkspaceItemRemoved`. Raid attempt/use counts are computed on read; restock uses a separate dated positive sample and does not alter depletion estimates or targets. A workspace export carries the bounded facts only, with character IDs remapped on restore or merge. Exact-hash duplicates are not added. Forever's format is unverified (B-007); the parser fixture is synthetic.
+
+## Trainer visits and watched quests (B-436, B-437, ADR 0223)
+
+| Fact | Stream | Payload / replay |
+|---|---|---|
+| `TrainerVisitsObserved` (`trainer-visits-observed`) | `CharacterId` | Workspace and import batch IDs; dated partial visits with client trainer name, optional service count and bounded service rows. `CharacterTrainerVisits` retains the newest reading per trainer name (8 trainers). The Training view and leveling queue calculate target-level scenarios on read; no recommendation or purchase is an event. |
+| `WatchedQuestsObserved` (`watched-quests-observed`) | `CharacterId` | Workspace and import batch IDs; dated authored watch list revision and partial dated signals for its IDs. `CharacterWatchedQuests` keeps the newest list and newest reading per still-watched ID; an explicit empty list clears it. Groups and the cross-character comparison are read views, not prerequisite or completion events. |
+
+Both read models are removed by `WorkspaceItemRemoved`. Exports copy retained evidence, using the same character identity and scoped import path as other observations. These facts do not imply complete listings or a complete quest history. See [ADR 0223](../decisions/0223-trainer-visits-and-watched-quests.md).

@@ -1,5 +1,7 @@
 using ForeverAtlas.Agenda.WorldBuffs;
 using ForeverAtlas.Characters.Identity;
+using ForeverAtlas.Progression.Quests.Watching;
+using ForeverAtlas.Progression.Training.Visits;
 using ForeverAtlas.Professions.Cooldowns.Record;
 using ForeverAtlas.Professions.Matrix;
 using ForeverAtlas.Professions.Recipes.Observing;
@@ -80,6 +82,10 @@ public static class ImportTranslation
                 export.Source.Id, playedTime.ObservedAt, playedTime.Snapshots);
         if (sections.XpGains is { } experience)
             yield return new XpGainsObserved(workspaceId, batchId, experience.ObservedAt, experience.Spans);
+        if (sections.TrainerVisits is { } trainers)
+            yield return new TrainerVisitsObserved(workspaceId, batchId, trainers);
+        if (sections.WatchedQuests is { } watches)
+            yield return new WatchedQuestsObserved(workspaceId, batchId, watches);
         if (sections.Deaths is { } deaths)
             yield return new DeathsObserved(workspaceId, batchId, deaths.ObservedAt, deaths.Records);
         if (sections.OutgoingMail is { } outgoing)

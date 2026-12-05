@@ -17,9 +17,11 @@ import { LevelingTab } from './Leveling/LevelingTab';
 import { PlayedTimePanel } from './Leveling/PlayedTime/PlayedTimePanel';
 import { LevelingQueuePanel } from './Leveling/Queue/LevelingQueuePanel';
 import { QuestsTab } from './Quests/QuestsTab';
+import { WatchedQuestsPanel } from './Quests/Watching/WatchedQuestsPanel';
 import { ReputationTab } from './Reputation/ReputationTab';
 import { RaidsTab } from './Raids/RaidsTab';
 import { TrainingTab } from './Training/Needs/TrainingTab';
+import { TrainingVisitsPanel } from './Training/Visits/TrainingVisitsPanel';
 import { PvpProgressPanel } from './Pvp/Overview/PvpProgressPanel';
 import { progressionText } from './progressionText';
 
@@ -90,9 +92,15 @@ export const ProgressionPage = () => {
                     )}
                 </>
             )}
-            {selected && character && tab.key === 'quests' && <QuestsTab key={character.id.toString()} characterId={character.id} />}
+            {selected && tab.key === 'quests' && <>
+                <WatchedQuestsPanel key={selected.id.toString()} workspaceId={selected.id} characters={characters} isDemo={selected.isDemo} />
+                {character && <QuestsTab key={character.id.toString()} characterId={character.id} />}
+            </>}
             {selected && character && tab.key === 'reputation' && <ReputationTab key={character.id.toString()} workspaceId={selected.id} characterId={character.id} />}
-            {selected && character && tab.key === 'training' && <TrainingTab key={character.id.toString()} characterId={character.id} />}
+            {selected && character && tab.key === 'training' && <>
+                <TrainingVisitsPanel key={character.id.toString()} workspaceId={selected.id} characterId={character.id} level={character.level} isDemo={character.isDemo} />
+                <TrainingTab key={`catalog-${character.id.toString()}`} characterId={character.id} />
+            </>}
             {selected && character && tab.key === 'forever' && <ForeverProgressionPanel key={character.id.toString()} characterId={character.id} detailed />}
         </Box>
     );

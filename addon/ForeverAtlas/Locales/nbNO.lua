@@ -3,7 +3,11 @@ local locale = ns.Read(GetLocale, "string")
 if locale ~= "nbNO" and locale ~= "nb" then return end
 
 ns.L.storage.sections.pvpProgress = "PvP-rang og ære (ubekreftet)"
-ns.L.slashHelp = "Bruk /fatlas, /fatlas status, /fatlas stale, /fatlas due [karakter], /fatlas session eller /fatlas export."
+ns.L.watch = {
+    help = "Følg oppdrag: /fatlas watch 123, 456; etikett; valgfri gruppe (oppdragslenker virker også). Fjern: /fatlas watch remove 123, 456. Vis listen: /fatlas watch list.",
+    limit = "Du kan følge opptil 64 oppdrags-ID-er.", saved = "Oppdragslisten er lagret.", empty = "Ingen oppdrag følges.",
+}
+ns.L.slashHelp = "Bruk /fatlas, /fatlas status, /fatlas stale, /fatlas due [karakter], /fatlas session, /fatlas export eller /fatlas watch for hjelp med oppdragslisten."
 ns.L.relativeAge = { justNow = "akkurat nå", past = "for %d %s siden", day = "d.", hour = "t.", minute = "min." }
 ns.L.due = {
     title = "Lagret agenda for %s · Lagret %s",
@@ -209,6 +213,8 @@ ns.L.sessionPanel = {
 }
 ns.L.storage.sections.xpGains = "Perioder med erfaringsgevinst"
 ns.L.storage.sections.deaths = "Dødslogg"
+ns.L.storage.sections.trainerVisits = "Trenerbesøk"
+ns.L.storage.sections.watchedQuests = "Avlesninger av fulgte oppdrag"
 ns.L.settingsPanel = {
     syncTitle = "Lokal synkronisering og personvern",
     syncNote = "Klienten skriver SavedVariables ved utlogging eller vanlig /reload. Addonen sender aldri data og utløser aldri en innlasting på nytt.",
@@ -241,6 +247,7 @@ ns.L.storage.sections.specSnapshot = "Spesialisering (ubekreftet)"
 
 -- Titles of the observation categories and tooltip modules shown in Settings.
 local collectionTitles = {
+    watchedQuests = "Avlesninger av fulgte oppdrag", trainerVisits = "Trenerbesøk",
     identity = "Karakteridentitet (kreves for innsamling)", bags = "Vesker", bank = "Personlig bank",
     mail = "Postvedlegg og auksjonsfakturaer", outgoingMail = "Sendt post", equipment = "Utstyr", repairQuote = "Reparasjonspris (ubekreftede klientdata)",
     money = "Gullbeholdning", currencies = "Valutaer", professions = "Yrker, oppskrifter og nedkjølingstider",

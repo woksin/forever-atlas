@@ -38,6 +38,8 @@ Observers/PlayedTime.lua
 Observers/Experience.lua
 Observers/Deaths.lua
 Observers/Quests.lua
+Observers/WatchedQuests.lua
+Observers/TrainerVisits.lua
 Observers/ForeverProgression.lua
 Observers/PvpProgress.lua
 Observers/Mounts.lua

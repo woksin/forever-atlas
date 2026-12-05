@@ -570,10 +570,15 @@ internal sealed class WorkspaceMerge
         return node?.ToJsonString() ?? "null";
     }
 
-    // A new PvP reading matters even when its values did not change: its age and the weekly window are evidence.
-    string CharacterObservation(ExportedCharacter row) => row.Sections?.PvpProgress is { } pvp
-        ? Text(Observation(row), pvp.ObservedAt.UtcTicks)
-        : Observation(row);
+    // These observation times are evidence even when the reported values did not change.
+    string CharacterObservation(ExportedCharacter row)
+    {
+        var contents = Observation(row);
+        var pvpAt = row.Sections?.PvpProgress?.ObservedAt.UtcTicks;
+        var trainersAt = row.Sections?.TrainerVisits?.ObservedAt.UtcTicks;
+        if (trainersAt is not null) return Text(contents, pvpAt, trainersAt);
+        return pvpAt is { } ticks ? Text(contents, ticks) : contents;
+    }
 
     string Setting(object value) => JsonSerializer.Serialize(value, value.GetType(), _json);
 
