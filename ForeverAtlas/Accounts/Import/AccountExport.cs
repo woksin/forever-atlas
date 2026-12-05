@@ -1,3 +1,4 @@
+using ForeverAtlas.Progression.Sightings.Observing;
 using ForeverAtlas.Progression.Instances.Recaps;
 using System.Text.Json.Serialization;
 using ForeverAtlas.Accounts.Import.AddonCost;
@@ -84,7 +85,8 @@ public record ExportedSections(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedRecipeVendorSightings? RecipeVendorSightings = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedProfessionSkillLines? ProfessionSkillLines = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedGuildBank? GuildBank = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedInstanceRecaps? InstanceRecaps = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedInstanceRecaps? InstanceRecaps = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedRareSightings? RareSightings = null);
 
 public record ExportedInventory(
     [property: JsonConverter(typeof(JsonStringEnumConverter<SectionCompleteness>))] SectionCompleteness Completeness,

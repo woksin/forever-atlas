@@ -37,6 +37,7 @@ Observers/Professions.lua
 Observers/Reputation.lua
 Observers/Lockouts.lua
 Observers/WorldBuffs.lua
+Observers/RareSightings.lua
 Observers/InstanceRecaps.lua
 Observers/InstanceEntries.lua
 Observers/PlayersMet.lua

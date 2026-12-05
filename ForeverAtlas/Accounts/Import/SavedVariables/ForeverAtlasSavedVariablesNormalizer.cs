@@ -211,6 +211,7 @@ public static class ForeverAtlasSavedVariablesNormalizer
             },
             ObserverErrors: ReadObserverErrors(fields),
             OwnLoot: fields.Section("ownLoot", OwnLoot),
+            RareSightings: fields.Section("rareSightings", RareSightingFields.Read),
             InstanceRecaps: fields.Section("instanceRecaps", InstanceRecapFields.Read),
             RecipeVendorSightings: fields.Section("recipeVendorSightings", ProfessionEvidenceFields.VendorSightings),
             ProfessionSkillLines: fields.Section("professionSkillLines", ProfessionEvidenceFields.SkillLines),
