@@ -10,4 +10,7 @@ public static class TermsStatuses
 
     /// <summary>Terms were not reviewed. Automatic ingestion stays off.</summary>
     public const string Unreviewed = "unreviewed";
+
+    /// <summary>No verified permission for the planned use.</summary>
+    public const string Unverified = "unverified";
 }

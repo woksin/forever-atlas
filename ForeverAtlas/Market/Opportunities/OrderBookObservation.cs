@@ -33,6 +33,9 @@ internal sealed class OrderBookObservation
     internal BookCoverage Coverage { get; }
     internal LotExecutionMode ExecutionMode { get; }
     internal bool DivisibleOwnershipVerified { get; }
+    internal long? SummaryLowestUnitCopper { get; }
+    internal long? SummaryMedianUnitCopper { get; }
+    internal long? SummaryQuantity { get; }
     internal IReadOnlyList<PriceLevel> Levels { get; }
     internal IReadOnlyList<AuctionLot> Buyouts { get; }
     internal IReadOnlyList<AuctionLot> BidOnly { get; }
@@ -45,6 +48,9 @@ internal sealed class OrderBookObservation
         Coverage = book.Coverage;
         ExecutionMode = book.ExecutionMode;
         DivisibleOwnershipVerified = book.DivisibleOwnershipVerified;
+        SummaryLowestUnitCopper = book.SummaryLowestUnitCopper;
+        SummaryMedianUnitCopper = book.SummaryMedianUnitCopper;
+        SummaryQuantity = book.SummaryQuantity;
         Levels = Array.AsReadOnly(levels.OrderBy(level => level.UnitCopper).ToArray());
         Buyouts = Array.AsReadOnly(lots.Where(lot => lot.TotalBuyoutCopper.HasValue).OrderBy(lot => lot.Ask)
             .ThenBy(lot => lot.Id, StringComparer.Ordinal).ThenBy(lot => lot.Quantity).ToArray());
@@ -55,13 +61,14 @@ internal sealed class OrderBookObservation
     internal static OrderBookObservation Normalize(RawOrderBook book, MarketKey expectedMarket, MarketItemId expectedItem)
     {
         if (book.Market == MarketKey.NotSet || book.Item == MarketItemId.NotSet || book.Market != expectedMarket || book.Item != expectedItem ||
-            !book.IdentityAndTradabilityVerified || !Enum.IsDefined(book.Coverage) || !Enum.IsDefined(book.ExecutionMode) ||
+            (!book.IdentityAndTradabilityVerified && book.Coverage != BookCoverage.SummaryOnly) ||
+            !Enum.IsDefined(book.Coverage) || !Enum.IsDefined(book.ExecutionMode) ||
             string.IsNullOrWhiteSpace(book.Evidence.Source.Value) || string.IsNullOrWhiteSpace(book.Evidence.GameBuild) ||
             string.IsNullOrWhiteSpace(book.Evidence.SnapshotId) || book.Evidence.RetrievedAt < book.Evidence.ObservedAt ||
             book.Evidence.ValidUntil <= book.Evidence.ObservedAt)
             throw new ArgumentException("Invalid book identity or evidence.", nameof(book));
 
-        if (book.Levels?.Count > MaxRows || book.Lots?.Count > MaxRows || !HasCoherentDepth(book))
+        if (book.Levels?.Count > MaxRows || book.Lots?.Count > MaxRows || !HasCoherentDepth(book) || !HasCoherentSummary(book))
             throw new ArgumentException("Unsupported book shape.", nameof(book));
 
         PriceLevel[] levels = book.Levels?.ToArray() ?? [];
@@ -77,6 +84,18 @@ internal sealed class OrderBookObservation
         LotExecutionMode.WholeLotOnly => book.Levels is null && (book.Lots is not null || book.Coverage != BookCoverage.Complete),
         _ => book.Coverage != BookCoverage.Complete
     };
+
+    static bool HasCoherentSummary(RawOrderBook book)
+    {
+        if (book.Coverage != BookCoverage.SummaryOnly)
+            return book.SummaryLowestUnitCopper is null && book.SummaryMedianUnitCopper is null && book.SummaryQuantity is null;
+
+        // A summary is a research quote about a canonical item, not verified tradability or quantity at a price.
+        return book.ExecutionMode == LotExecutionMode.Unknown && !book.DivisibleOwnershipVerified &&
+            book.Levels is not { Count: > 0 } && book.Lots is not { Count: > 0 } &&
+            book.SummaryLowestUnitCopper is > 0 && book.SummaryMedianUnitCopper is not <= 0 &&
+            !(book.SummaryMedianUnitCopper < book.SummaryLowestUnitCopper) && book.SummaryQuantity is not <= 0;
+    }
 
     static void ValidateLevels(PriceLevel[] levels)
     {
@@ -105,7 +124,8 @@ internal sealed class OrderBookObservation
 /// <summary>Adapter input. Divisible depth must be explicitly executable and already verified as non-owned.</summary>
 internal sealed record RawOrderBook(MarketKey Market, MarketItemId Item, BookEvidence Evidence, BookCoverage Coverage,
     LotExecutionMode ExecutionMode, bool IdentityAndTradabilityVerified, IReadOnlyList<PriceLevel>? Levels,
-    IReadOnlyList<AuctionLot>? Lots, bool DivisibleOwnershipVerified = false)
+    IReadOnlyList<AuctionLot>? Lots, bool DivisibleOwnershipVerified = false,
+    long? SummaryLowestUnitCopper = null, long? SummaryMedianUnitCopper = null, long? SummaryQuantity = null)
 {
     internal OrderBookObservation Normalize() => OrderBookObservation.Normalize(this, Market, Item);
 }
