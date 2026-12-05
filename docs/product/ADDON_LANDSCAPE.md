@@ -1,6 +1,6 @@
 # Addon landscape and holistic opportunities
 
-Research snapshot, 5 December 2026. Purpose: decide what Forever Atlas should import from, defer to or leave to the popular WoW Forever addons, and which new slices are worth building. Priorities are recorded in [BACKLOG](BACKLOG.md) (B-311 to B-326; Batch 7 additions B-415 to B-430 are researched in sections 4.9 to 4.16); delivery state is in [STATUS](../STATUS.md). Nothing here is tested against a live Forever client.
+Research snapshot, 5 December 2026. Purpose: decide what Forever Atlas should import from, defer to or leave to the popular WoW Forever addons, and which new slices are worth building. Priorities are recorded in [BACKLOG](BACKLOG.md) (B-311 to B-326; Batch 7 additions B-415 to B-430 are researched in sections 4.9 to 4.16; Batch 8 additions B-431 to B-443 in sections 4.17 to 4.22); delivery state is in [STATUS](../STATUS.md). Nothing here is tested against a live Forever client.
 
 ## 1. Method and evidence limits
 
@@ -208,6 +208,75 @@ Added for [BACKLOG](BACKLOG.md) Batch 7 (B-415 to B-430). Every claim below come
 
 - Atlas could add: notes with places (B-425), own combat log consumables (B-426), event end times seen in the in-game calendar (B-428), API capability evidence (B-429).
 - Conflict to settle with the real client: [Nova Instance Tracker's page](https://wowforeveraddons.com/category/utility) says its caps are 5 per hour and 30 per day; ADR 0103 uses 10 per hour from the Alts Forever README. See B-427.
+
+### 4.17 Batch 8 research: sources and limits
+
+Added for [BACKLOG](BACKLOG.md) Batch 8 (B-431 to B-443). Read on 5 December 2026 from the [WoW Forever Addons](https://wowforeveraddons.com/) fan site (category pages for [questing](https://wowforeveraddons.com/category/questing), [tooltips](https://wowforeveraddons.com/category/tooltips), [combat](https://wowforeveraddons.com/category/combat), [professions](https://wowforeveraddons.com/category/professions), [utility](https://wowforeveraddons.com/category/utility), [bags](https://wowforeveraddons.com/category/bags), [roleplay](https://wowforeveraddons.com/category/roleplay), [ui](https://wowforeveraddons.com/category/ui), [unitframes](https://wowforeveraddons.com/category/unitframes), [nameplates](https://wowforeveraddons.com/category/nameplates), [pvp](https://wowforeveraddons.com/category/pvp), the [essential list](https://wowforeveraddons.com/best/essential) updated 1 December 2026, the [role packs](https://wowforeveraddons.com/packs)) and a few Wago project pages. Rules for the figures:
+
+- Fan-site download counts are lifetime, all-flavor CurseForge totals "as of 26 Nov 2026" (9 days old when read). They rank add-ons; they are not Forever audience sizes.
+- Wago counts are Wago-only and were read from the embedded page JSON on 5 December 2026: [Questie](https://addons.wago.io/addons/questie) 833,966, [TomTom](https://addons.wago.io/addons/tomtom) 1,560,529, [Plater](https://addons.wago.io/addons/plater-nameplates) 4,116,824, [Bartender4](https://addons.wago.io/addons/bartender4) 281,248, [Dominos](https://addons.wago.io/addons/dominos) 232,591, [Baganator](https://addons.wago.io/addons/baganator) 279,446, [Syndicator](https://addons.wago.io/addons/syndicator) 187,906, [HandyNotes](https://addons.wago.io/addons/handynotes) 281,380. Each lists `supported_forever_patches: ["1.60.1"]`. [WeakAuras](https://addons.wago.io/addons/weakauras) (Wago 2,196,186) lists only a Classic patch (`1.15.8`) and no Forever patch.
+- Wago slugs for Leatrix Plus, Postal, Bagnon, Details!, ElvUI and Scrap returned an empty shell page, so no Wago count exists here for them. CurseForge was not reachable (HTTP 403, section 1), so no Classic Era or Anniversary category browse was possible; nothing is claimed about those flavors.
+- "Forever status" and versions are the fan site's own check dates, quoted per row. Page content was treated as data. Nothing here was run against a Forever client.
+
+### 4.18 Questing, quest completion and trainers
+
+| Addon | What it does | Popularity | SV | Licence / compatibility | Atlas status and gap |
+| --- | --- | --- | --- | --- | --- |
+| [Questie](https://wowforeveraddons.com/addons/questie) (12.16.0, QuestieDB 1.1.7, checked 1 Dec) and QuestieDB | Quest givers, objectives and turn-ins on the map; the [essential list](https://wowforeveraddons.com/best/essential) says Forever quest data "is still filling in, so some quests show wrongly" | QuestieDB 21.0M; Wago 833,966 | Unverified | Unverified | Quest progress adapter is B-315. The quest database is the add-on's data; Atlas never ships one. |
+| [Quest Completist](https://wowforeveraddons.com/category/collections), [BtWQuests](https://wowforeveraddons.com/category/questing), Attune | Done and left quests by zone, quest chains as a journal, attunement chains | 5.6M / 11.7M / 15.4M | Unverified | Unverified | Covered only by the attunement source (B-108). No per-character "who still needs this chain" exists. See B-437. |
+| [What's Training?](https://wowforeveraddons.com/category/questing), [TrainerSpells](https://wowforeveraddons.com/category/questing) | Spellbook tab with the trainer spells you can buy now and what they cost | 16.7M / 1.1M | Unverified | Unverified | The training assistant (B-203) uses fixtures. Nobody records what a real trainer offered. See B-436. |
+| Guidelime, WoW-Pro, TUGs, Sage, Follow The Arrow, RestedXP | Leveling guides as checklists or arrows | 5.9M / 3.7M / 4.5M / 1.3M / 1.3M / n/a | Unverified | Guide packs are the authors' content | Not duplicated (4.3); completion state only (B-315). |
+| [QuickQuest](https://wowforeveraddons.com/addons/quickquest) (p3lim, checked 11 Nov), [Leatrix Plus](https://wowforeveraddons.com/addons/leatrix-plus) (1.60.34-forever, checked 19 Nov) | Auto-accept and turn-in, auto repair, junk selling, faster loot, minimap tweaks, each behind a switch | n/a | Settings only | n/a | Automation. Non-goal: Atlas does not act for the player. See 4.22 for the overlap with our helpers. |
+
+- Honest observation: the quest log the client shows (title, completed flag, objectives text) and quest ids the player names. A completed-quest list for the whole character may be unavailable or secret; nothing assumes it exists.
+- Atlas could add: a watched list of quest ids the player supplies, with observed state per character (B-437); a record of what trainers offered and cost when the player opened them (B-436); the vendor price the client reports for each quest reward choice (B-438). No quest, trainer or reward table is shipped.
+
+### 4.19 Addon health, updates and dependencies
+
+| Addon or surface | What it does | Popularity | SV | Licence / compatibility | Atlas status and gap |
+| --- | --- | --- | --- | --- | --- |
+| The game's own AddOns list | CPU and memory per add-on in Esc > AddOns, a red warning over the limit, refresh about every 10 s for CPU and 15 s for memory, no checks in combat; the article cites Blizzard's `AddonList.lua` and `AddOnPerformance.lua` (build 71139) ([article](https://wowforeveraddons.com/articles/addon-cpu-memory-wow-forever), updated 26 Nov) | n/a | n/a | n/a | Atlas does not report its own cost. See B-431. |
+| [BugSack](https://wowforeveraddons.com/category/utility) (v12.1.9) | Collects Lua errors; in the tank and healer role packs | n/a | Unverified | n/a | Our addon has no error ledger of its own beyond diagnostics (B-025). Reading another addon's errors is not planned. |
+| Update routine ([article](https://wowforeveraddons.com/articles/one-month-in-keeping-addons-updated), 30 Nov) | Close the game, back up the WTF folder, update, untick "Load out of date AddOns", spot add-ons that stopped updating | n/a | n/a | n/a | The compatibility center reads TOC and file ages (B-312). Declared dependencies and the backup step are not shown. See B-432, B-441. |
+| Missing companion data ([QuestieDB not installed](https://wowforeveraddons.com/articles/questiedb-not-installed-wow-forever); Baganator needs Syndicator per the [essential list](https://wowforeveraddons.com/best/essential); Spoken voice packs are not on Wago per the fan site) | An add-on that loads but shows nothing because a second package is missing | n/a | n/a | n/a | See B-432. Only dependencies a TOC declares can be checked honestly. |
+
+- Honest observation: add-on names, versions, Interface numbers, `Dependencies` and `OptionalDeps` lines from TOC files in a folder the user approved (B-312); the memory and CPU numbers the client returns for our own add-on only.
+- Atlas could add: own-cost report (B-431), dependency and out-of-date review (B-432), before-update backup card (B-441).
+
+### 4.20 Gear targets, tooltips and simulator export
+
+| Addon | What it does | Popularity | SV | Licence / compatibility | Atlas status and gap |
+| --- | --- | --- | --- | --- | --- |
+| [AtlasLoot Classic Forever](https://wowforeveraddons.com/category/tooltips), Continued | Loot tables, wishlists and BiS lists by phase | 13.9M / 10.7M | Settings only (4.6) | See 4.6 | Atlas keeps no slot-by-slot target list. See B-434. Tables stay in the add-on. |
+| [SpecBisTooltip](https://wowforeveraddons.com/category/tooltips), [Forever Leveling BiS](https://wowforeveraddons.com/category/tooltips), [OneForAll - Forever](https://wowforeveraddons.com/category/utility) (gear planner, item sets, dungeon info, 6.2.17) | BiS flag on item tooltips, ranked quest rewards and drops, ten tools in one window | 3.4M / 1.3M / 3.1M | Unverified | Unverified | In-game lookups; not duplicated. |
+| [WoWSims Exporter](https://wowforeveraddons.com/category/combat) (v3.2.10), Pawn | Export gear, enchants, gems and runes to a simulator site; Pawn scales weight stats | 2.5M / Wago 2,363,921 | Unverified | Format and terms unverified | Possible export and import target. See B-440, B-442. |
+| [Bagnon ItemLevel](https://wowforeveraddons.com/category/bags), [TipTac Reborn](https://wowforeveraddons.com/category/tooltips), [Chonky Character Sheet](https://wowforeveraddons.com/category/ui), SinStats | Item level on bag icons, restyled tooltips, character sheet, stat panel | 6.8M / 2.9M / 2.8M / 4.0M | n/a | n/a | Display layers. Our optional base item level tooltip line already exists (ADR 0137); overlap in B-433. |
+
+- Honest observation: equipped items, bags and bank the addon already reads; never a computed best-in-slot.
+- Atlas could add: a per-character, per-slot target the player picks, shown against what is held anywhere (B-434); a plain gear export (B-442, Blocked on format); a pasted Pawn scale turned into a weight set (B-440, unverified format).
+
+### 4.21 Events, fishing and loot by source
+
+| Addon | What it does | Popularity | SV | Licence / compatibility | Atlas status and gap |
+| --- | --- | --- | --- | --- | --- |
+| Darkmoon Faire ([article](https://wowforeveraddons.com/articles/darkmoon-faire-addons-wow-forever)) | No add-on needed; TomTom for the camp, Auctionator for turn-in goods; the article gives 7 to 14 December in Mulgore and 4 to 11 January in Elwynn Forest and says prices may rise in Faire week | n/a | n/a | Dates are the fan site's, not Blizzard's | No event-prep view. See B-435. No schedule is shipped. |
+| [Candy Buckets](https://wowforeveraddons.com/category/maps) | Holiday objective checklists | 1.8M | Unverified | Unverified | Calendar probe is B-428. |
+| [Better Fishing](https://wowforeveraddons.com/category/professions), [Angleur](https://wowforeveraddons.com/category/professions), [Forever Fishing](https://wowforeveraddons.com/articles/fishing-addons-wow-forever) and others | One-key casting, gear and lure handling, catch logs; "over 20" fishing add-ons have Forever files, none fish while the player is away | 6.7M / 1.9M / 1.3M to 1.5M (the page and the category list differ) | Unverified | Unverified | Key automation is a non-goal. Our manual farm sessions already count loot; they do not say what kind of source gave it. See B-439. |
+| [Gathering](https://wowforeveraddons.com/category/professions) (HydraMods, 2.86) | Farming sessions with collection rates per hour | 2.6M | Unverified | Unverified | Importer is B-317. |
+
+- Honest observation: the loot source type the client reports for a looted object or creature, only while a session the player started is open.
+- Atlas could add: event prep from a typed window (B-435) and yield per source kind inside sessions (B-439).
+
+### 4.22 Categories left out, and why
+
+| Category | Examples (CurseForge lifetime, 26 Nov) | Why Atlas stays out | What stays possible |
+| --- | --- | --- | --- |
+| Unit frames, nameplates, action bars, UI overhauls | Z-Perl 16.8M, Platynator 19.9M, Plater (Wago 4,116,824), OPie 12.6M, Quartz 32.9M, Titan Panel 53.6M, Bartender4 and Dominos (Wago 281,248 / 232,591) | In-game display and layout; Atlas is a read-only companion. Profiles and Edit Mode layouts are the player's settings. | Nothing. The action bar reset in a second talent spec was a Blizzard bug fixed 13 November, per the fan site ([article](https://wowforeveraddons.com/articles/action-bars-reset-second-spec-wow-forever)). |
+| Damage meters, boss mods, threat, weak auras | Details!, DBM 12.1.26 (checked 27 Nov), BigWigs, WeaponSwingTimer 4.3M, GTFO 101.5M, WeakAuras (no Forever build on the fan site, checked 1 Dec) | Combat features; combat "secret values" and section 3 rule 4. | A bounded read of the player's own log afterwards (B-426) and a death record (B-415). |
+| Macro and rotation helpers | GSE 10.3M, Myslot 5.5M, SpellActivationOverlay 5.5M | They press or arrange buttons for the player. | None. |
+| Roleplay and voiceover | Total RP 3: Extended 1.8M, Spoken 5.4M, Storytale (1.3k, All rights reserved) | Profiles and voice packs are the players' content; privacy. | Whether the Roleplay rulesets split prices or realms is B-443 (Blocked). |
+| Auto-loot, auto-sell, auto-quest | Speedy AutoLoot 12.1M, Faster Loot 4.5M, Scrap 33.9M, Dejunk, Leatrix Plus, QuickQuest | Automation. Our read-only grey-item and repair advice (ADR 0137) already overlaps. | Defer to them when loaded (B-433). |
+| Chat, LFG, layers, WIM | WIM 24.1M, Group Bulletin Board 9.7M, Chat Copy Paste 3.0M | Live chat; see 4.13. | See B-423. |
 
 ## 5. Coverage summary (Atlas today vs landscape)
 
