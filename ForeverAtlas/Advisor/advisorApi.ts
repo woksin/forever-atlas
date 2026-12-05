@@ -48,18 +48,21 @@ export const advisorApi = {
         request<void>(workspace, '/provider', signal, body),
     disable: (workspace: string, signal: AbortSignal) => request<void>(workspace, '/disable', signal, {}),
     privacy: (workspace: string, allowed: number, signal: AbortSignal) => request<void>(workspace, '/privacy', signal, { allowed }),
+    consent: (workspace: string, host: string, signal: AbortSignal) => request<void>(workspace, '/consent', signal, { host, acknowledged: true }),
+    revoke: (workspace: string, signal: AbortSignal) => request<void>(workspace, '/revoke', signal, {}),
     preview: (workspace: string, question: string, mask: number, signal: AbortSignal) =>
         request<Preview>(workspace, '/preview', signal, { question, dataClasses: mask }),
     ask: (workspace: string, previewId: string, saveConversation: boolean, signal: AbortSignal) =>
         request<Answer>(workspace, '/ask', signal, { previewId, consent: true, saveConversation }),
 };
 
-export type AdvisorFailureMessages = { loopback: string; changed: string; busy: string; tooLarge: string };
+export type AdvisorFailureMessages = { loopback: string; changed: string; busy: string; tooLarge: string; consentRequired: string };
 
 export const advisorFailure = (error: unknown, fallback: string, messages: AdvisorFailureMessages) => {
     if (!(error instanceof LocalRequestError)) return fallback;
     if (error.status === 403) return messages.loopback;
     if (error.status === 409) return messages.changed;
+    if (error.status === 428) return messages.consentRequired;
     if (error.status === 429) return messages.busy;
     if (error.status === 413) return messages.tooLarge;
     return fallback;

@@ -66,8 +66,8 @@ Ordering inside a priority follows milestone order. "Blocked by" names the main 
 | B-112 | Fixed-basket inflation index, scenarios, investment simulation. Implemented; runtime unverified ([ADR 0267](../decisions/0267-inflation-index-and-event-aware-forecasts.md)). | M8 | §12.5 | B-111 |
 | B-113 | Global search across features | M8 | §11.15 | B-110 |
 | B-114 | Application MCP server and tool layer (read-only) | M9 | §16.2 | B-018 |
-| B-115 | Provider gateway, consent, advisor with evidence validation | M9 | §16.1 | B-114 |
-| B-116 | Injection and cross-workspace leakage test suite | M9 | §16, A19, A20 | B-114 |
+| B-115 | Provider gateway, consent, advisor with evidence validation. [Implemented, unverified](../decisions/0275-ai-gateway-consent-and-egress.md). | M9 | §16.1 | B-114 |
+| B-116 | Injection and cross-workspace leakage test suite. [Specs added, not run](../decisions/0275-ai-gateway-consent-and-egress.md). | M9 | §16, A19, A20 | B-114 |
 | B-117 | Optional anonymous crash reporting with preview and redaction | M6+ | §17 | B-025 |
 | B-118 | Windows CI matrix for connector paths | M6 | §19 | B-022 |
 | B-119 | Linux (Proton/Bazzite) support verification | M6+ | §6.3 | B-022 |
@@ -410,7 +410,7 @@ Non-negotiables carried from the spec: no automated buying/posting/cancelling, n
 | B-479 | Define and rehearse supported workspace erasure, including derived stores, connector state and backup rotation. | M6 | §17 | B-020, B-026 |
 | B-480 | Verify secret and personal-data redaction across log sinks, diagnostics, crash reports and support ZIPs. | M6 | §17 | B-025, B-026 |
 | B-481 | Bound provider response processing and exercise schema, plausibility and provenance validation. | M6 | §17 | B-009, B-026 |
-| B-482 | Verify AI/MCP workspace isolation, disclosure and cost limits, and approval for proposed writes. | M6 | §17 | B-026, B-473 |
+| B-482 | Verify AI/MCP workspace isolation, disclosure and cost limits, and approval for proposed writes. B-115/B-116 add consent, narrower egress and static coverage; build, spec execution and integration verification remain open. | M6 | §17 | B-026, B-473 |
 
 ## Non-goals (§3, §22)
 
