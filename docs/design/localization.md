@@ -47,4 +47,10 @@ Only the shell, navigation, command palette, shared Design defaults, and the new
 | Economy, Market, Ledger, Farming, Forecasting, Workshop | Prices and evidence, charts and filters, activities, reports, and direct formatting calls |
 | Content, Guide, Advisor | Timeline and editorial copy, sourcing and guidance screens, and advisor interaction text |
 
+Module progress on this track (catalog `<module>Text.ts`, English base and `nb`):
+
+- Done: Economy, Workshop, Accounts (import and upload screens), Onboarding, Workspaces, Diagnostics, Notifications (`notificationCategoryLabel` stays English for Recap).
+- Partly done: Ledger (`ledgerText.ts`, `useLedgerLabels.ts`; record form, reconciliation, transfer and Journalator panels). `LedgerPage.tsx` and `labels.ts` still need migrating.
+- Not started: Forecasting, Advisor.
+
 Server messages, third-party control labels, and game-data localization are separate work.
