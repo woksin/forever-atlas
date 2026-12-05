@@ -6,6 +6,8 @@ using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Market.Providers.Fixture;
 using ForeverAtlas.Market.Providers.SavedPrices;
 using ForeverAtlas.Market.Sources.Refreshing;
+using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace;
 
 namespace ForeverAtlas.Market.Sources.SavedPriceImporting;
 
@@ -18,11 +20,23 @@ public record ImportSavedPrices(
     string Region,
     string Ruleset,
     string House,
-    bool Confirmed)
+    bool Confirmed,
+    WorkspaceId WorkspaceId)
 {
     const int MaxItems = 25_000;
 
-    public Result<SavedPriceImport, ValidationResult> Provide(MarketProviderRegistry registry, TimeProvider clock)
+    public async Task<Result<SavedPriceImport, ValidationResult>> Provide(MarketProviderRegistry registry, TimeProvider clock, IReadModels readModels)
+    {
+        if (WorkspaceId is null || WorkspaceId.Value == Guid.Empty ||
+            await readModels.GetInstanceById<WorkspaceContents>(WorkspaceId.Value) is not { IsDeleted: false })
+        {
+            return ValidationResult.Error("Choose an existing workspace to import this scan.", [nameof(WorkspaceId)]);
+        }
+
+        return PrepareImport(registry, clock.GetUtcNow());
+    }
+
+    Result<SavedPriceImport, ValidationResult> PrepareImport(MarketProviderRegistry registry, DateTimeOffset now)
     {
         if (registry.Find(SourceId) is not ISavedPriceSource { Descriptor.Policy.Enabled: true } source)
         {
@@ -40,7 +54,6 @@ public record ImportSavedPrices(
             return ValidationResult.Error("Choose a real market of the supported client, not a demo market or a different game flavour.", [nameof(Ruleset)]);
         }
 
-        var now = clock.GetUtcNow();
         var board = source.Read(Content, now)?.FirstOrDefault(board => board.Key == BoardKey);
         if (board is not { Items.Count: > 0 and <= MaxItems })
         {
@@ -59,7 +72,7 @@ public record ImportSavedPrices(
 
     public (SavedPriceImportOutcome, IEnumerable<EventForEventSourceId>) Handle(SavedPriceImport import) => (
         new(import.Batch.Batch.Items.Count, import.Batch.RejectedRows),
-        MarketBatchTranslation.Translate(import.Source, import.Batch).ToArray());
+        MarketBatchTranslation.TranslateImport(import.Source, import.Batch, WorkspaceId).ToArray());
 }
 
 public class ImportSavedPricesValidator : CommandValidator<ImportSavedPrices>

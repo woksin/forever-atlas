@@ -7,6 +7,7 @@ using ForeverAtlas.Market.Prices.Current;
 using ForeverAtlas.Market.Prices.SourceObservations;
 using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Market.Sources.Preferences;
+using ForeverAtlas.Market.Sources.WorkspaceScans;
 using ForeverAtlas.Professions.Matrix;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
@@ -64,11 +65,17 @@ public record MarketDeals(
     const string CutMissing = "cut-missing";
     const string NoKnownRecipes = "no-known-recipes";
 
+    /// <summary>Compatibility query for the Market UI: market-wide scans, including legacy scans without ownership.</summary>
     public static Task<MarketDeals> DealsInMarket(WorkspaceId workspaceId, MarketKey marketKey, IReadModels models, TimeProvider clock) =>
-        Find(workspaceId, marketKey, models, clock);
+        Find(new(workspaceId, marketKey, WorkspaceOnly: false), models, clock);
 
-    internal static async Task<MarketDeals> Find(WorkspaceId workspaceId, MarketKey marketKey, IReadModels models, TimeProvider clock)
+    /// <summary>Only scans the workspace imported. A caller at a trust boundary must supply its authorized workspace.</summary>
+    internal static Task<MarketDeals> DealsForWorkspace(WorkspaceId workspaceId, MarketKey marketKey, IReadModels models, TimeProvider clock) =>
+        Find(new(workspaceId, marketKey, WorkspaceOnly: true), models, clock);
+
+    static async Task<MarketDeals> Find(DealScope scope, IReadModels models, TimeProvider clock)
     {
+        var (workspaceId, marketKey, workspaceOnly) = scope;
         var now = clock.GetUtcNow();
         if (workspaceId is null || workspaceId == WorkspaceId.NotSet || marketKey is null || string.IsNullOrWhiteSpace(marketKey.Value) ||
             await models.GetInstanceById<WorkspaceContents>(workspaceId.Value) is not { IsDeleted: false } workspace)
@@ -80,8 +87,9 @@ public record MarketDeals(
         var thresholds = preferences.Thresholds;
         var order = (await models.GetInstanceById<PriceSourcePreference>(PriceSourcePreferenceId.For(workspaceId).Value))?.Sources;
         var maxAge = TimeSpan.FromHours(thresholds.MaxScanAgeHours);
-        var all = (await models.Current<ItemSourceObservations>(row => row.MarketKey == marketKey))
-            .Select(row => ScanQuote.From(row, order, workspace.IsDemo, now, maxAge)).OfType<ScanQuote>().ToArray();
+        var scans = await scope.ReadScans(models);
+        var all = scans.Select(row => ScanQuote.From(row.ItemId, row.Sources, order, !workspaceOnly && workspace.IsDemo, now, maxAge))
+            .OfType<ScanQuote>().ToArray();
         var quotes = all.Where(quote => thresholds.ShowStale || !quote.IsStale).ToDictionary(quote => quote.ItemId);
 
         var catalog = await models.Current<ItemInfo>(item => item.WorkspaceId == workspaceId);
@@ -90,7 +98,7 @@ public record MarketDeals(
         var snapshot = await AccountSnapshot.Load(workspaceId, models, clock);
         var professions = await ProfessionState.Load(workspaceId, snapshot, models);
         var recipes = new KnownRecipes(professions.Catalog, professions.Professions, workspace.IsDemo);
-        var prices = (await models.Current<ItemPrice>(price => price.MarketKey == marketKey)).ToDictionary(price => price.ItemId);
+        var prices = await scope.ReadMarketLabels(models);
         var names = catalog.ToDictionary(item => item.Observation.ItemId, item => item.Observation.Name);
         var inputs = new DealInputs(quotes, floors, fees, recipes, itemId => Label(itemId, prices, names, workspace.IsDemo));
 
@@ -116,6 +124,25 @@ public record MarketDeals(
         return new(
             marketKey.Value, now, thresholds, [.. deals.Take(MaximumDeals)], kinds, all.Length, all.Count(quote => quote.IsStale),
             Math.Max(0, deals.Length - MaximumDeals), fees?.CutBasisPoints);
+    }
+
+    readonly record struct DealScope(WorkspaceId WorkspaceId, MarketKey MarketKey, bool WorkspaceOnly)
+    {
+        internal async Task<IEnumerable<(int ItemId, AuctionSourceObservation[] Sources)>> ReadScans(IReadModels models)
+        {
+            var (workspaceId, marketKey, workspaceOnly) = this;
+            return workspaceOnly
+                ? (await models.Current<WorkspaceItemScan>(row => row.WorkspaceId == workspaceId && row.MarketKey == marketKey))
+                    .Select(row => (row.ItemId, row.Sources))
+                : (await models.Current<ItemSourceObservations>(row => row.MarketKey == marketKey)).Select(row => (row.ItemId, row.Sources));
+        }
+
+        internal async Task<Dictionary<int, ItemPrice>> ReadMarketLabels(IReadModels models)
+        {
+            var marketKey = MarketKey;
+            return WorkspaceOnly ? []
+                : (await models.Current<ItemPrice>(price => price.MarketKey == marketKey)).ToDictionary(price => price.ItemId);
+        }
     }
 
     static async Task<SellFeeEvidence?> RecordedFees(WorkspaceId workspaceId, MarketKey marketKey, IReadModels models) =>

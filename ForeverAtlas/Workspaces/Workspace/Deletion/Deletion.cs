@@ -25,6 +25,7 @@ using ForeverAtlas.Market.Deals.Preferences;
 using ForeverAtlas.Market.Portfolio.Positions;
 using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Market.Sources.Preferences;
+using ForeverAtlas.Market.Sources.WorkspaceScans;
 using ForeverAtlas.Market.Watchlist;
 using ForeverAtlas.Market.Watchlist.Listing;
 using ForeverAtlas.Notifications.AlertHistory.Recording;
@@ -75,6 +76,7 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
         SellPreferencesId.For(WorkspaceId).Value,
         PriceSourcePreferenceId.For(WorkspaceId).Value,
         DealPreferencesId.For(WorkspaceId).Value,
+        .. await Ids<WorkspaceItemScan>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         UpgradeScaleBookId.For(WorkspaceId).Value,
         AvailabilityPolicyId.For(WorkspaceId).Value,
         InstanceTrackerId.For(WorkspaceId).Value,

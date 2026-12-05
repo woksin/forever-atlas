@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { ChangeEvent, useState } from 'react';
+import { Guid } from '@cratis/fundamentals';
 import { Alert, Box, Button, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { scrollTableSx, stackedFormSx } from '../../../Design/responsive';
 import { AuctionatorMarketPreview, AuctionatorScanPreview, PreviewAuctionatorScan } from '../ScanPreviewing/ScanPreviewing';
@@ -44,7 +45,7 @@ const refusal = (outcome: { isAuthorized: boolean; isValid: boolean; validationR
  * Manual import of the player's own Auctionator scan: choose the file, review what was recognized, map each realm and faction key
  * to a market by hand, then import. No market scope is suggested from the addon's key.
  */
-export const AuctionatorScanImportPanel = () => {
+export const AuctionatorScanImportPanel = ({ workspaceId }: { workspaceId?: Guid }) => {
     const { text: sources, format, dateTime: formatDateTime } = useSourcesLabels();
     const text = sources.scanImport;
     const datingText = (market: AuctionatorMarketPreview, determinable: boolean) => {
@@ -60,6 +61,8 @@ export const AuctionatorScanImportPanel = () => {
     const [drafts, setDrafts] = useState<Record<string, ScopeDraft>>({});
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState<Message>();
+
+    if (!workspaceId) return <Typography color='text.secondary'>{sources.selectWorkspaceToImport}</Typography>;
 
     const reset = () => {
         setFile(undefined);
@@ -109,6 +112,7 @@ export const AuctionatorScanImportPanel = () => {
         setBusy(true);
         setMessage(undefined);
         try {
+            importCommand.workspaceId = workspaceId;
             importCommand.content = file.content;
             importCommand.fileModifiedAt = file.modifiedAt;
             importCommand.mappings = mapped.map(market => {

@@ -9,17 +9,8 @@ public record ItemSourceObservations(MarketItemId Id, MarketKey MarketKey, int I
 {
     public static ItemSourceObservations? Reduce(MarketSnapshotsObserved observed, ItemSourceObservations? current, EventContext context)
     {
-        var incoming = observed.Snapshots.OrderBy(snapshot => snapshot.ObservedAt).ToArray();
-        if (incoming.Length == 0)
-        {
-            return current;
-        }
-
-        var sources = current?.Sources ?? [];
-        var prior = sources.SingleOrDefault(source => source.ProviderId == observed.ProviderId && source.IsFixture == observed.IsFixture);
-        var updated = AuctionSourceObservation.Update(observed, incoming, prior);
-        return new(new(Guid.Parse(context.EventSourceId.Value)), observed.MarketKey, observed.ItemId,
-            [.. sources.Where(source => source != prior), updated]);
+        var sources = AuctionSourceObservation.Merge(observed, current?.Sources ?? []);
+        return sources is null ? current : new(new(Guid.Parse(context.EventSourceId.Value)), observed.MarketKey, observed.ItemId, sources);
     }
 }
 
@@ -31,7 +22,19 @@ public record AuctionSourceObservation(
     internal const string MinimumAsk = "Minimum ask";
     internal const string SnapshotMedian = "Snapshot median ask";
 
-    internal static AuctionSourceObservation Update(MarketSnapshotsObserved observed, ObservedSnapshot[] incoming, AuctionSourceObservation? prior)
+    internal static AuctionSourceObservation[]? Merge(MarketSnapshotsObserved observed, AuctionSourceObservation[] sources)
+    {
+        var incoming = observed.Snapshots.OrderBy(snapshot => snapshot.ObservedAt).ToArray();
+        if (incoming.Length == 0)
+        {
+            return null;
+        }
+
+        var prior = sources.SingleOrDefault(source => source.ProviderId == observed.ProviderId && source.IsFixture == observed.IsFixture);
+        return [.. sources.Where(source => source != prior), Update(observed, incoming, prior)];
+    }
+
+    static AuctionSourceObservation Update(MarketSnapshotsObserved observed, ObservedSnapshot[] incoming, AuctionSourceObservation? prior)
     {
         var latest = incoming[^1];
         var earliest = incoming[0].ObservedAt;

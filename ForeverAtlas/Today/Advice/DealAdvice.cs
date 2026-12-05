@@ -19,7 +19,7 @@ internal static class DealAdvice
             return [];
         }
 
-        var deals = await MarketDeals.Find(workspaceId, marketKey, models, clock);
+        var deals = await MarketDeals.DealsForWorkspace(workspaceId, marketKey, models, clock);
         // The list is ordered fresh first, then by gap.
         return deals.Deals.FirstOrDefault(deal => !deal.Evidence.IsStale) is { } top ? [Candidate(top, marketKey)] : [];
     }

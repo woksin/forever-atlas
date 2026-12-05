@@ -15,9 +15,9 @@ internal record ScanQuote(
     int ItemId, long AskCopper, long? UnitsListed, DateTimeOffset ObservedAt, string Source, string FactType, bool IsFixture,
     bool IsStale, long? TypicalCopper, int SampleCount, string Confidence)
 {
-    internal static ScanQuote? From(ItemSourceObservations row, PriceSourceRule[]? order, bool demoWorkspace, DateTimeOffset now, TimeSpan maxAge)
+    internal static ScanQuote? From(int itemId, AuctionSourceObservation[]? sources, PriceSourceRule[]? order, bool demoWorkspace, DateTimeOffset now, TimeSpan maxAge)
     {
-        var chosen = ChooseSource(row.Sources ?? [], order, demoWorkspace, now, maxAge);
+        var chosen = ChooseSource(sources ?? [], order, demoWorkspace, now, maxAge);
         if (chosen is null)
         {
             return null;
@@ -25,7 +25,7 @@ internal record ScanQuote(
 
         var earlier = EarlierPrices(chosen);
         return new(
-            row.ItemId, chosen.MinAskCopper!.Value, chosen.Quantity, chosen.ObservedAt, chosen.ProviderId.Value, chosen.FactType,
+            itemId, chosen.MinAskCopper!.Value, chosen.Quantity, chosen.ObservedAt, chosen.ProviderId.Value, chosen.FactType,
             chosen.IsFixture, IsStale(chosen, now, maxAge), RobustStatistics.Median(earlier, RobustStatistics.MinimumSamplesForReference), earlier.Length,
             ItemPrice.ConfidenceOf(chosen.MinAskCopper, earlier.Length, chosen.Quantity));
     }
