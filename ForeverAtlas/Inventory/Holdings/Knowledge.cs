@@ -1,4 +1,5 @@
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Staleness;
 
 namespace ForeverAtlas.Inventory.Holdings;
 
@@ -11,8 +12,8 @@ public static class Knowledge
     public const string Stale = "stale";
     public const string Unknown = "unknown";
 
-    // Matches the seven day rule of the account summary.
-    public const int StaleAfterDays = 7;
+    // Matches the seven day rule of the account summary; see StalenessLimits.
+    public const int StaleAfterDays = StalenessLimits.CharacterSectionDays;
 
     public static string Of(SectionCompleteness? completeness, DateTimeOffset? observedAt, DateTimeOffset now) =>
         completeness is null or SectionCompleteness.Unknown || observedAt is null ? Unknown :

@@ -1,5 +1,6 @@
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Staleness;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 
@@ -69,7 +70,7 @@ public static class MailExpiryRules
 {
     // A mailbox is only worth trusting for this long without being opened again: mail may have been collected,
     // and a returned item or new mail changes the earliest expiry.
-    public static readonly TimeSpan StaleAfter = TimeSpan.FromDays(3);
+    public static readonly TimeSpan StaleAfter = StalenessLimits.Mailbox;
 
     public static IEnumerable<AgendaMailExpiry> ToAgenda(IEnumerable<CharacterObservedMail> observed, DateTimeOffset now) =>
         [.. observed.Select(character => ToAgenda(character, now)).OfType<AgendaMailExpiry>()];

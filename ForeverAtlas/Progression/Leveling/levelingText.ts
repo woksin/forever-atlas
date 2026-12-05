@@ -86,7 +86,6 @@ export const levelingText = defineTranslations('en', {
         never: 'Never',
         lastLogin: 'Last observed login',
         xpPerHour: 'XP per played hour',
-        range: '{from} – {to}',
         footnote: 'XP per played hour spans the first and last retained observation. With two /played observations it uses their difference; otherwise it is an estimate from the time between observed logins and the last snapshot of each session, which misses time after a session\'s last snapshot. Last observed login is the newest login the addon recorded and Atlas imported, not necessarily the latest login.',
     },
 }, {
@@ -173,7 +172,6 @@ export const levelingText = defineTranslations('en', {
             never: 'Aldri',
             lastLogin: 'Sist observerte innlogging',
             xpPerHour: 'XP per spilte time',
-            range: '{from} – {to}',
             footnote: 'XP per spilte time dekker perioden mellom første og siste lagrede observasjon. Med to /played-observasjoner brukes differansen mellom dem; ellers er det et estimat ut fra tiden mellom observerte innlogginger og siste øyeblikksbilde i hver økt, som ikke fanger opp tid etter øktens siste øyeblikksbilde. Sist observerte innlogging er den nyeste innloggingen addonen registrerte og Atlas importerte, ikke nødvendigvis den siste innloggingen.',
         },
     },

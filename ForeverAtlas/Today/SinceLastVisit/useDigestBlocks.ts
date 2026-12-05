@@ -3,56 +3,53 @@
 
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
-import { ImportHistory } from '../../Accounts/Import/History/History';
-import { MailExpiriesInWorkspace } from '../../Agenda/Mailbox/Expiring/Expiring';
-import { TimersInWorkspace } from '../../Agenda/Timers/Listing/Listing';
-import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directory';
 import { useAccessibility } from '../../Design/AccessibilityContext';
-import { GoalMilestonesInWorkspace } from '../../Goals/Milestones/Listing/Listing';
+import { GoalKind } from '../../Goals/Milestones/GoalKind';
 import { fillTemplate } from '../../Localization/fillTemplate';
-import { AuctionOutcomesInVisit } from '../../Market/Selling/Outcomes/Outcomes';
-import { AlertsInWorkspace } from '../../Notifications/AlertHistory/Listing/Listing';
 import { notificationsText } from '../../Notifications/notificationsText';
-import { alertsBlock, auctionOutcomesBlock, goalMilestonesBlock, importsBlock, readStatus, type RecapBlock } from '../../Recap/recapBlocks';
-import { containsVisitInstant, formatInZone } from '../../Recap/recapPeriod';
+import { auctionOutcomesBlock, observedAlertsBlock, observedImportsBlock, readStatus, type RecapBlock } from '../../Recap/recapBlocks';
+import { formatInZone } from '../../Recap/recapPeriod';
 import { recapText } from '../../Recap/recapText';
-import { mailChanges, timerChanges } from './agendaChanges';
+import { DigestForVisit } from './Digest';
 import type { DigestText } from './digestText';
 import type { VisitWindow } from './visitContext';
 
 export type DigestBlock = Omit<RecapBlock, 'source' | 'empty'> & { source?: string };
 
 export const useDigestBlocks = (workspaceId: Guid, visit: VisitWindow, text: DigestText) => {
-    const [imports] = ImportHistory.use({ workspaceId });
-    const [alerts] = AlertsInWorkspace.use({ workspaceId });
-    const [goals] = GoalMilestonesInWorkspace.use({ workspaceId });
-    const [auctions] = AuctionOutcomesInVisit.use({ workspaceId, previousVisit: visit.previous.toISOString(), currentVisit: visit.current.toISOString() });
-    const [timers] = TimersInWorkspace.use({ workspaceId });
-    const [mail] = MailExpiriesInWorkspace.use({ workspaceId });
-    const [directory] = CharactersInWorkspace.use({ workspaceId });
-
+    const [digest] = DigestForVisit.use({ workspaceId, previousVisit: visit.previous.toISOString(), currentVisit: visit.current.toISOString() });
     const recap = useTranslation(recapText);
     const { categories: notificationCategories } = useTranslation(notificationsText);
     const locale = useLocale()?.formatLocale ?? 'en';
     const { preferences } = useAccessibility();
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const formatAt = formatInZone(locale, timeZone, preferences.timeFormat);
-    const inVisit = containsVisitInstant(visit.previous, visit.current);
-    const recapContext = { text: recap, locale, notificationCategories };
-    const characters = readStatus(directory) ? [] : directory.data.filter(character => character.workspaceId.toString() === workspaceId.toString());
-    const names = new Map(characters.map(character => [character.id.toString(), character.name]));
-    const agendaContext = { text, visit, formatAt, nameOf: (id: { toString(): string }) => names.get(id.toString()) ?? recap.common.unknownCharacter };
+    const status = (group: unknown): RecapBlock['status'] => readStatus(digest) ?? (group == null ? 'unavailable' : undefined);
+    const data = digest.data;
+    const context = { text: recap, locale, notificationCategories };
 
-    const fired = alertsBlock(recapContext, alerts.data, inVisit, formatAt);
-    const acknowledged = alerts.data.flatMap(alert => alert.acknowledgedAt && inVisit(alert.acknowledgedAt)
-        ? [fillTemplate(text.alertAcknowledged, { at: formatAt(alert.acknowledgedAt), title: alert.title })] : []);
+    const fired = observedAlertsBlock(context, (data?.alerts ?? []).filter(row => !row.acknowledged).map(row => row.alert), formatAt);
+    const acknowledged = (data?.alerts ?? []).filter(row => row.acknowledged)
+        .map(row => fillTemplate(text.alertAcknowledged, { at: formatAt(row.at), title: row.alert.title }));
+    const goals = (data?.goals ?? []).map(goal => fillTemplate(recap.goals.row, {
+        at: formatAt(goal.at), name: goal.name, kind: goal.kind === GoalKind.gold ? recap.goals.gold : recap.goals.account,
+        event: goal.change === 'reached' ? recap.goals.reached : goal.change === 'markedDone' ? recap.goals.markedDone : recap.goals.added,
+    }));
+    const timers = (data?.agenda?.timers ?? []).map(row => fillTemplate(text.timerRow, {
+        at: formatAt(row.at), character: row.characterName, label: row.timer.label,
+        state: row.change === 'expiryPassed' ? text.expiryPassed : row.change === 'ready' ? text.ready : text.readyTimePassed,
+    }));
+    const mail = (data?.agenda?.mail ?? []).map(row => fillTemplate(row.expiryPassed ? text.mailPassed : text.mailSoon, {
+        character: row.characterName, at: formatAt(row.mail.earliestExpiresAt), observedAt: formatAt(row.mail.observedAt),
+    }));
     const blocks: DigestBlock[] = [
-        { ...importsBlock(recapContext, imports.data, inVisit, formatAt), status: readStatus(imports) },
-        { title: text.timers, rows: timerChanges(timers.data, agendaContext), status: readStatus(timers) },
-        { ...fired, title: text.alerts, rows: [...(fired.rows ?? []), ...acknowledged], status: readStatus(alerts) },
-        { ...goalMilestonesBlock(recapContext, goals.data, inVisit, formatAt), status: readStatus(goals) },
-        { ...auctionOutcomesBlock(recapContext, auctions.data), status: auctions.data?.inputError ? 'unavailable' : readStatus(auctions) },
-        { title: text.mail, rows: mailChanges(mail.data, agendaContext), note: text.mailNote, status: readStatus(mail) },
+        { ...observedImportsBlock(context, data?.imports ?? [], formatAt), status: status(data?.imports) },
+        { title: text.timers, rows: timers, status: status(data?.agenda?.timers) },
+        { ...fired, title: text.alerts, rows: [...(fired.rows ?? []), ...acknowledged], status: status(data?.alerts) },
+        { title: recap.goals.title, source: recap.goals.source, rows: goals, note: recap.goals.note,
+            summary: goals.length ? fillTemplate(recap.goals.summary, { count: goals.length }) : undefined, status: status(data?.goals) },
+        { ...auctionOutcomesBlock(context, data?.auctions?.period), status: status(data?.auctions) },
+        { title: text.mail, rows: mail, note: text.mailNote, status: status(data?.agenda?.mail) },
     ];
     return { blocks, formatAt };
 };

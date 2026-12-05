@@ -45,6 +45,8 @@ public static class WorkspaceImportSections
     public const string DropTargets = "dropTargets";
     public const string GearSets = "gearSets";
     public const string RestockProfiles = "restockProfiles";
+    public const string RestockTemplates = "restockTemplates";
+    internal const string RestockTemplateItems = "restockTemplateItems";
     public const string MailRoutingRules = "mailRoutingRules";
     public const string DealPreferences = "dealPreferences";
     public const string NotificationDelivery = "notificationDelivery";
@@ -105,6 +107,9 @@ public static class WorkspaceImportWarnings
 
     /// <summary>A merge left out a wanted item: the item is not in the workspace's observed catalog and is not being merged with it (ADR 0191).</summary>
     public const string WantedItemNotInCatalog = "wantedItemNotInCatalog";
+
+    /// <summary>A merge left out a restock template: one of its items is not in the workspace's observed catalog and is not being merged with it (ADR 0191).</summary>
+    public const string RestockTemplateItemNotInCatalog = "restockTemplateItemNotInCatalog";
 
     /// <summary>A merge left out a planned week block: the workspace archived its character or linked it into another (ADR 0191).</summary>
     public const string WeekBlockCharacterRetired = "weekBlockCharacterRetired";
@@ -221,7 +226,7 @@ public sealed partial record WorkspaceImportPlan(
             else Seed(seed);
             Func<string?>[] sections =
             [
-                AddAccounts, AddIdentities, AddDropTargets, AddGearSets, AddRestockProfiles, AddMailRoutingRules,
+                AddAccounts, AddIdentities, AddDropTargets, AddGearSets, AddRestockProfiles, AddRestockTemplates, AddMailRoutingRules,
                 AddDealPreferences, AddNotificationDelivery, AddGoldGoals, AddCollectionGoals, AddReputationGoals, AddGearUpgradeGoals,
                 AddAccountGoals, AddReminders, AddSellPreferences, AddWatchlist, AddPriceSourcePreferences, AddPlanningPreferences,
                 AddLevelingPreferences, AddAccessibilityPreferences, AddGoalDeadlineLead, AddWeekBlocks, AddSectionSourcePreferences,
@@ -376,6 +381,10 @@ public sealed partial record WorkspaceImportPlan(
             if (_characters.TryGetValue(old, out var mapped)) return mapped;
             return _keyedByOldId.GetValueOrDefault(old) is { } keyed && !_identified.Contains(keyed) ? keyed : null;
         }
+
+        // The character an entry of the B-388 sections is for. A merge only takes the file's own word for it, an
+        // identity row, so the preview and the builder agree on which character of the workspace that is (ADR 0191).
+        CharacterId? Entered(Guid? oldId) => seed is null || (oldId is { } old && _characters.ContainsKey(old)) ? Character(oldId) : null;
 
         string? AddDropTargets()
         {

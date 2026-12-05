@@ -1,15 +1,14 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { stalenessLimits } from '../Design/evidence';
 import { Freshness } from './Freshness';
 
-const hour = 3600 * 1000;
-
 /** Up to this age an observation is shown as fresh: one missed provider update at the expected hourly to two-hourly cadence. */
-export const freshForMs = 4 * hour;
+export const freshForMs = stalenessLimits.marketFresh;
 
 /** Past this age an observation is shown as stale and should not drive a decision. */
-export const staleAfterMs = 24 * hour;
+export const staleAfterMs = stalenessLimits.marketStale;
 
 export const freshnessOf = (observedAt: Date | string | undefined, now: Date = new Date()): Freshness => {
     if (!observedAt) return Freshness.Unknown;

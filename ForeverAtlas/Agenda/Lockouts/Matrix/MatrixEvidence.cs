@@ -5,6 +5,7 @@ using ForeverAtlas.Agenda.Lockouts.Observing;
 using ForeverAtlas.Agenda.Timers;
 using ForeverAtlas.Agenda.Timers.Listing;
 using ForeverAtlas.Characters.Roster.Directory;
+using ForeverAtlas.Staleness;
 using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Agenda.Lockouts.Matrix;
@@ -12,7 +13,7 @@ namespace ForeverAtlas.Agenda.Lockouts.Matrix;
 sealed class MatrixEvidence
 {
     static readonly TimeSpan _soon = TimeSpan.FromHours(24);
-    static readonly TimeSpan _unsavedFreshness = TimeSpan.FromHours(24);
+    static readonly TimeSpan _unsavedFreshness = StalenessLimits.UnsavedLockout;
     readonly CharacterDirectoryEntry[] _active;
     readonly Dictionary<CharacterId, CharacterDirectoryEntry> _owners;
     readonly Dictionary<CharacterId, CharacterObservedLockouts> _lists;

@@ -5,6 +5,7 @@ using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Market.Auctions.Monitoring;
 using ForeverAtlas.Market.Prices.History;
 using ForeverAtlas.Market.Selling.Outcomes;
+using ForeverAtlas.Staleness;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 
@@ -74,7 +75,7 @@ public record ItemPriceBandHistory(
 
     // The longest auction (48 hours) plus a day for the mail to be seen.
     static readonly TimeSpan _matchWindow = TimeSpan.FromHours(72);
-    static readonly TimeSpan _marketValueMaxAge = TimeSpan.FromHours(24);
+    static readonly TimeSpan _marketValueMaxAge = StalenessLimits.MarketStale;
     static readonly TimeSpan _reevaluateEvery = TimeSpan.FromMinutes(1);
     static readonly string[] _bands = [Below, Near, Above];
 

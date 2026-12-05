@@ -6,6 +6,8 @@ using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Inventory.MailRouting.Listing;
 using ForeverAtlas.Inventory.Reservations.Listing;
 using ForeverAtlas.Inventory.Restock.Listing;
+using ForeverAtlas.Inventory.Restock.Templates;
+using ForeverAtlas.Inventory.Restock.Templates.Listing;
 using ForeverAtlas.Inventory.OutgoingMail.Transit;
 using ForeverAtlas.Inventory.Storage.Capacity;
 using ForeverAtlas.Market.Selling.Advisor;
@@ -65,18 +67,25 @@ sealed record MailPlanInputs(
         models.Observe<CharacterGearSets>(sets => sets.WorkspaceId == workspace),
         models.Observe<ItemReserve>(reserve => reserve.WorkspaceId == workspace),
         models.Observe<RestockProfile>(profile => profile.WorkspaceId == workspace),
+        RestockTemplateBook.Observe(workspace, models),
         models.Observe<CharacterOutgoingMail>(mail => mail.WorkspaceId == workspace),
-        (rules, characters, plans, gearSets, reserves, restock, outgoing) =>
-            new MailPlanInputs([.. rules], [.. characters], [.. plans], [.. gearSets], [.. reserves], [.. restock], [.. outgoing]));
+        (rules, characters, plans, gearSets, reserves, restock, templates, outgoing) =>
+            new MailPlanInputs([.. rules], [.. characters], [.. plans], [.. gearSets], [.. reserves],
+                EffectiveRestock.Apply(templates, characters, restock), [.. outgoing]));
 
-    internal static async Task<MailPlanInputs> Load(WorkspaceId workspace, IReadModels models) => new(
-        [.. await models.Current<MailRoutingRule>(rule => rule.WorkspaceId == workspace)],
-        [.. await models.Current<CharacterDetail>(character => character.WorkspaceId == workspace)],
-        [.. await models.Current<SavedPlan>(plan => plan.WorkspaceId == workspace)],
-        [.. await models.Current<CharacterGearSets>(sets => sets.WorkspaceId == workspace)],
-        [.. await models.Current<ItemReserve>(reserve => reserve.WorkspaceId == workspace)],
-        [.. await models.Current<RestockProfile>(profile => profile.WorkspaceId == workspace)],
-        [.. await models.Current<CharacterOutgoingMail>(mail => mail.WorkspaceId == workspace)]);
+    internal static async Task<MailPlanInputs> Load(WorkspaceId workspace, IReadModels models)
+    {
+        var characters = await models.Current<CharacterDetail>(character => character.WorkspaceId == workspace);
+        var restock = await models.Current<RestockProfile>(profile => profile.WorkspaceId == workspace);
+        return new(
+            [.. await models.Current<MailRoutingRule>(rule => rule.WorkspaceId == workspace)],
+            [.. characters],
+            [.. await models.Current<SavedPlan>(plan => plan.WorkspaceId == workspace)],
+            [.. await models.Current<CharacterGearSets>(sets => sets.WorkspaceId == workspace)],
+            [.. await models.Current<ItemReserve>(reserve => reserve.WorkspaceId == workspace)],
+            EffectiveRestock.Apply(await RestockTemplateBook.Load(workspace, models), characters, restock),
+            [.. await models.Current<CharacterOutgoingMail>(mail => mail.WorkspaceId == workspace)]);
+    }
 }
 
 /// <summary>

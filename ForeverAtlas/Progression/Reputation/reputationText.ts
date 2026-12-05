@@ -13,9 +13,9 @@ export const reputationText = defineTranslations('en', {
     },
     sessions: {
         title: 'Reputation from farm sessions',
-        rate: '{low}–{high} net reputation per active hour · {count} qualifying sessions',
+        rate: '{range} net reputation per active hour · {count} qualifying sessions',
         belowMinimum: 'Not enough comparable sessions to show a rate ({count} of {minimum} needed).',
-        eta: 'Estimated time to goal: {low}–{high} active hours, from the standing observed {when}.',
+        eta: 'Estimated time to goal: {range} active hours, from the standing observed {when}.',
         etaUnknown: 'Time to goal unknown.',
         note: 'Import standings observed within an hour before and after a session. Changes in that window may include activity outside the session.',
         sessionLabel: '{when} · {minutes} active min',
@@ -65,9 +65,9 @@ export const reputationText = defineTranslations('en', {
         },
         sessions: {
             title: 'Omdømme fra farmøkter',
-            rate: '{low}–{high} netto omdømme per aktiv time · {count} kvalifiserte økter',
+            rate: '{range} netto omdømme per aktiv time · {count} kvalifiserte økter',
             belowMinimum: 'For få sammenlignbare økter til å vise en rate ({count} av {minimum} nødvendige).',
-            eta: 'Anslått tid til målet: {low}–{high} aktive timer, fra standingen observert {when}.',
+            eta: 'Anslått tid til målet: {range} aktive timer, fra standingen observert {when}.',
             etaUnknown: 'Tid til målet er ukjent.',
             note: 'Importer standing observert innen en time før og etter økten. Endringer i dette tidsrommet kan også skyldes aktivitet utenfor økten.',
             sessionLabel: '{when} · {minutes} aktive min',

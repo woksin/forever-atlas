@@ -27,7 +27,6 @@ export const idleCooldownText = defineTranslations('en', {
     unknown: 'Unknown',
     minimum: 'At least {amount}',
     maximum: 'Up to {amount}',
-    range: '{low} – {high}',
     hint: 'Observed profession cooldowns that may be idle: {count}.',
     open: 'Open Workshop',
 }, {
@@ -55,7 +54,6 @@ export const idleCooldownText = defineTranslations('en', {
         unknown: 'Ukjent',
         minimum: 'Minst {amount}',
         maximum: 'Opptil {amount}',
-        range: '{low} – {high}',
         hint: 'Observerte profesjonsnedkjølinger som kan stå ubrukte: {count}.',
         open: 'Åpne verkstedet',
     },

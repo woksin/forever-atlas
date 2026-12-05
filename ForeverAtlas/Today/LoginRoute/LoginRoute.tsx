@@ -9,6 +9,7 @@ import { loginRouteSummary, reasonAge, reasonWarning, stopState } from './loginR
 import type { LoginReason } from './LoginReason';
 import type { LoginRouteInputs } from './useLoginRoute';
 import { useLoginRoute } from './useLoginRoute';
+import { formatRange } from '../../Design/evidence';
 
 type Route = ReturnType<typeof useLoginRoute>;
 
@@ -37,7 +38,7 @@ const Stop = ({ stop, route }: { stop: Route['stops'][number]; route: Route }) =
                 <Link component={RouterLink} to={`/characters/${character.id}`} sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{character.name.toString()}</Link>
                 {character.isDemo && <DemoChip />}
                 {state && <Chip size='small' variant='outlined' color={verifyOnly ? 'warning' : 'default'} label={state} />}
-                <Typography variant='caption' color='text.secondary'>{format.fill(text.range, { low, high })}</Typography>
+                <Typography variant='caption' color='text.secondary'>{format.fill(text.range, { range: formatRange(String(low), String(high), format.locale) })}</Typography>
             </Box>
             <Reason reason={first} route={route} />
             {rows.length > 1 && (

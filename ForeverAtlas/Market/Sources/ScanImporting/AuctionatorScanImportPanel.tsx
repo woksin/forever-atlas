@@ -8,6 +8,7 @@ import { scrollTableSx, stackedFormSx } from '../../../Design/responsive';
 import { AuctionatorMarketPreview, AuctionatorScanPreview, PreviewAuctionatorScan } from '../ScanPreviewing/ScanPreviewing';
 import { AuctionatorMarketMapping, ImportAuctionatorScan } from './ScanImporting';
 import { useSourcesLabels } from '../useSourcesLabels';
+import { formatRange } from '../../../Design/evidence';
 
 const maxFileBytes = 16 * 1024 * 1024;
 
@@ -50,7 +51,7 @@ export const AuctionatorScanImportPanel = ({ workspaceId }: { workspaceId?: Guid
     const text = sources.scanImport;
     const datingText = (market: AuctionatorMarketPreview, determinable: boolean) => {
         if (!determinable || market.itemsDatedByScanDay === 0) return text.fileTimeOnly;
-        const range = format.fill(text.range, { from: formatDateTime(market.oldestObservedAt), to: formatDateTime(market.newestObservedAt) });
+        const range = formatRange(formatDateTime(market.oldestObservedAt), formatDateTime(market.newestObservedAt), format.locale);
         const undated = market.pricedItems - market.itemsDatedByScanDay;
         return undated > 0 ? format.fill(text.byScanDayWithUndated, { range, undated }) : format.fill(text.byScanDay, { range });
     };

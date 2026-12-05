@@ -3,6 +3,7 @@
 
 import { SectionCompleteness } from '../../Accounts/Import/SectionCompleteness';
 import { Freshness, freshnessOf } from '../../Characters/Hub/freshness';
+import { formatRelative } from '../../Design/format';
 
 /** The addon sections Atlas observes per character, in matrix column order. */
 export type CoverageSectionId =
@@ -73,3 +74,34 @@ export const summarize = (cellsByCharacter: Record<string, CoverageCell[]>): Cov
     const cells = lists.flat().filter(cell => cell.freshness !== undefined);
     return { fresh: cells.filter(cell => cell.freshness === 'fresh').length, total: cells.length, characters: lists.length };
 };
+
+export type CaptureStep = 'openTradeSkill' | 'openBank' | 'openMailbox' | 'openAuctions' | 'openRaidInfo' | 'enableObserver' | 'logOut';
+
+/** Mirror of `CaptureHints.StepFor` on the server (B-393, ADR 0193); the inbox uses the server's step, Data coverage uses this one. */
+export const captureStep = (id: CoverageSectionId): CaptureStep => {
+    switch (id) {
+        case 'professions': return 'openTradeSkill';
+        case 'bank': return 'openBank';
+        case 'mail': case 'auctionMail': return 'openMailbox';
+        case 'auctions': return 'openAuctions';
+        case 'lockouts': return 'openRaidInfo';
+        case 'legacyPoints': case 'wellRested': case 'legacyChallenges': case 'libraryBooks': return 'enableObserver';
+        default: return 'logOut';
+    }
+};
+
+export interface CaptureText {
+    age: string; never: string; version: string; versionUnknown: string; afterStep: string; steps: Record<CaptureStep, string>;
+}
+
+/**
+ * Age of the last capture and the addon version that wrote it. `addonVersion` undefined means the version is not known to this
+ * screen and is left out; null or empty means the addon was too old to say, which is shown as unknown.
+ */
+export const captureDetail = (
+    observedAt: Date | string | null | undefined, addonVersion: string | null | undefined, text: CaptureText,
+    fill: (template: string, values: Record<string, string | number>) => string, locale: string | undefined
+): string => [
+    observedAt ? fill(text.age, { age: formatRelative(observedAt, undefined, locale) }) : text.never,
+    addonVersion === undefined ? undefined : addonVersion ? fill(text.version, { version: addonVersion }) : text.versionUnknown,
+].filter(Boolean).join(' · ');

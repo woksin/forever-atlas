@@ -6,6 +6,7 @@ using ForeverAtlas.Agenda.Timers.Setting;
 using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Professions.Matrix;
 using ForeverAtlas.Professions.Matrix.Records;
+using ForeverAtlas.Staleness;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 
@@ -179,7 +180,7 @@ public record AgendaTimer(
 public static class TimerRules
 {
     // After this long without a new record, a passed ready time no longer says the timer is still unused.
-    public static readonly TimeSpan StaleAfter = TimeSpan.FromDays(7);
+    public static readonly TimeSpan StaleAfter = StalenessLimits.RecordedTimer;
 
     public static TimerStatus Classify(DateTimeOffset? readyAt, DateTimeOffset recordedAt, DateTimeOffset now)
     {

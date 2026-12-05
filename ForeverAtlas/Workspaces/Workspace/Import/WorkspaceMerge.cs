@@ -8,6 +8,7 @@ using ForeverAtlas.Goals.Gold;
 using ForeverAtlas.Goals.Gold.Progress;
 using ForeverAtlas.Goals.Tree;
 using ForeverAtlas.Inventory.MailRouting;
+using ForeverAtlas.Inventory.Restock.Templates.Listing;
 using ForeverAtlas.Market.Deals.Preferences;
 using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Market.Watchlist.ListingWantedItems;
@@ -115,10 +116,11 @@ internal sealed record WorkspaceMergeSeed(
 /// <param name="DeadlineLead">The workspace's goal deadline lead.</param>
 /// <param name="Wanted">The workspace's wanted items (ADR 0191).</param>
 /// <param name="Identities">The workspace's confirmed links and dismissed link suggestions (ADR 0191).</param>
+/// <param name="RestockTemplates">The workspace's restock templates (ADR 0185, ADR 0191).</param>
 internal sealed record WorkspaceMergeGuards(
     WorkspaceContents? Contents, WorkspaceMergeLedger? Ledger, GoalTree? Tree, GoldGoalBook? GoldGoals, CollectionGoalBook? CollectionGoals,
     NotificationDeliveryPreferences? Delivery, PlanningPreferences? Planning, AccessibilityPreferences? Accessibility, GoalDeadlineLead? DeadlineLead,
-    WantedList? Wanted, CharacterIdentityLedger? Identities)
+    WantedList? Wanted, CharacterIdentityLedger? Identities, RestockTemplateBook? RestockTemplates)
 {
     /// <summary>
     /// The goals and the workspace-wide settings as these models hold them, in place of what the advisory read of
@@ -139,7 +141,10 @@ internal sealed record WorkspaceMergeGuards(
             ? [.. wanted.OrderBy(item => item.OwnerId.Value).ThenBy(item => item.ItemId)
                 .Select(item => new WantedItemExport(item.OwnerId.Value, item.ItemId, item.TargetCopper, item.Note))]
             : null,
-        CharacterIdentityDecisions = Decisions(live.CharacterIdentityDecisions?.Archived)
+        CharacterIdentityDecisions = Decisions(live.CharacterIdentityDecisions?.Archived),
+        RestockTemplates = RestockTemplates?.Templates is { Length: > 0 } templates
+            ? [.. templates.OrderBy(template => template.Id.Value).Select(RestockTemplateExport.From)]
+            : null
     };
 
     // Links and dismissed suggestions are recorded on the workspace and come from the guarded ledger, every one of
@@ -191,6 +196,7 @@ internal sealed class WorkspaceMerge
     readonly Dictionary<Guid, ExportedCharacterIdentity> _fileIdentities = [];
     readonly Dictionary<(string Alias, string Key), CharacterId> _liveCharacters;
     readonly Func<CharacterId, CharacterId> _route;
+    readonly HashSet<Guid> _archivedHere;
     readonly List<Part> _parts = [];
     readonly List<WorkspaceImportWarning> _warnings = [];
     readonly Dictionary<Guid, GoldGoalId> _heldGoldGoals = [];
@@ -214,6 +220,7 @@ internal sealed class WorkspaceMerge
         foreach (var identity in _file.CharacterIdentities ?? []) _fileIdentities.TryAdd(identity.CharacterId, identity);
         _liveCharacters = LiveCharacters();
         _route = IdentityRoutes.Resolver(contents.IdentityRoutes);
+        _archivedHere = [.. (_live.CharacterIdentityDecisions?.Archived ?? []).Select(mark => mark.CharacterId)];
         Compare();
     }
 
@@ -362,7 +369,7 @@ internal sealed class WorkspaceMerge
             _workspace, salt, _liveCharacters, _contents.ItemInfo ?? [], _contents.LootWindowIds ?? [], _heldGoldGoals,
             [.. (_file.GoldGoals ?? []).Select(goal => goal.Id)], draft.GoldGoalsAdded ? Array.Empty<Guid>() : _newGoldGoals.ToArray(), _heldAccountGoals, _tree,
             draft.KeepDealThresholds, _contents.IdentityRoutes,
-            [.. (_live.CharacterIdentityDecisions?.Archived ?? []).Select(mark => mark.CharacterId)]);
+            [.. _archivedHere]);
         if (WorkspaceImportPlan.BuildInto(export, seed, out refusal, providers) is not { } plan) return null;
 
         // The ledger names what the builder wrote, not what was chosen: an entry it left out is counted as left out.
@@ -394,6 +401,8 @@ internal sealed class WorkspaceMerge
     // Names are the same when they read the same: case and spacing do not make a second entry.
     static string Normalised(string? name) =>
         string.Join(' ', (name ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToUpperInvariant();
+
+    static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
     static long? Instant(DateTimeOffset? at) => at?.ToUnixTimeMilliseconds();
 
@@ -525,13 +534,13 @@ internal sealed class WorkspaceMerge
     // into another (ADR 0160) stands for the kept character, as every character lookup of the builder does.
     Landing Lands(Guid character)
     {
-        if (!_fileIdentities.TryGetValue(character, out var identity)) return new("?" + character.ToString("N"), false, null);
+        if (!_fileIdentities.TryGetValue(character, out var identity)) return new Landing("?" + character.ToString("N"), false, null);
         var direct = _liveCharacters.TryGetValue((identity.AccountAlias.Value, identity.CharacterKey.Value), out var held)
             ? held : CharacterId.For(_workspace, identity.AccountAlias, identity.CharacterKey);
         var kept = _route(direct);
         return kept == direct
-            ? new(identity.AccountAlias.Value + Separator + identity.CharacterKey.Value, false, held?.Value)
-            : new(_ours.Who(kept.Value)!, true, kept.Value);
+            ? new Landing(identity.AccountAlias.Value + Separator + identity.CharacterKey.Value, false, held?.Value)
+            : new Landing(_ours.Who(kept.Value)!, true, kept.Value);
     }
 
     // Entries that belong to a character, one per character and detail. They are matched on the character they land
@@ -544,31 +553,51 @@ internal sealed class WorkspaceMerge
     {
         if (incoming is null) return;
         string Key(T row, Side side) => (ReferenceEquals(side, _theirs) ? Lands(character(row)).Name : side.Who(character(row))) + Separator + detail(row);
-        var standing = new Dictionary<string, (T Row, bool Routed)>(StringComparer.Ordinal);
+        var shadowed = Shadowed(incoming, row => Key(row, _theirs), row => Lands(character(row)).Routed);
+        Rows(section, choices, incoming.Where(row => !shadowed.Contains(row)), live, Key, (row, _) => content(row), write, cap,
+            rows =>
+            {
+                // Nothing is entered for a character the workspace archived: the row is shown as differing and the
+                // builder leaves it out.
+                Differing(rows, row => Lands(character(row)).LiveId is { } landed && _archivedHere.Contains(landed));
+                rows.AddRange(incoming.Where(shadowed.Contains).Select(row => new Matched<T>(row, RowState.Shadowed, null)));
+            });
+    }
+
+    // The rows of the file that another row stands instead of: of two rows with one key, the one that is the kept
+    // character's own stands, and otherwise the first.
+    static HashSet<T> Shadowed<T>(T[] incoming, Func<T, string> key, Func<T, bool> routed)
+        where T : class
+    {
+        var standing = new Dictionary<string, T>(StringComparer.Ordinal);
         var shadowed = new HashSet<T>(ReferenceEqualityComparer.Instance);
         foreach (var row in incoming)
         {
-            var key = Key(row, _theirs);
-            var routed = Lands(character(row)).Routed;
-            if (!standing.TryGetValue(key, out var first))
-            {
-                standing[key] = (row, routed);
-                continue;
-            }
-
-            if (first.Routed && !routed)
-            {
-                shadowed.Add(first.Row);
-                standing[key] = (row, false);
-            }
-            else
-            {
-                shadowed.Add(row);
-            }
+            var at = key(row);
+            if (!standing.TryGetValue(at, out var first)) standing[at] = row;
+            else if (routed(first) && !routed(row)) shadowed.Add(Replace(standing, at, row));
+            else shadowed.Add(row);
         }
 
-        Rows(section, choices, incoming.Where(row => !shadowed.Contains(row)), live, Key, (row, _) => content(row), write, cap,
-            rows => rows.AddRange(incoming.Where(shadowed.Contains).Select(row => new Matched<T>(row, RowState.Shadowed, null))));
+        return shadowed;
+
+        static T Replace(Dictionary<string, T> standing, string at, T row)
+        {
+            var replaced = standing[at];
+            standing[at] = row;
+            return replaced;
+        }
+    }
+
+    // New rows the builder will not record are shown as differing from the workspace, so the preview does not count
+    // them as entries a merge adds.
+    static void Differing<T>(List<Matched<T>> rows, Func<T, bool> leftOut)
+        where T : class
+    {
+        for (var index = 0; index < rows.Count; index++)
+        {
+            if (rows[index].State == RowState.New && leftOut(rows[index].Row)) rows[index] = rows[index] with { State = RowState.Conflicting };
+        }
     }
 
     // One entry for the whole workspace: new when the workspace never set it.
@@ -777,7 +806,9 @@ internal sealed class WorkspaceMerge
         Rows(WorkspaceImportSections.WeekBlocks, _entries, _file.WeekBlocks, _live.WeekBlocks,
             (block, side) => Text(side.Who(block.CharacterId), block.Day, block.StartMinute, block.Kind, Normalised(block.Title)),
             (block, _) => Text((block.Title ?? string.Empty).Trim(), block.Minutes, block.Source),
-            (draft, taken) => draft.Export = draft.Export with { WeekBlocks = taken }, WorkspaceImportLimits.MaxWeekBlocks);
+            (draft, taken) => draft.Export = draft.Export with { WeekBlocks = taken }, WorkspaceImportLimits.MaxWeekBlocks,
+            rows => Differing(rows, block => block.CharacterId is { } owner && Lands(owner) is var landing &&
+                (landing.Routed || (landing.LiveId is { } landed && _archivedHere.Contains(landed)))));
 
         // Roles and reserves are read per character, as an advisory snapshot: they are only added where the
         // character has none.
@@ -788,11 +819,19 @@ internal sealed class WorkspaceMerge
             entry => entry.CharacterId, _ => string.Empty, entry => Text("reserve", entry.ReserveCopper),
             (draft, taken) => draft.Export = draft.Export with { CharacterGoldReserves = taken });
 
+        // The template book is one guarded model of the workspace, and a template keeps the id the player's file
+        // gives it (ADR 0185): the same id is the same template, and a differing one can take the file's version.
+        Rows(WorkspaceImportSections.RestockTemplates, _guardedSettings, _file.RestockTemplates, _live.RestockTemplates,
+            (template, _) => template.Id.ToString("N"),
+            (template, _) => Text(template.Name.Trim(), Clean(template.Class), template.Role,
+                template.Items.OrderBy(item => item.ItemId).Select(item => Text(item.ItemId, item.TargetQuantity, Clean(item.Note))).ToArray()),
+            (draft, taken) => draft.Export = draft.Export with { RestockTemplates = taken }, RestockTemplateBook.MaximumTemplates);
+
         // The wanted list is one guarded model of the workspace (see WorkspaceMergeGuards), so a differing entry can
         // take the file's target and note.
         Placed(WorkspaceImportSections.WantedItems, _guardedSettings, _file.WantedItems, _live.WantedItems,
             item => item.OwnerId, item => item.ItemId.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            item => Text(item.TargetCopper, string.IsNullOrWhiteSpace(item.Note) ? null : item.Note.Trim()),
+            item => Text(item.TargetCopper, Clean(item.Note)),
             (draft, taken) => draft.Export = draft.Export with { WantedItems = taken }, WantedList.MaximumItems);
     }
 
@@ -805,12 +844,16 @@ internal sealed class WorkspaceMerge
         const string Link = "link";
         const string Dismissed = "dismissed";
         const string Archived = "archived";
-        static IEnumerable<Decision>? Decisions(CharacterIdentityDecisionsExport? decisions) => decisions is null ? null :
-        [
-            .. (decisions.Links ?? []).Select(link => new Decision(Link, link.AliasCharacterId, link.KeptCharacterId, link)),
-            .. (decisions.Dismissed ?? []).Select(pair => new Decision(Dismissed, pair.EarlierCharacterId, pair.LaterCharacterId, pair)),
-            .. (decisions.Archived ?? []).Select(mark => new Decision(Archived, mark.CharacterId, null, mark))
-        ];
+        static Decision[]? Decisions(CharacterIdentityDecisionsExport? decisions)
+        {
+            if (decisions is null) return null;
+            return
+            [
+                .. (decisions.Links ?? []).Select(link => new Decision(Link, link.AliasCharacterId, link.KeptCharacterId, link)),
+                .. (decisions.Dismissed ?? []).Select(pair => new Decision(Dismissed, pair.EarlierCharacterId, pair.LaterCharacterId, pair)),
+                .. (decisions.Archived ?? []).Select(mark => new Decision(Archived, mark.CharacterId, null, mark))
+            ];
+        }
         static T[]? Of<T>(Decision[] taken) => taken.Select(decision => decision.Row).OfType<T>().ToArray() is { Length: > 0 } rows ? rows : null;
 
         var keptByOthers = (_contents.IdentityRoutes ?? []).Select(route => route.KeptCharacterId).ToHashSet();
@@ -818,6 +861,7 @@ internal sealed class WorkspaceMerge
         {
             var first = Lands(decision.First);
             if (first.Routed || (decision.Second is { } second && Lands(second).Routed)) return false;
+            if (decision.Kind == Archived && first.LiveId is { } marked && _archivedHere.Contains(marked)) return false;
             // One step resolves every identity: an entry other entries are linked to is not itself linked away.
             return decision.Kind != Link || first.LiveId is not { } alias || !keptByOthers.Contains(alias);
         }
@@ -826,7 +870,7 @@ internal sealed class WorkspaceMerge
             Decisions(_file.CharacterIdentityDecisions), Decisions(_live.CharacterIdentityDecisions),
             (decision, side) => decision.Kind == Dismissed
                 // A pair is dismissed once, whichever way round it is written.
-                ? Text([decision.Kind, .. new[] { side.Who(decision.First), side.Who(decision.Second) }.Order(StringComparer.Ordinal)])
+                ? Text([decision.Kind, .. new[] { side.Who(decision.First)!, side.Who(decision.Second)! }.Order(StringComparer.Ordinal)])
                 : Text(decision.Kind, side.Who(decision.First)),
             (decision, side) => decision.Kind == Link ? side.Who(decision.Second)! : string.Empty,
             (draft, taken) => draft.Export = draft.Export with
@@ -834,13 +878,7 @@ internal sealed class WorkspaceMerge
                 CharacterIdentityDecisions = new(Of<IdentityLinkExport>(taken), Of<IdentityDismissalExport>(taken), Of<ArchivedCharacterExport>(taken))
             },
             DismissCharacterLinkSuggestion.MaximumDismissed,
-            rows =>
-            {
-                for (var index = 0; index < rows.Count; index++)
-                {
-                    if (rows[index].State == RowState.New && !Applies(rows[index].Row)) rows[index] = rows[index] with { State = RowState.Conflicting };
-                }
-            },
+            rows => Differing(rows, decision => !Applies(decision)),
             capped: decision => decision.Kind == Dismissed);
     }
 

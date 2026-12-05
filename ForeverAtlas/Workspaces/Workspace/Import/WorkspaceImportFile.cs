@@ -32,7 +32,7 @@ public static class WorkspaceImportFile
     public static readonly string[] HandledSections =
     [
         nameof(WorkspaceExport.SchemaVersion), nameof(WorkspaceExport.IsDemo), nameof(WorkspaceExport.AccountExports),
-        nameof(WorkspaceExport.DropTargets), nameof(WorkspaceExport.GearSets), nameof(WorkspaceExport.RestockProfiles),
+        nameof(WorkspaceExport.DropTargets), nameof(WorkspaceExport.GearSets), nameof(WorkspaceExport.RestockProfiles), nameof(WorkspaceExport.RestockTemplates),
         nameof(WorkspaceExport.MailRoutingRules), nameof(WorkspaceExport.DealPreferences),
         nameof(WorkspaceExport.NotificationDelivery), nameof(WorkspaceExport.CharacterIdentities),
         nameof(WorkspaceExport.GoldGoals), nameof(WorkspaceExport.CollectionGoals), nameof(WorkspaceExport.ReputationGoals),

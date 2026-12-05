@@ -21,7 +21,7 @@ export const loginRouteText = defineTranslations('en', {
     expiringAuctions: 'Review auctions before they end (earliest recorded end: {time})',
     undercutAuctions: 'Review undercut auctions for relisting',
     passedAuctions: 'Check auctions whose scheduled end has passed ({time}). This does not confirm an unsold return.',
-    range: 'Estimated {low}–{high} min',
+    range: 'Estimated {range} min',
     more: 'More reasons ({count})',
 }, {
     nb: {
@@ -42,7 +42,7 @@ export const loginRouteText = defineTranslations('en', {
         expiringAuctions: 'Se over auksjonene før de utløper (tidligste registrerte utløp: {time})',
         undercutAuctions: 'Se over auksjoner med lavere konkurrerende pris før eventuell ny utlegging',
         passedAuctions: 'Sjekk auksjoner med passert planlagt sluttid ({time}). Det bekrefter ikke at en usolgt vare er returnert.',
-        range: 'Anslått {low}–{high} min',
+        range: 'Anslått {range} min',
         more: 'Flere grunner ({count})',
     },
 });

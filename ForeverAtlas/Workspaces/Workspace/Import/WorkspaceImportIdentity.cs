@@ -57,7 +57,7 @@ public sealed partial record WorkspaceImportPlan
 
         bool Restore(ArchivedCharacterExport mark)
         {
-            if (Character(mark.CharacterId) is not { } character) return LeaveOut();
+            if (Entered(mark.CharacterId) is not { } character) return LeaveOut();
             // A merge never archives the kept character for a mark on an entry linked into it, nor archives twice (ADR 0191).
             if (IsLinkedAway(mark.CharacterId) || !_archived.Add(character)) return NotApplicable();
             Events.Add(Dated(new(character, new CharacterArchived(workspace)), mark.ArchivedAt));
@@ -66,7 +66,7 @@ public sealed partial record WorkspaceImportPlan
 
         // Both characters as the new workspace knows them, or nothing when the file does not hold two different ones.
         (CharacterId First, CharacterId Second)? Pair(Guid first, Guid second) =>
-            Character(first) is { } one && Character(second) is { } other && one != other ? (one, other) : null;
+            Entered(first) is { } one && Entered(second) is { } other && one != other ? (one, other) : null;
 
         bool NotApplicable()
         {

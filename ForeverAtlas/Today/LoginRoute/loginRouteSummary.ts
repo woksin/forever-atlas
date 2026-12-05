@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { formatRange } from '../../Design/evidence';
 import { formatRelative } from '../../Design/format';
 import { LoginPriority } from './LoginPriority';
 import type { LoginReason } from './LoginReason';
@@ -33,7 +34,7 @@ export const loginRouteSummary = (route: Route): string => {
         text.title,
         `${budget} · ${text.estimateNote}`,
         ...stops.flatMap((stop, index) => [
-            [`${index + 1}. ${stop.character.name.toString()}`, stopState(stop, route), format.fill(text.range, { low: stop.low, high: stop.high })].filter(Boolean).join(' · '),
+            [`${index + 1}. ${stop.character.name.toString()}`, stopState(stop, route), format.fill(text.range, { range: formatRange(String(stop.low), String(stop.high), format.locale) })].filter(Boolean).join(' · '),
             ...stop.rows.map(row => `   - ${reasonLine(row, route)}`),
         ]),
     ].join('\n');

@@ -19,7 +19,7 @@ public sealed partial record WorkspaceImportPlan
             var restored = 0;
             foreach (var entry in entries)
             {
-                var owner = Character(entry.OwnerId);
+                var owner = Entered(entry.OwnerId);
                 var set = new SetWantedItem(workspace, owner ?? new CharacterId(entry.OwnerId), entry.ItemId, entry.TargetCopper, entry.Note);
                 var observed = _itemInfo.ContainsKey(ItemInfoId.For(workspace, entry.ItemId).Value);
                 // A file always holds the catalog entry of an item it wants. A merge may leave the catalog out, and

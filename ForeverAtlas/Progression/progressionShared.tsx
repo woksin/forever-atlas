@@ -4,6 +4,8 @@
 import { ReactNode, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Alert, Box, Chip, Paper, Typography } from '@mui/material';
+import { formatRange } from '../Design/evidence';
+import { WithGlossary } from '../Glossary/GlossaryHint';
 import { formatCopper } from '../Design/format';
 import { fillTemplate } from '../Localization/fillTemplate';
 import { progressionText, ProgressionText } from './progressionText';
@@ -51,7 +53,7 @@ export const copperOrUnknown = (copper: number | undefined | null, unknown = 'Un
 
 export const minutesRange = (low: number | undefined | null, high: number | undefined | null, text: ProgressionText['common']): string => {
     if (low == null && high == null) return text.timeUnknown;
-    if (low != null && high != null && low !== high) return fillTemplate(text.minutesRange, { low, high });
+    if (low != null && high != null && low !== high) return fillTemplate(text.minutesRange, { range: formatRange(String(low), String(high)) });
     return fillTemplate(text.minutesSingle, { minutes: low ?? high ?? 0 });
 };
 
@@ -83,7 +85,7 @@ export const CatalogNotice = ({ catalog }: { catalog?: CatalogVersionLike }) => 
 
 export const DemoChip = ({ isDemo }: { isDemo?: boolean }) => {
     const { common } = useTranslation(progressionText);
-    return isDemo ? <Chip size='small' color='warning' label={common.demoData} /> : null;
+    return isDemo ? <WithGlossary term='demo'><Chip size='small' color='warning' label={common.demoData} /></WithGlossary> : null;
 };
 
 export const Notes = ({ title, items, severity = 'info' }: { title: string; items?: string[]; severity?: 'info' | 'warning' }) => {

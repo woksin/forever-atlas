@@ -15,7 +15,7 @@ public sealed partial record WorkspaceImportPlan
             var restored = 0;
             foreach (var entry in entries)
             {
-                if (Character(entry.CharacterId) is not { } character)
+                if (Entered(entry.CharacterId) is not { } character)
                 {
                     Warn(WorkspaceImportWarnings.CharacterRolesCharacterNotFound);
                     continue;

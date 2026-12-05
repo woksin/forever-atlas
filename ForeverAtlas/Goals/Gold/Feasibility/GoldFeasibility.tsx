@@ -11,6 +11,7 @@ import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { goalsText } from '../../goalsText';
 import { FeasibilityOfGoldGoals, GoldGoalFeasibility } from './Feasibility';
 import { GoldFeasibilityVerdict } from './GoldFeasibilityVerdict';
+import { formatRange } from '../../../Design/evidence';
 
 const verdictKeys: Record<GoldFeasibilityVerdict, 'unknown' | 'onPace' | 'borderline' | 'short'> = {
     [GoldFeasibilityVerdict.unknown]: 'unknown',
@@ -46,7 +47,7 @@ const useFeasibilityLines = () => {
     const locale = format.locale;
     const copper = (value: number) => formatSignedCopper(value, false, locale);
     const range = (low: number, high: number, one: (value: number) => string) =>
-        low === high ? one(low) : format.fill(text.range, { low: one(low), high: one(high) });
+        formatRange(one(low), one(high), locale);
 
     const verdict = (row: GoldGoalFeasibility): string => {
         if (!known(row.requiredCopperPerDay)) return text.verdictUnknownGold;

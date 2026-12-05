@@ -105,7 +105,7 @@ public sealed partial record WorkspaceImportPlan
             {
                 if (block is null || block.Id == Guid.Empty || block.StartMinute is not { } startMinute || block.PlacedAt == default || !seen.Add(block.Id))
                     return $"A planned week block {Invalid}";
-                var owner = Character(block.CharacterId);
+                var owner = Entered(block.CharacterId);
                 // An empty character id reaches the validator as it is, so it is refused there and not counted as unknown.
                 var place = new PlaceWeekBlock(workspace, owner ?? (block.CharacterId is { } named ? named == Guid.Empty ? CharacterId.NotSet : CharacterId.New() : null),
                     block.Kind, block.Title ?? string.Empty, block.Day, startMinute, block.Minutes, block.Source, null);

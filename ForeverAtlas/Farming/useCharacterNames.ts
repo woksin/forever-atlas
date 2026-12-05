@@ -10,6 +10,7 @@ import { CharactersInWorkspace } from '../Characters/Roster/Directory/Directory'
 export interface CharacterOption {
     id: string;
     name: string;
+    class?: string;
     roles?: readonly CharacterRole[];
 }
 
@@ -24,7 +25,7 @@ export const useCharacterNames = (workspaceId?: string): CharacterNames => {
     const [result] = CharactersInWorkspace.when(!!workspaceId).use(workspaceId ? { workspaceId: workspaceId as never } : undefined);
     return useMemo(() => {
         const options = result.data.map(character => ({
-            id: character.id.toString(), name: character.name.toString(), roles: character.roles ?? undefined,
+            id: character.id.toString(), name: character.name.toString(), class: character.class?.trim(), roles: character.roles ?? undefined,
         }));
         const names = new Map(options.map(option => [option.id, option.name]));
         return {

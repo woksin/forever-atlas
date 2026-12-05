@@ -8,15 +8,16 @@ import type { LevelPace } from './Eta/Eta';
 import { levelingEtaText } from './Eta/levelingEtaText';
 import { formatPlayed } from './formatPlayed';
 import { levelingText } from './levelingText';
+import { formatRange } from '../../Design/evidence';
 
 export const LevelPaceRange = ({ label, sample, pace, levels }: { label: string; sample: string; pace: LevelPace; levels: number }) => {
     const text = useTranslation(levelingEtaText);
     const { played } = useTranslation(levelingText);
-    const { fill } = useMessageFormat();
+    const { fill, locale } = useMessageFormat();
     const { minimumSeconds, medianSeconds, maximumSeconds, sampleCount } = pace;
     const format = (perLevel: number) => perLevel * levels < 60 ? text.underMinute : formatPlayed(perLevel * levels, played);
     const range = minimumSeconds != null && medianSeconds != null && maximumSeconds != null
-        ? fill(text.range, { low: format(minimumSeconds), middle: format(medianSeconds), high: format(maximumSeconds) })
+        ? fill(text.range, { range: formatRange(format(minimumSeconds), format(maximumSeconds), locale), middle: format(medianSeconds) })
         : text.insufficient;
 
     return (

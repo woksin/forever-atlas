@@ -3,10 +3,13 @@ using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Chronicle.ReadModels;
 using Cratis.Monads;
+using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Inventory.Restock;
 using ForeverAtlas.Inventory.Restock.Listing;
 using ForeverAtlas.Inventory.Restock.Profile;
+using ForeverAtlas.Inventory.Restock.Templates;
+using ForeverAtlas.Inventory.Restock.Templates.Listing;
 using ForeverAtlas.Progression.Raids.Plans;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
@@ -37,7 +40,13 @@ public record AddRaidPrepToRestock(WorkspaceId WorkspaceId, RaidPrepAssignmentId
 
         var id = RestockProfileId.For(WorkspaceId, assignment.CharacterId);
         var profile = (await reads.Get<RestockProfile>(id.Value)).Instance;
-        return CopyTargets(assignment, id, profile?.Items ?? []);
+        var templates = (await reads.Get<RestockTemplateBook>(WorkspaceId.Value)).Instance?.Templates ?? [];
+        // Copy unmet requirements only: a lower personal target must not replace a sufficient inherited target.
+        var effective = templates.Length > 0 &&
+            (await reads.Get<CharacterDetail>(assignment.CharacterId.Value)).Instance is { } character
+            ? EffectiveRestock.ForCharacter(templates, character, profile)
+            : profile;
+        return CopyTargets(assignment, id, profile?.Items ?? [], effective?.Items ?? []);
     }
 
     RaidPrepAssignment? FindAssignment(RaidPrepBook? book) => book is { IsDeleted: false }
@@ -58,9 +67,10 @@ public record AddRaidPrepToRestock(WorkspaceId WorkspaceId, RaidPrepAssignmentId
             (!plan.Characters.Any() || plan.Characters.Contains(assignment.CharacterId));
     }
 
-    Result<IEnumerable<EventForEventSourceId>, ValidationResult> CopyTargets(RaidPrepAssignment assignment, RestockProfileId id, RestockTarget[] existing)
+    Result<IEnumerable<EventForEventSourceId>, ValidationResult> CopyTargets(RaidPrepAssignment assignment, RestockProfileId id,
+        RestockTarget[] existing, RestockTarget[] effective)
     {
-        var merged = Merge(existing, assignment.Items);
+        var merged = Merge(existing, effective, assignment.Items);
         if (merged is null || !FitsRestockProfile(assignment, merged))
         {
             return ValidationResult.Error("These requirements do not fit one Restock profile (up to 100 items and 1,000,000 units per item).", [nameof(AssignmentId)]);
@@ -74,13 +84,15 @@ public record AddRaidPrepToRestock(WorkspaceId WorkspaceId, RaidPrepAssignmentId
     bool FitsRestockProfile(RaidPrepAssignment assignment, RestockTarget[] targets) => new SaveRestockProfileValidator().Validate(new SaveRestockProfile(
         WorkspaceId, [assignment.CharacterId], [.. targets.Select(item => new RestockTargetInput(item.ItemId, item.ItemName, item.TargetQuantity, item.Note))])).IsValid;
 
-    static RestockTarget[]? Merge(RestockTarget[] existing, RaidPrepRequirement[] requirements)
+    static RestockTarget[]? Merge(RestockTarget[] existing, RestockTarget[] effective, RaidPrepRequirement[] requirements)
     {
         if (requirements.Any(item => item.RequiredQuantity is <= 0 or > int.MaxValue)) return null;
+        var quantities = effective.ToDictionary(target => target.ItemId, target => target.TargetQuantity);
         var merged = existing.ToDictionary(item => item.ItemId);
         foreach (var item in requirements)
         {
             var quantity = (int)item.RequiredQuantity;
+            if (quantities.GetValueOrDefault(item.ItemId) >= quantity) continue;
             merged[item.ItemId] = merged.TryGetValue(item.ItemId, out var target)
                 ? target with { TargetQuantity = Math.Max(target.TargetQuantity, quantity) }
                 : new(item.ItemId, item.ItemName, quantity, null);
