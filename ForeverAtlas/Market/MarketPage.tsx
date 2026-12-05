@@ -123,7 +123,7 @@ export const MarketPage = () => {
             {tab === MarketTab.MyAuctions && <WorkspaceAuctions workspaceId={workspaceId} />}
 
             {tab === MarketTab.Sell && (workspace
-                ? <SellAdvisorPanel key={workspaceId} workspaceId={workspace.id} />
+                ? <SellAdvisorPanel key={workspaceId} workspaceId={workspace.id} isDemo={workspace.isDemo} />
                 : <Typography color='text.secondary'>{text.selectWorkspaceSell}</Typography>)}
 
             {tab === MarketTab.Deals && (

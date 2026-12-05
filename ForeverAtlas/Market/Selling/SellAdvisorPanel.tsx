@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { Alert, Box, Button, MenuItem, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
+import type { QueryResultWithState } from '@cratis/arc/queries';
 import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directory';
 import { QueryState } from '../../Design/QueryState';
 import { stackedFormSx } from '../../Design/responsive';
@@ -18,8 +19,24 @@ import { SellDownload } from './Export/SellDownload';
 import { SellOrKeep } from './Advisor/Advisor';
 import { SellResults } from './Advisor/SellResults';
 import { SellDecision } from './Advisor/SellDecision';
+import { AuctionOutcomePanel } from './Outcomes/AuctionOutcomePanel';
+import { AuctionOutcomesInWorkspace, type AuctionOutcomeHistory } from './Outcomes/Outcomes';
 
-export const SellAdvisorPanel = ({ workspaceId }: { workspaceId: Guid }) => {
+const useObservedEvidence = (result: QueryResultWithState<AuctionOutcomeHistory>, isDemo: boolean) => {
+    const { text, format, probability } = useSellLabels();
+    const { data } = result;
+    const confirmed = !isDemo && result.isSuccess && result.isAuthorized && !result.isPerforming;
+    const byItem = new Map((confirmed ? data?.rows ?? [] : []).flatMap(row => row.itemId == null ? [] : [[row.itemId, row] as const]));
+    return (itemId: number) => {
+        const outcome = byItem.get(itemId);
+        if (!outcome || !data) return null;
+        return <Typography variant='caption' display='block'>{format.fill(text.outcomes.adviceEvidence, {
+            rate: probability(outcome.sellThrough), sample: outcome.sampleSize, days: data.windowDays,
+        })}</Typography>;
+    };
+};
+
+export const SellAdvisorPanel = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: boolean }) => {
     const { text, format } = useSellLabels();
     const [selected, setSelected] = useState('');
     const [decision, setDecision] = useState('');
@@ -33,6 +50,8 @@ export const SellAdvisorPanel = ({ workspaceId }: { workspaceId: Guid }) => {
     const characterId = characters.data.find(character => character.id.toString() === selected)?.id;
     const request = { workspaceId, characterId };
     const [advice, refresh] = SellOrKeep.use(request);
+    const [outcomes] = AuctionOutcomesInWorkspace.when(!isDemo).use(request);
+    const observedEvidence = useObservedEvidence(outcomes, isDemo);
     const preferences = settings.data[0];
     const holdings = advice.data;
     const marketKeys = [...new Set(holdings.map(row => row.market).filter((market): market is string => !!market))].sort();
@@ -69,8 +88,9 @@ export const SellAdvisorPanel = ({ workspaceId }: { workspaceId: Guid }) => {
             <Button disabled={advice.isPerforming} onClick={() => refresh(request)}>{text.panel.refresh}</Button>
         </Box>
         <QueryState {...advice} isEmpty={advice.hasData && visible.length === 0} emptyMessage={text.panel.empty}>
-            <SellResults rows={visible} />
+            <SellResults rows={visible} observedEvidence={observedEvidence} />
         </QueryState>
+        <AuctionOutcomePanel result={outcomes} isDemo={isDemo} term={term} />
         <QueryState {...settings}>
             {settings.isSuccess && <SellSettings workspaceId={workspaceId} preferences={preferences} marketKeys={marketKeys} />}
         </QueryState>

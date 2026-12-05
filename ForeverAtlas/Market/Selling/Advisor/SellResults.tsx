@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import type { ReactNode } from 'react';
 import { Box, Button, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { useSellLabels } from '../useSellLabels';
 import { scrollTableSx } from '../../../Design/responsive';
@@ -77,7 +78,7 @@ const PriceEvidence = ({ row }: { row: SellAdvice }) => {
     </>;
 };
 
-export const SellResults = ({ rows }: { rows: SellAdvice[] }) => {
+export const SellResults = ({ rows, observedEvidence }: { rows: SellAdvice[]; observedEvidence: (itemId: number) => ReactNode }) => {
     const { text, format, copper, instant, locationLabel } = useSellLabels();
     const decisions = {
         [SellDecision.keep]: text.decision.keep, [SellDecision.post]: text.decision.post, [SellDecision.vendor]: text.decision.vendor, [SellDecision.unknown]: text.decision.unknown,
@@ -95,7 +96,7 @@ export const SellResults = ({ rows }: { rows: SellAdvice[] }) => {
                         {row.characterName} · {locationLabel(row.location)} · {row.stockKnowledge} · {instant(row.stockObservedAt)}{row.stockSource && ` · ${row.stockSource}`}
                     </Typography></TableCell>
                     <TableCell><strong>{decisions[row.decision]}</strong><Typography variant='body2'>{row.reasons.join(' ')}</Typography></TableCell>
-                    <TableCell><PriceEvidence row={row} /></TableCell>
+                    <TableCell><PriceEvidence row={row} />{observedEvidence(row.itemId)}</TableCell>
                     <TableCell>{row.decision === SellDecision.keep ? text.results.notForSale : copper(row.proceedsCopper)}
                         {row.auctionUnitCopper != null && <Typography variant='caption' display='block'>{format.fill(text.results.askTarget, { price: copper(row.auctionUnitCopper) })}</Typography>}
                         {row.afterCutCopper != null && <Typography variant='caption' display='block'>{format.fill(text.results.afterCut, { price: copper(row.afterCutCopper) })}</Typography>}

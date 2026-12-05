@@ -9,6 +9,7 @@ import { InvestmentScenarioPanel } from './Investment/Simulation/InvestmentScena
 import { ItemPriceSummary } from './Prices/Current/ItemPriceSummary';
 import { ItemHistory } from './Prices/History/ItemHistory';
 import { SourceComparisonPanel } from './Prices/SourceComparison/SourceComparisonPanel';
+import { ItemAuctionOutcomes } from './Selling/Outcomes/AuctionOutcomePanel';
 import { ItemVendorFloor } from './Sources/VendorFloor/ItemVendorFloor';
 import { AlertThresholdEditor } from './Watchlist/AlertThreshold/AlertThresholdEditor';
 import { useWatchlist } from './Watchlist/Listing/useWatchlist';
@@ -36,7 +37,10 @@ export const MarketItemPage = () => {
             {isFailed && <Alert severity='error'>{marketLabels.page.marketsFailed}</Alert>}
             {!isFailed && !isLoading && !market && <Typography color='text.secondary'>{text.noData}</Typography>}
             {itemId > 0 && itemId <= 2147483647 && workspace && (
-                <ItemVendorFloor key={`${workspace.id}:${itemId}`} workspaceId={workspace.id} itemId={itemId} />
+                <>
+                    <ItemVendorFloor key={`${workspace.id}:${itemId}`} workspaceId={workspace.id} itemId={itemId} />
+                    <ItemAuctionOutcomes key={`outcomes:${workspace.id}:${itemId}`} workspaceId={workspace.id} itemId={itemId} isDemo={workspace.isDemo} />
+                </>
             )}
             {itemId > 0 && market && (
                 <>
