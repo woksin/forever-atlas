@@ -5,6 +5,7 @@ import { ReactNode } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { Alert, Box, Button, Paper, Typography } from '@mui/material';
 import { SummaryForWorkspace } from './Overview';
+import { TodayAdvisor } from '../Advice/Current/TodayAdvisor';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { QueryState } from '../../Design/QueryState';
 import { formatCopper } from '../../Design/format';
@@ -50,11 +51,11 @@ export const TodayPage = () => {
                                 <MetricCard label='Unknown banks' value={data.charactersWithUnknownBank} subtitle='Bank never observed' />
                             </Box>
                             <Alert severity='info'>Unopened banks and unknown sections stay unknown.</Alert>
-                            <Typography variant='body2' color='text.secondary'>Planned (M4/M5): market, agenda and next-action panels.</Typography>
                         </>
                     )}
                 </QueryState>
             )}
+            {selected && <TodayAdvisor workspaceId={selected.id} />}
         </Box>
     );
 };

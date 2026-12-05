@@ -8,6 +8,7 @@ import { AppShell } from './Layout/AppShell';
 import { PlannedPage } from './Layout/PlannedPage';
 import { navigationItems } from './Layout/navigation';
 import { AdvisorPage } from './Advisor/AdvisorPage';
+import { PlanHistoryPage, RecordedEvidencePage } from './Today/Sessions/Generate/PlanHistoryPage';
 import { TodayPage } from './Today/Overview/TodayPage';
 import { CharactersPage } from './Characters/CharactersPage';
 import { CharacterDetailPage } from './Characters/Roster/Detail/CharacterDetailPage';
@@ -37,6 +38,8 @@ function App() {
                     <Route element={<AppShell workspaceSelector={<WorkspaceSelector />} workspaceContext={<WorkspaceContext />} demoBadge={<DemoBadge />} />}>
                         <Route path='/' element={<Navigate to='/today' replace />} />
                         <Route path='/today' element={<TodayPage />} />
+                        <Route path='/today/plan/:planId' element={<PlanHistoryPage />} />
+                        <Route path='/today/evidence/:recommendationId' element={<RecordedEvidencePage />} />
                         <Route path='/characters' element={<CharactersPage />} />
                         <Route path='/characters/:id' element={<CharacterDetailPage />} />
                         <Route path='/market' element={<MarketPage />} />
