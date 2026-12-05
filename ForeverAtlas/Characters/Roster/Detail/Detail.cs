@@ -25,7 +25,8 @@ public record CharacterDetail(
     ProfessionsSection? Professions = null,
     CurrencySnapshot? Currency = null,
     AccountAlias? AccountAlias = null,
-    SourceCharacterKey? SourceCharacterKey = null)
+    SourceCharacterKey? SourceCharacterKey = null,
+    ExportedMountJournal? Mounts = null)
 {
     public static async Task<CharacterDetail?> CharacterById(CharacterId id, IReadModels rm) =>
         await rm.GetInstanceById<CharacterDetail>(id.Value);
@@ -88,6 +89,11 @@ public record CharacterDetail(
             observed.Completeness, observed.ObservedAt)
             ? current with { Professions = new(observed.Completeness, observed.ObservedAt, observed.Skills) }
             : current;
+
+    public static CharacterDetail? Reduce(MountJournalObserved observed, CharacterDetail? current) =>
+        current is not null && SectionMerge.ShouldReplace(current.Mounts?.Completeness, current.Mounts?.ObservedAt,
+            observed.Snapshot.Completeness, observed.Snapshot.ObservedAt)
+            ? current with { Mounts = observed.Snapshot } : current;
 
     public static CharacterDetail? Reduce(CurrencyObserved observed, CharacterDetail? current) =>
         current is not null && SectionMerge.ShouldReplace(current.Currency?.Completeness, current.Currency?.ObservedAt,

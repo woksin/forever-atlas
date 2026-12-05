@@ -54,7 +54,8 @@ public class WorkspaceExportController(
         new(Bag(character.Bags), Bag(character.Bank),
             character.Equipment is { } equipment ? new(equipment.Completeness, equipment.ObservedAt, equipment.Slots) : null,
             character.Professions is { } professions ? new(professions.Completeness, professions.ObservedAt, professions.Skills) : null,
-            character.Currency is { } currency ? new(currency.Completeness, currency.ObservedAt, currency.Copper) : null),
+            character.Currency is { } currency ? new(currency.Completeness, currency.ObservedAt, currency.Copper) : null,
+            Mounts: character.Mounts),
         character.Region, character.Ruleset);
 
     static ExportedInventory? Bag(InventorySection? section) => section is null ? null :

@@ -54,6 +54,11 @@ public static class ImportTranslation
             yield return new CurrencyObserved(batchId, currency.Completeness, currency.ObservedAt, currency.Copper);
         }
 
+        if (sections.Mounts is { } mounts)
+        {
+            yield return new MountJournalObserved(batchId, mounts);
+        }
+
         if (sections.Quests is { } quests)
         {
             yield return new QuestStateObserved(batchId, quests.Completeness, quests.ObservedAt, quests.Completed ?? [], quests.Active ?? []);

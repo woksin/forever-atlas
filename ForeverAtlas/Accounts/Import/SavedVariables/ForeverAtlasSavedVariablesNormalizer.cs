@@ -95,9 +95,16 @@ public static class ForeverAtlasSavedVariablesNormalizer
             fields.Section("money", Currency),
             fields.Section("quests", Quests),
             fields.Section("reputation", Reputation),
-            fields.Section("attunements", Attunements));
+            fields.Section("attunements", Attunements),
+            fields.Section("mounts", Mounts));
         fields.WarnAboutUnknownFields();
         return sections;
+    }
+
+    static ExportedMountJournal Mounts(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt)
+    {
+        var snapshot = new ExportedMountJournal(completeness, observedAt, fields.Integers("ownedMountJournalIds") ?? []);
+        return snapshot.IsPositiveSnapshot() ? snapshot : throw fields.Invalid("mounts", "requires a dated partial snapshot with 1 to 512 distinct positive journal IDs");
     }
 
     static ExportedInventory Inventory(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt) =>
