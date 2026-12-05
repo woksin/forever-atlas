@@ -103,7 +103,7 @@ public static class ForeverAtlasSavedVariablesNormalizer
 
     static ExportedMountJournal Mounts(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt)
     {
-        var snapshot = new ExportedMountJournal(completeness, observedAt, fields.Integers("ownedMountJournalIds") ?? []);
+        var snapshot = new ExportedMountJournal(completeness, observedAt, fields.Integers("ownedMountJournalIds", ExportedMountJournal.MaximumIds) ?? []);
         return snapshot.IsPositiveSnapshot() ? snapshot : throw fields.Invalid("mounts", "requires a dated partial snapshot with 1 to 512 distinct positive journal IDs");
     }
 

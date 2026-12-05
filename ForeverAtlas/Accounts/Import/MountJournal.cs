@@ -8,8 +8,10 @@ public record ExportedMountJournal(
     DateTimeOffset? ObservedAt,
     int[] OwnedMountJournalIds)
 {
+    internal const int MaximumIds = 512;
+
     internal bool IsPositiveSnapshot() => Completeness == SectionCompleteness.Partial && ObservedAt.HasValue &&
-        OwnedMountJournalIds is { Length: > 0 and <= 512 } ids && ids.All(id => id > 0) && ids.Distinct().Count() == ids.Length;
+        OwnedMountJournalIds is { Length: > 0 and <= MaximumIds } ids && ids.All(id => id > 0) && ids.Distinct().Count() == ids.Length;
 }
 
 [EventType("mount-journal-observed")]

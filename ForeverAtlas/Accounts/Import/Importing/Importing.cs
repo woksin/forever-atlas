@@ -46,6 +46,8 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
             RuleFor(command => command.Export.SchemaVersion).Equal(1);
             RuleFor(command => command.Export.BatchId).NotEmpty();
             RuleFor(command => command.Export.AccountAlias).NotNull();
+            RuleFor(command => command.Export.AccountAlias).Must(alias => HasSourceIdentity(alias?.Value))
+                .When(command => command.Export.Characters?.Any(character => character?.Sections?.Mounts is not null) is true);
             RuleFor(command => command.Export.Source).NotNull();
             RuleFor(command => command.Export.Game).NotNull();
             RuleFor(command => command.Export.Characters)
@@ -54,6 +56,8 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
                 .DependentRules(() => RuleForEach(command => command.Export.Characters).NotNull().ChildRules(character =>
                 {
                     character.RuleFor(value => value.SourceCharacterKey).NotNull();
+                    character.RuleFor(value => value.SourceCharacterKey).Must(key => HasSourceIdentity(key?.Value))
+                        .When(value => value?.Sections?.Mounts is not null);
                     character.RuleFor(value => value.Name).NotNull();
                     character.RuleFor(value => value.Sections).NotNull().ChildRules(sections =>
                     {
@@ -67,6 +71,8 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
                 }));
         });
     }
+
+    static bool HasSourceIdentity(string? key) => !string.IsNullOrWhiteSpace(key) && !key.Trim().Equals("Unknown", StringComparison.OrdinalIgnoreCase);
 
     static bool ValidInventory(ExportedInventory? section) => section is null ||
         (ValidObservation(section.Completeness, section.ObservedAt) && WithinSectionLimit(section.Items) &&
