@@ -44,7 +44,14 @@ export const todayText = defineTranslations('en', {
         'alert-history': 'Alert history',
         'profession-training': 'Profession training',
         'market-deal': 'Market deals',
+        'market-opportunity': 'Market opportunities',
         'mail-collection': 'Collecting mail',
+    },
+    opportunityReview: {
+        title: 'Review a watched opportunity',
+        why: 'A recent observed ask matched your watch threshold. Verify the listing in game before acting.',
+        goldReason: 'A watched ask does not establish executable cost, expected return or downside.',
+        riskReason: 'Review only; no gold or materials are committed.',
     },
     mailCollection: {
         title: 'Collect mail on {character}',
@@ -390,7 +397,14 @@ export const todayText = defineTranslations('en', {
             'alert-history': 'Varselhistorikk',
             'profession-training': 'Yrkestrening',
             'market-deal': 'Markedskupp',
+            'market-opportunity': 'Markedsmuligheter',
             'mail-collection': 'Henting av post',
+        },
+        opportunityReview: {
+            title: 'Se over en overvåket mulighet',
+            why: 'En nylig observert pris traff overvåkingsgrensen din. Sjekk annonsen i spillet før du handler.',
+            goldReason: 'En overvåket pris fastslår ikke faktisk kjøpskostnad, forventet avkastning eller mulig tap.',
+            riskReason: 'Kun gjennomgang; ingen penger eller materialer bindes.',
         },
         mailCollection: {
             title: 'Hent post på {character}',

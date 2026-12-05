@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { upgradedGoldDeadlineKey } from '../Goals/Notifications/goalAlertKeys';
+import { NotificationCandidate } from './NotificationCandidate';
 import { NotificationCategory } from './NotificationCategory';
 
 const store = 'announced';
@@ -80,6 +81,80 @@ export const claimNotifications = (workspaceId: string, category: NotificationCa
         });
     });
 
+type OpportunityBudget = { day: string; markets: Record<string, number>; cooldowns: Record<string, number> };
+const heldOpportunityKey = (workspaceId: string) => `held-opportunities:${workspaceId}`;
+const opportunityRateKey = (workspaceId: string) => `opportunity-rate:${workspaceId}`;
+const dailyPerMarket = 3; // ADR 0241 / RiskGates.DefaultDailyAlertsPerMarket.
+const itemCooldownMs = 15 * 60 * 1000;
+const opportunityIsCurrent = (candidate: NotificationCandidate) => (candidate.validUntil ?? 0) > Date.now();
+
+/** Keep the cap and the normal cross-tab deduplication in the same IndexedDB transaction. */
+export const claimOpportunityNotifications = (workspaceId: string, candidates: [string, NotificationCandidate][], shouldHold: () => boolean) =>
+    transact<{ claimed: Set<string>; held: boolean }>((entries, completeWith) => {
+        const bucket = opportunityRateKey(workspaceId);
+        const request = entries.get(bucket);
+        request.onsuccess = () => {
+            const day = new Date().toISOString().slice(0, 10);
+            const last = request.result as OpportunityBudget | undefined;
+            const markets = new Map(Object.entries(last?.day === day ? last.markets : {}));
+            const cooldowns = new Map(Object.entries(last?.cooldowns ?? {}).filter(([, expiry]) => expiry > Date.now()));
+            const claimed = new Set<string>();
+            const expiries: number[] = [];
+            const next = (index: number) => {
+                const row = candidates[index];
+                if (!row) {
+                    entries.put({ day, markets: Object.fromEntries(markets), cooldowns: Object.fromEntries(cooldowns) }, bucket);
+                    const held = claimed.size > 0 && shouldHold();
+                    if (held) appendHeldOpportunities(entries, workspaceId, expiries);
+                    completeWith({ claimed, held });
+                    return;
+                }
+                const [key, candidate] = row;
+                const opportunity = candidate.opportunity;
+                if (!opportunity || !opportunityIsCurrent(candidate)) {
+                    next(index + 1);
+                    return;
+                }
+                const market = opportunity.marketKey;
+                const usage = markets.get(market) ?? 0;
+                const item = JSON.stringify([market, opportunity.itemId]);
+                if (usage >= dailyPerMarket || (cooldowns.get(item) ?? 0) > Date.now()) {
+                    next(index + 1);
+                    return;
+                }
+                const add = entries.add(true, key);
+                add.onsuccess = () => {
+                    if (opportunityIsCurrent(candidate)) {
+                        claimed.add(key);
+                        markets.set(market, usage + 1);
+                        cooldowns.set(item, Date.now() + itemCooldownMs);
+                        expiries.push(candidate.validUntil!);
+                    }
+                    next(index + 1);
+                };
+                add.onerror = event => {
+                    if (add.error?.name !== 'ConstraintError') return;
+                    event.preventDefault();
+                    next(index + 1);
+                };
+            };
+            next(0);
+        };
+    });
+
+const appendHeldOpportunities = (entries: IDBObjectStore, workspaceId: string, expiries: number[]) => {
+    const key = heldOpportunityKey(workspaceId);
+    const request = entries.get(key);
+    request.onsuccess = () => {
+        const now = Date.now();
+        entries.put([...((request.result as number[] | undefined) ?? []), ...expiries].filter(expiry => expiry > now), key);
+    };
+};
+
+export const holdOpportunityNotifications = (workspaceId: string, candidates: [string, NotificationCandidate][]) =>
+    transact<never>(entries => appendHeldOpportunities(entries, workspaceId,
+        candidates.filter(([, candidate]) => opportunityIsCurrent(candidate)).map(([, candidate]) => candidate.validUntil!)));
+
 const incrementHeld = (entries: IDBObjectStore, bucket: string, category: NotificationCategory, count: number,
     counts: Partial<Record<NotificationCategory, number>>) => {
     entries.put({ ...counts, [category]: (counts[category] ?? 0) + count }, bucket);
@@ -99,14 +174,23 @@ export const takeHeldNotifications = (workspaceId: string, canTake: () => boolea
         const key = heldKey(workspaceId);
         const request = entries.get(key);
         request.onsuccess = () => {
-            if (!request.result || !canTake()) return;
-            entries.delete(key);
-            completeWith(request.result);
+            const opportunities = entries.get(heldOpportunityKey(workspaceId));
+            opportunities.onsuccess = () => {
+                if (!canTake() || (!request.result && !opportunities.result)) return;
+                const now = Date.now();
+                entries.delete(key);
+                entries.delete(heldOpportunityKey(workspaceId));
+                completeWith({ ...request.result, [NotificationCategory.Opportunities]:
+                    (opportunities.result as number[] | undefined)?.filter(expiry => expiry > now).length ?? 0 });
+            };
         };
     });
 
 export const clearHeldNotifications = (workspaceId: string) =>
-    transact<never>(entries => { entries.delete(heldKey(workspaceId)); });
+    transact<never>(entries => {
+        entries.delete(heldKey(workspaceId));
+        entries.delete(heldOpportunityKey(workspaceId));
+    });
 
 export const readLegacyAgendaHistory = (workspaceId: string): Set<string> => {
     try {

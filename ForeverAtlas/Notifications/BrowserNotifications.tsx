@@ -6,6 +6,7 @@ import { Guid } from '@cratis/fundamentals';
 import { AgendaNotificationSource } from '../Agenda/Notifications/AgendaNotificationSource';
 import { GoalReachedRecorder } from '../Goals/Milestones/Observing/GoalReachedRecorder';
 import { UndercutNotificationSource } from '../Market/Auctions/Monitoring/UndercutNotificationSource';
+import { OpportunityNotificationSource } from '../Market/Opportunities/Alerts/OpportunityNotificationSource';
 import { MarketAlertNotificationSource } from '../Market/Watchlist/AlertInbox/MarketAlertNotificationSource';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { BrowserNotificationContext } from './BrowserNotificationContext';
@@ -16,6 +17,7 @@ const Sources = ({ workspaceId, categories }: { workspaceId: Guid; categories: R
     <>
         {categories[NotificationCategory.Agenda] && <AgendaNotificationSource workspaceId={workspaceId} />}
         {categories[NotificationCategory.MarketAlerts] && <MarketAlertNotificationSource workspaceId={workspaceId} />}
+        {categories[NotificationCategory.Opportunities] && <OpportunityNotificationSource workspaceId={workspaceId} />}
         {categories[NotificationCategory.Undercuts] && <UndercutNotificationSource workspaceId={workspaceId} />}
     </>
 );

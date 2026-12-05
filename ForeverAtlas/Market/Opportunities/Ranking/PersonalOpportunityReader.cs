@@ -5,7 +5,6 @@ using ForeverAtlas.Market.Opportunities.Crafting;
 using ForeverAtlas.Market.Opportunities.Fixture;
 using ForeverAtlas.Market.Opportunities.History;
 using ForeverAtlas.Market.Opportunities.Personal;
-using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 
@@ -48,7 +47,8 @@ public sealed class PersonalOpportunityReader
         if (items.Length == 0) return Empty(null);
 
         var player = contents.IsDemo ? null : await LoadPlayer(workspace, market);
-        var rows = await Evaluate(items.Where(item => item.IsFixture == contents.IsDemo).Take(MaxItems), player, cancellationToken);
+        var policy = player is null ? null : await PersonalPolicy.Read(player, _models);
+        var rows = await Evaluate(items.Where(item => item.IsFixture == contents.IsDemo).Take(MaxItems), player, policy, cancellationToken);
 
         // Keep account data out of results if the workspace was removed during evaluation.
         if (await _models.GetInstanceById<WorkspaceContents>(workspace.Value) is not { IsDeleted: false } latest || latest.IsDemo != contents.IsDemo)
@@ -58,7 +58,7 @@ public sealed class PersonalOpportunityReader
             return Empty(nameof(OpportunityReason.ExpiredEvidence));
 
         var truncated = generic.HasMore || items.Length > MaxItems || (player?.Characters.Count ?? 0) > MaxCharacters;
-        return Allocate(rows, player, truncated);
+        return Allocate(rows, player, policy, truncated);
     }
 
     async Task<PlayerContext?> LoadPlayer(WorkspaceId workspace, MarketKey market)
@@ -67,30 +67,29 @@ public sealed class PersonalOpportunityReader
         return context.TryGetValue(out var loaded) && !loaded.IsDemo ? loaded : null;
     }
 
-    async Task<List<EvaluatedOpportunity>> Evaluate(IEnumerable<OpportunityCandidate> items, PlayerContext? player,
+    async Task<List<EvaluatedOpportunity>> Evaluate(IEnumerable<OpportunityCandidate> items, PlayerContext? player, PersonalPolicy? policy,
         CancellationToken cancellationToken)
     {
-        var fees = player is null ? null : (await SellPreferences.Load(player.Workspace, _models)).Fees
-            .SingleOrDefault(fee => fee.Market == player.Market.Value);
         var rows = new List<EvaluatedOpportunity>();
         foreach (var item in items)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            rows.AddRange(await _evaluation.Compare(item, player, fees, MaxCharacters, cancellationToken));
+            rows.AddRange(await _evaluation.Compare(item, player, policy, MaxCharacters, cancellationToken));
         }
         return rows;
     }
 
-    static PersonalOpportunityPage Allocate(List<EvaluatedOpportunity> rows, PlayerContext? player, bool truncated)
+    static PersonalOpportunityPage Allocate(List<EvaluatedOpportunity> rows, PlayerContext? player, PersonalPolicy? policy, bool truncated)
     {
         var byId = rows.ToDictionary(row => row.Offer.Id, StringComparer.Ordinal);
-        var spendable = player?.MarketGold.SpendableCopper;
         // Every evaluated position sees the same workspace protection policy. Preserve unknown protection floors.
-        var lossCap = rows.Select(row => row.Assessment?.LossCapCopper).FirstOrDefault(cap => cap is not null);
+        var assessment = rows.Select(row => row.Assessment).FirstOrDefault(value => value is not null);
+        var spendable = assessment?.AvailableMarketGoldCopper;
+        var lossCap = assessment?.LossCapCopper;
         var selection = PortfolioSelection.Select([.. rows.Select(row => row.Offer)], spendable, lossCap,
             (character, itemId) => player?.StockFor(character, itemId).FreeUnits,
-            (offer, pending) => player is not null && byId[offer.Id].Personal is { } candidate &&
-                PersonalEvaluation.Assess(player, candidate, pending).Ranking == OpportunityStatus.Available);
+            (offer, pending) => player is not null && policy is not null && byId[offer.Id].Personal is { } candidate &&
+                PersonalEvaluation.Assess(player, candidate, pending, policy).Ranking == OpportunityStatus.Available);
         return new(null, EvaluatedOpportunity.Copper(spendable), truncated,
             [.. selection.Select(decision => byId[decision.Offer.Id].ToRow(decision, player))]);
     }

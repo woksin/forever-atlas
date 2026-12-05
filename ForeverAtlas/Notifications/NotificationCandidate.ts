@@ -10,4 +10,5 @@ export interface NotificationCandidate {
     body: string;
     characterId?: string;
     validUntil?: number;
+    opportunity?: { marketKey: string; itemId: number };
 }

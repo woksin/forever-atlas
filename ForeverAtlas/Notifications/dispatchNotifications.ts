@@ -8,12 +8,13 @@ import { DeliveryPolicy, groupingThreshold } from './Delivery/Preferences/Delive
 import { NotificationCandidate } from './NotificationCandidate';
 import { NotificationCategory } from './NotificationCategory';
 import { browserPermission, isCategoryEnabled, isOptedIn } from './browserNotificationPreferences';
-import { claimNotifications, holdNotifications, readLegacyAgendaHistory, takeHeldNotifications } from './notificationHistory';
+import { claimNotifications, claimOpportunityNotifications, holdNotifications, holdOpportunityNotifications, readLegacyAgendaHistory, takeHeldNotifications } from './notificationHistory';
 
 type QueuedNotification = NotificationCandidate & { queueScope: string | undefined };
 
 const dispatchWindowMs = 250;
-const isCurrent = (candidate: NotificationCandidate) => Date.now() <= (candidate.validUntil ?? Infinity);
+const isCurrent = (candidate: NotificationCandidate) => candidate.opportunity
+    ? Date.now() < (candidate.validUntil ?? 0) : Date.now() <= (candidate.validUntil ?? Infinity);
 const activeCandidates = (batch: Map<string, NotificationCandidate>) => [...batch].filter(([, candidate]) => isCurrent(candidate));
 
 const dropQueueScope = (batch: Map<string, QueuedNotification>, queueScope?: string) => {
@@ -58,16 +59,19 @@ export const createDispatcher = (workspaceId: Guid, settings: {
 
     const dispatch = async (category: NotificationCategory, batch: Map<string, NotificationCandidate>) => {
         if (!policyFor(category)) return;
-        const keys = activeCandidates(batch).map(([key]) => key);
-        if (!keys.length) return;
-        const result = await claimNotifications(id, category, keys, () => isQuiet(category));
+        const active = activeCandidates(batch);
+        if (!active.length) return;
+        const result = category === NotificationCategory.Opportunities
+            ? await claimOpportunityNotifications(id, active, () => isQuiet(category))
+            : await claimNotifications(id, category, active.map(([key]) => key), () => isQuiet(category));
         if (!result?.claimed.size) return;
 
         const firedAt = new Date();
         const record = (candidate: NotificationCandidate) => settings.record(workspaceId, category, candidate, firedAt);
         const claimed = new Map([...batch].filter(([key]) => result.claimed.has(key)));
         if (result.held) {
-            claimed.forEach(record);
+            if (category === NotificationCategory.Opportunities) activeCandidates(claimed).forEach(([, candidate]) => record(candidate));
+            else claimed.forEach(record);
             return;
         }
 
@@ -75,8 +79,10 @@ export const createDispatcher = (workspaceId: Guid, settings: {
         const current = activeCandidates(claimed);
         if (!policy || !current.length) return;
         if (isQuietTime(policy, firedAt)) {
-            await holdNotifications(id, category, current.length);
-            current.forEach(([, candidate]) => record(candidate));
+            if (category === NotificationCategory.Opportunities) await holdOpportunityNotifications(id, current);
+            else await holdNotifications(id, category, current.length);
+            (category === NotificationCategory.Opportunities ? activeCandidates(new Map(current)) : current)
+                .forEach(([, candidate]) => record(candidate));
             return;
         }
         deliver(category, current, policy, record);
