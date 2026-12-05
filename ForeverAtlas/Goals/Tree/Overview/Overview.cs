@@ -10,17 +10,12 @@ using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Ledger.Statement;
 using ForeverAtlas.Professions.Matrix;
 using ForeverAtlas.Professions.Matrix.Records;
+using ForeverAtlas.Professions.Recipes.Observing;
 using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Progression.Reputation.Progress;
 using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Goals.Tree.Overview;
-
-/// <summary>
-/// One next step for an open leaf goal. <see cref="Amount"/> is the observed shortfall the step covers (copper,
-/// levels, standings, skill points or item units) and stays null when it is unknown.
-/// </summary>
-public record GoalStep(GoalStepKind Kind, CharacterId? CharacterId, int? ItemId, long? Amount);
 
 /// <summary>
 /// One goal of the tree evaluated at the moment of reading. <see cref="Observed"/> and <see cref="Required"/> are
@@ -107,11 +102,13 @@ public record GoalTreeOverview(
                 Observable.Timer(TimeSpan.Zero, _reevaluateEvery),
                 (trees, directory, characters, _, gold, collections, _) =>
                     new Authored(trees.FirstOrDefault(), PinnedSections.Apply(directory, characters), gold.FirstOrDefault(), collections.FirstOrDefault()))
-            .Select(authored => Observable.FromAsync(() => Load(workspaceId, authored, rm, clock)))
+            .CombineLatest(rm.Observe<KnownRecipeObservation>(recipe => recipe.WorkspaceId == workspaceId), (authored, _) => authored)
+            .CombineLatest(GoalStepEvidence.Observe(workspaceId, rm, clock), (authored, steps) => (authored, steps))
+            .Select(input => Observable.FromAsync(() => Load(workspaceId, input.authored, input.steps, rm, clock)))
             .Switch()
             .AsLiveQuery();
 
-    static async Task<IEnumerable<GoalTreeOverview>> Load(WorkspaceId workspaceId, Authored authored, IReadModels rm, TimeProvider clock)
+    static async Task<IEnumerable<GoalTreeOverview>> Load(WorkspaceId workspaceId, Authored authored, GoalStepEvidence steps, IReadModels rm, TimeProvider clock)
     {
         var snapshot = await AccountSnapshot.Load(workspaceId, rm, clock);
         var professions = await ProfessionState.Load(workspaceId, snapshot, rm);
@@ -119,7 +116,7 @@ public record GoalTreeOverview(
 
         // Reputation state carries no workspace, so it is narrowed to the workspace's characters here.
         var reputations = (await rm.Current<ReputationState>()).Where(state => characterIds.Contains(state.Id)).ToArray();
-        return [GoalTreeMath.Evaluate(workspaceId, authored.Tree, new(snapshot, professions, authored.Directory, reputations, authored.Gold, authored.Collections))];
+        return [GoalTreeMath.Evaluate(workspaceId, authored.Tree, new(snapshot, professions, authored.Directory, reputations, authored.Gold, authored.Collections) { Steps = steps })];
     }
 
     // What the live sources hold at one moment; the snapshot-based evidence is loaded beside it.
@@ -135,12 +132,13 @@ public record GoalEvidence(
     IReadOnlyCollection<CharacterDirectoryEntry> Directory,
     IReadOnlyCollection<ReputationState> Reputations,
     GoldGoalBook? GoldGoals,
-    CollectionGoalBook? Collections);
+    CollectionGoalBook? Collections)
+{
+    internal GoalStepEvidence Steps { get; init; } = GoalStepEvidence.Empty;
+}
 
 public static class GoalTreeMath
 {
-    const int MaximumTransferSteps = 3;
-
     public static GoalTreeOverview Evaluate(WorkspaceId workspaceId, GoalTree? tree, GoalEvidence evidence)
     {
         var now = evidence.Snapshot.Now;
@@ -148,6 +146,7 @@ public static class GoalTreeMath
         var measured = goals.ToDictionary(goal => goal.Id, goal => Measure(goal, evidence, now));
         var childrenByParent = goals.ToLookup(goal => goal.ParentId);
         var states = ResolveStates(goals, childrenByParent, measured);
+        var active = evidence.Snapshot.Characters.Select(character => character.Id).ToHashSet();
         bool Done(AccountGoalId id) => IsDone(states[id]);
 
         var progress = goals.OrderBy(goal => goal.DefinedAt).Select(goal =>
@@ -182,7 +181,7 @@ public static class GoalTreeMath
                 waitingOn,
                 !done && goal.Deadline <= now,
                 openLeaf,
-                openLeaf && waitingOn.Length == 0 ? [.. Steps(goal, states[goal.Id], measurement, evidence)] : [])
+                openLeaf && waitingOn.Length == 0 ? NextSteps(goal, states[goal.Id], evidence, active) : [])
             {
                 ReachedByObservation = states[goal.Id] == GoalState.Reached && ReachedByObservation(goal.Target.Measure, measurement),
                 LastEditedAt = goal.LastEditedAt,
@@ -357,78 +356,28 @@ public static class GoalTreeMath
             : new Measurement(target.ManuallyAcquiredAt is null ? 0 : 1, 1, target.ManuallyAcquiredAt is not null, null, false, 0, false, target.ManuallyAcquiredAt, []);
     }
 
-    static IEnumerable<GoalStep> Steps(AccountGoal goal, GoalState state, Measurement measurement, GoalEvidence evidence)
+    static GoalStep[] NextSteps(AccountGoal goal, GoalState state, GoalEvidence evidence, IReadOnlySet<CharacterId> active)
     {
-        var measure = goal.Target.Measure;
-        if (measurement.SubjectMissing) return [new(measure == GoalMeasure.Gold ? GoalStepKind.SetGoldGoal : GoalStepKind.AddCollectionTarget, null, null, null)];
-        if (measure is GoalMeasure.Manual or GoalMeasure.SubGoals) return [new(GoalStepKind.MarkDone, null, null, null)];
+        var scope = goal.Owners.Length == 0 ? active : goal.Owners.Where(active.Contains).ToHashSet();
+        if (scope.Count == 0) return [];
 
-        // Something in scope has no observation: importing is the step that can change that.
-        IEnumerable<GoalStep> import = state == GoalState.Unknown || measurement.UnknownOwners > 0
-            ? [new(GoalStepKind.ImportObservation, null, null, null)]
-            : [];
-        return [.. import, .. MeasureSteps(goal, state, measurement, evidence)];
+        if (state == GoalState.Open && goal.Target.Measure == GoalMeasure.Gold && goal.Target.GoldGoalId is { } goldId &&
+            evidence.GoldGoals?.Find(new GoldGoalId(goldId)) is { } gold)
+        {
+            return evidence.Steps.Farm(evidence.Snapshot, character =>
+                scope.Contains(character) && (gold.CharacterId is null || gold.CharacterId == character), itemId: null) is { } farm
+                ? [farm] : [];
+        }
+
+        if (goal.Target.Measure != GoalMeasure.ItemsHeld || goal.Target.ItemId is not > 0) return [];
+        // Retired owners remain on the definition, but cannot block or participate in an otherwise actionable step.
+        var items = Items(goal with { Owners = goal.Owners.Length == 0 ? [] : [.. scope] }, evidence);
+        return items.UnknownOwners == 0 && Shortfall(items.Observed, items.Required) is > 0
+            ? [.. evidence.Steps.ForItems(goal.Target.ItemId.Value, scope, active, evidence)] : [];
     }
 
     internal static long? Shortfall(long? observed, long? required) =>
         observed is { } value && required is { } target ? Math.Max(0, target - value) : null;
-
-    static IEnumerable<GoalStep> MeasureSteps(AccountGoal goal, GoalState state, Measurement measurement, GoalEvidence evidence)
-    {
-        var shortfall = Shortfall(measurement.Observed, measurement.Required);
-        return goal.Target.Measure switch
-        {
-            GoalMeasure.Level => OwnerSteps(GoalStepKind.LevelCharacter, measurement),
-            GoalMeasure.Reputation => OwnerSteps(GoalStepKind.EarnReputation, measurement),
-            GoalMeasure.ProfessionSkill => OwnerSteps(GoalStepKind.RaiseProfession, measurement),
-            GoalMeasure.Gold when state == GoalState.Open => [new(GoalStepKind.ReviewGoldPace, null, null, shortfall), new(GoalStepKind.FarmGold, null, null, null)],
-            GoalMeasure.ItemsHeld when state == GoalState.Open && shortfall is > 0 => ItemSteps(goal, shortfall.Value, evidence.Snapshot),
-            GoalMeasure.Collection when state == GoalState.Open => [new(GoalStepKind.PlanCollection, null, null, null)],
-            _ => []
-        };
-    }
-
-    // One step per owner observed below the target, with that owner's own shortfall.
-    static IEnumerable<GoalStep> OwnerSteps(GoalStepKind kind, Measurement measurement) =>
-        measurement.Owners
-            .Where(owner => owner.Value < measurement.Required)
-            .Select(owner => new GoalStep(kind, owner.CharacterId, null, measurement.Required - owner.Value));
-
-    // Stock other characters hold comes first; what is still missing can be bought or crafted.
-    static IEnumerable<GoalStep> ItemSteps(AccountGoal goal, long shortfall, AccountSnapshot snapshot)
-    {
-        var itemId = goal.Target.ItemId ?? 0;
-        var transfers = Transfers(goal, itemId, shortfall, snapshot);
-        var remaining = shortfall - transfers.Sum(step => step.Amount ?? 0);
-        return remaining <= 0
-            ? transfers
-            : [.. transfers, new(GoalStepKind.BuyOnMarket, null, itemId, remaining), new(GoalStepKind.CraftInWorkshop, null, itemId, remaining)];
-    }
-
-    // Bags and bank of characters outside the owners: stock another character can be asked to send. Binding is not
-    // checked here; the Inventory screen shows it where it was observed.
-    static List<GoalStep> Transfers(AccountGoal goal, int itemId, long shortfall, AccountSnapshot snapshot)
-    {
-        var steps = new List<GoalStep>();
-        if (goal.Owners.Length == 0) return steps;
-        var remaining = shortfall;
-        var holders = snapshot.Holdings
-            .Where(holding => holding.ItemId == itemId && holding.IsTransferable && !goal.Owners.Contains(holding.CharacterId))
-            .GroupBy(holding => holding.CharacterId)
-            .Select(group => (CharacterId: group.Key, Quantity: group.Sum(holding => holding.Quantity)))
-            .Where(holder => holder.Quantity > 0)
-            .OrderByDescending(holder => holder.Quantity)
-            .Take(MaximumTransferSteps);
-        foreach (var holder in holders)
-        {
-            if (remaining <= 0) break;
-            var amount = Math.Min(remaining, holder.Quantity);
-            steps.Add(new(GoalStepKind.TransferFromCharacter, holder.CharacterId, itemId, amount));
-            remaining -= amount;
-        }
-
-        return steps;
-    }
 
     static GoalTreeOptions Options(GoalEvidence evidence)
     {

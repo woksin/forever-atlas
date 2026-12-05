@@ -10,26 +10,29 @@ export type GoalView = GoalTreeView['goals'][number];
 export type GoalStepView = GoalView['nextSteps'][number];
 export type GoalOptionsView = GoalTreeView['options'];
 
-/** The screen that already holds the detail for a step. A step without a screen has no link. */
+/** The existing page and the identity of the exact row to reveal there. */
 export const stepLink = (step: GoalStepView, workspaceId: string): string | undefined => {
-    const path = stepPath(step);
-    return path && `${path}?workspace=${workspaceId}`;
-};
-
-const stepPath = (step: GoalStepView): string | undefined => {
+    const link = (path: string, target: Record<string, string>) => `${path}?${new URLSearchParams({ workspace: workspaceId, ...target })}`;
     switch (step.kind) {
-        case GoalStepKind.importObservation: return '/welcome';
-        case GoalStepKind.setGoldGoal:
-        case GoalStepKind.reviewGoldPace: return '/ledger';
-        case GoalStepKind.farmGold: return '/farming';
-        case GoalStepKind.levelCharacter:
-        case GoalStepKind.earnReputation: return '/progression';
-        case GoalStepKind.raiseProfession: return '/professions';
-        case GoalStepKind.transferFromCharacter: return '/inventory';
-        case GoalStepKind.buyOnMarket: return step.itemId == null ? '/market' : `/market/items/${step.itemId}`;
-        case GoalStepKind.craftInWorkshop: return '/workshop';
-        case GoalStepKind.addCollectionTarget:
-        case GoalStepKind.planCollection: return '/guide';
+        case GoalStepKind.mailRoute:
+            return step.itemId != null && step.fromCharacterId && step.characterId && step.ruleId ? link('/inventory', {
+                tab: 'routing', itemId: String(step.itemId), source: String(step.fromCharacterId), destination: String(step.characterId), rule: String(step.ruleId),
+            }) : undefined;
+        case GoalStepKind.restockTarget:
+            return step.itemId != null && step.characterId ? link('/inventory', {
+                tab: 'restock', character: String(step.characterId), itemId: String(step.itemId),
+            }) : undefined;
+        case GoalStepKind.shoppingNeed:
+        case GoalStepKind.productionPlan:
+            return step.planId && step.revision && step.stepIndex != null ? link(`/workshop/plans/${step.planId}`, {
+                revision: String(step.revision), step: String(step.stepIndex),
+            }) : undefined;
+        case GoalStepKind.recipe:
+            return step.recipeId != null && step.characterId ? link('/workshop', {
+                recipe: String(step.recipeId), crafter: String(step.characterId),
+            }) : undefined;
+        case GoalStepKind.farmRoute:
+            return step.routeId ? link('/farming', { route: String(step.routeId) }) : undefined;
         default: return undefined;
     }
 };

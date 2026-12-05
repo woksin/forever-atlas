@@ -1,6 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useSearchParams } from 'react-router-dom';
+import { useRevealLinkedRow } from '../../../Design/useRevealLinkedRow';
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { RankingForWorkspace } from './Ranking';
@@ -21,6 +23,9 @@ const confidence: Record<FarmRankingConfidence, { key: 'priorOnly' | 'experiment
 
 /** Live route ranking: catalog benchmark as the prior, the workspace's own sessions as evidence. */
 export const RouteRanking = ({ workspaceId }: { workspaceId: string }) => {
+    const [params] = useSearchParams();
+    const routeId = params.get('route');
+    const reveal = useRevealLinkedRow();
     const [result] = RankingForWorkspace.use({ workspaceId: workspaceId as never });
     const { common, routes } = useTranslation(farmingText);
     const locale = useLocale()?.formatLocale;
@@ -40,8 +45,9 @@ export const RouteRanking = ({ workspaceId }: { workspaceId: string }) => {
                             </TableRow>
                         </TableHead>
                         <TableBody>
-                            {result.data.map(route => (
-                                <TableRow key={route.routeId.toString()}>
+                            {result.data.map(route => {
+                                const linked = route.routeId.toString() === routeId;
+                                return <TableRow key={route.routeId.toString()} selected={linked} tabIndex={linked ? -1 : undefined} ref={linked ? reveal : undefined}>
                                     <TableCell component='th' scope='row'>{route.rank}</TableCell>
                                     <TableCell>
                                         {route.name}
@@ -64,8 +70,8 @@ export const RouteRanking = ({ workspaceId }: { workspaceId: string }) => {
                                         <Typography variant='caption' color='text.secondary' component='div'>{route.priorSource}</Typography>
                                     </TableCell>
                                     <TableCell>{route.lastMeasuredAt ? formatRelative(route.lastMeasuredAt, undefined, locale) : common.never}</TableCell>
-                                </TableRow>
-                            ))}
+                                </TableRow>;
+                            })}
                         </TableBody>
                     </Table>
                 </TableContainer>

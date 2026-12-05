@@ -100,27 +100,26 @@ const useProgressLine = (itemNames: ReadonlyMap<number, string>) => {
 const StepLine = ({ step, characters, workspaceId }: { step: GoalStepView; characters: CharacterNames; workspaceId: string }) => {
     const { step: text } = useTranslation(goalTreeText);
     const format = useMessageFormat();
-    const values = { character: step.characterId ? characters.nameOf(step.characterId) : '', amount: step.amount ?? '' };
-    const line = (() => {
+    const values = {
+        name: step.name ?? '',
+        from: step.fromCharacterId ? characters.nameOf(step.fromCharacterId) : '',
+        character: step.characterId ? characters.nameOf(step.characterId) : '',
+        amount: step.amount?.toLocaleString(format.locale) ?? '',
+    };
+    const message = (() => {
         switch (step.kind) {
-            case GoalStepKind.importObservation: return text.importObservation;
-            case GoalStepKind.setGoldGoal: return text.setGoldGoal;
-            case GoalStepKind.reviewGoldPace:
-                return step.amount == null ? text.reviewGoldPaceUnknown : format.fill(text.reviewGoldPace, { amount: formatCopper(step.amount, format.locale) });
-            case GoalStepKind.farmGold: return text.farmGold;
-            case GoalStepKind.levelCharacter: return format.fill(text.levelCharacter, values);
-            case GoalStepKind.earnReputation: return format.fill(text.earnReputation, values);
-            case GoalStepKind.raiseProfession: return format.fill(text.raiseProfession, values);
-            case GoalStepKind.transferFromCharacter: return format.fill(text.transferFromCharacter, values);
-            case GoalStepKind.buyOnMarket: return format.fill(text.buyOnMarket, values);
-            case GoalStepKind.craftInWorkshop: return text.craftInWorkshop;
-            case GoalStepKind.addCollectionTarget: return text.addCollectionTarget;
-            case GoalStepKind.planCollection: return text.planCollection;
-            default: return text.markDone;
+            case GoalStepKind.shoppingNeed: return text.shoppingNeed;
+            case GoalStepKind.mailRoute: return text.mailRoute;
+            case GoalStepKind.restockTarget: return text.restockTarget;
+            case GoalStepKind.recipe: return text.recipe;
+            case GoalStepKind.productionPlan: return text.productionPlan;
+            case GoalStepKind.farmRoute: return text.farmRoute;
+            default: return null;
         }
     })();
     const to = stepLink(step, workspaceId);
-    return <li>{to ? <Link component={RouterLink} to={to}>{line}</Link> : line}</li>;
+    if (!message || !to) return null;
+    return <li><Link component={RouterLink} to={to}>{format.fill(message, values)}</Link></li>;
 };
 
 const GoalDates = ({ deadline, lastEditedAt }: Pick<GoalView, 'deadline' | 'lastEditedAt'>) => {
@@ -186,12 +185,12 @@ export const GoalNode = ({ goal, goals, visibleIds, itemNames, characters, works
                         {goal.openChildren === 0 && !done ? text.allSubGoalsDone : format.fill(text.subGoals, { open: goal.openChildren, total: goal.children })}
                     </Typography>
                 )}
-                {goal.nextSteps.length > 0 && (
+                {goal.isOpenLeaf && waitingOn.length === 0 && (
                     <Box>
                         <Typography variant='subtitle2' component='h4'>{text.nextSteps}</Typography>
-                        <Box component='ul' sx={{ m: 0, pl: 2.5 }}>
-                            {goal.nextSteps.map((step, index) => <StepLine key={index} step={step} characters={characters} workspaceId={workspaceId} />)}
-                        </Box>
+                        {goal.nextSteps.length > 0 ? <Box component='ul' sx={{ m: 0, pl: 2.5 }}>
+                            {goal.nextSteps.map(step => <StepLine key={step.kind} step={step} characters={characters} workspaceId={workspaceId} />)}
+                        </Box> : <Typography variant='body2' color='text.secondary'>{text.noKnownStep}</Typography>}
                     </Box>
                 )}
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>

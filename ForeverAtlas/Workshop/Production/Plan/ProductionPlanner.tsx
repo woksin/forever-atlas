@@ -26,6 +26,7 @@ export interface ProductionPlannerProps {
     recipeName: string;
     marketKey: string;
     producers: readonly RecipeProducer[];
+    initialCrafter?: string;
     /** Changes when holdings, professions or reserves change, so a shown plan is recomputed. */
     revision: string;
 }
@@ -152,11 +153,11 @@ const PlanQuery = ({ request, revision }: { request: PreviewProductionPlanParame
 };
 
 /** Asks for a production plan for a quantity of the selected recipe. */
-export const ProductionPlanner = ({ workspaceId, recipeId, recipeName, marketKey, producers, revision }: ProductionPlannerProps) => {
+export const ProductionPlanner = ({ workspaceId, recipeId, recipeName, marketKey, producers, revision, initialCrafter }: ProductionPlannerProps) => {
     const { planner: text } = useTranslation(workshopText);
     const format = useMessageFormat();
     const [quantity, setQuantity] = useState('1');
-    const [crafterId, setCrafterId] = useState('');
+    const [crafterId, setCrafterId] = useState(initialCrafter ?? '');
     const [request, setRequest] = useState<PreviewProductionPlanParameters>();
     const [requestVersion, setRequestVersion] = useState(0);
     const eligible = producers.filter(producer => producer.knowsRecipe && producer.meetsSkill);

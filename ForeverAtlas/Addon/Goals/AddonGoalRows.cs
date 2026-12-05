@@ -68,6 +68,18 @@ internal static class AddonGoalRows
     static string Hint(GoalStep step, IReadOnlyDictionary<CharacterId, string> names)
     {
         if (_generalHints.TryGetValue(step.Kind, out var general)) return general;
+        var label = Plain(step.Name, MaximumLabel);
+        var row = step.Kind switch
+        {
+            GoalStepKind.ShoppingNeed => $"Review the shopping need in Atlas: {label}.",
+            GoalStepKind.MailRoute => $"Review the mail route to {label} in Atlas.",
+            GoalStepKind.RestockTarget => $"Review the restock target for {label} in Atlas.",
+            GoalStepKind.Recipe => $"Review the recipe in Atlas: {label}.",
+            GoalStepKind.ProductionPlan => $"Review the production plan in Atlas: {label}.",
+            GoalStepKind.FarmRoute => $"Review the recorded farm route in Atlas: {label}.",
+            _ => null
+        };
+        if (row is not null) return row;
         var character = step.CharacterId is { } id ? Plain(names.GetValueOrDefault(id), MaximumLabel) : null;
         return CharacterHint(step, character ?? "a character");
     }
