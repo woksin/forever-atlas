@@ -2,6 +2,9 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { GenerateSessionPlan, PlansInMarket } from '../../Sessions/Generate/Generate';
+import { useCommandRunner } from '../../../Design/useCommandRunner';
 import { Link as RouterLink } from 'react-router-dom';
 import { Alert, Box, Button, Chip, MenuItem, Paper, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
@@ -110,7 +113,18 @@ export const TodayAdvisor = ({ workspaceId }: { workspaceId: Guid }) => {
     const { revision } = useAccountRevision(workspaceId);
     const [states] = ActivityStatesInWorkspace.use({ workspaceId });
     const [preferences] = PreferencesForWorkspace.use({ workspaceId });
-    const [selectedKey, setSelectedKey] = useState<string>();
+    const [params, setParams] = useSearchParams();
+    const selectedKey = params.get('evidence');
+    const setSelectedKey = (key?: string) => setParams(previous => {
+        const next = new URLSearchParams(previous);
+        if (key) next.set('evidence', key); else next.delete('evidence');
+        return next;
+    });
+    const [generate] = GenerateSessionPlan.use();
+    const [saved] = PlansInMarket.use({ workspaceId, marketKey });
+    const runner = useCommandRunner('Could not record the session plan.');
+    const latest = [...saved.data].sort((a,b) => time(b.evaluatedAt) - time(a.evaluatedAt))[0];
+    const [frontier, setFrontier] = useState(false);
     const [kind, setKind] = useState('all');
     const [eligibility, setEligibility] = useState('all');
     const [character, setCharacter] = useState('all');
@@ -132,7 +146,7 @@ export const TodayAdvisor = ({ workspaceId }: { workspaceId: Guid }) => {
     const characters = [...new Set(activities.map(activity => activity.characterName).filter((name): name is string => !!name))].sort();
     const kinds = [...new Set(activities.map(activity => activity.kind))].sort();
     const filtered = activities.filter(activity =>
-        (kind === 'all' || activity.kind === kind) &&
+        (!frontier || activity.onFrontier) && (kind === 'all' || activity.kind === kind) &&
         (eligibility === 'all' || activity.eligibility === eligibility) &&
         (character === 'all' || activity.characterName === character));
 
@@ -140,7 +154,11 @@ export const TodayAdvisor = ({ workspaceId }: { workspaceId: Guid }) => {
         <QueryState isPerforming={advice.isPerforming} hasData={advice.hasData} isAuthorized={advice.isAuthorized} isSuccess={advice.isSuccess}>
             {data && (
                 <>
-                    <TopStrip advice={data} onRegenerate={regenerate} busy={advice.isPerforming} />
+                    <TopStrip advice={data} onRegenerate={() => runner.run(() => {
+                        generate.workspaceId = workspaceId; generate.marketKey = marketKey; return generate.execute();
+                    }).then(ok => { if (ok) regenerate(); })} busy={advice.isPerforming || runner.busy} />
+                    {runner.errors.map(error => <Alert severity='error' key={error}>{error}</Alert>)}
+                    {latest && <Typography variant='body2'>Last generated plan: {time(latest.validUntil) <= Date.now() ? 'Expired' : latest.inputStamp !== data.inputStamp ? 'Inputs changed — regenerate to save the new plan' : 'Fresh'} · {formatRelative(latest.evaluatedAt)}</Typography>}
                     {markets.length > 1 && <MarketSelector markets={markets} selected={market} onSelect={select} />}
                     {!data.hasCharacters && (
                         <Alert severity='info' variant='outlined'>
@@ -159,6 +177,7 @@ export const TodayAdvisor = ({ workspaceId }: { workspaceId: Guid }) => {
                     {activities.length > 0 && (
                         <Panel title={`Ranked actions (${filtered.length} of ${activities.length})`}>
                             <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', mb: 1.5 }}>
+                                <Button size='small' aria-pressed={frontier} onClick={() => setFrontier(!frontier)}>{frontier ? 'Show all trade-offs' : 'Best trade-offs only'}</Button>
                                 <TextField select size='small' label='Kind' value={kind} onChange={event => setKind(event.target.value)} sx={{ minWidth: 200 }}>
                                     <MenuItem value='all'>All kinds</MenuItem>
                                     {kinds.map(entry => <MenuItem key={entry} value={entry}>{kindLabels[entry] ?? entry}</MenuItem>)}

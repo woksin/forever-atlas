@@ -16,6 +16,7 @@ using ForeverAtlas.Market.Watchlist.Listing;
 using ForeverAtlas.Professions.Catalog;
 using ForeverAtlas.Professions.Matrix.Overview;
 using ForeverAtlas.Today.Actions.Listing;
+using ForeverAtlas.Today.Sessions.Generate;
 using ForeverAtlas.Today.Planning;
 using ForeverAtlas.Today.Preferences.Setting;
 using ForeverAtlas.Workshop.Comparison.Compare;
@@ -99,6 +100,8 @@ public record TodayAdvice(
     IEnumerable<string> KnownKinds,
     IEnumerable<string> KnownObjectives)
 {
+    public string InputStamp => GenerateSessionPlan.Stamp(this);
+
     /// <summary>
     /// Computes the advice for a workspace.
     /// </summary>
