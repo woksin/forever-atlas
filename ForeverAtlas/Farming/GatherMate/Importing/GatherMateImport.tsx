@@ -1,7 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { AdapterDriftNotice, useAdapterDriftCheck } from '../../../Accounts/Import/AdapterDrift/AdapterDriftNotice';
+import { useAdapterDriftCheck } from '../../../Accounts/Import/AdapterDrift/AdapterDriftNotice';
+import { ImportDriftNotices } from '../../../Accounts/Import/ImportDriftNotices';
 import { useId, useState } from 'react';
 import { Alert, Box, Button, Typography } from '@mui/material';
 import { useTranslation } from '@cratis/arc.react';
@@ -57,7 +58,7 @@ export const GatherMateImport = ({ workspaceId, isDemo }: { workspaceId: string;
     return (
         <Box id='import-gathermate2'>
             <Panel title={gatherImport.title}>
-                <AdapterDriftNotice finding={drift.finding} />
+                <ImportDriftNotices finding={drift.finding} workspaceId={workspaceId} />
                 <Typography variant='body2' color='text.secondary'>
                     {gatherImport.intro}
                 </Typography>

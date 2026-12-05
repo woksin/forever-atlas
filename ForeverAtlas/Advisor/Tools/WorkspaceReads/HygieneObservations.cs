@@ -1,4 +1,7 @@
 using System.Globalization;
+using Cratis.Chronicle.EventSequences;
+using Cratis.Chronicle.Events;
+using ForeverAtlas.Accounts.Import.ClientChanges;
 using ForeverAtlas.Accounts.Import.History;
 using ForeverAtlas.Characters.Identity.Review;
 using ForeverAtlas.Inventory.Holdings;
@@ -21,12 +24,12 @@ internal sealed partial class WorkspaceReads
             Observations(DigestFindings(digest, asOf), page, new("Forever Atlas visit digest", asOf, digest.Auctions?.Period.IsDemo)));
     }
 
-    public async Task<DataGapsObservation> DataGaps(WorkspaceToolScope scope, int page, CancellationToken token)
+    public async Task<DataGapsObservation> DataGaps(WorkspaceToolScope scope, int page, IEventLog log, IEventTypes eventTypes, CancellationToken token)
     {
-        var inbox = await First(DataQualityInbox.DataQualityForWorkspace(scope.WorkspaceId, _models, _clock), token);
+        var inbox = await First(DataQualityInbox.DataQualityForWorkspace(scope.WorkspaceId, _models, _clock, log, eventTypes), token);
         var asOf = _clock.GetUtcNow();
         return new(Unavailable(("mapping", inbox.Mapping), ("identity", inbox.Identity), ("coverage", inbox.Coverage),
-            ("catalog", inbox.Catalog), ("adapterFiles", inbox.AdapterFiles), ("adapterDrift", inbox.AdapterDrift)),
+            ("catalog", inbox.Catalog), ("adapterFiles", inbox.AdapterFiles), ("adapterDrift", inbox.AdapterDrift), ("clientChanges", inbox.ClientChanges)),
             new(Knowledge.Unknown, "Shared market skipped-row counts are not attributable to this workspace.",
                 [SourceAge("Workspace attribution for shared market import health", asOf, (DateTimeOffset?)null)]),
             Observations(QualityFindings(inbox, asOf), page, new("Forever Atlas data-quality inbox", asOf)));
@@ -93,7 +96,16 @@ internal sealed partial class WorkspaceReads
             .Concat((inbox.AdapterDrift ?? []).OrderBy(row => row.AdapterId, StringComparer.Ordinal).Select(row => new HygieneFinding(
                 $"adapterDrift:{row.AdapterId}", "adapterDrift", Knowledge.Known, null,
                 new { row.Adapter, row.Differences }, [SourceAge("Last good import", asOf, row.LastGoodImport)],
-                "Earlier data was kept. Review adapter compatibility before retrying the import.")));
+                "Earlier data was kept. Review adapter compatibility before retrying the import.")))
+            .Concat((inbox.ClientChanges?.Notices ?? []).Select(row => ClientChangeFinding(row, asOf)));
+
+    static HygieneFinding ClientChangeFinding(ClientChangeNotice row, DateTimeOffset asOf) =>
+        new($"clientChange:{row.CharacterId.Value}", "clientChange", row.FirstAffectedAt.HasValue ? Knowledge.Known : Knowledge.Unknown,
+            row.FirstAffectedAt, new { CharacterId = row.CharacterId.Value, Observer = Clip(row.Name), Field = "realm", row.FirstAffectedAt },
+            [SourceAge("Last client probe reporting a realm", asOf, row.LastGoodAt), SourceAge("Latest addon observation", asOf, row.LatestObservationAt)],
+            row.FirstAffectedAt.HasValue
+                ? "The realm name stopped being reported. This alone is not evidence of a duplicate or missing data and does not change totals. Review suspected duplicates before relying on combined totals."
+                : "The comparison is withheld: the addon may be too old or capture metadata is missing or conflicting. Update the addon and import a fresh capture.");
 
     static HygieneFinding MappingFinding(MappingGap row, DateTimeOffset asOf) =>
         new($"mapping:{row.CharacterId.Value}", "unmappedCharacter", Knowledge.Unknown, null,

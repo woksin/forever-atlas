@@ -1,7 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { AdapterDriftNotice, useAdapterDriftCheck } from '../AdapterDrift/AdapterDriftNotice';
+import { useAdapterDriftCheck } from '../AdapterDrift/AdapterDriftNotice';
+import { ImportDriftNotices } from '../ImportDriftNotices';
 import { type ChangeEvent, useState } from 'react';
 import { Alert, Box, Button, MenuItem, Paper, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
@@ -121,7 +122,7 @@ export const SyndicatorImport = ({ workspaceId }: { workspaceId?: string }) => {
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            <AdapterDriftNotice finding={drift.finding} />
+            <ImportDriftNotices finding={drift.finding} workspaceId={workspaceId} />
             <Typography color='text.secondary'>{text.intro}</Typography>
             <Button variant='outlined' component='label' disabled={!workspaceId || busy} sx={{ alignSelf: 'flex-start' }}>
                 {text.choose}

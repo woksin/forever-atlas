@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { AdapterDriftNotice, useAdapterDriftCheck } from '../AdapterDrift/AdapterDriftNotice';
+import { ClientChangeNotices } from '../ClientChanges/ClientChangeNotices';
 import { ChangeEvent, useState } from 'react';
 import { Alert, Box, Button, Chip, Paper, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
@@ -126,6 +127,7 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <ClientChangeNotices workspaceId={workspaceId} />
             <AdapterDriftNotice finding={drift.finding} />
             {(source === 'auto' || source === 'alts') && (
                 <Box sx={{ display: 'flex', gap: 1, alignItems: 'start', flexWrap: 'wrap' }}>

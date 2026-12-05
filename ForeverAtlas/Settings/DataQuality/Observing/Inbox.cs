@@ -1,6 +1,9 @@
 using System.Reactive.Linq;
+using Cratis.Chronicle.EventSequences;
+using Cratis.Chronicle.Events;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.AdapterDrift.Reporting;
+using ForeverAtlas.Accounts.Import.ClientChanges;
 using ForeverAtlas.Characters.Identity.Review;
 using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Inventory.Holdings;
@@ -13,9 +16,10 @@ namespace ForeverAtlas.Settings.DataQuality.Observing;
 /// <summary>Workspace-owned evidence for the data-quality inbox. Null groups could not be checked.</summary>
 [ReadModel]
 public record DataQualityInbox(MappingGap[]? Mapping, CharacterLinkSuggestion[]? Identity, CoverageGap[]? Coverage,
-    CatalogGap[]? Catalog, AdapterFileGap[]? AdapterFiles, AdapterDriftFinding[]? AdapterDrift = null)
+    CatalogGap[]? Catalog, AdapterFileGap[]? AdapterFiles, AdapterDriftFinding[]? AdapterDrift = null, WorkspaceClientChanges? ClientChanges = null)
 {
-    public static ISubject<DataQualityInbox> DataQualityForWorkspace(WorkspaceId workspaceId, IReadModels models, TimeProvider clock) =>
+    public static ISubject<DataQualityInbox> DataQualityForWorkspace(
+        WorkspaceId workspaceId, IReadModels models, TimeProvider clock, IEventLog log, IEventTypes eventTypes) =>
         Observable.CombineLatest(
             CharacterDirectoryEntry.CharactersInWorkspace(workspaceId, models).Select(MappingGaps).OrUnavailable(),
             CharacterIdentityReview.IdentityReviewForWorkspace(workspaceId, models).Select(review => review.Suggestions).OrUnavailable(),
@@ -23,10 +27,13 @@ public record DataQualityInbox(MappingGap[]? Mapping, CharacterLinkSuggestion[]?
             AddonCompatibility.AddonCompatibilityForWorkspace(workspaceId, models)
                 .Select(reports => OlderFiles(reports.FirstOrDefault())).OrUnavailable(),
             AdapterDriftReport.AdapterDriftForWorkspace(workspaceId, models).Select(findings => findings.ToArray()).OrUnavailable(),
+            // Client changes read every active character's stream; start empty so the rest of the inbox does not wait for it.
+            WorkspaceClientChanges.ClientChangesForWorkspace(workspaceId, models, log, eventTypes, clock).OrUnavailable()
+                .StartWith((WorkspaceClientChanges?)null),
             Observable.Timer(TimeSpan.Zero, TimeSpan.FromMinutes(1)),
-            (mapping, identity, evidence, files, drift, _) => new DataQualityInbox(mapping, identity,
+            (mapping, identity, evidence, files, drift, clientChanges, _) => new DataQualityInbox(mapping, identity,
                 evidence is null ? null : CoverageGaps(evidence, clock.GetUtcNow()),
-                evidence is null ? null : CatalogGaps(evidence), files, drift)).AsLiveQuery();
+                evidence is null ? null : CatalogGaps(evidence), files, drift, clientChanges)).AsLiveQuery();
 
     static bool MissingContext(string? value) => value is null or "" or "Unknown";
 

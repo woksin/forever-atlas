@@ -14,6 +14,7 @@ export interface QualityIssue {
 export interface DataQualityState {
     issues: QualityIssue[];
     state: 'loading' | 'unavailable' | 'ready' | 'noWorkspace' | 'demo';
+    clientChanges?: { workspaceId: string; notices: QualityIssue[] };
 }
 
 export const dataQualityPath = '/settings/data-quality';

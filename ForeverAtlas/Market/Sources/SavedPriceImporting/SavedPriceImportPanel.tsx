@@ -1,7 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { AdapterDriftNotice, useAdapterDriftCheck } from '../../../Accounts/Import/AdapterDrift/AdapterDriftNotice';
+import { useAdapterDriftCheck } from '../../../Accounts/Import/AdapterDrift/AdapterDriftNotice';
+import { ImportDriftNotices } from '../../../Accounts/Import/ImportDriftNotices';
 import { ChangeEvent, useState } from 'react';
 import { Guid } from '@cratis/fundamentals';
 import { Alert, Box, Button, Checkbox, FormControlLabel, MenuItem, TextField, Typography } from '@mui/material';
@@ -122,7 +123,7 @@ export const SavedPriceImportPanel = ({ sourceId, workspaceId }: SavedPriceImpor
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            <AdapterDriftNotice finding={drift.finding} />
+            <ImportDriftNotices finding={drift.finding} workspaceId={workspaceId} />
             <Typography color='text.secondary'>
                 {classicEra ? text.classicOnly : text.foreverOnly}
                 {text.instructions}
