@@ -358,3 +358,6 @@ The addon's optional `playedTime` section records level and experience snapshots
 - Not verified: the code was written without a build, test or app run. No specs were added. The generated TypeScript
   proxies for the new commands and queries do not exist until a build runs.
 - Gaps: deal preferences are exported but not imported; the deposit is not subtracted from the gap.
+## Connector WTF backups
+
+The local Connector implements `backup`, `verify`, and guarded `restore` for one explicitly configured WoW install and account at a time. It copies allowlisted WTF files into bounded, timestamped SHA-256 snapshots with retention. Restore needs both confirmation and acknowledgement that WoW is closed; it verifies the snapshot and makes a separate safety copy before replacing anything. Settings → Backups provides local CLI instructions only. No demo data or app-side listing. Cross-platform confinement, manifest rejection and recovery after a partial restore have not been exercised; no build, test, app or CI run on this track. See [setup and recovery](integrations/connector.md#back-up-and-restore-addon-settings) and [ADR 0129](decisions/0129-connector-wtf-backup.md).

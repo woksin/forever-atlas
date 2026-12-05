@@ -12,6 +12,9 @@ if (command is ["--config", var path, ..])
     command = command[2..];
 }
 
+if (WtfBackupCommand.IsRequested(command))
+    return await WtfBackupCommand.Run(command, config, cancellationToken);
+
 // Keep argument validation independent of file access.
 if (command is not (["status"] or ["discover"] or ["import", "--dry-run"] or ["import", "--dry-run", _] or ["sync"] or ["addons"] or ["addons", "--send"] or ["doctor"] or
     ["export-diagnostics"] or ["write-recommendations", "--from", _] or ["write-agenda", "--from", _] or ["write-shopping", "--from", _] or ["write-raidprep", "--from", _] or ["write-sell", "--from", _] or

@@ -27,6 +27,7 @@ internal sealed record ConnectorSettings
     public RecommendationScope? TargetsScope { get; init; }
     public string? MailInputRoot { get; init; }
     public RecommendationScope? MailScope { get; init; }
+    public WtfBackupSettings? WtfBackup { get; init; }
 
     internal static async Task<ConnectorSettings> Load(string path, CancellationToken cancellationToken)
     {
