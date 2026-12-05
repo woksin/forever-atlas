@@ -1,0 +1,100 @@
+name: Large workspace performance
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ForeverAtlas/**'
+      - 'ForeverAtlas.Composition/**'
+      - 'ForeverAtlas.Infrastructure/**'
+      - 'Directory.*'
+      - 'global.json'
+      - 'NuGet.config'
+      - 'scripts/generate-perf-fixture.mjs'
+      - 'scripts/measure-perf.mjs'
+      - '.github/workflows/perf.yml'
+      - '!ForeverAtlas/**/*.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: large-workspace-perf-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PERF_MACHINE_CLASS: github-hosted-ubuntu-latest-x64
+      PERF_OUTPUT: .ai-work/perf
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: 11.0.x
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+
+      - name: Build the development AppHost in Release
+        run: |
+          dotnet restore ForeverAtlas.Composition/ForeverAtlas.Composition.csproj
+          dotnet build ForeverAtlas.Composition/ForeverAtlas.Composition.csproj -c Release --no-restore
+
+      - name: Generate synthetic import files
+        run: node scripts/generate-perf-fixture.mjs "$PERF_OUTPUT" 390404
+
+      - name: Start the app and measure the API
+        id: measurements
+        env:
+          ASPIRE_ALLOW_UNSECURED_TRANSPORT: 'true'
+          ForeverAtlas__StressFixture__Enabled: 'true'
+        shell: bash
+        run: |
+          # Own process group, so teardown reaches every child AppHost started.
+          setsid dotnet ForeverAtlas.Composition/bin/Release/net11.0/ForeverAtlas.Composition.dll > "$PERF_OUTPUT/app.log" 2>&1 &
+          app_pid=$!
+          cleanup() {
+            kill -0 "$app_pid" 2>/dev/null || return 0
+            kill -TERM -- "-$app_pid" 2>/dev/null || true
+            for _ in $(seq 1 30); do
+              kill -0 "$app_pid" 2>/dev/null || break
+              sleep 1
+            done
+            if kill -0 "$app_pid" 2>/dev/null; then
+              echo 'AppHost did not stop within 30 s; killing its process group.'
+              kill -KILL -- "-$app_pid" 2>/dev/null || true
+            fi
+            wait "$app_pid" 2>/dev/null || echo 'AppHost exited with a nonzero status during teardown.'
+          }
+          trap cleanup EXIT
+          trap 'exit 143' TERM INT
+          # Fail early when AppHost dies instead of waiting out the readiness timeout.
+          node scripts/measure-perf.mjs "$PERF_OUTPUT" &
+          measure_pid=$!
+          while kill -0 "$measure_pid" 2>/dev/null; do
+            if ! kill -0 "$app_pid" 2>/dev/null; then
+              echo 'AppHost exited before the measurements finished.'
+              kill -TERM "$measure_pid" 2>/dev/null || true
+              wait "$measure_pid" 2>/dev/null || true
+              exit 1
+            fi
+            sleep 2
+          done
+          wait "$measure_pid"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ !cancelled() && (steps.measurements.outcome == 'success' || steps.measurements.outcome == 'failure') }}
+        with:
+          name: large-workspace-measurements
+          path: .ai-work/perf/measurements.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
