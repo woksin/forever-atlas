@@ -230,7 +230,8 @@ public sealed partial record WorkspaceImportPlan(
     internal static WorkspaceImportPlan? BuildForDestination(WorkspaceImportDocument document, WorkspaceImportDestination destination, out string? refusal,
         MarketProviderRegistry? providers)
     {
-        var builder = new Builder(WorkspaceFor(document.Fingerprint), document.Export, providers, indexedGdkpCashIds: destination.Existing?.GdkpCashIds);
+        var builder = new Builder(WorkspaceFor(document.Fingerprint), document.Export, providers,
+            indexedGdkpCashIds: destination.Existing?.GdkpCashIds, farmSessionKeys: destination.FarmSessions);
         refusal = builder.Plan(destination.Name);
         return refusal is null
             ? new WorkspaceImportPlan(builder.Workspace, builder.Events, [.. builder.Sections], [.. builder.Warnings.Select(pair => new WorkspaceImportWarning(pair.Key, pair.Value))], document.UnknownSections)
@@ -265,7 +266,7 @@ public sealed partial record WorkspaceImportPlan(
     /// <returns>The plan, or null when the entries were refused.</returns>
     internal static WorkspaceImportPlan? BuildInto(WorkspaceExport export, WorkspaceMergeSeed seed, out string? refusal, MarketProviderRegistry? providers = null)
     {
-        var builder = new Builder(seed.Workspace, export, providers, seed, seed.GdkpCashIds);
+        var builder = new Builder(seed.Workspace, export, providers, seed, seed.GdkpCashIds, farmSessionKeys: seed.FarmSessions);
         refusal = builder.Plan(WorkspaceImportReading.PreviewName);
         return refusal is null
             ? new WorkspaceImportPlan(builder.Workspace, builder.Events, [.. builder.Sections], [.. builder.Warnings.Select(pair => new WorkspaceImportWarning(pair.Key, pair.Value))], [])
@@ -273,7 +274,7 @@ public sealed partial record WorkspaceImportPlan(
     }
 
     sealed partial class Builder(WorkspaceId workspace, WorkspaceExport export, MarketProviderRegistry? providers, WorkspaceMergeSeed? seed = null,
-        Guid[]? indexedGdkpCashIds = null)
+        Guid[]? indexedGdkpCashIds = null, FarmSessionBackupKeys? farmSessionKeys = null)
     {
         readonly MarketProviderRegistry? _providers = providers;
         readonly Dictionary<Guid, CharacterId> _characters = [];

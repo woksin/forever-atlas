@@ -53,7 +53,7 @@ public record MergeWorkspaceExport(WorkspaceId WorkspaceId, [property: NotAudite
         var (merge, refusal) = await WorkspaceMerge.ReadAsync(
             WorkspaceId, Content, new(contents, ledger, tree, goldGoals, collectionGoals, delivery, planning, accessibility, deadlineLead, wanted, identities, restockTemplates, places, BonusWeekNote: bonusWeekNote,
                 GearTargets: gearTargets, PrepWindows: prepWindows, FarmSessions: farmSessions),
-            new WorkspaceExportReader(db, rm, clock),
+            new WorkspaceExportReader(db, rm, clock), rm,
             json.Value.JsonSerializerOptions, providers, cancellationToken);
         if (merge is null) return ValidationResult.Error(refusal!, [nameof(Content)]);
 

@@ -1,6 +1,6 @@
 namespace ForeverAtlas.Workspaces.Workspace.Import;
 
-internal sealed record WorkspaceImportDestination(WorkspaceName Name, WorkspaceContents? Existing = null);
+internal sealed record WorkspaceImportDestination(WorkspaceName Name, WorkspaceContents? Existing = null, FarmSessionBackupKeys? FarmSessions = null);
 
 static class WorkspaceImportReading
 {

@@ -22,7 +22,8 @@ public record ImportWorkspace([property: NotAudited] string Content, WorkspaceNa
         ? EventSourceId.Unspecified
         : WorkspaceImportPlan.WorkspaceFor(WorkspaceImportFile.FingerprintOf(Content));
 
-    public Result<WorkspaceImportPlan, ValidationResult> Provide(WorkspaceContents? existing, IOptions<JsonOptions> json, MarketProviderRegistry providers)
+    public async Task<Result<WorkspaceImportPlan, ValidationResult>> Provide(WorkspaceContents? existing, FarmSessionBackupIndex? farmSessions,
+        IReadModels rm, IOptions<JsonOptions> json, MarketProviderRegistry providers, CancellationToken cancellationToken)
     {
         // A deleted workspace is not brought back: its id stays retired, as deletion promises.
         if (WorkspaceImportReading.StateOf(existing) == WorkspaceImportState.ImportedThenDeleted)
@@ -35,7 +36,10 @@ public record ImportWorkspace([property: NotAudited] string Content, WorkspaceNa
         if (WorkspaceImportFile.Read(Content, json.Value.JsonSerializerOptions, out var refusal) is not { } document)
             return ValidationResult.Error(refusal!, [nameof(Content)]);
 
-        var destination = new WorkspaceImportDestination(new(Name?.Value?.Trim() ?? string.Empty), existing);
+        var keys = document.Export.FarmSessions is { Length: > 0 }
+            ? await FarmSessionBackupKeys.ReadAsync(WorkspaceImportPlan.WorkspaceFor(document.Fingerprint), rm, farmSessions, cancellationToken)
+            : null;
+        var destination = new WorkspaceImportDestination(new(Name?.Value?.Trim() ?? string.Empty), existing, FarmSessions: keys);
         return WorkspaceImportPlan.BuildForDestination(document, destination, out refusal, providers) is { } plan
             ? plan
             : ValidationResult.Error(refusal!, [nameof(Content)]);

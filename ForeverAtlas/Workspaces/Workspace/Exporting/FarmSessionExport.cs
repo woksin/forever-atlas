@@ -27,7 +27,7 @@ public record FarmSessionExport(Guid Id, Guid CharacterId, DateTimeOffset Starte
 {
     internal bool IsValid() => Id != Guid.Empty && StartedAt != default && Enum.IsDefined(Source) &&
         (RouteId is null || BoundedText(RouteId, SessionLimits.MaxTextLength)) &&
-        (SourceSessionKey is null || BoundedText(SourceSessionKey, SessionLimits.MaxTextLength)) &&
+        (SourceSessionKey is null ? Source == FarmSessionSource.Manual : BoundedText(SourceSessionKey, SessionLimits.MaxTextLength)) &&
         Facts is { Length: <= WorkspaceImportLimits.MaxFarmSessionFacts } &&
         Facts.All(fact => fact is not null && fact.At != default && ValidPayload(fact.Data)) &&
         ValidTimeline() && ValidSales();
