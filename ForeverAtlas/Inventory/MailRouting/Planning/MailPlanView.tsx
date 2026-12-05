@@ -73,7 +73,11 @@ const Lines = ({ lines, names, label }: { lines: Line[]; names: ItemNames; label
                         <TableCell align='right'>
                             {quantity(line.quantity)}
                             {line.keptOnSource > 0 && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{keepLabel(line)}</Typography>}
-                            {line.neededByPlan != null && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{format.fill(text.neededByPlan, { plan: line.planName, quantity: quantity(line.neededByPlan) })}</Typography>}
+                            {line.neededByPlan != null && (
+                                <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>
+                                    {format.fill(line.usesFullPlanNeed ? text.fullPlanNeed : text.neededByPlan, { plan: line.planName, quantity: quantity(line.neededByPlan) })}
+                                </Typography>
+                            )}
                         </TableCell>
                         <TableCell>{where(line)}</TableCell>
                         <TableCell>

@@ -101,7 +101,11 @@ public record MailPlanLine(
     MailKeepReason KeepReason,
     string KeepNote,
     string PlanName,
-    long? NeededByPlan);
+    long? NeededByPlan)
+{
+    /// <summary>Whether the cap uses full reagent totals because the saved plan predates step inputs.</summary>
+    public bool UsesFullPlanNeed { get; init; }
+}
 
 public record MailRuleProblem(MailRoutingRuleId RuleId, string Problem);
 
@@ -174,8 +178,9 @@ static class MailPlanRules
             {
                 // What the destination already holds counts towards the plan, so only the rest is asked of the others.
                 var plan = openPlans[rule.PlanId!];
-                foreach (var (itemId, needed) in PlanNeeds.ReagentsNeeded(plan).OrderBy(reagent => reagent.Key))
-                    routes.TryAdd(itemId, new(rule, plan.Name, Math.Max(0, needed - destination.Quantity(itemId))));
+                var (reagents, usesFullPlanNeed) = PlanNeeds.ReagentsNeeded(plan);
+                foreach (var (itemId, needed) in reagents.OrderBy(reagent => reagent.Key))
+                    routes.TryAdd(itemId, new(rule, plan.Name, Math.Max(0, needed - destination.Quantity(itemId)), usesFullPlanNeed));
             }
         }
 
@@ -217,7 +222,7 @@ static class MailPlanRules
             quantity > 0
                 ? new(itemId, quantity, Math.Min(quantity, inBags), kept.Quantity,
                     destination.Id, destination.Name.Value, rule.Id, rule.Name, status, reason, blockers,
-                    kept.Reason, kept.Note, route.PlanName, route.Needed)
+                    kept.Reason, kept.Note, route.PlanName, route.Needed) { UsesFullPlanNeed = route.UsesFullPlanNeed }
                 : null;
 
         if (SellStock.GearSetOf(context.InGearSets, itemId, source.Id) is { } gearSet)
@@ -258,7 +263,7 @@ static class MailPlanRules
     /// evaluated: only a quantity that is ready to mail uses it up, so a line the player still has to check in game
     /// does not hide what another character could send.
     /// </summary>
-    sealed class Route(MailRoutingRule rule, string planName = "", long? needed = null)
+    sealed class Route(MailRoutingRule rule, string planName = "", long? needed = null, bool usesFullPlanNeed = false)
     {
         long _remaining = needed ?? 0;
 
@@ -267,6 +272,8 @@ static class MailPlanRules
         internal string PlanName => planName;
 
         internal long? Needed => needed;
+
+        internal bool UsesFullPlanNeed => usesFullPlanNeed;
 
         internal long Take(long quantity, MailLineStatus status)
         {

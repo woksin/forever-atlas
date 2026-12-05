@@ -26,17 +26,18 @@ public record PlanSnapshot(
 {
     internal int StepCount => Plan.Shopping.Count() + Plan.Transfers.Count() + Plan.CraftSteps.Count();
 
-    // Hash only inputs and the materialized result. A server-side recompute must still match the preview.
-    internal string Fingerprint() => Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(this)));
+    // Hash the snapshot and the allocation to its steps. A server-side recompute must still match the preview.
+    internal string Fingerprint(PlanStepInput[] stepInputs) =>
+        Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new { Snapshot = this, StepInputs = stepInputs })));
 
-    internal static async Task<PlanSnapshot> Compute(
+    internal static async Task<(PlanSnapshot Snapshot, PlanStepInput[] StepInputs)> Compute(
         WorkspaceId workspaceId,
         PlanInputs inputs,
         IReadModels readModels,
         TimeProvider clock,
         IEnumerable<IItemPriceLookup> prices)
     {
-        var plan = await ProductionPlan.Compute(workspaceId, inputs.RecipeId, inputs.Quantity, inputs.MarketKey, inputs.CrafterId, readModels, clock, prices);
+        var (plan, stepInputs) = await ProductionPlan.Compute(workspaceId, inputs.RecipeId, inputs.Quantity, inputs.MarketKey, inputs.CrafterId, readModels, clock, prices);
         var crafts = plan.CraftSteps.ToArray();
         plan = plan with
         {
@@ -47,15 +48,13 @@ public record PlanSnapshot(
             Blockers = [.. plan.Blockers]
         };
         var output = SyntheticCatalog.Recipe(inputs.RecipeId)?.Output;
-        var reagents = crafts.SelectMany(step => SyntheticCatalog.Recipe(step.RecipeId)!.Reagents
-                .Select(reagent => (reagent.ItemId, Quantity: step.Crafts * reagent.Quantity)))
-            .GroupBy(reagent => reagent.ItemId)
+        var reagents = stepInputs.GroupBy(reagent => reagent.ItemId)
             .OrderBy(group => group.Key)
             .Select(group => new PlanReagent(group.Key, SyntheticCatalog.ItemLabel(group.Key), group.Sum(reagent => reagent.Quantity)))
             .ToArray();
-        return new(inputs, output?.ItemId, output is null ? string.Empty : SyntheticCatalog.ItemLabel(output.ItemId),
+        return (new(inputs, output?.ItemId, output is null ? string.Empty : SyntheticCatalog.ItemLabel(output.ItemId),
             output is null || crafts.Length == 0 ? null : (long)output.Quantity * plan.Quantity,
-            SyntheticCatalog.Version, plan, reagents);
+            SyntheticCatalog.Version, plan, reagents), stepInputs);
     }
 }
 

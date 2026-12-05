@@ -64,7 +64,7 @@ public class ShoppingExportController(IReadModels models, TimeProvider clock, IE
 
         var crafterId = request.CrafterId is { } selected ? new CharacterId(selected) : null;
         var input = new PlanInput(request.WorkspaceId, request.RecipeId, request.Quantity, request.MarketKey, crafterId);
-        var (plan, prices) = await ProductionPlan.Calculate(input, models, priceLookups, () => Task.FromResult(snapshot));
+        var (plan, prices, _) = await ProductionPlan.Calculate(input, models, priceLookups, () => Task.FromResult(snapshot));
         if (plan.Status == ProductionPlan.Blocked) return UnprocessableEntity(plan.Blockers.ToArray());
 
         var stock = new ExportStock(snapshot.Now, snapshot.AvailableTotals(), ObservedBags(snapshot, shopper));

@@ -49,7 +49,7 @@ public record ProductionPlan(
         (await Calculate(new(workspaceId, recipeId, quantity, marketKey), rm, priceLookups,
             () => AccountSnapshot.Load(workspaceId, rm, clock))).Plan;
 
-    internal static async Task<ProductionPlan> Compute(
+    internal static async Task<(ProductionPlan Plan, PlanStepInput[] StepInputs)> Compute(
         WorkspaceId workspaceId,
         int recipeId,
         int quantity,
@@ -57,11 +57,14 @@ public record ProductionPlan(
         CharacterId? crafterId,
         IReadModels rm,
         TimeProvider clock,
-        IEnumerable<IItemPriceLookup> priceLookups) =>
-        (await Calculate(new(workspaceId, recipeId, quantity, marketKey, crafterId), rm, priceLookups,
-            () => AccountSnapshot.Load(workspaceId, rm, clock))).Plan;
+        IEnumerable<IItemPriceLookup> priceLookups)
+    {
+        var (plan, _, stepInputs) = await Calculate(new(workspaceId, recipeId, quantity, marketKey, crafterId), rm, priceLookups,
+            () => AccountSnapshot.Load(workspaceId, rm, clock));
+        return (plan, stepInputs);
+    }
 
-    internal static async Task<(ProductionPlan Plan, PriceBook? Prices)> Calculate(
+    internal static async Task<(ProductionPlan Plan, PriceBook? Prices, PlanStepInput[] StepInputs)> Calculate(
         PlanInput input,
         IReadModels rm,
         IEnumerable<IItemPriceLookup> priceLookups,
@@ -73,17 +76,17 @@ public record ProductionPlan(
         IRecipeLookup catalog = state.Catalog;
         if (catalog.Find(recipeId) is not { } recipe)
         {
-            return (Refused(recipeId, string.Empty, quantity, "The recipe is not in the catalog."), null);
+            return (Refused(recipeId, string.Empty, quantity, "The recipe is not in the catalog."), null, []);
         }
 
         if (quantity is < 1 or > MaxQuantity)
         {
-            return (Refused(recipeId, recipe.Name, quantity, $"The quantity must be between 1 and {MaxQuantity}."), null);
+            return (Refused(recipeId, recipe.Name, quantity, $"The quantity must be between 1 and {MaxQuantity}."), null, []);
         }
 
         if (!recipe.HasKnownReagents || recipe.Output is not { ItemId: > 0, Quantity: > 0 })
         {
-            return (Refused(recipeId, recipe.Name, quantity, "The observed recipe is missing its output or reagent details."), null);
+            return (Refused(recipeId, recipe.Name, quantity, "The observed recipe is missing its output or reagent details."), null, []);
         }
 
         var prices = await PriceBook.Load(priceLookups, marketKey, snapshot.AvailableTotals(), state.Catalog.ObservedItems, workspaceId);
@@ -91,7 +94,7 @@ public record ProductionPlan(
         var producer = ChooseProducer(recipe, snapshot, state, crafterId, blockers, out var reason);
         if (producer is null)
         {
-            return (Refused(recipeId, recipe.Name, quantity, [.. blockers]), null);
+            return (Refused(recipeId, recipe.Name, quantity, [.. blockers]), null, []);
         }
 
         var work = new Workings(snapshot, state, new(prices, catalog), catalog, producer);
@@ -106,13 +109,15 @@ public record ProductionPlan(
         blockers.AddRange(work.Blockers);
         var shopping = work.ShoppingLines().ToArray();
         var transfers = work.TransferLines().ToArray();
+        // Ticks use zero-based indices across purchases, transfers, then crafts.
+        var (craftSteps, stepInputs) = work.CraftSteps(shopping.Length + transfers.Length);
         var known = shopping.Sum(line => line.TotalCopper ?? 0);
         var hasUnknownSpend = shopping.Any(line => line.TotalCopper is null || line.UnknownRemainder > 0);
         return (new ProductionPlan(
             blockers.Count > 0 ? Blocked : shopping.Length > 0 || transfers.Length > 0 ? NeedsAction : Ready,
             recipe.RecipeId, recipe.Name, quantity, producer.CharacterId, producer.CharacterName, reason,
             hasUnknownSpend ? null : known, known, work.EconomicCost(),
-            work.CraftSteps(), transfers, shopping, [.. AssumptionsOf(prices, snapshot, recipe), .. work.ReserveNotes, .. prices.SourceEvidence()], blockers), prices);
+            craftSteps, transfers, shopping, [.. AssumptionsOf(prices, snapshot, recipe), .. work.ReserveNotes, .. prices.SourceEvidence()], blockers), prices, stepInputs);
     }
 
     static ProductionPlan Refused(int recipeId, string recipeName, int quantity, params string[] blockers) => new(
@@ -288,17 +293,19 @@ public record ProductionPlan(
             }
         }
 
-        public IEnumerable<CraftStep> CraftSteps() =>
-        [
-            .. _crafts
-                .OrderByDescending(craft => craft.Depth)
-                .Select((craft, index) => new CraftStep(
-                    index + 1, craft.Recipe.RecipeId, craft.Recipe.Name, craft.Crafts, craft.Crafter?.CharacterName ?? string.Empty,
-                    craft.Depth > 0, craft.Crafter is not null && craft.Crafter.CharacterId != producer.CharacterId
-                        ? $"Crafted by {craft.Crafter.CharacterName}; send the result to {producer.CharacterName}."
-                        : string.Empty)
-                    { CrafterId = craft.Crafter?.CharacterId, CatalogSource = craft.Recipe.IsObserved ? "observed" : "synthetic" })
-        ];
+        public (CraftStep[] Steps, PlanStepInput[] Inputs) CraftSteps(int firstCraftIndex)
+        {
+            var ordered = _crafts.OrderByDescending(craft => craft.Depth).ToArray();
+            var steps = ordered.Select((craft, index) => new CraftStep(
+                index + 1, craft.Recipe.RecipeId, craft.Recipe.Name, craft.Crafts, craft.Crafter?.CharacterName ?? string.Empty,
+                craft.Depth > 0, craft.Crafter is not null && craft.Crafter.CharacterId != producer.CharacterId
+                    ? $"Crafted by {craft.Crafter.CharacterName}; send the result to {producer.CharacterName}."
+                    : string.Empty)
+                { CrafterId = craft.Crafter?.CharacterId, CatalogSource = craft.Recipe.IsObserved ? "observed" : "synthetic" }).ToArray();
+            var inputs = ordered.SelectMany((craft, index) => craft.Recipe.Reagents.OrderBy(reagent => reagent.ItemId)
+                .Select(reagent => new PlanStepInput(firstCraftIndex + index, reagent.ItemId, craft.Crafts * reagent.Quantity))).ToArray();
+            return (steps, inputs);
+        }
 
         public IEnumerable<TransferLine> TransferLines() => _transfers
             .OrderBy(transfer => transfer.Key.ItemId)
