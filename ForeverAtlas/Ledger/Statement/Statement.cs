@@ -35,6 +35,8 @@ public record LedgerLine(
     // Supplementary source metadata for matching opportunity plans, not part of the statement API.
     internal int? ItemId { get; init; }
     internal long ReturnedDepositCopper { get; init; }
+    internal FarmCashLine? FarmCash { get; init; }
+    internal TradeSide? TradeSide { get; init; }
 }
 
 /// <summary>
@@ -271,7 +273,7 @@ public static class LedgerMath
             Category(cash),
             cash.Kind == FarmCashKind.Cost ? -cash.Amount.Value : cash.Amount.Value,
             cash.Description ?? session.RouteName,
-            session.IsSample) { ItemId = cash.ItemId });
+            session.IsSample) { ItemId = cash.ItemId, FarmCash = cash });
 
     static IEnumerable<LedgerLine> FromTrades(PositionCashFlows flows) =>
         flows.Lines.Select((trade, index) => new LedgerLine(
@@ -283,7 +285,7 @@ public static class LedgerMath
             trade.SignedCopper < 0 ? CashDirection.Expense : CashDirection.Income,
             trade.Side == TradeSide.Buy ? LedgerCategory.Purchase : LedgerCategory.Trade,
             trade.SignedCopper,
-            $"{(trade.Side == TradeSide.Buy ? "Bought" : "Sold")} {trade.Quantity} × {trade.ItemName}") { ItemId = trade.ItemId });
+            $"{(trade.Side == TradeSide.Buy ? "Bought" : "Sold")} {trade.Quantity} × {trade.ItemName}") { ItemId = trade.ItemId, TradeSide = trade.Side });
 
     /// <summary>
     /// A sale is its net proceeds, a purchase its cost. A pending notice and the later invoice are two mails for one sale,

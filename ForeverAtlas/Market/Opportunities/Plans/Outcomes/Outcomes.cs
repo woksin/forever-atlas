@@ -6,6 +6,7 @@ using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Ledger;
 using ForeverAtlas.Ledger.Statement;
+using ForeverAtlas.Market.Portfolio;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 
@@ -59,9 +60,16 @@ public record OpportunityOutcomes(string? ProceedsCopper, string? CostsCopper, s
 
     static decimal? Sum(IEnumerable<LedgerLine> lines, CashDirection direction)
     {
-        var matching = lines.Where(line => line.Direction == direction).ToArray();
+        var matching = lines.Where(line => OutcomeDirection(line) == direction).ToArray();
         return matching.Length == 0 ? null : matching.Sum(Net);
     }
+
+    static CashDirection OutcomeDirection(LedgerLine line) => line.TradeSide switch
+    {
+        TradeSide.Sell => CashDirection.Income,
+        TradeSide.Buy => CashDirection.Expense,
+        _ => line.Direction
+    };
 
     static decimal Net(LedgerLine line) => (decimal)line.SignedCopper - line.ReturnedDepositCopper;
     static string? Copper(decimal? value) => value?.ToString(CultureInfo.InvariantCulture);

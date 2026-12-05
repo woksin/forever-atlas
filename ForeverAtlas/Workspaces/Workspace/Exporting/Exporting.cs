@@ -37,6 +37,7 @@ using ForeverAtlas.Inventory.Storage.Capacity;
 using ForeverAtlas.Ledger;
 using ForeverAtlas.Ledger.Entries;
 using ForeverAtlas.Ledger.Reconciliation;
+using ForeverAtlas.Ledger.Statement;
 using ForeverAtlas.Inventory.ItemCatalog;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Inventory.MailRouting;
@@ -458,7 +459,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
                 (WorkspaceImportSections.OpportunityPlans, opportunityRows.Length, PlanInputs.MaxPlans),
                 (WorkspaceImportSections.PlaceNotes, (await readModels.GetInstanceById<PlaceNoteBook>(workspaceId).WaitAsync(cancellationToken))?.Notes.Length ?? 0, PlaceNoteBook.MaximumNotes)
             }.Where(row => row.Count > row.Limit).Select(row => new ExportOverLimit(row.Section, row.Count, row.Limit)),
-            .. OpportunityLinkLimits(opportunityRows.Sum(plan => plan.LedgerEntryIds.Length)),
+            .. OpportunityLinkLimits((await EligibleOpportunityLinksAsync(id, opportunityRows, cancellationToken)).Length),
             .. RestockTemplateLimits(await RestockTemplatesAsync(id, cancellationToken)),
             .. ProductionPlanLimits(await ProductionPlansAsync(id, cancellationToken)),
             .. sessionLimit is { } limit ? new[] { limit } : Array.Empty<ExportOverLimit>()
@@ -478,10 +479,13 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
     static IEnumerable<ExportOverLimit> OpportunityLinkLimits(int count) => count > WorkspaceImportLimits.MaxEvents
         ? [new(WorkspaceImportSections.OpportunityLedgerLinks, count, WorkspaceImportLimits.MaxEvents)] : [];
 
+    async Task<OpportunityLedgerLinkExport[]> EligibleOpportunityLinksAsync(WorkspaceId id, OpportunityPlans[] plans, CancellationToken cancellationToken) =>
+        plans.Any(plan => plan.LedgerEntryIds.Length > 0)
+            ? OpportunityLedgerLinkExport.From(plans, await LedgerStatement.ReadLines(id, readModels, cancellationToken)) : [];
+
     async Task<OpportunityLedgerLinkExport[]?> OpportunityLedgerLinksAsync(WorkspaceId id, OpportunityPlans[] plans, CancellationToken cancellationToken)
     {
-        var links = plans.SelectMany(plan => plan.LedgerEntryIds.Select(key => new OpportunityLedgerLinkExport(plan.CandidateKey, key)))
-            .OrderBy(link => link.CandidateKey, StringComparer.Ordinal).ThenBy(link => link.LedgerEntryId, StringComparer.Ordinal).ToArray();
+        var links = await EligibleOpportunityLinksAsync(id, plans, cancellationToken);
         if (links.Length == 0) return null;
         if (!links.Any(link => link.LedgerEntryId.StartsWith("farm:", StringComparison.Ordinal))) return links;
         var farmIndex = await readModels.GetInstanceById<FarmSessionBackupIndex>(id.Value).WaitAsync(cancellationToken);
@@ -780,6 +784,13 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
 /// <summary>A plan and cash flow reference, never a second copy of the ledger fact.</summary>
 public record OpportunityLedgerLinkExport(string CandidateKey, string LedgerEntryId)
 {
+    internal static OpportunityLedgerLinkExport[] From(IEnumerable<OpportunityPlans> plans, IEnumerable<LedgerLine> lines)
+    {
+        var eligible = lines.Where(OpportunityLedgerCash.CanAttribute).Select(line => line.Key).ToHashSet(StringComparer.Ordinal);
+        return [.. plans.SelectMany(plan => plan.LedgerEntryIds.Where(eligible.Contains).Select(key => new OpportunityLedgerLinkExport(plan.CandidateKey, key)))
+            .OrderBy(link => link.CandidateKey, StringComparer.Ordinal).ThenBy(link => link.LedgerEntryId, StringComparer.Ordinal)];
+    }
+
     internal static string FarmKey(string key, IReadOnlyDictionary<Guid, Guid> sessions) =>
         key.Length >= 39 && key.StartsWith("farm:", StringComparison.Ordinal) && Guid.TryParseExact(key.AsSpan(5, 32), "N", out var stream) &&
             sessions.TryGetValue(stream, out var portable) && int.TryParse(key.AsSpan(38), out var index)

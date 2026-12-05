@@ -809,30 +809,33 @@ internal sealed class WorkspaceMerge
         var lines = await LedgerStatement.ReadLines(workspace, models, cancellationToken);
         var plans = await OpportunityPlans.Read(workspace, models).WaitAsync(cancellationToken);
         var portable = (farmSessions?.Entries ?? []).ToDictionary(entry => entry.StreamId, entry => entry.SessionId);
-        var cash = lines.Where(OpportunityLedgerCash.CanAttribute).Select(line => line.Key).ToHashSet(StringComparer.Ordinal);
+        var eligible = lines.Where(OpportunityLedgerCash.CanAttribute).ToArray();
+        var cash = eligible.Select(line => line.Key).ToHashSet(StringComparer.Ordinal);
         var claims = plans.SelectMany(plan => plan.LedgerEntryIds.Select(key => (Key: key, plan.CandidateKey)))
             .DistinctBy(claim => claim.Key).ToDictionary(claim => claim.Key, claim => claim.CandidateKey, StringComparer.Ordinal);
-        var aliases = cash.Select(key => (Key: key, Portable: OpportunityLedgerLinkExport.FarmKey(key, portable)))
-            .Where(row => row.Key != row.Portable).ToDictionary(row => row.Portable, row => row.Key, StringComparer.Ordinal);
+        var targets = new OpportunityLinkTargets(cash, claims, new(StringComparer.Ordinal));
+        if (document.Export.FarmSessions is { Length: > 0 } sessions) targets.MatchFarmCash(sessions, eligible, portable);
         foreach (var row in document.Export.GdkpCash ?? [])
         {
             var source = CashFlowKeys.Gdkp(row.Id);
             var target = CashFlowKeys.Gdkp(WorkspaceImportPlan.ImportedGdkpId(workspace, document.Fingerprint, row.Id));
-            if (cash.Contains(target) && !cash.Contains(source)) aliases.TryAdd(source, target);
+            if (cash.Contains(target) && !cash.Contains(source)) targets.Aliases.TryAdd(source, target);
         }
-        return new(cash, claims, aliases);
+        return targets;
     }
 
     void CompareOpportunityLedgerLinks()
     {
         if (_file.OpportunityLedgerLinks is not { Length: > 0 } incoming) return;
-        var available = incoming.Where(row => !_opportunityLinks.Claimed.ContainsKey(TargetCash(row))).ToArray();
-        var identical = incoming.Count(row => _opportunityLinks.Claimed.GetValueOrDefault(TargetCash(row)) == row.CandidateKey);
+        var compared = incoming.Select(row => (Row: row, Owner: Owner(row))).ToArray();
+        var available = compared.Where(pair => pair.Owner is null).Select(pair => pair.Row).ToArray();
+        var identical = compared.Count(pair => pair.Owner == pair.Row.CandidateKey);
         _parts.Add(new(WorkspaceImportSections.OpportunityLedgerLinks, _entries, available.Length, identical,
             incoming.Length - available.Length - identical, _opportunityLinks.Claimed.Count, available.Length, WorkspaceImportLimits.MaxEvents,
             false, (draft, _) => draft.Export = draft.Export with { OpportunityLedgerLinks = available }));
 
-        string TargetCash(OpportunityLedgerLinkExport row) => _opportunityLinks.Aliases.GetValueOrDefault(row.LedgerEntryId, row.LedgerEntryId);
+        string? Owner(OpportunityLedgerLinkExport row) => _opportunityLinks.ExistingCash(row.LedgerEntryId) is { } target
+            ? _opportunityLinks.Claimed.GetValueOrDefault(target) : null;
     }
 
     void CompareFarmSessions()

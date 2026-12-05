@@ -1,10 +1,15 @@
 using System.Text.Json;
 using ForeverAtlas.Accounts.Import;
-using ForeverAtlas.Ledger.Reconciliation;
+using ForeverAtlas.Farming;
+using ForeverAtlas.Farming.Sessions;
+using ForeverAtlas.Farming.Sessions.Journal;
+using ForeverAtlas.Farming.Sessions.RecordingGold;
 using ForeverAtlas.Ledger;
-using ForeverAtlas.Market.Opportunities.Plans.Linking;
+using ForeverAtlas.Ledger.Reconciliation;
+using ForeverAtlas.Ledger.Statement;
 using ForeverAtlas.Market;
 using ForeverAtlas.Market.Opportunities.Plans;
+using ForeverAtlas.Market.Opportunities.Plans.Linking;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Workspaces.Workspace.Exporting;
@@ -79,4 +84,45 @@ public class when_restoring_opportunity_ledger_links : Specification
 
         (result?.Events.Any(entry => entry.Event is OpportunityPlanLedgerLinked) == true).ShouldEqual(!alreadyClaimed);
     }
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("amount", false)]
+    [InlineData("time", false)]
+    [InlineData("direction", false)]
+    [InlineData("kind", false)]
+    [InlineData("amount", true)]
+    public void should_only_merge_a_farm_link_when_the_original_cash_fact_matches(string? difference, bool sameStream)
+    {
+        var workspace = WorkspaceId.New();
+        var character = Guid.NewGuid();
+        var sourceKey = CashFlowKeys.Farm(_source, 0);
+        var stream = sameStream ? _source : Guid.NewGuid();
+        var targetKey = CashFlowKeys.Farm(stream, 0);
+        var session = new FarmSessionExport(_source, character, _at, FarmSessionSource.Manual, [new(_at, new FarmRawGoldRecorded(new(500)))]);
+        var file = new WorkspaceExport(2, false, [], FarmSessions: [session], OpportunityLedgerLinks: [new(_candidate, sourceKey)]);
+        var existing = new WorkspaceExport(2, false, [], OpportunityPlans: [_plan]);
+        var cash = new FarmCashLine(difference == "kind" ? FarmCashKind.Sale : FarmCashKind.RawGold,
+            new(difference == "amount" ? 501 : 500), difference == "time" ? _at.AddSeconds(1) : _at);
+        var line = new LedgerLine(targetKey, LedgerOrigin.FarmSession, stream, new CharacterId(character), cash.At,
+            difference == "direction" ? CashDirection.Expense : CashDirection.Income, LedgerCategory.RawGold, cash.Amount.Value, null) { FarmCash = cash };
+        var targets = OpportunityLinkTargets.Empty;
+        targets.Cash.Add(targetKey);
+        targets.MatchFarmCash([session], [line], new Dictionary<Guid, Guid> { [stream] = _source });
+        var merge = new WorkspaceMerge(workspace, new(file, [], "fixture"), existing, new WorkspaceContents(workspace, false, [], []),
+            null, null, new JsonSerializerOptions(JsonSerializerDefaults.Web), FarmSessionBackupKeys.Empty, new Dictionary<CharacterId, string?>(), targets);
+        var choices = new Dictionary<string, WorkspaceMergeChoice> { [WorkspaceImportSections.OpportunityLedgerLinks] = WorkspaceMergeChoice.AddNew };
+
+        if (difference is null)
+        {
+            var linked = merge.Plan(choices, null, out _)!.Events.Select(entry => entry.Event).OfType<OpportunityPlanLedgerLinked>().Single();
+            linked.LedgerEntryId.ShouldEqual(targetKey);
+        }
+        else
+        {
+            var section = merge.Read(choices, null).Sections.Single(section => section.Section == WorkspaceImportSections.OpportunityLedgerLinks);
+            section.LeftOut.ShouldEqual(1);
+        }
+    }
+
 }

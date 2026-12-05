@@ -2,12 +2,15 @@ using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Ledger;
 using ForeverAtlas.Ledger.Reconciliation;
 using ForeverAtlas.Ledger.Statement;
+using ForeverAtlas.Ledger.Trades;
 using ForeverAtlas.Market;
 using ForeverAtlas.Market.Opportunities.Plans;
 using ForeverAtlas.Market.Opportunities.Plans.Outcomes;
 using ForeverAtlas.Market.Opportunities.Plans.Unlinking;
+using ForeverAtlas.Market.Portfolio;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Exporting;
 
 namespace ForeverAtlas.Specs.Market.Opportunities.Plans;
 
@@ -27,6 +30,32 @@ public class when_reviewing_linked_cash_flows : Specification
             new HashSet<string> { _sale, _buy });
 
         outcome.RealizedCopper.ShouldEqual("150");
+    }
+
+    [Fact]
+    public void should_show_a_known_loss_when_sale_fees_exceed_gross_proceeds()
+    {
+        var position = new PositionCashFlows(new(Guid.NewGuid()), _workspace,
+            [new(TradeSide.Buy, 123, "Material", 2, -300, _now), new(TradeSide.Sell, 123, "Material", 2, -50, _now)]);
+        var lines = LedgerMath.Lines([], [], [position], null);
+        var ids = lines.Select(line => line.Key).ToArray();
+
+        OpportunityOutcomes.For(Plan(ids), lines, ids.ToHashSet()).RealizedCopper.ShouldEqual("-350");
+    }
+
+    [Theory]
+    [InlineData(LedgerLineStatus.LinkedDuplicate)]
+    [InlineData(LedgerLineStatus.InternalTransfer)]
+    [InlineData(LedgerLineStatus.Pending)]
+    public void should_export_only_links_to_currently_counted_cash(LedgerLineStatus excluded)
+    {
+        var portableFarmId = Guid.NewGuid();
+        var key = CashFlowKeys.Farm(portableFarmId, 0);
+        var farmCash = new LedgerLine(key, LedgerOrigin.FarmSession, portableFarmId, _owner, _now,
+            CashDirection.Income, LedgerCategory.RawGold, 450, null, Status: excluded);
+        var exported = OpportunityLedgerLinkExport.From([Plan(key, _buy)], [farmCash, Buy()]);
+
+        exported.Single().LedgerEntryId.ShouldEqual(_buy);
     }
 
     [Theory]
