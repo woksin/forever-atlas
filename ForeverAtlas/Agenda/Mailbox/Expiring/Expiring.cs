@@ -21,6 +21,7 @@ public record CharacterObservedMail(
     public static CharacterObservedMail? Reduce(WorkspaceItemRemoved removed, CharacterObservedMail? current) => null;
 
     public string? Source { get; init; }
+    public bool? AttachedMoneyComplete { get; init; }
 
     public static CharacterObservedMail Reduce(CharacterObserved observed, CharacterObservedMail? current, EventContext context) =>
         current ?? new(new CharacterId(Guid.Parse(context.EventSourceId.Value)), observed.WorkspaceId, SectionCompleteness.Unknown, null, []);
@@ -34,6 +35,7 @@ public record CharacterObservedMail(
                 Completeness = observed.Completeness,
                 ObservedAt = observed.ObservedAt,
                 Source = observed.Source,
+                AttachedMoneyComplete = observed.AttachedMoneyComplete,
                 Mails = observed.Completeness == SectionCompleteness.Unknown ? [] : observed.Mails
             };
 }
@@ -87,7 +89,7 @@ public static class MailExpiryRules
             return null;
         }
 
-        var dated = character.Mails.Where(mail => mail.ExpiresAt is not null && (mail.Attachments > 0 || mail.MoneyCopper > 0)).ToArray();
+        var dated = character.Mails.Where(mail => mail.ExpiresAt is not null && (mail.Attachments > 0 || mail.MoneyCopper > 0 || mail.AttachedMoneyCopper > 0)).ToArray();
         if (dated.Length == 0)
         {
             return null;

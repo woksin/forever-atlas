@@ -19,7 +19,8 @@ public record StorageCapacityObservation([property: JsonRequired] bool Complete,
 public record StorageContainerSlots(
     [property: JsonRequired] int Id,
     [property: JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] int? Slots,
-    int? FreeSlots, int? BagItemId, int? BagSubclass)
+    int? FreeSlots, int? BagItemId, int? BagSubclass,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] uint? BagFamily = null)
 {
     internal const int MaximumSlots = 480;
 
@@ -36,7 +37,8 @@ public record StorageContainerSlots(
         (FreeSlots is null || FreeSlots >= 0 && FreeSlots <= Slots);
 
     bool ValidBag() => (BagItemId is null || Id > 0 && Slots > 0 && BagItemId > 0) &&
-        (BagSubclass is null || BagItemId is not null && BagSubclass is >= 0 and <= 255);
+        (BagSubclass is null || BagItemId is not null && BagSubclass is >= 0 and <= 255) &&
+        (BagFamily is null || Slots > 0);
 }
 
 [EventType("storage-container-capacity-observed")]

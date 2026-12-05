@@ -206,9 +206,7 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
         item?.VendorSellCopper is null || (item.VendorSellCopper is >= 0 and <= ExportedRepairQuote.MaxClientCopper &&
             section.ObservedAt > DateTimeOffset.UnixEpoch && section.Completeness is SectionCompleteness.Complete or SectionCompleteness.Partial));
 
-    static bool ValidMailExpiries(ExportedInventory? section) => section?.Mails is null ||
-        (section.Mails.Take(MailExpiry.MaximumRows + 1).Count() <= MailExpiry.MaximumRows &&
-            section.Mails.All(mail => mail is { Attachments: >= 0 } && mail.MoneyCopper is null or > 0 && mail.CodCopper is null or > 0));
+    static bool ValidMailExpiries(ExportedInventory? section) => section is null || section.HasValidInbox();
 
     static bool ValidAuctions(ExportedAuctions? section) => section is null ||
         (ValidObservation(section.Completeness, section.ObservedAt) && WithinSectionLimit(section.Listings) &&

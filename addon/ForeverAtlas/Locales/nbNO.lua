@@ -160,7 +160,7 @@ ns.L.exportState = {
 ns.L.commandCenter = {
     title = "Kommandosentral", withoutCompanion = "Lokale observasjoner og farmjournalen fungerer uten følgeappen.",
     bank = "Åpne den personlige banken din for å observere innholdet.",
-    mail = "Åpne postkassen din for å observere vedlegg etter at innboksen er oppdatert.",
+    mail = "Åpne postkassen for å observere gjenstander og penger i posten etter at innboksen er oppdatert. Pengeavlesningen er ubekreftet på Forever.",
     professions = "Åpne dine egne yrkesvinduer for å observere ferdigheter og oppskrifter.",
     lockouts = "Åpne spillets raidinformasjonspanel for å oppdatere lockouts, der det støttes.",
     actions = "Lagrede handlinger · %s", source = "%s · modell %s · %s", noActions = "Ingen handlinger i denne planen.",

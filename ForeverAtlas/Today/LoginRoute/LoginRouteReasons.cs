@@ -1,5 +1,6 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Agenda.Mailbox.Expiring;
+using ForeverAtlas.Agenda.Mailbox.Waiting;
 using ForeverAtlas.Agenda.Reminders.Listing;
 using ForeverAtlas.Agenda.Timers;
 using ForeverAtlas.Agenda.Timers.Listing;
@@ -23,6 +24,7 @@ internal static class LoginRouteReasons
         (sources.Timers ?? []).Select(timer => Timer(timer, now)).OfType<LoginCandidate>()
             .Concat((sources.Reminders ?? []).Select(reminder => DueReminder(reminder, now)).OfType<LoginCandidate>())
             .Concat((sources.Mail ?? []).Select(mail => Mail(mail, now)).OfType<LoginCandidate>())
+            .Concat(MailboxGold.Summarize(sources.Inbox ?? [], now).Where(mail => mail.Copper > 0).Select(mail => WaitingGold(mail, now)))
             .Concat((sources.Equipment ?? []).Select(equipment => Repair(equipment, now, repairThreshold)).OfType<LoginCandidate>())
             .Concat((sources.Storage ?? []).Select(capacity => Bags(capacity, now)).OfType<LoginCandidate>())
             .Concat(ActiveAuctions(sources.Auctions ?? [], now))
@@ -74,6 +76,14 @@ internal static class LoginRouteReasons
             AgendaLink(mail.CharacterId), verify ? LoginPriority.Verify : LoginPriority.Expiring, expiry, mail.ObservedAt, Stale: stale);
     }
 
+    static LoginCandidate WaitingGold(MailboxGold mail, DateTimeOffset now)
+    {
+        var stale = now - mail.ObservedAt > MailExpiryRules.StaleAfter || mail.SoonestExpiry <= now;
+        var priority = stale ? LoginPriority.Verify : mail.SoonestExpiry - now <= _mailWindow ? LoginPriority.Expiring : LoginPriority.Upkeep;
+        return new(mail.CharacterId, "mailGold", LoginReasonKind.MailGold, $"/characters/{mail.CharacterId.Value}", priority,
+            Deadline: mail.SoonestExpiry, EvidenceAt: mail.ObservedAt, Stale: stale) { MailGold = mail };
+    }
+
     static LoginCandidate? Repair(CharacterEquipment character, DateTimeOffset now, int threshold)
     {
         var equipment = character.Equipment;
@@ -89,22 +99,15 @@ internal static class LoginRouteReasons
 
     static LoginCandidate? Bags(CharacterStorageCapacity capacity, DateTimeOffset now)
     {
-        if (capacity.Bags is not { Slots.Complete: true } bags || BagSlots(bags.Slots) is not { } slots) return null;
+        if (capacity.Bags is not { } bags) return null;
+        var (total, free) = BagFamilies.GeneralBagSlots(bags.Slots.Containers);
+        if (total is not > 0 || free is null) return null;
         var stale = LoginRoutePlanner.IsOld(bags.ObservedAt, now);
         var verify = stale || bags.ObservedAt is null;
-        if (!verify && slots.Free > LowBagSlots) return null;
+        if (!verify && free > LowBagSlots) return null;
         return new(capacity.Id, "bags", verify ? LoginReasonKind.CheckBags : LoginReasonKind.Bags, "/inventory/storage",
             verify ? LoginPriority.Verify : LoginPriority.Upkeep, EvidenceAt: bags.ObservedAt, Stale: stale,
-            FreeSlots: slots.Free, TotalSlots: slots.Total);
-    }
-
-    static (int Free, int Total)? BagSlots(StorageCapacityObservation capacity)
-    {
-        var containers = capacity.Containers.Where(container => container.Id >= 0).ToArray(); // Exclude the keyring.
-        if (containers.Any(container => container.Slots is null || container.FreeSlots is null)) return null;
-        var total = containers.Sum(container => container.Slots!.Value);
-        var free = containers.Sum(container => container.FreeSlots!.Value);
-        return total > 0 && free >= 0 && free <= total ? (free, total) : null;
+            FreeSlots: free, TotalSlots: total);
     }
 
     static IEnumerable<LoginCandidate> ActiveAuctions(IEnumerable<OwnAuction> auctions, DateTimeOffset now) =>

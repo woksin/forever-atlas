@@ -8,6 +8,7 @@ using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.AddonCost;
 using ForeverAtlas.Accounts.Import.ClientObservations;
 using ForeverAtlas.Agenda.EventPrep.Listing;
+using ForeverAtlas.Agenda.Mailbox.Expiring;
 using ForeverAtlas.Progression.Quests.Watching;
 using ForeverAtlas.Progression.Training.Visits;
 using ForeverAtlas.Agenda.Pvp.NoteSetting;
@@ -25,6 +26,7 @@ using ForeverAtlas.Farming.DropAttempts.Tracking;
 using ForeverAtlas.Farming.Places.Listing;
 using ForeverAtlas.Farming.Sessions.Journal;
 using ForeverAtlas.Inventory.Holdings;
+using ForeverAtlas.Inventory.Storage.Capacity;
 using ForeverAtlas.Ledger;
 using ForeverAtlas.Ledger.Entries;
 using ForeverAtlas.Inventory.ItemCatalog;
@@ -254,7 +256,10 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             .DistinctBy(row => row.Id).ToDictionary(row => row.Id, row => row.Evidence);
         var observerErrors = (await readModels.Current<CharacterObserverErrors>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
             .DistinctBy(row => row.Id).ToDictionary(row => row.Id, row => row.Snapshot);
-        var supplemental = new SupplementalCharacterSections(playedTimes, outgoing, experience, deaths, pvp, specs, hearths, flightMaps, AddonCosts: costs, TrainerVisits: trainers, WatchedQuests: watchedQuests, ObserverErrors: observerErrors);
+        var inventories = await ReadInventoryEvidence(id, cancellationToken);
+        var supplemental = new SupplementalCharacterSections(Played: playedTimes, Outgoing: outgoing, Experience: experience,
+            Deaths: deaths, Pvp: pvp, Specs: specs, Hearths: hearths, FlightMaps: flightMaps, AddonCosts: costs,
+            TrainerVisits: trainers, WatchedQuests: watchedQuests, ObserverErrors: observerErrors, Inventories: inventories);
         var accounts = characters.GroupBy(character => character.AccountAlias ?? alias)
             .SelectMany(account => account.Chunk(200).Select(batch => WithWorldBuffs(ExportAccount(account.Key, batch, supplemental: supplemental), batch, worldBuffs)));
         // Recorded timer events belong to an account, not a character, so each log is a page of its own.
@@ -532,7 +537,20 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         IReadOnlyDictionary<CharacterId, ExportedAddonCost> AddonCosts,
         IReadOnlyDictionary<CharacterId, ExportedTrainerVisits> TrainerVisits,
         IReadOnlyDictionary<CharacterId, ExportedWatchedQuests> WatchedQuests,
-        IReadOnlyDictionary<CharacterId, ExportedObserverErrors> ObserverErrors);
+        IReadOnlyDictionary<CharacterId, ExportedObserverErrors> ObserverErrors,
+        InventoryEvidence Inventories);
+
+    sealed record InventoryEvidence(
+        IReadOnlyDictionary<CharacterId, CharacterStorageCapacity> Capacity,
+        IReadOnlyDictionary<CharacterId, CharacterObservedMail> Inbox);
+
+    async Task<InventoryEvidence> ReadInventoryEvidence(WorkspaceId id, CancellationToken cancellationToken)
+    {
+        var capacity = await readModels.Current<CharacterStorageCapacity>(row => row.WorkspaceId == id).WaitAsync(cancellationToken);
+        var inbox = await readModels.Current<CharacterObservedMail>(row => row.WorkspaceId == id).WaitAsync(cancellationToken);
+        return new(Capacity: capacity.DistinctBy(row => row.Id).ToDictionary(row => row.Id),
+            Inbox: inbox.DistinctBy(row => row.Id).ToDictionary(row => row.Id));
+    }
 
     static SourceCharacterKey CharacterKey(CharacterDetail character) =>
         character.SourceCharacterKey ?? new SourceCharacterKey(character.Id.Value.ToString("N"));
@@ -540,10 +558,12 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
     static ExportedCharacter ExportCharacter(CharacterDetail character, SupplementalCharacterSections? supplemental) => new(
         CharacterKey(character),
         character.Name, character.Class, character.Race, character.Level, character.Faction, character.LastObservedAt,
-        new(Bag(character.Bags), Bag(character.Bank),
+        new(Bag(character.Bags, supplemental?.Inventories.Capacity.GetValueOrDefault(character.Id)?.Bags, InventoryContainer.Bags),
+            Bag(character.Bank, supplemental?.Inventories.Capacity.GetValueOrDefault(character.Id)?.Bank, InventoryContainer.Bank),
             character.Equipment is { } equipment ? new(equipment.Completeness, equipment.ObservedAt, equipment.Slots, equipment.EmptySlots) : null,
             character.Professions is { } professions ? new(professions.Completeness, professions.ObservedAt, professions.Skills) : null,
             character.Currency is { } currency ? new(currency.Completeness, currency.ObservedAt, currency.Copper, currency.Currencies) : null,
+            Mail: Inbox(character.Mail, supplemental?.Inventories.Inbox.GetValueOrDefault(character.Id)),
             Mounts: character.Mounts,
             Hearth: supplemental?.Hearths.GetValueOrDefault(character.Id)?.Reading,
             FlightMaps: supplemental?.FlightMaps.GetValueOrDefault(character.Id)?.Maps,
@@ -580,8 +600,24 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
                 : character).ToArray()
         };
 
-    static ExportedInventory? Bag(InventorySection? section) => section is null ? null :
-        new(section.Completeness, section.ObservedAt, section.Items);
+    static ExportedInventory? Bag(InventorySection? section, DatedStorageCapacity? capacity, InventoryContainer container)
+    {
+        // Free-only adapter readings are not representable in the v1 account export contract.
+        var items = section is null ? null : new ExportedInventory(Completeness: section.Completeness, ObservedAt: section.ObservedAt, Items: section.Items);
+        if (capacity is not { ObservedAt: { } at } || !capacity.Slots.IsValid(container)) return items;
+        return (items ?? new ExportedInventory(Completeness: SectionCompleteness.Unknown, ObservedAt: null, Items: null)) with
+        {
+            Capacity = capacity.Slots,
+            CapacityObservedAt = at,
+            CapacitySource = capacity.Source?.Value ?? "forever-atlas-addon"
+        };
+    }
+
+    static ExportedInventory? Inbox(InventorySection? section, CharacterObservedMail? inbox) =>
+        inbox is not { ObservedAt: { } at, Completeness: not SectionCompleteness.Unknown } ? null :
+            new(Completeness: section?.Completeness ?? SectionCompleteness.Unknown, ObservedAt: section?.ObservedAt, Items: section?.Items,
+                Mails: inbox.Mails, Inbox: new(ObservedAt: at, Completeness: inbox.Completeness, Source: inbox.Source,
+                    AttachedMoneyComplete: inbox.AttachedMoneyComplete));
 }
 
 /// <summary>

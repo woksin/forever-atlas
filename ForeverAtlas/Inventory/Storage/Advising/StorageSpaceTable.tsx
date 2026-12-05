@@ -33,15 +33,13 @@ export const StorageSpaceTable = ({ characters }: { characters: readonly Storage
         ['forever-atlas-addon', text.sourceAddon],
         ['datastore', text.sourceDataStore],
     ]);
-    const subclasses: Record<number, string> = {
-        1: text.soul, 2: text.herb, 3: text.enchanting, 4: text.engineering,
-        5: text.gem, 6: text.mining, 7: text.leatherworking, 8: text.inscription,
+    const families: Record<number, string> = {
+        0: text.general, 1: text.quiver, 2: text.ammoPouch, 4: text.soul, 8: text.leatherworking,
+        16: text.inscription, 32: text.herb, 64: text.enchanting, 128: text.engineering,
+        256: text.keyring, 512: text.gem, 1024: text.mining,
     };
-    const containerType = (id: number, subclass: number | undefined | null) => {
-        if (id === -2) return text.keyring;
-        if (subclass == null) return unknown;
-        return subclasses[subclass] ?? format.fill(text.other, { id: qty(subclass) });
-    };
+    const containerType = (keyring: boolean, family: number | undefined | null) => keyring ? text.keyring :
+        family == null ? text.unknownFamily : families[family] ?? format.fill(text.otherFamily, { id: qty(family) });
     return (
         <Panel title={text.title}>
             <Typography variant='body2' color='text.secondary'>{text.note}</Typography>
@@ -53,14 +51,14 @@ export const StorageSpaceTable = ({ characters }: { characters: readonly Storage
                             <TableCell>{text.location}</TableCell>
                             <TableCell>{text.capacity}</TableCell>
                             <TableCell>{text.free}</TableCell>
-                            <TableCell>{text.special}</TableCell>
+                            <TableCell>{text.families}</TableCell>
                             <TableCell>{text.capacityObserved}</TableCell>
                             <TableCell>{text.observed}</TableCell>
                         </TableRow>
                     </TableHead>
                     <TableBody>
                         {characters.flatMap(character => (['bags', 'bank'] as const).map(location => {
-                            const { age, capacityAge, capacity, freeSlots, specialContainers, capacitySource, mainBankFreeSlots } = character[location];
+                            const { age, capacityAge, capacity, freeSlots, families: bagFamilies, capacitySource, mainBankFreeSlots } = character[location];
                             return (
                                 <TableRow key={`${character.characterId}:${location}`}>
                                     <TableCell scope='row' component='th'>{character.name}</TableCell>
@@ -71,15 +69,14 @@ export const StorageSpaceTable = ({ characters }: { characters: readonly Storage
                                         {mainBankFreeSlots != null && <Typography variant='body2'>{format.fill(text.mainBankFree, { free: qty(mainBankFreeSlots) })}</Typography>}
                                     </TableCell>
                                     <TableCell>
-                                        {specialContainers.length === 0 ? (capacityAge.isObserved && mainBankFreeSlots == null ? text.noneDetected : unknown) :
-                                            specialContainers.map(bag => (
-                                                <Typography key={bag.id} variant='body2'>
-                                                    {format.fill(text.specialSlots, {
-                                                        type: containerType(bag.id, bag.bagSubclass),
-                                                        free: count(bag.freeSlots), total: count(bag.capacity),
-                                                    })}
-                                                </Typography>
-                                            ))}
+                                        {!bagFamilies?.length ? unknown : bagFamilies.map(bag => (
+                                            <Typography key={bag.keyring ? 'keyring' : bag.family ?? 'unknown'} variant='body2'>
+                                                {format.fill(text.specialSlots, {
+                                                    type: containerType(bag.keyring, bag.family),
+                                                    free: count(bag.freeSlots), total: count(bag.capacity),
+                                                })}
+                                            </Typography>
+                                        ))}
                                     </TableCell>
                                     <ObservationCell snapshot={capacityAge} unknown={unknown} locale={format.locale}
                                         source={sourceLabels.get(capacitySource ?? '') ?? capacitySource} />

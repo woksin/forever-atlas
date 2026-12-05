@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import type { useInstanceCapText } from '../../Agenda/Instances';
+import type { useMailboxGoldLabel } from '../../Agenda/Mailbox/Waiting/MailboxGoldPanel';
 import type { LoginChecklistText } from '../../Characters/LoginChecklist/loginChecklistText';
 import type { useMessageFormat } from '../../Localization/useMessageFormat';
 import type { useMailCollectionText } from '../Advice/Current/useMailCollectionText';
@@ -18,9 +19,10 @@ interface LabelOptions {
     format: ReturnType<typeof useMessageFormat>;
     mailText: ReturnType<typeof useMailCollectionText>;
     capText: ReturnType<typeof useInstanceCapText>;
+    mailboxGoldLabel: ReturnType<typeof useMailboxGoldLabel>;
 }
 
-export const reasonLabelWith = ({ text, checklistText, repairTitle, eligibility, format, mailText, capText }: LabelOptions) => {
+export const reasonLabelWith = ({ text, checklistText, repairTitle, eligibility, format, mailText, capText, mailboxGoldLabel }: LabelOptions) => {
     const withLabel = (template: string) => ({ label }: LoginRouteReason) => format.fill(template, { label: label ?? '' });
     const time = ({ at }: LoginRouteReason) => at ? format.instant(at) : '';
     const withTime = (template: string) => (reason: LoginRouteReason) => format.fill(template, { time: time(reason) });
@@ -38,6 +40,7 @@ export const reasonLabelWith = ({ text, checklistText, repairTitle, eligibility,
         [LoginReasonKind.reminder]: withLabel(checklistText.reminder),
         [LoginReasonKind.mail]: withTime(checklistText.mail),
         [LoginReasonKind.checkMail]: withTime(checklistText.checkMail),
+        [LoginReasonKind.mailGold]: ({ mailGold }) => mailGold ? mailboxGoldLabel(mailGold) : '',
         [LoginReasonKind.repair]: () => repairTitle,
         [LoginReasonKind.checkRepair]: () => checklistText.checkRepair,
         [LoginReasonKind.bags]: withSlots(checklistText.bags),

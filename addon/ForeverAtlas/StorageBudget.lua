@@ -19,6 +19,7 @@ local function fields(...)
 end
 
 local function storageCount(section)
+    -- A bag-family mask is part of its existing capacity row, never a second row.
     return #list(section.items) + #list(list(section.capacity).containers)
 end
 
@@ -56,6 +57,7 @@ local sectionOrder = {
 local countsBySection = {
     bags = storageCount, bank = storageCount, equipment = fields("slots", "emptySlots"), flightMaps = nested("maps", "nodes"),
     currencies = fields("currencies"), talents = nested("tabs", "talents"), professions = fields("skills"),
+    -- Attached copper is a scalar in each capped inbox summary; the section byte budget also covers it.
     recipes = nested("books", "recipes", "reagents"), mail = fields("items", "mails"), auctionMail = fields("records", "returns"),
     outgoingMail = nested("records", "items"),
     auctions = fields("listings"), lockouts = fields("instances"), worldBuffs = fields("buffs"),

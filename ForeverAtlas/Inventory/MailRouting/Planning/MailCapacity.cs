@@ -59,22 +59,13 @@ static class MailCapacity
         var isBank = section == InventoryContainer.Bank;
         var rows = isBank ? observation.Slots.Containers : observation.Slots.Containers.Where(row => row.Id >= 0).ToArray();
         // Import validates unique container IDs. A bag section may be partial solely due to an unobserved keyring.
-        var coversContainers = isBank ? observation.Slots.Complete : rows.Length == 5;
-        var free = coversContainers ? GeneralFree(rows) : null;
+        var coversContainers = isBank ? observation.Slots.Complete : BagFamilies.CoversBags(rows);
+        var free = coversContainers ? BagFamilies.GeneralFree(rows) : null;
         var partialMainBank = isBank && free is null
             ? rows.FirstOrDefault(row => row.Id == StorageCapacityObservation.MainBankId)?.FreeSlots
             : null;
         var observedAt = observation.ObservedAt <= now ? observation.ObservedAt : null;
         return new(free, observedAt, Knowledge.Of(SectionCompleteness.Partial, observedAt, now), partialMainBank);
-    }
-
-    static int? GeneralFree(IEnumerable<StorageContainerSlots> rows)
-    {
-        var general = rows.Where(row => (row.BagSubclass is null or 0) && row.Slots != 0).ToArray();
-        // Backpack and main bank have no subclass. An equipped bag without a reported type might be restricted.
-        return general.All(row => row.FreeSlots is not null && (row.Id <= 0 || row.BagSubclass == 0 || row.FreeSlots == 0))
-            ? general.Sum(row => row.FreeSlots)
-            : null;
     }
 
     static int? CurrentFree(MailCapacitySpace space) => space.Knowledge == Knowledge.Known ? space.FreeSlots : null;

@@ -4,6 +4,7 @@ using Cratis.Monads;
 using ForeverAtlas.Accounts.Import.AddonCost;
 using ForeverAtlas.Advisor.Mcp.Proposals;
 using ForeverAtlas.Agenda.Instances;
+using ForeverAtlas.Agenda.Mailbox.Expiring;
 using ForeverAtlas.Agenda.Reminders.Listing;
 using ForeverAtlas.Agenda.WeekPlan.Listing;
 using ForeverAtlas.Agenda.Timers.Listing;
@@ -118,6 +119,7 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
         .. await Ids<CharacterAddonCost>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<RestockHistory>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterOutgoingMail>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        .. await Ids<CharacterObservedMail>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterStorageCapacity>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<Reminder>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<WeekBlock>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),

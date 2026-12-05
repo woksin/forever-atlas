@@ -70,7 +70,9 @@ internal static class DemoObservations
                 new(SilkCloth, "bag:0:1", 20, Bound: false), new(MageweaveCloth, "bag:0:2", 20, Bound: false),
                 new(BoltOfMageweave, "bag:0:3", 4, Bound: false), new(SilkenThread, "bag:0:4", 6),
                 new(BlackMageweaveVest, "bag:0:5", 1, Bound: false), new(SampleBuckle, "bag:0:6", 3, Bound: false)
-            ], Capacity: new(true, [new(0, 16, 10, null, null), new(1, 12, 12, null, null), .. NoBagsEquipped(2, 3)])),
+            ], Capacity: new(Complete: true, Containers:
+                [new(Id: 0, Slots: 16, FreeSlots: 10, BagItemId: null, BagSubclass: null, BagFamily: 0),
+                 new(Id: 1, Slots: 12, FreeSlots: 12, BagItemId: null, BagSubclass: null, BagFamily: 32), .. NoBagsEquipped(2, 3)])),
             Bank = new(SectionCompleteness.Complete, at, [new(SilkCloth, "bank:-1:1", 10)],
                 Capacity: new(true, [new(StorageCapacityObservation.MainBankId, 24, 23, null, null), .. NoBagsEquipped(5, 7)])),
             Equipment = new(SectionCompleteness.Partial, at, [new(1, 1234), new(5, Vest, 21, 40, ItemLevel: 16, SuffixFree: true)], [17]),
@@ -80,7 +82,10 @@ internal static class DemoObservations
                 new(Alchemy, 240, 300, [TransmuteGoldRecipe]), new("cooking", 75, 75, [])
             ]),
             CurrencyBalances = new(SectionCompleteness.Partial, at.AddMinutes(-10), [new(SampleToken, "Sample Token", 24, 100)]),
-            Mail = new(SectionCompleteness.Partial, at, [new(SilkCloth, "mail:1:1", 5)], [new(now.AddHours(10), 1, null, false, null)]),
+            Mail = new(Completeness: SectionCompleteness.Partial, ObservedAt: at, Items: [new(SilkCloth, "mail:1:1", 5)],
+                Mails: [new(ExpiresAt: now.AddHours(10), Attachments: 1, MoneyCopper: null, CashOnDelivery: false, CodCopper: null, AttachedMoneyCopper: 0),
+                        new(ExpiresAt: now.AddHours(16), Attachments: 0, MoneyCopper: 42_500, CashOnDelivery: false, CodCopper: null, AttachedMoneyCopper: 42_500)],
+                Inbox: new(AttachedMoneyComplete: true)),
             Auctions = new(SectionCompleteness.Partial, at, [new(BlackMageweaveVest, 1, 9952011, 36_000, now.AddHours(12))]),
             AuctionMail = DemoAuctionHistory.ReturnMail(now, at),
             Lockouts = new(SectionCompleteness.Complete, at, [new(Instance, null, null, true, false, false, now.AddHours(30))]),

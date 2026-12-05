@@ -20,5 +20,6 @@ public enum LoginReasonKind
     ExpiringAuctions,
     UndercutAuctions,
     PassedAuctions,
-    TodayPick
+    TodayPick,
+    MailGold
 }

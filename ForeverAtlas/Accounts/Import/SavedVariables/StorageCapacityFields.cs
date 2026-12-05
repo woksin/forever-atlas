@@ -12,5 +12,13 @@ static class StorageCapacityFields
     }
 
     static StorageContainerSlots Container(SavedVariablesFields row) => new(
-        row.Int32("id"), row.Int32("slots"), row.OptionalInt32("freeSlots"), row.OptionalInt32("bagItemId"), row.OptionalInt32("bagSubclass"));
+        Id: row.Int32("id"), Slots: row.Int32("slots"), FreeSlots: row.OptionalInt32("freeSlots"),
+        BagItemId: row.OptionalInt32("bagItemId"), BagSubclass: row.OptionalInt32("bagSubclass"), BagFamily: BagFamily(row));
+
+    static uint? BagFamily(SavedVariablesFields row) => row.OptionalInteger("bagFamily") switch
+    {
+        null => null,
+        >= 0 and <= uint.MaxValue and var family => (uint)family,
+        _ => throw row.Invalid("bagFamily", "must be an unsigned 32-bit mask")
+    };
 }

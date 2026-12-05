@@ -491,7 +491,8 @@ internal sealed class WorkspaceMerge
         {
             case JsonObject item:
                 foreach (var name in item.Select(pair => pair.Key).Where(name =>
-                    name.Equals("observedAt", StringComparison.OrdinalIgnoreCase) || name.Equals("lastObservedAt", StringComparison.OrdinalIgnoreCase)).ToArray())
+                    name.Equals("observedAt", StringComparison.OrdinalIgnoreCase) || name.Equals("lastObservedAt", StringComparison.OrdinalIgnoreCase) ||
+                    name.Equals("capacityObservedAt", StringComparison.OrdinalIgnoreCase)).ToArray())
                     item.Remove(name);
                 foreach (var child in item.Select(pair => pair.Value).ToArray()) StripObservationTimes(child);
                 break;
@@ -593,6 +594,9 @@ internal sealed class WorkspaceMerge
         var content = Observation(row);
         if (row.Sections?.PvpProgress is { } pvp) content = Text(content, pvp.ObservedAt.UtcTicks);
         if (row.Sections?.AddonCost is { } cost) content = Text(content, cost.ObservedAt.UtcTicks);
+        if (row.Sections?.Bags is { Capacity: not null } bags) content = Text(content, bags.CapacityDate?.UtcTicks);
+        if (row.Sections?.Bank is { Capacity: not null } bank) content = Text(content, bank.CapacityDate?.UtcTicks);
+        if (row.Sections?.Mail is { Mails: not null } inbox) content = Text(content, inbox.InboxDate?.UtcTicks);
         return row.Sections?.TrainerVisits is { } trainers ? Text(content, trainers.ObservedAt.UtcTicks) : content;
     }
 

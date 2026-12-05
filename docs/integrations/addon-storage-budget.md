@@ -59,6 +59,8 @@ The addon validates, scopes and reads these installed files; it does not append 
 | [`Goals.lua`](addon-goals-v1.md) | 200 goals, each with 20 owners and 5 text hints; 256 KiB source JSON limit | 24 hours |
 | [`Mail.lua`](addon-mail-v1.md) | 300 mail-plan rows, including reserve-held rows; 256 KiB source JSON limit | 6 hours |
 
+B-448 and B-449 add scalars to existing bounded rows (one family mask per container, one attached-money amount per mail and one coverage flag per inbox). They do not add a retained history, increase row limits or bypass the section byte budget. Inbox scans still retain at most 100 mail summaries and 256 item rows.
+
 ## Settings → Data
 
 Open Data to see approximate counts across the active account's saved characters. Counts are captured on entry and again after a confirmed change, not as new observations arrive. Arrays and similar lists contribute row counts; scalar snapshots count as one. No byte estimates or garbage collection are used to display these counts.

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace ForeverAtlas.Accounts.Import;
 
 /// <summary>
@@ -6,6 +8,9 @@ namespace ForeverAtlas.Accounts.Import;
 public static class MailExpiry
 {
     public const int MaximumRows = 100;
+
+    internal static bool ValidRows(IEnumerable<ObservedMailExpiry> rows) => rows.Take(MaximumRows + 1).Count() <= MaximumRows &&
+        rows.All(row => row is { Attachments: >= 0 } && row.MoneyCopper is null or > 0 && row.CodCopper is null or > 0 && row.HasValidAttachedMoney());
 }
 
 /// <summary>
@@ -13,7 +18,17 @@ public static class MailExpiry
 /// is unknown. A null <paramref name="ExpiresAt" /> means no readable expiry. Amounts are the character's own
 /// copper. The sender, subject and body are never part of the row.
 /// </summary>
-public record ObservedMailExpiry(DateTimeOffset? ExpiresAt, int Attachments, long? MoneyCopper, bool CashOnDelivery, long? CodCopper);
+public record ObservedMailExpiry(DateTimeOffset? ExpiresAt, int Attachments, long? MoneyCopper, bool CashOnDelivery, long? CodCopper,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? AttachedMoneyCopper = null)
+{
+    internal bool HasValidAttachedMoney() => AttachedMoneyCopper is null or 0 ||
+        (AttachedMoneyCopper > 0 && !CashOnDelivery && CodCopper is null);
+}
+
+/// <summary>Inbox evidence can have a different date and source from its imported item list.</summary>
+public record InboxObservationMetadata(
+    DateTimeOffset? ObservedAt = null, SectionCompleteness? Completeness = null, string? Source = null,
+    bool? AttachedMoneyComplete = null);
 
 [EventType("mail-expiries-observed")]
 public record MailExpiriesObserved(
@@ -21,4 +36,5 @@ public record MailExpiriesObserved(
     SectionCompleteness Completeness,
     DateTimeOffset? ObservedAt,
     IEnumerable<ObservedMailExpiry> Mails,
-    string? Source = null);
+    string? Source = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? AttachedMoneyComplete = null);

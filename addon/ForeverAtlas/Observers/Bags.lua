@@ -58,11 +58,16 @@ local function keyringCapacity(count, freeApi)
     local slots = ns.Integer(ns.Read(count, "number", -2), 0, maxSlots)
     if not slots then return nil, not id end
     if slots == 0 then return nil, true end
-    return { id = -2, slots = slots, freeSlots = ns.Integer(ns.Read(freeApi, "number", -2), 0, slots) }, true
+    local ok, free, family = ns.Call(freeApi, -2)
+    return { id = -2, slots = slots, freeSlots = ok and ns.Integer(free, 0, slots) or nil,
+        bagFamily = ok and ns.Integer(family, 0, 4294967295) or nil }, true
 end
 
-local function capacityRow(bag, slots, free, location, first)
-    local row = { id = bag, slots = slots, freeSlots = free }
+local function capacityRow(bag, slots, free, location, first, freeApi)
+    -- The second return is the client bag-family mask (0 means unrestricted). Its Forever shape is unverified.
+    local ok, reportedFree, family = ns.Call(freeApi, bag)
+    local row = { id = bag, slots = slots, freeSlots = free or (ok and ns.Integer(reportedFree, 0, slots) or nil),
+        bagFamily = slots > 0 and ok and ns.Integer(family, 0, 4294967295) or nil }
     if bag > 0 and slots > 0 then
         row.bagItemId, row.bagSubclass = bagInfo(bag, location == "bank" and bag - first + 1 or nil)
     end
@@ -120,8 +125,7 @@ function ns.ReadContainers(primary, first, last, location, observeCapacity)
         slotsLeft = math.max(0, slotsLeft - slots)
         if observeCapacity and inScope then
             if slots <= maxSlots then
-                free = free or ns.Integer(ns.Read(freeApi, "number", bag), 0, slots)
-                containers[#containers + 1] = capacityRow(bag, slots, free, location, first)
+                containers[#containers + 1] = capacityRow(bag, slots, free, location, first, freeApi)
             else
                 capacityComplete = false
             end

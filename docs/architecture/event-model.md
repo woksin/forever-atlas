@@ -422,3 +422,12 @@ These addon API readings are unverified on Forever (B-007). The optional fields 
 | `WatchedQuestsObserved` (`watched-quests-observed`) | `CharacterId` | Workspace and import batch IDs; dated authored watch list revision and partial dated signals for its IDs. `CharacterWatchedQuests` keeps the newest list and newest reading per still-watched ID; an explicit empty list clears it. Groups and the cross-character comparison are read views, not prerequisite or completion events. |
 
 Both read models are removed by `WorkspaceItemRemoved`. Exports copy retained evidence, using the same character identity and scoped import path as other observations. These facts do not imply complete listings or a complete quest history. See [ADR 0223](../decisions/0223-trainer-visits-and-watched-quests.md).
+
+## Bag families and gold waiting in mail (B-448, B-449, ADR 0231)
+
+| Existing fact | Stream | Additive payload and replay |
+|---|---|---|
+| `StorageContainerCapacityObserved` (`storage-container-capacity-observed`) | `CharacterId` | Optional `BagFamily` on each bounded container row. Existing observations replay without a mask. Bags and bank retain independent capacity dates and source. Known specialty space and the keyring do not count as room for arbitrary mail. |
+| `MailExpiriesObserved` (`mail-expiries-observed`) | `CharacterId` | Optional per-row `AttachedMoneyCopper` and snapshot `AttachedMoneyComplete`. Older expiry facts remain valid but do not imply a waiting-gold amount. Newer snapshots replace, not sum, the prior rows. A complete no-money result clears waiting gold; no collection or ledger event is inferred. |
+
+Workspace snapshots carry the retained capacity and inbox evidence with its own date/provenance; existing character routing, limits and duplicate guards apply. `WorkspaceItemRemoved` deletes both read models. Waiting gold does not feed net worth, goal progress or the purse/ledger. See [ADR 0231](../decisions/0231-bag-families-and-inbox-gold.md).
