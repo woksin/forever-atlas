@@ -3,6 +3,8 @@ using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.Restock.Listing;
+using ForeverAtlas.Inventory.Restock.Templates;
+using ForeverAtlas.Inventory.Restock.Templates.Listing;
 using ForeverAtlas.Progression.Raids.Plans;
 using ForeverAtlas.Workspaces;
 
@@ -60,12 +62,14 @@ public record RestockOverview(WorkspaceId WorkspaceId, RestockCharacter[] Charac
         Observable.CombineLatest(
             models.Observe<RestockProfile>(profile => profile.WorkspaceId == workspaceId),
             models.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId),
+            RestockTemplateBook.Observe(workspaceId, models),
             models.Observe<RaidPlan>(plan => plan.WorkspaceId == workspaceId),
             RestockConsumptionEvidence.Observe(workspaceId, models),
             // Knowledge turns stale, samples age out and raids pass with time, without any new event.
             Observable.Timer(TimeSpan.Zero, TimeSpan.FromMinutes(1)),
-            (profiles, characters, raids, consumption, _) => (IEnumerable<RestockOverview>)
-                [new(workspaceId, RestockShortfalls.Compare(profiles, characters, raids, clock.GetUtcNow(), consumption))])
+            (profiles, characters, templates, raids, consumption, _) => (IEnumerable<RestockOverview>)
+                [new(workspaceId, RestockShortfalls.Compare(EffectiveRestock.Apply(templates, characters, profiles),
+                    characters, raids, clock.GetUtcNow(), consumption))])
             .AsLiveQuery();
 }
 

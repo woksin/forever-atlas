@@ -6,6 +6,7 @@ using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Agenda.WorldBuffs.Observing;
 using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Characters.Roster.Roles;
 using ForeverAtlas.Farming.DropAttempts;
 using ForeverAtlas.Farming.DropAttempts.Tracking;
 using ForeverAtlas.Inventory.Holdings;
@@ -17,6 +18,7 @@ using ForeverAtlas.Inventory.OutgoingMail.Transit;
 using ForeverAtlas.Progression.Gear.GearSets;
 using ForeverAtlas.Progression.Leveling.PlayedTime;
 using ForeverAtlas.Inventory.Restock.Listing;
+using ForeverAtlas.Inventory.Restock.Templates.Listing;
 using ForeverAtlas.Collections.Goals.Progress;
 using ForeverAtlas.Goals.Gold.Progress;
 using ForeverAtlas.Goals.Tree;
@@ -77,7 +79,7 @@ public class WorkspaceExportController(
 
     IActionResult FileFor(WorkspaceExport document, string? locale)
     {
-        if (!HasWantedItemReferences(document))
+        if (!HasRestockTemplateReferences(document) || !HasWantedItemReferences(document))
             return DownloadRefusal(StatusCodes.Status409Conflict, locale,
                 "The workspace changed while exporting. Try downloading it again.",
                 "Arbeidsområdet ble endret under eksporten. Prøv å laste det ned på nytt.");
@@ -90,6 +92,13 @@ public class WorkspaceExportController(
                 "The workspace export exceeds the 16 MiB import limit and cannot be downloaded.",
                 "Eksporten av arbeidsområdet overskrider importgrensen på 16 MiB og kan ikke lastes ned.");
         return File(bytes, "application/json", "forever-atlas-workspace.json");
+    }
+
+    static bool HasRestockTemplateReferences(WorkspaceExport document)
+    {
+        if (document.RestockTemplates is not { Length: > 0 } templates) return true;
+        var catalogIds = document.AccountExports.SelectMany(account => account.Items ?? []).Select(item => item.ItemId).ToHashSet();
+        return templates.All(template => template.Items.All(item => catalogIds.Contains(item.ItemId)));
     }
 
     // A wanted entry may have been added after the roster or catalog was read. Check the actual file, not a fresh read.
@@ -217,8 +226,9 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             .ThenBy(reminder => reminder.Id.Value).Select(ReminderExport.From).ToArray();
         var weekBlocks = (await WeekBlocksAsync(id, cancellationToken)).OrderBy(block => block.Day, StringComparer.Ordinal)
             .ThenBy(block => block.StartMinute).ThenBy(block => block.Id.Value).Select(WeekBlockExport.From).ToArray();
-        // Checked on the blocks that are written: one may have been placed since the limits were read above.
-        var overLimitFound = new List<ExportOverLimit>();
+        // Check the same rows we export; a block or template may have been added after the preflight.
+        var templates = await RestockTemplatesAsync(id, cancellationToken);
+        var overLimitFound = RestockTemplateLimits(templates).ToList();
         if (weekBlocks.Length > WorkspaceImportLimits.MaxWeekBlocks)
             overLimitFound.Add(new(WorkspaceImportSections.WeekBlocks, weekBlocks.Length, WorkspaceImportLimits.MaxWeekBlocks));
         var sellPreferences = SellPreferencesExport.From(await readModels.GetInstanceById<SellPreferences>(SellPreferencesId.For(id).Value));
@@ -253,6 +263,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             SellPreferences: sellPreferences,
             Watchlist: watchlist.Length == 0 ? null : watchlist,
             WantedItems: wanted,
+            RestockTemplates: templates.Length == 0 ? null : [.. templates.Select(RestockTemplateExport.From)],
             PriceSourcePreferences: priceSources,
             PlanningPreferences: planningPreferences,
             LevelingPreferences: levelingPreferences.Count == 0 ? null : [.. levelingPreferences],
@@ -282,8 +293,21 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
                 (WorkspaceImportSections.SellPreferences, keep, WorkspaceImportLimits.MaxSellKeepItems),
                 (WorkspaceImportSections.Watchlist, (await WatchedAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxWatchlistEntries),
                 (WorkspaceImportSections.WantedItems, (await WantedAsync(id, cancellationToken))?.Length ?? 0, WantedList.MaximumItems)
-            }.Where(row => row.Count > row.Limit).Select(row => new ExportOverLimit(row.Section, row.Count, row.Limit))
+            }.Where(row => row.Count > row.Limit).Select(row => new ExportOverLimit(row.Section, row.Count, row.Limit)),
+            .. RestockTemplateLimits(await RestockTemplatesAsync(id, cancellationToken))
         ];
+    }
+
+    async Task<RestockTemplate[]> RestockTemplatesAsync(WorkspaceId id, CancellationToken cancellationToken) =>
+        [.. (await RestockTemplateBook.Load(id, readModels).WaitAsync(cancellationToken)).OrderBy(template => template.Id.Value)];
+
+    static IEnumerable<ExportOverLimit> RestockTemplateLimits(RestockTemplate[] templates)
+    {
+        if (templates.Length > RestockTemplateBook.MaximumTemplates)
+            yield return new(WorkspaceImportSections.RestockTemplates, templates.Length, RestockTemplateBook.MaximumTemplates);
+        var largest = templates.Max(template => (int?)template.Items.Length) ?? 0;
+        if (largest > RestockTemplateBook.MaximumItemsPerTemplate)
+            yield return new(WorkspaceImportSections.RestockTemplateItems, largest, RestockTemplateBook.MaximumItemsPerTemplate);
     }
 
     async Task<Reminder[]> OpenRemindersAsync(WorkspaceId id, CancellationToken cancellationToken) =>
@@ -393,6 +417,7 @@ public record ExportOverLimit(string Section, int Count, int Limit);
 /// <param name="CharacterIdentities">The workspace identity of every exported character, so character ids in the other sections can be mapped on import. Absent in files written before ADR 0136.</param>
 /// <param name="CharacterRoles">Player-assigned roles per character (ADR 0169). Absent when there are none.</param>
 /// <param name="CharacterGoldReserves">Explicit reserves per character (ADR 0173). Absent when there are none.</param>
+/// <param name="RestockTemplates">Player-defined class and role templates (ADR 0185). Absent when there are none.</param>
 public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] AccountExports, DropTargetExport[]? DropTargets = null, ExportedGearSets[]? GearSets = null, RestockProfileExport[]? RestockProfiles = null,
     MailRoutingRuleExport[]? MailRoutingRules = null,
     DealPreferencesExport? DealPreferences = null,
@@ -416,7 +441,14 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CharacterIdentityDecisionsExport? CharacterIdentityDecisions = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CharacterRolesExport[]? CharacterRoles = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WantedItemExport[]? WantedItems = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CharacterGoldReserveExport[]? CharacterGoldReserves = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CharacterGoldReserveExport[]? CharacterGoldReserves = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] RestockTemplateExport[]? RestockTemplates = null);
+
+public record RestockTemplateExport(Guid Id, string Name, string? Class, CharacterRole? Role, RestockTemplateTarget[] Items, DateTimeOffset SavedAt)
+{
+    internal static RestockTemplateExport From(RestockTemplate template) =>
+        new(template.Id.Value, template.Name, template.Class, template.Role, template.Items, template.SavedAt);
+}
 
 public record WantedItemExport(Guid OwnerId, int ItemId, long? TargetCopper, string? Note);
 

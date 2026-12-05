@@ -7,9 +7,11 @@ import { Alert, Autocomplete, Box, Button, MenuItem, Stack, TextField, Typograph
 import { Guid } from '@cratis/fundamentals';
 import { CharacterRole } from '../../../Characters/Roster/Roles/CharacterRole';
 import { Panel } from '../../../Design/Planning';
+import { QueryState } from '../../../Design/QueryState';
 import { useCommandRunner } from '../../../Design/useCommandRunner';
 import type { CharacterNames } from '../../../Farming/useCharacterNames';
 import { type ItemNames, itemName } from '../../ItemCatalog/Listing/ItemLabel';
+import { RestockProfilesInWorkspace, type RestockProfile } from '../Listing/Listing';
 import { SaveRestockProfile } from './Profile';
 import { inventoryText } from '../../inventoryText';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
@@ -17,12 +19,6 @@ import { useMessageFormat } from '../../../Localization/useMessageFormat';
 export interface RestockItemOption {
     itemId: number;
     name?: string | null;
-}
-
-/** The stored targets of one character, as the shortfall view carries them. */
-export interface RestockProfileSource {
-    characterId: { toString(): string };
-    lines: readonly { itemId: number; itemName: string; targetQuantity: number; note?: string | null }[];
 }
 
 interface Draft {
@@ -37,7 +33,7 @@ const maxRows = 100;
 const newKey = () => Guid.create().toString();
 const positiveInteger = (input: string, max: number) => /^\d+$/.test(input) && Number(input) > 0 && Number(input) <= max;
 
-const draftsOf = (profile: RestockProfileSource | undefined): Draft[] => profile?.lines.map(line => ({
+const draftsOf = (profile: RestockProfile | undefined): Draft[] => profile?.items.map(line => ({
     key: newKey(), itemId: String(line.itemId), itemName: line.itemName, quantity: String(line.targetQuantity), note: line.note ?? '',
 })) ?? [];
 
@@ -63,7 +59,7 @@ const DraftRow = ({ draft, number, onChange, onRemove }: { draft: Draft; number:
 };
 
 const Editor = ({ workspaceId, characterId, characters, profile, options, names }: {
-    workspaceId: Guid; characterId: string; characters: CharacterNames; profile?: RestockProfileSource; options: readonly RestockItemOption[]; names: ItemNames;
+    workspaceId: Guid; characterId: string; characters: CharacterNames; profile?: RestockProfile; options: readonly RestockItemOption[]; names: ItemNames;
 }) => {
     const { profile: text, common } = useTranslation(inventoryText);
     const format = useMessageFormat();
@@ -119,10 +115,11 @@ const Editor = ({ workspaceId, characterId, characters, profile, options, names 
 };
 
 /** Edits the restock targets of one character and can apply the same list to others. */
-export const RestockProfileEditor = ({ workspaceId, characters, profiles, options, names, initialCharacterId }: {
-    workspaceId: Guid; characters: CharacterNames; profiles: readonly RestockProfileSource[]; options: readonly RestockItemOption[]; names: ItemNames; initialCharacterId?: string;
+export const RestockProfileEditor = ({ workspaceId, characters, options, names, initialCharacterId }: {
+    workspaceId: Guid; characters: CharacterNames; options: readonly RestockItemOption[]; names: ItemNames; initialCharacterId?: string;
 }) => {
     const { profile: text } = useTranslation(inventoryText);
+    const [result] = RestockProfilesInWorkspace.use({ workspaceId });
     const [chosen, setChosen] = useState<string>();
     const [defaultCharacterId, setDefaultCharacterId] = useState<string>();
     const first = characters.options[0];
@@ -132,16 +129,19 @@ export const RestockProfileEditor = ({ workspaceId, characters, profiles, option
         setDefaultCharacterId(characters.options.find(option => option.roles?.includes(CharacterRole.banker))?.id ?? first.id);
     }
     const characterId = chosen ?? initialCharacterId ?? defaultCharacterId ?? first.id;
-    const profile = profiles.find(candidate => candidate.characterId.toString() === characterId);
+    const profile = result.data.find(candidate => candidate.workspaceId.toString() === workspaceId.toString() &&
+        candidate.characterId.toString() === characterId);
     // The editor starts again from the stored targets when the character changes or its profile is stored.
-    const revision = profile?.lines.map(line => `${line.itemId}:${line.targetQuantity}:${line.itemName}:${line.note ?? ''}`).join('|') ?? '';
+    const revision = profile?.items.map(line => `${line.itemId}:${line.targetQuantity}:${line.itemName}:${line.note ?? ''}`).join('|') ?? '';
 
     return (
         <Panel title={text.title}>
             <TextField select size='small' label={text.character} value={characterId} onChange={event => setChosen(event.target.value)} sx={{ maxWidth: 280 }}>
                 {characters.options.map(option => <MenuItem key={option.id} value={option.id}>{option.name}</MenuItem>)}
             </TextField>
-            {characterId && <Editor key={`${characterId}:${revision}`} workspaceId={workspaceId} characterId={characterId} characters={characters} profile={profile} options={options} names={names} />}
+            <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
+                <Editor key={`${characterId}:${revision}`} workspaceId={workspaceId} characterId={characterId} characters={characters} profile={profile} options={options} names={names} />
+            </QueryState>
         </Panel>
     );
 };

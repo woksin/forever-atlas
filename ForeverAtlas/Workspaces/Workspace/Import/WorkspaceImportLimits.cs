@@ -8,6 +8,7 @@ using ForeverAtlas.Goals.Gold.Progress;
 using ForeverAtlas.Goals.Tree;
 using ForeverAtlas.Inventory.ItemCatalog;
 using ForeverAtlas.Inventory.MailRouting;
+using ForeverAtlas.Inventory.Restock.Templates.Listing;
 using ForeverAtlas.Market.Deals.Preferences;
 using ForeverAtlas.Market.Watchlist.ListingWantedItems;
 using ForeverAtlas.Progression.Gear.GearSets;
@@ -89,6 +90,8 @@ public static class WorkspaceImportLimits
         (["gearSets", Any, "sets", Any, "slots"], GearSetFile.HighestSlot + 1),
         (["restockProfiles"], MaxCharacters),
         (["restockProfiles", Any, "items"], MaxRestockItemsPerProfile),
+        (["restockTemplates"], RestockTemplateBook.MaximumTemplates),
+        (["restockTemplates", Any, "items"], RestockTemplateBook.MaximumItemsPerTemplate),
         (["mailRoutingRules"], MailRoutingLimits.MaxRulesPerWorkspace),
         (["mailRoutingRules", Any, "itemIds"], MailRoutingLimits.MaxItemsPerRule),
         (["goldGoals"], GoldGoalBook.MaximumGoals),

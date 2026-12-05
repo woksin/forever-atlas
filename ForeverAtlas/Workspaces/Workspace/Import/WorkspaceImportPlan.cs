@@ -45,6 +45,8 @@ public static class WorkspaceImportSections
     public const string DropTargets = "dropTargets";
     public const string GearSets = "gearSets";
     public const string RestockProfiles = "restockProfiles";
+    public const string RestockTemplates = "restockTemplates";
+    internal const string RestockTemplateItems = "restockTemplateItems";
     public const string MailRoutingRules = "mailRoutingRules";
     public const string DealPreferences = "dealPreferences";
     public const string NotificationDelivery = "notificationDelivery";
@@ -203,7 +205,7 @@ public sealed partial record WorkspaceImportPlan(
             else Seed(seed);
             Func<string?>[] sections =
             [
-                AddAccounts, AddIdentities, AddDropTargets, AddGearSets, AddRestockProfiles, AddMailRoutingRules,
+                AddAccounts, AddIdentities, AddDropTargets, AddGearSets, AddRestockProfiles, AddRestockTemplates, AddMailRoutingRules,
                 AddDealPreferences, AddNotificationDelivery, AddGoldGoals, AddCollectionGoals, AddReputationGoals, AddGearUpgradeGoals,
                 AddAccountGoals, AddReminders, AddSellPreferences, AddWatchlist, AddPriceSourcePreferences, AddPlanningPreferences,
                 AddLevelingPreferences, AddAccessibilityPreferences, AddGoalDeadlineLead, AddWeekBlocks, AddSectionSourcePreferences,
