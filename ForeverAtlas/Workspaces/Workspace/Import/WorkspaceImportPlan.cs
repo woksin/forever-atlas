@@ -196,10 +196,14 @@ public sealed partial record WorkspaceImportPlan(
     /// <param name="refusal">Why the file was refused, when it was.</param>
     /// <param name="providers">The price sources this installation can rank. A file with a price source section is refused without them.</param>
     /// <returns>The plan, or null when the file was refused.</returns>
-    public static WorkspaceImportPlan? Build(WorkspaceImportDocument document, WorkspaceName name, out string? refusal, MarketProviderRegistry? providers = null)
+    public static WorkspaceImportPlan? Build(WorkspaceImportDocument document, WorkspaceName name, out string? refusal, MarketProviderRegistry? providers = null) =>
+        BuildForDestination(document, new WorkspaceImportDestination(name), out refusal, providers);
+
+    internal static WorkspaceImportPlan? BuildForDestination(WorkspaceImportDocument document, WorkspaceImportDestination destination, out string? refusal,
+        MarketProviderRegistry? providers)
     {
-        var builder = new Builder(WorkspaceFor(document.Fingerprint), document.Export, providers);
-        refusal = builder.Plan(name);
+        var builder = new Builder(WorkspaceFor(document.Fingerprint), document.Export, providers, indexedGdkpCashIds: destination.Existing?.GdkpCashIds);
+        refusal = builder.Plan(destination.Name);
         return refusal is null
             ? new WorkspaceImportPlan(builder.Workspace, builder.Events, [.. builder.Sections], [.. builder.Warnings.Select(pair => new WorkspaceImportWarning(pair.Key, pair.Value))], document.UnknownSections)
             : null;
@@ -233,20 +237,22 @@ public sealed partial record WorkspaceImportPlan(
     /// <returns>The plan, or null when the entries were refused.</returns>
     internal static WorkspaceImportPlan? BuildInto(WorkspaceExport export, WorkspaceMergeSeed seed, out string? refusal, MarketProviderRegistry? providers = null)
     {
-        var builder = new Builder(seed.Workspace, export, providers, seed);
+        var builder = new Builder(seed.Workspace, export, providers, seed, seed.GdkpCashIds);
         refusal = builder.Plan(WorkspaceImportReading.PreviewName);
         return refusal is null
             ? new WorkspaceImportPlan(builder.Workspace, builder.Events, [.. builder.Sections], [.. builder.Warnings.Select(pair => new WorkspaceImportWarning(pair.Key, pair.Value))], [])
             : null;
     }
 
-    sealed partial class Builder(WorkspaceId workspace, WorkspaceExport export, MarketProviderRegistry? providers, WorkspaceMergeSeed? seed = null)
+    sealed partial class Builder(WorkspaceId workspace, WorkspaceExport export, MarketProviderRegistry? providers, WorkspaceMergeSeed? seed = null,
+        Guid[]? indexedGdkpCashIds = null)
     {
         readonly MarketProviderRegistry? _providers = providers;
         readonly Dictionary<Guid, CharacterId> _characters = [];
         readonly Dictionary<string, HashSet<CharacterId>> _charactersByKey = new(StringComparer.Ordinal);
         readonly Dictionary<Guid, WorkspaceItemInfoEntry> _itemInfo = [];
         readonly HashSet<Guid> _lootWindows = [];
+        readonly HashSet<Guid> _indexedGdkpCash = [.. indexedGdkpCashIds ?? []];
         readonly HashSet<CharacterId> _present = [];
         // Links the player confirmed in the existing workspace (ADR 0160). A new workspace has none yet.
         readonly Func<CharacterId, CharacterId> _route = IdentityRoutes.Resolver(seed?.IdentityRoutes);

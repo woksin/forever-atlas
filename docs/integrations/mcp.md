@@ -19,7 +19,7 @@ Forever Atlas has a player-facing MCP endpoint that is read-only by default. It 
 
 To revoke immediately, stop the backend. Clear the three values and restart to leave MCP off, or replace the token and expiry and restart to rotate the grant. A running backend uses the grant from startup; editing the environment of a shell does not revoke an already-running grant. Also remove the revoked token from the client. Previously fetched data may remain in the client; manage retention there. A local connector can send the returned data elsewhere, so connect only a client you trust.
 
-## Catalog v1.9
+## Catalog v1.12.0
 
 | Tool | Input | Result |
 | --- | --- | --- |
@@ -32,6 +32,7 @@ To revoke immediately, stop the backend. Clear the three values and restart to l
 | `get_character_currencies` | `characterId` from `list_characters`, optional `page` | Non-copper balances for one character, with source, completeness and observation time where reported. Missing balances are not zero. A foreign ID is not found. |
 | `get_mail_in_transit` | Optional `page` | Retained outgoing item mail with send times and up to 12 item rows per send. Not proof of delivery or available stock. A recipient character ID is resolved only in the granted workspace. |
 | `get_mail_routing_plan` | Optional `page` | Manual routing lines, rule problems and source bag/bank coverage, including blocked lines. Does not send mail. |
+| `get_gdkp_ledger` | Optional `page` | Player-entered payments and payouts, with separate paged `entries` and `raidWeeks` lists (up to 20 rows each). The weekly list reports paid, received and net by character region and reset date (`gdkpRegionalRaidWeek`), or in a `gdkpWeekNotPlaced` bucket when no regional rule is known. Reset days use the unverified schedule and count in the new week. Raid dates are not observed timestamps; the amounts are not observed balance changes. |
 | `get_gold_goals` | Optional `page` | Goal progress, oldest contributing gold observation and pace from realized ledger flows. Projections are arithmetic on observed history, not price forecasts. |
 | `get_played_time` | Optional `page` | Latest observed played time and leveling pace where calculable. The observation time and pace interval are returned; estimated pace is marked. |
 | `get_world_buffs` | Optional `page` | Dated character snapshots with source, completeness and up to 40 buffs per snapshot. Durations are as observed, not a live countdown. |

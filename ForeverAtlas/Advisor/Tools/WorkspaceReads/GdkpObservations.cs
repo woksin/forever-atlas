@@ -12,7 +12,9 @@ internal sealed partial class WorkspaceReads
         var asOf = _clock.GetUtcNow();
         var provenance = new Provenance("Forever Atlas player-entered GDKP ledger", asOf, workspace?.IsDemo);
         var dates = new[] { SourceAge("Player-entered raid date, not an observed timestamp", asOf, (DateTimeOffset?)null) };
-        var weeks = ledger.Weeks.Select(week => new ScreenObservation($"gdkp-week:{week.WeekStart}", "gdkpRaidWeek", Knowledge.Known, week, dates));
+        var weeks = ledger.Weeks.Select(week => week.WeekStart is null
+            ? new ScreenObservation("gdkp-week:unplaced", "gdkpWeekNotPlaced", Knowledge.Known, week, dates)
+            : new ScreenObservation($"gdkp-week:{week.Region}:{week.WeekStart}", "gdkpRegionalRaidWeek", Knowledge.Known, week, dates));
         var rows = ledger.Rows.Select(row => new ScreenObservation($"gdkp:{row.Id.Value:N}", "gdkpEntry", Knowledge.Known,
             new { CharacterId = row.CharacterId?.Value, Raid = Clip(row.Raid), row.RaidDate, Direction = row.Direction.ToString(), row.Copper }, dates));
         return new(Observations(weeks, page, provenance), Observations(rows, page, provenance));

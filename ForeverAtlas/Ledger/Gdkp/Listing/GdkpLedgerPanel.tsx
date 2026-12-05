@@ -33,8 +33,8 @@ const GdkpWeeks = ({ weeks }: { weeks: GdkpRaidWeek[] }) => {
                 <CardTable size='small' aria-label={text.weekly}>
                     <TableHead><TableRow>{[text.week, text.received, text.paid, text.net].map(label => <TableCell key={label}>{label}</TableCell>)}</TableRow></TableHead>
                     <TableBody>
-                        {weeks.map(week => <TableRow key={week.weekStart}>
-                            <TableCell>{formatRaidDate(week.weekStart, locale)}</TableCell>
+                        {weeks.map(week => <TableRow key={week.weekStart ? `${week.region}:${week.weekStart}` : 'unplaced'}>
+                            <TableCell>{week.weekStart ? `${formatRaidDate(week.weekStart, locale)} · ${week.region}` : text.weekNotPlaced}</TableCell>
                             <TableCell>{gold(week.receivedCopper)}</TableCell>
                             <TableCell>{gold(-week.paidCopper)}</TableCell>
                             <TableCell>{gold(week.netCopper)}</TableCell>
