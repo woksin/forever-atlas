@@ -1,0 +1,112 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { useTranslation } from '@cratis/arc.react';
+import { Guid } from '@cratis/fundamentals';
+import { Alert, Box, Button, Chip, Stack, Typography } from '@mui/material';
+import { QueryState } from '../../../Design/QueryState';
+import { CharacterNames, useCharacterNames } from '../../../Farming/useCharacterNames';
+import { ItemNames, useItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
+import { useMessageFormat } from '../../../Localization/useMessageFormat';
+import { changesText } from '../changesText';
+import { RecentChangeKind } from '../RecentChangeKind';
+import { UndoAvailability } from '../UndoAvailability';
+import { useUndoChange } from '../useUndoChange';
+import { RecentChangeRow, RecentChangesInWorkspace } from './Listing';
+
+// Mirror RecentChanges.MaximumEntries and RecentChanges.UndoWindow on the server.
+const listLength = 50;
+const windowDays = 7;
+
+type Text = ReturnType<typeof changesText.forLocale>;
+
+const templateOf = (kind: RecentChangeKind, kinds: Text['kinds']): string => {
+    switch (kind) {
+    case RecentChangeKind.goalDefined: return kinds.goalDefined;
+    case RecentChangeKind.goalRenamed: return kinds.goalRenamed;
+    case RecentChangeKind.goalEdited: return kinds.goalEdited;
+    case RecentChangeKind.goalLinked: return kinds.goalLinked;
+    case RecentChangeKind.goalMarkedDone: return kinds.goalMarkedDone;
+    case RecentChangeKind.goalMarkCleared: return kinds.goalMarkCleared;
+    case RecentChangeKind.goalArchived: return kinds.goalArchived;
+    case RecentChangeKind.goalRestored: return kinds.goalRestored;
+    case RecentChangeKind.wantedItemAdded: return kinds.wantedItemAdded;
+    case RecentChangeKind.wantedItemChanged: return kinds.wantedItemChanged;
+    default: return kinds.wantedItemRemoved;
+    }
+};
+
+const stateOf = (undo: UndoAvailability, states: Text['states']): string | undefined => {
+    switch (undo) {
+    case UndoAvailability.available: return undefined;
+    case UndoAvailability.undone: return states.undone;
+    case UndoAvailability.superseded: return states.superseded;
+    case UndoAvailability.notSupported: return states.notSupported;
+    case UndoAvailability.expired: return states.expired;
+    default: return states.targetGone;
+    }
+};
+
+const Changes = ({ workspaceId }: { workspaceId: Guid }) => {
+    const text = useTranslation(changesText);
+    const format = useMessageFormat();
+    const characters: CharacterNames = useCharacterNames(workspaceId.toString());
+    const items: ItemNames = useItemNames(workspaceId);
+    const [result] = RecentChangesInWorkspace.use({ workspaceId });
+    const undoing = useUndoChange(workspaceId);
+    const rows = result.data.filter(row => row.workspaceId.toString() === workspaceId.toString());
+
+    const describe = (row: RecentChangeRow) => format.fill(templateOf(row.kind, text.kinds), {
+        name: row.goalName ?? '',
+        prior: row.priorGoalName ?? '',
+        count: row.goalCount,
+        owner: characters.nameOf(row.ownerId),
+        item: row.itemId === undefined || row.itemId === null
+            ? ''
+            : items.get(row.itemId)?.name ?? format.fill(text.item, { id: String(row.itemId) }),
+    });
+
+    return <>
+        {undoing.error && <Alert severity='error' onClose={undoing.clear}>{undoing.error}</Alert>}
+        <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
+            isEmpty={!rows.length} emptyMessage={format.fill(text.empty, { days: windowDays })}>
+            <Box component='ul' aria-label={text.title} sx={{ m: 0, p: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 1 }}>
+                {rows.map(row => {
+                    const change = describe(row);
+                    const state = stateOf(row.undo, text.states);
+                    return (
+                        <Stack key={row.id} component='li' direction='row' spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+                            <Box sx={{ flex: '1 1 260px', minWidth: 0 }}>
+                                <Typography>{change}</Typography>
+                                <Typography variant='body2' color='text.secondary'>
+                                    {format.instant(row.at)}{state ? ` · ${state}` : ''}
+                                </Typography>
+                            </Box>
+                            {row.undoOf !== undefined && row.undoOf !== null && <Chip size='small' label={text.undoOf} />}
+                            {row.undo === UndoAvailability.available && (
+                                <Button variant='outlined' size='small' disabled={undoing.busy}
+                                    aria-label={format.fill(text.undoLabel, { change })}
+                                    onClick={() => { void undoing.undo(row.id); }}>{text.undo}</Button>
+                            )}
+                        </Stack>
+                    );
+                })}
+            </Box>
+        </QueryState>
+    </>;
+};
+
+/** The workspace's recent player-entered changes, each with an Undo where the change can still be reversed. */
+export const RecentChangesPanel = ({ workspaceId }: { workspaceId?: Guid }) => {
+    const text = useTranslation(changesText);
+    const format = useMessageFormat();
+    return (
+        <Stack spacing={1.5}>
+            <Typography color='text.secondary'>{format.fill(text.intro, { count: listLength, days: windowDays })}</Typography>
+            <Typography variant='body2' color='text.secondary'>{text.notCovered}</Typography>
+            {workspaceId
+                ? <Changes key={workspaceId.toString()} workspaceId={workspaceId} />
+                : <Typography color='text.secondary'>{text.selectWorkspace}</Typography>}
+        </Stack>
+    );
+};

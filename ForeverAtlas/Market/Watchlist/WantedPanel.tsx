@@ -9,6 +9,8 @@ import { Alert, Box, Stack, Typography } from '@mui/material';
 import { EmptyState } from '../../Design/EmptyState';
 import { QueryState } from '../../Design/QueryState';
 import { useItemNames } from '../../Inventory/ItemCatalog/Listing/ItemLabel';
+import { RecentChangeKind } from '../../Workspaces/Changes/RecentChangeKind';
+import { useUndoToast } from '../../Workspaces/Changes/UndoToast';
 import { RemoveWantedItem } from './RemovingWantedItem/RemovingWantedItem';
 import { WantedItemForm } from './SettingWantedItem/WantedItemForm';
 import { wantedText } from './wantedText';
@@ -22,6 +24,7 @@ const WantedPanel = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: boole
     const { result, rows } = useWantedItems(workspaceId);
     const [remove] = RemoveWantedItem.use();
     const [confirm] = useConfirmationDialog();
+    const undoToast = useUndoToast(workspaceId);
     const [editing, setEditing] = useState<WantedItemStatus>();
     const [formRevision, setFormRevision] = useState(0);
     const [saved, setSaved] = useState(false);
@@ -51,10 +54,14 @@ const WantedPanel = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: boole
             remove.workspaceId = workspaceId;
             remove.ownerId = row.wanted.ownerId;
             remove.itemId = row.wanted.itemId;
+            undoToast.expect({ kind: RecentChangeKind.wantedItemRemoved, ownerId: row.wanted.ownerId, itemId: row.wanted.itemId });
             const result = await remove.execute();
-            if (!result.isSuccess) setRemoveFailed(true);
-            else if (editing?.id === row.id) setEditing(undefined);
+            if (!result.isSuccess) {
+                undoToast.cancel();
+                setRemoveFailed(true);
+            } else if (editing?.id === row.id) setEditing(undefined);
         } catch {
+            undoToast.cancel();
             setRemoveFailed(true);
         } finally {
             setBusy(false);
@@ -75,6 +82,7 @@ const WantedPanel = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: boole
             {[...markets].map(([marketKey, rows]) => <WantedMarketRows key={marketKey ?? ''} marketKey={marketKey} rows={rows} names={names}
                 isDemo={isDemo} busy={busy} onEdit={edit} onRemove={removeItem} />)}
         </QueryState>
+        {undoToast.element}
     </Stack>;
 };
 
