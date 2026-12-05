@@ -41,9 +41,9 @@ export const resolveDisplay = (preferences: DisplayPreferences, explicit: boolea
     textScale: (textScaleSteps.includes(preferences.textScalePercent) ? preferences.textScalePercent : 100) / 100,
 });
 
-/** Formats a date and time with the chosen 24-hour or 12-hour clock; system follows the browser locale. */
-export const formatDateTime = (value: Date | string, timeFormat: TimePreference): string =>
-    new Intl.DateTimeFormat(undefined, {
+/** Formats a date and time with the chosen 24-hour or 12-hour clock in the given locale (the active app locale); system follows the browser clock. */
+export const formatDateTime = (value: Date | string, timeFormat: TimePreference, locale?: string): string =>
+    new Intl.DateTimeFormat(locale, {
         dateStyle: 'medium',
         timeStyle: 'short',
         ...(timeFormat === 'system' ? {} : { hour12: timeFormat === 'hour12' }),
