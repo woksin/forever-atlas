@@ -28,7 +28,8 @@ local function readItems(count)
         end
         if not class then unresolved = true end
         if class == recipeClass and not seen[id] then
-            local read, name, _, price, _, available, _, extended = ns.Call(GetMerchantItemInfo, index)
+            -- Classic returns name, texture, price, quantity, numAvailable, isPurchasable, isUsable, extendedCost.
+            local read, name, _, price, _, available, _, _, extended = ns.Call(GetMerchantItemInfo, index)
             price = read and ns.Integer(price, 0)
             if price then
                 items[#items + 1] = { itemId = id, name = ns.Plain(name, 192), priceCopper = price,
