@@ -3,6 +3,7 @@ using ForeverAtlas.Goals.Tree;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Market.Opportunities.Plans;
 using ForeverAtlas.Market.Watchlist.ListingWantedItems;
+using ForeverAtlas.Progression.Quests.ItemNeeds;
 using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Inventory.Stock.Claims;
@@ -17,6 +18,7 @@ internal sealed class StockClaimSources
     readonly ILookup<int, Floor> _goals;
     readonly ILookup<int, Floor> _reserves;
     readonly ILookup<int, StockClaim> _opportunities;
+    readonly ILookup<int, StockClaim> _questNeeds;
 
     StockClaimSources(AccountSnapshot snapshot, StockIntent intent, WantedItem[] wanted, AccountGoal[] goals,
         IEnumerable<OpportunityPlans> opportunities)
@@ -33,6 +35,10 @@ internal sealed class StockClaimSources
             .Select(row => row.GetValueOrDefault()).ToLookup(row => row.ItemId, row => row.Floor);
         _reserves = snapshot.Reserves.Where(reserve => reserve.Quantity > 0 || !string.IsNullOrWhiteSpace(reserve.Earmark))
             .ToLookup(reserve => reserve.ItemId, reserve => new Floor("reserve", reserve.Earmark, [], reserve.Quantity > 0 ? reserve.Quantity : null));
+        _questNeeds = AltQuestItemObjective.From(snapshot.Characters, snapshot.Now)
+            .Where(row => row.ClaimsStockAt(snapshot.Now))
+            .ToLookup(row => row.Objective.ItemId!.Value, row => new StockClaim("questNeed", row.Objective.QuestTitle,
+                [row.CharacterName], row.Objective.Need, row.Objective.Need ?? 0));
         _opportunities = opportunities.Where(plan => plan.HasActiveAllocations(snapshot.Now))
             .SelectMany(plan => plan.ItemClaims.Select(claim => (claim.ItemId, Claim: new StockClaim("opportunityPlan",
                 plan.Scenario.Strategy, claim.CharacterId is { } id && _owners.TryGetValue(id, out var owner) ? [owner] : [],
@@ -54,6 +60,7 @@ internal sealed class StockClaimSources
         if (IsKeepListed(itemId)) yield return new("keepList", null, [], null, 0);
         foreach (var floor in FloorsFor(itemId)) yield return floor;
         foreach (var craft in _crafts[itemId]) yield return craft;
+        foreach (var questNeed in _questNeeds[itemId]) yield return questNeed;
         foreach (var opportunity in _opportunities[itemId]) yield return opportunity;
         foreach (var item in _wanted[itemId]) yield return new("wanted", item.Note, [_owners[item.OwnerId]], null, 0);
     }

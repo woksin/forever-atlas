@@ -395,6 +395,14 @@ Source: scout research of popular Classic/Forever addons (UnitScan Hardcore, Jou
 | B-471 | [P3, S] Talent build compare across alts with "changed since" marker (extends B-413). **Source implemented** ([ADR 0271](../decisions/0271-addon-batch-8.md)). | M7 | §11.12 | B-413 |
 | B-472 | [P3, S] Observed disenchant yield per item and enchanter alt (extends B-439). **Source implemented; input attribution API unverified** ([ADR 0271](../decisions/0271-addon-batch-8.md)). | M3 | §11.7 | B-439 |
 
+## Addon landscape batch 9
+
+| ID | Item | Milestone | Spec | Blocked by |
+| --- | --- | --- | --- | --- |
+| B-483 | [P2, S/M] Observe quest log objectives across alts; known item needs claim stock before selling, and unlinked objective text stays visible. No quest database. **Source implemented; Forever APIs unverified** ([ADR 0274](../decisions/0274-addon-batch-9.md)). | M7 | §11.12 | B-398, Forever API probe |
+| B-484 | [P2, M] Observe own successful gathering receipts with coarse location, zone density and yield, and link to overlapping farming sessions. No routing, waypoints or targeting. **Source implemented; Forever APIs unverified** ([ADR 0274](../decisions/0274-addon-batch-9.md)). | M7 | §11.12 | B-015, Forever API probe |
+| B-485 | [P2, S] Observe quest reward choices per alt; show vendor value and supported auction/disenchant evidence beside the leveling queue without selecting a reward. **Source implemented; Forever APIs unverified** ([ADR 0274](../decisions/0274-addon-batch-9.md)). | M7 | §11.12 | B-472, Forever API probe |
+
 Non-negotiables carried from the spec: no automated buying/posting/cancelling, no price-floor defence or cornering features, no fabricated data, provider rights applied before persistence, all money math server-side in integer copper.
 
 ## Security review follow-ups (B-026)

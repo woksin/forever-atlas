@@ -1,14 +1,7 @@
 local _, ns = ...
 local maximumSlots, receiptSeconds, openSeconds = 64, 3, 30
-local window, gather, spellNames
+local window, gather
 local bankOpen = false
-
--- Only gather families reported by the client. Never use the contents of a slot to guess its source.
-local gatherSpells = {
-    herb = { 2366, 2368, 3570, 11993, 28695, 50300, 74519 },
-    ore = { 2575, 2576, 3564, 10248, 29354, 32606, 50310, 74517 },
-    skinning = { 8613, 8617, 8618, 10768, 32678, 50305, 74522 },
-}
 
 local function clock()
     local value = ns.Read(GetTime, "number")
@@ -27,29 +20,10 @@ local function partial(session)
     end
 end
 
-local function gatherKind(spellId, name)
-    if spellId then
-        for kind, ids in pairs(gatherSpells) do
-            for _, id in ipairs(ids) do if spellId == id then return kind, true end end
-        end
-    end
-    if not spellNames then
-        local api = ns.Api(C_Spell, "GetSpellName", GetSpellInfo)
-        spellNames = {}
-        for kind, ids in pairs(gatherSpells) do
-            for _, id in ipairs(ids) do
-                local familyName = ns.Plain(ns.Read(api, "string", id), 128)
-                if familyName then spellNames[familyName] = kind end
-            end
-        end
-    end
-    return name and spellNames[name], next(spellNames) ~= nil
-end
-
 local function playerCast(unit, castOrName, rankOrId, _, legacyId)
     if ns.Value(unit, "string") ~= "player" or not running() then return end
     local now = clock()
-    local kind = gatherKind(ns.Integer(rankOrId, 1) or ns.Integer(legacyId, 1), ns.Plain(castOrName, 128))
+    local kind = ns.GatherSpellKind(ns.Integer(rankOrId, 1) or ns.Integer(legacyId, 1), ns.Plain(castOrName, 128))
     gather = now and kind and { kind = kind, at = now } or nil
 end
 
@@ -82,7 +56,7 @@ end
 local function readSlots(snapshot, count)
     local fishing = ns.Read(IsFishingLoot, "boolean")
     local castOk, reportedCast = ns.Call(UnitCastingInfo, "player")
-    local cast, readable = gatherKind(nil, ns.Plain(reportedCast, 128))
+    local cast, readable = ns.GatherSpellKind(nil, ns.Plain(reportedCast, 128))
     cast = snapshot.cast or cast
     local canDistinguish = castOk and not ns.IsSecret(reportedCast) and readable and fishing ~= nil
     local rows, money = {}, nil

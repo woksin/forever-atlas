@@ -15,6 +15,7 @@ import { ActiveSessionPanel } from './Sessions/Journal/ActiveSessionPanel';
 import { SessionList } from './Sessions/Journal/SessionList';
 import { LogSessionForm } from './Sessions/Logging/LogSessionForm';
 import { LoadSampleSessions } from './Sessions/Sampling/LoadSampleSessions';
+import { GatheringNodePanel } from './Gathering/Observing/GatheringNodePanel';
 import { RouteRanking } from './Routes/Ranking/RouteRanking';
 import { GatherMateImport } from './GatherMate/Importing/GatherMateImport';
 import { GatherMateRanking } from './GatherMate/Density/GatherMateRanking';
@@ -63,6 +64,7 @@ const FarmingLab = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: bool
                 <SessionList sessions={sessions.data} characters={characters} names={names} floors={floors.data?.sessions} markers={markers} />
             </QueryState>
             <RouteRanking workspaceId={workspaceId} markers={markers} />
+            {!isDemo && <GatheringNodePanel workspaceId={Guid.parse(workspaceId)} />}
             <GatherMateImport workspaceId={workspaceId} isDemo={isDemo} />
             <GatherMateRanking workspaceId={workspaceId} />
             {!isDemo && <GatherMateWaypointExport workspaceId={workspaceId} />}

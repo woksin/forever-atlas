@@ -20,6 +20,8 @@ Observers/Bags.lua
 Observers/Items.lua
 Observers/LootLog.lua
 Observers/Disenchant.lua
+Observers/GatherSpell.lua
+Observers/GatheringNodes.lua
 Observers/OwnLoot.lua
 Observers/SessionLoot.lua
 Observers/Bank.lua
@@ -42,6 +44,8 @@ Observers/Lockouts.lua
 Observers/WorldBuffs.lua
 Observers/RareSightings.lua
 Observers/HunterPets.lua
+Observers/QuestItemNeeds.lua
+Observers/QuestRewardOffers.lua
 Observers/InstanceRecaps.lua
 Observers/InstanceEntries.lua
 Observers/PlayersMet.lua

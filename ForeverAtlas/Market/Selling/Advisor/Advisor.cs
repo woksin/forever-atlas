@@ -96,6 +96,7 @@ public record SellAdvice(
         var restock = EffectiveRestock.Apply(await RestockTemplateBook.Load(workspaceId, models), characters, profiles);
         var stacks = SellStock.Protect(snapshot, plans, raidPrep, preferences.KeepItemIds, gearSets)
             .KeepRestockTargets(restock, snapshot.Now)
+            .KeepQuestNeeds(snapshot)
             .Where(scope.Includes).ToArray();
         var positions = includeStock && stacks.Length > 0
             ? (await StockBalances.Load(workspaceId, snapshot, new(preferences.KeepItemIds, restock, plans), models)).PositionsFor(stacks.Select(stack => stack.ItemId))

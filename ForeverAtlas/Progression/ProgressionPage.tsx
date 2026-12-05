@@ -24,6 +24,8 @@ import { LevelingTab } from './Leveling/LevelingTab';
 import { PlayedTimePanel } from './Leveling/PlayedTime/PlayedTimePanel';
 import { LevelingQueuePanel } from './Leveling/Queue/LevelingQueuePanel';
 import { QuestsTab } from './Quests/QuestsTab';
+import { QuestRewardPanel } from './Quests/RewardChoices/QuestRewardPanel';
+import { QuestItemNeedPanel } from './Quests/ItemNeeds/QuestItemNeedPanel';
 import { WatchedQuestsPanel } from './Quests/Watching/WatchedQuestsPanel';
 import { AltQuestOverlapPanel } from './Quests/Overlap/AltQuestOverlapPanel';
 import { ReputationTab } from './Reputation/ReputationTab';
@@ -103,6 +105,7 @@ export const ProgressionPage = () => {
             {selected && tab.key === 'leveling' && (
                 <>
                     <LevelingQueuePanel key={selected.id.toString()} workspaceId={selected.id} roster={characters} />
+                    {!selected.isDemo && <QuestRewardPanel key={`rewards-${selected.id}`} workspaceId={selected.id} />}
                     {character && (
                         <>
                             <LevelingEtaPanel key={character.id.toString()} workspaceId={selected.id} characterId={character.id} />
@@ -114,6 +117,7 @@ export const ProgressionPage = () => {
                 </>
             )}
             {selected && tab.key === 'quests' && <>
+                <QuestItemNeedPanel key={selected.id.toString()} workspaceId={selected.id} />
                 <WatchedQuestsPanel key={selected.id.toString()} workspaceId={selected.id} characters={characters} isDemo={selected.isDemo} />
                 {character && <QuestsTab key={character.id.toString()} characterId={character.id} />}
             </>}
