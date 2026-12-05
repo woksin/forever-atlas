@@ -46,7 +46,7 @@ Ordering inside a priority follows milestone order. "Blocked by" names the main 
 | B-025 | Diagnostics, support bundle, observability baseline | M6 | §19 | B-001 |
 | B-026 | Security review against the §17 threat list; findings recorded | M6 | §17 | B-021 |
 | B-027 | Playwright core routes at 1440/1024/390, keyboard, light/dark, no demo values in real mode | M6 | §18, §15.5 | B-018 |
-| B-028 | Self-hosted device pairing and revocation | M6 | §6.3, §7.2 | B-020 |
+| B-028 | Self-hosted device pairing and revocation ([ADR 0265](../decisions/0265-device-pairing.md); Tier A verification pending) | M6 | §6.3, §7.2 | B-020 |
 
 ## P1 - economics and progression expansion
 

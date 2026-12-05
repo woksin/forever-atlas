@@ -19,15 +19,21 @@ const protectedFetch = (fetch: typeof window.fetch): typeof window.fetch => (inp
     return fetch(input, { ...init, ...localOptions, headers });
 };
 
-/** Applies the local CSRF contract to Arc's generated transport and hand-written app API calls only. */
-export const initializeLocalSession = async (): Promise<void> => {
+let onDirectLoopback = false;
+export const hasDirectLoopbackSession = (): boolean => onDirectLoopback;
+
+/** Applies the CSRF contract to same-origin API calls and reports whether the LAN device must pair. */
+export const initializeLocalSession = async (): Promise<boolean> => {
     const fetch = window.fetch.bind(window);
     window.fetch = protectedFetch(fetch);
     try {
-        await fetch('/api/local-session', {
+        const response = await fetch('/api/local-session', {
             ...localOptions, headers: { [requestHeader]: '1' }, cache: 'no-store', signal: AbortSignal.timeout(5000),
         });
+        onDirectLoopback = response.headers.get('X-Forever-Atlas-Loopback') === '1';
+        return response.status === 401;
     } catch {
         // Still render the UI so a disconnected dev backend is diagnosable. Protected routes fail closed.
+        return false;
     }
 };

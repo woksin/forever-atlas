@@ -1,0 +1,49 @@
+using System.Net;
+using System.Net.Sockets;
+
+namespace ForeverAtlas.Security.Pairing;
+
+/// <summary>Operator-provisioned LAN listener. Provisioning alone does not grant access.</summary>
+internal sealed record LanAccess(string Host, int Port, string Scheme, string StateDirectory)
+{
+    public string Authority => $"{Scheme}://{Host}:{Port}";
+
+    public static LanAccess? Read(IConfiguration configuration)
+    {
+        var section = configuration.GetSection("LocalWeb");
+        var host = section["LanHost"];
+        var port = section.GetValue<int?>("LanPort");
+        if (host is null && port is null) return null;
+
+        var scheme = section["LanScheme"] ?? "https";
+        if (!IsLanHost(host) || port is not (>= 1 and <= 65535) || scheme is not ("https" or "http") || section["PublishedPort"] is not null)
+            throw new InvalidOperationException("LAN access requires an exact non-loopback host, a dedicated port without PublishedPort, and an http or https scheme.");
+
+        var allowedHosts = configuration["AllowedHosts"]?.Split(';', StringSplitOptions.TrimEntries) ?? [];
+        if (!allowedHosts.Contains(host!, StringComparer.OrdinalIgnoreCase) || allowedHosts.Any(value => value is "*" or "[::]" or "0.0.0.0" || value.StartsWith("*.", StringComparison.Ordinal)))
+            throw new InvalidOperationException("Add the exact LAN host to AllowedHosts without using wildcards.");
+
+        var directory = section["DeviceStateDirectory"] ?? Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify),
+            "ForeverAtlas", "paired-devices");
+        if (!Path.IsPathFullyQualified(directory)) throw new InvalidOperationException("DeviceStateDirectory must be an absolute instance data path.");
+        return new(host!.ToLowerInvariant(), port.Value, scheme, directory);
+    }
+
+    static bool IsLanHost(string? host)
+    {
+        if (string.IsNullOrEmpty(host) || host.Length > 253 || host.EndsWith('.') || host.Equals("localhost", StringComparison.OrdinalIgnoreCase) ||
+            host.EndsWith(".localhost", StringComparison.OrdinalIgnoreCase)) return false;
+        if (host.StartsWith('[') && host.EndsWith(']'))
+            return !host.Contains('%') && IPAddress.TryParse(host[1..^1], out var ipv6) && ipv6.AddressFamily == AddressFamily.InterNetworkV6 &&
+                ipv6.ToString() == host[1..^1].ToLowerInvariant() && IsNonLoopbackAddress(ipv6);
+        if (IPAddress.TryParse(host, out var ipv4)) return ipv4.ToString() == host && IsNonLoopbackAddress(ipv4);
+        return host.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '.') && Uri.CheckHostName(host) == UriHostNameType.Dns;
+    }
+
+    static bool IsNonLoopbackAddress(IPAddress address)
+    {
+        var ip = address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address;
+        return !IPAddress.IsLoopback(ip) && !ip.Equals(IPAddress.Any) && !ip.Equals(IPAddress.IPv6Any);
+    }
+}
