@@ -18,7 +18,7 @@ export interface QueryStateProps {
 export const QueryState = ({ isPerforming, hasData, isAuthorized, isSuccess, isEmpty, emptyMessage, children }: QueryStateProps) => {
     if (!isAuthorized) return <Alert severity='warning'>You are not authorized to view this.</Alert>;
     if (!isSuccess && !isPerforming) return <Alert severity='error'>This could not be loaded. Try again shortly.</Alert>;
-    if (isPerforming && !hasData) return <CircularProgress size={22} aria-label='Loading' />;
-    if (isEmpty) return <Typography color='text.secondary'>{emptyMessage ?? 'Nothing here yet.'}</Typography>;
+    if (isPerforming && !hasData) return <span role='status' aria-live='polite'><CircularProgress size={22} aria-label='Loading' /></span>;
+    if (isEmpty) return <Typography role='status' color='text.secondary'>{emptyMessage ?? 'Nothing here yet.'}</Typography>;
     return <>{children}</>;
 };

@@ -169,11 +169,11 @@ export interface EvidenceDrawerProps {
 
 /** Everything a suggestion rests on: prerequisites, score terms, sources with timestamps, assumptions and the actions. */
 export const EvidenceDrawer = ({ workspaceId, activity, evaluatedAt, modelVersion, onClose, onChanged }: EvidenceDrawerProps) => (
-    <Drawer anchor='right' open={!!activity} onClose={onClose} slotProps={{ paper: { sx: { width: { xs: '100%', sm: 520 }, p: 2.5 } } }}>
+    <Drawer anchor='right' open={!!activity} onClose={onClose} slotProps={{ paper: { 'aria-labelledby': 'evidence-drawer-title', sx: { width: { xs: '100%', sm: 520 }, p: 2.5 } } as object }}>
         {activity && (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, alignItems: 'flex-start' }}>
-                    <Typography variant='h6' component='h2'>{activity.title}</Typography>
+                    <Typography id='evidence-drawer-title' variant='h6' component='h2'>{activity.title}</Typography>
                     <Button size='small' onClick={onClose}>Close</Button>
                 </Box>
                 <ActivityChips activity={activity} />

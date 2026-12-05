@@ -23,7 +23,7 @@ export const JournalatorEvidencePanel = ({ statement, characterId, characters }:
             <Typography id='ledger-journalator-title' variant='h2' component='h2'>Journalator evidence</Typography>
             <Typography color='text.secondary'>These rows are not included in realized totals.</Typography>
             <TableContainer>
-                <Table size='small'>
+                <Table size='small' aria-label='Journalator evidence rows'>
                     <TableHead>
                         <TableRow>
                             <TableCell>Time logged</TableCell><TableCell>Character</TableCell><TableCell>Activity</TableCell>

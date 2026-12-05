@@ -146,6 +146,18 @@ body {
     outline-offset: 2px;
 }
 
+/* Honour the OS preference even before the theme provider has applied data-motion. */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
 /* Set by AtlasThemeProvider from the workspace preference, or the OS preference when the choice is "system". */
 :root[data-motion='reduced'] *,
 :root[data-motion='reduced'] *::before,
