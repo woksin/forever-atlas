@@ -314,3 +314,7 @@ Progression → Upgrades can preview and paste a Pawn v1 tag as a new workspace 
 ## Setup checklist
 
 A setup checklist on the last `/welcome` step and in Settings > Setup lists each step as done, to do or not applicable, with why and the next action. It is derived from existing reads only (workspace, addon compatibility report, import history, character directory, notification state, directory section times). Per detected third-party addon it shows the adapter status from `AddonCatalog` and an import link (`ImportPath`) or a no-adapter note. Auctionator, AutoBiographer and Syndicator / Baganator are now marked `Supported` there. It can be dismissed per workspace in this browser. Not built, linted or run; the generated `KnownAddon.importPath` proxy field is expected from the next proxy generation.
+
+## Accessibility audit (B-214)
+
+Static audit of shell, design components and Today/Characters/Agenda/Economy/Settings; the shell was already largely compliant. Added live-region roles in `QueryState`, an OS reduced-motion CSS fallback, and a few missing names. Token contrast passes AA, so no values changed. Not verified in a browser or with a screen reader. Farming, Progression, Market and Workshop remain follow-ups. See `docs/design/accessibility.md`.
