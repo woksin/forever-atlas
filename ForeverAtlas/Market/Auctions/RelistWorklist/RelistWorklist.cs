@@ -1,3 +1,4 @@
+using ForeverAtlas.Market.Analytics;
 using System.Reactive.Linq;
 using ForeverAtlas.Market.Auctions.Monitoring;
 using ForeverAtlas.Market.Selling.Outcomes;
@@ -21,13 +22,14 @@ public record RelistWorklist(RelistEntry[] Rows, int EndingSoonHours, int SellTh
     const string EndingSoon = "endingSoon";
     static readonly TimeSpan _bandReadTimeout = TimeSpan.FromSeconds(15);
 
-    public static ISubject<RelistWorklist> RelistWorklistInWorkspace(WorkspaceId workspaceId, IReadModels models, TimeProvider clock) =>
+    public static ISubject<RelistWorklist> RelistWorklistInWorkspace(
+        WorkspaceId workspaceId, IReadModels models, TimeProvider clock, MarketAnalyticsStore analytics) =>
         workspaceId is null || workspaceId == WorkspaceId.NotSet
             ? new BehaviorSubject<RelistWorklist>(Result([]))
             : OwnAuction.ObserveComparedListings(workspaceId, models, clock, includeEnded: true)
                 .CombineLatest(AuctionOutcomeHistory.Evidence(workspaceId, models), (snapshot, evidence) =>
                     ReadBands(workspaceId, Rank(snapshot.Auctions, snapshot.Now),
-                        () => AuctionOutcomeHistory.Select(evidence, new(null, null), snapshot.Now), models))
+                        () => AuctionOutcomeHistory.Select(evidence, new(null, null), snapshot.Now), models, analytics))
                 .Switch()
                 .AsLiveQuery();
 
@@ -70,22 +72,24 @@ public record RelistWorklist(RelistEntry[] Rows, int EndingSoonHours, int SellTh
     };
 
     static IObservable<RelistWorklist> ReadBands(
-        WorkspaceId workspaceId, RelistEntry[] rows, Func<AuctionOutcomeHistory.OutcomeSelection> selectOutcomes, IReadModels models)
+        WorkspaceId workspaceId, RelistEntry[] rows, Func<AuctionOutcomeHistory.OutcomeSelection> selectOutcomes, IReadModels models,
+        MarketAnalyticsStore analytics)
     {
         if (!rows.Any(row => row.PriceBand is not null)) return Observable.Return(Result(rows));
 
-        return Observable.FromAsync(() => WithBands(workspaceId, rows, selectOutcomes(), models))
+        return Observable.FromAsync(() => WithBands(workspaceId, rows, selectOutcomes(), models, analytics))
             .Timeout(_bandReadTimeout)
             .Catch<RelistWorklist, TimeoutException>(_ => Observable.Return(Result(rows)));
     }
 
     static async Task<RelistWorklist> WithBands(
-        WorkspaceId workspaceId, RelistEntry[] rows, AuctionOutcomeHistory.OutcomeSelection selection, IReadModels models)
+        WorkspaceId workspaceId, RelistEntry[] rows, AuctionOutcomeHistory.OutcomeSelection selection, IReadModels models,
+        MarketAnalyticsStore analytics)
     {
         var counts = selection.Outcomes.ToLookup(outcome => outcome.Item.Id);
         var items = rows.Where(row => row.PriceBand is not null).Select(row => row.Listing.ItemId).Distinct()
             .Where(id => counts[id].Count() >= AuctionOutcomeHistory.Minimum).ToHashSet();
-        var bands = await ItemPriceBandHistory.ForItems(workspaceId, items, selection, models);
+        var bands = await ItemPriceBandHistory.ForItems(workspaceId, items, selection, models, analytics);
         return Result([.. rows.Select(row => row.PriceBand is not null && bands.TryGetValue(row.Listing.ItemId, out var history)
             ? row with { Outcomes = history.FirstOrDefault(band => band.Band == row.PriceBand) }
             : row)]);

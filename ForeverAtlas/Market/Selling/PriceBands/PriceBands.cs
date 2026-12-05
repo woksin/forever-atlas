@@ -3,6 +3,7 @@ using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Market.Auctions.Monitoring;
+using ForeverAtlas.Market.Analytics;
 using ForeverAtlas.Market.Prices.History;
 using ForeverAtlas.Market.Selling.Outcomes;
 using ForeverAtlas.Staleness;
@@ -79,16 +80,18 @@ public record ItemPriceBandHistory(
     static readonly TimeSpan _reevaluateEvery = TimeSpan.FromMinutes(1);
     static readonly string[] _bands = [Below, Near, Above];
 
-    public static ISubject<ItemPriceBandHistory> PriceBandsForItem(WorkspaceId workspaceId, int itemId, IReadModels models, TimeProvider clock) =>
+    public static ISubject<ItemPriceBandHistory> PriceBandsForItem(
+        WorkspaceId workspaceId, int itemId, IReadModels models, TimeProvider clock, MarketAnalyticsStore analytics) =>
         workspaceId is null || workspaceId == WorkspaceId.NotSet || itemId <= 0
             ? new BehaviorSubject<ItemPriceBandHistory>(Result(0, 0, 0, []))
             : Observable.CombineLatest(
                 AuctionOutcomeHistory.Evidence(workspaceId, models),
                 models.Observe<ObservedListingLog>(log => log.WorkspaceId == workspaceId && !log.IsSample),
                 models.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId),
-                Histories(workspaceId, itemId, models),
+                Histories(workspaceId, itemId, models, analytics),
                 (evidence, logs, characters, histories) =>
-                    Summarize(itemId, AuctionOutcomeHistory.Select(evidence, new(null, itemId), clock.GetUtcNow()), new(logs, characters, histories)))
+                    Summarize(itemId, AuctionOutcomeHistory.Select(evidence, new(null, itemId), clock.GetUtcNow()),
+                        new(logs, characters, histories.Recent, histories.Aggregated)))
                 .Scan((previous, current) => previous.Bands.SequenceEqual(current.Bands) &&
                     (previous.Outcomes, previous.PriceUnknown, previous.NoMarketValue) == (current.Outcomes, current.PriceUnknown, current.NoMarketValue)
                         ? previous : current)
@@ -96,25 +99,47 @@ public record ItemPriceBandHistory(
                 .AsLiveQuery();
 
     // Read by key for the roster's markets only, on every tick: observing the series would load every item's history.
-    static IObservable<ItemPriceHistory[]> Histories(WorkspaceId workspaceId, int itemId, IReadModels models) => Observable.CombineLatest(
+    static IObservable<MarketValues> Histories(WorkspaceId workspaceId, int itemId, IReadModels models, MarketAnalyticsStore analytics) => Observable.CombineLatest(
         models.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId),
         Observable.Timer(TimeSpan.Zero, _reevaluateEvery),
         (characters, _) => characters.Select(OwnAuction.MarketOf).OfType<MarketKey>().Distinct().ToArray())
-        .Select(markets => Observable.FromAsync(() => LoadHistories(markets, itemId, models)))
+        .Select(markets => Observable.FromAsync(() => LoadHistories(markets, itemId, models, analytics)))
         .Switch();
 
-    static async Task<ItemPriceHistory[]> LoadHistories(IEnumerable<MarketKey> markets, int itemId, IReadModels models)
+    static async Task<MarketValues> LoadHistories(IEnumerable<MarketKey> markets, int itemId, IReadModels models, MarketAnalyticsStore? analytics)
     {
         var found = new List<ItemPriceHistory>();
+        var aggregated = new List<AggregatedAsks>();
         foreach (var market in markets)
         {
             if (await models.GetInstanceById<ItemPriceHistory>(MarketItemId.For(market, itemId).Value) is { IsFixture: false } history) found.Add(history);
+            if (await LoadAggregates(market, itemId, analytics) is { Length: > 0 } buckets) aggregated.Add(new(market, buckets));
         }
-        return found.ToArray();
+        return new(found.ToArray(), aggregated.ToArray());
+    }
+
+    /// <summary>
+    /// The hourly and daily buckets that replaced pruned observations of one item. They are optional evidence:
+    /// when the analytical store cannot be read, bands are computed from the recent observations alone.
+    /// </summary>
+    internal static async Task<AnalyticalBucket[]> LoadAggregates(MarketKey market, int itemId, MarketAnalyticsStore? analytics)
+    {
+        if (analytics is not { IsAvailable: true }) return [];
+        try
+        {
+            var from = DateTimeOffset.UtcNow.AddDays(-(AuctionOutcomeHistory.Days + 7));
+            var stored = await analytics.Read(market, itemId, null, false, from, DateTimeOffset.MaxValue, CancellationToken.None, includeRaw: false);
+            return stored.Buckets;
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException)
+        {
+            return [];
+        }
     }
 
     internal static async Task<Dictionary<int, PriceBandOutcomes[]>> ForItems(
-        WorkspaceId workspaceId, IReadOnlySet<int> itemIds, AuctionOutcomeHistory.OutcomeSelection selection, IReadModels models)
+        WorkspaceId workspaceId, IReadOnlySet<int> itemIds, AuctionOutcomeHistory.OutcomeSelection selection, IReadModels models,
+        MarketAnalyticsStore? analytics)
     {
         var result = new Dictionary<int, PriceBandOutcomes[]>();
         if (itemIds.Count == 0) return result;
@@ -126,8 +151,8 @@ public record ItemPriceBandHistory(
         var postings = selection.Postings.ToLookup(posting => posting.ItemId);
         foreach (var itemId in itemIds)
         {
-            var histories = await LoadHistories(markets, itemId, models);
-            result[itemId] = Summarize(outcomes[itemId], postings[itemId], itemId, new(logs, characters, histories)).Bands;
+            var histories = await LoadHistories(markets, itemId, models, analytics);
+            result[itemId] = Summarize(outcomes[itemId], postings[itemId], itemId, new(logs, characters, histories.Recent, histories.Aggregated)).Bands;
         }
         return result;
     }
@@ -193,11 +218,35 @@ public record ItemPriceBandHistory(
             .Select(listing => (log.Id, listing.Quantity, listing.BuyoutCopper, ListedAt: listing.FirstSeenAt, listing.LastSeenAt, IsJournalator: false)));
         var posted = postings.Where(posting => posting.ItemId == itemId)
             .Select(posting => (Id: posting.CharacterId, posting.Quantity, posting.BuyoutCopper, ListedAt: posting.At, LastSeenAt: posting.At, IsJournalator: true));
+        var aggregated = (listed.Aggregated ?? []).GroupBy(asks => asks.MarketKey)
+            .ToDictionary(group => group.Key, group => group.SelectMany(asks => asks.Buckets).OrderBy(bucket => bucket.FirstObservedAt).ToArray());
         return seen.Concat(posted).Select((row, index) => new Listing(
             index, row.Id, row.Quantity, row.BuyoutCopper, row.ListedAt, row.LastSeenAt, row.IsJournalator,
-            markets.GetValueOrDefault(row.Id) is { } market && series.TryGetValue(market, out var points)
-                ? BandOf((decimal)row.BuyoutCopper / row.Quantity, MarketValueAt(points, row.ListedAt))
+            markets.GetValueOrDefault(row.Id) is { } market
+                ? BandAt((decimal)row.BuyoutCopper / row.Quantity, row.ListedAt, series.GetValueOrDefault(market) ?? [], aggregated.GetValueOrDefault(market) ?? [])
                 : null));
+    }
+
+    // A recent observation decides when there is one. Otherwise the bucket that replaced the pruned observations may.
+    static string? BandAt(decimal unitBuyout, DateTimeOffset at, HistoryPoint[] points, AnalyticalBucket[] buckets) =>
+        points.LastOrDefault(point => point.ObservedAt <= at) is { } point && at - point.ObservedAt <= _marketValueMaxAge
+            ? BandOf(unitBuyout, point.MinAskCopper is { } ask and > 0 ? ask : null)
+            : BandInBucket(unitBuyout, at, buckets);
+
+    /// <summary>
+    /// The band against a bucket of pruned observations. Which ask held at the listing is not known, only the range of the
+    /// bucket, so a band is given only when the lowest and the highest ask put the listing in the same band.
+    /// </summary>
+    internal static string? BandInBucket(decimal unitBuyout, DateTimeOffset at, AnalyticalBucket[] buckets)
+    {
+        if (buckets.LastOrDefault(candidate => candidate.FirstObservedAt <= at) is not { LowCopper: { } low, HighCopper: { } high } bucket) return null;
+
+        // The oldest the deciding observation can be: the bucket's last one when the listing is later, otherwise its first.
+        var age = at >= bucket.LastObservedAt ? at - bucket.LastObservedAt : at - bucket.FirstObservedAt;
+        if (age > _marketValueMaxAge) return null;
+
+        var band = BandOf(unitBuyout, low);
+        return band == BandOf(unitBuyout, high) ? band : null;
     }
 
     /// <summary>
@@ -209,19 +258,19 @@ public record ItemPriceBandHistory(
         (outcome.Quantity is null || outcome.Quantity == listing.Quantity) &&
         (outcome.Kind != AuctionMailKind.Sale || outcome.GrossCopper == listing.BuyoutCopper);
 
-    // The latest observation at or before the listing decides. If it had no ask or is too old, there was no market value then.
-    static long? MarketValueAt(HistoryPoint[] points, DateTimeOffset at) =>
-        points.LastOrDefault(point => point.ObservedAt <= at) is { MinAskCopper: { } ask and > 0 } point && at - point.ObservedAt <= _marketValueMaxAge
-            ? ask
-            : null;
-
     internal static string? BandOf(decimal unitBuyout, long? marketValue) => marketValue is not { } value || value <= 0 ? null
         : unitBuyout * 100 <= (decimal)value * LowerBound ? Below
         : unitBuyout * 100 <= (decimal)value * UpperBound ? Near
         : Above;
 
     internal sealed record ListingEvidence(
-        IEnumerable<ObservedListingLog> Logs, IEnumerable<CharacterDetail> Characters, IEnumerable<ItemPriceHistory> Histories);
+        IEnumerable<ObservedListingLog> Logs, IEnumerable<CharacterDetail> Characters, IEnumerable<ItemPriceHistory> Histories,
+        IEnumerable<AggregatedAsks>? Aggregated = null);
+
+    /// <summary>Hourly and daily buckets of one market that replaced pruned observations.</summary>
+    internal sealed record AggregatedAsks(MarketKey MarketKey, AnalyticalBucket[] Buckets);
+
+    sealed record MarketValues(ItemPriceHistory[] Recent, AggregatedAsks[] Aggregated);
 
     sealed record Listing(
         int Index, CharacterId CharacterId, int Quantity, long BuyoutCopper, DateTimeOffset ListedAt, DateTimeOffset LastSeenAt,

@@ -15,5 +15,11 @@ public enum ConfidenceReason
     ShortHistory,
 
     /// <summary>A verified content change touching the item took effect in the last seven days or will within the horizon.</summary>
-    ContentChangeNearby
+    ContentChangeNearby,
+
+    /// <summary>
+    /// Part of the data window is hourly or daily medians of pruned observations, not single observations.
+    /// The spread inside those periods is not in the range.
+    /// </summary>
+    AggregatedHistory
 }

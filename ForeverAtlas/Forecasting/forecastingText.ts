@@ -26,6 +26,7 @@ export const forecastingText = defineTranslations('en', {
         missingObservations: 'More than a fifth of observations had no price',
         shortHistory: 'Fewer than 100 price changes back the range',
         contentChangeNearby: 'A verified content change touches this item nearby in time',
+        aggregatedHistory: 'Older history is hourly or daily medians of pruned observations, so the spread inside those periods is not in the range',
     },
     verdicts: {
         baseline: 'Baseline',
@@ -166,6 +167,7 @@ export const forecastingText = defineTranslations('en', {
             missingObservations: 'Mer enn en femtedel av observasjonene hadde ingen pris',
             shortHistory: 'Færre enn 100 prisendringer ligger bak intervallet',
             contentChangeNearby: 'En verifisert innholdsendring berører denne gjenstanden nær i tid',
+            aggregatedHistory: 'Eldre historikk er time- eller døgnmedianer av observasjoner som er ryddet bort, så spredningen innenfor de periodene er ikke med i intervallet',
         },
         verdicts: {
             baseline: 'Grunnlinje',

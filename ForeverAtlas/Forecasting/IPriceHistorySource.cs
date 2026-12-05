@@ -5,7 +5,24 @@ public record PriceSeriesKey(MarketKey Market, PriceItemKey Item);
 /// <summary>
 /// One observation of a series. A null price means the source saw the item but had no price; it is never zero.
 /// </summary>
-public record PriceObservation(DateTimeOffset ObservedAt, long? PriceCopper);
+public record PriceObservation(DateTimeOffset ObservedAt, long? PriceCopper)
+{
+    /// <summary>
+    /// Set when the source no longer has the single observations and this entry stands for a whole bucket of them.
+    /// <see cref="PriceCopper"/> is then the median of the bucket and <see cref="ObservedAt"/> its last observation.
+    /// </summary>
+    public PriceAggregate? Aggregate { get; init; }
+}
+
+/// <summary>
+/// The range and sample count behind an aggregated observation. The prices inside the bucket lay between the two bounds;
+/// which price held at which instant is no longer known.
+/// </summary>
+/// <param name="ResolutionHours">Length of the bucket in hours: 1 or 24.</param>
+/// <param name="Samples">Priced observations the bucket was built from.</param>
+/// <param name="LowCopper">Lowest price in the bucket, or null when no observation in it had a price.</param>
+/// <param name="HighCopper">Highest price in the bucket, or null when no observation in it had a price.</param>
+public record PriceAggregate(int ResolutionHours, int Samples, long? LowCopper, long? HighCopper);
 
 public record PriceSeriesDescriptor(MarketKey Market, string MarketName, PriceItemKey Item, string ItemName, bool IsFixture);
 

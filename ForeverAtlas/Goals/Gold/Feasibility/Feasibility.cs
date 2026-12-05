@@ -1,3 +1,4 @@
+using ForeverAtlas.Market.Analytics;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Farming.Sessions;
@@ -88,7 +89,8 @@ public record GoldGoalFeasibility(
     /// <summary>
     /// Feasibility of every open gold goal of the workspace that has a deadline ahead and is not yet reached.
     /// </summary>
-    public static async Task<IEnumerable<GoldGoalFeasibility>> FeasibilityOfGoldGoals(WorkspaceId workspaceId, IReadModels models, TimeProvider clock)
+    public static async Task<IEnumerable<GoldGoalFeasibility>> FeasibilityOfGoldGoals(
+        WorkspaceId workspaceId, IReadModels models, TimeProvider clock, MarketAnalyticsStore analytics)
     {
         if (workspaceId is null || workspaceId == WorkspaceId.NotSet ||
             await models.GetInstanceById<WorkspaceContents>(workspaceId.Value) is not { IsDeleted: false } workspace) return [];
@@ -105,7 +107,7 @@ public record GoldGoalFeasibility(
             .ToArray();
         if (open.Length == 0) return [];
 
-        var stock = await GoldFeasibilityMath.LiquidStacks(workspaceId, models, clock, now);
+        var stock = await GoldFeasibilityMath.LiquidStacks(workspaceId, models, clock, now, analytics);
         var demo = workspace.IsDemo || characters.Any(character => character.IsDemo);
         return [.. open.Select(entry => GoldFeasibilityMath.Evaluate(workspaceId, entry.Goal, entry.Progress, counted, sessions, stock, demo, now))];
     }
@@ -262,7 +264,8 @@ public static class GoldFeasibilityMath
     }
 
     // Fixture quotes are excluded, and the listing estimate itself refuses demo workspaces and sample outcomes.
-    internal static async Task<LiquidStack[]> LiquidStacks(WorkspaceId workspaceId, IReadModels models, TimeProvider clock, DateTimeOffset now)
+    internal static async Task<LiquidStack[]> LiquidStacks(
+        WorkspaceId workspaceId, IReadModels models, TimeProvider clock, DateTimeOffset now, MarketAnalyticsStore? analytics)
     {
         var rows = (await SellAdvice.Calculate(workspaceId, null, models, clock, allowFixture: false))
             .Where(row => row.Decision switch
@@ -272,7 +275,7 @@ public static class GoldFeasibilityMath
                 _ => false
             })
             .ToArray();
-        var estimates = await ListingValueCalculator.ForQuotes(workspaceId, [.. rows.Select(SellAdvice.ListingQuoteFor)], models, now);
+        var estimates = await ListingValueCalculator.ForQuotes(workspaceId, [.. rows.Select(SellAdvice.ListingQuoteFor)], models, now, analytics);
 
         return [.. rows.Select((row, index) =>
         {

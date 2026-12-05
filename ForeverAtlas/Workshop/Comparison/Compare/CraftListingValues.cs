@@ -1,3 +1,4 @@
+using ForeverAtlas.Market.Analytics;
 using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Market;
 using ForeverAtlas.Market.Selling.ListingValues;
@@ -7,7 +8,7 @@ using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Workshop.Comparison.Compare;
 
-internal sealed class CraftListingValues(IEnumerable<IItemPriceLookup> lookups, IReadModels models, TimeProvider clock)
+internal sealed class CraftListingValues(IEnumerable<IItemPriceLookup> lookups, IReadModels models, TimeProvider clock, MarketAnalyticsStore? analytics)
 {
     static readonly TimeSpan _maxQuoteAge = TimeSpan.FromHours(24);
 
@@ -27,7 +28,7 @@ internal sealed class CraftListingValues(IEnumerable<IItemPriceLookup> lookups, 
 
         var now = clock.GetUtcNow();
         var quotes = rows.Select(recipe => QuoteFor(recipe, prices.GetValueOrDefault(recipe.OutputItemId), fees, now)).ToArray();
-        var estimates = await ListingValueCalculator.ForQuotes(workspaceId, quotes, models, now);
+        var estimates = await ListingValueCalculator.ForQuotes(workspaceId, quotes, models, now, analytics);
         return rows.Select((recipe, index) => recipe with { SellThroughValue = estimates[index] }).ToArray();
     }
 

@@ -1,3 +1,4 @@
+using ForeverAtlas.Market.Analytics;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Inventory.Holdings;
@@ -33,11 +34,12 @@ public record SellAdvice(
     internal SellProtection Protection { get; init; }
     internal string? CacheReasonCode { get; init; }
 
-    public static async Task<IEnumerable<SellAdvice>> SellOrKeep(WorkspaceId workspaceId, CharacterId? characterId, IReadModels models, TimeProvider clock)
+    public static async Task<IEnumerable<SellAdvice>> SellOrKeep(
+        WorkspaceId workspaceId, CharacterId? characterId, IReadModels models, TimeProvider clock, MarketAnalyticsStore analytics)
     {
         var rows = (await Calculate(new(workspaceId, characterId, AllowFixture: true, IncludeStock: true), models, clock)).ToArray();
         var quotes = rows.Select(ListingQuoteFor).ToArray();
-        var estimates = await ListingValueCalculator.ForQuotes(workspaceId, quotes, models, clock.GetUtcNow());
+        var estimates = await ListingValueCalculator.ForQuotes(workspaceId, quotes, models, clock.GetUtcNow(), analytics);
         return rows.Select((row, index) => row with { SellThroughValue = estimates[index] }).ToArray();
     }
 
