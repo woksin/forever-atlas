@@ -42,7 +42,7 @@ export const SetupChecklist = ({ workspaceId }: { workspaceId?: string }) => {
                 known: addon.known && { name: addon.known.name, adapter: addon.known.adapter, importPath: addon.known.importPath },
             })),
         },
-        imports: (history.hasData ? history.data : []).map(batch => ({ sourceName: String(batch.sourceName), viaConnector: batch.viaConnector, isDemo: batch.isDemo })),
+        imports: (history.hasData ? history.data : []).map(batch => ({ sourceName: String(batch.sourceName), viaConnector: !!batch.viaConnector, isDemo: batch.isDemo })),
         characters: characters.map(c => ({ region: String(c.region ?? ''), ruleset: String(c.ruleset ?? ''), faction: c.faction ?? undefined })),
         notifications: !notifications ? 'unavailable' : notifications.enabled ? 'enabled' : 'disabled',
         coverage: summarize(Object.fromEntries(characters.map(c => [c.id.toString(), [
