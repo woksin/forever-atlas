@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, Stack, Typography } from '@mui/material';
 import { useTranslation } from '@cratis/arc.react';
+import { stackedFormSx } from '../Design/responsive';
 import { diagnosticsText } from './diagnosticsText';
 import { SupportBundle, buildBundle, readHealth, saveBundle } from './diagnosticsApi';
 import { CrashReportsPanel } from './Crashes/Reports/CrashReportsPanel';
@@ -61,7 +62,7 @@ export const DiagnosticsPage = () => {
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             <Typography variant='h1' component='h1'>{text.title}</Typography>
             {failed && <Alert severity='warning'>{text.unavailable}</Alert>}
-            {!health && !failed && <Typography color='text.secondary'>{text.running}</Typography>}
+            {!health && !failed && <Typography role='status' color='text.secondary'>{text.running}</Typography>}
             {health && Object.entries(health).map(([key, value]) => (
                 <Box component='section' key={key}>
                     <Typography variant='h2' component='h2' sx={{ fontSize: 18 }}>{label(key)}</Typography>
@@ -74,13 +75,13 @@ export const DiagnosticsPage = () => {
                 <Typography color='text.secondary'>
                     {text.bundle.redaction}
                 </Typography>
-                <Box><Button variant='outlined' onClick={preview}>{text.bundle.preview}</Button></Box>
+                <Box sx={stackedFormSx}><Button variant='outlined' onClick={preview}>{text.bundle.preview}</Button></Box>
                 {bundle && <>
-                    <Box component='pre' aria-label={text.bundle.previewAria} tabIndex={0} sx={{ maxHeight: 400, overflow: 'auto', p: 1, border: 1, borderColor: 'divider', fontSize: 12 }}>{bundle.text}</Box>
+                    <Box component='pre' role='region' aria-label={text.bundle.previewAria} tabIndex={0} sx={{ maxHeight: 400, overflow: 'auto', p: 1, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', border: 1, borderColor: 'divider', fontSize: 12 }}>{bundle.text}</Box>
                     {!bundle.recorded && <Typography variant='body2'>{text.bundle.notRecorded}</Typography>}
-                    <Box><Button variant='contained' onClick={save}>{text.bundle.download}</Button></Box>
+                    <Box sx={stackedFormSx}><Button variant='contained' onClick={save}>{text.bundle.download}</Button></Box>
                 </>}
-                {message && <Alert severity='info'>{message}</Alert>}
+                {message && <Alert severity='info' role='status'>{message}</Alert>}
             </Box>
         </Box>
     );
