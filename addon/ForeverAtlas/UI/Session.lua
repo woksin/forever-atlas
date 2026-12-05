@@ -3,9 +3,9 @@ local search, sessionControls, cost, note, detailStatus
 local loadedSessionId
 local timerArmed, searchPending = false, false
 
-function ns.BuildControls(window)
+function ns.BuildControls(window, top)
     search = ns.Input(window, 345, "Search items by name or item ID", 64)
-    search:SetPoint("TOPLEFT", 20, -122)
+    search:SetPoint("TOPLEFT", 20, top)
     search.input:SetScript("OnEnterPressed", function(self) self:ClearFocus(); ns.RefreshUI() end)
     search.input:SetScript("OnTextChanged", function(_, user)
         if not user or searchPending then return end
@@ -20,7 +20,7 @@ function ns.BuildControls(window)
     search:Hide()
     sessionControls = CreateFrame("Frame", nil, window)
     sessionControls:SetSize(570, 74)
-    sessionControls:SetPoint("TOPLEFT", 20, -122)
+    sessionControls:SetPoint("TOPLEFT", 20, top)
     cost = ns.Input(sessionControls, 117, "Manual cost (copper)", 10)
     cost:SetPoint("TOPLEFT")
     note = ns.Input(sessionControls, 351, "Local note (no private information)", 180)

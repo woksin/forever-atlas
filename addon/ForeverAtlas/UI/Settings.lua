@@ -49,6 +49,11 @@ function ns.Panels.settings(view)
         settings.agendaLoginNotice = settings.agendaLoginNotice ~= true or nil
         refresh()
     end)
+    view.Action(settings.raidPrepLoginNotice == true and ns.L.raidPrepLoginDisable or ns.L.raidPrepLoginEnable, function()
+        settings.raidPrepLoginNotice = settings.raidPrepLoginNotice ~= true or nil
+        ns.Touch()
+        ns.RefreshUI()
+    end)
     view.Title("Observation categories")
     view.Secondary("Turning a category off stops new observations; it does not remove earlier snapshots. Select categories to import in the companion.")
     for _, category in ipairs(ns.collectionOrder) do

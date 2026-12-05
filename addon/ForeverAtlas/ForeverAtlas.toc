@@ -31,6 +31,7 @@ Export.lua
 Generated/Recommendations.lua
 Generated/Agenda.lua
 Generated/Shopping.lua
+Generated/RaidPrep.lua
 Recommendations.lua
 Integrations/Coexistence.lua
 UI/Data.lua

@@ -134,6 +134,57 @@ function panels.shopping(view)
     return true
 end
 
+local function refreshRaidPrep()
+    if ns.Showing("raidPrep") then ns.RefreshUI() end
+end
+
+ns.On("BAG_UPDATE_DELAYED", refreshRaidPrep)
+ns.On("PLAYERBANKSLOTS_CHANGED", refreshRaidPrep)
+ns.On("PLAYERBANKBAGSLOTS_CHANGED", refreshRaidPrep)
+ns.On("BANKFRAME_OPENED", refreshRaidPrep)
+ns.On("BANKFRAME_CLOSED", refreshRaidPrep)
+
+local function showPrepItem(view, item)
+    view.Text(string.format(L.raidPrepItem, item.name, item.itemId))
+    local remaining, bank = ns.RaidPrepRemaining(item)
+    if remaining ~= nil then
+        local message = string.format(L.raidPrepRemaining, remaining, item.requiredQuantity, bank and L.raidPrepBank or L.raidPrepBags)
+        if remaining == 0 then view.Satisfied(message) else view.Secondary(message) end
+    else
+        view.Secondary(string.format(L.raidPrepNotLive, item.requiredQuantity))
+    end
+    local observed = item.observedQuantity and string.format("%.0f", item.observedQuantity) or L.unknown
+    view.Secondary(string.format(L.raidPrepObserved, observed))
+end
+
+local function showPrepAssignment(view, assignment)
+    view.Title(assignment.templateName)
+    if assignment.raid then
+        local label = assignment.raid.cancelled and L.raidPrepCancelled or L.raidPrepRaid
+        view.Secondary(string.format(label, assignment.raid.name, ns.AgendaTime(assignment.raid.plannedAt)))
+    end
+    for _, item in ipairs(assignment.items) do showPrepItem(view, item) end
+    if #assignment.manualChecks == 0 then return end
+    view.Title(L.raidPrepManual)
+    for _, check in ipairs(assignment.manualChecks) do
+        view.Text(string.format(check.isChecked and L.raidPrepChecked or L.raidPrepUnchecked, check.text))
+    end
+end
+
+function panels.raidPrep(view)
+    local prep = ns.CachedRaidPrep()
+    if not prep then
+        view.Secondary(L.raidPrepUnavailable)
+        return
+    end
+    view.Title(string.format(L.raidPrepCachedAt, ns.AgendaTime(prep.generatedAt)))
+    view.Secondary(L.raidPrepCacheNotice)
+    if #prep.items == 0 then view.Text(L.raidPrepEmpty) end
+    local first, last = page(view, "raidPrep", #prep.items, 1)
+    for i = first, last do showPrepAssignment(view, prep.items[i]) end
+    return true
+end
+
 function panels.characters(view)
     local keys = ns.SortedCharacters()
     if #keys == 0 then view.Text(L.noCharacter); return end

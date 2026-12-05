@@ -8,6 +8,9 @@ local agenda
 local rawShopping = ForeverAtlasShopping
 ForeverAtlasShopping = nil
 local shopping
+local rawRaidPrep = ForeverAtlasRaidPrep
+ForeverAtlasRaidPrep = nil
+local raidPrep
 
 local function shape(value, keys)
     value = ns.Value(value, "table")
@@ -314,6 +317,100 @@ function ns.ShoppingRemaining(item)
     -- The exported shortfall already includes the last observed stock; count only net new bags.
     return math.max(0, item.quantity - math.max(0, count - item.observedBagQuantity)), true
 end
+
+local raidPrepAssignmentKeys = { templateName = true, source = true, raid = true, items = true, manualChecks = true }
+local raidPrepRaidKeys = { name = true, plannedAt = true, cancelled = true }
+local raidPrepItemKeys = { itemId = true, name = true, requiredQuantity = true, observedQuantity = true, holdings = true }
+local raidPrepHoldingKeys = { location = true, quantity = true, knowledge = true, completeness = true, observedAt = true, source = true }
+local raidPrepCheckKeys = { text = true, isChecked = true }
+
+local function validPrepHolding(holding, location, generatedAt)
+    if not shape(holding, raidPrepHoldingKeys) or code(holding.location, 16) ~= location
+        or not optionalInt(holding, "quantity", 0, maxSafeInteger) or not optionalInt(holding, "observedAt", 1, generatedAt)
+        or ns.IsSecret(holding.source) or (holding.source ~= nil and not connectorText(holding.source, 120)) then return false end
+    if ns.IsSecret(holding.completeness) then return false end
+    local completeness, knowledge = code(holding.completeness, 16), code(holding.knowledge, 16)
+    if holding.completeness ~= nil and completeness ~= "complete" and completeness ~= "partial" and completeness ~= "unknown" then return false end
+    if knowledge == "unknown" then
+        return holding.quantity == nil and (holding.observedAt == nil or completeness == nil or completeness == "unknown")
+    end
+    if (knowledge ~= "known" and knowledge ~= "stale") or holding.observedAt == nil then return false end
+    return (completeness == "complete" and holding.quantity ~= nil)
+        or (completeness == "partial" and (holding.quantity == nil or holding.quantity > 0))
+end
+
+local function validPrepItem(item, generatedAt, seen)
+    if not shape(item, raidPrepItemKeys) or not connectorText(item.name, 120)
+        or not ns.Integer(item.requiredQuantity, 1, maxSafeInteger) or not optionalInt(item, "observedQuantity", 0, maxSafeInteger) then return false end
+    local id = ns.Integer(item.itemId, 1)
+    local holdings = array(item.holdings, 3, function(holding) return shape(holding, raidPrepHoldingKeys) end)
+    if not id or seen[id] or not holdings or #holdings ~= 3 then return false end
+    if not validPrepHolding(holdings[1], "bags", generatedAt) or not validPrepHolding(holdings[2], "bank", generatedAt)
+        or not validPrepHolding(holdings[3], "mail", generatedAt) then return false end
+    local total
+    for _, holding in ipairs(holdings) do
+        if holding.quantity ~= nil then total = (total or 0) + holding.quantity end
+    end
+    if item.observedQuantity ~= total then return false end
+    seen[id] = true
+    return true
+end
+
+local function validPrepCheck(check)
+    return shape(check, raidPrepCheckKeys) and connectorText(check.text, 160) and ns.Value(check.isChecked, "boolean") ~= nil
+end
+
+local function validPrepAssignment(assignment, generatedAt)
+    if not shape(assignment, raidPrepAssignmentKeys) or not connectorText(assignment.templateName, 80)
+        or code(assignment.source, 32) ~= "raid-prep-assignment" or ns.IsSecret(assignment.raid) then return end
+    local raid = assignment.raid
+    if raid ~= nil and (not shape(raid, raidPrepRaidKeys) or not connectorText(raid.name, 180)
+        or not ns.Integer(raid.plannedAt, 1, 253402300799) or ns.Value(raid.cancelled, "boolean") == nil) then return end
+    local seen = {}
+    if not array(assignment.items, 50, function(item) return validPrepItem(item, generatedAt, seen) end)
+        or not array(assignment.manualChecks, 50, validPrepCheck) then return end
+    local rows = #assignment.items + #assignment.manualChecks
+    if rows > 0 then return 1 + rows end
+end
+
+local function validateRaidPrep()
+    local data = shape(rawRaidPrep, connectorKeys)
+    if not data or ns.Integer(data.schema, 1, 1) ~= 1 then return end
+    local rows = 0
+    local valid = validateConnector(data, function(assignment)
+        local count = validPrepAssignment(assignment, data.generatedAt)
+        if not count then return false end
+        rows = rows + count
+        return rows <= 300
+    end, 300, 6 * 3600)
+    if valid and valid.scope.market == "raidprep" then return valid end
+end
+
+function ns.CachedRaidPrep()
+    if rawRaidPrep ~= nil then
+        local ok, validated = pcall(validateRaidPrep)
+        if ok then raidPrep = validated end
+        rawRaidPrep = nil
+    end
+    if not raidPrep or connectorScopeProblem(raidPrep.scope) then return end
+    local now = ns.Now()
+    if now and raidPrep.generatedAt <= now and now < raidPrep.expiresAt then return raidPrep, now end
+end
+
+function ns.RaidPrepRemaining(item)
+    if not ns.Enabled("bags") then return end
+    local api = ns.Api(C_Item, "GetItemCount", GetItemCount)
+    local bags = ns.Integer(ns.Read(api, "number", item.itemId, false, false), 0, maxSafeInteger)
+    if bags == nil then return end
+    if ns.Enabled("bank") then
+        -- Same positional arguments as Shopping: includeBank and includeUses. A legacy client can ignore extra
+        -- arguments without throwing; only claim bank coverage if toggling includeBank yields additional units.
+        local includingBank = ns.Integer(ns.Read(api, "number", item.itemId, true, false), 0, maxSafeInteger)
+        if includingBank and includingBank > bags then return math.max(0, item.requiredQuantity - includingBank), true end
+    end
+    return math.max(0, item.requiredQuantity - bags), false
+end
+
 
 function ns.GuideDone(planId, stepId)
     local guide = ns.db.guide
