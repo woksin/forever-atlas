@@ -3,6 +3,7 @@
 
 import { ReactNode } from 'react';
 import { Link as RouterLink, useParams } from 'react-router-dom';
+import { useTranslation } from '@cratis/arc.react';
 import { Box, Button, Chip, Paper, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { ForeverProgressionPanel } from '../../../Progression/ForeverMechanics/Observing/ForeverProgressionPanel';
@@ -14,6 +15,8 @@ import { SectionCompleteness } from '../../../Accounts/Import/SectionCompletenes
 import { CompletenessChip } from '../../../Design/CompletenessChip';
 import { QueryState } from '../../../Design/QueryState';
 import { formatCopper, formatRelative } from '../../../Design/format';
+import { useMessageFormat } from '../../../Localization/useMessageFormat';
+import { charactersText } from '../../charactersText';
 
 interface SectionCardProps {
     title: string;
@@ -24,6 +27,8 @@ interface SectionCardProps {
 }
 
 const SectionCard = ({ title, completeness, observedAt, detail, howToRefresh }: SectionCardProps) => {
+    const { detail: text } = useTranslation(charactersText);
+    const format = useMessageFormat();
     const unknown = completeness === undefined || completeness === SectionCompleteness.unknown;
     const stale = !unknown && freshnessOf(observedAt, completeness) === 'stale';
     return (
@@ -31,11 +36,11 @@ const SectionCard = ({ title, completeness, observedAt, detail, howToRefresh }: 
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
                 <Typography variant='h6' component='h2'>{title}</Typography>
                 <Box sx={{ display: 'flex', gap: 0.5 }}>
-                    {stale && <Chip size='small' color='warning' label='Stale' />}
+                    {stale && <Chip size='small' color='warning' label={text.stale} />}
                     <CompletenessChip completeness={completeness} />
                 </Box>
             </Box>
-            <Typography variant='body2' color='text.secondary'>Observed: {observedAt ? formatRelative(observedAt) : 'Never'}</Typography>
+            <Typography variant='body2' color='text.secondary'>{format.fill(text.observed, { time: observedAt ? formatRelative(observedAt, undefined, format.locale) : text.never })}</Typography>
             {detail && <Typography variant='body2' sx={{ mt: 0.5 }}>{detail}</Typography>}
             {unknown && <Typography variant='body2' color='text.secondary' sx={{ mt: 1 }}>{howToRefresh}</Typography>}
         </Paper>
@@ -43,36 +48,45 @@ const SectionCard = ({ title, completeness, observedAt, detail, howToRefresh }: 
 };
 
 export const CharacterDetailPage = () => {
+    const { detail: text } = useTranslation(charactersText);
+    const format = useMessageFormat();
     const { id } = useParams();
     const [result] = CharacterById.when(!!id).use(id ? { id: Guid.parse(id) } : undefined);
     const c = result.data;
+    const stacks = (count: number, source?: string | null) => {
+        const detail = format.fill(text.bagsDetail, { count });
+        return source ? format.fill(text.withSource, { detail, source }) : detail;
+    };
 
     return (
         <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Button component={RouterLink} to='/characters' sx={{ alignSelf: 'flex-start' }}>← Characters</Button>
-            <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!c || !c.name} emptyMessage='Character not found.'>
+            <Button component={RouterLink} to='/characters' sx={{ alignSelf: 'flex-start' }}>{text.back}</Button>
+            <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!c || !c.name} emptyMessage={text.notFound}>
                 {c && (
                     <>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
                             <Typography variant='h1' component='h1'>{c.name}</Typography>
-                            {c.isDemo && <Chip size='small' color='warning' label='DEMO DATA' />}
+                            {c.isDemo && <Chip size='small' color='warning' label={text.demoData} />}
                         </Box>
                         <Typography color='text.secondary'>
-                            {[c.level != null ? `Level ${c.level}` : 'Level unknown', c.race, c.class, c.faction].filter(Boolean).join(' · ')} — {c.region} · {c.ruleset} — last observed {formatRelative(c.lastObservedAt)}
+                            {format.fill(text.summary, {
+                                identity: [c.level != null ? format.fill(text.level, { level: c.level }) : text.levelUnknown, c.race, c.class, c.faction].filter(Boolean).join(' · '),
+                                region: c.region, ruleset: c.ruleset, time: formatRelative(c.lastObservedAt, undefined, format.locale),
+                            })}
                         </Typography>
                         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                            {[['gear', 'Gear'], ['leveling', 'Leveling'], ['quests', 'Quests & attunements'], ['reputation', 'Reputation'], ['training', 'Training']].map(([tab, text]) => (
-                                <Button key={tab} size='small' variant='outlined' component={RouterLink} to={`/progression?tab=${tab}&character=${c.id}`}>{text}</Button>
+                            {[['gear', text.tabGear], ['leveling', text.tabLeveling], ['quests', text.tabQuests], ['reputation', text.tabReputation], ['training', text.tabTraining]].map(([tab, label]) => (
+                                <Button key={tab} size='small' variant='outlined' component={RouterLink} to={`/progression?tab=${tab}&character=${c.id}`}>{label}</Button>
                             ))}
                         </Box>
                         <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-                            <SectionCard title='Bags' completeness={c.bags?.completeness} observedAt={c.bags?.observedAt} detail={c.bags?.items ? `${c.bags.items.length} item stacks${c.bags.source ? ` · ${c.bags.source}` : ''}` : undefined} howToRefresh='Log in with the addon and open your bags to record them.' />
-                            <SectionCard title='Bank' completeness={c.bank?.completeness} observedAt={c.bank?.observedAt} detail={c.bank?.items ? `${c.bank.items.length} item stacks${c.bank.source ? ` · ${c.bank.source}` : ''}` : undefined} howToRefresh='Open the bank at a banker with the addon enabled, then re-export.' />
-                            <SectionCard title='Equipment' completeness={c.equipment?.completeness} observedAt={c.equipment?.observedAt} detail={c.equipment ? `${c.equipment.slots.length} equipped items` : undefined} howToRefresh='Log in with the addon enabled to record equipped gear.' />
-                            <SectionCard title='Professions' completeness={c.professions?.completeness} observedAt={c.professions?.observedAt} detail={c.professions ? `${c.professions.skills.length} professions` : undefined} howToRefresh='Open your profession windows with the addon enabled.' />
-                            <SectionCard title='Currency' completeness={c.currency?.completeness} observedAt={c.currency?.observedAt} detail={c.currency?.copper != null ? formatCopper(c.currency.copper) : undefined} howToRefresh='Log in with the addon enabled to record money.' />
+                            <SectionCard title={text.bags} completeness={c.bags?.completeness} observedAt={c.bags?.observedAt} detail={c.bags?.items ? stacks(c.bags.items.length, c.bags.source) : undefined} howToRefresh={text.bagsRefresh} />
+                            <SectionCard title={text.bank} completeness={c.bank?.completeness} observedAt={c.bank?.observedAt} detail={c.bank?.items ? stacks(c.bank.items.length, c.bank.source) : undefined} howToRefresh={text.bankRefresh} />
+                            <SectionCard title={text.equipment} completeness={c.equipment?.completeness} observedAt={c.equipment?.observedAt} detail={c.equipment ? format.fill(text.equipmentDetail, { count: c.equipment.slots.length }) : undefined} howToRefresh={text.equipmentRefresh} />
+                            <SectionCard title={text.professions} completeness={c.professions?.completeness} observedAt={c.professions?.observedAt} detail={c.professions ? format.fill(text.professionsDetail, { count: c.professions.skills.length }) : undefined} howToRefresh={text.professionsRefresh} />
+                            <SectionCard title={text.currency} completeness={c.currency?.completeness} observedAt={c.currency?.observedAt} detail={c.currency?.copper != null ? formatCopper(c.currency.copper, format.locale) : undefined} howToRefresh={text.currencyRefresh} />
                         </Box>
-                        <Box><Button size='small' component={RouterLink} to='/settings/coverage'>Data coverage</Button></Box>
+                        <Box><Button size='small' component={RouterLink} to='/settings/coverage'>{text.coverage}</Button></Box>
                         <CharacterHubSections characterId={c.id.toString()} workspaceId={c.workspaceId.toString()} characterName={c.name.toString()} />
                         <ForeverProgressionPanel characterId={c.id} />
                         <JourneyPanel characterId={c.id.toString()} workspaceId={c.workspaceId.toString()} isDemo={c.isDemo} />

@@ -2,10 +2,12 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { type ChangeEvent, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useTranslation } from '@cratis/arc.react';
 import { Alert, Box, Button, Typography } from '@mui/material';
 import { type ICommandResult } from '@cratis/arc/commands';
 import { Guid } from '@cratis/fundamentals';
-import { formatInstant } from '../../../Farming/money';
+import { useMessageFormat } from '../../../Localization/useMessageFormat';
+import { charactersText, type CharactersText } from '../../charactersText';
 import { ImportAutoBiographerJourney } from '../Importing/Importing';
 import { PreviewAutoBiographerJourney, type AutoBiographerJourneyPreview } from '../Previewing/Previewing';
 import { JourneyMomentKind } from '../JourneyMoment';
@@ -14,22 +16,24 @@ type Review = { fileName: string; content: string; preview: AutoBiographerJourne
 
 type Props = { characterId: string; workspaceId: string; isDemo: boolean };
 
-const kindLabels: Record<number, string> = {
-    [JourneyMomentKind.levelReached]: 'Level-ups',
-    [JourneyMomentKind.died]: 'Deaths',
-    [JourneyMomentKind.zoneFirstVisited]: 'Zone first visits',
-    [JourneyMomentKind.subZoneFirstVisited]: 'Subzone first visits',
-    [JourneyMomentKind.questTurnedIn]: 'Quest turn-ins',
-    [JourneyMomentKind.bossKilled]: 'Boss kills',
+const kindKeys: Record<number, 'kindLevels' | 'kindDeaths' | 'kindZones' | 'kindSubzones' | 'kindQuests' | 'kindBosses'> = {
+    [JourneyMomentKind.levelReached]: 'kindLevels',
+    [JourneyMomentKind.died]: 'kindDeaths',
+    [JourneyMomentKind.zoneFirstVisited]: 'kindZones',
+    [JourneyMomentKind.subZoneFirstVisited]: 'kindSubzones',
+    [JourneyMomentKind.questTurnedIn]: 'kindQuests',
+    [JourneyMomentKind.bossKilled]: 'kindBosses',
 };
 
-const commandFailure = (outcome: Pick<ICommandResult, 'isAuthorized' | 'isValid' | 'validationResults'>, fallback: string) => {
-    if (!outcome.isAuthorized) return 'You are not authorized to import a journey in this workspace.';
+const commandFailure = (outcome: Pick<ICommandResult, 'isAuthorized' | 'isValid' | 'validationResults'>, fallback: string, text: CharactersText['journeyImport']) => {
+    if (!outcome.isAuthorized) return text.unauthorized;
     if (!outcome.isValid) return outcome.validationResults.map(result => result.message).filter(Boolean).join(' ') || fallback;
     return fallback;
 };
 
 export const JourneyImport = ({ characterId, workspaceId, isDemo }: Props) => {
+    const { journeyImport: text } = useTranslation(charactersText);
+    const format = useMessageFormat();
     const [previewCommand, , clearPreviewCommand] = PreviewAutoBiographerJourney.use();
     const [importCommand, , clearImportCommand] = ImportAutoBiographerJourney.use();
     const [review, setReview] = useState<Review>();
@@ -44,7 +48,7 @@ export const JourneyImport = ({ characterId, workspaceId, isDemo }: Props) => {
         return () => { mounted.current = false; };
     }, []);
 
-    if (isDemo) return <Alert severity='info'>A journey cannot be imported into a demo character.</Alert>;
+    if (isDemo) return <Alert severity='info'>{text.demo}</Alert>;
 
     const onFile = async (event: ChangeEvent<HTMLInputElement>) => {
         const file = event.currentTarget.files?.[0];
@@ -55,22 +59,22 @@ export const JourneyImport = ({ characterId, workspaceId, isDemo }: Props) => {
         setDone(false);
         setError(undefined);
         if (file.size > 16 * 1024 * 1024) {
-            setError('Choose an AutoBiographer file no larger than 16 MiB.');
+            setError(text.tooLarge);
             return;
         }
 
-        let failure = 'The file could not be read as UTF-8 Lua.';
+        let failure = text.unreadable;
         setBusy(true);
         try {
             const content = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
             if (!mounted.current) return;
-            failure = 'The journey preview could not be loaded.';
+            failure = text.previewFailed;
             previewCommand.workspaceId = Guid.parse(workspaceId);
             previewCommand.characterId = Guid.parse(characterId);
             previewCommand.content = content;
             const outcome = await previewCommand.execute();
             if (!outcome.isSuccess || !outcome.response) {
-                setError(commandFailure(outcome, failure));
+                setError(commandFailure(outcome, failure, text));
                 return;
             }
             setReview({ fileName: file.name, content, preview: outcome.response });
@@ -84,7 +88,7 @@ export const JourneyImport = ({ characterId, workspaceId, isDemo }: Props) => {
 
     const confirm = async () => {
         if (!review || busy) return;
-        const failure = 'The journey could not be imported. Choose the file again for an updated preview before retrying.';
+        const failure = text.importFailed;
         setBusy(true);
         setError(undefined);
         try {
@@ -96,7 +100,7 @@ export const JourneyImport = ({ characterId, workspaceId, isDemo }: Props) => {
                 setDone(true);
                 setReview(undefined);
             } else {
-                setError(commandFailure(outcome, failure));
+                setError(commandFailure(outcome, failure, text));
             }
         } catch {
             setError(failure);
@@ -111,41 +115,40 @@ export const JourneyImport = ({ characterId, workspaceId, isDemo }: Props) => {
     return (
         <Box sx={{ display: 'grid', gap: 1 }}>
             <Typography color='text.secondary'>
-                Choose this character&rsquo;s own AutoBiographer.lua (WTF/Account/&lt;account&gt;/&lt;realm&gt;/&lt;character&gt;/SavedVariables).
-                The file does not name the character, so it is added to this one. Previewing does not import anything. Other players&rsquo; names are never kept.
+                {text.intro}
             </Typography>
             <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
-                <Typography component='label' htmlFor={inputId}>Choose AutoBiographer.lua</Typography>
+                <Typography component='label' htmlFor={inputId}>{text.choose}</Typography>
                 <input id={inputId} type='file' accept='.lua' onChange={onFile} disabled={busy} />
             </Box>
-            {busy && <Typography role='status'>Working…</Typography>}
-            {done && <Alert severity='success'>Journey imported. Importing the same file again adds nothing.</Alert>}
+            {busy && <Typography role='status'>{text.working}</Typography>}
+            {done && <Alert severity='success'>{text.done}</Alert>}
             {error && <Alert severity='error'>{error}</Alert>}
             {review && preview && (
                 <Box sx={{ display: 'grid', gap: 1 }}>
-                    <Typography variant='subtitle1'>Preview: {review.fileName} for {preview.characterName}</Typography>
-                    {!preview.sameSourceCharacter && <Alert severity='error'>This file came from a different AutoBiographer character than the one already imported here.</Alert>}
+                    <Typography variant='subtitle1'>{format.fill(text.preview, { file: review.fileName, character: preview.characterName })}</Typography>
+                    {!preview.sameSourceCharacter && <Alert severity='error'>{text.differentCharacter}</Alert>}
                     {preview.warnings.length > 0 && (
                         <Alert severity='warning'>
                             <Box component='ul' sx={{ m: 0, pl: 2 }}>{preview.warnings.map(warning => <li key={warning}>{warning}</li>)}</Box>
                         </Alert>
                     )}
-                    <Box component='ul' aria-label='Moments in this file' sx={{ m: 0, pl: 2 }}>
+                    <Box component='ul' aria-label={text.momentsInFile} sx={{ m: 0, pl: 2 }}>
                         {preview.kinds.map(item => (
-                            <li key={item.kind}>{kindLabels[item.kind] ?? 'Other'}: {item.total} ({item.new} new)</li>
+                            <li key={item.kind}>{format.fill(text.kindLine, { kind: kindKeys[item.kind] ? text[kindKeys[item.kind]] : text.kindOther, total: item.total, new: item.new })}</li>
                         ))}
                     </Box>
                     {preview.earliestAt && preview.latestAt && (
-                        <Typography variant='body2'>From {formatInstant(preview.earliestAt)} to {formatInstant(preview.latestAt)}.</Typography>
+                        <Typography variant='body2'>{format.fill(text.range, { from: format.instant(preview.earliestAt), to: format.instant(preview.latestAt) })}</Typography>
                     )}
                     {preview.skipped.length > 0 && (
                         <Typography variant='body2' color='text.secondary'>
-                            Skipped: {preview.skipped.map(item => `${item.label} (${item.count})`).join(', ')}.
+                            {format.fill(text.skipped, { items: preview.skipped.map(item => format.fill(text.skippedItem, { label: item.label, count: item.count })).join(', ') })}
                         </Typography>
                     )}
                     <Box>
                         <Button variant='contained' disabled={busy || preview.newCount === 0 || !preview.sameSourceCharacter} onClick={confirm}>
-                            {preview.newCount === 0 ? 'Nothing new to import' : `Import ${preview.newCount} new moments`}
+                            {preview.newCount === 0 ? text.nothingNew : format.fill(text.importNew, { count: preview.newCount })}
                         </Button>
                     </Box>
                 </Box>

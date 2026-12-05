@@ -19,6 +19,10 @@ export const useMessageFormat = () => {
         }).format(value),
         /** A local date and time for display only; stored timestamps are untouched. */
         dateTime: (value: Date | string): string => new Date(value).toLocaleString(locale),
+        /** A medium date with a short time, as the journals show instants. */
+        instant: (value: Date | string): string => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)),
+        /** A local time of day. */
+        time: (value: Date | string): string => new Date(value).toLocaleTimeString(locale),
         /** Replaces `{name}` placeholders; numbers are formatted for the locale and values stay plain text. */
         fill: (template: string, values: MessageValues): string => template.replace(/\{(\w+)\}/g, (match, name: string) => {
             const value = values[name];
