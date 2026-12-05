@@ -18,6 +18,7 @@ using ForeverAtlas.Farming.Sessions.Journal;
 using ForeverAtlas.Goals.Gold.Progress;
 using ForeverAtlas.Inventory.Availability.Listing;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
+using ForeverAtlas.Inventory.ItemCatalog.VendorFloor;
 using ForeverAtlas.Inventory.MailRouting;
 using ForeverAtlas.Inventory.MailRouting.Listing;
 using ForeverAtlas.Inventory.OutgoingMail.Transit;
@@ -129,7 +130,7 @@ public abstract class two_workspaces : Specification
             .AddLogging()
             .AddSingleton(_models)
             .AddSingleton<TimeProvider>(_clock)
-            .AddScoped(_ => new WorkspaceReads(null!, _clock, _models));
+            .AddScoped(_ => new WorkspaceReads(null!, _clock, _models, new ObservedVendorPriceLookup(_models)));
         if (auditLogger is not null) registrations.AddSingleton(auditLogger);
         await using var services = registrations.BuildServiceProvider();
         var http = new DefaultHttpContext { RequestServices = services };

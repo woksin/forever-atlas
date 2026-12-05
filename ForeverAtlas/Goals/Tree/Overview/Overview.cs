@@ -55,6 +55,8 @@ public record AccountGoalProgress(
 
     public DateTimeOffset? LastEditedAt { get; init; }
 
+    internal DateTimeOffset DefinedAt { get; init; }
+
     public int DeadlineRevision { get; init; }
 }
 
@@ -185,6 +187,7 @@ public static class GoalTreeMath
             {
                 ReachedByObservation = states[goal.Id] == GoalState.Reached && ReachedByObservation(goal.Target.Measure, measurement),
                 LastEditedAt = goal.LastEditedAt,
+                DefinedAt = goal.DefinedAt,
                 DeadlineRevision = goal.DeadlineRevision
             };
         }).ToArray();

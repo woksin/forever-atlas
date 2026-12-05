@@ -25,6 +25,14 @@ public record LevelingQueueOrder(WorkspaceId Id, CharacterId[] CharacterIds)
 public record LevelingQueueEntry(CharacterId CharacterId, CharacterName Name, LevelingEta Eta,
     DateTimeOffset? LevelObservedAt, long? TotalPlayedSeconds, DateTimeOffset? PlayedObservedAt)
 {
+    public int? TargetLevel => Eta.Level is { } level ? Eta.LevelCap ?? level + 1 : null;
+
+    public LevelPace? PlayedEstimate => LevelsRemaining is { } levels ? Eta.PlayedTime.ForLevels(levels) : null;
+
+    public LevelPace? CalendarEstimate => LevelsRemaining is { } levels ? Eta.CalendarTime.ForLevels(levels) : null;
+
+    int? LevelsRemaining => Eta.Level is { } level && TargetLevel > level ? TargetLevel - level : null;
+
     public static ISubject<IEnumerable<LevelingQueueEntry>> LevelingQueueInWorkspace(WorkspaceId workspaceId, IReadModels models) =>
         models.Observe<LevelingQueueOrder>(order => order.Id == workspaceId)
             .Select(orders => ObserveEntries(workspaceId, orders.FirstOrDefault()?.CharacterIds ?? [], models))

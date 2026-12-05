@@ -2,7 +2,7 @@ namespace ForeverAtlas.Advisor.Tools.Catalog;
 
 internal static class ToolCatalog
 {
-    public const string Version = "1.7.0";
+    public const string Version = "1.8.0";
     public const string Characters = "list_characters";
     public const string Character = "get_character";
     public const string Inventory = "get_inventory_summary";
@@ -24,6 +24,14 @@ internal static class ToolCatalog
     public const string WhatChangedSince = "what_changed_since";
     public const string ListDataGaps = "list_data_gaps";
 
+    public const string LockoutMatrix = "get_lockout_matrix";
+    public const string IdleCooldowns = "get_idle_cooldowns";
+    public const string GoldDistribution = "get_alt_gold_distribution";
+    public const string GoalTreeGaps = "get_goal_tree_gaps";
+    public const string LevelingQueue = "get_alt_leveling_queue";
+    public const string RestockGaps = "get_restock_gaps";
+    public const string ActivityYield = "get_activity_yield";
+
     public static CatalogEntry[] Entries =>
     [
         new("get_capability_catalog", "Advisor", "available"),
@@ -35,6 +43,9 @@ internal static class ToolCatalog
         new(Deals, "Market", "available"), new(GoalTree, "Goals", "available"), new(SellThrough, "Market", "available"),
         new(Storage, "Inventory", "available"), new(ExplainFigure, "Advisor", "available"),
         new(WhatChangedSince, "Today", "available"), new(ListDataGaps, "Settings", "available"),
+        new(LockoutMatrix, "Agenda", "available"), new(IdleCooldowns, "Professions", "available"),
+        new(GoldDistribution, "Goals", "available"), new(GoalTreeGaps, "Goals", "available"),
+        new(LevelingQueue, "Progression", "available"), new(RestockGaps, "Inventory", "available"), new(ActivityYield, "Today", "available"),
         .. Planned("Workspaces", "get_workspace_summary"),
         .. Planned("Inventory", "search_inventory"),
         .. Planned("Progression", "get_gear_upgrades", "get_quest_and_unlock_plan"),

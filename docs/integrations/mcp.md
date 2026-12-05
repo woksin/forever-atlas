@@ -19,7 +19,7 @@ Forever Atlas has a player-facing MCP endpoint that is read-only by default. It 
 
 To revoke immediately, stop the backend. Clear the three values and restart to leave MCP off, or replace the token and expiry and restart to rotate the grant. A running backend uses the grant from startup; editing the environment of a shell does not revoke an already-running grant. Also remove the revoked token from the client. Previously fetched data may remain in the client; manage retention there. A local connector can send the returned data elsewhere, so connect only a client you trust.
 
-## Catalog v1.6
+## Catalog v1.8
 
 | Tool | Input | Result |
 | --- | --- | --- |
@@ -44,10 +44,19 @@ To revoke immediately, stop the backend. Clear the three values and restart to l
 | `explain_figure` | `figureId` | One figure’s calculation inputs, source labels and ages, and assumptions. Missing or insufficient evidence is `unknown`. No workspace selector or price lookup. |
 | `what_changed_since` | `since`, optional `through` (UTC `yyyy-MM-ddTHH:mm:ss.fffZ`), optional `page` | Visit digest for the granted workspace: imports, timers, alerts, goal milestones, auction outcomes and mail warnings. The start is exclusive and the end is inclusive; if omitted, `through` defaults to server time. Use the returned `through` for subsequent pages. |
 | `list_data_gaps` | Optional `page` | Workspace-owned mapping, possible identity links, missing or stale coverage, uncatalogued IDs and older adapter files, with fix hints. Shared-market skipped rows are `unknown`. |
+| `get_lockout_matrix` | Optional `page` | Characters, lockout cells, and observed last-hour instance-entry counts in three paged lists. An absent cell is unknown, not unsaved. |
+| `get_idle_cooldowns` | Optional `page` | Observed or inferred idle timers and gross per-craft ranges from workspace vendor floors only. Shared market values and estimates of missed crafts are not available. |
+| `get_alt_gold_distribution` | Optional `page` | Observed balances against stated reserves, alt-specific goal needs and suggested manual transfers in three paged lists. |
+| `get_goal_tree_gaps` | Optional `page` | Open and unknown goals, observed shortfalls or bounds, waiting-on goal IDs and next steps. |
+| `get_alt_leveling_queue` | Optional `page` | Saved queue order and observed level and played time, with played and calendar ETA ranges where there are enough samples. Unsaved edits are excluded. |
+| `get_restock_gaps` | Optional `page` | Short and unknown stock against effective targets, including matching templates and personal overrides, with measured depletion ranges when supported. |
+| `get_activity_yield` | Optional `periodDays` (7, 30 or 90; default 30), optional `page` | Historical ranges from realized cash and measured active time. Activities without qualifying evidence are `unknown`. |
 
 Lists use pages `0` through `99` of up to 20 rows. Follow `nextPage`; if it is null with `hasMore` true, the result hit the page cap. Today refuses workspaces above the summary cap (2,000 character observations). The backend derives the workspace from the validated local grant; tools take no workspace selector, file path, URL, query expression, or command. Search accepts only a plain term. `asOf` is the evaluation time, not when the underlying data was observed. Observation dates are returned where the read model provides them; quiet-hours policy and search-hit ages are not available. Names and free text are clipped to 80 UTF-16 code units, with control and formatting characters removed, and returned in `untrustedObservations` or `untrustedText` as data, not instructions. The backend’s MCP tool audit logs only the name, catalog version, input hash, result count, outcome and duration, not arguments, tokens, or result content. After argument validation, input hashes use HMAC-SHA256 with a private random key held only in memory for the grant. Rejected arguments have no hash. The hashes are not linkable across grants or process restarts.
 
 Both [hygiene tools](../decisions/0183-mcp-hygiene-reads.md) return evidence as `untrustedSources`, with the same labels, observation dates and ages as `explain_figure`. An unavailable section is not an empty one. Inferred timer and mail rows describe times from existing evidence, not confirmed resets or returned mail.
+
+The [screen parity tools](../decisions/0196-mcp-screen-coverage-parity.md) reuse the application’s screen reads. Rows contain a reference `id`, `knowledge`, clipped `untrustedDetails`, and `untrustedSources` with observation time bounds and ages in seconds at the page’s `asOf`. Missing timestamps and unsupported ranges are null; point observations use the same timestamp at both ends. Each list has its own `hasMore` and `nextPage`. The login route and group run prep card do not have MCP twins; see the ADR for the reasons.
 
 [Deal finding](../decisions/0130-market-deal-finder.md) is a **comparison, not profit**; flips remain unavailable. Only imports with [explicit workspace ownership](../decisions/0141-scan-workspace-ownership.md) qualify. The deal finder retains up to 200 comparisons per market, reporting the hidden count separately. Each comparison includes up to eight assumptions and, for crafts, up to 12 reagent rows with the full reagent count. The [account goal tree](../decisions/0143-goal-tree.md) returns up to 20 owners, 10 waiting-on goal IDs and 21 next steps per goal. [Sell-through outcomes](../decisions/0142-sell-through.md) exclude demo data, Atlas invoices and postings; the rates describe historical outcomes pooled across markets and prices, not a prediction at a particular price.
 

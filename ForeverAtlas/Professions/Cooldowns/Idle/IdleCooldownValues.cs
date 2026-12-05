@@ -9,7 +9,7 @@ using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Professions.Cooldowns.Idle;
 
-internal sealed class IdleCooldownValues(IReadModels models, IItemPriceLookup prices, IVendorPriceLookup vendorPrices)
+internal sealed class IdleCooldownValues(IReadModels models, IItemPriceLookup? prices, IVendorPriceLookup vendorPrices)
 {
     internal static IReadOnlyDictionary<TimerId, CraftOutput> MatchOutputs(
         IEnumerable<AgendaTimer> timers, IEnumerable<KnownRecipeObservation> observations)
@@ -18,9 +18,10 @@ internal sealed class IdleCooldownValues(IReadModels models, IItemPriceLookup pr
             ObservedRecipeIdentity.CatalogId(row.ProfessionKey, row.Recipe))));
         return timers.Select(timer => (timer.Id, Matches: recipes[(timer.CharacterId, timer.SharedGroup ?? string.Empty)]))
             .Where(row => row.Matches.Count() == 1)
-            .Select(row => (row.Id, row.Matches.Single().Recipe))
-            .Where(row => row.Recipe.OutputItemId is > 0 && (row.Recipe.MinMade is > 0 || row.Recipe.MaxMade is > 0))
-            .ToDictionary(row => row.Id, row => new CraftOutput(row.Recipe.OutputItemId!.Value, row.Recipe.MinMade, row.Recipe.MaxMade));
+            .Select(row => (row.Id, Observation: row.Matches.Single()))
+            .Where(row => row.Observation.Recipe.OutputItemId is > 0 && (row.Observation.Recipe.MinMade is > 0 || row.Observation.Recipe.MaxMade is > 0))
+            .ToDictionary(row => row.Id, row => new CraftOutput(row.Observation.Recipe.OutputItemId!.Value,
+                row.Observation.Recipe.MinMade, row.Observation.Recipe.MaxMade, row.Observation.ObservedAt));
     }
 
     internal async Task<IReadOnlyDictionary<TimerId, IdleCraftValue>> Load(
@@ -41,7 +42,7 @@ internal sealed class IdleCooldownValues(IReadModels models, IItemPriceLookup pr
     async Task<Dictionary<int, OutputPrice>> ReadReferences(WorkspaceId workspace, MarketKey? key, int[] ids, DateTimeOffset now)
     {
         var references = new Dictionary<int, OutputPrice>();
-        if (key is null || string.IsNullOrWhiteSpace(key.Value))
+        if (prices is null || key is null || string.IsNullOrWhiteSpace(key.Value))
         {
             return references;
         }
@@ -95,4 +96,4 @@ internal sealed class IdleCooldownValues(IReadModels models, IItemPriceLookup pr
     sealed record OutputPrice(long UnitCopper, string Source, DateTimeOffset ObservedAt, bool IsAuction, int? SampleCount);
 }
 
-internal sealed record CraftOutput(int ItemId, int? Minimum, int? Maximum);
+internal sealed record CraftOutput(int ItemId, int? Minimum, int? Maximum, DateTimeOffset ObservedAt);

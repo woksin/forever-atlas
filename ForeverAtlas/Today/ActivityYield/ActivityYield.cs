@@ -18,7 +18,16 @@ public enum YieldActivity
     RaidCash = 3
 }
 
-public record ActivityYieldRow(YieldActivity Activity, int? FinishedSessions, int RatedSessions, decimal? LowCopperPerHour, decimal? HighCopperPerHour);
+public record ActivityYieldRow(YieldActivity Activity, int? FinishedSessions, int RatedSessions, decimal? LowCopperPerHour, decimal? HighCopperPerHour)
+{
+    internal DateTimeOffset? OldestFinishedAt { get; init; }
+
+    internal DateTimeOffset? NewestFinishedAt { get; init; }
+
+    internal DateTimeOffset? OldestCashAt { get; init; }
+
+    internal DateTimeOffset? NewestCashAt { get; init; }
+}
 
 /// <summary>
 /// Historical ranges use recorded cash and active time only. Market values and Today estimates never enter the rates.
@@ -75,13 +84,21 @@ public record ActivityYieldComparison(int PeriodDays, int MinimumSamples, DateTi
             IsEligibleCharacter(session.CharacterId, active) &&
             session.EndedAt is { } ended && ended >= from && ended <= through).ToArray();
         var cashBySession = CashBySession(finished, lines, active, through);
-        var rates = finished.Where(session => session.ActiveSeconds >= MinimumActiveSeconds && cashBySession.Contains(session.Id.Value))
-            .Select(session => cashBySession[session.Id.Value].Sum() * 3600m / session.ActiveSeconds!.Value).ToArray();
+        var rated = finished.Where(session => session.ActiveSeconds >= MinimumActiveSeconds && cashBySession.Contains(session.Id.Value))
+            .Select(session => (Session: session, Cash: cashBySession[session.Id.Value])).ToArray();
+        var rates = rated.Select(row => row.Cash.Sum(line => (decimal)line.SignedCopper) * 3600m / row.Session.ActiveSeconds!.Value).ToArray();
+        var cashDates = rated.SelectMany(row => row.Cash).Select(line => (DateTimeOffset?)line.At).ToArray();
         return new(YieldActivity.Farming, finished.Length, rates.Length,
-            rates.Length < MinimumRatedSessions ? null : rates.Min(), rates.Length < MinimumRatedSessions ? null : rates.Max());
+            rates.Length < MinimumRatedSessions ? null : rates.Min(), rates.Length < MinimumRatedSessions ? null : rates.Max())
+        {
+            OldestFinishedAt = finished.Min(session => session.EndedAt),
+            NewestFinishedAt = finished.Max(session => session.EndedAt),
+            OldestCashAt = cashDates.Min(),
+            NewestCashAt = cashDates.Max()
+        };
     }
 
-    static ILookup<Guid, decimal> CashBySession(FarmSessionView[] finished, LedgerLine[] lines, IReadOnlySet<CharacterId> active, DateTimeOffset through)
+    static ILookup<Guid, LedgerLine> CashBySession(FarmSessionView[] finished, LedgerLine[] lines, IReadOnlySet<CharacterId> active, DateTimeOffset through)
     {
         var sessionIds = finished.Select(session => session.Id.Value).ToHashSet();
         var dated = lines.Where(line => line.At <= through).ToArray();
@@ -89,23 +106,23 @@ public record ActivityYieldComparison(int PeriodDays, int MinimumSamples, DateTi
             .DistinctBy(line => line.Key).ToDictionary(line => line.Key);
         return dated.Where(line => line.Origin == LedgerOrigin.FarmSession && sessionIds.Contains(line.OriginId))
             .Select(line => (line.OriginId, Cash: CountedCash(line, counted)))
-            .Where(entry => entry.Cash.HasValue)
-            .ToLookup(entry => entry.OriginId, entry => entry.Cash!.Value);
+            .Where(entry => entry.Cash is not null)
+            .ToLookup(entry => entry.OriginId, entry => entry.Cash!);
     }
 
     static bool IsEligibleCharacter(CharacterId? character, IReadOnlySet<CharacterId> active) => character is null || active.Contains(character);
 
     // If a different source holds the counted copy, keep its cash attributed to the explicitly linked session.
     // When both copies are farm lines, only the primary session gets the cash.
-    static decimal? CountedCash(LedgerLine line, IReadOnlyDictionary<string, LedgerLine> counted)
+    static LedgerLine? CountedCash(LedgerLine line, IReadOnlyDictionary<string, LedgerLine> counted)
     {
         if (counted.TryGetValue(line.Key, out var direct))
         {
-            return direct.SignedCopper;
+            return direct;
         }
 
         return line is { Status: LedgerLineStatus.LinkedDuplicate, LinkedKey: { } primaryKey } &&
             counted.TryGetValue(primaryKey, out var primary) && primary.Origin != LedgerOrigin.FarmSession
-            ? primary.SignedCopper : null;
+            ? primary : null;
     }
 }

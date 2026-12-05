@@ -7,7 +7,10 @@ using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Goals.Gold.Distribution;
 
-public record DistributionGoalNeed(GoldGoalId Id, string Name, long TargetCopper, long? RemainingCopper);
+public record DistributionGoalNeed(GoldGoalId Id, string Name, long TargetCopper, long? RemainingCopper)
+{
+    internal DateTimeOffset SetAt { get; init; }
+}
 
 public record CharacterGoldDistribution(
     CharacterId Id,
@@ -61,7 +64,7 @@ public record GoldDistributionOverview(
         return new(character.Id, character.Name, character.Roles ?? [], character.IsDemo, hasKnownRealm, observed, gold?.ObservedAt,
             gold?.Completeness ?? SectionCompleteness.Unknown, character.GoldReserveCopper, comparable - character.GoldReserveCopper,
             [.. goals.Select(goal => new DistributionGoalNeed(goal.Id, goal.Name, goal.TargetCopper,
-                comparable is { } balance ? Math.Max(0, goal.TargetCopper - balance) : null))]);
+                comparable is { } balance ? Math.Max(0, goal.TargetCopper - balance) : null) { SetAt = goal.SetAt })]);
     }
 
     record TransferGroup(bool IsDemo, GameRegion Region, string? Ruleset, string? Faction, string? Realm);

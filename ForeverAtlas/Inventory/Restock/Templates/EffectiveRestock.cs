@@ -29,19 +29,34 @@ internal static class EffectiveRestock
 
     static RestockProfile Overlay(CharacterDetail character, RestockTemplate[] matching, RestockProfile? profile)
     {
-        // Largest inherited quantity wins; for equal quantities keep the first template in stable ID order.
-        var targets = new Dictionary<int, RestockTarget>();
-        foreach (var item in matching.SelectMany(template => template.Items))
-        {
-            if (!targets.TryGetValue(item.ItemId, out var inherited) || item.TargetQuantity > inherited.TargetQuantity)
-                targets[item.ItemId] = new(item.ItemId, $"Item #{item.ItemId}", item.TargetQuantity, item.Note);
-        }
+        var targets = InheritedTargets(matching);
         // An explicit target wins even when it is lower. Removing it reveals the inherited target again.
-        foreach (var item in profile?.Items ?? []) targets[item.ItemId] = item;
+        if (profile is not null)
+        {
+            foreach (var item in profile.Items) targets[item.ItemId] = (item, new(profile.Id.Value, profile.SavedAt, false));
+        }
 
         var savedAt = matching.Max(template => template.SavedAt);
         if (profile is not null && profile.SavedAt > savedAt) savedAt = profile.SavedAt;
-        return new(RestockProfileId.For(character.WorkspaceId, character.Id), character.WorkspaceId, character.Id, [.. targets.Values], savedAt);
+        return new(RestockProfileId.For(character.WorkspaceId, character.Id), character.WorkspaceId, character.Id,
+            [.. targets.Values.Select(target => target.Item)], savedAt)
+        {
+            EffectiveTargetEvidence = targets.ToDictionary(target => target.Key, target => target.Value.Evidence)
+        };
+    }
+
+    static Dictionary<int, (RestockTarget Item, RestockTargetEvidence Evidence)> InheritedTargets(RestockTemplate[] matching)
+    {
+        // Largest inherited quantity wins; for equal quantities keep the first template in stable ID order.
+        var targets = new Dictionary<int, (RestockTarget Item, RestockTargetEvidence Evidence)>();
+        foreach (var template in matching)
+        foreach (var item in template.Items)
+        {
+            if (targets.TryGetValue(item.ItemId, out var inherited) && item.TargetQuantity <= inherited.Item.TargetQuantity) continue;
+            targets[item.ItemId] = (new(item.ItemId, $"Item #{item.ItemId}", item.TargetQuantity, item.Note),
+                new(template.Id.Value, template.SavedAt, true));
+        }
+        return targets;
     }
 
     static bool Matches(RestockTemplate template, CharacterDetail character) =>

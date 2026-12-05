@@ -86,18 +86,30 @@ internal sealed class RestockConsumptionRates
 
     internal RestockConsumption Estimate(RestockLine line)
     {
-        var (rates, excluded) = SamplesFor(line.ItemId);
-        if (rates.Count < MinimumSamples) return new(rates.Count, excluded);
+        var (samples, excluded) = SamplesFor(line.ItemId);
+        if (samples.Count == 0) return new(0, excluded);
 
-        var low = rates.Min();
-        var high = rates.Max();
-        var stockDays = _hasComparableStock && line.ObservedQuantity is { } quantity ? DaysFor(quantity, low, high) : null;
-        return new(rates.Count, excluded, low, high, DaysFor(line.TargetQuantity, low, high), stockDays);
+        var estimate = new RestockConsumption(samples.Count, excluded)
+        {
+            OldestSampleAt = samples.Min(sample => sample.Interval.Start.BeganAt),
+            NewestSampleAt = samples.Max(sample => sample.Interval.End.At)
+        };
+        if (samples.Count < MinimumSamples) return estimate;
+
+        var low = samples.Min(sample => sample.Rate);
+        var high = samples.Max(sample => sample.Rate);
+        return estimate with
+        {
+            MinimumPerWeek = low,
+            MaximumPerWeek = high,
+            TargetDays = DaysFor(line.TargetQuantity, low, high),
+            ObservedDays = _hasComparableStock && line.ObservedQuantity is { } quantity ? DaysFor(quantity, low, high) : null
+        };
     }
 
-    (List<double> Rates, int Excluded) SamplesFor(int itemId)
+    (List<(double Rate, StockInterval Interval)> Samples, int Excluded) SamplesFor(int itemId)
     {
-        List<double> rates = [];
+        List<(double Rate, StockInterval Interval)> samples = [];
         var excluded = 0;
         var movements = _movements.For(itemId).ToArray();
         foreach (var interval in _intervals)
@@ -105,9 +117,9 @@ internal sealed class RestockConsumptionRates
             var decrease = interval.Decrease(itemId);
             if (decrease == 0) continue;
             if (movements.Any(interval.Contains)) excluded++;
-            else if (decrease > 0) rates.Add(decrease * 7 / interval.Days);
+            else if (decrease > 0) samples.Add((decrease * 7 / interval.Days, interval));
         }
-        return (rates, excluded);
+        return (samples, excluded);
     }
 
     static bool HasComparableStock(CharacterDetail character, RestockStockSnapshot latest, DateTimeOffset now)

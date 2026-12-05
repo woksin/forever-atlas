@@ -9,6 +9,11 @@ namespace ForeverAtlas.Inventory.Restock.Listing;
 [ReadModel]
 public record RestockProfile(RestockProfileId Id, WorkspaceId WorkspaceId, CharacterId CharacterId, RestockTarget[] Items, DateTimeOffset SavedAt)
 {
+    internal IReadOnlyDictionary<int, RestockTargetEvidence>? EffectiveTargetEvidence { get; init; }
+
+    internal RestockTargetEvidence EvidenceFor(int itemId) =>
+        EffectiveTargetEvidence?.GetValueOrDefault(itemId) ?? new(Id.Value, SavedAt, false);
+
     public static ISubject<IEnumerable<RestockProfile>> RestockProfilesInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<RestockProfile>(profile => profile.WorkspaceId == workspaceId);
 
@@ -17,6 +22,8 @@ public record RestockProfile(RestockProfileId Id, WorkspaceId WorkspaceId, Chara
 
     public static RestockProfile? Reduce(WorkspaceItemRemoved removed, RestockProfile? current) => null;
 }
+
+internal sealed record RestockTargetEvidence(Guid Id, DateTimeOffset SavedAt, bool IsTemplate);
 
 /// <summary>The player-entered part of a profile, as the workspace export carries it.</summary>
 public record RestockProfileExport(Guid CharacterId, DateTimeOffset SavedAt, RestockTarget[] Items)

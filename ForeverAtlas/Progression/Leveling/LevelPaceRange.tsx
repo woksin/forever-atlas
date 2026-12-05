@@ -10,7 +10,7 @@ import { formatPlayed } from './formatPlayed';
 import { levelingText } from './levelingText';
 import { formatRange } from '../../Design/evidence';
 
-export const LevelPaceRange = ({ label, sample, pace, levels }: { label: string; sample: string; pace: LevelPace; levels: number }) => {
+export const LevelPaceRange = ({ label, sample, pace, levels = 1 }: { label: string; sample: string; pace: LevelPace; levels?: number }) => {
     const text = useTranslation(levelingEtaText);
     const { played } = useTranslation(levelingText);
     const { fill, locale } = useMessageFormat();

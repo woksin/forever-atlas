@@ -121,10 +121,14 @@ static class PlayedTimeRules
     }
 
     // A played-time observation gives the played total at which its level began: total minus time on the level.
-    internal static IReadOnlyDictionary<int, long> PlayedAtLevelStart(ObservedProgressSnapshot[] snapshots) => snapshots
+    internal static IReadOnlyDictionary<int, (long Seconds, DateTimeOffset ObservedAt)> PlayedAtLevelStart(ObservedProgressSnapshot[] snapshots) => snapshots
         .Where(snapshot => snapshot is { Reason: ProgressSnapshotReason.Played, Level: not null, TotalPlayedSeconds: not null, LevelPlayedSeconds: not null })
         .GroupBy(snapshot => snapshot.Level!.Value)
-        .ToDictionary(level => level.Key, level => level.Last().TotalPlayedSeconds!.Value - level.Last().LevelPlayedSeconds!.Value);
+        .ToDictionary(level => level.Key, level =>
+        {
+            var latest = level.Last();
+            return (latest.TotalPlayedSeconds!.Value - latest.LevelPlayedSeconds!.Value, latest.At);
+        });
 
     internal static IEnumerable<LevelTimelineEntry> Timeline(ObservedProgressSnapshot[] snapshots, ObservedProgressSnapshot? latestPlayed)
     {
@@ -140,8 +144,8 @@ static class PlayedTimeRules
         return levels.Select(level =>
         {
             DateTimeOffset? reached = reachedAt.TryGetValue(level, out var at) ? at : null;
-            if (startedAtPlayed.TryGetValue(level, out var from) && startedAtPlayed.TryGetValue(level + 1, out var to) && to >= from)
-                return new LevelTimelineEntry(level, reached, to - from, false, false);
+            if (startedAtPlayed.TryGetValue(level, out var from) && startedAtPlayed.TryGetValue(level + 1, out var to) && to.Seconds >= from.Seconds)
+                return new LevelTimelineEntry(level, reached, to.Seconds - from.Seconds, false, false);
             if (reached is not null && reachedAt.TryGetValue(level + 1, out var next) && sessions.OnlineSeconds(reached.Value, next) is { } online)
                 return new LevelTimelineEntry(level, reached, online, true, false);
             return level == current && latestPlayed?.Level == level
