@@ -66,6 +66,10 @@ internal static class DemoObservations
             Mail = new(SectionCompleteness.Partial, at, [new(SilkCloth, "mail:1:1", 5)], [new(now.AddHours(10), 1, null, false, null)]),
             Auctions = new(SectionCompleteness.Partial, at, [new(BlackMageweaveVest, 1, 9952011, 36_000, now.AddHours(12))]),
             Lockouts = new(SectionCompleteness.Complete, at, [new(Instance, null, null, true, false, false, now.AddHours(30))]),
+            Quests = new(SectionCompleteness.Partial, at, [9910005], [9910006, 9910010],
+                [new(9910006, "Reach: Archive Fragments"), new(9910010, "Vault: A Key in Three Parts")]),
+            Reputation = new(SectionCompleteness.Partial, at, [new(9920001, ReputationStanding.Friendly, 2100, 6000)]),
+            Attunements = new(SectionCompleteness.Partial, at, [new("fixture-vault-key", AttunementState.InProgress)]),
             Mounts = new(SectionCompleteness.Partial, at, [990001]), // Sample glider, FixtureCollectibleCatalog.
             WorldBuffs = new(ExportedWorldBuffs.CurrentVersion, SectionCompleteness.Partial, at,
                 [new(null, KnownWorldBuffs.Songflower, "Sample songflower aura", 9_000)])
