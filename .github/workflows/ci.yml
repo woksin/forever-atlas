@@ -64,7 +64,7 @@ jobs:
           bash scripts/package-addon.sh
 
       - name: Verify addon ZIP contents
-        run: node scripts/verify-addon.mjs dist/ForeverAtlas-*.zip
+        run: node scripts/verify-addon.mjs dist/ForeverAtlas-[0-9]*.zip
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -90,11 +90,21 @@ jobs:
         run: |
           scanner=$(mktemp -d)
           trap 'rm -rf -- "$scanner"' EXIT
-          archive="$scanner/gitleaks.tar.gz"
-          curl --fail --silent --show-error --location --retry 3 --output "$archive" \
-            https://github.com/gitleaks/gitleaks/releases/download/v8.30.0/gitleaks_8.30.0_linux_x64.tar.gz
-          printf '%s  %s\n' 79a3ab579b53f71efd634f3aaf7e04a0fa0cf206b7ed434638d1547a2470a66e "$archive" | sha256sum --check --strict
-          tar -xzf "$archive" -C "$scanner" gitleaks
+          archive=gitleaks_8.30.0_linux_x64.tar.gz
+          checksums=gitleaks_8.30.0_checksums.txt
+          base=https://github.com/gitleaks/gitleaks/releases/download/v8.30.0
+          download() { curl --fail --silent --show-error --location --retry 3 "$@"; }
+          # Integration must confirm the asset hashes for this pinned tool version before release.
+          release=$(download https://api.github.com/repos/gitleaks/gitleaks/releases/tags/v8.30.0)
+          digest=$(jq -er --arg name "$checksums" \
+            '.assets[] | select(.name == $name) | .digest | strings | select(test("^sha256:[0-9a-f]{64}$"))' <<< "$release")
+          download --output "$scanner/$checksums" "$base/$checksums"
+          printf '%s  %s\n' "${digest#sha256:}" "$scanner/$checksums" | sha256sum --check --strict
+          expected=$(awk -v name="$archive" '$2 == name || $2 == "*" name { print $1 }' "$scanner/$checksums")
+          [[ "$expected" =~ ^[0-9a-f]{64}$ ]]
+          download --output "$scanner/$archive" "$base/$archive"
+          printf '%s  %s\n' "$expected" "$scanner/$archive" | sha256sum --check --strict
+          tar -xzf "$scanner/$archive" -C "$scanner" gitleaks
           # Gitleaks also reads the source directory's ignore file even with an explicit path.
           if [[ -e .gitleaksignore || -L .gitleaksignore ]]; then
             echo '::error::Repository-local Gitleaks ignores are not permitted.'

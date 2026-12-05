@@ -28,10 +28,9 @@ jobs:
     timeout-minutes: 35
     permissions:
       contents: read
-      attestations: write
-      id-token: write
     outputs:
       tag: ${{ steps.version.outputs.tag }}
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -90,7 +89,7 @@ jobs:
           sudo apt-get install -y lua5.1 zip unzip
           command -v luac5.1
           bash scripts/package-addon.sh
-          node scripts/verify-addon.mjs dist/ForeverAtlas-*.zip
+          node scripts/verify-addon.mjs dist/ForeverAtlas-[0-9]*.zip
       - name: Publish the Windows x64 Connector developer preview
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -103,7 +102,7 @@ jobs:
             -p:AtlasReleaseRid=win-x64 -p:Version="$VERSION" -o "$publish"
           test -s "$publish/ForeverAtlas.Connector.exe"
           cp LICENSE "$publish/"
-          archive="$PWD/dist/ForeverAtlas-Connector-win-x64-$VERSION.zip"
+          archive="$PWD/dist/ForeverAtlasConnector-win-x64-$VERSION.zip"
           (cd "$publish" && zip -r "$archive" .)
       - name: Check dependency licenses including release restores
         run: dotnet run --file scripts/check-dependency-licenses.cs -- ForeverAtlas/node_modules ForeverAtlas*/obj/project.assets.json
@@ -113,11 +112,21 @@ jobs:
         run: |
           tools=$(mktemp -d)
           trap 'rm -rf -- "$tools"' EXIT
-          archive="$tools/syft.tar.gz"
-          curl --fail --silent --show-error --location --retry 3 --output "$archive" \
-            https://github.com/anchore/syft/releases/download/v1.36.0/syft_1.36.0_linux_amd64.tar.gz
-          printf '%s  %s\n' 0d196c884396f17f9627611f96d02d2b30f184e7ba6db244fcf02fc9446b4424 "$archive" | sha256sum --check --strict
-          tar -xzf "$archive" -C "$tools" syft
+          archive=syft_1.36.0_linux_amd64.tar.gz
+          checksums=syft_1.36.0_checksums.txt
+          base=https://github.com/anchore/syft/releases/download/v1.36.0
+          download() { curl --fail --silent --show-error --location --retry 3 "$@"; }
+          # Integration must confirm the asset hashes for this pinned tool version before release.
+          release=$(download https://api.github.com/repos/anchore/syft/releases/tags/v1.36.0)
+          digest=$(jq -er --arg name "$checksums" \
+            '.assets[] | select(.name == $name) | .digest | strings | select(test("^sha256:[0-9a-f]{64}$"))' <<< "$release")
+          download --output "$tools/$checksums" "$base/$checksums"
+          printf '%s  %s\n' "${digest#sha256:}" "$tools/$checksums" | sha256sum --check --strict
+          expected=$(awk -v name="$archive" '$2 == name || $2 == "*" name { print $1 }' "$tools/$checksums")
+          [[ "$expected" =~ ^[0-9a-f]{64}$ ]]
+          download --output "$tools/$archive" "$base/$archive"
+          printf '%s  %s\n' "$expected" "$tools/$archive" | sha256sum --check --strict
+          tar -xzf "$tools/$archive" -C "$tools" syft
           "$tools/syft" scan dir:artifacts/publish --override-default-catalogers dotnet-deps-binary-cataloger \
             -o cyclonedx-json=dist/ForeverAtlas-dotnet.cdx.json
           "$tools/syft" scan dir:ForeverAtlas/node_modules --override-default-catalogers javascript-package-cataloger \
@@ -134,20 +143,49 @@ jobs:
             printf '%s\n' 'Not verified by this workflow: fresh install, backup/restore, browser security, or live Forever client compatibility.'
           } > build-verification.txt
           find . -type f ! -path './SHA256SUMS' -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum -- > SHA256SUMS
-      - name: Attest release assets and the bundled images archive
-        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
-        with:
-          subject-path: |
-            dist/*
-            artifacts/bundle/forever-atlas-images-*.tar.gz
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: alpha-assets
           path: dist/*
           if-no-files-found: error
 
-  github-release:
+  attest:
     needs: package
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      attestations: write
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: alpha-assets
+          path: dist
+      - name: Check release asset digests and recover the bundled images archive
+        env:
+          VERSION: ${{ needs.package.outputs.version }}
+        run: |
+          cd dist
+          sha256sum --check --strict SHA256SUMS
+          member="forever-atlas-images-$VERSION.tar.gz"
+          tar --extract --gzip --to-stdout --file "ForeverAtlas-self-host-linux-x64-$VERSION.tar.gz" \
+            "./$member" > "../$member"
+          test -s "../$member"
+      - name: Attest release assets and the bundled images archive
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
+        with:
+          subject-path: |
+            dist/*
+            forever-atlas-images-*.tar.gz
+
+  github-release:
+    needs: [package, attest]
+    if: >-
+      !cancelled() && needs.package.result == 'success' &&
+      (needs.attest.result == 'success' ||
+        (github.event.repository.private == true && needs.attest.result == 'skipped'))
     environment: alpha-release
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -190,6 +228,7 @@ jobs:
             exit 1
           fi
       - name: Fetch the published release addon and verify its checksum
+        id: addon
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -200,9 +239,9 @@ jobs:
             exit 1
           fi
           [[ "$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft)" == false ]]
-          gh release download "$GITHUB_REF_NAME" --pattern 'ForeverAtlas-*.zip' --dir addon
+          gh release download "$GITHUB_REF_NAME" --pattern 'ForeverAtlas-[0-9]*.zip' --dir addon
           cd addon
-          archives=(ForeverAtlas-*.zip)
+          archives=(ForeverAtlas-[0-9]*.zip)
           # Require a name that curl's multipart upload will treat as a literal path.
           [[ "${#archives[@]}" -eq 1 && -s "${archives[0]}" && "${archives[0]}" =~ ^[A-Za-z0-9.-]+$ ]]
           checksum="$(sha256sum < "${archives[0]}")"
@@ -210,9 +249,11 @@ jobs:
             echo '::error::The downloaded addon does not match the approved SHA-256.'
             exit 1
           fi
+          echo "archive=${archives[0]}" >> "$GITHUB_OUTPUT"
       - name: Resolve the tested CurseForge version and upload
         working-directory: addon
         env:
+          ADDON_ARCHIVE: ${{ steps.addon.outputs.archive }}
           CF_API_KEY: ${{ secrets.CF_API_KEY }}
           CF_PROJECT_ID: ${{ vars.CF_PROJECT_ID }}
           CF_GAME_VERSION_TYPE_ID: ${{ vars.CF_GAME_VERSION_TYPE_ID }}
@@ -228,12 +269,11 @@ jobs:
           versions="$(token_header | curl --silent --show-error --fail --max-time 30 --header @- "$base/game/versions")"
           version_id="$(jq -er --arg name "$CF_GAME_VERSION_NAME" --argjson type "$CF_GAME_VERSION_TYPE_ID" \
             '[.[] | select(.name == $name and .gameVersionTypeID == $type) | .id] | select(length == 1) | .[0] | select(type == "number" and . > 0)' <<< "$versions")"
-          archives=(ForeverAtlas-*.zip)
-          [[ "${#archives[@]}" -eq 1 && -s "${archives[0]}" ]]
+          [[ -s "$ADDON_ARCHIVE" ]]
           metadata="$(jq -cn --argjson version "$version_id" --arg tag "$GITHUB_REF_NAME" \
             '{releaseType: "alpha", gameVersions: [$version], changelog: ("See the Forever Atlas GitHub release " + $tag + ".")}')"
           receipt="$(token_header | curl --silent --show-error --fail --max-time 120 --header @- \
-            --form-string "metadata=$metadata" --form "file=@${archives[0]};type=application/zip" \
+            --form-string "metadata=$metadata" --form "file=@$ADDON_ARCHIVE;type=application/zip" \
             "$base/projects/$CF_PROJECT_ID/upload-file")"
           file_id="$(jq -er '.id | select(type == "number" and . > 0)' <<< "$receipt")"
           printf 'CurseForge file ID: %s\n' "$file_id"

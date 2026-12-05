@@ -21,13 +21,17 @@ dotnet restore ForeverAtlas.Connector/ForeverAtlas.Connector.csproj -r win-x64 \
   -p:SelfContained=true -p:Configuration=Release -p:AtlasReleaseRid=win-x64
 ```
 
-Commit the portable `packages.lock.json` files and the `packages.linux-x64.lock.json` and `packages.win-x64.lock.json` files generated for the release projects and their project references. CI and release fail if the expected tracked locks are missing or out of date. Dependency updates, including Yarn lock-file changes, are manual. PR CI checks restored NuGet and installed npm package licenses, and scans new commits with Gitleaks. Review any missing or unapproved license declaration before changing the policy.
+Commit the portable `packages.lock.json` files and the `packages.linux-x64.lock.json` and `packages.win-x64.lock.json` files generated for the release projects and their project references. CI and release fail if the expected tracked locks are missing or out of date. Dependency updates, including Yarn lock-file changes, are manual. PR CI checks restored NuGet and installed npm package licenses, and scans new commits with Gitleaks. Review missing or unapproved license declarations before changing the allow-list or version-specific exceptions.
+
+At integration, confirm the upstream SHA-256 hashes and checksum assets for the pinned Gitleaks and Syft versions before releasing. The workflows verify each publisher's checksum file against the asset digest in the GitHub release API, then verify the selected archive before unpacking it.
 
 ## Package and inspect
 
 An `alpha-v<app-semver>` push runs the package job. It builds against committed proxies, runs executable specs, builds and lints the web app with immutable Yarn install, publishes a self-contained Linux x64 backend with the web assets, and builds two Linux container images. It packages the addon at its independent TOC version and stages a self-contained Windows x64 Connector ZIP for developer evaluation. `SHA256SUMS` covers every staged file except itself, including the .NET and JavaScript CycloneDX SBOMs. The SBOMs inventory the published .NET and installed JS dependencies; they are not a full inventory of the container base images.
 
-The tagged build attests the staged assets and the bundled image archive. The protected GitHub job attaches the staged files to a draft prerelease on the existing tag. It does not use the shared Cratis release action: the tag already exists and must not be inferred from PR labels or created by this workflow. Only the draft-release job has `contents: write`; only the package job has `attestations: write` and `id-token: write`. Actions are pinned by full SHA; no PR event triggers this workflow.
+While this user-owned repository is private, use `SHA256SUMS` to check asset integrity and the SBOMs to inspect dependencies; GitHub attestations are skipped. Once the repository is public, the separate `attest` job downloads the packaged assets, rechecks `SHA256SUMS` and attests the assets and bundled image archive. Public draft releases require that job to pass. Earlier private builds do not gain attestations automatically.
+
+The protected GitHub job attaches the staged files to a draft prerelease on the existing tag. It does not use the shared Cratis release action: the tag already exists and must not be inferred from PR labels or created by this workflow. Only the draft-release job has `contents: write`; only `attest` has `attestations: write` and `id-token: write`. Actions are pinned by full SHA; no PR event triggers this workflow.
 
 Check the exact workflow run and tag, and for the release record:
 
@@ -38,18 +42,23 @@ Check the exact workflow run and tag, and for the release record:
 
 ## Verify a downloaded addon ZIP
 
-Download `SHA256SUMS` and the addon ZIP from the [official GitHub release](https://github.com/woksin/forever-atlas/releases). In the download directory, set `archive` and `tag` to the actual ZIP filename and release tag (the addon and app versions can differ). Check the checksum and use an authenticated, current GitHub CLI to verify provenance from the release workflow on that tag:
+Download `SHA256SUMS` and the addon ZIP from the [official GitHub release](https://github.com/woksin/forever-atlas/releases). In the download directory, set `archive` to the actual ZIP filename (the addon and app versions can differ). The computed checksum must match before extracting the ZIP:
 
 ```bash
 archive=ForeverAtlas-0.2.1.zip
-tag=alpha-v0.2.1
 shasum -a 256 "./$archive" | grep -Fx -f - SHA256SUMS
+```
+
+For releases built while the repository was private, this checksum and the published SBOMs are the available checks; neither proves build origin. For a release built after the repository goes public, also require this check with an authenticated, current GitHub CLI, using the actual release tag:
+
+```bash
+tag=alpha-v0.2.1
 gh attestation verify "$archive" --repo woksin/forever-atlas \
   --signer-workflow woksin/forever-atlas/.github/workflows/release.yml \
   --source-ref "refs/tags/$tag" --deny-self-hosted-runners
 ```
 
-Both commands must succeed before extracting the ZIP. A matching checksum checks the bytes against the release list; the attestation checks that the named workflow built those bytes. Neither establishes compatibility with the game client.
+A successful attestation verifies provenance from the named workflow, not compatibility with the game client.
 
 ## Optional CurseForge upload
 

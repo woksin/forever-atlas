@@ -7,7 +7,8 @@ if (!archive || process.argv.length !== 3) {
     throw new Error('Usage: node scripts/verify-addon.mjs <addon.zip>');
 }
 
-const toc = readFileSync(new URL('../addon/ForeverAtlas/ForeverAtlas.toc', import.meta.url));
+const source = new URL('../addon/', import.meta.url);
+const toc = readFileSync(new URL('ForeverAtlas/ForeverAtlas.toc', source));
 const files = toc.toString('utf8').split(/\r?\n/).filter(line => line && !line.startsWith('#'));
 if (files.some(line => !/^([a-zA-Z]+\/)?[a-zA-Z][a-zA-Z0-9]*\.lua$/.test(line))) {
     throw new Error('Unsupported entry in the source addon TOC.');
@@ -20,7 +21,7 @@ if (expected.size !== files.length + 4) {
 }
 
 const path = resolve(archive);
-const env = { LC_ALL: 'C', TZ: 'UTC' };
+const env = { PATH: process.env.PATH, LC_ALL: 'C', TZ: 'UTC' };
 const listing = (...args) => execFileSync('zipinfo', [...args, path], { env, encoding: 'utf8' })
     .replace(/\n$/, '').split('\n');
 const entries = listing('-1');
@@ -31,7 +32,9 @@ if (entries.length !== expected.size || !entries.every(entry => expected.delete(
 }
 
 execFileSync('unzip', ['-tq', path], { env, stdio: 'inherit' });
-const archivedToc = execFileSync('unzip', ['-p', path, 'ForeverAtlas/ForeverAtlas.toc'], { env });
-if (!toc.equals(archivedToc)) {
-    throw new Error('Addon ZIP TOC differs from the source TOC.');
+for (const entry of entries) {
+    const archived = execFileSync('unzip', ['-p', path, entry], { env });
+    if (!readFileSync(new URL(entry, source)).equals(archived)) {
+        throw new Error(`Addon ZIP entry differs from source: ${entry}`);
+    }
 }
