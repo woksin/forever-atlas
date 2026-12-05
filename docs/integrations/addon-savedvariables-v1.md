@@ -95,9 +95,21 @@ Import emits one event per present section (`QuestStateObserved`, `ReputationObs
 
 ## Optional v1 client build observation
 
-`characters[key].sections.clientBuild` is a partial observation of the active character's client. With an `observedAt` timestamp it may include `version`, `build` and `date` (strings) and `tocVersion` (integer) from `GetBuildInfo`, `realm` (string) from `GetRealmName`, and `hardcoreActive` (boolean) from `C_GameRules.IsHardcoreActive` when available. Blank or unreadable values are omitted. The Hardcore flag is only a client hint; neither it nor the realm name is used to assign a ruleset. API availability and values on Forever are unverified.
+`characters[key].sections.clientBuild` is a partial observation of the active character's client, with an `observedAt` timestamp. Its optional fields are:
 
-The app records this section as `ClientBuildObserved` on the character's event source. The root `gameBuild` string still describes the exporting client; it is not backfilled onto historical characters with no `clientBuild` section.
+| Field | Source | Type |
+| --- | --- | --- |
+| `version`, `build`, `date` | First three returns of `GetBuildInfo` | Strings (up to 32 bytes each in addon output) |
+| `tocVersion` | Fourth return of `GetBuildInfo` (Interface number) | Positive integer |
+| `realm` / `normalizedRealm` | `GetRealmName` / `GetNormalizedRealmName` | Strings (up to 128 bytes each in addon output) |
+| `portal` | `GetCVar("portal")` (or `C_CVar.GetCVar`) | String (up to 32 bytes in addon output) |
+| `projectId` | `WOW_PROJECT_ID` | Positive integer |
+| `hardcoreActive` | `C_GameRules.IsHardcoreActive` | Boolean |
+| `seasonActive` / `activeSeasonId` | `C_Seasons.HasActiveSeason` / `C_Seasons.GetActiveSeason` | Boolean / nonnegative integer |
+
+All calls are guarded. Missing APIs and blank, unreadable or unexpected values leave the corresponding fields absent; `false` and season ID `0` are retained when reported. API availability and values on Forever, Classic Era and Anniversary are unverified.
+
+The app records this section as `ClientBuildObserved` on the character's event source, and shows reported values and observation age under **Data coverage → Client build**. The Addons compatibility center links to these facts. These are probe readings only: the app neither classifies the client nor assigns a ruleset or flavor from them. The root `gameBuild` string still describes the exporting client; it is not backfilled onto historical characters with no `clientBuild` section. Older v1 observations with no probe fields remain valid.
 
 ## Import mapping and parser boundary
 

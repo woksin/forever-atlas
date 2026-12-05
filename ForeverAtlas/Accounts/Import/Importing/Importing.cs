@@ -130,9 +130,14 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
         (row.FactionId.HasValue || row.Name is not null) && ValidObservedText(row.Name, 128);
 
     static bool ValidClientBuild(ExportedClientBuild? section) => section is null ||
-        (ValidObservation(section.Completeness, section.ObservedAt) && (section.TocVersion is null or > 0) &&
-            ValidObservedText(section.Version, 32) && ValidObservedText(section.Build, 32) &&
-            ValidObservedText(section.Date, 32) && ValidObservedText(section.Realm, 128));
+        (ValidObservation(section.Completeness, section.ObservedAt) && section is
+            { TocVersion: null or > 0, ProjectId: null or > 0, ActiveSeasonId: null or >= 0 } &&
+            ValidClientBuildText(section));
+
+    static bool ValidClientBuildText(ExportedClientBuild section) =>
+        ValidObservedText(section.Version, 32) && ValidObservedText(section.Build, 32) &&
+        ValidObservedText(section.Date, 32) && ValidObservedText(section.Realm, 128) &&
+        ValidObservedText(section.NormalizedRealm, 128) && ValidObservedText(section.Portal, 32);
 
     static bool ValidObservedText(string? value, int maximum) => value is null ||
         (value.Length <= maximum && !string.IsNullOrWhiteSpace(value));

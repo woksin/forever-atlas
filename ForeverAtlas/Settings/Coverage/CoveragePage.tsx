@@ -7,7 +7,7 @@ import { Box, Button, Chip, Paper, Table, TableBody, TableCell, TableContainer, 
 import { Guid } from '@cratis/fundamentals';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { CharactersInWorkspace, CharacterDirectoryEntry } from '../../Characters/Roster/Directory/Directory';
-import { CharacterById } from '../../Characters/Roster/Detail/Detail';
+import { CharacterById, type CharacterDetail } from '../../Characters/Roster/Detail/Detail';
 import { SectionCompleteness } from '../../Accounts/Import/SectionCompleteness';
 import { CharacterForeverProgression, ForeverProgressionForCharacter } from '../../Progression/ForeverMechanics/Observing/Observing';
 import { TalentsForCharacter } from '../../Characters/Talents/Observing/TalentsQuery';
@@ -21,9 +21,10 @@ import { QueryState } from '../../Design/QueryState';
 import { CompletenessChip } from '../../Design/CompletenessChip';
 import { formatRelative } from '../../Design/format';
 import { freshnessOf } from '../../Characters/Hub/freshness';
+import { ClientBuildProbe } from './ClientBuildProbe';
 import { CoverageCell, cellOf, coverageSections, guidanceFor, isGap, summarize } from './coverage';
 
-const CoverageChip = ({ cell }: { cell: CoverageCell }) => {
+const CoverageChip = ({ cell, clientBuild }: { cell: CoverageCell; clientBuild?: CharacterDetail['clientBuild'] }) => {
     if (cell.freshness === undefined) return <Chip size='small' variant='outlined' label='Not exposed' />;
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25, alignItems: 'flex-start' }}>
@@ -33,6 +34,7 @@ const CoverageChip = ({ cell }: { cell: CoverageCell }) => {
             </Box>
             {cell.freshness !== 'none' && <Typography variant='caption' color='text.secondary'>{formatRelative(cell.observedAt as Date | string)}</Typography>}
             {cell.source && <Typography variant='caption' color='text.secondary'>{cell.source}</Typography>}
+            {cell.id === 'clientBuild' && <ClientBuildProbe build={clientBuild} />}
         </Box>
     );
 };
@@ -69,6 +71,7 @@ const CoverageRow = ({ character, lockouts, professions, batchSources, onCells }
     const mechanics = forever.data?.[0];
     const journal = quests.data?.[0];
     const c = detail.data;
+    const clientBuild = c?.clientBuild;
     const latest = (c?.batches ?? []).map(batch => batchSources.get(batch.toString())).filter(Boolean)
         .sort((a, b) => new Date(b!.importedAt).getTime() - new Date(a!.importedAt).getTime())[0];
     // Provenance is the character's latest import batch, not a per-section record.
@@ -87,10 +90,10 @@ const CoverageRow = ({ character, lockouts, professions, batchSources, onCells }
         cellOf('talents', talents.data?.[0]),
         cellOf('reputation', reputation.data?.[0], source),
         cellOf('currency', c?.currency, source),
-        cellOf('clientBuild', c?.clientBuild, source),
+        cellOf('clientBuild', clientBuild, source),
         cellOf('mounts', c?.mounts, source),
         ...foreverCells(mechanics),
-    ], [c, journal, talents.data, reputation.data, lockouts, professions, source, mechanics]);
+    ], [c, clientBuild, journal, talents.data, reputation.data, lockouts, professions, source, mechanics]);
     const key = JSON.stringify(cells);
     useEffect(() => onCells(id, cells), [key]); // eslint-disable-line react-hooks/exhaustive-deps
     return (
@@ -98,7 +101,7 @@ const CoverageRow = ({ character, lockouts, professions, batchSources, onCells }
             <TableCell component='th' scope='row'>
                 <Button component={RouterLink} to={`/characters/${id}`} size='small'>{character.name.toString()}</Button>
             </TableCell>
-            {cells.map(cell => <TableCell key={cell.id}><CoverageChip cell={cell} /></TableCell>)}
+            {cells.map(cell => <TableCell key={cell.id}><CoverageChip cell={cell} clientBuild={clientBuild} /></TableCell>)}
         </TableRow>
     );
 };
@@ -166,6 +169,7 @@ export const CoveragePage = () => {
             <Box>
                 <Typography variant='h1' component='h1'>Data coverage</Typography>
                 <Typography color='text.secondary'>Which sections each character's imports observed, how complete they are and how old. Stale means observed more than seven days ago. A previously observed section is a snapshot, not a live reading.</Typography>
+                <Typography color='text.secondary'>Client build shows only facts reported by the client. Atlas does not use these readings to assign a ruleset or flavor.</Typography>
             </Box>
             <QueryState isPerforming={characters.isPerforming} hasData={characters.hasData} isAuthorized={characters.isAuthorized} isSuccess={characters.isSuccess} isEmpty={list.length === 0} emptyMessage='No characters yet. Load the demo workspace or import SavedVariables from Settings.'>
                 <Typography role='status' variant='h6' component='p'>

@@ -88,6 +88,7 @@ export const SettingsPage = () => {
             </Section>
             <Section title='Addons' id='addons'>
                 <Typography color='text.secondary'>Which addons are installed, whether they declare the game's Interface number, how fresh their SavedVariables are and where Forever Atlas overlaps with them. Only addon metadata and file ages are read, never SavedVariables content.</Typography>
+                <Box><Button component={RouterLink} to='/settings/coverage'>View observed client facts in Data coverage</Button></Box>
                 <AddonCompatibilityPanel workspaceId={workspaceId} />
             </Section>
             <Section title='Diagnostics'>

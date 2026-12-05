@@ -233,7 +233,7 @@ Source-only: the addon exports versioned partial Legacy points, Well Rested rank
 
 ### Addon reputation and client build (B-315, B-326)
 
-The addon exports partial, visible reputation standings, including rows without a faction ID. Progression lists those observations by standing without inferring identities or caps. The character detail read model records client build, realm, and the raw Hardcore flag when available; it does not infer a ruleset. Source only: compilation, generated proxies, replay, UI and live Forever APIs remain unverified.
+The addon exports partial, visible reputation standings, including rows without a faction ID. Progression lists those observations by standing without inferring identities or caps. Data coverage shows the observed client version, build date, Interface, realm, normalized realm, portal, project ID and raw Hardcore/season values when reported. Settings > Addons links to those observations. No probe result assigns a ruleset or flavor. Source only: compilation, generated proxies, replay, UI and live Forever, Classic Era and Anniversary APIs remain unverified.
 
 ### Quest observations and SavedVariables adapters (B-315)
 
