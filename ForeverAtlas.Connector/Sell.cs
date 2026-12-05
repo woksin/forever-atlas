@@ -11,7 +11,7 @@ internal static class Sell
     static readonly GeneratedAddonFile _file = new(
         "Generated/Sell.lua", "ForeverAtlasSell",
         "The Forever Atlas manifest does not declare the generated sell file.",
-        "Use a current schema-1 document matching the configured sell scope and limits.");
+        "Use a current schema-1 or schema-2 document matching the configured sell scope and limits.");
 
     internal static Task Write(ConnectorSettings settings, string input, CancellationToken cancellationToken) =>
         _file.Write<SellDocument>(settings, settings.SellInputRoot, input,
@@ -19,18 +19,31 @@ internal static class Sell
 
     static bool IsValid(SellDocument? document, ConnectorSettings settings, long now) =>
         document is { Items.Length: <= 300, Scope.Market: "sell", ExpiresAt: <= MaxUnixSecond } &&
-        IsCurrent(document.Schema, document.GeneratedAt, document.ExpiresAt, now) &&
+        document.Schema is 1 or 2 && HasCurrentTimestamps(document.GeneratedAt, document.ExpiresAt, now) &&
         document.ExpiresAt - document.GeneratedAt <= 6 * 60 * 60 &&
         MatchesScope(document.Scope, settings.WorkspaceId, settings.SellScope) &&
         Plain(document.Scope.AccountAlias, 120) && Plain(document.Scope.CharacterKey, 120) && Plain(document.Scope.Build, 40) &&
-        document.Items.All(ValidItem) && document.Items.Select(item => (item.ItemId, item.Action)).Distinct().Count() == document.Items.Length;
+        ValidItems(document.Items, document.Schema);
 
-    static bool ValidItem(SellItem item) => item is
-    {
-        ItemId: > 0, Quantity: > 0 and <= MaxSafeInteger, UnitCopper: > 0 and <= MaxSafeInteger, Action: "post" or "vendor"
-    } && Plain(item.Name, 180);
+    static bool ValidItems(SellItem[] items, int schema) =>
+        items.All(item => ValidItem(item, schema)) && items.Select(item => (item.ItemId, item.Action)).Distinct().Count() == items.Length;
 
-    static bool Plain(string value, int limit)
+    static bool ValidItem(SellItem? item, int schema) =>
+        item is { ItemId: > 0, Quantity: > 0 and <= MaxSafeInteger } && Plain(item.Name, 180) &&
+        (item.Action == "keep" ? ValidKeep(item, schema) : ValidPrice(item, schema));
+
+    static bool ValidKeep(SellItem item, int schema) =>
+        schema == 2 && item.UnitCopper is null && Plain(item.Reason, 120) && item.ReasonCode is null;
+
+    static bool ValidPrice(SellItem item, int schema) =>
+        item.Action is "post" or "vendor" && item.UnitCopper is > 0 and <= MaxSafeInteger && item.Reason is null &&
+        (schema == 1 ? item.ReasonCode is null : ValidReasonCode(item.Action, item.ReasonCode));
+
+    static bool ValidReasonCode(string action, string? code) => action == "post"
+        ? code == "fresh-ask"
+        : code is "no-supply" or "beats-net" or "beats-upper-bound";
+
+    static bool Plain(string? value, int limit)
     {
         if (string.IsNullOrWhiteSpace(value) || value.Length > limit) return false;
         foreach (var rune in value.EnumerateRunes())
@@ -44,12 +57,18 @@ internal static class Sell
 
     static string Render(SellDocument document)
     {
-        var lua = _file.OpenTable(document.GeneratedAt, document.ExpiresAt, document.Scope);
+        var lua = _file.OpenTable(document.GeneratedAt, document.ExpiresAt, document.Scope, document.Schema);
         foreach (var item in document.Items.OrderBy(item => item.Action, StringComparer.Ordinal).ThenBy(item => item.ItemId))
-            lua.Append(FormattableString.Invariant($"  {{ itemId = {item.ItemId}, name = {Literal(item.Name)}, quantity = {item.Quantity}, action = {Literal(item.Action)}, unitCopper = {item.UnitCopper} }},\n"));
+        {
+            lua.Append(FormattableString.Invariant($"  {{ itemId = {item.ItemId}, name = {Literal(item.Name)}, quantity = {item.Quantity}, action = {Literal(item.Action)}"));
+            if (item.UnitCopper is { } copper) lua.Append(FormattableString.Invariant($", unitCopper = {copper}"));
+            if (item.Reason is { } reason) lua.Append($", reason = {Literal(reason)}");
+            if (item.ReasonCode is { } code) lua.Append($", reasonCode = {Literal(code)}");
+            lua.Append(" },\n");
+        }
         return lua.Append("} }\n").ToString();
     }
 
     sealed record SellDocument(int Schema, long GeneratedAt, long ExpiresAt, RecommendationScope Scope, SellItem[] Items);
-    sealed record SellItem(int ItemId, string Name, long Quantity, string Action, long UnitCopper);
+    sealed record SellItem(int ItemId, string Name, long Quantity, string Action, long? UnitCopper = null, string? Reason = null, string? ReasonCode = null);
 }

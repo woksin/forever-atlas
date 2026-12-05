@@ -338,16 +338,35 @@ function ns.CachedShopping()
 end
 
 local sellKeys = { itemId = true, name = true, quantity = true, action = true, unitCopper = true }
+local sellV2Keys = { itemId = true, name = true, quantity = true, action = true, unitCopper = true, reason = true, reasonCode = true }
+local sellCodes = {
+    post = { ["fresh-ask"] = true },
+    vendor = { ["no-supply"] = true, ["beats-net"] = true, ["beats-upper-bound"] = true },
+}
+
+local function validSellDecision(row, schema, action)
+    if action == "keep" then
+        return schema == 2 and not ns.IsSecret(row.unitCopper) and row.unitCopper == nil
+            and connectorText(row.reason, 120) and not ns.IsSecret(row.reasonCode) and row.reasonCode == nil
+    end
+    local codes = action and sellCodes[action]
+    if not codes or not ns.Integer(row.unitCopper, 1, maxSafeInteger) then return false end
+    if schema == 1 then return true end
+    local reasonCode = code(row.reasonCode, 32)
+    return reasonCode and codes[reasonCode] and not ns.IsSecret(row.reason) and row.reason == nil
+end
+
 local function validateSell(raw)
     local data = shape(raw, connectorKeys)
-    if not data or ns.Integer(data.schema, 1, 1) ~= 1 then return end
+    local schema = data and ns.Integer(data.schema, 1, 2)
+    if not schema then return end
     local seen = {}
     local valid = validateConnector(data, function(row)
-        if not shape(row, sellKeys) then return false end
+        if not shape(row, schema == 1 and sellKeys or sellV2Keys) then return false end
         local id = ns.Integer(row.itemId, 1, 2147483647)
-        local action = ns.Value(row.action, "string")
-        if not id or (action ~= "post" and action ~= "vendor") or not connectorText(row.name, 180)
-            or not ns.Integer(row.quantity, 1, maxSafeInteger) or not ns.Integer(row.unitCopper, 1, maxSafeInteger) then return false end
+        local action = code(row.action, 6)
+        if not id or not connectorText(row.name, 180) or not ns.Integer(row.quantity, 1, maxSafeInteger)
+            or not validSellDecision(row, schema, action) then return false end
         local key = action .. ":" .. id
         if seen[key] then return false end
         seen[key] = true
