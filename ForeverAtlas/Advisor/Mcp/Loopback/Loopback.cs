@@ -99,12 +99,13 @@ internal sealed partial class LocalMcpTools(IHttpContextAccessor accessor)
         var clock = http.RequestServices.GetRequiredService<TimeProvider>();
         var logger = http.RequestServices.GetRequiredService<ILogger<LocalMcpTools>>();
         var started = clock.GetTimestamp();
-        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(input)));
+        McpGrant? validatedGrant = null;
         var outcome = "Denied";
         var itemCount = 0;
         try
         {
             if (http.Features.Get<McpGrant>() is not { } grant || !grant.Allows(http.Request, clock)) throw new McpException("Not authorized.");
+            validatedGrant = grant;
             await using var services = http.RequestServices.CreateAsyncScope();
             var models = services.ServiceProvider.GetRequiredService<IReadModels>();
             if (await WorkspaceToolAccess.AuthorizeLocalWorkspace(grant.WorkspaceId, models) is not { } scope) throw new McpException("Not authorized.");
@@ -125,9 +126,15 @@ internal sealed partial class LocalMcpTools(IHttpContextAccessor accessor)
         finally
         {
             logger.LogInformation("Local MCP {Tool} catalog {Version} input {InputHash}: {Outcome}, {Count} results in {DurationMs} ms.",
-                tool, ToolCatalog.Version, hash, outcome, itemCount, clock.GetElapsedTime(started).TotalMilliseconds);
+                tool, ToolCatalog.Version, InputHash(tool, input, validatedGrant), outcome, itemCount, clock.GetElapsedTime(started).TotalMilliseconds);
         }
     }
+
+    static string? InputHash(string tool, string input, McpGrant? grant) => tool == ToolCatalog.Search
+        ? grant is null ? null : Hash($"{grant.PublicId:N}:{input}")
+        : Hash(input);
+
+    static string Hash(string input) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(input)));
 }
 
 public sealed record CatalogResponse(string CatalogVersion, CatalogEntry[] Tools);
