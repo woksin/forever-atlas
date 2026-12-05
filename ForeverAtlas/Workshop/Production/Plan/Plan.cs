@@ -161,6 +161,8 @@ public record ProductionPlan(
     /// </summary>
     sealed class Workings(AccountSnapshot snapshot, ProfessionState state, CraftCosting costing, EffectiveProfession producer)
     {
+        // Workshop stock is bags and bank only (IsTransferable). Mail is not yet collected and own auction listings are not
+        // available, so neither counts as stock, and a listed or mailed item is never counted twice.
         readonly Dictionary<(CharacterId Character, int ItemId), long> _stock = snapshot.Holdings
             .Where(holding => holding.IsTransferable)
             .GroupBy(holding => (holding.CharacterId, holding.ItemId))

@@ -37,12 +37,22 @@ public record ExportedSections(
     ExportedQuests? Quests = null,
     ExportedReputation? Reputation = null,
     ExportedAttunements? Attunements = null,
-    ExportedMountJournal? Mounts = null);
+    ExportedMountJournal? Mounts = null,
+    ExportedInventory? Mail = null,
+    ExportedAuctions? Auctions = null);
 
 public record ExportedInventory(
     [property: JsonConverter(typeof(JsonStringEnumConverter<SectionCompleteness>))] SectionCompleteness Completeness,
     DateTimeOffset? ObservedAt,
     IEnumerable<ObservedItem>? Items);
+
+/// <summary>
+/// The character's own auction house listings. Absence of a listing proves nothing about a sale.
+/// </summary>
+public record ExportedAuctions(
+    [property: JsonConverter(typeof(JsonStringEnumConverter<SectionCompleteness>))] SectionCompleteness Completeness,
+    DateTimeOffset? ObservedAt,
+    IEnumerable<ObservedAuctionListing>? Listings);
 
 public record ExportedEquipment(
     [property: JsonConverter(typeof(JsonStringEnumConverter<SectionCompleteness>))] SectionCompleteness Completeness,
@@ -60,6 +70,11 @@ public record ExportedCurrency(
     Copper? Copper);
 
 public record ObservedItem(int ItemId, string Location, int Quantity);
+
+/// <summary>
+/// One own listing. A null buyout or expiry is unknown, never zero; the buyout is for the whole listing, not per unit.
+/// </summary>
+public record ObservedAuctionListing(int ItemId, int Quantity, long? AuctionId, long? BuyoutCopper, DateTimeOffset? ExpiresAt);
 
 public record EquippedItem(int Slot, int ItemId);
 

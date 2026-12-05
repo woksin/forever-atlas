@@ -26,6 +26,7 @@ const tabs = [
     { key: 'bank', label: 'Bank' },
     { key: 'equipped', label: 'Equipped' },
     { key: 'mail', label: 'Mail' },
+    { key: 'auction', label: 'Auction listings' },
     { key: 'totals', label: 'Totals and reserves' },
     { key: 'currencies', label: 'Currencies' },
     { key: 'sources', label: 'Observation state' },
@@ -33,9 +34,27 @@ const tabs = [
 
 type TabKey = typeof tabs[number]['key'];
 
-const locationLabels: Record<string, string> = { bags: 'Bags', bank: 'Bank', mail: 'Mail', equipped: 'Equipped' };
+const locationLabels: Record<string, string> = { bags: 'Bags', bank: 'Bank', mail: 'Mail', auction: 'Auction listings', equipped: 'Equipped' };
 const locationLabel = (location: string) => locationLabels[location] ?? location;
 const itemLabel = (itemId: number, name: string | undefined) => name ?? `Item #${itemId}`;
+
+const notTransferableReasons: Record<string, string> = {
+    equipped: 'No — equipped',
+    mail: 'No — in mail, not collected',
+    auction: 'No — in an auction listing',
+};
+
+const timeLeftLabels: Record<string, string> = {
+    short: 'Short (under 30 minutes)',
+    medium: 'Medium (under 2 hours)',
+    long: 'Long (under 12 hours)',
+    veryLong: 'Very long (over 12 hours)',
+    ended: 'Past expiry (outcome not observed)',
+};
+
+const listingLabel = (row: Row) => row.location !== 'auction'
+    ? '—'
+    : `${row.buyoutCopper === undefined || row.buyoutCopper === null ? 'Buyout unknown' : `Buyout ${row.buyoutCopper.toLocaleString('en-US')} copper`}, ${row.timeLeft ? timeLeftLabels[row.timeLeft] ?? row.timeLeft : 'time left unknown'}`;
 
 const matches = (text: string, ...values: (string | number | undefined)[]) => {
     const wanted = text.trim().toLowerCase();
@@ -47,19 +66,20 @@ const HoldingsTable = ({ rows, selectedItemId, onSelect }: { rows: Row[]; select
         <Table size='small' aria-label='Holdings'>
             <TableHead>
                 <TableRow>
-                    {['Item', 'Item ID', 'Character', 'Location', 'Observed quantity', 'Stacks', 'Transferable', 'State', 'Observed'].map(heading => <TableCell key={heading}>{heading}</TableCell>)}
+                    {['Item', 'Item ID', 'Character', 'Location', 'Observed quantity', 'Stacks', 'Transferable', 'Listing', 'State', 'Observed'].map(heading => <TableCell key={heading}>{heading}</TableCell>)}
                 </TableRow>
             </TableHead>
             <TableBody>
-                {rows.map(row => (
-                    <TableRow key={`${row.characterId}:${row.location}:${row.itemId}`} hover selected={row.itemId === selectedItemId} tabIndex={0} sx={{ cursor: 'pointer' }} onClick={() => onSelect(row.itemId)} onKeyDown={event => { if (event.key === 'Enter') onSelect(row.itemId); }}>
+                {rows.map((row, index) => (
+                    <TableRow key={`${row.characterId}:${row.location}:${row.itemId}:${index}`} hover selected={row.itemId === selectedItemId} tabIndex={0} sx={{ cursor: 'pointer' }} onClick={() => onSelect(row.itemId)} onKeyDown={event => { if (event.key === 'Enter') onSelect(row.itemId); }}>
                         <TableCell>{itemLabel(row.itemId, row.itemName)}</TableCell>
                         <TableCell>{row.itemId}</TableCell>
                         <TableCell>{row.characterName}</TableCell>
                         <TableCell>{locationLabel(row.location)}</TableCell>
                         <TableCell>{row.quantity.toLocaleString('en-US')}</TableCell>
                         <TableCell>{row.stacks}</TableCell>
-                        <TableCell>{row.isTransferable ? 'Yes' : 'No — equipped'}</TableCell>
+                        <TableCell>{row.isTransferable ? 'Yes' : notTransferableReasons[row.location] ?? 'No'}</TableCell>
+                        <TableCell>{listingLabel(row)}</TableCell>
                         <TableCell><Box sx={{ display: 'flex', gap: 0.5 }}><KnowledgeChip knowledge={row.knowledge} /><CompletenessChip completeness={row.completeness} /></Box></TableCell>
                         <TableCell>{observedLabel(row.observedAt)}</TableCell>
                     </TableRow>
@@ -74,7 +94,7 @@ const TotalsTable = ({ totals, selectedItemId, onSelect }: { totals: Total[]; se
         <Table size='small' aria-label='Account totals and reserves'>
             <TableHead>
                 <TableRow>
-                    {['Item', 'Known', 'Stale', 'Transferable', 'Equipped (not transferable)', 'Reserve', 'Earmarked for', 'Available after reserve', 'Holders'].map(heading => <TableCell key={heading}>{heading}</TableCell>)}
+                    {['Item', 'Known', 'Stale', 'Transferable', 'Equipped (not transferable)', 'In mail (not collected)', 'In auction listings (not available)', 'Reserve', 'Earmarked for', 'Available after reserve', 'Holders'].map(heading => <TableCell key={heading}>{heading}</TableCell>)}
                 </TableRow>
             </TableHead>
             <TableBody>
@@ -85,6 +105,8 @@ const TotalsTable = ({ totals, selectedItemId, onSelect }: { totals: Total[]; se
                         <TableCell>{total.staleQuantity.toLocaleString('en-US')}</TableCell>
                         <TableCell>{total.isLowerBound ? 'At least ' : ''}{total.transferableQuantity.toLocaleString('en-US')}</TableCell>
                         <TableCell>{total.equippedQuantity.toLocaleString('en-US')}</TableCell>
+                        <TableCell>{total.mailQuantity.toLocaleString('en-US')}</TableCell>
+                        <TableCell>{total.listedQuantity.toLocaleString('en-US')}</TableCell>
                         <TableCell>{total.reserveQuantity > 0 ? total.reserveQuantity.toLocaleString('en-US') : '—'}{total.reserveShortfall > 0 && <Chip size='small' color='warning' label={`Short by ${total.reserveShortfall}`} sx={{ ml: 1 }} />}</TableCell>
                         <TableCell>{total.earmark || '—'}</TableCell>
                         <TableCell>{total.isLowerBound ? 'At least ' : ''}{total.availableAfterReserve.toLocaleString('en-US')}</TableCell>
@@ -156,8 +178,8 @@ const ItemDetail = ({ workspaceId, itemId, rows, total, recipients, revision }: 
                     <Typography variant='subtitle2' color='text.secondary'>Where it was observed</Typography>
                     {rows.length === 0 && <Typography variant='body2'>Not observed on any character. Only a reserve is recorded.</Typography>}
                     {rows.map(row => (
-                        <Typography key={`${row.characterId}:${row.location}`} variant='body2'>
-                            {row.characterName}, {locationLabel(row.location).toLowerCase()}: {row.quantity.toLocaleString('en-US')} — {observedLabel(row.observedAt).toLowerCase()}{row.knowledge === 'stale' ? ' (stale)' : ''}{row.isTransferable ? '' : ' (equipped, not transferable)'}
+                        <Typography key={`${row.characterId}:${row.location}:${row.buyoutCopper ?? ''}:${row.quantity}`} variant='body2'>
+                            {row.characterName}, {locationLabel(row.location).toLowerCase()}: {row.quantity.toLocaleString('en-US')} — {observedLabel(row.observedAt).toLowerCase()}{row.knowledge === 'stale' ? ' (stale)' : ''}{row.isTransferable ? '' : ` (${(notTransferableReasons[row.location] ?? 'No').replace('No — ', '')}, not transferable)`}{row.location === 'auction' ? `, ${listingLabel(row)}` : ''}
                         </Typography>
                     ))}
                 </Box>
@@ -204,7 +226,6 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
         (state === 'any' || row.knowledge === state) &&
         matches(search, row.itemName, row.itemId, row.characterName));
     const visibleTotals = totals.filter(total => matches(search, total.itemName, total.itemId));
-    const mailNotes = locations.filter(location => location.location === 'mail');
     const unknownForTab = locations.filter(location => location.location === tab && location.knowledge === 'unknown');
 
     return (
@@ -228,24 +249,26 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
                     <Tabs value={tab} onChange={(_, value: TabKey) => setTab(value)} variant='scrollable' aria-label='Inventory views'>
                         {tabs.map(entry => <Tab key={entry.key} value={entry.key} label={entry.label} />)}
                     </Tabs>
-                    {tab === 'mail' && (
+                    {(tab === 'mail' || tab === 'auction') && (
                         <Alert severity='info' variant='outlined'>
-                            {mailNotes[0]?.note ?? 'Mail is not observed.'} Auction escrow, account storage and guild storage are not observed either and are never counted.
+                            {tab === 'mail'
+                                ? 'Mail attachments still have to be collected, so they are listed here but are not available stock.'
+                                : 'Items in your own auction listings are held by the auction house, so they are listed here but are not available stock. A listing that disappears is not evidence of a sale.'} Auction escrow, account storage and guild storage are not otherwise observed and are never counted.
                         </Alert>
                     )}
-                    {(tab === 'bags' || tab === 'bank' || tab === 'equipped') && unknownForTab.length > 0 && (
+                    {(tab === 'bags' || tab === 'bank' || tab === 'equipped' || tab === 'mail' || tab === 'auction') && unknownForTab.length > 0 && (
                         <Alert severity='warning' variant='outlined'>
                             Unknown for {unknownForTab.map(location => location.characterName).join(', ')}: never observed. Their {locationLabel(tab).toLowerCase()} may hold items that are not listed here.
                         </Alert>
                     )}
-                    {(tab === 'all' || tab === 'bags' || tab === 'bank' || tab === 'equipped') && (
+                    {(tab === 'all' || tab === 'bags' || tab === 'bank' || tab === 'equipped' || tab === 'mail' || tab === 'auction') && (
                         visibleRows.length > 0
                             ? <HoldingsTable rows={visibleRows} selectedItemId={selectedItemId} onSelect={setSelectedItemId} />
                             : <Typography color='text.secondary'>{rows.length === 0 ? 'No holdings have been observed.' : 'No observed holdings match.'}</Typography>
                     )}
                     {tab === 'totals' && (
                         <>
-                            <Typography variant='body2' color='text.secondary'>Each item is counted once, where it was observed. Equipped copies are listed apart and are not transferable. Select an item to set a reserve.</Typography>
+                            <Typography variant='body2' color='text.secondary'>Each item is counted once, where it was observed. Equipped copies, uncollected mail and own auction listings are listed apart and are not transferable. Select an item to set a reserve.</Typography>
                             {visibleTotals.length > 0
                                 ? <TotalsTable totals={visibleTotals} selectedItemId={selectedItemId} onSelect={setSelectedItemId} />
                                 : <Typography color='text.secondary'>No items match.</Typography>}
@@ -253,7 +276,7 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
                     )}
                     {tab === 'currencies' && <CurrenciesTable currencies={data.currencies ?? []} />}
                     {tab === 'sources' && <SourcesTable locations={locations} />}
-                    {selectedItemId !== undefined && tab !== 'currencies' && tab !== 'sources' && tab !== 'mail' && (
+                    {selectedItemId !== undefined && tab !== 'currencies' && tab !== 'sources' && (
                         <ItemDetail recipients={locations.filter(location => location.location === 'bags')} revision={revision} workspaceId={workspaceId} itemId={selectedItemId} rows={rows.filter(row => row.itemId === selectedItemId)} total={totals.find(total => total.itemId === selectedItemId)} />
                     )}
                 </>

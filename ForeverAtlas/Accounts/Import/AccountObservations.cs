@@ -40,6 +40,13 @@ public record InventorySectionObserved(
     DateTimeOffset? ObservedAt,
     IEnumerable<ObservedItem> Items);
 
+[EventType("auction-listings-observed")]
+public record AuctionListingsObserved(
+    ImportBatchId ImportBatchId,
+    SectionCompleteness Completeness,
+    DateTimeOffset? ObservedAt,
+    IEnumerable<ObservedAuctionListing> Listings);
+
 [EventType("equipment-observed")]
 public record EquipmentObserved(
     ImportBatchId ImportBatchId,
