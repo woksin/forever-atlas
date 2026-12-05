@@ -6,6 +6,7 @@ import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { QueryResultWithState } from '@cratis/arc/queries';
 import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directory';
+import { useGoalNotifications } from '../../Goals/Notifications/useGoalNotifications';
 import { BrowserNotificationContext } from '../../Notifications/BrowserNotificationContext';
 import { NotificationCategory } from '../../Notifications/NotificationCategory';
 import { useAgendaItems } from '../useAgendaItems';
@@ -23,7 +24,8 @@ export const AgendaNotificationSource = ({ workspaceId }: { workspaceId: Guid })
     const announce = useContext(BrowserNotificationContext)?.announce;
     const [directory] = CharactersInWorkspace.use({ workspaceId });
     const now = useNow();
-    const { items: agendaItems } = useAgendaItems(workspaceId, now);
+    const { items: agendaItems, goldGoals } = useAgendaItems(workspaceId, now);
+    useGoalNotifications(workspaceId, now, goldGoals);
     const previousCheck = useRef(new Date());
 
     useEffect(() => {

@@ -8,6 +8,7 @@ import { Guid } from '@cratis/fundamentals';
 import { panelPadding, stackedFormSx } from '../Design/responsive';
 import { QueryState } from '../Design/QueryState';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
+import { GoalDeadlineSettings } from './Delivery/GoalDeadline/GoalDeadlineSettings';
 import { NotificationDeliverySettings } from './Delivery/Preferences/NotificationDeliverySettings';
 import { NotificationDeliveryForWorkspace } from './Delivery/Preferences/Preferences';
 import { notificationsText } from './notificationsText';
@@ -65,6 +66,7 @@ export const BrowserNotificationSettings = () => {
                 {notifications.deliveryPolicy && <NotificationDeliverySettings key={notifications.workspaceId.toString()}
                     workspaceId={notifications.workspaceId} policy={notifications.deliveryPolicy} />}
             </QueryState>
+            <GoalDeadlineSettings key={notifications.workspaceId.toString()} workspaceId={notifications.workspaceId} />
         </Paper>
     );
 };

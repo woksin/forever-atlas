@@ -50,7 +50,20 @@ public record AccountGoalProgress(
     IEnumerable<AccountGoalId> WaitingOn,
     bool IsOverdue,
     bool IsOpenLeaf,
-    IEnumerable<GoalStep> NextSteps);
+    IEnumerable<GoalStep> NextSteps)
+{
+    /// <summary>The observed gap to the target, if known. A partial observation can bound rather than fix the gap.</summary>
+    public long? Shortfall => State == GoalState.Unknown ? null : GoalTreeMath.Shortfall(Observed, Required);
+
+    /// <summary>The linked gold goal's character scope, null for workspace-wide gold or other measures.</summary>
+    public CharacterId? LinkedGoldCharacterId { get; init; }
+
+    /// <summary>Distinguishes an observed reach from a reached measure that relies on a manual statement.</summary>
+    public bool ReachedByObservation { get; init; }
+
+    /// <summary>The mail-counting rule used for an items-held target; a policy edit alone is not new evidence.</summary>
+    public bool? CountedMail { get; init; }
+}
 
 public record GoldGoalOption(GoldGoalId Id, string Name);
 
@@ -170,7 +183,12 @@ public static class GoalTreeMath
                 waitingOn,
                 !done && goal.Deadline <= now,
                 openLeaf,
-                openLeaf && waitingOn.Length == 0 ? [.. Steps(goal, states[goal.Id], measurement, evidence)] : []);
+                openLeaf && waitingOn.Length == 0 ? [.. Steps(goal, states[goal.Id], measurement, evidence)] : [])
+            {
+                LinkedGoldCharacterId = measurement.LinkedGoldCharacterId,
+                ReachedByObservation = states[goal.Id] == GoalState.Reached && ReachedByObservation(goal.Target.Measure, measurement),
+                CountedMail = goal.Target.Measure == GoalMeasure.ItemsHeld ? evidence.Snapshot.EffectivePolicy.CountMailAttachments : null
+            };
         }).ToArray();
 
         return new(
@@ -189,6 +207,13 @@ public static class GoalTreeMath
         measurement.Reached is true ? GoalState.Reached :
         measurement.Reached is false || goal.Target.Measure == GoalMeasure.Manual ? GoalState.Open :
         GoalState.Unknown;
+
+    static bool ReachedByObservation(GoalMeasure measure, Measurement measurement) => measure switch
+    {
+        GoalMeasure.Manual or GoalMeasure.Collection => false,
+        GoalMeasure.ProfessionSkill => measurement.Owners.All(owner => !owner.IsManual),
+        _ => true
+    };
 
     static Measurement Measure(AccountGoal goal, GoalEvidence evidence, DateTimeOffset now) => goal.Target.Measure switch
     {
@@ -220,7 +245,10 @@ public static class GoalTreeMath
             gold.UnobservedCharacters,
             gold.ObservedCopper is not null && gold.UnobservedCharacters > 0,
             gold.OldestGoldObservedAt,
-            []);
+            [])
+        {
+            LinkedGoldCharacterId = gold.CharacterId
+        };
     }
 
     // Every owner has to reach the target. One owner observed below it keeps the goal open; otherwise a missing
@@ -263,7 +291,7 @@ public static class GoalTreeMath
         var key = ProfessionKeys.ForRecipeCatalog(professionKey ?? string.Empty);
         var profession = evidence.Professions.Professions.FirstOrDefault(candidate => candidate.CharacterId == owner && candidate.ProfessionKey == key);
         return profession is { SkillKnown: true } && profession.Knowledge != Knowledge.Unknown
-            ? new OwnerValue(owner, profession.Skill, profession.RecordedAt)
+            ? new OwnerValue(owner, profession.Skill, profession.RecordedAt, profession.Source == ProfessionState.Manual)
             : new OwnerValue(owner, null, null);
     }
 
@@ -405,7 +433,7 @@ public static class GoalTreeMath
 
     static bool Observed(InventorySection? section) => section is not null && section.Completeness != SectionCompleteness.Unknown;
 
-    sealed record OwnerValue(CharacterId CharacterId, long? Value, DateTimeOffset? ObservedAt);
+    sealed record OwnerValue(CharacterId CharacterId, long? Value, DateTimeOffset? ObservedAt, bool IsManual = false);
 
     sealed record Measurement(
         long? Observed,
@@ -418,6 +446,8 @@ public static class GoalTreeMath
         DateTimeOffset? OldestObservedAt,
         OwnerValue[] Owners)
     {
+        public CharacterId? LinkedGoldCharacterId { get; init; }
+
         public static readonly Measurement Manual = new(null, null, null, null, false, 0, false, null, []);
         public static readonly Measurement Missing = new(null, null, null, null, true, 0, false, null, []);
     }

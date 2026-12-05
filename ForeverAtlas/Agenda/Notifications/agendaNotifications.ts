@@ -13,8 +13,8 @@ const mailWindowMs = 24 * 3600000;
 
 /**
  * What deserves a browser notification now: a reminder that came due, mail expiring within 24 hours according to a
- * snapshot that is not stale, a gold goal deadline within 24 hours, a repair need from a snapshot that is not stale, and a cooldown that became ready since the previous check. Items that were already
- * ready when the tab opened are not announced, only transitions seen while it is open.
+ * snapshot that is not stale, a repair need from a snapshot that is not stale, and a cooldown that became ready
+ * since the previous check. Cooldowns that were already ready when the tab opened are not announced.
  */
 export const notificationsFor = (items: AgendaItem[], now: Date, previousCheck: Date, nameOf: (id?: string) => string, text: AgendaText = agendaText.forLocale('en')): AgendaNotification[] =>
     items.flatMap((item): AgendaNotification[] => {
@@ -28,12 +28,6 @@ export const notificationsFor = (items: AgendaItem[], now: Date, previousCheck: 
         }
         if (!item.at) return [];
         const at = item.at.getTime();
-        if (item.type === 'goldGoal') {
-            const until = at - now.getTime();
-            return until > 0 && until <= mailWindowMs
-                ? [candidate(at, text.notifications.goldGoalSoon, `${item.title} · ${formatUntil(item.at, now, text.until)}`)]
-                : [];
-        }
         if (item.reminder) {
             return item.at <= now ? [candidate(at, text.notifications.reminderDue, item.title)] : [];
         }

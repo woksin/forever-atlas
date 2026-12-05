@@ -139,6 +139,7 @@ export const buildWeek = (
     nameOf: (id?: string) => string,
     text: AgendaText = englishText(),
     locale?: string,
+    goalDeadlines: readonly WeekItem[] = [],
 ): Week => {
     const dates = weekDates(startDate);
     const unknown: Week['unknown'] = agenda
@@ -149,6 +150,7 @@ export const buildWeek = (
     }
 
     const items: WeekItem[] = [
+        ...goalDeadlines,
         ...agenda.map(item => fromAgenda(item, nameOf, text, locale)).filter((item): item is WeekItem => !!item),
         ...resets.flatMap(reset => [
             ...(reset.previousAt ? [fromReset(reset, new Date(reset.previousAt), 'previous', text)] : []),

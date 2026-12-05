@@ -14,8 +14,8 @@ import { toAgendaItems, toGoldGoalAgendaItems, toSentMailAgendaItems } from './a
 import { agendaText } from './agendaText';
 
 /**
- * The one composition of agenda items (timers, reminders, inbox expiries, sends, repairs and gold goals) shared by
- * the Agenda page, the week view and the browser notification source, so they cannot drift apart.
+ * Shared Agenda reads for timers, reminders, mail, repairs and gold goals. Week and goal alerts use the
+ * goal progress queries directly: the Agenda timeline includes gold pace, not the underlying goal state.
  */
 export const useAgendaItems = (workspaceId: { toString(): string }, now: Date) => {
     const text = useTranslation(agendaText);
