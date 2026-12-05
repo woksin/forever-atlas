@@ -5,6 +5,7 @@ using ForeverAtlas.Goals.Tree.Defining;
 using ForeverAtlas.Goals.Tree.Editing;
 using ForeverAtlas.Goals.Tree.Linking;
 using ForeverAtlas.Goals.Tree.Renaming;
+using ForeverAtlas.Goals.Tree.Restoring;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Creation;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
@@ -76,6 +77,10 @@ public record GoalTree(WorkspaceId Id, AccountGoal[] Goals, bool IsDeleted)
     public static GoalTree Reduce(AccountGoalEdited edited, GoalTree? current, EventContext context) =>
         (current ?? Empty(context)).Change(edited.GoalId, goal => goal.WithEditedDetails(edited, context.Occurred));
 
+    // The deadline and its revision are untouched, and the edit time returns to what it was before the undone edit.
+    public static GoalTree Reduce(AccountGoalEditUndone undone, GoalTree? current, EventContext context) =>
+        (current ?? Empty(context)).Change(undone.GoalId, goal => goal with { Target = undone.Target, Owners = undone.Owners, LastEditedAt = undone.LastEditedAt });
+
     public static GoalTree Reduce(AccountGoalLinked linked, GoalTree? current, EventContext context) =>
         (current ?? Empty(context)).Change(linked.GoalId, goal => goal with { ParentId = linked.ParentId, DependsOn = linked.DependsOn });
 
@@ -95,6 +100,14 @@ public record GoalTree(WorkspaceId Id, AccountGoal[] Goals, bool IsDeleted)
                     .Select(goal => goal.DependsOn.Any(gone.Contains) ? goal with { DependsOn = [.. goal.DependsOn.Where(id => !gone.Contains(id))] } : goal)
             ]
         };
+    }
+
+    // Restoring is the inverse of archiving: the goals return as authored and dependents get their full earlier list back.
+    public static GoalTree Reduce(AccountGoalsRestored restored, GoalTree? current, EventContext context)
+    {
+        var tree = current ?? Empty(context);
+        tree = tree with { Goals = [.. tree.Goals, .. restored.Goals.Where(goal => tree.Find(goal.GoalId) is null).Select(goal => goal.ToGoal())] };
+        return restored.Dependents.Aggregate(tree, (next, dependent) => next.WithDependencies(dependent.GoalId, dependent.DependsOn));
     }
 
     public static GoalTree Reduce(WorkspaceDeleted deleted, GoalTree? current, EventContext context) =>
@@ -120,6 +133,13 @@ public record GoalTree(WorkspaceId Id, AccountGoal[] Goals, bool IsDeleted)
 
         return found;
     }
+
+    /// <summary>
+    /// Whether the goal is in the tree with no sub-goals and no goal waiting on it, so it can leave without taking
+    /// anything else with it.
+    /// </summary>
+    internal bool StandsAlone(AccountGoalId id) =>
+        Find(id) is not null && !Goals.Any(goal => goal.ParentId == id || goal.DependsOn.Contains(id));
 
     /// <summary>
     /// How many goals sit above the given goal; a root has depth 0.
@@ -188,6 +208,9 @@ public record GoalTree(WorkspaceId Id, AccountGoal[] Goals, bool IsDeleted)
             ? "That dependency would make the goals wait on each other."
             : null;
     }
+
+    internal GoalTree WithDependencies(AccountGoalId id, AccountGoalId[] dependsOn) =>
+        Change(id, goal => goal with { DependsOn = dependsOn });
 
     GoalTree Change(AccountGoalId id, Func<AccountGoal, AccountGoal> change) =>
         this with { Goals = [.. Goals.Select(goal => goal.Id == id ? change(goal) : goal)] };

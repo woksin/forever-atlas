@@ -10,6 +10,8 @@ import { designText } from '../../Design/designText';
 import { useCharacterNames } from '../../Farming/useCharacterNames';
 import { useCommandRunner } from '../../Farming/useCommandRunner';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
+import { RecentChangeKind } from '../../Workspaces/Changes/RecentChangeKind';
+import { useUndoToast } from '../../Workspaces/Changes/UndoToast';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { useGoldFeasibility } from '../Gold/Feasibility/GoldFeasibility';
 import { GoalMeasure } from './GoalMeasure';
@@ -36,6 +38,7 @@ const GoalTree = ({ workspaceId }: { workspaceId: string }) => {
     const [mark] = MarkAccountGoalCompletion.use();
     const [archive] = ArchiveAccountGoal.use();
     const runner = useCommandRunner();
+    const undoToast = useUndoToast(id);
     const [mode, setMode] = useState<GoalFormMode>({ kind: 'define' });
     // Bumped after each save so a finished form starts empty again.
     const [formRound, setFormRound] = useState(0);
@@ -69,11 +72,12 @@ const GoalTree = ({ workspaceId }: { workspaceId: string }) => {
         },
         onArchive: (goal: GoalView) => {
             if (mode.kind !== 'define' || mode.parent) setMode({ kind: 'define' });
+            undoToast.expect({ kind: RecentChangeKind.goalArchived, goalId: goal.goalId });
             void runner.run(() => {
                 archive.workspaceId = Guid.parse(workspaceId);
                 archive.goalId = goal.goalId;
                 return archive.execute();
-            }, node.commandFailed);
+            }, node.commandFailed).then(archived => { if (!archived) undoToast.cancel(); });
         },
     };
 
@@ -112,6 +116,7 @@ const GoalTree = ({ workspaceId }: { workspaceId: string }) => {
                     setFormRound(round => round + 1);
                 }}
             />
+            {undoToast.element}
         </Stack>
     );
 };

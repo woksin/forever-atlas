@@ -62,7 +62,7 @@ public record EditAccountGoal(
         return await GoalOwnerRoster.Validate(WorkspaceId, owners, reads);
     }
 
-    static bool HasLinkedTarget(GoalTarget target, GoldGoalBook? goldGoals, CollectionGoalBook? collections) => target switch
+    internal static bool HasLinkedTarget(GoalTarget target, GoldGoalBook? goldGoals, CollectionGoalBook? collections) => target switch
     {
         { Measure: GoalMeasure.Gold, GoldGoalId: { } id } => goldGoals?.Find(new GoldGoalId(id)) is not null,
         { Measure: GoalMeasure.Collection, CollectionKind: { } kind, CollectibleId: { } id } => collections?.Find(kind, id) is not null,
@@ -85,3 +85,10 @@ public class EditAccountGoalValidator : CommandValidator<EditAccountGoal>
 /// </summary>
 [EventType("account-goal-edited")]
 public record AccountGoalEdited(AccountGoalId GoalId, GoalTarget Target, CharacterId[] Owners, DateTimeOffset? Deadline);
+
+/// <summary>
+/// An edit was undone (ADR 0179): the earlier measure and owners are back, with the edit time they had before.
+/// The deadline is never part of this event, so the deadline revision and the alert keys built on it stay put.
+/// </summary>
+[EventType("account-goal-edit-undone")]
+public record AccountGoalEditUndone(AccountGoalId GoalId, GoalTarget Target, CharacterId[] Owners, DateTimeOffset? LastEditedAt);

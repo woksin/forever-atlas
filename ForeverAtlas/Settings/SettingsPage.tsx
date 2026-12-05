@@ -36,6 +36,8 @@ import { dataQualityText } from './DataQuality/dataQualityText';
 import { TourSettings } from '../Tour/TourSettings';
 import { tourText } from '../Tour/tourText';
 import { BackupInstructions } from './Backups/BackupInstructions';
+import { RecentChangesPanel } from '../Workspaces/Changes/Listing/RecentChangesPanel';
+import { changesText } from '../Workspaces/Changes/changesText';
 
 const Section = ({ title, id, children }: { title: string; id?: string; children: ReactNode }) => {
     const headingId = useId();
@@ -54,6 +56,7 @@ export const SettingsPage = () => {
     const { page } = useTranslation(settingsText);
     const { settings: tour } = useTranslation(tourText);
     const { title: dataQualityTitle } = useTranslation(dataQualityText);
+    const { title: recentChangesTitle } = useTranslation(changesText);
     const workspaceId = selected?.id.toString();
     const { hash } = useLocation();
     useEffect(() => {
@@ -112,6 +115,9 @@ export const SettingsPage = () => {
             <Section title={page.sources} id='sources'>
                 <SourceHealth workspace={selected?.id} />
                 <CharacterMapping key={workspaceId} workspace={selected?.id} />
+            </Section>
+            <Section title={recentChangesTitle} id='recent-changes'>
+                <RecentChangesPanel workspaceId={selected?.id} />
             </Section>
             <Section title={page.workspaceData}>
                 <Typography color='text.secondary'>{page.workspaceDataIntro}</Typography>

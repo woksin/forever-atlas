@@ -1,0 +1,82 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { defineTranslations } from '@cratis/arc/localization';
+
+export const changesText = defineTranslations('en', {
+    title: 'Recent changes',
+    intro: 'Your last {count} changes to goals and wanted items from the past {days} days. Undo writes the earlier entry back as a new change; nothing is erased from history. An undo cannot itself be undone.',
+    notCovered: 'Not in this list yet, and not undoable here: reminders, restock targets, mail routing rules, item reserves, week blocks, character roles and links, gold, collection, reputation and gear goals, saved views and notes. Imported observations are never undone this way.',
+    selectWorkspace: 'Select a workspace to see its recent changes.',
+    empty: 'No changes to goals or wanted items in the past {days} days.',
+    undo: 'Undo',
+    undoLabel: 'Undo: {change}',
+    undoFailed: 'That change could not be undone.',
+    undoOf: 'Undo of an earlier change',
+    item: 'item {id}',
+    kinds: {
+        goalDefined: 'Goal “{name}” defined',
+        goalRenamed: 'Goal “{prior}” renamed to “{name}”',
+        goalEdited: 'Goal “{name}” edited (target or owners)',
+        goalDeadlineChanged: 'Goal “{name}” edited, including its deadline',
+        goalLinked: 'Goal “{name}” moved or its dependencies changed',
+        goalMarkedDone: 'Goal “{name}” marked done',
+        goalMarkCleared: 'Done mark cleared on goal “{name}”',
+        goalArchived: 'Goal “{name}” archived ({count} goals in all)',
+        goalRestored: 'Goal “{name}” restored',
+        wantedItemAdded: 'Wanted item {item} added for {owner}',
+        wantedItemChanged: 'Wanted item {item} for {owner} changed',
+        wantedItemRemoved: 'Wanted item {item} for {owner} removed',
+    },
+    states: {
+        undone: 'Undone',
+        superseded: 'A goal or wanted item involved was changed later. Undo the later change first.',
+        notSupported: 'Cannot be undone',
+        expired: 'Too old to undo',
+        targetGone: 'The goal or wanted item is no longer there',
+    },
+    toast: {
+        goalArchived: 'Goal archived.',
+        wantedItemRemoved: 'Wanted item removed.',
+        changed: 'Change saved.',
+    },
+}, {
+    nb: {
+        title: 'Siste endringer',
+        intro: 'De siste {count} endringene dine i mål og ønskede gjenstander fra de siste {days} dagene. Angre skriver den tidligere oppføringen tilbake som en ny endring; ingenting slettes fra historikken. En angring kan ikke selv angres.',
+        notCovered: 'Ikke i denne listen ennå, og kan ikke angres her: påminnelser, påfyllingsmål, regler for postruting, gjenstandsreserver, ukeblokker, figurroller og figurkoblinger, gull-, samle-, omdømme- og utstyrsmål, lagrede visninger og notater. Importerte observasjoner angres aldri på denne måten.',
+        selectWorkspace: 'Velg et arbeidsområde for å se de siste endringene.',
+        empty: 'Ingen endringer i mål eller ønskede gjenstander de siste {days} dagene.',
+        undo: 'Angre',
+        undoLabel: 'Angre: {change}',
+        undoFailed: 'Endringen kunne ikke angres.',
+        undoOf: 'Angring av en tidligere endring',
+        item: 'gjenstand {id}',
+        kinds: {
+            goalDefined: 'Målet «{name}» ble opprettet',
+            goalRenamed: 'Målet «{prior}» fikk navnet «{name}»',
+            goalEdited: 'Målet «{name}» ble endret (mål eller eiere)',
+            goalDeadlineChanged: 'Målet «{name}» ble endret, også fristen',
+            goalLinked: 'Målet «{name}» ble flyttet eller fikk endret avhengigheter',
+            goalMarkedDone: 'Målet «{name}» ble merket som ferdig',
+            goalMarkCleared: 'Ferdigmerket ble fjernet fra målet «{name}»',
+            goalArchived: 'Målet «{name}» ble arkivert ({count} mål i alt)',
+            goalRestored: 'Målet «{name}» ble gjenopprettet',
+            wantedItemAdded: 'Ønsket {item} ble lagt til for {owner}',
+            wantedItemChanged: 'Ønsket {item} for {owner} ble endret',
+            wantedItemRemoved: 'Ønsket {item} for {owner} ble fjernet',
+        },
+        states: {
+            undone: 'Angret',
+            superseded: 'Et mål eller ønske som inngår, ble endret senere. Angre den senere endringen først.',
+            notSupported: 'Kan ikke angres',
+            expired: 'For gammel til å angres',
+            targetGone: 'Målet eller ønsket finnes ikke lenger der',
+        },
+        toast: {
+            goalArchived: 'Målet er arkivert.',
+            wantedItemRemoved: 'Ønsket er fjernet.',
+            changed: 'Endringen er lagret.',
+        },
+    },
+});

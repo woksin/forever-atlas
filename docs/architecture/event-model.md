@@ -224,3 +224,22 @@ The optional `wantedItems` workspace snapshot section restores `WantedItemSet` e
 `SetFarmSessionReputationGoal` writes `FarmSessionReputationGoalSet` (`farm-session-reputation-goal-set`) on the `FarmSessionId` stream. Its only payload is nullable `FactionKey Faction`: null clears the assignment. The session already identifies the workspace and character, so a faction identifies the reputation goal without creating a second goal identity. `FarmSession` folds the assignment; replay does not invent links for old sessions.
 
 `ReputationObservationHistory` projects a bounded window of dated `ReputationObserved` facts on the `CharacterId` stream. `ReputationSessionRates` joins active character, open goals, linked farm sessions and their numeric observations on read. Rates, samples and effort estimates are not events. `WorkspaceItemRemoved` removes both the history and the farm session with its assignment. Neither the new event nor the observation history is added to workspace export/import. See [ADR 0182](../decisions/0182-reputation-rates-from-sessions.md).
+
+## Undo and recent changes (B-373, ADR 0179)
+
+| Event | Event source | Payload |
+| --- | --- | --- |
+| `AccountGoalsRestored` (`account-goals-restored`) | `WorkspaceId` | `AccountGoalId GoalId`, `RestoredGoal[] Goals` (ID, name, target, owners, deadline, parent, dependencies, defined, done-mark and last-edited times, deadline revision), `RestoredDependencies[] Dependents` (`AccountGoalId GoalId`, `AccountGoalId[] DependsOn`: the goal's full ordered list from before the archive, which replaces its current list) |
+| `AccountGoalEditUndone` (`account-goal-edit-undone`) | `WorkspaceId` | `AccountGoalId GoalId`, `GoalTarget Target`, `CharacterId[] Owners`, `DateTimeOffset? LastEditedAt`. Never carries a deadline; the deadline revision is unchanged. |
+| `ChangeUndone` (`change-undone`) | `WorkspaceId` | `long ChangeId` (sequence number of the event that made the undone change) |
+
+| Command | Appends |
+| --- | --- |
+| `UndoChange(WorkspaceId, long ChangeId)` | The compensating event for the entry (`AccountGoalArchived`, `AccountGoalRenamed`, `AccountGoalEditUndone`, `AccountGoalLinked`, `AccountGoalCompletionMarked`, `AccountGoalsRestored`, `WantedItemSet` or `WantedItemRemoved`), then `ChangeUndone`. Reads `RecentChanges`, `GoalTree`, `WantedList`, `GoldGoalBook` and `CollectionGoalBook` by key. Refused unless the earlier state returns exactly: the entry is missing, already undone, itself an undo, older than 7 days, of a kind without an inverse (done mark cleared, deadline changed), stale because a later change touched a goal or wanted item it involves, a parent or dependency link cannot be recovered in full, or a linked gold goal or collection target is closed or gone. |
+
+| Read model | Storage and source | Key fields and access |
+| --- | --- | --- |
+| `RecentChanges` | Reducer on the workspace stream of the goal tree events, `AccountGoalsRestored`, `AccountGoalEditUndone`, `WantedItemSet`, `WantedItemRemoved`, `ChangeUndone` and `WorkspaceDeleted` | `WorkspaceId`, the last 50 entries (event sequence number, time, kind, keys of the goals or wanted item it touches, authored state before the change, undone flag, the entry it undoes) and its own copy of the current goals and wanted items. Read by key in `UndoChange`; removed by `WorkspaceDeleted`. |
+| `RecentChangeRow` | Query only | `RecentChangesInWorkspace(workspaceId)` returns the entries of the last 7 days, newest first, each with `UndoAvailability`. |
+
+`GoalTree` folds `AccountGoalsRestored` by adding the goals back and replacing each listed dependent's dependency list, and `AccountGoalEditUndone` by writing the earlier target, owners and edit time. No event is deleted or rewritten by an undo, and observation events are never folded into `RecentChanges`. Not in export or import.
