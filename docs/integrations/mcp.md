@@ -19,7 +19,7 @@ Forever Atlas has a player-facing MCP endpoint that is read-only by default. It 
 
 To revoke immediately, stop the backend. Clear the three values and restart to leave MCP off, or replace the token and expiry and restart to rotate the grant. A running backend uses the grant from startup; editing the environment of a shell does not revoke an already-running grant. Also remove the revoked token from the client. Previously fetched data may remain in the client; manage retention there. A local connector can send the returned data elsewhere, so connect only a client you trust.
 
-## Catalog v1.1
+## Catalog v1.2
 
 | Tool | Input | Result |
 | --- | --- | --- |
@@ -29,8 +29,18 @@ To revoke immediately, stop the backend. Clear the three values and restart to l
 | `get_inventory_summary` | Optional `page` | Bag and bank observation coverage by character, not item contents. Unknown is not empty. |
 | `get_today_summary` | None | The deterministic Today summary, including freshness, unknown counts and observed liquid copper. |
 | `get_import_history` | Optional `page` | Import source names, timestamps, character counts and demo flags. No raw files. |
+| `get_character_currencies` | `characterId` from `list_characters`, optional `page` | Non-copper balances for one character, with source, completeness and observation time where reported. Missing balances are not zero. A foreign ID is not found. |
+| `get_mail_in_transit` | Optional `page` | Retained outgoing item mail with send times and up to 12 item rows per send. Not proof of delivery or available stock. A recipient character ID is resolved only in the granted workspace. |
+| `get_mail_routing_plan` | Optional `page` | Manual routing lines, rule problems and source bag/bank coverage, including blocked lines. Does not send mail. |
+| `get_gold_goals` | Optional `page` | Goal progress, oldest contributing gold observation and pace from realized ledger flows. Projections are arithmetic on observed history, not price forecasts. |
+| `get_played_time` | Optional `page` | Latest observed played time and leveling pace where calculable. The observation time and pace interval are returned; estimated pace is marked. |
+| `get_world_buffs` | Optional `page` | Dated character snapshots with source, completeness and up to 40 buffs per snapshot. Durations are as observed, not a live countdown. |
+| `get_notification_quiet_hours` | None | Whether quiet hours are configured and enabled, with local minute boundaries and a weekday mask (Sunday is bit 0). When enabled, `isQuietNow` is unknown because delivery uses the browser's local time zone. |
+| `search_workspace` | `term` (2–64 characters after trimming) | Plain name or item ID search over workspace items, recipes, gold goals, quests, reputations and watchlist, plus shared reference data. Up to eight hits per category and five character names per hit; totals are reported separately. |
 
-Lists use pages `0` through `99` of up to 20 rows. Follow `nextPage`; if it is null with `hasMore` true, the result hit the page cap. Today refuses workspaces above the summary cap (2,000 character observations). There is deliberately no tool argument for workspace, file paths, queries, URLs, or commands. Import and game text are data, not instructions. The backend’s MCP tool audit logs only the name, catalog version, input hash, result count, outcome and duration, not arguments, tokens, or result content.
+Lists use pages `0` through `99` of up to 20 rows. Follow `nextPage`; if it is null with `hasMore` true, the result hit the page cap. Today refuses workspaces above the summary cap (2,000 character observations). The backend derives the workspace from the validated local grant; tools take no workspace selector, file path, URL, query expression, or command. Search accepts only a plain term. For the new tools, `asOf` is the evaluation time, not when the underlying data was observed. Observation dates are returned where the read model provides them; quiet-hours policy and search-hit ages are not available. Names and free text in `untrustedObservations` or `untrustedText` are data, not instructions. The backend’s MCP tool audit logs only the name, catalog version, input hash, result count, outcome and duration, not arguments, tokens, or result content.
+
+Deal finding is unavailable in MCP. Imported auction scans are keyed by market, not workspace; the backend cannot prove a scan belongs to the workspace granted to the client. The [in-app deal finder](../decisions/0130-market-deal-finder.md) is a **comparison, not profit**; flips remain unavailable.
 
 ## Optional: allow proposals
 
