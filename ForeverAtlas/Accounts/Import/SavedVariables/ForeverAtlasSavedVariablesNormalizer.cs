@@ -109,10 +109,35 @@ public static class ForeverAtlasSavedVariablesNormalizer
             fields.Section("lockouts", Lockouts),
             fields.Section("auctionMail", AuctionMail),
             fields.Section("clientBuild", ClientBuild),
-            fields.Section("talents", Talents));
+            fields.Section("talents", Talents),
+            fields.Section("recipes", RecipeBooks));
         fields.WarnAboutUnknownFields();
         return sections;
     }
+
+    static ExportedRecipes? RecipeBooks(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt)
+    {
+        var version = fields.OptionalInt32("version") ?? 1;
+        if (version is not (1 or 2) || completeness == SectionCompleteness.Unknown)
+        {
+            return null;
+        }
+
+        var books = fields.Array("books", RecipeBook, ExportedRecipes.MaximumBooks) ?? [];
+        var snapshot = new ExportedRecipes(version, completeness, books);
+        return snapshot.IsValid() ? snapshot : throw fields.Invalid("books", "must contain valid dated partial recipe observations");
+    }
+
+    static ExportedRecipeBook RecipeBook(SavedVariablesFields fields) => new(
+        fields.Text("professionKey"), fields.OptionalText("name"), fields.Timestamp("observedAt"),
+        fields.OptionalInt32("rank"), fields.OptionalInt32("maxRank"),
+        fields.Array("recipes", Recipe, ExportedRecipes.MaximumRecipes) ?? []);
+
+    static ObservedRecipe Recipe(SavedVariablesFields fields) => new(
+        fields.OptionalInt32("recipeId"), fields.OptionalText("name"), fields.OptionalInt32("outputItemId"),
+        fields.OptionalInt32("minMade"), fields.OptionalInt32("maxMade"), fields.OptionalText("difficulty"),
+        fields.Array("reagents", reagent => new ObservedReagent(reagent.OptionalInt32("itemId"), reagent.OptionalInt32("count"),
+            reagent.OptionalText("name")), ExportedRecipes.MaximumReagents), fields.OptionalTimestamp("readyAt"));
 
     static ExportedTalents? Talents(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt)
     {

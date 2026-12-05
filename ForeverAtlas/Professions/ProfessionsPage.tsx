@@ -9,6 +9,7 @@ import { ManualProfessionForm } from './Matrix/ManualEntry/ManualProfessionForm'
 import { RecipeTable } from './Recipes/MarkKnown/RecipeTable';
 import { CooldownTable } from './Cooldowns/Record/CooldownTable';
 import { SkillPathPlanner } from './SkillPath/Plan/SkillPathPlanner';
+import { useRecipeRevision } from './Recipes/Observing/useRecipeRevision';
 import { useAccountRevision } from '../Inventory/Holdings/useAccountRevision';
 import { NoHoldingsYet } from '../Workshop/Demo/Load/NoHoldingsYet';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
@@ -29,7 +30,7 @@ const ProfessionCell = ({ profession, isSelected, onSelect }: { profession?: Mat
     if (!profession) return <TableCell><Typography variant='body2' color='text.secondary'>Unknown</Typography></TableCell>;
     return (
         <TableCell tabIndex={0} aria-selected={isSelected} sx={{ cursor: 'pointer', bgcolor: isSelected ? 'action.selected' : undefined }} onClick={onSelect} onKeyDown={event => { if (event.key === 'Enter') onSelect(); }}>
-            <Typography variant='body2'>{profession.skill} / {profession.maxSkill ?? 'unknown max'}</Typography>
+            <Typography variant='body2'>{profession.isSkillKnown ? profession.skill : 'Unknown'} / {profession.maxSkill ?? 'unknown max'}</Typography>
             <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', my: 0.5 }}>
                 <Chip size='small' variant='outlined' label={profession.source === 'manual' ? 'Manual entry' : 'Imported'} />
                 <KnowledgeChip knowledge={profession.knowledge} />
@@ -75,18 +76,19 @@ const MatrixTable = ({ matrix, selection, onSelect }: { matrix: ProfessionMatrix
 const ProfessionsView = ({ workspaceId }: { workspaceId: Guid }) => {
     const [matrix, refresh] = MatrixForWorkspace.use({ workspaceId });
     const { revision } = useAccountRevision(workspaceId);
+    const recipeRevision = useRecipeRevision(workspaceId);
     const [selection, setSelection] = useState<Selection>();
     const characters = useCharacterNames(workspaceId.toString());
     const filter = useCharacterFilter(characters);
 
     // Manual records and imports arrive live; the matrix is computed, so it is asked for again when either changes.
-    useRefreshOn(revision, () => { refresh({ workspaceId }); });
+    useRefreshOn(`${revision}|${recipeRevision}`, () => { refresh({ workspaceId }); });
 
     const data = matrix.hasData ? matrix.data : undefined;
     const ofCharacter = (characterId: { toString(): string }) => !filter.characterId || characterId.toString() === filter.characterId;
     const shownCharacters = (data?.characters ?? []).filter(character => ofCharacter(character.characterId));
     const shownCooldowns = (data?.cooldowns ?? []).filter(cooldown => ofCharacter(cooldown.characterId));
-    const known = shownCharacters.flatMap(character => character.professions.map(profession => ({
+    const known = shownCharacters.flatMap(character => character.professions.filter(profession => profession.isSkillKnown).map(profession => ({
         characterId: character.characterId,
         characterName: character.characterName,
         professionKey: profession.professionKey,
@@ -118,7 +120,7 @@ const ProfessionsView = ({ workspaceId }: { workspaceId: Guid }) => {
                             <Alert severity='info' variant='outlined'>{data.chanceModel}</Alert>
                             {selectedRecipes.length > 0
                                 ? <RecipeTable recipes={selectedRecipes} />
-                                : <Typography color='text.secondary'>The fixture catalog has no recipes for this profession.</Typography>}
+                                : <Typography color='text.secondary'>The catalog has no recipes for this profession.</Typography>}
                         </Panel>
                     )}
                     <Panel title='Cooldowns'>

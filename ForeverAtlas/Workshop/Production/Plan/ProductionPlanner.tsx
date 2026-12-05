@@ -55,7 +55,7 @@ const PlanResult = ({ plan }: { plan: ProductionPlan }) => {
                             {plan.craftSteps.map(step => (
                                 <TableRow key={step.order}>
                                     <TableCell>{step.order}</TableCell>
-                                    <TableCell>{step.recipeName}</TableCell>
+                                    <TableCell>{step.recipeName}{step.catalogSource ? ` · ${step.catalogSource}` : ''}</TableCell>
                                     <TableCell>{step.crafts.toLocaleString('en-US')}</TableCell>
                                     <TableCell>{step.crafterName || 'Unknown'}</TableCell>
                                     <TableCell>{step.isIntermediate ? 'Intermediate' : 'Final'}</TableCell>

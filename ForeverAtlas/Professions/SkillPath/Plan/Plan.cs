@@ -56,7 +56,7 @@ public record SkillPathPlan(
         var snapshot = await AccountSnapshot.Load(workspaceId, rm, clock);
         var state = await ProfessionState.Load(workspaceId, snapshot, rm);
         var profession = state.Professions.FirstOrDefault(candidate => candidate.CharacterId == characterId && candidate.ProfessionKey == key);
-        if (profession is null)
+        if (profession is null || !profession.SkillKnown)
         {
             return Empty(key, goal, targetSkill, "The skill of this character in this profession is unknown. Import it or record it manually.");
         }
@@ -64,7 +64,10 @@ public record SkillPathPlan(
         var prices = await PriceBook.Load(priceLookups, marketKey, snapshot.AvailableTotals());
         var costing = new CraftCosting(prices);
         var request = new SkillPathRequest(key, profession.Skill, targetSkill, profession.KnownRecipeIds, includeLearnable, goal);
-        var route = SkillPathOptimizer.Plan(request, costing);
+        var catalog = state.Catalog.Recipes.Where(recipe => recipe.ProfessionKey == key).ToArray();
+        // A difficulty color at one skill rank does not establish a skill-up curve at any future rank.
+        var fixtures = catalog.Where(recipe => !recipe.IsObserved).ToArray();
+        var route = SkillPathOptimizer.Plan(request, costing, fixtures);
         var segments = SegmentsOf(route, profession).ToArray();
         var training = route.Learned.Sum(recipe => recipe.TrainingCostCopper ?? 0);
         var gross = segments.Sum(segment => segment.GrossSpendCopper);
@@ -77,9 +80,9 @@ public record SkillPathPlan(
             gross + training, recovery, gross + training - recovery, training, prices.HasMarketPrices,
             segments,
             [.. MaterialsOf(route, costing)],
-            [.. CandidatesOf(profession, costing, goal)],
+            [.. CandidatesOf(profession, costing, goal, fixtures)],
             [.. AssumptionsOf(profession, prices, route)],
-            [.. GapsOf(profession, route, targetSkill, key, costing)]);
+            [.. GapsOf(profession, route, targetSkill, catalog, costing)]);
     }
 
     static SkillPathPlan Empty(string professionKey, string objective, int targetSkill, string gap) => new(
@@ -133,9 +136,10 @@ public record SkillPathPlan(
         }
     }
 
-    static IEnumerable<SkillPathCandidate> CandidatesOf(EffectiveProfession profession, CraftCosting costing, string objective)
+    static IEnumerable<SkillPathCandidate> CandidatesOf(
+        EffectiveProfession profession, CraftCosting costing, string objective, IEnumerable<CatalogRecipe> fixtures)
     {
-        foreach (var recipe in SyntheticCatalog.RecipesOf(profession.ProfessionKey))
+        foreach (var recipe in fixtures)
         {
             var chance = SkillColor.Chance(recipe, profession.Skill);
             var gross = costing.CostOf(recipe);
@@ -178,7 +182,7 @@ public record SkillPathPlan(
         }
     }
 
-    static IEnumerable<string> GapsOf(EffectiveProfession profession, SkillPathRoute route, int targetSkill, string professionKey, CraftCosting costing)
+    static IEnumerable<string> GapsOf(EffectiveProfession profession, SkillPathRoute route, int targetSkill, CatalogRecipe[] catalog, CraftCosting costing)
     {
         if (targetSkill <= profession.Skill)
         {
@@ -196,7 +200,12 @@ public record SkillPathPlan(
             yield return $"No known, costed recipe gives skill from {route.ReachedSkill}. The route stops there instead of guessing.";
         }
 
-        foreach (var recipe in SyntheticCatalog.RecipesOf(professionKey).Where(recipe => recipe.CooldownGroup is null && costing.CostOf(recipe) is null))
+        if (catalog.Any(recipe => recipe.IsObserved))
+        {
+            yield return "Observed recipes do not provide skill-up thresholds or training costs, so they are not used to estimate future skill gains.";
+        }
+
+        foreach (var recipe in catalog.Where(recipe => !recipe.IsObserved && recipe.CooldownGroup is null && costing.CostOf(recipe) is null))
         {
             yield return $"{recipe.Name} is left out: a reagent has no known price.";
         }

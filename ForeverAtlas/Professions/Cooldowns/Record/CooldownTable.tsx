@@ -18,7 +18,7 @@ const StatusChip = ({ status }: { status: string }) => {
 
 const rowKey = (cooldown: MatrixCooldown) => `${cooldown.characterId}:${cooldown.cooldownGroup}`;
 
-/** Cooldown groups of known recipes. Readiness is only what the user recorded; a cooldown never recorded is unknown. */
+/** Cooldown groups of known recipes. Readiness uses the latest addon observation or manual record. */
 export const CooldownTable = ({ cooldowns }: { cooldowns: MatrixCooldown[] }) => {
     const [command] = RecordProfessionCooldown.use();
     const [editing, setEditing] = useState<string>();
@@ -55,12 +55,12 @@ export const CooldownTable = ({ cooldowns }: { cooldowns: MatrixCooldown[] }) =>
                         {cooldowns.map(cooldown => (
                             <TableRow key={rowKey(cooldown)}>
                                 <TableCell>{cooldown.characterName}</TableCell>
-                                <TableCell>{cooldown.cooldownGroup}</TableCell>
+                                <TableCell>{cooldown.cooldownGroup.startsWith('recipe:') ? 'Per recipe' : cooldown.cooldownGroup}</TableCell>
                                 <TableCell>{cooldown.recipes.join(', ')}</TableCell>
                                 <TableCell>{cooldown.cooldownHours !== undefined && cooldown.cooldownHours !== null ? `${cooldown.cooldownHours} h (fixture)` : 'Unknown'}</TableCell>
                                 <TableCell><StatusChip status={cooldown.status} /></TableCell>
                                 <TableCell>{cooldown.readyAt ? new Date(cooldown.readyAt).toLocaleString() : 'Never recorded'}</TableCell>
-                                <TableCell>{cooldown.recordedAt ? formatRelative(cooldown.recordedAt) : '—'}</TableCell>
+                                <TableCell>{cooldown.recordedAt ? `${formatRelative(cooldown.recordedAt)} · ${cooldown.source === 'addon' ? 'Addon' : 'Manual'}` : '—'}</TableCell>
                                 <TableCell>
                                     {editing === rowKey(cooldown) ? (
                                         <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>

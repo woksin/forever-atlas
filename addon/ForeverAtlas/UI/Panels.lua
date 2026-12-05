@@ -330,7 +330,8 @@ function panels.timers(view)
             for _, book in ipairs(recipes and recipes.books or {}) do
                 for _, recipe in ipairs(book.recipes) do
                     if recipe.readyAt then
-                        local name = recipe.outputItemId and ns.ItemLabel(recipe.outputItemId) or "Recipe #" .. recipe.recipeId
+                        local name = recipe.name or (recipe.outputItemId and ns.ItemLabel(recipe.outputItemId))
+                            or (recipe.recipeId and ("Recipe #" .. recipe.recipeId)) or "Unknown recipe"
                         view.Text(name .. " — " .. timerState(recipe.readyAt, book.observedAt) .. " · " .. ns.Age(book.observedAt))
                         rows, known = rows + 1, known + 1
                         if rows >= 160 then view.Secondary("More timers are stored in the local export."); return end

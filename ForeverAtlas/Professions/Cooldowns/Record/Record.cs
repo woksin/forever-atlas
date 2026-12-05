@@ -30,3 +30,8 @@ public class RecordProfessionCooldownValidator : CommandValidator<RecordProfessi
 
 [EventType("profession-cooldown-recorded")]
 public record ProfessionCooldownRecorded(string CooldownGroup, DateTimeOffset ReadyAt);
+
+[EventType("addon-recipe-cooldown-observed")]
+public record AddonRecipeCooldownObserved(
+    ImportBatchId ImportBatchId, string ProfessionKey, string CooldownGroup, string? RecipeName,
+    DateTimeOffset ReadyAt, DateTimeOffset ObservedAt);

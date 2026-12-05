@@ -1,3 +1,6 @@
+using ForeverAtlas.Professions.Cooldowns.Record;
+using ForeverAtlas.Professions.Matrix;
+using ForeverAtlas.Professions.Recipes.Observing;
 using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Accounts.Import;
@@ -30,9 +33,39 @@ public static class ImportTranslation
                 yield return new(id, new ClientBuildObserved(batchId, clientBuild));
             }
 
+            foreach (var observation in RecipesOf(workspaceId, batchId, id, export.Source.Id, character.Sections.Recipes))
+            {
+                yield return observation;
+            }
+
             foreach (var outcome in AuctionMailOf(workspaceId, batchId, id, character.Sections.AuctionMail, isDemo))
             {
                 yield return outcome;
+            }
+        }
+    }
+
+    static IEnumerable<EventForEventSourceId> RecipesOf(
+        WorkspaceId workspaceId, ImportBatchId batchId, CharacterId characterId, SourceName source, ExportedRecipes? section)
+    {
+        if (source.Value != "forever-atlas-addon" || section is null || !section.IsValid())
+        {
+            yield break;
+        }
+
+        foreach (var book in section.Books)
+        {
+            var profession = ProfessionKeys.ForRecipeCatalog(book.ProfessionKey);
+            foreach (var recipe in book.Recipes.DistinctBy(recipe => recipe.Key))
+            {
+                yield return new(ObservedRecipeIdentity.Stream(workspaceId, characterId, profession, recipe.Key), new KnownRecipeObserved(
+                    workspaceId, characterId, batchId, source, profession, book.Name, book.Rank, book.MaxRank, book.ObservedAt, recipe));
+                if (recipe.ReadyAt is { } readyAt)
+                {
+                    var catalogId = ObservedRecipeIdentity.CatalogId(profession, recipe);
+                    yield return new(characterId, new AddonRecipeCooldownObserved(batchId, profession,
+                        ObservedRecipeIdentity.CooldownGroup(catalogId), recipe.Name, readyAt, book.ObservedAt));
+                }
             }
         }
     }

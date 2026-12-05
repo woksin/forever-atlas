@@ -111,10 +111,7 @@ public static class CandidateSources
                 claims.Add(CooldownClaim(recipe.CooldownGroup, producer.CharacterId));
             }
 
-            var evidence = new List<EvidenceRef>
-            {
-                new("Workshop catalog", FactTypes.Fixture, $"Recipe, reagents and vendor values from catalog {comparison.CatalogVersion}. {comparison.CatalogNotice}", null, true)
-            };
+            var evidence = RecipeEvidence(recipe, comparison);
             if (usesMarket || needsPurchase)
             {
                 evidence.Add(MarketEvidence(market, recipe.BuyObservedAt, now, $"Reference and ask prices in market {comparison.MarketKey}."));
@@ -161,6 +158,23 @@ public static class CandidateSources
         }
 
         return Top(candidates);
+    }
+
+    static List<EvidenceRef> RecipeEvidence(RecipeComparison recipe, WorkshopComparison comparison)
+    {
+        if (recipe.CatalogSource == "observed" && recipe.Observations.FirstOrDefault() is { } observation)
+        {
+            return
+            [
+                new("Workshop catalog", FactTypes.Fixture, "Vendor prices and other fixture values are not verified game data.", null, true),
+                new("Forever Atlas addon", FactTypes.Observed, $"Recipe and reagents observed by {observation.CharacterName}.", observation.ObservedAt, false)
+            ];
+        }
+
+        return
+        [
+            new("Workshop catalog", FactTypes.Fixture, $"Recipe, reagents and vendor values from catalog {comparison.CatalogVersion}. {comparison.CatalogNotice}", null, true)
+        ];
     }
 
     public static IEnumerable<ActivityCandidate> Disposals(WorkshopComparison comparison, MarketState market, DateTimeOffset now, AccountSnapshot snapshot)

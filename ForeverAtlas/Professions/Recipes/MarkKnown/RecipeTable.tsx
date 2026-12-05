@@ -12,6 +12,7 @@ const colorLabels: Record<string, string> = {
     yellow: 'Yellow',
     green: 'Green',
     grey: 'Grey',
+    unknown: 'Unknown',
     unavailable: 'Skill too low',
 };
 
@@ -28,6 +29,28 @@ export const SkillColorChip = ({ color }: { color: string }) => (
 );
 
 /** Catalog recipes of one character's profession: skill-up colour, assumed chance, thresholds and whether it is known. */
+const RecipeRow = ({ recipe, busy, onMark }: { recipe: MatrixRecipe; busy: boolean; onMark: () => void }) => {
+    const observed = recipe.catalogSource === 'observed';
+    return (
+        <TableRow>
+            <TableCell>
+                {recipe.recipeName} <Chip size='small' variant='outlined' label={observed ? 'Observed' : 'Synthetic'} />
+            </TableCell>
+            <TableCell>{recipe.isKnown ? <Chip size='small' color='success' label='Known' /> : <Chip size='small' variant='outlined' label={observed ? 'Not observed' : 'Not known'} />}</TableCell>
+            <TableCell>
+                <SkillColorChip color={recipe.color} />
+                {recipe.observedAt && <> · {new Date(recipe.observedAt).toLocaleString()}</>}
+            </TableCell>
+            <TableCell>{observed || recipe.color === 'unavailable' ? '—' : percent(recipe.skillUpChance)}</TableCell>
+            <TableCell>{observed ? '—' : recipe.requiredSkill}</TableCell>
+            <TableCell>{observed ? '—' : `${recipe.yellowAt} / ${recipe.greenAt} / ${recipe.greyAt}`}</TableCell>
+            <TableCell><Money copper={recipe.trainingCostCopper} /></TableCell>
+            <TableCell>{observed && recipe.cooldownGroup ? 'Per recipe' : recipe.cooldownGroup ?? '—'}</TableCell>
+            <TableCell>{!recipe.isKnown && !observed && <Button size='small' onClick={onMark} disabled={busy}>Mark as known</Button>}</TableCell>
+        </TableRow>
+    );
+};
+
 export const RecipeTable = ({ recipes }: { recipes: MatrixRecipe[] }) => {
     const [command] = MarkRecipeKnown.use();
     const { busy, errors, run } = useCommandRunner('The recipe could not be marked as known.');
@@ -48,19 +71,7 @@ export const RecipeTable = ({ recipes }: { recipes: MatrixRecipe[] }) => {
                         </TableRow>
                     </TableHead>
                     <TableBody>
-                        {recipes.map(recipe => (
-                            <TableRow key={recipe.recipeId}>
-                                <TableCell>{recipe.recipeName}</TableCell>
-                                <TableCell>{recipe.isKnown ? <Chip size='small' color='success' label='Known' /> : <Chip size='small' variant='outlined' label='Not known' />}</TableCell>
-                                <TableCell><SkillColorChip color={recipe.color} /></TableCell>
-                                <TableCell>{recipe.color === 'unavailable' ? '—' : percent(recipe.skillUpChance)}</TableCell>
-                                <TableCell>{recipe.requiredSkill}</TableCell>
-                                <TableCell>{recipe.yellowAt} / {recipe.greenAt} / {recipe.greyAt}</TableCell>
-                                <TableCell><Money copper={recipe.trainingCostCopper} /></TableCell>
-                                <TableCell>{recipe.cooldownGroup ?? '—'}</TableCell>
-                                <TableCell>{!recipe.isKnown && <Button size='small' onClick={() => mark(recipe)} disabled={busy}>Mark as known</Button>}</TableCell>
-                            </TableRow>
-                        ))}
+                        {recipes.map(recipe => <RecipeRow key={recipe.recipeId} recipe={recipe} busy={busy} onMark={() => { mark(recipe); }} />)}
                     </TableBody>
                 </Table>
             </TableContainer>
