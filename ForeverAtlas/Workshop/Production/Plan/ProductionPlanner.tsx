@@ -6,6 +6,7 @@ import { Alert, Box, Button, Paper, Table, TableBody, TableCell, TableContainer,
 import { Guid } from '@cratis/fundamentals';
 import { PlanProduction, PlanProductionParameters, ProductionPlan } from './Plan';
 import { EstimateChip, KnowledgeChip, Metric, Money, NoteList, basisLabel, observedLabel } from '../../../Design/Planning';
+import { ShoppingListExport } from './ShoppingListExport';
 import { QueryState } from '../../../Design/QueryState';
 import { useRefreshOn } from '../../../Design/useRefreshOn';
 
@@ -106,6 +107,7 @@ const PlanResult = ({ plan }: { plan: ProductionPlan }) => {
                     </Table>
                 </TableContainer>
             )}
+            {plan.shopping.length > 0 && <ShoppingListExport lines={plan.shopping} />}
             <Typography variant='caption' color='text.secondary'>A plan to follow by hand. Nothing is bought, mailed or crafted by Forever Atlas.</Typography>
             <NoteList title='Assumptions' notes={plan.assumptions} />
         </Box>
