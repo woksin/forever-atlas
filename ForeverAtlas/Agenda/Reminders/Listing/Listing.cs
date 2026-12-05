@@ -5,6 +5,7 @@ using ForeverAtlas.Agenda.Reminders.Completing;
 using ForeverAtlas.Agenda.Reminders.Creating;
 using ForeverAtlas.Agenda.Reminders.Recurring;
 using ForeverAtlas.Agenda.Reminders.Snoozing;
+using ForeverAtlas.Agenda.Reminders.Undoing;
 using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
@@ -75,4 +76,10 @@ public record Reminder(
 
     public static Reminder? Reduce(ReminderCompleted completed, Reminder? current, EventContext context) =>
         current is { CompletedAt: null } ? current with { CompletedAt = context.Occurred } : current;
+
+    // Undo of a recent change (ADR 0202): the reminder is gone, or open again as it was before the undone change.
+    public static Reminder? Reduce(ReminderCreationUndone undone, Reminder? current) => null;
+
+    public static Reminder? Reduce(ReminderChangeUndone undone, Reminder? current) =>
+        current is null ? null : current with { DueAt = undone.DueAt, SnoozedUntil = undone.SnoozedUntil, CompletedAt = null };
 }

@@ -11,6 +11,7 @@ import { BulkEditDialog } from '../../Design/BulkEdit/BulkEditDialog';
 import { BulkPreviewRow, BulkSelection, BulkStep, runBulkSteps } from '../../Design/BulkEdit/bulkEdit';
 import type { CharacterNames } from '../../Farming/useCharacterNames';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
+import { useGroupUndoToast } from '../../Workspaces/Changes/GroupUndoToast';
 import { type ItemNames, itemName } from '../ItemCatalog/Listing/ItemLabel';
 import { inventoryText } from '../inventoryText';
 import { SaveRestockProfile } from './Profile/Profile';
@@ -41,12 +42,13 @@ interface RestockBulkEditProps {
 /**
  * Bulk changes to the ticked restock targets: copy them to other characters, move them to one character, or
  * remove them. A profile is saved whole, so each changed character gets one existing "save profile" command with
- * its other targets untouched. Restock profiles are not covered by Undo, and the preview says so (ADR 0189).
+ * its other targets untouched, and the whole step gets one Undo (ADR 0189, ADR 0202).
  */
 export const RestockBulkEdit = ({ workspaceId, profiles, names, characters, selection }: RestockBulkEditProps) => {
     const { restockBulk: text } = useTranslation(inventoryText);
     const format = useMessageFormat();
     const [save, setValues] = SaveRestockProfile.use();
+    const undoToast = useGroupUndoToast(workspaceId);
     const [action, setAction] = useState<Action>();
     const [targets, setTargets] = useState<string[]>([]);
 
@@ -118,6 +120,11 @@ export const RestockBulkEdit = ({ workspaceId, profiles, names, characters, sele
                 },
             }));
     };
+    const apply = async () => {
+        const outcome = await runBulkSteps(steps(), text.failed);
+        undoToast.expect(outcome.correlationIds);
+        return outcome;
+    };
     const close = (applied: boolean) => {
         setAction(undefined);
         if (applied) selection.clear();
@@ -131,13 +138,14 @@ export const RestockBulkEdit = ({ workspaceId, profiles, names, characters, sele
             <Button size='small' variant='outlined' onClick={() => setAction('remove')}>{text.remove}</Button>
         </BulkEditBar>
         {action && (
-            <BulkEditDialog title={title} rows={rows} undoable={false} ready={action === 'remove' || targets.length > 0}
-                onApply={() => runBulkSteps(steps(), text.failed)} onClose={close}>
+            <BulkEditDialog title={title} rows={rows} undoable ready={action === 'remove' || targets.length > 0}
+                onApply={apply} onClose={close}>
                 {action !== 'remove' && <>
                     <Typography variant='body2' color='text.secondary'>{text.replaceHelp}</Typography>
                     <BulkCharacterSelect multiple={action === 'copy'} characters={characters} value={targets} onChange={setTargets} />
                 </>}
             </BulkEditDialog>
         )}
+        {undoToast.element}
     </>;
 };

@@ -3,6 +3,7 @@ using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Chronicle.ReadModels;
 using Cratis.Monads;
+using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Collections.Goals.Progress;
 using ForeverAtlas.Goals.Gold.Progress;
@@ -16,7 +17,9 @@ using ForeverAtlas.Goals.Tree.Restoring;
 using ForeverAtlas.Market.Watchlist.ListingWantedItems;
 using ForeverAtlas.Market.Watchlist.RemovingWantedItem;
 using ForeverAtlas.Market.Watchlist.SettingWantedItem;
+using ForeverAtlas.Workspaces.Changes.Journal;
 using ForeverAtlas.Workspaces.Changes.Listing;
+using ForeverAtlas.Workspaces.Workspace;
 
 namespace ForeverAtlas.Workspaces.Changes.Undoing;
 
@@ -25,23 +28,62 @@ namespace ForeverAtlas.Workspaces.Changes.Undoing;
 /// writes the earlier authored state back, followed by <see cref="ChangeUndone"/>. It refuses whenever the earlier
 /// state cannot be put back exactly: a later change touched a goal or wanted item involved, a link cannot be
 /// recovered, or a linked gold goal or collection target is gone. Nothing is reconstructed partially.
+/// A change recorded on a stream of its own (ADR 0202) is named with <see cref="StreamId"/>, as its row in the
+/// Recent changes list gives it; its compensating event and <see cref="StreamChangeUndone"/> go to that stream.
 /// </summary>
 [Command]
-public record UndoChange(WorkspaceId WorkspaceId, long ChangeId) : ICanProvideEventSourceId
+public record UndoChange(WorkspaceId WorkspaceId, long ChangeId, Guid? StreamId = null) : ICanProvideEventSourceId
 {
     public EventSourceId GetEventSourceId() => WorkspaceId is null ? EventSourceId.Unspecified : WorkspaceId;
 
     public async Task<Result<IEnumerable<EventForEventSourceId>, ValidationResult>> Handle(
         RecentChanges? changes, GoalTree? tree, WantedList? wanted, GoldGoalBook? goldGoals, CollectionGoalBook? collections,
-        IDecisionReads reads, TimeProvider clock)
+        WorkspaceContents? workspace, IDecisionReads reads, IReadModels models, TimeProvider clock)
     {
-        if (tree is { IsDeleted: true }) return Refuse("Choose an active workspace.", nameof(WorkspaceId));
+        if (tree is { IsDeleted: true } || workspace is { IsDeleted: true }) return Refuse("Choose an active workspace.", nameof(WorkspaceId));
+        if (StreamId is { } streamId) return await UndoOnStream(streamId, workspace, reads, models, clock.GetUtcNow());
         if (changes?.Find(ChangeId) is not { } change) return Refuse("That change is no longer in the recent changes list.");
-        var (compensation, problem) = await Decide(WorkspaceId, changes, change, tree, wanted, goldGoals, collections, reads, clock.GetUtcNow());
+        var (compensation, problem) = await Decide(
+            WorkspaceId, changes, change, tree, wanted, goldGoals, collections, workspace?.IdentityRoutes ?? [], reads, clock.GetUtcNow());
         if (compensation is null) return Refuse(problem ?? "That change cannot be undone.");
 
         return Result<IEnumerable<EventForEventSourceId>, ValidationResult>.Success(
-            [new EventForEventSourceId(WorkspaceId, compensation), new EventForEventSourceId(WorkspaceId, new ChangeUndone(ChangeId))]);
+        [
+            new EventForEventSourceId(WorkspaceId, compensation),
+            .. Companions(WorkspaceId, compensation),
+            new EventForEventSourceId(WorkspaceId, new ChangeUndone(ChangeId))
+        ]);
+    }
+
+    /// <summary>
+    /// The events a compensating event on the workspace stream needs on other streams. Undoing a link releases the
+    /// alias on its own stream, as <c>UnlinkCharacterIdentities</c> does.
+    /// </summary>
+    /// <param name="workspaceId">The workspace.</param>
+    /// <param name="compensation">The compensating event decided for the workspace stream.</param>
+    /// <returns>The events for other streams; none for most changes.</returns>
+    internal static IEnumerable<EventForEventSourceId> Companions(WorkspaceId workspaceId, object compensation) =>
+        compensation is CharacterIdentitiesUnlinked unlinked
+            ? [new(unlinked.AliasCharacterId, new CharacterIdentityReleased(workspaceId, unlinked.KeptCharacterId))]
+            : [];
+
+    async Task<Result<IEnumerable<EventForEventSourceId>, ValidationResult>> UndoOnStream(
+        Guid streamId, WorkspaceContents? workspace, IDecisionReads reads, IReadModels models, DateTimeOffset now)
+    {
+        if (workspace is null) return Refuse("Choose an active workspace.", nameof(WorkspaceId));
+
+        var undoReads = new UndoReads(WorkspaceId, workspace, reads, models);
+        if (await undoReads.Journal(streamId) is not { } journal || !RecentChangeRow.BelongsTo(journal, WorkspaceId, workspace) ||
+            journal.Find(ChangeId) is not { } change)
+        {
+            return Refuse("That change is no longer in the recent changes list.");
+        }
+
+        var (compensation, problem) = await StreamUndo.Decide(journal, change, undoReads, now);
+        if (compensation is null) return Refuse(problem ?? "That change cannot be undone.");
+
+        return Result<IEnumerable<EventForEventSourceId>, ValidationResult>.Success(
+            [new EventForEventSourceId(journal.Id, compensation), new EventForEventSourceId(journal.Id, new StreamChangeUndone(ChangeId))]);
     }
 
     /// <summary>
@@ -50,12 +92,13 @@ public record UndoChange(WorkspaceId WorkspaceId, long ChangeId) : ICanProvideEv
     /// </summary>
     internal static async Task<(object? Compensation, string? Problem)> Decide(
         WorkspaceId workspaceId, RecentChanges changes, RecentChange change, GoalTree? tree, WantedList? wanted,
-        GoldGoalBook? goldGoals, CollectionGoalBook? collections, IDecisionReads reads, DateTimeOffset now)
+        GoldGoalBook? goldGoals, CollectionGoalBook? collections, IEnumerable<CharacterIdentityRoute> routes, IDecisionReads reads, DateTimeOffset now)
     {
         if (Unavailable(changes.AvailabilityOf(change, now)) is { } unavailable) return (null, unavailable);
 
         var (compensation, problem) = change.Kind is RecentChangeKind.WantedItemAdded or RecentChangeKind.WantedItemChanged or RecentChangeKind.WantedItemRemoved
             ? await UndoWanted(workspaceId, change, wanted, reads)
+            : change.Kind == RecentChangeKind.CharacterLinked ? UndoLink(change, routes)
             : UndoGoal(change, tree ?? new GoalTree(workspaceId, [], false), target => EditAccountGoal.HasLinkedTarget(target, goldGoals, collections));
         return compensation is null ? (null, problem ?? "That change cannot be undone.") : (compensation, null);
     }
@@ -69,6 +112,17 @@ public record UndoChange(WorkspaceId WorkspaceId, long ChangeId) : ICanProvideEv
         UndoAvailability.Expired => $"Only changes from the last {RecentChanges.UndoWindow.Days} days can be undone.",
         _ => "The goal or wanted item is no longer where this change left it."
     };
+
+    // The link is undone only while it stands as this change made it. What imports recorded on the kept character
+    // while it stood stays there, as with UnlinkCharacterIdentities: observations are never undone.
+    static (object? Compensation, string? Problem) UndoLink(RecentChange change, IEnumerable<CharacterIdentityRoute> routes)
+    {
+        if (change is not { OwnerId: { } alias, OtherCharacterId: { } kept }) return (null, null);
+
+        return routes.Any(route => route.AliasCharacterId == alias.Value && route.KeptCharacterId == kept.Value)
+            ? (new CharacterIdentitiesUnlinked(kept, alias), null)
+            : (null, "That link no longer stands.");
+    }
 
     static (object? Compensation, string? Problem) UndoGoal(RecentChange change, GoalTree tree, Func<GoalTarget, bool> hasLinkedTarget)
     {

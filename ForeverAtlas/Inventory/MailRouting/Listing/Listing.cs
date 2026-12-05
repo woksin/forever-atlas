@@ -1,6 +1,7 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Inventory.MailRouting.Defining;
 using ForeverAtlas.Inventory.MailRouting.Removing;
+using ForeverAtlas.Inventory.MailRouting.Restoring;
 using ForeverAtlas.Inventory.MailRouting.Updating;
 using ForeverAtlas.Workshop.Production;
 using ForeverAtlas.Workspaces;
@@ -44,6 +45,11 @@ public record MailRoutingRule(
     };
 
     public static MailRoutingRule? Reduce(MailRoutingRuleRemoved removed, MailRoutingRule? current) => null;
+
+    // Undo of a removal (ADR 0202): the rule is back as entered, with the time it was first added.
+    public static MailRoutingRule Reduce(MailRoutingRuleRestored restored, MailRoutingRule? current, EventContext context) =>
+        current ?? new(new MailRoutingRuleId(Guid.Parse(context.EventSourceId.Value)), restored.WorkspaceId, restored.Name, restored.Match,
+            restored.ItemIds, restored.PlanId, restored.DestinationId, restored.KeepOnSource, restored.Priority, restored.DefinedAt);
 
     public static MailRoutingRule? Reduce(WorkspaceItemRemoved removed, MailRoutingRule? current) => null;
 }
