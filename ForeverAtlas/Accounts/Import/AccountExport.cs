@@ -56,7 +56,8 @@ public record ExportedSections(
     ExportedRecipes? Recipes = null,
     ExportedForeverProgression? ForeverProgression = null,
     ExportedWorldBuffs? WorldBuffs = null,
-    ExportedPlayedTime? PlayedTime = null);
+    ExportedPlayedTime? PlayedTime = null,
+    ExportedOutgoingMail? OutgoingMail = null);
 
 public record ExportedInventory(
     [property: JsonConverter(typeof(JsonStringEnumConverter<SectionCompleteness>))] SectionCompleteness Completeness,

@@ -119,7 +119,7 @@ The companion parses Lua as bounded literal data; it never executes it. Accepted
 
 ## v1 optional extension
 
-Addon 0.2 adds fields without changing schema number `1` or the original fields. The importer normalizes identity, bags, bank, equipment, professions and money, plus supported optional sections including `mail`, `auctions`, `auctionMail` and `talents`. Unrecognized fields are ignored and may be reported as warnings. New readers must opt into extension decoding; do not assume these rows have been imported or reconciled. Missing fields, unknown fields and incomplete snapshots must not be treated as zeros, confirmed trades or complete account-wide totals.
+Addon 0.2 adds fields without changing schema number `1` or the original fields. The importer normalizes identity, bags, bank, equipment, professions and money, plus supported optional sections including `mail`, `outgoingMail`, `auctions`, `auctionMail` and `talents`. Unrecognized fields are ignored and may be reported as warnings. New readers must opt into extension decoding; do not assume these rows have been imported or reconciled. Missing fields, unknown fields and incomplete snapshots must not be treated as zeros, confirmed trades or complete account-wide totals.
 
 | Optional character section | Payload in addition to `completeness` and `observedAt` |
 | --- | --- |
@@ -138,7 +138,7 @@ The talent observer uses the Classic tab and talent APIs on login or supported t
 
 | Optional root field | Meaning |
 | --- | --- |
-| `capabilities` | Boolean flags for detected client entry points (`identity`, `playerGUID`, `region`, `clientBuild`, `secretValues`, `containers`, `bank`, `equipment`, `money`, `currencies`, `mail`, `auctionInvoices`, `auctions`, `professions`, `recipes`, `recipeCooldowns`, `reputation`, `lockouts`, `quests`, `questHistory`, `mounts`, `stats`, `talents`, `items`, `lootLog`, `playedTime`, `requestTimePlayed`). An available API may still return no data or a secret value. Flags reflect the current client's API checks, not the provenance of every historical character. |
+| `capabilities` | Boolean flags for detected client entry points (`identity`, `playerGUID`, `region`, `clientBuild`, `secretValues`, `containers`, `bank`, `equipment`, `money`, `currencies`, `mail`, `outgoingMail`, `auctionInvoices`, `auctions`, `professions`, `recipes`, `recipeCooldowns`, `reputation`, `lockouts`, `quests`, `questHistory`, `mounts`, `stats`, `talents`, `items`, `lootLog`, `playedTime`, `requestTimePlayed`). An available API may still return no data or a secret value. Flags reflect the current client's API checks, not the provenance of every historical character. |
 | `journalSequence` / `journal` | Increasing device-local sequence and up to 120 recent records `{ sequence, kind, category, at, characterKey? }`. Journal kinds are `character`, `observation`, `session-running`, `session-paused`, and `session-ended`. Journal rows are markers, not replayable game events. If consumed, use device ID plus sequence as the record identity. |
 | `sessions` / `activeSession` | Up to 30 ended sessions and at most one active or paused session. Rows contain `{ id, characterKey, startedAt, endedAt?, elapsedSeconds, runningSince?, rawCopper?, manualCostCopper?, note?, loot, lootObserved?, lootTruncated?, lootGap?, moneyGap? }`. `loot` is capped at 64 item rows `{ itemId, quantity }`; gains come from comparable full bag snapshots and may include transfers and purchases. `rawCopper` is signed observed net purse movement, not loot income or profit. Explicit costs are separate, not automatically subtracted. Local notes are user-entered, at most 180 plain bytes. Offline and paused intervals are excluded. |
 | `items` | Account-wide optional item details: `{ version = 3, byId = { [itemId] = observation }, suffixStatsSkipped? }`. Readers also accept version 2. See below. |
@@ -162,6 +162,14 @@ New Atlas data is bounded before export (200 character keys and a conservative 1
 | `enteredAtServer`, `enteredAtUtc` | Independent readings of `GetServerTime()` and `time()`, in Unix seconds. At least one must be present; no substitution is included in the SavedVariables record. The app normalizes the instants and prefers the server reading for its estimate. |
 
 The addon samples world/zone transitions into party and raid instances. The first sample establishes a baseline, so a login or reload inside an instance is not counted as a fresh entry. Re-entry may count; rapid or unobserved transitions may be missed. Collection uses the normal addon settings and export generation path. Unsupported section versions fail preview rather than being reinterpreted. No live Forever client capture or game limit is verified. See [ADR 0103](../decisions/0103-instance-entry-import-and-estimates.md).
+
+## Optional `outgoingMail` section, version 1
+
+This additive section leaves the root `schema` at `1`. `characters[key].sections.outgoingMail` is `{ version = 1, completeness = "partial", observedAt, records }`, with Unix seconds for `observedAt` and at most 64 successful sends from the last 30 days in the addon writer. The canonical account export uses the same field names with date-time strings. Earlier exports can omit the section; omission is not evidence that no mail was sent.
+
+Each record has `recordId` (stable, unique within the sender's log), `recipientName`, optional `recipientRealm`, `sentAt` (Unix seconds in SavedVariables and a date-time string in canonical JSON), `moneyCopper`, `codCopper` and `items` (up to 12 `{ itemId, quantity }` rows, both positive integers). `moneyCopper` is attached money; `codCopper` is money requested from the recipient. Both are nonnegative and at most one is nonzero. A record must contain an attachment or attached money. Unknown realm is omitted. Subjects, bodies and item links are not recorded.
+
+Settings → Data can clear or age-prune the section. Observation means the standard compose send succeeded, not that delivery or collection was observed. Client compatibility and the correlation assumptions are unverified on Forever; see [ADR 0132](../decisions/0132-addon-outgoing-mail.md).
 
 ## Optional `playedTime` section, version 1
 

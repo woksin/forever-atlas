@@ -3,6 +3,7 @@ using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.MailRouting.Listing;
+using ForeverAtlas.Inventory.OutgoingMail.Transit;
 using ForeverAtlas.Market.Selling.Advisor;
 using ForeverAtlas.Progression.Gear.GearSets;
 using ForeverAtlas.Workshop.Production;
@@ -27,8 +28,9 @@ public record MailPlan(bool IsDemo, IEnumerable<MailPlanSource> Sources, IEnumer
                 rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId),
                 rm.Observe<SavedPlan>(plan => plan.WorkspaceId == workspaceId),
                 rm.Observe<CharacterGearSets>(sets => sets.WorkspaceId == workspaceId),
-                (rules, characters, plans, gearSets) => (IEnumerable<MailPlan>)
-                    [MailPlanRules.Compose([.. rules], [.. characters], [.. plans], [.. gearSets], clock.GetUtcNow())])
+                rm.Observe<CharacterOutgoingMail>(mail => mail.WorkspaceId == workspaceId),
+                (rules, characters, plans, gearSets, outgoing) => (IEnumerable<MailPlan>)
+                    [MailPlanRules.Compose([.. rules], [.. characters], [.. plans], [.. gearSets], clock.GetUtcNow(), outgoing: outgoing)])
             .AsLiveQuery();
 }
 
@@ -76,8 +78,9 @@ static class MailPlanRules
 
     internal static MailPlan Compose(
         MailRoutingRule[] rules, CharacterDetail[] characters, SavedPlan[] plans, CharacterGearSets[] gearSets, DateTimeOffset now,
-        CharacterId? sourceId = null)
+        CharacterId? sourceId = null, IEnumerable<CharacterOutgoingMail>? outgoing = null)
     {
+        var outgoingById = (outgoing ?? []).ToDictionary(mail => mail.Id);
         var byId = characters.ToDictionary(character => character.Id);
         var problems = new List<MailRuleProblem>();
         var routes = Routes(rules, byId, plans, problems);
@@ -87,7 +90,7 @@ static class MailPlanRules
             .OrderBy(character => character.Name.Value, StringComparer.Ordinal).ThenBy(character => character.Id.Value)
             .Select(character =>
             {
-                var stock = ObservedStock.Of(character, now);
+                var stock = ObservedStock.Of(character, now, outgoingById.GetValueOrDefault(character.Id));
                 var lines = stock.ItemIds.SelectMany(itemId => Lines(character, stock, itemId, routes, byId, inGearSets)).ToArray();
                 return (Source: new MailPlanSource(character.Id, character.Name.Value, stock.Bags.Age, stock.Bank.Age, lines), stock.IsFullyObserved);
             })

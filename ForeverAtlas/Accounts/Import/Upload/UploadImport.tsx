@@ -4,6 +4,8 @@
 import { ChangeEvent, useState } from 'react';
 import { Alert, Box, Button, Chip, Paper, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
+import { useTranslation } from '@cratis/arc.react';
+import { outgoingMailText } from '../../../Inventory/OutgoingMail/outgoingMailText';
 import { ImportPreview, PreviewSavedVariables } from './Upload';
 import { PreviewPortableExport } from '../Portable/Portable';
 import { AccountExport } from '../AccountExport';
@@ -32,6 +34,7 @@ const portableExports = (text: string): AccountExport[] => {
 };
 
 export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: string; source?: ImportSource }) => {
+    const outgoingMail = useTranslation(outgoingMailText);
     const [preview] = PreviewSavedVariables.use();
     const [previewPortable] = PreviewPortableExport.use();
     const [importExport] = ImportAccountExport.use();
@@ -145,7 +148,7 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
                             <Typography variant='body2' color='text.secondary'>Observed {new Date(c.observedAt).toLocaleString()}</Typography>
                             {c.hasNameConflict && <Alert severity='warning'>Another character has this name. They will stay separate; do not confirm if you chose the wrong account token.</Alert>}
                             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 0.5 }}>
-                                {c.sections.map(s => <Box key={s.name} sx={{ display: 'flex', gap: 0.5, alignItems: 'center' }}><Typography variant='body2'>{s.name}</Typography><CompletenessChip completeness={s.completeness} /></Box>)}
+                                {c.sections.map(s => <Box key={s.name} sx={{ display: 'flex', gap: 0.5, alignItems: 'center' }}><Typography variant='body2'>{s.name === 'outgoingMail' ? outgoingMail.title : s.name}</Typography><CompletenessChip completeness={s.completeness} /></Box>)}
                             </Box>
                         </Box>
                     ))}

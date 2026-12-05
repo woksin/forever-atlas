@@ -13,6 +13,7 @@ import { AvailabilityPolicyEditor } from './Availability/Policy/AvailabilityPoli
 import { ReserveEditor } from './Reservations/Reserve/ReserveEditor';
 import { RestockSection } from './Restock/RestockSection';
 import { MailRoutingSection } from './MailRouting/MailRoutingSection';
+import { InTransitSection } from './OutgoingMail/Transit/InTransitSection';
 import { NoHoldingsYet } from '../Workshop/Demo/Load/NoHoldingsYet';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { CompletenessChip } from '../Design/CompletenessChip';
@@ -291,6 +292,7 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
                     <Tabs value={tab} onChange={(_, value: TabKey) => setTab(value)} variant='scrollable' aria-label='Inventory views'>
                         {tabs.map(entry => <Tab key={entry.key} value={entry.key} label={entry.label} />)}
                     </Tabs>
+                    <InTransitSection tab={tab} workspaceId={workspaceId} names={names} characterId={filter.characterId} search={search} />
                     {(tab === 'mail' || tab === 'auction') && (
                         <Alert severity='info' variant='outlined'>
                             {tab === 'mail'

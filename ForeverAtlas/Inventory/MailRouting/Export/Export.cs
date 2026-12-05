@@ -6,6 +6,7 @@ using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Inventory.MailRouting.Listing;
 using ForeverAtlas.Inventory.MailRouting.Planning;
+using ForeverAtlas.Inventory.OutgoingMail.Transit;
 using ForeverAtlas.Progression.Gear.GearSets;
 using ForeverAtlas.Today.Export.Recommendations;
 using ForeverAtlas.Workshop.Production.Listing;
@@ -86,7 +87,8 @@ public class MailExportController(IReadModels models, TimeProvider clock) : Cont
         var characters = await models.Current<CharacterDetail>(entry => entry.WorkspaceId == workspace);
         var plans = await models.Current<SavedPlan>(plan => plan.WorkspaceId == workspace);
         var gearSets = await models.Current<CharacterGearSets>(set => set.WorkspaceId == workspace);
-        return MailPlanRules.Compose([.. rules], [.. characters.Where(entry => !entry.IsDemo)], [.. plans], [.. gearSets], now, character)
+        var outgoing = await models.Current<CharacterOutgoingMail>(mail => mail.WorkspaceId == workspace && mail.Id == character);
+        return MailPlanRules.Compose([.. rules], [.. characters.Where(entry => !entry.IsDemo)], [.. plans], [.. gearSets], now, character, outgoing)
             .Sources.SingleOrDefault();
     }
 
