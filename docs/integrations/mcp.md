@@ -19,7 +19,7 @@ Forever Atlas has a player-facing MCP endpoint that is read-only by default. It 
 
 To revoke immediately, stop the backend. Clear the three values and restart to leave MCP off, or replace the token and expiry and restart to rotate the grant. A running backend uses the grant from startup; editing the environment of a shell does not revoke an already-running grant. Also remove the revoked token from the client. Previously fetched data may remain in the client; manage retention there. A local connector can send the returned data elsewhere, so connect only a client you trust.
 
-## Catalog v1.4
+## Catalog v1.5
 
 | Tool | Input | Result |
 | --- | --- | --- |
@@ -47,6 +47,12 @@ Lists use pages `0` through `99` of up to 20 rows. Follow `nextPage`; if it is n
 [Deal finding](../decisions/0130-market-deal-finder.md) is a **comparison, not profit**; flips remain unavailable. Only imports with [explicit workspace ownership](../decisions/0141-scan-workspace-ownership.md) qualify. The deal finder retains up to 200 comparisons per market, reporting the hidden count separately. Each comparison includes up to eight assumptions and, for crafts, up to 12 reagent rows with the full reagent count. The [account goal tree](../decisions/0143-goal-tree.md) returns up to 20 owners, 10 waiting-on goal IDs and 21 next steps per goal. [Sell-through outcomes](../decisions/0142-sell-through.md) exclude demo data, Atlas invoices and postings; the rates describe historical outcomes pooled across markets and prices, not a prediction at a particular price.
 
 [Storage advice](../decisions/0148-storage-insights.md) returns three independently paged lists; use each list’s `nextPage` and `hasMore`. Bag capacity `freeSlots` and `totalSlots` cover only the backpack and general-purpose bags in slots 1–4. Unknown counts are null. `specialContainers` lists observed keyring and specialty bags separately; their free slots may not fit every item. Consolidation rows include up to 20 partial-stack locations and the full location count. Surplus is not a sell recommendation.
+
+## Prompts and workspace summary
+
+Use `prompts/list` and `prompts/get` to select a built-in prompt. `plan_my_session`, `what_should_i_sell`, `weekly_recap`, and `why_is_this_stale` take no arguments. They return text templates that suggest existing read tools and ask the assistant to cite the source and observation time. Fetching a prompt does not read workspace data or invoke tools.
+
+Use `resources/list` and `resources/read` to read `atlas://workspace/summary`. This fixed URI takes no workspace or other selector. The JSON resource contains the first page of `get_gold_goals` and `get_played_time` under `goldGoals` and `playedTime`. Follow those tools’ `nextPage` values for more rows and cite the resource URI, row ID, source and observation time where available. The resource is read-only and uses the same workspace authorization and audit as the tools.
 
 ## Optional: allow proposals
 

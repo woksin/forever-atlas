@@ -13,3 +13,7 @@ After [scan workspace ownership](0141-scan-workspace-ownership.md), MCP uses `De
 The [account goal tree](0143-goal-tree.md) reads `GoalTreeInWorkspace`, resolving goal owners and next-step characters only inside the grant. Next steps name an existing screen without returning a link. [Sell-through outcomes](0142-sell-through.md) read attributed Journalator outcomes in the grant over a 30-day window; the tool returns counts but withholds rates for unidentified items or fewer than ten outcomes. Neither tool writes data or predicts game outcomes.
 
 All three additions use the same bounded page envelope and clipped, untrusted text. The shared content timeline remains untrusted in search. Audit input hashes use HMAC-SHA256 with a private in-memory key unique to the grant. Rejected arguments are not hashed. Integration verification is pending.
+
+## Addendum: catalog 1.5
+
+MCP prompts are fixed text templates that take no arguments and do not invoke tools. The fixed workspace summary resource composes the first page of existing gold-goal and played-time observations through the same grant authorization, deadline and audit path as the tools. There is no workspace selector in its URI. Integration verification is pending.

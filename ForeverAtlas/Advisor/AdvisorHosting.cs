@@ -32,6 +32,8 @@ internal static class AdvisorHosting
         builder.Services.AddMcpServer(options => options.ServerInfo = new() { Name = "Forever Atlas", Version = ToolCatalog.Version })
             .WithHttpTransport(options => { options.SessionMode = HttpServerSessionMode.Stateless; options.EnableLegacySse = false; })
             .WithTools<LocalMcpTools>()
+            .WithPrompts<LocalMcpPrompts>()
+            .WithResources<LocalMcpTools>()
             // ProposalTools are reachable only through the workspace-aware list/call filters.
             .WithTools<ProposalTools>()
             .WithRequestFilters(filters => filters.AddListToolsFilter(ProposalTools.FilterList).AddCallToolFilter(ProposalTools.FilterCall));
