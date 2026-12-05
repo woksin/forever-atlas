@@ -51,7 +51,7 @@ const RecipesTable = ({ recipes, selectedId, onSelect }: { recipes: RecipeCompar
                 {recipes.map(recipe => {
                     const able = recipe.producers.filter(producer => producer.knowsRecipe && producer.meetsSkill);
                     return (
-                        <TableRow key={recipe.recipeId} hover selected={recipe.recipeId === selectedId} tabIndex={0} sx={{ cursor: 'pointer' }} onClick={() => onSelect(recipe.recipeId)} onKeyDown={event => { if (event.key === 'Enter') onSelect(recipe.recipeId); }}>
+                        <TableRow key={recipe.recipeId} hover selected={recipe.recipeId === selectedId} tabIndex={0} aria-current={recipe.recipeId === selectedId ? 'true' : undefined} sx={{ cursor: 'pointer' }} onClick={() => onSelect(recipe.recipeId)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelect(recipe.recipeId); } }}>
                             <TableCell>
                                 {recipe.recipeName}{recipe.outputQuantity > 1 ? format.fill(text.makes, { quantity: recipe.outputQuantity }) : ''}
                                 {' '}<Chip size='small' variant='outlined' label={recipe.catalogSource === 'observed' ? text.observed : text.synthetic} />
