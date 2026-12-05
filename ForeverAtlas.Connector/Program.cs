@@ -127,6 +127,7 @@ try
                 if (await app.CheckLayout(snapshot.Text, source, report: false, cancellationToken) is { } drift)
                 {
                     drift.Write($"Source {selected}");
+                    await app.WriteClientChangeNotices(cancellationToken);
                     return 1;
                 }
                 var preview = await app.Preview(snapshot.Text, source.AccountToken, cancellationToken);
@@ -206,6 +207,7 @@ static async Task<int> Report(ConnectorSettings settings, string cursorPath, str
             }
             for (var index = 0; index < auctionator.Length; index++)
                 Console.WriteLine($"Auctionator {settings.AuctionatorSources[index].Name} (unverified-0): {DescribeStatus(auctionator[index], "processed")}.");
+            if (client is not null) await client.WriteClientChangeNotices(cancellationToken);
             await ReportCacheWrites(settings, cursorPath, cancellationToken);
         }
         return 0;

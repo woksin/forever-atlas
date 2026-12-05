@@ -22,6 +22,28 @@ internal sealed class AppClient(ConnectorSettings settings) : IDisposable
         return drift.ValueKind == JsonValueKind.Null ? null : drift.Deserialize<ConnectorAdapterDrift>(ConnectorSettings.Json);
     }
 
+    internal async Task WriteClientChangeNotices(CancellationToken cancellationToken)
+    {
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        deadline.CancelAfter(TimeSpan.FromSeconds(3));
+        ClientChangeListing? listing;
+        try
+        {
+            using var response = await _http.GetAsync($"/api/accounts/import/client-changes/client-changes-for-workspace?workspaceId={settings.WorkspaceId:D}&waitForFirstResult=true&waitForFirstResultTimeout=2", deadline.Token);
+            if (!response.IsSuccessStatusCode) return;
+            listing = await response.Content.ReadFromJsonAsync<ClientChangeListing>(ConnectorSettings.Json, deadline.Token);
+        }
+        catch (Exception error) when (!cancellationToken.IsCancellationRequested && Errors.IsExpected(error))
+        {
+            // Status and drift reports still work without a running or updated app.
+            return;
+        }
+        if (listing is { IsSuccess: true, Data: { Notices: { } notices } data } && data.WorkspaceId == settings.WorkspaceId)
+        {
+            foreach (var notice in notices) notice?.Write();
+        }
+    }
+
     internal async Task<JsonElement> Preview(string text, Guid? accountToken, CancellationToken cancellationToken)
     {
         var response = await Send("/api/accounts/import/upload", new { settings.WorkspaceId, Content = text, accountToken }, cancellationToken);
@@ -88,6 +110,8 @@ internal sealed class AppClient(ConnectorSettings settings) : IDisposable
 
     public void Dispose() => _http.Dispose();
 
+    sealed record ClientChangeListing(bool IsSuccess, ClientChangeData? Data);
+    sealed record ClientChangeData(Guid WorkspaceId, ConnectorClientChangeNotice?[]? Notices);
     sealed record WorkspaceListing(bool IsSuccess, WorkspaceRow?[]? Data);
     sealed record WorkspaceRow(Guid Id, bool? IsDemo);
 }

@@ -1,7 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { AdapterDriftNotice, useAdapterDriftCheck } from '../../../Accounts/Import/AdapterDrift/AdapterDriftNotice';
+import { useAdapterDriftCheck } from '../../../Accounts/Import/AdapterDrift/AdapterDriftNotice';
+import { ImportDriftNotices } from '../../../Accounts/Import/ImportDriftNotices';
 import { type ChangeEvent, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Alert, Box, Paper, Typography } from '@mui/material';
 import { type ICommandResult } from '@cratis/arc/commands';
@@ -141,7 +142,7 @@ export const AddonSessionImportPanel = ({ workspaceId, isDemo, journalSessionIds
 
     return (
         <Paper variant='outlined' component='section' aria-labelledby={headingId} sx={{ p: panelPadding, display: 'grid', gap: 1.5 }}>
-            <AdapterDriftNotice finding={drift.finding} />
+            <ImportDriftNotices finding={drift.finding} workspaceId={workspaceId} />
             <Typography id={headingId} variant='h2' component='h2'>{text.title}</Typography>
             {isDemo ? <Alert severity='info'>{text.demo}</Alert> : (
                 <>

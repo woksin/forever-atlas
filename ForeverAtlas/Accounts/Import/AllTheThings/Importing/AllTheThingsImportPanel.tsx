@@ -1,7 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { AdapterDriftNotice, useAdapterDriftCheck } from '../../AdapterDrift/AdapterDriftNotice';
+import { useAdapterDriftCheck } from '../../AdapterDrift/AdapterDriftNotice';
+import { ImportDriftNotices } from '../../ImportDriftNotices';
 import { type ChangeEvent, useId, useState } from 'react';
 import { type ICommandResult } from '@cratis/arc/commands';
 import { Guid } from '@cratis/fundamentals';
@@ -99,7 +100,7 @@ export const AllTheThingsImportPanel = ({ workspaceId }: { workspaceId: Guid }) 
 
     return <Paper variant='outlined' sx={{ p: 2 }}>
         <Stack spacing={1.5} aria-busy={busy}>
-            <AdapterDriftNotice finding={drift.finding} />
+            <ImportDriftNotices finding={drift.finding} workspaceId={workspaceId} />
             <Typography variant='h3' component='h3'>{text.title}</Typography>
             <Typography>{text.intro}</Typography>
             <TextField label={text.alias} value={account} disabled={busy} slotProps={{ htmlInput: { maxLength: 80 } }} onChange={event => {
