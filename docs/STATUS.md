@@ -576,6 +576,19 @@ A merge into the open workspace now also takes planned week blocks, character ro
 
 Gaps: not built, tested or run; no specs (the merge has no spec harness yet). Roles, reserves and archive marks are not guarded reads, so a value set between the read and the append can be replaced for that character. Differing roles, reserves and week blocks cannot be taken from the file.
 
+
+## Export and import of saved plans and currency history (B-389, ADR 0200)
+
+The workspace export has two new optional sections, `productionPlans` and `currencyHistory`. Not built, tested or run, and no specs are written. Code: `Exporting/SavedPlanExport.cs`, `Exporting/CurrencyHistoryExport.cs`, `Import/WorkspaceImportProductionPlans.cs`, `Import/WorkspaceImportCurrencyHistory.cs`, `WorkspaceMerge.ComparePlayerEntries`.
+
+- **Saved plans:** the plans that are not archived, as last computed, with step inputs, ticked steps and the snapshot time. An import records the snapshot as the file holds it and prices nothing again. The plan keeps its original date and is marked as restored on the plan page and in the plan list until it is recomputed. Character ids are remapped; a plan naming a character that cannot be placed is left out whole.
+- **Currency history:** up to 32 dated observations per character, replayed in a new workspace with their observed times and sources. The balances a character holds now are never changed by the history.
+- **Merge:** saved plans merge as add-new only (same name, recipe, quantity, market and crafter is the same plan; a differing one keeps the workspace's), with the 1,000 plan cap shown in the preview and plans for retired characters left out. Currency history is not merged and is listed as such.
+- **Events:** no new event type. `PlanSaved` has one new optional property, `RestoredSnapshotAt`.
+- Older files without the sections import as before. Path caps are in `WorkspaceImportLimits`; the export is withheld above the plan caps and when the file would record more than the 100,000 events one import holds.
+- After review: a history observation is only treated as already replayed when its rows match the current balances; a restored plan can be recomputed to clear its mark also when the fresh plan is identical; plan quantities, per-item totals and money are range-checked on import; a merge reports plans left out for a missing or retired character through the builder's warnings.
+
+Gaps: archived plans and the rename and recompute history are not exported. A mail routing rule that follows a saved plan is still left out by an import. A workspace's archived plan is not compared in a merge, so the file's copy of it is added as new.
 ## Workspace export completeness audit (ADR 0136)
 
 Audited what the workspace export and import round-trip. No code change. Character currency history is restored only as its newest snapshot (the export holds the latest `currencyBalances`; older retained snapshots are not exported). Workspace-owned auction scans are deliberately not exported; re-import the scan file into the new workspace. Not round-tripped: saved production plans and their step inputs and AI privacy settings (goals and the player settings listed below have since been added). Crash report settings are app-scoped by design. The full table is in [ADR 0136](decisions/0136-workspace-import.md). Docs only; nothing built or run.

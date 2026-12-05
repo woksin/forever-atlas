@@ -24,6 +24,12 @@ public record SavedPlan(
     /// <summary>Inputs for this revision, or null if it predates step input recording.</summary>
     public PlanStepInput[]? StepInputs { get; init; }
 
+    /// <summary>
+    /// The snapshot was restored from a workspace export and has not been recomputed since (ADR 0200). Its prices and
+    /// holdings are as old as <see cref="SnapshotAt"/> and describe the workspace the plan came from.
+    /// </summary>
+    public bool IsRestored { get; init; }
+
     public static ISubject<IEnumerable<SavedPlan>> SavedPlansInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<SavedPlan>(plan => plan.WorkspaceId == workspaceId);
 
@@ -44,7 +50,10 @@ public record SavedPlan(
 
     public static SavedPlan Reduce(PlanSaved saved, SavedPlan? current, EventContext context) =>
         new(new(Guid.Parse(context.EventSourceId.Value)), saved.WorkspaceId, saved.Name, saved.Snapshot,
-            saved.Revision, saved.Fingerprint, [], context.Occurred, false);
+            saved.Revision, saved.Fingerprint, [], saved.RestoredSnapshotAt ?? context.Occurred, false)
+        {
+            IsRestored = saved.RestoredSnapshotAt is not null
+        };
 
     public static SavedPlan? Reduce(PlanRenamed renamed, SavedPlan? current) => current is null ? null : current with { Name = renamed.Name };
 
@@ -52,6 +61,7 @@ public record SavedPlan(
     {
         Snapshot = recomputed.Snapshot,
         StepInputs = null,
+        IsRestored = false,
         Revision = recomputed.Revision,
         Fingerprint = recomputed.Fingerprint,
         CompletedSteps = [],

@@ -69,6 +69,15 @@ public static class WorkspaceImportSections
     public const string CharacterIdentityDecisions = "characterIdentityDecisions";
     public const string CharacterRoles = "characterRoles";
     public const string CharacterGoldReserves = "characterGoldReserves";
+
+    /// <summary>Saved production plans, restored as the dated advice they were (ADR 0200).</summary>
+    public const string ProductionPlans = "productionPlans";
+
+    /// <summary>The longest list of lines in one saved production plan. Only the export names it, when a plan is too long to import.</summary>
+    internal const string ProductionPlanLines = "productionPlanLines";
+
+    /// <summary>Retained currency balance observations, replayed with their observed times (ADR 0200).</summary>
+    public const string CurrencyHistory = "currencyHistory";
 }
 
 public static class WorkspaceImportWarnings
@@ -135,6 +144,21 @@ public static class WorkspaceImportWarnings
     /// <summary>Assigned roles belong to a character the file does not identify.</summary>
     public const string CharacterRolesCharacterNotFound = "characterRolesCharacterNotFound";
     public const string CharacterGoldReserveCharacterNotFound = "characterGoldReserveCharacterNotFound";
+
+    /// <summary>A saved production plan names a character the file does not identify, so it is left out whole (ADR 0200).</summary>
+    public const string ProductionPlanCharacterNotFound = "productionPlanCharacterNotFound";
+
+    /// <summary>A merge left out a saved production plan: a character it names is archived or linked into another here (ADR 0200).</summary>
+    public const string ProductionPlanCharacterRetired = "productionPlanCharacterRetired";
+
+    /// <summary>Currency history is for a character the file does not identify.</summary>
+    public const string CurrencyHistoryCharacterNotFound = "currencyHistoryCharacterNotFound";
+
+    /// <summary>
+    /// A currency history observation would stand as the character's current balances in place of the ones the file
+    /// gives, so it is left out: replaying history never changes what a character holds now (ADR 0200).
+    /// </summary>
+    public const string CurrencyHistoryNewerThanBalances = "currencyHistoryNewerThanBalances";
 }
 
 /// <summary>
@@ -176,6 +200,22 @@ public sealed partial record WorkspaceImportPlan(
         return refusal is null
             ? new WorkspaceImportPlan(builder.Workspace, builder.Events, [.. builder.Sections], [.. builder.Warnings.Select(pair => new WorkspaceImportWarning(pair.Key, pair.Value))], document.UnknownSections)
             : null;
+    }
+
+    /// <summary>
+    /// Whether importing the file into a new workspace would record more events than one import holds
+    /// (<see cref="WorkspaceImportLimits.MaxEvents"/>). The export asks before it hands a file out (ADR 0200): the
+    /// count is the builder's own, so the export and the import cannot disagree about it.
+    /// </summary>
+    /// <param name="document">The file as read.</param>
+    /// <param name="providers">The price sources this installation can rank.</param>
+    /// <returns>True when the import would refuse the file for its event count.</returns>
+    internal static bool ExceedsEventBudget(WorkspaceImportDocument document, MarketProviderRegistry? providers)
+    {
+        var builder = new Builder(WorkspaceFor(document.Fingerprint), document.Export, providers);
+        // The builder checks the budget after each section, so it only ever stops above the cap for that reason.
+        builder.Plan(WorkspaceImportReading.PreviewName);
+        return builder.Events.Count > WorkspaceImportLimits.MaxEvents;
     }
 
     /// <summary>
@@ -234,7 +274,7 @@ public sealed partial record WorkspaceImportPlan(
                 AddDealPreferences, AddNotificationDelivery, AddGoldGoals, AddCollectionGoals, AddReputationGoals, AddGearUpgradeGoals,
                 AddAccountGoals, AddReminders, AddSellPreferences, AddWatchlist, AddPriceSourcePreferences, AddPlanningPreferences,
                 AddLevelingPreferences, AddAccessibilityPreferences, AddGoalDeadlineLead, AddWeekBlocks, AddSectionSourcePreferences,
-                AddCharacterRoles, AddCharacterGoldReserves, .. late, AddWantedItems
+                AddCharacterRoles, AddCharacterGoldReserves, AddProductionPlans, AddCurrencyHistory, .. late, AddWantedItems
             ];
             return sections.Select(add => add() ?? TooManyEvents()).FirstOrDefault(refusal => refusal is not null);
         }

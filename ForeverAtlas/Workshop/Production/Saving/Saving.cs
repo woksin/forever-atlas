@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Chronicle.ReadModels;
 using Cratis.Arc.Validation;
@@ -57,5 +58,10 @@ public record SaveProductionPlan(
     }
 }
 
+/// <param name="RestoredSnapshotAt">
+/// Set only when the plan was restored from a workspace export (ADR 0200): when its snapshot was computed in the
+/// workspace it came from. The plan keeps that date and is marked as restored; its prices are as old as that.
+/// </param>
 [EventType("production-plan-saved")]
-public record PlanSaved(WorkspaceId WorkspaceId, string Name, PlanSnapshot Snapshot, Guid Revision, string Fingerprint);
+public record PlanSaved(WorkspaceId WorkspaceId, string Name, PlanSnapshot Snapshot, Guid Revision, string Fingerprint,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTimeOffset? RestoredSnapshotAt = null);

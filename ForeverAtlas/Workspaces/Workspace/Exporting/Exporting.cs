@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Agenda.WorldBuffs.Observing;
 using ForeverAtlas.Characters.Identity;
+using ForeverAtlas.Characters.Roster.Currencies.History;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Characters.Roster.Roles;
 using ForeverAtlas.Farming.DropAttempts;
@@ -27,6 +28,7 @@ using ForeverAtlas.Progression.Reputation.Progress;
 using ForeverAtlas.Agenda.Reminders.Listing;
 using ForeverAtlas.Agenda.WeekPlan.Listing;
 using ForeverAtlas.Market.Deals.Preferences;
+using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Market.Sources.Preferences;
 using ForeverAtlas.Market.Watchlist.Listing;
@@ -35,6 +37,7 @@ using ForeverAtlas.Progression.Leveling.Route;
 using ForeverAtlas.Notifications.Delivery.GoalDeadline;
 using ForeverAtlas.Settings.Accessibility.Preferences;
 using ForeverAtlas.Today.Preferences.Setting;
+using ForeverAtlas.Workshop.Production.Listing;
 using ForeverAtlas.Workspaces.Workspace.Import;
 using ForeverAtlas.Notifications.Delivery.Preferences;
 using Microsoft.AspNetCore.Mvc;
@@ -45,7 +48,7 @@ namespace ForeverAtlas.Workspaces.Workspace.Exporting;
 [ApiController]
 [Route("api/workspaces/{workspaceId:guid}/export")]
 public class WorkspaceExportController(
-    ForeverAtlasDbContext db, IReadModels readModels, TimeProvider clock, IOptions<JsonOptions> json) : ControllerBase
+    ForeverAtlasDbContext db, IReadModels readModels, TimeProvider clock, IOptions<JsonOptions> json, MarketProviderRegistry providers) : ControllerBase
 {
     readonly WorkspaceExportReader _reader = new(db, readModels, clock);
 
@@ -91,6 +94,13 @@ public class WorkspaceExportController(
             return DownloadRefusal(StatusCodes.Status413PayloadTooLarge, locale,
                 "The workspace export exceeds the 16 MiB import limit and cannot be downloaded.",
                 "Eksporten av arbeidsområdet overskrider importgrensen på 16 MiB og kan ikke lastes ned.");
+        // A file under the size limit can still hold more than one import records, as many small observations do.
+        // The import's own builder counts, on the bytes that would be downloaded.
+        if (WorkspaceImportFile.Read(System.Text.Encoding.UTF8.GetString(bytes), json.Value.JsonSerializerOptions, out _) is { } written &&
+            WorkspaceImportPlan.ExceedsEventBudget(written, providers))
+            return DownloadRefusal(StatusCodes.Status413PayloadTooLarge, locale,
+                $"The workspace export would record more than {WorkspaceImportLimits.MaxEvents} events, which is more than one import accepts, and cannot be downloaded. Archive saved production plans or remove characters you no longer need. Nothing is cut from the file.",
+                $"Eksporten av arbeidsområdet ville registrert mer enn {WorkspaceImportLimits.MaxEvents} hendelser, som er mer enn én import godtar, og kan ikke lastes ned. Arkiver lagrede produksjonsplaner eller fjern karakterer du ikke lenger trenger. Ingenting kuttes fra filen.");
         return File(bytes, "application/json", "forever-atlas-workspace.json");
     }
 
@@ -252,6 +262,17 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
                 levelingPreferences.Add(leveling);
         }
 
+        // Plans the player still works from, as last computed. An archived plan is not exported (ADR 0200).
+        var plans = await ProductionPlansAsync(id, cancellationToken);
+        overLimitFound.AddRange(ProductionPlanLimits(plans));
+        var currencyHistory = new List<CurrencyHistoryExport>();
+        foreach (var character in characters.OrderBy(character => character.Id.Value))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (CurrencyHistoryExport.From(character.Id.Value, await readModels.GetInstanceById<CharacterCurrencyHistory>(character.Id.Value)) is { } history)
+                currencyHistory.Add(history);
+        }
+
         var export = new WorkspaceExport(2, workspace.IsDemo, [.. accounts, .. catalogPages, .. timerPages], dropTargets.Length == 0 ? null : dropTargets,
             gearSets.Length == 0 ? null : gearSets, restockProfiles.Length == 0 ? null : restockProfiles,
             mailRoutingRules.Length == 0 ? null : mailRoutingRules,
@@ -277,6 +298,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             CharacterIdentityDecisions: CharacterIdentityDecisionsExport.From(characters, await readModels.GetInstanceById<CharacterIdentityLedger>(workspaceId)),
             CharacterRoles: CharacterRolesExport.From(characters),
             CharacterGoldReserves: CharacterGoldReserveExport.From(characters),
+            ProductionPlans: plans.Length == 0 ? null : plans,
+            CurrencyHistory: currencyHistory.Count == 0 ? null : [.. currencyHistory],
             // The sections above name characters by workspace identity; this is what lets an import find them again.
             CharacterIdentities: characters.Count == 0 ? null
                 : [.. characters.Select(character => new ExportedCharacterIdentity(character.Id.Value, character.AccountAlias ?? alias, CharacterKey(character)))]);
@@ -297,8 +320,23 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
                 (WorkspaceImportSections.Watchlist, (await WatchedAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxWatchlistEntries),
                 (WorkspaceImportSections.WantedItems, (await WantedAsync(id, cancellationToken))?.Length ?? 0, WantedList.MaximumItems)
             }.Where(row => row.Count > row.Limit).Select(row => new ExportOverLimit(row.Section, row.Count, row.Limit)),
-            .. RestockTemplateLimits(await RestockTemplatesAsync(id, cancellationToken))
+            .. RestockTemplateLimits(await RestockTemplatesAsync(id, cancellationToken)),
+            .. ProductionPlanLimits(await ProductionPlansAsync(id, cancellationToken))
         ];
+    }
+
+    async Task<SavedPlanExport[]> ProductionPlansAsync(WorkspaceId id, CancellationToken cancellationToken) =>
+        [.. (await readModels.Current<SavedPlan>(plan => plan.WorkspaceId == id).WaitAsync(cancellationToken))
+            .Where(plan => !plan.IsArchived).DistinctBy(plan => plan.Id)
+            .OrderBy(plan => plan.SnapshotAt).ThenBy(plan => plan.Id.Value).Select(SavedPlanExport.From)];
+
+    static IEnumerable<ExportOverLimit> ProductionPlanLimits(SavedPlanExport[] plans)
+    {
+        if (plans.Length > WorkspaceImportLimits.MaxProductionPlans)
+            yield return new(WorkspaceImportSections.ProductionPlans, plans.Length, WorkspaceImportLimits.MaxProductionPlans);
+        var longest = plans.Max(plan => (int?)plan.LongestList()) ?? 0;
+        if (longest > WorkspaceImportLimits.MaxProductionPlanLines)
+            yield return new(WorkspaceImportSections.ProductionPlanLines, longest, WorkspaceImportLimits.MaxProductionPlanLines);
     }
 
     async Task<RestockTemplate[]> RestockTemplatesAsync(WorkspaceId id, CancellationToken cancellationToken) =>
@@ -421,6 +459,8 @@ public record ExportOverLimit(string Section, int Count, int Limit);
 /// <param name="CharacterRoles">Player-assigned roles per character (ADR 0169). Absent when there are none.</param>
 /// <param name="CharacterGoldReserves">Explicit reserves per character (ADR 0173). Absent when there are none.</param>
 /// <param name="RestockTemplates">Player-defined class and role templates (ADR 0185). Absent when there are none.</param>
+/// <param name="ProductionPlans">Saved production plans that are not archived, as last computed (ADR 0200). Absent when there are none.</param>
+/// <param name="CurrencyHistory">Retained dated currency balance observations per character (ADR 0200). Absent when there are none.</param>
 public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] AccountExports, DropTargetExport[]? DropTargets = null, ExportedGearSets[]? GearSets = null, RestockProfileExport[]? RestockProfiles = null,
     MailRoutingRuleExport[]? MailRoutingRules = null,
     DealPreferencesExport? DealPreferences = null,
@@ -445,7 +485,9 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CharacterRolesExport[]? CharacterRoles = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WantedItemExport[]? WantedItems = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CharacterGoldReserveExport[]? CharacterGoldReserves = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] RestockTemplateExport[]? RestockTemplates = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] RestockTemplateExport[]? RestockTemplates = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SavedPlanExport[]? ProductionPlans = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CurrencyHistoryExport[]? CurrencyHistory = null);
 
 public record RestockTemplateExport(Guid Id, string Name, string? Class, CharacterRole? Role, RestockTemplateTarget[] Items, DateTimeOffset SavedAt)
 {

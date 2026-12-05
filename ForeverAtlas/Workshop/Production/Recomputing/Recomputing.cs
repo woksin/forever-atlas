@@ -38,7 +38,9 @@ public record RecomputeProductionPlan(PlanId PlanId, WorkspaceId WorkspaceId, Gu
 
     public IEnumerable<object> Handle(PlanPreview preview, SavedPlan current)
     {
-        if (current.StepInputs is not null && preview.Fingerprint == current.Fingerprint)
+        // A restored snapshot (ADR 0200) was never checked against this workspace. Recording the recompute is what
+        // says it now has been, also when the fresh plan is the same.
+        if (current.StepInputs is not null && preview.Fingerprint == current.Fingerprint && !current.IsRestored)
         {
             return [];
         }

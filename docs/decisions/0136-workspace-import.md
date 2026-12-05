@@ -24,7 +24,7 @@ Settings offers a portable workspace download (`WorkspaceExport`, schema 2): acc
 
 Each entry is checked by the validator of the command the screen uses and becomes the event that command records. Import adds no event types and no second definition of what is valid.
 
-**What is not restored**, because the export does not hold it: character sections the export leaves out (mail, auctions, recipes, lockouts, reputation, talents, quests, attunements, instance entries), the loot log, farm sessions, goals, saved production plans, reservations, ledger entries, corrections, notes, import history, alert history, the watchlist, advisor state, connector pairing and browser-local settings. The preview says so and points to re-importing SavedVariables. Adding one of these is a change to the export first; import then needs the section added to `WorkspaceImportFile.HandledSections` and to the plan.
+**What is not restored**, because the export does not hold it: character sections the export leaves out (mail, auctions, recipes, lockouts, reputation, talents, quests, attunements, instance entries), the loot log, farm sessions, goals, saved production plans (restored since [ADR 0200](0200-export-saved-plans-and-currency-history.md), except archived ones), reservations, ledger entries, corrections, notes, import history, alert history, the watchlist, advisor state, connector pairing and browser-local settings. The preview says so and points to re-importing SavedVariables. Adding one of these is a change to the export first; import then needs the section added to `WorkspaceImportFile.HandledSections` and to the plan.
 
 **Ids are remapped.** Character ids derive from workspace, account alias and source key, so they differ in the new workspace. Sections that name a character by id (restock profiles, mail routing destinations, drop attempts) could not be mapped from a schema 2 file as it was. The export now writes `characterIdentities` (old character id, account alias, source key), an optional trailing section; the schema version stays 2. Drop targets and mail routing rules get new ids derived from the new workspace and their old id.
 
@@ -32,7 +32,7 @@ An entry that is valid but cannot be mapped is left out and counted in a warning
 
 - a restock profile or mail routing destination whose character the file does not identify (always the case for files written before this ADR, except characters first seen without a source key, whose key is their old id);
 - gear sets whose character key is missing from the file or belongs to more than one account in it;
-- a mail routing rule that follows a saved production plan, since saved plans are not exported.
+- a mail routing rule that follows a saved production plan. Saved plans are exported since ADR 0200, but the rule is not yet pointed at the restored plan.
 
 Hand-counted drop attempts and obtained marks are the player's own numbers; they are kept without a character when the character is not identified, with a warning.
 
@@ -68,7 +68,7 @@ Hand-counted drop attempts and obtained marks are the player's own numbers; they
 
 Nothing was added to the export or the plan. No new section, cap or event type; the audit found only gaps that need a design of their own. Findings:
 
-**Character currency history (ADR 0139, `CharacterCurrencyHistory`).** Restored implicitly, but only its newest entry. The export writes each character's latest observed balances as `currencyBalances` in the account snapshot. The account importer replays that as one `CurrencyBalancesObserved` (source taken from the exported `source`), and the history reducer builds a one-snapshot history from it. The older retained snapshots (up to 32) are not in the file, so a period comparison in an imported workspace has nothing to compare until new SavedVariables are imported. No section is added: a history section would carry observations the importer would have to replay as extra events per character.
+**Character currency history (ADR 0139, `CharacterCurrencyHistory`).** Gap closed by [ADR 0200](0200-export-saved-plans-and-currency-history.md): the retained snapshots are exported as `currencyHistory` and a new-workspace import replays them with their observed times. A merge does not take them. The original finding follows. Restored implicitly, but only its newest entry. The export writes each character's latest observed balances as `currencyBalances` in the account snapshot. The account importer replays that as one `CurrencyBalancesObserved` (source taken from the exported `source`), and the history reducer builds a one-snapshot history from it. The older retained snapshots (up to 32) are not in the file, so a period comparison in an imported workspace has nothing to compare until new SavedVariables are imported. No section is added: a history section would carry observations the importer would have to replay as extra events per character.
 
 **Workspace-owned auction scans (ADR 0141, `AuctionScanImportedIntoWorkspace`).** Not exported, and so not imported. The owned rows are per-item, per-market, per-source ask histories. Exporting them means writing the full `MarketSnapshotsObserved` payloads and market keys, which the file does not carry for any other purpose; the volume would also need its own caps against the 16 MB file limit. Remapping would only change the workspace id, but the shared market facts the scans belong to would be missing on a different installation. Re-import the Auctionator, Auction House Database or Auctioneer file into the new workspace; that records both the shared facts and the ownership event. Until then, the strict `DealsForWorkspace` query and Today's deal hint have no evidence in an imported workspace. Deal thresholds and exclusions are restored.
 
@@ -83,7 +83,8 @@ Nothing was added to the export or the plan. No new section, cap or event type; 
 | Deal thresholds and exclusions | Yes. |
 | Outgoing mail, currency balances, played time, mounts, world buffs | Yes, inside the account snapshots. |
 | Storage capacity and free-slot observations ([ADR 0144](0144-storage-advisor.md)) | No. The next SavedVariables import restores them if the source reports them. |
-| Production plan step inputs (`ProductionPlanStepInputsRecorded`) | No. They belong to a saved plan, and saved plans are not exported. They are also derived from the plan's preview, not entered by the player. |
+| Saved production plans and their step inputs (`PlanSaved`, `ProductionPlanStepInputsRecorded`) | Yes since [ADR 0200](0200-export-saved-plans-and-currency-history.md) (`productionPlans`): the plans that are not archived, as last computed, with their step inputs, ticked steps and the snapshot time. Rename and recompute history is not kept. |
+| Retained currency snapshots (`CharacterCurrencyHistory`) | Yes since ADR 0200 (`currencyHistory`), in a new-workspace import. Not merged. |
 | Gold goals, collection, reputation and gear upgrade goals | Yes, the open goals (see "Goals" below). |
 | Goal tree (ADR 0143) | Yes, the goals in the tree now (see "Goals" below). |
 | Reminders, sell thresholds and keep items, watchlist, price source preferences, planning and leveling preferences, accessibility preferences | Yes, the current state (see "Player settings" below). |
