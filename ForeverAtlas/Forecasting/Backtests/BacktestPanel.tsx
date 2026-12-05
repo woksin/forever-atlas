@@ -35,7 +35,7 @@ export const BacktestPanel = () => {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string>();
     const [runs] = BacktestsInWorkspace.when(!!selected).use(selected ? { workspaceId: selected.id } : undefined);
-    const chosen = seriesList.data.find(s => `${s.market}|${s.item}` === pick) ?? seriesList.data[0];
+    const chosen = seriesList.data.find(s => `${s.market}|${s.item}` === pick);
 
     const submit = async (event: FormEvent) => {
         event.preventDefault();
@@ -59,9 +59,11 @@ export const BacktestPanel = () => {
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Alert severity='info'>A backtest walks forward over past prices and compares every model with the naive last-price baseline. Models that do not beat naive are kept and shown.</Alert>
             <Box component='form' onSubmit={submit} sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
-                <TextField select size='small' label='Series' value={chosen ? `${chosen.market}|${chosen.item}` : ''} onChange={e => setPick(e.target.value)} sx={{ minWidth: 260 }}>
-                    {seriesList.data.map(s => <MenuItem key={`${s.market}|${s.item}`} value={`${s.market}|${s.item}`}>{s.itemName} · {s.marketName}{s.isFixture ? ' (fixture)' : ''}</MenuItem>)}
-                </TextField>
+                <QueryState isPerforming={seriesList.isPerforming} hasData={seriesList.hasData} isAuthorized={seriesList.isAuthorized} isSuccess={seriesList.isSuccess} isEmpty={seriesList.data.length === 0} emptyMessage='No price series are available.'>
+                    <TextField select size='small' label='Series' value={chosen ? pick : ''} onChange={e => setPick(e.target.value)} helperText='Choose stored Market history or the offline fixture.' sx={{ minWidth: 260 }}>
+                        {seriesList.data.map(s => <MenuItem key={`${s.market}|${s.item}`} value={`${s.market}|${s.item}`}>{s.itemName} · {s.marketName}{s.isFixture ? ' (fixture)' : ''}</MenuItem>)}
+                    </TextField>
+                </QueryState>
                 <TextField select size='small' label='Horizon' value={horizon} onChange={e => setHorizon(Number(e.target.value) as ForecastHorizon)} sx={{ minWidth: 130 }}>
                     {(Object.entries(horizonLabels) as [string, string][]).map(([value, label]) => <MenuItem key={value} value={Number(value)}>{label}</MenuItem>)}
                 </TextField>
@@ -78,6 +80,7 @@ export const BacktestPanel = () => {
                             {run.isFixture && <Chip size='small' color='warning' variant='outlined' label='Fixture data' />}
                             <Typography variant='body2'>{horizonLabels[run.horizon]} horizon · {formatInstant(run.from)} to {formatInstant(run.to)} · {[...run.items].join(', ')} · requested {formatInstant(run.requestedAt)}</Typography>
                         </Box>
+                        <Typography variant='body2' color='text.secondary'>Source: {run.sourceLabel ?? seriesList.data.find(s => s.market === run.market)?.marketName ?? run.market}</Typography>
                         {run.status === BacktestStatus.failed && run.failureReason != null && <Alert severity='warning'>{failureLabels[run.failureReason]}</Alert>}
                         {run.status === BacktestStatus.completed && (
                             <TableContainer>
