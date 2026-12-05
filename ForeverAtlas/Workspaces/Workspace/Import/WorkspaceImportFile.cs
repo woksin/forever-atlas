@@ -39,7 +39,8 @@ public static class WorkspaceImportFile
         nameof(WorkspaceExport.GearUpgradeGoals), nameof(WorkspaceExport.AccountGoals),
         nameof(WorkspaceExport.Reminders), nameof(WorkspaceExport.SellPreferences), nameof(WorkspaceExport.Watchlist),
         nameof(WorkspaceExport.PriceSourcePreferences), nameof(WorkspaceExport.PlanningPreferences),
-        nameof(WorkspaceExport.LevelingPreferences), nameof(WorkspaceExport.AccessibilityPreferences)
+        nameof(WorkspaceExport.LevelingPreferences), nameof(WorkspaceExport.AccessibilityPreferences),
+        nameof(WorkspaceExport.GoalDeadlineLead)
     ];
 
     /// <summary>

@@ -84,6 +84,9 @@ public class when_planning_an_exported_workspace : given.an_exported_workspace
         .ShouldEqual(new NotificationDeliveryPreferencesSet(true, 1320, 420, 127, true));
 
     [Fact]
+    public void should_restore_goal_deadline_lead_days() => Recorded<GoalDeadlineLeadSet>().Single().ShouldEqual(new GoalDeadlineLeadSet(14));
+
+    [Fact]
     public void should_warn_about_what_it_could_not_map() => _plan!.Warnings.ShouldContainOnly(
         new WorkspaceImportWarning(WorkspaceImportWarnings.DropAttemptCharacterNotFound, 1),
         new WorkspaceImportWarning(WorkspaceImportWarnings.RestockCharacterNotFound, 1));

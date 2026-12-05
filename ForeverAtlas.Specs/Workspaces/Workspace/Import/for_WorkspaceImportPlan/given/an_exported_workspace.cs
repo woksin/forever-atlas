@@ -55,6 +55,7 @@ public class an_exported_workspace : Specification
         MailRoutingRules: [new MailRoutingRuleExport(OldRuleId, "Fixture herbs", MailRoutingMatch.Item, [13463], null, OldBankerId, 0, 10, ObservedAt)],
         DealPreferences: new(DealThresholds.Default with { BelowTypicalPercent = 40 }, [13463, 13444]),
         NotificationDelivery: new NotificationDeliveryExport(true, 1320, 420, 127, true),
+        GoalDeadlineLead: new GoalDeadlineLeadExport(14),
         CharacterIdentities: [new(OldBankerId, Alias, BankerKey)]);
 
     protected string Serialized() => JsonSerializer.Serialize(_export, Options);

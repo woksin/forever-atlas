@@ -77,6 +77,8 @@ Nothing was added to the export or the plan. No new section, cap or event type; 
 | Data | Round-tripped? |
 |---|---|
 | Notification quiet hours and grouping | Yes (`notificationDelivery`). |
+| Goal deadline notification lead days (workspace override, ADR 0143 goal notifications) | Yes (`goalDeadlineLead`), written only when set; validated by `SetGoalDeadlineLeadValidator` (1–365). |
+| Browser notification opt-in, per-category toggles, browser permission, delivery and alert history | No, by design. Opt-in and category toggles are browser-local (`localStorage`), not workspace state; permission belongs to the browser. |
 | Mail routing rules (define, update, remove) | The current rules, yes. Their change history is not kept. |
 | Deal thresholds and exclusions | Yes. |
 | Outgoing mail, currency balances, played time, mounts, world buffs | Yes, inside the account snapshots. |

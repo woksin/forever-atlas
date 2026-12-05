@@ -56,6 +56,7 @@ public static class WorkspaceImportSections
     public const string PlanningPreferences = "planningPreferences";
     public const string LevelingPreferences = "levelingPreferences";
     public const string AccessibilityPreferences = "accessibilityPreferences";
+    public const string GoalDeadlineLead = "goalDeadlineLead";
 }
 
 public static class WorkspaceImportWarnings
@@ -158,7 +159,7 @@ public sealed partial record WorkspaceImportPlan(
                 AddAccounts, AddIdentities, AddDropTargets, AddGearSets, AddRestockProfiles, AddMailRoutingRules,
                 AddDealPreferences, AddNotificationDelivery, AddGoldGoals, AddCollectionGoals, AddReputationGoals, AddGearUpgradeGoals,
                 AddAccountGoals, AddReminders, AddSellPreferences, AddWatchlist, AddPriceSourcePreferences, AddPlanningPreferences,
-                AddLevelingPreferences, AddAccessibilityPreferences
+                AddLevelingPreferences, AddAccessibilityPreferences, AddGoalDeadlineLead
             ];
             return sections.Select(add => add() ?? TooManyEvents()).FirstOrDefault(refusal => refusal is not null);
         }

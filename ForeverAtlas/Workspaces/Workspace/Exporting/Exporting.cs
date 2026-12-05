@@ -27,6 +27,7 @@ using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Market.Sources.Preferences;
 using ForeverAtlas.Market.Watchlist.Listing;
 using ForeverAtlas.Progression.Leveling.Route;
+using ForeverAtlas.Notifications.Delivery.GoalDeadline;
 using ForeverAtlas.Settings.Accessibility.Preferences;
 using ForeverAtlas.Today.Preferences.Setting;
 using ForeverAtlas.Workspaces.Workspace.Import;
@@ -139,6 +140,7 @@ public class WorkspaceExportController(
         var priceSources = PriceSourcePreferenceExport.From(await readModels.GetInstanceById<PriceSourcePreference>(PriceSourcePreferenceId.For(id).Value));
         var planningPreferences = PlanningPreferencesExport.From(await readModels.GetInstanceById<PlanningPreferences>(workspaceId));
         var accessibilityPreferences = AccessibilityPreferencesExport.From(await readModels.GetInstanceById<AccessibilityPreferences>(workspaceId));
+        var goalDeadlineLead = GoalDeadlineLeadExport.From(await readModels.GetInstanceById<GoalDeadlineLead>(workspaceId));
         var levelingPreferences = new List<LevelingPreferencesExport>();
         foreach (var character in characters.OrderBy(character => character.Id.Value))
         {
@@ -164,6 +166,7 @@ public class WorkspaceExportController(
             PlanningPreferences: planningPreferences,
             LevelingPreferences: levelingPreferences.Count == 0 ? null : [.. levelingPreferences],
             AccessibilityPreferences: accessibilityPreferences,
+            GoalDeadlineLead: goalDeadlineLead,
             // The sections above name characters by workspace identity; this is what lets an import find them again.
             CharacterIdentities: characters.Count == 0 ? null
                 : [.. characters.Select(character => new ExportedCharacterIdentity(character.Id.Value, character.AccountAlias ?? alias, CharacterKey(character)))]);
@@ -284,6 +287,7 @@ public record ExportOverLimit(string Section, int Count, int Limit);
 /// <param name="PlanningPreferences">The planning preferences. Absent when never set.</param>
 /// <param name="LevelingPreferences">Chosen leveling preferences per character. Absent when none were chosen.</param>
 /// <param name="AccessibilityPreferences">The accessibility display preferences. Absent when never set.</param>
+/// <param name="GoalDeadlineLead">The goal deadline notification lead days. Absent when the default applies.</param>
 /// <param name="CharacterIdentities">The workspace identity of every exported character, so character ids in the other sections can be mapped on import. Absent in files written before ADR 0136.</param>
 public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] AccountExports, DropTargetExport[]? DropTargets = null, ExportedGearSets[]? GearSets = null, RestockProfileExport[]? RestockProfiles = null,
     MailRoutingRuleExport[]? MailRoutingRules = null,
@@ -301,7 +305,8 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PriceSourcePreferenceExport? PriceSourcePreferences = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PlanningPreferencesExport? PlanningPreferences = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] LevelingPreferencesExport[]? LevelingPreferences = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AccessibilityPreferencesExport? AccessibilityPreferences = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AccessibilityPreferencesExport? AccessibilityPreferences = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GoalDeadlineLeadExport? GoalDeadlineLead = null);
 
 public record ExportedGearSets(SourceCharacterKey CharacterKey, CharacterName CharacterName, GearSet[] Sets);
 
