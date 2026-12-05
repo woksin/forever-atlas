@@ -1,0 +1,188 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { Link as RouterLink } from 'react-router-dom';
+import { useTranslation } from '@cratis/arc.react';
+import { Box, Button, Chip, LinearProgress, Link, Paper, Typography } from '@mui/material';
+import { formatCopper, formatRelative } from '../../Design/format';
+import { CharacterNames } from '../../Farming/useCharacterNames';
+import { formatInstant } from '../../Farming/money';
+import { useCollectionKindLabels } from '../../Collections/Goals/collectionKindLabels';
+import { useMessageFormat } from '../../Localization/useMessageFormat';
+import { label, useProgressionLabels } from '../../Progression/progressionShared';
+import { GoalMeasure } from './GoalMeasure';
+import { GoalState } from './Overview/GoalState';
+import { GoalStepKind } from './Overview/GoalStepKind';
+import { GoalStepView, GoalView, stepLink } from './goalTreeModel';
+import { goalTreeText } from './goalTreeText';
+
+const stateKeys: Record<GoalState, 'unknown' | 'open' | 'reached' | 'markedDone'> = {
+    [GoalState.unknown]: 'unknown',
+    [GoalState.open]: 'open',
+    [GoalState.reached]: 'reached',
+    [GoalState.markedDone]: 'markedDone',
+};
+
+const stateColors: Record<GoalState, 'default' | 'success' | 'info'> = {
+    [GoalState.unknown]: 'default',
+    [GoalState.open]: 'info',
+    [GoalState.reached]: 'success',
+    [GoalState.markedDone]: 'success',
+};
+
+export interface GoalNodeActions {
+    busy: boolean;
+    onAddSubGoal: (goal: GoalView) => void;
+    onRename: (goal: GoalView) => void;
+    onLinks: (goal: GoalView) => void;
+    onMark: (goal: GoalView, completed: boolean) => void;
+    onArchive: (goal: GoalView) => void;
+}
+
+interface GoalNodeProps {
+    goal: GoalView;
+    goals: readonly GoalView[];
+    characters: CharacterNames;
+    workspaceId: string;
+    actions: GoalNodeActions;
+}
+
+/** What the goal asks for and what was observed, in words. Unknown values read "unknown", never zero. */
+const useProgressLine = () => {
+    const { node: text } = useTranslation(goalTreeText);
+    const format = useMessageFormat();
+    const progression = useProgressionLabels();
+    const collectionKinds = useCollectionKindLabels();
+    const amount = (value: number | undefined | null) => value == null ? text.unknownValue : format.number(value);
+    return (goal: GoalView): string => {
+        const target = goal.target;
+        switch (target.measure) {
+            case GoalMeasure.gold:
+                return goal.subjectMissing ? text.goldMissing : format.fill(text.gold, {
+                    name: goal.subjectName ?? '',
+                    observed: goal.observed == null ? text.unknownValue : formatCopper(goal.observed, format.locale),
+                    target: goal.required == null ? text.unknownValue : formatCopper(goal.required, format.locale),
+                });
+            case GoalMeasure.level:
+                return format.fill(text.level, { observed: amount(goal.observed), required: amount(goal.required) });
+            case GoalMeasure.reputation:
+                return format.fill(text.reputation, {
+                    faction: goal.subjectName ?? format.fill(text.factionFallback, { id: target.factionId ?? 0 }),
+                    observed: goal.observed == null ? text.unknownValue : label(progression.standings, goal.observed, text.unknownValue),
+                    required: label(progression.standings, goal.required, text.unknownValue),
+                });
+            case GoalMeasure.professionSkill:
+                return format.fill(text.profession, { profession: target.professionKey ?? '', observed: amount(goal.observed), required: amount(goal.required) });
+            case GoalMeasure.itemsHeld:
+                return format.fill(text.items, { item: `#${target.itemId ?? ''}`, observed: amount(goal.observed), required: amount(goal.required) });
+            case GoalMeasure.collection:
+                return goal.subjectMissing ? text.collectionMissing : format.fill(text.collection, {
+                    kind: target.collectionKind == null ? '' : collectionKinds[target.collectionKind],
+                    id: `#${target.collectibleId ?? ''}`,
+                    status: goal.observed ? text.collectionAcquired : text.collectionOpen,
+                });
+            default:
+                return text.manual;
+        }
+    };
+};
+
+const StepLine = ({ step, characters, workspaceId }: { step: GoalStepView; characters: CharacterNames; workspaceId: string }) => {
+    const { step: text } = useTranslation(goalTreeText);
+    const format = useMessageFormat();
+    const values = { character: step.characterId ? characters.nameOf(step.characterId) : '', amount: step.amount ?? '' };
+    const line = (() => {
+        switch (step.kind) {
+            case GoalStepKind.importObservation: return text.importObservation;
+            case GoalStepKind.setGoldGoal: return text.setGoldGoal;
+            case GoalStepKind.reviewGoldPace:
+                return step.amount == null ? text.reviewGoldPaceUnknown : format.fill(text.reviewGoldPace, { amount: formatCopper(step.amount, format.locale) });
+            case GoalStepKind.farmGold: return text.farmGold;
+            case GoalStepKind.levelCharacter: return format.fill(text.levelCharacter, values);
+            case GoalStepKind.earnReputation: return format.fill(text.earnReputation, values);
+            case GoalStepKind.raiseProfession: return format.fill(text.raiseProfession, values);
+            case GoalStepKind.transferFromCharacter: return format.fill(text.transferFromCharacter, values);
+            case GoalStepKind.buyOnMarket: return format.fill(text.buyOnMarket, values);
+            case GoalStepKind.craftInWorkshop: return text.craftInWorkshop;
+            case GoalStepKind.addCollectionTarget: return text.addCollectionTarget;
+            case GoalStepKind.planCollection: return text.planCollection;
+            default: return text.markDone;
+        }
+    })();
+    const to = stepLink(step, workspaceId);
+    return <li>{to ? <Link component={RouterLink} to={to}>{line}</Link> : line}</li>;
+};
+
+/** One goal with its observed progress, next steps and sub-goals. All values come from the server. */
+export const GoalNode = ({ goal, goals, characters, workspaceId, actions }: GoalNodeProps) => {
+    const { node: text, state } = useTranslation(goalTreeText);
+    const format = useMessageFormat();
+    const progressLine = useProgressLine();
+    const locale = format.locale;
+    const id = goal.goalId.toString();
+    const children = goals.filter(candidate => candidate.parentId?.toString() === id);
+    const done = goal.state === GoalState.reached || goal.state === GoalState.markedDone;
+    const measured = goal.target.measure !== GoalMeasure.manual && goal.target.measure !== GoalMeasure.collection;
+    const percent = measured && goal.observed != null && goal.required != null && goal.required > 0
+        ? Math.min(100, Math.floor((goal.observed / goal.required) * 100))
+        : undefined;
+    const perOwner = goal.target.measure === GoalMeasure.level || goal.target.measure === GoalMeasure.reputation || goal.target.measure === GoalMeasure.professionSkill;
+    const owners = goal.owners.length === 0 ? text.wholeWorkspace : goal.owners.map(owner => characters.nameOf(owner)).join(', ');
+    const waitingOn = goal.waitingOn
+        .map(waiting => goals.find(candidate => candidate.goalId.toString() === waiting.toString())?.name)
+        .filter((name): name is string => !!name);
+    return (
+        <Box component='li' sx={{ listStyle: 'none' }}>
+            <Paper variant='outlined' sx={{ p: 1.5, display: 'flex', flexDirection: 'column', gap: 0.75 }}>
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+                    <Typography variant='h6' component='h3' sx={{ overflowWrap: 'anywhere' }}>{goal.name}</Typography>
+                    <Chip size='small' color={stateColors[goal.state]} variant={goal.state === GoalState.markedDone ? 'outlined' : 'filled'} label={state[stateKeys[goal.state]] ?? ''} />
+                    {goal.isOverdue && <Chip size='small' color='error' label={text.overdue} />}
+                    <Typography color='text.secondary'>{owners}</Typography>
+                </Box>
+                <Typography>{progressLine(goal)}</Typography>
+                {percent !== undefined && <LinearProgress variant='determinate' value={percent} aria-label={format.fill(text.progressLabel, { name: goal.name, percent })} />}
+                {perOwner && goal.owners.length > 1 && goal.observed != null && <Typography variant='caption' color='text.secondary'>{text.lowestOwner}</Typography>}
+                {goal.unknownOwners > 0 && (
+                    <Typography variant='caption' color='text.secondary'>
+                        {format.fill(goal.unknownOwners === 1 ? text.unknownOwnersOne : text.unknownOwnersMany, { count: goal.unknownOwners })}
+                        {goal.isLowerBound && ` ${text.lowerBound}`}
+                    </Typography>
+                )}
+                {goal.oldestObservedAt && goal.target.measure !== GoalMeasure.collection && (
+                    <Typography variant='caption' color='text.secondary'>{format.fill(text.oldestObservation, { when: formatRelative(goal.oldestObservedAt, undefined, locale) })}</Typography>
+                )}
+                {goal.markedDoneAt && <Typography variant='body2'>{format.fill(text.markedDoneAt, { when: formatRelative(goal.markedDoneAt, undefined, locale) })}</Typography>}
+                {goal.deadline && <Typography variant='body2'>{format.fill(text.deadline, { when: formatInstant(goal.deadline, undefined, locale) })}</Typography>}
+                {waitingOn.length > 0 && <Typography variant='body2'>{format.fill(text.waitingOn, { goals: waitingOn.join(', ') })}</Typography>}
+                {goal.children > 0 && (
+                    <Typography variant='body2'>
+                        {goal.openChildren === 0 && !done ? text.allSubGoalsDone : format.fill(text.subGoals, { open: goal.openChildren, total: goal.children })}
+                    </Typography>
+                )}
+                {goal.nextSteps.length > 0 && (
+                    <Box>
+                        <Typography variant='subtitle2' component='h4'>{text.nextSteps}</Typography>
+                        <Box component='ul' sx={{ m: 0, pl: 2.5 }}>
+                            {goal.nextSteps.map((step, index) => <StepLine key={index} step={step} characters={characters} workspaceId={workspaceId} />)}
+                        </Box>
+                    </Box>
+                )}
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                    <Button size='small' disabled={actions.busy} onClick={() => actions.onAddSubGoal(goal)} aria-label={format.fill(text.addSubGoalLabel, { name: goal.name })}>{text.addSubGoal}</Button>
+                    {goal.markedDoneAt
+                        ? <Button size='small' disabled={actions.busy} onClick={() => actions.onMark(goal, false)} aria-label={format.fill(text.reopenLabel, { name: goal.name })}>{text.reopen}</Button>
+                        : goal.state !== GoalState.reached && <Button size='small' disabled={actions.busy} onClick={() => actions.onMark(goal, true)} aria-label={format.fill(text.markDoneLabel, { name: goal.name })}>{text.markDone}</Button>}
+                    <Button size='small' disabled={actions.busy} onClick={() => actions.onRename(goal)} aria-label={format.fill(text.renameLabel, { name: goal.name })}>{text.rename}</Button>
+                    <Button size='small' disabled={actions.busy} onClick={() => actions.onLinks(goal)} aria-label={format.fill(text.linksLabel, { name: goal.name })}>{text.links}</Button>
+                    <Button size='small' disabled={actions.busy} onClick={() => actions.onArchive(goal)} aria-label={format.fill(text.archiveLabel, { name: goal.name })}>{text.archive}</Button>
+                </Box>
+            </Paper>
+            {children.length > 0 && (
+                <Box component='ul' sx={{ m: 0, mt: 1, pl: { xs: 1.5, sm: 3 }, display: 'flex', flexDirection: 'column', gap: 1, borderLeft: 1, borderColor: 'divider' }}>
+                    {children.map(child => <GoalNode key={child.goalId.toString()} goal={child} goals={goals} characters={characters} workspaceId={workspaceId} actions={actions} />)}
+                </Box>
+            )}
+        </Box>
+    );
+};

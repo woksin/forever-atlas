@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { MdAccountBalance, MdArticle, MdAutoAwesome, MdBuild, MdEvent, MdGrass, MdGroups, MdHome, MdInventory2, MdNotifications, MdScience, MdSettings, MdShowChart, MdTaskAlt } from 'react-icons/md';
+import { MdAccountBalance, MdArticle, MdAutoAwesome, MdBuild, MdEvent, MdFlag, MdGrass, MdGroups, MdHome, MdInventory2, MdNotifications, MdScience, MdSettings, MdShowChart, MdTaskAlt } from 'react-icons/md';
 import { useTranslation } from '@cratis/arc.react';
 import { useMemo } from 'react';
 import { NavGroup } from './NavGroup';
@@ -19,6 +19,7 @@ const entries: readonly (Omit<NavItem, 'label' | 'description' | 'tag'> & {
     { path: '/inventory', label: 'inventory', group: NavGroup.Play, icon: MdInventory2, milestone: 'M3', description: 'inventory' },
     { path: '/progression', label: 'progression', group: NavGroup.Play, icon: MdTaskAlt },
     { path: '/guide', label: 'guide', group: NavGroup.Play, icon: MdArticle },
+    { path: '/goals', label: 'goals', group: NavGroup.Play, icon: MdFlag },
     { path: '/agenda', label: 'agenda', group: NavGroup.Play, icon: MdEvent },
     { path: '/raid-prep', label: 'raidPrep', group: NavGroup.Play, icon: MdTaskAlt },
     { path: '/alerts', label: 'alerts', group: NavGroup.Play, icon: MdNotifications },

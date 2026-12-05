@@ -58,6 +58,7 @@ Proper nouns, product and addon names (Forever Atlas, Connector, Auctionator, Ba
 | advisor | KI-rådgiver (rådgiveren) | Layout nav; `KI` for AI. |
 | shopping list | handleliste | |
 | session | økt (økten) | Bokmål definite singular `økten`, not `økta`. |
+| goal / sub-goal / deadline | mål / delmål / frist | Goal tree. `gullmål`, `samlingsmål` as compounds. A goal "waits on" another: `venter på`. |
 
 ## Most debatable
 

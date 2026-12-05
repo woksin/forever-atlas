@@ -1,0 +1,40 @@
+# ADR 0143: The goal tree is authored facts; progress and next steps are composed on read
+
+**Status:** Accepted. Not yet verified by a build or a run.
+
+## Context
+
+Spec §11.16 asks for a goal tree and opportunity planning (B-210). The app already has gold goals (ADR 0034), collection targets with a Guide opportunity plan, reputation goals per character, profession records and cross-character holdings. Each lives in its own module, and nothing lets the player state one long-term aim ("epic mount on an alt") and break it into parts that those modules already observe.
+
+## Decision
+
+- A goal is what the player states: a name, a measure, owner characters (none means the whole workspace), an optional deadline, an optional parent and the goals it waits on.
+- Five new events are appended to the **workspace** event source: `AccountGoalDefined`, `AccountGoalRenamed`, `AccountGoalLinked`, `AccountGoalCompletionMarked`, `AccountGoalArchived`. `GoalTree` reduces them, keyed by workspace, alongside `WorkspaceCreated` and `WorkspaceDeleted`. No existing event type changes.
+- A measure never carries game data. It points at something the app already holds:
+  - `Gold`: an existing gold goal, evaluated with `GoldGoalMath` so the two cannot disagree. The tree does not restate a copper target.
+  - `Level`: `CharacterDirectoryEntry.Level`.
+  - `Reputation`: `ReputationState` standing for a faction id. The form offers only observed factions (and the synthetic catalog beside demo data).
+  - `ProfessionSkill`: `ProfessionState` (import or manual entry, whichever is in effect). The form offers only profession keys already seen.
+  - `ItemsHeld`: available stock by the shared rule of ADR 0027, for the owners or the workspace.
+  - `Collection`: an existing collection target and its acquired mark, which is itself a manual mark and is labelled so.
+  - `Manual`: nothing is observed; only the player's mark completes it.
+- Progress is not stored. `GoalTreeOverview.GoalTreeInWorkspace` composes the tree with those read models and re-evaluates every five minutes because deadlines and staleness move with the clock.
+- State is one of `Unknown`, `Open`, `Reached`, `MarkedDone`. `Reached` comes only from observations. `MarkedDone` is the player's mark and is shown as such on any measure. A goal with several owners is reached when every owner is observed at the target; one owner observed below it keeps it open; otherwise a missing observation makes it unknown. An item count of zero with an unobserved bag or bank in scope is unknown; a positive count below the target is open and flagged as a lower bound.
+- A parent does not complete from its sub-goals. Sub-goals are the player's breakdown, and the app cannot know the breakdown is complete. The page says when all sub-goals are done and leaves the parent to its own measure or mark.
+- Links are validated on write: a parent must exist and not be in the goal's own subtree, depth is at most 6, dependencies must exist and not form a cycle. Archiving removes the goal's subtree from the read model and drops dependencies on it.
+- Next steps exist only for an open goal with no open sub-goal that waits on nothing. Each step is a kind, an optional character, item and observed shortfall, and the client maps the kind to an existing screen. Steps for items first name other characters' bags and bank stock (transfer), then the market item page and Workshop for what is still missing. The step never claims a price, a route, a recipe or a time.
+- Nothing is automated in the game, and the Today hint only counts and names goals; it does not feed the advisor's scoring.
+
+## Alternatives considered
+
+- Extending `GoldGoalBook` to hold other goal kinds. Rejected: its events and pace math are specific to coin, and changing them would alter existing event types.
+- Storing progress through a reactor on each observation. Rejected for the same reason as ADR 0034: progress depends on the clock and on several sources, and a stored value could disagree with the screens it links to.
+- Rolling a parent's completion up from its children. Rejected, see above.
+
+## Consequences
+
+- A goal's measure, owners and deadline are fixed at definition. Changing them means archiving and defining again; an edit event can be added later without changing the five events.
+- A gold or collection goal whose linked target is closed shows as unknown with a step to set it again.
+- The overview reads the account snapshot and profession state on every change of a character in the workspace. That matches Raid prep readiness and is bounded by the 200-goal cap.
+- `ReputationState` has no workspace key, so the query reads all of it once per evaluation and narrows by the workspace's characters, and a reputation change alone does not trigger a re-evaluation.
+- Not done: export/import of goals, Agenda deadlines, per-goal shopping needs computed from Workshop, name search for items, played time as a measure, specs.
