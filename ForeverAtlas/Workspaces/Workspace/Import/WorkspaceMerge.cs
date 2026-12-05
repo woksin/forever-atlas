@@ -57,9 +57,19 @@ public record WorkspaceMergeSectionChoice(string Section, WorkspaceMergeChoice C
 /// <param name="Suggested">The choice that adds what is new and changes nothing the workspace holds.</param>
 /// <param name="AlreadyMerged">This section of this file was merged into the workspace before; it is not merged again.</param>
 /// <param name="Blocked">The section cannot be merged into this workspace; a warning says why.</param>
+/// <param name="Writes">Entries the merge would record for this section with the previewed choices, as the merge itself plans them. Zero for a skipped section.</param>
+/// <param name="LeftOut">Entries the previewed choices hand over that the merge would leave out; the warnings say why.</param>
+/// <param name="OverLimit">What the workspace holds plus what the file adds passes the section's cap, so only skip is offered (ADR 0191).</param>
+/// <param name="Limit">The cap, when the section is over it.</param>
 public record WorkspaceMergeSection(
     string Section, int New, int Identical, int Conflicting, IEnumerable<WorkspaceMergeChoice> Choices, WorkspaceMergeChoice Suggested,
-    bool AlreadyMerged, bool Blocked);
+    bool AlreadyMerged, bool Blocked, int Writes = 0, int LeftOut = 0, bool OverLimit = false, int? Limit = null);
+
+/// <summary>What the given choices would do, planned by the same code that applies a merge (ADR 0191).</summary>
+/// <param name="Sections">The comparison per section, in file order, with what the choices would record.</param>
+/// <param name="Warnings">Why a section is blocked, and why the choices leave entries out.</param>
+/// <param name="Refusal">Why the merge as a whole would be refused with these choices, when it would.</param>
+public sealed record WorkspaceMergeReading(WorkspaceMergeSection[] Sections, WorkspaceImportWarning[] Warnings, string? Refusal);
 
 public static class WorkspaceMergeWarnings
 {
@@ -175,6 +185,7 @@ public sealed record WorkspaceMergePlan(
 internal sealed class WorkspaceMerge
 {
     const char Separator = '\u001f';
+    static readonly WorkspaceMergeChoice[] _skipOnly = [WorkspaceMergeChoice.Skip];
     static readonly WorkspaceMergeChoice[] _observed = [WorkspaceMergeChoice.Skip, WorkspaceMergeChoice.Import];
     static readonly WorkspaceMergeChoice[] _entries = [WorkspaceMergeChoice.Skip, WorkspaceMergeChoice.AddNew];
     // A setting the comparison reads as an advisory snapshot only adds what the workspace lacks: replacing a value
@@ -249,15 +260,39 @@ internal sealed class WorkspaceMerge
         .. _file.AccountExports.Any(account => account.LootLog is { Windows.Length: > 0 }) ? new[] { WorkspaceImportSections.LootLog } : []
     ];
 
-    /// <summary>Why a section is blocked.</summary>
-    public IReadOnlyList<WorkspaceImportWarning> Warnings => _warnings;
+    /// <summary>
+    /// The comparison per section, with what the given choices would record. The counts of what is written and left
+    /// out come from the plan a merge with the same choices applies, so the preview and the merge cannot disagree:
+    /// an entry whose catalog import is skipped, a row for a character the same merge retires and a repeated week
+    /// block are not counted as written. A section the file does not hold is not listed.
+    /// </summary>
+    /// <param name="choices">The choice per section code, or null for the suggested choices.</param>
+    /// <param name="providers">The price sources this installation can rank.</param>
+    /// <returns>The sections, the warnings and why the merge would be refused as a whole, if it would.</returns>
+    public WorkspaceMergeReading Read(IReadOnlyDictionary<string, WorkspaceMergeChoice>? choices, MarketProviderRegistry? providers)
+    {
+        var asked = choices ?? SuggestedChoices();
+        // A choice the merge refuses for its own section (not offered, merged before, blocked, over the cap) is shown
+        // on that section and records nothing, as skip does.
+        var applied = new Dictionary<string, WorkspaceMergeChoice>(StringComparer.Ordinal);
+        foreach (var part in _parts)
+        {
+            var choice = asked.GetValueOrDefault(part.Section, WorkspaceMergeChoice.Skip);
+            if (choice != WorkspaceMergeChoice.Skip && Refusal(part, choice) is null) applied[part.Section] = choice;
+        }
 
-    /// <summary>The comparison per section, in file order. A section the file does not hold is not listed.</summary>
-    public WorkspaceMergeSection[] Sections =>
-    [
-        .. _parts.Select(part => new WorkspaceMergeSection(part.Section, part.New, part.Identical, part.Conflicting, part.Choices, Suggested(part),
-            Held(part), part.Blocked))
-    ];
+        var plan = Planned(applied, providers, out var refusal);
+        var written = (plan?.Sections ?? []).ToLookup(section => section.Section, StringComparer.Ordinal);
+        return new([.. _parts.Select(Section)], [.. _warnings, .. (plan?.Warnings ?? [])], refusal);
+
+        WorkspaceMergeSection Section(Part part)
+        {
+            var recorded = written[part.Section].FirstOrDefault();
+            var over = OverLimit(part);
+            return new(part.Section, part.New, part.Identical, part.Conflicting, over ? _skipOnly : part.Choices, Suggested(part), Held(part), part.Blocked,
+                recorded?.Entries ?? 0, recorded?.Skipped ?? 0, over, over ? part.Cap : null);
+        }
+    }
 
     /// <summary>
     /// Reads the file and the workspace and compares them. The file must first pass everything a new-workspace import
@@ -306,12 +341,6 @@ internal sealed class WorkspaceMerge
         return null;
     }
 
-    /// <summary>What the given choices would leave out, and why. Empty when the choices are refused.</summary>
-    /// <param name="choices">The choice per section code.</param>
-    /// <param name="providers">The price sources this installation can rank.</param>
-    public WorkspaceImportWarning[] LeftOut(IReadOnlyDictionary<string, WorkspaceMergeChoice> choices, MarketProviderRegistry? providers) =>
-        Planned(choices, providers, out _)?.Warnings ?? [];
-
     WorkspaceMergePlan? Planned(IReadOnlyDictionary<string, WorkspaceMergeChoice> choices, MarketProviderRegistry? providers, out string? refusal)
     {
         refusal = null;
@@ -342,7 +371,7 @@ internal sealed class WorkspaceMerge
         _ when !part.Choices.Contains(choice) => $"The section \"{part.Section}\" cannot be merged that way. Nothing was merged.",
         _ when Held(part) => $"The section \"{part.Section}\" of this file was merged into this workspace before. Skip it to merge the rest.",
         { Blocked: true } => $"The section \"{part.Section}\" cannot be merged into this workspace. Skip it to merge the rest.",
-        _ when part.Live + part.Growth > part.Cap =>
+        _ when OverLimit(part) =>
             $"The section \"{part.Section}\" would hold {part.Live + part.Growth} entries, and a workspace holds at most {part.Cap}. Skip it to merge the rest.",
         _ => null
     };
@@ -481,13 +510,17 @@ internal sealed class WorkspaceMerge
         }
     }
 
+    // What the workspace holds plus what the file would add, against the section's cap. The preview and the merge
+    // both ask this, so a choice the preview offers is never refused for the cap.
+    static bool OverLimit(Part part) => part.Live + part.Growth > part.Cap;
+
     bool Held(Part part) => _ledger?.Holds(_document.Fingerprint, part.Section) ?? false;
 
     WorkspaceMergeChoice Suggested(Part part) => part switch
     {
         // A link or an archive mark takes a character off the roster, so it is never chosen for the player (ADR 0191).
         { Section: WorkspaceImportSections.CharacterIdentityDecisions } => WorkspaceMergeChoice.Skip,
-        _ when part.Blocked || Held(part) || part.Live + part.Growth > part.Cap => WorkspaceMergeChoice.Skip,
+        _ when part.Blocked || Held(part) || OverLimit(part) => WorkspaceMergeChoice.Skip,
         _ when part.Choices == _observed && part.New + part.Conflicting > 0 => WorkspaceMergeChoice.Import,
         _ when part.Choices == _entries && part.New > 0 => WorkspaceMergeChoice.AddNew,
         _ when (part.Choices == _settings || part.Choices == _guardedSettings) && part.New > 0 => WorkspaceMergeChoice.KeepCurrent,

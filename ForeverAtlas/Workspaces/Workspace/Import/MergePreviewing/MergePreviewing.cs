@@ -24,8 +24,10 @@ namespace ForeverAtlas.Workspaces.Workspace.Import.MergePreviewing;
 /// </summary>
 /// <param name="WorkspaceId">The workspace the file would be merged into.</param>
 /// <param name="Content">The file's text. It is private and is not written to the audit trail.</param>
+/// <param name="Choices">The choices to preview. Without them the suggested choices are previewed.</param>
 [Command]
-public record PreviewWorkspaceMerge(WorkspaceId WorkspaceId, [property: NotAudited] string Content)
+public record PreviewWorkspaceMerge(
+    WorkspaceId WorkspaceId, [property: NotAudited] string Content, IEnumerable<WorkspaceMergeSectionChoice>? Choices = null)
 {
     [Unprotected("Preview is advisory and appends no events; the merge compares the file to the workspace again.")]
     public async Task<Result<WorkspaceMergePreview, ValidationResult>> Provide(
@@ -41,9 +43,17 @@ public record PreviewWorkspaceMerge(WorkspaceId WorkspaceId, [property: NotAudit
             json.Value.JsonSerializerOptions, providers, cancellationToken);
         if (merge is null) return ValidationResult.Error(refusal!, [nameof(Content)]);
 
-        // What the suggested choices would leave out. Other choices can leave out more or less; the merge reports its own.
-        return new WorkspaceMergePreview(merge.Sections, [.. merge.Warnings, .. merge.LeftOut(merge.SuggestedChoices(), providers)], merge.UnknownSections,
-            merge.NotMergedSections);
+        // The suggested choices when none are given. The screen asks again when the player changes a choice, so the
+        // counts always describe what a merge with the shown choices records (ADR 0191).
+        Dictionary<string, WorkspaceMergeChoice>? choices = null;
+        if (Choices is not null)
+        {
+            choices = new(StringComparer.Ordinal);
+            foreach (var choice in Choices.Where(choice => choice?.Section is not null)) choices[choice!.Section] = choice.Choice;
+        }
+
+        var reading = merge.Read(choices, providers);
+        return new WorkspaceMergePreview(reading.Sections, reading.Warnings, merge.UnknownSections, merge.NotMergedSections, reading.Refusal);
     }
 
     public WorkspaceMergePreview Handle(WorkspaceMergePreview preview) => preview;
@@ -55,16 +65,19 @@ public class PreviewWorkspaceMergeValidator : CommandValidator<PreviewWorkspaceM
     {
         RuleFor(command => command.WorkspaceId).NotNull();
         RuleFor(command => command.Content).NotEmpty().MaximumLength(WorkspaceImportFile.MaxBytes);
+        RuleFor(command => command.Choices).Must(choices => choices is null || choices.Count() <= Merging.MergeWorkspaceExportValidator.MaxChoices);
     }
 }
 
 /// <summary>How the file compares to the workspace.</summary>
 /// <param name="Sections">The comparison per section the file holds.</param>
-/// <param name="Warnings">Why a section is blocked, and what the suggested choices would leave out.</param>
+/// <param name="Warnings">Why a section is blocked, and what the previewed choices would leave out.</param>
 /// <param name="UnknownSections">Sections of the file this version does not handle; they are not merged.</param>
 /// <param name="NotMergedSections">Sections the file holds that a new-workspace import restores and a merge does not take in this version.</param>
+/// <param name="Refusal">Why a merge with the previewed choices would be refused as a whole, when it would.</param>
 public record WorkspaceMergePreview(
     IEnumerable<WorkspaceMergeSection> Sections,
     IEnumerable<WorkspaceImportWarning> Warnings,
     IEnumerable<string> UnknownSections,
-    IEnumerable<string> NotMergedSections);
+    IEnumerable<string> NotMergedSections,
+    string? Refusal = null);
