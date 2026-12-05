@@ -31,7 +31,7 @@ const YieldResults = ({ data, markers }: { data: ActivityYieldComparison; marker
     };
     const gold = new Intl.NumberFormat(format.locale, { maximumFractionDigits: 2 });
 
-    const observedRange = ({ lowCopperPerHour: low, highCopperPerHour: high }: ActivityYieldRow) =>
+    const observedRange = ({ lowCopperPerHour: low, highCopperPerHour: high }: Pick<ActivityYieldRow, 'lowCopperPerHour' | 'highCopperPerHour'>) =>
         low == null || high == null ? text.insufficient : format.fill(text.range, { range: formatRange(gold.format(low / 10000), gold.format(high / 10000), format.locale) });
 
     const through = new Date(data.asOf).getTime();
@@ -69,6 +69,9 @@ const YieldResults = ({ data, markers }: { data: ActivityYieldComparison; marker
                 </TableBody>
             </CardTable>
         </TableContainer>
+        {data.farmPurseMovement && <Typography variant='body2' color='text.secondary'>
+            {format.fill(text.purse, { count: data.farmPurseMovement.ratedSessions, range: observedRange(data.farmPurseMovement) })}
+        </Typography>}
     </>;
 };
 

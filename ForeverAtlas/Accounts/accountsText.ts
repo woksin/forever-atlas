@@ -17,6 +17,8 @@ export const accountsText = defineTranslations('en', {
     },
     upload: {
         auctionMail: 'Auction mail',
+        xpGains: 'XP gains',
+        deaths: 'Death log',
         previewFailed: 'The canonical JSON account export could not be previewed.',
         tooLarge: 'Choose a file no larger than 16 MiB.',
         fileNotPreviewed: 'The file could not be previewed.',
@@ -179,6 +181,8 @@ export const accountsText = defineTranslations('en', {
         },
         upload: {
             auctionMail: 'Auksjonspost',
+            xpGains: 'Erfaringsgevinst',
+            deaths: 'Dødslogg',
             previewFailed: 'Den kanoniske JSON-kontoeksporten kunne ikke forhåndsvises.',
             tooLarge: 'Velg en fil på maks 16 MiB.',
             fileNotPreviewed: 'Filen kunne ikke forhåndsvises.',

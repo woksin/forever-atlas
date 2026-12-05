@@ -11,6 +11,7 @@ import { DemoChip, Panel } from '../../progressionShared';
 import { LevelPaceRange } from '../LevelPaceRange';
 import { LevelingEtaForCharacter, type LevelingEta } from './Eta';
 import { levelingEtaText } from './levelingEtaText';
+import { ActivityPace } from './ActivityPace';
 
 const Estimate = ({ eta }: { eta: LevelingEta }) => {
     const text = useTranslation(levelingEtaText);
@@ -54,7 +55,10 @@ export const LevelingEtaPanel = ({ workspaceId, characterId }: { workspaceId: Gu
     return (
         <Panel title={text.title} action={<DemoChip isDemo={eta?.isDemo} />}>
             <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!eta} emptyMessage={text.noCharacter}>
-                {eta && <Estimate eta={eta} />}
+                {eta && <>
+                    <Estimate eta={eta} />
+                    <ActivityPace eta={eta} />
+                </>}
             </QueryState>
         </Panel>
     );

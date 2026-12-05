@@ -59,6 +59,11 @@ public record ExportedSections(
     ExportedPlayedTime? PlayedTime = null,
     ExportedOutgoingMail? OutgoingMail = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedCurrencyBalances? CurrencyBalances = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedXpGains? XpGains = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedDeaths? Deaths = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedHearth? Hearth = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedFlightMap[]? FlightMaps = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedRepairQuote? RepairQuote = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedPvpProgress? PvpProgress = null);
 
 public record ExportedInventory(
@@ -140,7 +145,16 @@ public record ObservedCurrency(int CurrencyId, string? Name, long Quantity);
 /// null when the source does not say, which is every source but the Forever Atlas addon on a client that exposes it.
 /// Unknown is never read as unbound (ADR 0128).
 /// </summary>
-public record ObservedItem(int ItemId, string Location, int Quantity, bool? SuffixFree = null, bool? Bound = null);
+public record ObservedItem(int ItemId, string Location, int Quantity, bool? SuffixFree = null, bool? Bound = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? VendorSellCopper = null);
+
+/// <summary>A client-reported total to repair at the last player-opened repairer. Not a current price.</summary>
+public record ExportedRepairQuote(DateTimeOffset ObservedAt, [property: JsonRequired] long Copper)
+{
+    internal const long MaxClientCopper = 9_007_199_254_740_991;
+
+    internal bool IsValid() => ObservedAt > DateTimeOffset.UnixEpoch && Copper is >= 0 and <= MaxClientCopper;
+}
 
 /// <summary>
 /// One own listing. A null buyout or expiry is unknown, never zero; the buyout is for the whole listing, not per unit.

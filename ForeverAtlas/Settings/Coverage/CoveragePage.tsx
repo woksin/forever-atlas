@@ -93,6 +93,7 @@ const CoverageRow = ({ character, lockouts, professions, batchSources, onCells }
         cellOf('auctions', c?.auctions, source),
         { id: 'auctionMail' },
         cellOf('equipment', c?.equipment, source),
+        cellOf('repairQuote', c?.repairQuote ? { ...c.repairQuote, completeness: SectionCompleteness.complete } : undefined, source),
         cellOf('professions', professions?.observedAt ? professions : c?.professions, source),
         cellOf('lockouts', lockouts, lockouts?.source ?? source),
         cellOf('quests', journal?.activeObservedAt ? { completeness: journal.completeness, observedAt: journal.activeObservedAt, source: journal.activeSource } : undefined),

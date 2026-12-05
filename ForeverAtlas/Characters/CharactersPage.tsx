@@ -5,6 +5,7 @@ import { useTranslation } from '@cratis/arc.react';
 import { Box, Typography } from '@mui/material';
 import { IdentityReviewPanel } from './Identity/Review/IdentityReviewPanel';
 import { AccountCurrencyTotals } from './Roster/Currencies/AccountCurrencyTotals';
+import { FlightMapsPanel } from './Travel/FlightMaps/FlightMapsPanel';
 import { CharacterDirectory } from './Roster/Directory/CharacterDirectoryPage';
 import { charactersText } from './charactersText';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
@@ -18,6 +19,7 @@ export const CharactersPage = () => {
             {selected ? <>
                 <CharacterDirectory workspaceId={selected.id.toString()} />
                 <AccountCurrencyTotals workspaceId={selected.id} />
+                <FlightMapsPanel key={selected.id.toString()} workspaceId={selected.id} />
                 <IdentityReviewPanel workspaceId={selected.id} />
             </> : <Typography color='text.secondary'>{isLoading ? page.loading : page.noWorkspace}</Typography>}
         </Box>

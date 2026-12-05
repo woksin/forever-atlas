@@ -78,12 +78,22 @@ public static class ImportTranslation
         if (sections.PlayedTime is { } playedTime)
             yield return new PlayedTimeObserved(workspaceId, export.AccountAlias, batchId,
                 export.Source.Id, playedTime.ObservedAt, playedTime.Snapshots);
+        if (sections.XpGains is { } experience)
+            yield return new XpGainsObserved(workspaceId, batchId, experience.ObservedAt, experience.Spans);
+        if (sections.Deaths is { } deaths)
+            yield return new DeathsObserved(workspaceId, batchId, deaths.ObservedAt, deaths.Records);
         if (sections.OutgoingMail is { } outgoing)
             yield return new OutgoingMailObserved(workspaceId, batchId, export.Source.Id, outgoing.ObservedAt, outgoing.Records);
         if (sections.PvpProgress is { } pvp)
             yield return new PvpProgressObserved(workspaceId, batchId, export.Source.Id, pvp);
         if (sections.ClientBuild is { } clientBuild)
             yield return new ClientBuildObserved(batchId, clientBuild);
+        if (export.Source.Id.Value != "forever-atlas-addon") yield break;
+        if (sections.Hearth is { } hearth && hearth.IsValid())
+            yield return new CharacterHearthObserved(workspaceId, batchId, hearth);
+        if (sections.FlightMaps is { } maps && ExportedFlightMap.ValidCollection(maps))
+            foreach (var map in maps)
+                yield return new CharacterFlightMapObserved(workspaceId, batchId, map);
     }
 
     static IEnumerable<object> WorldBuffsOf(WorkspaceId workspaceId, ImportBatchId batchId, AccountExport export, ExportedSections sections) =>
@@ -192,6 +202,11 @@ public static class ImportTranslation
         if (sections.Equipment is { } equipment)
         {
             yield return new EquipmentObserved(batchId, equipment.Completeness, equipment.ObservedAt, equipment.Slots ?? [], equipment.EmptySlots);
+        }
+
+        if (sections.RepairQuote is { } quote)
+        {
+            yield return new RepairQuoteObserved(batchId, quote);
         }
 
         if (sections.Professions is { } professions)

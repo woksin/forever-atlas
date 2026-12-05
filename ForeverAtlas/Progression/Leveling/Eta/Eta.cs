@@ -3,6 +3,7 @@ using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Journey;
 using ForeverAtlas.Characters.Journey.Timeline;
 using ForeverAtlas.Characters.Roster.Directory;
+using ForeverAtlas.Progression.Leveling.Experience;
 using ForeverAtlas.Progression.Leveling.PlayedTime;
 using ForeverAtlas.Workspaces;
 
@@ -15,19 +16,23 @@ public record LevelingEta(CharacterId CharacterId, int? Level, int? LevelCap, bo
     // The supported WoW Forever cap is documented in docs/product/ADDON_LANDSCAPE.md §2 (see ADR 0156).
     const int ForeverLevelCap = 60;
 
+    public XpActivityPace? ActivityPace { get; init; }
+
     public static ISubject<IEnumerable<LevelingEta>> LevelingEtaForCharacter(WorkspaceId workspaceId, CharacterId characterId, IReadModels models) =>
         Observable.CombineLatest(
             models.Observe<CharacterDirectoryEntry>(character => character.WorkspaceId == workspaceId && character.Id == characterId),
             models.Observe<CharacterPlayedTime>(played => played.WorkspaceId == workspaceId && played.Id == characterId),
             models.Observe<CharacterJourney>(journey => journey.Id == characterId),
-            (characters, played, journeys) => Compose(characters.FirstOrDefault(), played.FirstOrDefault(), journeys.FirstOrDefault()))
+            models.Observe<CharacterExperience>(xp => xp.WorkspaceId == workspaceId && xp.Id == characterId),
+            (characters, played, journeys, xp) => Compose(characters.FirstOrDefault(), played.FirstOrDefault(), journeys.FirstOrDefault(), xp.FirstOrDefault()))
         .AsLiveQuery();
 
-    internal static IEnumerable<LevelingEta> Compose(CharacterDirectoryEntry? character, CharacterPlayedTime? played, CharacterJourney? journey)
+    internal static IEnumerable<LevelingEta> Compose(CharacterDirectoryEntry? character, CharacterPlayedTime? played, CharacterJourney? journey, CharacterExperience? experience = null)
     {
         if (character is null) return [];
 
-        return [Evaluate(character, played, journey).Eta];
+        var eta = Evaluate(character, played, journey).Eta;
+        return [eta with { ActivityPace = XpActivityPace.From(experience, (played?.Snapshots ?? []).ToArray(), eta.Level) }];
     }
 
     internal static (LevelingEta Eta, DateTimeOffset? LevelObservedAt) Evaluate(

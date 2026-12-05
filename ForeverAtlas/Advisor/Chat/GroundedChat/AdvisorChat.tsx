@@ -3,12 +3,13 @@
 
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Accordion, AccordionDetails, AccordionSummary, Alert, Button, Chip, Paper, Stack, TextField, Typography } from '@mui/material';
+import { Accordion, AccordionDetails, AccordionSummary, Alert, Button, Checkbox, FormControlLabel, Paper, Stack, TextField, Typography } from '@mui/material';
 import { advisorApi, advisorFailure, Answer, Evidence, Preview, Provider, ProviderKind } from '../../advisorApi';
 import { advisorText } from '../../advisorText';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { DataClassOptions } from '../../Providers/Privacy/AdvisorPrivacy';
 import { EvidenceDetails, EvidenceDrawer } from '../Evidence/EvidenceDrawer';
+import { AnswerCard } from './AnswerCard';
 
 type Turn = { id: string; question: string; result: Answer };
 type Phase = 'ready' | 'previewing' | 'asking';
@@ -24,32 +25,16 @@ const ProviderNotice = ({ provider }: { provider: Provider }) => {
     </Alert>;
 };
 
-const AnswerCard = ({ turn, onEvidence }: { turn: Turn; onEvidence: (item: Evidence) => void }) => {
-    const { chat: text } = useTranslation(advisorText);
-    const format = useMessageFormat();
-    return <Paper variant='outlined' sx={{ p: 2 }}>
-    <Stack spacing={1}>
-        <Typography sx={{ overflowWrap: 'anywhere' }} fontWeight='bold'>{turn.question}</Typography>
-        <Typography variant='caption' color='text.secondary'>{text.interpretation}</Typography>
-        <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{turn.result.answer}</Typography>
-        {turn.result.unsupported && <Alert severity='warning'>{text.unsupported}
-            {turn.result.discardedCitations > 0 && format.fill(text.discarded, { count: turn.result.discardedCitations })}</Alert>}
-        {turn.result.assumptions.length > 0 && <Typography sx={{ overflowWrap: 'anywhere' }}>{format.fill(text.assumptions, { items: turn.result.assumptions.join(' · ') })}</Typography>}
-        {turn.result.uncertainties.length > 0 && <Typography sx={{ overflowWrap: 'anywhere' }}>{format.fill(text.uncertainties, { items: turn.result.uncertainties.join(' · ') })}</Typography>}
-        <Stack direction='row' spacing={1} useFlexGap flexWrap='wrap'>
-            {turn.result.evidence.map(item => <Chip key={item.id} label={format.fill(text.evidenceChip, { id: item.id })} onClick={() => onEvidence(item)} />)}
-        </Stack>
-    </Stack>
-</Paper>;
-};
-
-export const AdvisorChat = ({ workspace, allowed, setupBusy }: { workspace: string; allowed: number; setupBusy: boolean }) => {
+export const AdvisorChat = ({ workspace, allowed, setupBusy, onSaved }: {
+    workspace: string; allowed: number; setupBusy: boolean; onSaved: () => void;
+}) => {
     const { chat: text, failures } = useTranslation(advisorText);
     const format = useMessageFormat();
     const [question, setQuestion] = useState('');
     const [mask, setMask] = useState(0);
     const [phase, setPhase] = useState<Phase>('ready');
     const [preview, setPreview] = useState<Preview>();
+    const [saveConversation, setSaveConversation] = useState(false);
     const [turns, setTurns] = useState<Turn[]>([]);
     const [cited, setCited] = useState<Evidence>();
     const [message, setMessage] = useState<string>();
@@ -75,6 +60,7 @@ export const AdvisorChat = ({ workspace, allowed, setupBusy }: { workspace: stri
     const prepare = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         void execute('previewing', async signal => {
+            setSaveConversation(false);
             setPreview(await advisorApi.preview(workspace, question.trim(), mask, signal));
         }, text.previewFailed);
     };
@@ -83,7 +69,9 @@ export const AdvisorChat = ({ workspace, allowed, setupBusy }: { workspace: stri
         if (!preview) return;
         void execute('asking', async signal => {
             setPreview(undefined);
-            const result = await advisorApi.ask(workspace, preview.id, signal);
+            const result = await advisorApi.ask(workspace, preview.id, saveConversation, signal);
+            if (signal.aborted) return;
+            if (result.conversationSaved) onSaved();
             setTurns(previous => [...previous.slice(-7), { id: preview.id, question: preview.question, result }]);
             setQuestion('');
         }, text.askFailed);
@@ -96,7 +84,11 @@ export const AdvisorChat = ({ workspace, allowed, setupBusy }: { workspace: stri
         <Typography color='text.secondary'>{text.intro}</Typography>
         {!allowed && <Alert severity='info'>{text.needClass}</Alert>}
         {turns.length > 0 && <Button sx={{ alignSelf: 'start' }} onClick={() => { setTurns([]); setCited(undefined); }}>{text.clear}</Button>}
-        {turns.map(turn => <AnswerCard key={turn.id} turn={turn} onEvidence={setCited} />)}
+        {turns.map(turn => <Stack spacing={1} key={turn.id}>
+            <AnswerCard question={turn.question} result={turn.result} onEvidence={setCited} />
+            {turn.result.conversationSaved === true && <Alert severity='success'>{text.savedConversation}</Alert>}
+            {turn.result.conversationSaved === false && <Alert severity='warning'>{text.saveConversationFailed}</Alert>}
+        </Stack>)}
         <Stack component='form' spacing={1} onSubmit={prepare}>
             <TextField label={text.question} value={question} onChange={event => setQuestion(event.target.value)} disabled={!editing || !allowed}
                 multiline minRows={3} slotProps={{ htmlInput: { maxLength: 2000 } }} />
@@ -117,6 +109,8 @@ export const AdvisorChat = ({ workspace, allowed, setupBusy }: { workspace: stri
                     <AccordionSummary>{item.tool}</AccordionSummary>
                     <AccordionDetails><EvidenceDetails item={item} /></AccordionDetails>
                 </Accordion>)}
+                <FormControlLabel label={text.saveConversation} control={<Checkbox disabled={busy} checked={saveConversation}
+                    onChange={event => setSaveConversation(event.target.checked)} />} />
                 <Stack direction='row' spacing={1}>
                     <Button variant='contained' disabled={busy} onClick={send}>{text.consent}</Button>
                     <Button disabled={busy} onClick={() => setPreview(undefined)}>{text.back}</Button>

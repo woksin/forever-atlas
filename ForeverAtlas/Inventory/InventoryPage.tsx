@@ -9,6 +9,7 @@ import { Alert, Box, Button, Chip, MenuItem, Paper, Tab, TableBody, TableCell, T
 import { Guid } from '@cratis/fundamentals';
 import { inventoryText } from './inventoryText';
 import { useInventoryLabels } from './useInventoryLabels';
+import { VendorCapturePanel } from '../Market/Selling/VendorCaptures/VendorCapturePanel';
 import { InventoryForWorkspace, InventoryOverview } from './Holdings/Search/Search';
 import { ItemLabel, type ItemNames, itemName, useItemNames } from './ItemCatalog/Listing/ItemLabel';
 import { WhereToGetIt } from '../Farming/LootLog/Listing/WhereToGetIt';
@@ -229,6 +230,7 @@ const ItemDetail = ({ workspaceId, itemId, names, rows, total, recipients, revis
                     {total.isLowerBound ? detail.totalLowerBound : ''}
                 </Typography>
             )}
+            <VendorCapturePanel key={`vendor:${itemId}`} workspaceId={workspaceId} itemId={itemId} />
             <WhereToGetIt key={`sources:${itemId}`} workspaceId={workspaceId} itemId={itemId} />
             <ReserveEditor key={itemId} workspaceId={workspaceId} itemId={itemId} quantity={total?.reserveQuantity ?? 0} earmark={total?.earmark ?? ''} />
             <DirectTransferPlanner key={`transfer:${itemId}`} workspaceId={workspaceId} itemId={itemId} recipients={recipients} revision={revision} />

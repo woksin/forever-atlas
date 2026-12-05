@@ -20,6 +20,7 @@ export const ledgerText = defineTranslations('en', {
         mail: 'Mail',
         ammo: 'Ammo',
         deposits: 'Deposits',
+        gdkp: 'GDKP',
     },
     origins: {
         manualEntry: 'Manual entry',
@@ -27,6 +28,7 @@ export const ledgerText = defineTranslations('en', {
         marketTrade: 'Market trade',
         auctionMail: 'Auction mail',
         journalator: 'Journalator',
+        gdkp: 'Manual GDKP entry',
     },
     statuses: {
         counted: 'Counted',
@@ -132,6 +134,7 @@ export const ledgerText = defineTranslations('en', {
             mail: 'Post',
             ammo: 'Ammunisjon',
             deposits: 'Innskudd',
+            gdkp: 'GDKP',
         },
         origins: {
             manualEntry: 'Manuell registrering',
@@ -139,6 +142,7 @@ export const ledgerText = defineTranslations('en', {
             marketTrade: 'Markedshandel',
             auctionMail: 'Auksjonspost',
             journalator: 'Journalator',
+            gdkp: 'Manuell GDKP-post',
         },
         statuses: {
             counted: 'Telt med',

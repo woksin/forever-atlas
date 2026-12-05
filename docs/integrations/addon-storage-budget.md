@@ -9,9 +9,10 @@ No active observer writes an unbounded list on this baseline. The item catalog h
 | Section | Writer | Maximum entries | Automatic retention |
 | --- | --- | --- | --- |
 | `characters`, `ForeverAtlasCharacterToken` | `Identity.lua`, `Schema.lua` | 200 keys; one fallback token per character | Refresh fixed identity fields; refuse a new key at the cap, never evict identity. |
-| `bags` | `Bags.lua` | 480 item slots, with binding fields where known, plus up to six capacity rows | Replace the snapshot; cap the item scan and mark it partial when cut off. Slot stack counts use the existing item rows. |
-| `bank` | `Bank.lua`, shared container reader | 480 item slots plus up to eight capacity rows | Replace on a successful capture while open; same partial behavior as bags. |
+| `bags` | `Bags.lua` | 480 item slots, with optional binding and vendor price scalars, plus up to six capacity rows | Replace the snapshot; cap the item scan and mark it partial when cut off. Slot stack counts use the existing item rows. |
+| `bank` | `Bank.lua`, shared container reader | 480 item slots, with the same optional scalars as bags, plus up to eight capacity rows | Replace on a successful capture while open; same partial behavior as bags. |
 | `equipment` | `Equipment.lua` | 31 combined occupied and known-empty slots | Replace the snapshot; inventory indices 0–30. |
+| `repairQuote` | `RepairQuote.lua` | One dated total per character | Replace only on a usable quote at a repairer; prune or clear as a normal snapshot. |
 | `money` | `Money.lua` | 1 purse snapshot | Replace on successful read. |
 | `currencies` | `Money.lua` | 200 visible list positions; at most 200 distinct rows, optional name up to 200 bytes | Replace the partial snapshot from the capped visible list. No capture without supported readers; no history or header expansion. |
 | `stats` | `Character.lua` | 1 snapshot, up to 6 named values | Replace when values are readable. |

@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Agenda.Pvp.NoteSetting;
 using ForeverAtlas.Agenda.WorldBuffs.Observing;
+using ForeverAtlas.Characters.Deaths.Observing;
 using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Characters.Roster.Currencies.History;
 using ForeverAtlas.Characters.Roster.Detail;
@@ -13,12 +14,15 @@ using ForeverAtlas.Farming.DropAttempts;
 using ForeverAtlas.Farming.DropAttempts.Tracking;
 using ForeverAtlas.Farming.Places.Listing;
 using ForeverAtlas.Inventory.Holdings;
+using ForeverAtlas.Ledger;
+using ForeverAtlas.Ledger.Entries;
 using ForeverAtlas.Inventory.ItemCatalog;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Inventory.MailRouting;
 using ForeverAtlas.Inventory.MailRouting.Listing;
 using ForeverAtlas.Inventory.OutgoingMail.Transit;
 using ForeverAtlas.Progression.Gear.GearSets;
+using ForeverAtlas.Progression.Leveling.Experience;
 using ForeverAtlas.Progression.Leveling.PlayedTime;
 using ForeverAtlas.Progression.Pvp.Observing;
 using ForeverAtlas.Inventory.Restock.Listing;
@@ -193,9 +197,13 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         var outgoing = (await readModels.Current<CharacterOutgoingMail>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
             .DistinctBy(row => row.Id).Select(row => (row.Id, Section: row.ExportAt(now)))
             .Where(row => row.Section is not null).ToDictionary(row => row.Id, row => row.Section!);
+        var experience = (await readModels.Current<CharacterExperience>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
+            .DistinctBy(row => row.Id).ToDictionary(row => row.Id);
+        var deaths = (await readModels.Current<CharacterDeaths>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
+            .DistinctBy(row => row.Id).ToDictionary(row => row.Id);
         var pvp = (await readModels.Current<CharacterPvpProgress>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
-            .ToDictionary(row => row.Id, row => row.Evidence);
-        var supplemental = new SupplementalCharacterSections(Played: playedTimes, Outgoing: outgoing, Pvp: pvp);
+            .DistinctBy(row => row.Id).ToDictionary(row => row.Id, row => row.Evidence);
+        var supplemental = new SupplementalCharacterSections(playedTimes, outgoing, experience, deaths, pvp);
         var accounts = characters.GroupBy(character => character.AccountAlias ?? alias)
             .SelectMany(account => account.Chunk(200).Select(batch => WithWorldBuffs(ExportAccount(account.Key, batch, supplemental: supplemental), batch, worldBuffs)));
         // Recorded timer events belong to an account, not a character, so each log is a page of its own.
@@ -270,6 +278,9 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         // Plans the player still works from, as last computed. An archived plan is not exported (ADR 0200).
         var plans = await ProductionPlansAsync(id, cancellationToken);
         overLimitFound.AddRange(ProductionPlanLimits(plans));
+        var gdkpCash = await GdkpCashAsync(id, cancellationToken);
+        if (gdkpCash.Length > WorkspaceImportLimits.MaxGdkpCash)
+            overLimitFound.Add(new(WorkspaceImportSections.GdkpCash, gdkpCash.Length, WorkspaceImportLimits.MaxGdkpCash));
         var currencyHistory = new List<CurrencyHistoryExport>();
         foreach (var character in characters.OrderBy(character => character.Id.Value))
         {
@@ -311,6 +322,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             ProductionPlans: plans.Length == 0 ? null : plans,
             CurrencyHistory: currencyHistory.Count == 0 ? null : [.. currencyHistory],
             PlaceNotes: placeNotes,
+            GdkpCash: gdkpCash.Length == 0 ? null : gdkpCash,
             PvpBonusWeekNote: PvpBonusWeekNoteExport.From(await readModels.GetInstanceById<PvpBonusWeekNote>(workspaceId).WaitAsync(cancellationToken)),
             // The sections above name characters by workspace identity; this is what lets an import find them again.
             CharacterIdentities: characters.Count == 0 ? null
@@ -327,6 +339,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             .. new (string Section, int Count, int Limit)[]
             {
                 (WorkspaceImportSections.Reminders, (await OpenRemindersAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxReminders),
+                (WorkspaceImportSections.GdkpCash, (await GdkpCashAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxGdkpCash),
                 (WorkspaceImportSections.WeekBlocks, (await WeekBlocksAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxWeekBlocks),
                 (WorkspaceImportSections.SellPreferences, keep, WorkspaceImportLimits.MaxSellKeepItems),
                 (WorkspaceImportSections.Watchlist, (await WatchedAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxWatchlistEntries),
@@ -337,6 +350,10 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             .. ProductionPlanLimits(await ProductionPlansAsync(id, cancellationToken))
         ];
     }
+
+    async Task<GdkpCashExport[]> GdkpCashAsync(WorkspaceId id, CancellationToken cancellationToken) =>
+        [.. (await readModels.Current<LedgerEntry>(entry => entry.WorkspaceId == id && entry.Category == LedgerCategory.Gdkp && !entry.IsVoided)
+            .WaitAsync(cancellationToken)).OrderBy(entry => entry.HappenedAt).ThenBy(entry => entry.Id.Value).Select(GdkpCashExport.From)];
 
     async Task<SavedPlanExport[]> ProductionPlansAsync(WorkspaceId id, CancellationToken cancellationToken) =>
         [.. (await readModels.Current<SavedPlan>(plan => plan.WorkspaceId == id).WaitAsync(cancellationToken))
@@ -391,6 +408,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
 
     sealed record SupplementalCharacterSections(IReadOnlyDictionary<CharacterId, CharacterPlayedTime> Played,
         IReadOnlyDictionary<CharacterId, ExportedOutgoingMail> Outgoing,
+        IReadOnlyDictionary<CharacterId, CharacterExperience> Experience,
+        IReadOnlyDictionary<CharacterId, CharacterDeaths> Deaths,
         IReadOnlyDictionary<CharacterId, ExportedPvpProgress> Pvp);
 
     static SourceCharacterKey CharacterKey(CharacterDetail character) =>
@@ -409,6 +428,11 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             OutgoingMail: supplemental?.Outgoing.GetValueOrDefault(character.Id),
             CurrencyBalances: character.ObservedBalances() is { } balances
                 ? new(balances.Completeness, balances.ObservedAt, balances.Balances, balances.Source) : null,
+            XpGains: supplemental?.Experience.GetValueOrDefault(character.Id) is { } xp
+                ? new(ExportedXpGains.CurrentVersion, SectionCompleteness.Partial, xp.ObservedAt, xp.Spans) : null,
+            Deaths: supplemental?.Deaths.GetValueOrDefault(character.Id) is { } deaths
+                ? new(ExportedDeaths.CurrentVersion, SectionCompleteness.Partial, deaths.ObservedAt, deaths.Records) : null,
+            RepairQuote: character.RepairQuote,
             PvpProgress: supplemental?.Pvp.GetValueOrDefault(character.Id)),
         character.Region, character.Ruleset);
 
@@ -477,6 +501,7 @@ public record ExportOverLimit(string Section, int Count, int Limit);
 /// <param name="ProductionPlans">Saved production plans that are not archived, as last computed (ADR 0200). Absent when there are none.</param>
 /// <param name="CurrencyHistory">Retained dated currency balance observations per character (ADR 0200). Absent when there are none.</param>
 /// <param name="PlaceNotes">Player-entered place notes (ADR 0209). Absent when there are none.</param>
+/// <param name="GdkpCash">Active manual GDKP movements (ADR 0208). Absent when there are none.</param>
 /// <param name="PvpBonusWeekNote">The optional player-entered holiday bonus week note (ADR 0214).</param>
 public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] AccountExports, DropTargetExport[]? DropTargets = null, ExportedGearSets[]? GearSets = null, RestockProfileExport[]? RestockProfiles = null,
     MailRoutingRuleExport[]? MailRoutingRules = null,
@@ -506,6 +531,7 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SavedPlanExport[]? ProductionPlans = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CurrencyHistoryExport[]? CurrencyHistory = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PlaceNoteExport[]? PlaceNotes = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GdkpCashExport[]? GdkpCash = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PvpBonusWeekNoteExport? PvpBonusWeekNote = null);
 
 public record RestockTemplateExport(Guid Id, string Name, string? Class, CharacterRole? Role, RestockTemplateTarget[] Items, DateTimeOffset SavedAt)

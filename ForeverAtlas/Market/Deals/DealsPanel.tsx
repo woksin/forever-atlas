@@ -15,6 +15,7 @@ import { SetDealItemExclusion } from './Excluding/Excluding';
 import { DealsInMarket, MarketDeals } from './Finding/Finding';
 import { DealsTable } from './Finding/DealsTable';
 import { DealSettings } from './Preferences/DealSettings';
+import { VendorCapturePanel } from '../Selling/VendorCaptures/VendorCapturePanel';
 import { DealPreferencesForWorkspace } from './Preferences/Preferences';
 
 const ScanSummary = ({ found }: { found: MarketDeals }) => {
@@ -90,6 +91,7 @@ export const DealsPanel = ({ workspaceId, marketKey }: { workspaceId: Guid; mark
                 </Button>
             </>} />
         </QueryState>
+        <VendorCapturePanel key={marketKey} workspaceId={workspaceId} marketKey={marketKey} />
         <QueryState {...settings}>
             {settings.isSuccess && <DealSettings workspaceId={workspaceId} preferences={preferences} />}
         </QueryState>

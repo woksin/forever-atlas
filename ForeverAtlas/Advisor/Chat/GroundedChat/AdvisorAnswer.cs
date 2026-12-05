@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using ForeverAtlas.Advisor.Chat.Evidence;
 
 namespace ForeverAtlas.Advisor.Chat.GroundedChat;
@@ -7,6 +8,9 @@ namespace ForeverAtlas.Advisor.Chat.GroundedChat;
 internal sealed record AdvisorAnswer(string Answer, EvidenceItem[] Evidence, string[] Assumptions, string[] Uncertainties,
     int DiscardedCitations, bool Unsupported)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? ConversationSaved { get; init; }
+
     public static AdvisorAnswer Resolve(string? output, EvidenceItem[] supplied)
     {
         if (output is null || output.Length > 6000) return Unknown();

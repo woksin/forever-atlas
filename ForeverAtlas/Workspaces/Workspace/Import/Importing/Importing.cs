@@ -32,7 +32,11 @@ public record ImportWorkspace([property: NotAudited] string Content, WorkspaceNa
                 [nameof(Content)]);
         }
 
-        return WorkspaceImportReading.Plan(Content, new(Name?.Value?.Trim() ?? string.Empty), json.Value.JsonSerializerOptions, out var refusal, providers) is { } plan
+        if (WorkspaceImportFile.Read(Content, json.Value.JsonSerializerOptions, out var refusal) is not { } document)
+            return ValidationResult.Error(refusal!, [nameof(Content)]);
+
+        var destination = new WorkspaceImportDestination(new(Name?.Value?.Trim() ?? string.Empty), existing);
+        return WorkspaceImportPlan.BuildForDestination(document, destination, out refusal, providers) is { } plan
             ? plan
             : ValidationResult.Error(refusal!, [nameof(Content)]);
     }
