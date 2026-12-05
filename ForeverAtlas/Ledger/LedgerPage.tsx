@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { ReactNode } from 'react';
+import { EmptyState } from '../Design/EmptyState';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { Alert, Box, Button, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
@@ -213,7 +214,7 @@ export const LedgerPage = () => {
             <Typography variant='h1' component='h1'>{text.title}</Typography>
             {selected
                 ? <Ledger key={selected.id.toString()} workspaceId={selected.id.toString()} />
-                : <Typography color='text.secondary'>{isLoading ? text.loading : text.noWorkspace}</Typography>}
+                : isLoading ? <Typography color='text.secondary'>{text.loading}</Typography> : <EmptyState reason='noImport' message={text.noWorkspace} />}
         </Box>
     );
 };

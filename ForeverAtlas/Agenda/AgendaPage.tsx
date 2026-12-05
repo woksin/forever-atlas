@@ -24,6 +24,7 @@ import { agendaText, AgendaText } from './agendaText';
 import { fillTemplate } from '../Localization/fillTemplate';
 import { useNow } from './useNow';
 import { QueryState } from '../Design/QueryState';
+import { designText } from '../Design/designText';
 import { formatRelative } from '../Design/format';
 import { useCharacterNames } from '../Farming/useCharacterNames';
 import { useCharacterFilter } from '../Characters/Filter/useCharacterFilter';
@@ -99,6 +100,7 @@ const Agenda = ({ workspaceId }: { workspaceId: string }) => {
     const [directory] = CharactersInWorkspace.use({ workspaceId: workspaceId as never });
     const text = useTranslation(agendaText);
     const { page } = text;
+    const { emptyState } = useTranslation(designText);
     const characters = useCharacterNames(workspaceId);
     const now = useNow();
     const { items: allItems, timers, reminders, equipment } = useAgendaItems(workspaceId, now);
@@ -132,7 +134,9 @@ const Agenda = ({ workspaceId }: { workspaceId: string }) => {
                     isAuthorized={timers.isAuthorized && reminders.isAuthorized}
                     isSuccess={timers.isSuccess && reminders.isSuccess}
                     isEmpty={items.length === 0}
-                    emptyMessage={page.empty}>
+                    emptyReason={allItems.length > 0 && filter.characterId ? 'filtered' : undefined}
+                    emptyMessage={allItems.length > 0 && filter.characterId ? undefined : page.empty}
+                    emptyAction={{ label: emptyState.filteredAction, onClick: () => filter.set(undefined) }}>
                     {groups.map(group => (
                         <Box key={group.key} component='section' aria-label={group.title} sx={{ mt: 1 }}>
                             <Typography variant='subtitle2' component='h3' color='text.secondary'>{group.title}</Typography>

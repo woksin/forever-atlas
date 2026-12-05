@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useCallback, useId, useState } from 'react';
+import { EmptyState } from '../Design/EmptyState';
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Alert, Box, Button, Paper, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
@@ -209,7 +210,7 @@ export const RecapPage = () => {
                     <RecapFilters key={selected.id.toString()} workspaceId={selected.id} isDemo={selected.isDemo} />
                 </>
             ) : (
-                <Typography color='text.secondary'>{isLoading ? page.loadingWorkspaces : isFailed ? page.workspacesFailed : page.noWorkspace}</Typography>
+                isLoading || isFailed ? <Typography color='text.secondary'>{isLoading ? page.loadingWorkspaces : page.workspacesFailed}</Typography> : <EmptyState reason='noImport' message={page.noWorkspace} />
             )}
         </Box>
     );

@@ -1,0 +1,60 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { ReactNode } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
+import { useTranslation } from '@cratis/arc.react';
+import { Box, Button, Paper, Typography } from '@mui/material';
+import { designText } from './designText';
+
+/** Why a screen is empty; each reason has a default explanation and one default action. */
+export type EmptyReason = 'noImport' | 'filtered' | 'needsSetting' | 'needsAddon' | 'demo';
+
+export interface EmptyAction {
+    label: string;
+    /** Route to open. */
+    to?: string;
+    /** Handler, for actions such as clearing a filter. */
+    onClick?: () => void;
+}
+
+export interface EmptyStateProps {
+    reason: EmptyReason;
+    /** Screen-specific explanation; replaces the default sentence for the reason. */
+    message?: ReactNode;
+    /** Replaces the default action for the reason. */
+    action?: EmptyAction;
+    /** Extra action rendered next to the main one, e.g. loading demo data. */
+    secondary?: ReactNode;
+}
+
+const defaultTarget: Record<Exclude<EmptyReason, 'filtered'>, string> = {
+    noImport: '/welcome',
+    needsSetting: '/settings',
+    needsAddon: '/settings/coverage',
+    demo: '/welcome',
+};
+
+/** Says why a screen is empty and offers one action to change that. */
+export const EmptyState = ({ reason, message, action, secondary }: EmptyStateProps) => {
+    const { emptyState } = useTranslation(designText);
+    const labels: Record<EmptyReason, { text: string; action: string }> = {
+        noImport: { text: emptyState.noImport, action: emptyState.noImportAction },
+        filtered: { text: emptyState.filtered, action: emptyState.filteredAction },
+        needsSetting: { text: emptyState.needsSetting, action: emptyState.needsSettingAction },
+        needsAddon: { text: emptyState.needsAddon, action: emptyState.needsAddonAction },
+        demo: { text: emptyState.demo, action: emptyState.demoAction },
+    };
+    const chosen = action ?? { label: labels[reason].action, to: reason === 'filtered' ? undefined : defaultTarget[reason] };
+    return (
+        <Paper variant='outlined' role='status' sx={{ p: { xs: 2, sm: 3 } }}>
+            <Typography color='text.secondary' sx={{ mb: 2 }}>{message ?? labels[reason].text}</Typography>
+            <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', '& > *': { flex: { xs: '1 1 100%', sm: '0 0 auto' } } }}>
+                {chosen.to
+                    ? <Button variant='contained' component={RouterLink} to={chosen.to}>{chosen.label}</Button>
+                    : <Button variant='contained' onClick={chosen.onClick}>{chosen.label}</Button>}
+                {secondary}
+            </Box>
+        </Paper>
+    );
+};
