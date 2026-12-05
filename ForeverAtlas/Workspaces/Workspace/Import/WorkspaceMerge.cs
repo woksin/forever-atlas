@@ -1,0 +1,657 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Goals.Gold;
+using ForeverAtlas.Goals.Gold.Progress;
+using ForeverAtlas.Goals.Tree;
+using ForeverAtlas.Inventory.MailRouting;
+using ForeverAtlas.Market.Deals.Preferences;
+using ForeverAtlas.Market.Providers;
+using ForeverAtlas.Progression.Gear.GearSets;
+using ForeverAtlas.Workspaces.Workspace.Exporting;
+
+namespace ForeverAtlas.Workspaces.Workspace.Import;
+
+/// <summary>What the player chooses for one section of a file merged into an existing workspace (ADR 0161).</summary>
+public enum WorkspaceMergeChoice
+{
+    /// <summary>Record nothing from the section.</summary>
+    Skip = 0,
+
+    /// <summary>Observed data: import what is new or different through the account importer, where the newest observation stands.</summary>
+    Import = 1,
+
+    /// <summary>Entries with an id of their own: add the ones the workspace does not have. Entries that differ keep the workspace's version.</summary>
+    AddNew = 2,
+
+    /// <summary>Settings: add what the workspace does not have and keep its own where the two differ.</summary>
+    KeepCurrent = 3,
+
+    /// <summary>Settings: add what the workspace does not have and take the file's where the two differ.</summary>
+    TakeIncoming = 4
+}
+
+/// <summary>The choice for one section.</summary>
+/// <param name="Section">Stable section code, see <see cref="WorkspaceImportSections"/>.</param>
+/// <param name="Choice">What to do with the section.</param>
+public record WorkspaceMergeSectionChoice(string Section, WorkspaceMergeChoice Choice);
+
+/// <summary>How one section of the file compares to the workspace, by identity (ADR 0161).</summary>
+/// <param name="Section">Stable section code, see <see cref="WorkspaceImportSections"/>.</param>
+/// <param name="New">Entries the workspace does not have.</param>
+/// <param name="Identical">Entries the workspace has with the same content.</param>
+/// <param name="Conflicting">Entries the workspace has with different content.</param>
+/// <param name="Choices">The choices the section allows.</param>
+/// <param name="Suggested">The choice that adds what is new and changes nothing the workspace holds.</param>
+/// <param name="AlreadyMerged">This section of this file was merged into the workspace before; it is not merged again.</param>
+/// <param name="Blocked">The section cannot be merged into this workspace; a warning says why.</param>
+public record WorkspaceMergeSection(
+    string Section, int New, int Identical, int Conflicting, IEnumerable<WorkspaceMergeChoice> Choices, WorkspaceMergeChoice Suggested,
+    bool AlreadyMerged, bool Blocked);
+
+public static class WorkspaceMergeWarnings
+{
+    /// <summary>The workspace has characters without an account alias, so the file's characters cannot be matched to them.</summary>
+    public const string LiveCharacterWithoutAccount = "mergeLiveCharacterWithoutAccount";
+
+    /// <summary>The file has characters without an account alias, so they cannot be matched to the workspace's.</summary>
+    public const string FileCharacterWithoutAccount = "mergeFileCharacterWithoutAccount";
+}
+
+/// <summary>
+/// What an existing workspace holds, for placing a file's entries among it (ADR 0161).
+/// </summary>
+/// <param name="Workspace">The existing workspace.</param>
+/// <param name="Salt">Added to derived ids, so an entry merged from a later file never lands on an earlier entry's stream.</param>
+/// <param name="Characters">The workspace's characters by account alias and source key.</param>
+/// <param name="ItemInfo">Catalog observations the workspace has indexed.</param>
+/// <param name="LootWindowIds">Loot windows the workspace has indexed.</param>
+/// <param name="GoldGoals">The file's gold goals the workspace already holds, by the file's id.</param>
+/// <param name="FileGoldGoals">Every gold goal the file holds, by the file's id.</param>
+/// <param name="WithheldGoldGoals">The file's gold goals that are not in the workspace and are not being added.</param>
+/// <param name="AccountGoals">The file's account goals the workspace already holds, by the file's id.</param>
+/// <param name="Tree">The workspace's goal tree.</param>
+/// <param name="KeepDealThresholds">The workspace's deal thresholds stay; only excluded items are added.</param>
+internal sealed record WorkspaceMergeSeed(
+    WorkspaceId Workspace,
+    string Salt,
+    IReadOnlyDictionary<(string Alias, string Key), CharacterId> Characters,
+    WorkspaceItemInfoEntry[] ItemInfo,
+    Guid[] LootWindowIds,
+    IReadOnlyDictionary<Guid, GoldGoalId> GoldGoals,
+    HashSet<Guid> FileGoldGoals,
+    Guid[] WithheldGoldGoals,
+    IReadOnlyDictionary<Guid, AccountGoalId> AccountGoals,
+    GoalTree Tree,
+    bool KeepDealThresholds);
+
+/// <summary>What a merge records.</summary>
+/// <param name="Events">Every event of the merge, appended together. The last one is the ledger entry.</param>
+/// <param name="Sections">The sections that record something.</param>
+/// <param name="Warnings">Why entries were left out.</param>
+internal sealed record WorkspaceMergePlan(
+    IReadOnlyList<EventForEventSourceId> Events, WorkspaceMergedSection[] Sections, WorkspaceImportWarning[] Warnings);
+
+/// <summary>
+/// A workspace export file compared to an existing workspace (ADR 0161). Both sides are read as the portable file
+/// describes a workspace, and rows are matched by natural key: rows with equal content pair off first, a remaining
+/// row of the file conflicts when an unpaired row of the workspace shares its key, and is new otherwise. Timestamps
+/// and ids are not compared. The preview and the merge build the same comparison from the same file.
+/// </summary>
+internal sealed class WorkspaceMerge
+{
+    const char Separator = '\u001f';
+    static readonly WorkspaceMergeChoice[] _observed = [WorkspaceMergeChoice.Skip, WorkspaceMergeChoice.Import];
+    static readonly WorkspaceMergeChoice[] _entries = [WorkspaceMergeChoice.Skip, WorkspaceMergeChoice.AddNew];
+    static readonly WorkspaceMergeChoice[] _settings = [WorkspaceMergeChoice.Skip, WorkspaceMergeChoice.KeepCurrent, WorkspaceMergeChoice.TakeIncoming];
+
+    readonly WorkspaceId _workspace;
+    readonly WorkspaceImportDocument _document;
+    readonly WorkspaceExport _file;
+    readonly WorkspaceExport _live;
+    readonly WorkspaceContents _contents;
+    readonly GoalTree _tree;
+    readonly WorkspaceMergeLedger? _ledger;
+    readonly JsonSerializerOptions _json;
+    readonly Side _theirs;
+    readonly Side _ours;
+    readonly List<Part> _parts = [];
+    readonly List<WorkspaceImportWarning> _warnings = [];
+    readonly Dictionary<Guid, GoldGoalId> _heldGoldGoals = [];
+    readonly Dictionary<Guid, AccountGoalId> _heldAccountGoals = [];
+    readonly List<Guid> _newGoldGoals = [];
+
+    WorkspaceMerge(
+        WorkspaceId workspace, WorkspaceImportDocument document, WorkspaceExport live, WorkspaceContents contents, GoalTree? tree,
+        WorkspaceMergeLedger? ledger, JsonSerializerOptions json)
+    {
+        _workspace = workspace;
+        _document = document;
+        _file = document.Export;
+        _live = live;
+        _contents = contents;
+        _tree = tree ?? new GoalTree(workspace, [], false);
+        _ledger = ledger;
+        _json = json;
+        _theirs = new(_file);
+        _ours = new(_live);
+        Compare();
+    }
+
+    enum RowState
+    {
+        New,
+        Identical,
+        Conflicting
+    }
+
+    /// <summary>Sections of the file the importer does not handle.</summary>
+    public string[] UnknownSections => _document.UnknownSections;
+
+    /// <summary>Why a section is blocked.</summary>
+    public IReadOnlyList<WorkspaceImportWarning> Warnings => _warnings;
+
+    /// <summary>The comparison per section, in file order. A section the file does not hold is not listed.</summary>
+    public WorkspaceMergeSection[] Sections =>
+    [
+        .. _parts.Select(part => new WorkspaceMergeSection(part.Section, part.New, part.Identical, part.Conflicting, part.Choices, Suggested(part),
+            Held(part), part.Blocked))
+    ];
+
+    /// <summary>
+    /// Reads the file and the workspace and compares them. The file must first pass everything a new-workspace import
+    /// checks, so a file that could not be imported on its own is never merged in part.
+    /// </summary>
+    /// <param name="workspace">The existing workspace.</param>
+    /// <param name="content">The file's text.</param>
+    /// <param name="contents">The workspace's index, or null when there is no such workspace.</param>
+    /// <param name="ledger">The files merged into the workspace before.</param>
+    /// <param name="tree">The workspace's goal tree.</param>
+    /// <param name="reader">Reads the workspace as the export describes it.</param>
+    /// <param name="json">The serializer options the export was written with.</param>
+    /// <param name="providers">The price sources this installation can rank.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The comparison, or why there is none.</returns>
+    public static async Task<(WorkspaceMerge? Merge, string? Refusal)> ReadAsync(
+        WorkspaceId workspace, string? content, WorkspaceContents? contents, WorkspaceMergeLedger? ledger, GoalTree? tree,
+        WorkspaceExportReader reader, JsonSerializerOptions json, MarketProviderRegistry providers, CancellationToken cancellationToken)
+    {
+        if (workspace is null || contents is null || contents.IsDeleted) return (null, "Choose an existing workspace to merge the file into.");
+        // A demo workspace holds labelled demo data only; a player's file is not mixed into it.
+        if (contents.IsDemo) return (null, "A demo workspace cannot take a merge. Choose a real workspace.");
+        if (WorkspaceImportFile.Read(content, json, out var refusal) is not { } document) return (null, refusal);
+        if (WorkspaceImportPlan.Build(document, WorkspaceImportReading.PreviewName, out refusal, providers) is null) return (null, refusal);
+        if (await reader.ReadAsync(workspace.Value, cancellationToken) is not { } live) return (null, "Choose an existing workspace to merge the file into.");
+        return (new WorkspaceMerge(workspace, document, live, contents, tree, ledger, json), null);
+    }
+
+    /// <summary>The choices that add what is new and change nothing the workspace holds.</summary>
+    public IReadOnlyDictionary<string, WorkspaceMergeChoice> SuggestedChoices() =>
+        _parts.ToDictionary(part => part.Section, Suggested, StringComparer.Ordinal);
+
+    /// <summary>
+    /// Plans the merge for the given choices. Nothing is removed from the workspace: a choice selects which of the
+    /// file's entries are recorded, and those go through the same builder a new-workspace import uses.
+    /// </summary>
+    /// <param name="choices">The choice per section code. A section not named is skipped.</param>
+    /// <param name="providers">The price sources this installation can rank.</param>
+    /// <param name="refusal">Why the merge was refused, when it was.</param>
+    /// <returns>The plan, or null when the merge was refused.</returns>
+    public WorkspaceMergePlan? Plan(IReadOnlyDictionary<string, WorkspaceMergeChoice> choices, MarketProviderRegistry? providers, out string? refusal)
+    {
+        refusal = null;
+        if (choices.Keys.FirstOrDefault(code => _parts.TrueForAll(part => part.Section != code)) is { } unknown)
+        {
+            refusal = $"The file has no section \"{Shown(unknown)}\" to merge. Nothing was merged.";
+            return null;
+        }
+
+        var draft = new Draft(new WorkspaceExport(_file.SchemaVersion, false, [.. _file.AccountExports.Select(Emptied)], CharacterIdentities: _file.CharacterIdentities));
+        var merged = new List<WorkspaceMergedSection>();
+        foreach (var part in _parts)
+        {
+            var choice = choices.GetValueOrDefault(part.Section, WorkspaceMergeChoice.Skip);
+            if (choice == WorkspaceMergeChoice.Skip) continue;
+            refusal = part switch
+            {
+                _ when !part.Choices.Contains(choice) => $"The section \"{part.Section}\" cannot be merged that way. Nothing was merged.",
+                _ when Held(part) => $"The section \"{part.Section}\" of this file was merged into this workspace before. Skip it to merge the rest.",
+                { Blocked: true } => $"The section \"{part.Section}\" cannot be merged into this workspace. Skip it to merge the rest.",
+                _ when part.Live + part.New > part.Cap =>
+                    $"The section \"{part.Section}\" would hold {part.Live + part.New} entries, and a workspace holds at most {part.Cap}. Skip it to merge the rest.",
+                _ => null
+            };
+            if (refusal is not null) return null;
+            var entries = part.New + (choice is WorkspaceMergeChoice.TakeIncoming or WorkspaceMergeChoice.Import ? part.Conflicting : 0);
+            if (entries == 0) continue;
+            part.Write(draft, choice);
+            merged.Add(new(part.Section, choice, entries));
+        }
+
+        if (merged.Count == 0)
+        {
+            refusal = "These choices record nothing, so nothing was merged.";
+            return null;
+        }
+
+        // A snapshot is one batch to the account importer. The parts merged name the batch, so a later merge of
+        // another part of the same snapshot is a batch of its own.
+        var observed = string.Join('+', merged.Select(section => section.Section).Where(code =>
+            code is WorkspaceImportSections.Characters or WorkspaceImportSections.ItemCatalog or WorkspaceImportSections.WorldBuffTimers));
+        var export = draft.Export with
+        {
+            AccountExports =
+            [
+                .. draft.Export.AccountExports
+                    .Where(account => account.Characters.Any() || account.Items is { Length: > 0 } || account.WorldBuffTimers is not null)
+                    .Select(account => account with { BatchId = $"{account.BatchId}:merge:{observed}" })
+            ]
+        };
+        var seed = new WorkspaceMergeSeed(
+            _workspace, _document.Fingerprint, LiveCharacters(), _contents.ItemInfo ?? [], _contents.LootWindowIds ?? [], _heldGoldGoals,
+            [.. (_file.GoldGoals ?? []).Select(goal => goal.Id)], draft.GoldGoalsAdded ? Array.Empty<Guid>() : _newGoldGoals.ToArray(), _heldAccountGoals, _tree,
+            draft.KeepDealThresholds);
+        if (WorkspaceImportPlan.BuildInto(export, seed, out refusal, providers) is not { } plan) return null;
+        return new(
+            [.. plan.Events, new(_workspace, new WorkspaceExportMerged(_document.Fingerprint, [.. merged]))], [.. merged], plan.Warnings);
+    }
+
+    static AccountExport Emptied(AccountExport account) =>
+        account with { Characters = Array.Empty<ExportedCharacter>(), Items = null, LootLog = null, WorldBuffTimers = null };
+
+    static bool Taken(RowState state, WorkspaceMergeChoice choice) => state == RowState.New ||
+        (state == RowState.Conflicting && choice is WorkspaceMergeChoice.TakeIncoming or WorkspaceMergeChoice.Import);
+
+    static string Shown(string text) => string.Concat(text.Where(character => !char.IsControl(character)).Take(60));
+
+    // Names are the same when they read the same: case and spacing do not make a second entry.
+    static string Normalised(string? name) =>
+        string.Join(' ', (name ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToUpperInvariant();
+
+    static long? Instant(DateTimeOffset? at) => at?.ToUnixTimeMilliseconds();
+
+    static string Text(params object?[] parts) => JsonSerializer.Serialize(parts);
+
+    static bool IsWorkspaceAlias(string alias) =>
+        alias.Length == 42 && alias.StartsWith("workspace-", StringComparison.Ordinal) && alias.Skip(10).All(Uri.IsHexDigit);
+
+    static void StripObservationTimes(JsonNode? node)
+    {
+        switch (node)
+        {
+            case JsonObject item:
+                foreach (var name in item.Select(pair => pair.Key).Where(name =>
+                    name.Equals("observedAt", StringComparison.OrdinalIgnoreCase) || name.Equals("lastObservedAt", StringComparison.OrdinalIgnoreCase)).ToArray())
+                    item.Remove(name);
+                foreach (var child in item.Select(pair => pair.Value).ToArray()) StripObservationTimes(child);
+                break;
+            case JsonArray array:
+                foreach (var child in array) StripObservationTimes(child);
+                break;
+        }
+    }
+
+    static List<Matched<T>> Match<T>(IEnumerable<T> incoming, IEnumerable<T> live, Func<T, Side, string> key, Func<T, Side, string> content, Side theirs, Side ours)
+        where T : class
+    {
+        var held = live.Select(row => (Row: row, Key: key(row, ours), Content: content(row, ours))).ToArray();
+        var paired = new bool[held.Length];
+        var byContent = new Dictionary<string, Queue<int>>(StringComparer.Ordinal);
+        var byKey = new Dictionary<string, Queue<int>>(StringComparer.Ordinal);
+        for (var index = 0; index < held.Length; index++)
+        {
+            Enqueue(byContent, held[index].Key + Separator + held[index].Content, index);
+            Enqueue(byKey, held[index].Key, index);
+        }
+
+        var rows = incoming.Select(row => (Row: row, Key: key(row, theirs), Content: content(row, theirs))).ToArray();
+        var result = new Matched<T>?[rows.Length];
+        // Equal rows pair off first, so a changed row never takes the partner of an unchanged one.
+        for (var index = 0; index < rows.Length; index++)
+        {
+            if (!byContent.TryGetValue(rows[index].Key + Separator + rows[index].Content, out var same) || same.Count == 0) continue;
+            var partner = same.Dequeue();
+            paired[partner] = true;
+            result[index] = new(rows[index].Row, RowState.Identical, held[partner].Row);
+        }
+
+        for (var index = 0; index < rows.Length; index++)
+        {
+            if (result[index] is not null) continue;
+            T? partner = null;
+            if (byKey.TryGetValue(rows[index].Key, out var sameKey))
+            {
+                while (partner is null && sameKey.Count > 0)
+                {
+                    var candidate = sameKey.Dequeue();
+                    if (paired[candidate]) continue;
+                    paired[candidate] = true;
+                    partner = held[candidate].Row;
+                }
+            }
+
+            result[index] = new(rows[index].Row, partner is null ? RowState.New : RowState.Conflicting, partner);
+        }
+
+        return [.. result.Select(row => row!)];
+
+        static void Enqueue(Dictionary<string, Queue<int>> index, string key, int value)
+        {
+            if (!index.TryGetValue(key, out var queue)) index[key] = queue = new();
+            queue.Enqueue(value);
+        }
+    }
+
+    bool Held(Part part) => _ledger?.Holds(_document.Fingerprint, part.Section) ?? false;
+
+    WorkspaceMergeChoice Suggested(Part part) => part switch
+    {
+        _ when part.Blocked || Held(part) || part.Live + part.New > part.Cap => WorkspaceMergeChoice.Skip,
+        _ when part.Choices == _observed && part.New + part.Conflicting > 0 => WorkspaceMergeChoice.Import,
+        _ when part.Choices == _entries && part.New > 0 => WorkspaceMergeChoice.AddNew,
+        _ when part.Choices == _settings && part.New > 0 => WorkspaceMergeChoice.KeepCurrent,
+        _ => WorkspaceMergeChoice.Skip
+    };
+
+    Dictionary<(string Alias, string Key), CharacterId> LiveCharacters()
+    {
+        var characters = new Dictionary<(string Alias, string Key), CharacterId>();
+        foreach (var identity in _live.CharacterIdentities ?? [])
+            characters.TryAdd((identity.AccountAlias.Value, identity.CharacterKey.Value), new CharacterId(identity.CharacterId));
+        return characters;
+    }
+
+    string Observation(object row)
+    {
+        var node = JsonSerializer.SerializeToNode(row, row.GetType(), _json);
+        StripObservationTimes(node);
+        return node?.ToJsonString() ?? "null";
+    }
+
+    string Setting(object value) => JsonSerializer.Serialize(value, value.GetType(), _json);
+
+    void Rows<T>(
+        string section, WorkspaceMergeChoice[] choices, IEnumerable<T>? incoming, IEnumerable<T>? live, Func<T, Side, string> key, Func<T, Side, string> content,
+        Action<Draft, T[]> write, int cap = int.MaxValue, Action<List<Matched<T>>>? matched = null, bool blocked = false)
+        where T : class
+    {
+        if (incoming is null) return;
+        var held = (live ?? []).ToArray();
+        var rows = Match(incoming, held, key, content, _theirs, _ours);
+        if (rows.Count == 0) return;
+        matched?.Invoke(rows);
+        _parts.Add(new(
+            section, choices, rows.Count(row => row.State == RowState.New), rows.Count(row => row.State == RowState.Identical),
+            rows.Count(row => row.State == RowState.Conflicting), held.Length, cap, blocked,
+            (draft, choice) => write(draft, [.. rows.Where(row => Taken(row.State, choice)).Select(row => row.Row)])));
+    }
+
+    // One entry for the whole workspace: new when the workspace never set it.
+    void One<T>(string section, T? incoming, T? live, Func<T, object> compared, Action<Draft, T> write)
+        where T : class =>
+        Rows(section, _settings, incoming is null ? null : new[] { incoming }, live is null ? [] : new[] { live }, (_, _) => string.Empty,
+            (row, _) => Setting(compared(row)), (draft, taken) => write(draft, taken[0]));
+
+    void Compare()
+    {
+        CompareObserved();
+        CompareEntries();
+        CompareGoals();
+        ComparePreferences();
+    }
+
+    void CompareObserved()
+    {
+        static IEnumerable<CharacterRow> Characters(WorkspaceExport export) => export.AccountExports.SelectMany((account, index) =>
+            account.Characters.Select(character => new CharacterRow(index, account.AccountAlias.Value, character)));
+        static IEnumerable<ItemRow> Items(WorkspaceExport export) => export.AccountExports.SelectMany((account, index) =>
+            (account.Items ?? []).Select(item => new ItemRow(index, item)));
+        static IEnumerable<TimerRow> Timers(WorkspaceExport export) => export.AccountExports.SelectMany((account, index) =>
+            (account.WorldBuffTimers?.Events ?? []).Select(timer => new TimerRow(index, account.AccountAlias.Value, timer)));
+
+        // A character without an account alias is exported under a stand-in alias that names its workspace, and the
+        // account importer would make a second character of it. Characters are then not merged at all.
+        var standIn = $"workspace-{_workspace.Value:N}";
+        var liveUnplaced = (_live.CharacterIdentities ?? []).Count(identity => identity.AccountAlias.Value == standIn ||
+            CharacterId.For(_workspace, identity.AccountAlias, identity.CharacterKey).Value != identity.CharacterId);
+        var fileUnplaced = Characters(_file).Count(row => IsWorkspaceAlias(row.Alias));
+        if (Characters(_file).Any())
+        {
+            if (liveUnplaced > 0) _warnings.Add(new(WorkspaceMergeWarnings.LiveCharacterWithoutAccount, liveUnplaced));
+            if (fileUnplaced > 0) _warnings.Add(new(WorkspaceMergeWarnings.FileCharacterWithoutAccount, fileUnplaced));
+        }
+
+        Rows(WorkspaceImportSections.Characters, _observed, Characters(_file), Characters(_live),
+            (row, _) => row.Alias + Separator + row.Character.SourceCharacterKey.Value, (row, _) => Observation(row.Character),
+            (draft, taken) => Accounts(draft, taken, row => row.Account, (account, rows) => account with { Characters = rows.Select(row => row.Character).ToArray() }),
+            WorkspaceImportLimits.MaxCharacters, blocked: liveUnplaced + fileUnplaced > 0);
+        Rows(WorkspaceImportSections.ItemCatalog, _observed, Items(_file), Items(_live),
+            (row, _) => row.Item.ItemId.ToString(System.Globalization.CultureInfo.InvariantCulture), (row, _) => Observation(row.Item),
+            (draft, taken) => Accounts(draft, taken, row => row.Account, (account, rows) => account with { Items = [.. rows.Select(row => row.Item)] }));
+        // A timer event has no version of its own: it is in the workspace's log or it is not.
+        Rows(WorkspaceImportSections.WorldBuffTimers, _observed, Timers(_file), Timers(_live),
+            (row, _) => row.Alias + Separator + Setting(row.Timer), (_, _) => string.Empty,
+            (draft, taken) => Accounts(draft, taken, row => row.Account,
+                (account, rows) => account with { WorldBuffTimers = new(rows.Select(row => row.Timer).ToArray()) }));
+
+        static void Accounts<T>(Draft draft, T[] taken, Func<T, int> account, Func<AccountExport, T[], AccountExport> put)
+        {
+            var byAccount = taken.ToLookup(account);
+            draft.Export = draft.Export with
+            {
+                AccountExports = [.. draft.Export.AccountExports.Select((export, index) => byAccount.Contains(index) ? put(export, [.. byAccount[index]]) : export)]
+            };
+        }
+    }
+
+    void CompareEntries()
+    {
+        Rows(WorkspaceImportSections.DropTargets, _entries, _file.DropTargets, _live.DropTargets,
+            (target, _) => Normalised(target.Name),
+            (target, side) => Text(target.ItemId, target.Name.Trim(), target.Basis, target.InstanceName, target.RouteId, target.Area, target.EstimatedChance,
+                Instant(target.CountFrom),
+                target.ManualAttempts.GroupBy(attempt => side.Who(attempt.CharacterId) ?? string.Empty).OrderBy(by => by.Key, StringComparer.Ordinal)
+                    .Select(by => new object[] { by.Key, by.Sum(attempt => (long)attempt.Count) }).ToArray(),
+                target.ManuallyObtainedAt is not null, side.Who(target.ManuallyObtainedBy)),
+            (draft, taken) => draft.Export = draft.Export with { DropTargets = taken }, WorkspaceImportLimits.MaxDropTargets);
+
+        // One entry per character and addon, as a gear set import replaces one addon's sets of one character.
+        static IEnumerable<GearRow>? Gear(WorkspaceExport export) => export.GearSets?.SelectMany(owner =>
+            owner.Sets.GroupBy(set => set.Source).Select(source => new GearRow(owner, source.Key, [.. source])));
+        Rows(WorkspaceImportSections.GearSets, _settings, Gear(_file), Gear(_live),
+            (row, _) => row.Owner.CharacterKey.Value + Separator + (int)row.Source,
+            (row, _) => Text(row.Sets.OrderBy(set => set.Name, StringComparer.Ordinal)
+                .Select(set => new object[] { set.Name, set.Slots.OrderBy(slot => slot.Slot).Select(slot => new object?[] { slot.Slot, slot.ItemId }).ToArray() }).ToArray()),
+            (draft, taken) => draft.Export = draft.Export with
+            {
+                GearSets = [.. taken.GroupBy(row => row.Owner).Select(owner => owner.Key with { Sets = [.. owner.SelectMany(row => row.Sets)] })]
+            });
+
+        Rows(WorkspaceImportSections.RestockProfiles, _settings, _file.RestockProfiles, _live.RestockProfiles,
+            (profile, side) => side.Who(profile.CharacterId)!,
+            (profile, _) => Text(profile.Items.OrderBy(item => item.ItemId).Select(item => new object?[] { item.ItemId, item.ItemName, item.TargetQuantity, item.Note }).ToArray()),
+            (draft, taken) => draft.Export = draft.Export with { RestockProfiles = taken });
+
+        Rows(WorkspaceImportSections.MailRoutingRules, _entries, _file.MailRoutingRules, _live.MailRoutingRules,
+            (rule, _) => Normalised(rule.Name),
+            (rule, side) => Text(rule.Name.Trim(), rule.Match, rule.ItemIds.Order().ToArray(), rule.PlanId, side.Who(rule.DestinationId), rule.KeepOnSource, rule.Priority),
+            (draft, taken) => draft.Export = draft.Export with { MailRoutingRules = taken }, MailRoutingLimits.MaxRulesPerWorkspace);
+
+        // Thresholds are one entry; every excluded item is an entry of its own, which the workspace has or has not.
+        static IEnumerable<Entry>? Deals(DealPreferencesExport? deals) => deals is null ? null :
+            [new("thresholds", deals.Thresholds), .. deals.ExcludedItemIds.Select(itemId => new Entry("item", itemId))];
+        Rows(WorkspaceImportSections.DealPreferences, _settings, Deals(_file.DealPreferences), Deals(_live.DealPreferences),
+            (entry, _) => entry.Kind == "item" ? Setting(entry.Value) : entry.Kind, (entry, _) => Setting(entry.Value),
+            (draft, taken) =>
+            {
+                draft.KeepDealThresholds = !taken.Any(entry => entry.Kind == "thresholds");
+                draft.Export = draft.Export with
+                {
+                    DealPreferences = new(_file.DealPreferences!.Thresholds, [.. taken.Where(entry => entry.Kind == "item").Select(entry => (int)entry.Value)])
+                };
+            }, Market.Deals.Preferences.DealPreferences.MaximumExcludedItems + 1);
+
+        One(WorkspaceImportSections.NotificationDelivery, _file.NotificationDelivery, _live.NotificationDelivery, delivery => delivery,
+            (draft, delivery) => draft.Export = draft.Export with { NotificationDelivery = delivery });
+    }
+
+    void CompareGoals()
+    {
+        Rows(WorkspaceImportSections.GoldGoals, _entries, _file.GoldGoals, _live.GoldGoals,
+            (goal, _) => Normalised(goal.Name),
+            (goal, side) => Text(goal.Name.Trim(), goal.TargetCopper, side.Who(goal.CharacterId), Instant(goal.Deadline), goal.PaceWindowDays, goal.DailyMinutes),
+            (draft, taken) =>
+            {
+                draft.GoldGoalsAdded = true;
+                draft.Export = draft.Export with { GoldGoals = taken };
+            },
+            GoldGoalBook.MaximumGoals,
+            rows =>
+            {
+                foreach (var row in rows)
+                {
+                    if (row.Live is null) _newGoldGoals.Add(row.Row.Id);
+                    else _heldGoldGoals[row.Row.Id] = new(row.Live.Id);
+                }
+            });
+
+        Rows(WorkspaceImportSections.CollectionGoals, _entries, _file.CollectionGoals, _live.CollectionGoals,
+            (goal, _) => Text(goal.Kind, goal.CollectibleId),
+            (goal, _) => Text(goal.BlockMinutes, goal.SharedRun, goal.ManuallyAcquiredAt is not null),
+            (draft, taken) => draft.Export = draft.Export with { CollectionGoals = taken }, WorkspaceImportLimits.MaxCollectionGoals);
+
+        Rows(WorkspaceImportSections.ReputationGoals, _settings, _file.ReputationGoals, _live.ReputationGoals,
+            (goal, side) => Text(side.Who(goal.CharacterId), goal.Faction), (goal, _) => Text(goal.Target),
+            (draft, taken) => draft.Export = draft.Export with { ReputationGoals = taken });
+
+        Rows(WorkspaceImportSections.GearUpgradeGoals, _settings, _file.GearUpgradeGoals, _live.GearUpgradeGoals,
+            (goal, side) => Text(side.Who(goal.CharacterId), goal.Slot), (goal, _) => Text(goal.ItemId, goal.PathKey),
+            (draft, taken) => draft.Export = draft.Export with { GearUpgradeGoals = taken });
+
+        // A goal of the tree is the same goal when it has the same name under the same chain of parents. The whole
+        // file tree is handed on: the builder leaves the goals the workspace holds as they are and links new ones to them.
+        Rows(WorkspaceImportSections.AccountGoals, _entries, _file.AccountGoals, _live.AccountGoals,
+            (goal, side) => side.Path(goal.Id),
+            (goal, side) => Text(
+                Setting(goal.Target with { GoldGoalId = null }), goal.Target.GoldGoalId is { } gold ? side.GoldGoal(gold) : null,
+                goal.Owners.Select(owner => side.Who(owner)).Order(StringComparer.Ordinal).ToArray(), Instant(goal.Deadline),
+                goal.DependsOn.Select(side.Path).Order(StringComparer.Ordinal).ToArray(), goal.MarkedDoneAt is not null),
+            (draft, _) => draft.Export = draft.Export with { AccountGoals = _file.AccountGoals }, GoalTree.MaximumGoals,
+            rows =>
+            {
+                foreach (var row in rows.Where(row => row.Live is not null)) _heldAccountGoals[row.Row.Id] = new(row.Live!.Id);
+            });
+    }
+
+    void ComparePreferences()
+    {
+        Rows(WorkspaceImportSections.Reminders, _entries, _file.Reminders, _live.Reminders,
+            (reminder, side) => Text(Normalised(reminder.Text), side.Who(reminder.CharacterId)),
+            (reminder, _) => Text(reminder.Text.Trim(), Instant(reminder.DueAt), Instant(reminder.SnoozedUntil)),
+            (draft, taken) => draft.Export = draft.Export with { Reminders = taken }, WorkspaceImportLimits.MaxReminders);
+
+        // Thresholds are one entry; every keep item is an entry of its own.
+        static IEnumerable<Entry>? Sell(SellPreferencesExport? sell) => sell is null ? null :
+            [.. sell.Thresholds is { } thresholds ? new[] { new Entry("thresholds", thresholds) } : Array.Empty<Entry>(), .. sell.KeepItemIds.Select(itemId => new Entry("item", itemId))];
+        Rows(WorkspaceImportSections.SellPreferences, _settings, Sell(_file.SellPreferences), Sell(_live.SellPreferences),
+            (entry, _) => entry.Kind == "item" ? Setting(entry.Value) : entry.Kind, (entry, _) => Setting(entry.Value),
+            (draft, taken) => draft.Export = draft.Export with
+            {
+                SellPreferences = new(
+                    taken.Any(entry => entry.Kind == "thresholds") ? _file.SellPreferences!.Thresholds : null,
+                    [.. taken.Where(entry => entry.Kind == "item").Select(entry => (int)entry.Value)])
+            }, WorkspaceImportLimits.MaxSellKeepItems + 1);
+
+        Rows(WorkspaceImportSections.Watchlist, _entries, _file.Watchlist, _live.Watchlist,
+            (entry, _) => Text(entry.MarketKey, entry.ItemId), (entry, _) => Text(entry.AlertBelowCopper, entry.AlertAboveCopper),
+            (draft, taken) => draft.Export = draft.Export with { Watchlist = taken }, WorkspaceImportLimits.MaxWatchlistEntries);
+
+        One(WorkspaceImportSections.PriceSourcePreferences, _file.PriceSourcePreferences, _live.PriceSourcePreferences, sources => sources,
+            (draft, sources) => draft.Export = draft.Export with { PriceSourcePreferences = sources });
+        One(WorkspaceImportSections.PlanningPreferences, _file.PlanningPreferences, _live.PlanningPreferences, planning => planning with { SetAt = default },
+            (draft, planning) => draft.Export = draft.Export with { PlanningPreferences = planning });
+
+        Rows(WorkspaceImportSections.LevelingPreferences, _settings, _file.LevelingPreferences, _live.LevelingPreferences,
+            (preference, side) => side.Who(preference.CharacterId)!,
+            (preference, _) => Text(preference.Style, preference.AvoidPvp, preference.Solo, preference.Horizon),
+            (draft, taken) => draft.Export = draft.Export with { LevelingPreferences = taken });
+
+        One(WorkspaceImportSections.AccessibilityPreferences, _file.AccessibilityPreferences, _live.AccessibilityPreferences, accessibility => accessibility,
+            (draft, accessibility) => draft.Export = draft.Export with { AccessibilityPreferences = accessibility });
+        One(WorkspaceImportSections.GoalDeadlineLead, _file.GoalDeadlineLead, _live.GoalDeadlineLead, lead => lead,
+            (draft, lead) => draft.Export = draft.Export with { GoalDeadlineLead = lead });
+
+        Rows(WorkspaceImportSections.SectionSourcePreferences, _settings, _file.SectionSourcePreferences, _live.SectionSourcePreferences,
+            (pin, side) => Text(side.Who(pin.CharacterId), pin.Section), (pin, _) => pin.Source,
+            (draft, taken) => draft.Export = draft.Export with { SectionSourcePreferences = taken });
+    }
+
+    sealed record Matched<T>(T Row, RowState State, T? Live)
+        where T : class;
+
+    sealed record Part(
+        string Section, WorkspaceMergeChoice[] Choices, int New, int Identical, int Conflicting, int Live, int Cap, bool Blocked,
+        Action<Draft, WorkspaceMergeChoice> Write);
+
+    sealed record CharacterRow(int Account, string Alias, ExportedCharacter Character);
+
+    sealed record ItemRow(int Account, Inventory.ItemCatalog.ItemInfoObservation Item);
+
+    sealed record TimerRow(int Account, string Alias, ObservedWorldBuffTimer Timer);
+
+    sealed record GearRow(ExportedGearSets Owner, GearSetAddon Source, GearSet[] Sets);
+
+    sealed record Entry(string Kind, object Value);
+
+    // The file's sections reduced to what the choices record, as it is built up.
+    sealed class Draft(WorkspaceExport export)
+    {
+        public WorkspaceExport Export { get; set; } = export;
+        public bool KeepDealThresholds { get; set; }
+        public bool GoldGoalsAdded { get; set; }
+    }
+
+    // One side of the comparison. Ids differ between two workspaces, so a row names characters and goals by what
+    // identifies them in both: account alias and source key, a goal's name, a tree goal's names from the root down.
+    sealed class Side
+    {
+        readonly Dictionary<Guid, string> _who = [];
+        readonly Dictionary<Guid, string> _goldGoals = [];
+        readonly Dictionary<Guid, AccountGoalExport> _goals = [];
+        readonly Dictionary<Guid, string> _paths = [];
+
+        public Side(WorkspaceExport export)
+        {
+            foreach (var identity in export.CharacterIdentities ?? [])
+                _who.TryAdd(identity.CharacterId, identity.AccountAlias.Value + Separator + identity.CharacterKey.Value);
+            foreach (var goal in export.GoldGoals ?? []) _goldGoals.TryAdd(goal.Id, Normalised(goal.Name));
+            foreach (var goal in export.AccountGoals ?? []) _goals.TryAdd(goal.Id, goal);
+        }
+
+        // A character the side does not identify is only ever itself.
+        public string? Who(Guid? id) => id is not { } value ? null : _who.TryGetValue(value, out var named) ? named : "?" + value.ToString("N");
+
+        public string GoldGoal(Guid id) => _goldGoals.TryGetValue(id, out var name) ? name : "?" + id.ToString("N");
+
+        public string Path(Guid id)
+        {
+            if (_paths.TryGetValue(id, out var known)) return known;
+            var names = new List<string>();
+            var seen = new HashSet<Guid>();
+            for (Guid? step = id; step is { } at && seen.Add(at);)
+            {
+                if (!_goals.TryGetValue(at, out var goal))
+                {
+                    names.Add("?" + at.ToString("N"));
+                    break;
+                }
+
+                names.Add(Normalised(goal.Name));
+                step = goal.ParentId;
+            }
+
+            names.Reverse();
+            return _paths[id] = string.Join(Separator, names);
+        }
+    }
+}
