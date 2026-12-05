@@ -10,6 +10,10 @@ public static partial class CashFlowKeys
 {
     public const int MaxLength = 100;
 
+    internal static string Trade(Guid positionId, int index) => $"trade:{positionId:N}:{index}";
+
+    internal static string Mail(Guid invoiceId) => $"mail:{invoiceId:N}";
+
     public static bool IsValid(string? key) =>
         key is { Length: <= MaxLength } && KeyPattern().IsMatch(key);
 

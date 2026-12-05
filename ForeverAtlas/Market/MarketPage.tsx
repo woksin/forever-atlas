@@ -9,6 +9,7 @@ import { MarketSelector } from './MarketSelector';
 import { FixtureChip } from './MarketChips';
 import { useSelectedMarket } from './useSelectedMarket';
 import { PositionsTable } from './Portfolio/Positions/PositionsTable';
+import { TradePerformancePanel } from './Portfolio/TradePerformance/TradePerformancePanel';
 import { RecordTradeForm } from './Portfolio/Trading/RecordTradeForm';
 import { MarketScreener } from './Prices/Current/MarketScreener';
 import { usePrices } from './Prices/Current/usePrices';
@@ -111,20 +112,23 @@ export const MarketPage = () => {
             )}
 
             {tab === MarketTab.Portfolio && (
-                !market || !workspaceId
-                    ? <Typography color='text.secondary'>Select a workspace and load market data to record trades.</Typography>
-                    : (
-                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                            <Box component='section' aria-labelledby='positions-title'>
-                                <Typography id='positions-title' variant='h6' component='h2' sx={{ mb: 1 }}>Positions</Typography>
-                                <PositionsTable workspaceId={workspaceId} marketKey={market.key} marks={marks} />
-                            </Box>
-                            <Box component='section' aria-labelledby='trade-title'>
-                                <Typography id='trade-title' variant='h6' component='h2' sx={{ mb: 1 }}>Record a trade</Typography>
-                                <RecordTradeForm workspaceId={workspaceId} marketKey={market.key} items={marks} />
-                            </Box>
-                        </Box>
-                    )
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                    {!market || !workspaceId
+                        ? <Typography color='text.secondary'>Select a workspace and load market data to record trades.</Typography>
+                        : (
+                            <>
+                                <Box component='section' aria-labelledby='positions-title'>
+                                    <Typography id='positions-title' variant='h6' component='h2' sx={{ mb: 1 }}>Positions</Typography>
+                                    <PositionsTable workspaceId={workspaceId} marketKey={market.key} marks={marks} />
+                                </Box>
+                                <Box component='section' aria-labelledby='trade-title'>
+                                    <Typography id='trade-title' variant='h6' component='h2' sx={{ mb: 1 }}>Record a trade</Typography>
+                                    <RecordTradeForm workspaceId={workspaceId} marketKey={market.key} items={marks} />
+                                </Box>
+                            </>
+                        )}
+                    {workspace && <TradePerformancePanel key={workspace.id.toString()} workspaceId={workspace.id} isDemo={workspace.isDemo} />}
+                </Box>
             )}
 
             {tab === MarketTab.Sources && (
