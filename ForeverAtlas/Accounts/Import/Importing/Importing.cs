@@ -110,7 +110,7 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
             RuleFor(command => command.Export.BatchId).NotEmpty();
             RuleFor(command => command.Export.AccountAlias).NotNull();
             RuleFor(command => command.Export.AccountAlias).Must(alias => HasSourceIdentity(alias?.Value))
-                .When(command => command.Export.Characters?.Any(character => character?.Sections is { Mounts: not null } or { Companions: not null } or { Titles: not null } or { Toys: not null } or { InstanceEntries: not null } or { InstanceRecaps: not null } or { DisenchantYields: not null } or { HunterPets: not null } or { RareSightings: not null } or { GatheringNodes: not null } or { QuestItemNeeds: not null } or { ForeverProgression: not null } or { PlayedTime: not null } or { OutgoingMail: not null } or { XpGains: not null } or { Deaths: not null } or { PvpProgress: not null } or { TrainerVisits: not null } or { WatchedQuests: not null } or { OwnLoot: not null } or { GuildBank: not null } or { RecipeVendorSightings: not null } or { ProfessionSkillLines: not null }) is true);
+                .When(command => command.Export.Characters?.Any(character => character?.Sections is { Mounts: not null } or { Companions: not null } or { Titles: not null } or { Toys: not null } or { InstanceEntries: not null } or { InstanceRecaps: not null } or { DisenchantYields: not null } or { HunterPets: not null } or { RareSightings: not null } or { QuestRewardOffers: not null } or { GatheringNodes: not null } or { QuestItemNeeds: not null } or { ForeverProgression: not null } or { PlayedTime: not null } or { OutgoingMail: not null } or { XpGains: not null } or { Deaths: not null } or { PvpProgress: not null } or { TrainerVisits: not null } or { WatchedQuests: not null } or { OwnLoot: not null } or { GuildBank: not null } or { RecipeVendorSightings: not null } or { ProfessionSkillLines: not null }) is true);
             RuleFor(command => command.Export.Source).NotNull();
             RuleFor(command => command.Export.Game).NotNull();
             RuleFor(command => command.Export.Items).Must(ValidItemInfo);
@@ -125,7 +125,7 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
                 {
                     character.RuleFor(value => value.SourceCharacterKey).NotNull();
                     character.RuleFor(value => value.SourceCharacterKey).Must(key => HasSourceIdentity(key?.Value))
-                        .When(value => value?.Sections is { Mounts: not null } or { Companions: not null } or { Titles: not null } or { Toys: not null } or { InstanceEntries: not null } or { InstanceRecaps: not null } or { DisenchantYields: not null } or { HunterPets: not null } or { RareSightings: not null } or { GatheringNodes: not null } or { QuestItemNeeds: not null } or { ForeverProgression: not null } or { PlayedTime: not null } or { OutgoingMail: not null } or { XpGains: not null } or { Deaths: not null } or { PvpProgress: not null } or { TrainerVisits: not null } or { WatchedQuests: not null } or { OwnLoot: not null } or { GuildBank: not null } or { RecipeVendorSightings: not null } or { ProfessionSkillLines: not null });
+                        .When(value => value?.Sections is { Mounts: not null } or { Companions: not null } or { Titles: not null } or { Toys: not null } or { InstanceEntries: not null } or { InstanceRecaps: not null } or { DisenchantYields: not null } or { HunterPets: not null } or { RareSightings: not null } or { QuestRewardOffers: not null } or { GatheringNodes: not null } or { QuestItemNeeds: not null } or { ForeverProgression: not null } or { PlayedTime: not null } or { OutgoingMail: not null } or { XpGains: not null } or { Deaths: not null } or { PvpProgress: not null } or { TrainerVisits: not null } or { WatchedQuests: not null } or { OwnLoot: not null } or { GuildBank: not null } or { RecipeVendorSightings: not null } or { ProfessionSkillLines: not null });
                     character.RuleFor(value => value.Name).NotNull();
                     character.RuleFor(value => value.Sections).NotNull().ChildRules(sections =>
                     {
@@ -149,6 +149,7 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
                         sections.RuleFor(value => value.Lockouts).Must(ValidLockouts);
                         sections.RuleFor(value => value.QuestItemNeeds).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.GatheringNodes).Must(section => section is null || section.IsValid());
+                        sections.RuleFor(value => value.QuestRewardOffers).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.RareSightings).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.HunterPets).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.DisenchantYields).Must(section => section is null || section.IsValid());

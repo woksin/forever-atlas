@@ -620,6 +620,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             HunterPets: character.HunterPets,
             QuestItemNeeds: character.QuestItemNeeds,
             GatheringNodes: character.GatheringNodes,
+            QuestRewardOffers: character.QuestRewardOffers,
             RareSightings: character.RareSightings,
             PvpProgress: supplemental?.Pvp.GetValueOrDefault(character.Id),
             SpecSnapshot: supplemental?.Specs.GetValueOrDefault(character.Id),

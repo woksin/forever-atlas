@@ -1,3 +1,4 @@
+using ForeverAtlas.Progression.Quests.RewardChoices;
 using ForeverAtlas.Farming.Gathering.Observing;
 using ForeverAtlas.Progression.Quests.ItemNeeds;
 using ForeverAtlas.Workshop.Enchanting.Yields;
@@ -56,6 +57,7 @@ public record CharacterDetail(
     public CharacterRole[]? Roles { get; init; }
     public ExportedQuestItemNeeds? QuestItemNeeds { get; init; }
     public ExportedGatheringNodes? GatheringNodes { get; init; }
+    public ExportedQuestRewardOffers? QuestRewardOffers { get; init; }
     public ExportedRareSightings? RareSightings { get; init; }
     public ExportedHunterPets? HunterPets { get; init; }
     public ExportedDisenchantYields? DisenchantYields { get; init; }
@@ -222,6 +224,9 @@ public record CharacterDetail(
 
     public static CharacterDetail? Reduce(GatheringNodesObserved observed, CharacterDetail? current) =>
         current is null ? null : current with { GatheringNodes = observed.Evidence.Merge(current.GatheringNodes) };
+
+    public static CharacterDetail? Reduce(QuestRewardOffersObserved observed, CharacterDetail? current) =>
+        current is null ? null : current with { QuestRewardOffers = observed.Evidence.Merge(current.QuestRewardOffers) };
 
     public static CharacterDetail? Reduce(RareSightingsObserved observed, CharacterDetail? current) =>
         current is null ? null : current with { RareSightings = observed.Evidence.Merge(current.RareSightings) };

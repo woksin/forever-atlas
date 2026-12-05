@@ -42,6 +42,7 @@ ns.L.stale = {
         stats = "Karakterstatistikk", talents = "Talenter", specSnapshot = "Spesialisering (ubekreftet)", quests = "Oppdragslogg", questHistory = "Fullførte oppdrag",
         questItemNeeds = "Oppdragsmål",
     gatheringNodes = "Egne sankesteder",
+    questRewardOffers = "Tilbudte oppdragsbelønninger",
     reputation = "Omdømme", lockouts = "Lockouts", auctions = "Auksjoner", worldBuffs = "Verdensforsterkninger",
         playedTime = "Nivå og erfaring", hearth = "Bindested og hjemstein", flightMaps = "Flyrutekart", companions = "Kjæledyr", titles = "Titler", toys = "Leker", mounts = "Riddyr", clientBuild = "Klientbygg",
         addonCost = "Ressursbruk for Forever Atlas (ubekreftet)",
@@ -248,6 +249,7 @@ ns.L.qolRepairIncrease = "Hev varselgrensen for reparasjon med 1 gull"
 ns.L.storage.sections.trainerVisits = "Trenerbesøk"
 ns.L.storage.sections.questItemNeeds = "Oppdragsmål"
 ns.L.storage.sections.gatheringNodes = "Egne sankesteder"
+ns.L.storage.sections.questRewardOffers = "Tilbudte oppdragsbelønninger"
 ns.L.storage.sections.rareSightings = "Observasjoner av sjeldne og elitefiender"
 ns.L.storage.sections.hunterPets = "Jegerkjæledyr"
 ns.L.storage.sections.disenchantYields = "Utbytte fra disenchant"
@@ -302,6 +304,7 @@ local collectionTitles = {
     specSnapshot = "Aktiv spesialisering og talentpoeng (ubekreftet)", quests = "Oppdragslogg og IDer for fullførte oppdrag",
     questItemNeeds = "Oppdragsmål",
     gatheringNodes = "Egne sankesteder",
+    questRewardOffers = "Tilbudte oppdragsbelønninger",
     reputation = "Omdømme", lockouts = "Instans-lockouts", rareSightings = "Observasjoner av sjeldne og elitefiender", hunterPets = "Jegerkjæledyr", disenchantYields = "Utbytte fra disenchant", instanceEntries = "Instansinnganger", instanceRecaps = "Instansrunder",
     worldBuffs = "Verdensforsterkninger på karakteren ved inn- og utlogging", auctions = "Egne auksjonsoppføringer",
     items = "Gjenstandsdetaljer for observerte gjenstands-ID-er", foreverProgression = "Forever-progresjon",
