@@ -4,21 +4,26 @@
 import { type ChangeEvent, useId, useState } from 'react';
 import { type ICommandResult } from '@cratis/arc/commands';
 import { Guid } from '@cratis/fundamentals';
+import { useTranslation } from '@cratis/arc.react';
+import { useMessageFormat } from '../../../../Localization/useMessageFormat';
+import { accountsText } from '../../../accountsText';
 import { Alert, Button, Paper, Stack, TextField, Typography } from '@mui/material';
 import { PreviewAllTheThings, type AttCategoryCount, type AttPreview } from '../Previewing/Previewing';
 import { ImportAllTheThings } from './Importing';
 
 type Review = { fileName: string; content: string; preview: AttPreview };
 
-const failureMessage = (outcome: ICommandResult, fallback: string) => {
-    if (!outcome.isAuthorized) return 'You are not authorized to import collections in this workspace.';
+const failureMessage = (outcome: ICommandResult, fallback: string, unauthorized: string) => {
+    if (!outcome.isAuthorized) return unauthorized;
     return outcome.validationResults.map(result => result.message).filter(Boolean).join(' ') || fallback;
 };
 
-const counts = (categories: readonly AttCategoryCount[]) =>
-    categories.map(category => `${category.category}: ${category.collectedCount}`).join(' · ') || 'No supported tables in this file';
+const counts = (categories: readonly AttCategoryCount[], empty: string) =>
+    categories.map(category => `${category.category}: ${category.collectedCount}`).join(' · ') || empty;
 
 export const AllTheThingsImportPanel = ({ workspaceId }: { workspaceId: Guid }) => {
+    const { att: text } = useTranslation(accountsText);
+    const format = useMessageFormat();
     const [previewCommand, , clearPreview] = PreviewAllTheThings.use();
     const [importCommand, , clearImport] = ImportAllTheThings.use();
     const [account, setAccount] = useState('');
@@ -37,15 +42,15 @@ export const AllTheThingsImportPanel = ({ workspaceId }: { workspaceId: Guid }) 
         setError(undefined);
         setNotice(undefined);
         if (file.size > 16 * 1024 * 1024) {
-            setError('Choose a SavedVariables file no larger than 16 MiB.');
+            setError(text.tooLarge);
             return;
         }
 
-        let failure = 'The file could not be read as UTF-8 Lua.';
+        let failure = text.unreadable;
         setBusy(true);
         try {
             const content = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
-            failure = 'The AllTheThings preview could not be loaded.';
+            failure = text.previewFailed;
             previewCommand.workspaceId = workspaceId;
             previewCommand.account = account.trim();
             previewCommand.content = content;
@@ -53,7 +58,7 @@ export const AllTheThingsImportPanel = ({ workspaceId }: { workspaceId: Guid }) 
             if (outcome.isSuccess && outcome.response) {
                 setReview({ fileName: file.name, content, preview: outcome.response });
             } else {
-                setError(failureMessage(outcome, failure));
+                setError(failureMessage(outcome, failure, text.unauthorized));
             }
         } catch {
             setError(failure);
@@ -66,7 +71,7 @@ export const AllTheThingsImportPanel = ({ workspaceId }: { workspaceId: Guid }) 
     const accept = async () => {
         if (!review || review.preview.alreadyImported || busy) return;
 
-        const failure = 'The AllTheThings file could not be imported. Preview it again before retrying.';
+        const failure = text.importFailed;
         setError(undefined);
         setBusy(true);
         try {
@@ -76,9 +81,9 @@ export const AllTheThingsImportPanel = ({ workspaceId }: { workspaceId: Guid }) 
             const outcome = await importCommand.execute();
             if (outcome.isSuccess) {
                 setReview(undefined);
-                setNotice('AllTheThings import accepted.');
+                setNotice(text.accepted);
             } else {
-                setError(failureMessage(outcome, failure));
+                setError(failureMessage(outcome, failure, text.unauthorized));
             }
         } catch {
             setError(failure);
@@ -90,27 +95,27 @@ export const AllTheThingsImportPanel = ({ workspaceId }: { workspaceId: Guid }) 
 
     return <Paper variant='outlined' sx={{ p: 2 }}>
         <Stack spacing={1.5} aria-busy={busy}>
-            <Typography variant='h3' component='h3'>Import AllTheThings collections</Typography>
-            <Typography>After the game writes the account-level file, choose it and review the saved category counts before importing. Use the same alias for subsequent files from this game account. Do not enter your account credentials.</Typography>
-            <TextField label='Account alias' value={account} disabled={busy} slotProps={{ htmlInput: { maxLength: 80 } }} onChange={event => {
+            <Typography variant='h3' component='h3'>{text.title}</Typography>
+            <Typography>{text.intro}</Typography>
+            <TextField label={text.alias} value={account} disabled={busy} slotProps={{ htmlInput: { maxLength: 80 } }} onChange={event => {
                 setAccount(event.target.value);
                 setReview(undefined);
                 setError(undefined);
                 setNotice(undefined);
             }} />
-            <Typography component='label' htmlFor={inputId}>Choose AllTheThings.lua</Typography>
+            <Typography component='label' htmlFor={inputId}>{text.choose}</Typography>
             <input id={inputId} type='file' accept='.lua' onChange={onFile} disabled={busy || !account.trim()} />
             {notice && <Alert severity='success'>{notice}</Alert>}
             {error && <Alert severity='error'>{error}</Alert>}
             {review && <Stack spacing={1}>
-                <Typography variant='subtitle1'>Preview: {review.fileName} · {review.preview.account}</Typography>
-                <Typography>Account cache: {counts(review.preview.accountCategories)}</Typography>
+                <Typography variant='subtitle1'>{format.fill(text.preview, { file: review.fileName, account: review.preview.account })}</Typography>
+                <Typography>{format.fill(text.accountCache, { counts: counts(review.preview.accountCategories, text.noTables) })}</Typography>
                 {review.preview.characters.map(character => <Typography key={character.characterKey}>
-                    {character.name ?? character.characterKey}{character.realm && ` — ${character.realm}`}: {counts(character.categories)}
+                    {format.fill(text.characterLine, { name: character.name ?? character.characterKey, realm: character.realm ? format.fill(text.realm, { realm: character.realm }) : '', counts: counts(character.categories, text.noTables) })}
                 </Typography>)}
-                {review.preview.alreadyImported ? <Typography>This file was already imported for this alias.</Typography> : <>
-                    <Typography>Importing replaces the displayed ATT snapshot for this alias. It does not change roster or goal progress.</Typography>
-                    <Button onClick={accept} disabled={busy} sx={{ alignSelf: 'start' }}>Import AllTheThings snapshot</Button>
+                {review.preview.alreadyImported ? <Typography>{text.alreadyImported}</Typography> : <>
+                    <Typography>{text.replaces}</Typography>
+                    <Button onClick={accept} disabled={busy} sx={{ alignSelf: 'start' }}>{text.import}</Button>
                 </>}
             </Stack>}
         </Stack>

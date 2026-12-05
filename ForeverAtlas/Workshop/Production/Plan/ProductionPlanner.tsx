@@ -4,6 +4,9 @@
 import { useState } from 'react';
 import { Alert, Box, Button, MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
+import { useTranslation } from '@cratis/arc.react';
+import { useMessageFormat } from '../../../Localization/useMessageFormat';
+import { workshopText } from '../../workshopText';
 import { ProductionPlan } from './Plan';
 import { RecipeProducer } from '../../Comparison/Compare/Compare';
 import { PreviewProductionPlan, PreviewProductionPlanParameters } from '../Previewing/Previewing';
@@ -25,41 +28,45 @@ export interface ProductionPlannerProps {
     revision: string;
 }
 
-const statusAlerts: Record<string, { severity: 'success' | 'info' | 'error'; text: string }> = {
-    'ready': { severity: 'success', text: 'Everything needed is already with the crafter.' },
-    'needs-action': { severity: 'info', text: 'Possible after the transfers and purchases below.' },
-    'blocked': { severity: 'error', text: 'This cannot be produced as asked.' },
+const statusSeverities: Record<string, 'success' | 'info' | 'error'> = {
+    'ready': 'success',
+    'needs-action': 'info',
+    'blocked': 'error',
 };
 
 const PlanResult = ({ plan, workspaceId }: { plan: ProductionPlan; workspaceId: Guid }) => {
-    const status = statusAlerts[plan.status] ?? statusAlerts.blocked;
+    const { planner: text } = useTranslation(workshopText);
+    const format = useMessageFormat();
+    const statusKey = plan.status in statusSeverities ? plan.status : 'blocked';
+    const status = { severity: statusSeverities[statusKey], text: text.status[statusKey] };
+    const count = (value: number) => value.toLocaleString(format.locale ?? 'en-US');
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             <Alert severity={status.severity} variant='outlined'>
-                {status.text} {plan.producerName ? `${plan.quantity} × ${plan.recipeName}, crafted by ${plan.producerName}. ${plan.producerReason}` : ''}
+                {status.text} {plan.producerName ? format.fill(text.summary, { quantity: plan.quantity, recipe: plan.recipeName, crafter: plan.producerName, reason: plan.producerReason }) : ''}
             </Alert>
-            <NoteList title='Blockers' notes={plan.blockers} severity='error' />
+            <NoteList title={text.blockers} notes={plan.blockers} severity='error' />
             {plan.producerName && (
                 <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
-                    <Metric label='New spend' value={<Money copper={plan.newSpendCopper} />} hint={plan.newSpendCopper === undefined || plan.newSpendCopper === null ? 'Unknown: at least one line has no price' : 'Estimate: cash still to pay'} />
-                    <Metric label='Known part of the spend' value={<Money copper={plan.knownSpendCopper} />} hint='Sum of the priced shopping lines only' />
-                    <Metric label='Economic cost' value={<Money copper={plan.economicCostCopper} />} hint='Estimate: also values owned stock that is used' />
+                    <Metric label={text.newSpend} value={<Money copper={plan.newSpendCopper} />} hint={plan.newSpendCopper === undefined || plan.newSpendCopper === null ? text.newSpendUnknown : text.newSpendEstimate} />
+                    <Metric label={text.knownSpend} value={<Money copper={plan.knownSpendCopper} />} hint={text.knownSpendHint} />
+                    <Metric label={text.economicCost} value={<Money copper={plan.economicCostCopper} />} hint={text.economicCostHint} />
                 </Box>
             )}
             {plan.craftSteps.length > 0 && (
                 <TableContainer component={Paper} variant='outlined'>
-                    <Table size='small' aria-label='Craft steps'>
+                    <Table size='small' aria-label={text.stepsAria}>
                         <TableHead>
-                            <TableRow>{['Step', 'Recipe', 'Crafts', 'Crafter', 'Kind', 'Note'].map(heading => <TableCell key={heading}>{heading}</TableCell>)}</TableRow>
+                            <TableRow>{text.stepHeadings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}</TableRow>
                         </TableHead>
                         <TableBody>
                             {plan.craftSteps.map(step => (
                                 <TableRow key={step.order}>
                                     <TableCell>{step.order}</TableCell>
                                     <TableCell>{step.recipeName}{step.catalogSource ? ` · ${step.catalogSource}` : ''}</TableCell>
-                                    <TableCell>{step.crafts.toLocaleString('en-US')}</TableCell>
-                                    <TableCell>{step.crafterName || 'Unknown'}</TableCell>
-                                    <TableCell>{step.isIntermediate ? 'Intermediate' : 'Final'}</TableCell>
+                                    <TableCell>{count(step.crafts)}</TableCell>
+                                    <TableCell>{step.crafterName || text.unknown}</TableCell>
+                                    <TableCell>{step.isIntermediate ? text.intermediate : text.final}</TableCell>
                                     <TableCell>{step.note || '—'}</TableCell>
                                 </TableRow>
                             ))}
@@ -69,19 +76,19 @@ const PlanResult = ({ plan, workspaceId }: { plan: ProductionPlan; workspaceId: 
             )}
             {plan.transfers.length > 0 && (
                 <TableContainer component={Paper} variant='outlined'>
-                    <Table size='small' aria-label='Suggested transfers'>
+                    <Table size='small' aria-label={text.transfersAria}>
                         <TableHead>
-                            <TableRow>{['Transfer', 'Quantity', 'From', 'To', 'Quantity state', 'Faction check', 'Note'].map(heading => <TableCell key={heading}>{heading}</TableCell>)}</TableRow>
+                            <TableRow>{text.transferHeadings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}</TableRow>
                         </TableHead>
                         <TableBody>
                             {plan.transfers.map(transfer => (
                                 <TableRow key={`${transfer.fromCharacterId}:${transfer.itemId}`}>
                                     <TableCell>{transfer.name}</TableCell>
-                                    <TableCell>{transfer.quantity.toLocaleString('en-US')}</TableCell>
+                                    <TableCell>{count(transfer.quantity)}</TableCell>
                                     <TableCell>{transfer.fromName}</TableCell>
                                     <TableCell>{transfer.toName}</TableCell>
                                     <TableCell><KnowledgeChip knowledge={transfer.knowledge} /></TableCell>
-                                    <TableCell>{transfer.isSameFaction ? 'Same faction' : 'Needs checking'}</TableCell>
+                                    <TableCell>{transfer.isSameFaction ? text.sameFaction : text.needsChecking}</TableCell>
                                     <TableCell>{transfer.note || '—'}</TableCell>
                                 </TableRow>
                             ))}
@@ -91,21 +98,21 @@ const PlanResult = ({ plan, workspaceId }: { plan: ProductionPlan; workspaceId: 
             )}
             {plan.shopping.length > 0 && (
                 <TableContainer component={Paper} variant='outlined'>
-                    <Table size='small' aria-label='Shopping list'>
+                    <Table size='small' aria-label={text.shoppingAria}>
                         <TableHead>
-                            <TableRow>{['Buy', 'Quantity', 'Source', 'Unit price', 'Total', 'Listed quantity', 'Unpriced remainder', 'Price observed', 'Note'].map(heading => <TableCell key={heading}>{heading}</TableCell>)}</TableRow>
+                            <TableRow>{text.shoppingHeadings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}</TableRow>
                         </TableHead>
                         <TableBody>
                             {plan.shopping.map(line => (
                                 <TableRow key={line.itemId}>
                                     <TableCell>{line.name}</TableCell>
-                                    <TableCell>{line.quantity.toLocaleString('en-US')}</TableCell>
-                                    <TableCell>{basisLabel(line.source)}</TableCell>
+                                    <TableCell>{count(line.quantity)}</TableCell>
+                                    <TableCell>{basisLabel(line.source, format.locale)}</TableCell>
                                     <TableCell><Money copper={line.unitCopper} /></TableCell>
                                     <TableCell><Money copper={line.totalCopper} /></TableCell>
                                     <TableCell>{line.availableQuantity ?? '—'}</TableCell>
-                                    <TableCell>{line.unknownRemainder > 0 ? line.unknownRemainder.toLocaleString('en-US') : '—'}</TableCell>
-                                    <TableCell>{line.source === 'auction' ? observedLabel(line.observedAt) : '—'}</TableCell>
+                                    <TableCell>{line.unknownRemainder > 0 ? count(line.unknownRemainder) : '—'}</TableCell>
+                                    <TableCell>{line.source === 'auction' ? observedLabel(line.observedAt, format.locale) : '—'}</TableCell>
                                     <TableCell>{line.note || '—'}</TableCell>
                                 </TableRow>
                             ))}
@@ -114,19 +121,20 @@ const PlanResult = ({ plan, workspaceId }: { plan: ProductionPlan; workspaceId: 
                 </TableContainer>
             )}
             {plan.shopping.length > 0 && <ShoppingListExport lines={plan.shopping} workspaceId={workspaceId} />}
-            <Typography variant='caption' color='text.secondary'>A plan to follow by hand. Nothing is bought, mailed or crafted by Forever Atlas.</Typography>
-            <NoteList title='Assumptions' notes={plan.assumptions} />
+            <Typography variant='caption' color='text.secondary'>{text.byHand}</Typography>
+            <NoteList title={text.assumptions} notes={plan.assumptions} />
         </Box>
     );
 };
 
 const PlanQuery = ({ request, revision }: { request: PreviewProductionPlanParameters; revision: string }) => {
+    const { planner: text } = useTranslation(workshopText);
     const [result, refresh] = PreviewProductionPlan.use(request);
     useRefreshOn(revision, () => { refresh(request); });
     const preview = result.data[0];
     const output = preview?.snapshot;
     return (
-        <QueryState {...result} isEmpty={result.hasData && !preview} emptyMessage='No plan could be computed for this workspace.'>
+        <QueryState {...result} isEmpty={result.hasData && !preview} emptyMessage={text.noPlan}>
             {preview && <>
                 <PlanResult plan={preview.snapshot.plan} workspaceId={request.workspaceId} />
                 {output?.outputItemId != null && output.outputQuantity != null && (
@@ -143,6 +151,8 @@ const PlanQuery = ({ request, revision }: { request: PreviewProductionPlanParame
 
 /** Asks for a production plan for a quantity of the selected recipe. */
 export const ProductionPlanner = ({ workspaceId, recipeId, recipeName, marketKey, producers, revision }: ProductionPlannerProps) => {
+    const { planner: text } = useTranslation(workshopText);
+    const format = useMessageFormat();
     const [quantity, setQuantity] = useState('1');
     const [crafterId, setCrafterId] = useState('');
     const [request, setRequest] = useState<PreviewProductionPlanParameters>();
@@ -160,13 +170,13 @@ export const ProductionPlanner = ({ workspaceId, recipeId, recipeName, marketKey
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'flex-start' }}>
-                <TextField size='small' label={`How many ${recipeName}`} type='number' value={quantity} onChange={event => setQuantity(event.target.value)} error={!isValid} helperText={isValid ? 'Crafts of this recipe' : 'A whole number from 1 to 10,000'} sx={{ width: 240 }} />
-                <TextField select size='small' label='Crafter' value={selectedCrafter ? crafterId : ''} onChange={event => setCrafterId(event.target.value)} sx={{ minWidth: 180 }}>
-                    <MenuItem value=''>Choose automatically</MenuItem>
+                <TextField size='small' label={format.fill(text.howMany, { recipe: recipeName })} type='number' value={quantity} onChange={event => setQuantity(event.target.value)} error={!isValid} helperText={isValid ? text.craftsHelper : text.quantityInvalid} sx={{ width: 240 }} />
+                <TextField select size='small' label={text.crafter} value={selectedCrafter ? crafterId : ''} onChange={event => setCrafterId(event.target.value)} sx={{ minWidth: 180 }}>
+                    <MenuItem value=''>{text.chooseAuto}</MenuItem>
                     {eligible.map(producer => <MenuItem key={String(producer.characterId)} value={String(producer.characterId)}>{producer.characterName}</MenuItem>)}
                 </TextField>
-                <Button variant='contained' onClick={plan} disabled={!isValid}>Plan production</Button>
-                <EstimateChip label='Result is an estimate' />
+                <Button variant='contained' onClick={plan} disabled={!isValid}>{text.plan}</Button>
+                <EstimateChip label={text.estimate} />
             </Box>
             {request && <PlanQuery key={requestVersion} request={request} revision={revision} />}
         </Box>

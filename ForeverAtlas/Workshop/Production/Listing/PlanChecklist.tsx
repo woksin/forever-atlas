@@ -2,6 +2,9 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { ReactNode } from 'react';
+import { useTranslation } from '@cratis/arc.react';
+import { useMessageFormat } from '../../../Localization/useMessageFormat';
+import { workshopText } from '../../workshopText';
 import { Alert, Box, Checkbox, FormControlLabel, List, ListItem, Typography } from '@mui/material';
 import { Panel, basisLabel, Money } from '../../../Design/Planning';
 import { useRefreshOn } from '../../../Design/useRefreshOn';
@@ -12,13 +15,16 @@ import { SetProductionPlanStep } from '../Tracking/Tracking';
 import { SavedPlan } from './Listing';
 
 export const PlanChecklist = ({ saved }: { saved: SavedPlan }) => {
+    const { checklist: text } = useTranslation(workshopText);
+    const format = useMessageFormat();
+    const count = (value: number) => value.toLocaleString(format.locale);
     const { plan, reagents } = saved.snapshot;
     const request = { workspaceId: saved.workspaceId, planId: saved.id, revision: saved.revision };
     const [holdings, refresh] = HoldingsForSavedPlan.use(request);
     const { revision } = useAccountRevision(saved.workspaceId);
     useRefreshOn(revision, () => { refresh(request); });
     const [setStep] = SetProductionPlanStep.use();
-    const runner = useCommandRunner('The step could not be updated.');
+    const runner = useCommandRunner(text.stepFailure);
 
     const tick = (stepIndex: number, completed: boolean) => runner.run(() => {
         setStep.workspaceId = saved.workspaceId;
@@ -30,11 +36,11 @@ export const PlanChecklist = ({ saved }: { saved: SavedPlan }) => {
     });
 
     const hint = (itemId: number) => {
-        if (holdings.isPerforming) return 'Refreshing inventory observation…';
-        if (!holdings.isSuccess || !holdings.hasData) return 'Inventory observation unavailable.';
+        if (holdings.isPerforming) return text.refreshing;
+        if (!holdings.isSuccess || !holdings.hasData) return text.unavailable;
         const row = holdings.data.find(entry => entry.itemId === itemId);
-        if (!row) return 'No matching holding observed; not proof of absence.';
-        return `Observed ${row.observedQuantity.toLocaleString()} in bags/bank${row.staleQuantity ? ` (${row.staleQuantity.toLocaleString()} stale)` : ''}.`;
+        if (!row) return text.noMatch;
+        return format.fill(text.observedHolding, { quantity: count(row.observedQuantity), stale: row.staleQuantity ? format.fill(text.stale, { quantity: count(row.staleQuantity) }) : '' });
     };
 
     const row = (index: number, label: string, evidence?: ReactNode) => (
@@ -45,25 +51,25 @@ export const PlanChecklist = ({ saved }: { saved: SavedPlan }) => {
     );
 
     return (
-        <Panel title='Saved steps'>
-            <Typography variant='body2' color='text.secondary'>Inventory observations are workspace bags and bank holdings before reserves. They do not prove that a step was completed or that stock is available for this plan.</Typography>
+        <Panel title={text.title}>
+            <Typography variant='body2' color='text.secondary'>{text.intro}</Typography>
             {runner.errors.length > 0 && <Alert severity='error'>{runner.errors.join(' ')}</Alert>}
             <List disablePadding>
-                {plan.shopping.map((line, index) => row(index, `Buy ${line.quantity.toLocaleString()} × ${line.name}`, <>
-                    {basisLabel(line.source)} · Saved estimate: <Money copper={line.totalCopper} />{line.note ? ` · ${line.note}` : ''}
+                {plan.shopping.map((line, index) => row(index, format.fill(text.buy, { quantity: count(line.quantity), name: line.name }), <>
+                    {basisLabel(line.source, format.locale)} · {text.savedEstimate}<Money copper={line.totalCopper} />{line.note ? ` · ${line.note}` : ''}
                     <Box>{hint(line.itemId)}</Box>
                 </>))}
                 {plan.transfers.map((line, index) => row(plan.shopping.length + index,
-                    `Transfer ${line.quantity.toLocaleString()} × ${line.name} from ${line.fromName} to ${line.toName}`, line.note))}
+                    format.fill(text.transfer, { quantity: count(line.quantity), name: line.name, from: line.fromName, to: line.toName }), line.note))}
                 {plan.craftSteps.map((step, index) => row(plan.shopping.length + plan.transfers.length + index,
-                    `Craft ${step.crafts.toLocaleString()} × ${step.recipeName} on ${step.crafterName || 'an unknown crafter'}`, step.note))}
+                    format.fill(text.craft, { crafts: count(step.crafts), recipe: step.recipeName, crafter: step.crafterName || text.unknownCrafter }), step.note))}
             </List>
             {reagents.length > 0 && <>
-                <Typography variant='subtitle2'>Reagents in the saved steps</Typography>
-                <Typography variant='body2' color='text.secondary'>Total inputs including crafted intermediates, not a second shopping list.</Typography>
+                <Typography variant='subtitle2'>{text.reagents}</Typography>
+                <Typography variant='body2' color='text.secondary'>{text.reagentsNote}</Typography>
                 <List disablePadding>
                     {reagents.map(line => <ListItem key={line.itemId} sx={{ display: 'block' }}>
-                        {line.quantity.toLocaleString()} × {line.name}
+                        {count(line.quantity)} × {line.name}
                         <Typography variant='body2' color='text.secondary'>{hint(line.itemId)}</Typography>
                     </ListItem>)}
                 </List>

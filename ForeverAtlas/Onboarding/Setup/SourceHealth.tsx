@@ -3,9 +3,14 @@
 
 import { Alert, Stack, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
+import { useTranslation } from '@cratis/arc.react';
+import { useMessageFormat } from '../../Localization/useMessageFormat';
+import { onboardingText } from '../onboardingText';
 import { ImportBatch, ImportHistory } from '../../Accounts/Import/History/History';
 
 export const SourceHealth = ({ workspace }: { workspace?: Guid }) => {
+    const { sourceHealth: text } = useTranslation(onboardingText);
+    const format = useMessageFormat();
     const [history] = ImportHistory.when(!!workspace).use(workspace ? { workspaceId: workspace } : undefined);
     const latest = new Map<string, ImportBatch>();
     const connector = new Map<string, ImportBatch>();
@@ -15,20 +20,20 @@ export const SourceHealth = ({ workspace }: { workspace?: Guid }) => {
         const synced = connector.get(batch.sourceName);
         if (batch.viaConnector && (!synced || new Date(batch.importedAt) > new Date(synced.importedAt))) connector.set(batch.sourceName, batch);
     }
-    if (!workspace) return <Typography color='text.secondary'>Choose a workspace to see its sources.</Typography>;
-    if (history.isPerforming && !history.hasData) return <Typography color='text.secondary'>Reading source history…</Typography>;
-    if (!history.isSuccess) return <Alert severity='warning'>Source history is unavailable.</Alert>;
+    if (!workspace) return <Typography color='text.secondary'>{text.chooseWorkspace}</Typography>;
+    if (history.isPerforming && !history.hasData) return <Typography color='text.secondary'>{text.reading}</Typography>;
+    if (!history.isSuccess) return <Alert severity='warning'>{text.unavailable}</Alert>;
     return (
         <Stack gap={1}>
-            {latest.size === 0 && <Typography>Last successful import: never.</Typography>}
+            {latest.size === 0 && <Typography>{text.never}</Typography>}
             {Array.from(latest).map(([name, batch]) => {
                 const synced = connector.get(name);
                 return <Typography key={name}>
-                    {name}{batch.isDemo ? ' (demo)' : ''} · Last successful import: {new Date(batch.importedAt).toLocaleString()} · Snapshot: {new Date(batch.exportedAt).toLocaleString()}
-                    {` · Last connector import: ${synced ? new Date(synced.importedAt).toLocaleString() : 'none recorded'}`}
+                    {format.fill(text.line, { name, demo: batch.isDemo ? text.demo : '', imported: format.dateTime(batch.importedAt), snapshot: format.dateTime(batch.exportedAt) })}
+                    {format.fill(text.connector, { value: synced ? format.dateTime(synced.importedAt) : text.noConnector })}
                 </Typography>;
             })}
-            <Typography variant='body2' color='text.secondary'>These are recorded imports, not live connection status. Use connector status for its last successful sync and doctor for local file checks.</Typography>
+            <Typography variant='body2' color='text.secondary'>{text.note}</Typography>
         </Stack>
     );
 };

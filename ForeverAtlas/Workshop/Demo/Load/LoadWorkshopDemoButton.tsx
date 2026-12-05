@@ -3,7 +3,9 @@
 
 import { useState } from 'react';
 import { Alert, Button } from '@mui/material';
+import { useTranslation } from '@cratis/arc.react';
 import { LoadWorkshopDemo } from './Load';
+import { workshopText } from '../../workshopText';
 
 export interface LoadWorkshopDemoButtonProps {
     onLoaded: (workspaceId: string) => void;
@@ -11,6 +13,7 @@ export interface LoadWorkshopDemoButtonProps {
 
 /** Creates the synthetic workshop demo workspace and selects it. */
 export const LoadWorkshopDemoButton = ({ onLoaded }: LoadWorkshopDemoButtonProps) => {
+    const { demo: text } = useTranslation(workshopText);
     const [command] = LoadWorkshopDemo.use();
     const [busy, setBusy] = useState(false);
     const [failed, setFailed] = useState(false);
@@ -31,8 +34,8 @@ export const LoadWorkshopDemoButton = ({ onLoaded }: LoadWorkshopDemoButtonProps
 
     return (
         <>
-            <Button variant='outlined' onClick={load} disabled={busy}>{busy ? 'Loading demo…' : 'Load workshop demo workspace'}</Button>
-            {failed && <Alert severity='error' sx={{ mt: 1 }}>The workshop demo workspace could not be loaded.</Alert>}
+            <Button variant='outlined' onClick={load} disabled={busy}>{busy ? text.loading : text.load}</Button>
+            {failed && <Alert severity='error' sx={{ mt: 1 }}>{text.failure}</Alert>}
         </>
     );
 };

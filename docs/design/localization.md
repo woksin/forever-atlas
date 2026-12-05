@@ -49,4 +49,10 @@ Only the shell, navigation, command palette, shared Design defaults, and the new
 
 Migrated on `track/localize-modules-2` (each with its own `<module>Text.ts` catalog, English base and Norwegian Bokmål): Agenda, Collections, Guide, Recap. Calendar (`.ics`) export text in Agenda stays English. Farming, Progression and Content are still pending.
 
+Module progress on this track (catalog `<module>Text.ts`, English base and `nb`):
+
+- Done: Economy, Workshop, Accounts (import and upload screens), Onboarding, Workspaces, Diagnostics, Notifications (`notificationCategoryLabel` stays English for Recap).
+- Partly done: Ledger (`ledgerText.ts`, `useLedgerLabels.ts`; record form, reconciliation, transfer and Journalator panels). `LedgerPage.tsx` and `labels.ts` still need migrating.
+- Not started: Forecasting, Advisor.
+
 Server messages, third-party control labels, and game-data localization are separate work.

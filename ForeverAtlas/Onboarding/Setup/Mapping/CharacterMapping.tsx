@@ -4,6 +4,8 @@
 import { useState } from 'react';
 import { Alert, Button, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
+import { useTranslation } from '@cratis/arc.react';
+import { onboardingText } from '../../onboardingText';
 import { CharacterDirectoryEntry, CharactersInWorkspace } from '../../../Characters/Roster/Directory/Directory';
 import { SetCharacterContext } from './Mapping';
 
@@ -12,14 +14,18 @@ const rulesets = ['PvE', 'PvP', 'RP', 'RP-PvP', 'Hardcore'];
 const factions = ['Alliance', 'Horde'];
 const isMissing = (value?: string) => value == null || value === '' || value === 'Unknown';
 
-const ContextChoice = ({ label, value, options, onChange }: { label: string; value: string; options: string[]; onChange: (value: string) => void }) => (
+const ContextChoice = ({ label, value, options, onChange }: { label: string; value: string; options: string[]; onChange: (value: string) => void }) => {
+    const { mapping: text } = useTranslation(onboardingText);
+    return (
     <TextField select size='small' label={label} value={value} onChange={event => onChange(event.target.value)} sx={{ minWidth: 125 }}>
-        <MenuItem value=''>Leave unknown</MenuItem>
+        <MenuItem value=''>{text.leaveUnknown}</MenuItem>
         {options.map(option => <MenuItem key={option} value={option}>{option}</MenuItem>)}
     </TextField>
-);
+    );
+};
 
 const MappingRow = ({ workspace, character }: { workspace: Guid; character: CharacterDirectoryEntry }) => {
+    const { mapping: text } = useTranslation(onboardingText);
     const [command] = SetCharacterContext.use();
     const [region, setRegion] = useState('');
     const [ruleset, setRuleset] = useState('');
@@ -45,26 +51,27 @@ const MappingRow = ({ workspace, character }: { workspace: Guid; character: Char
     return (
         <Paper variant='outlined' sx={{ p: 1.5 }}>
             <Stack gap={1.5}>
-                <Typography fontWeight={700}>{character.name} · {character.region} / {character.ruleset} · {character.faction ?? 'Unknown'}</Typography>
+                <Typography fontWeight={700}>{character.name} · {character.region} / {character.ruleset} · {character.faction ?? text.unknown}</Typography>
                 <Stack direction='row' gap={1.5} flexWrap='wrap'>
-                    {isMissing(character.region) && <ContextChoice label='Region' value={region} options={regions} onChange={setRegion} />}
-                    {isMissing(character.ruleset) && <ContextChoice label='Ruleset' value={ruleset} options={rulesets} onChange={setRuleset} />}
-                    {!factions.includes(character.faction ?? '') && <ContextChoice label='Faction' value={faction} options={factions} onChange={setFaction} />}
-                    <Button onClick={save} disabled={status === 'saving' || (!region && !ruleset && !faction)}>Save mapping</Button>
+                    {isMissing(character.region) && <ContextChoice label={text.region} value={region} options={regions} onChange={setRegion} />}
+                    {isMissing(character.ruleset) && <ContextChoice label={text.ruleset} value={ruleset} options={rulesets} onChange={setRuleset} />}
+                    {!factions.includes(character.faction ?? '') && <ContextChoice label={text.faction} value={faction} options={factions} onChange={setFaction} />}
+                    <Button onClick={save} disabled={status === 'saving' || (!region && !ruleset && !faction)}>{text.save}</Button>
                 </Stack>
-                {status === 'failed' && <Alert severity='error'>Could not save. Check that these values are still unknown and retry.</Alert>}
-                {status === 'saved' && <Typography role='status' color='text.secondary'>Mapping saved.</Typography>}
+                {status === 'failed' && <Alert severity='error'>{text.failed}</Alert>}
+                {status === 'saved' && <Typography role='status' color='text.secondary'>{text.saved}</Typography>}
             </Stack>
         </Paper>
     );
 };
 
 export const CharacterMapping = ({ workspace }: { workspace?: Guid }) => {
+    const { mapping: text } = useTranslation(onboardingText);
     const [roster] = CharactersInWorkspace.when(!!workspace).use(workspace ? { workspaceId: workspace } : undefined);
     const unmapped = roster.data.filter(character => !character.isDemo && (isMissing(character.region) || isMissing(character.ruleset) || !factions.includes(character.faction ?? '')));
-    if (!workspace) return <Typography color='text.secondary'>Choose a workspace.</Typography>;
-    if (roster.isPerforming && !roster.hasData) return <Typography color='text.secondary'>Reading characters…</Typography>;
-    if (!roster.isSuccess) return <Alert severity='warning'>Character mappings are unavailable.</Alert>;
+    if (!workspace) return <Typography color='text.secondary'>{text.chooseWorkspace}</Typography>;
+    if (roster.isPerforming && !roster.hasData) return <Typography color='text.secondary'>{text.reading}</Typography>;
+    if (!roster.isSuccess) return <Alert severity='warning'>{text.unavailable}</Alert>;
     return unmapped.length ? <Stack gap={1.5}>{unmapped.map(character => <MappingRow key={character.id.toString()} workspace={workspace} character={character} />)}</Stack> :
-        <Typography color='text.secondary'>No character mappings to review.</Typography>;
+        <Typography color='text.secondary'>{text.none}</Typography>;
 };

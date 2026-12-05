@@ -4,6 +4,9 @@
 import { ChangeEvent, useState } from 'react';
 import { Alert, Box, Button, Chip, Paper, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
+import { useTranslation } from '@cratis/arc.react';
+import { useMessageFormat } from '../../../Localization/useMessageFormat';
+import { accountsText } from '../../accountsText';
 import { ImportPreview, PreviewSavedVariables } from './Upload';
 import { PreviewPortableExport } from '../Portable/Portable';
 import { AccountExport } from '../AccountExport';
@@ -32,6 +35,8 @@ const portableExports = (text: string): AccountExport[] => {
 };
 
 export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: string; source?: ImportSource }) => {
+    const { upload: text } = useTranslation(accountsText);
+    const format = useMessageFormat();
     const [preview] = PreviewSavedVariables.use();
     const [previewPortable] = PreviewPortableExport.use();
     const [importExport] = ImportAccountExport.use();
@@ -44,14 +49,14 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
     const isPortable = source === 'portable';
     const busy = phase === 'previewing' || phase === 'importing';
 
-    const fail = (text: string) => { setMessage(text); setPhase('failed'); };
+    const fail = (reason: string) => { setMessage(reason); setPhase('failed'); };
 
     const reviewNext = async (exports: AccountExport[], id: Guid) => {
         previewPortable.workspaceId = id;
         previewPortable.export = exports[0];
         const outcome = await previewPortable.execute();
         if (!outcome.isSuccess || !outcome.response) {
-            fail('The canonical JSON account export could not be previewed.');
+            fail(text.previewFailed);
             return;
         }
         setRemaining(exports.slice(1));
@@ -64,7 +69,7 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
         event.target.value = '';
         if (!file || !workspaceId) return;
         if (file.size > 16 * 1024 * 1024) {
-            fail('Choose a file no larger than 16 MiB.');
+            fail(text.tooLarge);
             return;
         }
         setPhase('previewing');
@@ -85,10 +90,10 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
                 setResult(outcome.response as ImportPreview);
                 setPhase('previewed');
             } else {
-                fail(outcome.isValid ? 'The file could not be previewed.' : 'The file is not a valid SavedVariables export, or needs an account token for Alts Forever, AltStable, Nova Instance Tracker or NovaWorldBuffs.');
+                fail(outcome.isValid ? text.fileNotPreviewed : text.invalidFile);
             }
         } catch {
-            fail(isPortable ? 'The file could not be read as canonical account JSON. Use the demo option for sample data.' : 'The file could not be read.');
+            fail(isPortable ? text.unreadablePortable : text.unreadable);
         }
     };
 
@@ -100,11 +105,11 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
             importExport.export = result.export;
             importExport.workspaceId = id;
             const outcome = await importExport.execute();
-            if (!outcome.isSuccess) fail('The import failed.');
+            if (!outcome.isSuccess) fail(text.importFailed);
             else if (remaining.length) await reviewNext(remaining, id);
             else setPhase('done');
         } catch {
-            fail('The import failed.');
+            fail(text.importFailed);
         }
     };
 
@@ -112,46 +117,46 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             {(source === 'auto' || source === 'alts') && (
                 <Box sx={{ display: 'flex', gap: 1, alignItems: 'start', flexWrap: 'wrap' }}>
-                    <TextField label={source === 'alts' ? 'Alts Forever account token' : 'Third-party account token'} value={accountToken} onChange={e => setAccountToken(e.target.value.trim())}
+                    <TextField label={source === 'alts' ? text.altsToken : text.thirdPartyToken} value={accountToken} onChange={e => setAccountToken(e.target.value.trim())}
                         disabled={busy} error={accountToken.length > 0 && !uuid.test(accountToken)} size='small'
                         helperText={source === 'alts'
-                            ? 'Reuse the same UUID for this account in uploads and the connector. It is not your account name.'
-                            : 'Reuse the same UUID for later files from this account. It is not your account name.'} />
-                    <Button disabled={busy} onClick={() => setAccountToken(crypto.randomUUID())}>Generate token</Button>
+                            ? text.altsTokenHelp
+                            : text.thirdPartyTokenHelp} />
+                    <Button disabled={busy} onClick={() => setAccountToken(crypto.randomUUID())}>{text.generateToken}</Button>
                 </Box>
             )}
             <Button variant='outlined' component='label' disabled={!workspaceId || busy || (source === 'alts' && !uuid.test(accountToken))} sx={{ alignSelf: 'flex-start' }}>
-                {isPortable ? 'Choose canonical JSON' : source === 'atlas' ? 'Choose ForeverAtlas.lua' : source === 'alts' ? 'Choose AltsForever.lua' : 'Choose SavedVariables Lua'}
+                {isPortable ? text.chooseJson : source === 'atlas' ? text.chooseAtlas : source === 'alts' ? text.chooseAlts : text.chooseLua}
                 <input type='file' accept={isPortable ? '.json' : '.lua'} hidden onChange={onFile} />
             </Button>
-            {!workspaceId && <Typography color='text.secondary'>Waiting for a workspace…</Typography>}
-            {phase === 'previewing' && <Typography color='text.secondary'>Reading preview…</Typography>}
+            {!workspaceId && <Typography color='text.secondary'>{text.waiting}</Typography>}
+            {phase === 'previewing' && <Typography color='text.secondary'>{text.reading}</Typography>}
             {phase === 'failed' && <Alert severity='error'>{message}</Alert>}
-            {phase === 'done' && <Alert severity='success'>Import recorded.</Alert>}
+            {phase === 'done' && <Alert severity='success'>{text.recorded}</Alert>}
             {(phase === 'previewed' || phase === 'importing') && result && (
                 <Paper variant='outlined' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                    <Typography variant='subtitle1'>Detected format: {result.format}</Typography>
-                    {remaining.length > 0 && <Typography color='text.secondary'>{remaining.length} more account snapshot(s) to review after this one.</Typography>}
-                    {result.alreadyImported && <Alert severity='info'>Already imported — nothing new will be recorded</Alert>}
+                    <Typography variant='subtitle1'>{format.fill(text.format, { format: result.format })}</Typography>
+                    {remaining.length > 0 && <Typography color='text.secondary'>{format.fill(text.moreSnapshots, { count: remaining.length })}</Typography>}
+                    {result.alreadyImported && <Alert severity='info'>{text.alreadyImported}</Alert>}
                     {result.warnings.map(w => <Alert key={w} severity='warning'>{w}</Alert>)}
-                    {itemCount > 0 && <Typography color='text.secondary'>Item catalog observations: {itemCount}</Typography>}
+                    {itemCount > 0 && <Typography color='text.secondary'>{format.fill(text.itemObservations, { count: itemCount })}</Typography>}
                     {!!result.export.lootLog?.windows.length && <Typography variant='body2' color='text.secondary'>
-                        This export contains {result.export.lootLog.windows.length.toLocaleString()} personal loot windows. Previously imported windows are kept without duplicates.
+                        {format.fill(text.lootWindows, { count: result.export.lootLog.windows.length.toLocaleString(format.locale) })}
                     </Typography>}
-                    {result.characters.length === 0 && itemCount === 0 && <Typography color='text.secondary'>This export contains no characters.</Typography>}
+                    {result.characters.length === 0 && itemCount === 0 && <Typography color='text.secondary'>{text.noCharacters}</Typography>}
                     {result.characters.map((c, index) => (
                         <Box key={result.export.characters[index]?.sourceCharacterKey ?? index}>
-                            <Typography sx={{ fontWeight: 700 }}>{c.name} {c.level != null && `· level ${c.level}`} {!c.isKnown && <Chip size='small' label='New' sx={{ ml: 1 }} />}</Typography>
-                            <Typography variant='body2' color='text.secondary'>Observed {new Date(c.observedAt).toLocaleString()}</Typography>
-                            {c.hasNameConflict && <Alert severity='warning'>Another character has this name. They will stay separate; do not confirm if you chose the wrong account token.</Alert>}
+                            <Typography sx={{ fontWeight: 700 }}>{c.name} {c.level != null && format.fill(text.level, { level: c.level })} {!c.isKnown && <Chip size='small' label={text.isNew} sx={{ ml: 1 }} />}</Typography>
+                            <Typography variant='body2' color='text.secondary'>{format.fill(text.observed, { time: format.dateTime(c.observedAt) })}</Typography>
+                            {c.hasNameConflict && <Alert severity='warning'>{text.nameConflict}</Alert>}
                             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 0.5 }}>
                                 {c.sections.map(s => <Box key={s.name} sx={{ display: 'flex', gap: 0.5, alignItems: 'center' }}><Typography variant='body2'>{s.name}</Typography><CompletenessChip completeness={s.completeness} /></Box>)}
                             </Box>
                         </Box>
                     ))}
                     <Box sx={{ display: 'flex', gap: 1 }}>
-                        <Button variant='contained' onClick={confirm} disabled={phase === 'importing'}>{phase === 'importing' ? 'Importing…' : 'Confirm import'}</Button>
-                        <Button onClick={() => { setPhase('idle'); setResult(undefined); }} disabled={phase === 'importing'}>Cancel</Button>
+                        <Button variant='contained' onClick={confirm} disabled={phase === 'importing'}>{phase === 'importing' ? text.importing : text.confirm}</Button>
+                        <Button onClick={() => { setPhase('idle'); setResult(undefined); }} disabled={phase === 'importing'}>{text.cancel}</Button>
                     </Box>
                 </Paper>
             )}

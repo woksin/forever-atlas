@@ -2,6 +2,9 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { useTranslation } from '@cratis/arc.react';
+import { useMessageFormat } from '../../Localization/useMessageFormat';
+import { ledgerText } from '../ledgerText';
 import { formatInstant, formatSignedCopper } from '../../Farming/money';
 import type { CharacterNames } from '../../Farming/useCharacterNames';
 import type { LedgerStatement } from '../Statement/Statement';
@@ -13,6 +16,8 @@ type Props = {
 };
 
 export const JournalatorEvidencePanel = ({ statement, characterId, characters }: Props) => {
+    const { journalator: text } = useTranslation(ledgerText);
+    const format = useMessageFormat();
     const rows = statement?.journalatorEvidence ?? [];
     const total = statement?.totalJournalatorEvidence ?? 0;
     const visible = characterId ? rows.filter(row => row.characterId.toString() === characterId) : rows;
@@ -20,14 +25,13 @@ export const JournalatorEvidencePanel = ({ statement, characterId, characters }:
 
     return (
         <Paper variant='outlined' component='section' aria-labelledby='ledger-journalator-title' sx={{ p: 2 }}>
-            <Typography id='ledger-journalator-title' variant='h2' component='h2'>Journalator evidence</Typography>
-            <Typography color='text.secondary'>These rows are not included in realized totals.</Typography>
+            <Typography id='ledger-journalator-title' variant='h2' component='h2'>{text.title}</Typography>
+            <Typography color='text.secondary'>{text.notIncluded}</Typography>
             <TableContainer>
-                <Table size='small' aria-label='Journalator evidence rows'>
+                <Table size='small' aria-label={text.rowsAria}>
                     <TableHead>
                         <TableRow>
-                            <TableCell>Time logged</TableCell><TableCell>Character</TableCell><TableCell>Activity</TableCell>
-                            <TableCell>Source</TableCell><TableCell>Reported cash</TableCell><TableCell>Why not counted</TableCell>
+                            {text.headings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}
                         </TableRow>
                     </TableHead>
                     <TableBody>
@@ -44,7 +48,7 @@ export const JournalatorEvidencePanel = ({ statement, characterId, characters }:
                     </TableBody>
                 </Table>
             </TableContainer>
-            {total > rows.length && <Typography variant='caption' color='text.secondary'>Showing only the newest {rows.length} of {total} evidence rows.</Typography>}
+            {total > rows.length && <Typography variant='caption' color='text.secondary'>{format.fill(text.showing, { shown: rows.length, total })}</Typography>}
         </Paper>
     );
 };
