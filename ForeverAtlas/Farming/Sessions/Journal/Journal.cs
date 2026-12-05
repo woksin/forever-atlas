@@ -11,7 +11,9 @@ using ForeverAtlas.Farming.Sessions.RecordingLoot;
 using ForeverAtlas.Farming.Sessions.RecordingSale;
 using ForeverAtlas.Farming.Sessions.Repricing;
 using ForeverAtlas.Farming.Sessions.Resuming;
+using ForeverAtlas.Farming.Sessions.SettingReputationGoal;
 using ForeverAtlas.Farming.Sessions.Starting;
+using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 
@@ -58,6 +60,8 @@ public record FarmSession(
     FarmSessionValuation? LatestValuation = null,
     bool IsSample = false)
 {
+    public FactionKey? ReputationGoalFaction { get; init; }
+
     public static FarmSession? Reduce(WorkspaceItemRemoved removed, FarmSession? current) => null;
 
     public static FarmSession Reduce(FarmSessionStarted started, FarmSession? current, EventContext context) =>
@@ -143,6 +147,9 @@ public record FarmSession(
 
     public static FarmSession? Reduce(FarmSessionNoteAdded added, FarmSession? current, EventContext context) =>
         current is null ? null : current with { Notes = [.. current.Notes, new FarmSessionNote(context.Occurred, added.Text)] };
+
+    public static FarmSession? Reduce(FarmSessionReputationGoalSet set, FarmSession? current) =>
+        current is null ? null : current with { ReputationGoalFaction = set.Faction };
 
     static FarmSession? End(FarmSession? current, DateTimeOffset occurred, FarmSessionValuation? valuation) =>
         current is null or { State: FarmSessionState.Ended }
@@ -263,7 +270,11 @@ public static class FarmSessionMath
             session.IsSample);
     }
 
-    static long? ActiveSeconds(FarmSession session) => session.EndedAt is { } endedAt
+    internal static bool CanLinkToReputationGoal(FarmSession session) =>
+        session is { IsSample: false, CharacterId: not null, State: FarmSessionState.Ended } &&
+        session.EndedAt is { } end && end > session.StartedAt && ActiveSeconds(session) >= ShortestRatedSeconds;
+
+    internal static long? ActiveSeconds(FarmSession session) => session.EndedAt is { } endedAt
         ? Math.Max(0, (long)(endedAt - session.StartedAt).TotalSeconds - session.InactiveSeconds)
         : null;
 
