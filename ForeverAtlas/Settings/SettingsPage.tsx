@@ -7,6 +7,7 @@ import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { SourceHealth } from '../Onboarding/Setup/SourceHealth';
 import { CharacterMapping } from '../Onboarding/Setup/Mapping/CharacterMapping';
 import { WorkspaceDeletion } from '../Workspaces/Workspace/Deletion/WorkspaceDeletion';
+import { WorkspaceImport } from '../Workspaces/Workspace/Import/WorkspaceImport';
 import { Box, Button, Typography } from '@mui/material';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { UploadImport } from '../Accounts/Import/Upload/UploadImport';
@@ -107,6 +108,7 @@ export const SettingsPage = () => {
                     <Box><Button variant='outlined' component='a' href={`/api/workspaces/${selected.id}/export`}>{page.downloadJson}</Button></Box>
                     <WorkspaceDeletion key={workspaceId} id={selected.id} name={selected.name} />
                 </>}
+                <WorkspaceImport onImported={select} />
             </Section>
             <Section title={page.addons} id='addons'>
                 <Typography color='text.secondary'>{page.addonsIntro}</Typography>

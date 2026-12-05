@@ -90,7 +90,10 @@ public class WorkspaceExportController(
             gearSets.Length == 0 ? null : gearSets, restockProfiles.Length == 0 ? null : restockProfiles,
             mailRoutingRules.Length == 0 ? null : mailRoutingRules,
             DealPreferences: dealPreferences is null ? null : new(dealPreferences.Thresholds, dealPreferences.ExcludedItemIds),
-            NotificationDelivery: notificationDelivery is null ? null : NotificationDeliveryExport.From(notificationDelivery));
+            NotificationDelivery: notificationDelivery is null ? null : NotificationDeliveryExport.From(notificationDelivery),
+            // The sections above name characters by workspace identity; this is what lets an import find them again.
+            CharacterIdentities: characters.Count == 0 ? null
+                : [.. characters.Select(character => new ExportedCharacterIdentity(character.Id.Value, character.AccountAlias ?? alias, CharacterKey(character)))]);
         var result = JsonSerializer.SerializeToNode(document, json.Value.JsonSerializerOptions);
         if (result is not null) UseCanonicalCompleteness(result);
         return File(JsonSerializer.SerializeToUtf8Bytes(result), "application/json", "forever-atlas-workspace.json");
@@ -160,13 +163,22 @@ public class WorkspaceExportController(
     }
 }
 
-/// <param name="GearSets">Imported gear sets per character, keyed like the characters in the account exports. Absent when there are none. Importing a workspace export does not read it.</param>
-/// <param name="MailRoutingRules">Mail routing rules as entered. Absent when there are none. Importing a workspace export does not read it.</param>
-/// <param name="DealPreferences">Market deal thresholds and excluded items as set. Absent when none were set. Importing a workspace export does not read it.</param>
-/// <param name="NotificationDelivery">Quiet hours and grouping as set. Absent when never set. Importing a workspace export does not read it.</param>
+/// <summary>
+/// The portable workspace file. Workspace import (ADR 0136) reads every section listed in
+/// <c>WorkspaceImportFile.HandledSections</c>; add a new section there when it is added here.
+/// </summary>
+/// <param name="GearSets">Imported gear sets per character, keyed like the characters in the account exports. Absent when there are none.</param>
+/// <param name="MailRoutingRules">Mail routing rules as entered. Absent when there are none.</param>
+/// <param name="DealPreferences">Market deal thresholds and excluded items as set. Absent when none were set.</param>
+/// <param name="NotificationDelivery">Quiet hours and grouping as set. Absent when never set.</param>
+/// <param name="CharacterIdentities">The workspace identity of every exported character, so character ids in the other sections can be mapped on import. Absent in files written before ADR 0136.</param>
 public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] AccountExports, DropTargetExport[]? DropTargets = null, ExportedGearSets[]? GearSets = null, RestockProfileExport[]? RestockProfiles = null,
     MailRoutingRuleExport[]? MailRoutingRules = null,
     DealPreferencesExport? DealPreferences = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] NotificationDeliveryExport? NotificationDelivery = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] NotificationDeliveryExport? NotificationDelivery = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedCharacterIdentity[]? CharacterIdentities = null);
 
 public record ExportedGearSets(SourceCharacterKey CharacterKey, CharacterName CharacterName, GearSet[] Sets);
+
+/// <summary>Which exported character a workspace character id stood for.</summary>
+public record ExportedCharacterIdentity(Guid CharacterId, AccountAlias AccountAlias, SourceCharacterKey CharacterKey);

@@ -1,0 +1,106 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using ForeverAtlas.Workspaces.Workspace.Exporting;
+
+namespace ForeverAtlas.Workspaces.Workspace.Import;
+
+/// <summary>
+/// A workspace export file that was read and passed the checks on the file as a whole.
+/// </summary>
+/// <param name="Export">The sections the importer handles.</param>
+/// <param name="UnknownSections">Top-level sections of the file the importer does not handle. They are reported, never imported.</param>
+/// <param name="Fingerprint">SHA-256 of the file's text, which identifies the same file when it is chosen again.</param>
+public sealed record WorkspaceImportDocument(WorkspaceExport Export, string[] UnknownSections, string Fingerprint);
+
+/// <summary>
+/// Reads the file the workspace export writes (ADR 0136). Nothing is trusted: the size, the JSON, the schema
+/// version and the section names are checked before any section is looked at.
+/// </summary>
+public static class WorkspaceImportFile
+{
+    /// <summary>Largest file accepted, the same cap the other uploads use.</summary>
+    public const int MaxBytes = 16 * 1024 * 1024;
+
+    /// <summary>The newest export schema this version reads. Version 1 files hold the same sections, fewer of them.</summary>
+    public const int NewestSchemaVersion = 2;
+
+    /// <summary>
+    /// The top-level sections the importer reads. A section of <see cref="WorkspaceExport"/> that is missing here would
+    /// be reported as unknown instead of silently dropped.
+    /// </summary>
+    public static readonly string[] HandledSections =
+    [
+        nameof(WorkspaceExport.SchemaVersion), nameof(WorkspaceExport.IsDemo), nameof(WorkspaceExport.AccountExports),
+        nameof(WorkspaceExport.DropTargets), nameof(WorkspaceExport.GearSets), nameof(WorkspaceExport.RestockProfiles),
+        nameof(WorkspaceExport.MailRoutingRules), nameof(WorkspaceExport.DealPreferences),
+        nameof(WorkspaceExport.NotificationDelivery), nameof(WorkspaceExport.CharacterIdentities)
+    ];
+
+    /// <summary>
+    /// Reads the file.
+    /// </summary>
+    /// <param name="content">The file's text.</param>
+    /// <param name="options">The serializer options the export was written with.</param>
+    /// <param name="refusal">Why the file was refused, when it was.</param>
+    /// <returns>The document, or null when the file was refused.</returns>
+    public static WorkspaceImportDocument? Read(string? content, JsonSerializerOptions options, out string? refusal)
+    {
+        refusal = Refuse(content, options, out var document);
+        return document;
+    }
+
+    /// <summary>The top-level sections of a file the importer does not handle, in name order.</summary>
+    /// <param name="sections">The top-level property names of the file.</param>
+    public static string[] UnknownSectionsAmong(IEnumerable<string> sections) =>
+        [.. sections.Where(name => !HandledSections.Contains(name, StringComparer.OrdinalIgnoreCase)).Order(StringComparer.Ordinal)];
+
+    /// <summary>SHA-256 of a file's text. Two exports of one workspace differ, so this identifies a file, not a workspace.</summary>
+    /// <param name="content">The file's text.</param>
+    public static string FingerprintOf(string content) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(content)));
+
+    static string? Refuse(string? content, JsonSerializerOptions options, out WorkspaceImportDocument? document)
+    {
+        document = null;
+        if (string.IsNullOrWhiteSpace(content)) return "The file is empty.";
+        if (content.Length > MaxBytes || Encoding.UTF8.GetByteCount(content) > MaxBytes)
+            return $"The file is larger than {MaxBytes / (1024 * 1024)} MB, which is more than can be imported.";
+        try
+        {
+            using var json = JsonDocument.Parse(content, new JsonDocumentOptions { MaxDepth = 64 });
+            var root = json.RootElement;
+            if (root.ValueKind != JsonValueKind.Object) return "The file is not a Forever Atlas workspace export.";
+            var names = root.EnumerateObject().Select(property => property.Name).ToArray();
+            if (names.Distinct(StringComparer.OrdinalIgnoreCase).Count() != names.Length) return "The file repeats a section.";
+            if (Section(root, nameof(WorkspaceExport.SchemaVersion)) is not { ValueKind: JsonValueKind.Number } versionValue ||
+                !versionValue.TryGetInt32(out var version) ||
+                Section(root, nameof(WorkspaceExport.AccountExports)) is not { ValueKind: JsonValueKind.Array })
+                return "The file is not a Forever Atlas workspace export.";
+            if (version > NewestSchemaVersion)
+                return $"The file uses export schema {version}. This version of Forever Atlas reads up to schema {NewestSchemaVersion}; update before importing it.";
+            if (version < 1) return "The file is not a Forever Atlas workspace export.";
+            if (Section(root, nameof(WorkspaceExport.IsDemo)) is not null and not { ValueKind: JsonValueKind.False })
+                return "Demo workspaces are not imported. Load the demo workspace again instead.";
+            if (WorkspaceImportLimits.Exceeded(root) is { } oversized)
+                return $"The section {oversized} holds more than can be imported, so nothing was imported.";
+            var export = root.Deserialize<WorkspaceExport>(new JsonSerializerOptions(options) { PropertyNameCaseInsensitive = true });
+            if (export is null) return "The file is not a Forever Atlas workspace export.";
+            document = new(export, UnknownSectionsAmong(names), FingerprintOf(content));
+            return null;
+        }
+        catch (Exception error) when (error is JsonException or InvalidOperationException or FormatException or NotSupportedException or ArgumentException)
+        {
+            return "The file could not be read as a Forever Atlas workspace export.";
+        }
+    }
+
+    static JsonElement? Section(JsonElement root, string name)
+    {
+        foreach (var property in root.EnumerateObject())
+        {
+            if (property.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) return property.Value;
+        }
+
+        return null;
+    }
+}
