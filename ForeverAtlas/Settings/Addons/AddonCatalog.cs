@@ -1,3 +1,4 @@
+using ForeverAtlas.Accounts.Import.DataStore;
 using ForeverAtlas.Accounts.Import.Journalator;
 using ForeverAtlas.Accounts.Import.SavedVariables;
 
@@ -40,7 +41,10 @@ public static class AddonCatalog
         (["ForeverAlts"], new("Forever Alts", "Alts and inventory", "Character summary, gear, recipes, reputation and lockouts.", AdapterStatus.Planned, "MIT (two repositories exist; confirm which one is installed)", Inventory, "B-318")),
         (["Syndicator", "Baganator"], new("Syndicator / Baganator", "Bags and inventory", "Tracks bags, bank, mail, auctions, guild banks and gold for all characters.", AdapterStatus.Supported, "Unverified", Inventory, "B-313", "/settings#import-syndicator")),
         (["BagSync"], new("BagSync", "Alts and inventory", "Item counts across characters, gold, currencies and professions.", AdapterStatus.Planned, "Unclassified on GitHub; read the LICENSE", Inventory, "B-313")),
-        (["Altoholic", "Altoholic_Forever", "DataStore"], new("Altoholic (Forever edition)", "Alts and inventory", "Bags, gear, professions, reputations, quests and auctions through DataStore modules.", AdapterStatus.None, "No licence detected", Inventory)),
+        (["Altoholic", "Altoholic_Forever", "DataStore"], new("Altoholic (Forever edition)", "Alts and inventory", "Bags, gear, professions, reputations, quests and auctions through DataStore modules.", AdapterStatus.Supported,
+            "All Rights Reserved (upstream notice); reference only", Inventory, null, "/settings#import-datastore",
+            DataStoreFiles.Revision, "DataStore_CharacterIDs.Set/List; Containers_Characters.Containers and Containers_Banks slots; " +
+            "Characters_Info.money; Mails_Characters.Mails; Auctions_AuctionsList; Currencies_Characters.Totals (DataStore_ prefixes). See docs/integrations/datastore.md")),
         (["Bagnon"], new("Bagnon", "Bags", "Combined bag window that remembers other characters. Display layer.", AdapterStatus.None, "Unverified")),
         (["Auctionator"], new("Auctionator", "Auction and economy", "Posting, price tracking and shopping lists. Atlas tooltips already defer to it; Atlas imports its price scans from the Market sources tab.", AdapterStatus.Supported, "Unverified (source repository not reachable)", Market, "B-311", "/market?tab=sources")),
         (["TradeSkillMaster"], new("TradeSkillMaster", "Auction and economy", "Rule-based posting, crafting queues and a gold ledger.", AdapterStatus.None, "Terms unreviewed; no adapter before a terms review", Market, "B-325")),

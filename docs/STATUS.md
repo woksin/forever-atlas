@@ -203,6 +203,10 @@ A user-chosen `BagSync.lua` is previewed, then imported in Settings ([integratio
 
 BagSync now imports verified attachment expiry timestamps as undated `MailExpiriesObserved` events (no Agenda reminders without an observation time). Workshop shopping downloads now reuse the preview's optional crafter selection. Neither change has been built or tested.
 
+### Altoholic Forever / DataStore inventory import
+
+Settings previews `DataStore.lua` with any of the five supported module files. It shows blank- and named-realm records separately and requires explicit mapping to existing characters. Bags, character bank, mail attachments, own auctions, copper and currency IDs use the existing per-section events with `Source = "datastore"`; these partial, undated snapshots never replace dated data or undated data from a different source. Verified the layouts in the pinned upstream writers only; copied no addon code. Professions, recipes, reputation, quests and the other DataStore modules are not imported. No released package or live Forever files verified; not built, tested or run. See [integration notes](integrations/datastore.md) and [ADR 0117](decisions/0117-datastore-inventory-import.md).
+
 ## M9 — AI advisor and application MCP (track H)
 
 Track implementation pending integration verification. Advisor chat stays off until a workspace provider is configured. It previews the selected observations for explicit consent, then returns an AI interpretation with deterministic evidence. Application MCP is independently opt-in, read-only by default and scoped to one workspace; see [local client setup](integrations/mcp.md). Tools read existing workspace projections; demo rows retain their demo flag. Later-module capabilities are listed as planned, not stubbed. Streaming, conversation persistence/export, MCP client management and automated trust-boundary coverage are deferred. No builds, tests or live provider/MCP calls were run on this track.
