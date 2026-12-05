@@ -138,6 +138,10 @@ Market → Opportunities → Price Gap Lab uses a fixed synthetic replay with ex
 
 MR01–MR08/MR20/MR21 specs are written but unrun. Build, Arc proxy generation/review, backend specs, frontend checks and browser smoke/accessibility are deferred to the final integration gate. Live source rights, fees, execution rules and data coverage remain unverified.
 
+### MR-M2a — Own-scan opportunity evidence (B-461, unverified)
+
+Market → Sources shows capabilities and retention/disclosure rights. Dated player-imported asks populate workspace-scoped opportunity history as summary evidence only; exact purchase cost and market-wide depth are unavailable. Unverified providers do not supply opportunity evidence. See [ADR 0233](decisions/0233-workspace-opportunity-evidence.md) for storage and replay. Build, proxy generation, specs, and runtime verification are deferred to integration.
+
 ### Claimed versus free stock (B-398)
 
 **Market → Deals** and **Sell advisor** show free bag and bank stock across active alts and warn before selling against claims. Expand an item to see holdings with observation ages and claims from Never sell, reserves, effective restock targets, unfinished crafts, wanted items and item-holding goals. Claims without quantities are named but not counted. Stale or incomplete inventory shows an estimated range or an unknown upper endpoint; over-claiming is shown separately. The workspace-scoped query derives the balance on read, with no new events or addon changes. Demo workspaces use only demo character observations. The B-392 card is not on this track. See [ADR 0195](decisions/0195-claimed-and-free-stock.md). Build, specs, proxy generation and app behavior are unverified.

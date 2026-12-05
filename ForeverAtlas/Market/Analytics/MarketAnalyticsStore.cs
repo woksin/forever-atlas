@@ -1,3 +1,4 @@
+using ForeverAtlas.Market.Opportunities.History;
 using Microsoft.Data.Sqlite;
 
 namespace ForeverAtlas.Market.Analytics;
@@ -63,8 +64,10 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
         ) WITHOUT ROWID;
         """;
 
-    // A prune refuses to run against a database that holds anything else.
+    // The legacy reader requires only the base tables, including on stores not yet migrated by a writer.
     static readonly string[] _storeTables = [ObservationsTable, AggregatesTable, ProcessedTable, PrunedThroughTable];
+
+    static readonly AnalyticsTableSet[] _extensions = [OpportunityTables.TableSet];
 
     // The only tables a prune counts or deletes rows of. What was processed and how far a prune reached is never removed.
     static readonly string[] _prunableTables = [ObservationsTable, AggregatesTable];
@@ -409,7 +412,9 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
         await using var rows = await query.ExecuteReaderAsync(cancellationToken);
         while (await rows.ReadAsync(cancellationToken))
         {
-            if (!_storeTables.Contains(rows.GetString(0), StringComparer.Ordinal))
+            var table = rows.GetString(0);
+            if (!_storeTables.Contains(table, StringComparer.Ordinal) &&
+                !_extensions.Any(extension => extension.Tables.Contains(table, StringComparer.Ordinal)))
             {
                 throw new InvalidOperationException("The analytical store holds tables that are not its own. Nothing was pruned.");
             }
@@ -529,7 +534,7 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
     }
 
     // For reads: opens the store only when it already exists with its tables, and never writes to it.
-    async Task<SqliteConnection?> OpenExisting(CancellationToken cancellationToken)
+    internal async Task<SqliteConnection?> OpenExisting(CancellationToken cancellationToken, IReadOnlyList<string>? requiredTables = null)
     {
         if (_path is null || !File.Exists(_path)) return null;
 
@@ -543,10 +548,11 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
         {
             await connection.OpenAsync(cancellationToken);
             await Execute(connection, "PRAGMA busy_timeout = 30000", cancellationToken);
-            var names = string.Join(", ", _storeTables.Select(table => "'" + table + "'"));
+            requiredTables ??= _storeTables;
             await using var tables = connection.CreateCommand();
+            var names = string.Join(", ", requiredTables.Select((table, index) => tables.Parameters.AddWithValue($"$table{index}", table).ParameterName));
             tables.CommandText = $"SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ({names})";
-            if (await tables.ExecuteScalarAsync(cancellationToken) is long found && found == _storeTables.Length) return connection;
+            if (await tables.ExecuteScalarAsync(cancellationToken) is long found && found == requiredTables.Count) return connection;
 
             await connection.DisposeAsync();
             return null;
@@ -558,8 +564,8 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
         }
     }
 
-    // For the two writers, Record and Prune: creates the file and the schema when missing.
-    async Task<SqliteConnection> Open(CancellationToken cancellationToken)
+    // For writers: creates the file and installs the base and registered schemas when missing.
+    internal async Task<SqliteConnection> Open(CancellationToken cancellationToken)
     {
         if (_path is null) throw new InvalidOperationException("The analytical market store is not configured as a separate local file.");
 
@@ -568,6 +574,7 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
             DataSource = _path,
             Mode = SqliteOpenMode.ReadWriteCreate,
             DefaultTimeout = 30,
+            ForeignKeys = true,
         }.ConnectionString);
         try
         {
@@ -582,6 +589,8 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
                     {
                         await Execute(connection, "PRAGMA journal_mode = WAL", cancellationToken);
                         await Execute(connection, Schema, cancellationToken);
+                        foreach (var extension in _extensions)
+                            await Execute(connection, extension.Schema, cancellationToken);
                         _schemaReady = true;
                     }
                 }
@@ -650,6 +659,9 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
         }
     }
 }
+
+/// <summary>DDL and table ownership for one registered analytics extension.</summary>
+internal sealed record AnalyticsTableSet(IReadOnlyList<string> Tables, string Schema);
 
 /// <summary>One raw observation: the minimum ask a source reported at an instant. Null means no ask, never zero.</summary>
 public sealed record AnalyticalPoint(DateTimeOffset ObservedAt, long? MinAskCopper, ProviderId ProviderId);

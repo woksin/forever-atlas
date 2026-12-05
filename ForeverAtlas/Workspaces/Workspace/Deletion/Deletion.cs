@@ -159,6 +159,7 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
 
     public IEnumerable<EventForEventSourceId> Handle(WorkspaceRemoval removal) =>
     [
+        // BookHistoryProjector uses WorkspaceDeleted to erase the workspace's opportunity analytics.
         new(WorkspaceId, new WorkspaceDeleted()),
         .. removal.ItemIds.Select(id => new EventForEventSourceId(new EventSourceId(id.ToString()), new WorkspaceItemRemoved()))
     ];

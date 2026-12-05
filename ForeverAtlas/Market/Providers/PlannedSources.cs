@@ -19,7 +19,7 @@ public static class PlannedSources
         ],
         new(
             Enabled: false,
-            TermsStatuses.Unreviewed,
+            TermsStatuses.Unverified,
             TermsReviewedOn: null,
             "Client credentials from a registered application; none configured.",
             "Unknown until the application is registered.",
@@ -28,4 +28,27 @@ public static class PlannedSources
             "Blizzard Entertainment",
             "Register an application, confirm the endpoints and terms, then add an adapter."),
         "No adapter. Endpoint availability for this game version is not confirmed.");
+
+    public static readonly SourceDescriptor AuctionHouseFyi = Planned(
+        "auctionhouse-fyi", "auctionhouse.fyi", "https://auctionhouse.fyi/docs/api",
+        [Unverified(SourceCapabilities.ItemSummary), Unverified(SourceCapabilities.AggregateDepth), Unverified(SourceCapabilities.PriceHistory)],
+        "No adapter. Supported markets, coverage and retention terms are unverified.");
+
+    public static readonly SourceDescriptor AhLedger = Planned(
+        "ahledger", "ahledger.com", "https://ahledger.com/developers",
+        [
+            Unverified(SourceCapabilities.ItemSummary), Unverified(SourceCapabilities.PriceHistory),
+            Restricted(SourceCapabilities.HistoricalRetention), Restricted(SourceCapabilities.DerivedPersistence),
+            Restricted(SourceCapabilities.ModelTraining), Restricted(SourceCapabilities.Redistribution), Restricted(SourceCapabilities.AiDisclosure)
+        ],
+        "No adapter. Review the December 10, 2026 terms and attribution before considering transient access. No durable evidence.");
+
+    static SourceDescriptor Planned(string id, string name, string origin, IReadOnlyList<SourceCapability> capabilities, string limitations) =>
+        new(id, name, origin, FactTypes.Community, "none", IsFixture: false, HasAdapter: false, capabilities,
+            new(false, TermsStatuses.Unverified, null, "Not configured.", "Unknown.", "Unknown.", "Not stored.", name,
+                "Verify capabilities and permitted use before adding an adapter."), limitations);
+
+    static SourceCapability Unverified(string name) => new(name, false, "") { Status = SourceCapabilityStatuses.Unverified };
+
+    static SourceCapability Restricted(string name) => new(name, false, "") { Status = SourceCapabilityStatuses.Restricted };
 }
