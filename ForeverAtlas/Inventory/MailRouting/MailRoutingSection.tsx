@@ -20,15 +20,23 @@ export const MailRoutingSection = ({ workspaceId, characters, names }: { workspa
     const problems = useMemo(
         () => new Map((plan?.ruleProblems ?? []).map(problem => [problem.ruleId.toString(), problem.problem])),
         [plan]);
+    // The observed item catalog comes first; the plan fills in names it lacks, which is every name in a demo workspace.
+    const shownNames = useMemo(() => {
+        const merged = new Map<number, { name: string; quality?: number | null }>(names);
+        for (const entry of plan?.itemNames ?? []) {
+            if (!merged.has(entry.itemId)) merged.set(entry.itemId, { name: entry.name });
+        }
+        return merged as ItemNames;
+    }, [names, plan]);
     return (
         <>
             <Panel title='Mail routing rules'>
-                <MailRoutingRules workspaceId={workspaceId} characters={characters} names={names} problems={problems} />
+                <MailRoutingRules workspaceId={workspaceId} characters={characters} names={shownNames} problems={problems} />
                 <DefineMailRoutingRuleForm workspaceId={workspaceId} characters={characters} />
             </Panel>
             <Panel title='Mail plan'>
                 <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
-                    {plan && <MailPlanView plan={plan} names={names} />}
+                    {plan && <MailPlanView plan={plan} names={shownNames} />}
                 </QueryState>
             </Panel>
             <MailDownload key={workspaceId.toString()} workspaceId={workspaceId} />

@@ -1,6 +1,7 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Inventory.MailRouting.Defining;
 using ForeverAtlas.Inventory.MailRouting.Removing;
+using ForeverAtlas.Inventory.MailRouting.Updating;
 using ForeverAtlas.Workshop.Production;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
@@ -8,7 +9,8 @@ using ForeverAtlas.Workspaces.Workspace.Deletion;
 namespace ForeverAtlas.Inventory.MailRouting.Listing;
 
 /// <summary>
-/// One routing rule as the player entered it. A rule is replaced by removing it and adding another.
+/// One routing rule as the player last entered it. Editing keeps the identity and <see cref="DefinedAt"/>, which orders
+/// rules of the same priority.
 /// </summary>
 [ReadModel]
 public record MailRoutingRule(
@@ -29,6 +31,17 @@ public record MailRoutingRule(
     public static MailRoutingRule Reduce(MailRoutingRuleDefined defined, MailRoutingRule? current, EventContext context) =>
         current ?? new(new MailRoutingRuleId(Guid.Parse(context.EventSourceId.Value)), defined.WorkspaceId, defined.Name, defined.Match,
             defined.ItemIds, defined.PlanId, defined.DestinationId, defined.KeepOnSource, defined.Priority, context.Occurred);
+
+    public static MailRoutingRule? Reduce(MailRoutingRuleUpdated updated, MailRoutingRule? current) => current is null ? null : current with
+    {
+        Name = updated.Name,
+        Match = updated.Match,
+        ItemIds = updated.ItemIds,
+        PlanId = updated.PlanId,
+        DestinationId = updated.DestinationId,
+        KeepOnSource = updated.KeepOnSource,
+        Priority = updated.Priority
+    };
 
     public static MailRoutingRule? Reduce(MailRoutingRuleRemoved removed, MailRoutingRule? current) => null;
 

@@ -1,0 +1,134 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { useState } from 'react';
+import { Box, MenuItem, TextField } from '@mui/material';
+import { Guid } from '@cratis/fundamentals';
+import { MailRoutingMatch } from './MailRoutingMatch';
+import { SavedPlansInWorkspace } from '../../Workshop/Production/Listing/Listing';
+import type { CharacterNames } from '../../Farming/useCharacterNames';
+
+const row = { display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'flex-start' } as const;
+const maxItems = 200;
+
+/** A routing rule as entered, ready to send. */
+export interface RuleInput {
+    name: string;
+    match: MailRoutingMatch;
+    itemIds: number[];
+    planId?: string;
+    destinationId: string;
+    keepOnSource: number;
+    priority: number;
+}
+
+/** The fields the add and edit commands share. */
+interface RuleCommand {
+    name: string;
+    match: MailRoutingMatch;
+    itemIds: number[];
+    planId: Guid;
+    destinationId: Guid;
+    keepOnSource: number;
+    priority: number;
+}
+
+/** Copies an entered rule onto the command that adds or changes it. */
+export const applyRuleInput = (command: RuleCommand, input: RuleInput) => {
+    command.name = input.name;
+    command.match = input.match;
+    command.itemIds = input.itemIds;
+    command.planId = (input.planId ? Guid.parse(input.planId) : undefined) as never;
+    command.destinationId = Guid.parse(input.destinationId);
+    command.keepOnSource = input.keepOnSource;
+    command.priority = input.priority;
+};
+
+/** Item IDs separated by commas, spaces or new lines. Undefined when any entry is not a positive whole number. */
+const parseItemIds = (text: string): number[] | undefined => {
+    const parts = text.split(/[\s,;]+/).filter(Boolean);
+    if (parts.length === 0 || !parts.every(part => /^\d{1,10}$/.test(part))) return undefined;
+    const ids = [...new Set(parts.map(Number))];
+    return ids.every(id => id > 0 && id <= 2147483647) ? ids : undefined;
+};
+
+const wholeNumber = (text: string, max: number): number | undefined => {
+    const value = Number(text);
+    return text.trim() !== '' && Number.isInteger(value) && value >= 0 && value <= max ? value : undefined;
+};
+
+/**
+ * The entry state of one routing rule, for adding (no initial value) or editing. `input` is undefined until
+ * every field is valid. Nothing is pre-filled with item ids: Atlas ships no item categories.
+ */
+export const useRuleFields = (workspaceId: Guid, characters: CharacterNames, initial?: RuleInput) => {
+    const [plans] = SavedPlansInWorkspace.use({ workspaceId });
+    const [name, setName] = useState(initial?.name ?? '');
+    const [match, setMatch] = useState<MailRoutingMatch>(initial?.match ?? MailRoutingMatch.item);
+    const [itemsText, setItemsText] = useState(initial?.itemIds.join(', ') ?? '');
+    const [planId, setPlanId] = useState(initial?.planId ?? '');
+    const [destinationId, setDestinationId] = useState(initial?.destinationId ?? '');
+    const [keepText, setKeepText] = useState(String(initial?.keepOnSource ?? 0));
+    const [priorityText, setPriorityText] = useState(String(initial?.priority ?? 0));
+
+    const openPlans = plans.data.filter(plan => !plan.isArchived);
+    const itemIds = parseItemIds(itemsText);
+    const keep = wholeNumber(keepText, 1000000);
+    const priority = wholeNumber(priorityText, 1000);
+    const byPlan = match === MailRoutingMatch.savedPlanInputs;
+    const planReady = openPlans.some(plan => plan.id.toString() === planId);
+    const itemsReady = byPlan
+        ? planReady
+        : !!itemIds && (match === MailRoutingMatch.item ? itemIds.length === 1 : itemIds.length <= maxItems);
+    const destinationReady = characters.options.some(option => option.id === destinationId);
+    const input: RuleInput | undefined = itemsReady && destinationReady && keep !== undefined && priority !== undefined
+        ? { name: name.trim(), match, itemIds: byPlan ? [] : itemIds ?? [], planId: byPlan ? planId : undefined, destinationId, keepOnSource: keep, priority }
+        : undefined;
+
+    const fields = (
+        <>
+            <Box sx={row}>
+                <TextField select label='Matches' size='small' value={match} sx={{ minWidth: 260 }}
+                    onChange={event => setMatch(Number(event.target.value) as MailRoutingMatch)}>
+                    <MenuItem value={MailRoutingMatch.item}>One item ID</MenuItem>
+                    <MenuItem value={MailRoutingMatch.itemList}>A list of item IDs</MenuItem>
+                    <MenuItem value={MailRoutingMatch.savedPlanInputs}>Reagents of a saved production plan</MenuItem>
+                </TextField>
+                {byPlan ? (
+                    <TextField select label='Saved production plan' size='small' value={planReady ? planId : ''} sx={{ minWidth: 260 }}
+                        onChange={event => setPlanId(event.target.value)}
+                        helperText={openPlans.length === 0 ? 'No saved plans yet. Save one in Workshop.' : 'Follows the plan when it is recomputed; sends at most what the plan still needs'}>
+                        {openPlans.map(plan => <MenuItem key={plan.id.toString()} value={plan.id.toString()}>{plan.name}</MenuItem>)}
+                    </TextField>
+                ) : (
+                    <TextField label={match === MailRoutingMatch.item ? 'Item ID' : 'Item IDs'} size='small' value={itemsText}
+                        multiline={match === MailRoutingMatch.itemList} sx={{ flex: '1 1 260px' }}
+                        onChange={event => setItemsText(event.target.value)} error={itemsText.trim() !== '' && !itemsReady}
+                        helperText={match === MailRoutingMatch.item ? 'The numeric item ID' : `Up to ${maxItems} IDs, separated by commas, spaces or new lines`} />
+                )}
+            </Box>
+            <Box sx={row}>
+                <TextField select label='Mail to' size='small' value={destinationReady ? destinationId : ''} sx={{ minWidth: 220 }}
+                    onChange={event => setDestinationId(event.target.value)}>
+                    {characters.options.map(option => <MenuItem key={option.id} value={option.id}>{option.name} · {option.id.slice(0, 8)}</MenuItem>)}
+                </TextField>
+                <TextField label='Keep on each source' size='small' type='number' value={keepText} error={keep === undefined} sx={{ width: 190 }}
+                    onChange={event => setKeepText(event.target.value)} helperText='Units per item, 0 to 1,000,000'
+                    slotProps={{ htmlInput: { min: 0, max: 1000000, step: 1 } }} />
+                <TextField label='Priority' size='small' type='number' value={priorityText} error={priority === undefined} sx={{ width: 190 }}
+                    onChange={event => setPriorityText(event.target.value)} helperText='0 to 1,000; the highest wins'
+                    slotProps={{ htmlInput: { min: 0, max: 1000, step: 1 } }} />
+                <TextField label='Label (optional)' size='small' value={name} onChange={event => setName(event.target.value)}
+                    slotProps={{ htmlInput: { maxLength: 120 } }} sx={{ flex: '1 1 200px' }} />
+            </Box>
+        </>
+    );
+
+    /** Clears what identifies the rule just added, keeping the destination and amounts for the next one. */
+    const clearItems = () => {
+        setName('');
+        setItemsText('');
+    };
+
+    return { fields, input, clearItems };
+};

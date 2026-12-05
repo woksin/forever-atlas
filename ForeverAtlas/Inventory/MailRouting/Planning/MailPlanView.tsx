@@ -18,7 +18,16 @@ const ready = 0;
 const bindingUnknown = 1;
 const bound = 2;
 
+/** Indexed by the MailKeepReason enum: which keep amount was the largest. */
+const keepReasons = ['', 'rule keep amount', 'workspace reserve', 'restock target of this character'];
+
 const quantity = (value: number) => value.toLocaleString('en-US');
+
+const keepLabel = (line: Line) => {
+    const reason = keepReasons[Number(line.keepReason)] ?? '';
+    const note = line.keepNote ? ` (${line.keepNote})` : '';
+    return `after keeping ${quantity(line.keptOnSource)}${reason ? `: ${reason}${note}` : ''}`;
+};
 
 /** The age of one observation. A container that was never observed, or has no date, stays unknown. */
 const ageLabel = (age: Age): string => {
@@ -52,7 +61,8 @@ const Lines = ({ lines, names, label }: { lines: Line[]; names: ItemNames; label
                         <TableCell><ItemLabel itemId={line.itemId} names={names} /></TableCell>
                         <TableCell align='right'>
                             {quantity(line.quantity)}
-                            {line.keptOnSource > 0 && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>after keeping {quantity(line.keptOnSource)}</Typography>}
+                            {line.keptOnSource > 0 && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{keepLabel(line)}</Typography>}
+                            {line.neededByPlan != null && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>needed by plan {line.planName}: {quantity(line.neededByPlan)}</Typography>}
                         </TableCell>
                         <TableCell>{where(line)}</TableCell>
                         <TableCell>
@@ -106,7 +116,7 @@ export const MailPlanView = ({ plan, names }: { plan: MailPlan; names: ItemNames
             <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
                 {plan.isDemo && <DemoChip />}
                 <Typography variant='body2' color='text.secondary'>
-                    Computed from observed bags and bank each time it is shown. Atlas mails nothing; follow it by hand. Items in mail, in auction listings or equipped are never sources. Postage is not shown: no cost is observed.
+                    Computed from observed bags and bank each time it is shown. Atlas mails nothing; follow it by hand. Items in mail, in auction listings or equipped are never sources. Each source keeps the largest of the rule's keep amount, the workspace reserve and its own restock target. A plan rule sends at most what the plan still needs after what the destination holds, handed out in the order the characters are listed. Postage is not shown: no cost is observed.
                 </Typography>
             </Box>
             {anyBindingUnknown && (
