@@ -6,12 +6,14 @@ import { Box, Button, Checkbox, Chip, Paper, Stack, Typography } from '@mui/mate
 import { QueryState } from '../../../Design/QueryState';
 import { ItemLabel, ItemNames, itemName } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { FixtureChip, FreshnessChip } from '../../MarketChips';
-import { ItemPrice, PricesInMarket } from '../../Prices/Current/Current';
+import type { Guid } from '@cratis/fundamentals';
+import { ScreenerPrice, ScreenerPricesInWorkspace } from '../../Prices/Current/Screener';
 import { useMarketFormat } from '../../useMarketFormat';
 import { wantedText } from '../wantedText';
 import { WantedItemStatus } from './ListingWantedItems';
 
 interface WantedMarketRowsProps {
+    workspaceId: Guid;
     marketKey?: string;
     rows: WantedItemStatus[];
     names: ItemNames;
@@ -23,7 +25,7 @@ interface WantedMarketRowsProps {
     selection: { has: (id: string) => boolean; toggle: (id: string) => void };
 }
 
-const ObservedAsk = ({ observation, targetCopper }: { observation?: ItemPrice; targetCopper?: number }) => {
+const ObservedAsk = ({ observation, targetCopper }: { observation?: ScreenerPrice; targetCopper?: number }) => {
     const text = useTranslation(wantedText);
     const { format, price } = useMarketFormat();
     const ask = observation?.askCopper;
@@ -38,10 +40,10 @@ const ObservedAsk = ({ observation, targetCopper }: { observation?: ItemPrice; t
     </Stack>;
 };
 
-export const WantedMarketRows = ({ marketKey, rows, names, isDemo, busy, onEdit, onRemove, selection }: WantedMarketRowsProps) => {
+export const WantedMarketRows = ({ workspaceId, marketKey, rows, names, isDemo, busy, onEdit, onRemove, selection }: WantedMarketRowsProps) => {
     const text = useTranslation(wantedText);
     const { format, price, relative } = useMarketFormat();
-    const [result] = PricesInMarket.when(!!marketKey).use(marketKey ? { marketKey } : undefined);
+    const [result] = ScreenerPricesInWorkspace.when(!!marketKey).use(marketKey ? { workspaceId, marketKey } : undefined);
     const prices = new Map(result.data.filter(row => row.marketKey === marketKey && row.isFixture === isDemo).map(row => [row.itemId, row]));
 
     return <Stack spacing={1} aria-label={marketKey ?? text.unknownMarket}>

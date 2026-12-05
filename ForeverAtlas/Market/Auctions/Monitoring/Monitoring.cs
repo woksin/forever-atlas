@@ -65,7 +65,7 @@ public record OwnAuction(OwnListing Listing, RetainedAsk? Ask, AuctionComparison
     {
         if (markets.Length == 0) return Observable.Return(new Dictionary<(MarketKey, int), RetainedAsk>());
 
-        return Observable.CombineLatest<IEnumerable<ItemPrice>>(markets.Select(market => ItemPrice.PricesInMarket(market, rm)))
+        return Observable.CombineLatest<IEnumerable<ItemPrice>>(markets.Select(market => ItemPrice.ObservePricesInMarket(market, rm)))
             .Select(houses => houses.SelectMany(prices => prices).ToDictionary(
                 price => (price.MarketKey, price.ItemId),
                 price => new RetainedAsk(price.ItemName, price.AskCopper, price.ObservedAt, price.ProviderId, price.FactType, price.IsFixture) { HistoryDepth = price.HistoryDepth() }));

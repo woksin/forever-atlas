@@ -49,7 +49,7 @@ public record WorkspaceSearch(string Term, bool IsDemo, bool IsSearched, int Min
     public const int MaximumHitsPerCategory = 8;
     public const int MaximumCharactersPerHit = 5;
 
-    public static async Task<WorkspaceSearch> SearchWorkspace(WorkspaceId workspaceId, string? term, IReadModels rm, TimeProvider clock)
+    public static async Task<WorkspaceSearch> SearchWorkspace(WorkspaceId workspaceId, string? term, IReadModels rm, TimeProvider clock, AccountSnapshots? snapshots = null)
     {
         var text = (term ?? string.Empty).Trim();
         if (text.Length > LongestTerm) text = text[..LongestTerm];
@@ -58,7 +58,7 @@ public record WorkspaceSearch(string Term, bool IsDemo, bool IsSearched, int Min
         var workspace = (await rm.Current<WorkspaceEntry>(candidate => candidate.Id == workspaceId)).FirstOrDefault();
         if (workspace is null) return Empty(text);
 
-        var snapshot = await AccountSnapshot.Load(workspaceId, rm, clock);
+        var snapshot = snapshots is null ? await AccountSnapshot.Load(workspaceId, rm, clock) : await snapshots.Read(workspaceId, rm);
         var isDemo = workspace.IsDemo || snapshot.IsDemo;
         var characters = snapshot.Characters.ToDictionary(character => character.Id, character => character.Name.Value);
         var itemNames = (await rm.Current<ItemInfo>(item => item.WorkspaceId == workspaceId))

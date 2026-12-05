@@ -7,7 +7,7 @@ internal sealed partial class WorkspaceReads
 {
     public async Task<RankedActivity[]> TodayPlan(WorkspaceToolScope scope, CancellationToken token)
     {
-        var advice = await TodayAdvice.AdviceForWorkspace(scope.WorkspaceId, "", _models, _clock, _prices, _vendorPrices, _contentCatalog).WaitAsync(token);
+        var advice = await TodayAdvice.AdviceForWorkspace(scope.WorkspaceId, "", _models, _clock, _prices, _vendorPrices, _contentCatalog, _snapshots).WaitAsync(token);
         return [.. advice.Activities.Take(5)];
     }
 }

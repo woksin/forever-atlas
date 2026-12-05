@@ -72,9 +72,9 @@ internal sealed partial class LocalMcpTools(IHttpContextAccessor accessor)
         }, _ => 1);
 
     [McpServerTool(Name = ToolCatalog.Inventory, ReadOnly = true, Destructive = false, OpenWorld = false, UseStructuredContent = true)]
-    [Description("Summarize bag and bank observation coverage. Unknown does not mean empty. No item holdings are returned.")]
-    public Task<ToolPage<InventoryObservation>> Inventory(CancellationToken token, [Description("Zero-based page, 0–99; up to 20 rows.")] int page = 0) =>
-        Paged(ToolCatalog.Inventory, page, token, (tools, scope, deadline) => tools.Inventory(scope, page, deadline));
+    [Description("Summarize bag and bank observation coverage and the total character row count. Unknown does not mean empty. No item holdings are returned.")]
+    public Task<InventoryObservationPage> Inventory(CancellationToken token, [Description("Zero-based page, 0–99; up to 20 rows.")] int page = 0) =>
+        Read(ToolCatalog.Inventory, token, WithPage(page, (tools, scope, deadline) => tools.Inventory(scope, page, deadline)), result => result.Items.Length);
 
     [McpServerTool(Name = ToolCatalog.Today, ReadOnly = true, Destructive = false, OpenWorld = false, UseStructuredContent = true)]
     [Description("Read the deterministic Today account summary, including observed time and unknown counts.")]
