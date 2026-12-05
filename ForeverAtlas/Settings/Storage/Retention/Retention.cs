@@ -54,7 +54,7 @@ public record MarketRetentionRule(ProviderId ProviderId, int RawDays, int Hourly
 
 /// <summary>
 /// Sets the retention of analytical market data per source for this installation, or restores the default.
-/// It changes no stored data: only a confirmed prune applies it.
+/// Saving does not remove data immediately. The next scheduled or confirmed manual prune applies the rule.
 /// </summary>
 [Command]
 public record SetMarketRetention(bool UseDefault, MarketRetentionRule[] Sources)
@@ -80,7 +80,7 @@ public record SetMarketRetention(bool UseDefault, MarketRetentionRule[] Sources)
 public record MarketRetentionChanged(bool UseDefault, MarketRetentionRule[] Sources);
 
 /// <summary>
-/// The saved retention and the last confirmed prune. No row means the default applies and nothing was pruned.
+/// The saved retention and the last confirmed manual prune. No row means the default applies.
 /// </summary>
 [ReadModel]
 public record MarketRetention(MarketRetentionId Id, MarketRetentionRule[] Sources, DateTimeOffset? LastPrunedAt, long LastPrunedRows)
