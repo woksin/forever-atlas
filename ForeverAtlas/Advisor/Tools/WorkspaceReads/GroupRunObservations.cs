@@ -45,7 +45,7 @@ internal sealed partial class WorkspaceReads
     async Task<RaidPlan?> SelectedPlan(Guid? planId, CharacterId character, WorkspaceId workspace, CancellationToken token)
     {
         if (planId is null) return null;
-        var plan = await RaidPlan.RaidPlanById(new RaidPlanId(planId.Value), _models).WaitAsync(token);
+        var plan = await RaidPlan.RaidPlanById(workspace, new RaidPlanId(planId.Value), _models).WaitAsync(token);
         return plan is { Cancelled: false } && plan.WorkspaceId == workspace &&
             (!plan.Characters.Any() || plan.Characters.Contains(character)) ? plan : null;
     }

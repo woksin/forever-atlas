@@ -20,6 +20,14 @@ public class when_a_character_id_is_outside_the_selected_workspace : Specificati
         _models.GetInstanceById<CharacterDetail>(_foreign.Id.Value).Returns(Task.FromResult<CharacterDetail?>(_foreign));
     }
 
+    [Fact]
+    public async Task should_return_the_character_in_its_own_workspace() =>
+        (await CharacterDetail.CharacterById(_foreign.WorkspaceId, _foreign.Id, _models)).ShouldEqual(_foreign);
+
+    [Fact]
+    public async Task should_return_currency_balances_in_the_characters_own_workspace() =>
+        (await CharacterDetail.CurrencyBalancesOnCharacter(_foreign.WorkspaceId, _foreign.Id, _models)).ShouldEqual(_foreign.CurrencyBalances);
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

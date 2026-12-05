@@ -32,6 +32,11 @@ public record RecordAlertFired(
             return ValidationResult.Error("Choose an active non-demo workspace.", [nameof(WorkspaceId)]);
         }
 
+        if (CharacterId is not null && !WorkspaceContents.OwnsCharacter(workspace, CharacterId))
+        {
+            return ValidationResult.Error("Character not found in this workspace.", [nameof(CharacterId)]);
+        }
+
         if (existing is not null)
         {
             return Result<IEnumerable<EventForEventSourceId>, ValidationResult>.Success([]);
