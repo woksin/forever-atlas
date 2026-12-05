@@ -138,9 +138,9 @@ public static class LoggedSessionTranslation
             yield return At(id, new FarmSessionNoteAdded(session.Note), session.EndedAt);
         }
 
-        object ended = source == FarmSessionSource.AddonTelemetry
-            ? new FarmSessionEndedWithoutValuation()
-            : new FarmSessionEnded(LootValuation.AgainstReferenceTable(loot.Select(line => line.ItemId)));
+        object ended = source == FarmSessionSource.Manual
+            ? new FarmSessionEnded(LootValuation.AgainstReferenceTable(loot.Select(line => line.ItemId)))
+            : new FarmSessionEndedWithoutValuation();
         yield return At(id, ended, session.EndedAt);
     }
 

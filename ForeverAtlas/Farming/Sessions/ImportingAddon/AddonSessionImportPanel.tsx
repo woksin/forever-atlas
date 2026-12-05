@@ -132,9 +132,9 @@ export const AddonSessionImportPanel = ({ workspaceId, isDemo, journalSessionIds
             <Typography id={headingId} variant='h2' component='h2'>Import addon farm sessions</Typography>
             {isDemo ? <Alert severity='info'>Addon sessions cannot be imported into demo workspaces.</Alert> : (
                 <>
-                    <Typography color='text.secondary'>End your session in the addon and let the game save the file. Previewing does not import anything.</Typography>
+                    <Typography color='text.secondary'>End your Forever Atlas session or save the session to LootAppraiser Reloaded’s history, then let the game save the file. Previewing does not import anything.</Typography>
                     <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
-                        <Typography component='label' htmlFor={inputId}>Choose ForeverAtlas.lua</Typography>
+                        <Typography component='label' htmlFor={inputId}>Choose ForeverAtlas.lua or LootAppraiserReloaded.lua</Typography>
                         <input id={inputId} type='file' accept='.lua' onChange={onFile} disabled={busy} />
                     </Box>
                     {pending === PendingAction.Preview && <Typography role='status'>Loading session preview…</Typography>}

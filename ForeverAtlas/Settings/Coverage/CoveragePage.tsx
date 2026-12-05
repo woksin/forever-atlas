@@ -87,6 +87,9 @@ const thirdParty = [
     { name: 'Alts Forever', note: 'Not exposed: the addon README states no Alts Forever import is included, so Atlas holds no observation of it.' },
     { name: 'Syndicator', note: 'Not exposed: Atlas has no Syndicator adapter, so no observation time or completeness is recorded.' },
     { name: 'AutoBiographer', note: 'Not exposed: journey moments are imported from the file you provide; no section observation time or completeness is recorded.' },
+    { name: 'LootAppraiser Reloaded', note: 'Saved sessions can be imported in Farming. No per-character coverage or completeness is recorded.' },
+    { name: 'Gathering', note: 'No session adapter: SavedVariables contain cumulative stats, not individual sessions.' },
+    { name: 'Kiwi Farm', note: 'No session adapter: finishing a session merges it into aggregate statistics.' },
 ];
 
 const ThirdPartySources = () => {

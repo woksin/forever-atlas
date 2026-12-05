@@ -7,7 +7,7 @@ namespace ForeverAtlas.Farming.Sessions.ImportingAddon;
 
 public sealed record AddonFarmSessionReport(
     string SourceSessionKey,
-    CharacterId CharacterId,
+    CharacterId? CharacterId,
     string CharacterName,
     DateTimeOffset StartedAt,
     DateTimeOffset EndedAt,
@@ -16,12 +16,12 @@ public sealed record AddonFarmSessionReport(
     long? ManualCostCopper,
     IReadOnlyList<LoggedLoot> Loot,
     string? Note,
-    IReadOnlyList<string> ObservationNotes)
+    IReadOnlyList<string> ObservationNotes,
+    FarmSessionSource Source = FarmSessionSource.AddonTelemetry)
 {
-    internal FarmSessionId IdIn(WorkspaceId workspaceId) =>
-        FarmSessionId.For(workspaceId, FarmSessionSource.AddonTelemetry, SourceSessionKey);
+    internal FarmSessionId IdIn(WorkspaceId workspaceId) => FarmSessionId.For(workspaceId, Source, SourceSessionKey);
 
-    internal bool HasCharacterIn(WorkspaceContents workspace) => workspace.CharacterIds.Contains(CharacterId.Value);
+    internal bool HasCharacterIn(WorkspaceContents workspace) => CharacterId is { } character && workspace.CharacterIds.Contains(character.Value);
 
     internal LoggedFarmSession ToLoggedSession() => new(
         CharacterId,
@@ -29,7 +29,7 @@ public sealed record AddonFarmSessionReport(
         StartedAt,
         EndedAt,
         (long)(EndedAt - StartedAt).TotalSeconds - ActiveSeconds,
-        null, // The addon observes net purse movement, not gross raw gold.
+        null, // Neither source reports reliable gross raw gold.
         Loot,
         ManualCostCopper is long cost && cost > 0 ? [new(FarmCostCategory.Other, cost, "Addon manual cost")] : [],
         string.Join(" ", ObservationNotes.Append(Note).Where(line => !string.IsNullOrWhiteSpace(line))));
