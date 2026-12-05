@@ -4,18 +4,20 @@
 import { Alert, Box, Button, Typography } from '@mui/material';
 import { FarmSessionSource } from '../../FarmSessionSource';
 import { formatInstant, formatOptionalCopper } from '../../money';
+import { ItemLabel, type ItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import type { AddonFarmSessionPreview, AddonFarmSessionPreviewRow } from '../PreviewingAddon/PreviewingAddon';
 
 type ReviewProps = {
     fileName: string;
     preview: AddonFarmSessionPreview;
+    names?: ItemNames;
     journalSessionIds: ReadonlySet<string>;
     acceptedIds: ReadonlySet<string>;
     busy: boolean;
     onImport: (row: AddonFarmSessionPreviewRow) => void;
 };
 
-export const AddonSessionReview = ({ fileName, preview, journalSessionIds, acceptedIds, busy, onImport }: ReviewProps) => (
+export const AddonSessionReview = ({ fileName, preview, journalSessionIds, acceptedIds, busy, onImport, names }: ReviewProps) => (
     <>
         <Typography variant='subtitle1'>Preview: {fileName}</Typography>
         {preview.warnings.length > 0 && (
@@ -33,6 +35,7 @@ export const AddonSessionReview = ({ fileName, preview, journalSessionIds, accep
                         <SessionRow
                             key={id}
                             row={row}
+                            names={names}
                             imported={row.alreadyImported || journalSessionIds.has(id)}
                             awaitingJournal={acceptedIds.has(id)}
                             busy={busy}
@@ -47,6 +50,7 @@ export const AddonSessionReview = ({ fileName, preview, journalSessionIds, accep
 
 type RowProps = {
     row: AddonFarmSessionPreviewRow;
+    names?: ItemNames;
     imported: boolean;
     awaitingJournal: boolean;
     busy: boolean;
@@ -80,7 +84,7 @@ const SessionRow = (props: RowProps) => {
                     <Typography variant='body2'>Observed bag gains (unpriced)</Typography>
                     <Box component='ul' sx={{ m: 0, pl: 3 }}>
                         {report.loot.map(line => (
-                            <Typography component='li' key={line.itemId} variant='body2'>{line.itemName} × {line.quantity.toLocaleString()}</Typography>
+                            <Typography component='li' key={line.itemId} variant='body2'><ItemLabel itemId={line.itemId} names={props.names} /> × {line.quantity.toLocaleString()}</Typography>
                         ))}
                     </Box>
                 </>

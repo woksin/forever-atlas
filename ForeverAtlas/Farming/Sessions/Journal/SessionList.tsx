@@ -4,6 +4,7 @@
 import { Fragment, useState } from 'react';
 import { Alert, Box, Button, Chip, MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { FarmLootView, FarmSessionView } from './Journal';
+import { ItemLabel, type ItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { FarmSessionState } from '../FarmSessionState';
 import { FarmSessionSource } from '../../FarmSessionSource';
 import { FarmSaleChannel } from '../FarmSaleChannel';
@@ -59,7 +60,7 @@ const importedValuationNotes: Partial<Record<FarmSessionSource, string>> = {
     [FarmSessionSource.lootAppraiserReloaded]: 'Imported LootAppraiser Reloaded observation. Any addon estimate in the notes is separate from recorded cash and Atlas loot valuations.',
 };
 
-const SessionDetail = ({ session }: { session: FarmSessionView }) => {
+const SessionDetail = ({ session, names }: { session: FarmSessionView; names?: ItemNames }) => {
     const [reprice] = RepriceFarmSessionLoot.use();
     const runner = useCommandRunner();
 
@@ -91,7 +92,9 @@ const SessionDetail = ({ session }: { session: FarmSessionView }) => {
                     <TableBody>
                         {session.loot.map(line => (
                             <TableRow key={line.itemId}>
-                                <TableCell>{line.itemName}</TableCell>
+                                <TableCell>{session.source === FarmSessionSource.addonTelemetry
+                                    ? <ItemLabel itemId={line.itemId} names={names} />
+                                    : line.itemName}</TableCell>
                                 <TableCell>{line.quantity}</TableCell>
                                 <TableCell>{line.soldQuantity}</TableCell>
                                 <TableCell>{formatOptionalCopper(line.unitEstimateCopper)}</TableCell>
@@ -135,10 +138,10 @@ const SessionDetail = ({ session }: { session: FarmSessionView }) => {
 
 const headers = ['Started', 'Character', 'Route', 'Active time', 'Realized net', 'Unsold loot (estimate)', 'Realized / h', 'Expected / h', ''];
 
-type SessionListProps = { sessions: FarmSessionView[]; characters: CharacterNames };
+type SessionListProps = { sessions: FarmSessionView[]; characters: CharacterNames; names?: ItemNames };
 
 /** Ended sessions, newest first. Realized and estimated figures sit in separate columns. */
-export const SessionList = ({ sessions, characters }: SessionListProps) => {
+export const SessionList = ({ sessions, characters, names }: SessionListProps) => {
     const ended = sessions.filter(session => session.state === FarmSessionState.ended);
     const samples = ended.some(session => session.source !== FarmSessionSource.manual)
         ? ended.filter(session => session.isSample)
@@ -146,7 +149,7 @@ export const SessionList = ({ sessions, characters }: SessionListProps) => {
 
     return (
         <>
-            <SessionTable sessions={samples.length > 0 ? ended.filter(session => !session.isSample) : ended} characters={characters} />
+            <SessionTable sessions={samples.length > 0 ? ended.filter(session => !session.isSample) : ended} characters={characters} names={names} />
             {samples.length > 0 && <SessionTable sessions={samples} characters={characters} samples />}
         </>
     );
@@ -174,7 +177,7 @@ const realizedNetLabel = (session: FarmSessionView) =>
     session.source === FarmSessionSource.lootAppraiserReloaded && session.cash.length === 0
         ? 'Unknown' : formatSignedCopper(session.realizedNetCopper);
 
-const SessionTable = ({ sessions, characters, samples = false }: SessionListProps & { samples?: boolean }) => {
+const SessionTable = ({ sessions, characters, names, samples = false }: SessionListProps & { samples?: boolean }) => {
     const [expanded, setExpanded] = useState<string>();
     const titleId = samples ? 'sample-sessions-title' : 'sessions-title';
 
@@ -208,7 +211,7 @@ const SessionTable = ({ sessions, characters, samples = false }: SessionListProp
                                         </TableRow>
                                         {isOpen && (
                                             <TableRow>
-                                                <TableCell colSpan={headers.length}><SessionDetail session={session} /></TableCell>
+                                                <TableCell colSpan={headers.length}><SessionDetail session={session} names={names} /></TableCell>
                                             </TableRow>
                                         )}
                                     </Fragment>

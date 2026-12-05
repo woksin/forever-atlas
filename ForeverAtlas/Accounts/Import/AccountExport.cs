@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using ForeverAtlas.Inventory.ItemCatalog;
 
 namespace ForeverAtlas.Accounts.Import;
 
@@ -10,7 +11,8 @@ public record AccountExport(
     ExportSource Source,
     ExportGame Game,
     DateTimeOffset ExportedAt,
-    IEnumerable<ExportedCharacter> Characters);
+    IEnumerable<ExportedCharacter> Characters,
+    ItemInfoObservation[]? Items = null);
 
 public record ExportSource(SourceName Id, SourceVersion Version, long ExportGeneration);
 

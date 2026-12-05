@@ -8,6 +8,8 @@ import { ItemPrice, PricesInMarket } from './Current';
 import { AlertChip } from './AlertChip';
 import { ScreenerView } from './ScreenerView';
 import { QueryState } from '../../../Design/QueryState';
+import type { Guid } from '@cratis/fundamentals';
+import { isItemIdLabel, ItemLabel, itemName, useItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { Freshness } from '../../Freshness';
 import { ConfidenceChip, FreshnessChip } from '../../MarketChips';
 import { WatchedItem } from '../../WatchedItem';
@@ -16,6 +18,7 @@ import { categoryLabel, formatPercent, formatPrice, formatQuantity, freshnessOf 
 export interface MarketScreenerProps {
     marketKey: string;
     watchlist: WatchedItem[];
+    itemWorkspaceId?: Guid;
     /** Renders the watch control of one row. The screener does not know how watching works. */
     renderWatch?: (itemId: number, itemName: string) => ReactNode;
 }
@@ -74,10 +77,11 @@ const ChangeCell = ({ percent }: { percent?: number }) => (
 );
 
 /** Live price screener of one market scope. Values the source did not report are shown as a dash, never as zero. */
-export const MarketScreener = ({ marketKey, watchlist, renderWatch }: MarketScreenerProps) => {
+export const MarketScreener = ({ marketKey, watchlist, renderWatch, itemWorkspaceId }: MarketScreenerProps) => {
     const navigate = useNavigate();
     const [params] = useSearchParams();
     const [result] = PricesInMarket.when(!!marketKey).use({ marketKey });
+    const names = useItemNames(itemWorkspaceId);
     const [view, setView] = useState(ScreenerView.All);
     const [search, setSearch] = useState('');
     const [onlyListed, setOnlyListed] = useState(false);
@@ -90,12 +94,17 @@ export const MarketScreener = ({ marketKey, watchlist, renderWatch }: MarketScre
     const rows = useMemo(() => {
         const text = search.trim().toLowerCase();
         return result.data
-            .filter(price => view === ScreenerView.All || (view === ScreenerView.Watchlist ? watched.has(price.itemId) : price.category === view))
-            .filter(price => !text || price.itemName.toLowerCase().includes(text) || price.itemId.toString() === text)
-            .filter(price => !onlyListed || price.askCopper != null)
-            .filter(price => !hideStale || freshnessOf(price.observedAt) !== Freshness.Stale)
-            .sort((a, b) => compare(a, b, sortKey, descending));
-    }, [result.data, view, search, onlyListed, hideStale, sortKey, descending, watched]);
+            .map(price => !price.isFixture && isItemIdLabel(price.itemId, price.itemName)
+                ? { price, name: itemName(price.itemId, names, price.itemName) }
+                : { price, name: price.itemName })
+            .filter(({ price }) => view === ScreenerView.All || (view === ScreenerView.Watchlist ? watched.has(price.itemId) : price.category === view))
+            .filter(({ price, name }) => !text || name.toLowerCase().includes(text) || price.itemId.toString() === text)
+            .filter(({ price }) => !onlyListed || price.askCopper != null)
+            .filter(({ price }) => !hideStale || freshnessOf(price.observedAt) !== Freshness.Stale)
+            .sort((a, b) => sortKey === 'itemName'
+                ? a.name.localeCompare(b.name) * (descending ? -1 : 1)
+                : compare(a.price, b.price, sortKey, descending));
+    }, [result.data, view, search, onlyListed, hideStale, sortKey, descending, watched, names]);
 
     const sortBy = (key: SortKey) => {
         if (key === sortKey) setDescending(!descending);
@@ -142,10 +151,12 @@ export const MarketScreener = ({ marketKey, watchlist, renderWatch }: MarketScre
                                 </TableRow>
                             </TableHead>
                             <TableBody>
-                                {rows.map(price => (
+                                {rows.map(({ price, name }) => (
                                     <TableRow key={price.itemId} hover tabIndex={0} sx={{ cursor: 'pointer' }} onClick={() => open(price.itemId)} onKeyDown={event => { if (event.key === 'Enter' && event.target === event.currentTarget) open(price.itemId); }}>
                                         <TableCell>
-                                            <Typography variant='body2'>{price.itemName}</Typography>
+                                            <Typography variant='body2'>{!price.isFixture && isItemIdLabel(price.itemId, price.itemName)
+                                                ? <ItemLabel itemId={price.itemId} names={names} fallback={price.itemName} />
+                                                : price.itemName}</Typography>
                                             <Typography variant='caption' color='text.secondary'>{categoryLabel(price.category)} · #{price.itemId}</Typography>
                                             {' '}<AlertChip askCopper={price.askCopper} watched={watched.get(price.itemId)} />
                                         </TableCell>
@@ -160,7 +171,7 @@ export const MarketScreener = ({ marketKey, watchlist, renderWatch }: MarketScre
                                         <TableCell><FreshnessChip observedAt={price.observedAt} factType={price.factType} /></TableCell>
                                         <TableCell><ConfidenceChip confidence={price.confidence} /></TableCell>
                                         <TableCell><Typography variant='body2' color={price.isFixture ? 'warning.main' : 'text.secondary'}>{price.isFixture ? `${price.providerId} (fixture)` : price.providerId}</Typography></TableCell>
-                                        {renderWatch && <TableCell onClick={event => event.stopPropagation()}>{renderWatch(price.itemId, price.itemName)}</TableCell>}
+                                        {renderWatch && <TableCell onClick={event => event.stopPropagation()}>{renderWatch(price.itemId, name)}</TableCell>}
                                     </TableRow>
                                 ))}
                             </TableBody>

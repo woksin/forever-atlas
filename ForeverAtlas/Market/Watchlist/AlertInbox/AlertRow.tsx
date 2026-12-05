@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Alert, Button, Chip, Link, Paper, Stack, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 import { formatRelative } from '../../../Design/format';
+import { isItemIdLabel, ItemLabel, itemName, type ItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { ConfidenceChip, FixtureChip } from '../../MarketChips';
 import { formatDateTime, formatPrice } from '../../marketFormat';
 import { AlertState } from '../AlertState';
@@ -28,10 +29,12 @@ const ageText = (row: WatchlistAlert) => {
     return row.state === AlertState.futureObservation ? `Dated ${observed}` : `Observed ${formatRelative(row.observedAt)} (${observed})`;
 };
 
-export const AlertRow = ({ row }: { row: WatchlistAlert }) => {
+export const AlertRow = ({ row, names }: { row: WatchlistAlert; names?: ItemNames }) => {
     const [command] = DismissWatchlistAlert.use();
     const [busy, setBusy] = useState(false);
     const [failed, setFailed] = useState(false);
+    const itemNames = !row.isFixture && isItemIdLabel(row.itemId, row.itemName) ? names : undefined;
+    const name = itemName(row.itemId, itemNames, row.itemName);
     const active = row.state === AlertState.triggered;
     const itemParams = new URLSearchParams({ workspace: row.workspaceId.toString(), market: row.marketKey });
     const thresholds = [
@@ -62,7 +65,7 @@ export const AlertRow = ({ row }: { row: WatchlistAlert }) => {
         <Paper component='li' variant='outlined' sx={{ px: 2, py: 1.5 }}>
             <Stack spacing={1}>
                 <Stack direction='row' spacing={1} useFlexGap flexWrap='wrap' alignItems='center'>
-                    <Link component={RouterLink} to={`/market/items/${row.itemId}?${itemParams}`}>{row.itemName}</Link>
+                    <Link component={RouterLink} to={`/market/items/${row.itemId}?${itemParams}`}><ItemLabel itemId={row.itemId} names={itemNames} fallback={row.itemName} /></Link>
                     {row.isFixture && <FixtureChip />}
                     <Chip size='small' color={active ? 'info' : 'default'} label={statusLabel[row.state]} />
                 </Stack>
@@ -77,7 +80,7 @@ export const AlertRow = ({ row }: { row: WatchlistAlert }) => {
                     )}
                     {active && (
                         <>
-                            <Button size='small' disabled={busy} aria-label={`Acknowledge ${row.itemName} alert`} onClick={() => dismiss(false)}>
+                            <Button size='small' disabled={busy} aria-label={`Acknowledge ${name} alert`} onClick={() => dismiss(false)}>
                                 Acknowledge
                             </Button>
                             <Button size='small' disabled={busy} aria-label={`Snooze ${row.itemName} for 24 hours`} onClick={() => dismiss(true)}>

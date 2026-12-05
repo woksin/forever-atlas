@@ -4,6 +4,7 @@
 import { Stack, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { QueryState } from '../../../Design/QueryState';
+import { useItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { AlertsInMarket } from './Listing';
 import { AlertRow } from './AlertRow';
 
@@ -14,6 +15,7 @@ interface AlertInboxProps {
 
 export const AlertInbox = ({ workspaceId, marketKey }: AlertInboxProps) => {
     const [result] = AlertsInMarket.use({ workspaceId: Guid.parse(workspaceId), marketKey });
+    const names = useItemNames(Guid.parse(workspaceId));
     const rows = result.data.filter(row => row.workspaceId.toString() === workspaceId && row.marketKey === marketKey);
 
     return (
@@ -25,7 +27,7 @@ export const AlertInbox = ({ workspaceId, marketKey }: AlertInboxProps) => {
             </Typography>
             <QueryState {...result} isEmpty={!rows.length} emptyMessage='No watchlist thresholds in this workspace and market. Set one on a watched item’s detail page.'>
                 <Stack component='ul' spacing={1} sx={{ p: 0, m: 0, listStyle: 'none' }}>
-                    {rows.map(row => <AlertRow key={`${row.itemId}:${row.observationKey ?? ''}`} row={row} />)}
+                    {rows.map(row => <AlertRow key={`${row.itemId}:${row.observationKey ?? ''}`} row={row} names={names} />)}
                 </Stack>
             </QueryState>
         </Stack>

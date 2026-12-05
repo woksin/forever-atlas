@@ -151,6 +151,7 @@ function ns.SetSection(name, section, category)
     end
     if ns.SessionObservation then ns.SessionObservation(name, section) end
     if changed then ns.Journal("observation", name) else ns.Touch() end
+    if ns.ObserveItemInfo then ns.ObserveItemInfo(name, section, now) end
 end
 
 function ns.SealExport(manual)

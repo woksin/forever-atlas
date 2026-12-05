@@ -2,6 +2,8 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { Alert, Box, Typography } from '@mui/material';
+import { Guid } from '@cratis/fundamentals';
+import { useItemNames } from '../Inventory/ItemCatalog/Listing/ItemLabel';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { AddonSessionImportPanel } from './Sessions/ImportingAddon/AddonSessionImportPanel';
 import { ActiveSessionPanel } from './Sessions/Journal/ActiveSessionPanel';
@@ -18,6 +20,7 @@ import { useCharacterNames } from './useCharacterNames';
 const FarmingLab = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: boolean }) => {
     const [sessions] = SessionsInWorkspace.use({ workspaceId: workspaceId as never });
     const characters = useCharacterNames(workspaceId);
+    const names = useItemNames(isDemo ? undefined : Guid.parse(workspaceId));
 
     return (
         <>
@@ -28,13 +31,14 @@ const FarmingLab = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: bool
             <AddonSessionImportPanel
                 workspaceId={workspaceId}
                 isDemo={isDemo}
+                names={names}
                 journalSessionIds={new Set(sessions.data.map(session => session.id.toString()))}
             />
             <QueryState isPerforming={sessions.isPerforming} hasData={sessions.hasData} isAuthorized={sessions.isAuthorized} isSuccess={sessions.isSuccess}>
                 {sessions.data.length === 0 && <LoadSampleSessions workspaceId={workspaceId} characterId={characters.options[0]?.id} />}
                 <ActiveSessionPanel workspaceId={workspaceId} sessions={sessions.data} characters={characters} />
                 <LogSessionForm workspaceId={workspaceId} characters={characters} />
-                <SessionList sessions={sessions.data} characters={characters} />
+                <SessionList sessions={sessions.data} characters={characters} names={names} />
             </QueryState>
             <RouteRanking workspaceId={workspaceId} />
             <GatherMateImport workspaceId={workspaceId} isDemo={isDemo} />

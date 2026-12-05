@@ -9,19 +9,21 @@ import { useAccessibility } from '../../Design/AccessibilityContext';
 import { formatDateTime } from '../../Design/DisplayPreferences';
 import { QueryState } from '../../Design/QueryState';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
+import { useItemNames } from '../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { RaidPlansInWorkspace } from '../Raids/Plans/Plans';
 import { RaidPrepAssignmentForm } from './Assigning/RaidPrepAssignmentForm';
 import { RaidPrepChecklistView } from './Readiness/RaidPrepChecklistView';
 import { RaidPrepInWorkspace } from './Readiness/Readiness';
 import { RaidPrepTemplateForm } from './Templates/RaidPrepTemplateForm';
 
-const WorkspaceRaidPrep = ({ workspaceId }: { workspaceId: Guid }) => {
+const WorkspaceRaidPrep = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: boolean }) => {
     const args = { workspaceId };
     const [prep] = RaidPrepInWorkspace.use(args);
     const [roster] = CharactersInWorkspace.use(args);
     const [raids] = RaidPlansInWorkspace.use(args);
     const { preferences } = useAccessibility();
     const now = useNow();
+    const names = useItemNames(isDemo ? undefined : workspaceId);
     const overview = prep.data.find(data => data.workspaceId.toString() === workspaceId.toString());
     const characters = roster.data.filter(character => character.workspaceId.toString() === workspaceId.toString())
         .map(character => ({ id: character.id.toString(), name: character.name.toString() }));
@@ -48,7 +50,7 @@ const WorkspaceRaidPrep = ({ workspaceId }: { workspaceId: Guid }) => {
                     const linked = checklist.assignment.raidPlanId;
                     const plan = linked && plansById.get(linked.toString());
                     const raid = plan ? `${plan.contentName} · ${formatDateTime(plan.plannedAt, preferences.timeFormat)}${plan.cancelled ? ' · Cancelled' : ''}` : linked ? 'Linked raid plan unavailable' : undefined;
-                    return <RaidPrepChecklistView key={checklist.assignment.id.toString()} workspaceId={workspaceId} checklist={checklist}
+                    return <RaidPrepChecklistView key={checklist.assignment.id.toString()} workspaceId={workspaceId} checklist={checklist} names={names}
                         character={charactersById.get(checklist.assignment.characterId.toString()) ?? 'Unknown character'} raid={raid} now={now} />;
                 })}
             </>}
@@ -61,7 +63,7 @@ export const RaidPrepPage = () => {
     return (
         <Stack component='section' spacing={2.5}>
             <Typography component='h1' variant='h1'>Raid prep</Typography>
-            {selected ? <WorkspaceRaidPrep key={selected.id.toString()} workspaceId={selected.id} /> : isFailed
+            {selected ? <WorkspaceRaidPrep key={selected.id.toString()} workspaceId={selected.id} isDemo={selected.isDemo} /> : isFailed
                 ? <Alert severity='error'>Workspaces could not be loaded.</Alert>
                 : <Typography color='text.secondary'>{isLoading ? 'Loading…' : 'Choose or create a workspace to plan raid prep.'}</Typography>}
         </Stack>

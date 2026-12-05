@@ -6,7 +6,7 @@ namespace ForeverAtlas.Workspaces.Workspace;
 
 // This workspace-scoped index makes deletion and imports contend on the same decision source.
 [ReadModel]
-public record WorkspaceContents(WorkspaceId Id, bool IsDeleted, Guid[] CharacterIds, Guid[] BatchIds, bool IsDemo = false, Guid[]? ProductionPlanIds = null)
+public record WorkspaceContents(WorkspaceId Id, bool IsDeleted, Guid[] CharacterIds, Guid[] BatchIds, bool IsDemo = false, Guid[]? ProductionPlanIds = null, WorkspaceItemInfoEntry[]? ItemInfo = null)
 {
     public static WorkspaceContents Reduce(WorkspaceCreated created, WorkspaceContents? current, EventContext context) =>
         current ?? new(new(Guid.Parse(context.EventSourceId.Value)), false, [], [], created.IsDemo);
@@ -26,8 +26,18 @@ public record WorkspaceContents(WorkspaceId Id, bool IsDeleted, Guid[] Character
             ? current with { ProductionPlanIds = [.. (current.ProductionPlanIds ?? []).Union([indexed.PlanId])] }
             : current;
 
+    public static WorkspaceContents Reduce(WorkspaceItemInfoIndexed indexed, WorkspaceContents? current, EventContext context)
+    {
+        current ??= new(new(Guid.Parse(context.EventSourceId.Value)), false, [], []);
+        return current.IsDeleted ? current : current with
+        {
+            ItemInfo = [.. (current.ItemInfo ?? []).Concat(indexed.Items).GroupBy(item => item.Id)
+                .Select(versions => versions.OrderByDescending(item => item.ObservedAt).First())]
+        };
+    }
+
     public static WorkspaceContents? Reduce(WorkspaceDeleted deleted, WorkspaceContents? current) =>
-        current is null ? null : current with { IsDeleted = true, CharacterIds = [], BatchIds = [], ProductionPlanIds = [] };
+        current is null ? null : current with { IsDeleted = true, CharacterIds = [], BatchIds = [], ProductionPlanIds = [], ItemInfo = [] };
 }
 
 [EventType("workspace-import-indexed")]
@@ -40,3 +50,8 @@ public record WorkspaceImportIndexed(ImportBatchId BatchId, Guid[] CharacterIds)
 
 [EventType("workspace-production-plan-indexed")]
 public record WorkspaceProductionPlanIndexed(Guid PlanId);
+
+[EventType("workspace-item-info-indexed")]
+public record WorkspaceItemInfoIndexed(WorkspaceItemInfoEntry[] Items);
+
+public record WorkspaceItemInfoEntry(Guid Id, DateTimeOffset ObservedAt);

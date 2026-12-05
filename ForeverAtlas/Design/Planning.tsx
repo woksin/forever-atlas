@@ -63,7 +63,7 @@ export const NoteList = ({ title, notes, severity }: { title: string; notes: rea
         : <Box><Typography variant='subtitle2' color='text.secondary' sx={{ mb: 0.5 }}>{title}</Typography>{list}</Box>;
 };
 
-export const Panel = ({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) => (
+export const Panel = ({ title, aside, children }: { title: ReactNode; aside?: ReactNode; children: ReactNode }) => (
     <Paper variant='outlined' component='section' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
             <Typography variant='h2' component='h2' sx={{ fontSize: 18, flexGrow: 1 }}>{title}</Typography>

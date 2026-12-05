@@ -6,6 +6,8 @@ import { Box, Paper, Typography } from '@mui/material';
 import { ItemPrice, PriceForItem } from './Current';
 import { AlertChip } from './AlertChip';
 import { QueryState } from '../../../Design/QueryState';
+import type { Guid } from '@cratis/fundamentals';
+import { isItemIdLabel, ItemLabel, useItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { ConfidenceChip, FixtureChip, FreshnessChip } from '../../MarketChips';
 import { WatchedItem } from '../../WatchedItem';
 import { categoryLabel, formatDateTime, formatPercent, formatPrice, formatQuantity } from '../../marketFormat';
@@ -13,6 +15,7 @@ import { categoryLabel, formatDateTime, formatPercent, formatPrice, formatQuanti
 export interface ItemPriceSummaryProps {
     marketKey: string;
     itemId: number;
+    itemWorkspaceId?: Guid;
     watched?: WatchedItem;
     /** Controls rendered beside the title, such as the watch toggle. */
     actions?: ReactNode;
@@ -29,8 +32,9 @@ const Metric = ({ label, value, hint }: { label: string; value: ReactNode; hint:
 );
 
 /** Live current price of one item in one market scope, with the method and evidence behind each number. */
-export const ItemPriceSummary = ({ marketKey, itemId, watched, actions, children }: ItemPriceSummaryProps) => {
+export const ItemPriceSummary = ({ marketKey, itemId, watched, actions, children, itemWorkspaceId }: ItemPriceSummaryProps) => {
     const [result] = PriceForItem.when(!!marketKey && itemId > 0).use({ marketKey, itemId });
+    const names = useItemNames(itemWorkspaceId);
     const price = result.data.find(price => price.marketKey === marketKey && price.itemId === itemId);
 
     return (
@@ -38,7 +42,9 @@ export const ItemPriceSummary = ({ marketKey, itemId, watched, actions, children
             {price && (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
-                        <Typography variant='h1' component='h1'>{price.itemName}</Typography>
+                        <Typography variant='h1' component='h1'>{!price.isFixture && isItemIdLabel(itemId, price.itemName)
+                            ? <ItemLabel itemId={itemId} names={names} fallback={price.itemName} />
+                            : price.itemName}</Typography>
                         {price.isFixture && <FixtureChip />}
                         <FreshnessChip observedAt={price.observedAt} factType={price.factType} />
                         <ConfidenceChip confidence={price.confidence} />

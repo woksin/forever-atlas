@@ -13,6 +13,7 @@ import {
     type AddonFarmSessionPreviewRow,
 } from '../PreviewingAddon/PreviewingAddon';
 import { AddonSessionReview } from './AddonSessionReview';
+import type { ItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { ImportAddonFarmSession } from './ImportingAddon';
 
 type Review = { fileName: string; content: string; preview: AddonFarmSessionPreview };
@@ -20,6 +21,7 @@ type Review = { fileName: string; content: string; preview: AddonFarmSessionPrev
 type Props = {
     workspaceId: string;
     isDemo: boolean;
+    names?: ItemNames;
     journalSessionIds: ReadonlySet<string>;
 };
 
@@ -35,7 +37,7 @@ const commandFailure = (outcome: Pick<ICommandResult, 'isAuthorized' | 'isValid'
     return fallback;
 };
 
-export const AddonSessionImportPanel = ({ workspaceId, isDemo, journalSessionIds }: Props) => {
+export const AddonSessionImportPanel = ({ workspaceId, isDemo, journalSessionIds, names }: Props) => {
     const [previewCommand, , clearPreviewCommand] = PreviewAddonFarmSessions.use();
     const [importCommand, , clearImportCommand] = ImportAddonFarmSession.use();
     const [showConfirmation] = useConfirmationDialog();
@@ -144,6 +146,7 @@ export const AddonSessionImportPanel = ({ workspaceId, isDemo, journalSessionIds
                         <AddonSessionReview
                             fileName={review.fileName}
                             preview={review.preview}
+                            names={names}
                             journalSessionIds={journalSessionIds}
                             acceptedIds={acceptedIds}
                             busy={busy}

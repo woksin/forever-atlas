@@ -4,6 +4,7 @@
 import { Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { QueryState } from '../../../Design/QueryState';
+import { useItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { AuctionsInWorkspace } from './Monitoring';
 import { OwnAuctionRow } from './OwnAuctionRow';
 import { RelistExport } from './RelistExport';
@@ -14,6 +15,7 @@ export const MyAuctions = ({ workspaceId }: { workspaceId: string }) => {
     const [result] = AuctionsInWorkspace.use({ workspaceId: Guid.parse(workspaceId) });
     const { draft, step, changeStep, saveFailed } = useRelistStep(workspaceId);
     const rows = result.data;
+    const names = useItemNames(Guid.parse(workspaceId));
 
     return (
         <Stack component='section' spacing={1.5} aria-labelledby='my-auctions-title'>
@@ -51,7 +53,7 @@ export const MyAuctions = ({ workspaceId }: { workspaceId: string }) => {
                                 <TableCell>Expiry</TableCell>
                             </TableRow>
                         </TableHead>
-                        <TableBody>{rows.map(row => <OwnAuctionRow key={row.listing.key} row={row} step={step} />)}</TableBody>
+                        <TableBody>{rows.map(row => <OwnAuctionRow key={row.listing.key} row={row} step={step} names={names} />)}</TableBody>
                     </Table>
                 </TableContainer>
                 <RelistExport rows={rows} step={step} />

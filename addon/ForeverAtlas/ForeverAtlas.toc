@@ -15,6 +15,7 @@ Observers/Character.lua
 Observers/Talents.lua
 Observers/ClientBuild.lua
 Observers/Bags.lua
+Observers/Items.lua
 Observers/Bank.lua
 Observers/Equipment.lua
 Observers/Money.lua

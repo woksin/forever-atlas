@@ -3,6 +3,7 @@
 
 import { Chip, TableCell, TableRow, Typography } from '@mui/material';
 import { formatRelative } from '../../../Design/format';
+import { isItemIdLabel, ItemLabel, type ItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { FixtureChip } from '../../MarketChips';
 import { formatDateTime, formatPrice } from '../../marketFormat';
 import { AuctionComparison } from './AuctionComparison';
@@ -52,9 +53,9 @@ const Comparison = ({ state }: { state: AuctionComparison }) => {
     );
 };
 
-const ListingIdentity = ({ listing, itemName }: { listing: OwnListing; itemName?: string }) => (
+const ListingIdentity = ({ listing, itemName, names }: { listing: OwnListing; itemName?: string; names?: ItemNames }) => (
     <>
-        {listing.characterName} · {itemName || `Item #${listing.itemId}`}
+        {listing.characterName} · <ItemLabel itemId={listing.itemId} names={!listing.isDemo && isItemIdLabel(listing.itemId, itemName) ? names : undefined} fallback={itemName || undefined} />
         <Typography variant='body2' color='text.secondary'>
             Qty {listing.quantity}{listing.auctionId && ` · Auction #${listing.auctionId}`}
         </Typography>
@@ -72,7 +73,7 @@ const Buyout = ({ listing }: { listing: OwnListing }) => (
     </>
 );
 
-export const OwnAuctionRow = ({ row, step }: { row: OwnAuction; step?: number }) => {
+export const OwnAuctionRow = ({ row, step, names }: { row: OwnAuction; step?: number; names?: ItemNames }) => {
     const { listing, ask } = row;
     const now = Date.now();
     const comparison = comparisonAt(row, now);
@@ -80,7 +81,7 @@ export const OwnAuctionRow = ({ row, step }: { row: OwnAuction; step?: number })
     const cannotUnderbid = comparison === AuctionComparison.undercut && ask?.unitCopper === 1;
     return (
         <TableRow>
-            <TableCell component='th' scope='row'><ListingIdentity listing={listing} itemName={ask?.itemName} /></TableCell>
+            <TableCell component='th' scope='row'><ListingIdentity listing={listing} itemName={ask?.itemName} names={names} /></TableCell>
             <TableCell align='right'><Buyout listing={listing} /></TableCell>
             <TableCell><Ask ask={ask} /></TableCell>
             <TableCell><Comparison state={comparison} /></TableCell>

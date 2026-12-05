@@ -95,6 +95,7 @@ export const MarketPage = () => {
                     {market && (
                         <MarketScreener
                             marketKey={market.key}
+                            itemWorkspaceId={market.isFixture || workspace?.isDemo ? undefined : workspace?.id}
                             watchlist={watchlist}
                             renderWatch={workspaceId ? (itemId, itemName) => (
                                 <WatchToggle workspaceId={workspaceId} marketKey={market.key} itemId={itemId} itemName={itemName} isWatched={watchedIds.has(itemId)} />

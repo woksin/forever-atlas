@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert, Box, Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { QueryState } from '../../../Design/QueryState';
+import { isItemIdLabel, ItemLabel, type ItemNames, useItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { formatDateTime, formatPrice, formatQuantity, freshnessOf } from '../../marketFormat';
 import { CurrentManualHolding, ItemTradingPerformance, RealizedAuctionSales, TradePerformance, TradePerformanceInWorkspace } from './TradePerformance';
 import { downloadTradingCsv } from './tradePerformanceCsv';
@@ -43,10 +44,12 @@ const HoldingCells = ({ holding }: { holding?: CurrentManualHolding }) => {
     );
 };
 
-const PerformanceRow = ({ row }: { row: ItemTradingPerformance }) => (
+const PerformanceRow = ({ row, names }: { row: ItemTradingPerformance; names?: ItemNames }) => (
     <TableRow>
         <TableCell component='th' scope='row'>
-            {row.itemName}
+            {row.itemId != null && isItemIdLabel(row.itemId, row.itemName)
+                ? <ItemLabel itemId={row.itemId} names={names} />
+                : row.itemName}
             <Typography variant='caption' display='block' color='text.secondary'>
                 {row.market}{row.itemId == null ? ' · no resolved item ID' : ` · #${row.itemId}`}
             </Typography>
@@ -57,7 +60,7 @@ const PerformanceRow = ({ row }: { row: ItemTradingPerformance }) => (
     </TableRow>
 );
 
-const PerformanceTable = ({ data }: { data: TradePerformance }) => (
+const PerformanceTable = ({ data, names }: { data: TradePerformance; names?: ItemNames }) => (
     <>
         <Typography variant='caption' color='text.secondary'>{data.fromDate} through {data.throughDate}</Typography>
         <TableContainer component={Paper} variant='outlined' tabIndex={0} role='region' aria-labelledby='trade-performance-title'>
@@ -68,7 +71,7 @@ const PerformanceTable = ({ data }: { data: TradePerformance }) => (
                         {amountHeaders.map(label => <TableCell key={label} scope='col' align='right'>{label}</TableCell>)}
                     </TableRow>
                 </TableHead>
-                <TableBody>{data.rows?.map(row => <PerformanceRow key={row.key} row={row} />)}</TableBody>
+                <TableBody>{data.rows?.map(row => <PerformanceRow key={row.key} row={row} names={names} />)}</TableBody>
             </Table>
         </TableContainer>
     </>
@@ -79,6 +82,7 @@ export const TradePerformancePanel = ({ workspaceId, isDemo }: { workspaceId: Gu
     const [timeZone] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC');
     const [result] = TradePerformanceInWorkspace.use({ workspaceId, days, timeZoneId: timeZone });
     const data = result.data;
+    const names = useItemNames(isDemo ? undefined : workspaceId);
     const hasRows = Boolean(data?.rows?.length);
     const canExport = result.isSuccess && result.isAuthorized && !result.isPerforming && hasRows;
 
@@ -97,7 +101,7 @@ export const TradePerformancePanel = ({ workspaceId, isDemo }: { workspaceId: Gu
                 The importer captures sales with a recorded cut and deposit. Net is gross plus returned deposit minus that cut; original posting costs are not observed.
             </Typography>
             <QueryState {...result} isEmpty={!data?.inputError && !hasRows} emptyMessage='No counted auction sales, past listing end times or current manual holdings to show.'>
-                {data?.inputError ? <Alert severity='warning'>{data.inputError}</Alert> : <PerformanceTable data={data} />}
+                {data?.inputError ? <Alert severity='warning'>{data.inputError}</Alert> : <PerformanceTable data={data} names={names} />}
             </QueryState>
             <Typography variant='caption' color='text.secondary'>
                 Sold cost uses weighted-average acquisition cost where item, quantity and basis are known. Name-only invoices match only a unique exact item name in that market.
