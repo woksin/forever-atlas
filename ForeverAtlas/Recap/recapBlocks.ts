@@ -5,11 +5,14 @@ import { ImportBatch } from '../Accounts/Import/History/History';
 import { dateInZone } from '../Agenda/Week/weekItems';
 import { JourneyMoment, JourneyMomentKind } from '../Characters/Journey/JourneyMoment';
 import { describeMoment } from '../Characters/Journey/Timeline/JourneyPanel';
+import { CharacterCurrencyHistory } from '../Characters/Roster/Currencies/History/History';
 import { CharacterDirectoryEntry } from '../Characters/Roster/Directory/Directory';
 import { formatDuration, formatRate, formatSignedCopper } from '../Farming/money';
 import { FarmSessionView } from '../Farming/Sessions/Journal/Journal';
 import { CashDirection } from '../Ledger/CashDirection';
 import { LedgerCategory } from '../Ledger/LedgerCategory';
+import { SentMailLog } from '../Inventory/OutgoingMail/Sent/Sent';
+import { InTransitMail } from '../Inventory/OutgoingMail/Transit/Transit';
 import { LedgerPeriod } from '../Ledger/Statement/Period/Period';
 import { FiredAlert } from '../Notifications/AlertHistory/Listing/Listing';
 import { CharacterProfessionRecords } from '../Professions/Matrix/Records/Records';
@@ -219,5 +222,115 @@ export const importsBlock = ({ text }: RecapContext, batches: ImportBatch[], inP
                 characters: characterNoun(text, batch.characterCount),
                 kind: batch.isDemo ? text.imports.demo : text.imports.account,
             })),
+    };
+};
+
+interface CurrencySnapshotView {
+    at: Date;
+    source?: string | null;
+    rows: Map<number, { name?: string | null; quantity: number }>;
+}
+
+const snapshotsOf = (history: CharacterCurrencyHistory): CurrencySnapshotView[] => history.snapshots
+    .map(snapshot => ({
+        at: snapshot.observedAt,
+        source: snapshot.source,
+        rows: new Map(snapshot.balances.map(balance => [balance.currencyId, { name: balance.name, quantity: balance.quantity }])),
+    }))
+    .filter(snapshot => Number.isFinite(+new Date(snapshot.at)))
+    .sort((left, right) => +new Date(left.at) - +new Date(right.at));
+
+/**
+ * Balance changes per character and currency. Both ends must be listed rows of snapshots from the same original source;
+ * a missing row, a different source or a single observation never becomes a zero or a delta.
+ */
+export const currencyBlock = ({ text, locale }: RecapContext, histories: CharacterCurrencyHistory[], period: RecapPeriod, inPeriod: InPeriod, formatAt: FormatAt, nameOf: NameOf): RecapBlock => {
+    const quantity = (value: number) => value.toLocaleString(locale);
+    const signed = (value: number) => value.toLocaleString(locale, { signDisplay: 'exceptZero' });
+    let changed = 0;
+    const rows = histories.flatMap(history => {
+        const snapshots = snapshotsOf(history);
+        const during = snapshots.filter(snapshot => inPeriod(snapshot.at));
+        const end = during[during.length - 1];
+        if (!end) return [];
+        const name = nameOf(history.id);
+        const rowsFor = [...end.rows.entries()].sort(([left], [right]) => left - right);
+        return rowsFor.map(([currencyId, endRow]) => {
+            const currency = endRow.name ?? fillTemplate(text.currencies.fallback, { id: currencyId });
+            const sameSource = (snapshot: CurrencySnapshotView) => snapshot !== end && snapshot.source === end.source
+                && snapshot.rows.has(currencyId) && +new Date(snapshot.at) < +new Date(end.at);
+            const before = snapshots.filter(snapshot => sameSource(snapshot) && dateInZone(new Date(snapshot.at), period.timeZone) < period.start);
+            const startsInPeriod = before.length === 0;
+            const start = startsInPeriod ? during.find(snapshot => sameSource(snapshot)) : before[before.length - 1];
+            if (!start) return fillTemplate(text.currencies.single, { name, currency, quantity: quantity(endRow.quantity), at: formatAt(end.at) });
+            const startQuantity = start.rows.get(currencyId)!.quantity;
+            const delta = endRow.quantity - startQuantity;
+            if (!Number.isSafeInteger(delta)) return fillTemplate(text.currencies.single, { name, currency, quantity: quantity(endRow.quantity), at: formatAt(end.at) });
+            changed++;
+            return fillTemplate(text.currencies.row, {
+                name, currency, delta: signed(delta), start: quantity(startQuantity), end: quantity(endRow.quantity),
+                startAt: formatAt(start.at), endAt: formatAt(end.at),
+                startsInPeriod: startsInPeriod ? text.currencies.startsInPeriod : '',
+            });
+        });
+    });
+    return {
+        title: text.currencies.title,
+        source: text.currencies.source,
+        empty: rows.length === 0,
+        summary: rows.length ? fillTemplate(text.currencies.summary, { changed, observed: rows.length }) : undefined,
+        rows,
+        note: text.currencies.note,
+    };
+};
+
+/** Sends the addon recorded inside the period. A log that cannot cover the whole period says so instead of implying zero. */
+export const sentMailBlock = ({ text, locale }: RecapContext, logs: SentMailLog[], period: RecapPeriod, inPeriod: InPeriod, formatAt: FormatAt): RecapBlock => {
+    let total = 0;
+    const rows = [...logs].sort((left, right) => left.senderName.localeCompare(right.senderName, locale)).flatMap(log => {
+        const sent = log.records.filter(record => inPeriod(record.sentAt));
+        const windowStart = new Date(+new Date(log.observedAt) - log.retentionDays * 86400000);
+        const limited = dateInZone(windowStart, period.timeZone) > period.start || log.records.length >= log.maximumRecords;
+        if (!sent.length && !limited) return [];
+        total += sent.length;
+        const limit = limited ? text.mail.limited : '';
+        if (!sent.length) return [fillTemplate(text.mail.none, { name: log.senderName, at: formatAt(log.observedAt), limited: limit })];
+        const money = sent.reduce((sum, record) => sum + record.moneyCopper, 0);
+        const cod = sent.reduce((sum, record) => sum + record.codCopper, 0);
+        return [fillTemplate(text.mail.row, {
+            name: log.senderName,
+            count: sent.length,
+            items: sent.reduce((sum, record) => sum + record.itemQuantity, 0).toLocaleString(locale),
+            money: formatSignedCopper(money, false, locale),
+            cod: formatSignedCopper(cod, false, locale),
+            at: formatAt(log.observedAt),
+            limited: limit,
+        })];
+    });
+    return {
+        title: text.mail.title,
+        source: text.mail.source,
+        empty: rows.length === 0,
+        summary: total ? fillTemplate(text.mail.summary, { count: total }) : undefined,
+        rows,
+        note: text.mail.note,
+    };
+};
+
+/** Sends from the period that are still unmatched by a newer complete inbox observation as of now (not as of the period's end). */
+export const mailInTransitBlock = ({ text, locale }: RecapContext, mail: InTransitMail[], inPeriod: InPeriod, formatAt: FormatAt): RecapBlock => {
+    const sent = mail.filter(item => inPeriod(item.sentAt)).sort((left, right) => +new Date(right.sentAt) - +new Date(left.sentAt));
+    return {
+        title: text.transit.title,
+        source: text.transit.source,
+        empty: sent.length === 0,
+        summary: sent.length ? fillTemplate(text.transit.summary, { count: sent.length }) : undefined,
+        rows: sent.map(item => fillTemplate(text.transit.row, {
+            at: formatAt(item.sentAt),
+            sender: item.senderName,
+            recipient: item.recipientRealm ? `${item.recipientName}-${item.recipientRealm}` : item.recipientName,
+            items: item.items.reduce((sum, row) => sum + row.quantity, 0).toLocaleString(locale),
+        })),
+        note: text.transit.note,
     };
 };

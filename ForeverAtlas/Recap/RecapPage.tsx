@@ -8,9 +8,12 @@ import { Guid } from '@cratis/fundamentals';
 import { ImportHistory } from '../Accounts/Import/History/History';
 import { useNow } from '../Agenda/useNow';
 import { dateInZone, isValidZone } from '../Agenda/Week/weekItems';
+import { CurrencyHistoryInWorkspace } from '../Characters/Roster/Currencies/History/History';
 import { CharacterDirectoryEntry, CharactersInWorkspace } from '../Characters/Roster/Directory/Directory';
 import { useAccessibility } from '../Design/AccessibilityContext';
 import { SessionsInWorkspace } from '../Farming/Sessions/Journal/Journal';
+import { SentMailInWorkspace } from '../Inventory/OutgoingMail/Sent/Sent';
+import { MailInTransitForWorkspace } from '../Inventory/OutgoingMail/Transit/Transit';
 import { RealizedLedgerInPeriod } from '../Ledger/Statement/Period/Period';
 import { AlertsInWorkspace } from '../Notifications/AlertHistory/Listing/Listing';
 import { ProfessionRecordsInWorkspace } from '../Professions/Matrix/Records/Records';
@@ -18,7 +21,7 @@ import { PlayedTimeInWorkspace } from '../Progression/Leveling/PlayedTime/Played
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { fillTemplate } from '../Localization/fillTemplate';
 import { JourneyRead, JourneyReadResult } from './JourneyRead';
-import { alertsBlock, cooldownBlock, farmBlock, goldBlock, importsBlock, journeyBlocks, ledgerBlock, playedTimeBlock, RecapBlock, RecapContext } from './recapBlocks';
+import { alertsBlock, cooldownBlock, currencyBlock, farmBlock, goldBlock, importsBlock, journeyBlocks, ledgerBlock, mailInTransitBlock, playedTimeBlock, sentMailBlock, RecapBlock, RecapContext } from './recapBlocks';
 import { recapMarkdown } from './recapMarkdown';
 import { containsInstant, recapPeriod, RecapPeriod } from './recapPeriod';
 import { useLedgerLabels } from '../Ledger/useLedgerLabels';
@@ -111,6 +114,9 @@ const RecapContent = ({ workspaceId, period, now, isDemo }: ContentProps) => {
     const [imports] = ImportHistory.use({ workspaceId });
     const [alerts] = AlertsInWorkspace.use({ workspaceId });
     const [played] = PlayedTimeInWorkspace.use({ workspaceId });
+    const [currencies] = CurrencyHistoryInWorkspace.use({ workspaceId });
+    const [sentMail] = SentMailInWorkspace.use({ workspaceId });
+    const [inTransit] = MailInTransitForWorkspace.use({ workspaceId });
     const { preferences } = useAccessibility();
     const text = useTranslation(recapText);
     const locale = useLocale()?.formatLocale ?? 'en';
@@ -133,6 +139,9 @@ const RecapContent = ({ workspaceId, period, now, isDemo }: ContentProps) => {
         ...journey,
         { ...goldBlock(context, characters, period, inPeriod, formatAt), status: directoryStatus },
         { ...playedTimeBlock(context, played.data?.characters ?? [], period, inPeriod, formatAt), status: readStatus(played) },
+        { ...currencyBlock(context, currencies.data, period, inPeriod, formatAt, nameOf), status: readStatus(currencies) },
+        { ...sentMailBlock(context, sentMail.data, period, inPeriod, formatAt), status: readStatus(sentMail) },
+        { ...mailInTransitBlock(context, inTransit.data, inPeriod, formatAt), status: readStatus(inTransit) },
         { ...alertsBlock(context, alerts.data ?? [], inPeriod, formatAt), status: readStatus(alerts) },
         { ...cooldownBlock(context, cooldowns.data, inPeriod, formatAt, nameOf), status: readStatus(cooldowns) },
         { ...importsBlock(context, imports.data, inPeriod, formatAt), status: readStatus(imports) },
