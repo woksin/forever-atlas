@@ -1,6 +1,7 @@
 local _, ns = ...
 
 function ns.Export()
+    ns.QueueCategory("clientBuild")
     ns.Flush()
     if not ns.SealExport(true) then
         ns.Report("No observed characters or export time unavailable.")

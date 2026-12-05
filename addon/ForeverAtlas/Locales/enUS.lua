@@ -11,7 +11,7 @@ ns.collectionOrder = {
     { "money", "Gold balance" }, { "currencies", "Currencies" }, { "professions", "Professions, recipes and cooldowns" },
     { "stats", "Character stats" }, { "talents", "Talent ranks or active loadout ID" }, { "quests", "Quest log and completed quest IDs" },
     { "reputation", "Reputation" }, { "lockouts", "Instance lockouts" }, { "auctions", "Own auction listings" },
-    { "mounts", "Collected mount journal IDs" }, { "sessions", "Manual farm sessions" },
+    { "mounts", "Collected mount journal IDs" }, { "clientBuild", "Client build and realm" }, { "sessions", "Manual farm sessions" },
 }
 ns.tooltipOrder = {
     { "stock", "Observed own items by character and location" }, { "vendor", "Cached vendor value" },
