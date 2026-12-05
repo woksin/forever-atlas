@@ -11,6 +11,7 @@ import { SearchWorkspace } from '../../Workspaces/Search/Finding/Finding';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { layoutText } from '../layoutText';
 import { useNavigation } from '../navigation';
+import { ItemAnswerCard } from './ItemAnswerCard';
 
 type SearchText = ReturnType<typeof layoutText.forLocale>['search'];
 type Category = keyof SearchText['category'];
@@ -23,6 +24,7 @@ interface PaletteResult {
     label: string;
     detail: string;
     isSample?: boolean;
+    itemId?: number;
 }
 
 interface PaletteGroup {
@@ -96,8 +98,11 @@ export const PaletteSearch = ({ onNavigate }: { onNavigate: () => void }) => {
     const navigate = useNavigate();
     const [query, setQuery] = useState('');
     const [highlightedKey, setHighlightedKey] = useState<string>();
+    const [expanded, setExpanded] = useState<{ workspaceId: string; key: string }>();
     const activeOption = useRef<HTMLLIElement>(null);
+    const input = useRef<HTMLInputElement>(null);
     const listId = useId();
+    const answerId = useId();
 
     const workspaceId = selected?.id.toString();
     const serverTerm = useDebounced(query).trim().slice(0, maximumTermLength);
@@ -123,7 +128,11 @@ export const PaletteSearch = ({ onNavigate }: { onNavigate: () => void }) => {
         if (!describe) return [];
         const results = group.hits.map((hit): PaletteResult => {
             const who = hit.characterCount > 0 ? named(hit.characters, hit.characterCount) : undefined;
-            return { key: hit.key, category, label: hit.name, isSample: hit.isSample, ...describe(hit, who, search.detail, format.fill) };
+            return {
+                key: hit.key, category, label: hit.name, isSample: hit.isSample,
+                itemId: category === 'item' && hit.itemId != null ? hit.itemId : undefined,
+                ...describe(hit, who, search.detail, format.fill),
+            };
         });
         return [{ category, results, total: group.total }];
     });
@@ -145,6 +154,7 @@ export const PaletteSearch = ({ onNavigate }: { onNavigate: () => void }) => {
         ...serverGroups,
     ].filter(group => group.results.length > 0);
     const results = groups.flatMap(group => group.results);
+    const expandedResult = expanded?.workspaceId === workspaceId ? results.find(result => result.key === expanded?.key) : undefined;
 
     const activeIndex = Math.max(0, results.findIndex(result => result.key === highlightedKey));
     const activeResult = results[activeIndex];
@@ -163,6 +173,20 @@ export const PaletteSearch = ({ onNavigate }: { onNavigate: () => void }) => {
         onNavigate();
     };
 
+    const chooseResult = (result: PaletteResult) => {
+        if (workspaceId && result.itemId !== undefined) {
+            setHighlightedKey(result.key);
+            setExpanded({ workspaceId, key: result.key });
+        } else {
+            openResult(result);
+        }
+    };
+
+    const collapseAnswer = () => {
+        setExpanded(undefined);
+        input.current?.focus();
+    };
+
     const handleKeys = (event: KeyboardEvent<HTMLInputElement>) => {
         if (event.nativeEvent.isComposing || !activeResult) return;
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -174,7 +198,7 @@ export const PaletteSearch = ({ onNavigate }: { onNavigate: () => void }) => {
             setHighlightedKey(results[event.key === 'Home' ? 0 : results.length - 1].key);
         } else if (event.key === 'Enter') {
             event.preventDefault();
-            openResult(activeResult);
+            chooseResult(activeResult);
         }
     };
 
@@ -200,7 +224,8 @@ export const PaletteSearch = ({ onNavigate }: { onNavigate: () => void }) => {
                 size='small'
                 label={search.inputLabel}
                 value={query}
-                onChange={event => { setQuery(event.target.value); setHighlightedKey(undefined); }}
+                inputRef={input}
+                onChange={event => { setQuery(event.target.value); setHighlightedKey(undefined); setExpanded(undefined); }}
                 slotProps={{ htmlInput: {
                     role: 'combobox',
                     autoComplete: 'off',
@@ -235,15 +260,16 @@ export const PaletteSearch = ({ onNavigate }: { onNavigate: () => void }) => {
                                                 id={optionId(result)}
                                                 tabIndex={-1}
                                                 aria-selected={isActive}
+                                                aria-details={expandedResult === result ? answerId : undefined}
                                                 selected={isActive}
                                                 ref={isActive ? activeOption : undefined}
                                                 onMouseDown={event => event.preventDefault()}
-                                                onClick={() => openResult(result)}
+                                                onClick={() => chooseResult(result)}
                                                 sx={{ gap: 1 }}
                                             >
                                                 <ListItemText
                                                     primary={result.label}
-                                                    secondary={result.detail || undefined}
+                                                    secondary={join(result.detail, result.itemId !== undefined && search.itemAnswer.preview) || undefined}
                                                     slotProps={{ primary: { noWrap: true }, secondary: { noWrap: true } }}
                                                 />
                                                 {result.isSample && <Chip size='small' variant='outlined' label={search.sampleData} sx={{ flexShrink: 0 }} />}
@@ -260,6 +286,19 @@ export const PaletteSearch = ({ onNavigate }: { onNavigate: () => void }) => {
                         );
                     })}
                 </Box>
+            )}
+            {selected && expandedResult && expandedResult.itemId !== undefined && (
+                <ItemAnswerCard
+                    key={`${workspaceId}:${expandedResult.itemId}`}
+                    id={answerId}
+                    workspaceId={selected.id}
+                    itemId={expandedResult.itemId}
+                    itemName={expandedResult.label}
+                    isSample={expandedResult.isSample}
+                    opensInventory={expandedResult.path === '/inventory'}
+                    onOpen={() => openResult(expandedResult)}
+                    onCollapse={collapseAnswer}
+                />
             )}
         </DialogContent>
     );
