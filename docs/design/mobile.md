@@ -33,3 +33,6 @@ Same helpers (`panelPadding`, `scrollTableSx`, `stackedFormSx`):
 - **Progression**: already adapted (round 2); only accessibility changes this round.
 - **Notifications, Diagnostics, Workspaces**: filter fields, delivery settings, bundle buttons and workspace deletion stack on `xs`; preview blocks wrap.
 No dialogs exist in these modules (confirmations come from `@cratis/arc.react`, not changed).
+
+## Round 4 (ADR 0290, unverified in a browser)
+`CardTable` now also hides empty cells in card mode; `stackedRowsSx` (Design/responsive.ts) stacks rows of header-less tables. Converted: Agenda lockout matrix and raid attendance, Workshop plan steps/transfers/shopping list, Progression raid-prep checklist, raid journal and gear table. Reputation controls fill the width with 44 px buttons. Remaining `scrollTableSx` tables keep horizontal scroll.
