@@ -3,6 +3,9 @@
 
 import { Alert, Button, Stack, TextField, Typography } from '@mui/material';
 import { useEffect, useMemo, useState } from 'react';
+import { useLocale, useTranslation } from '@cratis/arc.react';
+import { fillTemplate } from '../../../Localization/fillTemplate';
+import { farmingText } from '../../farmingText';
 import { addonWaypointLimit, macroChunks, type RoutePreview, type RouteRequest } from './waypointRoute';
 
 const download = (file: Blob, filename: string) => {
@@ -25,6 +28,8 @@ const downloadText = (mapId: number, lines: readonly string[]) =>
 const CommandChunks = ({ mapId, workspaceId, preview: { lines, waypoints } }: { mapId: number; workspaceId: string; preview: RoutePreview }) => {
     const chunks = useMemo(() => macroChunks(lines), [lines]);
     const [index, setIndex] = useState(0);
+    const { waypoints: text } = useTranslation(farmingText);
+    const locale = useLocale()?.formatLocale;
     const [copyStatus, setCopyStatus] = useState('');
     const [addonStatus, setAddonStatus] = useState('');
     const exportToAddon = () => {
@@ -33,39 +38,38 @@ const CommandChunks = ({ mapId, workspaceId, preview: { lines, waypoints } }: { 
         const document = { schema: 1, generatedAt, expiresAt: generatedAt + 86_400, scope: { workspaceId }, waypoints };
         const file = new Blob([JSON.stringify(document)], { type: 'application/json' });
         if (file.size > 256 * 1024) {
-            setAddonStatus('The route is too large for the addon cache. Download the text route instead.');
+            setAddonStatus(text.tooLarge);
             return;
         }
         download(file, 'forever-atlas-route.json');
-        setAddonStatus('Use Connector write-route --from forever-atlas-route.json, then reload and open Route in Forever Atlas.');
+        setAddonStatus(text.addonSent);
     };
     const copyChunk = async () => {
         try {
             await navigator.clipboard.writeText(chunks[index]);
-            setCopyStatus(`Copied chunk ${index + 1}.`);
+            setCopyStatus(fillTemplate(text.copied, { index: index + 1 }));
         } catch {
-            setCopyStatus('Clipboard unavailable. Select the text to copy it manually or download the route.');
+            setCopyStatus(text.clipboardUnavailable);
         }
     };
 
     return (
         <Stack spacing={1}>
             <Typography variant='body2'>
-                {lines.length.toLocaleString()} waypoints in route order. Paste a chunk into a macro or TomTom’s /ttpaste window.
-                In chat, submit one line at a time. The text file contains the whole route.
+                {fillTemplate(text.summary, { count: lines.length.toLocaleString(locale) })}
             </Typography>
-            <TextField label={`Commands · chunk ${index + 1} of ${chunks.length}`} value={chunks[index]} multiline minRows={2}
+            <TextField label={fillTemplate(text.commands, { index: index + 1, total: chunks.length })} value={chunks[index]} multiline minRows={2}
                 slotProps={{ input: { readOnly: true } }} sx={{ '& textarea': { fontFamily: 'monospace' } }} />
             <Stack direction='row' flexWrap='wrap' gap={1}>
-                <Button onClick={() => setIndex(index - 1)} disabled={index === 0}>Previous chunk</Button>
-                <Button onClick={() => setIndex(index + 1)} disabled={index + 1 >= chunks.length}>Next chunk</Button>
-                <Button variant='outlined' onClick={copyChunk}>Copy chunk</Button>
-                <Button variant='outlined' onClick={() => downloadText(mapId, lines)}>Download all waypoints</Button>
-                <Button variant='outlined' disabled={!waypoints?.length} onClick={exportToAddon}>Send to addon</Button>
+                <Button onClick={() => setIndex(index - 1)} disabled={index === 0}>{text.previousChunk}</Button>
+                <Button onClick={() => setIndex(index + 1)} disabled={index + 1 >= chunks.length}>{text.nextChunk}</Button>
+                <Button variant='outlined' onClick={copyChunk}>{text.copyChunk}</Button>
+                <Button variant='outlined' onClick={() => downloadText(mapId, lines)}>{text.downloadAll}</Button>
+                <Button variant='outlined' disabled={!waypoints?.length} onClick={exportToAddon}>{text.sendToAddon}</Button>
             </Stack>
             {copyStatus && <Typography variant='caption' role='status'>{copyStatus}</Typography>}
-            {waypoints ? <Typography variant='caption'>Send to addon downloads a JSON file that expires in 24 hours.</Typography>
-                : <Typography variant='caption'>The addon export supports up to {addonWaypointLimit} waypoints. The text export is still available.</Typography>}
+            {waypoints ? <Typography variant='caption'>{text.addonExpires}</Typography>
+                : <Typography variant='caption'>{fillTemplate(text.addonLimit, { limit: addonWaypointLimit })}</Typography>}
             {addonStatus && <Typography variant='caption' role='status'>{addonStatus}</Typography>}
         </Stack>
     );
@@ -73,6 +77,7 @@ const CommandChunks = ({ mapId, workspaceId, preview: { lines, waypoints } }: { 
 
 export const WaypointCommands = ({ workspaceId, mapId, points, startIndex }: RouteRequest & { workspaceId: string }) => {
     const [result, setResult] = useState<RoutePreview | 'failed'>();
+    const { waypoints: text } = useTranslation(farmingText);
 
     useEffect(() => {
         try {
@@ -87,7 +92,7 @@ export const WaypointCommands = ({ workspaceId, mapId, points, startIndex }: Rou
         }
     }, [mapId, points, startIndex]);
 
-    if (result === 'failed') return <Alert severity='error'>Could not generate the route. Close the preview to try again.</Alert>;
-    if (!result) return <Typography role='status'>Ordering waypoints…</Typography>;
+    if (result === 'failed') return <Alert severity='error'>{text.failed}</Alert>;
+    if (!result) return <Typography role='status'>{text.ordering}</Typography>;
     return <CommandChunks mapId={mapId} workspaceId={workspaceId} preview={result} />;
 };

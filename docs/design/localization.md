@@ -47,6 +47,8 @@ Only the shell, navigation, command palette, shared Design defaults, and the new
 | Economy, Market, Ledger, Farming, Forecasting, Workshop | Prices and evidence, charts and filters, activities, reports, and direct formatting calls |
 | Content, Guide, Advisor | Timeline and editorial copy, sourcing and guidance screens, and advisor interaction text |
 
-Migrated on `track/localize-modules-2` (each with its own `<module>Text.ts` catalog, English base and Norwegian Bokmål): Agenda, Collections, Guide, Recap. Calendar (`.ics`) export text in Agenda stays English. Farming, Progression and Content are still pending.
+Migrated on `track/localize-modules-2` (each with its own `<module>Text.ts` catalog, English base and Norwegian Bokmål): Agenda, Collections, Guide, Recap. Calendar (`.ics`) export text in Agenda stays English. Progression and Content are still pending.
+
+Migrated on `track/localize-modules-4`: Farming (`Farming/farmingText.ts`, including the `useCommandRunner` default failure message and locale-aware money and instant display).
 
 Server messages, third-party control labels, and game-data localization are separate work.

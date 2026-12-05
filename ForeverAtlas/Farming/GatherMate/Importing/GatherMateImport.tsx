@@ -3,9 +3,11 @@
 
 import { useId, useState } from 'react';
 import { Alert, Box, Button, Typography } from '@mui/material';
+import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { Panel } from '../../../Design/Planning';
 import { ImportGatherMateNodes } from './Importing';
+import { farmingText } from '../../farmingText';
 
 const maxBytes = 16 * 1024 * 1024;
 
@@ -16,13 +18,14 @@ export const GatherMateImport = ({ workspaceId, isDemo }: { workspaceId: string;
     const [message, setMessage] = useState<string>();
     const [error, setError] = useState<string>();
     const inputId = useId();
+    const { gatherImport } = useTranslation(farmingText);
 
     const importFile = async () => {
         if (!file || pending) return;
         setMessage(undefined);
         setError(undefined);
         if (file.size > maxBytes) {
-            setError('Choose a SavedVariables file no larger than 16 MiB.');
+            setError(gatherImport.tooLarge);
             return;
         }
 
@@ -33,13 +36,13 @@ export const GatherMateImport = ({ workspaceId, isDemo }: { workspaceId: string;
             const outcome = await command.execute();
             if (!outcome.isSuccess) {
                 setError(!outcome.isAuthorized
-                    ? 'You are not authorized to import GatherMate2 nodes in this workspace.'
-                    : outcome.validationResults.map(result => result.message).filter(Boolean).join(' ') || 'GatherMate2 nodes could not be imported.');
+                    ? gatherImport.unauthorized
+                    : outcome.validationResults.map(result => result.message).filter(Boolean).join(' ') || gatherImport.failed);
                 return;
             }
-            setMessage('Import accepted. An unchanged set of nodes is not added again.');
+            setMessage(gatherImport.accepted);
         } catch {
-            setError('GatherMate2 nodes could not be imported. Check that the file is readable UTF-8 Lua.');
+            setError(gatherImport.unreadable);
         } finally {
             clearCommand();
             setPending(false);
@@ -48,22 +51,21 @@ export const GatherMateImport = ({ workspaceId, isDemo }: { workspaceId: string;
 
     return (
         <Box id='import-gathermate2'>
-            <Panel title='Import GatherMate2 nodes'>
+            <Panel title={gatherImport.title}>
                 <Typography variant='body2' color='text.secondary'>
-                    After logging out of WoW, choose your account’s GatherMate2.lua SavedVariables file (up to 25,000 nodes).
-                    Importing replaces this workspace’s previous GatherMate2 snapshot. Use only node data you have permission to import.
+                    {gatherImport.intro}
                 </Typography>
                 {isDemo
-                    ? <Alert severity='info'>Choose a non-demo workspace to import nodes.</Alert>
+                    ? <Alert severity='info'>{gatherImport.demo}</Alert>
                     : <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap' }}>
-                        <label htmlFor={inputId}>GatherMate2 SavedVariables</label>
+                        <label htmlFor={inputId}>{gatherImport.fileLabel}</label>
                         <input id={inputId} type='file' accept='.lua' disabled={pending} onChange={event => {
                             setFile(event.currentTarget.files?.[0]);
                             setMessage(undefined);
                             setError(undefined);
                         }} />
                         <Button variant='outlined' disabled={!file || pending} onClick={() => { void importFile(); }}>
-                            {pending ? 'Importing…' : 'Import and replace'}
+                            {pending ? gatherImport.importing : gatherImport.importAction}
                         </Button>
                     </Box>}
                 {message && <Alert severity='success'>{message}</Alert>}

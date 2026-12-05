@@ -2,11 +2,14 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { Autocomplete, Button, createFilterOptions, Stack, TextField, Typography } from '@mui/material';
+import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { useMemo, useState } from 'react';
 import { Panel } from '../../../Design/Planning';
 import { QueryState } from '../../../Design/QueryState';
 import { formatInstant } from '../../money';
+import { fillTemplate } from '../../../Localization/fillTemplate';
+import { farmingText } from '../../farmingText';
 import { GatherMateWaypointsForWorkspace } from './Waypoints';
 import { WaypointCommands } from './WaypointCommands';
 import { decodeCoordinate, mapPercent, type MapPoint } from './waypointRoute';
@@ -23,6 +26,7 @@ const MapRoutePlanner = ({ workspaceId, mapId, nodes }: { workspaceId: string; m
     const [types, setTypes] = useState<string[]>([]);
     const [start, setStart] = useState<StartOption | null>(null);
     const [showCommands, setShowCommands] = useState(false);
+    const { waypoints: text } = useTranslation(farmingText);
     const availableTypes = useMemo(() => [...new Set(nodes.map(typeLabel))], [nodes]);
     const points = useMemo(() => {
         const selected = new Set(types);
@@ -37,15 +41,15 @@ const MapRoutePlanner = ({ workspaceId, mapId, nodes }: { workspaceId: string; m
         <>
             <Autocomplete multiple limitTags={2} size='small' options={availableTypes} value={types} filterOptions={filterTypes}
                 onChange={(_, value) => { setTypes(value); setStart(null); setShowCommands(false); }}
-                renderInput={params => <TextField {...params} label='Node types' />} />
+                renderInput={params => <TextField {...params} label={text.nodeTypes} />} />
             <Autocomplete size='small' options={points} value={start} disabled={points.length === 0} filterOptions={filterStarts}
                 getOptionLabel={point => point.label} isOptionEqualToValue={(option, value) => option.label === value.label}
                 onChange={(_, value) => { setStart(value); setShowCommands(false); }}
-                renderInput={params => <TextField {...params} label='Starting node'
-                    helperText='Select a node or search by coordinates or node type.' />} />
+                renderInput={params => <TextField {...params} label={text.startingNode}
+                    helperText={text.startingNodeHint} />} />
             <Stack direction='row'>
                 <Button variant='outlined' disabled={startIndex < 0} onClick={() => setShowCommands(!showCommands)} aria-expanded={showCommands}>
-                    {showCommands ? 'Close route preview' : 'Generate route'}
+                    {showCommands ? text.closePreview : text.generate}
                 </Button>
             </Stack>
             {showCommands && startIndex >= 0 && <WaypointCommands workspaceId={workspaceId} mapId={mapId} points={points} startIndex={startIndex} />}
@@ -55,12 +59,13 @@ const MapRoutePlanner = ({ workspaceId, mapId, nodes }: { workspaceId: string; m
 
 const MapSelector = ({ workspaceId, nodes }: { workspaceId: string; nodes: readonly ImportedNode[] }) => {
     const [mapId, setMapId] = useState<number | null>(null);
+    const { waypoints: text } = useTranslation(farmingText);
     const maps = useMemo(() => [...new Set(nodes.map(node => node.mapId))].sort((a, b) => a - b), [nodes]);
     const nodesOnMap = useMemo(() => nodes.filter(node => node.mapId === mapId), [nodes, mapId]);
     return (
         <>
-            <Autocomplete size='small' options={maps} value={mapId} filterOptions={filterMaps} getOptionLabel={id => `Map ${id}`}
-                onChange={(_, value) => setMapId(value)} renderInput={params => <TextField {...params} label='Map' />} />
+            <Autocomplete size='small' options={maps} value={mapId} filterOptions={filterMaps} getOptionLabel={id => fillTemplate(text.map, { id })}
+                onChange={(_, value) => setMapId(value)} renderInput={params => <TextField {...params} label={text.mapField} />} />
             {mapId !== null && <MapRoutePlanner key={mapId} workspaceId={workspaceId} mapId={mapId} nodes={nodesOnMap} />}
         </>
     );
@@ -69,11 +74,13 @@ const MapSelector = ({ workspaceId, nodes }: { workspaceId: string; nodes: reado
 const ImportedRoutes = ({ workspaceId }: { workspaceId: string }) => {
     const [result] = GatherMateWaypointsForWorkspace.use({ workspaceId: Guid.parse(workspaceId) });
     const snapshot = result.data[0];
+    const { waypoints: text } = useTranslation(farmingText);
+    const locale = useLocale()?.formatLocale;
     return (
         <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
-            isEmpty={!snapshot} emptyMessage='Import a GatherMate2 SavedVariables file to plan a route.'>
+            isEmpty={!snapshot} emptyMessage={text.empty}>
             {snapshot && <>
-                <Typography variant='caption' color='text.secondary'>GatherMate2 base data · imported {formatInstant(snapshot.importedAt)}</Typography>
+                <Typography variant='caption' color='text.secondary'>{fillTemplate(text.snapshot, { when: formatInstant(snapshot.importedAt, undefined, locale) })}</Typography>
                 <MapSelector key={snapshot.fingerprint} workspaceId={workspaceId} nodes={snapshot.nodes} />
             </>}
         </QueryState>
@@ -82,14 +89,14 @@ const ImportedRoutes = ({ workspaceId }: { workspaceId: string }) => {
 
 export const GatherMateWaypointExport = ({ workspaceId }: { workspaceId: string }) => {
     const [open, setOpen] = useState(false);
+    const { waypoints: text } = useTranslation(farmingText);
     return (
-        <Panel title='TomTom waypoint export'>
+        <Panel title={text.title}>
             <Typography variant='body2' color='text.secondary'>
-                Order imported nodes with a nearest-neighbour heuristic. It uses map coordinates, not terrain or travel time,
-                and does not predict spawns or send anything to the game.
+                {text.intro}
             </Typography>
             <Stack direction='row'>
-                <Button onClick={() => setOpen(!open)} aria-expanded={open}>{open ? 'Close planner' : 'Plan a waypoint route'}</Button>
+                <Button onClick={() => setOpen(!open)} aria-expanded={open}>{open ? text.close : text.open}</Button>
             </Stack>
             {open && <ImportedRoutes key={workspaceId} workspaceId={workspaceId} />}
         </Panel>

@@ -3,6 +3,7 @@
 
 import { useState } from 'react';
 import { Box, Checkbox, FormControlLabel, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { Panel } from '../../../Design/Planning';
 import { QueryState } from '../../../Design/QueryState';
@@ -11,6 +12,8 @@ import { useAccountRevision } from '../../../Inventory/Holdings/useAccountRevisi
 import { MatrixForWorkspace, type MatrixCharacter } from '../../../Professions/Matrix/Overview/Overview';
 import { formatInstant } from '../../money';
 import { GatherMateDensityForWorkspace, type GatherMateZone } from './Density';
+import { fillTemplate } from '../../../Localization/fillTemplate';
+import { farmingText } from '../../farmingText';
 
 // Labels describe professions, not the names of individual nodes. See the integration's skill-line sources.
 const gatheringProfessions = [
@@ -35,26 +38,31 @@ const rankZones = (zones: readonly GatherMateZone[], categories: ReadonlySet<str
     return { zone, types, count: types.reduce((sum, type) => sum + type.count, 0) };
 }).filter(row => row.count > 0).sort((left, right) => right.count - left.count || left.zone.mapId - right.zone.mapId);
 
-const RankedZonesTable = ({ rows }: { rows: ReturnType<typeof rankZones> }) => rows.length === 0
-    ? <Typography color='text.secondary'>No imported nodes match the recorded professions.</Typography>
+const RankedZonesTable = ({ rows }: { rows: ReturnType<typeof rankZones> }) => {
+    const { gatherRanking: ranking } = useTranslation(farmingText);
+    const locale = useLocale()?.formatLocale;
+    return rows.length === 0
+    ? <Typography color='text.secondary'>{ranking.noMatches}</Typography>
     : <TableContainer>
-        <Table size='small' aria-label='GatherMate2 zones ranked by recorded node count'>
-            <TableHead><TableRow><TableCell>Rank</TableCell><TableCell>Zone</TableCell><TableCell align='right'>Ranked nodes</TableCell><TableCell>Node types</TableCell></TableRow></TableHead>
+        <Table size='small' aria-label={ranking.tableLabel}>
+            <TableHead><TableRow><TableCell>{ranking.rank}</TableCell><TableCell>{ranking.zone}</TableCell><TableCell align='right'>{ranking.rankedNodes}</TableCell><TableCell>{ranking.nodeTypes}</TableCell></TableRow></TableHead>
             <TableBody>
                 {rows.map(({ zone, types, count }, index) => <TableRow key={zone.mapId}>
                     <TableCell>{index + 1}</TableCell>
-                    <TableCell>Map {zone.mapId}</TableCell>
-                    <TableCell align='right'>{count.toLocaleString()}{count !== zone.count && ` / ${zone.count.toLocaleString()}`}</TableCell>
-                    <TableCell>{types.map(type => `${type.category} ID ${type.nodeTypeId}: ${type.count.toLocaleString()}`).join(' · ')}</TableCell>
+                    <TableCell>{fillTemplate(ranking.map, { id: zone.mapId })}</TableCell>
+                    <TableCell align='right'>{count.toLocaleString(locale)}{count !== zone.count && ` / ${zone.count.toLocaleString(locale)}`}</TableCell>
+                    <TableCell>{types.map(type => fillTemplate(ranking.nodeType, { category: type.category, id: type.nodeTypeId, count: type.count.toLocaleString(locale) })).join(' · ')}</TableCell>
                 </TableRow>)}
             </TableBody>
         </Table>
     </TableContainer>;
+};
 
 const ZoneRanking = ({ zones, workspaceId }: { zones: readonly GatherMateZone[]; workspaceId: Guid }) => {
     const [matrix, refresh] = MatrixForWorkspace.use({ workspaceId });
     const { revision } = useAccountRevision(workspaceId);
     const [showAll, setShowAll] = useState(false);
+    const { gatherRanking: ranking } = useTranslation(farmingText);
     useRefreshOn(revision, () => { refresh({ workspaceId }); });
 
     const characters = (matrix.isSuccess && matrix.hasData ? matrix.data.characters : []).map(character => ({
@@ -72,11 +80,11 @@ const ZoneRanking = ({ zones, workspaceId }: { zones: readonly GatherMateZone[];
                             {character.name}: {character.professions.map(profession => profession.name).join(', ')}
                         </Typography>)}
                     </Box>
-                    : <Typography variant='body2' color='text.secondary'>No matching gathering professions were recorded. Unobserved professions are unknown.</Typography>}
+                    : <Typography variant='body2' color='text.secondary'>{ranking.noProfessions}</Typography>}
             </QueryState>
             {categories.size > 0
-                ? <FormControlLabel label='Include nodes outside recorded professions' control={<Checkbox checked={showAll} onChange={event => setShowAll(event.target.checked)} />} />
-                : <Typography variant='body2' color='text.secondary'>Showing all imported nodes; no supported profession filter is available.</Typography>}
+                ? <FormControlLabel label={ranking.includeAll} control={<Checkbox checked={showAll} onChange={event => setShowAll(event.target.checked)} />} />
+                : <Typography variant='body2' color='text.secondary'>{ranking.showingAll}</Typography>}
             <RankedZonesTable rows={rows} />
         </>
     );
@@ -86,17 +94,18 @@ export const GatherMateRanking = ({ workspaceId }: { workspaceId: string }) => {
     const id = Guid.parse(workspaceId);
     const [result] = GatherMateDensityForWorkspace.use({ workspaceId: id });
     const snapshot = result.data[0]?.snapshot;
+    const { gatherRanking: ranking } = useTranslation(farmingText);
+    const locale = useLocale()?.formatLocale;
 
     return (
-        <Panel title='Gathering zones · GatherMate2'>
+        <Panel title={ranking.title}>
             <Typography variant='body2' color='text.secondary'>
-                Imported node count per map is a density proxy, not nodes per area, current spawn availability or expected gold.
-                Rankings depend on which places the file covers.
+                {ranking.intro}
             </Typography>
             <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
-                isEmpty={!snapshot} emptyMessage='Import a GatherMate2 SavedVariables file to compare zones.'>
+                isEmpty={!snapshot} emptyMessage={ranking.empty}>
                 {snapshot && <>
-                    <Typography variant='caption' color='text.secondary'>GatherMate2 base data · imported {formatInstant(snapshot.importedAt)}</Typography>
+                    <Typography variant='caption' color='text.secondary'>{fillTemplate(ranking.snapshot, { when: formatInstant(snapshot.importedAt, undefined, locale) })}</Typography>
                     <ZoneRanking zones={snapshot.zones} workspaceId={id} />
                 </>}
             </QueryState>
