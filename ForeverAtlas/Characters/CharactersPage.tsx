@@ -3,6 +3,7 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import { Box, Typography } from '@mui/material';
+import { IdentityReviewPanel } from './Identity/Review/IdentityReviewPanel';
 import { AccountCurrencyTotals } from './Roster/Currencies/AccountCurrencyTotals';
 import { CharacterDirectory } from './Roster/Directory/CharacterDirectoryPage';
 import { charactersText } from './charactersText';
@@ -17,6 +18,7 @@ export const CharactersPage = () => {
             {selected ? <>
                 <CharacterDirectory workspaceId={selected.id.toString()} />
                 <AccountCurrencyTotals workspaceId={selected.id} />
+                <IdentityReviewPanel workspaceId={selected.id} />
             </> : <Typography color='text.secondary'>{isLoading ? page.loading : page.noWorkspace}</Typography>}
         </Box>
     );

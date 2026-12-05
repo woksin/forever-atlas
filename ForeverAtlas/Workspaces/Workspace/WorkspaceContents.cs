@@ -1,4 +1,5 @@
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Workspaces.Workspace.Creation;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 
@@ -6,7 +7,7 @@ namespace ForeverAtlas.Workspaces.Workspace;
 
 // This workspace-scoped index makes deletion and imports contend on the same decision source.
 [ReadModel]
-public record WorkspaceContents(WorkspaceId Id, bool IsDeleted, Guid[] CharacterIds, Guid[] BatchIds, bool IsDemo = false, Guid[]? ProductionPlanIds = null, WorkspaceItemInfoEntry[]? ItemInfo = null, Guid[]? LootWindowIds = null)
+public record WorkspaceContents(WorkspaceId Id, bool IsDeleted, Guid[] CharacterIds, Guid[] BatchIds, bool IsDemo = false, Guid[]? ProductionPlanIds = null, WorkspaceItemInfoEntry[]? ItemInfo = null, Guid[]? LootWindowIds = null, CharacterIdentityRoute[]? IdentityRoutes = null)
 {
     public static WorkspaceContents Reduce(WorkspaceCreated created, WorkspaceContents? current, EventContext context) =>
         current ?? new(new(Guid.Parse(context.EventSourceId.Value)), false, [], [], created.IsDemo);
@@ -39,16 +40,33 @@ public record WorkspaceContents(WorkspaceId Id, bool IsDeleted, Guid[] Character
     public static WorkspaceContents? Reduce(WorkspaceLootWindowsIndexed indexed, WorkspaceContents? current) =>
         current is { IsDeleted: false } ? current with { LootWindowIds = [.. (current.LootWindowIds ?? []).Union(indexed.Ids)] } : current;
 
+    // Confirmed identity links (ADR 0160): the account importer reads them here, with the rest of its decision.
+    public static WorkspaceContents? Reduce(CharacterIdentitiesLinked linked, WorkspaceContents? current) =>
+        current is { IsDeleted: false }
+            ? current with
+            {
+                IdentityRoutes = [.. (current.IdentityRoutes ?? []).Where(route => route.AliasCharacterId != linked.AliasCharacterId.Value),
+                    new(linked.AliasCharacterId.Value, linked.KeptCharacterId.Value)]
+            }
+            : current;
+
+    public static WorkspaceContents? Reduce(CharacterIdentitiesUnlinked unlinked, WorkspaceContents? current) =>
+        current is { IsDeleted: false }
+            ? current with { IdentityRoutes = [.. (current.IdentityRoutes ?? []).Where(route => route.AliasCharacterId != unlinked.AliasCharacterId.Value)] }
+            : current;
+
     public static WorkspaceContents? Reduce(WorkspaceDeleted deleted, WorkspaceContents? current) =>
-        current is null ? null : current with { IsDeleted = true, CharacterIds = [], BatchIds = [], ProductionPlanIds = [], ItemInfo = [], LootWindowIds = [] };
+        current is null ? null : current with { IsDeleted = true, CharacterIds = [], BatchIds = [], ProductionPlanIds = [], ItemInfo = [], LootWindowIds = [], IdentityRoutes = [] };
 }
 
 [EventType("workspace-import-indexed")]
 public record WorkspaceImportIndexed(ImportBatchId BatchId, Guid[] CharacterIds)
 {
-    internal static EventForEventSourceId For(WorkspaceId workspace, AccountExport export) => new(workspace,
+    // The index names the streams the batch was recorded on, so a linked alias is indexed as its kept character.
+    internal static EventForEventSourceId For(WorkspaceId workspace, AccountExport export, Func<CharacterId, CharacterId>? route = null) => new(workspace,
         new WorkspaceImportIndexed(ImportBatchId.For(workspace, export.BatchId), export.Characters
-            .Select(character => CharacterId.For(workspace, export.AccountAlias, character.SourceCharacterKey).Value).ToArray()));
+            .Select(character => (route ?? IdentityRoutes.None)(CharacterId.For(workspace, export.AccountAlias, character.SourceCharacterKey)).Value)
+            .Distinct().ToArray()));
 }
 
 [EventType("workspace-production-plan-indexed")]

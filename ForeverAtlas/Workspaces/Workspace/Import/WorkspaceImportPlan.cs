@@ -58,6 +58,7 @@ public static class WorkspaceImportSections
     public const string AccessibilityPreferences = "accessibilityPreferences";
     public const string GoalDeadlineLead = "goalDeadlineLead";
     public const string SectionSourcePreferences = "sectionSourcePreferences";
+    public const string CharacterIdentityDecisions = "characterIdentityDecisions";
 }
 
 public static class WorkspaceImportWarnings
@@ -94,6 +95,9 @@ public static class WorkspaceImportWarnings
 
     /// <summary>A pinned section source is for a character the file does not identify.</summary>
     public const string SectionSourceCharacterNotFound = "sectionSourceCharacterNotFound";
+
+    /// <summary>An identity link, dismissed suggestion or archive mark names a character the file does not identify.</summary>
+    public const string IdentityDecisionCharacterNotFound = "identityDecisionCharacterNotFound";
 }
 
 /// <summary>
@@ -163,7 +167,8 @@ public sealed partial record WorkspaceImportPlan(
                 AddAccounts, AddIdentities, AddDropTargets, AddGearSets, AddRestockProfiles, AddMailRoutingRules,
                 AddDealPreferences, AddNotificationDelivery, AddGoldGoals, AddCollectionGoals, AddReputationGoals, AddGearUpgradeGoals,
                 AddAccountGoals, AddReminders, AddSellPreferences, AddWatchlist, AddPriceSourcePreferences, AddPlanningPreferences,
-                AddLevelingPreferences, AddAccessibilityPreferences, AddGoalDeadlineLead, AddSectionSourcePreferences
+                AddLevelingPreferences, AddAccessibilityPreferences, AddGoalDeadlineLead, AddSectionSourcePreferences,
+                AddIdentityDecisions
             ];
             return sections.Select(add => add() ?? TooManyEvents()).FirstOrDefault(refusal => refusal is not null);
         }

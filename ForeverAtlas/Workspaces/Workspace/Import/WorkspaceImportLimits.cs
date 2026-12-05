@@ -1,6 +1,7 @@
 using System.Text.Json;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.Importing;
+using ForeverAtlas.Characters.Identity.Dismissing;
 using ForeverAtlas.Farming.LootLog;
 using ForeverAtlas.Goals.Gold.Progress;
 using ForeverAtlas.Goals.Tree;
@@ -100,6 +101,9 @@ public static class WorkspaceImportLimits
         (["planningPreferences", "preferredKinds"], ActivityKinds.All.Length),
         (["levelingPreferences"], MaxCharacters),
         (["sectionSourcePreferences"], MaxSectionSourcePreferences),
+        (["characterIdentityDecisions", "links"], MaxCharacters),
+        (["characterIdentityDecisions", "dismissed"], DismissCharacterLinkSuggestion.MaximumDismissed),
+        (["characterIdentityDecisions", "archived"], MaxCharacters),
         (["dealPreferences", "excludedItemIds"], DealPreferences.MaximumExcludedItems),
         (["dealPreferences", "thresholds", "kinds"], MaxDealKinds)
     ];

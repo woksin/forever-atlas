@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import type { CharacterIdentityReview } from '../../Characters/Identity/Review/Review';
 import type { CharacterDirectoryEntry } from '../../Characters/Roster/Directory/Directory';
 import type { useMessageFormat } from '../../Localization/useMessageFormat';
 import type { SourceHealth } from '../../Market/Sources/Health/Health';
@@ -30,6 +31,19 @@ export const mappingIssues = (roster: CharacterDirectoryEntry[], { text, fill }:
         action: text.openMapping,
         path: '/settings#sources',
     }));
+
+/** Suggested identity links (ADR 0160). The inbox only points at the review; a link is confirmed there, never here. */
+export const identityIssues = (review: CharacterIdentityReview | undefined, { text, fill }: IssueFormat): QualityIssue[] =>
+    (review?.suggestions ?? []).map(({ earlier, later }) => {
+        const names = { earlier: earlier.name.toString(), later: later.name.toString() };
+        return {
+            id: `identity:${earlier.id}:${later.id}`,
+            title: fill(text.possibleSame, names),
+            description: fill(text.possibleSameDetails, names),
+            action: text.openIdentity,
+            path: '/characters#identity',
+        };
+    });
 
 export const coverageIssues = (character: CharacterQualityEvidence, coverage: CoverageText, { text, fill }: IssueFormat, now: Date): QualityIssue[] => {
     const readings = new Map(character.readings.map(reading => [reading.section, reading]));

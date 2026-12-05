@@ -22,7 +22,7 @@ public record CharacterQualityEvidence(
 {
     public static ISubject<IEnumerable<CharacterQualityEvidence>> QualityEvidenceForWorkspace(WorkspaceId workspaceId, IReadModels rm)
     {
-        var characters = rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId && !character.IsDemo);
+        var characters = rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId && !character.IsDemo && character.RetiredAt == null);
         var catalog = rm.Observe<ItemInfo>(item => item.WorkspaceId == workspaceId)
             .Select(items => items.Select(item => item.Observation.ItemId).ToHashSet());
 

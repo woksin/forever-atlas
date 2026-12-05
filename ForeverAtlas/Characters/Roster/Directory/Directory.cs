@@ -1,4 +1,5 @@
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Onboarding.Setup.Mapping;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 using ForeverAtlas.Workspaces;
@@ -28,12 +29,29 @@ public record CharacterDirectoryEntry(
     DateTimeOffset? BankObservedAt = null,
     string? BagsSource = null,
     string? BankSource = null,
-    string? CurrencySource = null)
+    string? CurrencySource = null,
+    DateTimeOffset? RetiredAt = null,
+    DateTimeOffset? ArchivedAt = null,
+    bool IsLinkedAlias = false)
 {
     public static ISubject<IEnumerable<CharacterDirectoryEntry>> CharactersInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         PinnedSections.Observe(workspaceId, rm).AsLiveQuery();
 
     public static CharacterDirectoryEntry? Reduce(WorkspaceItemRemoved removed, CharacterDirectoryEntry? current) => null;
+
+    // Archived, or linked into another entry (ADR 0160). RetiredAt is set while either holds: the entry is off the
+    // roster, Today and totals, and nothing observed for it is dropped.
+    public static CharacterDirectoryEntry? Reduce(CharacterArchived archived, CharacterDirectoryEntry? current, EventContext context) =>
+        current is null ? null : current with { ArchivedAt = context.Occurred, RetiredAt = current.RetiredAt ?? context.Occurred };
+
+    public static CharacterDirectoryEntry? Reduce(CharacterRestored restored, CharacterDirectoryEntry? current) =>
+        current is null ? null : current with { ArchivedAt = null, RetiredAt = current.IsLinkedAlias ? current.RetiredAt : null };
+
+    public static CharacterDirectoryEntry? Reduce(CharacterIdentityAbsorbed absorbed, CharacterDirectoryEntry? current, EventContext context) =>
+        current is null ? null : current with { IsLinkedAlias = true, RetiredAt = current.RetiredAt ?? context.Occurred };
+
+    public static CharacterDirectoryEntry? Reduce(CharacterIdentityReleased released, CharacterDirectoryEntry? current) =>
+        current is null ? null : current with { IsLinkedAlias = false, RetiredAt = current.ArchivedAt };
 
     public static CharacterDirectoryEntry? Reduce(CharacterContextSet mapping, CharacterDirectoryEntry? current) => current is null ? null : current with
     {

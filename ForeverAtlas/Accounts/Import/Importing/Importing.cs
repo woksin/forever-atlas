@@ -3,6 +3,7 @@ using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
 using ForeverAtlas.Accounts.Import.History;
+using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Farming.LootLog;
 using ForeverAtlas.Farming.LootLog.Listing;
 using ForeverAtlas.Inventory.ItemCatalog;
@@ -27,18 +28,20 @@ public record ImportAccountExport(WorkspaceId WorkspaceId, [property: NotAudited
             return ValidationResult.Error("Pair the connector with an existing workspace.", [nameof(WorkspaceId)]);
         if (ViaConnector is true && workspace?.IsDemo is true)
             return ValidationResult.Error("Choose a real workspace for connector imports.", [nameof(WorkspaceId)]);
-        return new ImportWorkspaceDecision(workspace is not null, workspace?.ItemInfo ?? [], workspace?.LootWindowIds ?? []);
+        return new ImportWorkspaceDecision(workspace is not null, workspace?.ItemInfo ?? [], workspace?.LootWindowIds ?? [], workspace?.IdentityRoutes);
     }
 
     public IEnumerable<EventForEventSourceId> Handle(ImportBatch? existing, ImportWorkspaceDecision workspace)
     {
         if (existing is not null) return [];
-        var translated = ImportTranslation.Translate(WorkspaceId, Export, isDemo: false, viaConnector: ViaConnector);
+        // A confirmed link decides the stream once, when the batch is first recorded; the same batch is never recorded twice.
+        var route = IdentityRoutes.Resolver(workspace.IdentityRoutes);
+        var translated = ImportTranslation.Translate(WorkspaceId, Export, isDemo: false, viaConnector: ViaConnector, route: route);
         var updates = NewItemObservations(workspace.ItemInfo);
         var loot = NewLootWindows(workspace.LootWindowIds);
         var hasNewAccountObservations = updates.Length + loot.Length > 0;
         if (workspace.ShouldIndex || hasNewAccountObservations)
-            translated = translated.Append(WorkspaceImportIndexed.For(WorkspaceId, Export));
+            translated = translated.Append(WorkspaceImportIndexed.For(WorkspaceId, Export, route));
         if (updates.Length > 0)
         {
             translated = translated.Concat(updates.Select(update => new EventForEventSourceId(update.Id, new ItemInfoObserved(WorkspaceId, update.Item))))
@@ -66,7 +69,8 @@ public record ImportAccountExport(WorkspaceId WorkspaceId, [property: NotAudited
             .Where(row => !known.Contains(row.Id.Value))];
     }
 
-    public sealed record ImportWorkspaceDecision(bool ShouldIndex, WorkspaceItemInfoEntry[] ItemInfo, Guid[] LootWindowIds);
+    public sealed record ImportWorkspaceDecision(
+        bool ShouldIndex, WorkspaceItemInfoEntry[] ItemInfo, Guid[] LootWindowIds, CharacterIdentityRoute[]? IdentityRoutes = null);
 }
 
 public class ImportAccountExportValidator : CommandValidator<ImportAccountExport>

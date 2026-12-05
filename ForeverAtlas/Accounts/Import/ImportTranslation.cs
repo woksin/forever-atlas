@@ -1,4 +1,5 @@
 using ForeverAtlas.Agenda.WorldBuffs;
+using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Professions.Cooldowns.Record;
 using ForeverAtlas.Professions.Matrix;
 using ForeverAtlas.Professions.Recipes.Observing;
@@ -8,8 +9,17 @@ namespace ForeverAtlas.Accounts.Import;
 
 public static class ImportTranslation
 {
-    public static IEnumerable<EventForEventSourceId> Translate(WorkspaceId workspaceId, AccountExport export, bool isDemo, bool? viaConnector = null)
+    /// <summary>Translates an account export into the events it records.</summary>
+    /// <param name="workspaceId">The workspace.</param>
+    /// <param name="export">The export.</param>
+    /// <param name="isDemo">Whether the export is demo data.</param>
+    /// <param name="viaConnector">Whether the connector sent it.</param>
+    /// <param name="route">Resolves a derived identity to the character it is recorded on; a confirmed link sends an alias to its kept character (ADR 0160).</param>
+    /// <returns>The events, each with the stream it belongs to.</returns>
+    public static IEnumerable<EventForEventSourceId> Translate(
+        WorkspaceId workspaceId, AccountExport export, bool isDemo, bool? viaConnector = null, Func<CharacterId, CharacterId>? route = null)
     {
+        route ??= IdentityRoutes.None;
         BatchKey batchKey = export.BatchId;
         var batchId = ImportBatchId.For(workspaceId, batchKey);
         var characters = export.Characters.ToArray();
@@ -19,7 +29,7 @@ public static class ImportTranslation
 
         foreach (var character in characters)
         {
-            var id = CharacterId.For(workspaceId, export.AccountAlias, character.SourceCharacterKey);
+            var id = route(CharacterId.For(workspaceId, export.AccountAlias, character.SourceCharacterKey));
             yield return new(id, new CharacterObserved(
                 workspaceId, batchId, export.AccountAlias, character.SourceCharacterKey, character.Name,
                 character.Class, character.Race, character.Level, character.Faction, character.Region ?? export.Game.Region,
