@@ -36,7 +36,7 @@ All market code is in `ForeverAtlas/Market/`. The shared pricing contract is in 
 | `DismissWatchlistAlert` | `Market/Watchlist/DismissingAlert` |
 | `RecordManualTrade` | `Market/Portfolio/Trading` |
 | `SetMarketRetention(UseDefault, Sources)` | `Settings/Storage/Retention` |
-| `PruneMarketAnalytics(Confirmation, ExpectedRows)` | `Settings/Storage/Pruning` |
+| `PruneMarketAnalytics(Confirmation, PreviewToken)` (the token of `PreviewMarketPrune`, verified inside the prune transaction) | `Settings/Storage/Pruning` |
 
 ## Local scan import
 
@@ -60,7 +60,7 @@ All market code is in `ForeverAtlas/Market/`. The shared pricing contract is in 
 
 ## Analytical store
 
-`market.db` is not a read model and not an event store. The reactor `project-market-analytics` derives it from `MarketSnapshotsObserved`: raw observations, and after a prune hourly and daily buckets (minimum, median, maximum, count). Forecasts, backtests and price bands read it. Retention and pruning apply to it only; events are never removed. See ADR 0201.
+`market.db` is not a read model and not an event store. The reactor `project-market-analytics` derives it from `MarketSnapshotsObserved`: raw observations, and after a prune hourly and daily buckets (minimum, median, maximum, count). It also keeps the last event sequence number stored per item stream, so a replay changes nothing, and how far each source was pruned. Forecasts, backtests and price bands read it. Retention and pruning apply to it only; events are never removed. See ADR 0201.
 
 ## Local alert inbox
 
