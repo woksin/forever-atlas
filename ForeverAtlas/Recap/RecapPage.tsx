@@ -11,6 +11,11 @@ import { dateInZone, isValidZone } from '../Agenda/Week/weekItems';
 import { CurrencyHistoryInWorkspace } from '../Characters/Roster/Currencies/History/History';
 import { CharacterDirectoryEntry, CharactersInWorkspace } from '../Characters/Roster/Directory/Directory';
 import { useAccessibility } from '../Design/AccessibilityContext';
+import { GoldGoalsInWorkspace } from '../Goals/Gold/Progress/Progress';
+import { GoalReachedRecorder } from '../Goals/Milestones/Observing/GoalReachedRecorder';
+import { GoalMilestonesInWorkspace } from '../Goals/Milestones/Listing/Listing';
+import { GoalTreeInWorkspace } from '../Goals/Tree/Overview/Overview';
+import { AuctionOutcomesInPeriod } from '../Market/Selling/Outcomes/Outcomes';
 import { SessionsInWorkspace } from '../Farming/Sessions/Journal/Journal';
 import { SentMailInWorkspace } from '../Inventory/OutgoingMail/Sent/Sent';
 import { MailInTransitForWorkspace } from '../Inventory/OutgoingMail/Transit/Transit';
@@ -21,7 +26,7 @@ import { PlayedTimeInWorkspace } from '../Progression/Leveling/PlayedTime/Played
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { fillTemplate } from '../Localization/fillTemplate';
 import { JourneyRead, JourneyReadResult } from './JourneyRead';
-import { alertsBlock, cooldownBlock, currencyBlock, farmBlock, goldBlock, importsBlock, journeyBlocks, ledgerBlock, mailInTransitBlock, playedTimeBlock, sentMailBlock, RecapBlock, RecapContext } from './recapBlocks';
+import { alertsBlock, auctionOutcomesBlock, cooldownBlock, currencyBlock, farmBlock, goalsBlock, goldBlock, importsBlock, journeyBlocks, ledgerBlock, mailInTransitBlock, playedTimeBlock, sentMailBlock, RecapBlock, RecapContext } from './recapBlocks';
 import { recapMarkdown } from './recapMarkdown';
 import { containsInstant, recapPeriod, RecapPeriod } from './recapPeriod';
 import { useLedgerLabels } from '../Ledger/useLedgerLabels';
@@ -34,6 +39,9 @@ type ReadStatus = RecapBlock['status'];
 
 const readStatus = (read: { isReady: boolean; isSuccess: boolean; isAuthorized: boolean }): ReadStatus =>
     !read.isAuthorized || !read.isSuccess ? 'unavailable' : !read.isReady ? 'loading' : undefined;
+
+const combinedStatus = (...reads: Parameters<typeof readStatus>[]): ReadStatus =>
+    reads.some(read => readStatus(read) === 'unavailable') ? 'unavailable' : reads.some(read => readStatus(read) === 'loading') ? 'loading' : undefined;
 
 const RecapSection = ({ block }: { block: RecapBlock }) => {
     const heading = useId();
@@ -117,6 +125,10 @@ const RecapContent = ({ workspaceId, period, now, isDemo }: ContentProps) => {
     const [currencies] = CurrencyHistoryInWorkspace.use({ workspaceId });
     const [sentMail] = SentMailInWorkspace.use({ workspaceId });
     const [inTransit] = MailInTransitForWorkspace.use({ workspaceId });
+    const [milestones] = GoalMilestonesInWorkspace.use({ workspaceId });
+    const [treeGoals] = GoalTreeInWorkspace.use({ workspaceId });
+    const [goldGoals] = GoldGoalsInWorkspace.use({ workspaceId });
+    const [auctions] = AuctionOutcomesInPeriod.use({ workspaceId, startDate: period.start, endDate: period.end, timeZoneId: period.timeZone });
     const { preferences } = useAccessibility();
     const text = useTranslation(recapText);
     const locale = useLocale()?.formatLocale ?? 'en';
@@ -142,12 +154,15 @@ const RecapContent = ({ workspaceId, period, now, isDemo }: ContentProps) => {
         { ...currencyBlock(context, currencies.data, period, inPeriod, formatAt, nameOf), status: readStatus(currencies) },
         { ...sentMailBlock(context, sentMail.data, period, inPeriod, formatAt), status: readStatus(sentMail) },
         { ...mailInTransitBlock(context, inTransit.data, inPeriod, formatAt), status: readStatus(inTransit) },
+        { ...goalsBlock(context, milestones.data, treeGoals.data[0]?.goals ?? [], goldGoals.data[0]?.goals ?? [], inPeriod, formatAt), status: combinedStatus(milestones, treeGoals, goldGoals) },
+        { ...auctionOutcomesBlock(context, auctions.data), status: readStatus(auctions) },
         { ...alertsBlock(context, alerts.data ?? [], inPeriod, formatAt), status: readStatus(alerts) },
         { ...cooldownBlock(context, cooldowns.data, inPeriod, formatAt, nameOf), status: readStatus(cooldowns) },
         { ...importsBlock(context, imports.data, inPeriod, formatAt), status: readStatus(imports) },
     ];
     return (
         <>
+            <GoalReachedRecorder workspaceId={workspaceId} isDemo={isDemo} />
             {characters.map(character => <JourneyRead key={character.id.toString()} id={character.id} report={timelines.report} />)}
             <CopyRecap key={`${period.start}/${period.end}/${period.timeZone}`} period={period} isDemo={isDemo} blocks={blocks} />
             {blocks.map(block => <RecapSection key={block.title} block={block} />)}
