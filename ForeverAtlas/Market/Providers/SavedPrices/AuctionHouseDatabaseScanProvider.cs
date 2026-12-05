@@ -29,6 +29,8 @@ internal sealed class AuctionHouseDatabaseScanProvider : ISavedPriceSource
         }
 
         var legacyRealm = root.TryGetField("legacyRealm", out var legacy) && legacy is LuaString text ? text.Value : null;
+        if (PinnedLayouts.Refusal(file.Values!, "auction-house-database") is not null) return null;
+
         var boards = new List<SavedPriceBoard>();
         var keys = new HashSet<string>(StringComparer.Ordinal);
         foreach (var entry in houses.Entries)

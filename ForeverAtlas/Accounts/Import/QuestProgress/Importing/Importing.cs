@@ -2,6 +2,7 @@ using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using ForeverAtlas.Accounts.Import.AdapterDrift.Reporting;
 using ForeverAtlas.Accounts.Import.SavedVariables;
 using ForeverAtlas.Progression.Quests.Imported;
 using ForeverAtlas.Workspaces;
@@ -48,6 +49,7 @@ public record ImportQuestProgress(
 
         var batchId = ImportBatchId.For(WorkspaceId, BatchKeyFor());
         yield return new(batchId, new QuestProgressImportRecorded());
+        yield return new(WorkspaceId, new PinnedAdapterImportAccepted(string.Equals(plan.Source, QuestProgressFile.QuestieSource, StringComparison.Ordinal) ? "questie" : "restedxp"));
         yield return new(CharacterId, new QuestCompletionsImported(batchId, plan.Source, plan.SourceRevision, plan.CompletedQuestIds));
         yield return new(WorkspaceId, new WorkspaceImportIndexed(batchId, [CharacterId.Value]));
     }

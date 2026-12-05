@@ -23,9 +23,9 @@ public class when_the_file_was_already_imported : Specification
 
     void Because()
     {
-        _first = _command.Handle(null, _file).ToArray();
+        _first = _command.Handle(null, _file).Select(entry => entry.Event).OfType<JourneyMomentsRecorded>().ToArray();
         _journey = new(_command.CharacterId, _file.SourceId, _first.SelectMany(recorded => recorded.Moments).ToArray());
-        _second = _command.Handle(_journey, _file).ToArray();
+        _second = _command.Handle(_journey, _file).Select(entry => entry.Event).OfType<JourneyMomentsRecorded>().ToArray();
     }
 
     [Fact]

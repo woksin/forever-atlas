@@ -4,7 +4,10 @@ using System.Text;
 
 namespace ForeverAtlas.Accounts.Import.SavedVariables;
 
-public sealed record NormalizationResult(AccountExport? AccountExport, IReadOnlyList<string> Warnings, IReadOnlyList<string> Errors);
+public sealed record NormalizationResult(AccountExport? AccountExport, IReadOnlyList<string> Warnings, IReadOnlyList<string> Errors)
+{
+    internal LayoutDifference? Difference { get; init; }
+}
 
 public static class ForeverAtlasSavedVariablesNormalizer
 {
@@ -32,7 +35,7 @@ public static class ForeverAtlasSavedVariablesNormalizer
         }
         catch (InvalidSavedVariablesException error)
         {
-            return new(null, warnings, [error.Message]);
+            return new(null, warnings, [error.Message]) { Difference = error.Difference };
         }
     }
 
@@ -81,7 +84,7 @@ public static class ForeverAtlasSavedVariablesNormalizer
     {
         if (section.Int32("version") != ExportedInstanceEntries.CurrentVersion)
         {
-            throw section.Invalid("version", "is unsupported; update Forever Atlas");
+            throw section.Shape("version", "is unsupported; update Forever Atlas", "supportedVersion", "unsupportedVersion");
         }
 
         var entries = section.Array("entries", fields => new ObservedInstanceEntry(
@@ -96,7 +99,7 @@ public static class ForeverAtlasSavedVariablesNormalizer
     {
         if (section.Int32("version") != ExportedWorldBuffs.CurrentVersion)
         {
-            throw section.Invalid("version", "is unsupported; update Forever Atlas");
+            throw section.Shape("version", "is unsupported; update Forever Atlas", "supportedVersion", "unsupportedVersion");
         }
 
         // Spell ids outside the documented list are dropped rather than guessed at.
@@ -110,7 +113,7 @@ public static class ForeverAtlasSavedVariablesNormalizer
     {
         if (section.Int32("version") != ExportedPlayedTime.CurrentVersion)
         {
-            throw section.Invalid("version", "is unsupported; update Forever Atlas");
+            throw section.Shape("version", "is unsupported; update Forever Atlas", "supportedVersion", "unsupportedVersion");
         }
 
         section.Ignore("sequence");
@@ -447,4 +450,7 @@ public static class ForeverAtlasSavedVariablesNormalizer
     }
 }
 
-sealed class InvalidSavedVariablesException(string message) : Exception(message);
+sealed class InvalidSavedVariablesException(string message, LayoutDifference? difference = null) : Exception(message)
+{
+    internal LayoutDifference? Difference { get; } = difference;
+}

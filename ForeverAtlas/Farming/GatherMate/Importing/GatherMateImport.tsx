@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { AdapterDriftNotice, useAdapterDriftCheck } from '../../../Accounts/Import/AdapterDrift/AdapterDriftNotice';
 import { useId, useState } from 'react';
 import { Alert, Box, Button, Typography } from '@mui/material';
 import { useTranslation } from '@cratis/arc.react';
@@ -12,6 +13,7 @@ import { farmingText } from '../../farmingText';
 const maxBytes = 16 * 1024 * 1024;
 
 export const GatherMateImport = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: boolean }) => {
+    const drift = useAdapterDriftCheck();
     const [command, , clearCommand] = ImportGatherMateNodes.use();
     const [file, setFile] = useState<File>();
     const [pending, setPending] = useState(false);
@@ -24,6 +26,7 @@ export const GatherMateImport = ({ workspaceId, isDemo }: { workspaceId: string;
         if (!file || pending) return;
         setMessage(undefined);
         setError(undefined);
+        drift.clear();
         if (file.size > maxBytes) {
             setError(gatherImport.tooLarge);
             return;
@@ -32,7 +35,9 @@ export const GatherMateImport = ({ workspaceId, isDemo }: { workspaceId: string;
         setPending(true);
         try {
             command.workspaceId = Guid.parse(workspaceId);
-            command.content = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
+            const content = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
+            if (await drift.refuses(workspaceId, 'gathermate2', [content])) return;
+            command.content = content;
             const outcome = await command.execute();
             if (!outcome.isSuccess) {
                 setError(!outcome.isAuthorized
@@ -52,6 +57,7 @@ export const GatherMateImport = ({ workspaceId, isDemo }: { workspaceId: string;
     return (
         <Box id='import-gathermate2'>
             <Panel title={gatherImport.title}>
+                <AdapterDriftNotice finding={drift.finding} />
                 <Typography variant='body2' color='text.secondary'>
                     {gatherImport.intro}
                 </Typography>

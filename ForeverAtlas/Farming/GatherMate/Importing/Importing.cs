@@ -2,6 +2,7 @@ using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using ForeverAtlas.Accounts.Import.AdapterDrift.Reporting;
 using ForeverAtlas.Accounts.Import.SavedVariables;
 using ForeverAtlas.Farming.GatherMate.Density;
 using ForeverAtlas.Workspaces;
@@ -24,8 +25,12 @@ public record ImportGatherMateNodes(WorkspaceId WorkspaceId, [property: NotAudit
         return GatherMateFile.Parse(Content);
     }
 
-    public IEnumerable<GatherMateNodesImported> Handle(GatherMateNodeSnapshot snapshot, GatherMateDensity? current) =>
-        current?.Snapshot.Fingerprint == snapshot.Fingerprint ? [] : [new(snapshot.Fingerprint, snapshot.Nodes)];
+    public IEnumerable<EventForEventSourceId> Handle(GatherMateNodeSnapshot snapshot, GatherMateDensity? current) =>
+        current?.Snapshot.Fingerprint == snapshot.Fingerprint ? [] :
+        [
+            new(WorkspaceId, new GatherMateNodesImported(snapshot.Fingerprint, snapshot.Nodes)),
+            new(WorkspaceId, new PinnedAdapterImportAccepted("gathermate2"))
+        ];
 }
 
 public class ImportGatherMateNodesValidator : CommandValidator<ImportGatherMateNodes>

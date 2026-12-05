@@ -5,6 +5,8 @@ import { useTranslation } from '@cratis/arc.react';
 import { Alert, Chip, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { AddonCompatibilityForWorkspace } from './Report/Report';
+import { AdapterDriftNotice } from '../../Accounts/Import/AdapterDrift/AdapterDriftNotice';
+import { AdapterDriftForWorkspace } from '../../Accounts/Import/AdapterDrift/Reporting/Reporting';
 import { AdapterStatus } from './AdapterStatus';
 import { InterfaceMatch } from './InterfaceMatch';
 import { scrollTableSx } from '../../Design/responsive';
@@ -35,42 +37,46 @@ export const AddonCompatibilityPanel = ({ workspaceId }: { workspaceId?: string 
         [AdapterStatus.supported]: text.adapters.supported,
     };
     const [result] = AddonCompatibilityForWorkspace.when(!!workspaceId).use(workspaceId ? { workspaceId: Guid.parse(workspaceId) } : undefined);
+    const [drift] = AdapterDriftForWorkspace.when(!!workspaceId).use(workspaceId ? { workspaceId: Guid.parse(workspaceId) } : undefined);
     const report = result.data[0];
     return (
-        <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
-            isEmpty={!report} emptyMessage={text.empty}>
-            {report && <Stack spacing={2}>
-                <Typography color='text.secondary'>
-                    {format.fill(text.scanned, { when: format.dateTime(report.scannedAt), interface: report.targetInterface })}
-                    {report.truncated && text.truncated}
-                </Typography>
-                {report.recommendations.map(recommendation => <Alert key={recommendation} severity='info'>{recommendation}</Alert>)}
-                <TableContainer component={Paper} variant='outlined'>
-                    <Table size='small' aria-label={text.tableAria} sx={scrollTableSx}>
-                        <TableHead><TableRow>{text.headings.map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow></TableHead>
-                        <TableBody>
-                            {report.addons.map(addon => (
-                                <TableRow key={addon.folder}>
-                                    <TableCell component='th' scope='row'>{addon.title ?? addon.folder}{addon.version ? ` ${addon.version}` : ''}</TableCell>
-                                    <TableCell>
-                                        {addon.interfaceMatch === InterfaceMatch.matches && <Chip size='small' color='success' label={format.fill(text.matches, { interface: report.targetInterface })} />}
-                                        {addon.interfaceMatch === InterfaceMatch.different && <Chip size='small' color='warning' label={format.fill(text.declares, { interfaces: addon.interfaces.join(', ') })} />}
-                                        {addon.interfaceMatch === InterfaceMatch.undeclared && <Chip size='small' label={text.notDeclared} />}
-                                    </TableCell>
-                                    <TableCell>{addon.savedVariables.length === 0 ? text.noneDeclared : ageLabel(addon.files.map(file => file.lastWrite))}</TableCell>
-                                    <TableCell>
-                                        {addon.known ? `${addon.known.category}. ${addon.known.overlap}` : text.notInCatalog}
-                                        {addon.known?.savedVariablesSchema && <Typography variant='caption' display='block'>{addon.known.savedVariablesSchema}</Typography>}
-                                        {addon.known?.sourceRevision && <Typography variant='caption' display='block' sx={{ overflowWrap: 'anywhere' }}>{format.fill(text.schemaPin, { revision: addon.known.sourceRevision })}</Typography>}
-                                    </TableCell>
-                                    <TableCell>{addon.known ? adapterLabel[addon.known.adapter as AdapterStatus] : '-'}</TableCell>
-                                    <TableCell>{addon.known?.licence ?? '-'}</TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </TableContainer>
-            </Stack>}
-        </QueryState>
+        <Stack spacing={2}>
+            {drift.isSuccess && drift.data.map(finding => <AdapterDriftNotice key={finding.adapterId} finding={finding} />)}
+            <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
+                isEmpty={!report} emptyMessage={text.empty}>
+                {report && <Stack spacing={2}>
+                    <Typography color='text.secondary'>
+                        {format.fill(text.scanned, { when: format.dateTime(report.scannedAt), interface: report.targetInterface })}
+                        {report.truncated && text.truncated}
+                    </Typography>
+                    {report.recommendations.map(recommendation => <Alert key={recommendation} severity='info'>{recommendation}</Alert>)}
+                    <TableContainer component={Paper} variant='outlined'>
+                        <Table size='small' aria-label={text.tableAria} sx={scrollTableSx}>
+                            <TableHead><TableRow>{text.headings.map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow></TableHead>
+                            <TableBody>
+                                {report.addons.map(addon => (
+                                    <TableRow key={addon.folder}>
+                                        <TableCell component='th' scope='row'>{addon.title ?? addon.folder}{addon.version ? ` ${addon.version}` : ''}</TableCell>
+                                        <TableCell>
+                                            {addon.interfaceMatch === InterfaceMatch.matches && <Chip size='small' color='success' label={format.fill(text.matches, { interface: report.targetInterface })} />}
+                                            {addon.interfaceMatch === InterfaceMatch.different && <Chip size='small' color='warning' label={format.fill(text.declares, { interfaces: addon.interfaces.join(', ') })} />}
+                                            {addon.interfaceMatch === InterfaceMatch.undeclared && <Chip size='small' label={text.notDeclared} />}
+                                        </TableCell>
+                                        <TableCell>{addon.savedVariables.length === 0 ? text.noneDeclared : ageLabel(addon.files.map(file => file.lastWrite))}</TableCell>
+                                        <TableCell>
+                                            {addon.known ? `${addon.known.category}. ${addon.known.overlap}` : text.notInCatalog}
+                                            {addon.known?.savedVariablesSchema && <Typography variant='caption' display='block'>{addon.known.savedVariablesSchema}</Typography>}
+                                            {addon.known?.sourceRevision && <Typography variant='caption' display='block' sx={{ overflowWrap: 'anywhere' }}>{format.fill(text.schemaPin, { revision: addon.known.sourceRevision })}</Typography>}
+                                        </TableCell>
+                                        <TableCell>{addon.known ? adapterLabel[addon.known.adapter as AdapterStatus] : '-'}</TableCell>
+                                        <TableCell>{addon.known?.licence ?? '-'}</TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </TableContainer>
+                </Stack>}
+            </QueryState>
+        </Stack>
     );
 };

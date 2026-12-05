@@ -10,8 +10,8 @@ internal sealed class AuctioneerScanProvider : ISavedPriceSource
     internal const string Schema = "auctioneer-classic-era-1.15.9.2-scandata-1.4";
     const int MaxRopeBytes = 2 * 1024 * 1024;
 
-    static readonly LuaParseLimits _outerLimits = LuaParseLimits.Default with { MaxStringBytes = MaxRopeBytes };
-    static readonly LuaParseLimits _ropeLimits = new(MaxInputBytes: MaxRopeBytes, MaxDepth: 2, MaxEntries: 200_000);
+    internal static readonly LuaParseLimits OuterLimits = LuaParseLimits.Default with { MaxStringBytes = MaxRopeBytes };
+    internal static readonly LuaParseLimits RopeLimits = new(MaxInputBytes: MaxRopeBytes, MaxDepth: 2, MaxEntries: 200_000);
 
     public SourceDescriptor Descriptor { get; } = new(
         Id, "Auctioneer scan (Classic Era)", "Player-selected Auc-ScanData.lua", FactTypes.Observed, Schema,
@@ -24,12 +24,14 @@ internal sealed class AuctioneerScanProvider : ISavedPriceSource
 
     public IReadOnlyList<SavedPriceBoard>? Read(string content, DateTimeOffset now)
     {
-        var file = LuaDataParser.ParsePackedAssignments(content, _outerLimits);
+        var file = LuaDataParser.ParsePackedAssignments(content, OuterLimits);
         if (!SavedPriceFile.TryReadBoards(file, "AucScanData", "scans", out var root, out var scans)
             || !root.TryGetField("Version", out var version) || version is not LuaNumber { Fractional: 1.4 })
         {
             return null;
         }
+
+        if (PinnedLayouts.Refusal(file.Values!, "auctioneer") is not null) return null;
 
         var boards = new List<SavedPriceBoard>();
         var keys = new HashSet<string>(StringComparer.Ordinal);
@@ -89,7 +91,7 @@ internal sealed class AuctioneerScanProvider : ISavedPriceSource
 
     static bool ReadRope(LuaString rope, DateTimeOffset now, Dictionary<int, (DateTimeOffset At, long Min)> prices, ref int skipped)
     {
-        if (LuaDataParser.ParseReturnedTable(rope.Value, _ropeLimits) is not { } rows || !SavedPriceFile.IsArray(rows))
+        if (LuaDataParser.ParseReturnedTable(rope.Value, RopeLimits) is not { } rows || !SavedPriceFile.IsArray(rows))
         {
             return false;
         }

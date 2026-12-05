@@ -2,6 +2,7 @@ using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using ForeverAtlas.Accounts.Import.AdapterDrift.Reporting;
 using ForeverAtlas.Accounts.Import.SavedVariables;
 using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Farming.Sessions.Journal;
@@ -50,7 +51,9 @@ public record ImportAddonFarmSession(WorkspaceId WorkspaceId, FarmSessionId Sess
 
     public IEnumerable<EventForEventSourceId> Handle(FarmSession? existing, AddonFarmSessionReport report) => existing is not null
         ? []
-        : LoggedSessionTranslation.Translate(SessionId, WorkspaceId, report.ToLoggedSession(), report.Source, report.SourceSessionKey);
+        : LoggedSessionTranslation.Translate(SessionId, WorkspaceId, report.ToLoggedSession(), report.Source, report.SourceSessionKey)
+            .Append(new(WorkspaceId, new PinnedAdapterImportAccepted(report.Source == FarmSessionSource.LootAppraiserReloaded
+                ? "lootappraiser-reloaded" : "forever-atlas-addon")));
 }
 
 public class ImportAddonFarmSessionValidator : CommandValidator<ImportAddonFarmSession>

@@ -2,6 +2,7 @@ using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using ForeverAtlas.Accounts.Import.AdapterDrift.Reporting;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.SavedVariables;
 using ForeverAtlas.Characters.Journey.Timeline;
@@ -50,12 +51,14 @@ public record ImportAutoBiographerJourney(WorkspaceId WorkspaceId, CharacterId C
         return file;
     }
 
-    public IEnumerable<JourneyMomentsRecorded> Handle(CharacterJourney? journey, AutoBiographerFile file)
+    public IEnumerable<EventForEventSourceId> Handle(CharacterJourney? journey, AutoBiographerFile file)
     {
         var known = journey?.Moments.Select(moment => moment.Key).ToHashSet(StringComparer.Ordinal) ?? [];
-        return file.Moments.Where(moment => !known.Contains(moment.Key))
-            .Chunk(MomentsPerEvent)
-            .Select(chunk => new JourneyMomentsRecorded(file.SourceId, chunk));
+        var moments = file.Moments.Where(moment => !known.Contains(moment.Key)).ToArray();
+        if (moments.Length == 0) yield break;
+        foreach (var chunk in moments.Chunk(MomentsPerEvent))
+            yield return new(CharacterId, new JourneyMomentsRecorded(file.SourceId, chunk));
+        yield return new(WorkspaceId, new PinnedAdapterImportAccepted("autobiographer"));
     }
 }
 

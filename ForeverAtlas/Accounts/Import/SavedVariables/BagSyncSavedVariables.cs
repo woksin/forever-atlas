@@ -75,6 +75,8 @@ public sealed record BagSyncFile(
             return Invalid("Unsupported BagSync data layout. Expected a BagSyncDB written by a BagSync release with database generation 3 (forceDBReset§ = 3).");
         }
 
+        if (PinnedLayouts.Refusal(parsed.Values!, "bagsync") is { } drift) return drift;
+
         var realms = Fields(root).Where(pair => pair.Key is LuaString { Value: var key } && !key.Contains(SettingsMark) && pair.Value is LuaTable)
             .Select(pair => (Realm: ((LuaString)pair.Key).Value, Units: Fields((LuaTable)pair.Value)))
             .OrderBy(realm => realm.Realm, StringComparer.Ordinal).ToArray();

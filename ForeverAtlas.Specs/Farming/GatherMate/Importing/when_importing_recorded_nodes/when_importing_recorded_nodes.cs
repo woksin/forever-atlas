@@ -59,6 +59,6 @@ public class when_importing_recorded_nodes : Specification
     {
         var command = new ImportGatherMateNodes(_id, content);
         command.Provide(_workspace).TryGetResult(out var snapshot).ShouldBeTrue();
-        return command.Handle(snapshot!, current).ToArray();
+        return command.Handle(snapshot!, current).Select(entry => entry.Event).OfType<GatherMateNodesImported>().ToArray();
     }
 }

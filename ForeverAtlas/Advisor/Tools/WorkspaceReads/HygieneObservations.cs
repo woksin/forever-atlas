@@ -26,7 +26,7 @@ internal sealed partial class WorkspaceReads
         var inbox = await First(DataQualityInbox.DataQualityForWorkspace(scope.WorkspaceId, _models, _clock), token);
         var asOf = _clock.GetUtcNow();
         return new(Unavailable(("mapping", inbox.Mapping), ("identity", inbox.Identity), ("coverage", inbox.Coverage),
-            ("catalog", inbox.Catalog), ("adapterFiles", inbox.AdapterFiles)),
+            ("catalog", inbox.Catalog), ("adapterFiles", inbox.AdapterFiles), ("adapterDrift", inbox.AdapterDrift)),
             new(Knowledge.Unknown, "Shared market skipped-row counts are not attributable to this workspace.",
                 [SourceAge("Workspace attribution for shared market import health", asOf, (DateTimeOffset?)null)]),
             Observations(QualityFindings(inbox, asOf), page, new("Forever Atlas data-quality inbox", asOf)));
@@ -89,7 +89,11 @@ internal sealed partial class WorkspaceReads
                 .Select(row => CatalogFinding(row, asOf)))
             .Concat((inbox.AdapterFiles ?? []).OrderBy(row => row.Folder, StringComparer.Ordinal).ThenBy(row => row.Account, StringComparer.Ordinal)
                 .ThenBy(row => row.Scope, StringComparer.Ordinal).ThenBy(row => row.File, StringComparer.Ordinal)
-                .Select(row => AdapterFinding(row, asOf)));
+                .Select(row => AdapterFinding(row, asOf)))
+            .Concat((inbox.AdapterDrift ?? []).OrderBy(row => row.AdapterId, StringComparer.Ordinal).Select(row => new HygieneFinding(
+                $"adapterDrift:{row.AdapterId}", "adapterDrift", Knowledge.Known, null,
+                new { row.Adapter, row.Differences }, [SourceAge("Last good import", asOf, row.LastGoodImport)],
+                "Earlier data was kept. Review adapter compatibility before retrying the import.")));
 
     static HygieneFinding MappingFinding(MappingGap row, DateTimeOffset asOf) =>
         new($"mapping:{row.CharacterId.Value}", "unmappedCharacter", Knowledge.Unknown, null,

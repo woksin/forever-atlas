@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { AdapterDriftNotice, useAdapterDriftCheck } from '../../../Accounts/Import/AdapterDrift/AdapterDriftNotice';
 import { ChangeEvent, useState } from 'react';
 import { Guid } from '@cratis/fundamentals';
 import { Alert, Box, Button, Checkbox, FormControlLabel, MenuItem, TextField, Typography } from '@mui/material';
@@ -31,6 +32,7 @@ const validationMessage = (outcome: { isAuthorized: boolean; isValid: boolean; v
 export const SavedPriceImportPanel = ({ sourceId, workspaceId }: SavedPriceImportPanelProps) => {
     const { text: sources, format, dateTime: formatDateTime } = useSourcesLabels();
     const text = sources.savedImport;
+    const drift = useAdapterDriftCheck();
     const [previewCommand] = PreviewSavedPrices.use();
     const [importCommand] = ImportSavedPrices.use();
     const [file, setFile] = useState<ChosenFile>();
@@ -65,6 +67,7 @@ export const SavedPriceImportPanel = ({ sourceId, workspaceId }: SavedPriceImpor
         if (!chosen) return;
         reset();
         setMessage(undefined);
+        drift.clear();
         if (chosen.size > maxFileBytes) {
             setMessage({ severity: 'error', text: text.tooLarge });
             return;
@@ -72,6 +75,7 @@ export const SavedPriceImportPanel = ({ sourceId, workspaceId }: SavedPriceImpor
         setBusy(true);
         try {
             const content = new TextDecoder('utf-8', { fatal: true }).decode(await chosen.arrayBuffer());
+            if (await drift.refuses(workspaceId, classicEra ? 'auctioneer' : 'auction-house-database', [content])) return;
             previewCommand.sourceId = sourceId;
             previewCommand.content = content;
             const outcome = await previewCommand.execute();
@@ -118,6 +122,7 @@ export const SavedPriceImportPanel = ({ sourceId, workspaceId }: SavedPriceImpor
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <AdapterDriftNotice finding={drift.finding} />
             <Typography color='text.secondary'>
                 {classicEra ? text.classicOnly : text.foreverOnly}
                 {text.instructions}

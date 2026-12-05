@@ -24,10 +24,7 @@ public static class NovaSavedVariablesNormalizer
             if (root is not LuaTable database || Field(database, "global") is not LuaTable global || !IsPinnedVersion(global))
                 return new(null, [], ["Expected Nova Instance Tracker 2.38 (NITdatabase.global with its 2.38 version marker)."]);
 
-            var characters = StringTables(global)
-                .Where(pair => Field(pair.Table, "myChars") is LuaTable || Field(pair.Table, "instances") is LuaTable)
-                .SelectMany(pair => ReadBucket(pair.Key, pair.Table, warnings))
-                .Take(201).ToArray();
+            var characters = ReadCharacters(global, warnings).ToArray();
             if (characters.Length is < 1 or > 200)
                 return new(null, warnings, ["Nova Instance Tracker must contain 1 to 200 dated characters with instance data."]);
 
@@ -43,8 +40,28 @@ public static class NovaSavedVariablesNormalizer
         }
     }
 
-    static bool IsPinnedVersion(LuaTable global) => Field(global, "versions") is LuaTable versions &&
-        versions.Entries is [{ Key: LuaNumber { Fractional: 2.38 }, Value: LuaNumber { Integer: > 0 } }];
+    internal static bool IsPinnedVersion(LuaTable global) => IsPinnedVersionMarker(Field(global, "versions"));
+
+    internal static bool IsPinnedVersionMarker(LuaValue? marker) => marker is LuaTable
+        { Entries: [{ Key: LuaNumber { Fractional: 2.38 }, Value: LuaNumber { Integer: > 0 } }] };
+
+    internal static LayoutDifference? DescribeHardFailure(LuaTable global)
+    {
+        try
+        {
+            _ = ReadCharacters(global, []).ToArray();
+            return null;
+        }
+        catch (InvalidSavedVariablesException exception)
+        {
+            return exception.Difference;
+        }
+    }
+
+    static IEnumerable<ExportedCharacter> ReadCharacters(LuaTable global, List<string> warnings) => StringTables(global)
+        .Where(pair => Field(pair.Table, "myChars") is LuaTable || Field(pair.Table, "instances") is LuaTable)
+        .SelectMany(pair => ReadBucket(pair.Key, pair.Table, warnings))
+        .Take(201);
 
     static IEnumerable<ExportedCharacter> ReadBucket(string key, LuaTable bucket, List<string> warnings)
     {

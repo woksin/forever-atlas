@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { AdapterDriftNotice, useAdapterDriftCheck } from '../AdapterDrift/AdapterDriftNotice';
 import { ChangeEvent, useState } from 'react';
 import { Alert, Box, Button, Chip, Paper, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
@@ -40,6 +41,7 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
     const { upload: text } = useTranslation(accountsText);
     const format = useMessageFormat();
     const outgoingMail = useTranslation(outgoingMailText);
+    const drift = useAdapterDriftCheck();
     const [preview] = PreviewSavedVariables.use();
     const [previewPortable] = PreviewPortableExport.use();
     const [importExport] = ImportAccountExport.use();
@@ -71,6 +73,7 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
         const file = event.target.files?.[0];
         event.target.value = '';
         if (!file || !workspaceId) return;
+        drift.clear();
         if (file.size > 16 * 1024 * 1024) {
             fail(text.tooLarge);
             return;
@@ -83,6 +86,11 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
             const id = Guid.parse(workspaceId);
             if (isPortable) {
                 await reviewNext(portableExports(content), id);
+                return;
+            }
+            if (await drift.refuses(id, source === 'atlas' ? 'forever-atlas-addon' : source === 'alts' ? 'alts-forever' : 'account', [content], file.name)) {
+                setResult(undefined);
+                setPhase('failed');
                 return;
             }
             preview.content = content;
@@ -118,6 +126,7 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <AdapterDriftNotice finding={drift.finding} />
             {(source === 'auto' || source === 'alts') && (
                 <Box sx={{ display: 'flex', gap: 1, alignItems: 'start', flexWrap: 'wrap' }}>
                     <TextField label={source === 'alts' ? text.altsToken : text.thirdPartyToken} value={accountToken} onChange={e => setAccountToken(e.target.value.trim())}

@@ -10,6 +10,7 @@ import type { DataQualityState } from './DataQualityContext';
 import { dataQualityText } from './dataQualityText';
 import { DataQualityForWorkspace } from './Observing/Inbox';
 import { SharedMarketGaps } from './Observing/SharedMarketGaps';
+import { useAdapterDriftLabels } from '../../Accounts/Import/AdapterDrift/AdapterDriftNotice';
 import { catalogIssues, coverageIssues, fileIssues, identityIssues, mappingIssues, skippedIssues } from './qualityIssues';
 
 const isAvailable = (result: { isSuccess: boolean; isAuthorized: boolean }) => result.isSuccess && result.isAuthorized;
@@ -23,12 +24,13 @@ export const useDataQualityInbox = (): DataQualityState => {
     const text = useTranslation(dataQualityText);
     const { coverage } = useTranslation(settingsText);
     const { fill, dateTime, locale } = useMessageFormat();
+    const drift = useAdapterDriftLabels();
     if (isLoading) return { issues: [], state: 'loading' };
     if (isFailed) return { issues: [], state: 'unavailable' };
     if (!workspaceId) return { issues: [], state: selected?.isDemo ? 'demo' : 'noWorkspace' };
     if ([inbox, market].some(result => result.isPerforming && !result.hasData)) return { issues: [], state: 'loading' };
     const data = isAvailable(inbox) ? inbox.data : undefined;
-    const state = data?.mapping && data.identity && data.coverage && data.catalog && data.adapterFiles && isAvailable(market)
+    const state = data?.mapping && data.identity && data.coverage && data.catalog && data.adapterFiles && data.adapterDrift && isAvailable(market)
         ? 'ready' : 'unavailable';
     const format = { text, fill, dateTime };
     const issues = [
@@ -37,6 +39,13 @@ export const useDataQualityInbox = (): DataQualityState => {
         ...coverageIssues(data?.coverage ?? [], coverage, format, locale),
         ...catalogIssues(data?.catalog ?? [], format),
         ...fileIssues(data?.adapterFiles ?? [], format),
+        ...(data?.adapterDrift ?? []).map(finding => ({
+            id: `adapterDrift:${finding.adapterId}`,
+            title: drift.heading(finding),
+            description: [...drift.differences(finding), drift.history(finding), drift.kept].join(' · '),
+            action: drift.open,
+            path: '/settings#addons',
+        })),
         ...skippedIssues(isAvailable(market) ? market.data : [], format),
     ];
     return { state, issues: issues.map(issue => ({ ...issue, path: workspacePath(issue.path, workspaceId) })) };

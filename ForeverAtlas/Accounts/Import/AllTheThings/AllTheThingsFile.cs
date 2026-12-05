@@ -18,7 +18,7 @@ static class AllTheThingsFile
     const int MaxIds = 75_000;
     const string AccountVariable = "ATTAccountWideData";
     const string CharacterVariable = "ATTCharacterData";
-    static readonly LuaParseLimits Limits = new(MaxInputBytes: MaxBytes, MaxDepth: 32, MaxEntries: 500_000, MaxEntriesPerTable: 100_000);
+    internal static readonly LuaParseLimits Limits = new(MaxInputBytes: MaxBytes, MaxDepth: 32, MaxEntries: 500_000, MaxEntriesPerTable: 100_000);
     static readonly string[] Categories = ["BattlePets", "Factions", "FlightPaths", "Mounts", "Quests", "Spells", "Toys"];
 
     internal static Result<AttCollections, ValidationResult> Parse(string content)
@@ -29,6 +29,8 @@ static class AllTheThingsFile
             return ValidationResult.Error($"Could not read literal SavedVariables data at line {error.Line}, column {error.Column} ({error.Reason}).",
                 ["Content"], state: error.Reason.ToString());
         }
+
+        if (PinnedLayouts.Refusal(parsed.Values!, "allthethings") is { } drift) return drift;
 
         try
         {

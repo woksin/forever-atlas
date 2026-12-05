@@ -46,6 +46,8 @@ public sealed record GearSetFile(GearSetAddon Source, IReadOnlyList<ObservedGear
                 ["Content"]);
         }
 
+        if (PinnedLayouts.Refusal(parsed.Values!, "itemrack", "outfitter") is { } drift) return drift;
+
         var skipped = new SortedDictionary<string, int>(StringComparer.Ordinal);
         var sets = new List<ObservedGearSet>();
         GearSetAddon source;

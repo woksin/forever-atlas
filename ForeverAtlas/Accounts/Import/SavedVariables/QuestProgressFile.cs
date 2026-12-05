@@ -25,6 +25,8 @@ public sealed record QuestProgressFile(string Source, string SourceRevision, Que
             return Invalid($"Could not read literal SavedVariables data at line {error.Line}, column {error.Column} ({error.Reason}).");
         }
 
+        if (PinnedLayouts.Refusal(parsed.Values!, "questie", "restedxp") is { } drift) return drift;
+
         var questie = parsed.Values!.GetValueOrDefault("QuestieConfig") as LuaTable;
         var restedXp = parsed.Values!.GetValueOrDefault("RXPCTrackingData") as LuaTable;
         if ((questie is null) == (restedXp is null))

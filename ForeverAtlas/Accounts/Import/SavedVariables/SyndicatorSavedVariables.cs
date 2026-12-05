@@ -57,6 +57,8 @@ public sealed record SyndicatorFile(
             return Invalid("Unsupported Syndicator data layout. Expected SYNDICATOR_DATA Version 1 or 2 with a Characters table.");
         }
 
+        if (PinnedLayouts.Refusal(parsed.Values!, "syndicator") is { } drift) return drift;
+
         if (characters.Entries.Count > MaxCharacterEntries)
         {
             return Invalid("Syndicator contains more character records than this adapter can safely process.");

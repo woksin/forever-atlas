@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { AdapterDriftNotice, useAdapterDriftCheck } from '../../../Accounts/Import/AdapterDrift/AdapterDriftNotice';
 import { type ChangeEvent, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Alert, Box, Button, Typography } from '@mui/material';
@@ -34,6 +35,7 @@ const commandFailure = (outcome: Pick<ICommandResult, 'isAuthorized' | 'isValid'
 export const JourneyImport = ({ characterId, workspaceId, isDemo }: Props) => {
     const { journeyImport: text } = useTranslation(charactersText);
     const format = useMessageFormat();
+    const drift = useAdapterDriftCheck();
     const [previewCommand, , clearPreviewCommand] = PreviewAutoBiographerJourney.use();
     const [importCommand, , clearImportCommand] = ImportAutoBiographerJourney.use();
     const [review, setReview] = useState<Review>();
@@ -58,6 +60,7 @@ export const JourneyImport = ({ characterId, workspaceId, isDemo }: Props) => {
         setReview(undefined);
         setDone(false);
         setError(undefined);
+        drift.clear();
         if (file.size > 16 * 1024 * 1024) {
             setError(text.tooLarge);
             return;
@@ -67,6 +70,7 @@ export const JourneyImport = ({ characterId, workspaceId, isDemo }: Props) => {
         setBusy(true);
         try {
             const content = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
+            if (await drift.refuses(workspaceId, 'autobiographer', [content])) return;
             if (!mounted.current) return;
             failure = text.previewFailed;
             previewCommand.workspaceId = Guid.parse(workspaceId);
@@ -114,6 +118,7 @@ export const JourneyImport = ({ characterId, workspaceId, isDemo }: Props) => {
 
     return (
         <Box sx={{ display: 'grid', gap: 1 }}>
+            <AdapterDriftNotice finding={drift.finding} />
             <Typography color='text.secondary'>
                 {text.intro}
             </Typography>

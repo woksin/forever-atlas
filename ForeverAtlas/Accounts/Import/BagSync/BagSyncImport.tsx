@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { AdapterDriftNotice, useAdapterDriftCheck } from '../AdapterDrift/AdapterDriftNotice';
 import { type ChangeEvent, useState } from 'react';
 import { Alert, Box, Button, MenuItem, Paper, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
@@ -48,6 +49,7 @@ export const BagSyncImport = ({ workspaceId }: { workspaceId?: string }) => {
     const accounts = useTranslation(accountsText);
     const { shared, bagSync: text } = accounts;
     const format = useMessageFormat();
+    const drift = useAdapterDriftCheck();
     const [previewCommand] = PreviewBagSyncInventory.use();
     const [importCommand] = ImportBagSyncInventory.use();
     const [review, setReview] = useState<Review>();
@@ -63,6 +65,7 @@ export const BagSyncImport = ({ workspaceId }: { workspaceId?: string }) => {
         setReview(undefined);
         setDone(false);
         setError(undefined);
+        drift.clear();
         if (file.size > 16 * 1024 * 1024) {
             setError(format.fill(shared.tooLarge, { source: text.name, size: 16 }));
             return;
@@ -71,6 +74,7 @@ export const BagSyncImport = ({ workspaceId }: { workspaceId?: string }) => {
         setBusy(true);
         try {
             const content = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
+            if (await drift.refuses(workspaceId, 'bagsync', [content])) return;
             previewCommand.workspaceId = Guid.parse(workspaceId);
             previewCommand.content = content;
             const outcome = await previewCommand.execute();
@@ -120,6 +124,7 @@ export const BagSyncImport = ({ workspaceId }: { workspaceId?: string }) => {
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <AdapterDriftNotice finding={drift.finding} />
             <Typography color='text.secondary'>{text.intro}</Typography>
             <Button variant='outlined' component='label' disabled={!workspaceId || busy} sx={{ alignSelf: 'flex-start' }}>
                 {text.choose}

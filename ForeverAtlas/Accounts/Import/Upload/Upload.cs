@@ -39,6 +39,8 @@ public record PreviewSavedVariables(WorkspaceId WorkspaceId, [property: NotAudit
             return ValidationResult.Error("Choose a file with only one supported addon database.", [nameof(Content)]);
         }
 
+        if (PinnedLayouts.Refusal(assignments, PinnedLayouts.AccountAdapterIds) is { } drift) return drift;
+
         var token = AccountToken.GetValueOrDefault();
         var (format, normalized) = hasWorldBuffs
             ? ("NovaWorldBuffs", NovaWorldBuffsSavedVariablesNormalizer.Normalize(worldBuffs!, token, Content))
