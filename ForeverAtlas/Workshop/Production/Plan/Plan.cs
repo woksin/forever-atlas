@@ -68,7 +68,8 @@ public record ProductionPlan(
         PlanInput input,
         IReadModels rm,
         IEnumerable<IItemPriceLookup> priceLookups,
-        Func<Task<AccountSnapshot>> loadSnapshot)
+        Func<Task<AccountSnapshot>> loadSnapshot,
+        Action<IReadOnlyDictionary<int, long>>? onOwnedInputs = null)
     {
         var (workspaceId, recipeId, quantity, marketKey, crafterId) = input;
         var snapshot = await loadSnapshot();
@@ -106,6 +107,7 @@ public record ProductionPlan(
         }
 
         work.Craft(recipe, quantity, 0);
+        onOwnedInputs?.Invoke(work.OwnedInputs);
         blockers.AddRange(work.Blockers);
         var shopping = work.ShoppingLines().ToArray();
         var transfers = work.TransferLines().ToArray();
@@ -244,6 +246,7 @@ public record ProductionPlan(
         long _materialUnits;
 
         public List<string> Blockers { get; } = [];
+        internal IReadOnlyDictionary<int, long> OwnedInputs => _consumed;
 
         /// <summary>
         /// Notes about owned stock the plan left alone because it is reserved. They are assumptions, not blockers.
@@ -455,6 +458,20 @@ public record ProductionPlan(
             return state.Professions.FirstOrDefault(profession => profession.CharacterId == producer.CharacterId && CanCraft(profession))
                 ?? state.Professions.Where(CanCraft).OrderBy(profession => profession.CharacterName, StringComparer.Ordinal).FirstOrDefault();
         }
+    }
+}
+
+/// <summary>Server-side view of the existing planner's requirements, before any external repricing.</summary>
+public static class ProductionRequirements
+{
+    public static async Task<(ProductionPlan Plan, IReadOnlyDictionary<int, long> OwnedInputs)> Read(
+        WorkspaceId workspaceId, int recipeId, int crafts, string marketKey, CharacterId crafterId, AccountSnapshot available,
+        IReadModels models, IEnumerable<IItemPriceLookup> priceLookups)
+    {
+        IReadOnlyDictionary<int, long> ownedInputs = new Dictionary<int, long>();
+        var result = await ProductionPlan.Calculate(new(workspaceId, recipeId, crafts, marketKey, crafterId), models, priceLookups,
+            () => Task.FromResult(available), consumed => ownedInputs = consumed);
+        return (result.Plan, ownedInputs);
     }
 }
 
