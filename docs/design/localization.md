@@ -51,4 +51,6 @@ Migrated on `track/localize-modules-2` (each with its own `<module>Text.ts` cata
 
 Migrated on `track/localize-modules-4`: Farming (`Farming/farmingText.ts`, including the `useCommandRunner` default failure message and locale-aware money and instant display).
 
+Content (`Content/contentText.ts`; the label maps in `labels.ts` and `Corrections/labels.ts` are now functions of the catalog, and Content timestamps stay UTC with a localized "Unknown").
+
 Server messages, third-party control labels, and game-data localization are separate work.

@@ -2,11 +2,14 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useMemo, useState } from 'react';
+import { useTranslation } from '@cratis/arc.react';
+import { fillTemplate } from '../../../Localization/fillTemplate';
 import { Box, Link, MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { AllAnnouncements, ContentAnnouncement, ContentTimelineEntry, Timeline } from './Listing';
 import { ContentFactStatus } from '../../ContentFactStatus';
 import { FactStatusChip, FixtureChip } from '../../FactStatusChip';
 import { factKindLabels, factStatusLabels, formatInstant } from '../../labels';
+import { contentText } from '../../contentText';
 import { QueryState } from '../../../Design/QueryState';
 
 export interface ContentTimelineProps {
@@ -21,7 +24,8 @@ const placedAt = (fact: ContentTimelineEntry, source?: ContentAnnouncement): num
 
 /** A source link is shown as a link only when it is a real web address; fixture links are plain text. */
 export const SourceLink = ({ source }: { source?: ContentAnnouncement }) => {
-    if (!source) return <>Unknown source</>;
+    const { timeline } = useTranslation(contentText);
+    if (!source) return <>{timeline.unknownSource}</>;
     return source.isFixture
         ? <span title={source.sourceUrl}>{source.headlineKey}</span>
         : <Link href={source.sourceUrl} target='_blank' rel='noopener noreferrer'>{source.headlineKey}</Link>;
@@ -29,6 +33,9 @@ export const SourceLink = ({ source }: { source?: ContentAnnouncement }) => {
 
 /** Live content timeline with filters. Tentative facts are listed but marked; they drive nothing until verified. */
 export const ContentTimeline = ({ onOpenFact }: ContentTimelineProps) => {
+    const { common, labels, timeline: text } = useTranslation(contentText);
+    const kinds = factKindLabels(labels.factKind);
+    const statuses = factStatusLabels(labels.factStatus);
     const [facts] = Timeline.use();
     const [announcements] = AllAnnouncements.use();
     const [region, setRegion] = useState(all);
@@ -56,30 +63,30 @@ export const ContentTimeline = ({ onOpenFact }: ContentTimelineProps) => {
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
-                <TextField size='small' label='Search' value={search} onChange={e => setSearch(e.target.value)} sx={{ minWidth: 220 }} />
-                <TextField select size='small' label='Region' value={region} onChange={e => setRegion(e.target.value)} sx={{ minWidth: 140 }}>
-                    <MenuItem value={all}>All regions</MenuItem>
+                <TextField size='small' label={text.search} value={search} onChange={e => setSearch(e.target.value)} sx={{ minWidth: 220 }} />
+                <TextField select size='small' label={text.region} value={region} onChange={e => setRegion(e.target.value)} sx={{ minWidth: 140 }}>
+                    <MenuItem value={all}>{text.allRegions}</MenuItem>
                     {regions.map(value => <MenuItem key={value} value={value}>{value}</MenuItem>)}
                 </TextField>
-                <TextField select size='small' label='Ruleset' value={ruleset} onChange={e => setRuleset(e.target.value)} sx={{ minWidth: 140 }}>
-                    <MenuItem value={all}>All rulesets</MenuItem>
+                <TextField select size='small' label={text.ruleset} value={ruleset} onChange={e => setRuleset(e.target.value)} sx={{ minWidth: 140 }}>
+                    <MenuItem value={all}>{text.allRulesets}</MenuItem>
                     {rulesets.map(value => <MenuItem key={value} value={value}>{value}</MenuItem>)}
                 </TextField>
-                <TextField select size='small' label='Status' value={status} onChange={e => setStatus(e.target.value)} sx={{ minWidth: 150 }}>
-                    <MenuItem value={all}>All statuses</MenuItem>
-                    {(Object.entries(factStatusLabels) as [string, string][]).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
+                <TextField select size='small' label={text.status} value={status} onChange={e => setStatus(e.target.value)} sx={{ minWidth: 150 }}>
+                    <MenuItem value={all}>{text.allStatuses}</MenuItem>
+                    {(Object.entries(statuses) as [string, string][]).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
                 </TextField>
             </Box>
             <QueryState
                 isPerforming={facts.isPerforming} hasData={facts.hasData} isAuthorized={facts.isAuthorized} isSuccess={facts.isSuccess}
                 isEmpty={facts.data.length === 0}
-                emptyMessage='No content facts yet. Record a source link and propose a fact, or load the fixture to explore.'>
-                {rows.length === 0 ? <Typography color='text.secondary'>No facts match these filters.</Typography> : (
+                emptyMessage={text.empty}>
+                {rows.length === 0 ? <Typography color='text.secondary'>{text.noMatch}</Typography> : (
                     <TableContainer component={Paper} variant='outlined'>
-                        <Table size='small' aria-label='Content timeline'>
+                        <Table size='small' aria-label={text.tableLabel}>
                             <TableHead>
                                 <TableRow>
-                                    {['Effective (UTC)', 'Status', 'Kind', 'Assertion', 'Scope', 'Source', 'Published'].map(h => <TableCell key={h}>{h}</TableCell>)}
+                                    {[text.effectiveUtc, text.status, text.kind, text.assertion, text.scope, text.source, text.published].map(h => <TableCell key={h}>{h}</TableCell>)}
                                 </TableRow>
                             </TableHead>
                             <TableBody>
@@ -89,17 +96,17 @@ export const ContentTimeline = ({ onOpenFact }: ContentTimelineProps) => {
                                     return (
                                         <TableRow key={id} hover tabIndex={0} sx={{ cursor: 'pointer' }} onClick={() => onOpenFact(id)} onKeyDown={e => { if (e.key === 'Enter') onOpenFact(id); }}>
                                             <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                                                {tentativeDate ? `${formatInstant(fact.proposedEffectiveAt)} (proposed)` : formatInstant(fact.effectiveAt)}
-                                                {fact.previousEffectiveAt != null && <Typography variant='caption' color='text.secondary' component='div'>was {formatInstant(fact.previousEffectiveAt)}</Typography>}
+                                                {tentativeDate ? fillTemplate(text.proposedDate, { date: formatInstant(fact.proposedEffectiveAt, common.unknown) }) : formatInstant(fact.effectiveAt, common.unknown)}
+                                                {fact.previousEffectiveAt != null && <Typography variant='caption' color='text.secondary' component='div'>{fillTemplate(text.was, { date: formatInstant(fact.previousEffectiveAt, common.unknown) })}</Typography>}
                                             </TableCell>
                                             <TableCell><FactStatusChip status={fact.status} /></TableCell>
-                                            <TableCell>{factKindLabels[fact.kind] ?? 'Unknown'}</TableCell>
+                                            <TableCell>{kinds[fact.kind] ?? common.unknown}</TableCell>
                                             <TableCell>
                                                 <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>{fact.assertion}{fact.isFixture && <FixtureChip />}</Box>
                                             </TableCell>
-                                            <TableCell>{source ? `${source.region} · ${source.ruleset}` : 'Unknown'}</TableCell>
+                                            <TableCell>{source ? `${source.region} · ${source.ruleset}` : common.unknown}</TableCell>
                                             <TableCell onClick={e => e.stopPropagation()}><SourceLink source={source} /></TableCell>
-                                            <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatInstant(source?.publishedAt)}</TableCell>
+                                            <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatInstant(source?.publishedAt, common.unknown)}</TableCell>
                                         </TableRow>
                                     );
                                 })}
