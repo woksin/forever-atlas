@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { ExportAudience } from '../../../Exporting/ExportNotice';
 import { useSearchParams } from 'react-router-dom';
 import { useRevealLinkedRow } from '../../../Design/useRevealLinkedRow';
 import { Alert, Box, Chip, Paper, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
@@ -183,7 +184,7 @@ export const MailPlanView = ({ plan, names }: { plan: MailPlan; names: ItemNames
     ]).join('\n');
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            <PrintActions text={summary} />
+            <PrintActions audience={ExportAudience.Private} text={summary} />
             <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
                 {plan.isDemo && <DemoChip />}
                 <Typography variant='body2' color='text.secondary'>

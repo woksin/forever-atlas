@@ -89,6 +89,7 @@ local function footerLabel(frame, x, y, wrap)
 end
 
 local function editBox(frame)
+    -- ExportAudience: Private. Copy into the player’s own game form.
     local edit = ns.Read(CreateFrame, "table", "EditBox", nil, frame, "InputBoxTemplate")
     if not edit then return end
     call(edit, "Hide")

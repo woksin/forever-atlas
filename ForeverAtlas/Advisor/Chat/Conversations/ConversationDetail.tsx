@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { ExportAudience, ExportNotice } from '../../../Exporting/ExportNotice';
 import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Accordion, AccordionDetails, AccordionSummary, Button, Stack, Typography } from '@mui/material';
@@ -35,6 +36,7 @@ export const ConversationDetail = ({ conversation }: { conversation: Conversatio
             </Stack></AccordionDetails>
         </Accordion>
         <Typography variant='body2' color='text.secondary'>{text.exportWarning}</Typography>
+        <ExportNotice audience={ExportAudience.Private} />
         <Button sx={{ alignSelf: 'start' }} onClick={() => downloadConversation(conversation, text, providerName)}>{text.exportMarkdown}</Button>
         <EvidenceDrawer item={cited} onClose={() => setCited(undefined)} />
     </Stack>;

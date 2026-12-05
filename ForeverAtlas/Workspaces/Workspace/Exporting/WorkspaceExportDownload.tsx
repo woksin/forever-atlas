@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { ExportAudience, ExportNotice } from '../../../Exporting/ExportNotice';
 import { ReactNode, useEffect, useState } from 'react';
 import { Alert, Button, Stack } from '@mui/material';
 import { useTranslation } from '@cratis/arc.react';
@@ -68,6 +69,7 @@ export const WorkspaceExportDownload = ({ workspaceId, children }: WorkspaceExpo
     const sectionNames = importing.sections as Record<string, string>;
     return (
         <Stack spacing={1} alignItems='flex-start'>
+            <ExportNotice audience={ExportAudience.Private} />
             {over?.map(row => (
                 <Alert key={row.section} severity='warning'>
                     {format.fill(text.overLimit, { section: sectionNames[row.section] ?? row.section, count: row.count, limit: row.limit })}

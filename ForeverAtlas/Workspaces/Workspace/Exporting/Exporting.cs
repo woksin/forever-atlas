@@ -11,6 +11,7 @@ using ForeverAtlas.Agenda.EventPrep.Listing;
 using ForeverAtlas.Agenda.Mailbox.Expiring;
 using ForeverAtlas.Agenda.GuildPoints.Listing;
 using ForeverAtlas.Agenda.SoftReserves.Listing;
+using ForeverAtlas.Exporting;
 using ForeverAtlas.Market.Opportunities.Plans;
 using ForeverAtlas.Progression.Quests.Watching;
 using ForeverAtlas.Progression.Training.Visits;
@@ -79,6 +80,7 @@ namespace ForeverAtlas.Workspaces.Workspace.Exporting;
 
 [ApiController]
 [Route("api/workspaces/{workspaceId:guid}/export")]
+[ExportAudienceAttribute(ExportAudience.Private)]
 public class WorkspaceExportController(
     ForeverAtlasDbContext db, IReadModels readModels, TimeProvider clock, IOptions<JsonOptions> json, MarketProviderRegistry providers,
     IEventLog eventLog, IEventTypes eventTypes) : ControllerBase

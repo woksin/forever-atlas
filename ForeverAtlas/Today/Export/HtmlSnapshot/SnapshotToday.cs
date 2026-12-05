@@ -45,7 +45,7 @@ internal sealed partial class SnapshotProjection
 
     IEnumerable<SnapshotFact> IdentityAndGear(CharacterDetail character)
     {
-        yield return new("level", SnapshotEvidence.At(character.LastObservedAt), ShareText(character.Class), Value: character.Level);
+        yield return new("level", SnapshotEvidence.At(character.LastObservedAt), Value: character.Level);
         var gear = character.Equipment;
         var observed = gear is { Completeness: not SectionCompleteness.Unknown };
         EquippedItem[] slots = observed ? [.. gear!.Slots] : [];
@@ -62,8 +62,8 @@ internal sealed partial class SnapshotProjection
     {
         yield return new("professionCoverage", SnapshotEvidence.At(character.Professions?.ObservedAt), Status: character.Professions?.Completeness.ToString() ?? "Unknown");
         foreach (var row in professions)
-            yield return new("profession", SnapshotEvidence.At(row.RecordedAt), ShareText(row.ProfessionKey),
-                row.SkillKnown ? row.Skill : null, row.MaxSkill, Unit: "skill");
+            yield return new("profession", SnapshotEvidence.At(row.RecordedAt),
+                Value: row.SkillKnown ? row.Skill : null, Upper: row.MaxSkill, Unit: "skill");
     }
 
     IEnumerable<SnapshotFact> ProgressionFacts(AttunementProgress? attunements, QuestJournal? journal)
@@ -71,7 +71,7 @@ internal sealed partial class SnapshotProjection
         var at = SnapshotEvidence.At(attunements?.ObservedAt);
         yield return new("attunementCoverage", at, Status: attunements?.Completeness.ToString() ?? "Unknown");
         foreach (var row in attunements?.Attunements ?? [])
-            yield return new("attunement", at, ShareText(row.AttunementKey), Status: row.State.ToString());
+            yield return new("attunement", at, Status: row.State.ToString());
 
         var completedAt = journal?.CompletedObservedAt ?? (journal?.ActiveObservedAt is null ? journal?.ObservedAt : null);
         var questsObserved = journal is { Completeness: not SectionCompleteness.Unknown } && completedAt is not null;
@@ -82,11 +82,7 @@ internal sealed partial class SnapshotProjection
     IEnumerable<SnapshotFact> AdviceFacts(RankedActivity activity)
     {
         var at = SnapshotEvidence.Cover(activity.Evidence.Select(row => row.ObservedAt), activity.Evidence.Any(row => row.IsFixture));
-        // Advice prose can contain amounts, links or ledger descriptions. Only reviewed titles pass, never Why, assumptions or evidence details.
-        var title = activity.Kind is ActivityKinds.Craft or ActivityKinds.Farm or ActivityKinds.Cooldown or ActivityKinds.Timer or ActivityKinds.Reminder
-            or ActivityKinds.GearUpgrade or ActivityKinds.ProfessionTraining or ActivityKinds.MarketDeal
-            ? ShareText(activity.Title) : null;
-        yield return new(activity.Kind, at, title, activity.Minutes, Unit: "minutes", When: activity.Deadline,
+        yield return new(activity.Kind, at, Value: activity.Minutes, Unit: "minutes", When: activity.Deadline,
             Status: activity.HasStaleInputs ? "verify-first" : activity.Eligibility);
         if (_includeGoldAndLedger && activity.Gold is { } range)
             yield return new("estimatedGold", at, Value: range.LowCopper, Upper: range.HighCopper, Unit: "copper");

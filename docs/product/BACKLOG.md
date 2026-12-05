@@ -412,7 +412,7 @@ Non-negotiables carried from the spec: no automated buying/posting/cancelling, n
 | B-473 | Workspace authorization coverage for Arc commands, queries and subscriptions and all custom HTTP routes; verify with two-workspace negative cases. | M6 | §17 | B-026 |
 | B-474 | Connector filesystem boundary and SavedVariables import resource-limit verification. | M6 | §17 | B-026 |
 | B-475 | Backup/restore and workspace import integrity, with isolated recovery and replay rehearsals. | M6 | §17 | B-020, B-026 |
-| B-476 | Classify private versus shareable exports and verify minimization and previews for player identifiers and free text. | M6 | §17 | B-026 |
+| B-476 | Classify private versus shareable exports and verify minimization and previews for player identifiers and free text. **Source implemented; verification pending** ([ADR 0277](../decisions/0277-export-audiences.md)). | M6 | §17 | B-026 |
 | B-477 | Device pairing transport and credential lifecycle verification. | M6 | §17 | B-026, B-028 |
 | B-478 | Release provenance, dependency pinning, SBOM/license/secret scanning and addon artifact verification. | M6 | §17 | B-023, B-026 |
 | B-479 | Define and rehearse supported workspace erasure, including derived stores, connector state and backup rotation. | M6 | §17 | B-020, B-026 |

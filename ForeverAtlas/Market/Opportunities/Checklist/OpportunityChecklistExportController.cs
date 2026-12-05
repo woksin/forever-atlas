@@ -5,6 +5,7 @@ using System.Text.Json;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Addon.Export;
 using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Exporting;
 using ForeverAtlas.Market.Auctions.Monitoring;
 using ForeverAtlas.Market.Opportunities.Candidates;
 using ForeverAtlas.Market.Opportunities.Plans;
@@ -19,6 +20,7 @@ public record OpportunityChecklistExportRequest(Guid WorkspaceId, Guid Character
 
 [ApiController]
 [Route("api/market/opportunities/checklist/export")]
+[ExportAudienceAttribute(ExportAudience.Private)]
 public class OpportunityChecklistExportController(IReadModels models, GenericOpportunities opportunities, TimeProvider clock) : ControllerBase
 {
     static readonly JsonSerializerOptions _wire = new(JsonSerializerDefaults.Web);

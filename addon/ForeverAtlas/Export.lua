@@ -1,5 +1,6 @@
 local _, ns = ...
 
+-- ExportAudience: Private. SavedVariables are for the owner’s local import.
 function ns.Export()
     ns.QueueCategory("clientBuild")
     ns.QueueCategory("hearth")
@@ -12,6 +13,7 @@ function ns.Export()
     end
     ns.Report(ns.L.chat.writtenOnLogout)
     ns.Report(ns.L.chat.selectImport)
+    ns.Report(ns.L.chat.privateExport)
     if ns.RefreshUI then ns.RefreshUI() end
 end
 

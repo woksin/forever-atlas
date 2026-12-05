@@ -67,6 +67,7 @@ async function sha256(path) {
     return hash.digest('hex');
 }
 
+// ExportAudience: Private. This is the owner’s offline workspace backup.
 async function backup() {
     const release = version();
     const fd = openSync(archive, 'wx', 0o600);
@@ -97,6 +98,7 @@ async function backup() {
         throw error;
     }
     console.log('Backup written with its .json manifest. Both services are stopped; start them when ready.');
+    console.log('Private backup. Contains personal data. Keep it for your own use.');
 }
 
 async function restore() {

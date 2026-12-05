@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { ExportAudience } from '../../../Exporting/ExportNotice';
 import type { ReactNode } from 'react';
 import { usePriceHistoryText } from '../../../Economy/Pricing/PriceHistoryLabel';
 import { useTranslation } from '@cratis/arc.react';
@@ -145,7 +146,7 @@ const PrepWindowCard = ({ window, now, list, scope, hasMarket, controls }: CardP
             <Typography variant='body2'>{reminder}</Typography>
             <Typography component='h4' variant='subtitle2'>{text.list}</Typography>
             <BuyListLines itemIds={itemIds} lines={lines} list={list} scope={scope} hasMarket={hasMarket} />
-            {copyReady && <PrintActions text={copied} print={!!controls} />}
+            {copyReady && <PrintActions audience={ExportAudience.Private} text={copied} print={!!controls} />}
             {controls?.(window)}
         </Stack>
     </Paper>;

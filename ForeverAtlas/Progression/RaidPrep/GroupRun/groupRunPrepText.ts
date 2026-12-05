@@ -71,9 +71,9 @@ export const groupRunPrepText = defineTranslations('en', {
     refused: 'Access to this evidence was refused.',
     failed: 'This evidence could not be loaded.',
     copy: 'Copy as text',
-    copyHint: 'Paste the summary into your group chat yourself. Gold amounts are not included.',
+    copyHint: 'Paste the preview into group chat yourself. Names, notes and gold amounts are not included.',
     copied: 'Summary copied.',
-    copyFailed: 'Clipboard unavailable. Select and copy the summary below.',
+    copyFailed: 'Clipboard unavailable. Select and copy the preview.',
     summary: 'Group run prep summary',
 }).with('nb', {
     title: 'Gruppeforberedelser',
@@ -143,8 +143,8 @@ export const groupRunPrepText = defineTranslations('en', {
     refused: 'Tilgang til disse opplysningene ble avslått.',
     failed: 'Disse opplysningene kunne ikke lastes.',
     copy: 'Kopier som tekst',
-    copyHint: 'Lim inn sammendraget i gruppechatten selv. Gullbeløp er ikke med.',
+    copyHint: 'Lim forhåndsvisningen inn i gruppechatten selv. Navn, notater og gullbeløp er ikke med.',
     copied: 'Sammendraget er kopiert.',
-    copyFailed: 'Utklippstavlen er utilgjengelig. Marker og kopier sammendraget nedenfor.',
+    copyFailed: 'Utklippstavlen er utilgjengelig. Marker og kopier forhåndsvisningen.',
     summary: 'Sammendrag av gruppeforberedelser',
 });

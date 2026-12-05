@@ -1,3 +1,4 @@
+import { ExportAudience } from '../../Exporting/ExportNotice';
 import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
@@ -62,7 +63,8 @@ const ChatLines = ({ rows, direction, limit }: { rows: PricedPick[]; direction: 
     if (rows.some(row => row.choice && !row.effectivePrice)) return <Alert severity='info'>{text.needPrice}</Alert>;
     if (limit === undefined || rows.some(row => !row.choice || row.bound)) return null;
     const { lines, tooLong } = splitChatLines(direction,
-        rows.map(row => `${row.choice!.stack.quantity}x ${row.choice!.item} @ ${row.effectivePrice} ea`), limit);
+        // Observed catalog labels are imported strings; only the numeric item ID leaves the workspace.
+        rows.map(row => `${row.choice!.stack.quantity}x #${row.choice!.stack.itemId} @ ${row.effectivePrice} ea`), limit);
     if (tooLong.length) return <Alert severity='warning'>
         {tooLong.map(index => <div key={rows[index].key}>{format.fill(text.tooLong, { item: rows[index].choice!.item })}</div>)}
     </Alert>;
@@ -70,8 +72,7 @@ const ChatLines = ({ rows, direction, limit }: { rows: PricedPick[]; direction: 
     return <Stack spacing={1}>
         <Typography component='h3' variant='h6'>{text.lines}</Typography>
         {lines.map((line, index) => <Stack key={`${index}:${line}`} spacing={0.5}>
-            <Typography component='p' sx={{ overflowWrap: 'anywhere' }}>{line}</Typography>
-            <PrintActions text={line} print={false} />
+            <PrintActions audience={ExportAudience.Shareable} text={line} print={false} />
         </Stack>)}
     </Stack>;
 };

@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { ExportAudience, ExportNotice } from '../../Exporting/ExportNotice';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Alert, Box, Button, MenuItem, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
@@ -60,6 +61,7 @@ export const AddonExportForm = ({ workspaceId, initialCharacterId = '', title, d
         <Panel title={title}>
             <QueryState {...roster} isEmpty={characters.length === 0} emptyMessage={text.importFirst}>
                 <Typography variant='body2' color='text.secondary'>{description}</Typography>
+                <ExportNotice audience={ExportAudience.Private} />
                 <Box component='form' onSubmit={submit} sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, alignItems: 'flex-start', mt: 1.5 }}>
                     <TextField select required size='small' label={text.character} value={characterId} disabled={busy}
                         onChange={event => { setCharacter(event.target.value); setCharacterKey(''); setErrors([]); }} sx={{ minWidth: 220 }}>

@@ -10,6 +10,7 @@ using ForeverAtlas.Advisor.Providers.Configuration;
 using ForeverAtlas.Advisor.Providers.Privacy;
 using ForeverAtlas.Advisor.Providers.Removal;
 using ForeverAtlas.Advisor.Tools.WorkspaceReads;
+using ForeverAtlas.Exporting;
 using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Advisor;
@@ -27,7 +28,7 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
         group.MapPost("/{workspaceId:guid}/privacy", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Privacy));
         group.MapPost("/{workspaceId:guid}/preview", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Preview));
         group.MapPost("/{workspaceId:guid}/ask", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Ask))
-            .WithMetadata(new PaidRequest());
+            .WithMetadata(new PaidRequest(), new ExportAudienceAttribute(ExportAudience.Shareable));
     }
 
     async Task<IResult> Run(WorkspaceId id, HttpContext http, Func<WorkspaceToolScope, AiProviderSettings?, HttpContext, Task<IResult>> operation)

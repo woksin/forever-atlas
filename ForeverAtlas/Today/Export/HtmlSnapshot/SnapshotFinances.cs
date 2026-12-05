@@ -20,7 +20,7 @@ internal sealed partial class SnapshotProjection
         groups.AddRange(books.SelectMany(book => book.Goals)
             .Where(goal => goal.CharacterId is null || _active.ContainsKey(goal.CharacterId))
             .Select(goal => Group(CharacterLabel(goal.CharacterId),
-                [new("goldTarget", SnapshotEvidence.At(null), ShareText(goal.Name), goal.TargetCopper, Unit: "copper", When: goal.Deadline)])));
+                [new("goldTarget", SnapshotEvidence.At(null), Value: goal.TargetCopper, Unit: "copper", When: goal.Deadline)])));
 
         // The statement's retained list is capped and can contain duplicates, samples and uncounted flows. Use only
         // counted rows; attach their exact date range instead of passing off their sum as the all-time balance.

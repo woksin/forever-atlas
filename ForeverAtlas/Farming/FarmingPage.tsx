@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { ExportAudience, ExportNotice } from '../Exporting/ExportNotice';
 import { Alert, Box, Button, Typography } from '@mui/material';
 import { EmptyState } from '../Design/EmptyState';
 import { Link } from 'react-router-dom';
@@ -60,6 +61,7 @@ const FarmingLab = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: bool
                 {sessions.data.length === 0 && <LoadSampleSessions workspaceId={workspaceId} characterId={characters.options[0]?.id} />}
                 <ActiveSessionPanel workspaceId={workspaceId} sessions={sessions.data} characters={characters} />
                 <LogSessionForm workspaceId={workspaceId} characters={characters} />
+                <ExportNotice audience={ExportAudience.Private} />
                 <Box><Button href={farmSessionsCsvHref(workspaceId)} size='small' variant='outlined'>{page.downloadSessionsCsv}</Button></Box>
                 <SessionList sessions={sessions.data} characters={characters} names={names} floors={floors.data?.sessions} markers={markers} />
             </QueryState>

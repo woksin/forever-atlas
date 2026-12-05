@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { ExportAudience } from '../../../Exporting/ExportNotice';
 import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
@@ -67,7 +68,7 @@ const ChecklistResult = ({ plan, recipient, names }: { plan: TransferChecklist; 
                     {lines.map(line => <Typography key={line} variant='body2'>{line}</Typography>)}
                 </Box>)}
             </Box>
-            <PrintActions text={copy} print={false} />
+            <PrintActions audience={ExportAudience.Private} text={copy} print={false} />
         </>}
         {remaining > 0 && plan.status !== 'checkMail' && <AuctionatorShoppingExport
             lines={[{ itemId: plan.need.itemId, name: plan.need.itemName ?? '', quantity: remaining }]}

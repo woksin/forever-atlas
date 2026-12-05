@@ -1,5 +1,7 @@
 # Connect a local MCP client
 
+**Private export.** MCP results can contain personal data. Grant access only to a client you trust not to forward that data.
+
 Forever Atlas has a player-facing MCP endpoint that is read-only by default. It is **off by default**, independent of the built-in advisor and its provider settings. It is not Chronicle MCP: it exposes no event store, generic command, or operator tooling. This release supports **Streamable HTTP** only, not legacy SSE, stdio, or remote HTTP.
 
 ## Opt in

@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Addon.Export;
+using ForeverAtlas.Exporting;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Inventory.MailRouting.Planning;
@@ -16,6 +17,7 @@ public record MailExportRequest(Guid WorkspaceId, Guid CharacterId, string Chara
 
 [ApiController]
 [Route("api/inventory/mail-routing/export")]
+[ExportAudienceAttribute(ExportAudience.Private)]
 public class MailExportController(IReadModels models, TimeProvider clock) : ControllerBase
 {
     const int MaxRows = 300;

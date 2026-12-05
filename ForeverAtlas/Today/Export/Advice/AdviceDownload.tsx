@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { ExportAudience, ExportNotice } from '../../../Exporting/ExportNotice';
 import { useTranslation } from '@cratis/arc.react';
 import { Box, Button, Typography } from '@mui/material';
 import { formatRange } from '../../../Design/evidence';
@@ -95,6 +96,7 @@ export const AdviceDownload = ({ advice }: { advice: Advice }) => {
     return (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
             <Typography variant='body2'>{label.adviceNote}</Typography>
+            <ExportNotice audience={ExportAudience.Private} />
             <Button size='small' variant='outlined' onClick={() => download(JSON.stringify(advice, null, 2), 'application/json', 'json')}>{label.adviceJson}</Button>
             <Button size='small' variant='outlined' onClick={() => download(markdown(advice), 'text/markdown;charset=utf-8', 'md')}>{label.adviceMarkdown}</Button>
         </Box>

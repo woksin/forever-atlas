@@ -4,6 +4,7 @@ using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Addon.Export;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Economy.Pricing;
+using ForeverAtlas.Exporting;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.Restock.Shortfall;
 using ForeverAtlas.Professions.Catalog;
@@ -21,6 +22,7 @@ internal sealed record ShoppingItem(int ItemId, string Name, long Quantity, long
 
 [ApiController]
 [Route("api/workshop/export/shopping")]
+[ExportAudienceAttribute(ExportAudience.Private)]
 public class ShoppingExportController(IReadModels models, TimeProvider clock, IEnumerable<IItemPriceLookup> priceLookups) : ControllerBase
 {
     const int MaxItems = 300;

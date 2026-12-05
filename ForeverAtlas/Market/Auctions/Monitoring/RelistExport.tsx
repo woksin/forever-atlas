@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { ExportAudience, ExportNotice } from '../../../Exporting/ExportNotice';
 import { Button, Stack, Typography } from '@mui/material';
 import { useState } from 'react';
 import { stackedFormSx } from '../../../Design/responsive';
@@ -76,6 +77,7 @@ export const RelistExport = (props: RelistExportProps) => {
 
     return (
         <Stack spacing={1} role='group' aria-label={text.relist.group}>
+            <ExportNotice audience={ExportAudience.Private} />
             <Stack direction='row' spacing={1} useFlexGap flexWrap='wrap' sx={stackedFormSx}>
                 <Button size='small' variant='outlined' onClick={copy}>{text.relist.copy}</Button>
                 <Button size='small' variant='outlined' onClick={download}>{text.relist.download}</Button>

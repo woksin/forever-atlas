@@ -5,6 +5,7 @@ using Cratis.Arc.Commands;
 using ForeverAtlas.Diagnostics.Bundle.Recording;
 using ForeverAtlas.Diagnostics.Crashes;
 using ForeverAtlas.Diagnostics.Redaction;
+using ForeverAtlas.Exporting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -16,6 +17,7 @@ namespace ForeverAtlas.Diagnostics.Bundle.Download;
 /// </summary>
 [ApiController]
 [Route("api/diagnostics/bundle")]
+[ExportAudienceAttribute(ExportAudience.Shareable)]
 public class DiagnosticsBundleController(ICommandPipeline commands, CrashReportStore crashes) : ControllerBase
 {
     [HttpPost]

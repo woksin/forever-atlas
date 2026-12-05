@@ -1,3 +1,4 @@
+import { ExportAudience, ExportNotice } from '../../../Exporting/ExportNotice';
 import { useState } from 'react';
 import { Alert, Box, Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import { scrollTableSx } from '../../../Design/responsive';
@@ -113,6 +114,7 @@ export const TradePerformancePanel = ({ workspaceId, isDemo }: { workspaceId: Gu
                 <ToggleButtonGroup size='small' exclusive value={days} onChange={(_, value: number | null) => value !== null && setDays(value)} aria-label={text.period}>
                     {windows.map(value => <ToggleButton key={value} value={value}>{format.fill(text.days, { count: value })}</ToggleButton>)}
                 </ToggleButtonGroup>
+                <ExportNotice audience={ExportAudience.Private} />
                 <Button size='small' variant='outlined' disabled={!canExport} onClick={() => downloadTradingCsv(data, timeZone, isDemo)}>{text.download}</Button>
             </Box>
             <Typography variant='body2' color='text.secondary'>{format.fill(text.explanation, { timeZone })}            </Typography>

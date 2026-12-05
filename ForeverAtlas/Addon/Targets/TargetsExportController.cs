@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Addon.Export;
 using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Exporting;
 using ForeverAtlas.Farming.DropAttempts.Tracking;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
@@ -24,6 +25,7 @@ public record TargetsExportRequest(Guid WorkspaceId, Guid CharacterId, string Ch
 
 [ApiController]
 [Route("api/addon/targets/export")]
+[ExportAudienceAttribute(ExportAudience.Private)]
 public class TargetsExportController(IReadModels models, TimeProvider clock) : ControllerBase
 {
     const int MaxRestockRows = 100;

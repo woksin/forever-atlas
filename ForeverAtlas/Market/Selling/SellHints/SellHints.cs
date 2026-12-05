@@ -4,6 +4,7 @@ using System.Text.Json;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Addon.Export;
 using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Exporting;
 using ForeverAtlas.Market.Analytics;
 using ForeverAtlas.Market.Auctions.Monitoring;
 using ForeverAtlas.Market.Prices.History;
@@ -20,6 +21,7 @@ public record SellHintsExportRequest(Guid WorkspaceId, Guid CharacterId, string 
 
 [ApiController]
 [Route("api/market/sell/hints/export")]
+[ExportAudienceAttribute(ExportAudience.Private)]
 public class SellHintsExportController(IReadModels models, TimeProvider clock, MarketAnalyticsStore analytics) : ControllerBase
 {
     const int MaximumItems = 100;

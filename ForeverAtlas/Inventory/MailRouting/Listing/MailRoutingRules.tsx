@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { ExportAudience } from '../../../Exporting/ExportNotice';
 import { Fragment, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Alert, Box, Button, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
@@ -120,7 +121,7 @@ export const MailRoutingRules = ({ workspaceId, characters, names, problems }: M
                         </Table>
                     </TableContainer>
                 )}
-            {ordered.length > 0 && <PrintActions text={summary} />}
+            {ordered.length > 0 && <PrintActions audience={ExportAudience.Private} text={summary} />}
             {ordered.length > 0 && (
                 <Box>
                     <Typography variant='caption' color='text.secondary'>

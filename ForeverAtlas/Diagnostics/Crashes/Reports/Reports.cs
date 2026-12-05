@@ -1,5 +1,6 @@
 using System.Text.Json;
 using ForeverAtlas.Diagnostics.Crashes.Capture;
+using ForeverAtlas.Exporting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 
@@ -14,6 +15,7 @@ namespace ForeverAtlas.Diagnostics.Crashes.Reports;
 public sealed class CrashReportsController(CrashReportStore store) : ControllerBase
 {
     [HttpGet]
+    [ExportAudienceAttribute(ExportAudience.Private)]
     public IActionResult Read()
     {
         var (enabled, reports) = store.Read();

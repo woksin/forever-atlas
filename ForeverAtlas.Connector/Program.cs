@@ -110,7 +110,9 @@ try
             await caches.Write("mail", mailInput, cancellationToken);
             Console.WriteLine("Mail plan written. Reload the game manually when convenient.");
             break;
+        // ExportAudience: Private. The JSON is for the owner’s local Storage panel.
         case ["backup-card"]:
+            Console.Error.WriteLine("Private export. Contains personal data. Keep it for your own use.");
             Console.WriteLine(JsonSerializer.Serialize(BackupCard.Read(settings, cancellationToken), ConnectorSettings.Json));
             break;
         case ["doctor"]:
@@ -200,6 +202,7 @@ static async Task<int> Report(ConnectorSettings settings, string cursorPath, str
         var auctionator = settings.AuctionatorSources.Select(source =>
             SourceStatus(() => source.PathUnder(settings.WowRoots), path => sync?.AuctionatorKey(source, path), cursor)).ToArray();
         var allSources = sources.Concat(auctionator).ToArray();
+        // ExportAudience: Shareable. Review the aggregate JSON in the terminal before forwarding.
         if (command == "export-diagnostics")
         {
             Console.WriteLine(JsonSerializer.Serialize(new { schema = 1, pairedLocally = paired, sources = allSources.Length,

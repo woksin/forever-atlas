@@ -161,6 +161,7 @@ ns.L.windowText = {
 ns.L.chat = {
     noExport = "Ingen observerte karakterer, eller eksporttidspunktet er utilgjengelig.", writtenOnLogout = "dataene skrives ved utlogging eller /reload",
     selectImport = "Velg ForeverAtlas.lua i følgeappens manuelle import. Ingen data er sendt.",
+    privateExport = "Privat eksport. Inneholder personopplysninger. Behold den til eget bruk.",
     status = "skjema %d, generasjon %d, karakterer %d.", statusRow = "%s: %s (%s)", secondsOld = "%d s gammel", ageUnknown = "ukjent alder",
     savedVariablesChanged = "SavedVariables er utilgjengelig eller støttes ikke; eksisterende data ble ikke endret.",
     savedVariables = "SavedVariables er utilgjengelig eller støttes ikke.",

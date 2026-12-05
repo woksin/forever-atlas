@@ -1,3 +1,4 @@
+using ForeverAtlas.Exporting;
 using ForeverAtlas.Progression.Quests.RewardChoices;
 using ForeverAtlas.Farming.Gathering.Observing;
 using ForeverAtlas.Progression.Quests.ItemNeeds;
@@ -18,6 +19,7 @@ using ForeverAtlas.Inventory.ItemCatalog;
 
 namespace ForeverAtlas.Accounts.Import;
 
+[ExportAudienceAttribute(ExportAudience.Private)]
 public record AccountExport(
     int SchemaVersion,
     string BatchId,

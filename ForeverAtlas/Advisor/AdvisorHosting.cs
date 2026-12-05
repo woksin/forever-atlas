@@ -6,6 +6,7 @@ using ForeverAtlas.Advisor.Mcp.Proposals.Inbox;
 using ForeverAtlas.Advisor.Providers.Configuration;
 using ForeverAtlas.Advisor.Tools.Catalog;
 using ForeverAtlas.Advisor.Tools.WorkspaceReads;
+using ForeverAtlas.Exporting;
 using Microsoft.AspNetCore.DataProtection;
 using ModelContextProtocol.AspNetCore;
 
@@ -59,7 +60,7 @@ internal static class AdvisorHosting
         AdvisorApi.Map(advisor);
         ConversationHistoryApi.Map(advisor);
         ProposalInboxApi.Map(advisor);
-        if (mcpGrant is not null) app.MapMcp("/mcp").WithMetadata(new LocalBoundary(true));
+        if (mcpGrant is not null) app.MapMcp("/mcp").WithMetadata(new LocalBoundary(true), new ExportAudienceAttribute(ExportAudience.Private));
         else app.Map("/mcp", () => Results.NotFound());
     }
 
