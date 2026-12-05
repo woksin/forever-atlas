@@ -21,6 +21,7 @@ import { ResetCadence } from '../Resets/ResetCadence';
 import type { RegionalReset } from '../Resets/Upcoming/Upcoming';
 import type { AgendaTimer } from '../Timers/Listing/Listing';
 import { TimerKind } from '../Timers/TimerKind';
+import { TimerSource } from '../Timers/TimerSource';
 import { TimerStatus } from '../Timers/TimerStatus';
 import { PlaceWeekBlock } from '../WeekPlan/Placing/Placing';
 import { agendaText } from '../agendaText';
@@ -67,6 +68,8 @@ interface GoalSchedulePanelProps {
     now: Date;
     /** Every planned block of the workspace. */
     blocks: PlannedBlock[];
+    /** The planned blocks were read. Until then the list is not the week, so nothing may be added from the proposal. */
+    blocksLoaded: boolean;
     quiet?: QuietHours;
     characters: CharacterNames;
     goals: readonly GoalView[];
@@ -96,12 +99,13 @@ const evidenceOf = (goal: GoalView, characterId: string | undefined, timers: rea
         const label = timer.label.trim().toLowerCase();
         const named = label.length >= 3 && names.some(name => name.includes(label) || (name.length >= 4 && label.includes(name)));
         if (!named || timer.characterId.toString() !== characterId || timer.supersededByObserved) return [];
-        if (timer.status !== TimerStatus.notReady && timer.status !== TimerStatus.unknown && timer.status !== TimerStatus.stale) return [];
-        const ready = timer.status === TimerStatus.notReady ? timer.effectiveReadyAt ?? timer.readyAt : undefined;
-        if (ready) return [{ label: timer.label, at: new Date(ready), viaReset: false }];
-        return timer.status === TimerStatus.notReady && timer.kind === TimerKind.raidLockout && weeklyReset
-            ? [{ label: timer.label, at: weeklyReset, viaReset: true }]
-            : [{ label: timer.label, viaReset: false }];
+        const ready = timer.effectiveReadyAt ?? timer.readyAt;
+        if (timer.status === TimerStatus.notReady && ready) return [{ label: timer.label, at: new Date(ready), viaReset: false }];
+        if (timer.status !== TimerStatus.unknown) return [];
+        // An observed raid lock without a reset time reads as unknown; the weekly reset stands in for it. A manual
+        // timer without a ready time says nothing about when, so it is only named.
+        const observedLock = timer.source === TimerSource.observed && timer.kind === TimerKind.raidLockout;
+        return observedLock && weeklyReset ? [{ label: timer.label, at: weeklyReset, viaReset: true }] : [{ label: timer.label, viaReset: false }];
     });
 };
 
@@ -116,7 +120,7 @@ const blockTitle = (name: string, part: number, parts: number, text: ScheduleTex
  * what Atlas already holds, explains its order, and places nothing: the player adds a proposed block to the week,
  * where it is an ordinary planned block.
  */
-export const GoalSchedulePanel = ({ workspaceId, dates, timeZone, now, blocks, quiet, characters, goals, goldGoals, timers, resets, regions }: GoalSchedulePanelProps) => {
+export const GoalSchedulePanel = ({ workspaceId, dates, timeZone, now, blocks, blocksLoaded, quiet, characters, goals, goldGoals, timers, resets, regions }: GoalSchedulePanelProps) => {
     const { week: { schedule: text, plan } } = useTranslation(agendaText);
     const locale = useLocale()?.formatLocale ?? 'en';
     const [availability] = PlayWindowsInWorkspace.use({ workspaceId });
@@ -224,7 +228,7 @@ export const GoalSchedulePanel = ({ workspaceId, dates, timeZone, now, blocks, q
     };
 
     const add = (list: Proposal[]) => {
-        if (list.length === 0) return;
+        if (list.length === 0 || !blocksLoaded) return;
         void runner.run(async () => {
             let outcome: Awaited<ReturnType<typeof place.execute>> | undefined;
             for (const { block, entry, title } of list) {
@@ -312,13 +316,13 @@ export const GoalSchedulePanel = ({ workspaceId, dates, timeZone, now, blocks, q
                                     {overlapsQuietHours(quiet, row.block.day, row.block.startMinute, row.block.minutes) &&
                                         <Chip size='small' variant='outlined' color='warning' label={plan.quietOverlap} />}
                                     {row.entry.late && <Chip size='small' variant='outlined' color='warning' label={text.proposal.late} />}
-                                    <Button size='small' variant='outlined' disabled={runner.busy} onClick={() => add([row])}>{text.proposal.add}</Button>
+                                    <Button size='small' variant='outlined' disabled={runner.busy || !blocksLoaded} onClick={() => add([row])}>{text.proposal.add}</Button>
                                 </Box>
                             ))}
                         </Box>
                     ))}
                     {proposed.length > 1 && (
-                        <Button variant='contained' size='small' disabled={runner.busy} onClick={() => add(proposed)} sx={{ alignSelf: 'flex-start' }}>
+                        <Button variant='contained' size='small' disabled={runner.busy || !blocksLoaded} onClick={() => add(proposed)} sx={{ alignSelf: 'flex-start' }}>
                             {fillTemplate(text.proposal.addAll, { count: proposed.length })}
                         </Button>
                     )}

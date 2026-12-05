@@ -1002,7 +1002,8 @@ internal sealed class WorkspaceMerge
             (draft, lead) => draft.Export = draft.Export with { GoalDeadlineLead = lead });
         One(WorkspaceImportSections.PvpBonusWeekNote, _settings, _file.PvpBonusWeekNote, _live.PvpBonusWeekNote, note => note with { Text = note.Text.Trim() },
             (draft, note) => draft.Export = draft.Export with { PvpBonusWeekNote = note });
-        One(WorkspaceImportSections.PlayWindows, _settings, _file.PlayWindows is { Length: > 0 } stated ? stated : null, _live.PlayWindows, PlayWindowExport.Ordered,
+        // Guarded: the live side is the injected availability model, so taking the file's windows replaces the whole week.
+        One(WorkspaceImportSections.PlayWindows, _guardedSettings, _file.PlayWindows is { Length: > 0 } stated ? stated : null, _live.PlayWindows, PlayWindowExport.Ordered,
             (draft, windows) => draft.Export = draft.Export with { PlayWindows = windows });
 
         Rows(WorkspaceImportSections.SectionSourcePreferences, _settings, _file.SectionSourcePreferences, _live.SectionSourcePreferences,

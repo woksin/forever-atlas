@@ -94,13 +94,15 @@ const utcDay = (day: string): number => Date.UTC(Number(day.slice(0, 4)), Number
 /** Whole days from one calendar date to another. */
 export const daysBetween = (first: string, day: string): number => Math.round((utcDay(day) - utcDay(first)) / 86400000);
 
-/** A wall-clock instant as minutes from the start of the first shown day, in the given time zone. */
+/** A wall-clock instant as minutes, with the fraction of a minute, from the start of the first shown day in the given time zone. */
 export const offsetInZone = (at: Date, timeZone: string, firstDay: string): number => {
     const parts = new Intl.DateTimeFormat('en-US', {
         timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
     }).formatToParts(at);
     const part = (type: string) => parts.find(entry => entry.type === type)!.value;
-    return daysBetween(firstDay, `${part('year')}-${part('month')}-${part('day')}`) * minutesPerDay + Number(part('hour')) * 60 + Number(part('minute'));
+    // The formatter drops seconds; they are kept as a fraction so a ready time is rounded up to the grid, never down.
+    const fraction = (((at.getTime() % 60000) + 60000) % 60000) / 60000;
+    return daysBetween(firstDay, `${part('year')}-${part('month')}-${part('day')}`) * minutesPerDay + Number(part('hour')) * 60 + Number(part('minute')) + fraction;
 };
 
 /** The first reason a set of play windows cannot be saved, mirroring the server rule; undefined when it is well formed. */
@@ -213,23 +215,26 @@ export const proposeSchedule = ({ dates, now, windows, taken, goals }: ScheduleI
     const waitsOn = new Map(leaves.map(leaf => [leaf.id,
         [...new Set(inherited(leaf).flatMap(id => leavesOf(id)))].filter(id => id !== leaf.id)]));
 
-    // A deadline reaches down to everything its goal needs: sub-goals and the goals it waits on.
+    // A deadline reaches every leaf its goal needs, over the same graph that orders placement: the leaves below the
+    // goal, and everything those wait on, including what they inherit from the goals above them.
     const due = new Map<string, { at: number; source: ScheduleGoal }>();
+    const claim = (id: string, source: ScheduleGoal) => {
+        const current = due.get(id);
+        const sooner = !current || source.deadline! < current.at;
+        const tie = !!current && source.deadline === current.at && current.source.id !== id;
+        if (sooner || (tie && (source.id === id || source.index < current!.source.index))) due.set(id, { at: source.deadline!, source });
+    };
     for (const source of goals) {
         if (source.finished || source.deadline === undefined) continue;
-        const seen = new Set<string>();
-        const visit = (id: string) => {
-            const goal = byId.get(id);
-            if (!goal || goal.finished || seen.has(id)) return;
-            seen.add(id);
-            const current = due.get(id);
-            const better = !current || source.deadline! < current.at
-                || (source.deadline === current.at && current.source.id !== id && (source.id === id || source.index < current.source.index));
-            if (better) due.set(id, { at: source.deadline!, source });
-            openChildren(id).forEach(child => visit(child.id));
-            goal.dependsOn.forEach(visit);
-        };
-        visit(source.id);
+        const needed = new Set<string>();
+        const queue = leavesOf(source.id);
+        while (queue.length > 0) {
+            const id = queue.pop()!;
+            if (needed.has(id)) continue;
+            needed.add(id);
+            claim(id, source);
+            queue.push(...(waitsOn.get(id) ?? []));
+        }
     }
 
     const pending = [...leaves].sort((left, right) =>

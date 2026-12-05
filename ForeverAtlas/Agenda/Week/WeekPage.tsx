@@ -194,7 +194,7 @@ const Week = ({ workspaceId }: { workspaceId: Guid }) => {
                 )}
                 {zoneOk && dateOk && (
                     <GoalSchedulePanel workspaceId={workspaceId} dates={scheduleDates} timeZone={timeZone} now={now}
-                        blocks={allBlocks} quiet={quiet} characters={characters} goals={tree?.goals ?? noGoals} goldGoals={gold?.goals ?? noGoldGoals}
+                        blocks={allBlocks} blocksLoaded={blockQuery.isSuccess && !blockQuery.isPerforming} quiet={quiet} characters={characters} goals={tree?.goals ?? noGoals} goldGoals={gold?.goals ?? noGoldGoals}
                         timers={timers.data} resets={resets.data} regions={regions} />
                 )}
                 {week && (

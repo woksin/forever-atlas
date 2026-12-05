@@ -23,7 +23,7 @@ B-213 (§12.6, §11.16) asks for a schedule that orders the work on several goal
 
 **Durations come only from existing data, else the player.** Two sources exist: the active farming time to target of a linked gold goal (B-342, the player's own farm sessions) and the block length the player gave a collection target (B-209). Every other goal shows "duration unknown" and is not scheduled until the player enters minutes. Entered minutes are page state, not an event: they are kept in the blocks the player adds, and a stored estimate per goal would be a second place for the same intent. A stored estimate can follow if players ask to keep one.
 
-**Timers and lockouts.** A timer or lockout holds a goal back only when it belongs to the goal's character and its label names the goal, its subject or a next step. If its ready time is known, that is the not-before time. A raid lockout that is not ready and has no known ready time uses the next weekly reset of the character's region, and the reason says that the reset schedule is a placeholder to verify in game. A matching timer with an unknown ready time is listed in the reason and not taken into account. Atlas holds no mapping from a goal to an instance, so a lockout with an unrelated label does not constrain anything; the planned-block overlap rule still applies.
+**Timers and lockouts.** A timer or lockout holds a goal back only when it belongs to the goal's character and its label names the goal, its subject or a next step. If its ready time is known, that is the not-before time. An observed raid lockout with no reset time (the timer list classifies it as unknown) uses the next weekly reset of the character's region, and the reason says that the reset schedule is a placeholder to verify in game. A matching manual timer with an unknown ready time is listed in the reason and not taken into account. Atlas holds no mapping from a goal to an instance, so a lockout with an unrelated label does not constrain anything; the planned-block overlap rule still applies.
 
 **What it does not claim.** Not an optimum, not a prediction, not a promise about the game. A goal that ends after the deadline that ordered it is marked. A goal that does not fit says how many minutes are missing or why it was not placed: unknown duration, waiting on a goal that could not be fully placed, no free time, or a dependency loop.
 
@@ -35,8 +35,8 @@ B-213 (§12.6, §11.16) asks for a schedule that orders the work on several goal
 
 - Export: optional `playWindows` array, absent when none are stated. The export version does not change; an older reader would refuse the unknown section as it does for other optional sections.
 - Import: validated with the command's rule, at most 28 windows, appended as one `play-windows-set`.
-- Merge: one settings row, the file's set replaces the workspace's when chosen, as the PvP bonus week note does.
-- Deletion: the reducer drops the read model on `workspace-deleted`. The event is on the workspace stream and is redacted with it.
+- Merge: one guarded settings row compared against the `PlayWindowAvailability` model the merge command reads. Skip and keep-current leave the workspace's windows; take-incoming appends one `play-windows-set` that replaces the whole week with the file's.
+- Deletion: the reducer drops the `PlayWindowAvailability` read model on `workspace-deleted`, so the windows leave the app, exports and merges. The `play-windows-set` events stay in the local Chronicle history, as for every other workspace event: deletion records a tombstone and removes read models, it does not erase or redact events (ADR 0188).
 - Week blocks with source `goal-schedule` export and import through the existing week block section. As for the other sources, import does not keep `SourceId`, so an imported block no longer counts against its goal's duration.
 
 ## Events
