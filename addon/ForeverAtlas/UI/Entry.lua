@@ -1,29 +1,104 @@
 local _, ns = ...
 
+local staleDays = 7 -- Settings → Data coverage uses the same strict seven-day cutoff.
+local staleSeconds = staleDays * 86400
+-- Per-character snapshots (including mailbox scans), not logs written only when an event occurs.
+local staleSections = {
+    { id = "bags", capability = "containers" },
+    { id = "bank", capability = "containers", action = "bank" },
+    { id = "mail", action = "mail" },
+    { id = "auctionMail", category = "mail", capability = "auctionInvoices", action = "mail" },
+    { id = "equipment" },
+    { id = "money" },
+    { id = "currencies" },
+    { id = "professions", action = "professions" },
+    { id = "recipes", category = "professions", requires = "professions", action = "professions" },
+    { id = "stats" },
+    { id = "talents" },
+    { id = "quests", timestamp = "activeObservedAt" },
+    { id = "questHistory", section = "quests", timestamp = "completedObservedAt" },
+    { id = "reputation" },
+    { id = "lockouts", action = "lockouts" },
+    { id = "auctions", action = "auctions" },
+    { id = "worldBuffs" },
+    { id = "playedTime" },
+    { id = "mounts" },
+    { id = "clientBuild" },
+    { id = "legacyPoints", section = "foreverProgression", reading = "legacyPoints", capability = "foreverLegacyPoints" },
+    { id = "wellRested", section = "foreverProgression", reading = "wellRested", capability = "foreverWellRested" },
+    { id = "legacyChallenges", section = "foreverProgression", reading = "challenges", capability = "foreverLegacyChallenges" },
+    { id = "libraryBooks", section = "foreverProgression", reading = "libraryBooks", capability = "foreverLibraryBooks", action = "libraryBooks" },
+}
+
+local function snapshotTime(sections, row, now)
+    local section = ns.Value(sections[row.section or row.id], "table")
+    if not section or ns.Value(section.completeness, "string") == "unknown" then return end
+    if row.reading then section = ns.Value(section[row.reading], "table") end
+    return section and ns.Integer(section[row.timestamp or "observedAt"], 1, now)
+end
+
+local function canObserve(row)
+    local flags = ns.capabilities
+    return ns.Enabled(row.category or row.section or row.id) and flags[row.capability or row.id]
+        and (not row.requires or flags[row.requires])
+end
+
+local function reportStale()
+    local text = ns.L.stale
+    if not ns.Enabled("identity") then ns.Report(text.disabled); return end
+    local key = ns.LiveCharacterKey()
+    local character = key and ns.Value(ns.db.characters[key], "table")
+    local sections = character and ns.Value(character.sections, "table")
+    if not sections then ns.Report(text.noCharacter); return end
+    local now = ns.Now()
+    if not now then ns.Report(text.noClock); return end
+
+    local reported = false
+    for _, row in ipairs(staleSections) do
+        if canObserve(row) then
+            local observedAt = snapshotTime(sections, row, now)
+            if not observedAt or now - observedAt > staleSeconds then
+                if not reported then ns.Report(string.format(text.title, staleDays)) end
+                ns.Report(string.format(text.row, text.sections[row.id], observedAt and text.stale or text.unknown,
+                    text.actions[row.action or "login"]))
+                reported = true
+            end
+        end
+    end
+    if not reported then ns.Report(string.format(text.noGaps, staleDays)) end
+end
+
 local function command(message)
     if not ns.db then ns.Report("SavedVariables unavailable or unsupported."); return end
     local word = (ns.Value(message, "string") or ""):match("^%s*(%S*)"):lower()
     if word == "" then ns.Open("today")
     elseif word == "status" then ns.Status()
+    elseif word == "stale" then reportStale()
     elseif word == "session" then ns.Open("session")
     elseif word == "export" then ns.Export()
-    else ns.Report("Use /fatlas, /fatlas status, /fatlas session, or /fatlas export.") end
+    else ns.Report(ns.L.slashHelp) end
 end
 
 local function register()
     local commands = ns.Value(SlashCmdList, "table")
     if not commands then return end
-    if commands.FOREVERATLAS or SLASH_FOREVERATLAS1 then
+    if commands.FOREVERATLAS or SLASH_FOREVERATLAS1 or SLASH_FOREVERATLAS2 then
         ns.Report("Slash command already registered; use the Forever Atlas minimap launcher.")
         return
     end
+    local atlasAvailable = true
     for name, alias in pairs(_G) do
-        if type(name) == "string" and name:match("^SLASH_") and ns.Value(alias, "string") and alias:lower() == "/fatlas" then
-            ns.Report("/fatlas already registered by another addon; use the Forever Atlas minimap launcher.")
-            return
+        if type(name) == "string" and name:match("^SLASH_") and ns.Value(alias, "string") then
+            local lower = alias:lower()
+            if lower == "/fatlas" then
+                ns.Report("/fatlas already registered by another addon; use the Forever Atlas minimap launcher.")
+                return
+            end
+            if lower == "/atlas" then atlasAvailable = false end
         end
     end
     SLASH_FOREVERATLAS1 = "/fatlas"
+    if atlasAvailable then SLASH_FOREVERATLAS2 = "/atlas" end
     commands.FOREVERATLAS = command
 end
 

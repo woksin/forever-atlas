@@ -12,8 +12,11 @@ Forever Atlas is a free, open-source, local snapshot and farm journal addon for 
 | --- | --- |
 | `/fatlas` | Open Today; drag the title bar to move the window. |
 | `/fatlas status` | Report schema, generation, collection coverage and age for the current character. |
+| `/atlas stale` (or `/fatlas stale`) | Show missing observations and snapshots older than seven days on this character, with manual refresh steps. Use `/fatlas stale` if another addon owns `/atlas`. |
 | `/fatlas session` | Start, pause, resume or end a manual farm session; add local costs and notes. |
 | `/fatlas export` | Prepare an export and show instructions; it does not reload or sync. |
+
+The stale check reads only local observation times for enabled, supported sections. A recent snapshot can still be partial. Event-only logs (such as sent mail, dungeon entries and loot) are not freshness gaps. The check does not collect data or perform any of the listed steps.
 
 Left-click the minimap launcher to open **Atlas hub** and right-click for **Settings**. Drag the launcher around the minimap to reposition it; its position is saved. You can hide it in Settings and reopen Settings through `/fatlas`. When both LibDataBroker and LibDBIcon are available at runtime, Atlas registers with them; otherwise it uses its own button. No libraries are bundled or required.
 

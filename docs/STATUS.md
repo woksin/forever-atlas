@@ -462,6 +462,10 @@ Workspace export now writes open gold goals, collection targets (with manual acq
 
 Today shows characters with five or fewer observed free bag slots (only when totals and freshness are known), plus counts of vendor candidates, items with partial stacks across locations and items with surplus. The signal links to Storage and has English and Norwegian Bokmål text. Recap stays period-based. MCP catalog 1.4 adds `get_storage_advice`: paged bag capacity and storage advice scoped to the validated grant, with unknown capacity left unknown. Both reuse the Storage advisor; demo data is labeled and no new fixtures are added. Not built, tested, or run. See [ADR 0148](decisions/0148-storage-insights.md).
 
+## Addon observation self-check (B-337)
+
+`/atlas stale` (or `/fatlas stale` if another addon owns `/atlas`) reports missing or more-than-seven-day-old local snapshots on the current character. It checks enabled, supported sections, reads separately timed quest and Forever progression observations independently, and prints manual refresh steps based on Settings → Data coverage where available. No gameplay actions, SavedVariables changes, companion caches or fixtures are involved. No build, tests or live-client run on this track.
+
 ## Addon observed sell hints (ADR 0149)
 
 The Sell Advisor exports a character-scoped cache of up to 100 items with supported historical price bands, observed sell-through, sample size and an as-of time. Connector writes it explicitly or via opt-in sync refresh; the addon displays it in Sell and item tooltips on login or manual reload. Demo/fixture evidence is excluded and missing, insufficient, mismatched or stale data stays unknown. The cache has no in-game action path. See [setup and format](integrations/connector.md#cached-sell-hints). Builds, tests, app and live-client behavior were not checked on this track.
