@@ -66,7 +66,10 @@ export const FarmingPage = () => {
     return (
         <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Typography variant='h1' component='h1'>Farming</Typography>
-            {selected && <Box><Button component={Link} variant='outlined' to={`/farming/loot-log?workspace=${selected.id}`}>Loot log</Button></Box>}
+            {selected && <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                <Button component={Link} variant='outlined' to={`/farming/loot-log?workspace=${selected.id}`}>Loot log</Button>
+                <Button component={Link} variant='outlined' to={`/farming/drop-attempts?workspace=${selected.id}`}>Drop attempts</Button>
+            </Box>}
             {selected
                 ? <FarmingLab key={selected.id.toString()} workspaceId={selected.id.toString()} isDemo={selected.isDemo} />
                 : <Typography color='text.secondary'>{isLoading ? 'Loading…' : 'No workspace yet.'}</Typography>}

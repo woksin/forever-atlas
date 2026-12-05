@@ -3,6 +3,8 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Farming.DropAttempts;
+using ForeverAtlas.Farming.DropAttempts.Tracking;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.ItemCatalog;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
@@ -45,7 +47,10 @@ public class WorkspaceExportController(
         // Catalog observations belong to the workspace, not a particular character or account.
         var catalogPages = catalog.Select(row => row.Observation).OrderBy(item => item.ItemId)
             .Chunk(ItemInfoObservation.MaximumRows).Select(items => ExportAccount(alias, [], items));
-        var document = new WorkspaceExport(2, workspace.IsDemo, [.. accounts, .. catalogPages]);
+        // Only what the player entered is exported; attempts counted from observations are derived again from them.
+        var dropTargets = (await readModels.Current<DropTarget>(target => target.WorkspaceId == id).WaitAsync(cancellationToken))
+            .OrderBy(target => target.DefinedAt).ThenBy(target => target.Id.Value).Select(DropTargetExport.From).ToArray();
+        var document = new WorkspaceExport(2, workspace.IsDemo, [.. accounts, .. catalogPages], dropTargets.Length == 0 ? null : dropTargets);
         var result = JsonSerializer.SerializeToNode(document, json.Value.JsonSerializerOptions);
         if (result is not null) UseCanonicalCompleteness(result);
         return File(JsonSerializer.SerializeToUtf8Bytes(result), "application/json", "forever-atlas-workspace.json");
@@ -88,4 +93,4 @@ public class WorkspaceExportController(
     }
 }
 
-public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] AccountExports);
+public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] AccountExports, DropTargetExport[]? DropTargets = null);

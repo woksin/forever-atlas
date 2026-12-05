@@ -6,6 +6,7 @@ using ForeverAtlas.Agenda.Instances;
 using ForeverAtlas.Agenda.Reminders.Listing;
 using ForeverAtlas.Agenda.Timers.Listing;
 using ForeverAtlas.Content.Corrections.KnowledgeCorrections;
+using ForeverAtlas.Farming.DropAttempts.Tracking;
 using ForeverAtlas.Farming.Sessions.Journal;
 using ForeverAtlas.Forecasting.Backtests.Listing;
 using ForeverAtlas.Inventory.Availability;
@@ -72,6 +73,7 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
         .. await Ids<CharacterTimer>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<KnowledgeCorrection>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<FarmSession>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        .. await Ids<DropTarget>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<BacktestRun>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<ItemReserve>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<AuctionMailOutcome>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),

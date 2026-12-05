@@ -24,6 +24,7 @@ import { MarketItemPage } from './Market/MarketItemPage';
 import { MarketIndexPage } from './Market/MarketIndexPage';
 import { FarmingPage } from './Farming/FarmingPage';
 import { LootLogPage } from './Farming/LootLog/Listing/LootLogPage';
+import { DropAttemptsPage } from './Farming/DropAttempts/Tracking/DropAttemptsPage';
 import { GuidePage } from './Guide/GuidePage';
 import { AgendaPage } from './Agenda/AgendaPage';
 import { WeekPage } from './Agenda/Week/WeekPage';
@@ -65,6 +66,7 @@ function App() {
                         <Route path='/settings/accessibility' element={<AccessibilitySettingsPage />} />
                         <Route path='/farming' element={<FarmingPage />} />
                         <Route path='/farming/loot-log' element={<LootLogPage />} />
+                        <Route path='/farming/drop-attempts' element={<DropAttemptsPage />} />
                         <Route path='/agenda' element={<AgendaPage />} />
                         <Route path='/agenda/week' element={<WeekPage />} />
                         <Route path='/ledger' element={<LedgerPage />} />
