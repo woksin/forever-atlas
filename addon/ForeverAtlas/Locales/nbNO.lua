@@ -209,6 +209,7 @@ ns.L.sessionPanel = {
     value = "Foreløpig bytteverdi, ikke realisert inntekt: %s · %s/%s rader med pris · %s · %s",
     elapsed = "Medgått tid: %s · Observert rått gull (netto endring i pungen): %s",
     gainsNote = "Veskegevinster kan inkludere handler, uttak eller flytting mellom lagringssteder. Kjøp påvirker pungen. Dette er ikke fortjeneste.",
+    receiptNote = "Lootmottak er klientrapporter og er ikke verifisert i Forever. Bevegelser i pungen er ikke fortjeneste.", noReceipts = "Ingen bekreftede lootmottak registrert.",
     manualCost = "Manuell kostnad (trekkes ikke fra automatisk): %s", noteRow = "Notat: %s",
     gaps = "Noen observasjoner var utilgjengelige eller avkortet.", noGains = "Ingen veskegevinster observert.",
     gainsUnknown = "Ukjente veskegevinster: Ingen sammenlignbare fulle øyeblikksbilder ennå.", lootRow = "%s × %s",

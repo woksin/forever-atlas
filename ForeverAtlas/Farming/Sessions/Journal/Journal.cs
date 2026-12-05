@@ -19,7 +19,27 @@ using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Farming.Sessions.Journal;
 
-public record FarmLootLine(int ItemId, string ItemName, int Quantity, int SoldQuantity);
+public record FarmLootReceipt(string SourceKind, int Quantity);
+
+public record FarmLootLine(int ItemId, string ItemName, int Quantity, int SoldQuantity)
+{
+    public FarmLootReceipt[]? ConfirmedReceipts { get; init; }
+
+    internal FarmLootLine Record(FarmLootRecorded recorded, bool addon)
+    {
+        var line = this with { Quantity = Quantity + recorded.Quantity };
+        if (!addon || recorded.SourceKind is null) return line;
+
+        var kind = LootSourceKind.Normalize(recorded.SourceKind);
+        var receipts = ConfirmedReceipts ?? [];
+        return line with
+        {
+            ConfirmedReceipts = receipts.Any(receipt => receipt.SourceKind == kind)
+                ? [.. receipts.Select(receipt => receipt.SourceKind == kind ? receipt with { Quantity = receipt.Quantity + recorded.Quantity } : receipt)]
+                : [.. receipts, new(kind, recorded.Quantity)]
+        };
+    }
+}
 
 /// <summary>
 /// A realized cash movement of a session. The amount is a magnitude; the kind says whether it came in or went out.
@@ -63,6 +83,8 @@ public record FarmSession(
     public FactionKey? ReputationGoalFaction { get; init; }
 
     public ObservedCoinMovement? CoinMovement { get; init; }
+
+    public FarmLootCapture? LootCapture { get; init; }
 
     public static FarmSession? Reduce(FarmSessionCoinMovementObserved observed, FarmSession? current) =>
         current is null ? null : current with { CoinMovement = observed.Movement };
@@ -108,7 +130,8 @@ public record FarmSession(
         End(current, context.Occurred, new(context.Occurred, ended.Valuation));
 
     public static FarmSession? Reduce(FarmSessionEndedWithoutValuation ended, FarmSession? current, EventContext context) =>
-        End(current, context.Occurred, null);
+        End(current is { State: not FarmSessionState.Ended, Source: FarmSessionSource.AddonTelemetry }
+            ? current with { LootCapture = ended.LootCapture } : current, context.Occurred, null);
 
     public static FarmSession? Reduce(FarmSessionLootRepriced repriced, FarmSession? current, EventContext context) =>
         current is null ? null : current with { LatestValuation = new(context.Occurred, repriced.Valuation) };
@@ -120,12 +143,12 @@ public record FarmSession(
             return null;
         }
 
-        var known = current.Loot.Any(line => line.ItemId == recorded.ItemId);
+        var addon = current.Source == FarmSessionSource.AddonTelemetry;
         return current with
         {
-            Loot = known
-                ? [.. current.Loot.Select(line => line.ItemId == recorded.ItemId ? line with { Quantity = line.Quantity + recorded.Quantity } : line)]
-                : [.. current.Loot, new FarmLootLine(recorded.ItemId, recorded.ItemName, recorded.Quantity, 0)]
+            Loot = current.Loot.Any(line => line.ItemId == recorded.ItemId)
+                ? [.. current.Loot.Select(line => line.ItemId == recorded.ItemId ? line.Record(recorded, addon) : line)]
+                : [.. current.Loot, new FarmLootLine(recorded.ItemId, recorded.ItemName, 0, 0).Record(recorded, addon)]
         };
     }
 

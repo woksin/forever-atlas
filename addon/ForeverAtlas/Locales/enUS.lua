@@ -460,6 +460,7 @@ ns.L = {
         value = "Provisional loot value, not realized income: %s · %s/%s rows priced · %s · %s",
         elapsed = "Elapsed: %s · Observed raw gold (net purse movement): %s",
         gainsNote = "Bag gains can include trades, withdrawals or moves between storage. Purchases affect purse movement. This is not profit.",
+        receiptNote = "Loot receipts are client reports and are unverified on Forever. Purse movement is not profit.", noReceipts = "No confirmed loot receipts captured.",
         manualCost = "Manual cost (not subtracted automatically): %s", noteRow = "Note: %s",
         gaps = "Some observations were unavailable or capped.", noGains = "No bag gains observed.",
         gainsUnknown = "Bag gains unknown: no comparable full snapshots yet.", lootRow = "%s × %s",

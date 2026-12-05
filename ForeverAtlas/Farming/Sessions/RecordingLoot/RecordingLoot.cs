@@ -28,4 +28,8 @@ public class RecordFarmLootValidator : CommandValidator<RecordFarmLoot>
 /// Loot gained during a session. Carries quantities only; value is decided when the session is valued.
 /// </summary>
 [EventType("farm-loot-recorded")]
-public record FarmLootRecorded(int ItemId, string ItemName, int Quantity);
+public record FarmLootRecorded(int ItemId, string ItemName, int Quantity)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? SourceKind { get; init; }
+}

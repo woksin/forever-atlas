@@ -18,6 +18,7 @@ Observers/ClientBuild.lua
 Observers/Bags.lua
 Observers/Items.lua
 Observers/LootLog.lua
+Observers/SessionLoot.lua
 Observers/Bank.lua
 Observers/Equipment.lua
 Observers/Hearth.lua

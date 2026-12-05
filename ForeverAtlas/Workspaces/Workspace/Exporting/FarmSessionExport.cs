@@ -75,7 +75,8 @@ public record FarmSessionExport(Guid Id, Guid CharacterId, DateTimeOffset Starte
         FarmSessionPaused or FarmSessionResumed or FarmSessionEndedWithoutValuation => true,
         FarmSessionEnded ended => Valid(ended.Valuation),
         FarmSessionInactiveTimeReported inactive => inactive.Seconds is > 0 and <= 86_400,
-        FarmLootRecorded loot => loot.ItemId > 0 && ValidQuantity(loot.Quantity) && BoundedText(loot.ItemName, SessionLimits.MaxItemNameLength),
+        FarmLootRecorded loot => loot.ItemId > 0 && ValidQuantity(loot.Quantity) && BoundedText(loot.ItemName, SessionLimits.MaxItemNameLength) &&
+            (loot.SourceKind?.Length ?? 0) <= LootSourceKind.MaxTextLength,
         FarmLootSold sale => ValidQuantity(sale.Quantity) && Enum.IsDefined(sale.Channel) &&
             sale.NetProceeds is { Value: >= 0 and <= SessionLimits.MaxCopperPerEntry },
         FarmRawGoldRecorded raw => raw.Amount is { Value: > 0 and <= SessionLimits.MaxCopperPerEntry },
@@ -98,9 +99,15 @@ public record FarmSessionExport(Guid Id, Guid CharacterId, DateTimeOffset Starte
             price.ReferenceUnit is null or { Value: >= 0 and <= MaxUnitEstimateCopper }) &&
         prices.Select(price => price.ItemId).Distinct().Count() == prices.Count();
 
-    static bool Valid(ObservedCoinMovement? movement) => movement?.Rows is { Length: <= 6 } rows &&
-        rows.All(row => row is { InCopper: >= 0 and <= MaxCoinMovementCopper, OutCopper: >= 0 and <= MaxCoinMovementCopper } && Enum.IsDefined(row.Kind)) &&
-        rows.Select(row => row.Kind).Distinct().Count() == rows.Length;
+    static bool Valid(ObservedCoinMovement? movement) => movement?.Rows is { Length: <= 7 } rows &&
+        rows.All(row => row is { InCopper: >= 0 and <= MaxCoinMovementCopper, OutCopper: >= 0 and <= MaxCoinMovementCopper } &&
+            Enum.IsDefined(row.Kind) && ValidLootSources(row)) && rows.Select(row => row.Kind).Distinct().Count() == rows.Length;
+
+    static bool ValidLootSources(CoinWindowTotal row) => row.Kind == CoinWindowKind.Loot
+        ? row.OutCopper == 0 && (row.LootSources is null || (row.LootSources.Length <= LootSourceKind.Count &&
+            row.LootSources.All(source => source is { InCopper: > 0 and <= MaxCoinMovementCopper, SourceKind.Length: <= LootSourceKind.MaxTextLength }) &&
+            row.LootSources.Sum(source => source.InCopper) <= row.InCopper))
+        : row.LootSources is null;
 }
 
 [JsonConverter(typeof(FarmSessionExportFactConverter))]
@@ -137,8 +144,23 @@ sealed class FarmSessionExportFactConverter : JsonConverter<FarmSessionExportFac
         if (kind is null || !FactTypes.TryGetValue(kind, out var type) || at is not { ValueKind: JsonValueKind.String } time ||
             data is not { ValueKind: JsonValueKind.Object } payload || payload.Deserialize(type, options) is not { } fact)
             throw new JsonException("Invalid farm session fact.");
-        return new(time.GetDateTimeOffset(), fact);
+        return new(time.GetDateTimeOffset(), NormalizeSourceKinds(fact));
     }
+
+    static object NormalizeSourceKinds(object fact) => fact switch
+    {
+        FarmLootRecorded { SourceKind: { } kind } loot => loot with { SourceKind = LootSourceKind.Normalize(kind) },
+        FarmSessionCoinMovementObserved { Movement.Rows: { } rows } observed => observed with
+        {
+            Movement = observed.Movement with { Rows = [.. rows.Select(NormalizeSourceKinds)] }
+        },
+        _ => fact
+    };
+
+    static CoinWindowTotal NormalizeSourceKinds(CoinWindowTotal row) => row?.LootSources is { } sources
+        ? row with { LootSources = [.. sources.Select(source => source is not { SourceKind: { } kind }
+            ? source : source with { SourceKind = LootSourceKind.Normalize(kind) })] }
+        : row!;
 
     public override void Write(Utf8JsonWriter writer, FarmSessionExportFact value, JsonSerializerOptions options)
     {

@@ -8,12 +8,20 @@ local windows = {
     { "questTurnIn", "QUEST_COMPLETE", "QUEST_FINISHED" },
 }
 
-local function observe(cause)
-    ns.SessionMoney(ns.Enabled("money") and ns.ReadMoney() or nil, cause)
+local function observe(cause, matchLoot)
+    ns.SessionMoney(ns.Enabled("money") and ns.ReadMoney() or nil, cause, matchLoot)
+end
+
+function ns.LootHasCompetingWindow()
+    return next(open) ~= nil
 end
 
 local function track(kind, show, close)
-    ns.On(show, function() observe(); open[kind] = true end)
+    ns.On(show, function()
+        ns.SessionLootCompetingWindow()
+        observe()
+        open[kind] = true
+    end)
     ns.On(close, function() observe(); open[kind] = nil end)
 end
 
@@ -24,5 +32,5 @@ end
 ns.On("PLAYER_ENTERING_WORLD", function() observe(); open = {} end)
 ns.On("PLAYER_MONEY", function()
     local kind = next(open)
-    observe(kind and not next(open, kind) and kind or nil)
+    observe(kind and not next(open, kind) and kind or nil, not kind)
 end)

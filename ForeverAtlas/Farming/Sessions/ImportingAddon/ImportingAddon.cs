@@ -51,7 +51,7 @@ public record ImportAddonFarmSession(WorkspaceId WorkspaceId, FarmSessionId Sess
 
     public IEnumerable<EventForEventSourceId> Handle(FarmSession? existing, AddonFarmSessionReport report) => existing is not null
         ? []
-        : LoggedSessionTranslation.Translate(SessionId, WorkspaceId, report.ToLoggedSession(), report.Source, report.SourceSessionKey)
+        : LoggedSessionTranslation.Translate(SessionId, WorkspaceId, report.ToLoggedSession(), report.Source, report.SourceSessionKey, lootCapture: report.LootCapture)
             .Concat(report.CoinMovement is { } movement
                 ? [new(SessionId, new FarmSessionCoinMovementObserved(movement)) { Occurred = report.EndedAt }]
                 : Array.Empty<EventForEventSourceId>())

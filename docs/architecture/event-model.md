@@ -386,15 +386,17 @@ See [ADR 0208](../decisions/0208-manual-gdkp-ledger.md). These events record onl
 ## Observed deaths (B-415, ADR 0213)
 
 `DeathsObserved` (`deaths-observed`) belongs to the character stream and carries `WorkspaceId`, `ImportBatchId`, section `ObservedAt` and bounded `ObservedDeath[]` records without a cause field. `CharacterDeaths` retains the latest 128 records by stable ID, independent of any `JourneyMomentsRecorded` from AutoBiographer. It is removed on workspace deletion. The timeline and linked farm session details query it by workspace and character; session counts are derived by timestamp, with no event or change to the farm session contract.
-## Observed travel and purse (B-410–412)
+## Observed travel, purse and farm loot (B-410–412, B-439)
 
 | Fact | Stream | Evidence / read model |
 | --- | --- | --- |
 | `CharacterHearthObserved` (`character-hearth-observed`) | Character | Import batch and dated bind text / hearthstone remaining seconds, independently optional in one reading. `CharacterHearth` retains the newest reading. Characters and the server login-route planner use this unverified context; it does not rank stops. |
 | `CharacterFlightMapObserved` (`character-flight-map-observed`) | Character | Import batch and dated map reading per zone where opened; node names are positive evidence only. `CharacterFlightMaps` keeps the latest per zone for active-roster comparison. Missing character/zone pairs are unknown. |
-| `FarmSessionCoinMovementObserved` (`farm-session-coin-movement-observed`) | Farm session | Finished addon session only. Six bounded in/out copper buckets and a gap flag. `FarmSession` retains the observation separately from recorded cash; Activity Yield compares fully observed purse rates separately from realized cash. No transaction or ledger event is implied. |
+| `FarmLootRecorded` (`farm-loot-recorded`) | Farm session | Optional `sourceKind` marks a client-confirmed receipt; absent means legacy bag gains or manually recorded loot, not evidence of a receipt. Unknown values normalize to `unknown`. The journal retains quantities by kind without assigning subsequent sales to a kind. |
+| `FarmSessionEndedWithoutValuation` (`farm-session-ended-without-valuation`) | Farm session | Optional `lootCapture` retains partial and client-unverified flags on a finished addon session, including one with no matching receipts. |
+| `FarmSessionCoinMovementObserved` (`farm-session-coin-movement-observed`) | Farm session | Finished addon session only. Bounded in/out copper buckets and a gap flag; optional loot-cause in-copper breakdown by source kind. The journal keeps it separate from recorded cash. Activity Yield compares fully observed purse rates separately from realized cash; no transaction or ledger event is implied. |
 
-These addon API readings are unverified on Forever (B-007). The optional fields are absent on old exports, and replay does not infer any missing readings. See [ADR 0212](../decisions/0212-observed-travel-and-purse.md).
+These addon API readings are unverified on Forever (B-007). The optional fields are absent on old exports, and replay does not infer any missing readings. See [ADR 0212](../decisions/0212-observed-travel-and-purse.md) and [ADR 0225](../decisions/0225-own-addon-cost-quest-rewards-and-farm-sources.md).
 
 ## Combat log observations (B-426, ADR 0217)
 

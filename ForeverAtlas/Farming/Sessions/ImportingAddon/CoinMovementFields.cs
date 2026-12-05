@@ -13,7 +13,7 @@ static class CoinMovementFields
         if (fields is null || fields.OptionalInt32("version") != 1) return null;
 
         var partial = fields.OptionalBoolean("partial") is true || moneyGap;
-        var totals = fields.Array("rows", ReadTotal, 6) ?? throw fields.Invalid("rows", "must contain coin movement totals");
+        var totals = fields.Array("rows", ReadTotal, 7) ?? throw fields.Invalid("rows", "must contain coin movement totals");
         if (totals.Select(row => row.Kind).Distinct().Count() != totals.Length)
             throw fields.Invalid("rows", "must contain at most one total per window kind");
 
@@ -26,16 +26,33 @@ static class CoinMovementFields
         return movement;
     }
 
-    static CoinWindowTotal ReadTotal(SavedVariablesFields fields) => new(fields.Text("kind") switch
+    static CoinWindowTotal ReadTotal(SavedVariablesFields fields)
     {
-        "other" => CoinWindowKind.Other,
-        "vendor" => CoinWindowKind.Vendor,
-        "mailbox" => CoinWindowKind.Mailbox,
-        "trade" => CoinWindowKind.Trade,
-        "auctionHouse" => CoinWindowKind.AuctionHouse,
-        "questTurnIn" => CoinWindowKind.QuestTurnIn,
-        _ => throw fields.Invalid("kind", "must be a supported window kind")
-    }, ReadCopper(fields, "inCopper"), ReadCopper(fields, "outCopper"));
+        var kind = fields.Text("kind") switch
+        {
+            "other" => CoinWindowKind.Other,
+            "vendor" => CoinWindowKind.Vendor,
+            "mailbox" => CoinWindowKind.Mailbox,
+            "trade" => CoinWindowKind.Trade,
+            "auctionHouse" => CoinWindowKind.AuctionHouse,
+            "questTurnIn" => CoinWindowKind.QuestTurnIn,
+            "loot" => CoinWindowKind.Loot,
+            _ => throw fields.Invalid("kind", "must be a supported window kind")
+        };
+        var sources = fields.Array("lootSources", ReadLootSource, LootSourceKind.Count);
+        var incoming = ReadCopper(fields, "inCopper");
+        var outgoing = ReadCopper(fields, "outCopper");
+        if (kind == CoinWindowKind.Loot ? outgoing != 0 || sources?.Sum(source => source.InCopper) > incoming : sources is not null)
+            throw fields.Invalid("lootSources", "must attribute only positive loot coin movement within the observed total");
+        return new(kind, incoming, outgoing) { LootSources = sources };
+    }
+
+    static LootCoinTotal ReadLootSource(SavedVariablesFields fields)
+    {
+        var amount = ReadCopper(fields, "inCopper");
+        if (amount == 0) throw fields.Invalid("inCopper", "must be positive for an attributed loot receipt");
+        return new(LootSourceKind.Normalize(fields.Text("sourceKind")), amount);
+    }
 
     static long ReadCopper(SavedVariablesFields fields, string field) => fields.Integer(field) is >= 0 and <= MaxSafeLuaInteger and var amount
         ? amount : throw fields.Invalid(field, "must be a nonnegative safe Lua integer");

@@ -7,10 +7,17 @@ public enum CoinWindowKind
     Mailbox,
     Trade,
     AuctionHouse,
-    QuestTurnIn
+    QuestTurnIn,
+    Loot
 }
 
-public record CoinWindowTotal(CoinWindowKind Kind, long InCopper, long OutCopper);
+public record LootCoinTotal(string SourceKind, long InCopper);
+
+public record CoinWindowTotal(CoinWindowKind Kind, long InCopper, long OutCopper)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public LootCoinTotal[]? LootSources { get; init; }
+}
 
 /// <summary>Purse movement while a session was active, not proof of cash origin or profit.</summary>
 public record ObservedCoinMovement(bool Partial, CoinWindowTotal[] Rows)

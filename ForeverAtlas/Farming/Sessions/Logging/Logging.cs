@@ -12,7 +12,10 @@ using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Farming.Sessions.Logging;
 
-public record LoggedLoot(int ItemId, string ItemName, int Quantity);
+public record LoggedLoot(int ItemId, string ItemName, int Quantity)
+{
+    public string? SourceKind { get; init; }
+}
 
 public record LoggedCost(FarmCostCategory Category, Copper Amount, string? Description);
 
@@ -110,7 +113,8 @@ public static class LoggedSessionTranslation
         LoggedFarmSession session,
         FarmSessionSource source,
         string? sourceSessionKey,
-        bool isSample = false)
+        bool isSample = false,
+        FarmLootCapture? lootCapture = null)
     {
         var loot = session.Loot?.ToArray() ?? [];
         yield return At(id, new FarmSessionStarted(workspaceId, session.CharacterId, session.RouteId, source, sourceSessionKey, isSample), session.StartedAt);
@@ -122,7 +126,11 @@ public static class LoggedSessionTranslation
 
         foreach (var line in loot)
         {
-            yield return At(id, new FarmLootRecorded(line.ItemId, line.ItemName, line.Quantity), session.EndedAt);
+            var recorded = new FarmLootRecorded(line.ItemId, line.ItemName, line.Quantity)
+            {
+                SourceKind = source == FarmSessionSource.AddonTelemetry ? line.SourceKind : null
+            };
+            yield return At(id, recorded, session.EndedAt);
         }
 
         if (session.RawGold is { Value: > 0 })
@@ -142,7 +150,7 @@ public static class LoggedSessionTranslation
 
         object ended = source == FarmSessionSource.Manual
             ? new FarmSessionEnded(LootValuation.AgainstReferenceTable(loot.Select(line => line.ItemId)))
-            : new FarmSessionEndedWithoutValuation();
+            : new FarmSessionEndedWithoutValuation { LootCapture = lootCapture };
         yield return At(id, ended, session.EndedAt);
     }
 
