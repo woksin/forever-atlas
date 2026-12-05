@@ -106,3 +106,49 @@ A planned block is the player's intention for a day. Each block is its own event
 `SavedRecommendation` gained the query `RecommendationsForPlan` (no event change) so the planner can tell which steps of a saved Today plan are farm or crafting steps.
 
 Workspace export writes the blocks as the optional `weekBlocks` section without `SourceId`; import replays them through `PlaceWeekBlockValidator` with new ids (ADR 0136 pattern).
+
+## Character identity links and archive (B-348)
+
+Unbuilt and unverified. Design: [ADR 0160](../decisions/0160-character-identity-links-and-archive.md).
+
+### Events
+
+| Event | Event source | Payload |
+| --- | --- | --- |
+| `CharacterIdentitiesLinked` (`character-identities-linked`) | `WorkspaceId` | `CharacterId KeptCharacterId`, `CharacterId AliasCharacterId` |
+| `CharacterIdentitiesUnlinked` (`character-identities-unlinked`) | `WorkspaceId` | `CharacterId KeptCharacterId`, `CharacterId AliasCharacterId` |
+| `CharacterLinkSuggestionDismissed` (`character-link-suggestion-dismissed`) | `WorkspaceId` | `CharacterId EarlierCharacterId`, `CharacterId LaterCharacterId` |
+| `CharacterIdentityAbsorbed` (`character-identity-absorbed`) | `CharacterId` (the alias) | `WorkspaceId`, `CharacterId IntoCharacterId` |
+| `CharacterIdentityReleased` (`character-identity-released`) | `CharacterId` (the alias) | `WorkspaceId`, `CharacterId FromCharacterId` |
+| `CharacterArchived` (`character-archived`) | `CharacterId` | `WorkspaceId` |
+| `CharacterRestored` (`character-restored`) | `CharacterId` | `WorkspaceId` |
+
+A link or unlink appends its workspace event and its alias event in one append. While a link stands, an account import records every event of the alias on the kept character's stream; the `CharacterObserved` payload still names the observed account alias and source key. Auction mail streams stay keyed by the character the export names, so a mail seen before and after a link is one stream; the payload carries the routed character.
+
+### Commands
+
+| Command | Event source | Appends |
+| --- | --- | --- |
+| `LinkCharacterIdentities(WorkspaceId, KeptCharacterId, AliasCharacterId)` | `WorkspaceId` | `CharacterIdentitiesLinked`, `CharacterIdentityAbsorbed` |
+| `UnlinkCharacterIdentities(WorkspaceId, AliasCharacterId)` | `WorkspaceId` | `CharacterIdentitiesUnlinked`, `CharacterIdentityReleased` |
+| `DismissCharacterLinkSuggestion(WorkspaceId, EarlierCharacterId, LaterCharacterId)` | `WorkspaceId` | `CharacterLinkSuggestionDismissed`; nothing when the pair is already dismissed |
+| `ArchiveCharacter(WorkspaceId, CharacterId)` | `CharacterId` | `CharacterArchived` |
+| `RestoreCharacter(WorkspaceId, CharacterId)` | `CharacterId` | `CharacterRestored` |
+
+### Read models
+
+| Read model | Change |
+| --- | --- |
+| `WorkspaceContents` | `IdentityRoutes` (alias id, kept id) from the link events. `ImportAccountExport` reads it to choose the stream. Cleared on `WorkspaceDeleted`. |
+| `CharacterIdentityLedger` | New reducer keyed by `WorkspaceId`: confirmed links with the time confirmed, and dismissed pairs. Removed on `WorkspaceDeleted`. |
+| `CharacterDirectoryEntry` | `ArchivedAt`, `IsLinkedAlias`, and `RetiredAt`, set while either holds. `CharactersInWorkspace` returns entries without `RetiredAt`. |
+| `CharacterDetail` | `ArchivedAt`, `LinkedInto`, `RetiredAt` and `FirstObservedAt`. An observation routed from an alias updates the name and sections but not the entry's own account alias and source key. |
+| `CharacterIdentityReview` | Query only: `IdentityReviewForWorkspace(workspaceId)` returns suggested links, confirmed links and archived characters. Suggestions are computed on read and never stored. |
+
+### Scenarios
+
+- **Given** Foo with goals and pins, and a later import in which Foo is gone and Bar appears on the same account with the same class and a level not lower, **then** the review and the data-quality inbox suggest Foo → Bar and nothing is linked. **When** the player confirms, **then** Bar leaves the roster and Foo keeps its goals and pins.
+- **Given** that link, **when** a newer SavedVariables export containing Bar is imported, **then** its events are recorded on Foo's stream and the roster shows the character under the name Bar. **When** the same file is imported again, **then** nothing is recorded.
+- **Given** that link, **when** the player undoes it, **then** Bar is on the roster again with what was observed for it before the link, and the next import of Bar is recorded on Bar.
+- **Given** an archived character, **when** it is imported again, **then** its observations are recorded and it stays archived until the player restores it.
+- **Given** a workspace file whose `characterIdentityDecisions` links an alias twice or forms a chain, **when** it is imported, **then** the file is refused and nothing is appended. **Given** a decision naming a character the file does not hold, **then** that decision is left out and counted and the rest is imported.

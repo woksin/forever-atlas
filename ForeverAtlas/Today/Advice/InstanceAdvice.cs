@@ -59,7 +59,7 @@ internal static class InstanceAdvice
     static async Task<ILookup<CharacterId, DateTimeOffset>> UpcomingInstances(
         WorkspaceId workspaceId, CharacterTimer[] timers, IReadModels models, DateTimeOffset now)
     {
-        var roster = await models.Current<CharacterDirectoryEntry>(character => character.WorkspaceId == workspaceId);
+        var roster = await models.Current<CharacterDirectoryEntry>(character => character.WorkspaceId == workspaceId && character.RetiredAt == null);
         var lockouts = await models.Current<CharacterObservedLockouts>(row => row.WorkspaceId == workspaceId);
         var timeline = AgendaTimer.ComposeTimeline(timers, [], roster, lockouts, now);
         var plans = await RaidPlan.In(workspaceId, models);

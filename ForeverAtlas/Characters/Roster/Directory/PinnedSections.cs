@@ -14,12 +14,12 @@ public static class PinnedSections
 {
     public static IObservable<IEnumerable<CharacterDirectoryEntry>> Observe(WorkspaceId workspaceId, IReadModels rm) =>
         Observable.CombineLatest(
-            rm.Observe<CharacterDirectoryEntry>(character => character.WorkspaceId == workspaceId),
+            rm.Observe<CharacterDirectoryEntry>(character => character.WorkspaceId == workspaceId && character.RetiredAt == null),
             rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId && character.Sources != null),
             (rows, characters) => (IEnumerable<CharacterDirectoryEntry>)Apply(rows, characters));
 
     public static async Task<CharacterDirectoryEntry[]> Current(WorkspaceId workspaceId, IReadModels rm) =>
-        await Apply(await rm.Current<CharacterDirectoryEntry>(character => character.WorkspaceId == workspaceId), workspaceId, rm);
+        await Apply(await rm.Current<CharacterDirectoryEntry>(character => character.WorkspaceId == workspaceId && character.RetiredAt == null), workspaceId, rm);
 
     /// <summary>Applies the workspace's pins to rows that were read some other way.</summary>
     public static async Task<CharacterDirectoryEntry[]> Apply(IEnumerable<CharacterDirectoryEntry> rows, WorkspaceId workspaceId, IReadModels rm) =>

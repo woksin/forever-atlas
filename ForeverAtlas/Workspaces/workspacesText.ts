@@ -74,6 +74,7 @@ export const workspacesText = defineTranslations('en', {
             goalDeadlineLead: 'Goal deadline notification lead time',
             weekBlocks: 'Planned week blocks',
             sectionSourcePreferences: 'Pinned sources for character sections',
+            characterIdentityDecisions: 'Character links, dismissed link suggestions and archived characters',
         },
         warnings: {
             gearSetsCharacterNotFound: 'Gear sets for {count} character(s) are left out: the character is not in the file, or more than one account in the file has it.',
@@ -88,6 +89,7 @@ export const workspacesText = defineTranslations('en', {
             weekBlockCharacterNotFound: '{count} planned week block(s) are left out: they are for a character that is not in the file.',
             levelingCharacterNotFound: '{count} leveling preference(s) are left out: they are for a character that is not in the file.',
             sectionSourceCharacterNotFound: '{count} pinned source(s) are left out: they are for a character that is not in the file.',
+            identityDecisionCharacterNotFound: '{count} character link(s), dismissed suggestion(s) or archive mark(s) are left out: they name a character that is not in the file, or the same character twice.',
         },
     },
 }, {
@@ -162,6 +164,7 @@ export const workspacesText = defineTranslations('en', {
                 goalDeadlineLead: 'Varslingstid før måldatoer',
                 weekBlocks: 'Planlagte ukeblokker',
                 sectionSourcePreferences: 'Festede kilder for karakterseksjoner',
+                characterIdentityDecisions: 'Karakterkoblinger, avviste koblingsforslag og arkiverte karakterer',
             },
             warnings: {
                 gearSetsCharacterNotFound: 'Utstyrssett for {count} karakter(er) utelates: karakteren finnes ikke i filen, eller flere kontoer i filen har den.',
@@ -176,6 +179,7 @@ export const workspacesText = defineTranslations('en', {
                 weekBlockCharacterNotFound: '{count} planlagte ukeblokk(er) utelates: de gjelder en karakter som ikke finnes i filen.',
                 levelingCharacterNotFound: '{count} innstilling(er) for leveling utelates: de gjelder en karakter som ikke finnes i filen.',
                 sectionSourceCharacterNotFound: '{count} festet/festede kilde(r) utelates: de gjelder en karakter som ikke finnes i filen.',
+                identityDecisionCharacterNotFound: '{count} karakterkobling(er), avvist(e) forslag eller arkivmerke(r) utelates: de gjelder en karakter som ikke finnes i filen, eller samme karakter to ganger.',
             },
         },
     },

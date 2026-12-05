@@ -6,6 +6,7 @@ import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
 import type { QueryResultWithState } from '@cratis/arc/queries';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
+import { IdentityReviewForWorkspace } from '../../Characters/Identity/Review/Review';
 import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directory';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { AllSourceHealth } from '../../Market/Sources/Health/Health';
@@ -15,7 +16,7 @@ import type { DataQualityState } from './DataQualityContext';
 import { dataQualityText } from './dataQualityText';
 import { QualityEvidenceForWorkspace } from './Observing/Observing';
 import { olderAdapterFiles } from './olderAdapterFiles';
-import { catalogIssues, coverageIssues, fileIssues, mappingIssues, skippedIssues } from './qualityIssues';
+import { catalogIssues, coverageIssues, fileIssues, identityIssues, mappingIssues, skippedIssues } from './qualityIssues';
 
 const useCoverageClock = (enabled: boolean) => {
     const [now, setNow] = useState(() => new Date());
@@ -38,11 +39,12 @@ export const useDataQualityInbox = (): DataQualityState => {
     const [evidence] = QualityEvidenceForWorkspace.when(!!args).use(args);
     const [addons] = AddonCompatibilityForWorkspace.when(!!args).use(args);
     const [sources] = AllSourceHealth.when(!!args).use();
+    const [identity] = IdentityReviewForWorkspace.when(!!args).use(args);
     const text = useTranslation(dataQualityText);
     const { coverage } = useTranslation(settingsText);
     const { fill, dateTime } = useMessageFormat();
     const now = useCoverageClock(!!args);
-    const results = [roster, evidence, addons, sources];
+    const results = [roster, evidence, addons, sources, identity];
     if (isLoading) return { issues: [], state: 'loading' };
     if (isFailed) return { issues: [], state: 'unavailable' };
     if (!workspaceId) return { issues: [], state: selected?.isDemo ? 'demo' : 'noWorkspace' };
@@ -53,6 +55,7 @@ export const useDataQualityInbox = (): DataQualityState => {
     const format = { text, fill, dateTime };
     const issues = [
         ...mappingIssues(availableRows(roster), format),
+        ...identityIssues(isAvailable(identity) ? identity.data : undefined, format),
         ...characterEvidence.flatMap(character => coverageIssues(character, coverage, format, now)),
         ...characterEvidence.flatMap(character => catalogIssues(character, format)),
         ...fileIssues(files, format),

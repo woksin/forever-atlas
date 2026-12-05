@@ -436,6 +436,14 @@ Ctrl/Cmd+K now has a searchable **Actions** group. Enter opens the existing form
 
 Press `?` for the shortcut dialog and Escape to close it, or expand **Keyboard shortcuts** in the command palette for the same list. `/` opens the palette with focus in search; `g` followed by a page letter jumps to a shipped screen (for example `g t` Today, `g a` Agenda, `g i` Inventory, `g m` Market). Global shortcuts are suppressed inside editable fields and focused dialogs. Settings → Display can turn off character-key shortcuts in this browser without disabling Ctrl/Cmd+K. English and Norwegian Bokmål; no workspace data or fixtures. Not built, tested, or run on this track. See the [shortcut map README](../ForeverAtlas/Layout/Shortcuts/README.md).
 
+### Character identity links and archive (B-348, ADR 0160)
+
+Unbuilt and unverified: written without a build, test or run on this track.
+
+The Characters page has a **Character links and archive** panel. It suggests pairs of entries that may be one character after a rename, realm transfer or faction change, and the player confirms or dismisses each one; nothing is linked automatically. A confirmed link keeps the earlier entry, takes the later one off the roster and records later imports of it on the kept character. Links can be undone. Characters not observed for 30 days can be archived and restored; an archived or linked-away entry is left out of the roster, Today, account totals and holdings, and keeps its observations. Suggestions also appear as rows in the data-quality inbox. Workspace export and import carry links, dismissed suggestions and archive marks.
+
+Gaps: no specs were written (the track brief excludes them) for the commands, the routing, the suggestion rules or the workspace import section; the generated TypeScript proxies the panel imports were not generated or type-checked; observations recorded before a link are not moved to the kept character; workspace queries outside the roster, `AccountSnapshot`, currency totals and data-quality evidence (mail routing, restock, gear sets, agenda timers, auctions, drop attempts and others) still include retired entries; a character can only be archived from the 30-day list, not from its own page; existing rows have no first-observed time until replayed, so they are suggested only as the earlier entry.
+
 ## Workspace import (ADR 0136)
 
 Settings → Workspace data → **Import workspace…** reads a portable workspace file, shows what it would record (counts per section, warnings, sections this version does not know) and, on confirm, creates a **new** workspace and opens it. Nothing is merged into an existing workspace. Slice: `ForeverAtlas/Workspaces/Workspace/Import/` (`PreviewWorkspaceImport`, `ImportWorkspace`, `WorkspaceImportFile`, `WorkspaceImportPlan`).

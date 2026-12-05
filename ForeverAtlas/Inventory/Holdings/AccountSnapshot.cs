@@ -53,7 +53,7 @@ public record AccountSnapshot(
     public static async Task<AccountSnapshot> Load(WorkspaceId workspaceId, IReadModels readModels, TimeProvider clock)
     {
         var now = clock.GetUtcNow();
-        var characters = await readModels.Current<CharacterDetail>(character => character.WorkspaceId == workspaceId);
+        var characters = await readModels.Current<CharacterDetail>(character => character.WorkspaceId == workspaceId && character.RetiredAt == null);
         var reserves = await readModels.Current<ItemReserve>(reserve => reserve.WorkspaceId == workspaceId);
         var policies = await readModels.Current<WorkspaceAvailabilityPolicy>(policy => policy.WorkspaceId == workspaceId);
         var mailRows = await readModels.Current<CharacterObservedMail>(mail => mail.WorkspaceId == workspaceId);
