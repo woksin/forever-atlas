@@ -7,6 +7,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
 import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directory';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
+import { digestText } from '../../Today/SinceLastVisit/digestText';
+import { useVisitDigest } from '../../Today/SinceLastVisit/visitContext';
 import { SearchWorkspace } from '../../Workspaces/Search/Finding/Finding';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { layoutText } from '../layoutText';
@@ -89,6 +91,8 @@ const useDebounced = (value: string) => {
 
 export const PaletteSearch = ({ onNavigate }: { onNavigate: () => void }) => {
     const { search } = useTranslation(layoutText);
+    const { title: digestTitle } = useTranslation(digestText);
+    const visit = useVisitDigest();
     const format = useMessageFormat();
     const { shippedNavigationItems } = useNavigation();
     const pages = [...shippedNavigationItems, { path: '/welcome', label: search.welcome }];
@@ -139,6 +143,9 @@ export const PaletteSearch = ({ onNavigate }: { onNavigate: () => void }) => {
 
     const pageResults = pages.filter(page => page.label.toLowerCase().includes(term) || page.path.includes(term))
         .map((page): PaletteResult => ({ key: `page:${page.path}`, category: 'page', path: page.path, label: page.label, detail: '' }));
+    if (visit && visit.workspaceId === workspaceId && digestTitle.toLowerCase().includes(term)) {
+        pageResults.push({ key: 'page:visit-digest', category: 'page', path: '/today', label: digestTitle, detail: '' });
+    }
     const characterResults = characters.filter(character => character.name.toLowerCase().includes(term))
         .map((character): PaletteResult => ({
             key: `character:${character.id}`,
@@ -166,6 +173,7 @@ export const PaletteSearch = ({ onNavigate }: { onNavigate: () => void }) => {
     }, [activeId, activeResult?.key]);
 
     const openResult = (result: PaletteResult) => {
+        if (result.key === 'page:visit-digest') visit?.reopen();
         const workspace = workspaceId ?? searchParams.get('workspace');
         const params = new URLSearchParams({ ...(workspace && { workspace }), ...result.params });
         const query = params.toString();

@@ -36,15 +36,31 @@ export const recapPeriod = (text: RecapText['period'], picked: string, today: st
     return { label: fillTemplate(text.isoWeek, { year, week: String(week).padStart(2, '0') }), start: dateLabel(monday), end: dateLabel(plusDays(monday, 6)), timeZone };
 };
 
+type Instant = Date | string | null | undefined;
+const instantAt = (value: Instant): number => value == null ? NaN : +new Date(value);
+
+/** Visit windows are exact instants, not whole days. The lower bound is exclusive. */
+export const containsVisitInstant = (from: Date, to: Date) => (value: Instant): boolean => {
+    const at = instantAt(value);
+    return at > +from && at <= +to;
+};
+
 export const containsInstant = (period: RecapPeriod, now: Date) => {
     const format = new Intl.DateTimeFormat('en-US', { timeZone: period.timeZone, year: 'numeric', month: '2-digit', day: '2-digit' });
-    return (value: Date | string | null | undefined): boolean => {
-        if (value == null) return false;
-        const instant = new Date(value);
-        if (!Number.isFinite(+instant) || +instant > +now) return false;
+    return (value: Instant): boolean => {
+        const instant = instantAt(value);
+        if (!Number.isFinite(instant) || instant > +now) return false;
         const parts = format.formatToParts(instant);
         const part = (type: string) => parts.find(item => item.type === type)!.value;
         const day = `${part('year').padStart(4, '0')}-${part('month')}-${part('day')}`;
         return day >= period.start && day <= period.end;
     };
+};
+
+export const formatInZone = (locale: string | undefined, timeZone: string, timeFormat: 'system' | 'hour12' | 'hour24') => {
+    const dateTime = new Intl.DateTimeFormat(locale, {
+        dateStyle: 'medium', timeStyle: 'short', timeZone,
+        hour12: timeFormat === 'system' ? undefined : timeFormat === 'hour12',
+    });
+    return (date: Date) => dateTime.format(new Date(date));
 };
