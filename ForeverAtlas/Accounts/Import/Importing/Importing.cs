@@ -5,6 +5,7 @@ using Cratis.Monads;
 using ForeverAtlas.Accounts.Import.ClientObservations;
 using ForeverAtlas.Accounts.Import.History;
 using ForeverAtlas.Characters.Identity;
+using ForeverAtlas.Characters.Talents.SpecSnapshot;
 using ForeverAtlas.Farming.LootLog;
 using ForeverAtlas.Farming.LootLog.Listing;
 using ForeverAtlas.Inventory.ItemCatalog;
@@ -29,7 +30,7 @@ public record ImportAccountExport(WorkspaceId WorkspaceId, [property: NotAudited
             return ValidationResult.Error("Pair the connector with an existing workspace.", [nameof(WorkspaceId)]);
         if (ViaConnector is true && workspace?.IsDemo is true)
             return ValidationResult.Error("Choose a real workspace for connector imports.", [nameof(WorkspaceId)]);
-        return new ImportWorkspaceDecision(workspace is not null, workspace?.ItemInfo ?? [], workspace?.LootWindowIds ?? [], workspace?.IdentityRoutes, workspace?.ClientObservations);
+        return new ImportWorkspaceDecision(workspace is not null, workspace?.ItemInfo ?? [], workspace?.LootWindowIds ?? [], workspace?.IdentityRoutes, workspace?.ClientObservations, SpecSnapshots: workspace?.SpecSnapshots);
     }
 
     public IEnumerable<EventForEventSourceId> Handle(ImportBatch? existing, ImportWorkspaceDecision workspace)
@@ -41,8 +42,16 @@ public record ImportAccountExport(WorkspaceId WorkspaceId, [property: NotAudited
         var updates = NewItemObservations(workspace.ItemInfo);
         var loot = NewLootWindows(workspace.LootWindowIds);
         var clientObservations = NewClientObservations(workspace).ToArray();
-        if (workspace.ShouldIndex || updates.Length + loot.Length + clientObservations.Length > 0)
-            translated = translated.Append(WorkspaceImportIndexed.For(WorkspaceId, Export, route));
+        var specs = SpecSnapshotChanges.From(Export.Characters,
+            character => route(CharacterId.For(WorkspaceId, Export.AccountAlias, character.SourceCharacterKey)), workspace.SpecSnapshots);
+        if (specs.Length > 0)
+        {
+            var batchId = ImportBatchId.For(WorkspaceId, Export.BatchId);
+            translated = translated.Concat(specs.Select(entry => new EventForEventSourceId(entry.CharacterId,
+                new CharacterSpecObserved(WorkspaceId, batchId, entry.Snapshot))));
+        }
+        if (workspace.ShouldIndex || updates.Length + loot.Length + clientObservations.Length + specs.Length > 0)
+            translated = translated.Append(WorkspaceImportIndexed.For(WorkspaceId, Export, route, specs.Length > 0 ? specs : null));
         if (updates.Length > 0)
         {
             translated = translated.Concat(updates.Select(update => new EventForEventSourceId(update.Id, new ItemInfoObserved(WorkspaceId, update.Item))))
@@ -82,7 +91,8 @@ public record ImportAccountExport(WorkspaceId WorkspaceId, [property: NotAudited
 
     public sealed record ImportWorkspaceDecision(
         bool ShouldIndex, WorkspaceItemInfoEntry[] ItemInfo, Guid[] LootWindowIds, CharacterIdentityRoute[]? IdentityRoutes = null,
-        WorkspaceClientObservations? ClientObservations = null, bool IsMerge = false);
+        WorkspaceClientObservations? ClientObservations = null, bool IsMerge = false,
+        SpecSnapshotIndexEntry[]? SpecSnapshots = null);
 }
 
 public class ImportAccountExportValidator : CommandValidator<ImportAccountExport>
@@ -141,6 +151,7 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
                         sections.RuleFor(value => value.Reputation).Must(ValidStandingRows);
                         sections.RuleFor(value => value.ForeverProgression).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.Talents).Must(section => section is null || section.IsValid());
+                        sections.RuleFor(value => value.SpecSnapshot).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.ClientBuild).Must(ValidClientBuild);
                         sections.RuleFor(value => value.Hearth).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.FlightMaps).Must(ExportedFlightMap.ValidCollection);

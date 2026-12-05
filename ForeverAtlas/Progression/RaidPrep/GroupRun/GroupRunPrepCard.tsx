@@ -10,6 +10,7 @@ import { TimersInWorkspace } from '../../../Agenda/Timers/Listing/Listing';
 import { readEquipmentAuditPreferences } from '../../../Characters/Equipment/Audit/equipmentPreferences';
 import { EquipmentInWorkspace } from '../../../Characters/Roster/Detail/EquipmentQuery';
 import type { CharacterDirectoryEntry } from '../../../Characters/Roster/Directory/Directory';
+import { useSpecSnapshot } from '../../../Characters/Talents/SpecSnapshot/useSpecSnapshot';
 import { formatCopper, formatRelative } from '../../../Design/format';
 import { repairQuoteLabel } from '../../../Characters/Equipment/Audit/repairQuote';
 import { PrintActions } from '../../../Design/PrintActions';
@@ -123,12 +124,14 @@ const usePrepSections = ({ workspaceId, prep, names }: WorkspaceEvidence, { char
     const { text, format } = view;
     const [restock] = RestockInWorkspace.use({ workspaceId });
     const [equipment] = EquipmentInWorkspace.use({ workspaceId });
+    const spec = useSpecSnapshot(workspaceId, character.id, view.now);
     const workspace = workspaceId.toString();
     const id = character.id.toString();
     const [equipmentPreferences] = useState(() => readEquipmentAuditPreferences(workspace));
     const level = character.level == null ? text.unknown : format.number(character.level);
     return [
         { title: text.level, lines: [`${level} · ${snapshotAge({ observedAt: character.lastObservedAt }, view)}`] },
+        { title: spec.title, lines: [spec.line] },
         { title: text.lockout, lines: lockoutLines(run, lookup, view) },
         { title: text.raidPrep, note: text.prepNote, lines: evidenceLines(prep, text, text.noPrep, rows => rows
             .find(row => row.workspaceId.toString() === workspace)?.checklists

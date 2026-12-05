@@ -110,6 +110,7 @@ public record ImportPreview(AccountExport Export, bool AlreadyImported, IEnumera
         .. sections.Reputation is { Standings: not null } reputation ? new[] { new ImportPreviewSection("Reputation", reputation.Completeness, reputation.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. ForeverProgressionPreview.SectionsOf(sections.ForeverProgression),
         .. sections.PvpProgress is { } pvp ? new[] { new ImportPreviewSection("pvpProgress", pvp.Completeness, pvp.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
+        .. sections.SpecSnapshot is { } spec ? new[] { new ImportPreviewSection("specSnapshot", spec.Completeness, spec.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. sections.Talents is { } talents ? new[] { new ImportPreviewSection("Talents", talents.Completeness, talents.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. sections.ClientBuild is { } clientBuild ? new[] { new ImportPreviewSection("Client build", clientBuild.Completeness, clientBuild.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. sections.Lockouts is { } lockouts ? new[] { new ImportPreviewSection("Instance lockouts", lockouts.Completeness, lockouts.ObservedAt) } : Array.Empty<ImportPreviewSection>(),

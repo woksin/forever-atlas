@@ -11,17 +11,20 @@ import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { accountsText } from '../../accountsText';
 import { outgoingMailText } from '../../../Inventory/OutgoingMail/outgoingMailText';
 import { pvpText } from '../../../Progression/Pvp/pvpText';
+import { specSnapshotText } from '../../../Characters/Talents/SpecSnapshot/specSnapshotText';
 import { ImportPreview, PreviewSavedVariables } from './Upload';
 import { PreviewPortableExport } from '../Portable/Portable';
 import { AccountExport } from '../AccountExport';
 import { ImportDiffPanel } from '../Diff/ImportDiffPanel';
 import { registerTalentsExportField } from '../TalentsExportFields';
 import { registerItemInfoExportField } from '../ItemInfoExportFields';
+import { registerSpecSnapshotExportField } from '../SpecSnapshotExportFields';
 import { ImportAccountExport } from '../Importing/Importing';
 import { CompletenessChip } from '../../../Design/CompletenessChip';
 
 registerTalentsExportField();
 registerItemInfoExportField();
+registerSpecSnapshotExportField();
 
 type Phase = 'idle' | 'previewing' | 'previewed' | 'importing' | 'done' | 'failed';
 type ImportSource = 'atlas' | 'alts' | 'portable' | 'auto';
@@ -44,12 +47,14 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
     const format = useMessageFormat();
     const outgoingMail = useTranslation(outgoingMailText);
     const pvp = useTranslation(pvpText);
+    const spec = useTranslation(specSnapshotText);
     const sectionTitles = new Map([
         ['outgoingMail', outgoingMail.title],
         ['auctionMail', text.auctionMail],
         ['xpGains', text.xpGains],
         ['deaths', text.deaths],
         ['pvpProgress', pvp.preview],
+        ['specSnapshot', spec.preview],
     ]);
     const drift = useAdapterDriftCheck();
     const [preview] = PreviewSavedVariables.use();

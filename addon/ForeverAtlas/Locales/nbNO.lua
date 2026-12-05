@@ -30,7 +30,7 @@ ns.L.stale = {
     sections = {
         bags = "Vesker", bank = "Bank", mail = "Post", auctionMail = "Auksjonspost", equipment = "Utstyr", repairQuote = "Reparasjonspris (ubekreftede klientdata)",
         money = "Gullbeholdning", currencies = "Valutaer", professions = "Yrker", recipes = "Oppskrifter og nedkjølingstider",
-        stats = "Karakterstatistikk", talents = "Talenter", quests = "Oppdragslogg", questHistory = "Fullførte oppdrag",
+        stats = "Karakterstatistikk", talents = "Talenter", specSnapshot = "Spesialisering (ubekreftet)", quests = "Oppdragslogg", questHistory = "Fullførte oppdrag",
         reputation = "Omdømme", lockouts = "Lockouts", auctions = "Auksjoner", worldBuffs = "Verdensforsterkninger",
         playedTime = "Nivå og erfaring", hearth = "Bindested og hjemstein", flightMaps = "Flyrutekart", mounts = "Riddyr", clientBuild = "Klientbygg",
         pvpProgress = "PvP-rang og ære (ubekreftet)",
@@ -237,13 +237,15 @@ ns.L.tooltipText = {
 ns.L.storage.sections.eventCalendar = "Ubekreftede kalenderobservasjoner"
 ns.L.storage.sections.apiCapabilities = "Ubekreftet sjekk av klient-API-er"
 ns.L.storage.sections.repairQuote = "Reparasjonspris (ubekreftede klientdata)"
+ns.L.storage.sections.specSnapshot = "Spesialisering (ubekreftet)"
 
 -- Titles of the observation categories and tooltip modules shown in Settings.
 local collectionTitles = {
     identity = "Karakteridentitet (kreves for innsamling)", bags = "Vesker", bank = "Personlig bank",
     mail = "Postvedlegg og auksjonsfakturaer", outgoingMail = "Sendt post", equipment = "Utstyr", repairQuote = "Reparasjonspris (ubekreftede klientdata)",
     money = "Gullbeholdning", currencies = "Valutaer", professions = "Yrker, oppskrifter og nedkjølingstider",
-    stats = "Karakterstatistikk", talents = "Talentfaner, rangeringer og poeng", quests = "Oppdragslogg og IDer for fullførte oppdrag",
+    stats = "Karakterstatistikk", talents = "Talentfaner, rangeringer og poeng",
+    specSnapshot = "Aktiv spesialisering og talentpoeng (ubekreftet)", quests = "Oppdragslogg og IDer for fullførte oppdrag",
     reputation = "Omdømme", lockouts = "Instans-lockouts", instanceEntries = "Instansinnganger",
     worldBuffs = "Verdensforsterkninger på karakteren ved inn- og utlogging", auctions = "Egne auksjonsoppføringer",
     items = "Gjenstandsdetaljer for observerte gjenstands-ID-er", foreverProgression = "Forever-progresjon",

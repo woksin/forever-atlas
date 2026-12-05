@@ -49,7 +49,7 @@ local function mapCount(rows)
 end
 
 local sectionOrder = {
-    "bags", "bank", "equipment", "repairQuote", "money", "currencies", "stats", "talents", "professions", "recipes", "mail", "outgoingMail",
+    "bags", "bank", "equipment", "repairQuote", "money", "currencies", "stats", "talents", "specSnapshot", "professions", "recipes", "mail", "outgoingMail",
     "auctionMail", "auctions", "lockouts", "worldBuffs", "instanceEntries", "playedTime", "xpGains", "deaths", "quests", "reputation",
     "foreverProgression", "pvpProgress", "mounts", "clientBuild", "hearth", "flightMaps",
 }

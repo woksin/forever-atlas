@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.ClientObservations;
 using ForeverAtlas.Agenda.Pvp.NoteSetting;
+using ForeverAtlas.Accounts.Import.Importing;
 using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Characters.Identity.Dismissing;
 using ForeverAtlas.Collections.Goals.Progress;
@@ -101,6 +102,7 @@ public static class WorkspaceMergeWarnings
 /// <param name="ArchivedCharacters">Characters the workspace holds as archived, so nothing that needs an active character is placed on one (ADR 0191).</param>
 /// <param name="GdkpCashIds">GDKP entry streams the workspace has already indexed, including removed entries.</param>
 /// <param name="ClientObservations">Dated calendar sightings and API probe intervals already indexed.</param>
+/// <param name="SpecSnapshots">The protected character spec snapshot index for the account importer.</param>
 internal sealed record WorkspaceMergeSeed(
     WorkspaceId Workspace,
     string Salt,
@@ -116,7 +118,8 @@ internal sealed record WorkspaceMergeSeed(
     CharacterIdentityRoute[]? IdentityRoutes = null,
     Guid[]? ArchivedCharacters = null,
     Guid[]? GdkpCashIds = null,
-    WorkspaceClientObservations? ClientObservations = null);
+    WorkspaceClientObservations? ClientObservations = null,
+    SpecSnapshotIndexEntry[]? SpecSnapshots = null);
 
 /// <summary>
 /// What the merge reads of the workspace through the command pipeline. In the merge command these are injected, so
@@ -413,7 +416,7 @@ internal sealed class WorkspaceMerge
             _workspace, salt, _liveCharacters, _contents.ItemInfo ?? [], _contents.LootWindowIds ?? [], _heldGoldGoals,
             [.. (_file.GoldGoals ?? []).Select(goal => goal.Id)], draft.GoldGoalsAdded ? Array.Empty<Guid>() : _newGoldGoals.ToArray(), _heldAccountGoals, _tree,
             draft.KeepDealThresholds, _contents.IdentityRoutes,
-            [.. _archivedHere], _contents.GdkpCashIds, _contents.ClientObservations);
+            [.. _archivedHere], _contents.GdkpCashIds, _contents.ClientObservations, _contents.SpecSnapshots);
         if (WorkspaceImportPlan.BuildInto(export, seed, out refusal, providers) is not { } plan) return null;
 
         // The ledger names what the builder wrote, not what was chosen: an entry it left out is counted as left out.

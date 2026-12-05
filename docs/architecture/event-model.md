@@ -11,6 +11,7 @@ This is the design for the local account bridge. See [branch status](../STATUS.m
 | `CharacterObserved` | `CharacterId` | `WorkspaceId`, `ImportBatchId`, `AccountAlias`, `SourceCharacterKey`, `CharacterName`, `string? Class`, `string? Race`, `int? Level`, `string? Faction`, `GameRegion`, `GameRuleset`, `DateTimeOffset ObservedAt`, `bool IsDemo` |
 | `InventorySectionObserved` | `CharacterId` | `ImportBatchId`, `InventoryContainer Container`, `SectionCompleteness`, `DateTimeOffset? ObservedAt`, `IEnumerable<ObservedItem> Items` |
 | `RepairQuoteObserved` (`repair-quote-observed`) | `CharacterId` | `ImportBatchId`, `ExportedRepairQuote Quote` (`DateTimeOffset ObservedAt`, `long Copper`) |
+| `CharacterSpecObserved` (`character-spec-observed`) | `CharacterId` | `WorkspaceId`, `ImportBatchId`, `ExportedSpecSnapshot` with partial completeness, `ObservedAt`, nullable client name, ordered tree indexes and nullable points, `Unverified: true` |
 | `EquipmentObserved` | `CharacterId` | `ImportBatchId`, `SectionCompleteness`, `DateTimeOffset? ObservedAt`, `IEnumerable<EquippedItem> Slots` |
 | `ProfessionsObserved` | `CharacterId` | `ImportBatchId`, `SectionCompleteness`, `DateTimeOffset? ObservedAt`, `IEnumerable<ObservedProfession> Skills` |
 | `CurrencyObserved` | `CharacterId` | `ImportBatchId`, `SectionCompleteness`, `DateTimeOffset? ObservedAt`, `Copper? Copper` |
@@ -18,7 +19,7 @@ This is the design for the local account bridge. See [branch status](../STATUS.m
 | `AdapterLayoutDriftDetected` | `WorkspaceId` | `AdapterId`, bounded `Differences[]` of fixed `Path`, `Expected`, `Actual` categories |
 | `PinnedAdapterImportAccepted` | `WorkspaceId` | `AdapterId` (only for adapters without a shared successful-import batch receipt) |
 
-The import records a present section as one event even when its completeness is explicitly unknown. An absent section emits no event. Inventory emits one event per container, not extra events for each item. Bags and bank `ObservedItem` now have optional `VendorSellCopper`; older event payloads replay with unknown prices. `EquipmentObserved` already carries per-slot durability and its observation time. `CharacterDetail` keeps the newest dated repair quote independently of equipment; imports lacking a quote leave the last quote in place. Staleness is a read-time calculation; it is not a fact to append.
+The import records a present section as one event even when its completeness is explicitly unknown. An absent section emits no event. The optional spec snapshot is an exception: only a first reading or a newer, different reading emits `CharacterSpecObserved`. `WorkspaceImportIndexed` carries the optional changed spec index entries for protected import decisions. Inventory emits one event per container, not extra events for each item. Bags and bank `ObservedItem` now have optional `VendorSellCopper`; older event payloads replay with unknown prices. `EquipmentObserved` already carries per-slot durability and its observation time. `CharacterDetail` keeps the newest dated repair quote independently of equipment; imports lacking a quote leave the last quote in place. Staleness is a read-time calculation; it is not a fact to append.
 
 ## Unverified client observations (B-428, B-429)
 
@@ -36,6 +37,7 @@ Optional import sections produce no observation event for an absent, empty or un
 | `Workspace` | `Workspaces`, projection of `WorkspaceCreated` | `WorkspaceId`, name, demo flag, creation time from event context. Live `AllWorkspaces`. |
 | `ImportBatch` | `ImportBatches`, projection of `AccountExportImported` | `ImportBatchId`, workspace, batch key, source/version/generation, export/import times, character count, demo flag. Live `ImportHistory(workspaceId)` and key-based import decision read. |
 | `CharacterDirectoryEntry` | `CharacterDirectoryEntries`, scalar reducer | `CharacterId`, workspace and identity, last observation and demo flag, bank/bags/currency completeness, currency amount/time. Live `CharactersInWorkspace(workspaceId)`. |
+| `CharacterSpecSnapshot` | Character-scoped reducer of `CharacterSpecObserved`; removed by `WorkspaceItemRemoved` | `CharacterId`, `WorkspaceId`, latest distinct dated spec snapshot. Live `SpecSnapshotForCharacter(workspaceId, characterId)`. |
 | `CharacterDetail` | `CharacterDetails`, reducer with nested sections stored as JSON on SQLite | `CharacterId`, identity, bags, bank, equipment, professions, currency, contributing import batches. `CharacterById` uses Chronicle's keyed lookup. |
 | `AccountSummary` | Query only; reads scalar directory data | `SummaryForWorkspace` returns character and stale counts, nullable observed liquid copper, unknown currency/bank counts, demo flag, and latest observation time. Stale means last observed more than seven days ago. Only complete, known currency contributes to the total; no complete observations means `null`, not zero. |
 

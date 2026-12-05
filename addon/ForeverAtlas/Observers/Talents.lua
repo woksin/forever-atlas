@@ -71,6 +71,48 @@ local function capture()
     end
 end
 
+local function activeLoadoutName()
+    local configId = ns.Integer(ns.Read(ns.Api(C_ClassTalents, "GetActiveConfigID"), "number"), 1)
+    if not configId then return end
+    local config = ns.Read(ns.Api(C_Traits, "GetConfigInfo"), "table", configId)
+    return config and ns.Plain(config.name, 128)
+end
+
+local function activeSpecName()
+    local index = ns.Integer(ns.Read(GetSpecialization, "number"), 1)
+    if not index then return end
+    local ok, _, name = ns.Call(GetSpecializationInfo, index)
+    if ok then return ns.Plain(name, 128) end
+end
+
+local function pointSplit()
+    local count = ns.Integer(ns.Read(GetNumTalentTabs, "number"), 1, maxTabs)
+    if not count then return end
+    local split, reported = {}, false
+    for index = 1, count do
+        local _, points = tabDetails(GetTalentTabInfo, index)
+        split[index] = { points = points }
+        reported = reported or points ~= nil
+    end
+    return reported and split or nil
+end
+
+local function captureSpec()
+    local name = activeLoadoutName() or activeSpecName()
+    local points = pointSplit()
+    if name or points then
+        ns.SetSection("specSnapshot", { completeness = "partial", unverified = true, name = name, pointsByTree = points or {} })
+    end
+end
+
+ns.Capability("specSnapshot", function()
+    return (ns.Api(C_ClassTalents, "GetActiveConfigID") and ns.Api(C_Traits, "GetConfigInfo"))
+        or (ns.Value(GetSpecialization, "function") and ns.Value(GetSpecializationInfo, "function"))
+        or (ns.Value(GetNumTalentTabs, "function") and ns.Value(GetTalentTabInfo, "function"))
+end)
+ns.Observe("specSnapshot", captureSpec, "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "CHARACTER_POINTS_CHANGED",
+    "PLAYER_TALENT_UPDATE", "ACTIVE_TALENT_GROUP_CHANGED", "PLAYER_SPECIALIZATION_CHANGED", "TRAIT_CONFIG_UPDATED")
+
 ns.Capability("talents", function()
     local tabs, tab, count, talent = apis()
     return tabs and tab and count and talent

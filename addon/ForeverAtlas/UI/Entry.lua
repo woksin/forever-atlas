@@ -16,6 +16,7 @@ local staleSections = {
     { id = "recipes", category = "professions", requires = "professions", action = "professions" },
     { id = "stats" },
     { id = "talents" },
+    { id = "specSnapshot" },
     { id = "quests", timestamp = "activeObservedAt" },
     { id = "questHistory", section = "quests", timestamp = "completedObservedAt" },
     { id = "reputation" },
