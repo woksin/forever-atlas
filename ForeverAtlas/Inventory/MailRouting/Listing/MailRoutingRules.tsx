@@ -11,6 +11,7 @@ import { EditMailRoutingRuleForm } from '../Updating/EditMailRoutingRuleForm';
 import { MailRoutingMatch } from '../MailRoutingMatch';
 import { SavedPlansInWorkspace } from '../../../Workshop/Production/Listing/Listing';
 import { type ItemNames, itemName } from '../../ItemCatalog/Listing/ItemLabel';
+import { PrintActions } from '../../../Design/PrintActions';
 import { QueryState } from '../../../Design/QueryState';
 import { useCommandRunner } from '../../../Farming/useCommandRunner';
 import type { CharacterNames } from '../../../Farming/useCharacterNames';
@@ -56,6 +57,11 @@ export const MailRoutingRules = ({ workspaceId, characters, names, problems }: M
         remove.ruleId = rule.id;
         return remove.execute();
     }, text.removeFailed);
+
+    const summary = ordered.map(rule => {
+        const problem = problems.get(rule.id.toString());
+        return `${rule.priority}. ${rule.name ? `${rule.name}: ` : ''}${matches(rule)} → ${characters.nameOf(rule.destinationId)} · ${text.headings.keep}: ${rule.keepOnSource.toLocaleString(format.locale ?? 'en-US')}${problem ? ` · ${problem}` : ''}`;
+    }).join('\n');
 
     return (
         <QueryState isPerforming={rules.isPerforming} hasData={rules.hasData} isAuthorized={rules.isAuthorized} isSuccess={rules.isSuccess}>
@@ -114,6 +120,7 @@ export const MailRoutingRules = ({ workspaceId, characters, names, problems }: M
                         </Table>
                     </TableContainer>
                 )}
+            {ordered.length > 0 && <PrintActions text={summary} />}
             {ordered.length > 0 && (
                 <Box>
                     <Typography variant='caption' color='text.secondary'>

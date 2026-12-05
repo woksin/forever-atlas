@@ -25,7 +25,8 @@ import { goalWeekItems } from './goalWeekItems';
 import { downloadWeekCalendar } from './downloadWeekCalendar';
 import { WeekBlocksInWorkspace } from '../WeekPlan/Listing/Listing';
 import { NotificationDeliveryForWorkspace } from '../../Notifications/Delivery/Preferences/Preferences';
-import { PlannedBlockRow, WeekPlanner } from './WeekPlanner';
+import { PrintActions } from '../../Design/PrintActions';
+import { plannedBlockLine, PlannedBlockRow, WeekPlanner } from './WeekPlanner';
 import type { PlannedBlock } from './weekPlan';
 import { agendaText } from '../agendaText';
 import { fillTemplate } from '../../Localization/fillTemplate';
@@ -40,6 +41,10 @@ const timeIn = (at: Date, timeZone: string, locale: string, showDate?: boolean):
 };
 const dayTitle = (date: string, locale: string): string =>
     new Intl.DateTimeFormat(locale, { dateStyle: 'full', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
+
+const itemLine = (item: WeekItem, timeZone: string, locale: string, text: ReturnType<typeof agendaText.forLocale>, prep?: string, showDate?: boolean): string =>
+    [item.statusLabel, item.title, item.sourceLabel, timeIn(item.at, timeZone, locale, showDate)].join(' · ') +
+    (item.unverified ? text.week.verifyPlaceholder : '') + (!item.cancelled && prep ? fillTemplate(text.week.prep, { prep }) : '');
 
 const WeekRow = ({ item, timeZone, showDate, prep }: { item: WeekItem; timeZone: string; showDate?: boolean; prep?: string }) => {
     const text = useTranslation(agendaText);
@@ -123,6 +128,22 @@ const Week = ({ workspaceId }: { workspaceId: Guid }) => {
     }, [text, locale, zoneOk, dateOk, startDate, timeZone, agendaItems, raids.data, tree, gold, goalStates,
         resets.data, directory.data, now, characters, workspaceId, filter.characterId]);
 
+    const summary = (() => {
+        if (!week) return undefined;
+        const prepOf = (item: WeekItem) => item.raidPlanId ? prepByPlan.get(item.raidPlanId) : undefined;
+        const line = (item: WeekItem, showDate?: boolean) => `- ${itemLine(item, timeZone, locale, text, prepOf(item), showDate)}`;
+        return [
+            text.week.sevenDays,
+            ...(week.earlier.length > 0 ? [text.week.before, ...week.earlier.map(item => line(item, true))] : []),
+            ...week.days.flatMap(day => [
+                dayTitle(day.date, locale),
+                ...day.groups.flatMap(group => [`  ${group.title}`, ...group.items.map(item => `  ${line(item)}`)]),
+                ...shownBlocks.filter(block => block.day === day.date).map(block => `  - ${plannedBlockLine(block, characters.nameOf(block.characterId), text.week.plan, locale)}`),
+            ]),
+            ...(week.unknown.length > 0 ? [text.week.noKnownTime, ...week.unknown.map(item => `- ${item.ownerTitle} · ${item.title} · ${item.sourceLabel} · ${item.statusLabel}`)] : []),
+        ].join('\n');
+    })();
+
     const exportWeek = () => {
         // Without the planned blocks the file would silently leave the plan out.
         if (!blockQuery.isSuccess || blockQuery.isPerforming) return;
@@ -156,6 +177,7 @@ const Week = ({ workspaceId }: { workspaceId: Guid }) => {
                         error={!zoneOk} helperText={zoneOk ? text.week.timeZoneHint : text.week.timeZoneInvalid} />
                     <Button variant='outlined' disabled={!week || !ready || !blockQuery.isSuccess || blockQuery.isPerforming} onClick={exportWeek}>{text.week.download}</Button>
                 </Box>
+                <PrintActions text={summary} />
                 {exportFailed && <Typography color='error' role='alert'>{text.week.exportFailed}</Typography>}
                 {!blockQuery.isPerforming && (!blockQuery.isAuthorized || !blockQuery.isSuccess) && <Alert severity='error'>{text.week.plan.loadFailed}</Alert>}
                 {zoneOk && dateOk && (

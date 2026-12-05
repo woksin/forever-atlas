@@ -11,6 +11,7 @@ import { readEquipmentAuditPreferences } from '../../../Characters/Equipment/Aud
 import { EquipmentInWorkspace } from '../../../Characters/Roster/Detail/EquipmentQuery';
 import type { CharacterDirectoryEntry } from '../../../Characters/Roster/Directory/Directory';
 import { formatCopper, formatRelative } from '../../../Design/format';
+import { PrintActions } from '../../../Design/PrintActions';
 import { QueryState } from '../../../Design/QueryState';
 import type { ItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { RestockInWorkspace } from '../../../Inventory/Restock/Shortfall/Shortfall';
@@ -185,6 +186,7 @@ const CharacterPrep = ({ character, ...evidence }: WorkspaceEvidence & { charact
             {sections.map(section => <Section key={section.title} {...section} />)}
             <MoneySection workspaceId={workspaceId} character={character} view={view} />
             <CopySummary key={runKey} heading={summaryHeading} sections={sections} />
+            <PrintActions />
         </>
     );
 };

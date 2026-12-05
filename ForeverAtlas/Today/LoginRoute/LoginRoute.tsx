@@ -3,9 +3,9 @@
 
 import { Box, Chip, Link, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
-import { formatRelative } from '../../Design/format';
 import { DemoChip, Panel } from '../../Design/Planning';
-import { LoginPriority } from './LoginPriority';
+import { PrintActions } from '../../Design/PrintActions';
+import { loginRouteSummary, reasonAge, reasonWarning, stopState } from './loginRouteSummary';
 import type { LoginReason } from './LoginReason';
 import type { LoginRouteInputs } from './useLoginRoute';
 import { useLoginRoute } from './useLoginRoute';
@@ -13,12 +13,9 @@ import { useLoginRoute } from './useLoginRoute';
 type Route = ReturnType<typeof useLoginRoute>;
 
 const Reason = ({ reason, route }: { reason: LoginReason; route: Route }) => {
-    const { now, text, checklistText, format } = route;
-    const ageLabel = reason.adviceRank === undefined ? checklistText.evidenceAge : checklistText.oldestEvidenceAge;
-    const age = reason.evidenceAt
-        ? format.fill(ageLabel, { age: formatRelative(reason.evidenceAt, now, format.locale) })
-        : checklistText.unknownAge;
-    const warning = reason.stale ? text.stale : reason.priority === LoginPriority.Verify ? text.verify : undefined;
+    const { checklistText } = route;
+    const age = reasonAge(reason, route);
+    const warning = reasonWarning(reason, route);
     return (
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'baseline', overflowWrap: 'anywhere' }}>
             <Link component={RouterLink} to={reason.to} variant='body2'>{reason.label}</Link>
@@ -32,8 +29,8 @@ const Reason = ({ reason, route }: { reason: LoginReason; route: Route }) => {
 
 const Stop = ({ stop, route }: { stop: Route['stops'][number]; route: Route }) => {
     const { text, format } = route;
-    const { character, rows, first, fits, stale, verifyOnly, low, high } = stop;
-    const state = stale ? text.stale : verifyOnly ? text.verify : fits === true ? text.inSession : fits === false ? text.later : undefined;
+    const { character, rows, first, verifyOnly, low, high } = stop;
+    const state = stopState(stop, route);
     return (
         <Box component='li' sx={{ pl: 0.5 }}>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', mb: 0.5 }}>
@@ -69,6 +66,7 @@ export const LoginRoute = (inputs: LoginRouteInputs) => {
             {!loading && !unavailable && stops.length === 0 && <Typography role='status' variant='body2'>{text.empty}</Typography>}
             {stops.length > 0 && (
                 <>
+                    <PrintActions text={loginRouteSummary(route)} />
                     <Typography variant='caption' color='text.secondary'>{availableMinutes === undefined ? text.noBudget : format.fill(text.budget, { minutes: availableMinutes })} · {text.estimateNote}</Typography>
                     <Box component='ol' sx={{ m: 0, pl: 2.5, display: 'grid', gap: 1.5 }}>
                         {stops.map(stop => <Stop key={stop.character.id.toString()} stop={stop} route={route} />)}

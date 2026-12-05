@@ -17,6 +17,7 @@ import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { RaidPrepText, raidPrepText } from '../raidPrepText';
 import { RaidPrepChecklist, RaidPrepHolding, RaidPrepItemReadiness } from './Readiness';
 import { panelPadding } from '../../../Design/responsive';
+import { PrintActions } from '../../../Design/PrintActions';
 
 type ChecklistText = RaidPrepText['checklist'];
 
@@ -31,6 +32,21 @@ const itemStatus = (item: RaidPrepItemReadiness, msg: ChecklistText): string => 
     if (item.canCollectMail) return msg.collectMail;
     if (item.missingQuantity != null) return fillTemplate(msg.missing, { count: item.missingQuantity });
     return msg.notConfirmed;
+};
+
+/** The checklist as plain text: each item with its quantities and every holding's location, age and stale mark. */
+const checklistSummary = (checklist: RaidPrepChecklist, character: string, raid: string | undefined, now: Date, msg: ChecklistText, locale: string | undefined, names?: ItemNames): string => {
+    const { assignment, items, manualChecks, readyCount, totalCount } = checklist;
+    return [
+        fillTemplate(msg.heading, { character, template: assignment.templateName }),
+        fillTemplate(msg.summary, { ready: readyCount, total: totalCount, role: assignment.role ? fillTemplate(msg.role, { role: assignment.role }) : '', raid: raid ? ` · ${raid}` : msg.noRaid }),
+        ...items.flatMap(item => [
+            `- ${itemName(item.itemId, isItemIdLabel(item.itemId, item.itemName) ? names : undefined, item.itemName)} ${fillTemplate(msg.itemLine, { id: item.itemId, status: itemStatus(item, msg) })}`,
+            `    ${fillTemplate(msg.quantities, { required: item.requiredQuantity, observed: item.observedQuantity ?? msg.unknown, confirmed: item.freshUsableQuantity > 0 ? item.freshUsableQuantity : msg.noneConfirmed })}`,
+            ...item.holdings.map(holding => `    ${fillTemplate(msg.holdingLine, { location: (msg.locations as Record<string, string>)[holding.location], details: holdingDetails(holding, now, msg, locale) })}`),
+        ]),
+        ...(manualChecks.length > 0 ? [msg.manualChecks, ...manualChecks.map(check => `[${check.isChecked ? 'x' : ' '}] ${check.text}`)] : []),
+    ].join('\n');
 };
 
 const ChecklistItem = ({ workspaceId, item, now, names }: { workspaceId: Guid; item: RaidPrepItemReadiness; now: Date; names?: ItemNames }) => {
@@ -83,6 +99,7 @@ export const RaidPrepChecklistView = ({ workspaceId, checklist, character, raid,
 }) => {
     const { checklist: msg } = useTranslation(raidPrepText);
     const titleId = useId();
+    const { locale } = useMessageFormat();
     const runner = useCommandRunner();
     const [command, setValues] = SetRaidPrepManualItem.use();
     const { assignment, items, manualChecks, readyCount, totalCount } = checklist;
@@ -112,6 +129,7 @@ export const RaidPrepChecklistView = ({ workspaceId, checklist, character, raid,
                 {runner.error && <Alert severity='error'>{runner.error}</Alert>}
                 {canRestock && items.length > 0 && <RaidPrepRestock workspaceId={workspaceId} assignment={assignment} />}
                 <MissingItemsExport items={items} names={names} />
+                <PrintActions text={checklistSummary(checklist, character, raid, now, msg, locale, names)} />
             </Stack>
         </Paper>
     );

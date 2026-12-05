@@ -35,6 +35,16 @@ const minutesOf = (value: string): number | undefined => {
 const shortDay = (date: string, locale: string): string =>
     new Intl.DateTimeFormat(locale, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
 
+/** A planned block as one plain-text line, worded like the row on screen. */
+export const plannedBlockLine = (block: PlannedBlock, ownerTitle: string, text: PlanText, locale: string): string =>
+    `${block.title} · ${ownerTitle} · ${fillTemplate(text.row, {
+        kind: kindText(block.kind, text),
+        start: clockTime(block.startMinute, locale),
+        end: clockTime(block.startMinute + block.minutes, locale),
+        minutes: block.minutes,
+        source: sourceText(block.source, text),
+    })} · ${text.status}`;
+
 /** One planned block on its day, with the player's own move and remove actions. It never reads as done or confirmed. */
 export const PlannedBlockRow = ({ block, quiet, ownerTitle }: { block: PlannedBlock; quiet?: QuietHours; ownerTitle: string }) => {
     const { week: { plan: text } } = useTranslation(agendaText);
