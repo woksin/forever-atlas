@@ -15,7 +15,7 @@ local function currencyAPIs()
         ns.Api(C_CurrencyInfo, "GetCurrencyListInfo"), ns.Api(C_CurrencyInfo, "GetCurrencyListLink", GetCurrencyListLink)
 end
 
-local function captureCurrencies()
+function ns.ReadNamedCurrencies()
     local size, modern, link = currencyAPIs()
     local legacy = ns.Value(GetCurrencyListInfo, "function")
     if not (modern or (legacy and link)) then return end
@@ -46,14 +46,20 @@ local function captureCurrencies()
         end
     end
     -- Only visible list rows are observed. Never expand headers to enumerate balances.
-    ns.SetSection("currencies", { completeness = "partial", currencies = currencies })
+    return currencies
+end
+
+local function captureCurrencies()
+    local currencies = ns.ReadNamedCurrencies()
+    if currencies then ns.SetSection("currencies", { completeness = "partial", currencies = currencies }) end
 end
 
 ns.Capability("money", function() return type(GetMoney) == "function" end)
-ns.Capability("currencies", function()
+function ns.HasNamedCurrencies()
     local size, modern, link = currencyAPIs()
     return size and (modern or (link and type(GetCurrencyListInfo) == "function"))
-end)
+end
+ns.Capability("currencies", ns.HasNamedCurrencies)
 ns.Observe("money", ns.CaptureMoney, "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_MONEY", "PLAYER_REGEN_ENABLED")
 ns.Observe("currencies", function() if ns.capabilities.currencies then captureCurrencies() end end,
     "PLAYER_ENTERING_WORLD", "CURRENCY_DISPLAY_UPDATE")

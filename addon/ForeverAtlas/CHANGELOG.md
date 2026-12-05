@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added optional, read-only PvP rank, honor, rank point and weekly progress observations (B-424). Values are captured only when the client reports them. Forever API and event behavior remain unverified (B-007).
+
 - Added the optional `deaths` section for the player’s observed deaths (B-415). No combat data is read; a missing cause stays unknown and live Forever support is unverified.
 
 - Added the optional `xpGains` section for observed XP changes and timed stretches. Cause and rested XP are recorded only when supported by the client report; live Forever behavior is unverified.

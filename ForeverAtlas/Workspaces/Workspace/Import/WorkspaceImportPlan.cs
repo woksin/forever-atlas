@@ -84,6 +84,9 @@ public static class WorkspaceImportSections
 
     /// <summary>Player-entered place notes (ADR 0209).</summary>
     public const string PlaceNotes = "placeNotes";
+
+    /// <summary>The optional player-entered holiday bonus week note (ADR 0214).</summary>
+    public const string PvpBonusWeekNote = "pvpBonusWeekNote";
 }
 
 public static class WorkspaceImportWarnings
@@ -290,7 +293,7 @@ public sealed partial record WorkspaceImportPlan(
                 AddDealPreferences, AddNotificationDelivery, AddGoldGoals, AddCollectionGoals, AddReputationGoals, AddGearUpgradeGoals,
                 AddAccountGoals, AddReminders, AddSellPreferences, AddWatchlist, AddPriceSourcePreferences, AddPlanningPreferences,
                 AddLevelingPreferences, AddAccessibilityPreferences, AddGoalDeadlineLead, AddWeekBlocks, AddSectionSourcePreferences,
-                AddCharacterRoles, AddCharacterGoldReserves, AddProductionPlans, AddCurrencyHistory, AddGdkpCash, .. late, AddWantedItems, AddPlaceNotes
+                AddCharacterRoles, AddCharacterGoldReserves, AddProductionPlans, AddCurrencyHistory, AddGdkpCash, .. late, AddWantedItems, AddPlaceNotes, AddPvpBonusWeekNote
             ];
             return sections.Select(add => add() ?? TooManyEvents()).FirstOrDefault(refusal => refusal is not null);
         }

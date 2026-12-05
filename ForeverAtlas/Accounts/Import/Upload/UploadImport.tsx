@@ -10,6 +10,7 @@ import { useTranslation } from '@cratis/arc.react';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { accountsText } from '../../accountsText';
 import { outgoingMailText } from '../../../Inventory/OutgoingMail/outgoingMailText';
+import { pvpText } from '../../../Progression/Pvp/pvpText';
 import { ImportPreview, PreviewSavedVariables } from './Upload';
 import { PreviewPortableExport } from '../Portable/Portable';
 import { AccountExport } from '../AccountExport';
@@ -42,11 +43,13 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
     const { upload: text } = useTranslation(accountsText);
     const format = useMessageFormat();
     const outgoingMail = useTranslation(outgoingMailText);
+    const pvp = useTranslation(pvpText);
     const sectionTitles = new Map([
         ['outgoingMail', outgoingMail.title],
         ['auctionMail', text.auctionMail],
         ['xpGains', text.xpGains],
         ['deaths', text.deaths],
+        ['pvpProgress', pvp.preview],
     ]);
     const drift = useAdapterDriftCheck();
     const [preview] = PreviewSavedVariables.use();

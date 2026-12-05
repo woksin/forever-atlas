@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Agenda.Pvp.NoteSetting;
 using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Characters.Identity.Dismissing;
 using ForeverAtlas.Collections.Goals.Progress;
@@ -134,7 +135,8 @@ internal sealed record WorkspaceMergeSeed(
 internal sealed record WorkspaceMergeGuards(
     WorkspaceContents? Contents, WorkspaceMergeLedger? Ledger, GoalTree? Tree, GoldGoalBook? GoldGoals, CollectionGoalBook? CollectionGoals,
     NotificationDeliveryPreferences? Delivery, PlanningPreferences? Planning, AccessibilityPreferences? Accessibility, GoalDeadlineLead? DeadlineLead,
-    WantedList? Wanted, CharacterIdentityLedger? Identities, RestockTemplateBook? RestockTemplates, PlaceNoteBook? Places = null)
+    WantedList? Wanted, CharacterIdentityLedger? Identities, RestockTemplateBook? RestockTemplates, PlaceNoteBook? Places = null,
+    PvpBonusWeekNote? BonusWeekNote = null)
 {
     /// <summary>
     /// The goals and the workspace-wide settings as these models hold them, in place of what the advisory read of
@@ -156,6 +158,7 @@ internal sealed record WorkspaceMergeGuards(
                 .Select(item => new WantedItemExport(item.OwnerId.Value, item.ItemId, item.TargetCopper, item.Note))]
             : null,
         PlaceNotes = PlaceNoteExport.From(Places, (Tree?.Goals ?? []).Select(goal => goal.Id.Value)),
+        PvpBonusWeekNote = PvpBonusWeekNoteExport.From(BonusWeekNote),
         CharacterIdentityDecisions = Decisions(live.CharacterIdentityDecisions?.Archived),
         RestockTemplates = RestockTemplates?.Templates is { Length: > 0 } templates
             ? [.. templates.OrderBy(template => template.Id.Value).Select(RestockTemplateExport.From)]
@@ -184,8 +187,8 @@ public sealed record WorkspaceMergePlan(
 /// <summary>
 /// A workspace export file compared to an existing workspace (ADR 0161). Both sides are read as the portable file
 /// describes a workspace, and rows are matched by natural key: rows with equal content pair off first, a remaining
-/// row of the file conflicts when an unpaired row of the workspace shares its key, and is new otherwise. Timestamps
-/// and ids are not compared. The preview and the merge build the same comparison from the same file.
+/// row of the file conflicts when an unpaired row of the workspace shares its key, and is new otherwise. The comparison ignores
+/// incidental timestamps and ids but keeps PvP capture times, which date weekly progress. Preview and merge use the same rules.
 /// </summary>
 internal sealed class WorkspaceMerge
 {
@@ -550,6 +553,11 @@ internal sealed class WorkspaceMerge
         return node?.ToJsonString() ?? "null";
     }
 
+    // A new PvP reading matters even when its values did not change: its age and the weekly window are evidence.
+    string CharacterObservation(ExportedCharacter row) => row.Sections?.PvpProgress is { } pvp
+        ? Text(Observation(row), pvp.ObservedAt.UtcTicks)
+        : Observation(row);
+
     string Setting(object value) => JsonSerializer.Serialize(value, value.GetType(), _json);
 
     void Rows<T>(
@@ -705,7 +713,7 @@ internal sealed class WorkspaceMerge
         }
 
         Rows(WorkspaceImportSections.Characters, _observed, Characters(_file), Characters(_live),
-            (row, _) => row.Alias + Separator + row.Character.SourceCharacterKey.Value, (row, _) => Observation(row.Character),
+            (row, _) => row.Alias + Separator + row.Character.SourceCharacterKey.Value, (row, _) => CharacterObservation(row.Character),
             (draft, taken) => Accounts(draft, taken, row => row.Account, (account, rows) => account with { Characters = rows.Select(row => row.Character).ToArray() }),
             WorkspaceImportLimits.MaxCharacters, blocked: liveUnplaced + fileUnplaced > 0);
         Rows(WorkspaceImportSections.ItemCatalog, _observed, Items(_file), Items(_live),
@@ -860,6 +868,8 @@ internal sealed class WorkspaceMerge
             (draft, accessibility) => draft.Export = draft.Export with { AccessibilityPreferences = accessibility });
         One(WorkspaceImportSections.GoalDeadlineLead, _guardedSettings, _file.GoalDeadlineLead, _live.GoalDeadlineLead, lead => lead,
             (draft, lead) => draft.Export = draft.Export with { GoalDeadlineLead = lead });
+        One(WorkspaceImportSections.PvpBonusWeekNote, _settings, _file.PvpBonusWeekNote, _live.PvpBonusWeekNote, note => note with { Text = note.Text.Trim() },
+            (draft, note) => draft.Export = draft.Export with { PvpBonusWeekNote = note });
 
         Rows(WorkspaceImportSections.SectionSourcePreferences, _settings, _file.SectionSourcePreferences, _live.SectionSourcePreferences,
             (pin, side) => Text(side.Who(pin.CharacterId), pin.Section), (pin, _) => pin.Source,

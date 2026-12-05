@@ -20,6 +20,7 @@ import { QuestsTab } from './Quests/QuestsTab';
 import { ReputationTab } from './Reputation/ReputationTab';
 import { RaidsTab } from './Raids/RaidsTab';
 import { TrainingTab } from './Training/Needs/TrainingTab';
+import { PvpProgressPanel } from './Pvp/Overview/PvpProgressPanel';
 import { progressionText } from './progressionText';
 
 const tabs = [
@@ -32,6 +33,7 @@ const tabs = [
     { key: 'raids', perCharacter: false },
     { key: 'training', perCharacter: true },
     { key: 'forever', perCharacter: true },
+    { key: 'pvp', perCharacter: false },
 ] as const;
 
 /** Progression: hub overview plus per-character gear, leveling, quests, reputation training and Forever observations, and workspace raid plans. */
@@ -74,6 +76,7 @@ export const ProgressionPage = () => {
             )}
             {selected && character && tab.key === 'gear' && <GearTab key={character.id.toString()} characterId={character.id} workspaceId={selected.id} />}
             {selected && character && tab.key === 'gear' && <GearSetsPanel key={`sets-${character.id.toString()}`} workspaceId={selected.id} characterId={character.id} />}
+            {selected && tab.key === 'pvp' && <PvpProgressPanel workspaceId={selected.id} characterId={params.get('character') ?? undefined} />}
             {selected && tab.key === 'upgrades' && <UpgradeAdvisorTab workspaceId={selected.id} characterId={character?.id} />}
             {selected && tab.key === 'leveling' && (
                 <>

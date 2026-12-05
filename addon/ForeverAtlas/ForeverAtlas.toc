@@ -39,6 +39,7 @@ Observers/Experience.lua
 Observers/Deaths.lua
 Observers/Quests.lua
 Observers/ForeverProgression.lua
+Observers/PvpProgress.lua
 Observers/Mounts.lua
 Sessions.lua
 StorageBudget.lua

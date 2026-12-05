@@ -84,6 +84,8 @@ public static class ImportTranslation
             yield return new DeathsObserved(workspaceId, batchId, deaths.ObservedAt, deaths.Records);
         if (sections.OutgoingMail is { } outgoing)
             yield return new OutgoingMailObserved(workspaceId, batchId, export.Source.Id, outgoing.ObservedAt, outgoing.Records);
+        if (sections.PvpProgress is { } pvp)
+            yield return new PvpProgressObserved(workspaceId, batchId, export.Source.Id, pvp);
         if (sections.ClientBuild is { } clientBuild)
             yield return new ClientBuildObserved(batchId, clientBuild);
         if (export.Source.Id.Value != "forever-atlas-addon") yield break;

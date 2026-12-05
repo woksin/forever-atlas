@@ -181,7 +181,8 @@ public static class ForeverAtlasSavedVariablesNormalizer
             Deaths: fields.Section("deaths", DeathFields.Read),
             Hearth: fields.Section("hearth", TravelFields.Hearth),
             FlightMaps: fields.Section("flightMaps", TravelFields.FlightMaps),
-            RepairQuote: fields.Section("repairQuote", RepairQuote));
+            RepairQuote: fields.Section("repairQuote", RepairQuote),
+            PvpProgress: fields.Section("pvpProgress", PvpProgressSavedVariables.Read));
         fields.WarnAboutUnknownFields();
         return sections;
     }
