@@ -4,7 +4,8 @@
 import { FormEvent, useState } from 'react';
 import { Alert, Box, Button, Chip, MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { RequestBacktest } from './Requesting/Requesting';
-import { BacktestsInWorkspace, BacktestStatus } from './Listing/Listing';
+import { BacktestsInWorkspace } from './Listing/Listing';
+import { BacktestStatus } from './Listing/BacktestStatus';
 import { AvailableSeries } from '../Baselines/Viewing/Viewing';
 import { ForecastHorizon } from '../ForecastHorizon';
 import { NaiveVerdict } from '../Baselines/NaiveVerdict';

@@ -4,7 +4,7 @@
 import { Alert, Box, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { ImpactForFact, ImpactNode } from './Graph';
-import { ImpactRelationKind } from '../ContentImpactRelation';
+import { ImpactRelationKind } from '../ImpactRelationKind';
 import { ContentSubjectKind } from '../../ContentSubjectKind';
 import { subjectKindLabels } from '../../labels';
 import { QueryState } from '../../../Design/QueryState';
