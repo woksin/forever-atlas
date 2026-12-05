@@ -50,6 +50,8 @@ Atlas hub summarizes the Agenda, Shopping, Raid prep and Sell caches (including 
 
 The opt-in merchant Sell helper displays live Vendor and Keep bag matches from a valid, character-matched Sell export (no fixture values). It shows cached per-unit Vendor values and highlights a slot for manual inspection; it cannot transact. Keep takes precedence when cache actions disagree, since the export has no slot identity. Atlas hub now also reports Route cache status, age and expiry. Merchant events, bag slot highlighting and legacy API fallbacks still need live Forever verification.
 
+The opt-in [auction-house Post helper](integrations/addon-sell-v1.md#manual-posting-at-the-auction-house) lists live bag slots from matched, unexpired Sell v2 Post advice, flags Keep conflicts, and shows exported unit value, cache age and reason code. Slot highlighting and a copyable unit price are optional aids; the helper never fills an auction field or transacts. It anchors to Blizzard's auction frame without reading Auctionator data. The events, frame, default bag highlight, price copying and layout with Auctionator are unverified on Forever.
+
 Classic talent snapshots flow from the [addon SavedVariables export](integrations/addon-savedvariables-v1.md) to the character hub and data coverage matrix. Unknown points stay unknown and ranks are never inferred. Build, import, and live-client verification are pending.
 
 ### Observed item catalog
