@@ -1,4 +1,4 @@
-# ADR 0158: Edit account goals without redefining them
+# ADR 0164: Edit account goals without redefining them
 
 **Status:** Accepted (B-343); build and runtime verification pending. Amends [ADR 0143](0143-goal-tree.md).
 
