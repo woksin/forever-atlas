@@ -305,13 +305,21 @@ public static class ForeverAtlasSavedVariablesNormalizer
     }
 
     // The addon reads at most 100 inbox rows and keeps at most 256 attachments, and marks anything it cut as partial.
-    static ExportedInventory Mail(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt) =>
-        new(completeness, observedAt, fields.Array("items", item => new ObservedItem(
-            item.PositiveInt32("itemId"), item.Text("location"), item.PositiveInt32("quantity")), MaximumMailItems),
-            // Older addons write no mail rows; null means the expiry of mail is unknown, not that nothing expires.
-            fields.Array("mails", mail => new ObservedMailExpiry(
-                mail.OptionalTimestamp("expiresAt"), mail.PositiveInt32("attachments"), mail.OptionalPositiveInteger("moneyCopper"),
-                mail.OptionalBoolean("cod") ?? false, mail.OptionalPositiveInteger("codCopper")), MaximumMailRows));
+    static ExportedInventory Mail(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt)
+    {
+        var moneyComplete = fields.OptionalBoolean("attachedMoneyComplete");
+        var inventory = new ExportedInventory(Completeness: completeness, ObservedAt: observedAt,
+            Items: fields.Array("items", item => new ObservedItem(
+                item.PositiveInt32("itemId"), item.Text("location"), item.PositiveInt32("quantity")), MaximumMailItems),
+            // Older addons may write no mail rows. Missing means unknown, unlike a complete empty inbox.
+            Mails: fields.Array("mails", mail => new ObservedMailExpiry(
+                ExpiresAt: mail.OptionalTimestamp("expiresAt"), Attachments: mail.Int32("attachments"), MoneyCopper: mail.OptionalPositiveInteger("moneyCopper"),
+                CashOnDelivery: mail.OptionalBoolean("cod") ?? false, CodCopper: mail.OptionalPositiveInteger("codCopper"),
+                AttachedMoneyCopper: mail.OptionalInt32("attachedMoneyCopper")), MaximumMailRows),
+            Inbox: moneyComplete is { } complete ? new(Completeness: complete ? completeness : SectionCompleteness.Partial,
+                AttachedMoneyComplete: complete) : null);
+        return inventory.HasValidInbox() ? inventory : throw fields.Invalid("mails", "must contain valid inbox observations");
+    }
 
     // The addon lists at most 150 own auctions. A buyout or expiry it could not read stays null; zero is not accepted for either.
     static ExportedAuctions Auctions(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt) =>

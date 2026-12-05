@@ -411,7 +411,7 @@ ns.L = {
     commandCenter = {
         title = "Command center", withoutCompanion = "Local observations and the farm journal work without the companion.",
         bank = "Open your personal bank to observe its contents.",
-        mail = "Open your mailbox to observe attachments after the inbox updates.",
+        mail = "Open your mailbox to observe items and attached money after the inbox updates. Money readings are unverified on Forever.",
         professions = "Open your own profession windows to observe skills and recipes.",
         lockouts = "Open the game's raid information panel to refresh lockouts, where supported.",
         actions = "Cached actions · %s", source = "%s · model %s · %s", noActions = "No actions in this plan.",

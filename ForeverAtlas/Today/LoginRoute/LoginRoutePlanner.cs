@@ -1,5 +1,6 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Agenda.Instances;
+using ForeverAtlas.Agenda.Mailbox.Waiting;
 using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Characters.Roster.Roles;
 using ForeverAtlas.Staleness;
@@ -72,12 +73,13 @@ internal sealed record LoginCandidate(CharacterId CharacterId, string Key, Login
     DateTimeOffset? DisplayAt = null)
 {
     public InstanceCapEstimate? InstanceCap { get; init; }
+    public MailboxGold? MailGold { get; init; }
 
     public LoginRouteReason Present(DateTimeOffset now)
     {
         var oldest = OtherObservedAt < EvidenceAt ? OtherObservedAt : EvidenceAt;
         var newest = OtherObservedAt > EvidenceAt ? OtherObservedAt : EvidenceAt;
         return new(Key, Kind, Link, DisplayAt ?? Deadline, EvidenceAt, oldest, newest, (now - oldest)?.TotalSeconds, (now - newest)?.TotalSeconds,
-            Priority == LoginPriority.Verify, Stale, SomeUndated, UsesFixture, Label, HasPlayerText, FreeSlots, TotalSlots, Eligibility, IsMailCollection) { InstanceCap = InstanceCap };
+            Priority == LoginPriority.Verify, Stale, SomeUndated, UsesFixture, Label, HasPlayerText, FreeSlots, TotalSlots, Eligibility, IsMailCollection) { InstanceCap = InstanceCap, MailGold = MailGold };
     }
 }

@@ -4,6 +4,7 @@ using ForeverAtlas.Agenda.Instances.Observing;
 using ForeverAtlas.Agenda.Instances.Tracking;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Agenda.Mailbox.Expiring;
+using ForeverAtlas.Agenda.Mailbox.Waiting;
 using ForeverAtlas.Agenda.Reminders.Listing;
 using ForeverAtlas.Agenda.Timers.Listing;
 using ForeverAtlas.Characters.Roster.Detail;
@@ -55,6 +56,8 @@ public record LoginRoutePlan(DateTimeOffset AsOf, int? AvailableMinutes, LoginRo
             (entries, timers, reminders, mail, equipment, storage, auctions, advice) => new LoginRouteSources(entries, timers,
                 reminders, mail, equipment, storage, auctions, advice))
             .CombineLatest(Read(() => CharacterHearth.ObserveWorkspace(workspaceId, models)), (sources, hearth) => sources with { Hearth = hearth })
+            .CombineLatest(Read(() => models.Observe<CharacterObservedMail>(mail => mail.WorkspaceId == workspaceId)),
+                (sources, inbox) => sources with { Inbox = inbox })
             .Select(sources => LoginRoutePlanner.Plan(sources, clock.GetUtcNow(), Math.Clamp(repairThreshold, 0, 100))));
     }
 
@@ -84,6 +87,7 @@ internal sealed record LoginRouteSources(IEnumerable<CharacterDirectoryEntry>? R
     IEnumerable<CharacterStorageCapacity>? Storage, OwnAuction[]? Auctions, TodayAdvice? Advice)
 {
     internal IEnumerable<CharacterHearth>? Hearth { get; init; }
+    internal IEnumerable<CharacterObservedMail>? Inbox { get; init; }
 
     public string[] Unavailable =>
         [.. new (object? Read, string Source)[] { (Roster, "roster"), (Timers, "timers"), (Reminders, "reminders"), (Mail, "mail"),
@@ -104,4 +108,5 @@ public record LoginRouteReason(string Key, LoginReasonKind Kind, string Link, Da
     string? Eligibility, bool IsMailCollection)
 {
     public InstanceCapEstimate? InstanceCap { get; init; }
+    public MailboxGold? MailGold { get; init; }
 }

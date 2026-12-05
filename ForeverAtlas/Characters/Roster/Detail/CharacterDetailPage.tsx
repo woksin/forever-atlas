@@ -7,6 +7,7 @@ import { useTranslation } from '@cratis/arc.react';
 import { Box, Button, Chip, Paper, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { RaidAttendancePanel } from '../../../Agenda/Lockouts/Attendance/RaidAttendancePanel';
+import { MailboxGoldPanel } from '../../../Agenda/Mailbox/Waiting/MailboxGoldPanel';
 import { ForeverProgressionPanel } from '../../../Progression/ForeverMechanics/Observing/ForeverProgressionPanel';
 import { CharacterById } from './Detail';
 import { CurrencyBalancesPanel } from '../Currencies/CurrencyBalancesPanel';
@@ -93,6 +94,7 @@ export const CharacterDetailPage = () => {
                         <Box><Button size='small' component={RouterLink} to='/settings/coverage'>{text.coverage}</Button></Box>
                         <SectionSourcesPanel characterId={c.id} onChanged={() => reload(id ? { id: Guid.parse(id) } : undefined)} />
                         <CurrencyBalancesPanel characterId={c.id} />
+                        <MailboxGoldPanel workspaceId={c.workspaceId} characterId={c.id} />
                         <RaidAttendancePanel key={c.id.toString()} workspaceId={c.workspaceId} characterId={c.id} />
                         <CharacterHubSections characterId={c.id.toString()} workspaceId={c.workspaceId.toString()} characterName={c.name.toString()} />
                         <HearthPanel characterId={c.id} workspaceId={c.workspaceId} />

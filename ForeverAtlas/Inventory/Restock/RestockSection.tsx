@@ -22,6 +22,7 @@ import { RestockProfileEditor, type RestockItemOption } from './Profile/RestockP
 import { RestockTemplatesPanel } from './Templates/RestockTemplatesPanel';
 import { RestockInWorkspace, RestockOverview } from './Shortfall/Shortfall';
 import { inventoryText } from '../inventoryText';
+import { storageText } from '../Storage/Advising/storageText';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { panelPadding, scrollTableSx } from '../../Design/responsive';
 import { formatRange } from '../../Design/evidence';
@@ -154,13 +155,19 @@ const ShortfallTable = ({ character, names, selection }: { character: RestockCha
 
 const CharacterShortfall = ({ character, names, selection }: { character: RestockCharacter; names: ItemNames; selection: BulkSelection }) => {
     const { restock: text, tabs } = useTranslation(inventoryText);
+    const { space } = useTranslation(storageText);
     const format = useMessageFormat();
+    const quantity = useQuantity();
+    const room = character.bagRoom;
     return (
     <Panel title={character.characterName} aside={character.isDemo ? <Chip size='small' color='warning' label={text.demoData} /> : undefined}>
         <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
             <SectionState label={tabs.bags} section={character.bags} />
             <SectionState label={tabs.bank} section={character.bank} />
         </Box>
+        {room && <Typography variant='caption' color='text.secondary'>
+            {format.fill(space.generalFree, { free: quantity(room.generalFree) })} · {format.fill(space.specialtyFree, { free: quantity(room.specialtyFree) })} · {observedLabel(room.observedAt, format.locale)}
+        </Typography>}
         {character.isStale && <Alert severity='warning' variant='outlined'>{text.stale}</Alert>}
         {character.unknownCount > 0 && (
             <Alert severity='info' variant='outlined'>

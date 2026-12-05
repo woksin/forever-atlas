@@ -5,6 +5,7 @@ using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.Restock.Listing;
 using ForeverAtlas.Inventory.Restock.Templates;
 using ForeverAtlas.Inventory.Restock.Templates.Listing;
+using ForeverAtlas.Inventory.Storage.Capacity;
 using ForeverAtlas.Progression.CombatLogs;
 using ForeverAtlas.Progression.CombatLogs.Listing;
 using ForeverAtlas.Progression.Raids.Plans;
@@ -68,6 +69,21 @@ public record RestockCharacter(
     internal Guid? NextRaidId { get; init; }
 
     internal DateTimeOffset? NextRaidScheduledAt { get; init; }
+
+    public RestockBagRoom? BagRoom { get; init; }
+}
+
+public record RestockBagRoom(int? GeneralFree, int? SpecialtyFree, DateTimeOffset ObservedAt)
+{
+    internal static RestockBagRoom? From(DatedStorageCapacity? capacity, DateTimeOffset now)
+    {
+        if (capacity is not { ObservedAt: { } at } || at > now) return null;
+        var rows = capacity.Slots.Containers;
+        var specialty = rows.Where(row => row.Id >= 0 && BagFamilies.Family(row) > 0).ToArray();
+        return new(GeneralFree: BagFamilies.GeneralBagSlots(rows).Free,
+            SpecialtyFree: specialty.Length > 0 && specialty.All(row => row.FreeSlots.HasValue) ? specialty.Sum(row => row.FreeSlots) : null,
+            ObservedAt: at);
+    }
 }
 
 /// <summary>Shortfalls and consumption estimates are recalculated from observations on read.</summary>
@@ -84,10 +100,21 @@ public record RestockOverview(WorkspaceId WorkspaceId, RestockCharacter[] Charac
             models.Observe<CombatLogFile>(file => file.WorkspaceId == workspaceId).OrUnavailable(),
             // Knowledge turns stale, samples age out and raids pass with time, without any new event.
             Observable.Timer(TimeSpan.Zero, TimeSpan.FromMinutes(1)),
-            (profiles, characters, templates, raids, consumption, logs, _) => (IEnumerable<RestockOverview>)
-                [new(workspaceId, RestockShortfalls.Compare(EffectiveRestock.Apply(templates, characters, profiles),
-                    characters, raids, clock.GetUtcNow(), consumption, CombatLogMeasuredUses.Latest(logs ?? [])))])
+            (profiles, characters, templates, raids, consumption, logs, _) =>
+                RestockShortfalls.Compare(EffectiveRestock.Apply(templates, characters, profiles),
+                    characters, raids, clock.GetUtcNow(), consumption, CombatLogMeasuredUses.Latest(logs ?? [])))
+            .CombineLatest(models.Observe<CharacterStorageCapacity>(row => row.WorkspaceId == workspaceId).OrUnavailable(),
+                (characters, capacity) => (IEnumerable<RestockOverview>)[new(workspaceId, WithRoom(characters, capacity ?? [], clock.GetUtcNow()))])
             .AsLiveQuery();
+
+    static RestockCharacter[] WithRoom(IEnumerable<RestockCharacter> characters, IEnumerable<CharacterStorageCapacity> capacity, DateTimeOffset now)
+    {
+        var byCharacter = capacity.DistinctBy(row => row.Id).ToDictionary(row => row.Id);
+        return [.. characters.Select(character => character with
+        {
+            BagRoom = RestockBagRoom.From(byCharacter.GetValueOrDefault(character.CharacterId)?.Bags, now)
+        })];
+    }
 }
 
 public static class RestockState

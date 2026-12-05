@@ -5,6 +5,7 @@ import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
 import { agendaText } from '../../Agenda/agendaText';
 import { useInstanceCapText } from '../../Agenda/Instances';
+import { useMailboxGoldLabel } from '../../Agenda/Mailbox/Waiting/MailboxGoldPanel';
 import { useHearthLabel } from '../../Characters/Travel/Hearth/HearthReading';
 import { loginChecklistText } from '../../Characters/LoginChecklist/loginChecklistText';
 import { readEquipmentAuditPreferences } from '../../Characters/Equipment/Audit/equipmentPreferences';
@@ -30,6 +31,7 @@ export const useLoginRoute = ({ workspaceId, marketKey }: LoginRouteInputs) => {
     const format = useMessageFormat();
     const mailText = useMailCollectionText();
     const capText = useInstanceCapText();
+    const mailboxGoldLabel = useMailboxGoldLabel();
     const hearthLabel = useHearthLabel();
     const { repairThreshold } = readEquipmentAuditPreferences(workspaceId.toString());
     const [query] = LoginRouteInWorkspace.use({ workspaceId, marketKey, repairThreshold });
@@ -37,7 +39,7 @@ export const useLoginRoute = ({ workspaceId, marketKey }: LoginRouteInputs) => {
     const loading = query.isAuthorized && query.isPerforming && !query.hasData;
     const data = !unavailable && query.hasData ? query.data : undefined;
 
-    const reasonLabel = reasonLabelWith({ text, checklistText, repairTitle: items.repairTitle, eligibility, format, mailText, capText });
+    const reasonLabel = reasonLabelWith({ text, checklistText, repairTitle: items.repairTitle, eligibility, format, mailText, capText, mailboxGoldLabel });
     const stops = (data?.stops ?? []).flatMap(stop => presentStop(stop, reasonLabel,
         stop.hearth && data ? hearthLabel(stop.hearth, data.asOf) : undefined));
 

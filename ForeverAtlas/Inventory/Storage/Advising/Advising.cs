@@ -71,7 +71,11 @@ public record StorageSpace(ObservedSectionAge Age, int? Capacity, int? FreeSlots
     SourceName? CapacitySource = null, int? MainBankFreeSlots = null)
 {
     internal StorageSlotObservation? GeneralPurpose { get; init; }
+
+    public StorageFamilySpace[] Families { get; init; } = [];
 }
+
+public record StorageFamilySpace(uint? Family, bool Keyring, int Capacity, int? FreeSlots);
 
 public record StorageSpecialContainer(int Id, int? BagSubclass, int Capacity, int? FreeSlots);
 

@@ -81,10 +81,26 @@ public record ExportedInventory(
     DateTimeOffset? ObservedAt,
     IEnumerable<ObservedItem>? Items,
     IEnumerable<ObservedMailExpiry>? Mails = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] StorageCapacityObservation? Capacity = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] StorageCapacityObservation? Capacity = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTimeOffset? CapacityObservedAt = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? CapacitySource = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] InboxObservationMetadata? Inbox = null)
 {
-    internal bool HasValidCapacity(InventoryContainer section) => Capacity is null ||
-        (ObservedAt is not null && (Completeness is SectionCompleteness.Complete or SectionCompleteness.Partial) && Capacity.IsValid(section));
+    internal DateTimeOffset? CapacityDate => CapacityObservedAt ?? ObservedAt;
+    internal DateTimeOffset? InboxDate => Inbox?.ObservedAt ?? ObservedAt;
+    internal SectionCompleteness InboxCompleteness => Inbox?.Completeness ?? Completeness;
+
+    internal bool HasValidCapacity(InventoryContainer section) => Capacity is null
+        ? CapacityObservedAt is null && CapacitySource is null
+        : CapacityDate is not null && (CapacityObservedAt is not null || Completeness is SectionCompleteness.Complete or SectionCompleteness.Partial) &&
+            (CapacitySource is null or { Length: > 0 and <= 100 }) && Capacity.IsValid(section);
+
+    internal bool HasValidInbox() => Mails is null ? Inbox is null : MailExpiry.ValidRows(Mails) &&
+        (Inbox?.Completeness is null || Enum.IsDefined(Inbox.Completeness.Value)) &&
+        (Inbox?.Source is null or { Length: > 0 and <= 100 }) &&
+        (!Mails.Any(row => row.AttachedMoneyCopper.HasValue) && Inbox?.AttachedMoneyComplete is null ||
+            InboxDate is not null && (InboxCompleteness is SectionCompleteness.Complete or SectionCompleteness.Partial) &&
+            (Inbox?.AttachedMoneyComplete != true || Mails.All(row => row.AttachedMoneyCopper.HasValue)));
 }
 
 /// <summary>

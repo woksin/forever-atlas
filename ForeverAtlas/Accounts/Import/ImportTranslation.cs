@@ -68,10 +68,12 @@ public static class ImportTranslation
     static IEnumerable<StorageContainerCapacityObserved> StorageCapacityOf(
         WorkspaceId workspaceId, ImportBatchId batchId, SourceName source, ExportedSections sections)
     {
-        if (sections.Bags is { ObservedAt: { } bagsAt, Capacity: { } bags } bagSection && bagSection.HasValidCapacity(InventoryContainer.Bags))
-            yield return new(workspaceId, batchId, InventoryContainer.Bags, bagsAt, bags, source);
-        if (sections.Bank is { ObservedAt: { } bankAt, Capacity: { } bank } bankSection && bankSection.HasValidCapacity(InventoryContainer.Bank))
-            yield return new(workspaceId, batchId, InventoryContainer.Bank, bankAt, bank, source);
+        if (sections.Bags is { CapacityDate: { } bagsAt, Capacity: { } bags } bagSection && bagSection.HasValidCapacity(InventoryContainer.Bags))
+            yield return new(WorkspaceId: workspaceId, BatchId: batchId, Section: InventoryContainer.Bags, ObservedAt: bagsAt,
+                Capacity: bags, Source: CapacitySource(bagSection, source));
+        if (sections.Bank is { CapacityDate: { } bankAt, Capacity: { } bank } bankSection && bankSection.HasValidCapacity(InventoryContainer.Bank))
+            yield return new(WorkspaceId: workspaceId, BatchId: batchId, Section: InventoryContainer.Bank, ObservedAt: bankAt,
+                Capacity: bank, Source: CapacitySource(bankSection, source));
     }
 
     static IEnumerable<CharacterAddonCostObserved> AddonCostOf(WorkspaceId workspaceId, ImportBatchId batchId, SourceName source, ExportedAddonCost? cost) =>
@@ -181,6 +183,9 @@ public static class ImportTranslation
         }
     }
 
+    static SourceName CapacitySource(ExportedInventory section, SourceName source) =>
+        source.Value == AccountExport.WorkspaceSnapshotSource && section.CapacitySource is { } stored ? new(stored) : source;
+
     internal static IEnumerable<object> SectionsOf(ImportBatchId batchId, SourceName source, ExportedSections sections)
     {
         if (sections.Bags is { } bags)
@@ -196,9 +201,11 @@ public static class ImportTranslation
         if (sections.Mail is { } mail)
         {
             yield return new InventorySectionObserved(batchId, InventoryContainer.Mail, mail.Completeness, mail.ObservedAt, mail.Items ?? [], source.Value);
-            if (mail.Mails is not null)
+            if (mail.Mails is not null && mail.HasValidInbox())
             {
-                yield return new MailExpiriesObserved(batchId, mail.Completeness, mail.ObservedAt, mail.Mails, source.Value);
+                var inboxSource = source.Value == AccountExport.WorkspaceSnapshotSource ? mail.Inbox?.Source ?? source.Value : source.Value;
+                yield return new MailExpiriesObserved(ImportBatchId: batchId, Completeness: mail.InboxCompleteness,
+                    ObservedAt: mail.InboxDate, Mails: mail.Mails, Source: inboxSource, AttachedMoneyComplete: mail.Inbox?.AttachedMoneyComplete);
             }
         }
 

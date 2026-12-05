@@ -8,16 +8,18 @@ ns.On("PLAYER_ENTERING_WORLD", function() open, ready = false, false end)
 
 -- Expiry evidence for one inbox row. Only the remaining days, attached money and cash-on-delivery are read; the
 -- sender and subject returned by the same call are never kept. Anything unreadable is left out, not guessed.
-local function header(mail, attachments, now)
-    local ok, _, _, _, _, money, cod, daysLeft = ns.Call(GetInboxHeaderInfo, mail)
-    if not ok then return nil, true end
+local function header(api, mail, attachments, now)
+    local ok, _, _, _, _, money, cod, daysLeft = ns.Call(api, mail)
+    if not ok then return nil, false end
     money, cod, daysLeft = ns.Integer(money, 0, 2147483647), ns.Integer(cod, 0, 2147483647), ns.Value(daysLeft, "number")
-    if (attachments or 0) == 0 and (money or 0) == 0 then return nil end
-    local row = { attachments = attachments }
+    -- The Classic header positions are unverified on Forever. Never treat a COD charge as incoming money.
+    local moneyKnown = money ~= nil and cod ~= nil and (cod == 0 or money == 0)
+    if attachments == 0 and (money or 0) == 0 then return nil, moneyKnown end
+    local row = { attachments = attachments, attachedMoneyCopper = moneyKnown and money or nil }
     if now and daysLeft and daysLeft > 0 and daysLeft < 400 then row.expiresAt = math.floor((now + daysLeft * 86400) / 60) * 60 end
-    if money and money > 0 then row.moneyCopper = money end
+    if money and money > 0 then row.moneyCopper = money end -- Legacy expiry readers still need to detect money-only rows.
     if cod and cod > 0 then row.cod, row.codCopper = true, cod end
-    return row
+    return row, moneyKnown
 end
 
 local function capture()
@@ -27,8 +29,9 @@ local function capture()
     if not ok or not visible then return end
     local maxAttachments = ns.Integer(ATTACHMENTS_MAX_RECEIVE, 1, 24)
     if not maxAttachments then return end
-    local canRead = type(GetInboxHeaderInfo) == "function"
+    local headerApi = ns.Value(GetInboxHeaderInfo, "function")
     local items, mails, complete = {}, {}, total == visible and visible <= 100
+    local moneyComplete = complete
     local now = ns.Now()
     for mail = 1, math.min(visible, 100) do
         local attached = 0
@@ -47,12 +50,14 @@ local function capture()
                 end
             end
         end
-        if canRead then
-            local row, unreadable = header(mail, attached, now)
-            if unreadable then canRead = false elseif row then mails[#mails + 1] = row end
+        if headerApi then
+            local row, moneyKnown = header(headerApi, mail, attached, now)
+            moneyComplete = moneyComplete and moneyKnown
+            if row then mails[#mails + 1] = row end
         end
     end
-    ns.SetSection("mail", { completeness = complete and "complete" or "partial", items = items, mails = canRead and mails or nil })
+    ns.SetSection("mail", { completeness = complete and "complete" or "partial", items = items,
+        mails = headerApi and mails or nil, attachedMoneyComplete = headerApi and moneyComplete })
 end
 
 ns.Capability("mail", function() return type(GetInboxNumItems) == "function" and type(GetInboxItem) == "function" end)
