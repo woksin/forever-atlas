@@ -134,6 +134,7 @@ export const layoutText = defineTranslations('en', {
         },
         category: {
             action: 'Actions',
+            savedView: 'Saved views',
             page: 'Pages',
             character: 'Characters',
             item: 'Items',
@@ -289,6 +290,7 @@ export const layoutText = defineTranslations('en', {
             },
             category: {
                 action: 'Handlinger',
+                savedView: 'Lagrede visninger',
                 page: 'Sider',
                 character: 'Karakterer',
                 item: 'Gjenstander',

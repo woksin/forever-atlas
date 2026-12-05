@@ -230,8 +230,13 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
     const { text, format, locationLabel } = useInventoryLabels();
     const tabs = tabKeys.map(key => ({ key, label: text.tabs[key] }));
     const { revision } = useAccountRevision(workspaceId);
-    const [params] = useSearchParams();
-    const [tab, setTab] = useState<TabKey>(params.get('tab') === 'routing' ? 'routing' : 'all');
+    const [params, setParams] = useSearchParams();
+    const tab = tabKeys.find(key => key === params.get('tab')) ?? 'all';
+    const setTab = (value: TabKey) => setParams(previous => {
+        const next = new URLSearchParams(previous);
+        if (value === 'all') next.delete('tab'); else next.set('tab', value);
+        return next;
+    });
     const [search, setSearch] = useState('');
     const [state, setState] = useState('any');
     const [selectedItemId, setSelectedItemId] = useState<number>();

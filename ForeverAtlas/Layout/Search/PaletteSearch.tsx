@@ -11,6 +11,7 @@ import { SearchWorkspace } from '../../Workspaces/Search/Finding/Finding';
 import { Workspace } from '../../Workspaces/Workspace/Listing/Listing';
 import { layoutText } from '../layoutText';
 import { useNavigation } from '../navigation';
+import { useSavedViews } from '../SavedViews/SavedViewsProvider';
 import { ItemAnswerCard } from './ItemAnswerCard';
 import { PaletteAction } from './PaletteAction';
 
@@ -24,6 +25,7 @@ interface NavigationResult {
     params?: Record<string, string>;
     label: string;
     detail: string;
+    disabledReason?: string;
     isSample?: boolean;
     itemId?: number;
 }
@@ -36,6 +38,8 @@ type PaletteResult = NavigationResult | {
     isSample?: never;
     itemId?: never;
 };
+
+const disabledReason = (result: PaletteResult) => result.action ? result.action.disabledReason : result.disabledReason;
 
 interface PaletteGroup {
     category: Category;
@@ -110,6 +114,7 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
     const { search } = useTranslation(layoutText);
     const format = useMessageFormat();
     const { shippedNavigationItems } = useNavigation();
+    const savedViews = useSavedViews();
     const pages = [...shippedNavigationItems, { path: '/welcome', label: search.welcome }];
     const [searchParams] = useSearchParams();
     const navigate = useNavigate();
@@ -151,6 +156,13 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
         return [{ category, results, total: group.total }];
     });
 
+    const savedViewResults = (savedViews.workspaceId === workspaceId ? savedViews.links : [])
+        .filter(view => view.name.toLowerCase().includes(term))
+        .map((view): NavigationResult => ({
+            key: `saved-view:${view.id}`, path: view.path, params: view.params, label: view.name,
+            detail: view.unavailable ?? pages.find(page => page.path === view.path)?.label ?? '', disabledReason: view.unavailable,
+        }));
+
     const actionResults = actions.filter(action => action.label.toLowerCase().includes(term))
         .map((action): PaletteResult => ({ key: `action:${action.id}`, action, label: action.label, detail: action.disabledReason ?? '' }));
     const pageResults = pages.filter(page => page.label.toLowerCase().includes(term) || page.path.includes(term))
@@ -165,6 +177,7 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
         }));
     const groups: PaletteGroup[] = [
         { category: 'action' as const, results: actionResults, total: actionResults.length },
+        { category: 'savedView' as const, results: savedViewResults, total: savedViewResults.length },
         { category: 'page' as const, results: pageResults, total: pageResults.length },
         { category: 'character' as const, results: characterResults, total: characterResults.length },
         ...serverGroups,
@@ -175,7 +188,7 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
         : undefined;
 
     const highlightedIndex = results.findIndex(result => result.key === highlightedKey);
-    const activeIndex = highlightedIndex >= 0 ? highlightedIndex : Math.max(0, results.findIndex(result => !result.action?.disabledReason));
+    const activeIndex = highlightedIndex >= 0 ? highlightedIndex : Math.max(0, results.findIndex(result => !disabledReason(result)));
     const activeResult = results[activeIndex];
     const optionId = (result: PaletteResult) => `${listId}-${results.indexOf(result)}`;
     const activeId = activeResult ? optionId(activeResult) : undefined;
@@ -185,6 +198,7 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
     }, [activeId, activeResult?.key]);
 
     const openResult = (result: NavigationResult) => {
+        if (result.disabledReason) return;
         const workspace = workspaceId ?? searchParams.get('workspace');
         const params = new URLSearchParams({ ...(workspace && { workspace }), ...result.params });
         const query = params.toString();
@@ -267,7 +281,7 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
                                 <List role='presentation' disablePadding>
                                     {group.results.map(result => {
                                         const isActive = result === activeResult;
-                                        const isDisabled = !!result.action?.disabledReason;
+                                        const isDisabled = !!disabledReason(result);
                                         return (
                                             <ListItemButton
                                                 component='li'

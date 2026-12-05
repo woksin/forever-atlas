@@ -10,6 +10,7 @@ import { dataQualityText } from '../Settings/DataQuality/dataQualityText';
 import { AtlasMark } from './AtlasMark';
 import { navigationGroups, useNavigation } from './navigation';
 import { layoutText } from './layoutText';
+import { SavedViewsNavigation } from './SavedViews/SavedViewsNavigation';
 
 export interface SidebarProps {
     /** Called after a navigation link is activated (closes the drawer on small screens). */
@@ -35,6 +36,7 @@ export const Sidebar = ({ onNavigate }: SidebarProps) => {
                     <Typography component='div' sx={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.14em', color: 'text.disabled' }}>{shell.tagline}</Typography>
                 </Box>
             </Box>
+            <SavedViewsNavigation onNavigate={onNavigate} />
             {navigationGroups.map(group => (
                 <List key={group} dense disablePadding subheader={
                     <ListSubheader disableSticky sx={{ bgcolor: 'transparent', lineHeight: 1.5, px: 1.25, pt: 1.75, pb: 0.75, fontSize: 10, fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'text.disabled' }}>{navGroup[group]}</ListSubheader>
