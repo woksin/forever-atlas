@@ -1,0 +1,1 @@
+ForeverAtlasShopping = { schema = 1 }

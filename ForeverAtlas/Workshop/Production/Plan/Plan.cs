@@ -7,6 +7,8 @@ using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Workshop.Production.Plan;
 
+internal sealed record PlanInput(WorkspaceId WorkspaceId, int RecipeId, int Quantity, string MarketKey);
+
 /// <summary>
 /// A production plan for a quantity of one recipe: who crafts, what to craft first, what to move between
 /// characters and what to buy. It is a plan to follow by hand; nothing is mailed or bought automatically.
@@ -43,26 +45,35 @@ public record ProductionPlan(
         string marketKey,
         IReadModels rm,
         TimeProvider clock,
-        IEnumerable<IItemPriceLookup> priceLookups)
+        IEnumerable<IItemPriceLookup> priceLookups) =>
+        (await Calculate(new(workspaceId, recipeId, quantity, marketKey), rm, priceLookups,
+            () => AccountSnapshot.Load(workspaceId, rm, clock))).Plan;
+
+    internal static async Task<(ProductionPlan Plan, PriceBook? Prices)> Calculate(
+        PlanInput input,
+        IReadModels rm,
+        IEnumerable<IItemPriceLookup> priceLookups,
+        Func<Task<AccountSnapshot>> loadSnapshot)
     {
+        var (workspaceId, recipeId, quantity, marketKey) = input;
         if (SyntheticCatalog.Recipe(recipeId) is not { } recipe)
         {
-            return Refused(recipeId, string.Empty, quantity, "The recipe is not in the catalog.");
+            return (Refused(recipeId, string.Empty, quantity, "The recipe is not in the catalog."), null);
         }
 
         if (quantity is < 1 or > MaxQuantity)
         {
-            return Refused(recipeId, recipe.Name, quantity, $"The quantity must be between 1 and {MaxQuantity}.");
+            return (Refused(recipeId, recipe.Name, quantity, $"The quantity must be between 1 and {MaxQuantity}."), null);
         }
 
-        var snapshot = await AccountSnapshot.Load(workspaceId, rm, clock);
+        var snapshot = await loadSnapshot();
         var state = await ProfessionState.Load(workspaceId, snapshot, rm);
         var prices = await PriceBook.Load(priceLookups, marketKey, snapshot.TransferableTotals());
         var blockers = new List<string>();
         var producer = ChooseProducer(recipe, snapshot, state, blockers, out var reason);
         if (producer is null)
         {
-            return Refused(recipeId, recipe.Name, quantity, [.. blockers]);
+            return (Refused(recipeId, recipe.Name, quantity, [.. blockers]), null);
         }
 
         var work = new Workings(snapshot, state, new(prices), producer);
@@ -78,11 +89,11 @@ public record ProductionPlan(
         var transfers = work.TransferLines().ToArray();
         var known = shopping.Sum(line => line.TotalCopper ?? 0);
         var hasUnknownSpend = shopping.Any(line => line.TotalCopper is null || line.UnknownRemainder > 0);
-        return new(
+        return (new ProductionPlan(
             blockers.Count > 0 ? Blocked : shopping.Length > 0 || transfers.Length > 0 ? NeedsAction : Ready,
             recipe.RecipeId, recipe.Name, quantity, producer.CharacterId, producer.CharacterName, reason,
             hasUnknownSpend ? null : known, known, work.EconomicCost(),
-            work.CraftSteps(), transfers, shopping, [.. AssumptionsOf(prices, snapshot), .. work.ReserveNotes], blockers);
+            work.CraftSteps(), transfers, shopping, [.. AssumptionsOf(prices, snapshot), .. work.ReserveNotes], blockers), prices);
     }
 
     static ProductionPlan Refused(int recipeId, string recipeName, int quantity, params string[] blockers) => new(

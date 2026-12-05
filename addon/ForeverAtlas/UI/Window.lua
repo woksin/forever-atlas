@@ -4,7 +4,7 @@ local width, height = 616, 490
 local window, scroll, inner, header
 local buttons, rows = {}, {}
 local selected, used, top = "today", 0, 0
-local tabs = { "today", "agenda", "characters", "inventory", "professions", "timers", "session", "guide", "settings" }
+local tabs = { "today", "agenda", "shopping", "characters", "inventory", "professions", "timers", "session", "guide", "settings" }
 local colors = {
     title = { 0.89, 0.72, 0.43 }, text = { 0.91, 0.94, 0.97 }, secondary = { 0.69, 0.76, 0.83 },
     status = { 0.47, 0.82, 0.72 },
@@ -180,11 +180,12 @@ local function build()
 end
 
 local adviceElapsed = 0
+local adviceReaders = { agenda = ns.CachedAgenda, shopping = ns.CachedShopping }
 local function checkVisibleAdvice(self, elapsed)
     adviceElapsed = adviceElapsed + elapsed
     if adviceElapsed < 1 then return end
     adviceElapsed = 0
-    local read = selected == "agenda" and ns.CachedAgenda or ns.TodayAdvice
+    local read = adviceReaders[selected] or ns.TodayAdvice
     if read() then return end
     if ns.InCombat() then self:Hide() else ns.RefreshUI() end
 end

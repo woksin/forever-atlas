@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Alert, Box, Button, MenuItem, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directory';
@@ -14,10 +14,11 @@ interface AddonExportFormProps {
     description: string;
     downloadLabel: string;
     failureMessage: string;
+    options?: (busy: boolean) => ReactNode;
     download: (characterId: string, characterKey: string, signal: AbortSignal) => Promise<string[]>;
 }
 
-export const AddonExportForm = ({ workspaceId, title, description, downloadLabel, failureMessage, download }: AddonExportFormProps) => {
+export const AddonExportForm = ({ workspaceId, title, description, downloadLabel, failureMessage, options, download }: AddonExportFormProps) => {
     const [roster] = CharactersInWorkspace.use({ workspaceId });
     const [character, setCharacter] = useState('');
     const [characterKey, setCharacterKey] = useState('');
@@ -60,6 +61,7 @@ export const AddonExportForm = ({ workspaceId, title, description, downloadLabel
                         slotProps={{ htmlInput: { spellCheck: false } }}
                         onChange={event => { setCharacterKey(event.target.value); setErrors([]); }} fullWidth
                         helperText='Use the exact key under ForeverAtlasDB.characters in your local SavedVariables file, not the character name.' />
+                    {options?.(busy)}
                     <Button type='submit' variant='outlined' disabled={busy || !characterId || !characterKey}>
                         {busy ? 'Preparing JSON…' : downloadLabel}
                     </Button>

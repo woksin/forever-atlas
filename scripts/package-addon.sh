@@ -21,6 +21,11 @@ if ! printf '%s\n' 'ForeverAtlasAgenda = { schema = 1 }' | cmp -s - "$addon/Gene
     exit 1
 fi
 
+if ! printf '%s\n' 'ForeverAtlasShopping = { schema = 1 }' | cmp -s - "$addon/Generated/Shopping.lua"; then
+    printf 'Refusing to package a non-default Generated/Shopping.lua. Use a clean release checkout.\n' >&2
+    exit 1
+fi
+
 if command -v luac5.1 >/dev/null 2>&1; then
     luac=luac5.1
 elif command -v luac >/dev/null 2>&1; then

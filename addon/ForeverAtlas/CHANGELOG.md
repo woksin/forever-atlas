@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added the Shopping tab for cached Workshop lists, with remaining quantities adjusted for net gains in the current character's bags and a manual-shopping highlight when the auction house is open. No auction queries or purchases are made.
 - Added the Agenda tab for a separate, character-matched cached export of upcoming dates, with client-local times, generation time and recorded provenance. Added an optional login count for the next 24 hours (off by default).
 
 - Equipment snapshots now include confirmed empty slots and optional per-slot durability, raw enchant ID and item level when supported by the client. Equipment changes, durability updates and closing a merchant refresh the snapshot through the throttled observer queue. No repair costs or enchant rules are inferred; not verified in the live Forever client.
