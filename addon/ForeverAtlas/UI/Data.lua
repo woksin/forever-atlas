@@ -117,3 +117,18 @@ function ns.AgendaTime(timestamp)
     return ns.Read(date, "string", ns.L.agendaTimeFormat, timestamp)
         or string.format(ns.L.agendaTimeFallback, tostring(timestamp))
 end
+
+function ns.AgendaEvidenceAge(observed, now)
+    return observed and observed <= now and ns.RelativeAge(now - observed) or ns.L.loginAgenda.unknownAge
+end
+
+function ns.AgendaItemStale(item, now)
+    if item.status == "stale" then return true end
+    return item.kind == "mail-expiry" and item.evidenceAt ~= nil and now - item.evidenceAt > 3 * 86400
+end
+
+function ns.AgendaItemLabel(item)
+    local kind = (ns.L.due.kinds or ns.L.agendaKinds)[item.kind]
+    if item.kind == "mail-expiry" then return kind end
+    return string.format(ns.L.loginAgenda.kindLabel, kind, item.label)
+end

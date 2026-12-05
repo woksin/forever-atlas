@@ -653,7 +653,9 @@ Inventory exports recent bags, bank, mail and auction observations from the sele
 
 **Where is it?** searches the scoped B-338 cache in Atlas hub by item ID or locally observed item name. It shows counts by alt and location (bags, bank, mail and auctions), with cache and observation ages. Missing or expired holdings stay unknown. The read-only search uses no shipped item data and defers to known alt inventory addons. English and Norwegian Bokmål; no builds, tests or Forever client verification on this track.
 
-**Deferred (B-351/B-352):** Agenda v1 exports one character's dates and does not carry the B-329 checklist. The login panel and cross-alt launcher summary need a companion export and Connector changes; the existing login notices and B-339 broker feed are unchanged.
+## Addon login Agenda and cross-alt tooltips (B-351/B-352, ADR 0204)
+
+Agenda v2 exports bounded upcoming dates and B-329 checklist evidence for imported active characters on the selected account and exact build. Connector and addon still read v1. The dismissible, opt-in login panel replaces the Agenda chat count and shows this character's upcoming timers, mail and checklist with cache age. Minimap and B-339 broker tooltips share a five-row cross-alt summary with evidence ages; the broker text retains its cached 24-hour count. English and Norwegian Bokmål. No build, tests, app or client runs; Forever frames and broker displays remain unverified. See [ADR 0204](decisions/0204-addon-agenda-cache-v2.md).
 
 ## Estimate-versus-outcome scorecard (B-330, ADR 0153)
 

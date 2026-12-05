@@ -158,17 +158,6 @@ end
 
 ns.On("PLAYER_LOGIN", register)
 
-local function reportAgendaAtLogin()
-    if ns.db.settings.agendaLoginNotice ~= true then return end
-    local agenda, now = ns.CachedAgenda()
-    if not agenda then return end
-    local count = 0
-    for _, item in ipairs(agenda.items) do
-        if item.at > now and item.at <= now + 86400 and item.status ~= "stale" then count = count + 1 end
-    end
-    ns.Report(string.format(ns.L.agendaLoginMessage, count))
-end
-
 local function reportRaidPrepAtLogin()
     if ns.db.settings.raidPrepLoginNotice ~= true then return end
     local prep, now = ns.CachedRaidPrep()
@@ -181,16 +170,11 @@ local function reportRaidPrepAtLogin()
     if count > 0 then ns.Report(string.format(ns.L.raidPrepLoginMessage, count)) end
 end
 
-local function reportAtLogin()
-    reportAgendaAtLogin()
-    reportRaidPrepAtLogin()
-end
-
 local enteredWorld = false
 ns.On("PLAYER_ENTERING_WORLD", function()
     if enteredWorld then return end
     enteredWorld = true
-    if ns.db.settings.agendaLoginNotice ~= true and ns.db.settings.raidPrepLoginNotice ~= true then return end
+    if ns.db.settings.raidPrepLoginNotice ~= true then return end
     -- Identity capture is normally queued on the same event; wait for it before matching the cache.
-    if not ns.Call(ns.Api(C_Timer, "After"), 1, reportAtLogin) then reportAtLogin() end
+    if not ns.Call(ns.Api(C_Timer, "After"), 1, reportRaidPrepAtLogin) then reportRaidPrepAtLogin() end
 end)

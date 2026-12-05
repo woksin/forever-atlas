@@ -2,7 +2,9 @@
 
 **Unverified in a live Forever client.** This is the data contract for manual import, not a live protocol. `/fatlas export` increments `exportGeneration` and stamps `exportedAt`. The game writes `WTF/Account/<account>/SavedVariables/ForeverAtlas.lua` on logout or `/reload`; the addon cannot flush the file itself. Run the command again before importing a new observation batch.
 
-The generated [sell hints](addon-generated-data-v1.md#sell-hints-cache) and [alt holdings](addon-generated-data-v1.md#alt-holdings-cache) caches travel in the other direction (app to addon) and are not stored in SavedVariables.
+The generated [sell hints](addon-generated-data-v1.md#sell-hints-cache), [alt holdings](addon-generated-data-v1.md#alt-holdings-cache) and [Agenda](addon-agenda-v1.md) caches travel in the other direction (app to addon) and are not stored in SavedVariables.
+
+The optional Agenda login panel uses the local `settings.agendaLoginPanel` boolean (absent means off) and `settings.agendaLoginPanelShownAt` (Unix seconds at last display, for the 60-second account-local rate limit). Neither is imported as character evidence. An older `agendaLoginNotice` setting no longer enables a chat count and does not opt the user into the panel. The SavedVariables schema stays `1`.
 
 ## Example
 

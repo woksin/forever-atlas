@@ -14,7 +14,7 @@ ns.L.due = {
     ambiguous = "Flere observerte karakterer har det navnet. Logg inn på karakteren og bruk /fatlas due uten navn.",
     unavailable = "Ingen gyldig lagret agenda for den karakteren. Eksporter agendaen i appen, skriv den med Connector og last inn på nytt manuelt.",
     kinds = {
-        ["profession-cooldown"] = "Nedkjølingstid for yrke", ["lockout-reset"] = "Nullstilling av låsing",
+        ["profession-cooldown"] = "Nedkjølingstid for yrke", ["lockout-reset"] = "Nullstilling av låsing", ["timer-due"] = "Tidsfrist",
         ["mail-expiry"] = "Post utløper", reminder = "Påminnelse", ["gold-goal"] = "Frist for gullmål",
     },
 }
@@ -45,11 +45,36 @@ ns.L.stale = {
     },
 }
 
+ns.L.agendaKinds["timer-due"] = "Tidsfrist"
+ns.L.loginAgenda = {
+    enable = "Vis lagret agenda ved innlogging", disable = "Skjul lagret agenda ved innlogging",
+    title = "Forever Atlas · Innloggingsagenda", dismiss = "Lukk", cacheAge = "Lagret: %s · ikke i sanntid",
+    expired = " · utdatert; oppdater agendaeksporten i appen.", stale = " · utdatert", unknownAge = "ukjent alder",
+    dates = "Tidsfrister og post som utløper de neste 24 timene", noDates = "Ingen kommende tidsfrister eller post i denne eksporten.",
+    checklist = "Lagret innloggingssjekkliste", noChecklist = "Ingen sjekklistepunkter i denne eksporten.",
+    checklistUnavailable = "Denne eksporten inneholder ingen innloggingssjekkliste.",
+    kindLabel = "%s: %s", dateRow = "%s · %s", evidenceRow = "%s · %s",
+    rows = {
+        mail = "Post utløper: %s", repair = "Trenger reparasjon", bags = "Lite veskeplass: %d/%d ledige",
+        ["bags-unknown"] = "Ukjent veskeplass", cooldown = "Klar ved siste observasjon: %s",
+        ["cooldown-inferred"] = "Kan være klar: %s", timer = "Tidspunkt nådd ved siste observasjon: %s",
+        ["timer-inferred"] = "Tidspunktet kan være nådd: %s", reminder = "Påminnelse som forfaller: %s",
+        today = "Dagens forslag: %s", ["today-verify"] = "Sjekk dagens forslag: %s",
+    },
+    verify = {
+        mail = "Sjekk posten (registrert utløp: %s)", repair = "Sjekk holdbarhet", bags = "Sjekk veskeplass (registrert: %d/%d ledige)",
+        cooldown = "Sjekk nedkjølingstid: %s", ["cooldown-inferred"] = "Sjekk nedkjølingstid: %s",
+        timer = "Sjekk tidspunktet: %s", ["timer-inferred"] = "Sjekk tidspunktet: %s", today = "Sjekk dagens forslag: %s",
+    },
+}
+
 ns.L.dataBroker = {
     due = "Atlas: %d forfaller", suggested = "Atlas: %d forslag", unknown = "Atlas: ?",
     agenda = "Agenda", recommendations = "Anbefalinger", age = "%s · Alder på lagrede data: %s",
     dueWindow = "Lagrede agendapunkter som forfaller de neste 24 timene", cached = "Lagrede forslag, ikke råd i sanntid",
     agendaRow = "%s · %s", expired = "Lagrede data er utløpt.", unavailable = "Ingen gyldige lagrede data for denne karakteren.",
+    crossAlt = "Neste frister på tvers av lagrede karakterer · alder på observasjonene", noDue = "Ingen kommende frister i denne eksporten.",
+    altRow = "%s · %s · %s · %s", workspace = "Arbeidsområde",
     open = "Klikk for å åpne Forever Atlas.",
 }
 

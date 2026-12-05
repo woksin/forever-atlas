@@ -97,8 +97,8 @@ function ns.Panels.settings(view)
         ns.UpdateLauncher()
         refresh()
     end)
-    view.Action(settings.agendaLoginNotice == true and ns.L.agendaLoginDisable or ns.L.agendaLoginEnable, function()
-        settings.agendaLoginNotice = settings.agendaLoginNotice ~= true or nil
+    view.Action(settings.agendaLoginPanel == true and ns.L.loginAgenda.disable or ns.L.loginAgenda.enable, function()
+        settings.agendaLoginPanel = settings.agendaLoginPanel ~= true or nil
         refresh()
     end)
     view.Action(settings.raidPrepLoginNotice == true and ns.L.raidPrepLoginDisable or ns.L.raidPrepLoginEnable, function()

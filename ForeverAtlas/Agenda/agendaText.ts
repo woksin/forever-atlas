@@ -136,7 +136,7 @@ export const agendaText = defineTranslations('en', {
     },
     download: {
         title: 'Addon agenda export',
-        description: 'Download upcoming dates for one character. This private file includes applicable reminder and gold-goal labels. Use Connector to write it to the addon, then reload the game manually.',
+        description: 'Download upcoming dates and login checklists for imported characters on the selected character’s account and game build. This private file can include manually entered labels. Use Connector to write it to the addon, then reload the game manually.',
         downloadLabel: 'Download agenda JSON',
         failure: 'Could not download the agenda. Check that the local app is running and try again.',
         refused: 'Agenda refused the export. Check the selected character and local addon key.',
@@ -449,7 +449,7 @@ export const agendaText = defineTranslations('en', {
         },
         download: {
             title: 'Addoneksport av agenda',
-            description: 'Last ned kommende datoer for én karakter. Denne private filen inneholder aktuelle påminnelser og gullmåletiketter. Bruk Connector til å skrive den til addonen, og last deretter spillet på nytt manuelt.',
+            description: 'Last ned kommende datoer og innloggingssjekklister for importerte karakterer på samme konto og spillversjon som den valgte karakteren. Denne private filen kan inneholde manuelt skrevne etiketter. Bruk Connector til å skrive den til addonen, og last deretter spillet på nytt manuelt.',
             downloadLabel: 'Last ned agenda-JSON',
             failure: 'Kunne ikke laste ned agendaen. Sjekk at den lokale appen kjører, og prøv igjen.',
             refused: 'Agenda avslo eksporten. Sjekk den valgte karakteren og den lokale addonnøkkelen.',

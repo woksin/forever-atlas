@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Agenda v2 adds a dismissible, opt-in login panel (B-351) and the next five cached due dates across alts in the minimap and Data Broker tooltips (B-352). The panel replaces the Agenda chat count and shows this character’s due timers, expiring mail, checklist and cache age. Both locales are supported; schema 1 caches remain readable without cross-alt or checklist data. Live Forever and broker display behavior are unverified.
+
 - Added **Where is it?** to Atlas hub (B-353). Search the current alt holdings cache by item ID or locally observed name for bags, bank, mail and auction counts with observation ages. Known alt inventory addons take precedence. Live Forever behavior is unverified.
 
 - Added the read-only **Forever Atlas** LibDataBroker feed (B-339) for cached Agenda counts or Today suggestions, with cache age, a short tooltip and a click to open the addon. It is available only when another addon provides LibStub and LibDataBroker-1.1. Live Forever and broker display behavior is unverified.
