@@ -24,6 +24,7 @@ import { SavedPriceImportPanel } from '../Market/Sources/SavedPriceImporting/Sav
 import { stackedFormSx } from '../Design/responsive';
 import { ThemeMode } from '../Design/ThemeMode';
 import { useThemeMode } from '../Design/useThemeMode';
+import { ShortcutSetting } from '../Layout/Shortcuts/ShortcutSetting';
 import { BrowserNotificationSettings } from '../Notifications/BrowserNotificationSettings';
 import { GoalSetup } from '../Onboarding/Presets/GoalSetup';
 import { LocaleSetting } from './Display/LocaleSetting';
@@ -131,6 +132,7 @@ export const SettingsPage = () => {
             </Section>
             <Section title={display.heading} id='display'>
                 <LocaleSetting />
+                <ShortcutSetting />
             </Section>
             <Section title={page.theme}>
                 <Box><Button variant='outlined' onClick={toggle}>{mode === ThemeMode.Light ? page.switchToDark : page.switchToLight}</Button></Box>

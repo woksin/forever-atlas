@@ -4,7 +4,7 @@
 import { type ReactNode, useId, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Alert, Box, Button, Chip, Paper, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, MenuItem, Paper, TextField, Typography } from '@mui/material';
 import { formatRelative } from '../../../Design/format';
 import { panelPadding } from '../../../Design/responsive';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
@@ -83,6 +83,59 @@ const SuggestionRow = ({ suggestion, text, format, busy, onLink, onDismiss }: Su
     );
 };
 
+interface ManualLinkProps {
+    /** Entries that can be kept: everything on the roster, including one that already has aliases. */
+    keepable: { id: string; name: string }[];
+    /** Ids that cannot be linked away because other entries are linked to them. */
+    keptIds: Set<string>;
+    text: IdentityText;
+    format: Format;
+    busy: boolean;
+    onLink: (keptCharacterId: string, aliasCharacterId: string) => Promise<boolean>;
+}
+
+/**
+ * Links two entries the suggestions did not pair, such as a third name after a second rename. The same two steps as a
+ * suggestion: choose, then confirm. An entry that already keeps aliases can be kept again but not linked away.
+ */
+const ManualLink = ({ keepable, keptIds, text, format, busy, onLink }: ManualLinkProps) => {
+    const [kept, setKept] = useState('');
+    const [alias, setAlias] = useState('');
+    const [confirming, setConfirming] = useState(false);
+    const aliases = keepable.filter(character => character.id !== kept && !keptIds.has(character.id));
+    const nameOf = (id: string) => keepable.find(character => character.id === id)?.name ?? '';
+    const ready = kept !== '' && alias !== '' && kept !== alias && aliases.some(character => character.id === alias);
+    const choose = (set: (value: string) => void) => (value: string) => {
+        set(value);
+        setConfirming(false);
+    };
+    const confirm = async () => {
+        if (!(await onLink(kept, alias))) return;
+        setAlias('');
+        setConfirming(false);
+    };
+    return (
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
+            <Typography component='h3' variant='subtitle1' sx={{ fontWeight: 700 }}>{text.manualTitle}</Typography>
+            <Typography variant='body2' color='text.secondary'>{text.manualNote}</Typography>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+                <TextField select size='small' label={text.manualKeep} value={kept} onChange={event => choose(setKept)(event.target.value)} sx={{ minWidth: 200 }}>
+                    {keepable.map(character => <MenuItem key={character.id} value={character.id}>{character.name}</MenuItem>)}
+                </TextField>
+                <TextField select size='small' label={text.manualAlias} value={aliases.some(character => character.id === alias) ? alias : ''}
+                    onChange={event => choose(setAlias)(event.target.value)} sx={{ minWidth: 200 }}>
+                    {aliases.map(character => <MenuItem key={character.id} value={character.id}>{character.name}</MenuItem>)}
+                </TextField>
+                {confirming ? <>
+                    <Button size='small' variant='contained' disabled={busy || !ready} onClick={confirm}>{text.confirm}</Button>
+                    <Button size='small' disabled={busy} onClick={() => setConfirming(false)}>{text.cancel}</Button>
+                </> : <Button size='small' variant='outlined' disabled={busy || !ready} onClick={() => setConfirming(true)}>{text.link}</Button>}
+            </Box>
+            {confirming && ready && <Alert severity='info'>{format.fill(text.confirmQuestion, { earlier: nameOf(kept), later: nameOf(alias) })}</Alert>}
+        </Box>
+    );
+};
+
 /**
  * Character identity hygiene (ADR 0160): suggested links to confirm or dismiss, confirmed links to undo, stale alts
  * to archive and archived characters to restore. Renders nothing when there is nothing to review.
@@ -106,9 +159,12 @@ export const IdentityReviewPanel = ({ workspaceId }: { workspaceId: Guid }) => {
         setFailed(false);
         Object.assign(command, { workspaceId, ...values });
         try {
-            setFailed(!(await command.execute()).isSuccess);
+            const succeeded = (await command.execute()).isSuccess;
+            setFailed(!succeeded);
+            return succeeded;
         } catch {
             setFailed(true);
+            return false;
         } finally {
             setBusy(false);
         }
@@ -118,8 +174,13 @@ export const IdentityReviewPanel = ({ workspaceId }: { workspaceId: Guid }) => {
     const links = review.hasData ? review.data?.links ?? [] : [];
     const archived = review.hasData ? review.data?.archived ?? [] : [];
     const now = new Date();
-    const stale = (roster.hasData ? roster.data ?? [] : []).filter(character => !character.isDemo && isStaleAlt(character.lastObservedAt, now));
-    if (suggestions.length + links.length + archived.length + stale.length === 0) return null;
+    const active = roster.hasData ? roster.data ?? [] : [];
+    const stale = active.filter(character => !character.isDemo && isStaleAlt(character.lastObservedAt, now));
+    // The roster holds no aliases, so every entry on it can be kept. Two entries are needed to link by hand.
+    const keepable = active.map(character => ({ id: character.id.toString(), name: character.name.toString() }));
+    const keptIds = new Set(links.map(({ kept }) => kept.id.toString()));
+    const canLinkByHand = keepable.length > 1;
+    if (suggestions.length + links.length + archived.length + stale.length === 0 && !canLinkByHand) return null;
     const ago = (value: Date | string | undefined) => formatRelative(value, undefined, format.locale);
 
     return (
@@ -134,6 +195,8 @@ export const IdentityReviewPanel = ({ workspaceId }: { workspaceId: Guid }) => {
                         onDismiss={() => run(dismiss, { earlierCharacterId: suggestion.earlier.id, laterCharacterId: suggestion.later.id })} />
                 ))}
             </Group>}
+            {canLinkByHand && <ManualLink keepable={keepable} keptIds={keptIds} text={text} format={format} busy={busy}
+                onLink={(kept, alias) => run(link, { keptCharacterId: Guid.parse(kept), aliasCharacterId: Guid.parse(alias) })} />}
             {links.length > 0 && <Group title={text.linksTitle} label={text.linksLabel}>
                 {links.map(({ kept, alias, linkedAt }) => (
                     <Row key={alias.id.toString()} actions={<Button size='small' disabled={busy} onClick={() => run(unlink, { aliasCharacterId: alias.id })}>{text.unlink}</Button>}>

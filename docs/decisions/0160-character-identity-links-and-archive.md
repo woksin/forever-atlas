@@ -12,13 +12,15 @@ A character's workspace identity is derived: `CharacterId.For(workspace, account
 
 `LinkCharacterIdentities(workspace, kept, alias)` is the only way two entries become one. The **kept** entry stays on the roster with everything recorded for it. The **alias** leaves the roster. The command appends `CharacterIdentitiesLinked` on the workspace and `CharacterIdentityAbsorbed` on the alias.
 
-One step must resolve every identity, so the command refuses a link whose alias is already linked, whose kept entry is itself an alias, or whose alias has other entries linked to it. A third name after a second rename is linked to the same kept entry.
+One step must resolve every identity, so the command refuses a link whose alias is already linked, whose kept entry is itself an alias, or whose alias has other entries linked to it. A kept entry can take more aliases: a third name after a second rename is linked to the same kept entry, from a suggestion or by choosing the two entries by hand in the review panel.
 
 `UnlinkCharacterIdentities` undoes a link (`CharacterIdentitiesUnlinked` on the workspace, `CharacterIdentityReleased` on the alias). The alias is back on the roster with what was observed for it before the link.
 
 ### Imports route by the link, once per batch
 
 `WorkspaceContents` holds the confirmed links as `IdentityRoutes`. `ImportAccountExport` already reads that read model for its decision; it now passes a resolver to `ImportTranslation.Translate`, which records every event of a linked alias on the kept character's stream. The `CharacterObserved` payload is unchanged: it still names the account alias and source key that were observed.
+
+Auction mail is the exception to the stream choice. Each mail is its own event source, and its id stays derived from the character the export names, not the routed one. A mail first seen before a link and seen again after it is therefore one stream and is counted once in the ledger and statement. Its payload names the routed character, so new mail is attributed to the kept character.
 
 Idempotency is unchanged. A batch is recorded once, keyed by `ImportBatchId`; the link in force at that moment decides the stream. Importing the same file again records nothing, whether or not a link was made or undone in between. A later export is a new batch and follows the links that stand then.
 
@@ -36,7 +38,8 @@ The addon farm session import resolves its character through the same routes. Th
 
 - the roster and everything built on `CharactersInWorkspace` or `PinnedSections` (roster, Today summary, gold goal progress and feasibility, the "unmapped character" inbox rows);
 - `AccountSnapshot`, the shared current-state read behind Today's advice, holdings, professions, workshop, search and the goal tree;
-- account currency totals, Today's instance advice and the data-quality evidence.
+- account currency totals, Today's instance advice and the data-quality evidence;
+- Today's timer and reminder candidates for that character. Reminders for the whole workspace stay.
 
 Queries that read a character by id still return a retired character. Workspace queries outside the list above (mail routing, restock, gear sets, agenda timers, auctions, drop attempts and others) are not filtered yet.
 
@@ -46,7 +49,7 @@ Archiving is offered for characters not observed for 30 days. The threshold only
 
 `IdentityReviewForWorkspace` computes suggestions on read; none are stored. A pair is suggested only when all of these hold:
 
-- both entries are on the roster and neither is part of a link;
+- both entries are on the roster, neither is an alias, and the later one is not already the kept side of a link (a kept entry can be the earlier side again);
 - the same account alias;
 - the same known class;
 - the same known race, unless both factions are known and differ;

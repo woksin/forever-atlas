@@ -77,7 +77,7 @@ public record CharacterIdentityReview(CharacterLinkSuggestion[] Suggestions, Con
 
     /// <summary>
     /// Pairs that may be one character after a rename, realm transfer or faction change. Every rule must hold: both on
-    /// the roster and neither part of a link; the same account; the same known class; the same known race unless the
+    /// the roster, neither an alias, and the later one not already kept by a link; the same account; the same known class; the same known race unless the
     /// faction changed; the same region and ruleset where both are known; a level that did not go down; and the earlier
     /// entry last observed before the later one was first observed. Unknown is never taken as a match.
     /// </summary>
@@ -86,12 +86,14 @@ public record CharacterIdentityReview(CharacterLinkSuggestion[] Suggestions, Con
     /// <returns>The suggestions, capped at <see cref="MaximumSuggestions"/>.</returns>
     internal static CharacterLinkSuggestion[] Suggest(CharacterDetail[] characters, CharacterIdentityLedger? ledger)
     {
-        var linked = (ledger?.Links ?? []).SelectMany(link => new[] { link.KeptCharacterId, link.AliasCharacterId }).ToHashSet();
-        var open = characters.Where(character => character.RetiredAt is null && !linked.Contains(character.Id.Value)).ToArray();
+        // A kept character can take another alias, so it may be the earlier side again after a second rename. It is
+        // never the later side: linking a kept character away would make a chain, which the command refuses.
+        var kept = (ledger?.Links ?? []).Select(link => link.KeptCharacterId).ToHashSet();
+        var open = characters.Where(character => character.RetiredAt is null && character.LinkedInto is null).ToArray();
         var pairs = (
             from earlier in open
             from later in open
-            where MayBeSame(earlier, later) && ledger?.HasDismissed(earlier.Id.Value, later.Id.Value) is not true
+            where !kept.Contains(later.Id.Value) && MayBeSame(earlier, later) && ledger?.HasDismissed(earlier.Id.Value, later.Id.Value) is not true
             select (Earlier: earlier, Later: later)).ToArray();
         return [.. pairs
             .OrderByDescending(pair => pair.Later.FirstObservedAt)
