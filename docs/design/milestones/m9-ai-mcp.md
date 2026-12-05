@@ -93,8 +93,10 @@ Read-only by default, versioned (`catalogVersion`), typed inputs, bounded result
 | `get_quest_and_unlock_plan` | Progression, M7 | Prerequisites, evidence, unknowns |
 | `get_profession_plan` | Professions/Workshop, M3 | Path and scenarios |
 | `get_ready_cooldowns`, `get_agenda` | Agenda, M4 | Ready/unknown with time zone |
-| `discover_markets`, `get_market_overview` | Market, M2 | Source age |
-| `get_item_history`, `get_market_depth` | Market, M2 | Bounded by date and quantity; method stated |
+| `discover_markets`, `get_market_overview` | Market, MR-M6c | Available for workspace-scoped, AI-permitted observations and source age |
+| `get_item_history`, `get_market_depth` | Market, MR-M6c | Available; bounded by date and quantity; summary-only depth is unknown |
+| `find_opportunities` | Market, MR-M2c/MR-M6c | Available; unexpired research candidates with full-lineage disclosure checks |
+| `get_opportunity_plan` | Market, MR-M4 | Planned; requires opportunity plans |
 | `compare_item_dispositions` | Workshop, M3 | AH/vendor/DE/keep with confidence |
 | `get_profitable_recipes` | Workshop, M3 | Batch sizes and known recipes |
 | `rank_farming_activities` | Farming, M4 | Estimates vs realized |
@@ -103,7 +105,7 @@ Read-only by default, versioned (`catalogVersion`), typed inputs, bounded result
 | `simulate_investment` | Forecasting, M8 | Scenario outcomes and downside |
 | `plan_play_session` | Advisor, M5 | Runs the deterministic planner (does not persist a plan unless the user approves) |
 | `get_recommendation_evidence` | Advisor, M5 | Evidence for an id the caller may read |
-| `get_source_health` | Sources, M2 and later | Capabilities, freshness, missing data |
+| `get_source_health` | Market, MR-M6c | Available; AI-permitted capabilities and workspace observation age, not live provider health |
 
 Tools that depend on later milestones are registered only when their module exists. The catalog reports availability so a client does not guess.
 

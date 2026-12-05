@@ -379,7 +379,7 @@ Spec: [`docs/features/market-opportunities/MARKET_RESET_INTELLIGENCE.md`](../fea
 | B-462 | [P1, L] Personalized opportunities: account stock, recipes, cooldowns, protected goals and raid reserves, craft-into-demand and input arbitrage, risk gates, shared portfolio (MR09-MR19, MR30, MR35, MR38). | MR-M3 |
 | B-463 | [P1, L] Plans, reservations and outcomes: OpportunityPlan lifecycle events, atomic reservations, ledger links (no parallel economic facts), realized P&L, watches and alerts, Today integration (MR22-MR29, MR32, MR39). | MR-M4 |
 | B-464 | [P2, M] Addon and companion: capped advisory display and manual checklist through the existing export protocol, expiry and permission checks (MR31). | MR-M5 |
-| B-465 | [P2, L] Content, forecasting and learning: event relationships, raid-cycle features, calibrated sell-through/refill, chronological backtests, read-only MCP tools (MR25, MR33, MR34, MR40). | MR-M6 |
+| B-465 | [P2, L] Content, forecasting and learning: event relationships, raid-cycle features, calibrated sell-through/refill, chronological backtests, read-only MCP tools (MR25, MR33, MR34, MR40). | MR-M6c implemented (ADR 0245): six workspace-scoped opportunity reads; `get_opportunity_plan` waits for MR-M4. MR-M6a/b remain separate. |
 
 Non-negotiables carried from the spec: no automated buying/posting/cancelling, no price-floor defence or cornering features, no fabricated data, provider rights applied before persistence, all money math server-side in integer copper.
 
