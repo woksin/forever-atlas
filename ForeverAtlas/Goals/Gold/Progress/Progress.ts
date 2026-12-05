@@ -7,6 +7,7 @@ import { GoldGoalStatus } from '../GoldGoalStatus';
 
 export interface GoldGoalsInWorkspaceParameters {
     workspaceId: Guid;
+    ruleset?: string;
 }
 
 export class GoldGoalsInWorkspace extends ObservableQueryFor<GoldGoalOverview[], GoldGoalsInWorkspaceParameters> {
@@ -30,9 +31,11 @@ export class GoldGoalsInWorkspace extends ObservableQueryFor<GoldGoalOverview[],
 
     readonly parameterDescriptors: ParameterDescriptor[] = [
         new ParameterDescriptor('workspaceId', Guid, false),
+        new ParameterDescriptor('ruleset', String, false),
     ];
 
     workspaceId!: Guid;
+    ruleset?: string;
 
     static use(args?: GoldGoalsInWorkspaceParameters, sorting?: Sorting): [QueryResultWithState<GoldGoalOverview[]>, SetSorting] {
         return useObservableQuery<GoldGoalOverview[], GoldGoalsInWorkspace, GoldGoalsInWorkspaceParameters>(GoldGoalsInWorkspace, args, sorting);

@@ -1,6 +1,7 @@
 using System.Reactive.Linq;
 using System.Reactive.Threading.Tasks;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Farming.Sessions;
 using ForeverAtlas.Farming.Sessions.Journal;
 using ForeverAtlas.Ledger.AuctionMail;
@@ -72,9 +73,22 @@ public record LedgerStatement(
 
     public int TotalJournalatorEvidence { get; init; }
 
-    public static ISubject<LedgerStatement> StatementForWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
-        ObserveWorkspaceWithTransfers(workspaceId, rm, (entries, sessions, trades, reconciliation, auctionMail, journalator, transfers) =>
-            LedgerMath.Build(workspaceId, entries, sessions, trades, reconciliation, auctionMail, journalator, transfers));
+    public static ISubject<LedgerStatement> StatementForWorkspace(WorkspaceId workspaceId, IReadModels rm, GameRuleset? ruleset = null)
+    {
+        var build = ObserveWorkspaceWithTransfers(workspaceId, rm, (entries, sessions, trades, reconciliation, auctionMail, journalator, transfers) =>
+            (entries, sessions, trades, reconciliation, auctionMail, journalator, transfers));
+        return build.CombineLatest(ObserveRulesetCharacters(workspaceId, rm, ruleset), (sources, scope) =>
+                LedgerMath.Build(workspaceId, sources.entries, sources.sessions, sources.trades, sources.reconciliation, sources.auctionMail,
+                    sources.journalator, sources.transfers, scope))
+            .AsLiveQuery();
+    }
+
+    internal static IObservable<IReadOnlySet<CharacterId>?> ObserveRulesetCharacters(WorkspaceId workspaceId, IReadModels rm, GameRuleset? ruleset) =>
+        ruleset is null ? Observable.Return<IReadOnlySet<CharacterId>?>(null) :
+            rm.Observe<CharacterDirectoryEntry>(character => character.WorkspaceId == workspaceId && character.RetiredAt == null)
+                .Select(characters => (IReadOnlySet<CharacterId>?)characters
+                    .Where(character => string.Equals(character.Ruleset.Value, ruleset.Value, StringComparison.OrdinalIgnoreCase))
+                    .Select(character => character.Id).ToHashSet());
 
     internal static ISubject<T> ObserveWorkspaceWithTransfers<T>(WorkspaceId workspaceId, IReadModels rm,
         Func<IEnumerable<LedgerEntry>, IEnumerable<FarmSessionView>, IEnumerable<PositionCashFlows>, LedgerReconciliation?, IEnumerable<AuctionMailOutcome>, IEnumerable<JournalatorCharacterLog>, IEnumerable<OwnMailTransfer>, T> select) =>
@@ -120,15 +134,17 @@ public static class LedgerMath
         LedgerReconciliation? reconciliation = null,
         IEnumerable<AuctionMailOutcome>? auctionMail = null,
         IEnumerable<JournalatorCharacterLog>? journalator = null,
-        IEnumerable<OwnMailTransfer>? ownTransfers = null)
+        IEnumerable<OwnMailTransfer>? ownTransfers = null,
+        IReadOnlySet<CharacterId>? rulesetCharacters = null)
     {
         var farmed = sessions.ToArray();
         var invoices = auctionMail?.ToArray() ?? [];
         var imported = JournalatorLedgerRows.Build(journalator ?? [], invoices, farmed);
         var allLines = CollectLines(entries, farmed, trades ?? [], reconciliation, invoices, imported.Cash, ownTransfers ?? []);
+        var (visibleLines, visibleSessions, evidence) = FilterByRuleset(allLines, farmed, imported.Evidence, rulesetCharacters);
         // Only counted lines are in a total: a linked duplicate, an internal transfer or a pending sale is listed but never summed.
-        var lines = allLines.Where(IsCounted).ToArray();
-        var actualSessions = farmed.Where(session => !session.IsSample).ToArray();
+        var lines = visibleLines.Where(IsCounted).ToArray();
+        var actualSessions = visibleSessions.Where(session => !session.IsSample).ToArray();
 
         // Only a valued session has an estimate; unvalued sessions leave it unknown rather than zero.
         var estimates = actualSessions
@@ -153,15 +169,26 @@ public static class LedgerMath
                 estimates.Count == 0 ? null : estimates.Values.Sum()),
             characters,
             [.. ByCategory(lines)],
-            [.. allLines.OrderByDescending(line => line.At).Take(ListedLines)],
-            allLines.Length,
+            [.. visibleLines.OrderByDescending(line => line.At).Take(ListedLines)],
+            visibleLines.Length,
             actualSessions.Sum(session => session.UnpricedLootLines),
-            farmed.Any(session => session.IsSample))
+            visibleSessions.Any(session => session.IsSample))
         {
-            JournalatorEvidence = [.. imported.Evidence.OrderByDescending(row => row.At).ThenBy(row => row.Key).Take(ListedLines)],
-            TotalJournalatorEvidence = imported.Evidence.Count
+            JournalatorEvidence = [.. evidence.OrderByDescending(row => row.At).ThenBy(row => row.Key).Take(ListedLines)],
+            TotalJournalatorEvidence = evidence.Count
         };
     }
+
+    // Keep duplicate and transfer decisions from the full workspace, then filter before totaling or capping rows.
+    static (LedgerLine[] Lines, FarmSessionView[] Sessions, IReadOnlyList<JournalatorLedgerEvidence> Evidence) FilterByRuleset(
+        LedgerLine[] lines, FarmSessionView[] sessions, IReadOnlyList<JournalatorLedgerEvidence> evidence, IReadOnlySet<CharacterId>? scope) =>
+        scope is null ? (lines, sessions, evidence) : (
+            [.. lines.Where(line => InRuleset(line.CharacterId, scope))],
+            [.. sessions.Where(session => InRuleset(session.CharacterId, scope))],
+            [.. evidence.Where(row => scope.Contains(row.CharacterId))]);
+
+    internal static bool InRuleset(CharacterId? character, IReadOnlySet<CharacterId>? scope) =>
+        scope is null || (character is not null && scope.Contains(character));
 
     internal static bool IsCounted(LedgerLine line) => !line.IsSample && line.Status == LedgerLineStatus.Counted;
 

@@ -10,6 +10,7 @@ import { LedgerOrigin } from '../LedgerOrigin';
 export interface StatementForWorkspaceParameters {
 
     workspaceId: Guid;
+    ruleset?: string;
 }
 
 
@@ -34,9 +35,11 @@ export class StatementForWorkspace extends ObservableQueryFor<LedgerStatement, S
 
     readonly parameterDescriptors: ParameterDescriptor[] = [
         new ParameterDescriptor('workspaceId', Guid, false),
+        new ParameterDescriptor('ruleset', String, false),
     ];
 
     workspaceId!: Guid;
+    ruleset?: string;
 
 
     static use(args?: StatementForWorkspaceParameters): [QueryResultWithState<LedgerStatement>] {
