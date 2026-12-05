@@ -30,7 +30,7 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
             .WithMetadata(new PaidRequest());
     }
 
-    async Task<IResult> Run(WorkspaceId id, HttpContext http, Func<WorkspaceToolScope, AiProviderSettings?, HttpContext, Task<IResult>> operation)
+    internal async Task<IResult> Run(WorkspaceId id, HttpContext http, Func<WorkspaceToolScope, AiProviderSettings?, HttpContext, Task<IResult>> operation)
     {
         try
         {
@@ -51,18 +51,18 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
         }
     }
 
-    Task<IResult> Status(WorkspaceToolScope scope, AiProviderSettings? settings, HttpContext http)
+    internal Task<IResult> Status(WorkspaceToolScope scope, AiProviderSettings? settings, HttpContext http)
     {
         var destination = Describe(settings);
         return Task.FromResult(Results.Ok(new { provider = destination, allowed = (int)(settings?.DataClasses ?? AdvisorDataClasses.None) }));
     }
 
-    async Task<IResult> Configure(WorkspaceToolScope scope, AiProviderSettings? settings, HttpContext http)
+    internal async Task<IResult> Configure(WorkspaceToolScope scope, AiProviderSettings? settings, HttpContext http)
     {
         var request = await http.Request.ReadFromJsonAsync<ConfigureRequest>(Json, http.RequestAborted);
         if (request is null || ProviderDestination.Parse(request.Kind, request.Origin) is not { } destination ||
             request.Model is not { Length: > 0 and <= 100 } model || model.Any(ch => !char.IsAsciiLetterOrDigit(ch) && ch is not ('.' or '_' or '-' or ':' or '/')) ||
-            (destination.Local ? !string.IsNullOrEmpty(request.ApiKey) || !ProviderDestination.IsLocalModel(model) :
+            (destination.Local ? request.ApiKey is not null || !ProviderDestination.IsLocalModel(model) :
                 !IsSafeCloudConfiguration(request.ApiKey, model, destination.Host.Value)))
             return Results.BadRequest();
 
@@ -80,7 +80,7 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
         return Results.Accepted();
     }
 
-    async Task<IResult> Disable(WorkspaceToolScope scope, AiProviderSettings? settings, HttpContext http)
+    internal async Task<IResult> Disable(WorkspaceToolScope scope, AiProviderSettings? settings, HttpContext http)
     {
         if (settings?.Kind is null) return Results.NoContent();
         var revision = Guid.NewGuid();
@@ -91,7 +91,7 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
         return Results.Accepted();
     }
 
-    async Task<IResult> Privacy(WorkspaceToolScope scope, AiProviderSettings? settings, HttpContext http)
+    internal async Task<IResult> Privacy(WorkspaceToolScope scope, AiProviderSettings? settings, HttpContext http)
     {
         var request = await http.Request.ReadFromJsonAsync<PrivacyRequest>(Json, http.RequestAborted);
         if (request is null || (request.Allowed & ~AdvisorDataClasses.All) != 0) return Results.BadRequest();
@@ -102,7 +102,7 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
         return Results.Accepted();
     }
 
-    async Task<IResult> Preview(WorkspaceToolScope scope, AiProviderSettings? settings, HttpContext http)
+    internal async Task<IResult> Preview(WorkspaceToolScope scope, AiProviderSettings? settings, HttpContext http)
     {
         if (settings is null || Describe(settings) is not { } destination) return Results.Conflict();
         var request = await http.Request.ReadFromJsonAsync<PreviewRequest>(Json, http.RequestAborted);
@@ -116,7 +116,7 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
         return Results.Ok(new { preview.Id, preview.ExpiresAt, preview.Question, preview.Evidence, Provider = destination });
     }
 
-    async Task<IResult> Ask(WorkspaceToolScope scope, AiProviderSettings? settings, HttpContext http)
+    internal async Task<IResult> Ask(WorkspaceToolScope scope, AiProviderSettings? settings, HttpContext http)
     {
         if (settings?.Kind is null) return Results.Conflict();
         var request = await http.Request.ReadFromJsonAsync<AskRequest>(Json, http.RequestAborted);
@@ -125,8 +125,8 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
         var consentedAt = clock.GetUtcNow();
         var answer = await provider.Ask(settings, preview, http.RequestAborted);
         if (answer is null) return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
-        logger.LogInformation("Local advisor completed a consented request with {SourceCount} sources and {DiscardedCount} discarded citations.",
-            preview.Evidence.Length, answer.DiscardedCitations);
+        logger.LogInformation("Local advisor completed a consented request with {SourceCount} sources {DiscardedCount} discarded citations, {InputTokens} input tokens and {OutputTokens} output tokens.",
+            preview.Evidence.Length, answer.DiscardedCitations, answer.InputTokens, answer.OutputTokens);
         if (request.SaveConversation && Describe(settings) is { } destination)
         {
             var saved = await SaveConversation(preview, answer, destination, consentedAt, http.RequestAborted);
@@ -160,7 +160,7 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
 
     static ProviderDescription? Describe(AiProviderSettings? settings) =>
         settings is { Kind: { } kind, Host: { } host, Port: { } port, Model: { } model }
-            ? new((int)kind, new ProviderDestination(host, port, kind == AiProviderKind.Ollama).Authority, model.Value, kind == AiProviderKind.Ollama) : null;
+            ? new((int)kind, new ProviderDestination(host, port, ProviderDestination.IsLocal(kind)).Authority, model.Value, ProviderDestination.IsLocal(kind)) : null;
 
     sealed record ConfigureRequest(AiProviderKind Kind, string? Origin, string? Model, string? ApiKey);
     sealed record PrivacyRequest(AdvisorDataClasses Allowed);

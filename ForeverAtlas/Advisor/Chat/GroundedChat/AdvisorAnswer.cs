@@ -11,6 +11,9 @@ internal sealed record AdvisorAnswer(string Answer, EvidenceItem[] Evidence, str
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? ConversationSaved { get; init; }
 
+    public int? InputTokens { get; init; }
+    public int? OutputTokens { get; init; }
+
     public static AdvisorAnswer Resolve(string? output, EvidenceItem[] supplied)
     {
         if (output is null || output.Length > 6000) return Unknown();

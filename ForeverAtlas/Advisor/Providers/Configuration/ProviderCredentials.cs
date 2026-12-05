@@ -2,19 +2,28 @@ using Microsoft.AspNetCore.DataProtection;
 
 namespace ForeverAtlas.Advisor.Providers.Configuration;
 
-internal sealed class ProviderCredentials(IDataProtectionProvider protection)
+internal sealed class ProviderCredentials
 {
-    static readonly string DirectoryPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ForeverAtlas", "advisor-credentials");
-    readonly IDataProtector _protector = protection.CreateProtector("ForeverAtlas.Advisor.ProviderCredentials.v1");
+    static readonly string DefaultDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ForeverAtlas", "advisor-credentials");
+    readonly IDataProtector _protector;
+    readonly string _directory;
+
+    public ProviderCredentials(IDataProtectionProvider protection) : this(protection, DefaultDirectory) { }
+
+    internal ProviderCredentials(IDataProtectionProvider protection, string directory)
+    {
+        _protector = protection.CreateProtector("ForeverAtlas.Advisor.ProviderCredentials.v1");
+        _directory = directory;
+    }
 
     public ProviderCredentialId Store(string key)
     {
-        if (!Path.IsPathFullyQualified(DirectoryPath)) throw new IOException();
+        if (!Path.IsPathFullyQualified(_directory)) throw new IOException();
         const UnixFileMode userOnly = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
-        if (OperatingSystem.IsWindows()) Directory.CreateDirectory(DirectoryPath);
-        else Directory.CreateDirectory(DirectoryPath, userOnly);
-        if (File.GetAttributes(DirectoryPath).HasFlag(FileAttributes.ReparsePoint) ||
-            (!OperatingSystem.IsWindows() && (File.GetUnixFileMode(DirectoryPath) & ~userOnly) != 0)) throw new IOException();
+        if (OperatingSystem.IsWindows()) Directory.CreateDirectory(_directory);
+        else Directory.CreateDirectory(_directory, userOnly);
+        if (File.GetAttributes(_directory).HasFlag(FileAttributes.ReparsePoint) ||
+            (!OperatingSystem.IsWindows() && (File.GetUnixFileMode(_directory) & ~userOnly) != 0)) throw new IOException();
 
         var id = new ProviderCredentialId(Guid.NewGuid());
         var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None };
@@ -34,5 +43,5 @@ internal sealed class ProviderCredentials(IDataProtectionProvider protection)
         if (id is not null) File.Delete(PathFor(id));
     }
 
-    static string PathFor(ProviderCredentialId id) => Path.Combine(DirectoryPath, $"{id.Value:N}.protected");
+    string PathFor(ProviderCredentialId id) => Path.Combine(_directory, $"{id.Value:N}.protected");
 }

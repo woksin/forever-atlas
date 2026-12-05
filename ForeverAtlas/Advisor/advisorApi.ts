@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-export enum ProviderKind { OpenAiCompatible = 1, Anthropic = 2, Ollama = 3 }
+export enum ProviderKind { OpenAiCompatible = 1, Anthropic = 2, Ollama = 3, LocalOpenAiCompatible = 4 }
 
 export const dataClasses = [
     { bit: 1, key: 'characters' },
