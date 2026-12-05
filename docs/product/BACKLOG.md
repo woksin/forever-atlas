@@ -79,8 +79,8 @@ Ordering inside a priority follows milestone order. "Blocked by" names the main 
 | --- | --- | --- | --- | --- |
 | B-201 | Versioned quest and activity graph with prerequisites | M7 | §11.12 | Permitted data source |
 | B-202 | Leveling route with style preferences, skip and defer | M7 | §11.12 | B-201, B-108 |
-| B-203 | Training and riding assistant | M7 | §11.12 | B-201 |
-| B-204 | Leveling investment analysis | M7 | §11.12 | B-202, B-018 |
+| B-203 | Training and riding assistant — implemented from retained trainer observations ([ADR 0266](../decisions/0266-training-and-leveling-investment.md)); live verification pending | M7 | §11.12 | B-201 |
+| B-204 | Leveling investment analysis — implemented as read-only affordability scenarios ([ADR 0266](../decisions/0266-training-and-leveling-investment.md)); verification pending | M7 | §11.12 | B-202, B-018 |
 | B-205 | Knowledge corrections with evidence and audit | M8 | §11.15 | B-110 |
 | B-206 | Event-aware forecast adjustments, cold-start analog scenarios | M8 | §12.5 | B-111, B-110 |
 | B-207 | Warcraft Logs opt-in evidence (verify Forever support) | M7 | §9.1, §11.13 | Terms review |
