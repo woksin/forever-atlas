@@ -2,10 +2,14 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { AttemptBasis } from '../AttemptBasis';
+import { fillTemplate } from '../../../Localization/fillTemplate';
+import type { FarmingText } from '../../farmingText';
+
+type DropText = FarmingText['drop'];
 
 /** A per-attempt chance as a percentage, without rounding small chances to zero. */
-export const formatChance = (chance: number): string =>
-    `${(chance * 100).toLocaleString(undefined, { maximumSignificantDigits: 3 })}%`;
+export const formatChance = (chance: number, locale?: string): string =>
+    `${(chance * 100).toLocaleString(locale, { maximumSignificantDigits: 3 })}%`;
 
 /** Reads a percentage the player typed. Empty means unknown; undefined means it is not a usable estimate. */
 export const parseEstimate = (text: string): number | null | undefined => {
@@ -23,29 +27,28 @@ interface BasisFields {
     area?: string;
 }
 
-export const basisLabel = (target: BasisFields): string => {
+export const basisLabel = (text: DropText['basis'], target: BasisFields): string => {
     switch (target.basis) {
         case AttemptBasis.instanceEntry:
-            return `One attempt per entry into ${target.instanceName ?? 'the chosen instance'}`;
+            return fillTemplate(text.instanceEntry, { instance: target.instanceName ?? text.instanceFallback });
         case AttemptBasis.farmSession:
             return target.routeId
-                ? `One attempt per ended farm session on ${target.routeName ?? target.routeId}`
-                : `One attempt per ended farm session in ${target.area ?? 'the chosen area'}`;
+                ? fillTemplate(text.sessionRoute, { route: target.routeName ?? target.routeId })
+                : fillTemplate(text.sessionArea, { area: target.area ?? text.areaFallback });
         default:
-            return 'Attempts added by hand';
+            return text.manual;
     }
 };
 
-const timelineKinds: Record<string, string> = {
-    Defined: 'Started hunting',
-    InstanceEntry: 'Instance entry',
-    FarmSession: 'Farm session ended',
-    Manual: 'Added by hand',
-    ObtainedManual: 'Marked obtained',
-    ObtainedLootLog: 'Seen in your loot log',
-};
-
-export const timelineLabel = (kind: string, count: number): string => {
-    if (kind === 'Manual') return count < 0 ? `Correction of ${Math.abs(count).toLocaleString()} by hand` : `${count.toLocaleString()} added by hand`;
-    return timelineKinds[kind] ?? kind;
+export const timelineLabel = (text: DropText['timelineKinds'], kind: string, count: number, locale?: string): string => {
+    const kinds: Record<string, string> = {
+        Defined: text.defined,
+        InstanceEntry: text.instanceEntry,
+        FarmSession: text.farmSession,
+        Manual: text.manual,
+        ObtainedManual: text.obtainedManual,
+        ObtainedLootLog: text.obtainedLootLog,
+    };
+    if (kind === 'Manual') return count < 0 ? fillTemplate(text.correction, { count: Math.abs(count).toLocaleString(locale) }) : fillTemplate(text.added, { count: count.toLocaleString(locale) });
+    return kinds[kind] ?? kind;
 };

@@ -2,12 +2,15 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useState } from 'react';
+import { useTranslation } from '@cratis/arc.react';
 import { Alert, Button, Stack, TextField, Typography } from '@mui/material';
 import { formatPawnScaleTag } from './pawnScaleTag';
+import { gearText } from '../gearText';
 
 type CopyResult = { tag: string; copied: boolean };
 
 export const PawnScaleExport = ({ name, weights }: { name: string; weights: readonly { token: string; weight: number }[] }) => {
+    const { pawn } = useTranslation(gearText);
     const [result, setResult] = useState<CopyResult>();
     const tag = formatPawnScaleTag(name, weights);
     const copy = async () => {
@@ -22,15 +25,15 @@ export const PawnScaleExport = ({ name, weights }: { name: string; weights: read
 
     return (
         <Stack spacing={1} alignItems='flex-start'>
-            <Button disabled={!tag} onClick={() => void copy()}>Copy as Pawn tag</Button>
+            <Button disabled={!tag} onClick={() => void copy()}>{pawn.copy}</Button>
             <Typography variant='body2' color='text.secondary'>
-                {tag ? 'Uses only saved weights with a Pawn mapping.' : 'A Pawn tag needs at least one mapped stat and a scale name without double quotes.'}
+                {tag ? pawn.usesSaved : pawn.needsStat}
             </Typography>
             {tag && result?.tag === tag && (result.copied
-                ? <Typography role='status' variant='body2'>Pawn tag copied.</Typography>
+                ? <Typography role='status' variant='body2'>{pawn.copied}</Typography>
                 : <>
-                    <Alert severity='warning'>Clipboard access is unavailable. Copy the tag below.</Alert>
-                    <TextField label='Pawn tag to copy' value={tag} fullWidth multiline slotProps={{ input: { readOnly: true } }} />
+                    <Alert severity='warning'>{pawn.clipboard}</Alert>
+                    <TextField label={pawn.tagToCopy} value={tag} fullWidth multiline slotProps={{ input: { readOnly: true } }} />
                 </>)}
         </Stack>
     );

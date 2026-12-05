@@ -5,7 +5,10 @@ import { type ChangeEvent, useId, useLayoutEffect, useRef, useState } from 'reac
 import { Alert, Box, Paper, Typography } from '@mui/material';
 import { type ICommandResult } from '@cratis/arc/commands';
 import { DialogButtons, DialogResult, useConfirmationDialog } from '@cratis/arc.react/dialogs';
+import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
+import { fillTemplate } from '../../../Localization/fillTemplate';
+import { farmingText } from '../../farmingText';
 import { formatInstant } from '../../money';
 import {
     PreviewAddonFarmSessions,
@@ -31,8 +34,8 @@ enum PendingAction {
     Import,
 }
 
-const commandFailure = (outcome: Pick<ICommandResult, 'isAuthorized' | 'isValid' | 'validationResults'>, fallback: string) => {
-    if (!outcome.isAuthorized) return 'You are not authorized to import addon sessions in this workspace.';
+const commandFailure = (outcome: Pick<ICommandResult, 'isAuthorized' | 'isValid' | 'validationResults'>, fallback: string, unauthorized: string) => {
+    if (!outcome.isAuthorized) return unauthorized;
     if (!outcome.isValid) return outcome.validationResults.map(result => result.message).filter(Boolean).join(' ') || fallback;
     return fallback;
 };
@@ -41,6 +44,8 @@ export const AddonSessionImportPanel = ({ workspaceId, isDemo, journalSessionIds
     const [previewCommand, , clearPreviewCommand] = PreviewAddonFarmSessions.use();
     const [importCommand, , clearImportCommand] = ImportAddonFarmSession.use();
     const [showConfirmation] = useConfirmationDialog();
+    const { common, addonImport: text } = useTranslation(farmingText);
+    const locale = useLocale()?.formatLocale;
     const [review, setReview] = useState<Review>();
     const [acceptedIds, setAcceptedIds] = useState<ReadonlySet<string>>(() => new Set());
     const [pending, setPending] = useState<PendingAction>();
@@ -65,22 +70,22 @@ export const AddonSessionImportPanel = ({ workspaceId, isDemo, journalSessionIds
         setReview(undefined);
         setError(undefined);
         if (file.size > 16 * 1024 * 1024) {
-            setError('Choose a SavedVariables file no larger than 16 MiB.');
+            setError(text.tooLarge);
             return;
         }
 
-        let failure = 'The file could not be read as UTF-8 Lua.';
+        let failure = text.unreadable;
         setPending(PendingAction.Preview);
         try {
             const content = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
             if (!mounted.current) return;
 
-            failure = 'The addon session preview could not be loaded.';
+            failure = text.previewFailed;
             previewCommand.workspaceId = Guid.parse(workspaceId);
             previewCommand.content = content;
             const outcome = await previewCommand.execute();
             if (!outcome.isSuccess) {
-                setError(commandFailure(outcome, failure));
+                setError(commandFailure(outcome, failure, text.unauthorized));
                 return;
             }
             if (!outcome.response) {
@@ -99,13 +104,13 @@ export const AddonSessionImportPanel = ({ workspaceId, isDemo, journalSessionIds
     const confirmImport = async (row: AddonFarmSessionPreviewRow) => {
         if (!review || busy) return;
 
-        const failure = 'The session could not be imported. Choose the file again for an updated preview before retrying.';
+        const failure = text.importFailed;
         setError(undefined);
         setPending(PendingAction.Confirm);
         try {
             const result = await showConfirmation(
-                'Import this addon session?',
-                `Record ${row.report.characterName}’s session ending ${formatInstant(row.report.endedAt)} in this workspace’s Farming journal?`,
+                text.confirmTitle,
+                fillTemplate(text.confirmBody, { character: row.report.characterName, ended: formatInstant(row.report.endedAt, common.unknown, locale) }),
                 DialogButtons.YesNo,
             );
             // Workspace changes unmount this panel. Do not submit a confirmation for the old selection.
@@ -119,7 +124,7 @@ export const AddonSessionImportPanel = ({ workspaceId, isDemo, journalSessionIds
             if (outcome.isSuccess) {
                 setAcceptedIds(previous => new Set([...previous, row.sessionId.toString()]));
             } else {
-                setError(commandFailure(outcome, failure));
+                setError(commandFailure(outcome, failure, text.unauthorized));
             }
         } catch {
             setError(failure);
@@ -131,16 +136,16 @@ export const AddonSessionImportPanel = ({ workspaceId, isDemo, journalSessionIds
 
     return (
         <Paper variant='outlined' component='section' aria-labelledby={headingId} sx={{ p: 2, display: 'grid', gap: 1.5 }}>
-            <Typography id={headingId} variant='h2' component='h2'>Import addon farm sessions</Typography>
-            {isDemo ? <Alert severity='info'>Addon sessions cannot be imported into demo workspaces.</Alert> : (
+            <Typography id={headingId} variant='h2' component='h2'>{text.title}</Typography>
+            {isDemo ? <Alert severity='info'>{text.demo}</Alert> : (
                 <>
-                    <Typography color='text.secondary'>End your Forever Atlas session or save the session to LootAppraiser Reloaded’s history, then let the game save the file. Previewing does not import anything.</Typography>
+                    <Typography color='text.secondary'>{text.intro}</Typography>
                     <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
-                        <Typography component='label' htmlFor={inputId}>Choose ForeverAtlas.lua or LootAppraiserReloaded.lua</Typography>
+                        <Typography component='label' htmlFor={inputId}>{text.chooseFile}</Typography>
                         <input id={inputId} type='file' accept='.lua' onChange={onFile} disabled={busy} />
                     </Box>
-                    {pending === PendingAction.Preview && <Typography role='status'>Loading session preview…</Typography>}
-                    {pending === PendingAction.Import && <Typography role='status'>Importing session…</Typography>}
+                    {pending === PendingAction.Preview && <Typography role='status'>{text.loadingPreview}</Typography>}
+                    {pending === PendingAction.Import && <Typography role='status'>{text.importing}</Typography>}
                     {error && <Alert severity='error'>{error}</Alert>}
                     {review && (
                         <AddonSessionReview

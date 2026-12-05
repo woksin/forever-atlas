@@ -2,6 +2,8 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useCallback, useState } from 'react';
+import { useTranslation } from '@cratis/arc.react';
+import { farmingText } from './farmingText';
 
 interface Outcome {
     isSuccess: boolean;
@@ -20,8 +22,9 @@ export interface CommandRunner {
 export const useCommandRunner = (): CommandRunner => {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string>();
+    const { common } = useTranslation(farmingText);
 
-    const run = useCallback(async (execute: () => Promise<Outcome>, failure = 'That could not be saved.') => {
+    const run = useCallback(async (execute: () => Promise<Outcome>, failure = common.saveFailed) => {
         setBusy(true);
         setError(undefined);
         try {
@@ -34,7 +37,7 @@ export const useCommandRunner = (): CommandRunner => {
         } finally {
             setBusy(false);
         }
-    }, []);
+    }, [common.saveFailed]);
 
     return { busy, error, run, clear: useCallback(() => setError(undefined), []) };
 };

@@ -3,13 +3,16 @@
 
 import { FormEvent, useId, useState } from 'react';
 import { Alert, Button, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
+import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { useAccessibility } from '../../../Design/AccessibilityContext';
 import { formatDateTime } from '../../../Design/DisplayPreferences';
 import { CharacterOption } from '../../../Farming/useCharacterNames';
 import { useCommandRunner } from '../../../Farming/useCommandRunner';
 import { RaidPlan } from '../../Raids/Plans/Plans';
+import { fillTemplate } from '../../../Localization/fillTemplate';
 import { RaidPrepOverview } from '../Readiness/Readiness';
+import { raidPrepText } from '../raidPrepText';
 import { AssignRaidPrep } from './Assigning';
 
 type RaidPrepTemplate = RaidPrepOverview['templates'][number];
@@ -17,6 +20,7 @@ type RaidPrepTemplate = RaidPrepOverview['templates'][number];
 export const RaidPrepAssignmentForm = ({ workspaceId, templates, characters, raids }: {
     workspaceId: Guid; templates: readonly RaidPrepTemplate[]; characters: readonly CharacterOption[]; raids: readonly RaidPlan[];
 }) => {
+    const { assign: text } = useTranslation(raidPrepText);
     const titleId = useId();
     const { preferences } = useAccessibility();
     const [command, setValues] = AssignRaidPrep.use();
@@ -40,40 +44,40 @@ export const RaidPrepAssignmentForm = ({ workspaceId, templates, characters, rai
             setValues({ workspaceId, assignmentId: Guid.create(), templateId: Guid.parse(templateId), characterId: Guid.parse(characterId),
                 role, raidPlanId: selectedRaid ? Guid.parse(selectedRaid) : undefined });
             return command.execute();
-        }, 'The checklist could not be assigned.');
+        }, text.failure);
         if (success) setSaved(true);
     };
 
     return (
         <Paper component='section' aria-labelledby={titleId} variant='outlined' sx={{ p: 2 }}>
             <Stack component='form' onSubmit={assign} spacing={1.5}>
-                <Typography component='h2' variant='h2' id={titleId}>Assign a checklist</Typography>
-                {!templates.length && <Typography color='text.secondary'>Create a template before assigning it.</Typography>}
-                {!characters.length && <Typography color='text.secondary'>Import a character into this workspace to assign a checklist.</Typography>}
+                <Typography component='h2' variant='h2' id={titleId}>{text.title}</Typography>
+                {!templates.length && <Typography color='text.secondary'>{text.createFirst}</Typography>}
+                {!characters.length && <Typography color='text.secondary'>{text.importFirst}</Typography>}
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'flex-start' }}>
-                    <TextField select size='small' label='Template' value={templates.some(template => template.id.toString() === templateId) ? templateId : ''}
+                    <TextField select size='small' label={text.template} value={templates.some(template => template.id.toString() === templateId) ? templateId : ''}
                         onChange={e => setTemplateId(e.target.value)} required sx={{ minWidth: 180 }}>
-                        <MenuItem value='' disabled>Choose template</MenuItem>
+                        <MenuItem value='' disabled>{text.chooseTemplate}</MenuItem>
                         {templates.map(template => <MenuItem key={template.id.toString()} value={template.id.toString()}>{template.name}</MenuItem>)}
                     </TextField>
-                    <TextField select size='small' label='Character' value={characters.some(character => character.id === characterId) ? characterId : ''}
+                    <TextField select size='small' label={text.character} value={characters.some(character => character.id === characterId) ? characterId : ''}
                         onChange={e => { setCharacterId(e.target.value); setRaidId(''); }} required sx={{ minWidth: 180 }}>
-                        <MenuItem value='' disabled>Choose character</MenuItem>
+                        <MenuItem value='' disabled>{text.chooseCharacter}</MenuItem>
                         {characters.map(character => <MenuItem key={character.id} value={character.id}>{character.name}</MenuItem>)}
                     </TextField>
-                    <TextField size='small' label='Role (optional)' value={role} onChange={e => setRole(e.target.value)}
-                        helperText='Match the role label on template rows.' slotProps={{ htmlInput: { maxLength: 60 } }} />
-                    <TextField select size='small' label='Raid plan (optional)' value={selectedRaid} onChange={e => setRaidId(e.target.value)}
-                        disabled={!characterId} error={raidId !== selectedRaid} helperText={raidId !== selectedRaid ? 'This plan is no longer available. Choose another or select No raid plan.' : undefined}
+                    <TextField size='small' label={text.role} value={role} onChange={e => setRole(e.target.value)}
+                        helperText={text.roleHelp} slotProps={{ htmlInput: { maxLength: 60 } }} />
+                    <TextField select size='small' label={text.raidPlan} value={selectedRaid} onChange={e => setRaidId(e.target.value)}
+                        disabled={!characterId} error={raidId !== selectedRaid} helperText={raidId !== selectedRaid ? text.raidUnavailable : undefined}
                         sx={{ minWidth: 180 }}>
-                        <MenuItem value=''>No raid plan</MenuItem>
+                        <MenuItem value=''>{text.noRaid}</MenuItem>
                         {eligibleRaids.map(raid => <MenuItem key={raid.id.toString()} value={raid.id.toString()}>
-                            {raid.contentName} · {formatDateTime(raid.plannedAt, preferences.timeFormat)}
+                            {fillTemplate(text.raidLine, { content: raid.contentName, when: formatDateTime(raid.plannedAt, preferences.timeFormat) })}
                         </MenuItem>)}
                     </TextField>
-                    <Button type='submit' variant='contained' disabled={!valid || runner.busy}>Assign checklist</Button>
+                    <Button type='submit' variant='contained' disabled={!valid || runner.busy}>{text.submit}</Button>
                 </Stack>
-                {saved && <Typography role='status'>Checklist assigned.</Typography>}
+                {saved && <Typography role='status'>{text.saved}</Typography>}
                 {runner.error && <Alert severity='error'>{runner.error}</Alert>}
             </Stack>
         </Paper>
