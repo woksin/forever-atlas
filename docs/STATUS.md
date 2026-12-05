@@ -803,3 +803,7 @@ Hardcoded English in the addon Today, Characters, Inventory, Professions, Timers
 ## Client change notices (B-430, ADR 0206)
 
 The Data-quality inbox, addon compatibility and import screens show which observer stopped reporting a realm name and the date of the first affected capture after its last good one. Old exports without a usable probe get a withheld comparison, not a change date. The notice explains why possible duplicate characters need review and does not change totals. The connector shows the app's notices in `status` and alongside drift when the app is available. The app and connector copy are in English and Norwegian Bokmål; MCP `list_data_gaps` includes the same findings. Uses existing capture events and import receipts; no new events. Other probe fields and patch attribution are out of scope. No builds, tests, runs, CI or specs; Arc query proxies need generation during integration.
+
+## PvP rank and honor progress (B-424, ADR 0214)
+
+Written end to end, pending verification. The addon captures available PvP readings as one unverified, optional snapshot per character. Progression compares alts and shows dated next-rank and weekly-cap distances only when the client reports the necessary values. Agenda uses the existing unverified regional reset rules when a client reset is absent and supports one optional player-entered holiday week note. No thresholds, caps or holidays ship as fixtures. B-007 still needs to confirm API shapes, currencies, units and reset behavior on Forever. No build, tests or app run were performed for this track.

@@ -249,6 +249,23 @@ The app normalizes these rows into optional canonical `AccountExport.items`. Eac
 
 The addon reads only on clients exposing the verified Legacy feature marker. Turning off **Forever progression** stops capture without erasing prior readings. This does not change root schema `1` or the existing quest section. Unsupported section versions fail preview. See [ADR 0109](../decisions/0109-forever-progression-observers.md) for verified sources, caveats and the blocked quest classification.
 
+## Optional `pvpProgress` section, version 1
+
+A single dated capture lives in `characters[key].sections.pvpProgress`. Captures require `version = 1`, `completeness = "partial"`, `verified = false` and `observedAt` (Unix seconds in Lua, ISO 8601 in the account export). At least one reading must be present. Omitted fields are unknown; zero is recorded only when read from the client.
+
+| Optional fields | Meaning |
+| --- | --- |
+| `honor`, `rankPoints` | Observed PvP currency balances. |
+| `rank` | Reported rank, 0 (unranked) through 14. |
+| `weeklyHonor`, `weeklyRankPoints` | Honor and rank points reported for this week, separately from balances. |
+| `nextRankThresholdMin`, `nextRankThresholdMax` | Inclusive client-reported threshold bounds in rank points, both present or both omitted. An exact reading uses equal bounds. |
+| `weeklyCapMin`, `weeklyCapMax` | Inclusive client-reported weekly rank-point cap bounds, both present or both omitted. This is not the currency wallet limit. |
+| `weeklyResetsAt` | Client-reported next reset of the captured week, later than capture time (Unix seconds in Lua, ISO 8601 in the account export). |
+
+PvP values are nonnegative integers. The guarded probe tries named readings from candidate `C_PvP.GetPVPRankProgress`, direct or client-supplied currency IDs, and the named currency list (unique exact `Honor` / `Rank Points` labels as a best-effort fallback). `GetHonorCurrency` and `UnitPVPRank` with `GetPVPRankInfo` are fallback candidates for honor and rank respectively. The scalar legacy rank bar and positional legacy weekly statistics are not used. All API behavior and units are pending a B-007 client check. No rank threshold, cap, holiday week or bonus number is shipped or inferred from balance or currency limits.
+
+The category can be turned off and its snapshot cleared or pruned in addon settings. An older export without this section imports unchanged; a newer dated capture replaces the older capture in the app, without mixing measurements from different times. The Agenda bonus week note is app-only. See [ADR 0214](../decisions/0214-pvp-progress-observations.md).
+
 ## Personal loot log (section version 1)
 
 The root `schema` stays `1`. Older exports without `lootLog` or exports with an unsupported loot-log version add no loot observations. The addon settings category **Personal loot log** is on by default; disabling it stops new captures and retains earlier ones.

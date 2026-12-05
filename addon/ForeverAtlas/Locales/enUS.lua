@@ -29,6 +29,7 @@ ns.L = {
             stats = "Character stats", talents = "Talents", quests = "Quest log", questHistory = "Completed quests",
             reputation = "Reputation", lockouts = "Lockouts", auctions = "Auctions", worldBuffs = "World buffs",
             playedTime = "Level and experience snapshots", mounts = "Mounts", clientBuild = "Client build",
+            pvpProgress = "PvP rank and honor (unverified)",
             legacyPoints = "Legacy points", wellRested = "Well Rested", legacyChallenges = "Legacy challenges", libraryBooks = "Library books",
         },
         -- Match Settings → Data coverage guidance, adapted to the current character.
@@ -117,6 +118,7 @@ ns.L = {
             auctions = "Owned auctions", lockouts = "Saved lockouts", worldBuffs = "World buffs",
             instanceEntries = "Instance entries", playedTime = "Played time", quests = "Quests", reputation = "Reputation",
             foreverProgression = "Forever progression", mounts = "Mounts", clientBuild = "Client probe", items = "Item catalog",
+            pvpProgress = "PvP rank and honor (unverified)",
             lootLog = "Loot log", journal = "Observation journal", sessions = "Finished farm sessions",
             activeSession = "Active or paused farm session",
         },
@@ -482,6 +484,7 @@ ns.collectionOrder = {
     { "worldBuffs", "World buffs on the character at login and logout" }, { "auctions", "Own auction listings" },
     { "items", "Item details for observed item IDs" },
     { "foreverProgression", "Forever progression" },
+    { "pvpProgress", "PvP rank and honor (unverified)" },
     { "lootLog", "Personal loot log" },
     { "playedTime", "Played time and level snapshots" },
     { "mounts", "Collected mount journal IDs" }, { "clientBuild", "Client build and realm" }, { "sessions", "Manual farm sessions" },

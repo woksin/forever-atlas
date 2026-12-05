@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added optional, read-only PvP rank, honor, rank point and weekly progress observations (B-424). Values are captured only when the client reports them. Forever API and event behavior remain unverified (B-007).
+
 - Agenda v2 adds a dismissible, opt-in login panel (B-351) and the next five cached due dates across alts in the minimap and Data Broker tooltips (B-352). The panel replaces the Agenda chat count and shows this character’s due timers, expiring mail, checklist and cache age. Both locales are supported; schema 1 caches remain readable without cross-alt or checklist data. Live Forever and broker display behavior are unverified.
 
 - Added **Where is it?** to Atlas hub (B-353). Search the current alt holdings cache by item ID or locally observed name for bags, bank, mail and auction counts with observation ages. Known alt inventory addons take precedence. Live Forever behavior is unverified.

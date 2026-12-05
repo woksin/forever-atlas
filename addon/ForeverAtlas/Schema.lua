@@ -128,9 +128,9 @@ function ns.SetCharacter(key, fields)
     ns.Touch()
 end
 
-function ns.SetSection(name, section, category)
+function ns.SetSection(name, section, category, capturedAt)
     if not ns.character or not ns.Enabled(category or name) then return end
-    local now = ns.Now()
+    local now = capturedAt or ns.Now()
     if not now then return end
     local sections, storedSizes = ns.character.sections, sizes[ns.characterKey]
     local oldSection = sections[name]

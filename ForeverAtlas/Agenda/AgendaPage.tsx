@@ -28,6 +28,8 @@ import { CreateReminderForm } from './Reminders/Creating/CreateReminderForm';
 import { ReminderBulkEdit } from './Reminders/ReminderBulkEdit';
 import { BulkSelection, useBulkSelection } from '../Design/BulkEdit/bulkEdit';
 import { RegionalResets } from './Resets/Upcoming/RegionalResets';
+import { PvpProgressPanel } from '../Progression/Pvp/Overview/PvpProgressPanel';
+import { PvpBonusWeekNotePanel } from './Pvp/NoteSetting/PvpBonusWeekNotePanel';
 import { AgendaItem, AgendaState, formatUntil, groupByCharacter, groupByTime, reminderDueAt } from './agendaItems';
 import { agendaText, AgendaText } from './agendaText';
 import { toAccountGoalAgendaItems } from './goalAgendaItems';
@@ -159,7 +161,7 @@ const AgendaRow = ({ item, now, owner, workspaceId, selection }: { item: AgendaI
     );
 };
 
-const Agenda = ({ workspaceId }: { workspaceId: string }) => {
+const Agenda = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: boolean }) => {
     const id = Guid.parse(workspaceId);
     const [directory] = CharactersInWorkspace.use({ workspaceId: id });
     const [trees] = GoalTreeInWorkspace.use({ workspaceId: id });
@@ -241,6 +243,10 @@ const Agenda = ({ workspaceId }: { workspaceId: string }) => {
             <InstanceTracker workspaceId={workspaceId} characters={characters} now={now} />
             <WorldBuffsSection workspaceId={workspaceId} characters={characters} now={now} />
             <RegionalResets regions={regions} now={now} />
+            {!isDemo && <>
+                <PvpProgressPanel workspaceId={id} agenda />
+                <PvpBonusWeekNotePanel workspaceId={id} />
+            </>}
         </>
     );
 };
@@ -252,7 +258,7 @@ export const AgendaPage = () => {
         <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Typography variant='h1' component='h1'>{page.title}</Typography>
             {selected
-                ? <Agenda key={selected.id.toString()} workspaceId={selected.id.toString()} />
+                ? <Agenda key={selected.id.toString()} workspaceId={selected.id.toString()} isDemo={selected.isDemo} />
                 : <Typography color='text.secondary'>{isLoading ? page.loading : page.noWorkspace}</Typography>}
         </Box>
     );

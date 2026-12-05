@@ -116,6 +116,15 @@ A raid plan stores the planned instant in UTC; the time zone is display metadata
 | `RaidPlan`, `RaidReadiness`, `ContentJournal` | Raid plans, per-character readiness, and content history. |
 | `ProgressionOverview` | Hub cards and upcoming raids across characters. |
 
+## PvP progress (B-424, ADR 0214)
+
+| Event | Event source | Payload |
+| --- | --- | --- |
+| `PvpProgressObserved` (`pvp-progress-observed`) | `CharacterId` | `WorkspaceId`, `BatchId`, `Source`, `Progress` (version, partial completeness, capture time, unverified flag, optional rank, balances, weekly readings, threshold/cap bounds and reset instant). |
+| `PvpBonusWeekNoteSet` (`pvp-bonus-week-note-set`) | `WorkspaceId` | `ResetDate` (`yyyy-MM-dd`), `Text` (up to 300 characters). Both null clear the note. |
+
+`CharacterPvpProgress` retains the newest capture intact; a missing section emits no event. `WorkspaceItemRemoved` removes the character projection. The cross-alt query joins active workspace characters to these observations. The app computes distances and applies Agenda reset rules on read, without storing estimates. `SetPvpBonusWeekNote` is restricted to an active, non-demo workspace. `PvpBonusWeekNote` stores one optional player note and is removed by `WorkspaceDeleted`. Its contents never enter the PvP calculations. See [ADR 0214](../decisions/0214-pvp-progress-observations.md).
+
 ## Alt gold distribution (B-365, ADR 0173)
 
 `CharacterGoldReserveSet` carries `long? ReserveCopper`: non-negative whole copper, including explicit zero, or null to clear. The command writes a change only for an active character in the named workspace. `CharacterDetail` retains it across observations and identity changes, and `WorkspaceItemRemoved` removes it with that document. The optional `characterGoldReserves` workspace section maps the old character IDs through the existing import identities. `GoldDistributionOverview` derives comparisons and suggested manual transfers from active `CharacterDetail` rows, and shows character-scoped needs from `GoldGoalBook`. Calculations and suggestions produce no events. See [ADR 0173](../decisions/0173-alt-gold-distribution.md).

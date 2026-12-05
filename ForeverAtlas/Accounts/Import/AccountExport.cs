@@ -58,7 +58,8 @@ public record ExportedSections(
     ExportedWorldBuffs? WorldBuffs = null,
     ExportedPlayedTime? PlayedTime = null,
     ExportedOutgoingMail? OutgoingMail = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedCurrencyBalances? CurrencyBalances = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedCurrencyBalances? CurrencyBalances = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedPvpProgress? PvpProgress = null);
 
 public record ExportedInventory(
     [property: JsonConverter(typeof(JsonStringEnumConverter<SectionCompleteness>))] SectionCompleteness Completeness,

@@ -176,7 +176,8 @@ public static class ForeverAtlasSavedVariablesNormalizer
             fields.Section("worldBuffs", WorldBuffsSection),
             fields.Section("playedTime", PlayedTime),
             fields.Section("outgoingMail", OutgoingMailFields.Read),
-            fields.Section("currencies", CurrencyBalances));
+            fields.Section("currencies", CurrencyBalances),
+            fields.Section("pvpProgress", PvpProgressSavedVariables.Read));
         fields.WarnAboutUnknownFields();
         return sections;
     }

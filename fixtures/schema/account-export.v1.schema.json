@@ -200,9 +200,51 @@
         "sections"
       ]
     },
+    "pvpProgress": {
+      "type": "object",
+      "properties": {
+          "version": { "const": 1 },
+          "completeness": { "const": "partial" },
+          "observedAt": { "type": "string", "format": "date-time" },
+          "verified": { "const": false },
+          "rank": { "type": ["integer", "null"], "minimum": 0, "maximum": 14 },
+          "honor": { "type": ["integer", "null"], "minimum": 0, "maximum": 2147483647 },
+          "rankPoints": { "type": ["integer", "null"], "minimum": 0, "maximum": 2147483647 },
+          "weeklyHonor": { "type": ["integer", "null"], "minimum": 0, "maximum": 2147483647 },
+          "weeklyRankPoints": { "type": ["integer", "null"], "minimum": 0, "maximum": 2147483647 },
+          "nextRankThresholdMin": { "type": ["integer", "null"], "minimum": 0, "maximum": 2147483647 },
+          "nextRankThresholdMax": { "type": ["integer", "null"], "minimum": 0, "maximum": 2147483647 },
+          "weeklyCapMin": { "type": ["integer", "null"], "minimum": 0, "maximum": 2147483647 },
+          "weeklyCapMax": { "type": ["integer", "null"], "minimum": 0, "maximum": 2147483647 },
+          "weeklyResetsAt": { "type": ["string", "null"], "format": "date-time" }
+      },
+      "required": ["version", "completeness", "observedAt", "verified"],
+      "anyOf": [
+          { "required": ["honor"], "properties": { "honor": { "type": "integer" } } },
+          { "required": ["rankPoints"], "properties": { "rankPoints": { "type": "integer" } } },
+          { "required": ["rank"], "properties": { "rank": { "type": "integer" } } },
+          { "required": ["weeklyHonor"], "properties": { "weeklyHonor": { "type": "integer" } } },
+          { "required": ["weeklyRankPoints"], "properties": { "weeklyRankPoints": { "type": "integer" } } },
+          { "required": ["nextRankThresholdMin"], "properties": { "nextRankThresholdMin": { "type": "integer" } } },
+          { "required": ["weeklyCapMin"], "properties": { "weeklyCapMin": { "type": "integer" } } }
+      ],
+      "allOf": [
+          { "oneOf": [
+            { "properties": { "nextRankThresholdMin": { "type": "null" }, "nextRankThresholdMax": { "type": "null" } } },
+            { "required": ["nextRankThresholdMin", "nextRankThresholdMax"], "properties": { "nextRankThresholdMin": { "type": "integer" }, "nextRankThresholdMax": { "type": "integer" } } }
+          ] },
+          { "oneOf": [
+            { "properties": { "weeklyCapMin": { "type": "null" }, "weeklyCapMax": { "type": "null" } } },
+            { "required": ["weeklyCapMin", "weeklyCapMax"], "properties": { "weeklyCapMin": { "type": "integer" }, "weeklyCapMax": { "type": "integer" } } }
+          ] }
+      ]
+    },
     "sections": {
       "type": "object",
       "properties": {
+        "pvpProgress": {
+          "anyOf": [{ "$ref": "#/$defs/pvpProgress" }, { "type": "null" }]
+        },
         "outgoingMail": {
           "type": ["object", "null"],
           "properties": {

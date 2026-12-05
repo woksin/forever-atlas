@@ -2,6 +2,10 @@
 
 Forever Atlas is a free, open-source, local snapshot and farm journal addon for World of Warcraft Forever. It also displays optional cached advice from the Forever Atlas companion. This is an independent project, not affiliated with Blizzard Entertainment. **The addon and its candidate TOC interface (`16001`) have not been verified in a live Forever client.**
 
+## PvP observations
+
+The **PvP rank and honor** category captures one dated snapshot for the active character, using guarded, read-only client calls. The candidate Forever APIs are unverified; unavailable fields are omitted, and Atlas does not derive weekly progress from a legacy rank bar. The app compares alts and shows distances only when the client supplies the matching threshold or cap. Enable or disable collection in Settings, use `/fatlas export`, then follow the normal manual SavedVariables import. See the [SavedVariables contract](../../docs/integrations/addon-savedvariables-v1.md#optional-pvpprogress-section-version-1).
+
 ## Install and observe
 
 1. Extract the `ForeverAtlas/` directory into `Interface/AddOns` under the Forever client folder. The result should be `Interface/AddOns/ForeverAtlas/ForeverAtlas.toc`. For a development install, copy this entire source directory there, including the empty `Generated/Recommendations.lua`, `Generated/Agenda.lua`, `Generated/Shopping.lua`, `Generated/RaidPrep.lua`, `Generated/Sell.lua` `Generated/Route.lua`, `Generated/Targets.lua` and `Generated/Mail.lua`. Restart the client after a new install or any TOC file-list change. Do not point a live install at a release checkout.

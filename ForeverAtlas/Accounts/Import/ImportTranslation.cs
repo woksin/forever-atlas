@@ -80,6 +80,8 @@ public static class ImportTranslation
                 export.Source.Id, playedTime.ObservedAt, playedTime.Snapshots);
         if (sections.OutgoingMail is { } outgoing)
             yield return new OutgoingMailObserved(workspaceId, batchId, export.Source.Id, outgoing.ObservedAt, outgoing.Records);
+        if (sections.PvpProgress is { } pvp)
+            yield return new PvpProgressObserved(workspaceId, batchId, export.Source.Id, pvp);
         if (sections.ClientBuild is { } clientBuild)
             yield return new ClientBuildObserved(batchId, clientBuild);
     }

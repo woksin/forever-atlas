@@ -51,7 +51,7 @@ end
 local sectionOrder = {
     "bags", "bank", "equipment", "money", "currencies", "stats", "talents", "professions", "recipes", "mail", "outgoingMail",
     "auctionMail", "auctions", "lockouts", "worldBuffs", "instanceEntries", "playedTime", "quests", "reputation",
-    "foreverProgression", "mounts", "clientBuild",
+    "foreverProgression", "pvpProgress", "mounts", "clientBuild",
 }
 local countsBySection = {
     bags = storageCount, bank = storageCount, equipment = fields("slots", "emptySlots"),
@@ -164,6 +164,7 @@ local function pruneProgression(section, cutoff)
 end
 
 local function removeSection(name, section, cutoff, now)
+    if name == "pvpProgress" and section.version ~= 1 then return false end
     if not cutoff then
         if name ~= "playedTime" then return true end
         if section.version ~= 1 or #list(section.snapshots) == 0 then return false end

@@ -33,6 +33,7 @@ export const progressionText = defineTranslations('en', {
             raids: 'Raids',
             training: 'Training',
             forever: 'Forever',
+            pvp: 'PvP',
         },
     },
     enums: {
@@ -86,6 +87,7 @@ export const progressionText = defineTranslations('en', {
                 raids: 'Raids',
                 training: 'Trening',
                 forever: 'Forever',
+                pvp: 'PvP',
             },
         },
         enums: {

@@ -33,6 +33,7 @@ Observers/InstanceEntries.lua
 Observers/PlayedTime.lua
 Observers/Quests.lua
 Observers/ForeverProgression.lua
+Observers/PvpProgress.lua
 Observers/Mounts.lua
 Sessions.lua
 StorageBudget.lua
