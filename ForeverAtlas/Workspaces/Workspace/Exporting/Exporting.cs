@@ -262,6 +262,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             WeekBlocks: weekBlocks.Length == 0 ? null : weekBlocks,
             CharacterIdentityDecisions: CharacterIdentityDecisionsExport.From(characters, await readModels.GetInstanceById<CharacterIdentityLedger>(workspaceId)),
             CharacterRoles: CharacterRolesExport.From(characters),
+            CharacterGoldReserves: CharacterGoldReserveExport.From(characters),
             // The sections above name characters by workspace identity; this is what lets an import find them again.
             CharacterIdentities: characters.Count == 0 ? null
                 : [.. characters.Select(character => new ExportedCharacterIdentity(character.Id.Value, character.AccountAlias ?? alias, CharacterKey(character)))]);
@@ -391,6 +392,7 @@ public record ExportOverLimit(string Section, int Count, int Limit);
 /// <param name="WantedItems">Player-entered wanted items (ADR 0170). Absent when there are none.</param>
 /// <param name="CharacterIdentities">The workspace identity of every exported character, so character ids in the other sections can be mapped on import. Absent in files written before ADR 0136.</param>
 /// <param name="CharacterRoles">Player-assigned roles per character (ADR 0169). Absent when there are none.</param>
+/// <param name="CharacterGoldReserves">Explicit reserves per character (ADR 0173). Absent when there are none.</param>
 public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] AccountExports, DropTargetExport[]? DropTargets = null, ExportedGearSets[]? GearSets = null, RestockProfileExport[]? RestockProfiles = null,
     MailRoutingRuleExport[]? MailRoutingRules = null,
     DealPreferencesExport? DealPreferences = null,
@@ -413,7 +415,8 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SectionSourcePreferenceExport[]? SectionSourcePreferences = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CharacterIdentityDecisionsExport? CharacterIdentityDecisions = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CharacterRolesExport[]? CharacterRoles = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WantedItemExport[]? WantedItems = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WantedItemExport[]? WantedItems = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CharacterGoldReserveExport[]? CharacterGoldReserves = null);
 
 public record WantedItemExport(Guid OwnerId, int ItemId, long? TargetCopper, string? Note);
 

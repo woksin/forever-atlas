@@ -3,6 +3,7 @@ using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Characters.Roster.Currencies;
 using ForeverAtlas.Characters.Roster.Roles;
+using ForeverAtlas.Goals.Gold.Reserving;
 using ForeverAtlas.Onboarding.Setup.Mapping;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 using ForeverAtlas.Workspaces;
@@ -42,6 +43,7 @@ public record CharacterDetail(
     CharacterId? LinkedInto = null)
 {
     public CharacterRole[]? Roles { get; init; }
+    public long? GoldReserveCopper { get; init; }
 
     public static async Task<CharacterDetail?> CharacterById(CharacterId id, IReadModels rm) =>
         await rm.GetInstanceById<CharacterDetail>(id.Value);
@@ -63,6 +65,9 @@ public record CharacterDetail(
 
     public static CharacterDetail? Reduce(CharacterRolesSet set, CharacterDetail? current) =>
         current is null ? null : current with { Roles = set.Roles };
+
+    public static CharacterDetail? Reduce(CharacterGoldReserveSet set, CharacterDetail? current) =>
+        current is null ? null : current with { GoldReserveCopper = set.ReserveCopper };
 
     // Archived, or linked into another entry (ADR 0160). RetiredAt is set while either holds: the entry is off the
     // roster, Today and totals, and nothing observed for it is dropped.

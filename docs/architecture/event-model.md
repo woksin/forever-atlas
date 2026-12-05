@@ -76,6 +76,7 @@ Like inventory, one event per present section; an absent section emits none.
 | `SetLevelingQueueOrder` | `LevelingQueueOrderSet` (`leveling-queue-order-set`) | `WorkspaceId` |
 | `PinSectionSource` | `SectionSourcePreferenceSet` | `CharacterId` |
 | `SetCharacterRoles` | `CharacterRolesSet` (`character-roles-set`) | `CharacterId` |
+| `SetCharacterGoldReserve` | `CharacterGoldReserveSet` (`character-gold-reserve-set`) | `CharacterId` |
 | `SkipLevelingStep` | `LevelingStepSkipped` | `CharacterId` |
 | `DeferLevelingStep` | `LevelingStepDeferred` | `CharacterId` |
 | `CreateRaidPlan` | `RaidPlanCreated` | new `RaidPlanId` |
@@ -105,6 +106,10 @@ A raid plan stores the planned instant in UTC; the time zone is display metadata
 | `TrainingNeeds` | Query: training needs per character. |
 | `RaidPlan`, `RaidReadiness`, `ContentJournal` | Raid plans, per-character readiness, and content history. |
 | `ProgressionOverview` | Hub cards and upcoming raids across characters. |
+
+## Alt gold distribution (B-365, ADR 0173)
+
+`CharacterGoldReserveSet` carries `long? ReserveCopper`: non-negative whole copper, including explicit zero, or null to clear. The command writes a change only for an active character in the named workspace. `CharacterDetail` retains it across observations and identity changes, and `WorkspaceItemRemoved` removes it with that document. The optional `characterGoldReserves` workspace section maps the old character IDs through the existing import identities. `GoldDistributionOverview` derives comparisons and suggested manual transfers from active `CharacterDetail` rows, and shows character-scoped needs from `GoldGoalBook`. Calculations and suggestions produce no events. See [ADR 0173](../decisions/0173-alt-gold-distribution.md).
 
 ## Goal tree edits (B-343)
 

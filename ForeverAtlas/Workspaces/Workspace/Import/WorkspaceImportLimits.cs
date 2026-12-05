@@ -110,6 +110,7 @@ public static class WorkspaceImportLimits
         (["sectionSourcePreferences"], MaxSectionSourcePreferences),
         (["characterRoles"], MaxCharacters),
         (["characterRoles", Any, "roles"], CharacterRolesSet.MaximumRoles),
+        (["characterGoldReserves"], MaxCharacters),
         (["characterIdentityDecisions", "links"], MaxCharacters),
         (["characterIdentityDecisions", "dismissed"], DismissCharacterLinkSuggestion.MaximumDismissed),
         (["characterIdentityDecisions", "archived"], MaxCharacters),

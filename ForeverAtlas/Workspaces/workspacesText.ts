@@ -109,6 +109,7 @@ export const workspacesText = defineTranslations('en', {
             sectionSourcePreferences: 'Pinned sources for character sections',
             characterIdentityDecisions: 'Character links, dismissed link suggestions and archived characters',
             characterRoles: 'Character roles',
+            characterGoldReserves: 'Character gold reserves',
         },
         warnings: {
             gearSetsCharacterNotFound: 'Gear sets for {count} character(s) are left out: the character is not in the file, or more than one account in the file has it.',
@@ -128,6 +129,7 @@ export const workspacesText = defineTranslations('en', {
             mergeLiveCharacterWithoutAccount: 'Characters cannot be merged: {count} character(s) in this workspace have no account name, so the file\'s characters cannot be matched to them.',
             mergeFileCharacterWithoutAccount: 'Characters cannot be merged: {count} character(s) in the file have no account name, so they cannot be matched to the workspace\'s characters.',
             characterRolesCharacterNotFound: 'Role assignments for {count} character(s) are left out: the file does not identify those characters.',
+            characterGoldReserveCharacterNotFound: 'Gold reserves for {count} character(s) are left out: the file does not identify those characters.',
         },
     },
 }, {
@@ -237,6 +239,7 @@ export const workspacesText = defineTranslations('en', {
                 sectionSourcePreferences: 'Festede kilder for karakterseksjoner',
                 characterIdentityDecisions: 'Karakterkoblinger, avviste koblingsforslag og arkiverte karakterer',
                 characterRoles: 'Karakterroller',
+                characterGoldReserves: 'Gullreserver per karakter',
             },
             warnings: {
                 gearSetsCharacterNotFound: 'Utstyrssett for {count} karakter(er) utelates: karakteren finnes ikke i filen, eller flere kontoer i filen har den.',
@@ -256,6 +259,7 @@ export const workspacesText = defineTranslations('en', {
                 mergeLiveCharacterWithoutAccount: 'Karakterer kan ikke flettes inn: {count} karakter(er) i dette arbeidsområdet mangler kontonavn, så filens karakterer kan ikke kobles til dem.',
                 mergeFileCharacterWithoutAccount: 'Karakterer kan ikke flettes inn: {count} karakter(er) i filen mangler kontonavn, så de kan ikke kobles til karakterene i arbeidsområdet.',
                 characterRolesCharacterNotFound: 'Rolletildelinger for {count} karakter(er) utelates: filen identifiserer ikke karakterene.',
+                characterGoldReserveCharacterNotFound: 'Gullreservene til {count} karakter(er) utelates: filen identifiserer ikke karakterene.',
             },
         },
     },

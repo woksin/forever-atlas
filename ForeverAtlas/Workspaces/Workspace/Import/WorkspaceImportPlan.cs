@@ -66,6 +66,7 @@ public static class WorkspaceImportSections
     public const string SectionSourcePreferences = "sectionSourcePreferences";
     public const string CharacterIdentityDecisions = "characterIdentityDecisions";
     public const string CharacterRoles = "characterRoles";
+    public const string CharacterGoldReserves = "characterGoldReserves";
 }
 
 public static class WorkspaceImportWarnings
@@ -113,6 +114,7 @@ public static class WorkspaceImportWarnings
 
     /// <summary>Assigned roles belong to a character the file does not identify.</summary>
     public const string CharacterRolesCharacterNotFound = "characterRolesCharacterNotFound";
+    public const string CharacterGoldReserveCharacterNotFound = "characterGoldReserveCharacterNotFound";
 }
 
 /// <summary>
@@ -205,7 +207,7 @@ public sealed partial record WorkspaceImportPlan(
                 AddDealPreferences, AddNotificationDelivery, AddGoldGoals, AddCollectionGoals, AddReputationGoals, AddGearUpgradeGoals,
                 AddAccountGoals, AddReminders, AddSellPreferences, AddWatchlist, AddPriceSourcePreferences, AddPlanningPreferences,
                 AddLevelingPreferences, AddAccessibilityPreferences, AddGoalDeadlineLead, AddWeekBlocks, AddSectionSourcePreferences,
-                AddCharacterRoles, AddIdentityDecisions, AddWantedItems
+                AddCharacterRoles, AddCharacterGoldReserves, AddIdentityDecisions, AddWantedItems
             ];
             return sections.Select(add => add() ?? TooManyEvents()).FirstOrDefault(refusal => refusal is not null);
         }
