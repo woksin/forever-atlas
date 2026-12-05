@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Alert, Box, Button, Dialog, DialogActions, DialogTitle, Paper, Typography } from '@mui/material';
 import { useTranslation } from '@cratis/arc.react';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
@@ -15,6 +15,7 @@ const pageSize = 100;
 export const PlayersMetPanel = ({ workspaceId }: { workspaceId?: string }) => {
     const text = useTranslation(playersMetText);
     const format = useMessageFormat();
+    const confirmTitleId = useId();
     const [history, setHistory] = useState<History>();
     const [page, setPage] = useState(0);
     const [refresh, setRefresh] = useState(0);
@@ -88,8 +89,8 @@ export const PlayersMetPanel = ({ workspaceId }: { workspaceId?: string }) => {
                     <Button disabled={busy || history.rows.length <= pageSize} onClick={() => setPage(value => value + 1)}>{text.next}</Button>
                 </Box>}
             </>}
-            <Dialog open={pending !== undefined} onClose={() => !busy && setPending(undefined)}>
-                <DialogTitle>{pending?.kind === 'disable' ? text.confirmDisable : pending?.kind === 'person' ? text.confirmPerson : text.confirmAll}</DialogTitle>
+            <Dialog open={pending !== undefined} onClose={() => !busy && setPending(undefined)} aria-labelledby={confirmTitleId}>
+                <DialogTitle id={confirmTitleId}>{pending?.kind === 'disable' ? text.confirmDisable : pending?.kind === 'person' ? text.confirmPerson : text.confirmAll}</DialogTitle>
                 <DialogActions>
                     <Button disabled={busy} onClick={() => setPending(undefined)}>{text.cancel}</Button>
                     <Button color='error' disabled={busy || !pending} onClick={() => pending && void change(pending)}>{text.confirm}</Button>

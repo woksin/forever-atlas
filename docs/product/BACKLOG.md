@@ -90,7 +90,7 @@ Ordering inside a priority follows milestone order. "Blocked by" names the main 
 | B-211 | Secondary and class professions where verified | M10 | §11.7 | B-014 |
 | B-212 | Rich routes, TomTom waypoint export, existing leveling addon link | M10 | §11.12 | B-202 |
 | B-213 | Multi-goal, multi-day scheduling | M10 | §12.6 | B-210 |
-| B-214 | Accessibility audit and fixes (keyboard, screen reader, contrast, motion) | M10 | §15.5 | B-027 |
+| B-214 | Accessibility audit and fixes (keyboard, screen reader, contrast, motion). Static audit and fixes done, see [ADR 0263](../decisions/0263-accessibility-audit.md) and [accessibility notes](../design/accessibility.md); browser, screen-reader and axe verification remains with B-027. | M10 | §15.5 | B-027 |
 | B-215 | Localization infrastructure and locale fallback | M10 | §11.16 | None |
 | B-216 | Catalog coverage report | M10 | §11.15 | B-201 |
 | B-217 | Mobile-oriented reduced views for planning and reading | M6+ | §11 | B-027 |

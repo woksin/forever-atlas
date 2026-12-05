@@ -156,7 +156,7 @@ export const MarketScreener = ({ marketKey, watchlist, renderWatch, itemWorkspac
                             </TableHead>
                             <TableBody>
                                 {drawn.shown.map(({ price, name }) => (
-                                    <TableRow key={price.itemId} hover tabIndex={0} sx={{ cursor: 'pointer' }} onClick={() => open(price.itemId)} onKeyDown={event => { if (event.key === 'Enter' && event.target === event.currentTarget) open(price.itemId); }}>
+                                    <TableRow key={price.itemId} hover tabIndex={0} sx={{ cursor: 'pointer' }} onClick={() => open(price.itemId)} onKeyDown={event => { if ((event.key === 'Enter' || event.key === ' ') && event.target === event.currentTarget) { event.preventDefault(); open(price.itemId); } }}>
                                         <TableCell component='th' scope='row'>
                                             <Typography variant='body2'>{!price.isFixture && isItemIdLabel(price.itemId, price.itemName)
                                                 ? <ItemLabel itemId={price.itemId} names={names} fallback={price.itemName} />

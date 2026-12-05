@@ -34,7 +34,7 @@ const DirectoryRows = ({ rows }: { rows: readonly CharacterDirectoryEntry[] }) =
     return stacked ? (
         <Stack component='ul' aria-label={text.ariaLabel} spacing={1} sx={{ listStyle: 'none', m: 0, p: 0 }}>
             {rows.map(c => (
-                <Paper key={c.id.toString()} component='li' variant='outlined' tabIndex={0} sx={{ p: 1.5, cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 0.5 }} onClick={() => navigate(`/characters/${c.id}`)} onKeyDown={e => { if (e.key === 'Enter') navigate(`/characters/${c.id}`); }}>
+                <Paper key={c.id.toString()} component='li' variant='outlined' tabIndex={0} sx={{ p: 1.5, cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 0.5 }} onClick={() => navigate(`/characters/${c.id}`)} onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); navigate(`/characters/${c.id}`); } }}>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
                         <Typography sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}>{c.name}</Typography>
                         {isStale(c.lastObservedAt) && <Chip size='small' color='warning' label={text.stale} />}
@@ -56,7 +56,7 @@ const DirectoryRows = ({ rows }: { rows: readonly CharacterDirectoryEntry[] }) =
                 </TableHead>
                 <TableBody>
                     {rows.map(c => (
-                        <TableRow key={c.id.toString()} hover tabIndex={0} sx={{ cursor: 'pointer' }} onClick={() => navigate(`/characters/${c.id}`)} onKeyDown={e => { if (e.key === 'Enter') navigate(`/characters/${c.id}`); }}>
+                        <TableRow key={c.id.toString()} hover tabIndex={0} sx={{ cursor: 'pointer' }} onClick={() => navigate(`/characters/${c.id}`)} onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); navigate(`/characters/${c.id}`); } }}>
                             <TableCell>{c.name}</TableCell>
                             <TableCell>{labels(c.roles) || '—'}</TableCell>
                             <TableCell>{c.class ?? text.unknown}</TableCell>
