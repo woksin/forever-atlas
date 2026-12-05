@@ -25,6 +25,7 @@ import { cashKindLabels, costCategoryLabels, saleChannelLabels, valueBasisLabels
 import { panelPadding, scrollTableSx } from '../../../Design/responsive';
 import type { BuildMarker } from '../../../Accounts/Import/BuildMarkers/BuildMarkers';
 import { BuildMarkerNotes } from '../../../Accounts/Import/BuildMarkers/BuildMarkerNotes';
+import { SessionDeathSummary } from './SessionDeathSummary';
 
 const SellLoot = ({ session, line }: { session: FarmSessionView; line: FarmLootView }) => {
     const [sale] = RecordFarmLootSale.use();
@@ -84,6 +85,10 @@ const SessionDetail = ({ session, names, minimum }: { session: FarmSessionView; 
     const valuationNote = importedValuationNotes(text)[session.source];
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, py: 1 }}>
+            {!session.isSample && session.source !== FarmSessionSource.lootAppraiserReloaded && session.characterId && session.endedAt && (
+                <SessionDeathSummary workspaceId={session.workspaceId.toString()} characterId={session.characterId.toString()}
+                    startedAt={session.startedAt} endedAt={session.endedAt} />
+            )}
             {valuationNote ? (
                 <Typography variant='body2' color='text.secondary'>{valuationNote}</Typography>
             ) : (

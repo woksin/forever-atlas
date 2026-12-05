@@ -120,6 +120,7 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
                         sections.RuleFor(value => value.WorldBuffs).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.PlayedTime).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.XpGains).Must(section => section is null || section.IsValid());
+                        sections.RuleFor(value => value.Deaths).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.OutgoingMail).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.Reputation).Must(ValidStandingRows);
                         sections.RuleFor(value => value.ForeverProgression).Must(section => section is null || section.IsValid());

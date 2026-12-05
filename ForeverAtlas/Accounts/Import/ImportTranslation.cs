@@ -80,6 +80,8 @@ public static class ImportTranslation
                 export.Source.Id, playedTime.ObservedAt, playedTime.Snapshots);
         if (sections.XpGains is { } experience)
             yield return new XpGainsObserved(workspaceId, batchId, experience.ObservedAt, experience.Spans);
+        if (sections.Deaths is { } deaths)
+            yield return new DeathsObserved(workspaceId, batchId, deaths.ObservedAt, deaths.Records);
         if (sections.OutgoingMail is { } outgoing)
             yield return new OutgoingMailObserved(workspaceId, batchId, export.Source.Id, outgoing.ObservedAt, outgoing.Records);
         if (sections.ClientBuild is { } clientBuild)

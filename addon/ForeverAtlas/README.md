@@ -59,6 +59,8 @@ For **Mail routing**, select a source character in the companion's **Inventory â
 
 **XP gains and pace** records positive XP bar changes with a cause only when the client's quest reward or localized XP messages account for them. It keeps up to eight recent stretches of at most 80 gains each; a missing rested amount stays unknown. Capture is not verified in the live Forever client. No chat text is stored.
 
+**Death log** records the player's `PLAYER_DEAD` notification, time, and reported level and zone if available. It keeps up to 128 recent records. The notification does not name a cause, and Atlas does not inspect combat data or infer one. Capture is not verified in the live Forever client.
+
 ## Quality of life
 
 Each switch under **Settings â†’ Quality of life** is off by default. When an overlapping addon such as Postal, Leatrix Plus, Scrap or Vendor is loaded, Atlas leaves the feature off and names the addon in Settings.

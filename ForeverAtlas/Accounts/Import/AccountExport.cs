@@ -59,7 +59,8 @@ public record ExportedSections(
     ExportedPlayedTime? PlayedTime = null,
     ExportedOutgoingMail? OutgoingMail = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedCurrencyBalances? CurrencyBalances = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedXpGains? XpGains = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedXpGains? XpGains = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedDeaths? Deaths = null);
 
 public record ExportedInventory(
     [property: JsonConverter(typeof(JsonStringEnumConverter<SectionCompleteness>))] SectionCompleteness Completeness,

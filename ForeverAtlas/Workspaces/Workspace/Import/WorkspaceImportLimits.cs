@@ -188,6 +188,7 @@ public static class WorkspaceImportLimits
             Under(Section("playedTime"), "snapshots", ExportedPlayedTime.MaximumEntries),
             Under(Section("xpGains"), "spans", ExportedXpGains.MaximumSpans),
             ([.. Section("xpGains"), "spans", Any, "gains"], ExportedXpGains.MaximumGainsPerSpan),
+            Under(Section("deaths"), "records", ExportedDeaths.MaximumEntries),
             Under(Section("outgoingMail"), "records", ExportedOutgoingMail.MaximumRecords),
             ([.. Section("outgoingMail"), "records", Any, "items"], ObservedOutgoingMail.MaximumItems),
             ([.. Section("foreverProgression"), "challenges", "rows"], LegacyChallengeObservation.MaximumRows),

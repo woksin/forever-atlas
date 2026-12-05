@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added the optional `deaths` section for the player’s observed deaths (B-415). No combat data is read; a missing cause stays unknown and live Forever support is unverified.
+
 - Added the optional `xpGains` section for observed XP changes and timed stretches. Cause and rested XP are recorded only when supported by the client report; live Forever behavior is unverified.
 
 - Agenda v2 adds a dismissible, opt-in login panel (B-351) and the next five cached due dates across alts in the minimap and Data Broker tooltips (B-352). The panel replaces the Agenda chat count and shows this character’s due timers, expiring mail, checklist and cache age. Both locales are supported; schema 1 caches remain readable without cross-alt or checklist data. Live Forever and broker display behavior are unverified.

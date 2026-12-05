@@ -22,7 +22,6 @@ local staleSections = {
     { id = "auctions", action = "auctions" },
     { id = "worldBuffs" },
     { id = "playedTime" },
-    { id = "xpGains" },
     { id = "mounts" },
     { id = "clientBuild" },
     { id = "legacyPoints", section = "foreverProgression", reading = "legacyPoints", capability = "foreverLegacyPoints" },

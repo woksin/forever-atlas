@@ -309,3 +309,7 @@ No new event. `BacktestItemResult`, carried by `BacktestCompleted` (`backtest-co
 ## Observed XP gains (B-417, ADR 0213)
 
 `XpGainsObserved` (`xp-gains-observed`) belongs to the character stream and carries `WorkspaceId`, `ImportBatchId`, section `ObservedAt` and bounded `ObservedXpSpan[]` evidence. `CharacterExperience` retains eight stretches by stable ID, preferring a closed stretch or one with more gains over an earlier export of it. Workspace deletion removes the read model. The live leveling ETA query combines it with the roster and played-time evidence; activity rates, sample counts and the supplemental next-level scenario are not events.
+
+## Observed deaths (B-415, ADR 0213)
+
+`DeathsObserved` (`deaths-observed`) belongs to the character stream and carries `WorkspaceId`, `ImportBatchId`, section `ObservedAt` and bounded `ObservedDeath[]` records. `CharacterDeaths` retains the latest 128 records by stable ID, independent of any `JourneyMomentsRecorded` from AutoBiographer. It is removed on workspace deletion. The timeline and linked farm session details query it by workspace and character; session counts are derived by timestamp, with no event or change to the farm session contract.

@@ -7,6 +7,7 @@ using ForeverAtlas.Agenda.Reminders.Listing;
 using ForeverAtlas.Agenda.WeekPlan.Listing;
 using ForeverAtlas.Agenda.Timers.Listing;
 using ForeverAtlas.Agenda.WorldBuffs.Observing;
+using ForeverAtlas.Characters.Deaths.Observing;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Content.Corrections.KnowledgeCorrections;
 using ForeverAtlas.Farming.DropAttempts.Tracking;
@@ -99,6 +100,7 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
         // Played time also lives on the character stream; this covers a character missing from the directory.
         .. await Ids<CharacterPlayedTime>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterExperience>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        .. await Ids<CharacterDeaths>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         // Currency balances, roles and gold reserves are part of CharacterDetail; include rows missing a directory entry.
         .. await Ids<CharacterDetail>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<RestockHistory>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
