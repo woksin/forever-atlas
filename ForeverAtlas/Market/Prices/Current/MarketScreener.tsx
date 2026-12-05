@@ -4,8 +4,8 @@
 import { useEvidenceAgeLimits } from '../../../Design/EvidenceAgeContext';
 import { ReactNode, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Box, Checkbox, FormControlLabel, Paper, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TableSortLabel, Tabs, TextField, Typography } from '@mui/material';
-import { scrollTableSx } from '../../../Design/responsive';
+import { Box, Checkbox, FormControlLabel, Paper, Tab, TableBody, TableCell, TableContainer, TableHead, TableRow, TableSortLabel, Tabs, TextField, Typography } from '@mui/material';
+import { CardTable } from '../../../Design/CardTable';
 import { ItemPrice, PricesInMarket } from './Current';
 import { ReferencePrice } from './ReferencePrice';
 import { AlertChip } from './AlertChip';
@@ -139,7 +139,7 @@ export const MarketScreener = ({ marketKey, watchlist, renderWatch, itemWorkspac
                 {rows.length === 0 ? <Typography color='text.secondary'>{emptyMessage}</Typography> : (
                     <>
                     <TableContainer component={Paper} variant='outlined'>
-                        <Table size='small' aria-label={text.screener.tableLabel} sx={scrollTableSx}>
+                        <CardTable size='small' aria-label={text.screener.tableLabel}>
                             <TableHead>
                                 <TableRow>
                                     {columns.map(column => (
@@ -179,7 +179,7 @@ export const MarketScreener = ({ marketKey, watchlist, renderWatch, itemWorkspac
                                     </TableRow>
                                 ))}
                             </TableBody>
-                        </Table>
+                        </CardTable>
                     </TableContainer>
                     <RowWindowFooter rows={drawn} />
                     </>

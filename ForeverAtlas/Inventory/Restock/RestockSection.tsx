@@ -5,7 +5,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useRevealLinkedRow } from '../../Design/useRevealLinkedRow';
 import { useMemo, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Box, Button, Checkbox, Chip, Link, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Alert, Box, Button, Checkbox, Chip, Link, Paper, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { Link as RouterLink } from 'react-router-dom';
 import { TargetsDownload } from '../../Addon/Targets/TargetsDownload';
@@ -24,7 +24,8 @@ import { RestockInWorkspace, RestockOverview } from './Shortfall/Shortfall';
 import { inventoryText } from '../inventoryText';
 import { storageText } from '../Storage/Advising/storageText';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
-import { panelPadding, scrollTableSx } from '../../Design/responsive';
+import { CardTable } from '../../Design/CardTable';
+import { panelPadding } from '../../Design/responsive';
 import { formatRange } from '../../Design/evidence';
 import { combatLogText } from '../../Progression/CombatLogs/combatLogText';
 import { EntityCardTrigger } from '../../Layout/Cards/EntityCard';
@@ -113,7 +114,7 @@ const ShortfallTable = ({ character, names, selection }: { character: RestockCha
     const quantity = useQuantity();
     return (
     <TableContainer component={Paper} variant='outlined'>
-        <Table size='small' aria-label={format.fill(text.aria, { name: character.characterName })} sx={scrollTableSx}>
+        <CardTable size='small' aria-label={format.fill(text.aria, { name: character.characterName })}>
             <TableHead>
                 <TableRow>
                     <TableCell padding='checkbox' aria-label={bulk.selectColumn} />
@@ -148,7 +149,7 @@ const ShortfallTable = ({ character, names, selection }: { character: RestockCha
                     </TableRow>;
                 })}
             </TableBody>
-        </Table>
+        </CardTable>
     </TableContainer>
     );
 };

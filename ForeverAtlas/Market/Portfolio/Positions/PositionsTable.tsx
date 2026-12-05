@@ -2,8 +2,8 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { PriceHistoryLabel } from '../../../Economy/Pricing/PriceHistoryLabel';
-import { Box, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
-import { scrollTableSx } from '../../../Design/responsive';
+import { Box, Chip, Paper, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { CardTable } from '../../../Design/CardTable';
 import { Guid } from '@cratis/fundamentals';
 import { PositionsInMarket } from './Positions';
 import { ReferenceMark } from '../ReferenceMark';
@@ -80,7 +80,7 @@ export const PositionsTable = ({ workspaceId, marketKey, marks }: PositionsTable
                     </Paper>
                 </Box>
                 <TableContainer component={Paper} variant='outlined'>
-                    <Table size='small' aria-label={labels.tableLabel} sx={scrollTableSx}>
+                    <CardTable size='small' aria-label={labels.tableLabel}>
                         <TableHead>
                             <TableRow>
                                 <TableCell>{labels.headings.item}</TableCell>
@@ -111,7 +111,7 @@ export const PositionsTable = ({ workspaceId, marketKey, marks }: PositionsTable
                                 </TableRow>
                             ))}
                         </TableBody>
-                    </Table>
+                    </CardTable>
                 </TableContainer>
                 <Typography variant='caption' color='text.secondary'>{labels.method}                </Typography>
             </Box>
