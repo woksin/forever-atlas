@@ -1,0 +1,159 @@
+name: Alpha release
+
+on:
+  push:
+    tags: ['alpha-v*']
+  workflow_dispatch:
+    inputs:
+      publish_curseforge:
+        description: Upload the verified addon from an existing published alpha release
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  package:
+    if: github.event_name == 'push' && !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: 11.0.x
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+      - name: Read version from tag
+        id: version
+        run: |
+          tag="$GITHUB_REF_NAME"
+          [[ "$tag" =~ ^alpha-v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9]+(\.[A-Za-z0-9]+)*)?$ ]]
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#alpha-v}" >> "$GITHUB_OUTPUT"
+      - name: Build and run executable specs
+        run: |
+          dotnet build ForeverAtlas.sln -c Release -p:CratisProxiesSkip=true
+          dotnet ForeverAtlas.Specs/bin/Release/net11.0/ForeverAtlas.Specs.dll
+      - name: Build and lint the frontend
+        working-directory: ForeverAtlas
+        run: |
+          corepack enable
+          yarn install --immutable
+          yarn build
+          yarn lint
+      - name: Publish the Linux app and build the container bundle
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          dotnet publish ForeverAtlas/ForeverAtlas.csproj -c Release -r linux-x64 --self-contained \
+            -p:PublishProfile=LinuxX64 -p:CratisProxiesSkip=true -p:Version="$VERSION" \
+            -o "$PWD/artifacts/publish/linux-x64"
+          test -s artifacts/publish/linux-x64/wwwroot/index.html
+          docker build --platform linux/amd64 -f packaging/Dockerfile --target app -t "forever-atlas/app:$VERSION" .
+          docker build --platform linux/amd64 -f packaging/Dockerfile --target chronicle -t "forever-atlas/chronicle:$VERSION" .
+          mkdir -p artifacts/bundle/scripts artifacts/bundle/docs dist
+          cp docker-compose.yml .env.example LICENSE SECURITY.md artifacts/bundle/
+          cp -R docs/operations artifacts/bundle/docs/operations
+          cp scripts/local.mjs artifacts/bundle/scripts/
+          docker save "forever-atlas/app:$VERSION" "forever-atlas/chronicle:$VERSION" \
+            | gzip -n > "artifacts/bundle/forever-atlas-images-$VERSION.tar.gz"
+          tar -C artifacts/bundle -czf "dist/ForeverAtlas-self-host-linux-x64-$VERSION.tar.gz" .
+      - name: Package the addon and compute release checksums
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lua5.1 zip
+          command -v luac5.1
+          bash scripts/package-addon.sh
+          cd dist
+          sha256sum -- *.zip *.tar.gz > SHA256SUMS
+          {
+            printf 'Tag: %s\nCommit: %s\nRun: %s/%s/actions/runs/%s\n' \
+              "$GITHUB_REF_NAME" "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
+            printf '%s\n' 'Passed: .NET build and executable specs; frontend build and lint; Lua 5.1 syntax and addon packaging.'
+            printf '%s\n' 'Not verified by this workflow: fresh install, backup/restore, browser security, or live Forever client compatibility.'
+          } > build-verification.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: alpha-assets
+          path: dist/*
+          if-no-files-found: error
+
+  github-release:
+    needs: package
+    environment: alpha-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: alpha-assets
+          path: dist
+      - name: Attach assets to a draft prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ needs.package.outputs.tag }}
+        run: |
+          (cd dist && sha256sum -c SHA256SUMS)
+          gh release create "$RELEASE_TAG" dist/* --verify-tag --draft --prerelease \
+            --title "Forever Atlas $RELEASE_TAG" \
+            --notes 'Developer preview. Review the release verification record and compatibility notes before publishing. An addon ZIP is not proof of Forever client compatibility.'
+
+  curseforge:
+    if: github.event_name == 'workflow_dispatch' && github.ref_type == 'tag' && startsWith(github.ref_name, 'alpha-v') && inputs.publish_curseforge && vars.CF_PROJECT_ID != ''
+    environment: curseforge-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Fetch the published release addon and verify its checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+        run: |
+          if [[ -z "$CF_API_KEY" ]]; then
+            echo '::error::Missing environment upload token. Use the manual addon release checklist instead.'
+            exit 1
+          fi
+          [[ "$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft)" == false ]]
+          gh release download "$GITHUB_REF_NAME" --pattern 'ForeverAtlas-*.zip' --pattern 'ForeverAtlas-*.zip.sha256' --dir addon
+          cd addon
+          sha256sum -c -- *.zip.sha256
+      - name: Resolve the tested CurseForge version and upload
+        working-directory: addon
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          CF_PROJECT_ID: ${{ vars.CF_PROJECT_ID }}
+          CF_GAME_VERSION_TYPE_ID: ${{ vars.CF_GAME_VERSION_TYPE_ID }}
+          CF_GAME_VERSION_NAME: ${{ vars.CF_GAME_VERSION_NAME }}
+        run: |
+          [[ "$CF_PROJECT_ID" =~ ^[1-9][0-9]*$ && "$CF_GAME_VERSION_TYPE_ID" =~ ^[1-9][0-9]*$ && -n "$CF_GAME_VERSION_NAME" ]]
+          base=https://wow.curseforge.com/api
+          token_header() { printf 'X-Api-Token: %s\n' "$CF_API_KEY"; }
+          versions="$(token_header | curl --silent --show-error --fail --max-time 30 --header @- "$base/game/versions")"
+          version_id="$(jq -er --arg name "$CF_GAME_VERSION_NAME" --argjson type "$CF_GAME_VERSION_TYPE_ID" \
+            '[.[] | select(.name == $name and .gameVersionTypeID == $type) | .id] | select(length == 1) | .[0] | select(type == "number" and . > 0)' <<< "$versions")"
+          archives=(ForeverAtlas-*.zip)
+          [[ "${#archives[@]}" -eq 1 && -s "${archives[0]}" ]]
+          metadata="$(jq -cn --argjson version "$version_id" --arg tag "$GITHUB_REF_NAME" \
+            '{releaseType: "alpha", gameVersions: [$version], changelog: ("See the Forever Atlas GitHub release " + $tag + ".")}')"
+          receipt="$(token_header | curl --silent --show-error --fail --max-time 120 --header @- \
+            --form-string "metadata=$metadata" --form "file=@${archives[0]};type=application/zip" \
+            "$base/projects/$CF_PROJECT_ID/upload-file")"
+          file_id="$(jq -er '.id | select(type == "number" and . > 0)' <<< "$receipt")"
+          printf 'CurseForge file ID: %s\n' "$file_id"

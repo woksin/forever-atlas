@@ -39,3 +39,7 @@ Finish M1 verification before starting M2 (market provider and separate analytic
 ### Track D — in-game addon
 
 The standalone addon source now includes guarded own-character observations, a bounded v1 extension, manual farm sessions, eight in-game views, coexistence-aware tooltips and a scoped data-only advice reader. The shipped advice file is empty; no companion writer or new backend import fields are present. CurseForge metadata and release instructions are staged only. The Interface, API/event variants, tooltip behavior, performance and addon-manager update loop still require live Forever verification.
+
+### Track I — alpha delivery
+
+Added single-machine Compose packaging, publish profiles, a local launcher, stopped-volume backup and isolated restore, opt-in app readiness, release workflow and [operator guides](operations/README.md). The static site is not deployed. Tag builds stage a draft prerelease; CurseForge is separate and off until authorized and verified. No build, app, release workflow, fresh install or restore drill was run for this track. Demo data remains synthetic. The package is a developer preview with public security, platform and live-client verification still outstanding.

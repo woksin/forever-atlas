@@ -1,6 +1,7 @@
 using Cratis.OpenTelemetry;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
@@ -52,20 +53,27 @@ public static class Extensions
     /// <returns>The <see cref="IHostApplicationBuilder"/> for chaining.</returns>
     public static IHostApplicationBuilder AddDefaultHealthChecks(this IHostApplicationBuilder builder)
     {
-        builder.Services.AddHealthChecks()
+        var checks = builder.Services.AddHealthChecks()
             .AddCheck("self", () => HealthCheckResult.Healthy(), ["live"]);
+
+        if (!string.IsNullOrEmpty(builder.Configuration[ChronicleReadinessCheck.ConfigurationKey]))
+        {
+            builder.Services.AddHttpClient(nameof(ChronicleReadinessCheck))
+                .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+            checks.AddCheck<ChronicleReadinessCheck>("chronicle", timeout: TimeSpan.FromSeconds(3));
+        }
 
         return builder;
     }
 
     /// <summary>
-    /// Maps default health check and liveness endpoints for development environments only.
+    /// Maps basic readiness and liveness endpoints in development or when explicitly enabled.
     /// </summary>
     /// <param name="app">The <see cref="WebApplication"/> to map endpoints on.</param>
     /// <returns>The <see cref="WebApplication"/> for chaining.</returns>
     public static WebApplication MapDefaultEndpoints(this WebApplication app)
     {
-        if (app.Environment.IsDevelopment())
+        if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("HealthChecks:Expose"))
         {
             app.MapHealthChecks("/health");
             app.MapHealthChecks("/alive", new HealthCheckOptions
