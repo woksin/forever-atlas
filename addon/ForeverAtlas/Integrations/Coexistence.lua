@@ -6,19 +6,21 @@ local names = {
     { "DataStore", "DataStore" }, { "DataStore_Containers", "DataStore" },
     { "DataStore_Mails", "DataStore" }, { "DataStore_Auctions", "DataStore" },
     { "ArkInventory", "ArkInventory" }, { "Bagnon", "Bagnon" }, { "BagBrother", "Bagnon" },
+    -- QoL folder names below are all unverified on Forever (B-007); use only exact names.
     { "Postal", "Postal" }, { "EasyMail", "EasyMail" },
     { "Leatrix_Plus", "Leatrix Plus" }, { "Leatrix_Plus_Classic", "Leatrix Plus" },
     { "Scrap", "Scrap" }, { "Vendor", "Vendor" }, { "SellJunk", "SellJunk" },
-    { "AutoVendor", "AutoVendor" }, { "AutoRepair", "AutoRepair" },
-    { "TipTac", "TipTac" }, { "TinyTooltip", "TinyTooltip" },
+    { "AutoVendor", "AutoVendor" }, { "AutoRepair", "AutoRepair" }, { "Dejunk", "Dejunk" },
+    { "TipTac", "TipTac" }, { "TinyTooltip", "TinyTooltip" }, { "TipTacReborn", "TipTac Reborn" },
+    { "Bagnon_ItemLevel", "Bagnon ItemLevel" }, { "SpecBisTooltip", "SpecBisTooltip" },
 }
 local loaded = {}
 local altHoldings = { "Syndicator", "Alts Forever", "BagSync", "Altoholic", "DataStore", "ArkInventory", "Bagnon" }
 local overlapping = {
     mailSummary = { "Postal", "Leatrix Plus", "EasyMail" },
-    vendorJunk = { "Leatrix Plus", "Scrap", "Vendor", "SellJunk", "AutoVendor" },
+    vendorJunk = { "Leatrix Plus", "Scrap", "Vendor", "SellJunk", "AutoVendor", "Dejunk" },
     vendorRepair = { "Leatrix Plus", "Scrap", "Vendor", "AutoVendor", "AutoRepair" },
-    tooltipItemLevel = { "Leatrix Plus", "TipTac", "TinyTooltip" },
+    tooltipItemLevel = { "Leatrix Plus", "TipTac", "TinyTooltip", "TipTac Reborn", "Bagnon ItemLevel", "SpecBisTooltip" },
 }
 
 local function refresh()

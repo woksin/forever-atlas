@@ -209,6 +209,17 @@ ns.L.sessionPanel = {
 }
 ns.L.storage.sections.xpGains = "Perioder med erfaringsgevinst"
 ns.L.storage.sections.deaths = "Dødslogg"
+ns.L.qolTitle = "Hjelpefunksjoner"
+ns.L.qolOptions = {
+    { "mailSummary", "postoversikt" }, { "vendorJunk", "salgsråd for grå gjenstander" },
+    { "vendorRepair", "reparasjonsestimat hos selger" }, { "tooltipItemLevel", "grunnleggende gjenstandsnivå i verktøytips" },
+}
+ns.L.qolEnable = "Slå på %s"
+ns.L.qolDisable = "Slå av %s"
+ns.L.qolDeferred = "%s: Av mens %s er lastet inn, for å unngå overlappende funksjoner."
+ns.L.qolRepairLimit = "Varselgrense for reparasjon: %d gull."
+ns.L.qolRepairDecrease = "Senk varselgrensen for reparasjon med 1 gull"
+ns.L.qolRepairIncrease = "Hev varselgrensen for reparasjon med 1 gull"
 ns.L.settingsPanel = {
     syncTitle = "Lokal synkronisering og personvern",
     syncNote = "Klienten skriver SavedVariables ved utlogging eller vanlig /reload. Addonen sender aldri data og utløser aldri en innlasting på nytt.",
