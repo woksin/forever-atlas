@@ -12,35 +12,31 @@ export type CoverageSectionId =
 
 export interface CoverageSection {
     id: CoverageSectionId;
-    label: string;
     /** Where Atlas does not expose the section's observation time or completeness, so it cannot be judged. */
     exposed: boolean;
-    /** In-game action in the addon README's wording; `{name}` is the character. */
-    action: string;
 }
 
-const login = 'Log in to {name} with the addon enabled';
-
+/** Section labels and the in-game action in the addon README's wording live in `settingsText`. */
 export const coverageSections: readonly CoverageSection[] = [
-    { id: 'bags', label: 'Bags', exposed: true, action: login },
-    { id: 'bank', label: 'Bank', exposed: true, action: 'Open the personal bank on {name}' },
-    { id: 'mail', label: 'Mail', exposed: true, action: 'Open the mailbox on {name}' },
-    { id: 'auctions', label: 'Auctions', exposed: true, action: 'Open own auction listings on {name}' },
-    { id: 'auctionMail', label: 'Auction mail', exposed: false, action: 'Open the mailbox on {name}' },
-    { id: 'equipment', label: 'Equipment', exposed: true, action: login },
-    { id: 'professions', label: 'Professions', exposed: true, action: 'Open your profession windows on {name}' },
-    { id: 'lockouts', label: 'Lockouts', exposed: true, action: 'Open the raid information panel on {name}' },
-    { id: 'quests', label: 'Quest log', exposed: true, action: login },
-    { id: 'questHistory', label: 'Completed quests', exposed: true, action: login },
-    { id: 'talents', label: 'Talents', exposed: true, action: login },
-    { id: 'reputation', label: 'Reputation', exposed: true, action: login },
-    { id: 'currency', label: 'Currency / gold', exposed: true, action: login },
-    { id: 'clientBuild', label: 'Client build', exposed: true, action: login },
-    { id: 'mounts', label: 'Mounts', exposed: true, action: login },
-    { id: 'legacyPoints', label: 'Legacy points', exposed: true, action: login },
-    { id: 'wellRested', label: 'Well Rested', exposed: true, action: login },
-    { id: 'legacyChallenges', label: 'Legacy challenges', exposed: true, action: login },
-    { id: 'libraryBooks', label: 'Library books', exposed: true, action: 'Turn in a library book quest on {name} with the addon enabled' },
+    { id: 'bags', exposed: true },
+    { id: 'bank', exposed: true },
+    { id: 'mail', exposed: true },
+    { id: 'auctions', exposed: true },
+    { id: 'auctionMail', exposed: false },
+    { id: 'equipment', exposed: true },
+    { id: 'professions', exposed: true },
+    { id: 'lockouts', exposed: true },
+    { id: 'quests', exposed: true },
+    { id: 'questHistory', exposed: true },
+    { id: 'talents', exposed: true },
+    { id: 'reputation', exposed: true },
+    { id: 'currency', exposed: true },
+    { id: 'clientBuild', exposed: true },
+    { id: 'mounts', exposed: true },
+    { id: 'legacyPoints', exposed: true },
+    { id: 'wellRested', exposed: true },
+    { id: 'legacyChallenges', exposed: true },
+    { id: 'libraryBooks', exposed: true },
 ];
 
 export interface CoverageCell {
@@ -68,9 +64,6 @@ export const cellOf = (
 /** A gap is anything not fresh and complete; partial data is a lower bound and stale data is a snapshot. */
 export const isGap = (cell: CoverageCell): boolean =>
     cell.freshness !== undefined && (cell.freshness !== 'fresh' || cell.completeness !== SectionCompleteness.complete);
-
-export const guidanceFor = (id: CoverageSectionId, characterName: string): string =>
-    `${coverageSections.find(section => section.id === id)!.action.replace('{name}', characterName)}, then export again.`;
 
 export interface CoverageSummary { fresh: number; total: number; characters: number }
 
