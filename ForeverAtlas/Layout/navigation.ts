@@ -11,6 +11,7 @@ export const navigationItems: readonly NavItem[] = [
     { path: '/characters', label: 'Characters', group: NavGroup.Play, icon: MdGroups },
     { path: '/inventory', label: 'Inventory', group: NavGroup.Play, icon: MdInventory2, milestone: 'M3', description: 'Item holdings across characters and banks, with reservation and transfer planning.' },
     { path: '/progression', label: 'Progression', group: NavGroup.Play, icon: MdTaskAlt },
+    { path: '/guide', label: 'Guide', group: NavGroup.Play, icon: MdArticle },
     { path: '/agenda', label: 'Agenda', group: NavGroup.Play, icon: MdEvent },
     { path: '/market', label: 'Market', group: NavGroup.Economy, icon: MdShowChart },
     { path: '/workshop', label: 'Workshop', group: NavGroup.Economy, icon: MdBuild, milestone: 'M3', description: 'Craft, buy, vendor and disenchant comparisons with a shopping and transfer plan.' },

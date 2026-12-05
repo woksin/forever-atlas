@@ -1,4 +1,6 @@
 using Cratis.Arc;
+using ForeverAtlas.Collections.Catalog.Coverage;
+using ForeverAtlas.Goals.Opportunities.Planning;
 using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Forecasting;
 using ForeverAtlas.Advisor;
@@ -10,6 +12,8 @@ builder.AddAdvisor();
 builder.Services.TryAddSingleton(TimeProvider.System);
 builder.Services.AddMarket(builder.Configuration);
 builder.Services.AddContentForecastingFixtures();
+builder.Services.TryAddTransient<ICollectibleCatalogProvider, FixtureCollectibleCatalog>();
+builder.Services.TryAddTransient<ICollectionBlockSource, ManualBlockSource>();
 builder.AddCratis(
     configureArcBuilder: arcBuilder => arcBuilder.WithEntityFrameworkCore(options => options.ConnectionString =
         builder.Configuration.GetConnectionString("Cratis")!));
