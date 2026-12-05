@@ -12,6 +12,7 @@ import { UploadImport } from '../Accounts/Import/Upload/UploadImport';
 import { QuestProgressImport } from '../Accounts/Import/QuestProgress/QuestProgressImport';
 import { SyndicatorImport } from '../Accounts/Import/Syndicator/SyndicatorImport';
 import { BagSyncImport } from '../Accounts/Import/BagSync/BagSyncImport';
+import { DataStoreImport } from '../Accounts/Import/DataStore/DataStoreImport';
 import { JournalatorImport } from '../Accounts/Import/Journalator/JournalatorImport';
 import { LoadDemoButton } from '../Accounts/Import/Demo/LoadDemoButton';
 import { LoadWorkshopDemoButton } from '../Workshop/Demo/Load/LoadWorkshopDemoButton';
@@ -56,6 +57,9 @@ export const SettingsPage = () => {
             </Section>
             <Section title='BagSync inventory' id='import-bagsync'>
                 <BagSyncImport key={workspaceId} workspaceId={workspaceId} />
+            </Section>
+            <Section title='Altoholic / DataStore inventory' id='import-datastore'>
+                <DataStoreImport key={workspaceId} workspaceId={workspaceId} />
             </Section>
             <Section title='Journalator auction log' id='import-journalator'>
                 <JournalatorImport key={workspaceId} workspaceId={workspaceId} />

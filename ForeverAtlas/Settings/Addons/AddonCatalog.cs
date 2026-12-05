@@ -1,3 +1,4 @@
+using ForeverAtlas.Accounts.Import.DataStore;
 using ForeverAtlas.Accounts.Import.Journalator;
 using ForeverAtlas.Accounts.Import.SavedVariables;
 using ForeverAtlas.Market.Providers.SavedPrices;
@@ -41,7 +42,10 @@ public static class AddonCatalog
         (["ForeverAlts"], new("Forever Alts", "Alts and inventory", "Character summary, gear, recipes, reputation and lockouts.", AdapterStatus.Planned, "MIT (two repositories exist; confirm which one is installed)", Inventory, "B-318")),
         (["Syndicator", "Baganator"], new("Syndicator / Baganator", "Bags and inventory", "Tracks bags, bank, mail, auctions, guild banks and gold for all characters.", AdapterStatus.Supported, "Unverified", Inventory, "B-313", "/settings#import-syndicator")),
         (["BagSync"], new("BagSync", "Alts and inventory", "Item counts across characters, gold, currencies and professions.", AdapterStatus.Planned, "Unclassified on GitHub; read the LICENSE", Inventory, "B-313")),
-        (["Altoholic", "Altoholic_Forever", "DataStore"], new("Altoholic (Forever edition)", "Alts and inventory", "Bags, gear, professions, reputations, quests and auctions through DataStore modules.", AdapterStatus.None, "No licence detected", Inventory)),
+        (["Altoholic", "Altoholic_Forever", "DataStore"], new("Altoholic (Forever edition)", "Alts and inventory", "Bags, gear, professions, reputations, quests and auctions through DataStore modules.", AdapterStatus.Supported,
+            "All Rights Reserved (upstream notice); reference only", Inventory, null, "/settings#import-datastore",
+            DataStoreFiles.Revision, "DataStore_CharacterIDs.Set/List; Containers_Characters.Containers and Containers_Banks slots; " +
+            "Characters_Info.money; Mails_Characters.Mails; Auctions_AuctionsList; Currencies_Characters.Totals (DataStore_ prefixes). See docs/integrations/datastore.md")),
         (["Bagnon"], new("Bagnon", "Bags", "Combined bag window that remembers other characters. Display layer.", AdapterStatus.None, "Unverified")),
         (["Pawn"], new("Pawn", "Gear stat weights", "Paste or copy Pawn v1 scale tags in Progression → Upgrades. No SavedVariables or connector import.",
             AdapterStatus.None, "CC BY-NC-ND 3.0 (upstream readme); no addon code or assets reused.", Backlog: "B-106",
