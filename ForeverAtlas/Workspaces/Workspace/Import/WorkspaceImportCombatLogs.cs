@@ -19,9 +19,13 @@ public sealed partial record WorkspaceImportPlan
             foreach (var log in logs)
             {
                 if (log is null || !log.IsValid() || !seen.Add(log.Hash)) return $"A combat log entry {Invalid}";
-                if (!indexed.Add(CombatLogId.For(workspace, log.Hash).Value)) continue;
-                if (indexed.Count > CombatLogCapture.MaximumFiles) return $"The combat logs section {Invalid}";
-                Events.AddRange(CombatLogImported.Events(workspace, RestoreCombatLog(log)));
+                var id = CombatLogId.For(workspace, log.Hash).Value;
+                if (indexed.Contains(id)) continue;
+                var capture = RestoreCombatLog(log);
+                if (!capture.HasObservations) continue;
+                if (indexed.Count >= CombatLogCapture.MaximumFiles) return $"The combat logs section {Invalid}";
+                indexed.Add(id);
+                Events.AddRange(CombatLogImported.Events(workspace, capture));
                 restored++;
             }
             Sections.Add(new(WorkspaceImportSections.CombatLogs, restored, logs.Length - restored));

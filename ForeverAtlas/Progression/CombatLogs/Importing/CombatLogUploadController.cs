@@ -23,7 +23,7 @@ public class CombatLogUploadController(IReadModels models, ICommandPipeline comm
             return StatusCode(StatusCodes.Status413PayloadTooLarge);
         size.MaxRequestBodySize = CombatLogStream.MaximumBytes;
 
-        if (CombatLogOptions.Read(Request.Headers) is not { } options || Request.ContentLength == 0) return BadRequest();
+        if (CombatLogOptions.Read(Request.Headers) is not { } options) return BadRequest();
         var workspace = new WorkspaceId(workspaceId);
         if (await models.GetInstanceById<WorkspaceContents>(workspace.Value).WaitAsync(cancellationToken) is not { IsDeleted: false, IsDemo: false } contents)
             return NotFound();
@@ -42,6 +42,7 @@ public class CombatLogUploadController(IReadModels models, ICommandPipeline comm
         }
         catch (IOException) when (!cancellationToken.IsCancellationRequested) { return BadRequest(); }
         if (capture is null) return StatusCode(StatusCodes.Status413PayloadTooLarge);
+        if (!capture.HasObservations) return UnprocessableEntity(new { reason = "nothingRecognised" });
         if ((contents.CombatLogIds ?? []).Contains(CombatLogId.For(workspace, capture.Hash).Value)) return NoContent();
         if ((contents.CombatLogIds?.Length ?? 0) >= CombatLogCapture.MaximumFiles) return StatusCode(StatusCodes.Status507InsufficientStorage);
 

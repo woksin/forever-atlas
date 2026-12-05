@@ -26,7 +26,7 @@ internal sealed class CombatLogParser(int year, TimeSpan offset, Dictionary<stri
     internal CombatLogCapture Finish(string hash)
     {
         FinishZone(null);
-        return CombatLogCapture.From(hash, _partial || (_raids.Count == 0 && _deaths.Count == 0), [.. _raids], [.. _deaths]);
+        return CombatLogCapture.From(hash, _partial, [.. _raids], [.. _deaths]);
     }
 
     internal void Read(ReadOnlySpan<char> line)

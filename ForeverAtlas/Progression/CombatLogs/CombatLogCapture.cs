@@ -24,8 +24,10 @@ public record CombatLogCapture(string Hash, DateTimeOffset? StartedAt, DateTimeO
         return new(hash, times.Length == 0 ? null : times.Min(), times.Length == 0 ? null : times.Max(), partial, raids, deaths);
     }
 
+    internal bool HasObservations => Raids is { Length: > 0 } || Deaths is { Length: > 0 };
+
     internal bool IsValid() =>
-        Hash is { Length: 64 } && Hash.All(character => character is >= '0' and <= '9' or >= 'a' and <= 'f') &&
+        HasObservations && Hash is { Length: 64 } && Hash.All(character => character is >= '0' and <= '9' or >= 'a' and <= 'f') &&
         Raids is { Length: <= MaximumRaids } && Deaths is { Length: <= MaximumFacts } &&
         Deaths.All(death => death is not null && OwnId(death.CharacterId) && death.At != default &&
             (death.Zone is null || IsLabel(death.Zone))) &&
