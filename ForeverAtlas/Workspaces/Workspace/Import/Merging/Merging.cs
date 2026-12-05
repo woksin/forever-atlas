@@ -49,7 +49,7 @@ public record MergeWorkspaceExport(WorkspaceId WorkspaceId, [property: NotAudite
     }
 
     public (WorkspaceMergeResult, IEnumerable<EventForEventSourceId>) Handle(WorkspaceMergePlan plan) =>
-        (new(plan.Sections, plan.Warnings), plan.Events);
+        (new(plan.Sections, plan.Warnings, plan.NotMergedSections), plan.Events);
 }
 
 public class MergeWorkspaceExportValidator : CommandValidator<MergeWorkspaceExport>
@@ -71,4 +71,6 @@ public class MergeWorkspaceExportValidator : CommandValidator<MergeWorkspaceExpo
 /// <summary>What the merge recorded.</summary>
 /// <param name="Sections">The sections that recorded something, with the choice made, the entries written and the entries left out.</param>
 /// <param name="Warnings">Why entries were left out.</param>
-public record WorkspaceMergeResult(IEnumerable<WorkspaceMergedSection> Sections, IEnumerable<WorkspaceImportWarning> Warnings);
+/// <param name="NotMergedSections">Sections the file holds that a merge does not take in this version; nothing of them was recorded.</param>
+public record WorkspaceMergeResult(
+    IEnumerable<WorkspaceMergedSection> Sections, IEnumerable<WorkspaceImportWarning> Warnings, IEnumerable<string> NotMergedSections);

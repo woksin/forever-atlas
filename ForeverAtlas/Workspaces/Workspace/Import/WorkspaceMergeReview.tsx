@@ -26,11 +26,13 @@ export interface MergePreview {
     sections: MergeSection[];
     warnings: { code: string; count: number }[];
     unknownSections: string[];
+    notMergedSections: string[];
 }
 
 interface MergeResult {
     sections: { section: string; entries: number }[];
     warnings: { code: string; count: number }[];
+    notMergedSections: string[];
 }
 
 const serverMessage = (outcome: Pick<ICommandResult, 'isValid' | 'validationResults'>, fallback: string) =>
@@ -82,6 +84,9 @@ export const WorkspaceMergeReview = ({ workspace, content, preview, onClose }: W
             {format.fill(warningTexts[warning.code] ?? warning.code, { count: warning.count })}
         </Alert>
     ));
+    const notMerged = (codes: string[] | undefined) => (codes?.length ?? 0) > 0 && (
+        <Alert severity='warning'>{format.fill(merging.notMerged, { sections: codes!.map(sectionName).join('; ') })}</Alert>
+    );
 
     const confirm = async () => {
         if (busy) return;
@@ -117,6 +122,7 @@ export const WorkspaceMergeReview = ({ workspace, content, preview, onClose }: W
                     ))}
                 </Box>
                 {warnings(result.warnings)}
+                {notMerged(result.notMergedSections)}
                 <Button onClick={onClose}>{text.cancel}</Button>
             </Stack>
         );
@@ -164,6 +170,7 @@ export const WorkspaceMergeReview = ({ workspace, content, preview, onClose }: W
                 );
             })}
             {warnings(preview.warnings)}
+            {notMerged(preview.notMergedSections)}
             {preview.unknownSections.length > 0 && (
                 <Alert severity='warning'>{format.fill(text.unknownSections, { sections: preview.unknownSections.join(', ') })}</Alert>
             )}

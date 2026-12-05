@@ -77,6 +77,7 @@ export const workspacesText = defineTranslations('en', {
             failed: 'The merge failed. Nothing was merged.',
             done: 'The merge is recorded.',
             merged: '{section}: {count}',
+            notMerged: 'Not merged in this version: {sections}. A merge leaves these sections of the file out; importing the file into a new workspace restores them.',
         },
         sections: {
             characters: 'Characters, with bags, bank, equipment, professions, gold, currency balances, mounts, played time, world buffs and outgoing mail as exported',
@@ -199,6 +200,7 @@ export const workspacesText = defineTranslations('en', {
                 failed: 'Flettingen mislyktes. Ingenting ble flettet inn.',
                 done: 'Flettingen er registrert.',
                 merged: '{section}: {count}',
+                notMerged: 'Flettes ikke inn i denne versjonen: {sections}. En fletting utelater disse delene av filen; de gjenopprettes når filen importeres til et nytt arbeidsområde.',
             },
             sections: {
                 characters: 'Karakterer, med vesker, bank, utstyr, yrker, gull, valutasaldoer, mounts, spilletid, verdensbuffer og utgående post slik de ble eksportert',

@@ -32,7 +32,8 @@ public record PreviewWorkspaceMerge(WorkspaceId WorkspaceId, [property: NotAudit
         if (merge is null) return ValidationResult.Error(refusal!, [nameof(Content)]);
 
         // What the suggested choices would leave out. Other choices can leave out more or less; the merge reports its own.
-        return new WorkspaceMergePreview(merge.Sections, [.. merge.Warnings, .. merge.LeftOut(merge.SuggestedChoices(), providers)], merge.UnknownSections);
+        return new WorkspaceMergePreview(merge.Sections, [.. merge.Warnings, .. merge.LeftOut(merge.SuggestedChoices(), providers)], merge.UnknownSections,
+            merge.NotMergedSections);
     }
 
     public WorkspaceMergePreview Handle(WorkspaceMergePreview preview) => preview;
@@ -51,7 +52,9 @@ public class PreviewWorkspaceMergeValidator : CommandValidator<PreviewWorkspaceM
 /// <param name="Sections">The comparison per section the file holds.</param>
 /// <param name="Warnings">Why a section is blocked, and what the suggested choices would leave out.</param>
 /// <param name="UnknownSections">Sections of the file this version does not handle; they are not merged.</param>
+/// <param name="NotMergedSections">Sections the file holds that a new-workspace import restores and a merge does not take in this version.</param>
 public record WorkspaceMergePreview(
     IEnumerable<WorkspaceMergeSection> Sections,
     IEnumerable<WorkspaceImportWarning> Warnings,
-    IEnumerable<string> UnknownSections);
+    IEnumerable<string> UnknownSections,
+    IEnumerable<string> NotMergedSections);

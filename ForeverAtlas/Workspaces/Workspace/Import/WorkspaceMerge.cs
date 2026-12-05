@@ -119,8 +119,9 @@ internal sealed record WorkspaceMergeGuards(
 /// <param name="Events">Every event of the merge, appended together. The last one is the ledger entry.</param>
 /// <param name="Sections">The sections that record something.</param>
 /// <param name="Warnings">Why entries were left out.</param>
+/// <param name="NotMergedSections">Sections the file holds that a merge does not take in this version.</param>
 public sealed record WorkspaceMergePlan(
-    IReadOnlyList<EventForEventSourceId> Events, WorkspaceMergedSection[] Sections, WorkspaceImportWarning[] Warnings);
+    IReadOnlyList<EventForEventSourceId> Events, WorkspaceMergedSection[] Sections, WorkspaceImportWarning[] Warnings, string[] NotMergedSections);
 
 /// <summary>
 /// A workspace export file compared to an existing workspace (ADR 0161). Both sides are read as the portable file
@@ -177,6 +178,17 @@ internal sealed class WorkspaceMerge
 
     /// <summary>Sections of the file the importer does not handle.</summary>
     public string[] UnknownSections => _document.UnknownSections;
+
+    /// <summary>
+    /// Sections the file holds that a new-workspace import restores and a merge does not take in this version: planned
+    /// week blocks, and character links, dismissed link suggestions and archived characters.
+    /// </summary>
+    public string[] NotMergedSections =>
+    [
+        .. _file.WeekBlocks is { Length: > 0 } ? new[] { WorkspaceImportSections.WeekBlocks } : [],
+        .. _file.CharacterIdentityDecisions is { Links.Length: > 0 } or { Dismissed.Length: > 0 } or { Archived.Length: > 0 }
+            ? new[] { WorkspaceImportSections.CharacterIdentityDecisions } : []
+    ];
 
     /// <summary>Why a section is blocked.</summary>
     public IReadOnlyList<WorkspaceImportWarning> Warnings => _warnings;
@@ -306,7 +318,7 @@ internal sealed class WorkspaceMerge
         var merged = chosen.Select(section => Recorded(section.Section, section.Choice, written[section.Section].FirstOrDefault(), export, draft))
             .Where(section => section.Entries + section.Skipped > 0).ToArray();
         return new(
-            merged.Length == 0 ? [] : [.. plan.Events, new(_workspace, new WorkspaceExportMerged(_document.Fingerprint, merged))], merged, plan.Warnings);
+            merged.Length == 0 ? [] : [.. plan.Events, new(_workspace, new WorkspaceExportMerged(_document.Fingerprint, merged))], merged, plan.Warnings, NotMergedSections);
     }
 
     static WorkspaceMergedSection Recorded(string section, WorkspaceMergeChoice choice, WorkspaceImportSection? written, WorkspaceExport export, Draft draft) => section switch
