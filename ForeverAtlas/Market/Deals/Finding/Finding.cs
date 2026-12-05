@@ -2,6 +2,7 @@ using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Inventory.ItemCatalog.VendorFloor;
+using ForeverAtlas.Inventory.Stock.Claims;
 using ForeverAtlas.Market.Deals.Preferences;
 using ForeverAtlas.Market.Prices.Current;
 using ForeverAtlas.Market.Prices.SourceObservations;
@@ -42,7 +43,10 @@ public record DealAssumption(string Code, string Text, decimal? Amount = null, s
 /// <param name="VendorObservedAt">When the vendor price was observed, for a below-vendor deal.</param>
 public record MarketDeal(
     string Kind, int ItemId, string ItemName, string Category, long? AskCopper, long CompareCopper, long CostCopper, long ProfitCopper,
-    double? PercentOfTypical, DealEvidence Evidence, DateTimeOffset? VendorObservedAt, DealCraft? Craft, DealAssumption[] Assumptions);
+    double? PercentOfTypical, DealEvidence Evidence, DateTimeOffset? VendorObservedAt, DealCraft? Craft, DealAssumption[] Assumptions)
+{
+    public StockPosition? Stock { get; init; }
+}
 
 /// <param name="Note">A display code for why the kind found nothing it could have, or why it is not computed.</param>
 public record DealKindStatus(string Kind, bool Included, bool Computed, int Count, string? Note);
@@ -122,9 +126,18 @@ public record MarketDeals(
                 kind == DealKinds.CraftSpread ? craftNote : null)),
             _flipBlocked
         ];
+        var visible = deals.Take(MaximumDeals).ToArray();
+        if (!workspaceOnly) visible = await IncludeStock(visible, workspace, snapshot, models);
         return new(
-            marketKey.Value, now, thresholds, [.. deals.Take(MaximumDeals)], kinds, all.Length, all.Count(quote => quote.IsStale),
+            marketKey.Value, now, thresholds, visible, kinds, all.Length, all.Count(quote => quote.IsStale),
             Math.Max(0, deals.Length - MaximumDeals), fees?.CutBasisPoints);
+    }
+
+    static async Task<MarketDeal[]> IncludeStock(MarketDeal[] deals, WorkspaceContents workspace, AccountSnapshot snapshot, IReadModels models)
+    {
+        if (deals.Length == 0) return deals;
+        var positions = (await StockBalances.Load(workspace, snapshot, models)).PositionsFor(deals.Select(deal => deal.ItemId));
+        return [.. deals.Select(deal => deal with { Stock = positions[deal.ItemId] })];
     }
 
     readonly record struct DealScope(WorkspaceId WorkspaceId, MarketKey MarketKey, bool WorkspaceOnly)

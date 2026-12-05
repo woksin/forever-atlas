@@ -110,6 +110,10 @@ The local alert inbox supports acknowledgement and snooze. Forecasting can read 
 
 Settings → Browser notifications provides opt-in per browser and workspace, with separate switches for Agenda, Market alerts and Undercuts. The app watches while a tab is open, on any page, and skips demo and fixture data. Market notifications start after the initial read: new triggered alerts across real markets and listings that become undercut on a fresh comparison, at most once per listing and ask snapshot. Browser delivery and generated proxy compatibility are unverified.
 
+### Claimed versus free stock (B-398)
+
+**Market → Deals** and **Sell advisor** show free bag and bank stock across active alts and warn before selling against claims. Expand an item to see holdings with observation ages and claims from Never sell, reserves, effective restock targets, unfinished crafts, wanted items and item-holding goals. Claims without quantities are named but not counted. Stale or incomplete inventory shows an estimated range or an unknown upper endpoint; over-claiming is shown separately. The workspace-scoped query derives the balance on read, with no new events or addon changes. Demo workspaces use only demo character observations. The B-392 card is not on this track. See [ADR 0195](decisions/0195-claimed-and-free-stock.md). Build, specs, proxy generation and app behavior are unverified.
+
 ### Wanted items (B-364)
 
 **Market → Wanted items** keeps one entry per active owner and observed catalog item, with an optional target and note. It shows the last ask and its source and age (or unknown), flags asks at or below target, and marks items done when observed in the owner's bags, bank or equipment. Open entries feed the existing Screener Watchlist view without adding alerts; Deals and Workshop shopping are unchanged. The optional workspace export section remaps active owners on import, and workspace deletion clears the list. Demo entries reuse existing fixture prices and holdings; no new game data or in-game actions. See [ADR 0170](decisions/0170-workshop-wanted-items.md). Build, generated proxies, specs and runtime behavior are unverified.

@@ -2,11 +2,13 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
+import { Guid } from '@cratis/fundamentals';
 import { Fragment, ReactNode, useState } from 'react';
 import { Box, Button, Chip, Collapse, Link as MuiLink, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { Link } from 'react-router-dom';
 import { scrollTableSx } from '../../../Design/responsive';
 import { formatCopper, formatRelative } from '../../../Design/format';
+import { StockDetails, StockSummary } from '../../../Inventory/Stock/Claims/StockEvidence';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { dealLabel, dealText } from '../dealText';
 import { MarketDeal } from './Finding';
@@ -115,13 +117,19 @@ const Details = ({ deal }: { deal: MarketDeal }) => {
     </Box>;
 };
 
+const DealStock = ({ workspaceId, deal }: { workspaceId: Guid; deal: MarketDeal }) => deal.stock ? <>
+    <StockSummary position={deal.stock} />
+    <StockDetails workspaceId={workspaceId} itemId={deal.itemId} itemName={deal.itemName} />
+</> : null;
+
 export interface DealsTableProps {
+    workspaceId: Guid;
     deals: MarketDeal[];
     renderActions?: (deal: MarketDeal) => ReactNode;
 }
 
 /** One row per observed price gap, with the scan it rests on beside it and the assumptions one click away. */
-export const DealsTable = ({ deals, renderActions }: DealsTableProps) => {
+export const DealsTable = ({ workspaceId, deals, renderActions }: DealsTableProps) => {
     const { table, kinds, comparisons } = useTranslation(dealText);
     const format = useMessageFormat();
     const [open, setOpen] = useState<string>();
@@ -149,6 +157,7 @@ export const DealsTable = ({ deals, renderActions }: DealsTableProps) => {
                                     <TableCell component='th' scope='row'>
                                         <MuiLink component={Link} to={`/market/items/${deal.itemId}`}>{deal.itemName}</MuiLink>
                                         {deal.craft && <Typography variant='body2' color='text.secondary'>{format.fill(table.craft, { recipe: deal.craft.recipeName })}</Typography>}
+                                        <DealStock workspaceId={workspaceId} deal={deal} />
                                     </TableCell>
                                     <TableCell>{dealLabel(kinds, deal.kind)}</TableCell>
                                     <TableCell align='right'>
