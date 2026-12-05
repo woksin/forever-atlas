@@ -59,6 +59,10 @@ function ns.Panels.settings(view)
         ns.Touch()
         ns.RefreshUI()
     end)
+    view.Action(settings.requestPlayedOnLogin == true and ns.L.playedRequestDisable or ns.L.playedRequestEnable, function()
+        settings.requestPlayedOnLogin = settings.requestPlayedOnLogin ~= true or nil
+        refresh()
+    end)
     view.Action(settings.vendorHelper == true and ns.L.vendorDisable or ns.L.vendorEnable, function()
         if ns.InCombat() then return end
         settings.vendorHelper = settings.vendorHelper ~= true or nil

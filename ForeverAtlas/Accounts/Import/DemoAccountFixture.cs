@@ -1,3 +1,5 @@
+using ForeverAtlas.Progression.Leveling.PlayedTime;
+
 namespace ForeverAtlas.Accounts.Import;
 
 public static class DemoAccountFixture
@@ -29,9 +31,11 @@ public static class DemoAccountFixture
                 new("demo-ember", "Demo Ember", "Rogue", null, 22, "Alliance", emberAt, new(
                     Bags: includeUpgradeGear ? new(SectionCompleteness.Complete, emberAt, [new(demoRobe, "bag:0:1", 1, SuffixFree: true)]) : null,
                     Bank: new(SectionCompleteness.Unknown, null, null),
-                    Currency: new(SectionCompleteness.Complete, emberAt, 0L))),
+                    Currency: new(SectionCompleteness.Complete, emberAt, 0L),
+                    PlayedTime: DemoPlayedTime.Leveling("demo-ember-progress", 22, emberAt))),
                 new("demo-quill", "Demo Quill", "Priest", null, 12, null, quillAt, new(
-                    Currency: new(SectionCompleteness.Partial, quillAt, null)))
+                    Currency: new(SectionCompleteness.Partial, quillAt, null),
+                    PlayedTime: DemoPlayedTime.SingleObservation("demo-quill-progress", 12, quillAt)))
             ],
             // Synthetic gear facts for the observed upgrade advisor, not a game catalog.
             Items: includeUpgradeGear ?

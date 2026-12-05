@@ -16,6 +16,7 @@ using ForeverAtlas.Inventory.MailRouting.Listing;
 using ForeverAtlas.Inventory.Reservations.Listing;
 using ForeverAtlas.Inventory.Restock.Listing;
 using ForeverAtlas.Ledger.AuctionMail;
+using ForeverAtlas.Progression.Leveling.PlayedTime;
 using ForeverAtlas.Ledger.Entries;
 using ForeverAtlas.Ledger.Reconciliation;
 using ForeverAtlas.Market.Portfolio.Positions;
@@ -77,6 +78,8 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
         .. await Ids<McpWriteProposal>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         // Gear sets live on the character stream, which is already indexed; this also covers a character missing from the directory.
         .. await Ids<CharacterGearSets>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        // Played time also lives on the character stream; this covers a character missing from the directory.
+        .. await Ids<CharacterPlayedTime>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<Reminder>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterTimer>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<KnowledgeCorrection>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),

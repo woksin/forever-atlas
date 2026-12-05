@@ -60,6 +60,8 @@ ns.L = {
     sellSlotValue = "×%.0f in slot · %.0f copper each (cached)",
     sellSlotsPrevious = "Previous slots",
     sellSlotsNext = "Next slots",
+    playedRequestEnable = "Enable /played request once per login (prints the played-time lines in chat)",
+    playedRequestDisable = "Disable /played request once per login",
     vendorEnable = "Enable merchant Sell helper",
     vendorDisable = "Disable merchant Sell helper",
     vendorTitle = "Atlas · Merchant Sell helper",
@@ -146,6 +148,7 @@ ns.collectionOrder = {
     { "items", "Item details for observed item IDs" },
     { "foreverProgression", "Forever progression" },
     { "lootLog", "Personal loot log" },
+    { "playedTime", "Played time and level snapshots" },
     { "mounts", "Collected mount journal IDs" }, { "clientBuild", "Client build and realm" }, { "sessions", "Manual farm sessions" },
 }
 ns.tooltipOrder = {

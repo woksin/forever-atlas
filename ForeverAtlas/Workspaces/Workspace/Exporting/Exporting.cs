@@ -12,6 +12,7 @@ using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Inventory.MailRouting;
 using ForeverAtlas.Inventory.MailRouting.Listing;
 using ForeverAtlas.Progression.Gear.GearSets;
+using ForeverAtlas.Progression.Leveling.PlayedTime;
 using ForeverAtlas.Inventory.Restock.Listing;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -49,8 +50,10 @@ public class WorkspaceExportController(
         var alias = new AccountAlias($"workspace-{workspaceId:N}");
         var worldBuffs = (await readModels.Current<CharacterWorldBuffs>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
             .ToDictionary(row => row.Id);
+        var playedTimes = (await readModels.Current<CharacterPlayedTime>(played => played.WorkspaceId == id).WaitAsync(cancellationToken))
+            .DistinctBy(played => played.Id).ToDictionary(played => played.Id);
         var accounts = characters.GroupBy(character => character.AccountAlias ?? alias)
-            .SelectMany(account => account.Chunk(200).Select(batch => WithWorldBuffs(ExportAccount(account.Key, batch), batch, worldBuffs)));
+            .SelectMany(account => account.Chunk(200).Select(batch => WithWorldBuffs(ExportAccount(account.Key, batch, played: playedTimes), batch, worldBuffs)));
         // Recorded timer events belong to an account, not a character, so each log is a page of its own.
         var timerPages = (await readModels.Current<WorldBuffTimerLog>(log => log.WorkspaceId == id).WaitAsync(cancellationToken))
             .Where(log => log.Events.Any()).OrderBy(log => log.AccountAlias.Value, StringComparer.Ordinal)
@@ -81,22 +84,25 @@ public class WorkspaceExportController(
 
     static bool IsLocalHost(string host) => host.Equals("localhost", StringComparison.OrdinalIgnoreCase) || host is "127.0.0.1" or "[::1]" or "::1";
 
-    AccountExport ExportAccount(AccountAlias alias, CharacterDetail[] characters, ItemInfoObservation[]? items = null) =>
+    AccountExport ExportAccount(AccountAlias alias, CharacterDetail[] characters, ItemInfoObservation[]? items = null,
+        IReadOnlyDictionary<CharacterId, CharacterPlayedTime>? played = null) =>
         new(1, $"{AccountExport.WorkspaceSnapshotSource}:{Guid.NewGuid():N}", AccountExport.WorkspaceSnapshotSource, alias,
             new(AccountExport.WorkspaceSnapshotSource, "1", 0), new("Forever", GameRegion.Unknown, GameRuleset.Unknown, "Unknown"),
-            clock.GetUtcNow(), characters.Select(ExportCharacter).ToArray(), items);
+            clock.GetUtcNow(), characters.Select(character => ExportCharacter(character, played?.GetValueOrDefault(character.Id))).ToArray(), items);
 
     static SourceCharacterKey CharacterKey(CharacterDetail character) =>
         character.SourceCharacterKey ?? new SourceCharacterKey(character.Id.Value.ToString("N"));
 
-    static ExportedCharacter ExportCharacter(CharacterDetail character) => new(
+    static ExportedCharacter ExportCharacter(CharacterDetail character, CharacterPlayedTime? played) => new(
         CharacterKey(character),
         character.Name, character.Class, character.Race, character.Level, character.Faction, character.LastObservedAt,
         new(Bag(character.Bags), Bag(character.Bank),
             character.Equipment is { } equipment ? new(equipment.Completeness, equipment.ObservedAt, equipment.Slots, equipment.EmptySlots) : null,
             character.Professions is { } professions ? new(professions.Completeness, professions.ObservedAt, professions.Skills) : null,
             character.Currency is { } currency ? new(currency.Completeness, currency.ObservedAt, currency.Copper, currency.Currencies) : null,
-            Mounts: character.Mounts),
+            Mounts: character.Mounts,
+            PlayedTime: played is null || !played.Snapshots.Any() ? null
+                : new(ExportedPlayedTime.CurrentVersion, SectionCompleteness.Partial, played.ObservedAt, played.Snapshots)),
         character.Region, character.Ruleset);
 
     // The character rows are in batch order. Each observation keeps the source that first recorded it.

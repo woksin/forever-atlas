@@ -14,6 +14,7 @@ import { LedgerPeriod } from '../Ledger/Statement/Period/Period';
 import { FiredAlert } from '../Notifications/AlertHistory/Listing/Listing';
 import { notificationCategoryLabel } from '../Notifications/NotificationCategory';
 import { CharacterProfessionRecords } from '../Professions/Matrix/Records/Records';
+import { CharacterPlayedTimeRow } from '../Progression/Leveling/PlayedTime/PlayedTime';
 import { RecapPeriod } from './recapPeriod';
 
 export interface RecapBlock {
@@ -146,6 +147,33 @@ export const cooldownBlock = (records: CharacterProfessionRecords[], inPeriod: I
         empty: rows.length === 0,
         rows,
         note: 'These are timer records, not confirmed uses. The app does not keep a cooldown-use history.',
+    };
+};
+
+export const playedTimeBlock = (characters: CharacterPlayedTimeRow[], period: RecapPeriod, inPeriod: InPeriod, formatAt: FormatAt): RecapBlock => {
+    let total = 0;
+    let counted = 0;
+    const rows = characters.flatMap(character => {
+        const observations = [...character.playedObservations].sort((left, right) => +new Date(left.at) - +new Date(right.at));
+        const during = observations.filter(observation => inPeriod(observation.at));
+        if (during.length === 0) return [];
+        const before = observations.filter(observation => dateInZone(new Date(observation.at), period.timeZone) < period.start);
+        const start = before.length ? before[before.length - 1] : during[0];
+        const end = during[during.length - 1];
+        if (start === end) return [`${character.name} · one /played observation (${formatAt(end.at)}); no change can be derived`];
+        const seconds = end.totalPlayedSeconds - start.totalPlayedSeconds;
+        if (!Number.isSafeInteger(seconds) || seconds < 0) return [`${character.name} · unknown (the observed total decreased)`];
+        total += seconds;
+        counted++;
+        return [`${character.name} · +${formatDuration(seconds)} played · ${formatAt(start.at)} to ${formatAt(end.at)}${before.length ? ' (starts before this period)' : ''}`];
+    });
+    return {
+        title: 'Time played',
+        source: 'Addon played-time observations; differences between the totals the game reported after /played.',
+        empty: rows.length === 0,
+        summary: counted ? `Observed increase: ${formatDuration(total)} across ${counted} ${counted === 1 ? 'character' : 'characters'}` : undefined,
+        rows,
+        note: 'Only time between two /played observations is counted. A span that starts before the period includes time played before it; time after the last observation is not included.',
     };
 };
 

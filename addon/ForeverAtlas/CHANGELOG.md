@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Added an opt-in auction-house Post helper for matched, unexpired Sell v2 caches. It shows live bag-slot quantities, cached unit prices, cache age, reason codes and Keep flags. Slot highlighting and optional copyable unit prices leave posting entirely manual. Live Forever and Auctionator layouts are unverified.
+- Added the optional `playedTime` section: level and experience snapshots at login, logout and level-up (at most 200), plus total and this-level played time whenever the client reports it, for example after `/played`. An opt-in setting, off by default, requests it once per login; the chat lines are left as the client prints them. Live Forever behavior is unverified.
 - Added an opt-in merchant Sell helper that matches Vendor and Keep advice to live bag slots, shows cached unit values for Vendor advice, and highlights slots without selling. Live Forever behavior is unverified.
 - Added Atlas hub with cache status, age and expiry for Agenda, Shopping, Raid prep, Sell and Route, and the last local export time. The draggable minimap launcher opens Atlas hub or Settings and uses optional runtime broker libraries when available.
 - Added configurable item tooltip lines for raid prep shortages, shopping needs and cached Sell advice, with cache age and more lines when hovering with Shift. Sell schema 2 adds Keep decisions with reasons and Post/Vendor reason codes. Live Forever behavior is unverified.
