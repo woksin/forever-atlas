@@ -123,7 +123,7 @@ const PrunePreview = ({ revision }: { revision: number }) => {
         if (!preview) return;
         await run(() => {
             command.confirmation = confirmation;
-            command.expectedRows = preview.rowsToRemove;
+            command.previewToken = preview.token;
             return command.execute();
         });
         setConfirmation('');

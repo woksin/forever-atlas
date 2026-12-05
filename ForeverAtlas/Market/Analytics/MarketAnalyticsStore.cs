@@ -6,14 +6,17 @@ namespace ForeverAtlas.Market.Analytics;
 /// The analytical SQLite store (<c>market.db</c>): asks derived from <see cref="MarketSnapshotsObserved"/>, kept raw for a
 /// window and as hourly and daily aggregates after a prune. It is a projection, not a source of truth: the Chronicle
 /// events it is built from are never changed or removed here (ADR 0201).
-/// This type opens no other database and writes only its own two tables.
+/// This type opens no other database and writes only its own tables. A prune deletes from two of them only.
 /// </summary>
 public sealed class MarketAnalyticsStore(IConfiguration configuration)
 {
     internal const string ObservationsTable = "observations";
     internal const string AggregatesTable = "aggregates";
+    internal const string ProcessedTable = "processed";
+    internal const string PrunedThroughTable = "pruned_through";
     internal const long HourMs = 3_600_000;
     internal const long DayMs = 86_400_000;
+    const long ChecksumModulus = 1_000_000_007;
 
     const string Schema = $"""
         CREATE TABLE IF NOT EXISTS {ObservationsTable} (
@@ -43,13 +46,28 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
             high INTEGER NULL,
             first_at INTEGER NOT NULL,
             last_at INTEGER NOT NULL,
+            first_priced_at INTEGER NULL,
+            last_priced_at INTEGER NULL,
             PRIMARY KEY (market_key, item_id, provider_id, is_fixture, resolution, bucket_start)
         ) WITHOUT ROWID;
         CREATE INDEX IF NOT EXISTS aggregates_by_source ON {AggregatesTable} (provider_id, resolution, bucket_start);
+        CREATE TABLE IF NOT EXISTS {ProcessedTable} (
+            market_key TEXT NOT NULL,
+            item_id INTEGER NOT NULL,
+            last_sequence INTEGER NOT NULL,
+            PRIMARY KEY (market_key, item_id)
+        ) WITHOUT ROWID;
+        CREATE TABLE IF NOT EXISTS {PrunedThroughTable} (
+            provider_id TEXT NOT NULL PRIMARY KEY,
+            raw_before INTEGER NOT NULL
+        ) WITHOUT ROWID;
         """;
 
     // A prune refuses to run against a database that holds anything else.
-    static readonly string[] _ownTables = [ObservationsTable, AggregatesTable];
+    static readonly string[] _storeTables = [ObservationsTable, AggregatesTable, ProcessedTable, PrunedThroughTable];
+
+    // The only tables a prune counts or deletes rows of. What was processed and how far a prune reached is never removed.
+    static readonly string[] _prunableTables = [ObservationsTable, AggregatesTable];
 
     readonly string? _path = ResolvePath(configuration);
     readonly SemaphoreSlim _schemaGate = new(1, 1);
@@ -61,24 +79,43 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
     public bool IsAvailable => _path is not null;
 
     /// <summary>
-    /// Stores the snapshots of one retrieval. Replaying the same event changes nothing. A snapshot in a day that a prune
-    /// already replaced with a daily aggregate is skipped, so a replay does not bring pruned raw rows back.
+    /// Stores the snapshots of one retrieval, once. The sequence number of the event is remembered per item stream, and an
+    /// event at or below the remembered one is skipped. A replay of the reactor therefore changes nothing: it neither
+    /// overwrites rows nor brings back raw rows that a prune replaced with buckets.
+    /// An observation older than what a prune already aggregated is stored raw like any other; the next prune folds it
+    /// into its bucket (see <see cref="Prune"/>).
     /// </summary>
-    public async Task Record(MarketSnapshotsObserved observed, CancellationToken cancellationToken)
+    /// <param name="observed">The event.</param>
+    /// <param name="sequenceNumber">Sequence number of the event in the event log. Events of one item arrive in this order.</param>
+    /// <param name="cancellationToken">Cancels the write; a cancelled write changes nothing.</param>
+    /// <returns>A task that completes when the event is stored or skipped.</returns>
+    public async Task Record(MarketSnapshotsObserved observed, ulong sequenceNumber, CancellationToken cancellationToken)
     {
         if (observed.MarketKey?.Value is not { Length: > 0 } market || observed.ProviderId?.Value is not { Length: > 0 } provider) return;
 
         await using var connection = await Open(cancellationToken);
-        await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken);
+        await using var transaction = connection.BeginTransaction(deferred: false);
+        await using (var claim = connection.CreateCommand())
+        {
+            claim.Transaction = transaction;
+            claim.CommandText = $"""
+                INSERT INTO {ProcessedTable} (market_key, item_id, last_sequence) VALUES ($market, $item, $sequence)
+                ON CONFLICT (market_key, item_id) DO UPDATE SET last_sequence = excluded.last_sequence
+                WHERE excluded.last_sequence > last_sequence
+                """;
+            claim.Parameters.AddWithValue("$market", market);
+            claim.Parameters.AddWithValue("$item", observed.ItemId);
+            claim.Parameters.AddWithValue("$sequence", (long)sequenceNumber);
+
+            // No row changed: this event, or a later one of the same item, was already stored. Disposing rolls back.
+            if (await claim.ExecuteNonQueryAsync(cancellationToken) == 0) return;
+        }
+
         await using var insert = connection.CreateCommand();
         insert.Transaction = transaction;
         insert.CommandText = $"""
             INSERT INTO {ObservationsTable} (market_key, item_id, provider_id, is_fixture, observed_at, min_ask, median_ask, listings, quantity)
-            SELECT $market, $item, $provider, $fixture, $at, $min, $median, $listings, $quantity
-            WHERE NOT EXISTS (
-                SELECT 1 FROM {AggregatesTable}
-                WHERE market_key = $market AND item_id = $item AND provider_id = $provider AND is_fixture = $fixture
-                    AND resolution = {DayMs} AND bucket_start = $day)
+            VALUES ($market, $item, $provider, $fixture, $at, $min, $median, $listings, $quantity)
             ON CONFLICT (market_key, item_id, provider_id, is_fixture, observed_at) DO UPDATE SET
                 min_ask = excluded.min_ask, median_ask = excluded.median_ask, listings = excluded.listings, quantity = excluded.quantity
             """;
@@ -87,7 +124,6 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
         insert.Parameters.AddWithValue("$provider", provider);
         insert.Parameters.AddWithValue("$fixture", observed.IsFixture ? 1 : 0);
         var at = insert.Parameters.Add("$at", SqliteType.Integer);
-        var day = insert.Parameters.Add("$day", SqliteType.Integer);
         var min = insert.Parameters.Add("$min", SqliteType.Integer);
         var median = insert.Parameters.Add("$median", SqliteType.Integer);
         var listings = insert.Parameters.Add("$listings", SqliteType.Integer);
@@ -95,9 +131,7 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
 
         foreach (var snapshot in observed.Snapshots ?? [])
         {
-            var instant = snapshot.ObservedAt.ToUnixTimeMilliseconds();
-            at.Value = instant;
-            day.Value = BucketStart(instant, DayMs);
+            at.Value = snapshot.ObservedAt.ToUnixTimeMilliseconds();
             min.Value = (object?)snapshot.MinAskCopper ?? DBNull.Value;
             median.Value = (object?)snapshot.MedianAskCopper ?? DBNull.Value;
             listings.Value = (object?)snapshot.Listings ?? DBNull.Value;
@@ -112,6 +146,8 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
     /// Reads one item in one market scope: raw observations, and the aggregates that replaced older ones. Within the hourly
     /// window a day is returned as hourly buckets, otherwise as its daily bucket; a period is never returned twice.
     /// A bucket is returned only when all of it lies inside the requested window.
+    /// Both are read in one transaction, so a prune that runs meanwhile is seen either entirely or not at all.
+    /// The read creates nothing: without a store file the series is empty.
     /// </summary>
     /// <param name="market">The market scope.</param>
     /// <param name="itemId">The item.</param>
@@ -130,12 +166,16 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
 
         var fromMs = from.ToUnixTimeMilliseconds();
         var untilMs = until.ToUnixTimeMilliseconds();
-        await using var connection = await Open(cancellationToken);
+        await using var connection = await OpenExisting(cancellationToken);
+        if (connection is null) return AnalyticalSeries.Empty;
 
+        // One snapshot for both queries: a period is never seen both as raw rows and as the buckets that replaced them.
+        await using var transaction = connection.BeginTransaction(deferred: true);
         var raw = new List<AnalyticalPoint>();
         if (includeRaw)
         {
             await using var query = connection.CreateCommand();
+            query.Transaction = transaction;
             query.CommandText = $"""
                 SELECT observed_at, min_ask, provider_id FROM {ObservationsTable}
                 WHERE market_key = $market AND item_id = $item AND is_fixture = $fixture AND ($provider IS NULL OR provider_id = $provider)
@@ -156,8 +196,10 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
         await using (var query = connection.CreateCommand())
         {
             // Hourly first, so a day that still has hourly buckets does not also contribute its daily one.
+            query.Transaction = transaction;
             query.CommandText = $"""
-                SELECT resolution, bucket_start, samples, priced, low, median, high, first_at, last_at, provider_id FROM {AggregatesTable}
+                SELECT resolution, bucket_start, samples, priced, low, median, high, first_at, last_at, provider_id, first_priced_at, last_priced_at
+                FROM {AggregatesTable}
                 WHERE market_key = $market AND item_id = $item AND is_fixture = $fixture AND ($provider IS NULL OR provider_id = $provider)
                     AND first_at >= $from AND last_at <= $until
                 ORDER BY resolution, bucket_start
@@ -178,7 +220,8 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
                 buckets.Add(new(
                     Instant(start), TimeSpan.FromMilliseconds(resolution), rows.GetInt32(2), rows.GetInt32(3),
                     rows.IsDBNull(4) ? null : rows.GetInt64(4), rows.IsDBNull(5) ? null : rows.GetInt64(5), rows.IsDBNull(6) ? null : rows.GetInt64(6),
-                    Instant(rows.GetInt64(7)), Instant(rows.GetInt64(8)), source));
+                    Instant(rows.GetInt64(7)), Instant(rows.GetInt64(8)), source,
+                    rows.IsDBNull(10) ? null : Instant(rows.GetInt64(10)), rows.IsDBNull(11) ? null : Instant(rows.GetInt64(11))));
             }
         }
 
@@ -186,16 +229,17 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
     }
 
     /// <summary>
-    /// Counts what is stored per source and what the given plan would remove. Nothing is written.
+    /// Counts what is stored per source and what the given plan would remove. Nothing is written and nothing is created:
+    /// without a store file there is nothing to count.
     /// </summary>
     /// <param name="planFor">The cutoffs of one source.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>One row per source that has stored data.</returns>
     public async Task<SourceCounts[]> Count(Func<ProviderId, PrunePlan> planFor, CancellationToken cancellationToken)
     {
-        if (!IsAvailable) return [];
+        await using var connection = await OpenExisting(cancellationToken);
+        if (connection is null) return [];
 
-        await using var connection = await Open(cancellationToken);
         await using var transaction = connection.BeginTransaction(deferred: true);
         return await Count(connection, transaction, planFor, cancellationToken);
     }
@@ -203,20 +247,27 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
     /// <summary>
     /// Applies the plans in one transaction: raw observations older than the raw cutoff become hourly and daily
     /// minimum/median/maximum/count buckets and are then deleted; hourly and daily buckets older than their cutoffs are deleted.
-    /// Runs only when the rows it would remove are exactly <paramref name="expectedRows"/>, the number the preview showed.
+    /// The rows are counted again inside the write transaction and handed to <paramref name="confirmed"/>; nothing is
+    /// removed unless it accepts them, so what is deleted is what was confirmed.
+    /// <para>
+    /// Late data: a raw observation in a period that already has a bucket (it arrived after that period was pruned) is
+    /// folded into the bucket. Counts, lowest, highest and the first and last instants stay exact. The median cannot be
+    /// recomputed without the pruned observations, so it becomes null when both the bucket and the late observations had
+    /// prices. An observation of an instant that was already pruned counts as one more sample.
+    /// </para>
     /// </summary>
     /// <param name="planFor">The cutoffs of one source.</param>
-    /// <param name="expectedRows">Rows the confirmed preview said would be removed.</param>
+    /// <param name="confirmed">Decides, from the counts taken inside the transaction, whether this is the prune that was confirmed.</param>
     /// <param name="cancellationToken">Cancels the prune; a cancelled prune changes nothing.</param>
-    /// <returns>What was removed and created per source, or null when the store no longer matches the preview.</returns>
-    public async Task<SourcePruned[]?> Prune(Func<ProviderId, PrunePlan> planFor, long expectedRows, CancellationToken cancellationToken)
+    /// <returns>What was removed and written per source, or null when <paramref name="confirmed"/> refused and nothing changed.</returns>
+    public async Task<SourcePruned[]?> Prune(Func<ProviderId, PrunePlan> planFor, Func<SourceCounts[], bool> confirmed, CancellationToken cancellationToken)
     {
         await using var connection = await Open(cancellationToken);
         await using var transaction = connection.BeginTransaction(deferred: false);
         await RefuseForeignTables(connection, transaction, cancellationToken);
 
         var counts = await Count(connection, transaction, planFor, cancellationToken);
-        if (counts.Sum(source => source.Removable) != expectedRows)
+        if (!confirmed(counts))
         {
             await transaction.RollbackAsync(cancellationToken);
             return null;
@@ -232,6 +283,7 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
             var dailyRemoved = plan.DailyBefore is { } before
                 ? await Delete(connection, transaction, AggregatesTable, "bucket_start", DayMs, plan.ProviderId, before, cancellationToken)
                 : 0;
+            await MarkPrunedThrough(connection, transaction, plan, cancellationToken);
             pruned.Add(new(plan.ProviderId, rawRemoved, hourly, daily, hourlyRemoved, dailyRemoved));
         }
 
@@ -267,6 +319,7 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
         foreach (var provider in providers)
         {
             var plan = planFor(provider);
+            var prunedThrough = await PrunedThrough(connection, transaction, provider, cancellationToken);
             var raw = await Measure(connection, transaction, ObservationsTable, "observed_at", null, provider, null, cancellationToken);
             var rawOld = await Measure(connection, transaction, ObservationsTable, "observed_at", null, provider, plan.RawBefore, cancellationToken);
             var hourly = await Measure(connection, transaction, AggregatesTable, "bucket_start", HourMs, provider, null, cancellationToken);
@@ -274,8 +327,8 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
             var daily = await Measure(connection, transaction, AggregatesTable, "bucket_start", DayMs, provider, null, cancellationToken);
             var dailyOld = plan.DailyBefore is { } before
                 ? await Measure(connection, transaction, AggregatesTable, "bucket_start", DayMs, provider, before, cancellationToken)
-                : new StoredRange(0, null, null);
-            counts.Add(new(provider, raw, hourly, daily, rawOld, hourlyOld, dailyOld));
+                : new StoredRange(0, null, null, 0);
+            counts.Add(new(provider, raw, hourly, daily, rawOld, hourlyOld, dailyOld, prunedThrough));
         }
 
         return [.. counts];
@@ -287,11 +340,39 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
     {
         await using var query = connection.CreateCommand();
         query.Transaction = transaction;
-        query.CommandText = $"SELECT COUNT(*), MIN({column}), MAX({column}) FROM {Own(table)} WHERE {Filter(column, resolution, before)}";
+
+        // The checksum tells two sets of equal size and range apart. The modulus keeps the sum inside 64 bits.
+        query.CommandText = $"""
+            SELECT COUNT(*), MIN({column}), MAX({column}), COALESCE(SUM({column} % {ChecksumModulus} + item_id), 0)
+            FROM {Own(table)} WHERE {Filter(column, resolution, before)}
+            """;
         AddFilter(query, provider, resolution, before);
         await using var rows = await query.ExecuteReaderAsync(cancellationToken);
         await rows.ReadAsync(cancellationToken);
-        return new(rows.GetInt64(0), rows.IsDBNull(1) ? null : Instant(rows.GetInt64(1)), rows.IsDBNull(2) ? null : Instant(rows.GetInt64(2)));
+        return new(rows.GetInt64(0), rows.IsDBNull(1) ? null : Instant(rows.GetInt64(1)), rows.IsDBNull(2) ? null : Instant(rows.GetInt64(2)), rows.GetInt64(3));
+    }
+
+    static async Task<DateTimeOffset?> PrunedThrough(SqliteConnection connection, SqliteTransaction transaction, string provider, CancellationToken cancellationToken)
+    {
+        await using var query = connection.CreateCommand();
+        query.Transaction = transaction;
+        query.CommandText = $"SELECT raw_before FROM {PrunedThroughTable} WHERE provider_id = $provider";
+        query.Parameters.AddWithValue("$provider", provider);
+        return await query.ExecuteScalarAsync(cancellationToken) is long before ? Instant(before) : null;
+    }
+
+    // The watermark only moves forward. It is never deleted, so a later prune knows how far an earlier one reached.
+    static async Task MarkPrunedThrough(SqliteConnection connection, SqliteTransaction transaction, PrunePlan plan, CancellationToken cancellationToken)
+    {
+        await using var mark = connection.CreateCommand();
+        mark.Transaction = transaction;
+        mark.CommandText = $"""
+            INSERT INTO {PrunedThroughTable} (provider_id, raw_before) VALUES ($provider, $before)
+            ON CONFLICT (provider_id) DO UPDATE SET raw_before = MAX(raw_before, excluded.raw_before)
+            """;
+        mark.Parameters.AddWithValue("$provider", plan.ProviderId.Value);
+        mark.Parameters.AddWithValue("$before", plan.RawBefore.ToUnixTimeMilliseconds());
+        await mark.ExecuteNonQueryAsync(cancellationToken);
     }
 
     static async Task<long> Delete(
@@ -305,8 +386,8 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
         return await delete.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    // The only tables a statement built here can name.
-    static string Own(string table) => _ownTables.Contains(table, StringComparer.Ordinal)
+    // The only tables a counting or deleting statement built here can name.
+    static string Own(string table) => _prunableTables.Contains(table, StringComparer.Ordinal)
         ? table
         : throw new InvalidOperationException("Not a table of the analytical store.");
 
@@ -328,7 +409,7 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
         await using var rows = await query.ExecuteReaderAsync(cancellationToken);
         while (await rows.ReadAsync(cancellationToken))
         {
-            if (!_ownTables.Contains(rows.GetString(0), StringComparer.Ordinal))
+            if (!_storeTables.Contains(rows.GetString(0), StringComparer.Ordinal))
             {
                 throw new InvalidOperationException("The analytical store holds tables that are not its own. Nothing was pruned.");
             }
@@ -336,18 +417,30 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
     }
 
     // Whole UTC days cross the raw cutoff together, so a day's buckets are computed once from all of its observations.
+    // A bucket that already exists gets late observations merged in; its median is then no longer known.
     static async Task<(long Hourly, long Daily)> Compact(
         SqliteConnection connection, SqliteTransaction transaction, PrunePlan plan, CancellationToken cancellationToken)
     {
         await using var insert = connection.CreateCommand();
         insert.Transaction = transaction;
         insert.CommandText = $"""
-            INSERT OR IGNORE INTO {AggregatesTable}
-                (market_key, item_id, provider_id, is_fixture, resolution, bucket_start, samples, priced, low, median, high, first_at, last_at)
-            VALUES ($market, $item, $provider, $fixture, $resolution, $start, $samples, $priced, $low, $median, $high, $first, $last)
+            INSERT INTO {AggregatesTable}
+                (market_key, item_id, provider_id, is_fixture, resolution, bucket_start, samples, priced, low, median, high, first_at, last_at,
+                 first_priced_at, last_priced_at)
+            VALUES ($market, $item, $provider, $fixture, $resolution, $start, $samples, $priced, $low, $median, $high, $first, $last, $firstPriced, $lastPriced)
+            ON CONFLICT (market_key, item_id, provider_id, is_fixture, resolution, bucket_start) DO UPDATE SET
+                samples = samples + excluded.samples,
+                priced = priced + excluded.priced,
+                low = MIN(COALESCE(low, excluded.low), COALESCE(excluded.low, low)),
+                high = MAX(COALESCE(high, excluded.high), COALESCE(excluded.high, high)),
+                median = CASE WHEN priced > 0 AND excluded.priced > 0 THEN NULL WHEN priced > 0 THEN median ELSE excluded.median END,
+                first_at = MIN(first_at, excluded.first_at),
+                last_at = MAX(last_at, excluded.last_at),
+                first_priced_at = MIN(COALESCE(first_priced_at, excluded.first_priced_at), COALESCE(excluded.first_priced_at, first_priced_at)),
+                last_priced_at = MAX(COALESCE(last_priced_at, excluded.last_priced_at), COALESCE(excluded.last_priced_at, last_priced_at))
             """;
         insert.Parameters.AddWithValue("$provider", plan.ProviderId.Value);
-        foreach (var name in new[] { "$item", "$fixture", "$resolution", "$start", "$samples", "$priced", "$low", "$median", "$high", "$first", "$last" })
+        foreach (var name in new[] { "$item", "$fixture", "$resolution", "$start", "$samples", "$priced", "$low", "$median", "$high", "$first", "$last", "$firstPriced", "$lastPriced" })
         {
             insert.Parameters.Add(name, SqliteType.Integer);
         }
@@ -416,7 +509,8 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
         CancellationToken cancellationToken)
     {
         // An observation without an ask counts as a sample but never as a price of zero.
-        var asks = rows.Select(row => row.Ask).OfType<long>().Where(ask => ask > 0).Order().ToArray();
+        var priced = rows.Where(row => row.Ask is > 0).ToArray();
+        var asks = priced.Select(row => row.Ask!.Value).Order().ToArray();
         insert.Parameters["$market"].Value = market;
         insert.Parameters["$item"].Value = item;
         insert.Parameters["$fixture"].Value = fixture;
@@ -429,9 +523,42 @@ public sealed class MarketAnalyticsStore(IConfiguration configuration)
         insert.Parameters["$high"].Value = asks.Length > 0 ? asks[^1] : (object)DBNull.Value;
         insert.Parameters["$first"].Value = rows.Min(row => row.At);
         insert.Parameters["$last"].Value = rows.Max(row => row.At);
+        insert.Parameters["$firstPriced"].Value = priced.Length > 0 ? priced.Min(row => row.At) : (object)DBNull.Value;
+        insert.Parameters["$lastPriced"].Value = priced.Length > 0 ? priced.Max(row => row.At) : (object)DBNull.Value;
         return await insert.ExecuteNonQueryAsync(cancellationToken);
     }
 
+    // For reads: opens the store only when it already exists with its tables, and never writes to it.
+    async Task<SqliteConnection?> OpenExisting(CancellationToken cancellationToken)
+    {
+        if (_path is null || !File.Exists(_path)) return null;
+
+        var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = _path,
+            Mode = SqliteOpenMode.ReadOnly,
+            DefaultTimeout = 30,
+        }.ConnectionString);
+        try
+        {
+            await connection.OpenAsync(cancellationToken);
+            await Execute(connection, "PRAGMA busy_timeout = 30000", cancellationToken);
+            var names = string.Join(", ", _storeTables.Select(table => "'" + table + "'"));
+            await using var tables = connection.CreateCommand();
+            tables.CommandText = $"SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ({names})";
+            if (await tables.ExecuteScalarAsync(cancellationToken) is long found && found == _storeTables.Length) return connection;
+
+            await connection.DisposeAsync();
+            return null;
+        }
+        catch
+        {
+            await connection.DisposeAsync();
+            throw;
+        }
+    }
+
+    // For the two writers, Record and Prune: creates the file and the schema when missing.
     async Task<SqliteConnection> Open(CancellationToken cancellationToken)
     {
         if (_path is null) throw new InvalidOperationException("The analytical market store is not configured as a separate local file.");
@@ -536,14 +663,17 @@ public sealed record AnalyticalPoint(DateTimeOffset ObservedAt, long? MinAskCopp
 /// <param name="Samples">Observations in the bucket, with or without an ask.</param>
 /// <param name="Priced">Observations that had an ask.</param>
 /// <param name="LowCopper">Lowest minimum ask, or null when no observation had one.</param>
-/// <param name="MedianCopper">Median of the minimum asks.</param>
+/// <param name="MedianCopper">Median of the minimum asks. Null also when late observations were merged into the bucket, because the median is then unknown.</param>
 /// <param name="HighCopper">Highest minimum ask.</param>
 /// <param name="FirstObservedAt">Instant of the first observation in the bucket.</param>
 /// <param name="LastObservedAt">Instant of the last observation in the bucket.</param>
 /// <param name="ProviderId">The source.</param>
+/// <param name="FirstPricedAt">Instant of the first observation that had an ask, or null when none had.</param>
+/// <param name="LastPricedAt">Instant of the last observation that had an ask. Equal to <paramref name="LastObservedAt"/> when the bucket ended with an ask.</param>
 public sealed record AnalyticalBucket(
     DateTimeOffset Start, TimeSpan Resolution, int Samples, int Priced, long? LowCopper, long? MedianCopper, long? HighCopper,
-    DateTimeOffset FirstObservedAt, DateTimeOffset LastObservedAt, ProviderId ProviderId)
+    DateTimeOffset FirstObservedAt, DateTimeOffset LastObservedAt, ProviderId ProviderId,
+    DateTimeOffset? FirstPricedAt = null, DateTimeOffset? LastPricedAt = null)
 {
     public DateTimeOffset End => Start + Resolution;
 }
@@ -562,15 +692,19 @@ public sealed record AnalyticalSeries(AnalyticalPoint[] Raw, AnalyticalBucket[] 
 /// <param name="DailyBefore">Daily buckets before this are removed, or null to keep them.</param>
 public sealed record PrunePlan(ProviderId ProviderId, DateTimeOffset RawBefore, DateTimeOffset HourlyBefore, DateTimeOffset? DailyBefore);
 
-/// <summary>A row count with the oldest and newest instant it covers.</summary>
-public sealed record StoredRange(long Rows, DateTimeOffset? Oldest, DateTimeOffset? Newest);
+/// <summary>A row count with the oldest and newest instant it covers, and a checksum over the instants and items of the rows.</summary>
+public sealed record StoredRange(long Rows, DateTimeOffset? Oldest, DateTimeOffset? Newest, long Checksum);
 
-/// <summary>What one source has stored, and the part of it that is older than the planned cutoffs.</summary>
+/// <summary>
+/// What one source has stored, the part of it that is older than the planned cutoffs, and the raw cutoff the last prune
+/// of the source applied (null when it was never pruned).
+/// </summary>
 public sealed record SourceCounts(
-    ProviderId ProviderId, StoredRange Raw, StoredRange Hourly, StoredRange Daily, StoredRange RawOld, StoredRange HourlyOld, StoredRange DailyOld)
+    ProviderId ProviderId, StoredRange Raw, StoredRange Hourly, StoredRange Daily, StoredRange RawOld, StoredRange HourlyOld, StoredRange DailyOld,
+    DateTimeOffset? PrunedThrough)
 {
     public long Removable => RawOld.Rows + HourlyOld.Rows + DailyOld.Rows;
 }
 
-/// <summary>What a prune did for one source.</summary>
+/// <summary>What a prune did for one source. A bucket that late observations were merged into counts as created.</summary>
 public sealed record SourcePruned(ProviderId ProviderId, long RawRemoved, long HourlyCreated, long DailyCreated, long HourlyRemoved, long DailyRemoved);
