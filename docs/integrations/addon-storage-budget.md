@@ -53,6 +53,7 @@ The addon validates, scopes and reads these installed files; it does not append 
 | `Sell.lua` | 300 decisions | 6 hours |
 | `Route.lua` | 300 waypoints | 24 hours |
 | `Targets.lua` | 100 restock targets and 300 drop targets | 24 hours |
+| [`Goals.lua`](addon-goals-v1.md) | 200 goals, each with 20 owners and 5 text hints; 256 KiB source JSON limit | 24 hours |
 | [`Mail.lua`](addon-mail-v1.md) | 300 mail-plan rows, including reserve-held rows; 256 KiB source JSON limit | 6 hours |
 
 ## Settings → Data

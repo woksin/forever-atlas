@@ -16,6 +16,8 @@ local rawRoute = ForeverAtlasRoute
 ForeverAtlasRoute = nil
 local rawTargets = ForeverAtlasTargets
 ForeverAtlasTargets = nil
+local rawGoals = ForeverAtlasGoals
+ForeverAtlasGoals = nil
 
 local function shape(value, keys)
     value = ns.Value(value, "table")
@@ -465,6 +467,51 @@ local readTargets = scopedCache("targets", rawTargets, validateTargets)
 rawTargets = nil
 function ns.CachedTargets()
     local data = readTargets()
+    if data then return data end
+end
+
+local goalsKeys = { schema = true, scope = true, generatedAt = true, expiresAt = true, characterId = true, goals = true }
+local goalKeys = { name = true, measure = true, state = true, subject = true, observed = true, required = true,
+    shortfall = true, isLowerBound = true, hasMissingObservations = true, deadline = true, owners = true, hints = true }
+local goalOwnerKeys = { characterId = true, name = true }
+local maxGoalNumber = 9007199254740991
+
+local function validGoalOwners(owners)
+    local seen = {}
+    return array(owners, 20, function(owner)
+        if not shape(owner, goalOwnerKeys) or not workspaceId(owner.characterId) or seen[owner.characterId]
+            or not (owner.name == nil or connectorText(owner.name, 80)) then return false end
+        seen[owner.characterId] = true
+        return true
+    end)
+end
+
+local function validGoalProgress(row)
+    return optionalInt(row, "observed", 0, maxGoalNumber) and optionalInt(row, "required", 0, maxGoalNumber)
+        and optionalInt(row, "shortfall", 0, maxGoalNumber)
+        and (row.shortfall ~= nil) == (row.observed ~= nil and row.required ~= nil)
+        and ns.Value(row.isLowerBound, "boolean") ~= nil and (not row.isLowerBound or row.observed ~= nil)
+        and ns.Value(row.hasMissingObservations, "boolean") ~= nil
+end
+
+local function validGoal(row)
+    return shape(row, goalKeys) and connectorText(row.name, 80)
+        and ns.L.goalMeasures[ns.Value(row.measure, "string")] and ns.L.goalStates[ns.Value(row.state, "string")]
+        and (row.subject == nil or connectorText(row.subject, 80)) and validGoalProgress(row)
+        and optionalInt(row, "deadline", -62135596800, 253402300799) and validGoalOwners(row.owners)
+        and array(row.hints, 5, function(hint) return connectorText(hint, 160) end)
+end
+
+local function validateGoals(raw)
+    local data = shape(raw, goalsKeys)
+    if data and ns.Integer(data.schema, 1, 1) and validateConnectorHeader(data, 86400) and data.scope.market == "goals"
+        and workspaceId(data.characterId) and array(data.goals, 200, validGoal) then return data end
+end
+
+local readGoals = scopedCache("goals", rawGoals, validateGoals)
+rawGoals = nil
+function ns.CachedGoals()
+    local data = readGoals()
     if data then return data end
 end
 

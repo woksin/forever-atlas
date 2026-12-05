@@ -23,6 +23,10 @@ The addon compares `accountAlias` with the token from the game's active account 
 
 Today shows cached suggestions in order with item ID, title, supplied note/reason and cached copper when supplied. Missing copper is unavailable, not zero; Today’s export currently omits it. These rows do not provide guide steps, tooltip prices, farm values or import acknowledgements. The addon rechecks scope and expiry while the suggestions are visible. The complete workflow still needs live Forever client verification.
 
+## Goals cache
+
+[Addon Goals v1](addon-goals-v1.md) uses the same local producer and exact account, character and build checks. The Connector replaces `Generated/Goals.lua`, and the addon shows open goals and text-only next steps for the matched character plus workspace-wide goals. The cache expires after 24 hours.
+
 ## Original scoped plan shape
 
 Unknown fields, unsupported schema, malformed entries, mismatched active account/character/build and expired/future-dated data are rejected. Timestamps are whole UTC Unix seconds. Plain text must be nonblank, contain no ASCII control characters or WoW markup delimiter (`|`), and meet the specified byte limit. Producers should normalize valid UTF-8 and strip invisible formatting and direction overrides. ID/code fields are ASCII letters/digits, `_` or `-`, at most 64 bytes; item/recipe IDs are positive 32-bit integers. All prices are integer copper per item, not floating point. Confidence is `low`, `medium` or `high`.

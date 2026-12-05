@@ -36,7 +36,7 @@ local function exportState(view, advice)
     view.Secondary("Last advice: " .. (advice and ns.Age(advice.generatedAt or advice.issuedAt) or "unavailable"))
 end
 
-local hubCaches = { "agenda", "shopping", "raidPrep", "sell", "route", "targets", "mail" }
+local hubCaches = { "agenda", "shopping", "raidPrep", "sell", "route", "targets", "goals", "mail" }
 function panels.hub(view)
     view.Title(L.hub)
     local exported = ns.db.exportGeneration > 0 and ns.Integer(ns.db.exportedAt, 1, 253402300799)
@@ -122,6 +122,62 @@ function panels.agenda(view)
         view.Text(item.label)
         view.Secondary(string.format(L.agendaRow, ns.AgendaTime(item.at), L.agendaKinds[item.kind], L.agendaStatuses[item.status], item.source))
     end
+    return true
+end
+
+local function goalApplies(owners, characterId)
+    if #owners == 0 then return true end
+    for _, owner in ipairs(owners) do
+        if owner.characterId == characterId then return true end
+    end
+    return false
+end
+
+local function goalValue(measure, value, isShortfall)
+    if value == nil then return L.goalUnknown end
+    if measure == "Gold" then return string.format(L.goalCopper, value) end
+    if measure == "Reputation" and not isShortfall then return L.goalStandings[value] or L.goalUnknown end
+    return string.format("%.0f", value)
+end
+
+local function goalProgress(view, goal)
+    if goal.observed ~= nil or goal.required ~= nil then
+        local progress = string.format(L.goalProgress, goalValue(goal.measure, goal.observed), goalValue(goal.measure, goal.required))
+        if goal.isLowerBound then progress = progress .. L.goalLowerBound end
+        view.Secondary(progress)
+    end
+    if goal.shortfall ~= nil then view.Secondary(string.format(L.goalShortfall, goalValue(goal.measure, goal.shortfall, true))) end
+    if goal.hasMissingObservations then view.Secondary(L.goalMissingObservations) end
+end
+
+local function showGoal(view, goal)
+    local details = L.goalMeasures[goal.measure] .. " · " .. L.goalStates[goal.state]
+    if goal.subject then details = details .. " · " .. goal.subject end
+    view.Title(goal.name)
+    view.Secondary(details)
+    goalProgress(view, goal)
+    if goal.deadline then view.Secondary(string.format(L.goalDeadline, ns.AgendaTime(goal.deadline))) end
+    local owners = {}
+    for i, owner in ipairs(goal.owners) do owners[i] = owner.name or L.goalUnknownOwner end
+    view.Secondary(#owners == 0 and L.goalWorkspaceWide or string.format(L.goalOwners, table.concat(owners, ", ")))
+    for _, hint in ipairs(goal.hints) do view.Text(string.format(L.goalHint, hint)) end
+end
+
+function panels.goals(view)
+    local cache = ns.CachedGoals()
+    if not cache then
+        view.Secondary(L.goalsUnavailable)
+        return
+    end
+    view.Title(string.format(L.goalsCachedAt, ns.AgendaTime(cache.generatedAt)))
+    view.Secondary(L.goalsCacheNotice)
+    local goals = {}
+    for _, goal in ipairs(cache.goals) do
+        if goalApplies(goal.owners, cache.characterId) then goals[#goals + 1] = goal end
+    end
+    if #goals == 0 then view.Text(L.goalsEmpty) end
+    local first, last = page(view, "goals", #goals, 6)
+    for i = first, last do showGoal(view, goals[i]) end
     return true
 end
 
