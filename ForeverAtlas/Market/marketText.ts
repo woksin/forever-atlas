@@ -37,6 +37,10 @@ export const marketText = defineTranslations('en', {
         marketWarning: 'This market is synthetic fixture data generated inside the application. The prices are invented and say nothing about a real auction house.',
         itemWarning: 'Synthetic fixture data for {market}. The prices are invented.',
     },
+    unscoped: {
+        notice: '{count} character(s) have no ruleset. Their auctions, sales and prices are left out until you choose one in Settings → Character mapping.',
+        mapping: 'Character mapping',
+    },
     selector: {
         label: 'Market (region · ruleset · house)',
     },
@@ -123,6 +127,10 @@ export const marketText = defineTranslations('en', {
             suffix: ' — testdata',
             marketWarning: 'Dette markedet er syntetiske testdata generert i appen. Prisene er oppdiktet og sier ingenting om et ekte auksjonshus.',
             itemWarning: 'Syntetiske testdata for {market}. Prisene er oppdiktet.',
+        },
+        unscoped: {
+            notice: 'Regelsett mangler for {count} karakter(er). Auksjonene, salgene og prisene deres utelates til du velger regelsett i Innstillinger → Karaktertilordning.',
+            mapping: 'Karaktertilordning',
         },
         selector: {
             label: 'Marked (region · regelsett · hus)',

@@ -3,12 +3,14 @@
 
 import { ChangeEvent, useState } from 'react';
 import { Guid } from '@cratis/fundamentals';
-import { Alert, Box, Button, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, MenuItem, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { scrollTableSx, stackedFormSx } from '../../../Design/responsive';
 import { AuctionatorMarketPreview, AuctionatorScanPreview, PreviewAuctionatorScan } from '../ScanPreviewing/ScanPreviewing';
 import { AuctionatorMarketMapping, ImportAuctionatorScan } from './ScanImporting';
 import { useSourcesLabels } from '../useSourcesLabels';
 import { formatRange } from '../../../Design/evidence';
+import { useTranslation } from '@cratis/arc.react';
+import { onboardingText } from '../../../Onboarding/onboardingText';
 
 const maxFileBytes = 16 * 1024 * 1024;
 
@@ -49,6 +51,7 @@ const refusal = (outcome: { isAuthorized: boolean; isValid: boolean; validationR
 export const AuctionatorScanImportPanel = ({ workspaceId }: { workspaceId?: Guid }) => {
     const { text: sources, format, dateTime: formatDateTime } = useSourcesLabels();
     const text = sources.scanImport;
+    const { mapping: { rulesetLabels } } = useTranslation(onboardingText);
     const datingText = (market: AuctionatorMarketPreview, determinable: boolean) => {
         if (!determinable || market.itemsDatedByScanDay === 0) return text.fileTimeOnly;
         const range = formatRange(formatDateTime(market.oldestObservedAt), formatDateTime(market.newestObservedAt), format.locale);
@@ -196,9 +199,13 @@ export const AuctionatorScanImportPanel = ({ workspaceId }: { workspaceId?: Guid
                                                                 label={text[part]}
                                                                 value={drafts[market.providerMarketKey]?.[part] ?? ''}
                                                                 onChange={event => setPart(market.providerMarketKey, part, event.target.value)}
-                                                                slotProps={{ htmlInput: { maxLength: 40, 'aria-label': format.fill(text.partLabel, { part: text[part], key: market.providerMarketKey }) } }}
-                                                                disabled={busy}
-                                                            />
+                                                                select={part === 'ruleset'}
+                                                                slotProps={part === 'ruleset'
+                                                                    ? { select: { SelectDisplayProps: { 'aria-label': format.fill(text.partLabel, { part: text[part], key: market.providerMarketKey }) } } }
+                                                                    : { htmlInput: { maxLength: 40, 'aria-label': format.fill(text.partLabel, { part: text[part], key: market.providerMarketKey }) } }}
+                                                                disabled={busy}>
+                                                                {part === 'ruleset' && Object.entries(rulesetLabels).map(([code, label]) => <MenuItem key={code} value={code}>{label}</MenuItem>)}
+                                                            </TextField>
                                                         ))}
                                                     </Box>
                                                 </TableCell>

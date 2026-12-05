@@ -159,11 +159,8 @@ public static class ForeverAtlasSavedVariablesNormalizer
         _ => GameRegion.Unknown
     };
 
-    static GameRuleset Ruleset(string? value) => value switch
-    {
-        "PvE" or "PvP" or "RP" or "RP-PvP" or "Hardcore" => value,
-        _ => GameRuleset.Unknown
-    };
+    static GameRuleset Ruleset(string? value) =>
+        value is not null && GameRuleset.Known.Contains(value) ? new(value) : GameRuleset.Unknown;
 
     static ExportedSections NormalizeSections(SavedVariablesFields? fields, ExportedWatchedQuests? questList)
     {

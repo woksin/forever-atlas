@@ -122,4 +122,6 @@ export class CharacterDetail {
     professions?: ProfessionsSection;
     @field(CurrencySnapshot)
     currency?: CurrencySnapshot;
+    @field(String)
+    conflictingRuleset?: string;
 }

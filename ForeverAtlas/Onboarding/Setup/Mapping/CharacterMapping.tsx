@@ -11,14 +11,13 @@ import { SetCharacterContext } from './Mapping';
 import { characterFactions as factions, isMissingContext as isMissing, needsCharacterMapping } from './needsCharacterMapping';
 
 const regions = ['US', 'EU', 'KR', 'TW', 'CN', 'OC'];
-const rulesets = ['PvE', 'PvP', 'RP', 'RP-PvP', 'Hardcore'];
 
-const ContextChoice = ({ label, value, options, onChange }: { label: string; value: string; options: string[]; onChange: (value: string) => void }) => {
+const ContextChoice = ({ label, value, options, labels, onChange }: { label: string; value: string; options: string[]; labels?: Record<string, string>; onChange: (value: string) => void }) => {
     const { mapping: text } = useTranslation(onboardingText);
     return (
     <TextField select size='small' label={label} value={value} onChange={event => onChange(event.target.value)} sx={{ minWidth: 125 }}>
         <MenuItem value=''>{text.leaveUnknown}</MenuItem>
-        {options.map(option => <MenuItem key={option} value={option}>{option}</MenuItem>)}
+        {options.map(option => <MenuItem key={option} value={option}>{labels?.[option] ?? option}</MenuItem>)}
     </TextField>
     );
 };
@@ -53,10 +52,11 @@ const MappingRow = ({ workspace, character }: { workspace: Guid; character: Char
                 <Typography fontWeight={700}>{character.name} · {character.region} / {character.ruleset} · {character.faction ?? text.unknown}</Typography>
                 <Stack direction='row' gap={1.5} flexWrap='wrap'>
                     {isMissing(character.region) && <ContextChoice label={text.region} value={region} options={regions} onChange={setRegion} />}
-                    {isMissing(character.ruleset) && <ContextChoice label={text.ruleset} value={ruleset} options={rulesets} onChange={setRuleset} />}
+                    {isMissing(character.ruleset) && <ContextChoice label={text.ruleset} value={ruleset} options={Object.keys(text.rulesetLabels)} labels={text.rulesetLabels} onChange={setRuleset} />}
                     {!factions.includes(character.faction ?? '') && <ContextChoice label={text.faction} value={faction} options={factions} onChange={setFaction} />}
                     <Button onClick={save} disabled={status === 'saving' || (!region && !ruleset && !faction)}>{text.save}</Button>
                 </Stack>
+                {isMissing(character.ruleset) && <Typography variant='body2' color='text.secondary'>{text.rulesetOnce}</Typography>}
                 {status === 'failed' && <Alert severity='error'>{text.failed}</Alert>}
                 {status === 'saved' && <Typography role='status' color='text.secondary'>{text.saved}</Typography>}
             </Stack>

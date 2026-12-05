@@ -2,6 +2,7 @@ using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 
@@ -16,7 +17,7 @@ public record LinkCharacterIdentities(WorkspaceId WorkspaceId, CharacterId KeptC
 {
     public EventSourceId GetEventSourceId() => WorkspaceId is null ? EventSourceId.Unspecified : WorkspaceId;
 
-    public Result<IEnumerable<EventForEventSourceId>, ValidationResult> Handle(WorkspaceContents? workspace)
+    public async Task<Result<IEnumerable<EventForEventSourceId>, ValidationResult>> Handle(WorkspaceContents? workspace, IReadModels readModels)
     {
         if (workspace is not { IsDeleted: false })
         {
@@ -44,6 +45,23 @@ public record LinkCharacterIdentities(WorkspaceId WorkspaceId, CharacterId KeptC
         if (routes.Any(route => route.KeptCharacterId == AliasCharacterId.Value))
         {
             return ValidationResult.Error("Other characters are linked to this one. Undo those links first.", [nameof(AliasCharacterId)]);
+        }
+
+        if (await readModels.GetInstanceById<CharacterDetail>(KeptCharacterId.Value) is not { } kept || kept.WorkspaceId != WorkspaceId)
+        {
+            return ValidationResult.Error("Choose a character in this workspace.", [nameof(KeptCharacterId)]);
+        }
+        if (await readModels.GetInstanceById<CharacterDetail>(AliasCharacterId.Value) is not { } alias || alias.WorkspaceId != WorkspaceId)
+        {
+            return ValidationResult.Error("Choose a character in this workspace.", [nameof(AliasCharacterId)]);
+        }
+        if (kept.Ruleset != alias.Ruleset)
+        {
+            return ValidationResult.Error("These characters are on different rulesets. Atlas does not link characters across rulesets.", [nameof(AliasCharacterId)]);
+        }
+        if (kept.IsOnDifferentRealm(alias))
+        {
+            return ValidationResult.Error("These characters are on different realms. Atlas does not link characters across realms.", [nameof(AliasCharacterId)]);
         }
 
         return Result<IEnumerable<EventForEventSourceId>, ValidationResult>.Success(

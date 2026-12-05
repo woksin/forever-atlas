@@ -83,7 +83,7 @@ public record CharacterDirectoryEntry(
             Level = observed.Level,
             Faction = string.IsNullOrWhiteSpace(observed.Faction) || observed.Faction == "Unknown" ? current.Faction : observed.Faction,
             Region = observed.Region == GameRegion.Unknown ? current.Region : observed.Region,
-            Ruleset = observed.Ruleset == GameRuleset.Unknown ? current.Ruleset : observed.Ruleset,
+            Ruleset = current.Ruleset == GameRuleset.Unknown ? observed.Ruleset : current.Ruleset,
             LastObservedAt = observed.ObservedAt
         };
     }

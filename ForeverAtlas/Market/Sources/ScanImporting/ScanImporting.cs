@@ -1,6 +1,7 @@
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.SavedVariables;
 using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Market.Providers.Auctionator;
@@ -147,6 +148,11 @@ public record ImportAuctionatorScan(
         if (!mappings.All(mapping => new[] { mapping.Region, mapping.Ruleset, mapping.House }.All(IsScopePart)))
         {
             return $"Region, ruleset and house must each be 1 to {MaxScopePartLength} letters, digits, spaces or hyphens.";
+        }
+
+        if (mappings.Any(mapping => !GameRuleset.Known.Contains(mapping.Ruleset.Trim(), StringComparer.OrdinalIgnoreCase)))
+        {
+            return GameRuleset.ChoiceError;
         }
 
         if (mappings.Select(mapping => mapping.ProviderMarketKey).Distinct(StringComparer.Ordinal).Count() != mappings.Length)

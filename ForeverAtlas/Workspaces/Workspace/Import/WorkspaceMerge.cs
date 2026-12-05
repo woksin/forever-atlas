@@ -10,6 +10,7 @@ using ForeverAtlas.Agenda.Pvp.NoteSetting;
 using ForeverAtlas.Accounts.Import.Importing;
 using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Characters.Identity.Dismissing;
+using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Collections.Goals.Progress;
 using ForeverAtlas.Goals.Gold;
 using ForeverAtlas.Goals.Gold.Progress;
@@ -88,6 +89,9 @@ public static class WorkspaceMergeWarnings
 
     /// <summary>The file has characters without an account alias, so they cannot be matched to the workspace's.</summary>
     public const string FileCharacterWithoutAccount = "mergeFileCharacterWithoutAccount";
+
+    /// <summary>Matching characters in the file and the workspace have different rulesets or known realms.</summary>
+    public const string RulesetMismatch = "mergeRulesetMismatch";
 }
 
 /// <summary>
@@ -242,6 +246,7 @@ internal sealed class WorkspaceMerge
     readonly Side _ours;
     readonly Dictionary<Guid, ExportedCharacterIdentity> _fileIdentities = [];
     readonly Dictionary<(string Alias, string Key), CharacterId> _liveCharacters;
+    readonly IReadOnlyDictionary<CharacterId, string?> _liveRealms;
     readonly Func<CharacterId, CharacterId> _route;
     readonly HashSet<Guid> _archivedHere;
     readonly List<Part> _parts = [];
@@ -250,9 +255,9 @@ internal sealed class WorkspaceMerge
     readonly Dictionary<Guid, AccountGoalId> _heldAccountGoals = [];
     readonly List<Guid> _newGoldGoals = [];
 
-    WorkspaceMerge(
+    internal WorkspaceMerge(
         WorkspaceId workspace, WorkspaceImportDocument document, WorkspaceExport live, WorkspaceContents contents, GoalTree? tree,
-        WorkspaceMergeLedger? ledger, JsonSerializerOptions json, FarmSessionBackupKeys farmSessions)
+        WorkspaceMergeLedger? ledger, JsonSerializerOptions json, FarmSessionBackupKeys farmSessions, IReadOnlyDictionary<CharacterId, string?> liveRealms)
     {
         _workspace = workspace;
         _document = document;
@@ -262,6 +267,7 @@ internal sealed class WorkspaceMerge
         _tree = tree ?? new GoalTree(workspace, [], false);
         _ledger = ledger;
         _farmSessions = farmSessions;
+        _liveRealms = liveRealms;
         _json = json;
         _theirs = new(_file);
         _ours = new(_live);
@@ -361,7 +367,18 @@ internal sealed class WorkspaceMerge
         var farmSessions = document.Export.FarmSessions is { Length: > 0 }
             ? await FarmSessionBackupKeys.ReadAsync(workspace, models, guards.FarmSessions, cancellationToken)
             : FarmSessionBackupKeys.Empty;
-        return (new WorkspaceMerge(workspace, document, guards.Over(live), contents, guards.Tree, guards.Ledger, json, farmSessions), null);
+        var liveRealms = await ReadLiveRealms(workspace, document.Export, models, cancellationToken);
+        return (new WorkspaceMerge(workspace, document, guards.Over(live), contents, guards.Tree, guards.Ledger, json, farmSessions, liveRealms), null);
+    }
+
+    static async Task<Dictionary<CharacterId, string?>> ReadLiveRealms(
+        WorkspaceId workspace, WorkspaceExport file, IReadModels models, CancellationToken cancellationToken)
+    {
+        // Workspace exports do not include the live client build. Read it only when the file has realm evidence.
+        if (!file.AccountExports.SelectMany(account => account.Characters).Any(character => !string.IsNullOrWhiteSpace(NormalizedRealm(character)))) return [];
+        var characters = await models.Current<CharacterDetail>(character => character.WorkspaceId == workspace && character.ClientBuild != null)
+            .WaitAsync(cancellationToken);
+        return characters.DistinctBy(character => character.Id).ToDictionary(character => character.Id, character => character.ClientBuild?.NormalizedRealm);
     }
 
     /// <summary>The choices that add what is new and change nothing the workspace holds.</summary>
@@ -823,7 +840,8 @@ internal sealed class WorkspaceMerge
     void CompareObserved()
     {
         static IEnumerable<CharacterRow> Characters(WorkspaceExport export) => export.AccountExports.SelectMany((account, index) =>
-            account.Characters.Select(character => new CharacterRow(index, account.AccountAlias.Value, character)));
+            account.Characters.Select(character => new CharacterRow(index, account.AccountAlias.Value, character, character.Ruleset ?? account.Game.Ruleset)));
+        static string CharacterKey(CharacterRow row) => row.Alias + Separator + row.Character.SourceCharacterKey.Value;
         static IEnumerable<ItemRow> Items(WorkspaceExport export) => export.AccountExports.SelectMany((account, index) =>
             (account.Items ?? []).Select(item => new ItemRow(index, item)));
 
@@ -832,17 +850,23 @@ internal sealed class WorkspaceMerge
         var standIn = $"workspace-{_workspace.Value:N}";
         var liveUnplaced = (_live.CharacterIdentities ?? []).Count(identity => identity.AccountAlias.Value == standIn ||
             CharacterId.For(_workspace, identity.AccountAlias, identity.CharacterKey).Value != identity.CharacterId);
-        var fileUnplaced = Characters(_file).Count(row => IsWorkspaceAlias(row.Alias));
-        if (Characters(_file).Any())
+        var file = Characters(_file).ToArray();
+        var live = Characters(_live).ToArray();
+        var liveByKey = live.ToLookup(CharacterKey, StringComparer.Ordinal);
+        var fileUnplaced = file.Count(row => IsWorkspaceAlias(row.Alias));
+        var mismatched = file.Count(row => liveByKey[CharacterKey(row)].Any(held => HasDifferentScope(row, held)));
+        if (file.Length > 0)
         {
             if (liveUnplaced > 0) _warnings.Add(new(WorkspaceMergeWarnings.LiveCharacterWithoutAccount, liveUnplaced));
             if (fileUnplaced > 0) _warnings.Add(new(WorkspaceMergeWarnings.FileCharacterWithoutAccount, fileUnplaced));
         }
 
-        Rows(WorkspaceImportSections.Characters, _observed, Characters(_file), Characters(_live),
-            (row, _) => row.Alias + Separator + row.Character.SourceCharacterKey.Value, (row, _) => CharacterObservation(row.Character),
+        if (mismatched > 0) _warnings.Add(new(WorkspaceMergeWarnings.RulesetMismatch, mismatched));
+
+        Rows(WorkspaceImportSections.Characters, _observed, file, live,
+            (row, _) => CharacterKey(row), (row, _) => CharacterObservation(row.Character),
             (draft, taken) => Accounts(draft, taken, row => row.Account, (account, rows) => account with { Characters = rows.Select(row => row.Character).ToArray() }),
-            WorkspaceImportLimits.MaxCharacters, blocked: liveUnplaced + fileUnplaced > 0);
+            WorkspaceImportLimits.MaxCharacters, blocked: liveUnplaced + fileUnplaced > 0 || mismatched > 0);
         Rows(WorkspaceImportSections.ItemCatalog, _observed, Items(_file), Items(_live),
             (row, _) => row.Item.ItemId.ToString(System.Globalization.CultureInfo.InvariantCulture), (row, _) => Observation(row.Item),
             (draft, taken) => Accounts(draft, taken, row => row.Account, (account, rows) => account with { Items = [.. rows.Select(row => row.Item)] }));
@@ -1157,7 +1181,20 @@ internal sealed class WorkspaceMerge
 
     sealed record Decision(string Kind, Guid First, Guid? Second, object Row);
 
-    sealed record CharacterRow(int Account, string Alias, ExportedCharacter Character);
+    bool HasDifferentScope(CharacterRow file, CharacterRow live)
+    {
+        var incomingRealm = NormalizedRealm(file.Character);
+        var heldRealm = NormalizedRealm(live.Character);
+        if (heldRealm is null && _liveCharacters.TryGetValue((live.Alias, live.Character.SourceCharacterKey.Value), out var id))
+            heldRealm = _liveRealms.GetValueOrDefault(id);
+        return file.Ruleset != live.Ruleset ||
+            (!string.IsNullOrWhiteSpace(incomingRealm) && !string.IsNullOrWhiteSpace(heldRealm) &&
+                !string.Equals(incomingRealm, heldRealm, StringComparison.OrdinalIgnoreCase));
+    }
+
+    static string? NormalizedRealm(ExportedCharacter character) => character.Sections?.ClientBuild?.NormalizedRealm;
+
+    sealed record CharacterRow(int Account, string Alias, ExportedCharacter Character, GameRuleset Ruleset);
 
     sealed record ItemRow(int Account, Inventory.ItemCatalog.ItemInfoObservation Item);
 

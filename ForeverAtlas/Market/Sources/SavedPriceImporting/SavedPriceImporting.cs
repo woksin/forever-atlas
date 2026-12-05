@@ -1,6 +1,7 @@
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.AdapterDrift.Reporting;
 using ForeverAtlas.Accounts.Import.SavedVariables;
 using ForeverAtlas.Market.Providers;
@@ -86,6 +87,9 @@ public class ImportSavedPricesValidator : CommandValidator<ImportSavedPrices>
         RuleFor(command => command.BoardKey).NotEmpty().MaximumLength(128);
         RuleFor(command => command.Region).Must(IsScopePart);
         RuleFor(command => command.Ruleset).Must(IsScopePart);
+        RuleFor(command => command.Ruleset).Must(ruleset => ruleset is not null && GameRuleset.Known.Contains(ruleset.Trim(), StringComparer.OrdinalIgnoreCase))
+            .WithMessage(GameRuleset.ChoiceError)
+            .When(command => command.SourceId == AuctionHouseDatabaseScanProvider.Id);
         RuleFor(command => command.House).Must(IsScopePart);
     }
 
