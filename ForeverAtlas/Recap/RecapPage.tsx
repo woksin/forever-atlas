@@ -26,7 +26,7 @@ import { PlayedTimeInWorkspace } from '../Progression/Leveling/PlayedTime/Played
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { fillTemplate } from '../Localization/fillTemplate';
 import { JourneyRead, JourneyReadResult } from './JourneyRead';
-import { alertsBlock, auctionOutcomesBlock, cooldownBlock, currencyBlock, farmBlock, goalsBlock, goldBlock, importsBlock, journeyBlocks, ledgerBlock, mailInTransitBlock, playedTimeBlock, readStatus, sentMailBlock, RecapBlock, RecapContext } from './recapBlocks';
+import { alertsBlock, auctionOutcomesBlock, cooldownBlock, currencyBlock, farmBlock, goalsBlock, goldBlock, importsBlock, journeyBlocks, ledgerBlock, mailInTransitBlock, playedTimeBlock, readStatus, sentMailBlock, withGdkpGoldContext, RecapBlock, RecapContext } from './recapBlocks';
 import { recapHighlights } from './recapHighlights';
 import { recapMarkdown } from './recapMarkdown';
 import { containsInstant, formatInZone, recapPeriod, RecapPeriod } from './recapPeriod';
@@ -149,7 +149,7 @@ const RecapContent = ({ workspaceId, period, now, isDemo, copyOnly }: ContentPro
         { ...ledgerBlock(context, ledger.data?.current), status: readStatus(ledger) },
         { ...farmBlock(context, sessions.data, inPeriod, formatAt, nameOf), status: readStatus(sessions) },
         ...journey,
-        { ...goldBlock(context, characters, period, inPeriod, formatAt), status: directoryStatus },
+        { ...withGdkpGoldContext(context, goldBlock(context, characters, period, inPeriod, formatAt), ledger.data?.current), status: directoryStatus },
         { ...playedTimeBlock(context, playedCharacters, period, inPeriod, formatAt), status: readStatus(played) },
         { ...currencyBlock(context, currencies.data, period, inPeriod, formatAt, nameOf), status: readStatus(currencies) },
         { ...sentMailBlock(context, sentMail.data, period, inPeriod, formatAt), status: readStatus(sentMail) },

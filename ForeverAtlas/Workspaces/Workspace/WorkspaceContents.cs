@@ -7,7 +7,7 @@ namespace ForeverAtlas.Workspaces.Workspace;
 
 // This workspace-scoped index makes deletion and imports contend on the same decision source.
 [ReadModel]
-public record WorkspaceContents(WorkspaceId Id, bool IsDeleted, Guid[] CharacterIds, Guid[] BatchIds, bool IsDemo = false, Guid[]? ProductionPlanIds = null, WorkspaceItemInfoEntry[]? ItemInfo = null, Guid[]? LootWindowIds = null, Guid[]? WeekBlockIds = null, CharacterIdentityRoute[]? IdentityRoutes = null, Guid[]? RecurringReminderIds = null)
+public record WorkspaceContents(WorkspaceId Id, bool IsDeleted, Guid[] CharacterIds, Guid[] BatchIds, bool IsDemo = false, Guid[]? ProductionPlanIds = null, WorkspaceItemInfoEntry[]? ItemInfo = null, Guid[]? LootWindowIds = null, Guid[]? WeekBlockIds = null, CharacterIdentityRoute[]? IdentityRoutes = null, Guid[]? RecurringReminderIds = null, Guid[]? GdkpCashIds = null)
 {
     public static WorkspaceContents Reduce(WorkspaceCreated created, WorkspaceContents? current, EventContext context) =>
         current ?? new(new(Guid.Parse(context.EventSourceId.Value)), false, [], [], created.IsDemo);
@@ -62,8 +62,11 @@ public record WorkspaceContents(WorkspaceId Id, bool IsDeleted, Guid[] Character
     public static WorkspaceContents? Reduce(WorkspaceRecurringReminderIndexed indexed, WorkspaceContents? current) =>
         current is { IsDeleted: false } ? current with { RecurringReminderIds = [.. (current.RecurringReminderIds ?? []).Union([indexed.ReminderId])] } : current;
 
+    public static WorkspaceContents? Reduce(WorkspaceGdkpCashIndexed indexed, WorkspaceContents? current) =>
+        current is { IsDeleted: false } ? current with { GdkpCashIds = [.. (current.GdkpCashIds ?? []).Union([indexed.EntryId])] } : current;
+
     public static WorkspaceContents? Reduce(WorkspaceDeleted deleted, WorkspaceContents? current) =>
-        current is null ? null : current with { IsDeleted = true, CharacterIds = [], BatchIds = [], ProductionPlanIds = [], ItemInfo = [], LootWindowIds = [], WeekBlockIds = [], IdentityRoutes = [], RecurringReminderIds = [] };
+        current is null ? null : current with { IsDeleted = true, CharacterIds = [], BatchIds = [], ProductionPlanIds = [], ItemInfo = [], LootWindowIds = [], WeekBlockIds = [], IdentityRoutes = [], RecurringReminderIds = [], GdkpCashIds = [] };
 }
 
 [EventType("workspace-import-indexed")]
@@ -93,3 +96,6 @@ public record WorkspaceWeekBlockIndexed(Guid BlockId);
 
 [EventType("workspace-recurring-reminder-indexed")]
 public record WorkspaceRecurringReminderIndexed(Guid ReminderId);
+
+[EventType("workspace-gdkp-cash-indexed")]
+public record WorkspaceGdkpCashIndexed(Guid EntryId);

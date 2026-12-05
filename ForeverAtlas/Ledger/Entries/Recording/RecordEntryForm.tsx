@@ -72,7 +72,7 @@ export const RecordEntryForm = ({ workspaceId, characters, initialCharacterId = 
                 <MenuItem value={CashDirection.expense}>{text.expense}</MenuItem>
             </TextField>
             <TextField select size='small' label={text.category} value={category} onChange={e => setCategory(Number(e.target.value) as LedgerCategory)} sx={{ minWidth: 170 }}>
-                {Object.entries(categoryLabels).map(([value, label]) => <MenuItem key={value} value={Number(value)}>{label}</MenuItem>)}
+                {Object.entries(categoryLabels).filter(([value]) => Number(value) !== LedgerCategory.gdkp).map(([value, label]) => <MenuItem key={value} value={Number(value)}>{label}</MenuItem>)}
             </TextField>
             <TextField autoFocus={autoFocus} size='small' label={text.amount} value={amountText} onChange={e => setAmountText(e.target.value)} error={!!amountText && !amount} sx={{ width: 140 }} helperText={text.amountHelp} slotProps={{ htmlInput: { inputMode: 'decimal' } }} />
             <TextField size='small' type='datetime-local' label={text.happened} value={whenText} onChange={e => setWhenText(e.target.value)} error={!happenedAt} slotProps={{ inputLabel: { shrink: true } }} />

@@ -55,11 +55,24 @@ type NameOf = (id: CharacterDirectoryEntry['id'] | null | undefined) => string;
 
 const characterNoun = (text: RecapText, count: number) => count === 1 ? text.common.characterOne : text.common.characterMany;
 
+const ledgerCategoriesForRecap = (totals: LedgerPeriod['byCategory']) => [
+    ...totals.filter(item => item.category !== LedgerCategory.gdkp).slice(0, 5),
+    ...totals.filter(item => item.category === LedgerCategory.gdkp),
+];
+
+export const withGdkpGoldContext = ({ text, locale }: RecapContext, gold: RecapBlock, ledger?: LedgerPeriod | null): RecapBlock => {
+    const gdkp = ledger?.byCategory?.filter(total => total.category === LedgerCategory.gdkp) ?? [];
+    if (!gdkp.length) return gold;
+    const net = gdkp.reduce((sum, total) => sum + (total.direction === CashDirection.income ? total.copper : -total.copper), 0);
+    const row = fillTemplate(text.gold.gdkp, { amount: formatSignedCopper(net, true, locale) });
+    return { ...gold, empty: false, rows: [...(gold.rows ?? []), row] };
+};
+
 export const ledgerBlock = ({ text, locale, ledgerCategories }: RecapContext, ledger?: LedgerPeriod): RecapBlock => ({
     title: text.ledger.title,
     source: text.ledger.source,
     summary: ledger?.netCopper == null ? undefined : fillTemplate(text.ledger.net, { amount: formatSignedCopper(ledger.netCopper, true, locale) }),
-    rows: (ledger?.byCategory ?? []).slice(0, 5).map(item => {
+    rows: ledgerCategoriesForRecap(ledger?.byCategory ?? []).map(item => {
         const income = item.direction === CashDirection.income;
         return fillTemplate(text.ledger.row, {
             category: ledgerCategories[item.category] ?? text.ledger.other,

@@ -76,7 +76,7 @@ export const recapText = defineTranslations('en', {
         income: 'income',
         expense: 'expense',
         row: '{category} ({direction}): {amount}',
-        note: 'Top categories by recorded cash moved, up to five.',
+        note: 'GDKP is shown separately from the top five other categories by recorded cash moved.',
     },
     farm: {
         title: 'Farm sessions',
@@ -101,6 +101,7 @@ export const recapText = defineTranslations('en', {
         observed: '{amount} (observed {at})',
         row: '{name} · Start: {start} · End: {end}',
         summary: 'Observed subtotals · Start: {start} · End: {end}',
+        gdkp: 'Recorded GDKP net: {amount} (from the ledger, not a balance change)',
         note: 'Start uses observations before the window; end uses observations within it. A newer import can replace an older observation. Unknown balances are not carried forward, and no historical change is inferred.',
     },
     alerts: {
@@ -296,7 +297,7 @@ export const recapText = defineTranslations('en', {
             income: 'inntekt',
             expense: 'utgift',
             row: '{category} ({direction}): {amount}',
-            note: 'Største kategorier etter registrert kontantflyt, opptil fem.',
+            note: 'GDKP vises separat fra de fem største andre kategoriene etter registrert kontantflyt.',
         },
         farm: {
             title: 'Farming-økter',
@@ -321,6 +322,7 @@ export const recapText = defineTranslations('en', {
             observed: '{amount} (observert {at})',
             row: '{name} · Start: {start} · Slutt: {end}',
             summary: 'Observerte delsummer · Start: {start} · Slutt: {end}',
+            gdkp: 'Registrert GDKP-netto: {amount} (fra regnskapet, ikke en endring i saldo)',
             note: 'Start bruker observasjoner før perioden; slutt bruker observasjoner innenfor den. En nyere import kan erstatte en eldre observasjon. Ukjente saldoer føres ikke videre, og ingen historisk endring utledes.',
         },
         alerts: {

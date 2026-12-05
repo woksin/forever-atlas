@@ -9,7 +9,7 @@ namespace ForeverAtlas.Ledger.Entries.Voiding;
 public record VoidLedgerEntry(LedgerEntryId EntryId)
 {
     public Result<LedgerEntryVoided, ValidationResult> Handle(LedgerEntry? entry) =>
-        entry is { IsVoided: false }
+        entry is { IsVoided: false } && entry.Category != LedgerCategory.Gdkp
             ? new LedgerEntryVoided()
             : ValidationResult.Error("Only an entry that is still in the ledger can be voided.", [nameof(EntryId)]);
 }

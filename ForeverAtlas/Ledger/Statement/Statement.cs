@@ -183,7 +183,7 @@ public static class LedgerMath
             return raw;
         }
 
-        var byKey = raw.Where(line => !line.IsSample).DistinctBy(line => line.Key).ToDictionary(line => line.Key);
+        var byKey = raw.Where(line => !line.IsSample && line.Origin != LedgerOrigin.Gdkp).DistinctBy(line => line.Key).ToDictionary(line => line.Key);
         var primaries = reconciliation.Links
             .Where(link => byKey.ContainsKey(link.PrimaryKey) && byKey.ContainsKey(link.SecondaryKey))
             .GroupBy(link => link.SecondaryKey)
@@ -192,8 +192,8 @@ public static class LedgerMath
 
         return [.. raw.Select(line =>
         {
-            // A pending sale is not cash yet, so no decision about it can change what is counted.
-            if (line.IsSample || line.Status == LedgerLineStatus.Pending)
+            // Pending sales are not cash yet. GDKP movements stay separate from reconciliation.
+            if (!CanReconcile(line))
             {
                 return line;
             }
@@ -234,9 +234,11 @@ public static class LedgerMath
             estimates.TryGetValue(characterId?.Value ?? Guid.Empty, out var estimate) ? estimate : null);
     }
 
+    static bool CanReconcile(LedgerLine line) => !line.IsSample && line.Status != LedgerLineStatus.Pending && line.Origin != LedgerOrigin.Gdkp;
+
     static LedgerLine FromEntry(LedgerEntry entry) => new(
-        $"entry:{entry.Id.Value:N}",
-        LedgerOrigin.ManualEntry,
+        entry.Category == LedgerCategory.Gdkp ? $"gdkp:{entry.Id.Value:N}" : $"entry:{entry.Id.Value:N}",
+        entry.Category == LedgerCategory.Gdkp ? LedgerOrigin.Gdkp : LedgerOrigin.ManualEntry,
         entry.Id.Value,
         entry.CharacterId,
         entry.HappenedAt,

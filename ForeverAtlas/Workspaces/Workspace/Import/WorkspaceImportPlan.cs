@@ -78,6 +78,7 @@ public static class WorkspaceImportSections
 
     /// <summary>Retained currency balance observations, replayed with their observed times (ADR 0200).</summary>
     public const string CurrencyHistory = "currencyHistory";
+    public const string GdkpCash = "gdkpCash";
 }
 
 public static class WorkspaceImportWarnings
@@ -152,6 +153,8 @@ public static class WorkspaceImportWarnings
     public const string ProductionPlanCharacterRetired = "productionPlanCharacterRetired";
 
     /// <summary>Currency history is for a character the file does not identify.</summary>
+    public const string GdkpCashCharacterUnavailable = "gdkpCashCharacterUnavailable";
+
     public const string CurrencyHistoryCharacterNotFound = "currencyHistoryCharacterNotFound";
 
     /// <summary>
@@ -274,7 +277,7 @@ public sealed partial record WorkspaceImportPlan(
                 AddDealPreferences, AddNotificationDelivery, AddGoldGoals, AddCollectionGoals, AddReputationGoals, AddGearUpgradeGoals,
                 AddAccountGoals, AddReminders, AddSellPreferences, AddWatchlist, AddPriceSourcePreferences, AddPlanningPreferences,
                 AddLevelingPreferences, AddAccessibilityPreferences, AddGoalDeadlineLead, AddWeekBlocks, AddSectionSourcePreferences,
-                AddCharacterRoles, AddCharacterGoldReserves, AddProductionPlans, AddCurrencyHistory, .. late, AddWantedItems
+                AddCharacterRoles, AddCharacterGoldReserves, AddProductionPlans, AddCurrencyHistory, AddGdkpCash, .. late, AddWantedItems
             ];
             return sections.Select(add => add() ?? TooManyEvents()).FirstOrDefault(refusal => refusal is not null);
         }

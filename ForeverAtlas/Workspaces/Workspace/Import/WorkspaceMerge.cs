@@ -649,6 +649,7 @@ internal sealed class WorkspaceMerge
         CompareGoals();
         ComparePreferences();
         ComparePlayerEntries();
+        CompareGdkpCash();
         CompareIdentityDecisions();
     }
 
@@ -831,6 +832,15 @@ internal sealed class WorkspaceMerge
         Rows(WorkspaceImportSections.SectionSourcePreferences, _settings, _file.SectionSourcePreferences, _live.SectionSourcePreferences,
             (pin, side) => Text(side.Who(pin.CharacterId), pin.Section), (pin, _) => pin.Source,
             (draft, taken) => draft.Export = draft.Export with { SectionSourcePreferences = taken }, WorkspaceImportLimits.MaxSectionSourcePreferences);
+    }
+
+    void CompareGdkpCash()
+    {
+        // Pair equal movements before comparing changed amounts, preserving separately recorded rows with the same raid/date.
+        Rows(WorkspaceImportSections.GdkpCash, _entries, _file.GdkpCash, _live.GdkpCash,
+            (row, side) => Text(side.Who(row.CharacterId), row.RaidDate, Normalised(row.Raid), row.Direction),
+            (row, _) => Text(row.Raid.Trim(), row.Copper),
+            (draft, taken) => draft.Export = draft.Export with { GdkpCash = taken }, WorkspaceImportLimits.MaxGdkpCash);
     }
 
     // The player-entered sections B-388 added (ADR 0191).

@@ -1,6 +1,8 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Ledger.Entries.Recording;
 using ForeverAtlas.Ledger.Entries.Voiding;
+using ForeverAtlas.Ledger.Gdkp.Recording;
+using ForeverAtlas.Ledger.Gdkp.Revising;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 
@@ -30,6 +32,13 @@ public record LedgerEntry(
             recorded.Amount,
             recorded.HappenedAt,
             recorded.Description);
+
+    public static LedgerEntry Reduce(GdkpCashRecorded recorded, LedgerEntry? current, EventContext context) =>
+        current ?? new(new LedgerEntryId(Guid.Parse(context.EventSourceId.Value)), recorded.WorkspaceId, recorded.CharacterId,
+            recorded.Direction, LedgerCategory.Gdkp, recorded.Amount, recorded.RaidDate.ToLedgerDate(), recorded.Raid.Value);
+
+    public static LedgerEntry? Reduce(GdkpCashRevised revised, LedgerEntry? current) =>
+        current is { Category: LedgerCategory.Gdkp, IsVoided: false } ? revised.ApplyTo(current) : current;
 
     public static LedgerEntry? Reduce(LedgerEntryVoided voided, LedgerEntry? current) =>
         current is null ? null : current with { IsVoided = true };

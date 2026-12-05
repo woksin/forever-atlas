@@ -1,0 +1,49 @@
+using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Ledger;
+using ForeverAtlas.Ledger.Gdkp;
+using ForeverAtlas.Ledger.Gdkp.Recording;
+using ForeverAtlas.Workspaces.Workspace.Exporting;
+
+namespace ForeverAtlas.Workspaces.Workspace.Import;
+
+public sealed partial record WorkspaceImportPlan
+{
+    sealed partial class Builder
+    {
+        string? AddGdkpCash()
+        {
+            if (export.GdkpCash is not { Length: > 0 } rows) return null;
+
+            if (rows.Length > WorkspaceImportLimits.MaxGdkpCash) return $"The GDKP cash section {Invalid}";
+
+            var seen = new HashSet<Guid>();
+            var restored = 0;
+            foreach (var row in rows)
+            {
+                if (row is null || !IsValid(row) || !seen.Add(row.Id)) return $"A GDKP cash entry {Invalid}";
+
+                var owner = Entered(row.CharacterId);
+                if (row.CharacterId is not null && !CanRestoreOwner(row.CharacterId, owner))
+                {
+                    Warn(WorkspaceImportWarnings.GdkpCashCharacterUnavailable);
+                    continue;
+                }
+
+                LedgerEntryId id = ObservationIdentifier.For("imported-gdkp-cash", workspace, Old(row.Id));
+                var recorded = new GdkpCashRecorded(workspace, owner, new(row.Raid.Trim()), new(row.RaidDate), row.Direction, new(row.Copper));
+                Events.AddRange(recorded.On(id));
+                restored++;
+                if (TooManyEvents() is { } tooMany) return tooMany;
+            }
+
+            Sections.Add(new(WorkspaceImportSections.GdkpCash, restored, rows.Length - restored));
+            return null;
+        }
+
+        bool CanRestoreOwner(Guid? oldId, CharacterId? owner) => owner is not null && !IsLinkedAway(oldId) && !IsRetiredHere(owner);
+
+        static bool IsValid(GdkpCashExport row) =>
+            row.Id != Guid.Empty && row.CharacterId != Guid.Empty && Enum.IsDefined(row.Direction) &&
+            GdkpCash.ValidRaid(new(row.Raid)) && GdkpRaidDate.IsValid(new(row.RaidDate)) && GdkpCash.ValidAmount(new(row.Copper));
+    }
+}

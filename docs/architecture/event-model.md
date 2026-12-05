@@ -275,3 +275,14 @@ No new event. A bulk edit issues the existing single-row commands (`EditAccountG
 ## Backtest result: aggregated observations (B-010, ADR 0201)
 
 No new event. `BacktestItemResult`, carried by `BacktestCompleted` (`backtest-completed`) and by the `BacktestRun` read model, gains an optional `int? AggregatedObservations`: how many of the item's observations were hourly or daily medians of pruned observations. The change is additive; events appended before it have no value and read as null. An aggregated observation can be part of the history a model sees, but it is never the realized price of a cutoff: such a cutoff is counted in `MissingRealized`.
+
+## Player-entered GDKP ledger (B-420)
+
+See [ADR 0208](../decisions/0208-manual-gdkp-ledger.md). These events record only the player's own gold movements, not bids or an observed balance change.
+
+| Event | Event source | Payload |
+| --- | --- | --- |
+| `GdkpCashRecorded` (`gdkp-cash-recorded`) | `LedgerEntryId` | `WorkspaceId`, optional `CharacterId`, `GdkpRaidName`, `GdkpRaidDate` (`yyyy-MM-dd`), `CashDirection`, positive `Copper` |
+| `GdkpCashRevised` (`gdkp-cash-revised`) | `LedgerEntryId` | optional `CharacterId`, `GdkpRaidName`, `GdkpRaidDate`, `CashDirection`, positive `Copper` |
+| `WorkspaceGdkpCashIndexed` (`workspace-gdkp-cash-indexed`) | `WorkspaceId` | `Guid EntryId`; appended with creation and used by workspace deletion |
+| `LedgerEntryVoided` (`ledger-entry-voided`, reused) | `LedgerEntryId` | None; the entry stays in history but is absent from active views, totals and workspace exports |
