@@ -4,6 +4,7 @@
 import { Guid } from '@cratis/fundamentals';
 import { Box } from '@mui/material';
 import { useSelectedMarket } from '../../Market/useSelectedMarket';
+import { LevelingEtaPanel } from '../../Progression/Leveling/Eta/LevelingEtaPanel';
 import { AdviceForWorkspace } from '../../Today/Advice/Current/Current';
 import { LoginChecklist } from '../LoginChecklist/LoginChecklist';
 import { EquipmentAuditSection } from './EquipmentAuditSection';
@@ -35,6 +36,7 @@ export const CharacterHubSections = ({ characterId, workspaceId, characterName }
             <UpgradesSection characterId={characterId} workspaceId={workspaceId} />
             <ProfessionsSection characterId={characterId} workspaceId={workspaceId} />
             <QuestsSection characterId={characterId} />
+            <LevelingEtaPanel key={characterId} workspaceId={workspace} characterId={Guid.parse(characterId)} />
             <TalentsSection characterId={characterId} />
             <LockoutsSection characterId={characterId} workspaceId={workspaceId} />
             <InstanceEntriesSection characterId={characterId} workspaceId={workspaceId} />

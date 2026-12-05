@@ -513,3 +513,9 @@ Sample ledger lines, sample sessions and fixture quotes are excluded; demo works
 Recap compares the selected range with the preceding equal-length range in the selected time zone, showing both totals and sample sizes. It omits the delta when either period has no data. Personal records show the best recorded finished ISO week for realized net cash, active farming time, levels gained, measured played time and recorded quest turn-ins. Both blocks are included in the English and Norwegian Bokmål Markdown export. Sample/demo evidence is excluded; no new fixtures, events, streaks or notifications.
 
 These are recorded totals, not estimates for unobserved activity. Played time requires two usable `/played` readings within the range, and an open fixed-range view may need refreshing at week rollover for the ledger record. Not built, tested or run; the ledger review proxy is unverified. See [ADR 0154](decisions/0154-recap-comparisons-and-records.md).
+
+## Character leveling ETA (B-341, ADR 0156)
+
+The character hub and Progression → Leveling show played-time and calendar-time ranges (with medians and separate sample counts) to the documented Forever level cap of 60. The estimate uses up to five recent completed-level intervals per clock: `/played` readings for played time and dated Forever Atlas or AutoBiographer level-ups for calendar time. Fewer than two usable intervals on a clock leaves it unestimated. No XP tables or partial-level adjustments. If the observed level contradicts the cap, the panel defaults to the next level and accepts a higher target for that view. English and Norwegian Bokmål.
+
+New demo seeds include labeled synthetic observations; existing demos are unchanged. Not built, tested or run; the ETA proxy is unverified. See [ADR 0156](decisions/0156-leveling-eta.md).
