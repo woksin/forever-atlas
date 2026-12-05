@@ -414,7 +414,7 @@ Non-negotiables carried from the spec: no automated buying/posting/cancelling, n
 | B-475 | Partial: Compose restore validates archive members and limits and verifies SHA-256 before staging. Server workspace import uses bounded JSON, not archives. Isolated recovery and workspace replay/merge rehearsals remain. | M6 | §17 | B-020, B-026 |
 | B-476 | Classify private versus shareable exports and verify minimization and previews for player identifiers and free text. | M6 | §17 | B-026 |
 | B-477 | Device pairing transport and credential lifecycle verification. **Implemented in source** (HTTPS by default, absolute and idle expiry, pairing code abuse specs); Tier A execution pending. See [ADR 0265](../decisions/0265-device-pairing.md#follow-up-b-477). | M6 | §17 | B-026, B-028 |
-| B-478 | Release provenance, dependency pinning, SBOM/license/secret scanning and addon artifact verification. | M6 | §17 | B-023, B-026 |
+| B-478 | Release provenance, dependency pinning, SBOM/license/secret scanning and addon ZIP verification implemented in source ([ADR 0279](../adr/0279-release-provenance-and-dependency-controls.md)). NuGet lock generation and CI/release verification are pending integration. | M6 | §17 | B-023, B-026 |
 | B-479 | Define and rehearse supported workspace erasure, including derived stores, connector state and backup rotation. | M6 | §17 | B-020, B-026 |
 | B-480 | Verify secret and personal-data redaction across log sinks, diagnostics, crash reports and support ZIPs. | M6 | §17 | B-025, B-026 |
 | B-481 | Bound provider response processing and exercise schema, plausibility and provenance validation. | M6 | §17 | B-009, B-026 |

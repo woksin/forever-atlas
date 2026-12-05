@@ -89,9 +89,6 @@ while IFS= read -r line; do
         printf 'Unsupported TOC entry in ForeverAtlas.toc: %s\n' "$line" >&2
         exit 1
     fi
-    if [[ -n "$luac" ]]; then
-        "$luac" -p "$addon/$line"
-    fi
     files+=("$line")
 done < "$addon/ForeverAtlas.toc"
 
@@ -114,13 +111,18 @@ for file in "${files[@]}"; do
     path="ForeverAtlas/$file"
     mkdir -p -- "$stage/$(dirname -- "$path")"
     cp -- "$addon/$file" "$stage/$path"
+    if [[ -n "$luac" && "$file" == *.lua ]]; then
+        "$luac" -p "$stage/$path"
+    fi
     chmod 0644 "$stage/$path"
     TZ=UTC touch -t 200001010000 "$stage/$path"
     paths+=("$path")
 done
 (
     cd -- "$stage"
-    TZ=UTC zip -X "$archive" "${paths[@]}"
+    unset ZIPOPT
+    # Keep TOC order and omit host metadata and compressor-dependent bytes.
+    LC_ALL=C TZ=UTC zip -0 -X "$archive" "${paths[@]}"
     "${checksum[@]}" "${paths[@]}" > "$archive.manifest"
     "${checksum[@]}" "$archive" > "$archive.sha256"
 )

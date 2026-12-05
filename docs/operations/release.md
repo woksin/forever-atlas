@@ -8,16 +8,48 @@ Do not publish a supported public alpha before the [security review](security.md
 - **Before pushing the first `alpha-v*` tag, pre-create both GitHub environments:** `alpha-release` for the `github-release` job and `curseforge-release` for the `curseforge` job. Restrict both to the protected `alpha-v*` tags and configure required independent reviewers with self-review disabled and no bypass for ordinary publishers. This is a hard gate: do not push the first tag or use either publication job without these controls. GitHub can auto-create missing environments without protection rules; the workflow cannot enforce environment configuration in YAML.
 - Leave CurseForge upload unconfigured by default. Only after an authorized project exists and verification is recorded, set its repo variable `CF_PROJECT_ID` and the exact tested `CF_GAME_VERSION_NAME` and `CF_GAME_VERSION_TYPE_ID` (the Forever flavor's type from the official WoW upload API, not an invented ID). Store `CF_API_KEY` as a **`curseforge-release` environment secret only**. Never set it at repository or organization scope, put it in a URL, or log it.
 
+## Bootstrap and refresh dependency locks
+
+Generate and commit the NuGet lock files at the integration build before running CI or cutting a release tag. Use the same .NET SDK series as CI and run these commands from the repository root. For a deliberate dependency refresh, add `--force-evaluate` and review the lock-file diffs before committing.
+
+```bash
+dotnet restore ForeverAtlas.sln
+dotnet restore ForeverAtlas/ForeverAtlas.csproj -r linux-x64 \
+  -p:SelfContained=true -p:Configuration=Release -p:PublishProfile=LinuxX64 \
+  -p:AtlasReleaseRid=linux-x64 -p:CratisProxiesSkip=true
+dotnet restore ForeverAtlas.Connector/ForeverAtlas.Connector.csproj -r win-x64 \
+  -p:SelfContained=true -p:Configuration=Release -p:AtlasReleaseRid=win-x64
+```
+
+Commit the portable `packages.lock.json` files and the `packages.linux-x64.lock.json` and `packages.win-x64.lock.json` files generated for the release projects and their project references. CI and release fail if the expected tracked locks are missing or out of date. Dependency updates, including Yarn lock-file changes, are manual. PR CI checks restored NuGet and installed npm package licenses, and scans new commits with Gitleaks. Review any missing or unapproved license declaration before changing the policy.
+
 ## Package and inspect
 
-An `alpha-v<app-semver>` push runs the package job. It builds against committed proxies, runs executable specs, builds and lints the web app with immutable Yarn install, publishes a self-contained Linux x64 backend with the web assets, and builds two Linux container images. It packages the addon with its independent TOC version, requiring Lua 5.1, and produces the zip, per-file manifest, zip checksum, bundle, and build verification record. `SHA256SUMS` covers every file in `dist` except itself. The protected GitHub job attaches these to a draft prerelease on the existing tag. It does not use the shared Cratis release action: the tag already exists and must not be inferred from PR labels or created by this workflow. It is the only job with `contents: write`; others have `contents: read`. Actions are pinned by full SHA; no PR event triggers this workflow.
+An `alpha-v<app-semver>` push runs the package job. It builds against committed proxies, runs executable specs, builds and lints the web app with immutable Yarn install, publishes a self-contained Linux x64 backend with the web assets, and builds two Linux container images. It packages the addon at its independent TOC version and stages a self-contained Windows x64 Connector ZIP for developer evaluation. `SHA256SUMS` covers every staged file except itself, including the .NET and JavaScript CycloneDX SBOMs. The SBOMs inventory the published .NET and installed JS dependencies; they are not a full inventory of the container base images.
+
+The tagged build attests the staged assets and the bundled image archive. The protected GitHub job attaches the staged files to a draft prerelease on the existing tag. It does not use the shared Cratis release action: the tag already exists and must not be inferred from PR labels or created by this workflow. Only the draft-release job has `contents: write`; only the package job has `attestations: write` and `id-token: write`. Actions are pinned by full SHA; no PR event triggers this workflow.
 
 Check the exact workflow run and tag, and for the release record:
 
-- Compare SHA-256 for both packages. Inspect zip entries for the single addon directory and no SavedVariables, executable, tools or private generated advice. Check the included source licenses and third-party redistribution terms.
+- Compare SHA-256 for the addon, Connector and self-host packages. Inspect the addon ZIP for the single addon directory and no SavedVariables, executable, tools or private generated advice. Check the included source licenses and third-party redistribution terms.
 - On a clean machine without the .NET SDK or npm, install the bundle, check the default ports, run the demo and synthetic manual import, restart, rehearse a backup/restore and document upgrade/rollback. Verify against both databases and note the platform and versions. Review loopback and browser security limitations before public distribution.
 - Record the tested addon interface/client build, schema compatibility (app imports v1; addon optional extension fields are not consumed by the v1 importer), test report, changelog, known issues and checksums. Record no real player data. If the live client cannot be tested, leave the addon as an unverified developer artifact; do not list it as compatible.
-- Review outstanding gates: release signing, locked .NET dependency graph, SBOM/license/secret-scan automation, proxy drift (PR CI), browser and native Windows matrices, and published-site deployment are not provided by this release job. Images are in the GitHub bundle; no GHCR publication or native installer is configured.
+- Review outstanding gates: platform code signing, proxy drift (PR CI), browser and native Windows matrices, and published-site deployment are not provided by this release job. Images are in the GitHub bundle; no GHCR publication or native installer is configured.
+
+## Verify a downloaded addon ZIP
+
+Download `SHA256SUMS` and the addon ZIP from the [official GitHub release](https://github.com/woksin/forever-atlas/releases). In the download directory, set `archive` and `tag` to the actual ZIP filename and release tag (the addon and app versions can differ). Check the checksum and use an authenticated, current GitHub CLI to verify provenance from the release workflow on that tag:
+
+```bash
+archive=ForeverAtlas-0.2.1.zip
+tag=alpha-v0.2.1
+shasum -a 256 "./$archive" | grep -Fx -f - SHA256SUMS
+gh attestation verify "$archive" --repo woksin/forever-atlas \
+  --signer-workflow woksin/forever-atlas/.github/workflows/release.yml \
+  --source-ref "refs/tags/$tag" --deny-self-hosted-runners
+```
+
+Both commands must succeed before extracting the ZIP. A matching checksum checks the bytes against the release list; the attestation checks that the named workflow built those bytes. Neither establishes compatibility with the game client.
 
 ## Optional CurseForge upload
 
