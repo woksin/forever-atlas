@@ -488,6 +488,10 @@ Today shows characters with five or fewer observed free bag slots (only when tot
 
 The Sell Advisor exports a character-scoped cache of up to 100 items with supported historical price bands, observed sell-through, sample size and an as-of time. Connector writes it explicitly or via opt-in sync refresh; the addon displays it in Sell and item tooltips on login or manual reload. Demo/fixture evidence is excluded and missing, insufficient, mismatched or stale data stays unknown. The cache has no in-game action path. See [setup and format](integrations/connector.md#cached-sell-hints). Builds, tests, app and live-client behavior were not checked on this track.
 
+## Addon alt holdings tooltips (B-338, ADR 0152)
+
+Inventory exports recent bags, bank, mail and auction observations from the selected character's workspace account, excluding demo data. Connector writes the scoped cache on request or via opt-in sync. After manual reload, item tooltips show up to four other characters with observed counts and age, only when no known alt-inventory addon is loaded. The export is capped at eight characters and 100 items; the cache and observations age out after 24 hours. English and Norwegian Bokmål. No in-game actions, builds, tests or live-client verification on this track. See [setup and format](integrations/connector.md#cached-alt-holdings).
+
 ## Connector generated-cache refresh (ADR 0145)
 
 `sync` can copy current exports into any of the nine generated addon caches. It is opt-in per cache, requires the paired app to confirm a non-demo workspace, and runs after imports and on a configurable interval. Identical output is not rewritten; expected failures are isolated to the affected caches. `status` and `doctor` show the last recorded replacement per cache. No fixtures or addon code changed. Players still export current data and use login or `/reload` to load the files. See [Connector setup](integrations/connector.md#refresh-generated-caches-during-sync). No build, tests, app or live-client run on this track.

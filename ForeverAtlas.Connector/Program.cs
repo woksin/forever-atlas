@@ -18,9 +18,9 @@ if (WtfBackupCommand.IsRequested(command))
 // Keep argument validation independent of file access.
 if (command is not (["status"] or ["discover"] or ["import", "--dry-run"] or ["import", "--dry-run", _] or ["sync"] or ["addons"] or ["addons", "--send"] or ["doctor"] or
     ["export-diagnostics"] or ["write-recommendations", "--from", _] or ["write-agenda", "--from", _] or ["write-shopping", "--from", _] or ["write-raidprep", "--from", _] or ["write-sell", "--from", _] or
-    ["write-sell-hints", "--from", _] or ["auctionator", "--dry-run", _] or ["write-route", "--from", _] or ["write-targets", "--from", _] or ["write-mail", "--from", _] or ["write-goals", "--from", _]))
+    ["write-sell-hints", "--from", _] or ["write-also-on", "--from", _] or ["auctionator", "--dry-run", _] or ["write-route", "--from", _] or ["write-targets", "--from", _] or ["write-mail", "--from", _] or ["write-goals", "--from", _]))
 {
-    Console.Error.WriteLine("Usage: Connector [--config <file>] status | discover | addons [--send] | import --dry-run [source-number] | auctionator --dry-run <mapping-name> | sync | doctor | export-diagnostics | write-recommendations --from <relative-json> | write-agenda --from <relative-json> | write-shopping --from <relative-json> | write-raidprep --from <relative-json> | write-sell --from <relative-json> | write-sell-hints --from <relative-json> | write-route --from <relative-json> | write-mail --from <relative-json> | write-targets --from <relative-json> | write-goals --from <relative-json>");
+    Console.Error.WriteLine("Usage: Connector [--config <file>] status | discover | addons [--send] | import --dry-run [source-number] | auctionator --dry-run <mapping-name> | sync | doctor | export-diagnostics | write-recommendations --from <relative-json> | write-agenda --from <relative-json> | write-shopping --from <relative-json> | write-raidprep --from <relative-json> | write-sell --from <relative-json> | write-sell-hints --from <relative-json> | write-also-on --from <relative-json> | write-route --from <relative-json> | write-mail --from <relative-json> | write-targets --from <relative-json> | write-goals --from <relative-json>");
     return 2;
 }
 
@@ -84,6 +84,10 @@ try
         case ["write-sell-hints", "--from", var sellHintsInput]:
             await caches.Write("sell-hints", sellHintsInput, cancellationToken);
             Console.WriteLine("Sell hints written. Reload the game manually when convenient.");
+            break;
+        case ["write-also-on", "--from", var alsoOnInput]:
+            await caches.Write("also-on", alsoOnInput, cancellationToken);
+            Console.WriteLine("Alt holdings written. Reload the game manually when convenient.");
             break;
         case ["write-route", "--from", var routeInput]:
             await caches.Write("route", routeInput, cancellationToken);

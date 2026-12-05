@@ -119,7 +119,7 @@ public record AccountSnapshot(
             EffectivePolicy.CountUnsoldListings);
     }
 
-    static IEnumerable<Holding> HoldingsOf(CharacterDetail character, DateTimeOffset now, bool cashOnDelivery) =>
+    internal static IEnumerable<Holding> HoldingsOf(CharacterDetail character, DateTimeOffset now, bool cashOnDelivery) =>
     [
         .. FromSection(character, InventoryLocation.Bags, character.Bags, now),
         .. FromSection(character, InventoryLocation.Bank, character.Bank, now),

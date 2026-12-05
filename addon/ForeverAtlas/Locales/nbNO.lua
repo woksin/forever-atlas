@@ -30,6 +30,11 @@ ns.L.stale = {
     },
 }
 
+ns.L.tooltipAlsoOn = {
+    row = "Også hos: %s %s (%s siden)",
+    locations = { bags = "vesker %d", bank = "bank %d", mail = "post %d", auction = "auksjon %d" },
+}
+
 ns.L.sellHints = {
     title = "Salgstips fra observerte auksjoner",
     notice = "Kun veiledende. Prisbåndet er relativt til markedsverdien da varen ble lagt ut, ikke dagens pris. Varer som ikke vises, har ukjent salgstips.",

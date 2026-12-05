@@ -104,6 +104,10 @@ ns.L = {
     shoppingMaxPrice = "Max unit price at export: %.0f copper",
     sell = "Sell",
     sellUnavailable = "Cached sell advice unavailable or expired.",
+    tooltipAlsoOn = {
+        row = "Also on: %s %s (%s ago)",
+        locations = { bags = "bags %d", bank = "bank %d", mail = "mail %d", auction = "auction %d" },
+    },
     sellHints = {
         title = "Observed sell hints",
         notice = "Advisory only. The band is relative to the market value at listing time, not a current price. Unlisted items are unknown.",
