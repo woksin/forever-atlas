@@ -86,7 +86,7 @@ export const FarmingPage = () => {
             </Box>}
             {selected
                 ? <FarmingLab key={selected.id.toString()} workspaceId={selected.id.toString()} isDemo={selected.isDemo} />
-                : isLoading ? <Typography color='text.secondary'>{common.loading}</Typography> : <EmptyState reason='noImport' message={page.noWorkspace} />}
+                : isLoading ? <Typography color='text.secondary'>{common.loading}</Typography> : <EmptyState reason='noImport' section='farming' message={page.noWorkspace} />}
         </Box>
     );
 };

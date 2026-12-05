@@ -355,7 +355,7 @@ export const InventoryPage = () => {
     return (
         <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Typography variant='h1' component='h1'>{page.title}</Typography>
-            {selected ? <InventoryView key={selected.id.toString()} workspaceId={selected.id} /> : isLoading ? <Typography color='text.secondary'>{page.loading}</Typography> : <EmptyState reason='noImport' message={page.noWorkspace} />}
+            {selected ? <InventoryView key={selected.id.toString()} workspaceId={selected.id} /> : isLoading ? <Typography color='text.secondary'>{page.loading}</Typography> : <EmptyState reason='noImport' section='inventory' message={page.noWorkspace} />}
         </Box>
     );
 };

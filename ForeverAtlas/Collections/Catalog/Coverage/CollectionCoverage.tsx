@@ -15,7 +15,7 @@ export const CollectionCoverage = ({ workspaceId }: { workspaceId: Guid }) => {
     const collectionKindLabels = useCollectionKindLabels();
     return <section aria-labelledby='collection-catalog'>
         <Typography component='h2' variant='h2' id='collection-catalog'>{coverage.title}</Typography>
-        <QueryState {...result} isEmpty={!result.data.length} emptyReason='noImport' emptyMessage={coverage.empty}>
+        <QueryState {...result} isEmpty={!result.data.length} emptyReason='noImport' emptySection='collections' emptyMessage={coverage.empty}>
             <ul>{result.data.map(entry => <li key={`${entry.kind}:${entry.collectibleId}`}>
                 {entry.provenance.isFixture && <strong>{coverage.fixture}</strong>}
                 {collectionKindLabels[entry.kind]} #{entry.collectibleId}: {entry.name} · {entry.sourceLabel}

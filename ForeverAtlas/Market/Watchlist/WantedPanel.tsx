@@ -94,5 +94,5 @@ export const WorkspaceWantedPanel = ({ workspace }: { workspace?: { id: Guid; is
     const text = useTranslation(wantedText);
     return workspace
         ? <WantedPanel key={workspace.id.toString()} workspaceId={workspace.id} isDemo={workspace.isDemo} />
-        : <EmptyState reason='noImport' message={text.selectWorkspace} />;
+        : <EmptyState reason='noImport' section='market' message={text.selectWorkspace} />;
 };

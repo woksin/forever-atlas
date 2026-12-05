@@ -16,7 +16,7 @@ export const MountEvidence = ({ workspaceId }: { workspaceId: Guid }) => {
     return <section aria-labelledby='mount-evidence'>
         <Typography component='h2' variant='h2' id='mount-evidence'>{mounts.title}</Typography>
         <Typography>{mounts.notice}</Typography>
-        <QueryState {...result} isEmpty={!result.data.length} emptyReason='needsAddon' emptyMessage={mounts.empty}>
+        <QueryState {...result} isEmpty={!result.data.length} emptyReason='needsAddon' emptySection='mounts' emptyMessage={mounts.empty}>
             {result.data.map(journal => <details key={journal.characterId.toString()}>
                 <summary>{journal.isDemo && mounts.fixture}{fillTemplate(mounts.summary, { name: journal.name, alias: journal.accountAlias ?? mounts.unknown, count: journal.journalIds.length })}</summary>
                 <Typography>{fillTemplate(mounts.observer, { key: journal.sourceCharacterKey ?? mounts.unknown, time: journal.observedAt ? new Date(journal.observedAt).toLocaleString(locale) : mounts.timeUnknown })}</Typography>
