@@ -147,7 +147,7 @@ Known gaps:
 - Specializations, trainers and recipe sources are not modelled; cooldowns are user-recorded only.
 - Skill path: owned stock, reserves and market depth do not constrain the route; net and gross objectives only.
 - Reserves are per workspace/item only; they do not allocate stock to saved plans, characters or goals. Holdings hints are observations, not proof of completion or stock allocation.
-- Computed and saved shopping lists export as text, CSV (max unit price only from an ask no more than 24 hours old at computation time) or an Auctionator import string whose format is assumed and unverified for Forever. Names come from the synthetic catalog; no purchase automation.
+- Computed and saved shopping lists export as text, CSV (max unit price only from an ask no more than 24 hours old at export time) or an Auctionator import string whose format is assumed and unverified for Forever. Names come from the synthetic catalog; no purchase automation.
 - No specs for the optimizer, costing, reserve rules or reducers.
 
 Decisions: ADR 0020–0027. Saved plans were source-reviewed only; proxy generation, SQLite replay/deletion and the browser/export flow have not been verified.

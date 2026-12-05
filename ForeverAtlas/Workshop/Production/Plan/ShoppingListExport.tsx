@@ -59,7 +59,7 @@ export const ShoppingListExport = ({ lines, saved = false }: { lines: readonly S
                 </Box>
             )}
             <Typography variant='caption' color='text.secondary'>
-                Item names come from the synthetic fixture catalog and are not verified game data. {saved ? 'This is the saved shopping list, including any steps already checked off.' : 'The list covers what is still to buy after reserves and observed transferable stock.'} The CSV max unit price is in copper and is filled only from a {saved ? 'then-fresh' : 'fresh'} auction ask; otherwise it is empty. Character names are never included. Nothing is bought for you.
+                Item names come from the synthetic fixture catalog and are not verified game data. {saved ? 'This is the saved shopping list, including any steps already checked off.' : 'The list covers what is still to buy after reserves and observed transferable stock.'} The CSV max unit price is in copper and is filled only from a fresh auction ask; otherwise it is empty. Character names are never included. Nothing is bought for you.
             </Typography>
             {status && <Typography variant='caption' role='status'>{status}</Typography>}
         </Box>
