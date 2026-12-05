@@ -419,7 +419,7 @@ Manual Auctionator, Auction House Database and Auctioneer imports record the sel
 - Next steps for open leaf goals that wait on nothing: links to Ledger, Farming, Progression, Professions, Inventory, Market item page, Workshop, Guide and import, with the observed shortfall where one is known. No game data is added and nothing is done in the game.
 - Today shows one hint line while a goal is ready to work on.
 - Not verified: written without a build, test or app run. No specs. The TypeScript proxies for the new commands, query and enums do not exist until a build runs.
-- Gaps: a goal's measure, owners and deadline cannot be edited after it is defined (archive and define again). Goals are not in workspace export/import. Deadlines do not appear in Agenda. Steps link to a screen, not to a specific row (no shopping need or route is computed per goal). Item goals take an item id, not a name search. Played time is not a measure. A parent goal does not complete from its sub-goals. A reputation import alone refreshes the page only on the next character change or the five-minute tick.
+- Gaps: a goal's measure, owners and deadline cannot be edited after it is defined (archive and define again). Goals are in workspace export/import (ADR 0136). Deadlines do not appear in Agenda. Steps link to a screen, not to a specific row (no shopping need or route is computed per goal). Item goals take an item id, not a name search. Played time is not a measure. A parent goal does not complete from its sub-goals. A reputation import alone refreshes the page only on the next character change or the five-minute tick.
 
 ## Workspace export completeness audit (ADR 0136)
 
@@ -438,3 +438,7 @@ A read-through of the merged integration found no duplicate event type ids, dupl
 - Tracked, previously generated proxies (for example `Forecasting/Baselines/Viewing/Viewing.ts`, `Characters/Roster/Detail/Detail.ts`) predate queries that screens now import (`SearchSeries`, `CurrencyBalancesOnCharacter`, `CurrencyTotalsInWorkspace`). The next build regenerates them; if a name is missing afterwards, the query signature in C# is the cause.
 - Several record names exist in two namespaces (`CatalogItem`, `MarketKey`, `PlanId`, `UpgradeCandidate`, `AgendaTimer`). Only a file that imports both namespaces would be ambiguous; not checked beyond using-directives resolving to a declared namespace.
 - Symbol and member references between slices were checked only by namespace and type name, not by member signature.
+
+## Goals in workspace export and import (ADR 0136)
+
+Workspace export now writes open gold goals, collection targets (with manual acquired marks), reputation goals, gear upgrade goals and the goal tree (ADR 0143); workspace import restores them into the new workspace with fresh goal ids, mapped characters, per-section caps, the commands' own validators and a preview line per kind (English, Norwegian Bokmål). Goals for characters not in the file, and tree goals linked to them, are left out with a warning. Closed, superseded and archived goals and event history are not exported. Not built, run or specced; whether the pipeline keeps `Occurred` is unverified. Details in [ADR 0136](decisions/0136-workspace-import.md).

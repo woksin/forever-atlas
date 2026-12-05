@@ -16,6 +16,11 @@ using ForeverAtlas.Inventory.OutgoingMail.Transit;
 using ForeverAtlas.Progression.Gear.GearSets;
 using ForeverAtlas.Progression.Leveling.PlayedTime;
 using ForeverAtlas.Inventory.Restock.Listing;
+using ForeverAtlas.Collections.Goals.Progress;
+using ForeverAtlas.Goals.Gold.Progress;
+using ForeverAtlas.Goals.Tree;
+using ForeverAtlas.Progression.Gear.Plan;
+using ForeverAtlas.Progression.Reputation.Progress;
 using ForeverAtlas.Market.Deals.Preferences;
 using ForeverAtlas.Notifications.Delivery.Preferences;
 using Microsoft.AspNetCore.Mvc;
@@ -86,11 +91,34 @@ public class WorkspaceExportController(
         // Only what the player set; the deals are derived again from retained scans. Absent when nothing was ever set.
         var dealPreferences = await readModels.GetInstanceById<DealPreferences>(DealPreferencesId.For(id).Value);
         var notificationDelivery = await readModels.GetInstanceById<NotificationDeliveryPreferences>(workspaceId);
+        // Only the goals that are open now, as the player set them; progress is derived again from observations.
+        var goldGoals = ((await readModels.GetInstanceById<GoldGoalBook>(workspaceId))?.Goals ?? []).OrderBy(goal => goal.SetAt).ThenBy(goal => goal.Id.Value)
+            .Select(GoldGoalExport.From).ToArray();
+        var collectionGoals = ((await readModels.GetInstanceById<CollectionGoalBook>(workspaceId))?.Targets ?? [])
+            .OrderBy(target => target.Kind).ThenBy(target => target.CollectibleId.Value).Select(CollectionGoalExport.From).ToArray();
+        var reputationGoals = new List<ReputationGoalExport>();
+        var gearUpgradeGoals = new List<GearUpgradeGoalExport>();
+        foreach (var character in characters.OrderBy(character => character.Id.Value))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (await readModels.GetInstanceById<ReputationState>(character.Id.Value) is { } reputation)
+                reputationGoals.AddRange(reputation.Goals.OrderBy(goal => goal.Faction.Value).Select(goal => ReputationGoalExport.From(character.Id.Value, goal)));
+            if (await readModels.GetInstanceById<CharacterGearPlan>(character.Id.Value) is { } gearPlan)
+                gearUpgradeGoals.AddRange(gearPlan.Goals.Where(goal => goal.Open).OrderBy(goal => goal.Slot).Select(goal => GearUpgradeGoalExport.From(character.Id.Value, goal)));
+        }
+
+        var accountGoals = ((await readModels.GetInstanceById<GoalTree>(workspaceId))?.Goals ?? []).OrderBy(goal => goal.DefinedAt)
+            .ThenBy(goal => goal.Id.Value).Select(AccountGoalExport.From).ToArray();
         var document = new WorkspaceExport(2, workspace.IsDemo, [.. accounts, .. catalogPages, .. timerPages], dropTargets.Length == 0 ? null : dropTargets,
             gearSets.Length == 0 ? null : gearSets, restockProfiles.Length == 0 ? null : restockProfiles,
             mailRoutingRules.Length == 0 ? null : mailRoutingRules,
             DealPreferences: dealPreferences is null ? null : new(dealPreferences.Thresholds, dealPreferences.ExcludedItemIds),
             NotificationDelivery: notificationDelivery is null ? null : NotificationDeliveryExport.From(notificationDelivery),
+            GoldGoals: goldGoals.Length == 0 ? null : goldGoals,
+            CollectionGoals: collectionGoals.Length == 0 ? null : collectionGoals,
+            ReputationGoals: reputationGoals.Count == 0 ? null : [.. reputationGoals],
+            GearUpgradeGoals: gearUpgradeGoals.Count == 0 ? null : [.. gearUpgradeGoals],
+            AccountGoals: accountGoals.Length == 0 ? null : accountGoals,
             // The sections above name characters by workspace identity; this is what lets an import find them again.
             CharacterIdentities: characters.Count == 0 ? null
                 : [.. characters.Select(character => new ExportedCharacterIdentity(character.Id.Value, character.AccountAlias ?? alias, CharacterKey(character)))]);
@@ -171,12 +199,22 @@ public class WorkspaceExportController(
 /// <param name="MailRoutingRules">Mail routing rules as entered. Absent when there are none.</param>
 /// <param name="DealPreferences">Market deal thresholds and excluded items as set. Absent when none were set.</param>
 /// <param name="NotificationDelivery">Quiet hours and grouping as set. Absent when never set.</param>
+/// <param name="GoldGoals">Open gold goals as set. Absent when there are none.</param>
+/// <param name="CollectionGoals">Open collection targets with their manual acquired marks. Absent when there are none.</param>
+/// <param name="ReputationGoals">Open reputation goals per character. Absent when there are none.</param>
+/// <param name="GearUpgradeGoals">Open gear upgrade goals per character. Absent when there are none.</param>
+/// <param name="AccountGoals">The account goal tree as it stands now (ADR 0143). Absent when there are none.</param>
 /// <param name="CharacterIdentities">The workspace identity of every exported character, so character ids in the other sections can be mapped on import. Absent in files written before ADR 0136.</param>
 public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] AccountExports, DropTargetExport[]? DropTargets = null, ExportedGearSets[]? GearSets = null, RestockProfileExport[]? RestockProfiles = null,
     MailRoutingRuleExport[]? MailRoutingRules = null,
     DealPreferencesExport? DealPreferences = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] NotificationDeliveryExport? NotificationDelivery = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedCharacterIdentity[]? CharacterIdentities = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedCharacterIdentity[]? CharacterIdentities = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GoldGoalExport[]? GoldGoals = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CollectionGoalExport[]? CollectionGoals = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ReputationGoalExport[]? ReputationGoals = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GearUpgradeGoalExport[]? GearUpgradeGoals = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AccountGoalExport[]? AccountGoals = null);
 
 public record ExportedGearSets(SourceCharacterKey CharacterKey, CharacterName CharacterName, GearSet[] Sets);
 

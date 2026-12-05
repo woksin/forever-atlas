@@ -34,7 +34,9 @@ public static class WorkspaceImportFile
         nameof(WorkspaceExport.SchemaVersion), nameof(WorkspaceExport.IsDemo), nameof(WorkspaceExport.AccountExports),
         nameof(WorkspaceExport.DropTargets), nameof(WorkspaceExport.GearSets), nameof(WorkspaceExport.RestockProfiles),
         nameof(WorkspaceExport.MailRoutingRules), nameof(WorkspaceExport.DealPreferences),
-        nameof(WorkspaceExport.NotificationDelivery), nameof(WorkspaceExport.CharacterIdentities)
+        nameof(WorkspaceExport.NotificationDelivery), nameof(WorkspaceExport.CharacterIdentities),
+        nameof(WorkspaceExport.GoldGoals), nameof(WorkspaceExport.CollectionGoals), nameof(WorkspaceExport.ReputationGoals),
+        nameof(WorkspaceExport.GearUpgradeGoals), nameof(WorkspaceExport.AccountGoals)
     ];
 
     /// <summary>
@@ -72,6 +74,7 @@ public static class WorkspaceImportFile
             if (root.ValueKind != JsonValueKind.Object) return "The file is not a Forever Atlas workspace export.";
             var names = root.EnumerateObject().Select(property => property.Name).ToArray();
             if (names.Distinct(StringComparer.OrdinalIgnoreCase).Count() != names.Length) return "The file repeats a section.";
+            if (RepeatsAProperty(root, 0)) return "The file repeats a property.";
             if (Section(root, nameof(WorkspaceExport.SchemaVersion)) is not { ValueKind: JsonValueKind.Number } versionValue ||
                 !versionValue.TryGetInt32(out var version) ||
                 Section(root, nameof(WorkspaceExport.AccountExports)) is not { ValueKind: JsonValueKind.Array })
@@ -91,6 +94,28 @@ public static class WorkspaceImportFile
         catch (Exception error) when (error is JsonException or InvalidOperationException or FormatException or NotSupportedException or ArgumentException)
         {
             return "The file could not be read as a Forever Atlas workspace export.";
+        }
+    }
+
+    // The reader binds names without regard to case, so two spellings of one name would be last-wins. The walk visits each
+    // value once and the parser has already bounded the depth and size.
+    static bool RepeatsAProperty(JsonElement node, int depth)
+    {
+        if (depth > 64) return true;
+        switch (node.ValueKind)
+        {
+            case JsonValueKind.Object:
+                var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var property in node.EnumerateObject())
+                {
+                    if (!names.Add(property.Name) || RepeatsAProperty(property.Value, depth + 1)) return true;
+                }
+
+                return false;
+            case JsonValueKind.Array:
+                return node.EnumerateArray().Any(child => RepeatsAProperty(child, depth + 1));
+            default:
+                return false;
         }
     }
 
