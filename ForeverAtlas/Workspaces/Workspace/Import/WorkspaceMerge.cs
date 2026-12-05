@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Collections.Goals.Progress;
 using ForeverAtlas.Goals.Gold;
 using ForeverAtlas.Goals.Gold.Progress;
@@ -76,6 +77,7 @@ public static class WorkspaceMergeWarnings
 /// <param name="AccountGoals">The file's account goals the workspace already holds, by the file's id.</param>
 /// <param name="Tree">The workspace's goal tree.</param>
 /// <param name="KeepDealThresholds">The workspace's deal thresholds stay; only excluded items are added.</param>
+/// <param name="IdentityRoutes">Links the player confirmed in the workspace (ADR 0160); observations of a linked alias are recorded on the kept character.</param>
 internal sealed record WorkspaceMergeSeed(
     WorkspaceId Workspace,
     string Salt,
@@ -87,7 +89,8 @@ internal sealed record WorkspaceMergeSeed(
     Guid[] WithheldGoldGoals,
     IReadOnlyDictionary<Guid, AccountGoalId> AccountGoals,
     GoalTree Tree,
-    bool KeepDealThresholds);
+    bool KeepDealThresholds,
+    CharacterIdentityRoute[]? IdentityRoutes = null);
 
 /// <summary>
 /// What the merge reads of the workspace through the command pipeline. In the merge command these are injected, so
@@ -295,7 +298,7 @@ internal sealed class WorkspaceMerge
         var seed = new WorkspaceMergeSeed(
             _workspace, salt, LiveCharacters(), _contents.ItemInfo ?? [], _contents.LootWindowIds ?? [], _heldGoldGoals,
             [.. (_file.GoldGoals ?? []).Select(goal => goal.Id)], draft.GoldGoalsAdded ? Array.Empty<Guid>() : _newGoldGoals.ToArray(), _heldAccountGoals, _tree,
-            draft.KeepDealThresholds);
+            draft.KeepDealThresholds, _contents.IdentityRoutes);
         if (WorkspaceImportPlan.BuildInto(export, seed, out refusal, providers) is not { } plan) return null;
 
         // The ledger names what the builder wrote, not what was chosen: an entry it left out is counted as left out.

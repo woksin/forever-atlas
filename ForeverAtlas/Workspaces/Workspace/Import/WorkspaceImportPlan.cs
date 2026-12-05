@@ -1,5 +1,6 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.Importing;
+using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Farming;
 using ForeverAtlas.Farming.DropAttempts;
 using ForeverAtlas.Farming.DropAttempts.Defining;
@@ -172,6 +173,8 @@ public sealed partial record WorkspaceImportPlan(
         readonly Dictionary<Guid, WorkspaceItemInfoEntry> _itemInfo = [];
         readonly HashSet<Guid> _lootWindows = [];
         readonly HashSet<CharacterId> _present = [];
+        // Links the player confirmed in the existing workspace (ADR 0160). A new workspace has none yet.
+        readonly Func<CharacterId, CharacterId> _route = IdentityRoutes.Resolver(seed?.IdentityRoutes);
         readonly Dictionary<Guid, CharacterId?> _keyedByOldId = [];
         readonly HashSet<CharacterId> _identified = [];
         int _items;
@@ -212,9 +215,10 @@ public sealed partial record WorkspaceImportPlan(
             _skippedGoldGoals.UnionWith(merge.WithheldGoldGoals);
         }
 
-        // An existing workspace keeps the id it gave a character; a new one derives it as the account importer does.
+        // An existing workspace keeps the id it gave a character, and a linked alias stands for the character it was
+        // linked to; a new one derives the id as the account importer does.
         CharacterId CharacterFor(AccountAlias alias, SourceCharacterKey key) =>
-            seed is not null && seed.Characters.TryGetValue((alias.Value, key.Value), out var live) ? live : CharacterId.For(workspace, alias, key);
+            seed is not null && seed.Characters.TryGetValue((alias.Value, key.Value), out var live) ? live : _route(CharacterId.For(workspace, alias, key));
 
         // The part of a derived id that names the file's entry. A merge adds the file, so that an entry merged again
         // from a later export never lands on the stream of one the player has since closed or removed.
@@ -254,7 +258,8 @@ public sealed partial record WorkspaceImportPlan(
         void AddAccount(ImportAccountExport command)
         {
             // The decision the importer would read from the workspace: what earlier snapshots in this file already indexed.
-            foreach (var @event in command.Handle(null, new(true, [.. _itemInfo.Values], [.. _lootWindows])))
+            // A merge also hands it the confirmed links, so observations of a linked alias are recorded on the kept character.
+            foreach (var @event in command.Handle(null, new(true, [.. _itemInfo.Values], [.. _lootWindows], seed?.IdentityRoutes)))
             {
                 Events.Add(@event);
                 Index(@event.Event);
@@ -263,7 +268,7 @@ public sealed partial record WorkspaceImportPlan(
             _timers += command.Export.WorldBuffTimers?.Events.Count() ?? 0;
             foreach (var key in command.Export.Characters.Select(character => character.SourceCharacterKey))
             {
-                var id = CharacterId.For(workspace, command.Export.AccountAlias, key);
+                var id = _route(CharacterId.For(workspace, command.Export.AccountAlias, key));
                 _present.Add(id);
                 if (!_charactersByKey.TryGetValue(key.Value, out var sameKey)) _charactersByKey[key.Value] = sameKey = [];
                 sameKey.Add(id);
