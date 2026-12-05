@@ -43,7 +43,7 @@ public static class WorkspaceImportFile
         nameof(WorkspaceExport.GoalDeadlineLead), nameof(WorkspaceExport.WeekBlocks), nameof(WorkspaceExport.SectionSourcePreferences),
         nameof(WorkspaceExport.CharacterIdentityDecisions), nameof(WorkspaceExport.CharacterRoles), nameof(WorkspaceExport.WantedItems), nameof(WorkspaceExport.CharacterGoldReserves),
         nameof(WorkspaceExport.ProductionPlans), nameof(WorkspaceExport.CurrencyHistory), nameof(WorkspaceExport.PlaceNotes), nameof(WorkspaceExport.GdkpCash), nameof(WorkspaceExport.PvpBonusWeekNote),
-        nameof(WorkspaceExport.CombatLogs), nameof(WorkspaceExport.GearTargets), nameof(WorkspaceExport.PrepWindows)
+        nameof(WorkspaceExport.CombatLogs), nameof(WorkspaceExport.GearTargets), nameof(WorkspaceExport.PrepWindows), nameof(WorkspaceExport.SoftReserves)
     ];
 
     /// <summary>
@@ -95,6 +95,8 @@ public static class WorkspaceImportFile
                 return $"The section {oversized} holds more than can be imported, so nothing was imported.";
             var export = root.Deserialize<WorkspaceExport>(new JsonSerializerOptions(options) { PropertyNameCaseInsensitive = true });
             if (export is null) return "The file is not a Forever Atlas workspace export.";
+            if (export.SoftReserves is { } reserves && !SoftReserveExport.Valid(reserves))
+                return "The file contains invalid or duplicate soft reserves.";
             document = new(export, UnknownSectionsAmong(names), FingerprintOf(content));
             return null;
         }

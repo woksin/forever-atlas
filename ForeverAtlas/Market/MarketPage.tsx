@@ -21,6 +21,8 @@ import { RecordTradeForm } from './Portfolio/Trading/RecordTradeForm';
 import { MarketScreener } from './Prices/Current/MarketScreener';
 import { usePrices } from './Prices/Current/usePrices';
 import { SellAdvisorPanel } from './Selling/SellAdvisorPanel';
+import { TradeChatPanel } from './TradeChat/TradeChatPanel';
+import { tradeChatText } from './TradeChat/tradeChatText';
 import { PriceSourceCoverageTable } from './Sources/Coverage/PriceSourceCoverageTable';
 import { SourceHealthPanel } from './Sources/Health/SourceHealthPanel';
 import { PriceSourceEditor } from './Sources/Preferences/PriceSourceEditor';
@@ -46,12 +48,13 @@ enum MarketTab {
     Deals = 'deals',
     Alerts = 'alerts',
     Wanted = 'wanted',
+    TradeChat = 'trade-chat',
     Portfolio = 'portfolio',
     Sources = 'sources',
     Index = 'index',
 }
 
-const deepLinkedTabs = [MarketTab.Sources, MarketTab.Sell, MarketTab.Deals, MarketTab.MyAuctions, MarketTab.Wanted];
+const deepLinkedTabs = [MarketTab.Sources, MarketTab.Sell, MarketTab.Deals, MarketTab.MyAuctions, MarketTab.Wanted, MarketTab.TradeChat];
 
 const WorkspaceAuctions = ({ workspaceId }: { workspaceId?: string }) => {
     const { text } = useMarketFormat();
@@ -73,9 +76,10 @@ export const MarketPage = () => {
     const { selected: workspace } = useSelectedWorkspace();
     const { markets, selected: market, select, isLoading, isFailed } = useSelectedMarket();
     const [params] = useSearchParams();
+    const tradeChat = useTranslation(tradeChatText);
     const requestedTab = params.get('tab');
     const [tab, setTab] = useState(() => deepLinkedTabs.find(tab => tab === requestedTab) ?? MarketTab.Screener);
-    const usesSelectedMarket = tab !== MarketTab.MyAuctions && tab !== MarketTab.Sell && tab !== MarketTab.Wanted;
+    const usesSelectedMarket = tab !== MarketTab.MyAuctions && tab !== MarketTab.Sell && tab !== MarketTab.Wanted && tab !== MarketTab.TradeChat;
     const workspaceId = workspace?.id.toString();
     const watchlist = useWatchlist(workspaceId, market?.key);
     const watchedIds = new Set(watchlist.map(item => item.itemId));
@@ -110,6 +114,7 @@ export const MarketPage = () => {
                 <Tab value={MarketTab.Deals} label={text.tabs.deals} />
                 <Tab value={MarketTab.Alerts} label={text.tabs.alerts} />
                 <Tab value={MarketTab.Wanted} label={wanted.title} />
+                <Tab value={MarketTab.TradeChat} label={tradeChat.title} />
                 <Tab value={MarketTab.Portfolio} label={text.tabs.portfolio} />
                 <Tab value={MarketTab.Sources} label={text.tabs.sources} />
                 <Tab value={MarketTab.Index} label={text.tabs.index} component={Link} to='/market/index' />
@@ -158,6 +163,10 @@ export const MarketPage = () => {
             )}
 
             {tab === MarketTab.Wanted && <WorkspaceWantedPanel workspace={workspace} />}
+
+            {tab === MarketTab.TradeChat && (workspace && !workspace.isDemo
+                ? <TradeChatPanel key={workspaceId} workspaceId={workspace.id} />
+                : <EmptyState reason='noImport' message={tradeChat.selectWorkspace} />)}
 
             {tab === MarketTab.Portfolio && (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

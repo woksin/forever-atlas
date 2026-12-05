@@ -12,6 +12,7 @@ using ForeverAtlas.Characters.Deaths.Observing;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Content.Corrections.KnowledgeCorrections;
 using ForeverAtlas.Farming.DropAttempts.Tracking;
+using ForeverAtlas.Farming.LootLog.OwnLoot;
 using ForeverAtlas.Farming.Sessions.Journal;
 using ForeverAtlas.Forecasting.Backtests.Listing;
 using ForeverAtlas.Inventory.Availability;
@@ -107,6 +108,7 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
         .. await Ids<CharacterExperience>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterDeaths>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterTrainerVisits>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        .. await Ids<CharacterOwnLoot>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterWatchedQuests>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         // Currency balances, roles and gold reserves are part of CharacterDetail; include rows missing a directory entry.
         .. await Ids<CharacterDetail>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),

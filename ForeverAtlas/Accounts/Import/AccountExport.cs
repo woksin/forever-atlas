@@ -4,6 +4,7 @@ using ForeverAtlas.Progression.Quests.Watching;
 using ForeverAtlas.Progression.Training.Visits;
 using ForeverAtlas.Accounts.Import.ClientObservations;
 using ForeverAtlas.Farming.LootLog;
+using ForeverAtlas.Farming.LootLog.OwnLoot;
 using ForeverAtlas.Inventory.ItemCatalog;
 
 namespace ForeverAtlas.Accounts.Import;
@@ -74,7 +75,8 @@ public record ExportedSections(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedSpecSnapshot? SpecSnapshot = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedAddonCost? AddonCost = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedTrainerVisits? TrainerVisits = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedWatchedQuests? WatchedQuests = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedWatchedQuests? WatchedQuests = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedOwnLoot? OwnLoot = null);
 
 public record ExportedInventory(
     [property: JsonConverter(typeof(JsonStringEnumConverter<SectionCompleteness>))] SectionCompleteness Completeness,

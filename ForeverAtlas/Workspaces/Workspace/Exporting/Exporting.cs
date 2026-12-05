@@ -6,6 +6,7 @@ using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.AddonCost;
 using ForeverAtlas.Accounts.Import.ClientObservations;
 using ForeverAtlas.Agenda.EventPrep.Listing;
+using ForeverAtlas.Agenda.SoftReserves.Listing;
 using ForeverAtlas.Progression.Quests.Watching;
 using ForeverAtlas.Progression.Training.Visits;
 using ForeverAtlas.Agenda.Pvp.NoteSetting;
@@ -20,6 +21,7 @@ using ForeverAtlas.Characters.Travel.FlightMaps;
 using ForeverAtlas.Characters.Travel.Hearth;
 using ForeverAtlas.Farming.DropAttempts;
 using ForeverAtlas.Farming.DropAttempts.Tracking;
+using ForeverAtlas.Farming.LootLog.OwnLoot;
 using ForeverAtlas.Farming.Places.Listing;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Ledger;
@@ -238,7 +240,9 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             .DistinctBy(row => row.Id).ToDictionary(row => row.Id, row => row.Evidence);
         var watchedQuests = (await readModels.Current<CharacterWatchedQuests>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
             .DistinctBy(row => row.Id).ToDictionary(row => row.Id, row => row.Evidence);
-        var supplemental = new SupplementalCharacterSections(playedTimes, outgoing, experience, deaths, pvp, specs, hearths, flightMaps, AddonCosts: costs, TrainerVisits: trainers, WatchedQuests: watchedQuests);
+        var ownLoot = (await readModels.Current<CharacterOwnLoot>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
+            .DistinctBy(row => row.Id).ToDictionary(row => row.Id, row => row.Evidence);
+        var supplemental = new SupplementalCharacterSections(playedTimes, outgoing, experience, deaths, pvp, specs, hearths, flightMaps, AddonCosts: costs, TrainerVisits: trainers, WatchedQuests: watchedQuests, OwnLoot: ownLoot);
         var accounts = characters.GroupBy(character => character.AccountAlias ?? alias)
             .SelectMany(account => account.Chunk(200).Select(batch => WithWorldBuffs(ExportAccount(account.Key, batch, supplemental: supplemental), batch, worldBuffs)));
         // Recorded timer events belong to an account, not a character, so each log is a page of its own.
@@ -371,6 +375,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             PvpBonusWeekNote: PvpBonusWeekNoteExport.From(await readModels.GetInstanceById<PvpBonusWeekNote>(workspaceId).WaitAsync(cancellationToken)),
             CombatLogs: combatLogs.Length == 0 ? null : combatLogs,
             PrepWindows: PrepWindowExport.From(await readModels.GetInstanceById<PrepWindowBook>(workspaceId).WaitAsync(cancellationToken)),
+            SoftReserves: SoftReserveExport.From(await readModels.GetInstanceById<SoftReserveBook>(workspaceId).WaitAsync(cancellationToken)),
             // The sections above name characters by workspace identity; this is what lets an import find them again.
             CharacterIdentities: characters.Count == 0 ? null
                 : [.. characters.Select(character => new ExportedCharacterIdentity(character.Id.Value, character.AccountAlias ?? alias, CharacterKey(character)))]);
@@ -482,7 +487,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         IReadOnlyDictionary<CharacterId, CharacterFlightMaps> FlightMaps,
         IReadOnlyDictionary<CharacterId, ExportedAddonCost> AddonCosts,
         IReadOnlyDictionary<CharacterId, ExportedTrainerVisits> TrainerVisits,
-        IReadOnlyDictionary<CharacterId, ExportedWatchedQuests> WatchedQuests);
+        IReadOnlyDictionary<CharacterId, ExportedWatchedQuests> WatchedQuests,
+        IReadOnlyDictionary<CharacterId, ExportedOwnLoot> OwnLoot);
 
     static SourceCharacterKey CharacterKey(CharacterDetail character) =>
         character.SourceCharacterKey ?? new SourceCharacterKey(character.Id.Value.ToString("N"));
@@ -504,6 +510,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
                 ? new(balances.Completeness, balances.ObservedAt, balances.Balances, balances.Source) : null,
             TrainerVisits: supplemental?.TrainerVisits.GetValueOrDefault(character.Id),
             WatchedQuests: supplemental?.WatchedQuests.GetValueOrDefault(character.Id),
+            OwnLoot: supplemental?.OwnLoot.GetValueOrDefault(character.Id),
             XpGains: supplemental?.Experience.GetValueOrDefault(character.Id) is { } xp
                 ? new(ExportedXpGains.CurrentVersion, SectionCompleteness.Partial, xp.ObservedAt, xp.Spans) : null,
             Deaths: supplemental?.Deaths.GetValueOrDefault(character.Id) is { } deaths
@@ -615,7 +622,8 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PvpBonusWeekNoteExport? PvpBonusWeekNote = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CombatLogCapture[]? CombatLogs = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GearTargetExport[]? GearTargets = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PrepWindowExport[]? PrepWindows = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PrepWindowExport[]? PrepWindows = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SoftReserveExport[]? SoftReserves = null);
 
 public record RestockTemplateExport(Guid Id, string Name, string? Class, CharacterRole? Role, RestockTemplateTarget[] Items, DateTimeOffset SavedAt)
 {

@@ -2,10 +2,12 @@ using System.Text.Json;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.ClientObservations;
 using ForeverAtlas.Accounts.Import.Importing;
+using ForeverAtlas.Agenda.SoftReserves.Listing;
 using ForeverAtlas.Characters.Identity.Dismissing;
 using ForeverAtlas.Characters.Roster.Currencies.History;
 using ForeverAtlas.Characters.Roster.Roles;
 using ForeverAtlas.Farming.LootLog;
+using ForeverAtlas.Farming.LootLog.OwnLoot;
 using ForeverAtlas.Farming.Places.Listing;
 using ForeverAtlas.Goals.Gold.Progress;
 using ForeverAtlas.Goals.Tree;
@@ -122,6 +124,7 @@ public static class WorkspaceImportLimits
         (["sellPreferences", "keepItemIds"], MaxSellKeepItems),
         (["watchlist"], MaxWatchlistEntries),
         (["wantedItems"], WantedList.MaximumItems),
+        (["softReserves"], SoftReserveBook.MaximumEntries),
         (["gearTargets"], GearTargetList.MaximumTargets),
         (["placeNotes"], PlaceNoteBook.MaximumNotes),
         (["priceSourcePreferences", "sources"], MaxPriceSources),
@@ -199,6 +202,7 @@ public static class WorkspaceImportLimits
             Under(Section("attunements"), "attunements", Rows),
             Under(Section("mounts"), "ownedMountJournalIds", ExportedMountJournal.MaximumIds),
             Under(Section("lockouts"), "instances", 100),
+            Under(Section("ownLoot"), "rows", ExportedOwnLoot.MaximumRows),
             Under(Section("auctionMail"), "records", ExportedAuctionMail.MaximumRecords),
             Under(Section("specSnapshot"), "pointsByTree", ExportedSpecSnapshot.MaximumTrees),
             Under(Section("talents"), "tabs", ExportedTalents.MaximumTabs),
