@@ -44,10 +44,16 @@ internal sealed record ConnectorSettings
             throw new InvalidDataException("Configure at most 16 explicit sources and absolute WoW roots.");
         if (!ValidAuctionatorSources(settings.AuctionatorSources, settings.WowRoots.Length))
             throw new InvalidDataException("Configure at most 16 uniquely named Auctionator sources with explicit market mappings.");
-        if (settings.CacheRefreshMinutes < 1 || settings.CacheRefreshInputs is null ||
-            !settings.CacheRefreshInputs.Keys.All(GeneratedCaches.Supports))
-            throw new InvalidDataException("Use known cache names and a refresh interval of at least one minute.");
+        settings.ValidateCacheRefresh();
         return settings;
+    }
+
+    void ValidateCacheRefresh()
+    {
+        if (CacheRefreshMinutes < 1)
+            throw new InvalidDataException("Use a cache refresh interval of at least one minute.");
+        if (CacheRefreshInputs is null || !CacheRefreshInputs.Keys.All(GeneratedCaches.Supports))
+            throw new InvalidDataException("Use known cache names for refresh inputs.");
     }
 
     static bool ValidAuctionatorSources(AuctionatorSource[]? sources, int rootCount) =>

@@ -187,13 +187,18 @@ static async Task<int> Report(ConnectorSettings settings, string cursorPath, str
                 Console.WriteLine($"Source {index + 1}: {DescribeStatus(sources[index], "sync")}.");
             for (var index = 0; index < auctionator.Length; index++)
                 Console.WriteLine($"Auctionator {settings.AuctionatorSources[index].Name} (unverified-0): {DescribeStatus(auctionator[index], "processed")}.");
-            foreach (var name in GeneratedCaches.Names)
-            {
-                var lastWrite = await CacheWriteCursor.LastWrite(settings, cursorPath, name, cancellationToken);
-                Console.WriteLine($"Cache {name}: last write: {lastWrite}.");
-            }
+            await ReportCacheWrites(settings, cursorPath, cancellationToken);
         }
         return command == "doctor" && (!paired || allSources.Length == 0 || allSources.Any(source => !source.available)) ? 1 : 0;
+    }
+}
+
+static async Task ReportCacheWrites(ConnectorSettings settings, string cursorPath, CancellationToken cancellationToken)
+{
+    foreach (var name in GeneratedCaches.Names)
+    {
+        var lastWrite = await CacheWriteCursor.LastWrite(settings, cursorPath, name, cancellationToken);
+        Console.WriteLine($"Cache {name}: last write: {lastWrite}.");
     }
 }
 

@@ -27,7 +27,8 @@ internal sealed record CacheWriteCursor(string ScopeHash, DateTimeOffset Written
             if (!File.Exists(path)) return "never";
             var bytes = await LocalFiles.Read(path, 1024, cancellationToken);
             var entry = JsonSerializer.Deserialize<CacheWriteCursor>(bytes, ConnectorSettings.Json);
-            if (entry is null || entry.WrittenAt == default || string.IsNullOrEmpty(entry.ScopeHash)) return "unavailable";
+            if (entry is not { ScopeHash.Length: > 0 }) return "unavailable";
+            if (entry.WrittenAt == default) return "unavailable";
             return entry.ScopeHash == ScopeFor(settings) ? entry.WrittenAt.ToString("O") : "never";
         }
         catch (Exception error) when (!cancellationToken.IsCancellationRequested && Errors.IsExpected(error)) { return "unavailable"; }
