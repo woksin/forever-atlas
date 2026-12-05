@@ -54,8 +54,9 @@ Implemented (ADR 0010–0012, `docs/architecture/market-event-model.md`):
 - `/market/items/:itemId`: current price, SVG history chart with open gaps, depth, provider coverage, watch toggle and alert threshold.
 - Watchlist commands and manual trade recording with weighted-average cost basis; realized and unrealized kept apart.
 - `IItemPriceLookup` registered in DI, backed by the current price read model.
+- **My auctions** lists potentially active imported stacks and compares unit buyouts with the latest retained minimum ask in each listing's matching region, ruleset and house. Both observations must be no more than four hours old; inferred and fixture asks never drive comparisons. The minimum ask may be the user's own. Manual relist suggestions and copy/download TSV use a browser setting per workspace (default: 1 copper below the minimum unit ask, with a 1 copper floor). No new events or automatic posting. Not built or run.
 
-The local alert inbox supports acknowledgement and snooze; it does not send notifications. Forecasting can read retained asking prices, not sales. Gaps: no verified live market source, refresh scheduler, rate limiting or retry, large-market paging, separate analytics database, or automatic matching to a character's market.
+The local alert inbox supports acknowledgement and snooze; it does not send notifications. Forecasting can read retained asking prices, not sales. Gaps: no verified live market source, refresh scheduler, rate limiting or retry, large-market paging, separate analytics database, or automatic screener market selection per character.
 ## Track C: Farming, Agenda and Ledger (M4)
 
 **Addon import follow-up not built or run.** The Farming panel uses the Arc command contracts. The normal backend build still needs to generate the `PreviewingAddon.ts` and `ImportingAddon.ts` proxies before the frontend build; neither proxy was written by hand.

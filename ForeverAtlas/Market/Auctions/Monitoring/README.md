@@ -1,0 +1,5 @@
+# My auctions
+
+`AuctionsInWorkspace` joins workspace-scoped `CharacterDetail.Auctions` (the source of Inventory's auction holdings) with `ItemPrice` in each listing's Market scope. The query observes only the markets represented in the workspace's retained listings. It does not infer a market if the character's region, ruleset or faction is unknown, fall back to another snapshot if the latest one is unusable, or infer a sale from a vanished listing. Passed expiries are excluded, and comparisons age out on a minute tick. Real asks and owned listing observations must both be no more than four hours old. Addon imports with unknown scope need the existing character mapping in Settings; legacy addon rows without buyouts cannot be compared.
+
+`MyAuctions` owns the relist setting, saved in this browser per workspace. It defaults to one copper below the ask per unit, with a floor of one copper. A one-copper ask cannot be underbid. The same rule feeds the table and TSV; nothing is automatically posted or cancelled. The estimate omits fees and sale likelihood, and the min ask may include your own listing.

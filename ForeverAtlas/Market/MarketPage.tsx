@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { Alert, Box, Tab, Tabs, Typography } from '@mui/material';
 import { Link } from 'react-router-dom';
+import { MyAuctions } from './Auctions/Monitoring/MyAuctions';
 import { MarketSelector } from './MarketSelector';
 import { FixtureChip } from './MarketChips';
 import { useSelectedMarket } from './useSelectedMarket';
@@ -25,17 +26,23 @@ const auctionatorScanProviderId = 'auctionator-scan';
 
 enum MarketTab {
     Screener = 'screener',
+    MyAuctions = 'my-auctions',
     Alerts = 'alerts',
     Portfolio = 'portfolio',
     Sources = 'sources',
     Index = 'index',
 }
 
+const WorkspaceAuctions = ({ workspaceId }: { workspaceId?: string }) => workspaceId
+    ? <MyAuctions key={workspaceId} workspaceId={workspaceId} />
+    : <Typography color='text.secondary'>Select a workspace to view your listings.</Typography>;
+
 /** Market terminal: the screener of one market scope and the health and policy of every source behind it. */
 export const MarketPage = () => {
     const { selected: workspace } = useSelectedWorkspace();
     const { markets, selected: market, select, isLoading, isFailed } = useSelectedMarket();
     const [tab, setTab] = useState(MarketTab.Screener);
+    const usesSelectedMarket = tab !== MarketTab.MyAuctions;
     const workspaceId = workspace?.id.toString();
     const watchlist = useWatchlist(workspaceId, market?.key);
     const watchedIds = new Set(watchlist.map(item => item.itemId));
@@ -47,19 +54,24 @@ export const MarketPage = () => {
         <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
                 <Typography variant='h1' component='h1'>Market</Typography>
-                {market?.isFixture && <FixtureChip />}
-                <Box sx={{ flex: 1 }} />
-                {markets.length > 0 && <MarketSelector markets={markets} selected={market} onSelect={select} />}
+                {usesSelectedMarket && (
+                    <>
+                        {market?.isFixture && <FixtureChip />}
+                        <Box sx={{ flex: 1 }} />
+                        {markets.length > 0 && <MarketSelector markets={markets} selected={market} onSelect={select} />}
+                    </>
+                )}
             </Box>
 
-            {market?.isFixture && (
+            {usesSelectedMarket && market?.isFixture && (
                 <Alert severity='warning'>
                     This market is synthetic fixture data generated inside the application. The prices are invented and say nothing about a real auction house.
                 </Alert>
             )}
 
-            <Tabs value={tab} onChange={(_, next: MarketTab) => next !== MarketTab.Index && setTab(next)} aria-label='Market sections'>
+            <Tabs variant='scrollable' value={tab} onChange={(_, next: MarketTab) => next !== MarketTab.Index && setTab(next)} aria-label='Market sections'>
                 <Tab value={MarketTab.Screener} label='Screener' />
+                <Tab value={MarketTab.MyAuctions} label='My auctions' />
                 <Tab value={MarketTab.Alerts} label='Watchlist alerts' />
                 <Tab value={MarketTab.Portfolio} label='Portfolio' />
                 <Tab value={MarketTab.Sources} label='Sources' />
@@ -89,6 +101,8 @@ export const MarketPage = () => {
                     )}
                 </>
             )}
+
+            {tab === MarketTab.MyAuctions && <WorkspaceAuctions workspaceId={workspaceId} />}
 
             {tab === MarketTab.Alerts && (
                 market && workspaceId
