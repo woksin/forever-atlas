@@ -1,6 +1,6 @@
 # Addon guide
 
-Forever Atlas is a free, open-source (MIT) addon. It records snapshots and a farm journal into your SavedVariables and shows cached advice produced by the companion app. It does not automate gameplay, send or trade items, run an external network call, read private chat, store mail text or sender names, or ask for credentials.
+Forever Atlas is a free, open-source (MIT) addon. It records snapshots and a farm journal into your SavedVariables and shows cached advice produced by the companion app. Optional mailbox and merchant helpers provide advice only; you perform each transaction yourself. The addon does not send mail, trade with players, run an external network call, read private chat, store mail text or sender names, or ask for credentials.
 
 **Unverified:** the addon and its candidate TOC interface number `16001` have not been tested in a live Forever client. Check your client's number with `/dump select(4, GetBuildInfo())` if supported. Restart the client after a new install or any TOC file-list change.
 
@@ -36,6 +36,19 @@ Left-click the minimap launcher to open the **Atlas hub**, right-click for **Set
 Generated caches are bound to account, character and game build, and expire (for example 6 hours for Shopping, Raid prep and Mail; up to 7 days for Agenda and Connector recommendations). An expired or non-matching cache is shown as unavailable. A missing price is not zero, and a missing Sell row is not a Keep recommendation. Keep generated caches private: they can contain reminder and goal labels. These cache workflows and the helpers' Classic API calls are unverified on Forever.
 
 Bag gains and net purse movement are estimates of what was observed between snapshots. Moving items between storage can look like a gain. Timers whose time has passed are shown as inferred ready, not confirmed.
+
+## Optional quality-of-life features
+
+Go to **Settings → Quality of life**. Each setting is off by default. If Atlas detects a loaded addon with an overlapping feature, such as Postal, Leatrix Plus, Scrap or Vendor, it defers and tells you why in Settings.
+
+| Feature | What to expect |
+| --- | --- |
+| **Inbox summary** | Shows collectible money and attachment slots in known loaded mail. It flags COD or debits by inbox position and warns about mail expiring within three days. Open the relevant messages and collect them yourself. |
+| **Grey-item advice** | With Bags observation enabled, shows grey stacks by bag and slot with estimated vendor values. Suggestions require a matching, unexpired Sell v2 cache (`Connector write-sell`, then reload) and no Keep or Post advice. **Never sell** excludes that item ID from suggestions across this addon account; remove entries in Settings. Refresh the Sell cache after changing protections. Sell by hand using Blizzard's bags and merchant UI. |
+| **Repair estimate** | Shows the Repair All quote and whether it exceeds your warning threshold. The threshold starts at 1 gold and does not limit or trigger spending. Use Blizzard's repair button yourself. |
+| **Base item level in tooltips** | Shows the client's base item level when available. The separate cached vendor price module is unchanged. |
+
+These features and the client APIs they use are [unverified on Forever](../decisions/0137-addon-qol.md#unverified-parts).
 
 ## SavedVariables and storage caps
 

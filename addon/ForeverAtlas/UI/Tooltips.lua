@@ -161,6 +161,11 @@ local function annotate(tooltip, itemId)
     if not ns.db or not itemId or ns.InCombat() or not ns.Enabled("identity") then return end
     if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip then return end
     local lines = {}
+    if ns.QolEnabled("tooltipItemLevel") then
+        local ok, _, _, _, level = ns.Call(ns.Api(C_Item, "GetItemInfo", GetItemInfo), itemId)
+        level = ok and ns.Integer(level, 1)
+        if level then lines[#lines + 1] = string.format(L.tooltipBaseItemLevel, level) end
+    end
     if allowed("stock") or allowed("crafters") then
         local item = ns.Inventory()[itemId]
         if item then
