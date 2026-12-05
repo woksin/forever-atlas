@@ -38,11 +38,11 @@ Character identity updates when the incoming identity observation is at least as
 
 | Event | Event source | Payload |
 | --- | --- | --- |
-| `WorkspaceExportMerged` | `WorkspaceId` | `string Fingerprint` (SHA-256 of the file's text), `WorkspaceMergedSection[] Sections` (`string Section`, `WorkspaceMergeChoice Choice`, `int Entries`) |
+| `WorkspaceExportMerged` | `WorkspaceId` | `string Fingerprint` (SHA-256 of the file's text), `WorkspaceMergedSection[] Sections` (`string Section`, `WorkspaceMergeChoice Choice`, `int Entries`, `int Skipped`) |
 
 | Read model | Storage and source | Key fields and access |
 | --- | --- | --- |
-| `WorkspaceMergeLedger` | Reducer of `WorkspaceExportMerged` and `WorkspaceDeleted` | `WorkspaceId`, the last 500 merged files with fingerprint, merged section codes and merge time. Read by key in `PreviewWorkspaceMerge` and `MergeWorkspaceExport`; emptied when the workspace is deleted. |
+| `WorkspaceMergeLedger` | Reducer of `WorkspaceExportMerged` and `WorkspaceDeleted` | `WorkspaceId`, the last 500 merged files with fingerprint, the section codes a merge wrote an entry for (closed for that file) and merge time. Read by key in `PreviewWorkspaceMerge` and `MergeWorkspaceExport`; emptied when the workspace is deleted. |
 
 `MergeWorkspaceExport` appends the events of the chosen entries (the same events a new-workspace import records) and `WorkspaceExportMerged` together. `PreviewWorkspaceMerge` appends nothing.
 
