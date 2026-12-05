@@ -1,6 +1,6 @@
 # 0280 — Workspace erasure and residual copies
 
-**Status:** Scope agreed; not implemented. [B-479](../product/BACKLOG.md) remains open. Until an erasure flow is shipped, [ADR 0050-e](../decisions/0050-e-connector-and-workspace-retention.md) describes logical deletion and its limits.
+**Status:** Scope agreed; implementation blocked on verifiable replay recovery in Chronicle 19.208.0. [B-479](../product/BACKLOG.md) remains open. [ADR 0050-e](../decisions/0050-e-connector-and-workspace-retention.md) describes the shipped logical deletion flow and its limits.
 
 ## Decision
 
@@ -30,6 +30,12 @@ The authenticated Connector performs a separate local cleanup. Delete only files
 
 - **Owner boundary in the packaged deployment.** The Compose publication reaches the app over a bridge; `LocalRequest.IsDirectLoopback` requires loopback socket peers. Do not relax that check or introduce trust in forwarding headers. Choose whether erasure ships first on native loopback only, or provide a dedicated trusted host entry point for the Compose deployment.
 - **Historical ownership and write exclusion.** `WorkspaceContents` clears its indexes on deletion and is not a comprehensive ownership catalog. Some events carry no workspace ID and must be joined via their source history. For example, `MarkQuestCompleteManually` writes to a character source without reading a deletion barrier, and its event can re-create a `QuestJournal` row. Before redacting ownership evidence, build a durable source plan from committed history and close or guard every selected source against concurrent and later writes. Keep the original deletion event so deterministic workspace imports still refuse the retired ID after a full replay. Do not guess ownership of an unclassified source.
-- **Completion evidence.** Chronicle 19.208.0's C# `IEventSequence.Redact(EventSourceId, ...)` submits the request; a Chronicle reactor performs redaction and initiates observer replay. Confirm the redaction and projection results, including after an interrupted attempt, before emitting completion. Fail closed if the inventory, redaction or projection removal cannot be verified.
+- **Completion evidence.** Confirm redaction and projection removal, including after an interrupted attempt, before emitting completion. Fail closed if the inventory, redaction or projection removal cannot be verified.
+
+### Chronicle 19.208.0 preflight
+
+Inspection of the released source and NuGet API docs confirmed that an unfiltered read by source ID returns `EventRedacted` for replaced SQLite events, and that `CompleteStream(ClosedStreamScope.ForEventSource(id))` supports a source-level append seal. Neither proves that projection repair ran. `IEventSequence.Redact` acknowledges submission without replay job IDs. The SDK exposes observer-wide state and sequence positions and can list failed partitions, but does not expose in-progress partition replays. An active observer with an advanced position and no failed partitions can still have unfinished repair work.
+
+The kernel commits the SQL replacements before starting observer repair. If interrupted between those operations, resubmission does not recover the original event types from the already-redacted rows to schedule the missed repair. An empty job list does not distinguish completed repair from repair that never started. The partition replay RPC acknowledges submission without a job ID; replacing it with a full observer replay would touch other workspaces. Do not expose an erasure entry point until a supported, durable acknowledgement or a verified recovery operation can prove each affected observer repaired the planned sources after interruption. Do not use raw SQL against Chronicle tables to sidestep this dependency.
 
 Verify that another workspace survives unchanged, the selected workspace has no exclusive derived rows, late writes and replay do not restore them, and an offline Connector is never reported as cleaned up. The only supported path for removal of residual history from the live local store is to export the workspaces to retain and reset the entire local store. That cannot remove other copies or guarantee physical destruction of storage media.
