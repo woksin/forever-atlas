@@ -55,6 +55,10 @@ export const SettingsPage = () => {
                     <WorkspaceDeletion key={workspaceId} id={selected.id} name={selected.name} />
                 </>}
             </Section>
+            <Section title='Diagnostics'>
+                <Typography color='text.secondary'>Health checks and a redacted support bundle you can preview before saving.</Typography>
+                <Box><Button variant='outlined' component={RouterLink} to='/settings/diagnostics'>Open diagnostics</Button></Box>
+            </Section>
             <Section title='Theme'>
                 <Box><Button variant='outlined' onClick={toggle}>{mode === ThemeMode.Light ? 'Switch to dark theme' : 'Switch to light theme'}</Button></Box>
             </Section>
