@@ -1,0 +1,49 @@
+# Privacy
+
+This page summarises the [privacy notice](../operations/privacy.md) and the trust boundaries in [ADR 0080](../decisions/0080-h-advisor-trust-boundaries.md). Forever Atlas is a single-machine developer preview. You are the operator: nobody else holds your data.
+
+## What is stored, and where
+
+| Data | Where | Contains |
+| --- | --- | --- |
+| Addon observations | `WTF/.../SavedVariables/ForeverAtlas.lua` (written by the game client) | Character and realm names, local identifiers, inventories, professions, timers, farm sessions, and notes you typed |
+| Generated caches | `Interface/AddOns/ForeverAtlas/Generated/*.lua` (written by the Connector) | Advice for one character; can include reminder and goal labels |
+| App data | Chronicle event store and SQLite read models in the stack's data volume | Everything you imported, plus derived views, plans, goals, ledger entries, preferences |
+| Connector config and cursor | Your per-user application data folder | Paths, workspace ID, hashes and timestamps (not raw content) |
+| Connector WTF backups | The private directory you configure | Unencrypted copies of addon files, with relative paths that may include character names |
+| Advisor provider key | The backend OS user's local application data, encrypted with ASP.NET Data Protection | Ciphertext only; the key is never sent back to the browser. On macOS and Linux, only file permissions protect the key ring |
+| Browser-local settings | Your browser | Theme, language, notification and some per-workspace preferences |
+
+The app does not ask for your Battle.net password and does not read game memory. The addon does not use an external network, read private chat, or store mail text or sender names.
+
+## What never leaves your machine
+
+- SavedVariables files, imports and the data volume stay local. The Connector accepts only loopback app URLs, ignores proxies and redirects, and does not upload files.
+- No automatic telemetry or crash reporting goes to the developers. The Compose bundle sets no OTLP destination. If you configure an exporter yourself, you control where traces go and what they may contain.
+- The static website has no scripts or analytics; its host may log requests.
+- Diagnostics (`/settings/diagnostics`) show a redacted support bundle that you read before saving. Saving records only the size and ruleset version. Redaction is pattern-based, so read the preview before sharing.
+
+Data leaves your machine only when you choose it: an AI provider request (below), an MCP client you connect, a third-party price provider you enable, or files you share yourself.
+
+## AI provider consent
+
+The advisor is off until you configure one provider for a workspace. Before any request:
+
+1. Every data category starts off. Each question picks the categories you allow.
+2. The app shows a one-use preview of the exact question and source data, bound for two minutes. Changing settings invalidates it. The preview names the provider host.
+3. Only after you confirm is a request sent. Caps: one request at a time, 30-second deadline, 44 KB input, 600 output tokens, 60 requests per 24 hours per process window. Put a spend limit at the provider; the caps are not a billing guarantee.
+4. Credentials and raw imports are never included. Prompts and answers are not stored by the app (the tab keeps up to eight turns in memory).
+
+Providers: Ollama over literal loopback only (run with `OLLAMA_NO_CLOUD=1`; the app cannot see what the daemon does), Anthropic's fixed HTTPS API, and OpenAI-compatible public HTTPS endpoints on port 443. The provider's own retention policy applies to anything you send. The model gets no tools, commands or file access, its output is labelled as AI, and exact numbers appear only in separate deterministic evidence. These safeguards are specified but their integration tests are pending.
+
+## MCP
+
+The MCP endpoint is off by default, read-only, bound to one workspace by environment variables, and requires a bearer token and an expiry. It accepts only direct loopback connections. A client you connect can send returned data elsewhere, so connect only clients you trust. Revoke by stopping the backend and clearing the variables. See the [MCP guide](../integrations/mcp.md).
+
+## Export and deletion
+
+- **Export:** Settings offers a portable workspace download (roster and a bounded item catalog). It is not a full backup. For everything, stop the stack and use `node scripts/local.mjs backup` ([backup and restore](../operations/backup-restore.md)). Credentials and host configuration are never in the portable file.
+- **Delete a workspace:** Settings, confirmed. This removes workspace-scoped read models through a tombstone event, including goals, plans, ledger, watchlist, alerts, advisor state and more. It does **not** erase Chronicle's event history, and it does not backfill cleanup for workspaces deleted before this was added. Shared data (market prices, provider health, published content) is not workspace data.
+- **Delete everything:** stop the stack, identify the intended project's dedicated data volume, delete it, and also remove old backups, archives and diagnostics. Per-record erasure is not promised.
+- **Addon:** use Settings → Data to prune or clear sections and Reset to clear everything the addon holds. This does not affect app copies, backups or game-server data.
+- **Restores can bring deleted data back.** Verify a restore before use.
