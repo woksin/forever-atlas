@@ -266,7 +266,7 @@ export const RaidsTab = ({ workspaceId, isDemo, characters }: { workspaceId: Gui
                             <TableBody>
                                 {(content.data?.entries ?? []).map(entry => (
                                     <TableRow key={String(entry.key)}>
-                                        <TableCell>{entry.name}{entry.provenance.isFixture && <Chip size='small' variant='outlined' label={text.fixture} sx={{ ml: 1 }} />}</TableCell>
+                                        <TableCell component='th' scope='row'>{entry.name}{entry.provenance.isFixture && <Chip size='small' variant='outlined' label={text.fixture} sx={{ ml: 1 }} />}</TableCell>
                                         <TableCell>{label(labels.contentTypes, entry.type, shared.unknown)}</TableCell>
                                         <TableCell>{entry.minLevel ?? text.unknown}</TableCell>
                                         <TableCell>{entry.attunementName ?? (entry.attunement ? String(entry.attunement) : text.noneKnown)}</TableCell>

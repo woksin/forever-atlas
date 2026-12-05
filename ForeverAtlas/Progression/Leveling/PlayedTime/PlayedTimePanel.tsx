@@ -68,7 +68,7 @@ const Timeline = ({ row }: { row: CharacterPlayedTimeRow }) => {
                         <TableBody>
                             {[...row.timeline].sort((a, b) => b.level - a.level).map(entry => (
                                 <TableRow key={entry.level}>
-                                    <TableCell>{entry.level}{entry.isCurrent ? text.current : ''}</TableCell>
+                                    <TableCell component='th' scope='row'>{entry.level}{entry.isCurrent ? text.current : ''}</TableCell>
                                     <TableCell>{entry.reachedAt ? formatInstant(entry.reachedAt, undefined, locale) : text.notObserved}</TableCell>
                                     <TableCell>
                                         <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -135,7 +135,7 @@ export const PlayedTimePanel = ({ workspaceId, characterId }: { workspaceId: Gui
                         <TableBody>
                             {rows.map(row => (
                                 <TableRow key={row.id.toString()} selected={row === selected}>
-                                    <TableCell>
+                                    <TableCell component='th' scope='row'>
                                         <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
                                             {String(row.name)}<DemoChip isDemo={row.isDemo} />
                                         </Box>

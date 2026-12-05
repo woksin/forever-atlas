@@ -86,7 +86,7 @@ export const HubOverview = ({ workspaceId, onOpen }: HubOverviewProps) => {
                                 <TableBody>
                                     {raids.map(raid => (
                                         <TableRow key={raid.raidPlanId.toString()}>
-                                            <TableCell>{raid.contentName}</TableCell>
+                                            <TableCell component='th' scope='row'>{raid.contentName}</TableCell>
                                             <TableCell>{formatInstant(raid.plannedAt, raid.timeZoneId, locale)}</TableCell>
                                             <TableCell>{raid.characters}</TableCell>
                                             <TableCell>{raid.ready}</TableCell>
