@@ -85,7 +85,7 @@ public record LedgerStatement(
 
     internal static IObservable<IReadOnlySet<CharacterId>?> ObserveRulesetCharacters(WorkspaceId workspaceId, IReadModels rm, GameRuleset? ruleset) =>
         ruleset is null ? Observable.Return<IReadOnlySet<CharacterId>?>(null) :
-            rm.Observe<CharacterDirectoryEntry>(character => character.WorkspaceId == workspaceId && character.RetiredAt == null)
+            rm.Observe<CharacterDirectoryEntry>(character => character.WorkspaceId == workspaceId)
                 .Select(characters => (IReadOnlySet<CharacterId>?)characters
                     .Where(character => string.Equals(character.Ruleset.Value, ruleset.Value, StringComparison.OrdinalIgnoreCase))
                     .Select(character => character.Id).ToHashSet());
