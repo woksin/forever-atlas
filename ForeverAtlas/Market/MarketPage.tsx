@@ -3,6 +3,7 @@
 
 import { useState } from 'react';
 import { Alert, Box, Tab, Tabs, Typography } from '@mui/material';
+import { Link } from 'react-router-dom';
 import { MarketSelector } from './MarketSelector';
 import { FixtureChip } from './MarketChips';
 import { useSelectedMarket } from './useSelectedMarket';
@@ -25,6 +26,7 @@ enum MarketTab {
     Alerts = 'alerts',
     Portfolio = 'portfolio',
     Sources = 'sources',
+    Index = 'index',
 }
 
 /** Market terminal: the screener of one market scope and the health and policy of every source behind it. */
@@ -54,11 +56,12 @@ export const MarketPage = () => {
                 </Alert>
             )}
 
-            <Tabs value={tab} onChange={(_, next: MarketTab) => setTab(next)} aria-label='Market sections'>
+            <Tabs value={tab} onChange={(_, next: MarketTab) => next !== MarketTab.Index && setTab(next)} aria-label='Market sections'>
                 <Tab value={MarketTab.Screener} label='Screener' />
                 <Tab value={MarketTab.Alerts} label='Watchlist alerts' />
                 <Tab value={MarketTab.Portfolio} label='Portfolio' />
                 <Tab value={MarketTab.Sources} label='Sources' />
+                <Tab value={MarketTab.Index} label='Index' component={Link} to='/market/index' />
             </Tabs>
 
             {tab === MarketTab.Screener && (
