@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Today.Overview;
@@ -74,7 +76,20 @@ internal sealed class WorkspaceReads(ForeverAtlasDbContext db, TimeProvider cloc
     static ToolPage<T> Page<T>(T[] rows, int page, string source) => new(source, rows.Take(PageSize).ToArray(),
         rows.Length > PageSize && page < MaxPage ? page + 1 : null, rows.Length > PageSize);
 
-    static string Clip(string value) => new(value.Where(ch => !char.IsControl(ch)).Take(80).ToArray());
+    static string Clip(string value)
+    {
+        Span<char> clipped = stackalloc char[80];
+        var length = 0;
+        foreach (var rune in value.EnumerateRunes())
+        {
+            if (Rune.GetUnicodeCategory(rune) is UnicodeCategory.Control or UnicodeCategory.Format or
+                UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator) continue;
+            if (!rune.TryEncodeToUtf16(clipped[length..], out var written)) break;
+            length += written;
+            if (length == clipped.Length) break;
+        }
+        return new(clipped[..length]);
+    }
 }
 
 public sealed record ToolPage<T>(string Source, T[] Items, int? NextPage, bool HasMore);

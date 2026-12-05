@@ -4,6 +4,7 @@ using ForeverAtlas.Advisor.Mcp.Loopback;
 using ForeverAtlas.Advisor.Providers.Configuration;
 using ForeverAtlas.Advisor.Tools.Catalog;
 using ForeverAtlas.Advisor.Tools.WorkspaceReads;
+using Microsoft.AspNetCore.DataProtection;
 using ModelContextProtocol.AspNetCore;
 
 namespace ForeverAtlas.Advisor;
@@ -12,7 +13,11 @@ internal static class AdvisorHosting
 {
     public static void AddAdvisor(this WebApplicationBuilder builder)
     {
-        builder.Services.AddDataProtection();
+        var protection = builder.Services.AddDataProtection()
+            .SetApplicationName("ForeverAtlas")
+            .PersistKeysToFileSystem(CreateKeyRingDirectory());
+        if (OperatingSystem.IsWindows()) protection.ProtectKeysWithDpapi();
+
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddSingleton<ProviderCredentials>();
         builder.Services.AddSingleton<AdvisorRuns>();
@@ -29,8 +34,13 @@ internal static class AdvisorHosting
 
     public static void MapAdvisor(this WebApplication app)
     {
-        var mcpGrant = McpGrant.Read(app.Configuration);
-        var boundary = new AdvisorBoundary(mcpGrant, app.Services.GetRequiredService<TimeProvider>());
+        var clock = app.Services.GetRequiredService<TimeProvider>();
+        var mcpConfiguration = app.Configuration.GetSection("Advisor:Mcp");
+        var mcpGrant = McpGrant.Read(mcpConfiguration, clock);
+        if (mcpGrant is null && mcpConfiguration.Exists())
+            app.Logger.LogWarning("MCP grant configuration was rejected. The MCP endpoint is disabled.");
+
+        var boundary = new AdvisorBoundary(mcpGrant, clock);
         app.Lifetime.ApplicationStopped.Register(boundary.Dispose);
         // Routing must run before the guard so aliases/escaping cannot bypass endpoint metadata checks.
         app.Use(boundary.Invoke);
@@ -39,5 +49,18 @@ internal static class AdvisorHosting
         AdvisorApi.Map(advisor);
         if (mcpGrant is not null) app.MapMcp("/mcp").WithMetadata(new LocalBoundary(true));
         else app.Map("/mcp", () => Results.NotFound());
+    }
+
+    static DirectoryInfo CreateKeyRingDirectory()
+    {
+        var localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify);
+        if (!Path.IsPathFullyQualified(localData)) throw new IOException("The advisor key ring requires an absolute local application data path.");
+
+        var path = Path.Combine(localData, "ForeverAtlas", "advisor-keyring");
+        const UnixFileMode userOnly = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
+        var directory = OperatingSystem.IsWindows() ? Directory.CreateDirectory(path) : Directory.CreateDirectory(path, userOnly);
+        if (directory.Attributes.HasFlag(FileAttributes.ReparsePoint)) throw new IOException("The advisor key ring directory must not be a symbolic link.");
+        if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(directory.FullName, userOnly);
+        return directory;
     }
 }
