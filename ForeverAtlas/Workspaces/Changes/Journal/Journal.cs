@@ -22,6 +22,11 @@ using ForeverAtlas.Inventory.Reservations.Reserve;
 using ForeverAtlas.Inventory.Restock.Listing;
 using ForeverAtlas.Inventory.Restock.Profile;
 using ForeverAtlas.Inventory.Restock.Undoing;
+using ForeverAtlas.Ledger.Entries;
+using ForeverAtlas.Ledger.Entries.Voiding;
+using ForeverAtlas.Ledger.Gdkp.Recording;
+using ForeverAtlas.Ledger.Gdkp.Removing;
+using ForeverAtlas.Ledger.Gdkp.Revising;
 using ForeverAtlas.Market.Selling.Keeping;
 using ForeverAtlas.Workspaces.Changes.Listing;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
@@ -43,7 +48,8 @@ public record AuthoredState(
     RestockProfile? Restock = null,
     CharacterRole[]? Roles = null,
     bool Archived = false,
-    int[]? KeepItemIds = null);
+    int[]? KeepItemIds = null,
+    LedgerEntry? Gdkp = null);
 
 /// <summary>
 /// One player-entered change on a stream of its own, with the authored state of that stream before the change.
@@ -62,12 +68,13 @@ public record StreamChange(
     int? ItemId,
     bool Undone = false,
     long? UndoOf = null,
-    Guid? CorrelationId = null);
+    Guid? CorrelationId = null,
+    LedgerEntry? GdkpAfter = null);
 
 /// <summary>
 /// The latest player-entered changes of one stream outside the workspace stream (ADR 0202): a reminder, a week
-/// block, a mail routing rule, an item reserve, a restock profile, a character (roles and archive) or the sell
-/// preferences (keep rules). It follows <c>RecentChanges</c> (ADR 0179): it keeps its own copy of the authored
+/// block, a mail routing rule, an item reserve, a restock profile, a character (roles and archive), the sell
+/// preferences (keep rules) or a GDKP entry. Like <c>RecentChanges</c> (ADR 0179), it keeps a copy of the authored
 /// state, advanced with the reducers of the real read models, so that each entry records the state before the
 /// change. <see cref="WorkspaceId"/> is missing while no folded event has named the workspace (role and keep rule
 /// events do not); the list then places the stream by its ID.
@@ -85,6 +92,19 @@ public record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId, StreamC
     const string RestockPart = "restock";
     const string RolesPart = "roles";
     const string ArchivePart = "archive";
+    const string GdkpPart = "gdkp";
+
+    public static StreamChanges? Reduce(GdkpCashRecorded recorded, StreamChanges? current, EventContext context) =>
+        GdkpChanged(current, context, RecentChangeKind.GdkpCashRecorded, LedgerEntry.Reduce(recorded, current?.State.Gdkp, context));
+
+    public static StreamChanges? Reduce(GdkpCashRevised revised, StreamChanges? current, EventContext context) =>
+        GdkpChanged(current, context, RecentChangeKind.GdkpCashRevised, LedgerEntry.Reduce(revised, current?.State.Gdkp));
+
+    public static StreamChanges? Reduce(LedgerEntryVoided voided, StreamChanges? current, EventContext context) =>
+        GdkpChanged(current, context, RecentChangeKind.GdkpCashVoided, LedgerEntry.Reduce(voided, current?.State.Gdkp));
+
+    public static StreamChanges? Reduce(GdkpCashUnvoided unvoided, StreamChanges? current, EventContext context) =>
+        GdkpChanged(current, context, RecentChangeKind.GdkpCashUnvoided, LedgerEntry.Reduce(unvoided, current?.State.Gdkp));
 
     public static StreamChanges? Reduce(ReminderCreated created, StreamChanges? current, EventContext context) =>
         ReminderChanged(current, context, created.WorkspaceId, RecentChangeKind.ReminderCreated, reminder => Reminder.Reduce(created, reminder, context));
@@ -229,10 +249,12 @@ public record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId, StreamC
         if (change.Undone) return UndoAvailability.Undone;
         if (change.UndoOf is not null || !HasInverse(change.Kind)) return UndoAvailability.NotSupported;
         if (now - change.At > RecentChanges.UndoWindow) return UndoAvailability.Expired;
-        return Entries.Any(later => later.Id > change.Id && later is { Undone: false, UndoOf: null } && later.Touches.Intersect(change.Touches).Any())
-            ? UndoAvailability.Superseded
-            : UndoAvailability.Available;
+        if (Entries.Any(later => later.Id > change.Id && later is { Undone: false, UndoOf: null } && later.Touches.Intersect(change.Touches).Any()))
+            return UndoAvailability.Superseded;
+        return GdkpIsAsLeft(change) ? UndoAvailability.Available : UndoAvailability.TargetGone;
     }
+
+    bool GdkpIsAsLeft(StreamChange change) => change.GdkpAfter is null || State.Gdkp == change.GdkpAfter;
 
     /// <summary>
     /// This journal as it will be once the event is appended to its stream. Undoing a group (ADR 0189) folds each
@@ -254,6 +276,14 @@ public record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId, StreamC
         CharacterRestored restored => Reduce(restored, this, context),
         SellKeepItemChanged changed => Reduce(changed, this, context),
         StreamChangeUndone undone => Reduce(undone, this),
+        _ => AfterGdkp(appended, context)
+    };
+
+    StreamChanges? AfterGdkp(object appended, EventContext context) => appended switch
+    {
+        GdkpCashRevised revised => Reduce(revised, this, context),
+        LedgerEntryVoided voided => Reduce(voided, this, context),
+        GdkpCashUnvoided unvoided => Reduce(unvoided, this, context),
         _ => throw new InvalidOperationException($"No simulation for {appended.GetType().Name}.")
     };
 
@@ -264,7 +294,8 @@ public record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId, StreamC
         or RecentChangeKind.WeekBlockPlaced or RecentChangeKind.WeekBlockMoved or RecentChangeKind.WeekBlockRemoved
         or RecentChangeKind.MailRuleDefined or RecentChangeKind.MailRuleUpdated or RecentChangeKind.MailRuleRemoved
         or RecentChangeKind.ItemReserveSet or RecentChangeKind.RestockProfileSaved or RecentChangeKind.CharacterRolesSet
-        or RecentChangeKind.CharacterArchived or RecentChangeKind.SellKeepAdded or RecentChangeKind.SellKeepRemoved;
+        or RecentChangeKind.CharacterArchived or RecentChangeKind.SellKeepAdded or RecentChangeKind.SellKeepRemoved
+        or RecentChangeKind.GdkpCashRecorded or RecentChangeKind.GdkpCashRevised or RecentChangeKind.GdkpCashVoided;
 
     CharacterId Character() => new(Id.Value);
 
@@ -275,9 +306,17 @@ public record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId, StreamC
             Entries =
             [
                 .. Entries.Append(new StreamChange((long)context.SequenceNumber.Value, context.Occurred, kind, [part], State, label, ownerId, itemId,
-                    CorrelationId: Correlation(context))).TakeLast(MaximumEntries)
+                    CorrelationId: Correlation(context), GdkpAfter: after.Gdkp)).TakeLast(MaximumEntries)
             ]
         };
+
+    // The ledger's shared void event only matters here if the stream has a GDKP entry.
+    static StreamChanges? GdkpChanged(StreamChanges? current, EventContext context, RecentChangeKind kind, LedgerEntry? after)
+    {
+        if (after is null || after == current?.State.Gdkp) return current;
+        var state = Start(current, context, after.WorkspaceId);
+        return state.Record(context, kind, GdkpPart, state.State with { Gdkp = after }, after.Description, after.CharacterId, null);
+    }
 
     static StreamChanges? ReminderChanged(
         StreamChanges? current, EventContext context, WorkspaceId? workspaceId, RecentChangeKind kind, Func<Reminder?, Reminder?> apply)

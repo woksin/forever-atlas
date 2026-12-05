@@ -66,5 +66,15 @@ public enum RecentChangeKind
     /// <summary>Not undoable: linking again would stamp a new link time.</summary>
     CharacterUnlinked = 34,
     SellKeepAdded = 35,
-    SellKeepRemoved = 36
+    SellKeepRemoved = 36,
+    GdkpCashRecorded = 37,
+    GdkpCashRevised = 38,
+    GdkpCashVoided = 39,
+    GdkpCashUnvoided = 40,
+    PlaceNoteAdded = 41,
+    PlaceNoteEdited = 42,
+    PlaceNoteRemoved = 43,
+    PlaceNoteRestored = 44,
+    PvpBonusWeekNoteSet = 45,
+    PvpBonusWeekNoteCleared = 46
 }

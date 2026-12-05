@@ -1,6 +1,11 @@
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Agenda.Pvp.NoteSetting;
 using ForeverAtlas.Characters.Identity;
+using ForeverAtlas.Farming.Places;
+using ForeverAtlas.Farming.Places.Listing;
+using ForeverAtlas.Farming.Places.Removing;
+using ForeverAtlas.Farming.Places.Saving;
 using ForeverAtlas.Goals.Tree;
 using ForeverAtlas.Goals.Tree.Archiving;
 using ForeverAtlas.Goals.Tree.Completing;
@@ -19,6 +24,12 @@ using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Workspaces.Changes.Listing;
+
+/// <summary>The affected note and its exact before/after state. Null means there was no note.</summary>
+public record PlaceNoteChange(PlaceNoteId Id, PlaceNote? Before, PlaceNote? After);
+
+/// <summary>The exact before/after state of the workspace's singleton bonus-week note.</summary>
+public record PvpBonusWeekNoteChange(PvpBonusWeekNote? Before, PvpBonusWeekNote? After);
 
 /// <summary>
 /// One player-entered change with the authored state it replaced. <see cref="Id"/> is the sequence number of the
@@ -44,16 +55,23 @@ public record RecentChange(
     bool Undone = false,
     long? UndoOf = null,
     Guid? CorrelationId = null,
-    CharacterId? OtherCharacterId = null);
+    CharacterId? OtherCharacterId = null,
+    PlaceNoteChange? PlaceNote = null,
+    PvpBonusWeekNoteChange? BonusWeekNote = null)
+{
+    internal bool IsNote => PlaceNote is not null || BonusWeekNote is not null;
+
+    internal string? NoteLabel => (PlaceNote?.After ?? PlaceNote?.Before)?.Details.Zone.Value;
+}
 
 /// <summary>
-/// The latest player-entered changes of a workspace (ADR 0179), reduced from the goal tree, wanted item and
-/// character link events on the workspace stream. Changes recorded on other streams are kept per stream by
-/// <see cref="StreamChanges"/> (ADR 0202). It keeps its own copy of the current goals and wanted items so that each entry can
-/// record the state before the change; the copy is built with the same reducers as the real read models.
+/// The latest player-entered changes on the workspace stream (ADR 0179): goals, wanted items, character links,
+/// place notes and the PvP bonus-week note. Changes on other streams are kept per stream by <see cref="StreamChanges"/>
+/// (ADR 0202). This journal keeps its own copy of the authored state needed to record the state before the change.
 /// </summary>
 [ReadModel]
-public record RecentChanges(WorkspaceId Id, RecentChange[] Entries, AccountGoal[] Goals, WantedItem[] Wanted)
+public record RecentChanges(WorkspaceId Id, RecentChange[] Entries, AccountGoal[] Goals, WantedItem[] Wanted,
+    PlaceNoteBook? PlaceNotes = null, PvpBonusWeekNote? BonusWeekNote = null)
 {
     public const int MaximumEntries = 50;
     public static readonly TimeSpan UndoWindow = TimeSpan.FromDays(7);
@@ -130,6 +148,47 @@ public record RecentChanges(WorkspaceId Id, RecentChange[] Entries, AccountGoal[
     public static RecentChanges Reduce(CharacterIdentitiesUnlinked unlinked, RecentChanges? current, EventContext context) =>
         (current ?? Empty(context)).Add(LinkChange(context, RecentChangeKind.CharacterUnlinked, unlinked.AliasCharacterId, unlinked.KeptCharacterId));
 
+    public static RecentChanges Reduce(PlaceNoteSaved saved, RecentChanges? current, EventContext context)
+    {
+        var state = current ?? Empty(context);
+        var kind = state.PlaceNotes?.Find(saved.Id) is null ? RecentChangeKind.PlaceNoteAdded : RecentChangeKind.PlaceNoteEdited;
+        return state.WithPlaceNote(saved.Id, kind, PlaceNoteBook.Reduce(saved, state.PlaceNotes, context), context);
+    }
+
+    public static RecentChanges Reduce(PlaceNoteRemoved removed, RecentChanges? current, EventContext context)
+    {
+        var state = current ?? Empty(context);
+        return state.WithPlaceNote(removed.Id, RecentChangeKind.PlaceNoteRemoved, PlaceNoteBook.Reduce(removed, state.PlaceNotes), context);
+    }
+
+    public static RecentChanges Reduce(PlaceNoteRestored restored, RecentChanges? current, EventContext context)
+    {
+        var state = current ?? Empty(context);
+        return state.WithPlaceNote(restored.Id, RecentChangeKind.PlaceNoteRestored, PlaceNoteBook.Reduce(restored, state.PlaceNotes, context), context);
+    }
+
+    public static RecentChanges Reduce(PvpBonusWeekNoteSet set, RecentChanges? current, EventContext context)
+    {
+        var state = current ?? Empty(context);
+        var after = PvpBonusWeekNote.Reduce(set, state.BonusWeekNote, context);
+        if (after == state.BonusWeekNote) return state;
+        return (state with { BonusWeekNote = after }).Add(new(
+            (long)context.SequenceNumber.Value, context.Occurred,
+            after is null ? RecentChangeKind.PvpBonusWeekNoteCleared : RecentChangeKind.PvpBonusWeekNoteSet,
+            ["pvp-bonus-week-note"], null, null, null, null, [], [], null, CorrelationId: Correlation(context),
+            BonusWeekNote: new(state.BonusWeekNote, after)));
+    }
+
+    RecentChanges WithPlaceNote(PlaceNoteId id, RecentChangeKind kind, PlaceNoteBook? notes, EventContext context)
+    {
+        var before = PlaceNotes?.Find(id);
+        var after = notes?.Find(id);
+        if (after == before) return this;
+        return (this with { PlaceNotes = notes }).Add(new(
+            (long)context.SequenceNumber.Value, context.Occurred, kind, [$"place-note:{id.Value:N}"],
+            null, null, null, null, [], [], null, CorrelationId: Correlation(context), PlaceNote: new(id, before, after)));
+    }
+
     // The undo command appends this right after its compensating event, so the newest entry is that compensation.
     // It is tagged as undo-created even when adding it pushed the undone entry out of the list.
     public static RecentChanges Reduce(ChangeUndone undone, RecentChanges? current, EventContext context)
@@ -169,7 +228,7 @@ public record RecentChanges(WorkspaceId Id, RecentChange[] Entries, AccountGoal[
 
     static bool HasInverse(RecentChangeKind kind) =>
         kind is not (RecentChangeKind.GoalMarkCleared or RecentChangeKind.GoalRestored or RecentChangeKind.GoalDeadlineChanged
-            or RecentChangeKind.CharacterUnlinked);
+            or RecentChangeKind.CharacterUnlinked or RecentChangeKind.PlaceNoteRestored);
 
     bool TargetIsAsLeft(RecentChange change) => change.Kind switch
     {
@@ -177,6 +236,11 @@ public record RecentChanges(WorkspaceId Id, RecentChange[] Entries, AccountGoal[
         RecentChangeKind.GoalDefined => change.GoalId is not null && Tree().StandsAlone(change.GoalId),
         RecentChangeKind.WantedItemRemoved => !HasWanted(change),
         RecentChangeKind.WantedItemAdded or RecentChangeKind.WantedItemChanged => HasWanted(change),
+
+        RecentChangeKind.PlaceNoteAdded or RecentChangeKind.PlaceNoteEdited or RecentChangeKind.PlaceNoteRemoved =>
+            change.PlaceNote is { } place && PlaceNotes?.Find(place.Id) == place.After,
+        RecentChangeKind.PvpBonusWeekNoteSet or RecentChangeKind.PvpBonusWeekNoteCleared =>
+            change.BonusWeekNote is { } bonus && BonusWeekNote == bonus.After,
 
         // Whether the link still stands is read from the workspace when the undo is decided.
         RecentChangeKind.CharacterLinked => true,
@@ -228,7 +292,7 @@ public record RecentChanges(WorkspaceId Id, RecentChange[] Entries, AccountGoal[
 /// One row of the Recent changes list: what changed, when, and whether it can be undone now. Names of characters
 /// and items are resolved by the screen from the roster and the observed catalog. <see cref="StreamId"/> is set for
 /// a change recorded on a stream of its own (ADR 0202) and is what the undo command needs to find it;
-/// <see cref="Label"/> is the reminder text, block title or rule name the player entered.
+/// <see cref="Label"/> describes the change, for example a block title, raid name or place note zone.
 /// </summary>
 [ReadModel]
 public record RecentChangeRow(
@@ -289,7 +353,7 @@ public record RecentChangeRow(
                     entry.Kind == RecentChangeKind.GoalRenamed ? entry.PriorGoals.FirstOrDefault()?.Name : null,
                     entry.Kind == RecentChangeKind.GoalArchived ? entry.PriorGoals.Length : 1,
                     entry.OwnerId, entry.ItemId, changes.AvailabilityOf(entry, now), entry.UndoOf, entry.CorrelationId,
-                    OtherCharacterId: entry.OtherCharacterId));
+                    Label: entry.NoteLabel, OtherCharacterId: entry.OtherCharacterId));
         var onStreams = journals.Where(journal => BelongsTo(journal, workspaceId, contents))
             .SelectMany(journal => journal.Entries.Where(entry => now - entry.At <= RecentChanges.UndoWindow)
                 .Select(entry => new RecentChangeRow(

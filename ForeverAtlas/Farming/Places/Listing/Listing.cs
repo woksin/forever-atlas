@@ -17,8 +17,10 @@ public record PlaceNoteBook(WorkspaceId Id, PlaceNote[] Notes)
     public const int MaximumNotes = 500;
 
     public static PlaceNoteBook Reduce(PlaceNoteSaved saved, PlaceNoteBook? current, EventContext context) =>
-        new(current?.Id ?? new WorkspaceId(Guid.Parse(context.EventSourceId.Value)),
-            [.. (current?.Notes ?? []).Where(note => note.Id != saved.Id), new(saved.Id, saved.Details, context.Occurred)]);
+        Put(new(saved.Id, saved.Details, context.Occurred), current, context);
+
+    public static PlaceNoteBook Reduce(PlaceNoteRestored restored, PlaceNoteBook? current, EventContext context) =>
+        Put(new(restored.Id, restored.Details, restored.SavedAt), current, context);
 
     public static PlaceNoteBook? Reduce(PlaceNoteRemoved removed, PlaceNoteBook? current) => current is null ? null : current with
     {
@@ -26,6 +28,12 @@ public record PlaceNoteBook(WorkspaceId Id, PlaceNote[] Notes)
     };
 
     public static PlaceNoteBook? Reduce(WorkspaceDeleted deleted, PlaceNoteBook? current) => null;
+
+    internal PlaceNote? Find(PlaceNoteId id) => Notes.FirstOrDefault(note => note.Id == id);
+
+    static PlaceNoteBook Put(PlaceNote note, PlaceNoteBook? current, EventContext context) =>
+        new(current?.Id ?? new WorkspaceId(Guid.Parse(context.EventSourceId.Value)),
+            [.. (current?.Notes ?? []).Where(existing => existing.Id != note.Id), note]);
 }
 
 public record PlaceNoteRow(PlaceNoteId Id, PlaceNoteDetails Details, string? WayLine, DateTimeOffset SavedAt);

@@ -5,13 +5,24 @@ import { defineTranslations } from '@cratis/arc/localization';
 
 export const changesText = defineTranslations('en', {
     title: 'Recent changes',
-    intro: 'Your latest changes from the past {days} days, {count} at most: goals, wanted items, reminders, restock profiles, mail routing rules, item reserves, week blocks, character roles, links and archiving, and sell keep rules. Undo writes the earlier entry back as a new change; nothing is erased from history. An undo cannot itself be undone.',
-    notCovered: 'Not in this list, and not undoable here: gold, collection, reputation and gear goals, saved views and notes. Restoring an archived character and removing a character link are listed but cannot be undone; archive or link again instead. Imported observations are never undone this way.',
+    intro: 'Your latest changes from the past {days} days, {count} at most: goals, wanted items, reminders, restock profiles, mail routing rules, item reserves, week blocks, character roles, links and archiving, sell keep rules, GDKP entries, place notes and the PvP bonus-week note. Undo writes the earlier entry back as a new change; nothing is erased from history. An undo cannot itself be undone.',
+    notCovered: 'Not in this list, and not undoable here: gold, collection, reputation and gear goals, saved views and other notes. Restoring an archived character and removing a character link are listed but cannot be undone; archive or link again instead. Imported observations are never undone this way.',
     selectWorkspace: 'Select a workspace to see its recent changes.',
     empty: 'No changes in the past {days} days.',
     undo: 'Undo',
     undoLabel: 'Undo: {change}',
     undoFailed: 'That change could not be undone.',
+    undoGroupRefused: 'Nothing was undone. {problem}',
+    refusals: {
+        undoSuperseded: 'A later change was made to what this change involves. Undo the later change first.',
+        undoStateChanged: 'What this change involves is no longer where the change left it.',
+        undoWorkspaceInactive: 'Choose an active workspace.',
+        undoWorkspaceDemo: 'Choose an active, non-demo workspace.',
+        undoPlaceNoteLimit: 'Remove a place note first. The workspace has reached its note limit.',
+        undoPlaceNoteGoalGone: 'The earlier goal for this place note is no longer in this workspace. Restore the goal first.',
+        undoGdkpPriorMissing: 'The earlier GDKP entry could not be found.',
+        undoGdkpOwnerGone: 'The earlier GDKP character is no longer active in this workspace. Restore the character first.',
+    },
     undoOf: 'Undo of an earlier change',
     item: 'item {id}',
     kinds: {
@@ -51,6 +62,16 @@ export const changesText = defineTranslations('en', {
         characterUnlinked: 'Link from {owner} to {other} removed',
         sellKeepAdded: 'Keep rule added for {item}',
         sellKeepRemoved: 'Keep rule removed for {item}',
+        gdkpCashRecorded: 'GDKP entry for “{label}” recorded',
+        gdkpCashRevised: 'GDKP entry for “{label}” revised',
+        gdkpCashVoided: 'GDKP entry for “{label}” voided',
+        gdkpCashUnvoided: 'GDKP entry for “{label}” restored',
+        placeNoteAdded: 'Place note in “{label}” added',
+        placeNoteEdited: 'Place note in “{label}” edited',
+        placeNoteRemoved: 'Place note in “{label}” removed',
+        placeNoteRestored: 'Place note in “{label}” restored',
+        pvpBonusWeekNoteSet: 'PvP bonus-week note set',
+        pvpBonusWeekNoteCleared: 'PvP bonus-week note cleared',
     },
     states: {
         undone: 'Undone',
@@ -71,13 +92,24 @@ export const changesText = defineTranslations('en', {
 }, {
     nb: {
         title: 'Siste endringer',
-        intro: 'De siste endringene dine fra de siste {days} dagene, høyst {count}: mål, ønskede gjenstander, påminnelser, påfyllingsprofiler, regler for postruting, gjenstandsreserver, ukeblokker, figurroller, figurkoblinger og arkivering, og behold-regler for salg. Angre skriver den tidligere oppføringen tilbake som en ny endring; ingenting slettes fra historikken. En angring kan ikke selv angres.',
-        notCovered: 'Ikke i denne listen, og kan ikke angres her: gull-, samle-, omdømme- og utstyrsmål, lagrede visninger og notater. Gjenoppretting av en arkivert figur og fjerning av en figurkobling vises, men kan ikke angres; arkiver eller koble på nytt i stedet. Importerte observasjoner angres aldri på denne måten.',
+        intro: 'De siste endringene dine fra de siste {days} dagene, høyst {count}: mål, ønskede gjenstander, påminnelser, påfyllingsprofiler, regler for postruting, gjenstandsreserver, ukeblokker, figurroller, figurkoblinger og arkivering, behold-regler for salg, GDKP-oppføringer, stedsnotater og notatet om PvP-bonusuken. Angre skriver den tidligere oppføringen tilbake som en ny endring; ingenting slettes fra historikken. En angring kan ikke selv angres.',
+        notCovered: 'Ikke i denne listen, og kan ikke angres her: gull-, samle-, omdømme- og utstyrsmål, lagrede visninger og andre notater. Gjenoppretting av en arkivert figur og fjerning av en figurkobling vises, men kan ikke angres; arkiver eller koble på nytt i stedet. Importerte observasjoner angres aldri på denne måten.',
         selectWorkspace: 'Velg et arbeidsområde for å se de siste endringene.',
         empty: 'Ingen endringer de siste {days} dagene.',
         undo: 'Angre',
         undoLabel: 'Angre: {change}',
         undoFailed: 'Endringen kunne ikke angres.',
+        undoGroupRefused: 'Ingen endringer ble angret. {problem}',
+        refusals: {
+            undoSuperseded: 'Noe denne endringen gjelder, ble endret senere. Angre den senere endringen først.',
+            undoStateChanged: 'Det endringen gjelder, er ikke lenger slik endringen etterlot det.',
+            undoWorkspaceInactive: 'Velg et aktivt arbeidsområde.',
+            undoWorkspaceDemo: 'Velg et aktivt arbeidsområde som ikke er et demoarbeidsområde.',
+            undoPlaceNoteLimit: 'Fjern et stedsnotat først. Arbeidsområdet har nådd grensen for antall stedsnotater.',
+            undoPlaceNoteGoalGone: 'Det tidligere målet for stedsnotatet er ikke lenger i arbeidsområdet. Gjenopprett målet først.',
+            undoGdkpPriorMissing: 'Fant ikke den tidligere GDKP-oppføringen.',
+            undoGdkpOwnerGone: 'Den tidligere GDKP-figuren er ikke lenger aktiv i arbeidsområdet. Gjenopprett figuren først.',
+        },
         undoOf: 'Angring av en tidligere endring',
         item: 'gjenstand {id}',
         kinds: {
@@ -117,6 +149,16 @@ export const changesText = defineTranslations('en', {
             characterUnlinked: 'Koblingen fra {owner} til {other} ble fjernet',
             sellKeepAdded: 'Behold-regel lagt til for {item}',
             sellKeepRemoved: 'Behold-regel fjernet for {item}',
+            gdkpCashRecorded: 'GDKP-oppføringen for «{label}» ble registrert',
+            gdkpCashRevised: 'GDKP-oppføringen for «{label}» ble endret',
+            gdkpCashVoided: 'GDKP-oppføringen for «{label}» ble annullert',
+            gdkpCashUnvoided: 'GDKP-oppføringen for «{label}» ble gjenopprettet',
+            placeNoteAdded: 'Stedsnotatet i «{label}» ble lagt til',
+            placeNoteEdited: 'Stedsnotatet i «{label}» ble endret',
+            placeNoteRemoved: 'Stedsnotatet i «{label}» ble fjernet',
+            placeNoteRestored: 'Stedsnotatet i «{label}» ble gjenopprettet',
+            pvpBonusWeekNoteSet: 'Notatet om PvP-bonusuken ble lagret',
+            pvpBonusWeekNoteCleared: 'Notatet om PvP-bonusuken ble fjernet',
         },
         states: {
             undone: 'Angret',
@@ -136,3 +178,15 @@ export const changesText = defineTranslations('en', {
         undoAll: 'Angre alle',
     },
 });
+
+/** Translate authored refusals by reason code; keep the server text for existing or unknown reasons. */
+export function undoRefusalText(
+    results: readonly { reasonDetail?: string | null; message?: string | null }[] | null | undefined,
+    refusals: Readonly<Record<string, string>>,
+    wrap: (message: string) => string = message => message,
+): string | undefined {
+    return results?.map(result => {
+        const code = result.reasonDetail;
+        return code && Object.prototype.hasOwnProperty.call(refusals, code) ? wrap(refusals[code]) : result.message;
+    }).filter(Boolean).join(' ') || undefined;
+}

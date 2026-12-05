@@ -6,7 +6,7 @@ import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { Button, Snackbar } from '@mui/material';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
-import { changesText } from './changesText';
+import { changesText, undoRefusalText } from './changesText';
 import { UndoAvailability } from './UndoAvailability';
 import { RecentChangeRow, RecentChangesInWorkspace } from './Listing/Listing';
 import { UndoChanges } from './UndoingGroup/UndoingGroup';
@@ -84,7 +84,7 @@ export const useGroupUndoToast = (workspaceId?: Guid) => {
             const outcome = await command.execute();
             setNotice(outcome.isSuccess
                 ? fill(text.toast.groupUndone, { count: ids.length })
-                : outcome.validationResults?.map(found => found.message).filter(Boolean).join(' ') || text.undoFailed);
+                : undoRefusalText(outcome.validationResults, text.refusals, problem => fill(text.undoGroupRefused, { problem })) || text.undoFailed);
         } catch {
             setNotice(text.undoFailed);
         } finally {
