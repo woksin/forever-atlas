@@ -3,7 +3,7 @@
 
 import { AdapterDriftNotice, useAdapterDriftCheck } from '../AdapterDrift/AdapterDriftNotice';
 import { ClientChangeNotices } from '../ClientChanges/ClientChangeNotices';
-import { ChangeEvent, useState } from 'react';
+import { ChangeEvent, useRef, useState } from 'react';
 import { Alert, Box, Button, Chip, Paper, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
@@ -65,6 +65,7 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
     const [preview] = PreviewSavedVariables.use();
     const [previewPortable] = PreviewPortableExport.use();
     const [importExport] = ImportAccountExport.use();
+    const playersMetSource = useRef<string | undefined>(undefined);
     const [phase, setPhase] = useState<Phase>('idle');
     const [result, setResult] = useState<ImportPreview>();
     const [remaining, setRemaining] = useState<AccountExport[]>([]);
@@ -94,6 +95,7 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
         event.target.value = '';
         if (!file || !workspaceId) return;
         drift.clear();
+        playersMetSource.current = undefined;
         if (file.size > 16 * 1024 * 1024) {
             fail(text.tooLarge);
             return;
@@ -118,6 +120,7 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
             preview.accountToken = Guid.parse(uuid.test(accountToken) ? accountToken : '00000000-0000-0000-0000-000000000000');
             const outcome = await preview.execute();
             if (outcome.isSuccess && outcome.response) {
+                playersMetSource.current = content.includes('ForeverAtlasPlayersMet') ? content : undefined;
                 setResult(outcome.response as ImportPreview);
                 setPhase('previewed');
             } else {
@@ -136,11 +139,27 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
             importExport.export = result.export;
             importExport.workspaceId = id;
             const outcome = await importExport.execute();
-            if (!outcome.isSuccess) fail(text.importFailed);
-            else if (remaining.length) await reviewNext(remaining, id);
+            if (!outcome.isSuccess) {
+                fail(text.importFailed);
+                return;
+            }
+            if (playersMetSource.current) {
+                const history = await fetch(`/api/workspaces/${encodeURIComponent(workspaceId)}/players-met/import`, {
+                    method: 'POST', redirect: 'error', cache: 'no-store',
+                    headers: { 'Content-Type': 'application/octet-stream', 'X-Atlas-Players-Met': 'import' },
+                    body: new TextEncoder().encode(playersMetSource.current),
+                });
+                if (!history.ok && ![403, 404, 405].includes(history.status)) {
+                    fail(text.importFailed);
+                    return;
+                }
+            }
+            if (remaining.length) await reviewNext(remaining, id);
             else setPhase('done');
         } catch {
             fail(text.importFailed);
+        } finally {
+            playersMetSource.current = undefined;
         }
     };
 

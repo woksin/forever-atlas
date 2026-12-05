@@ -87,6 +87,12 @@ function ns.Panels.settings(view)
     view.Title(text.syncTitle)
     view.Secondary(text.syncNote)
     view.Action(text.prepare, ns.Export)
+    local history = ns.L.playersMet
+    view.Secondary(history.note)
+    view.Action(settings.playersMet == true and history.disable or history.enable, function()
+        ns.SetPlayersMet(settings.playersMet ~= true)
+        refresh()
+    end)
     view.Action(ns.L.storage.title, ns.OpenStorageData)
     if ns.limitReached then view.Secondary(text.limitReached) end
     if ns.captureFailed then view.Secondary(text.captureFailed) end

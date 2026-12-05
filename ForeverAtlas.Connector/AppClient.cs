@@ -1,4 +1,7 @@
+using System.Net;
 using System.Net.Http.Json;
+using System.Text;
+using ForeverAtlas.Accounts.Import.SavedVariables;
 using System.Text.Json;
 
 namespace ForeverAtlas.Connector;
@@ -56,6 +59,19 @@ internal sealed class AppClient(ConnectorSettings settings) : IDisposable
         if (preview.GetProperty("alreadyImported").GetBoolean()) return;
         if (HasConflicts(preview)) throw new InvalidDataException("Review unresolved character conflicts in the app before syncing.");
         await Send("/api/accounts/import/importing", new { settings.WorkspaceId, Export = preview.GetProperty("export"), ViaConnector = true }, cancellationToken);
+    }
+
+    internal async Task ImportPlayersMet(string text, CancellationToken cancellationToken)
+    {
+        if (!text.Contains(AtlasPrivateSavedVariables.Assignment, StringComparison.Ordinal)) return;
+        using var body = new ByteArrayContent(Encoding.UTF8.GetBytes(text));
+        body.Headers.ContentType = new("application/octet-stream");
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/workspaces/{settings.WorkspaceId:D}/players-met/import") { Content = body };
+        request.Headers.Add("X-Atlas-Players-Met", "import");
+        using var result = await _http.SendAsync(request, cancellationToken);
+        // Older or non-direct-loopback deployments still accept the ordinary character import.
+        if (result.StatusCode is not (HttpStatusCode.NotFound or HttpStatusCode.Forbidden or HttpStatusCode.MethodNotAllowed))
+            result.EnsureSuccessStatusCode();
     }
 
     internal async Task<JsonElement> ImportAuctionator(AuctionatorSource source, StableSnapshot snapshot, bool dryRun, CancellationToken cancellationToken)

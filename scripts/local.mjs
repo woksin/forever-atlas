@@ -53,7 +53,18 @@ async function backup() {
             compose(['stop', 'app']);
             compose(['stop', 'chronicle']);
             requireStopped();
-            compose([...dataTool, `cd /data/state; ${requireDatabases} || exit 1; tar -czf - .`], ['ignore', fd, 'inherit']);
+            // Players met is a local-only third-party history store, not part of the workspace backup.
+            compose([...dataTool, `
+                cd /data/state
+                ${requireDatabases} || exit 1
+                set --
+                for entry in ./* ./.[!.]* ./..?*; do
+                    [ -e "$entry" ] || [ -L "$entry" ] || continue
+                    [ "$entry" != ./players-met ] || continue
+                    set -- "$@" "$entry"
+                done
+                tar -czf - "$@"
+            `], ['ignore', fd, 'inherit']);
         } finally {
             closeSync(fd);
         }
@@ -86,6 +97,7 @@ async function restore() {
             cd "$stage"
             tar -xzf -
             ${requireDatabases} || exit 1
+            [ ! -e ./players-met ] && [ ! -L ./players-met ] || exit 1
             cd /data
             mv -T "$stage" "$state"
         `], [fd, 'inherit', 'inherit']);

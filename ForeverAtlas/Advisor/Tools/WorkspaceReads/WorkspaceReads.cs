@@ -19,6 +19,7 @@ internal static class WorkspaceToolAccess
             ? new(workspaceId) : null;
 }
 
+// Only the tool read contracts below feed advisor or MCP context. Never read the separate players-met store here.
 internal sealed partial class WorkspaceReads(ForeverAtlasDbContext db, TimeProvider clock, IReadModels models, IVendorPriceLookup vendorPrices,
     IEnumerable<IItemPriceLookup> prices, IContentImpactCatalog contentCatalog)
 {

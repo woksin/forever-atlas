@@ -199,6 +199,7 @@ function ns.Reset()
     ns.ResetObserverErrors()
     ns.SetCapabilities(ns.capabilities)
     if ns.ResetSession then ns.ResetSession() end
+    if ns.ClearPlayersMet then ns.ClearPlayersMet() end
     ns.QueueCategory("identity")
     for _, category in ipairs({ "bags", "equipment", "money", "hearth", "currencies", "stats", "quests", "mounts", "talents", "specSnapshot", "reputation", "lockouts", "worldBuffs", "clientBuild", "foreverProgression" }) do
         ns.QueueCategory(category)

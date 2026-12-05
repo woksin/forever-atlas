@@ -1,0 +1,13 @@
+# ADR 0256: Players met is private, local and temporary
+
+Status: Accepted (B-423; applies ADR 0250)
+
+## Decision
+
+Players met is off by default. A real local workspace must opt in explicitly. The addon has a separate, off-by-default switch: the companion imports observations but does not synchronize app privacy settings back into the addon. It observes only player units in its own party or raid and skips names or values the client does not disclose. A visit records name and realm, class and level when known, the observed instance or zone, and when the observer first and last saw the member (no invented leave time). History is kept separately in the `ForeverAtlasPlayersMet` SavedVariables global and pruned at login and logout. Turning off addon capture clears that global in memory; WoW writes the change at logout or reload.
+
+The app accepts the private section only from a local Forever Atlas SavedVariables import after the ordinary batch has been accepted, and only if the workspace currently consents. The private path never puts records in a preview, portable exchange DTO, command audit, Chronicle event, or shared read-model database. Chronicle holds workspace-scoped `players-met-enabled`, `players-met-disabled`, `players-met-forgotten` and `players-met-expired` facts with timestamps and, where applicable, counts only. Enabling or forgetting sets a capture cutoff so a stale copy cannot restore forgotten encounters. After a per-person deletion the cutoff also skips any pre-deletion encounters not yet imported; other players’ existing history stays intact.
+
+Each workspace has a separate `players-met/<workspaceId>.db` next to the local Chronicle data (or under the app’s local data directory). Reads filter by join time; startup, hourly cleanup and account imports physically prune rows older than 30 days. Disabling, forgetting all or forgetting a player removes rows with SQLite secure deletion and compacts the database. Workspace deletion removes the entire file and SQLite sidecars. These are app-level erasure measures, not a guarantee about copies held by the OS, filesystem or user.
+
+Workspace export and HTML snapshot sources are explicit allowlists. Advisor/MCP neither registers a history tool nor accepts this store as context; the catalog version does not change. The offline archive skips the private database directory. The Connector excludes the separate SavedVariables global from WoW’s shared addon file before backing it up, preserving other settings. The app cannot erase copies already on disk in WoW’s own SavedVariables or backup files: turn off capture in the addon separately. Direct loopback is required; proxy or container bridge requests are not trusted as local consent.

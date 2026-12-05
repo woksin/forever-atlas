@@ -116,7 +116,8 @@ public class WorkspaceExportController(
                 "The workspace changed while exporting. Try downloading it again.",
                 "Arbeidsområdet ble endret under eksporten. Prøv å laste det ned på nytt.");
 
-        var result = JsonSerializer.SerializeToNode(document, json.Value.JsonSerializerOptions);
+        // Explicit portable shape: never attach the separate local players-met store to workspace or account exports.
+        var result = JsonSerializer.SerializeToNode<WorkspaceExport>(document, json.Value.JsonSerializerOptions);
         if (result is not null) UseCanonicalCompleteness(result);
         var bytes = JsonSerializer.SerializeToUtf8Bytes(result);
         if (bytes.Length > WorkspaceImportFile.MaxBytes)
