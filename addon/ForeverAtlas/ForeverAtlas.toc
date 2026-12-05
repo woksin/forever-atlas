@@ -50,6 +50,7 @@ Observers/ProfessionSkillLines.lua
 Observers/ForeverProgression.lua
 Observers/PvpProgress.lua
 Observers/Mounts.lua
+Observers/Collections.lua
 Observers/ApiCapabilities.lua
 Observers/AddonCost.lua
 Observers/EventCalendar.lua

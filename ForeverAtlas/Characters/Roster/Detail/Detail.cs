@@ -44,6 +44,9 @@ public record CharacterDetail(
     CharacterId? LinkedInto = null,
     GameRuleset? ConflictingRuleset = null)
 {
+    public ExportedCollectionIds? Companions { get; init; }
+    public ExportedCollectionIds? Titles { get; init; }
+    public ExportedCollectionIds? Toys { get; init; }
     public CharacterRole[]? Roles { get; init; }
     public ExportedRepairQuote? RepairQuote { get; init; }
     public ProfessionSkillLineSection? ProfessionSkillLines { get; init; }
@@ -222,6 +225,18 @@ public record CharacterDetail(
             (prior, incoming) => SectionMerge.ShouldReplace(prior?.Completeness, prior?.ObservedAt, incoming.Completeness, incoming.ObservedAt));
         return ReferenceEquals(professions, sources.Professions) ? current : current.WithSources(sources with { Professions = professions });
     }
+
+    public static CharacterDetail? Reduce(CharacterCollectionsObserved observed, CharacterDetail? current) =>
+        current is null ? null : current with
+        {
+            Companions = Newer(current.Companions, observed.Companions),
+            Titles = Newer(current.Titles, observed.Titles),
+            Toys = Newer(current.Toys, observed.Toys)
+        };
+
+    static ExportedCollectionIds? Newer(ExportedCollectionIds? current, ExportedCollectionIds? incoming) =>
+        incoming is not null && SectionMerge.ShouldReplace(current?.Completeness, current?.ObservedAt, incoming.Completeness, incoming.ObservedAt)
+            ? incoming : current;
 
     public static CharacterDetail? Reduce(MountJournalObserved observed, CharacterDetail? current) =>
         current is not null && SectionMerge.ShouldReplace(current.Mounts?.Completeness, current.Mounts?.ObservedAt,

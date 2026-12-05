@@ -41,7 +41,7 @@ ns.L.stale = {
         money = "Gullbeholdning", currencies = "Valutaer", professions = "Yrker", recipes = "Oppskrifter og nedkjølingstider",
         stats = "Karakterstatistikk", talents = "Talenter", specSnapshot = "Spesialisering (ubekreftet)", quests = "Oppdragslogg", questHistory = "Fullførte oppdrag",
         reputation = "Omdømme", lockouts = "Lockouts", auctions = "Auksjoner", worldBuffs = "Verdensforsterkninger",
-        playedTime = "Nivå og erfaring", hearth = "Bindested og hjemstein", flightMaps = "Flyrutekart", mounts = "Riddyr", clientBuild = "Klientbygg",
+        playedTime = "Nivå og erfaring", hearth = "Bindested og hjemstein", flightMaps = "Flyrutekart", companions = "Kjæledyr", titles = "Titler", toys = "Leker", mounts = "Riddyr", clientBuild = "Klientbygg",
         addonCost = "Ressursbruk for Forever Atlas (ubekreftet)",
         pvpProgress = "PvP-rang og ære (ubekreftet)",
         legacyPoints = "Legacy-poeng", wellRested = "Well Rested", legacyChallenges = "Legacy-utfordringer", libraryBooks = "Bibliotekbøker",
@@ -246,6 +246,9 @@ ns.L.qolRepairIncrease = "Hev varselgrensen for reparasjon med 1 gull"
 ns.L.storage.sections.trainerVisits = "Trenerbesøk"
 ns.L.storage.sections.ownLoot = "Eget mottatt bytte"
 ns.L.storage.sections.professionSkillLines = "Observerte yrkesferdigheter"
+ns.L.storage.sections.companions = "Kjæledyr"
+ns.L.storage.sections.titles = "Titler"
+ns.L.storage.sections.toys = "Leker"
 ns.L.storage.sections.recipeVendorSightings = "Oppskrifter sett hos selgere"
 ns.L.storage.sections.watchedQuests = "Avlesninger av fulgte oppdrag"
 ns.L.settingsPanel = {
@@ -295,7 +298,7 @@ local collectionTitles = {
     eventCalendar = "Kalenderobservasjoner ved innlogging (ubekreftet)", apiCapabilities = "Sjekk av klient-API-er (ubekreftet)",
     pvpProgress = "PvP-rang og ære (ubekreftet)",
     lootLog = "Personlig byttelogg", playedTime = "Spilletid og nivåøyeblikksbilder", xpGains = "Erfaringsgevinst og tempo", deaths = "Dødslogg", hearth = "Bindested og hjemstein", flightMaps = "Flyrutekart",
-    mounts = "Innsamlede ID-er fra riddyrjournalen", clientBuild = "Klientbygg og realm", addonCost = "Ressursbruk for Forever Atlas (ubekreftet)", sessions = "Manuelle farmøkter",
+    companions = "Kjæledyr", titles = "Titler", toys = "Leker", mounts = "Innsamlede ID-er fra riddyrjournalen", clientBuild = "Klientbygg og realm", addonCost = "Ressursbruk for Forever Atlas (ubekreftet)", sessions = "Manuelle farmøkter",
 }
 for _, category in ipairs(ns.collectionOrder) do category[2] = collectionTitles[category[1]] or category[2] end
 local tooltipTitles = {

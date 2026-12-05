@@ -37,7 +37,7 @@ ns.L = {
             money = "Gold balance", currencies = "Currencies", professions = "Professions", recipes = "Recipes and cooldowns",
             stats = "Character stats", talents = "Talents", specSnapshot = "Spec snapshot (unverified)", quests = "Quest log", questHistory = "Completed quests",
             reputation = "Reputation", lockouts = "Lockouts", auctions = "Auctions", worldBuffs = "World buffs",
-            playedTime = "Level and experience snapshots", hearth = "Bind location and hearthstone", flightMaps = "Flight maps", mounts = "Mounts", clientBuild = "Client build",
+            playedTime = "Level and experience snapshots", hearth = "Bind location and hearthstone", flightMaps = "Flight maps", companions = "Companions", titles = "Titles", toys = "Toys", mounts = "Mounts", clientBuild = "Client build",
             addonCost = "Forever Atlas addon cost (unverified)",
             pvpProgress = "PvP rank and honor (unverified)",
             legacyPoints = "Legacy points", wellRested = "Well Rested", legacyChallenges = "Legacy challenges", libraryBooks = "Library books",
@@ -129,7 +129,7 @@ ns.L = {
             recipes = "Recipe books, recipes and reagents", mail = "Mailbox", outgoingMail = "Sent mail", auctionMail = "Auction mail",
             auctions = "Owned auctions", lockouts = "Saved lockouts", worldBuffs = "World buffs",
             instanceEntries = "Instance entries", playedTime = "Played time", xpGains = "XP gain windows", deaths = "Death log", quests = "Quests", watchedQuests = "Watched quest readings", trainerVisits = "Trainer visits", ownLoot = "Own loot receipts", professionSkillLines = "Observed profession lines", recipeVendorSightings = "Recipe vendor sightings", reputation = "Reputation",
-            foreverProgression = "Forever progression", hearth = "Bind location and hearthstone", flightMaps = "Flight maps", mounts = "Mounts", clientBuild = "Client probe", items = "Item catalog", addonCost = "Forever Atlas addon cost (unverified)",
+            foreverProgression = "Forever progression", hearth = "Bind location and hearthstone", flightMaps = "Flight maps", companions = "Companions", titles = "Titles", toys = "Toys", mounts = "Mounts", clientBuild = "Client probe", items = "Item catalog", addonCost = "Forever Atlas addon cost (unverified)",
             pvpProgress = "PvP rank and honor (unverified)",
             observerErrors = "Addon observer errors",
             lootLog = "Loot log", journal = "Observation journal", sessions = "Finished farm sessions",
@@ -516,7 +516,7 @@ ns.collectionOrder = {
     { "eventCalendar", "Calendar sightings at login (unverified)" }, { "apiCapabilities", "Client API probe (unverified)" },
     { "watchedQuests", "Watched quest readings" }, { "trainerVisits", "Trainer visits" }, { "ownLoot", "Own loot receipts" }, { "recipeVendorSightings", "Recipe vendor sightings" },
     { "playedTime", "Played time and level snapshots" }, { "xpGains", "XP gains and pace" }, { "deaths", "Death log" },
-    { "mounts", "Collected mount journal IDs" }, { "clientBuild", "Client build and realm" }, { "addonCost", "Forever Atlas addon cost (unverified)" }, { "sessions", "Manual farm sessions" },
+    { "companions", "Companions" }, { "titles", "Titles" }, { "toys", "Toys" }, { "mounts", "Collected mount journal IDs" }, { "clientBuild", "Client build and realm" }, { "addonCost", "Forever Atlas addon cost (unverified)" }, { "sessions", "Manual farm sessions" },
 }
 ns.tooltipOrder = {
     { "stock", "Observed own items by character and location" }, { "vendor", "Cached vendor value" },

@@ -47,6 +47,9 @@ public static class ImportTranslation
             if (!isDemo && id == sourceId && character.Sections.OwnLoot is { } ownLoot &&
                 ExportedOwnLoot.FromSupportedSource(export.Source.Id) && ownLoot.IsValid())
                 yield return new(id, new OwnLootObserved(workspaceId, batchId, ownLoot));
+            var (companions, titles, toys) = CollectionIds(character.Sections, export.Source.Id);
+            if (companions is not null || titles is not null || toys is not null)
+                yield return new(id, new CharacterCollectionsObserved(batchId, companions, titles, toys));
             foreach (var fact in SectionsOf(batchId, export.Source.Id, character.Sections)
                 .Concat(WorldBuffsOf(workspaceId, batchId, export, character.Sections))
                 .Concat(CharacterEvidenceOf(workspaceId, batchId, export, character.Sections))
@@ -72,6 +75,12 @@ public static class ImportTranslation
             yield return timers;
         }
     }
+
+    static (ExportedCollectionIds?, ExportedCollectionIds?, ExportedCollectionIds?) CollectionIds(ExportedSections sections, SourceName source) =>
+        ExportedCollectionIds.FromSupportedSource(source)
+            ? (Valid(sections.Companions), Valid(sections.Titles), Valid(sections.Toys)) : default;
+
+    static ExportedCollectionIds? Valid(ExportedCollectionIds? section) => section?.IsValid() == true ? section : null;
 
     static IEnumerable<StorageContainerCapacityObserved> StorageCapacityOf(
         WorkspaceId workspaceId, ImportBatchId batchId, SourceName source, ExportedSections sections)

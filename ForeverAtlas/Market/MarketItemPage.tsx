@@ -5,6 +5,7 @@ import { Link as RouterLink, useParams, useSearchParams } from 'react-router-dom
 import { Alert, Box, Button, Typography } from '@mui/material';
 import { useSelectedMarket } from './useSelectedMarket';
 import { useMarketFormat } from './useMarketFormat';
+import { CrossMarketPanel } from './Prices/CrossMarket/CrossMarketPanel';
 import { InvestmentScenarioPanel } from './Investment/Simulation/InvestmentScenarioPanel';
 import { ItemPriceSummary } from './Prices/Current/ItemPriceSummary';
 import { ItemHistory } from './Prices/History/ItemHistory';
@@ -46,6 +47,8 @@ export const MarketItemPage = () => {
                     <ItemPriceBands key={`price-bands:${workspace.id}:${itemId}`} workspaceId={workspace.id} itemId={itemId} isDemo={workspace.isDemo} />
                 </>
             )}
+            {itemId > 0 && itemId <= 2147483647 && workspace && <CrossMarketPanel
+                key={`cross-market:${workspace.id}:${itemId}`} workspaceId={workspace.id} itemId={itemId} />}
             {itemId > 0 && market && (
                 <>
                     {market.isFixture && <Alert severity='warning'>{format.fill(marketLabels.fixture.itemWarning, { market: market.label })}</Alert>}

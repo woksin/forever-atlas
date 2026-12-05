@@ -16,6 +16,8 @@ import { specSnapshotText } from '../../../Characters/Talents/SpecSnapshot/specS
 import { ImportPreview, PreviewSavedVariables } from './Upload';
 import { PreviewPortableExport } from '../Portable/Portable';
 import { AccountExport } from '../AccountExport';
+import { registerCollectionExportFields } from '../CollectionObservations';
+import { collectionProgressText } from '../../../Collections/Tracking/Progress/collectionProgressText';
 import { ImportDiffPanel } from '../Diff/ImportDiffPanel';
 import { registerAddonCostExportField } from '../AddonCost/AddonCostExportFields';
 import { addonCostText } from '../../../Settings/Coverage/addonCostText';
@@ -27,6 +29,7 @@ import { CompletenessChip } from '../../../Design/CompletenessChip';
 
 registerAddonCostExportField();
 registerTalentsExportField();
+registerCollectionExportFields();
 registerItemInfoExportField();
 registerSpecSnapshotExportField();
 
@@ -53,7 +56,11 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
     const pvp = useTranslation(pvpText);
     const spec = useTranslation(specSnapshotText);
     const cost = useTranslation(addonCostText);
+    const { kinds } = useTranslation(collectionProgressText);
     const sectionTitles = new Map([
+        ['companions', kinds.companions],
+        ['titles', kinds.titles],
+        ['toys', kinds.toys],
         ['addonCost', cost.heading],
         ['outgoingMail', outgoingMail.title],
         ['auctionMail', text.auctionMail],

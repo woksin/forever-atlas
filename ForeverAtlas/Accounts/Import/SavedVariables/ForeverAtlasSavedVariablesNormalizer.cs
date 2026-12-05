@@ -212,7 +212,10 @@ public static class ForeverAtlasSavedVariablesNormalizer
             OwnLoot: fields.Section("ownLoot", OwnLoot),
             RecipeVendorSightings: fields.Section("recipeVendorSightings", ProfessionEvidenceFields.VendorSightings),
             ProfessionSkillLines: fields.Section("professionSkillLines", ProfessionEvidenceFields.SkillLines),
-            GuildBank: fields.Section("guildBank", GuildBankFields.Read));
+            GuildBank: fields.Section("guildBank", GuildBankFields.Read),
+            Companions: fields.Section("companions", CollectionIds),
+            Titles: fields.Section("titles", CollectionIds),
+            Toys: fields.Section("toys", CollectionIds));
         fields.WarnAboutUnknownFields();
         return sections;
     }
@@ -307,6 +310,12 @@ public static class ForeverAtlasSavedVariablesNormalizer
 
     static ObservedTalent Talent(SavedVariablesFields fields) => new(fields.Int32("index"), fields.Text("name"),
         fields.Int32("tier"), fields.Int32("column"), fields.Int32("rank"), fields.Int32("maxRank"));
+
+    static ExportedCollectionIds CollectionIds(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt)
+    {
+        var snapshot = new ExportedCollectionIds(completeness, observedAt, fields.Integers("ids", ExportedCollectionIds.MaximumIds) ?? []);
+        return snapshot.IsValid() ? snapshot : throw fields.Invalid("ids", "requires a dated partial snapshot with 1 to 512 distinct positive IDs");
+    }
 
     static ExportedMountJournal Mounts(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt)
     {

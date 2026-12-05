@@ -52,7 +52,7 @@ end
 local sectionOrder = {
     "bags", "bank", "guildBank", "equipment", "repairQuote", "money", "currencies", "stats", "talents", "specSnapshot", "professions", "professionSkillLines", "recipes", "recipeVendorSightings", "mail", "outgoingMail",
     "auctionMail", "auctions", "lockouts", "worldBuffs", "instanceEntries", "playedTime", "xpGains", "deaths", "quests", "watchedQuests", "trainerVisits", "ownLoot", "reputation",
-    "foreverProgression", "pvpProgress", "mounts", "clientBuild", "hearth", "flightMaps", "addonCost", "observerErrors",
+    "foreverProgression", "pvpProgress", "mounts", "companions", "titles", "toys", "clientBuild", "hearth", "flightMaps", "addonCost", "observerErrors",
 }
 local countsBySection = {
     bags = storageCount, bank = storageCount, equipment = fields("slots", "emptySlots"), flightMaps = nested("maps", "nodes"),
@@ -65,6 +65,7 @@ local countsBySection = {
     instanceEntries = fields("entries"), playedTime = fields("snapshots"), xpGains = fields("spans"), deaths = fields("records"), quests = fields("active", "activeNames", "completed"),
     ownLoot = fields("rows"), trainerVisits = nested("visits", "services"), watchedQuests = fields("rows"), observerErrors = fields("rows"),
     reputation = fields("factions", "standings"), foreverProgression = progressionCount, mounts = fields("ownedMountJournalIds"),
+    companions = fields("ids"), titles = fields("ids"), toys = fields("ids"),
 }
 local rootOrder = { "items", "lootLog", "journal", "sessions", "eventCalendar", "apiCapabilities" }
 local clientFields = { eventCalendar = "observedAt", apiCapabilities = "lastSeenAt" }
