@@ -72,8 +72,9 @@ public record LevelingPreferencesExport(Guid CharacterId, LevelingStyle Style, b
 /// <summary>
 /// One pinned section source of a character (ADR 0151). The pin is the player's choice; the observations it chooses
 /// between are not exported, so in a restored workspace it takes effect when that source is imported again.
+/// The section is nullable only so that a file that leaves it out is refused instead of read as the first section.
 /// </summary>
-public record SectionSourcePreferenceExport(Guid CharacterId, SourcedSection Section, string Source)
+public record SectionSourcePreferenceExport(Guid CharacterId, SourcedSection? Section, string Source)
 {
     internal static IEnumerable<SectionSourcePreferenceExport> From(CharacterDetail character) =>
         character.Sources is not { } sources ? [] : Enum.GetValues<SourcedSection>()

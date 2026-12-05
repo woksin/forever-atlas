@@ -15,7 +15,7 @@ public record PinSectionSource(CharacterId CharacterId, SourcedSection Section, 
     public Result<SectionSourcePreferenceSet, ValidationResult> Handle(CharacterDetail? character)
     {
         if (character is null) return ValidationResult.Error("Select a character.", [nameof(CharacterId)]);
-        var source = string.IsNullOrWhiteSpace(Source) ? null : Source;
+        var source = Source;
 
         // Only a source that holds a value can be followed, so pinning never turns a known section into an unknown one.
         var isObserved = SectionSourceComparison.For(character)
@@ -30,11 +30,23 @@ public class PinSectionSourceValidator : CommandValidator<PinSectionSource>
 {
     public const int MaximumSourceLength = 100;
 
+    /// <summary>
+    /// Whether a text can name a pinned source. One rule for the live command and for workspace import, so every pin
+    /// the command records can be exported and imported again. A name is compared as recorded, never trimmed.
+    /// </summary>
+    /// <param name="source">The source name.</param>
+    /// <returns>True when the name is not blank, not over-long and holds no control characters.</returns>
+    public static bool IsSourceName(string? source) =>
+        !string.IsNullOrWhiteSpace(source) && source.Length <= MaximumSourceLength && !source.Any(char.IsControl);
+
     public PinSectionSourceValidator()
     {
         RuleFor(command => command.CharacterId).NotNull().NotEqual(CharacterId.NotSet);
         RuleFor(command => command.Section).IsInEnum();
-        RuleFor(command => command.Source).MaximumLength(MaximumSourceLength);
+
+        // No source clears the pin; that is valid for the live command only.
+        RuleFor(command => command.Source).Must(source => source is null || IsSourceName(source))
+            .WithMessage("Choose a source by its name.");
     }
 }
 
@@ -90,12 +102,12 @@ public record SectionSourceComparison(SourcedSection Section, string? PinnedSour
             string.Join('|', items.Select(item => $"{item.ItemId}:{item.Quantity}")));
     }
 
-    // Observations without a named source cannot be pinned, so they are compared only when a named source is beside them.
+    // Observations without a source name the command accepts cannot be pinned, so they are compared only when a named source is beside them.
     static SectionSourceComparison? Compare(SourcedSection section, CharacterSectionSources sources, object? inUse,
         IEnumerable<(object Section, SectionSourceCandidate Candidate, string Value)> usable)
     {
         var pinned = sources.Pinned(section);
-        var named = usable.Where(row => !string.IsNullOrEmpty(row.Candidate.Source)).ToArray();
+        var named = usable.Where(row => PinSectionSourceValidator.IsSourceName(row.Candidate.Source)).ToArray();
         if (named.Length < 2 && pinned is null) return null;
         var candidates = named
             .Select(row => row.Candidate with { IsInUse = ReferenceEquals(row.Section, inUse), IsPinned = row.Candidate.Source == pinned })

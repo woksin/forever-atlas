@@ -98,7 +98,7 @@ public record GoldGoalFeasibility(
         var dated = book?.Goals.Where(goal => goal.Deadline > now).OrderBy(goal => goal.SetAt).ToArray();
         if (dated is not { Length: > 0 }) return [];
 
-        var characters = (await models.Current<CharacterDirectoryEntry>(character => character.WorkspaceId == workspaceId)).ToArray();
+        var characters = await PinnedSections.Current(workspaceId, models);
         var sessions = (await models.Current<FarmSession>(session => session.WorkspaceId == workspaceId)).Select(FarmSessionMath.ToView).ToArray();
         var counted = GoldGoalMath.CountedLedgerLines(
             await models.Current<LedgerEntry>(entry => entry.WorkspaceId == workspaceId),

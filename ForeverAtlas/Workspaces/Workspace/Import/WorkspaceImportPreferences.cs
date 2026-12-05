@@ -221,12 +221,10 @@ public sealed partial record WorkspaceImportPlan
             return null;
         }
 
-        // A source name is an adapter id: present, as written, and plain text.
+        // The live command's rule for a source name, and a section the file names: a pin cannot be cleared by a file.
         static bool IsWellFormed([NotNullWhen(true)] SectionSourcePreferenceExport? pin) =>
-            pin is not null && pin.CharacterId != Guid.Empty && IsSourceName(pin.Source);
-
-        static bool IsSourceName(string? source) =>
-            !string.IsNullOrWhiteSpace(source) && source == source.Trim() && !source.Any(char.IsControl);
+            pin is { Section: not null } && pin.CharacterId != Guid.Empty && Enum.IsDefined(pin.Section.Value) &&
+            PinSectionSourceValidator.IsSourceName(pin.Source);
 
         // The pin is restored as written. The file carries one observation per section, so the pinned source need not
         // have one here yet; until it is imported again the section follows what the file holds (ADR 0151).
@@ -234,14 +232,11 @@ public sealed partial record WorkspaceImportPlan
         {
             if (export.SectionSourcePreferences is not { } pins) return null;
             int restored = 0, skipped = 0;
-            var validator = new PinSectionSourceValidator();
             var seen = new HashSet<(Guid, SourcedSection)>();
             foreach (var pin in pins)
             {
-                if (!IsWellFormed(pin) || !seen.Add((pin.CharacterId, pin.Section))) return $"A pinned section source {Invalid}";
+                if (!IsWellFormed(pin) || !seen.Add((pin.CharacterId, pin.Section.Value))) return $"A pinned section source {Invalid}";
                 var owner = Character(pin.CharacterId);
-                if (!validator.Validate(new PinSectionSource(owner ?? CharacterId.New(), pin.Section, pin.Source)).IsValid)
-                    return $"A pinned section source {Invalid}";
                 if (owner is null)
                 {
                     skipped++;
@@ -249,7 +244,7 @@ public sealed partial record WorkspaceImportPlan
                     continue;
                 }
 
-                Events.Add(new(owner, new SectionSourcePreferenceSet(pin.Section, pin.Source)));
+                Events.Add(new(owner, new SectionSourcePreferenceSet(pin.Section.Value, pin.Source)));
                 restored++;
             }
 
