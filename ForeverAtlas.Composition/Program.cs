@@ -9,8 +9,9 @@ var builder = DistributedApplication.CreateBuilder(args);
 // read models Chronicle projects into chronicle+<event store>.db.
 var dataFolder = Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "..", "chronicle-data"));
 Directory.CreateDirectory(dataFolder);
+const string chronicleDatabaseName = "chronicle.db";
 var chronicle = builder
-    .AddCratisChronicle(configure: chronicleBuilder => chronicleBuilder.WithSqlite("Data Source=/data/chronicle.db"))
+    .AddCratisChronicle(configure: chronicleBuilder => chronicleBuilder.WithSqlite($"Data Source=/data/{chronicleDatabaseName}"))
     .WithImageTag(ChronicleContainerImageTags.DevelopmentTag)
     .WithBindMount(dataFolder, "/data");
 
@@ -24,6 +25,7 @@ builder.AddProject<Projects.ForeverAtlas>("backend")
         "Cratis__Chronicle__ConnectionString",
         ReferenceExpression.Create($"chronicle://chronicle-dev-client:chronicle-dev-secret@{chronicleGrpc.Property(EndpointProperty.Host)}:{chronicleGrpc.Property(EndpointProperty.Port)}"))
     .WithEnvironment("ConnectionStrings__Cratis", $"Data Source={Path.Combine(dataFolder, "chronicle+ForeverAtlas.db")}")
+    .WithEnvironment("Storage__ChronicleDatabasePath", Path.Combine(dataFolder, chronicleDatabaseName))
     .WaitFor(chronicle);
 
 builder.Build().Run();

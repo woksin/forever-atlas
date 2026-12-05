@@ -34,6 +34,7 @@ import { settingsText } from './settingsText';
 import { dataQualityPath } from './DataQuality/DataQualityContext';
 import { dataQualityText } from './DataQuality/dataQualityText';
 import { BackupInstructions } from './Backups/BackupInstructions';
+import { storageText } from './Storage/Overview/storageText';
 
 const Section = ({ title, id, children }: { title: string; id?: string; children: ReactNode }) => {
     const headingId = useId();
@@ -50,6 +51,7 @@ export const SettingsPage = () => {
     const { mode, toggle } = useThemeMode();
     const display = useTranslation(displayText);
     const { page } = useTranslation(settingsText);
+    const storage = useTranslation(storageText);
     const { title: dataQualityTitle } = useTranslation(dataQualityText);
     const workspaceId = selected?.id.toString();
     const { hash } = useLocation();
@@ -125,6 +127,9 @@ export const SettingsPage = () => {
             </Section>
             <Section title={page.backups} id='backups'>
                 <BackupInstructions />
+            </Section>
+            <Section title={storage.title} id='storage'>
+                <Box><Button variant='outlined' component={RouterLink} to='/settings/storage'>{storage.open}</Button></Box>
             </Section>
             <Section title={page.diagnostics}>
                 <Typography color='text.secondary'>{page.diagnosticsIntro}</Typography>
