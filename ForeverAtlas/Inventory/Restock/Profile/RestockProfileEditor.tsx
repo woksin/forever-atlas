@@ -124,10 +124,15 @@ export const RestockProfileEditor = ({ workspaceId, characters, profiles, option
 }) => {
     const { profile: text } = useTranslation(inventoryText);
     const [chosen, setChosen] = useState<string>();
-    const banker = characters.options.find(option => option.roles?.includes(CharacterRole.banker));
-    const characterId = chosen ?? initialCharacterId ?? banker?.id ?? characters.options[0]?.id ?? '';
+    const [defaultCharacterId, setDefaultCharacterId] = useState<string>();
+    const first = characters.options[0];
+    if (!first) return null;
+    // Pin the automatic choice when the roster arrives. A role change alone must not reset the draft.
+    if (!characters.options.some(option => option.id === defaultCharacterId)) {
+        setDefaultCharacterId(characters.options.find(option => option.roles?.includes(CharacterRole.banker))?.id ?? first.id);
+    }
+    const characterId = chosen ?? initialCharacterId ?? defaultCharacterId ?? first.id;
     const profile = profiles.find(candidate => candidate.characterId.toString() === characterId);
-    if (characters.options.length === 0) return null;
     // The editor starts again from the stored targets when the character changes or its profile is stored.
     const revision = profile?.lines.map(line => `${line.itemId}:${line.targetQuantity}:${line.itemName}:${line.note ?? ''}`).join('|') ?? '';
 

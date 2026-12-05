@@ -14,6 +14,7 @@ import { CashDirection } from './CashDirection';
 import { LedgerOrigin } from './LedgerOrigin';
 import { LedgerLineStatus } from './LedgerLineStatus';
 import { ReconciliationPanel } from './Reconciliation/Candidates/ReconciliationPanel';
+import { GoldDistributionPanel } from '../Goals/Gold/GoldDistributionPanel';
 import { GoldGoalsPanel } from '../Goals/Gold/GoldGoalsPanel';
 import { GoldHistoryPanel } from '../Goals/Gold/History/GoldHistoryPanel';
 import { TransferButton } from './Reconciliation/Transfers/TransferButton';
@@ -197,6 +198,7 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
             </QueryState>
             <JournalatorEvidencePanel statement={statement} characterId={filter.characterId} characters={characters} />
             <GoldGoalsPanel workspaceId={workspaceId} characters={characters} />
+            <GoldDistributionPanel workspaceId={workspaceId} />
             <GoldHistoryPanel workspaceId={workspaceId} characters={characters} />
             <ReconciliationPanel workspaceId={workspaceId} characters={characters} />
             <Paper variant='outlined' component='section' aria-labelledby='ledger-record-title' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1.5 }}>

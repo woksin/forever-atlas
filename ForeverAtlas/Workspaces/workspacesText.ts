@@ -76,6 +76,7 @@ export const workspacesText = defineTranslations('en', {
             sectionSourcePreferences: 'Pinned sources for character sections',
             characterIdentityDecisions: 'Character links, dismissed link suggestions and archived characters',
             characterRoles: 'Character roles',
+            characterGoldReserves: 'Character gold reserves',
         },
         warnings: {
             gearSetsCharacterNotFound: 'Gear sets for {count} character(s) are left out: the character is not in the file, or more than one account in the file has it.',
@@ -92,6 +93,7 @@ export const workspacesText = defineTranslations('en', {
             sectionSourceCharacterNotFound: '{count} pinned source(s) are left out: they are for a character that is not in the file.',
             identityDecisionCharacterNotFound: '{count} character link(s), dismissed suggestion(s) or archive mark(s) are left out: they name a character that is not in the file, or the same character twice.',
             characterRolesCharacterNotFound: 'Role assignments for {count} character(s) are left out: the file does not identify those characters.',
+            characterGoldReserveCharacterNotFound: 'Gold reserves for {count} character(s) are left out: the file does not identify those characters.',
         },
     },
 }, {
@@ -168,6 +170,7 @@ export const workspacesText = defineTranslations('en', {
                 sectionSourcePreferences: 'Festede kilder for karakterseksjoner',
                 characterIdentityDecisions: 'Karakterkoblinger, avviste koblingsforslag og arkiverte karakterer',
                 characterRoles: 'Karakterroller',
+                characterGoldReserves: 'Gullreserver per karakter',
             },
             warnings: {
                 gearSetsCharacterNotFound: 'Utstyrssett for {count} karakter(er) utelates: karakteren finnes ikke i filen, eller flere kontoer i filen har den.',
@@ -184,6 +187,7 @@ export const workspacesText = defineTranslations('en', {
                 sectionSourceCharacterNotFound: '{count} festet/festede kilde(r) utelates: de gjelder en karakter som ikke finnes i filen.',
                 identityDecisionCharacterNotFound: '{count} karakterkobling(er), avvist(e) forslag eller arkivmerke(r) utelates: de gjelder en karakter som ikke finnes i filen, eller samme karakter to ganger.',
                 characterRolesCharacterNotFound: 'Rolletildelinger for {count} karakter(er) utelates: filen identifiserer ikke karakterene.',
+                characterGoldReserveCharacterNotFound: 'Gullreservene til {count} karakter(er) utelates: filen identifiserer ikke karakterene.',
             },
         },
     },
