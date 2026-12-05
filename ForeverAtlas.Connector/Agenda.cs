@@ -16,7 +16,7 @@ internal static class Agenda
         "The Forever Atlas manifest does not declare the generated agenda file.",
         "Use a current schema-1 document matching the configured agenda scope and limits.");
 
-    internal static Task Write(ConnectorSettings settings, string input, CancellationToken cancellationToken) =>
+    internal static Task<bool> Write(ConnectorSettings settings, string input, CancellationToken cancellationToken) =>
         _file.Write<AgendaDocument>(settings, settings.AgendaInputRoot, input,
             (document, now) => IsValid(document, settings, now), Render, cancellationToken);
 

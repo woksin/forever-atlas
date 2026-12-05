@@ -30,6 +30,8 @@ internal sealed record ConnectorSettings
     public RecommendationScope? GoalsScope { get; init; }
     public string? MailInputRoot { get; init; }
     public RecommendationScope? MailScope { get; init; }
+    public Dictionary<string, string?> CacheRefreshInputs { get; init; } = [];
+    public int CacheRefreshMinutes { get; init; } = 10;
     public WtfBackupSettings? WtfBackup { get; init; }
 
     internal static async Task<ConnectorSettings> Load(string path, CancellationToken cancellationToken)
@@ -42,6 +44,9 @@ internal sealed record ConnectorSettings
             throw new InvalidDataException("Configure at most 16 explicit sources and absolute WoW roots.");
         if (!ValidAuctionatorSources(settings.AuctionatorSources, settings.WowRoots.Length))
             throw new InvalidDataException("Configure at most 16 uniquely named Auctionator sources with explicit market mappings.");
+        if (settings.CacheRefreshMinutes < 1 || settings.CacheRefreshInputs is null ||
+            !settings.CacheRefreshInputs.Keys.All(GeneratedCaches.Supports))
+            throw new InvalidDataException("Use known cache names and a refresh interval of at least one minute.");
         return settings;
     }
 

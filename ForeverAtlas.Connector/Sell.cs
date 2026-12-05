@@ -11,7 +11,7 @@ internal static class Sell
         "The Forever Atlas manifest does not declare the generated sell file.",
         "Use a current schema-1 or schema-2 document matching the configured sell scope and limits.");
 
-    internal static Task Write(ConnectorSettings settings, string input, CancellationToken cancellationToken) =>
+    internal static Task<bool> Write(ConnectorSettings settings, string input, CancellationToken cancellationToken) =>
         _file.Write<SellDocument>(settings, settings.SellInputRoot, input,
             (document, now) => IsValid(document, settings, now), Render, cancellationToken);
 

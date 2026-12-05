@@ -15,7 +15,7 @@ internal static class Goals
         "The Forever Atlas manifest does not declare the generated goals file.",
         "Use a current schema-1 document matching the configured goals scope and limits.");
 
-    internal static Task Write(ConnectorSettings settings, string input, CancellationToken cancellationToken) =>
+    internal static Task<bool> Write(ConnectorSettings settings, string input, CancellationToken cancellationToken) =>
         _file.Write<GoalsDocument>(settings, settings.GoalsInputRoot, input,
             (document, now) => IsValid(document, settings, now), Render, cancellationToken);
 

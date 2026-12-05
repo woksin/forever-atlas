@@ -13,7 +13,7 @@ internal static class Route
         "The Forever Atlas manifest does not declare the generated route file.",
         "Use a current schema-1 route matching the configured workspace and limits.");
 
-    internal static Task Write(ConnectorSettings settings, string input, CancellationToken cancellationToken) =>
+    internal static Task<bool> Write(ConnectorSettings settings, string input, CancellationToken cancellationToken) =>
         _file.Write<RouteDocument>(settings, settings.RouteInputRoot, input,
             (document, now) => IsValid(document, settings.WorkspaceId, now), Render, cancellationToken);
 

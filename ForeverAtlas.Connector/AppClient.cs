@@ -45,6 +45,15 @@ internal sealed class AppClient(ConnectorSettings settings) : IDisposable
     internal async Task ReportAddons(AddonReport report, CancellationToken cancellationToken) =>
         await Send("/api/settings/addons/report", new { settings.WorkspaceId, Report = report }, cancellationToken);
 
+    internal async Task<bool> HasNonDemoWorkspace(CancellationToken cancellationToken)
+    {
+        using var response = await _http.GetAsync("/api/workspaces/workspace/listing/all-workspaces?waitForFirstResult=true&waitForFirstResultTimeout=5", cancellationToken);
+        response.EnsureSuccessStatusCode();
+        var listing = await response.Content.ReadFromJsonAsync<WorkspaceListing>(ConnectorSettings.Json, cancellationToken);
+        return listing is { IsSuccess: true, Data: { } workspaces } &&
+            workspaces.Any(workspace => workspace is { IsDemo: false } && workspace.Id == settings.WorkspaceId);
+    }
+
     static bool IsPreview(JsonElement response) => response.ValueKind == JsonValueKind.Object &&
         response.TryGetProperty("export", out var export) && export.ValueKind == JsonValueKind.Object &&
         response.TryGetProperty("characters", out var characters) && characters.ValueKind == JsonValueKind.Array &&
@@ -68,4 +77,7 @@ internal sealed class AppClient(ConnectorSettings settings) : IDisposable
     }
 
     public void Dispose() => _http.Dispose();
+
+    sealed record WorkspaceListing(bool IsSuccess, WorkspaceRow?[]? Data);
+    sealed record WorkspaceRow(Guid Id, bool? IsDemo);
 }

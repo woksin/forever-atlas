@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -10,7 +11,7 @@ internal sealed record GeneratedAddonFile(string OutputPath, string TableName, s
     const int MaxJsonBytes = 256 * 1024;
     static readonly JsonSerializerOptions _json = new(ConnectorSettings.Json) { UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow };
 
-    internal async Task Write<TDocument>(ConnectorSettings settings, string? sourceRoot, string input,
+    internal async Task<bool> Write<TDocument>(ConnectorSettings settings, string? sourceRoot, string input,
         Func<TDocument?, long, bool> isValid, Func<TDocument, string> render, CancellationToken cancellationToken) where TDocument : class
     {
         if (sourceRoot is null || ConfinedAddonDirectory(settings) is not { } addon)
@@ -22,7 +23,20 @@ internal sealed record GeneratedAddonFile(string OutputPath, string TableName, s
         var document = JsonSerializer.Deserialize<TDocument>(await LocalFiles.Read(LocalFiles.Confined(sourceRoot, input), MaxJsonBytes, cancellationToken), _json);
         if (!isValid(document, DateTimeOffset.UtcNow.ToUnixTimeSeconds()))
             throw new InvalidDataException(DocumentError);
-        await LocalFiles.Replace(LocalFiles.Confined(addon, OutputPath), render(document!), cancellationToken);
+        var output = LocalFiles.Confined(addon, OutputPath);
+        var content = render(document!);
+        if (await HasSameContent(output, content, cancellationToken)) return false;
+        await LocalFiles.Replace(output, content, cancellationToken);
+        return true;
+    }
+
+    static async Task<bool> HasSameContent(string path, string content, CancellationToken cancellationToken)
+    {
+        var file = new FileInfo(path);
+        var length = LocalFiles.Utf8.GetByteCount(content);
+        if (!file.Exists || file.Length != length) return false;
+        var existing = await LocalFiles.Read(path, length, cancellationToken);
+        return SHA256.HashData(existing).SequenceEqual(SHA256.HashData(LocalFiles.Utf8.GetBytes(content)));
     }
 
     internal static bool IsCurrent(int schema, long generatedAt, long expiresAt, long now) =>

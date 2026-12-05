@@ -447,3 +447,7 @@ A read-through of the merged integration found no duplicate event type ids, dupl
 ## Goals in workspace export and import (ADR 0136)
 
 Workspace export now writes open gold goals, collection targets (with manual acquired marks), reputation goals, gear upgrade goals and the goal tree (ADR 0143); workspace import restores them into the new workspace with fresh goal ids, mapped characters, per-section caps, the commands' own validators and a preview line per kind (English, Norwegian Bokmål). Goals for characters not in the file, and tree goals linked to them, are left out with a warning. Closed, superseded and archived goals and event history are not exported. Not built, run or specced; whether the pipeline keeps `Occurred` is unverified. Details in [ADR 0136](decisions/0136-workspace-import.md).
+
+## Connector generated-cache refresh (ADR 0145)
+
+`sync` can copy current exports into any of the nine generated addon caches. It is opt-in per cache, requires the paired app to confirm a non-demo workspace, and runs after imports and on a configurable interval. Identical output is not rewritten; expected failures are isolated to the affected caches. `status` and `doctor` show the last recorded replacement per cache. No fixtures or addon code changed. Players still export current data and use login or `/reload` to load the files. See [Connector setup](integrations/connector.md#refresh-generated-caches-during-sync). No build, tests, app or live-client run on this track.
