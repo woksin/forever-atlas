@@ -10,7 +10,7 @@ local names = {
 }
 local loaded = {}
 local overlapping = {
-    mailCollect = { "Postal", "Leatrix Plus", "EasyMail" },
+    mailSummary = { "Postal", "Leatrix Plus", "EasyMail" },
     vendorJunk = { "Leatrix Plus", "Scrap", "Vendor", "SellJunk", "AutoVendor" },
     vendorRepair = { "Leatrix Plus", "Scrap", "Vendor", "AutoVendor", "AutoRepair" },
     tooltipItemLevel = { "Leatrix Plus", "TipTac", "TinyTooltip" },

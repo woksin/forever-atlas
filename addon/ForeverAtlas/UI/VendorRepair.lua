@@ -1,26 +1,51 @@
 local _, ns = ...
-local visit
+local L, slots = ns.L, ns.SellSlots
+local call = slots.Call
+local panel, open
 
-local function repair()
-    if not ns.QolEnabled("vendorRepair") or ns.InCombat() then return end
-    local merchant = ns.Value(MerchantFrame, "table")
-    if not merchant or not ns.SellSlots.Read(merchant, "IsVisible", "boolean") then return end
-    if ns.Read(CanMerchantRepair, "boolean") ~= true then return end
+local function quote()
+    local canRepair = ns.Read(CanMerchantRepair, "boolean")
+    if canRepair == false then return L.repairUnavailableHere end
+    if canRepair == nil then return L.qolUnavailable end
     local ok, cost, needed = ns.Call(GetRepairAllCost)
-    cost = ns.Integer(cost, 1)
-    if not ok or not cost or ns.Value(needed, "boolean") ~= true or cost > ns.RepairLimitGold() * 10000 then return end
-    local money = ns.Integer(ns.Read(GetMoney, "number"), 0, 9007199254740991)
-    if money and cost <= money then ns.Call(RepairAllItems, false) end
+    cost, needed = ns.Integer(cost, 0, 2147483647), ns.Value(needed, "boolean")
+    if not ok or not cost or needed == nil then return L.repairUnknown end
+    local limit = ns.RepairLimitGold()
+    if needed ~= (cost > 0) then return L.repairUnknown end
+    local comparison = cost > limit * 10000 and L.repairAboveLimit or L.repairWithinLimit
+    return string.format(comparison, ns.Copper(cost), limit)
+end
+
+local function build(merchant)
+    local frame = ns.QolPanel(merchant, merchant, 4, 254, 86, L.repairTitle)
+    if not frame then return end
+    frame.status = slots.Label(frame, "GameFontHighlightSmall", 8, -29, true)
+    if frame.status then return frame end
+end
+
+function ns.RefreshVendorRepair()
+    local merchant = open and ns.QolEnabled("vendorRepair") and ns.Value(MerchantFrame, "table")
+    if not merchant then call(panel, "Hide"); return end
+    panel = panel or build(merchant)
+    if not panel then return end
+    local x = ns.QolEnabled("vendorJunk") and 374 or 4
+    call(panel, "SetPoint", "TOPLEFT", merchant, "BOTTOMLEFT", x, -2)
+    call(panel.status, "SetText", quote() .. "\n" .. L.repairManual)
+    call(panel, "Show")
+end
+
+local function close()
+    open = false
+    ns.RefreshVendorRepair()
 end
 
 ns.On("MERCHANT_SHOW", function()
-    if visit then return end
-    local opened = {}
-    visit = opened
-    if not ns.QolEnabled("vendorRepair") then return end
-    local function tryRepair() if visit == opened then repair() end end
-    if not ns.Call(ns.Api(C_Timer, "After"), 0, tryRepair) then tryRepair() end
+    open = true
+    ns.RefreshVendorRepair()
+    if ns.QolEnabled("vendorRepair") then ns.Call(ns.Api(C_Timer, "After"), 0, ns.RefreshVendorRepair) end
 end)
-local function close() visit = nil end
 ns.On("MERCHANT_CLOSED", close)
 ns.On("PLAYER_LEAVING_WORLD", close)
+ns.On("MERCHANT_UPDATE", ns.RefreshVendorRepair)
+ns.On("UPDATE_INVENTORY_DURABILITY", ns.RefreshVendorRepair)
+ns.On("ADDON_LOADED", function() if open then ns.RefreshVendorRepair() end end)

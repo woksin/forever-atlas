@@ -58,7 +58,7 @@ UI/Vendor.lua
 UI/VendorJunk.lua
 UI/VendorRepair.lua
 UI/Mail.lua
-UI/MailCollect.lua
+UI/MailSummary.lua
 UI/AuctionPost.lua
 UI/Route.lua
 UI/Session.lua

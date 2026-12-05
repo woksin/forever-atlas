@@ -9,16 +9,15 @@ function ns.QolButton(frame, x, y, width, text, onClick)
         and call(button, "SetScript", "OnClick", onClick) then return button end
 end
 
-function ns.QolBar(anchor, parent, text, onClick)
-    local bar = ns.Read(CreateFrame, "table", "Frame", nil, parent)
-    if not bar then return end
-    call(bar, "Hide")
-    if not call(bar, "SetPoint", "TOPLEFT", anchor, "BOTTOMLEFT", 4, -2)
-        or not call(bar, "SetSize", 316, 74) or not slots.Paint(bar, 0.08, 0.11, 0.14, 0.98) then return end
-    call(bar, "SetClampedToScreen", true)
-    bar.action = ns.QolButton(bar, 8, -6, 180, text, onClick)
-    bar.status = slots.Label(bar, "GameFontHighlightSmall", 8, -34, true)
-    if bar.action and bar.status then return bar end
+function ns.QolPanel(anchor, parent, x, width, height, text)
+    local panel = ns.Read(CreateFrame, "table", "Frame", nil, parent)
+    if not panel then return end
+    call(panel, "Hide")
+    if not call(panel, "SetPoint", "TOPLEFT", anchor, "BOTTOMLEFT", x, -2)
+        or not call(panel, "SetSize", width, height) or not slots.Paint(panel, 0.08, 0.11, 0.14, 0.98) then return end
+    call(panel, "SetClampedToScreen", true)
+    local title = slots.Label(panel, "GameFontNormal", 8, -8, false)
+    if title and call(title, "SetText", text) then return panel end
 end
 
 function ns.RepairLimitGold()

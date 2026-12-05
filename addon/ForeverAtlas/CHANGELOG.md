@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Added separate opt-in settings for collecting loaded non-charging inbox mail, confirmed grey-item sales constrained by Sell v2 and buyback space, capped personal auto-repair, and base item level in tooltips. Loaded overlapping addons take precedence. Live Forever behavior is unverified.
+- Added opt-in read-only inbox totals, COD and expiry warnings, grey-item advice with Sell v2 and Never sell protections, a repair estimate with a warning threshold, and base item level in tooltips. Loaded overlapping addons take precedence. The player performs all transactions in Blizzard's UI. Live Forever behavior is unverified.
 
 - Added a character-matched Targets cache with hub status and optional item tooltip lines for restock quantities, live bags when available, and open drop attempts as exported. A drop chance is shown only as the player's estimate. Live Forever behavior is unverified.
 - Added an opt-in mailbox helper and Hub cache status for exported alt mail plans. It shows the recipient, planned quantity, binding state and available live bag counts, and supports bag-slot highlighting and a copyable recipient on ready rows. Mail entry, attachments and sending are manual. Live Forever behavior is unverified.

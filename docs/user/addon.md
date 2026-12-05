@@ -1,6 +1,6 @@
 # Addon guide
 
-Forever Atlas is a free, open-source (MIT) addon. It records snapshots and a farm journal into your SavedVariables and shows cached advice produced by the companion app. Optional mailbox pickups, grey-item sales and personal repair are off by default. It does not send mail, trade with players, run an external network call, read private chat, store mail text or sender names, or ask for credentials.
+Forever Atlas is a free, open-source (MIT) addon. It records snapshots and a farm journal into your SavedVariables and shows cached advice produced by the companion app. Optional mailbox and merchant helpers provide advice only; you perform each transaction yourself. The addon does not send mail, trade with players, run an external network call, read private chat, store mail text or sender names, or ask for credentials.
 
 **Unverified:** the addon and its candidate TOC interface number `16001` have not been tested in a live Forever client. Check your client's number with `/dump select(4, GetBuildInfo())` if supported. Restart the client after a new install or any TOC file-list change.
 
@@ -43,9 +43,9 @@ Go to **Settings → Quality of life**. Each setting is off by default. If Atlas
 
 | Feature | What to expect |
 | --- | --- |
-| Mailbox **Collect all** | Click from the inbox to collect money and attachments from loaded mail. The progress bar counts confirmed pickups and has a **Stop** button. Mail with COD or a debit is skipped. An attachment needs a free general-purpose bag slot. Atlas never opens message text, accepts COD or deletes mail; normal client cleanup can still remove fully collected messages. |
-| Merchant **Review grey-item sales** | Requires Bags observation and a matching, unexpired Sell v2 cache (`Connector write-sell`, then reload). Review the stacks and total, then confirm or cancel. Only grey stacks with Vendor advice and no conflicting decision are offered. Keep advice excludes all copies. **Never sell** excludes that item ID across this addon account; remove entries in Settings. Update the Sell cache after changing protection rules in the companion. Each visit is limited to 12 stacks or the remaining buyback space, whichever is smaller. |
-| **Auto-repair with personal funds** | When you open a repair merchant, it attempts to pay the whole bill only if you have enough money and it is within the cap. The cap starts at 1 gold; set it to 0 to prevent spending. No guild funds are used. |
+| **Inbox summary** | Shows collectible money and attachment slots in known loaded mail. It flags COD or debits by inbox position and warns about mail expiring within three days. Open the relevant messages and collect them yourself. |
+| **Grey-item advice** | With Bags observation enabled, shows grey stacks by bag and slot with estimated vendor values. Suggestions require a matching, unexpired Sell v2 cache (`Connector write-sell`, then reload) and no Keep or Post advice. **Never sell** excludes that item ID from suggestions across this addon account; remove entries in Settings. Refresh the Sell cache after changing protections. Sell by hand using Blizzard's bags and merchant UI. |
+| **Repair estimate** | Shows the Repair All quote and whether it exceeds your warning threshold. The threshold starts at 1 gold and does not limit or trigger spending. Use Blizzard's repair button yourself. |
 | **Base item level in tooltips** | Shows the client's base item level when available. The separate cached vendor price module is unchanged. |
 
 These features and the client APIs they use are [unverified on Forever](../decisions/0137-addon-qol.md#unverified-parts).

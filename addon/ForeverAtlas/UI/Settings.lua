@@ -23,6 +23,7 @@ local function toggle(category)
         ns.RefreshVendor()
         ns.RefreshAuctionPost()
         ns.RefreshMail()
+        ns.RefreshVendorJunk()
     end
     refresh()
 end
@@ -46,8 +47,9 @@ local function qualityOfLife(view)
             view.Action(string.format(settings[key] == true and L.qolDisable or L.qolEnable, name), function()
                 if ns.InCombat() or ns.QolDeferral(key) then return end
                 settings[key] = settings[key] ~= true or nil
-                ns.RefreshMailCollect()
+                ns.RefreshMailSummary()
                 ns.RefreshVendorJunk()
+                ns.RefreshVendorRepair()
                 refresh()
             end)
         end
@@ -58,6 +60,7 @@ local function qualityOfLife(view)
         local function change(delta)
             if ns.InCombat() then return end
             settings.vendorRepairLimitGold = math.max(0, math.min(100, ns.RepairLimitGold() + delta))
+            ns.RefreshVendorRepair()
             refresh()
         end
         if limit > 0 then view.Action(L.qolRepairDecrease, function() change(-1) end) end
