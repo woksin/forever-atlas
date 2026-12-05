@@ -14,6 +14,7 @@ using ForeverAtlas.Inventory.MailRouting;
 using ForeverAtlas.Inventory.Restock.Templates.Listing;
 using ForeverAtlas.Market.Deals.Preferences;
 using ForeverAtlas.Market.Watchlist.ListingWantedItems;
+using ForeverAtlas.Progression.Gear.Targets.Listing;
 using ForeverAtlas.Progression.CombatLogs;
 using ForeverAtlas.Progression.Gear.GearSets;
 using ForeverAtlas.Today.Planning;
@@ -119,6 +120,7 @@ public static class WorkspaceImportLimits
         (["sellPreferences", "keepItemIds"], MaxSellKeepItems),
         (["watchlist"], MaxWatchlistEntries),
         (["wantedItems"], WantedList.MaximumItems),
+        (["gearTargets"], GearTargetList.MaximumTargets),
         (["placeNotes"], PlaceNoteBook.MaximumNotes),
         (["priceSourcePreferences", "sources"], MaxPriceSources),
         (["planningPreferences", "avoidedKinds"], ActivityKinds.All.Length),

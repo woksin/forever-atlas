@@ -62,6 +62,7 @@ public static class WorkspaceImportSections
     public const string SellPreferences = "sellPreferences";
     public const string Watchlist = "watchlist";
     public const string WantedItems = "wantedItems";
+    public const string GearTargets = "gearTargets";
     public const string PriceSourcePreferences = "priceSourcePreferences";
     public const string PlanningPreferences = "planningPreferences";
     public const string LevelingPreferences = "levelingPreferences";
@@ -129,6 +130,8 @@ public static class WorkspaceImportWarnings
     public const string WeekBlockCharacterNotFound = "weekBlockCharacterNotFound";
 
     public const string WantedItemOwnerUnavailable = "wantedItemOwnerUnavailable";
+
+    public const string GearTargetCharacterUnavailable = "gearTargetCharacterUnavailable";
 
     /// <summary>A merge left out a wanted item: the item is not in the workspace's observed catalog and is not being merged with it (ADR 0191).</summary>
     public const string WantedItemNotInCatalog = "wantedItemNotInCatalog";
@@ -304,7 +307,7 @@ public sealed partial record WorkspaceImportPlan(
                 AddDealPreferences, AddNotificationDelivery, AddGoldGoals, AddCollectionGoals, AddReputationGoals, AddGearUpgradeGoals,
                 AddAccountGoals, AddReminders, AddSellPreferences, AddWatchlist, AddPriceSourcePreferences, AddPlanningPreferences,
                 AddLevelingPreferences, AddAccessibilityPreferences, AddGoalDeadlineLead, AddWeekBlocks, AddSectionSourcePreferences,
-                AddCharacterRoles, AddCharacterGoldReserves, AddProductionPlans, AddCurrencyHistory, AddGdkpCash, .. late, AddWantedItems, AddPlaceNotes, AddPvpBonusWeekNote, AddCombatLogs
+                AddCharacterRoles, AddCharacterGoldReserves, AddProductionPlans, AddCurrencyHistory, AddGdkpCash, .. late, AddWantedItems, AddGearTargets, AddPlaceNotes, AddPvpBonusWeekNote, AddCombatLogs
             ];
             return sections.Select(add => add() ?? TooManyEvents()).FirstOrDefault(refusal => refusal is not null);
         }

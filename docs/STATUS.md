@@ -346,6 +346,7 @@ B-394 adds seven screen reads in MCP catalog 1.8: weekly lockouts, idle cooldown
 
 - A static, synthetic fixture catalog with provenance ([ADR 0060](decisions/0060-progression-fixture-catalog-and-scoring.md)) and a `CatalogStatus` read model. All catalog data is fixture data; none describes the real game.
 - Gear: custom stat weight sets, target build selection/retirement, upgrade goals, gear plan, upgrade candidates and slot comparison (weighted-sum score, buckets, unknown stays null), and an acquisition graph.
+- Gear target board (B-434): add or clear item IDs by character and slot in Progression → Gear. The board compares targets with retained equipment, bags and banks, counts missing separately from unread, and shows dated market asks when observed. Workspace backups carry targets, not the derived evidence. No stock claim, ranking, BiS data or new MCP tool. Source only; build, specs, proxy generation and UI unverified. See [ADR 0221](decisions/0221-gear-target-board.md).
 - Quests and attunements: quest journal and log, manual completion, attunement progress and chains.
 - Reputation goals and progress; leveling route with preferences, skip and defer; training needs.
 - Raids: plans (create, reschedule, cancel), prep acknowledgement, readiness, content journal; hub overview. Selected plans download as a local `.ics` snapshot with UTC start times, stable event IDs and cancellation status. It does not sync later changes or include resets; calendar-client import is unverified.
