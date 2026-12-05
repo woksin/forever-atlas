@@ -85,6 +85,7 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
             RuleFor(command => command.Export.Game).NotNull();
             RuleFor(command => command.Export.Items).Must(ValidItemInfo);
             RuleFor(command => command.Export.LootLog).Must((command, log) => ValidLootLog(command.Export, log));
+            RuleFor(command => command.Export.WorldBuffTimers).Must(timers => timers is null || timers.IsValid());
             RuleFor(command => command.Export.Characters)
                 .Must((command, characters) => ValidCharacterCount(command, characters))
                 .WithMessage("An account export must contain 1 to 200 characters.")
@@ -107,6 +108,7 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
                         sections.RuleFor(value => value.Recipes).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.Lockouts).Must(ValidLockouts);
                         sections.RuleFor(value => value.InstanceEntries).Must(section => section is null || section.IsValid());
+                        sections.RuleFor(value => value.WorldBuffs).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.Reputation).Must(ValidStandingRows);
                         sections.RuleFor(value => value.ForeverProgression).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.Talents).Must(section => section is null || section.IsValid());
@@ -121,12 +123,16 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
     static bool ValidCharacterCount(ImportAccountExport command, IEnumerable<ExportedCharacter>? characters)
     {
         var count = characters?.Take(201).Count();
-        return count is >= 1 and <= 200 || (count == 0 && IsCatalogPage(command));
+        return count is >= 1 and <= 200 || (count == 0 && (IsCatalogPage(command) || IsWorldBuffTimerPage(command)));
     }
 
     static bool IsCatalogPage(ImportAccountExport command) => command.ViaConnector is not true &&
         command.Export.Source?.Id?.Value == AccountExport.WorkspaceSnapshotSource &&
         command.Export.Items is { Length: > 0 };
+
+    // World buff timer events belong to the account, so a file or snapshot page can carry them without a character.
+    static bool IsWorldBuffTimerPage(ImportAccountExport command) => command.ViaConnector is not true &&
+        command.Export.WorldBuffTimers?.Events?.Any() is true;
 
     static bool ValidItemInfo(ItemInfoObservation[]? items) => items is null ||
         (items.Length <= ItemInfoObservation.MaximumRows && items.All(item => item is not null && item.IsValid()) &&

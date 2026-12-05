@@ -14,7 +14,8 @@ public record AccountExport(
     DateTimeOffset ExportedAt,
     IEnumerable<ExportedCharacter> Characters,
     ItemInfoObservation[]? Items = null,
-    LootLogExport? LootLog = null)
+    LootLogExport? LootLog = null,
+    ExportedWorldBuffTimers? WorldBuffTimers = null)
 {
     internal const string WorkspaceSnapshotSource = "workspace-export";
 }
@@ -53,7 +54,8 @@ public record ExportedSections(
     ExportedTalents? Talents = null,
     ExportedInstanceEntries? InstanceEntries = null,
     ExportedRecipes? Recipes = null,
-    ExportedForeverProgression? ForeverProgression = null);
+    ExportedForeverProgression? ForeverProgression = null,
+    ExportedWorldBuffs? WorldBuffs = null);
 
 public record ExportedInventory(
     [property: JsonConverter(typeof(JsonStringEnumConverter<SectionCompleteness>))] SectionCompleteness Completeness,

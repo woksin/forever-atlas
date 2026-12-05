@@ -178,7 +178,7 @@ function ns.Reset()
     ns.SetCapabilities(ns.capabilities)
     if ns.ResetSession then ns.ResetSession() end
     ns.QueueCategory("identity")
-    for _, category in ipairs({ "bags", "equipment", "money", "currencies", "stats", "quests", "mounts", "talents", "reputation", "lockouts", "clientBuild", "foreverProgression" }) do
+    for _, category in ipairs({ "bags", "equipment", "money", "currencies", "stats", "quests", "mounts", "talents", "reputation", "lockouts", "worldBuffs", "clientBuild", "foreverProgression" }) do
         ns.QueueCategory(category)
     end
     ns.Flush()

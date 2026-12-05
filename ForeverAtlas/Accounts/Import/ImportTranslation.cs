@@ -1,3 +1,4 @@
+using ForeverAtlas.Agenda.WorldBuffs;
 using ForeverAtlas.Professions.Cooldowns.Record;
 using ForeverAtlas.Professions.Matrix;
 using ForeverAtlas.Professions.Recipes.Observing;
@@ -23,7 +24,7 @@ public static class ImportTranslation
                 workspaceId, batchId, export.AccountAlias, character.SourceCharacterKey, character.Name,
                 character.Class, character.Race, character.Level, character.Faction, character.Region ?? export.Game.Region,
                 character.Ruleset ?? export.Game.Ruleset, character.ObservedAt, isDemo));
-            foreach (var fact in SectionsOf(batchId, export.Source.Id, character.Sections))
+            foreach (var fact in SectionsOf(batchId, export.Source.Id, character.Sections).Concat(WorldBuffsOf(workspaceId, batchId, export, character.Sections)))
             {
                 yield return new(id, fact);
             }
@@ -49,7 +50,27 @@ public static class ImportTranslation
                 yield return outcome;
             }
         }
+
+        foreach (var timers in WorldBuffTimersOf(workspaceId, batchId, export))
+        {
+            yield return timers;
+        }
     }
+
+    static IEnumerable<object> WorldBuffsOf(WorkspaceId workspaceId, ImportBatchId batchId, AccountExport export, ExportedSections sections) =>
+        sections.WorldBuffs is { ObservedAt: { } observedAt } buffs
+            ? [new WorldBuffsObserved(workspaceId, export.AccountAlias, batchId, OriginalSource(export, buffs.Source), buffs.Completeness, observedAt, buffs.Buffs)]
+            : [];
+
+    static IEnumerable<EventForEventSourceId> WorldBuffTimersOf(WorkspaceId workspaceId, ImportBatchId batchId, AccountExport export) =>
+        export.WorldBuffTimers is { } timers && timers.Events.Any()
+            ? [new(WorldBuffTimerLogId.For(workspaceId, export.AccountAlias), new WorldBuffTimersObserved(workspaceId, export.AccountAlias, batchId,
+                [.. timers.Events.Select(timer => timer with { Source = OriginalSource(export, timer.Source) })]))]
+            : [];
+
+    // Only Forever Atlas's own workspace snapshot may name the source an observation first came from.
+    static SourceName OriginalSource(AccountExport export, SourceName? original) =>
+        export.Source.Id.Value == AccountExport.WorkspaceSnapshotSource && original is not null ? original : export.Source.Id;
 
     static IEnumerable<EventForEventSourceId> RecipesOf(
         WorkspaceId workspaceId, ImportBatchId batchId, CharacterId characterId, SourceName source, ExportedRecipes? section)

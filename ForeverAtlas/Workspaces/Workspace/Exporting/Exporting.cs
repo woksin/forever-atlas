@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Agenda.WorldBuffs.Observing;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Farming.DropAttempts;
 using ForeverAtlas.Farming.DropAttempts.Tracking;
@@ -46,8 +47,14 @@ public class WorkspaceExportController(
         var catalog = await readModels.Current<ItemInfo>(item => item.WorkspaceId == id).WaitAsync(cancellationToken);
         if (await readModels.GetInstanceById<Listing.Workspace>(workspaceId) is null) return NotFound();
         var alias = new AccountAlias($"workspace-{workspaceId:N}");
+        var worldBuffs = (await readModels.Current<CharacterWorldBuffs>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
+            .ToDictionary(row => row.Id);
         var accounts = characters.GroupBy(character => character.AccountAlias ?? alias)
-            .SelectMany(account => account.Chunk(200).Select(batch => ExportAccount(account.Key, batch)));
+            .SelectMany(account => account.Chunk(200).Select(batch => WithWorldBuffs(ExportAccount(account.Key, batch), batch, worldBuffs)));
+        // Recorded timer events belong to an account, not a character, so each log is a page of its own.
+        var timerPages = (await readModels.Current<WorldBuffTimerLog>(log => log.WorkspaceId == id).WaitAsync(cancellationToken))
+            .Where(log => log.Events.Any()).OrderBy(log => log.AccountAlias.Value, StringComparer.Ordinal)
+            .Select(log => ExportAccount(log.AccountAlias, []) with { WorldBuffTimers = new([.. log.Events]) });
         // Catalog observations belong to the workspace, not a particular character or account.
         var catalogPages = catalog.Select(row => row.Observation).OrderBy(item => item.ItemId)
             .Chunk(ItemInfoObservation.MaximumRows).Select(items => ExportAccount(alias, [], items));
@@ -64,7 +71,7 @@ public class WorkspaceExportController(
         // Only the rules the player entered; the mail plan is derived again from them and the observed inventory.
         var mailRoutingRules = (await readModels.Current<MailRoutingRule>(rule => rule.WorkspaceId == id).WaitAsync(cancellationToken))
             .OrderBy(rule => rule.DefinedAt).ThenBy(rule => rule.Id.Value).Select(MailRoutingRuleExport.From).ToArray();
-        var document = new WorkspaceExport(2, workspace.IsDemo, [.. accounts, .. catalogPages], dropTargets.Length == 0 ? null : dropTargets,
+        var document = new WorkspaceExport(2, workspace.IsDemo, [.. accounts, .. catalogPages, .. timerPages], dropTargets.Length == 0 ? null : dropTargets,
             gearSets.Length == 0 ? null : gearSets, restockProfiles.Length == 0 ? null : restockProfiles,
             mailRoutingRules.Length == 0 ? null : mailRoutingRules);
         var result = JsonSerializer.SerializeToNode(document, json.Value.JsonSerializerOptions);
@@ -91,6 +98,21 @@ public class WorkspaceExportController(
             character.Currency is { } currency ? new(currency.Completeness, currency.ObservedAt, currency.Copper) : null,
             Mounts: character.Mounts),
         character.Region, character.Ruleset);
+
+    // The character rows are in batch order. Each observation keeps the source that first recorded it.
+    static AccountExport WithWorldBuffs(AccountExport export, CharacterDetail[] batch, Dictionary<CharacterId, CharacterWorldBuffs> worldBuffs) =>
+        export with
+        {
+            Characters = export.Characters.Zip(batch, (character, detail) => worldBuffs.TryGetValue(detail.Id, out var buffs)
+                ? character with
+                {
+                    Sections = character.Sections with
+                    {
+                        WorldBuffs = new(ExportedWorldBuffs.CurrentVersion, buffs.Completeness, buffs.ObservedAt, [.. buffs.Buffs], buffs.Source)
+                    }
+                }
+                : character).ToArray()
+        };
 
     static ExportedInventory? Bag(InventorySection? section) => section is null ? null :
         new(section.Completeness, section.ObservedAt, section.Items);

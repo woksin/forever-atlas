@@ -30,13 +30,16 @@ public record PreviewSavedVariables(WorkspaceId WorkspaceId, [property: NotAudit
         var hasAlts = assignments.ContainsKey("AltsForeverDB");
         var hasNova = assignments.TryGetValue("NITdatabase", out var nova);
         var hasAltStable = assignments.TryGetValue("AltStableDB", out var altStable);
-        if (new[] { hasAtlas, hasAlts, hasNova, hasAltStable }.Count(supported => supported) > 1)
+        var hasWorldBuffs = assignments.TryGetValue("NWBdatabase", out var worldBuffs);
+        if (new[] { hasAtlas, hasAlts, hasNova, hasAltStable, hasWorldBuffs }.Count(supported => supported) > 1)
         {
             return ValidationResult.Error("Choose a file with only one supported addon database.", [nameof(Content)]);
         }
 
         var token = AccountToken.GetValueOrDefault();
-        var (format, normalized) = (hasNova, hasAltStable, hasAlts) switch
+        var (format, normalized) = hasWorldBuffs
+            ? ("NovaWorldBuffs", NovaWorldBuffsSavedVariablesNormalizer.Normalize(worldBuffs!, token, Content))
+            : (hasNova, hasAltStable, hasAlts) switch
         {
             (true, _, _) => ("Nova Instance Tracker", NovaSavedVariablesNormalizer.Normalize(nova!, token, Content)),
             (_, true, _) => ("AltStable", AltStableSavedVariablesNormalizer.Normalize(altStable!, token, Content)),
@@ -102,6 +105,7 @@ public record ImportPreview(AccountExport Export, bool AlreadyImported, IEnumera
         .. sections.ClientBuild is { } clientBuild ? new[] { new ImportPreviewSection("Client build", clientBuild.Completeness, clientBuild.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. sections.Lockouts is { } lockouts ? new[] { new ImportPreviewSection("Instance lockouts", lockouts.Completeness, lockouts.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. sections.InstanceEntries is { } entries ? new[] { new ImportPreviewSection("Instance entries", entries.Completeness, entries.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
+        .. sections.WorldBuffs is { } buffs ? new[] { new ImportPreviewSection("World buffs (as observed)", buffs.Completeness, buffs.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. sections.Mounts is { } mounts ? new[] { new ImportPreviewSection("Mount journal (positive evidence)", mounts.Completeness, mounts.ObservedAt) } : Array.Empty<ImportPreviewSection>()
     ];
 }

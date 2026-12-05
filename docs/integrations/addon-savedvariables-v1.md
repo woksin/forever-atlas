@@ -214,3 +214,20 @@ lootLog = { version = 1, first = 0, nextIndex = 1, rows = 3, windows = {
 - The ring budgets 2,000 rows total and at most 128 per window, counting each window, source and item row. Old windows are evicted whole. `first`, `nextIndex`, `rows` and numeric window positions are addon bookkeeping, not import identities. The companion uses `recordId`, not table order, and normalizes to optional `AccountExport.lootLog` with a version and window array (timestamps become UTC date-times).
 
 Import `ForeverAtlas.lua` through Settings. Confirmed records remain in the selected workspace with their first import provenance; later ring snapshots do not duplicate or erase them. Check **Farming → Loot log** to browse captured windows or inspect an item. These are personal loot-window samples, not observed pickups, all kills/opens, or game drop rates. See [ADR 0113](../decisions/0113-personal-loot-observations.md).
+
+## Optional `worldBuffs` section, version 1
+
+`characters[key].sections.worldBuffs` has `version = 1`, `completeness`, an `observedAt` epoch-seconds timestamp and `buffs`: `{ spellId, remainingSeconds }` rows, at most 40. It is read at login and again at logout, so it describes the character at `observedAt` only. `remainingSeconds` is the aura's expiry minus the client clock at that moment; the companion never counts it down. `completeness` is `partial` when an aura slot could not be read. A missing section means not observed, not "no buffs"; an empty `buffs` list means none of the listed auras was seen.
+
+Only these Classic Era spell ids are recorded. Whether Forever has these buffs or uses these ids is unverified; an unused id records nothing.
+
+| Buff | Spell ids |
+| --- | --- |
+| Warchief's Blessing (Rend) | 16609, 355366 |
+| Rallying Cry of the Dragonslayer (Onyxia or Nefarian head) | 22888, 355363 |
+| Spirit of Zandalar | 24425, 355365 |
+| Songflower Serenade | 15366 |
+| Dire Maul tribute (Fengus' Ferocity, Mol'dar's Moxie, Slip'kik's Savvy) | 22817, 22818, 22820 |
+| Sayge's Dark Fortune (Darkmoon Faire) | 23735, 23736, 23737, 23738, 23766, 23767, 23768, 23769 |
+
+The category can be turned off in the addon's settings (`worldBuffs`). See [ADR 0123](../decisions/0123-world-buff-observations.md).

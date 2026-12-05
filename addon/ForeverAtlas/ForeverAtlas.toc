@@ -26,6 +26,7 @@ Observers/Auctions.lua
 Observers/Professions.lua
 Observers/Reputation.lua
 Observers/Lockouts.lua
+Observers/WorldBuffs.lua
 Observers/InstanceEntries.lua
 Observers/Quests.lua
 Observers/ForeverProgression.lua

@@ -85,7 +85,7 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
                 setResult(outcome.response as ImportPreview);
                 setPhase('previewed');
             } else {
-                fail(outcome.isValid ? 'The file could not be previewed.' : 'The file is not a valid SavedVariables export, or needs an account token for Alts Forever, AltStable or Nova Instance Tracker.');
+                fail(outcome.isValid ? 'The file could not be previewed.' : 'The file is not a valid SavedVariables export, or needs an account token for Alts Forever, AltStable, Nova Instance Tracker or NovaWorldBuffs.');
             }
         } catch {
             fail(isPortable ? 'The file could not be read as canonical account JSON. Use the demo option for sample data.' : 'The file could not be read.');

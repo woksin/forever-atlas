@@ -14,6 +14,7 @@ import { SnoozeReminder } from './Reminders/Snoozing/Snoozing';
 import { CompleteReminder } from './Reminders/Completing/Completing';
 import { TimerSource } from './Timers/TimerSource';
 import { InstanceTracker } from './Instances/InstanceTracker';
+import { WorldBuffsSection } from './WorldBuffs/WorldBuffsSection';
 import { SetTimerForm } from './Timers/Setting/SetTimerForm';
 import { CreateReminderForm } from './Reminders/Creating/CreateReminderForm';
 import { RegionalResets } from './Resets/Upcoming/RegionalResets';
@@ -147,6 +148,7 @@ const Agenda = ({ workspaceId }: { workspaceId: string }) => {
             <RaidPrepDownload workspaceId={workspaceId} />
             <Link component={RouterLink} to='/settings#browser-notifications' sx={{ alignSelf: 'flex-start' }}>Browser notification settings</Link>
             <InstanceTracker workspaceId={workspaceId} characters={characters} now={now} />
+            <WorldBuffsSection workspaceId={workspaceId} characters={characters} now={now} />
             <RegionalResets regions={regions} now={now} />
         </>
     );
