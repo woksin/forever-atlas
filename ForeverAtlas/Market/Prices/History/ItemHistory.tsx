@@ -7,6 +7,7 @@ import { HistoryForItem } from './History';
 import { DepthView } from './DepthView';
 import { PriceHistoryChart } from './PriceHistoryChart';
 import { ProviderCoverageTable } from './ProviderCoverageTable';
+import { usePricesLabels } from '../usePricesLabels';
 import { QueryState } from '../../../Design/QueryState';
 
 export interface ItemHistoryProps {
@@ -18,6 +19,7 @@ export interface ItemHistoryProps {
 
 /** Price history, ask depth and provider coverage of one item in one market scope. */
 export const ItemHistory = ({ marketKey, itemId, latestObservedAt }: ItemHistoryProps) => {
+    const { text } = usePricesLabels();
     const [result, perform] = HistoryForItem.use({ marketKey, itemId });
     const history = result.data;
     const stamp = latestObservedAt ? new Date(latestObservedAt).getTime() : undefined;
@@ -33,19 +35,19 @@ export const ItemHistory = ({ marketKey, itemId, latestObservedAt }: ItemHistory
     const hasHistory = !!history && Array.isArray(history.points);
 
     return (
-        <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!hasHistory} emptyMessage='No history was observed for this item in this market.'>
+        <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!hasHistory} emptyMessage={text.history.empty}>
             {hasHistory && (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                     <Box component='section' aria-labelledby='history-title'>
-                        <Typography id='history-title' variant='h6' component='h2' sx={{ mb: 1 }}>Price history</Typography>
+                        <Typography id='history-title' variant='h6' component='h2' sx={{ mb: 1 }}>{text.history.priceHistory}</Typography>
                         <PriceHistoryChart points={history.points} isFixture={history.isFixture} />
                     </Box>
                     <Box component='section' aria-labelledby='depth-title'>
-                        <Typography id='depth-title' variant='h6' component='h2' sx={{ mb: 1 }}>Depth</Typography>
+                        <Typography id='depth-title' variant='h6' component='h2' sx={{ mb: 1 }}>{text.history.depth}</Typography>
                         <DepthView depth={history.depth} observedAt={history.depthObservedAt} />
                     </Box>
                     <Box component='section' aria-labelledby='coverage-title'>
-                        <Typography id='coverage-title' variant='h6' component='h2' sx={{ mb: 1 }}>Provider coverage</Typography>
+                        <Typography id='coverage-title' variant='h6' component='h2' sx={{ mb: 1 }}>{text.history.coverage}</Typography>
                         <ProviderCoverageTable coverage={history.coverage ?? []} />
                     </Box>
                 </Box>

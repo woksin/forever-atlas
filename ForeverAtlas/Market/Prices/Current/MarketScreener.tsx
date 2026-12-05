@@ -13,7 +13,8 @@ import { isItemIdLabel, ItemLabel, itemName, useItemNames } from '../../../Inven
 import { Freshness } from '../../Freshness';
 import { ConfidenceChip, FreshnessChip } from '../../MarketChips';
 import { WatchedItem } from '../../WatchedItem';
-import { categoryLabel, formatPercent, formatPrice, formatQuantity, freshnessOf } from '../../marketFormat';
+import { freshnessOf } from '../../marketFormat';
+import { usePricesLabels } from '../usePricesLabels';
 
 export interface MarketScreenerProps {
     marketKey: string;
@@ -25,34 +26,20 @@ export interface MarketScreenerProps {
 
 type SortKey = 'itemName' | 'askCopper' | 'referenceCopper' | 'depthNearAskQuantity' | 'listings' | 'spreadCopper' | 'change24hPercent' | 'change7dPercent' | 'volatilityPercent' | 'observedAt';
 
-interface Column {
-    key: SortKey;
-    label: string;
-    hint: string;
-    numeric: boolean;
-}
-
-const columns: Column[] = [
-    { key: 'itemName', label: 'Item', hint: 'Item name', numeric: false },
-    { key: 'askCopper', label: 'Ask', hint: 'Lowest unit price listed at the latest observation', numeric: true },
-    { key: 'referenceCopper', label: 'Reference', hint: 'Median of the snapshot medians over the last 7 days; needs at least 3 priced snapshots', numeric: true },
-    { key: 'depthNearAskQuantity', label: 'Near ask', hint: 'Units listed within 5% above the ask, when the source reported the book', numeric: true },
-    { key: 'listings', label: 'Listings', hint: 'Auctions listed at the latest observation', numeric: true },
-    { key: 'spreadCopper', label: 'Spread', hint: 'Latest snapshot median minus the ask', numeric: true },
-    { key: 'change24hPercent', label: '24h', hint: 'Change of the snapshot median against the observation nearest 24 hours earlier (within 6 hours)', numeric: true },
-    { key: 'change7dPercent', label: '7d', hint: 'Change of the snapshot median against the observation nearest 7 days earlier (within 24 hours)', numeric: true },
-    { key: 'volatilityPercent', label: 'Volatility', hint: 'Robust spread of snapshot-to-snapshot returns over 7 days (scaled median absolute deviation)', numeric: true },
-    { key: 'observedAt', label: 'Age', hint: 'When the source observed this price', numeric: false },
+const columnDefinitions: { key: SortKey; numeric: boolean }[] = [
+    { key: 'itemName', numeric: false },
+    { key: 'askCopper', numeric: true },
+    { key: 'referenceCopper', numeric: true },
+    { key: 'depthNearAskQuantity', numeric: true },
+    { key: 'listings', numeric: true },
+    { key: 'spreadCopper', numeric: true },
+    { key: 'change24hPercent', numeric: true },
+    { key: 'change7dPercent', numeric: true },
+    { key: 'volatilityPercent', numeric: true },
+    { key: 'observedAt', numeric: false },
 ];
 
-const views: { view: ScreenerView; label: string }[] = [
-    { view: ScreenerView.All, label: 'All' },
-    { view: ScreenerView.Watchlist, label: 'Watchlist' },
-    { view: ScreenerView.Materials, label: 'Materials' },
-    { view: ScreenerView.Consumables, label: 'Consumables' },
-    { view: ScreenerView.Gear, label: 'Gear' },
-    { view: ScreenerView.Recipes, label: 'Recipes' },
-];
+const views: ScreenerView[] = [ScreenerView.All, ScreenerView.Watchlist, ScreenerView.Materials, ScreenerView.Consumables, ScreenerView.Gear, ScreenerView.Recipes];
 
 const sortValue = (price: ItemPrice, key: SortKey): number | string | undefined => {
     const value = price[key];
@@ -70,14 +57,19 @@ const compare = (a: ItemPrice, b: ItemPrice, key: SortKey, descending: boolean):
     return descending ? -order : order;
 };
 
-const ChangeCell = ({ percent }: { percent?: number }) => (
+const ChangeCell = ({ percent }: { percent?: number }) => {
+    const { percent: formatPercent } = usePricesLabels();
+    return (
     <TableCell align='right' sx={{ color: percent == null || percent === 0 ? 'text.secondary' : percent > 0 ? 'success.main' : 'error.main', fontVariantNumeric: 'tabular-nums' }}>
         {formatPercent(percent)}
     </TableCell>
-);
+    );
+};
 
 /** Live price screener of one market scope. Values the source did not report are shown as a dash, never as zero. */
 export const MarketScreener = ({ marketKey, watchlist, renderWatch, itemWorkspaceId }: MarketScreenerProps) => {
+    const { text, format, price: formatPrice, quantity: formatQuantity, categoryLabel, plainPercent } = usePricesLabels();
+    const columns = columnDefinitions.map(column => ({ ...column, ...text.screener.columns[column.key] }));
     const navigate = useNavigate();
     const [params] = useSearchParams();
     const [result] = PricesInMarket.when(!!marketKey).use({ marketKey });
@@ -118,24 +110,27 @@ export const MarketScreener = ({ marketKey, watchlist, renderWatch, itemWorkspac
     };
 
     const emptyMessage = view === ScreenerView.Watchlist && watchlist.length === 0
-        ? 'Nothing is watched in this market yet. Use the Watch control on a row to add an item.'
-        : 'No item matches this view and filter.';
+        ? text.screener.emptyWatchlist
+        : text.screener.emptyFilter;
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            <Tabs value={view} onChange={(_, next: ScreenerView) => setView(next)} variant='scrollable' aria-label='Screener views'>
-                {views.map(entry => <Tab key={entry.view} value={entry.view} label={entry.view === ScreenerView.Watchlist ? `${entry.label} (${watchlist.length})` : entry.label} />)}
+            <Tabs value={view} onChange={(_, next: ScreenerView) => setView(next)} variant='scrollable' aria-label={text.screener.viewsLabel}>
+                {views.map(view => {
+                    const label = text.screener.views[view];
+                    return <Tab key={view} value={view} label={view === ScreenerView.Watchlist ? format.fill(text.screener.watchlistTab, { label, count: watchlist.length }) : label} />;
+                })}
             </Tabs>
             <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
-                <TextField size='small' label='Search by name or item id' value={search} onChange={event => setSearch(event.target.value)} sx={{ minWidth: 260 }} />
-                <FormControlLabel control={<Checkbox checked={onlyListed} onChange={event => setOnlyListed(event.target.checked)} />} label='Only items with an ask' />
-                <FormControlLabel control={<Checkbox checked={hideStale} onChange={event => setHideStale(event.target.checked)} />} label='Hide stale' />
-                <Typography variant='body2' color='text.secondary' aria-live='polite'>{rows.length} of {result.data.length} items</Typography>
+                <TextField size='small' label={text.screener.search} value={search} onChange={event => setSearch(event.target.value)} sx={{ minWidth: 260 }} />
+                <FormControlLabel control={<Checkbox checked={onlyListed} onChange={event => setOnlyListed(event.target.checked)} />} label={text.screener.onlyListed} />
+                <FormControlLabel control={<Checkbox checked={hideStale} onChange={event => setHideStale(event.target.checked)} />} label={text.screener.hideStale} />
+                <Typography variant='body2' color='text.secondary' aria-live='polite'>{format.fill(text.screener.count, { shown: rows.length, total: result.data.length })}</Typography>
             </Box>
-            <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={result.data.length === 0} emptyMessage='No prices were observed in this market yet.'>
+            <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={result.data.length === 0} emptyMessage={text.screener.noPrices}>
                 {rows.length === 0 ? <Typography color='text.secondary'>{emptyMessage}</Typography> : (
                     <TableContainer component={Paper} variant='outlined'>
-                        <Table size='small' aria-label='Market prices'>
+                        <Table size='small' aria-label={text.screener.tableLabel}>
                             <TableHead>
                                 <TableRow>
                                     {columns.map(column => (
@@ -145,9 +140,9 @@ export const MarketScreener = ({ marketKey, watchlist, renderWatch, itemWorkspac
                                             </TableSortLabel>
                                         </TableCell>
                                     ))}
-                                    <TableCell>Confidence</TableCell>
-                                    <TableCell>Source</TableCell>
-                                    {renderWatch && <TableCell>Watch</TableCell>}
+                                    <TableCell>{text.screener.confidence}</TableCell>
+                                    <TableCell>{text.screener.source}</TableCell>
+                                    {renderWatch && <TableCell>{text.screener.watch}</TableCell>}
                                 </TableRow>
                             </TableHead>
                             <TableBody>
@@ -157,20 +152,20 @@ export const MarketScreener = ({ marketKey, watchlist, renderWatch, itemWorkspac
                                             <Typography variant='body2'>{!price.isFixture && isItemIdLabel(price.itemId, price.itemName)
                                                 ? <ItemLabel itemId={price.itemId} names={names} fallback={price.itemName} />
                                                 : price.itemName}</Typography>
-                                            <Typography variant='caption' color='text.secondary'>{categoryLabel(price.category)} · #{price.itemId}</Typography>
+                                            <Typography variant='caption' color='text.secondary'>{format.fill(text.screener.categoryLine, { category: categoryLabel(price.category), id: price.itemId })}</Typography>
                                             {' '}<AlertChip askCopper={price.askCopper} watched={watched.get(price.itemId)} />
                                         </TableCell>
-                                        <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{price.askCopper == null ? <Typography variant='body2' color='text.secondary'>None listed</Typography> : formatPrice(price.askCopper)}</TableCell>
+                                        <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{price.askCopper == null ? <Typography variant='body2' color='text.secondary'>{text.screener.noneListed}</Typography> : formatPrice(price.askCopper)}</TableCell>
                                         <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatPrice(price.referenceCopper)}</TableCell>
                                         <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatQuantity(price.depthNearAskQuantity)}</TableCell>
                                         <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatQuantity(price.listings)}</TableCell>
                                         <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatPrice(price.spreadCopper)}</TableCell>
                                         <ChangeCell percent={price.change24hPercent} />
                                         <ChangeCell percent={price.change7dPercent} />
-                                        <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{price.volatilityPercent == null ? '—' : `${price.volatilityPercent.toFixed(1)}%`}</TableCell>
+                                        <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{price.volatilityPercent == null ? '—' : plainPercent(price.volatilityPercent)}</TableCell>
                                         <TableCell><FreshnessChip observedAt={price.observedAt} factType={price.factType} /></TableCell>
                                         <TableCell><ConfidenceChip confidence={price.confidence} /></TableCell>
-                                        <TableCell><Typography variant='body2' color={price.isFixture ? 'warning.main' : 'text.secondary'}>{price.isFixture ? `${price.providerId} (fixture)` : price.providerId}</Typography></TableCell>
+                                        <TableCell><Typography variant='body2' color={price.isFixture ? 'warning.main' : 'text.secondary'}>{price.isFixture ? format.fill(text.screener.fixtureSource, { provider: price.providerId }) : price.providerId}</Typography></TableCell>
                                         {renderWatch && <TableCell onClick={event => event.stopPropagation()}>{renderWatch(price.itemId, name)}</TableCell>}
                                     </TableRow>
                                 ))}
