@@ -50,7 +50,7 @@ public record EntityCard
         if (workspaceId is null || workspaceId.Value == Guid.Empty || !Guid.TryParse(key, out var id) || id == Guid.Empty) return null;
         if (await models.GetInstanceById<WorkspaceContents>(workspaceId.Value) is not { IsDeleted: false }) return null;
 
-        var characters = await models.Current<CharacterDirectoryEntry>(row => row.WorkspaceId == workspaceId);
+        var characters = await PinnedSections.Current(workspaceId, models);
         var tree = await models.GetInstanceById<GoalTree>(workspaceId.Value);
         var goals = tree is { IsDeleted: false } ? tree.Goals : [];
         var timers = await Timers(workspaceId, characters, models, clock.GetUtcNow());
@@ -68,7 +68,8 @@ public record EntityCard
         var timers = await models.Current<CharacterTimer>(row => row.WorkspaceId == workspaceId);
         var records = await models.Current<CharacterProfessionRecords>(row => row.WorkspaceId == workspaceId);
         var observed = await models.Current<CharacterObservedLockouts>(row => row.WorkspaceId == workspaceId);
-        return [.. AgendaTimer.ComposeTimeline(timers.Where(timer => !timer.IsRemoved), records, characters, observed, now)];
+        var active = characters.Select(character => character.Id).ToHashSet();
+        return [.. AgendaTimer.ComposeTimeline(timers.Where(timer => active.Contains(timer.CharacterId)), records, characters, observed, now)];
     }
 
     static EntityCard? ForCharacter(

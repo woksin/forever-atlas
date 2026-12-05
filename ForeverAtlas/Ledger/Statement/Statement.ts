@@ -84,6 +84,8 @@ export class LedgerLine {
     signedCopper!: number;
     @field(String)
     description?: string;
+    @field(String)
+    aliasOrigin?: string;
     @field(Boolean)
     isSample!: boolean;
 }

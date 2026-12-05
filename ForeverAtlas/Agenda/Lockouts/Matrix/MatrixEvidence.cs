@@ -36,7 +36,7 @@ sealed class MatrixEvidence
     internal static IObservable<WeeklyLockoutMatrix> Observe(WorkspaceId workspaceId, IReadModels rm, TimeProvider clock) =>
         Observable.CombineLatest(
             PinnedSections.Observe(workspaceId, rm),
-            rm.Observe<CharacterObservedLockouts>(row => row.WorkspaceId == workspaceId),
+            CharacterObservedLockouts.ObservedLockoutsInWorkspace(workspaceId, rm),
             rm.Observe<CharacterTimer>(timer => timer.WorkspaceId == workspaceId && !timer.IsRemoved && timer.Source == TimerSource.Manual &&
                 (timer.Kind == TimerKind.RaidLockout || timer.Kind == TimerKind.DungeonLockout)),
             ObserveEntries(workspaceId, rm),

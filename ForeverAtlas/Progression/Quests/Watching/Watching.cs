@@ -1,3 +1,4 @@
+using ForeverAtlas.Characters.Roster.Detail;
 using System.Reactive.Linq;
 using System.Text.Json.Serialization;
 using ForeverAtlas.Accounts.Import;
@@ -49,7 +50,9 @@ public record WatchedQuestsObserved(WorkspaceId WorkspaceId, ImportBatchId Impor
 public record CharacterWatchedQuests(CharacterId Id, WorkspaceId WorkspaceId, ExportedWatchedQuests Evidence)
 {
     public static ISubject<IEnumerable<CharacterWatchedQuests>> WatchedQuestsInWorkspace(WorkspaceId workspaceId, IReadModels models) =>
-        models.Observe<CharacterWatchedQuests>(row => row.WorkspaceId == workspaceId).AsLiveQuery();
+        LinkedObservations.ObserveInWorkspace(workspaceId, models,
+            models.Observe<CharacterWatchedQuests>(row => row.WorkspaceId == workspaceId), row => row.Id,
+            (id, rows) => LinkedObservations.Latest(rows, row => row.Evidence.ConfiguredAt) is { } latest ? latest with { Id = id } : null).AsLiveQuery();
 
     public static CharacterWatchedQuests Reduce(WatchedQuestsObserved observed, CharacterWatchedQuests? current, EventContext context)
     {

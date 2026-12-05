@@ -24,7 +24,7 @@ internal static class ProgressionProtection
 
         var targets = goals.SelectMany(goal => goal.Owners.Select(owner => (Owner: owner, Level: goal.Target.Amount!.Value)))
             .GroupBy(target => target.Owner).ToDictionary(group => group.Key, group => group.Max(target => target.Level));
-        var characters = (await models.Current<CharacterDetail>(row => row.WorkspaceId == workspace && row.RetiredAt == null))
+        var characters = (await LinkedObservations.Current(workspace, models))
             .Where(row => row.IsDemo == isDemo).ToDictionary(row => row.Id);
         var visits = (await models.Current<CharacterTrainerVisits>(row => row.WorkspaceId == workspace)).ToDictionary(row => row.Id);
         decimal total = 0;

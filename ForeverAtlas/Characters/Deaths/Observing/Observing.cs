@@ -1,5 +1,6 @@
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 
@@ -10,7 +11,14 @@ namespace ForeverAtlas.Characters.Deaths.Observing;
 public record CharacterDeaths(CharacterId Id, WorkspaceId WorkspaceId, DateTimeOffset ObservedAt, ObservedDeath[] Records)
 {
     public static ISubject<IEnumerable<CharacterDeaths>> DeathsForCharacter(WorkspaceId workspaceId, CharacterId characterId, IReadModels rm) =>
-        rm.Observe<CharacterDeaths>(row => row.WorkspaceId == workspaceId && row.Id == characterId).AsLiveQuery();
+        LinkedObservations.ObserveFor(characterId, rm,
+            ids => rm.Observe<CharacterDeaths>(row => row.WorkspaceId == workspaceId && ids.Contains(row.Id)), row => row.Id,
+            rows => LinkedObservations.Latest(rows, row => row.ObservedAt) is { } latest ? latest with
+            {
+                Id = characterId,
+                Records = [.. rows.SelectMany(row => row.Records).DistinctBy(row => row.RecordId, StringComparer.Ordinal)
+                    .OrderByDescending(row => row.At).ThenBy(row => row.RecordId, StringComparer.Ordinal)]
+            } : null).AsLiveQuery();
 
     public static CharacterDeaths Reduce(DeathsObserved observed, CharacterDeaths? current, EventContext context)
     {

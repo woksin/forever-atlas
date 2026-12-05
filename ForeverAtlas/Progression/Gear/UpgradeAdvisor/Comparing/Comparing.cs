@@ -15,7 +15,7 @@ public record UpgradeComparison(
     public static ISubject<IEnumerable<UpgradeComparison>> GearUpgradesForCharacter(
         WorkspaceId workspaceId, CharacterId characterId, IReadModels models, TimeProvider clock) =>
         Observable.CombineLatest(
-            models.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId),
+            LinkedObservations.Observe(workspaceId, models),
             models.Observe<ItemInfo>(item => item.WorkspaceId == workspaceId),
             models.Observe<UpgradeScaleBook>(book => book.WorkspaceId == workspaceId),
             (characters, items, books) => Compare(characterId, characters, items, books.FirstOrDefault(), clock.GetUtcNow()))

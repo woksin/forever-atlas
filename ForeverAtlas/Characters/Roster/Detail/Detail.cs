@@ -72,11 +72,17 @@ public record CharacterDetail(
         other.ClientBuild?.NormalizedRealm is { } otherRealm && !string.IsNullOrWhiteSpace(otherRealm) &&
         !string.Equals(realm, otherRealm, StringComparison.OrdinalIgnoreCase);
 
-    public static async Task<CharacterDetail?> CharacterById(CharacterId id, IReadModels rm) =>
-        await rm.GetInstanceById<CharacterDetail>(id.Value);
+    public static async Task<CharacterDetail?> CharacterById(CharacterId id, IReadModels rm)
+    {
+        var kept = await rm.GetInstanceById<CharacterDetail>(id.Value);
+        if (kept is null || kept.LinkedInto is not null) return kept;
+        var workspace = kept.WorkspaceId;
+        return LinkedObservations.Combine(kept, await rm.Current<CharacterDetail>(row => row.WorkspaceId == workspace && row.LinkedInto == id));
+    }
 
     public static ISubject<IEnumerable<CharacterEquipment>> EquipmentInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
-        rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId && (character.Equipment != null || character.RepairQuote != null))
+        LinkedObservations.Observe(workspaceId, rm)
+            .Select(characters => characters.Where(character => character.Equipment is not null || character.RepairQuote is not null))
             .Select(characters => characters.Select(character => new CharacterEquipment(character.Id, character.Equipment, character.RepairQuote)))
             .AsLiveQuery();
 
@@ -84,7 +90,7 @@ public record CharacterDetail(
         (await CharacterById(id, rm))?.ObservedBalances();
 
     public static ISubject<IEnumerable<AccountCurrencyTotal>> CurrencyTotalsInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
-        rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId && character.RetiredAt == null)
+        LinkedObservations.Observe(workspaceId, rm)
             .Select(AccountCurrencyTotal.FromCharacters)
             .AsLiveQuery();
 
@@ -197,7 +203,7 @@ public record CharacterDetail(
     internal CharacterSectionSources CandidateSources() => Sources ?? new(
         Currency is null ? [] : [Currency], Professions is null ? [] : [Professions], Bags is null ? [] : [Bags], Bank is null ? [] : [Bank]);
 
-    CharacterDetail WithSources(CharacterSectionSources sources) => this with
+    internal CharacterDetail WithSources(CharacterSectionSources sources) => this with
     {
         Sources = sources.IsImplied ? null : sources,
         Currency = sources.EffectiveGold,

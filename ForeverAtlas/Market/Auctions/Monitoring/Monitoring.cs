@@ -41,7 +41,7 @@ public record OwnAuction(OwnListing Listing, RetainedAsk? Ask, AuctionComparison
 
     internal static IObservable<(OwnAuction[] Auctions, DateTimeOffset Now)> ObserveComparedListings(
         WorkspaceId workspaceId, IReadModels rm, TimeProvider clock, bool includeEnded) =>
-        rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId)
+        LinkedObservations.Observe(workspaceId, rm)
             .Select(characters => characters.OrderBy(character => character.Name.Value, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(character => character.Id.Value)
                 .SelectMany(ListingsOf).ToArray())

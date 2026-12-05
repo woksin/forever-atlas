@@ -97,7 +97,7 @@ public record GoalTreeOverview(
         Observable.CombineLatest(
                 rm.Observe<GoalTree>(tree => tree.Id == workspaceId && !tree.IsDeleted),
                 rm.Observe<CharacterDirectoryEntry>(character => character.WorkspaceId == workspaceId && character.RetiredAt == null),
-                rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId),
+                LinkedObservations.Observe(workspaceId, rm),
                 rm.Observe<CharacterProfessionRecords>(records => records.WorkspaceId == workspaceId),
                 rm.Observe<GoldGoalBook>(book => book.Id == workspaceId && !book.IsDeleted),
                 rm.Observe<CollectionGoalBook>(book => book.Id == workspaceId && !book.IsDeleted),

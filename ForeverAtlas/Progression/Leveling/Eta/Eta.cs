@@ -1,5 +1,6 @@
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Characters.Journey;
 using ForeverAtlas.Characters.Journey.Timeline;
 using ForeverAtlas.Characters.Roster.Directory;
@@ -20,10 +21,13 @@ public record LevelingEta(CharacterId CharacterId, int? Level, int? LevelCap, bo
 
     public static ISubject<IEnumerable<LevelingEta>> LevelingEtaForCharacter(WorkspaceId workspaceId, CharacterId characterId, IReadModels models) =>
         Observable.CombineLatest(
-            models.Observe<CharacterDirectoryEntry>(character => character.WorkspaceId == workspaceId && character.Id == characterId),
-            models.Observe<CharacterPlayedTime>(played => played.WorkspaceId == workspaceId && played.Id == characterId),
-            models.Observe<CharacterJourney>(journey => journey.Id == characterId),
-            models.Observe<CharacterExperience>(xp => xp.WorkspaceId == workspaceId && xp.Id == characterId),
+            PinnedSections.Observe(workspaceId, models).Select(characters => characters.Where(character => character.Id == characterId)),
+            CharacterPlayedTime.PlayedTimeForCharacter(workspaceId, characterId, models),
+            LinkedObservations.ObserveFor(characterId, models, ids => models.Observe<CharacterJourney>(row => ids.Contains(row.Id)),
+                row => row.Id, rows => CharacterJourney.Combine(characterId, rows)),
+            LinkedObservations.ObserveFor(characterId, models,
+                ids => models.Observe<CharacterExperience>(row => row.WorkspaceId == workspaceId && ids.Contains(row.Id)),
+                row => row.Id, rows => CharacterExperience.Combine(characterId, rows)),
             (characters, played, journeys, xp) => Compose(characters.FirstOrDefault(), played.FirstOrDefault(), journeys.FirstOrDefault(), xp.FirstOrDefault()))
         .AsLiveQuery();
 

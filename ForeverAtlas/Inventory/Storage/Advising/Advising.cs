@@ -42,7 +42,7 @@ public record StorageOverview(bool IsDemo, StorageCharacter[] Characters, Storag
     {
         var id = workspace.Id;
         var stockAndCommitments = Observable.CombineLatest(
-            models.Observe<CharacterDetail>(character => character.WorkspaceId == id && character.IsDemo == workspace.IsDemo),
+            LinkedObservations.Observe(id, models).Select(characters => characters.Where(character => character.IsDemo == workspace.IsDemo)),
             models.Observe<SavedPlan>(plan => plan.WorkspaceId == id),
             models.Observe<ItemReserve>(reserve => reserve.WorkspaceId == id),
             models.Observe<RestockProfile>(profile => profile.WorkspaceId == id),

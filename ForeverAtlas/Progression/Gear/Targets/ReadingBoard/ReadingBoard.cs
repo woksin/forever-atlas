@@ -17,7 +17,7 @@ public record GearTargetRow(
     public static ISubject<IEnumerable<GearTargetRow>> GearTargetsForCharacter(WorkspaceId workspaceId, CharacterId characterId, IReadModels rm, TimeProvider clock) =>
         Observable.CombineLatest(
             rm.Observe<GearTargetList>(list => list.Id == workspaceId),
-            rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId && character.RetiredAt == null),
+            LinkedObservations.Observe(workspaceId, rm),
             (lists, roster) => ObserveBoard(workspaceId, characterId, lists.FirstOrDefault(), roster.ToArray(), rm, clock))
             .Switch().AsLiveQuery();
 

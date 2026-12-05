@@ -10,7 +10,7 @@ public record MountJournalEvidence(CharacterId CharacterId, CharacterName Name, 
     SourceCharacterKey? SourceCharacterKey, bool IsDemo, DateTimeOffset? ObservedAt, int[] JournalIds)
 {
     public static ISubject<IEnumerable<MountJournalEvidence>> MountJournalsInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
-        rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId)
+        LinkedObservations.Observe(workspaceId, rm)
             .Select(characters => characters.Where(character => character.Mounts is not null).Select(FromCharacter))
             .AsLiveQuery();
 

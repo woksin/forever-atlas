@@ -1,4 +1,5 @@
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 
@@ -21,5 +22,7 @@ public record CharacterSpecSnapshot(CharacterId Id, WorkspaceId WorkspaceId, Exp
     public static CharacterSpecSnapshot? Reduce(WorkspaceItemRemoved removed, CharacterSpecSnapshot? current) => null;
 
     public static ISubject<IEnumerable<CharacterSpecSnapshot>> SpecSnapshotForCharacter(WorkspaceId workspaceId, CharacterId characterId, IReadModels rm) =>
-        rm.Observe<CharacterSpecSnapshot>(row => row.WorkspaceId == workspaceId && row.Id == characterId);
+        LinkedObservations.ObserveFor(characterId, rm,
+            ids => rm.Observe<CharacterSpecSnapshot>(row => row.WorkspaceId == workspaceId && ids.Contains(row.Id)), row => row.Id,
+            rows => LinkedObservations.Latest(rows, row => row.Snapshot.ObservedAt) is { } latest ? latest with { Id = characterId } : null).AsLiveQuery();
 }
