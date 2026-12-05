@@ -1,4 +1,4 @@
-# ADR 0153: Goal presets reuse Today preferences
+# ADR 0157: Goal presets reuse Today preferences
 
 **Status:** Accepted (B-335)
 
