@@ -6,6 +6,10 @@ The planned import is local and manual: you choose a SavedVariables file, previe
 
 For the developer-preview release bundle, see [alpha operations](docs/operations/README.md), [security limitations](SECURITY.md) and the [privacy notice](docs/operations/privacy.md).
 
+## User documentation
+
+Start with the [user guide](docs/user/README.md): [getting started](docs/user/getting-started.md), [feature tour](docs/user/features.md), [addon guide](docs/user/addon.md), [privacy](docs/user/privacy.md), [known limitations](docs/user/limitations.md) and [troubleshooting](docs/user/troubleshooting.md). A static [website](website/index.html) links to the same pages.
+
 ## Run locally
 
 - Install the .NET 11 SDK and start Docker. Aspire runs the Chronicle development container and keeps SQLite data in `chronicle-data/` beside the solution. Use the development container on a trusted machine.
