@@ -31,6 +31,7 @@ import { containsInstant, recapPeriod, RecapPeriod } from './recapPeriod';
 import { useLedgerLabels } from '../Ledger/useLedgerLabels';
 import { notificationsText } from '../Notifications/notificationsText';
 import { recapText } from './recapText';
+import { ScorecardPanel } from './Scorecard/ScorecardPanel';
 import { panelPadding } from '../Design/responsive';
 import { stackedFormSx } from '../Design/responsive';
 
@@ -166,6 +167,7 @@ const RecapContent = ({ workspaceId, period, now, isDemo, copyOnly }: ContentPro
             {copyOnly
                 ? blocks.some(block => block.status === 'loading') && <Typography role='status' color='text.secondary'>{text.section.loading}</Typography>
                 : blocks.map(block => <RecapSection key={block.title} block={block} />)}
+            {!copyOnly && <ScorecardPanel workspaceId={workspaceId} timeZone={period.timeZone} />}
         </>
     );
 };
