@@ -134,3 +134,15 @@ The talent observer uses the Classic tab and talent APIs on login or supported t
 New Atlas data is bounded before export (200 character keys and a conservative 12 MiB section estimate beneath the parser's limits, plus the capped lists above). A cap may leave an earlier snapshot in place; it is not confirmation of fresh data. Pre-existing v1 data is not silently discarded to make room. This additive extension requires no destructive migration. Before upgrading or resetting, back up the existing files with the client closed if you want recovery. An explicitly confirmed local reset starts a new device/account generation and cannot erase imported or backed-up copies.
 
 `/fatlas export` prepares a new generation. A normal logout or reload also seals a new generation when data has changed since it was last sealed. Preparing a generation does not prove that the file has been flushed or that the companion imported it. If observations change between preparing an export and the actual logout/reload, the written generation can be newer.
+
+## Optional `instanceEntries` section, version 1 (addon 0.2.1)
+
+`characters[key].sections.instanceEntries` is separate from `lockouts`, which is unchanged. It has `version = 1`, `completeness = "partial"`, an `observedAt` epoch-seconds timestamp, and `entries` (at most 200, oldest first). A missing section means no observed entry log; it does not mean that the character made zero entries. An entry belongs to the enclosing character key and contains:
+
+| Field | Meaning |
+| --- | --- |
+| `recordId` | Stable opaque token minted once at capture; retained across exports and used for per-character/per-source replay deduplication. |
+| `name`, `instanceId`, `difficulty`, `difficultyId` | Optional results of `GetInstanceInfo()`. The instance ID identifies the instance map, not a particular copy. An absent value is unknown. |
+| `enteredAtServer`, `enteredAtUtc` | Independent readings of `GetServerTime()` and `time()`, in Unix seconds. At least one must be present; no substitution is included in the SavedVariables record. The app normalizes the instants and prefers the server reading for its estimate. |
+
+The addon samples world/zone transitions into party and raid instances. The first sample establishes a baseline, so a login or reload inside an instance is not counted as a fresh entry. Re-entry may count; rapid or unobserved transitions may be missed. Collection uses the normal addon settings and export generation path. Unsupported section versions fail preview rather than being reinterpreted. No live Forever client capture or game limit is verified. See [ADR 0103](../decisions/0103-instance-entry-import-and-estimates.md).

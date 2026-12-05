@@ -47,7 +47,7 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
             RuleFor(command => command.Export.BatchId).NotEmpty();
             RuleFor(command => command.Export.AccountAlias).NotNull();
             RuleFor(command => command.Export.AccountAlias).Must(alias => HasSourceIdentity(alias?.Value))
-                .When(command => command.Export.Characters?.Any(character => character?.Sections?.Mounts is not null) is true);
+                .When(command => command.Export.Characters?.Any(character => character?.Sections is { Mounts: not null } or { InstanceEntries: not null }) is true);
             RuleFor(command => command.Export.Source).NotNull();
             RuleFor(command => command.Export.Game).NotNull();
             RuleFor(command => command.Export.Characters)
@@ -57,7 +57,7 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
                 {
                     character.RuleFor(value => value.SourceCharacterKey).NotNull();
                     character.RuleFor(value => value.SourceCharacterKey).Must(key => HasSourceIdentity(key?.Value))
-                        .When(value => value?.Sections?.Mounts is not null);
+                        .When(value => value?.Sections is { Mounts: not null } or { InstanceEntries: not null });
                     character.RuleFor(value => value.Name).NotNull();
                     character.RuleFor(value => value.Sections).NotNull().ChildRules(sections =>
                     {
@@ -70,6 +70,7 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
                         sections.RuleFor(value => value.Equipment).Must(ValidEquipment);
                         sections.RuleFor(value => value.Professions).Must(ValidProfessions);
                         sections.RuleFor(value => value.Lockouts).Must(ValidLockouts);
+                        sections.RuleFor(value => value.InstanceEntries).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.Reputation).Must(ValidStandingRows);
                         sections.RuleFor(value => value.Talents).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.ClientBuild).Must(ValidClientBuild);

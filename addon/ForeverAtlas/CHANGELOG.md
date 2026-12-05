@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Record observed dungeon and raid entries in a versioned SavedVariables section. This is not the game’s instance cap counter.
+
 - Added a Raid prep tab for cached character assignments, with live remaining item counts where supported and read-only manual check states. An optional login reminder for upcoming linked raids is off by default. Live Forever behavior is unverified.
 
 - Added the Shopping tab for cached Workshop lists, with remaining quantities adjusted for net gains in the current character's bags and a manual-shopping highlight when the auction house is open. No auction queries or purchases are made.

@@ -75,6 +75,21 @@ public static class ForeverAtlasSavedVariablesNormalizer
         return new(SourceKeyFor(key), name, @class, race, level, faction, observedAt, sections, region, ruleset);
     }
 
+    static ExportedInstanceEntries InstanceEntries(SavedVariablesFields section, SectionCompleteness completeness, DateTimeOffset? observedAt)
+    {
+        if (section.Int32("version") != ExportedInstanceEntries.CurrentVersion)
+        {
+            throw section.Invalid("version", "is unsupported; update Forever Atlas");
+        }
+
+        var entries = section.Array("entries", fields => new ObservedInstanceEntry(
+            fields.Text("recordId"), fields.OptionalText("name"), fields.OptionalInt32("instanceId"),
+            fields.OptionalInt32("difficultyId"), fields.OptionalText("difficulty"),
+            fields.OptionalTimestamp("enteredAtServer"), fields.OptionalTimestamp("enteredAtUtc")), ExportedInstanceEntries.MaximumEntries);
+        var normalized = new ExportedInstanceEntries(ExportedInstanceEntries.CurrentVersion, completeness, observedAt, entries ?? []);
+        return normalized.IsValid() ? normalized : throw section.Invalid("entries", "must be a valid partial instance-entry log");
+    }
+
     static GameRegion Region(string? value) => value switch
     {
         "US" or "EU" or "KR" or "TW" or "CN" or "OC" => value,
@@ -109,7 +124,8 @@ public static class ForeverAtlasSavedVariablesNormalizer
             fields.Section("lockouts", Lockouts),
             fields.Section("auctionMail", AuctionMail),
             fields.Section("clientBuild", ClientBuild),
-            fields.Section("talents", Talents));
+            fields.Section("talents", Talents),
+            fields.Section("instanceEntries", InstanceEntries));
         fields.WarnAboutUnknownFields();
         return sections;
     }

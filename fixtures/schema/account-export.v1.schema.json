@@ -146,6 +146,36 @@
     "sections": {
       "type": "object",
       "properties": {
+        "instanceEntries": {
+          "type": ["object", "null"],
+          "properties": {
+            "version": { "const": 1 },
+            "completeness": { "const": "partial" },
+            "observedAt": { "type": ["string", "null"], "format": "date-time" },
+            "entries": {
+              "type": "array",
+              "maxItems": 200,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "recordId": { "type": "string", "minLength": 1, "maxLength": 128 },
+                  "name": { "type": ["string", "null"], "maxLength": 96 },
+                  "instanceId": { "type": ["integer", "null"], "minimum": 1 },
+                  "difficultyId": { "type": ["integer", "null"], "minimum": 1 },
+                  "difficulty": { "type": ["string", "null"], "maxLength": 64 },
+                  "enteredAtServer": { "type": ["string", "null"], "format": "date-time" },
+                  "enteredAtUtc": { "type": ["string", "null"], "format": "date-time" }
+                },
+                "required": ["recordId"],
+                "anyOf": [
+                  { "required": ["enteredAtServer"], "properties": { "enteredAtServer": { "type": "string" } } },
+                  { "required": ["enteredAtUtc"], "properties": { "enteredAtUtc": { "type": "string" } } }
+                ]
+              }
+            }
+          },
+          "required": ["version", "completeness", "entries"]
+        },
         "bags": {
           "anyOf": [
             {

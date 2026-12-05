@@ -58,7 +58,7 @@ ns.collectionOrder = {
     { "bags", "Bags" }, { "bank", "Personal bank" }, { "mail", "Mailbox attachments and auction invoices" }, { "equipment", "Equipment" },
     { "money", "Gold balance" }, { "currencies", "Currencies" }, { "professions", "Professions, recipes and cooldowns" },
     { "stats", "Character stats" }, { "talents", "Talent tabs, ranks and points" }, { "quests", "Quest log and completed quest IDs" },
-    { "reputation", "Reputation" }, { "lockouts", "Instance lockouts" }, { "auctions", "Own auction listings" },
+    { "reputation", "Reputation" }, { "lockouts", "Instance lockouts" }, { "instanceEntries", "Instance entries" }, { "auctions", "Own auction listings" },
     { "mounts", "Collected mount journal IDs" }, { "clientBuild", "Client build and realm" }, { "sessions", "Manual farm sessions" },
 }
 ns.tooltipOrder = {

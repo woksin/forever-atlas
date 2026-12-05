@@ -25,6 +25,12 @@ public static class ImportTranslation
                 yield return new(id, fact);
             }
 
+            if (character.Sections.InstanceEntries is { } entries)
+            {
+                yield return new(id, new InstanceEntriesObserved(workspaceId, export.AccountAlias, batchId,
+                    export.Source.Id, entries.ObservedAt, entries.Entries));
+            }
+
             if (character.Sections.ClientBuild is { } clientBuild)
             {
                 yield return new(id, new ClientBuildObserved(batchId, clientBuild));

@@ -28,22 +28,29 @@ public record PreviewSavedVariables(WorkspaceId WorkspaceId, [property: NotAudit
         var assignments = parsed.Values!;
         var hasAtlas = assignments.ContainsKey("ForeverAtlasDB");
         var hasAlts = assignments.ContainsKey("AltsForeverDB");
-        if (hasAtlas && hasAlts)
+        var hasNova = assignments.TryGetValue("NITdatabase", out var nova);
+        var hasAltStable = assignments.TryGetValue("AltStableDB", out var altStable);
+        if (new[] { hasAtlas, hasAlts, hasNova, hasAltStable }.Count(supported => supported) > 1)
         {
             return ValidationResult.Error("Choose a file with only one supported addon database.", [nameof(Content)]);
         }
 
-        var normalized = hasAlts
-            ? assignments["AltsForeverDB"] is LuaTable table
-                ? AltsForeverSavedVariablesNormalizer.Normalize(table, AccountToken.GetValueOrDefault(), Content)
-                : new NormalizationResult(null, [], ["AltsForeverDB must be a table."])
-            : ForeverAtlasSavedVariablesNormalizer.Normalize(assignments);
+        var token = AccountToken.GetValueOrDefault();
+        var (format, normalized) = (hasNova, hasAltStable, hasAlts) switch
+        {
+            (true, _, _) => ("Nova Instance Tracker", NovaSavedVariablesNormalizer.Normalize(nova!, token, Content)),
+            (_, true, _) => ("AltStable", AltStableSavedVariablesNormalizer.Normalize(altStable!, token, Content)),
+            (_, _, true) => ("Alts Forever", assignments["AltsForeverDB"] is LuaTable table
+                ? AltsForeverSavedVariablesNormalizer.Normalize(table, token, Content)
+                : new NormalizationResult(null, [], ["AltsForeverDB must be a table."])),
+            _ => ("Forever Atlas addon", ForeverAtlasSavedVariablesNormalizer.Normalize(assignments))
+        };
         if (normalized.AccountExport is not { } export)
         {
             return ValidationResult.Error(normalized.Errors[0], [nameof(Content)]);
         }
 
-        return await ImportPreview.Build(WorkspaceId, export, hasAlts ? "Alts Forever" : "Forever Atlas addon", normalized.Warnings, rm, cancellationToken);
+        return await ImportPreview.Build(WorkspaceId, export, format, normalized.Warnings, rm, cancellationToken);
     }
 
     public ImportPreview Handle(ImportPreview preview) => preview;
@@ -92,6 +99,8 @@ public record ImportPreview(AccountExport Export, bool AlreadyImported, IEnumera
         .. sections.Reputation is { Standings: not null } reputation ? new[] { new ImportPreviewSection("Reputation", reputation.Completeness, reputation.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. sections.Talents is { } talents ? new[] { new ImportPreviewSection("Talents", talents.Completeness, talents.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. sections.ClientBuild is { } clientBuild ? new[] { new ImportPreviewSection("Client build", clientBuild.Completeness, clientBuild.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
+        .. sections.Lockouts is { } lockouts ? new[] { new ImportPreviewSection("Instance lockouts", lockouts.Completeness, lockouts.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
+        .. sections.InstanceEntries is { } entries ? new[] { new ImportPreviewSection("Instance entries", entries.Completeness, entries.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. sections.Mounts is { } mounts ? new[] { new ImportPreviewSection("Mount journal (positive evidence)", mounts.Completeness, mounts.ObservedAt) } : Array.Empty<ImportPreviewSection>()
     ];
 }

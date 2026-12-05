@@ -46,7 +46,7 @@ export const SettingsPage = () => {
             <BrowserNotificationSettings />
             <Section title='Import & onboarding' id='import-atlas'>
                 <Box><Button component={RouterLink} to='/welcome'>Open setup wizard</Button></Box>
-                <Typography color='text.secondary'>Import the SavedVariables file written by the ForeverAtlas addon. You see a preview before anything is recorded.</Typography>
+                <Typography color='text.secondary'>Import a SavedVariables file from Forever Atlas, Alts Forever, Nova Instance Tracker or AltStable. You see a preview before anything is recorded.</Typography>
                 <UploadImport key={workspaceId} workspaceId={workspaceId} />
             </Section>
             <Section title='Syndicator inventory' id='import-syndicator'>
