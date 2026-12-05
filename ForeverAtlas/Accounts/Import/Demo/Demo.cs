@@ -24,6 +24,7 @@ public record LoadDemoWorkspace
             .. DemoActivities.Events(id, now),
             .. DemoGoals.Events(id, now),
             .. DemoEconomy.Events(id, export),
+            .. DemoAuctionHistory.Events(id, export),
             .. DemoMarket.Events(id, now),
             .. DemoWorkshop.Events(id),
             new(id, new NotificationDeliveryPreferencesSet(true, 22 * 60, 7 * 60, 0b0111110, true)),

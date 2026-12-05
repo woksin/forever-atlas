@@ -1,3 +1,5 @@
+using ForeverAtlas.Goals.Milestones;
+using ForeverAtlas.Goals.Milestones.Observing;
 using ForeverAtlas.Goals.Tree;
 using ForeverAtlas.Goals.Tree.Completing;
 using ForeverAtlas.Goals.Tree.Defining;
@@ -24,6 +26,7 @@ internal static class DemoGoals
         yield return new(workspace, new AccountGoalDefined(packKit, "Sample: pack the field kit", GoalTarget.Manual, [], null, expedition, []));
         yield return new(workspace, new AccountGoalDefined(deliverKit, "Sample: deliver the field kit", GoalTarget.Manual, [], now.AddDays(7),
             expedition, [packKit]));
+        yield return new(workspace, new GoalReachedObserved(GoalKind.Account, level.Value));
         yield return new(workspace, new AccountGoalCompletionMarked(fieldMap, true));
     }
 }

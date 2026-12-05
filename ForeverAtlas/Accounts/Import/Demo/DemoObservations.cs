@@ -9,6 +9,7 @@ namespace ForeverAtlas.Accounts.Import.Demo;
 internal static class DemoObservations
 {
     internal const string Instance = "Fixture Sunken Hall";
+    internal const string WandName = "Sample driftwood wand";
     const int SampleBuckle = 9951004;
     const int SampleToken = 9952001;
     const string Realm = "Sample Observatory";
@@ -25,7 +26,7 @@ internal static class DemoObservations
                     Stats: [new("ITEM_MOD_STAMINA_SHORT", 2)]),
                 new(Robe, now.AddHours(-5), "Demo quilted robe", RequiredLevel: 20, EquipSlot: "INVTYPE_ROBE",
                     Stats: [new("ITEM_MOD_STAMINA_SHORT", 5)]),
-                new(Wand, now.AddHours(-2), "Sample driftwood wand", EquipSlot: "INVTYPE_RANGEDRIGHT"),
+                new(Wand, now.AddHours(-2), WandName, EquipSlot: "INVTYPE_RANGEDRIGHT"),
                 new(SampleBuckle, now.AddHours(-2), "Sample cracked buckle", Quality: 0, VendorSellCopper: 7),
                 new(BoltOfMageweave, now.AddHours(-2), "Bolt of Mageweave", StackSize: 10)
             ],
@@ -59,8 +60,9 @@ internal static class DemoObservations
                 new(SilkCloth, "bag:0:1", 20, Bound: false), new(MageweaveCloth, "bag:0:2", 20, Bound: false),
                 new(BoltOfMageweave, "bag:0:3", 4, Bound: false), new(SilkenThread, "bag:0:4", 6),
                 new(BlackMageweaveVest, "bag:0:5", 1, Bound: false), new(SampleBuckle, "bag:0:6", 3, Bound: false)
-            ]),
-            Bank = new(SectionCompleteness.Complete, at, [new(SilkCloth, "bank:-1:1", 10)]),
+            ], Capacity: new(true, [new(0, 16, 10, null, null), new(1, 12, 12, null, null), .. NoBagsEquipped(2, 3)])),
+            Bank = new(SectionCompleteness.Complete, at, [new(SilkCloth, "bank:-1:1", 10)],
+                Capacity: new(true, [new(StorageCapacityObservation.MainBankId, 24, 23, null, null), .. NoBagsEquipped(5, 7)])),
             Equipment = new(SectionCompleteness.Partial, at, [new(1, 1234), new(5, Vest, 21, 40, ItemLevel: 16, SuffixFree: true)], [17]),
             Professions = new(SectionCompleteness.Complete, at,
             [
@@ -70,6 +72,7 @@ internal static class DemoObservations
             CurrencyBalances = new(SectionCompleteness.Partial, at.AddMinutes(-10), [new(SampleToken, "Sample Token", 24, 100)]),
             Mail = new(SectionCompleteness.Partial, at, [new(SilkCloth, "mail:1:1", 5)], [new(now.AddHours(10), 1, null, false, null)]),
             Auctions = new(SectionCompleteness.Partial, at, [new(BlackMageweaveVest, 1, 9952011, 36_000, now.AddHours(12))]),
+            AuctionMail = DemoAuctionHistory.ReturnMail(now, at),
             Lockouts = new(SectionCompleteness.Complete, at, [new(Instance, null, null, true, false, false, now.AddHours(30))]),
             InstanceEntries = new(ExportedInstanceEntries.CurrentVersion, SectionCompleteness.Partial, now.AddMinutes(-4),
                 [new("sample-instance-1", Instance, null, null, null, null, now.AddMinutes(-32))]),
@@ -83,6 +86,9 @@ internal static class DemoObservations
                 [new(null, KnownWorldBuffs.Songflower, "Sample songflower aura", 9_000)])
         };
     }
+
+    static IEnumerable<StorageContainerSlots> NoBagsEquipped(int firstId, int count) =>
+        Enumerable.Range(firstId, count).Select(id => new StorageContainerSlots(id, 0, 0, null, null));
 
     static ExportedSections Courier(ExportedCharacter character)
     {
