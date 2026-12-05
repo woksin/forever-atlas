@@ -16,6 +16,7 @@ export const diagnosticsText = defineTranslations('en', {
         previewAria: 'Support bundle preview',
         notRecorded: 'This bundle was built but its creation could not be recorded in the event store.',
         download: 'Download support bundle',
+        buildFailed: 'The support bundle could not be built (HTTP {status}).',
     },
 }, {
     nb: {
@@ -31,6 +32,7 @@ export const diagnosticsText = defineTranslations('en', {
             previewAria: 'Forhåndsvisning av støttepakke',
             notRecorded: 'Pakken ble laget, men opprettelsen kunne ikke registreres i hendelseslageret.',
             download: 'Last ned støttepakke',
+            buildFailed: 'Støttepakken kunne ikke lages (HTTP {status}).',
         },
     },
 });

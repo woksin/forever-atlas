@@ -182,6 +182,7 @@ export const agendaText = defineTranslations('en', {
     week: {
         title: 'Agenda: week',
         back: 'Back to the agenda',
+        sevenDays: 'Seven days',
         note: 'A read-only view of what you already track: cooldowns, lockouts and reminders from Agenda and Professions, regional resets, raid plans and gold goal deadlines. Each entry keeps the status its own feature gives it; nothing is predicted. Days follow the time zone you choose, so a daylight saving change moves entries by their real instants. Resets show only the occurrences the reset schedule reports. Entries with no known time, including repair needs, are listed separately.',
         startDate: 'Start date',
         sharedNote: 'Regional resets and raid plans are shared across characters and stay listed.',
@@ -405,6 +406,7 @@ export const agendaText = defineTranslations('en', {
         week: {
             title: 'Agenda: uke',
             back: 'Tilbake til agendaen',
+            sevenDays: 'Sju dager',
             note: 'En skrivebeskyttet oversikt over det du allerede følger med på: cooldowns, lockouts og påminnelser fra Agenda og Yrker, regionale resets, raidplaner og frister for gullmål. Hver oppføring beholder statusen funksjonen den kommer fra gir den; ingenting forutsies. Dagene følger tidssonen du velger, så en endring til eller fra sommertid flytter oppføringer etter de faktiske tidspunktene. Resets viser bare forekomstene reset-planen melder. Oppføringer uten kjent tid, inkludert reparasjonsbehov, er listet separat.',
             startDate: 'Startdato',
             sharedNote: 'Regionale resets og raidplaner deles på tvers av karakterer og vises fortsatt.',

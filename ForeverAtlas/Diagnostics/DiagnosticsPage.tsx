@@ -5,7 +5,8 @@ import { useEffect, useState } from 'react';
 import { Alert, Box, Button, Stack, Typography } from '@mui/material';
 import { useTranslation } from '@cratis/arc.react';
 import { diagnosticsText } from './diagnosticsText';
-import { SupportBundle, buildBundle, readHealth, saveBundle } from './diagnosticsApi';
+import { useMessageFormat } from '../Localization/useMessageFormat';
+import { BundleRequestError, SupportBundle, buildBundle, readHealth, saveBundle } from './diagnosticsApi';
 
 const label = (key: string) => key.replace(/([A-Z])/g, ' $1').replace(/^./, first => first.toUpperCase());
 
@@ -22,6 +23,7 @@ const Value = ({ value }: { value: unknown }) => {
 
 export const DiagnosticsPage = () => {
     const text = useTranslation(diagnosticsText);
+    const format = useMessageFormat();
     const [health, setHealth] = useState<Record<string, unknown>>();
     const [failed, setFailed] = useState(false);
     const [bundle, setBundle] = useState<SupportBundle>();
@@ -35,7 +37,7 @@ export const DiagnosticsPage = () => {
 
     const preview = () => {
         setMessage(undefined);
-        buildBundle(new AbortController().signal).then(setBundle, (error: Error) => setMessage(error.message));
+        buildBundle(new AbortController().signal).then(setBundle, (error: Error) => setMessage(error instanceof BundleRequestError ? format.fill(text.bundle.buildFailed, { status: error.status }) : error.message));
     };
     const save = () => bundle && saveBundle(bundle)
         .then(() => setMessage(text.saved), (error: Error) => setMessage(error.message));

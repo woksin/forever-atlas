@@ -59,6 +59,7 @@ Module progress on this track (catalog `<module>Text.ts`, English base and `nb`)
 
 - Done: Economy, Workshop, Accounts (import and upload screens), Onboarding, Workspaces, Diagnostics, Notifications (`notificationCategoryLabel` stays English for Recap).
 - Done: Ledger (`ledgerText.ts`, `useLedgerLabels.ts`; `LedgerPage.tsx` migrated, `labels.ts` removed; Recap and the character hub use the ledger and notification catalogs), Forecasting (`forecastingText.ts`, `useForecastLabels.ts`), Advisor UI text (`advisorText.ts`; provider prompts and MCP tool descriptions stay English).
+- Done on `track/localize-modules-7`: Professions (`professionsText.ts`, all screens), Workshop leftovers, Goals (`Goals/goalsText.ts`), Addon (`Addon/addonText.ts`; `downloadAddonExport` takes its locale from `setAddonExportLocale`, set by the export form), `formatDateTime` in `Design/DisplayPreferences` takes the active locale, and a sweep of earlier modules (Diagnostics bundle failure, Agenda week heading, Characters hub upgrades labels). World-buff names in Agenda and item/zone/NPC names stay as given.
 - Not started: Inventory, Settings, Market (Market Deals is owned elsewhere).
 
 Server messages, third-party control labels, and game-data localization are separate work.

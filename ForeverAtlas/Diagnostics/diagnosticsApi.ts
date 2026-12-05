@@ -5,6 +5,13 @@ export type SupportBundle = { text: string; bytes: Uint8Array; recorded: boolean
 
 const options = { cache: 'no-store', redirect: 'error', mode: 'same-origin' } as const;
 
+/** The bundle request was refused; the page words the message for the active language. */
+export class BundleRequestError extends Error {
+    constructor(readonly status: number) {
+        super(`The support bundle could not be built (HTTP ${status}).`);
+    }
+}
+
 /** Health checks as the server redacted them. */
 export const readHealth = async (signal: AbortSignal): Promise<Record<string, unknown>> => {
     const response = await fetch('/api/diagnostics/health', { ...options, signal });
@@ -15,7 +22,7 @@ export const readHealth = async (signal: AbortSignal): Promise<Record<string, un
 /** Fetches the exact bundle bytes once; the preview and the saved file are both made from these bytes. */
 export const buildBundle = async (signal: AbortSignal): Promise<SupportBundle> => {
     const response = await fetch('/api/diagnostics/bundle', { ...options, method: 'POST', signal });
-    if (!response.ok) throw new Error(`The support bundle could not be built (HTTP ${response.status}).`);
+    if (!response.ok) throw new BundleRequestError(response.status);
     const bytes = new Uint8Array(await response.arrayBuffer());
     return { bytes, text: new TextDecoder().decode(bytes), recorded: response.headers.get('X-Diagnostics-Recorded') === 'true' };
 };
