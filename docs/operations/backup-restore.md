@@ -8,7 +8,13 @@ These commands are for the local Compose bundle. Run them on a trusted host, fro
 2. Run `node scripts/local.mjs backup /private/backups/atlas-before-upgrade.tar.gz`. It stops the app first and Chronicle second, then archives only `/data/state`, excluding `players-met`, with neither writer running. The sibling `/data/paired-devices` device registry is not in the backup. This preserves the Chronicle databases, SQLite read-model sink, and any associated journal/WAL files as one offline copy. Do not copy a live database or just a base `.db` file. The script refuses to replace an existing archive and writes a separate `.json` manifest with the version and SHA-256.
 3. Keep a separate encrypted copy of the original `.env`, `certs/` (including the Chronicle encryption certificate and any previous encryption certificates), and the same-version release bundle. The script does not copy keys, passwords, game files, or external databases. The encryption certificate and password are needed to recover some Chronicle data. If shutdown timed out or the script failed, investigate before trusting a backup; the script leaves services stopped. Restart with `docker compose up -d --wait` when ready.
 
-The archive does not selectively filter provider records stored in the databases. Do not import restricted provider data into this deployment if its terms forbid backup or retention. Backups can retain otherwise-deleted data; expire old copies and do not resurrect erased data from an old snapshot.
+The archive does not selectively filter provider records stored in the databases. Do not import restricted provider data into this deployment if its terms forbid backup or retention.
+
+## Copies and workspace erasure
+
+Logical deletion and any future [selective erasure](../adr/0280-workspace-erasure.md) affect the live installation, not existing backups. List the archives, their manifests, mirrors and snapshots, and expire superseded copies under your retention policy. Review downloaded exports, diagnostic bundles, retained logs and Connector WTF backups separately. Do not delete WoW SavedVariables as part of workspace cleanup. If an old archive is required for recovery, restore it into an isolated project and do not return it to service with deleted data or revoked access restored.
+
+To remove residual history from the live installation, first export and verify the workspaces you want to keep. Stop the app, Chronicle and Connector. Verify that the state path is not shared with another installation. Start with an empty local store and import only the retained workspace exports, not an old event-store archive. Once you verify the replacement, remove the old live state and rotate the old copies. This resets **all** workspaces and does not remove copies on other devices. The canonical workspace export is a snapshot of supported data, not a recoverable copy of all history or settings.
 
 ## Restore into an isolated project
 
