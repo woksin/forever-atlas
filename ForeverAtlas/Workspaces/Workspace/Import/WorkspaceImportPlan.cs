@@ -82,6 +82,8 @@ public static class WorkspaceImportSections
     /// <summary>Active manual GDKP movements (ADR 0208).</summary>
     public const string GdkpCash = "gdkpCash";
 
+    public const string CombatLogs = "combatLogs";
+
     /// <summary>Player-entered place notes (ADR 0209).</summary>
     public const string PlaceNotes = "placeNotes";
 }
@@ -160,6 +162,8 @@ public static class WorkspaceImportWarnings
     public const string ProductionPlanCharacterRetired = "productionPlanCharacterRetired";
 
     /// <summary>Currency history is for a character the file does not identify.</summary>
+    public const string CombatLogCharacterUnavailable = "combatLogCharacterUnavailable";
+
     public const string GdkpCashCharacterUnavailable = "gdkpCashCharacterUnavailable";
 
     public const string CurrencyHistoryCharacterNotFound = "currencyHistoryCharacterNotFound";
@@ -290,7 +294,7 @@ public sealed partial record WorkspaceImportPlan(
                 AddDealPreferences, AddNotificationDelivery, AddGoldGoals, AddCollectionGoals, AddReputationGoals, AddGearUpgradeGoals,
                 AddAccountGoals, AddReminders, AddSellPreferences, AddWatchlist, AddPriceSourcePreferences, AddPlanningPreferences,
                 AddLevelingPreferences, AddAccessibilityPreferences, AddGoalDeadlineLead, AddWeekBlocks, AddSectionSourcePreferences,
-                AddCharacterRoles, AddCharacterGoldReserves, AddProductionPlans, AddCurrencyHistory, AddGdkpCash, .. late, AddWantedItems, AddPlaceNotes
+                AddCharacterRoles, AddCharacterGoldReserves, AddProductionPlans, AddCurrencyHistory, AddGdkpCash, .. late, AddWantedItems, AddPlaceNotes, AddCombatLogs
             ];
             return sections.Select(add => add() ?? TooManyEvents()).FirstOrDefault(refusal => refusal is not null);
         }

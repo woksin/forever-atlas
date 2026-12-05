@@ -74,6 +74,7 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
             .. contents.WeekBlockIds ?? [],
             .. contents.RecurringReminderIds ?? [],
             .. contents.GdkpCashIds ?? [],
+            .. contents.CombatLogIds ?? [],
             .. (contents.ItemInfo ?? []).Select(item => item.Id),
             .. alerts?.AlertIds ?? []
         ];

@@ -15,6 +15,7 @@ using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Market.Watchlist.ListingWantedItems;
 using ForeverAtlas.Notifications.Delivery.GoalDeadline;
 using ForeverAtlas.Notifications.Delivery.Preferences;
+using ForeverAtlas.Progression.CombatLogs;
 using ForeverAtlas.Progression.Gear.GearSets;
 using ForeverAtlas.Settings.Accessibility.Preferences;
 using ForeverAtlas.Today.Preferences.Setting;
@@ -98,6 +99,7 @@ public static class WorkspaceMergeWarnings
 /// <param name="IdentityRoutes">Links the player confirmed in the workspace (ADR 0160); observations of a linked alias are recorded on the kept character.</param>
 /// <param name="ArchivedCharacters">Characters the workspace holds as archived, so nothing that needs an active character is placed on one (ADR 0191).</param>
 /// <param name="GdkpCashIds">GDKP entry streams the workspace has already indexed, including removed entries.</param>
+/// <param name="CombatLogIds">Receipt streams the workspace has indexed, including those not yet projected.</param>
 internal sealed record WorkspaceMergeSeed(
     WorkspaceId Workspace,
     string Salt,
@@ -112,7 +114,8 @@ internal sealed record WorkspaceMergeSeed(
     bool KeepDealThresholds,
     CharacterIdentityRoute[]? IdentityRoutes = null,
     Guid[]? ArchivedCharacters = null,
-    Guid[]? GdkpCashIds = null);
+    Guid[]? GdkpCashIds = null,
+    Guid[]? CombatLogIds = null);
 
 /// <summary>
 /// What the merge reads of the workspace through the command pipeline. In the merge command these are injected, so
@@ -406,7 +409,7 @@ internal sealed class WorkspaceMerge
             _workspace, salt, _liveCharacters, _contents.ItemInfo ?? [], _contents.LootWindowIds ?? [], _heldGoldGoals,
             [.. (_file.GoldGoals ?? []).Select(goal => goal.Id)], draft.GoldGoalsAdded ? Array.Empty<Guid>() : _newGoldGoals.ToArray(), _heldAccountGoals, _tree,
             draft.KeepDealThresholds, _contents.IdentityRoutes,
-            [.. _archivedHere], _contents.GdkpCashIds);
+            [.. _archivedHere], _contents.GdkpCashIds, _contents.CombatLogIds);
         if (WorkspaceImportPlan.BuildInto(export, seed, out refusal, providers) is not { } plan) return null;
 
         // The ledger names what the builder wrote, not what was chosen: an entry it left out is counted as left out.
@@ -655,6 +658,7 @@ internal sealed class WorkspaceMerge
         ComparePreferences();
         ComparePlayerEntries();
         CompareGdkpCash();
+        CompareCombatLogs();
         ComparePlaceNotes();
         CompareIdentityDecisions();
     }
@@ -864,6 +868,18 @@ internal sealed class WorkspaceMerge
         Rows(WorkspaceImportSections.SectionSourcePreferences, _settings, _file.SectionSourcePreferences, _live.SectionSourcePreferences,
             (pin, side) => Text(side.Who(pin.CharacterId), pin.Section), (pin, _) => pin.Source,
             (draft, taken) => draft.Export = draft.Export with { SectionSourcePreferences = taken }, WorkspaceImportLimits.MaxSectionSourcePreferences);
+    }
+
+    void CompareCombatLogs()
+    {
+        var indexed = (_contents.CombatLogIds ?? []).ToHashSet();
+        var incoming = _file.CombatLogs ?? [];
+        // An index entry holds the hash even if the receipt is not yet projected.
+        var held = incoming.Where(log => indexed.Contains(CombatLogId.For(_workspace, log.Hash).Value));
+        var live = (_live.CombatLogs ?? []).Concat(held).DistinctBy(log => log.Hash);
+        Rows(WorkspaceImportSections.CombatLogs, _entries, incoming, live,
+            (log, _) => log.Hash, (log, _) => log.Hash,
+            (draft, taken) => draft.Export = draft.Export with { CombatLogs = taken }, CombatLogCapture.MaximumFiles);
     }
 
     void CompareGdkpCash()
