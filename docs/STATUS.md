@@ -108,6 +108,10 @@ The local alert inbox supports acknowledgement and snooze. Forecasting can read 
 
 Settings → Browser notifications provides opt-in per browser and workspace, with separate switches for Agenda, Market alerts and Undercuts. The app watches while a tab is open, on any page, and skips demo and fixture data. Market notifications start after the initial read: new triggered alerts across real markets and listings that become undercut on a fresh comparison, at most once per listing and ask snapshot. Browser delivery and generated proxy compatibility are unverified.
 
+### Own-auction relist worklist (B-367)
+
+**Market → My auctions** lists retained stacks across characters that are undercut, within four hours of their scheduled end, or past it. It ranks by the comparable unit ask × stack quantity, shows the ask’s source and age, and leaves value unknown for stale listings or missing or unusable prices. The price-band column uses existing workspace outcome history; the rate stays unknown below the sample floor. A scheduled end is not confirmation that a stack returned unsold. Relisting is manual; no new events or new price read paths. See [ADR 0163](decisions/0163-a-own-auction-relist-worklist.md). Not built, tested or run.
+
 ### Local addon price snapshots (B-325)
 
 Settings previews player-selected files for [Auctioneer Classic Era v1.15.9.2](integrations/auctioneer.md) and [Auction House DataBase WoW Forever v2.8.3](integrations/auction-house-database.md). After explicit version and market confirmation, the adapters record dated asks under their own provider and schema labels via the existing pricing contract. Other Auctioneer builds are unsupported. [ADR 0114](decisions/0114-local-addon-price-sources.md) records the source pins and why TradeSkillMaster is blocked: permission and provenance for local output are unclear, and the desktop/API terms could not be verified. No polling or raw file retention. Schemas were reviewed from source; no build, tests, player-file validation or runtime check. The two Arc command proxies still need generation.

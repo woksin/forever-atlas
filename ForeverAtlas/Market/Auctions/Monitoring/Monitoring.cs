@@ -31,6 +31,12 @@ public record OwnAuction(OwnListing Listing, RetainedAsk? Ask, AuctionComparison
     static readonly TimeSpan _reevaluateEvery = TimeSpan.FromMinutes(1);
 
     public static ISubject<IEnumerable<OwnAuction>> AuctionsInWorkspace(WorkspaceId workspaceId, IReadModels rm, TimeProvider clock) =>
+        ObserveComparedListings(workspaceId, rm, clock, includeEnded: false)
+            .Select(snapshot => snapshot.Auctions.AsEnumerable())
+            .AsLiveQuery();
+
+    internal static IObservable<(OwnAuction[] Auctions, DateTimeOffset Now)> ObserveComparedListings(
+        WorkspaceId workspaceId, IReadModels rm, TimeProvider clock, bool includeEnded) =>
         rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId)
             .Select(characters => characters.OrderBy(character => character.Name.Value, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(character => character.Id.Value)
@@ -41,8 +47,12 @@ public record OwnAuction(OwnListing Listing, RetainedAsk? Ask, AuctionComparison
                     .DistinctUntilChanged((previous, next) => previous.SequenceEqual(next))
                     .Select(markets => ObserveAsks(markets, rm)).Switch(),
                 Observable.Timer(TimeSpan.Zero, _reevaluateEvery),
-                (own, asks, _) => CompareListings(own, asks, clock.GetUtcNow())))
-            .AsLiveQuery();
+                (own, asks, _) =>
+                {
+                    var now = clock.GetUtcNow();
+                    var retained = own.Where(listing => includeEnded || listing.ExpiresAt is null || listing.ExpiresAt > now);
+                    return (retained.Select(listing => WithAsk(listing, asks, now)).ToArray(), now);
+                }));
 
     static MarketKey[] MarketsOf(OwnListing[] listings) => listings.Select(listing => listing.MarketKey)
         .OfType<MarketKey>().Distinct().OrderBy(key => key.Value, StringComparer.Ordinal).ToArray();
@@ -56,11 +66,6 @@ public record OwnAuction(OwnListing Listing, RetainedAsk? Ask, AuctionComparison
                 price => (price.MarketKey, price.ItemId),
                 price => new RetainedAsk(price.ItemName, price.AskCopper, price.ObservedAt, price.ProviderId, price.FactType, price.IsFixture)));
     }
-
-    static IEnumerable<OwnAuction> CompareListings(
-        OwnListing[] listings, IReadOnlyDictionary<(MarketKey, int), RetainedAsk> asks, DateTimeOffset now) =>
-        [.. listings.Where(listing => listing.ExpiresAt is null || listing.ExpiresAt > now)
-            .Select(listing => WithAsk(listing, asks, now))];
 
     static OwnAuction WithAsk(OwnListing listing, IReadOnlyDictionary<(MarketKey, int), RetainedAsk> asks, DateTimeOffset now)
     {

@@ -3,9 +3,12 @@
 
 import { useState } from 'react';
 import { EmptyState } from '../Design/EmptyState';
-import { Alert, Box, Tab, Tabs, Typography } from '@mui/material';
+import { Alert, Box, Stack, Tab, Tabs, Typography } from '@mui/material';
 import { Link, useSearchParams } from 'react-router-dom';
+import { Guid } from '@cratis/fundamentals';
+import { useItemNames } from '../Inventory/ItemCatalog/Listing/ItemLabel';
 import { MyAuctions } from './Auctions/Monitoring/MyAuctions';
+import { RelistWorklistPanel } from './Auctions/RelistWorklist/RelistWorklistPanel';
 import { DealsPanel } from './Deals/DealsPanel';
 import { MarketSelector } from './MarketSelector';
 import { FixtureChip } from './MarketChips';
@@ -45,9 +48,14 @@ enum MarketTab {
 
 const WorkspaceAuctions = ({ workspaceId }: { workspaceId?: string }) => {
     const { text } = useMarketFormat();
-    return workspaceId
-        ? <MyAuctions key={workspaceId} workspaceId={workspaceId} />
-        : <EmptyState reason='noImport' message={text.page.selectWorkspaceListings} />;
+    const id = workspaceId ? Guid.parse(workspaceId) : undefined;
+    const names = useItemNames(id);
+    if (!id) return <EmptyState reason='noImport' message={text.page.selectWorkspaceListings} />;
+
+    return <Stack key={workspaceId} spacing={3} sx={{ minWidth: 0 }}>
+        <RelistWorklistPanel workspaceId={id} names={names} />
+        <MyAuctions workspaceId={id} names={names} />
+    </Stack>;
 };
 
 /** Market terminal: the screener of one market scope and the health and policy of every source behind it. */
