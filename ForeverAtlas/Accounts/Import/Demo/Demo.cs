@@ -19,6 +19,7 @@ public record LoadDemoWorkspace
             new(id, new WorkspaceItemInfoIndexed([.. items.Select(item => new WorkspaceItemInfoEntry(item.Id.Value, item.Item.ObservedAt))])),
             .. DemoInventory.Events(id, now),
             .. DemoActivities.Events(id, now),
-            .. DemoEconomy.Events(id, export)]);
+            .. DemoEconomy.Events(id, export),
+            .. DemoMarket.Events(id, now)]);
     }
 }

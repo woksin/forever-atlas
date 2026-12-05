@@ -33,9 +33,11 @@ internal static class DealAdvice
             DealKinds.CraftSpread => ("DEAL_CRAFT_SPREAD", "the estimated reagent cost was below the output's typical ask value after the recorded cut"),
             _ => ("DEAL_BELOW_TYPICAL", "the cheapest ask was well below the item's typical price")
         };
+        var source = evidence.IsFixture ? "Sample scan" : "Your scan";
+        var origin = evidence.IsFixture ? "In the sample scan" : "Observed in your scans";
         return new(
             $"market:deal:{marketKey}", ActivityKinds.MarketDeal, "Market", $"Check a possible deal: {deal.ItemName}", code,
-            string.Create(CultureInfo.InvariantCulture, $"Observed in your scans at {evidence.ObservedAt:u}: {what}. The comparison gap was {deal.ProfitCopper}c under the stated assumptions, not a return estimate."),
+            string.Create(CultureInfo.InvariantCulture, $"{origin} at {evidence.ObservedAt:u}: {what}. The comparison gap was {deal.ProfitCopper}c under the stated assumptions, not a return estimate."),
             string.Create(CultureInfo.InvariantCulture, $"{deal.Kind}:{deal.ItemId}:{deal.Craft?.RecipeId}:{evidence.ObservedAt.UtcTicks}"),
             5, AdvisorConfidence.Estimated)
         {
@@ -49,7 +51,7 @@ internal static class DealAdvice
                 : "Listings may be gone, and a sale at the typical ask is not guaranteed.",
             Evidence =
             [
-                new($"Your scan ({evidence.Source})", evidence.IsFixture ? FactTypes.Fixture : evidence.FactType,
+                new($"{source} ({evidence.Source})", evidence.IsFixture ? FactTypes.Fixture : evidence.FactType,
                     $"{evidence.Confidence} confidence from {evidence.SampleCount} earlier priced scans in 7 days.", evidence.ObservedAt, evidence.IsFixture)
             ],
             Assumptions = [.. deal.Assumptions.Select(assumption => assumption.Text), WorkspaceAdvice.TimeAssumption],
