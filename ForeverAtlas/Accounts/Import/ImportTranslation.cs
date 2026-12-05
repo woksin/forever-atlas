@@ -20,14 +20,14 @@ public static class ImportTranslation
                 workspaceId, batchId, export.AccountAlias, character.SourceCharacterKey, character.Name,
                 character.Class, character.Race, character.Level, character.Faction, character.Region ?? export.Game.Region,
                 character.Ruleset ?? export.Game.Ruleset, character.ObservedAt, isDemo));
-            foreach (var fact in SectionsOf(batchId, character.Sections))
+            foreach (var fact in SectionsOf(batchId, export.Source.Id, character.Sections))
             {
                 yield return new(id, fact);
             }
         }
     }
 
-    static IEnumerable<object> SectionsOf(ImportBatchId batchId, ExportedSections sections)
+    static IEnumerable<object> SectionsOf(ImportBatchId batchId, SourceName source, ExportedSections sections)
     {
         if (sections.Bags is { } bags)
         {
@@ -47,6 +47,11 @@ public static class ImportTranslation
         if (sections.Auctions is { } auctions)
         {
             yield return new AuctionListingsObserved(batchId, auctions.Completeness, auctions.ObservedAt, auctions.Listings ?? []);
+        }
+
+        if (sections.Lockouts is { } lockouts)
+        {
+            yield return new LockoutsObserved(batchId, source, lockouts.Completeness, lockouts.ObservedAt, lockouts.Instances ?? []);
         }
 
         if (sections.Equipment is { } equipment)

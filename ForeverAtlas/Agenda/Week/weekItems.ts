@@ -3,6 +3,7 @@
 
 import type { RegionalReset } from '../Resets/Upcoming/Upcoming';
 import type { RaidPlan } from '../../Progression/Raids/Plans/Plans';
+import { TimerSource } from '../Timers/TimerSource';
 import { AgendaItem, stateLabels, timerKindLabels } from '../agendaItems';
 
 /** One read-only entry of the week. Status text is the owning feature's own wording; nothing is inferred here. */
@@ -65,7 +66,7 @@ export const weekDates = (startDate: string): string[] => {
 const fromAgenda = (item: AgendaItem, nameOf: (id?: string) => string): WeekItem | undefined => item.at && {
     key: item.key,
     uid: item.key,
-    sourceLabel: item.timer ? timerKindLabels[item.timer.kind] : 'Reminder',
+    sourceLabel: item.timer ? `${timerKindLabels[item.timer.kind]}${item.timer.source === TimerSource.observed ? ' (observed)' : ''}` : 'Reminder',
     title: item.title,
     at: item.at,
     statusLabel: stateLabels[item.state],
@@ -118,7 +119,7 @@ export const buildWeek = (
     const dates = weekDates(startDate);
     const unknown: Week['unknown'] = agenda
         .filter(item => !item.at)
-        .map(item => ({ key: item.key, sourceLabel: item.timer ? timerKindLabels[item.timer.kind] : 'Reminder', title: item.title, statusLabel: stateLabels[item.state], ownerTitle: nameOf(item.characterId) }));
+        .map(item => ({ key: item.key, sourceLabel: item.timer ? `${timerKindLabels[item.timer.kind]}${item.timer.source === TimerSource.observed ? ' (observed)' : ''}` : 'Reminder', title: item.title, statusLabel: stateLabels[item.state], ownerTitle: nameOf(item.characterId) }));
     for (const reset of resets) {
         if (!reset.nextAt) unknown.push({ key: `reset:${reset.region}:${reset.key}`, sourceLabel: 'Regional reset', title: `${reset.label} (${reset.region})`, statusLabel: reset.isVerified ? 'Verified' : 'Unverified placeholder', ownerTitle: `Regional resets · ${reset.region}` });
     }

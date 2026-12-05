@@ -11,6 +11,8 @@ import { RemindersInWorkspace } from './Reminders/Listing/Listing';
 import { RemoveCharacterTimer } from './Timers/Removing/Removing';
 import { SnoozeReminder } from './Reminders/Snoozing/Snoozing';
 import { CompleteReminder } from './Reminders/Completing/Completing';
+import { TimerSource } from './Timers/TimerSource';
+import { InstanceTracker } from './Instances/InstanceTracker';
 import { SetTimerForm } from './Timers/Setting/SetTimerForm';
 import { CreateReminderForm } from './Reminders/Creating/CreateReminderForm';
 import { RegionalResets } from './Resets/Upcoming/RegionalResets';
@@ -37,8 +39,13 @@ const agendaDetail = (item: AgendaItem, now: Date) => {
     const detail = timer?.isProfessionRecord ? 'Profession cooldown group' : item.detail;
     const when = item.at ? `${formatInstant(item.at)} (${formatUntil(item.at, now)})` : 'ready time unknown';
     if (!timer) return `${detail} · ${when}`;
+    if (timer.source === TimerSource.observed) {
+        const difficulty = timer.difficulty ? ` · ${timer.difficulty}` : '';
+        return `${detail}${difficulty} · ${when} · observed by ${timer.provenance ?? 'an import'} ${formatRelative(timer.recordedAt, now)}`;
+    }
     const source = timer.isProfessionRecord ? 'recorded by hand in Professions' : 'entered by hand';
-    return `${detail} · ${when} · ${source} ${formatRelative(timer.recordedAt, now)}`;
+    const superseded = timer.supersededByObserved ? ' · an observed lockout for this instance is shown too and wins over this entry' : '';
+    return `${detail} · ${when} · ${source} ${formatRelative(timer.recordedAt, now)}${superseded}`;
 };
 
 const AgendaRow = ({ item, now, owner }: { item: AgendaItem; now: Date; owner?: string }) => {
@@ -62,7 +69,7 @@ const AgendaRow = ({ item, now, owner }: { item: AgendaItem; now: Date; owner?: 
                     {agendaDetail(item, now)}
                 </Typography>
             </Box>
-            {item.timer && !item.timer.isProfessionRecord && <Button size='small' disabled={runner.busy} onClick={() => runner.run(() => { remove.timerId = item.timer!.id as never; return remove.execute(); })}>Remove</Button>}
+            {item.timer && !item.timer.isProfessionRecord && item.timer.source !== TimerSource.observed && <Button size='small' disabled={runner.busy} onClick={() => runner.run(() => { remove.timerId = item.timer!.id as never; return remove.execute(); })}>Remove</Button>}
             {item.reminder && (
                 <>
                     <Button size='small' disabled={runner.busy} onClick={() => snoozeFor(1)}>Snooze 1h</Button>
@@ -126,6 +133,7 @@ const Agenda = ({ workspaceId }: { workspaceId: string }) => {
                     : <SetTimerForm workspaceId={workspaceId} characters={characters} />}
                 <CreateReminderForm workspaceId={workspaceId} characters={characters} />
             </Paper>
+            <InstanceTracker workspaceId={workspaceId} characters={characters} now={now} />
             <RegionalResets regions={regions} now={now} />
         </>
     );

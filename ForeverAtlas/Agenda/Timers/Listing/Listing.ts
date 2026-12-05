@@ -219,4 +219,12 @@ export class AgendaTimer {
     recordedAt!: Date;
     @field(Number)
     status!: TimerStatus;
+    @field(String)
+    provenance?: string;
+    @field(String)
+    difficulty?: string;
+    @field(Number)
+    difficultyId?: number;
+    @field(Boolean)
+    supersededByObserved!: boolean;
 }
