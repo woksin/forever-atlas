@@ -26,7 +26,8 @@ public static class ImportTranslation
                 character.Ruleset ?? export.Game.Ruleset, character.ObservedAt, isDemo));
             foreach (var fact in SectionsOf(batchId, export.Source.Id, character.Sections)
                 .Concat(WorldBuffsOf(workspaceId, batchId, export, character.Sections))
-                .Concat(CharacterEvidenceOf(workspaceId, batchId, export, character.Sections)))
+                .Concat(CharacterEvidenceOf(workspaceId, batchId, export, character.Sections))
+                .Concat(StorageCapacityOf(workspaceId, batchId, character.Sections)))
             {
                 yield return new(id, fact);
             }
@@ -46,6 +47,14 @@ public static class ImportTranslation
         {
             yield return timers;
         }
+    }
+
+    static IEnumerable<StorageContainerCapacityObserved> StorageCapacityOf(WorkspaceId workspaceId, ImportBatchId batchId, ExportedSections sections)
+    {
+        if (sections.Bags is { ObservedAt: { } bagsAt, Capacity: { } bags } bagSection && bagSection.HasValidCapacity(InventoryContainer.Bags))
+            yield return new(workspaceId, batchId, InventoryContainer.Bags, bagsAt, bags);
+        if (sections.Bank is { ObservedAt: { } bankAt, Capacity: { } bank } bankSection && bankSection.HasValidCapacity(InventoryContainer.Bank))
+            yield return new(workspaceId, batchId, InventoryContainer.Bank, bankAt, bank);
     }
 
     static IEnumerable<object> CharacterEvidenceOf(WorkspaceId workspaceId, ImportBatchId batchId, AccountExport export, ExportedSections sections)

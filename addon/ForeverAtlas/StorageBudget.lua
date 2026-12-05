@@ -18,6 +18,10 @@ local function fields(...)
     end
 end
 
+local function storageCount(section)
+    return #list(section.items) + #list(list(section.capacity).containers)
+end
+
 local function nested(parent, child, grandchildren)
     return function(section)
         local rows = list(section[parent])
@@ -50,7 +54,7 @@ local sectionOrder = {
     "foreverProgression", "mounts", "clientBuild",
 }
 local countsBySection = {
-    bags = fields("items"), bank = fields("items"), equipment = fields("slots", "emptySlots"),
+    bags = storageCount, bank = storageCount, equipment = fields("slots", "emptySlots"),
     currencies = fields("currencies"), talents = nested("tabs", "talents"), professions = fields("skills"),
     recipes = nested("books", "recipes", "reagents"), mail = fields("items", "mails"), auctionMail = fields("records", "returns"),
     outgoingMail = nested("records", "items"),

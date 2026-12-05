@@ -64,7 +64,12 @@ public record ExportedInventory(
     [property: JsonConverter(typeof(JsonStringEnumConverter<SectionCompleteness>))] SectionCompleteness Completeness,
     DateTimeOffset? ObservedAt,
     IEnumerable<ObservedItem>? Items,
-    IEnumerable<ObservedMailExpiry>? Mails = null);
+    IEnumerable<ObservedMailExpiry>? Mails = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] StorageCapacityObservation? Capacity = null)
+{
+    internal bool HasValidCapacity(InventoryContainer section) => Capacity is null ||
+        (ObservedAt is not null && (Completeness is SectionCompleteness.Complete or SectionCompleteness.Partial) && Capacity.IsValid(section));
+}
 
 /// <summary>
 /// The character's own auction house listings. Absence of a listing proves nothing about a sale.

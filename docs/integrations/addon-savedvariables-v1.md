@@ -49,6 +49,22 @@ Absence is not an explicit unknown observation, and neither means known empty. A
 
 Equipment reads use the client’s equipped-slot bounds (at most 31 slots), with equipment changes, durability updates and merchant close coalesced by the observer queue. `complete` refers to slot occupancy, not coverage by the optional durability or item-link APIs. In a partial snapshot, unlisted slots are not known empty. Older exports without the audit fields remain valid; unknown durability and enchants are not interpreted as zero. Imports preserve these fields on the character's existing `EquipmentObserved` snapshot. Live Forever client behaviour has not been verified.
 
+## Bags and bank capacity (section version 2)
+
+The root `schema` stays `1`. Captured `bags` and `bank` sections now write `version = 2` and may include `capacity` next to the existing `items`, `completeness` and `observedAt` fields. An absent version or version 1 is still an item observation. Unknown versions do not supply capacity. A bank capture runs only while the bank is open; an export with no bank capacity has no evidence of its size or free space.
+
+```lua
+capacity = { complete = false, containers = {
+  [1] = { id = 0, slots = 16, freeSlots = 7 },
+  [2] = { id = 1, slots = 12, freeSlots = 2, bagItemId = 22250, bagSubclass = 2 },
+} }
+```
+
+- Carried storage uses IDs `0`–`4` and `-2` for the keyring when present. Bank storage uses `-1` and `5`–`11`. Each ID appears at most once; each section has at most eight capacity rows. An observed unequipped bag may have `slots = 0`; an unreadable container is omitted, not assumed to have zero slots.
+- `slots` is bounded to `0`–`480` per row. `freeSlots`, when known, is `0`–`slots`; it comes from the existing slot scan or the guarded free-slot API. Unknown is omitted. `bagItemId` and `bagSubclass` are optional evidence for equipped bag objects; class-1 subclass `0` means a general-purpose bag. No bag subclass is inferred from its name or contents. Forever client reporting for the free-slot, equipped bag item, subclass and keyring APIs is unverified.
+- `capacity.complete` covers the container list, not the `items` or free-slot fields. A section total is known only with complete container coverage, and the free-slot total also requires a known `freeSlots` for each container. Capacity uses the enclosing section's timestamp, which is required when capacity is present. Bags and bank age independently.
+- An occupied slot already has its stack count in `items[].quantity` and its slot identity in `items[].location`. No duplicate stack array or empty-slot rows are written. The occupied-item scan remains capped at 480 slots per section. Keyring capacity does not add keyring items to storage holdings.
+
 ## Optional v1 mount journal evidence
 
 `characters[key].sections.mounts` uses `completeness = "partial"`, an `observedAt` Unix timestamp and `ownedMountJournalIds` (1–512 distinct positive 32-bit integers). The canonical JSON section uses the same fields with a UTC timestamp. Absence is valid in v1.
