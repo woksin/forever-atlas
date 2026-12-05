@@ -118,6 +118,7 @@ export const workspacesText = defineTranslations('en', {
             productionPlanLines: 'The longest saved production plan',
             currencyHistory: 'Currency history',
             placeNotes: 'Place notes',
+            pvpBonusWeekNote: 'PvP holiday bonus week note',
         },
         warnings: {
             gearSetsCharacterNotFound: 'Gear sets for {count} character(s) are left out: the character is not in the file, or more than one account in the file has it.',
@@ -267,6 +268,7 @@ export const workspacesText = defineTranslations('en', {
                 productionPlanLines: 'Den lengste lagrede produksjonsplanen',
                 currencyHistory: 'Valutahistorikk',
                 placeNotes: 'Stedsnotater',
+                pvpBonusWeekNote: 'Notat om PvP-bonusuke',
             },
             warnings: {
                 gearSetsCharacterNotFound: 'Utstyrssett for {count} karakter(er) utelates: karakteren finnes ikke i filen, eller flere kontoer i filen har den.',

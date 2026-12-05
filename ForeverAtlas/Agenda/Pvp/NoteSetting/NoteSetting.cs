@@ -29,8 +29,8 @@ public class SetPvpBonusWeekNoteValidator : CommandValidator<SetPvpBonusWeekNote
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
         RuleFor(command => command.ResetDate).Must((command, date) =>
             command.Text is null ? date is null
-                : DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _));
-        RuleFor(command => command.Text).NotEmpty().MaximumLength(300).When(command => command.Text is not null);
+                : PvpBonusWeekNote.IsResetDate(date));
+        RuleFor(command => command.Text).NotEmpty().MaximumLength(PvpBonusWeekNote.MaximumTextLength).When(command => command.Text is not null);
     }
 }
 
@@ -40,6 +40,11 @@ public record PvpBonusWeekNoteSet(string? ResetDate, string? Text);
 [ReadModel]
 public record PvpBonusWeekNote(WorkspaceId Id, string ResetDate, string Text)
 {
+    internal const int MaximumTextLength = 300;
+
+    internal static bool IsResetDate(string? date) =>
+        DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
+
     public static ISubject<IEnumerable<PvpBonusWeekNote>> PvpBonusWeekNoteInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<PvpBonusWeekNote>(note => note.Id == workspaceId);
 

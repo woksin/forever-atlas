@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Agenda.Pvp.NoteSetting;
 using ForeverAtlas.Agenda.WorldBuffs.Observing;
 using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Characters.Roster.Currencies.History;
@@ -19,6 +20,7 @@ using ForeverAtlas.Inventory.MailRouting.Listing;
 using ForeverAtlas.Inventory.OutgoingMail.Transit;
 using ForeverAtlas.Progression.Gear.GearSets;
 using ForeverAtlas.Progression.Leveling.PlayedTime;
+using ForeverAtlas.Progression.Pvp.Observing;
 using ForeverAtlas.Inventory.Restock.Listing;
 using ForeverAtlas.Inventory.Restock.Templates.Listing;
 using ForeverAtlas.Collections.Goals.Progress;
@@ -191,7 +193,9 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         var outgoing = (await readModels.Current<CharacterOutgoingMail>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
             .DistinctBy(row => row.Id).Select(row => (row.Id, Section: row.ExportAt(now)))
             .Where(row => row.Section is not null).ToDictionary(row => row.Id, row => row.Section!);
-        var supplemental = new SupplementalCharacterSections(playedTimes, outgoing);
+        var pvp = (await readModels.Current<CharacterPvpProgress>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
+            .ToDictionary(row => row.Id, row => row.Evidence);
+        var supplemental = new SupplementalCharacterSections(Played: playedTimes, Outgoing: outgoing, Pvp: pvp);
         var accounts = characters.GroupBy(character => character.AccountAlias ?? alias)
             .SelectMany(account => account.Chunk(200).Select(batch => WithWorldBuffs(ExportAccount(account.Key, batch, supplemental: supplemental), batch, worldBuffs)));
         // Recorded timer events belong to an account, not a character, so each log is a page of its own.
@@ -307,6 +311,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             ProductionPlans: plans.Length == 0 ? null : plans,
             CurrencyHistory: currencyHistory.Count == 0 ? null : [.. currencyHistory],
             PlaceNotes: placeNotes,
+            PvpBonusWeekNote: PvpBonusWeekNoteExport.From(await readModels.GetInstanceById<PvpBonusWeekNote>(workspaceId).WaitAsync(cancellationToken)),
             // The sections above name characters by workspace identity; this is what lets an import find them again.
             CharacterIdentities: characters.Count == 0 ? null
                 : [.. characters.Select(character => new ExportedCharacterIdentity(character.Id.Value, character.AccountAlias ?? alias, CharacterKey(character)))]);
@@ -385,7 +390,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             clock.GetUtcNow(), characters.Select(character => ExportCharacter(character, supplemental)).ToArray(), items);
 
     sealed record SupplementalCharacterSections(IReadOnlyDictionary<CharacterId, CharacterPlayedTime> Played,
-        IReadOnlyDictionary<CharacterId, ExportedOutgoingMail> Outgoing);
+        IReadOnlyDictionary<CharacterId, ExportedOutgoingMail> Outgoing,
+        IReadOnlyDictionary<CharacterId, ExportedPvpProgress> Pvp);
 
     static SourceCharacterKey CharacterKey(CharacterDetail character) =>
         character.SourceCharacterKey ?? new SourceCharacterKey(character.Id.Value.ToString("N"));
@@ -402,7 +408,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
                 : new(ExportedPlayedTime.CurrentVersion, SectionCompleteness.Partial, played.ObservedAt, played.Snapshots),
             OutgoingMail: supplemental?.Outgoing.GetValueOrDefault(character.Id),
             CurrencyBalances: character.ObservedBalances() is { } balances
-                ? new(balances.Completeness, balances.ObservedAt, balances.Balances, balances.Source) : null),
+                ? new(balances.Completeness, balances.ObservedAt, balances.Balances, balances.Source) : null,
+            PvpProgress: supplemental?.Pvp.GetValueOrDefault(character.Id)),
         character.Region, character.Ruleset);
 
     // The character rows are in batch order. Each observation keeps the source that first recorded it.
@@ -470,6 +477,7 @@ public record ExportOverLimit(string Section, int Count, int Limit);
 /// <param name="ProductionPlans">Saved production plans that are not archived, as last computed (ADR 0200). Absent when there are none.</param>
 /// <param name="CurrencyHistory">Retained dated currency balance observations per character (ADR 0200). Absent when there are none.</param>
 /// <param name="PlaceNotes">Player-entered place notes (ADR 0209). Absent when there are none.</param>
+/// <param name="PvpBonusWeekNote">The optional player-entered holiday bonus week note (ADR 0214).</param>
 public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] AccountExports, DropTargetExport[]? DropTargets = null, ExportedGearSets[]? GearSets = null, RestockProfileExport[]? RestockProfiles = null,
     MailRoutingRuleExport[]? MailRoutingRules = null,
     DealPreferencesExport? DealPreferences = null,
@@ -497,7 +505,8 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] RestockTemplateExport[]? RestockTemplates = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SavedPlanExport[]? ProductionPlans = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CurrencyHistoryExport[]? CurrencyHistory = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PlaceNoteExport[]? PlaceNotes = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PlaceNoteExport[]? PlaceNotes = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PvpBonusWeekNoteExport? PvpBonusWeekNote = null);
 
 public record RestockTemplateExport(Guid Id, string Name, string? Class, CharacterRole? Role, RestockTemplateTarget[] Items, DateTimeOffset SavedAt)
 {
