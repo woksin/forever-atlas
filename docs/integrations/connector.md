@@ -68,7 +68,7 @@ Cache refresh is off by default. Export JSON from the app as usual, then save ea
 }
 ```
 
-The cache names are `agenda`, `goals`, `mail`, `raidprep`, `recommendations`, `route`, `sell`, `shopping`, and `targets`. Omit a name or set it to `null` to skip that cache. `cacheRefreshMinutes` defaults to 10 and must be a whole number of at least 1. Restart `sync` after changing the configuration. At startup, after each accepted import, and on the interval when idle, `sync` confirms the paired workspace is non-demo and passes the selected files to the same writers used by `write-*`. Each writer still requires its configured scope, size limits and a current export. An unavailable app or workspace skips cache refresh. A missing, expired or refused export leaves the previous cache in place and does not stop the other writers or imports.
+The cache names are `agenda`, `goals`, `mail`, `raidprep`, `recommendations`, `route`, `sell`, `sell-hints`, `shopping`, and `targets`. Omit a name or set it to `null` to skip that cache. `cacheRefreshMinutes` defaults to 10 and must be a whole number of at least 1. Restart `sync` after changing the configuration. At startup, after each accepted import, and on the interval when idle, `sync` confirms the paired workspace is non-demo and passes the selected files to the same writers used by `write-*`. Each writer still requires its configured scope, size limits and a current export. An unavailable app or workspace skips cache refresh. A missing, expired or refused export leaves the previous cache in place and does not stop the other writers or imports.
 
 Refresh copies current exports; it does not request new exports, change their expiry, or automate anything in game. Export again to update stale or changed plans. If the rendered bytes match the installed cache, no file is replaced. `status` and `doctor` show the last recorded replacement for every cache (including standalone writes) for this configuration and addon directory. An unchanged or failed refresh does not advance that time. The standalone commands still work offline. Use `/reload` or log in to pick up changes; the addon does not poll the files.
 
@@ -79,6 +79,12 @@ Refresh copies current exports; it does not request new exports, change their ex
 ## Cached agenda
 
 `write-agenda --from <relative-json>` writes a separate `Generated/Agenda.lua` using the same guarded offline writer. The [Agenda contract and setup](addon-agenda-v1.md) describe the data, `agendaInputRoot` and `agendaScope`, and the manual handoff to the addon.
+
+## Cached sell hints
+
+In the app's **Sell Advisor**, use **Addon sell hints** to download `sell-hints.json` for a character imported from Forever Atlas SavedVariables. Keep the export private. Configure `wowRoots` and the installed `addonDirectory` as for item recommendations. Set `sellHintsInputRoot` to the trusted absolute directory containing the export and `sellHintsScope` to the exact export scope. The scope must exactly match the export's `scope`: `workspaceId` (also the configured workspace), `accountAlias`, `characterKey`, `market` (`sell-hints`), and `build`.
+
+Use `write-sell-hints --from sell-hints.json` or [opt in to sync refresh](#refresh-generated-caches-during-sync) with `"sell-hints": "sell-hints.json"` in `cacheRefreshInputs`. Sync copies the selected export; it does not create a new one or extend its lifetime. Login or `/reload` manually to see the hints in the **Sell** tab and item tooltips. See the [cache format and unknown rules](addon-generated-data-v1.md#sell-hints-cache).
 
 ## Cached waypoint route
 

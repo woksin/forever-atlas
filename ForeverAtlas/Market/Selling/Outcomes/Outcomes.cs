@@ -42,8 +42,6 @@ public record AuctionOutcomeHistory(int WindowDays, int MinimumOutcomes, Observe
         WorkspaceId workspaceId, CharacterId? characterId, int? itemId, IReadModels models, TimeProvider clock) =>
         Observe(workspaceId, new(characterId, itemId), models, clock);
 
-    internal static int MinimumOutcomes => Minimum;
-
     static ISubject<AuctionOutcomeHistory> Observe(WorkspaceId workspaceId, OutcomeFilter filter, IReadModels models, TimeProvider clock) =>
         workspaceId is null || workspaceId == WorkspaceId.NotSet
             ? new BehaviorSubject<AuctionOutcomeHistory>(new(Days, Minimum, []))
@@ -206,7 +204,7 @@ public record AuctionOutcomePeriod(int MinimumOutcomes, ObservedItemOutcomes[] R
     public static ISubject<AuctionOutcomePeriod> AuctionOutcomesInPeriod(
         WorkspaceId workspaceId, string startDate, string endDate, string timeZoneId, IReadModels models, TimeProvider clock)
     {
-        var minimum = AuctionOutcomeHistory.MinimumOutcomes;
+        var minimum = AuctionOutcomeHistory.Minimum;
         if (!TryDate(startDate, out var start) || !TryDate(endDate, out var end) || end.DayNumber - start.DayNumber is < 0 or > 6)
         {
             return new BehaviorSubject<AuctionOutcomePeriod>(new(minimum, [], false, "Choose a range of up to seven calendar dates."));

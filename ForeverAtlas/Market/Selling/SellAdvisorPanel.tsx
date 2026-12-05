@@ -16,6 +16,7 @@ import { RaidPrepInWorkspace } from '../../Progression/RaidPrep/Readiness/Readin
 import { SellPreferencesForWorkspace } from './Preferences/Preferences';
 import { SellSettings } from './Preferences/SellSettings';
 import { SellDownload } from './Export/SellDownload';
+import { SellHintsDownload } from './SellHints/SellHintsDownload';
 import { SellOrKeep } from './Advisor/Advisor';
 import { SellResults } from './Advisor/SellResults';
 import { SellDecision } from './Advisor/SellDecision';
@@ -95,5 +96,6 @@ export const SellAdvisorPanel = ({ workspaceId, isDemo }: { workspaceId: Guid; i
             {settings.isSuccess && <SellSettings workspaceId={workspaceId} preferences={preferences} marketKeys={marketKeys} />}
         </QueryState>
         <SellDownload workspaceId={workspaceId} />
+        <SellHintsDownload workspaceId={workspaceId} />
     </Box>;
 };

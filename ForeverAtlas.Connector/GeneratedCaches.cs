@@ -13,6 +13,7 @@ internal sealed class GeneratedCaches(ConnectorSettings settings, string cursorP
         ["recommendations"] = Recommendations.Write,
         ["route"] = Route.Write,
         ["sell"] = Sell.Write,
+        ["sell-hints"] = SellHints.Write,
         ["shopping"] = Shopping.Write,
         ["targets"] = Targets.Write
     };

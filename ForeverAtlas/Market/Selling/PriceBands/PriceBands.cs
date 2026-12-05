@@ -87,7 +87,7 @@ public record ItemPriceBandHistory(
                 models.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId),
                 Histories(workspaceId, itemId, models),
                 (evidence, logs, characters, histories) =>
-                    Summarize(evidence, itemId, new(logs, characters, histories), clock.GetUtcNow()))
+                    Summarize(itemId, AuctionOutcomeHistory.Select(evidence, new(null, itemId), clock.GetUtcNow()), new(logs, characters, histories)))
                 .Scan((previous, current) => previous.Bands.SequenceEqual(current.Bands) &&
                     (previous.Outcomes, previous.PriceUnknown, previous.NoMarketValue) == (current.Outcomes, current.PriceUnknown, current.NoMarketValue)
                         ? previous : current)
@@ -148,9 +148,8 @@ public record ItemPriceBandHistory(
         return new(band, sold, expired, cancelled, sample, sample >= AuctionOutcomeHistory.Minimum ? (decimal)sold / sample : null);
     }
 
-    static ItemPriceBandHistory Summarize(AuctionOutcomeHistory.OutcomeEvidence evidence, int itemId, ListingEvidence listed, DateTimeOffset now)
+    internal static ItemPriceBandHistory Summarize(int itemId, AuctionOutcomeHistory.OutcomeSelection selection, ListingEvidence listed)
     {
-        var selection = AuctionOutcomeHistory.Select(evidence, new(null, itemId), now);
         return Summarize(selection.Outcomes, selection.Postings, itemId, listed);
     }
 
@@ -220,7 +219,7 @@ public record ItemPriceBandHistory(
         : unitBuyout * 100 <= (decimal)value * UpperBound ? Near
         : Above;
 
-    sealed record ListingEvidence(
+    internal sealed record ListingEvidence(
         IEnumerable<ObservedListingLog> Logs, IEnumerable<CharacterDetail> Characters, IEnumerable<ItemPriceHistory> Histories);
 
     sealed record Listing(

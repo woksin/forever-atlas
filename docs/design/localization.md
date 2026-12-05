@@ -33,7 +33,7 @@ Arc checks the exact locale, then the language (for example, `nb-NO` → `nb`), 
 
 ## Addon locales
 
-The in-game addon has a separate Lua table: `addon/ForeverAtlas/ForeverAtlas.toc` loads `Locales/enUS.lua` before the UI. It defines `ns.L`, the default English labels and `string.format` templates for the addon. The addon currently ships only `enUS` and does not switch tables based on the web preference. Any future addon pack should follow WoW client locale identifiers and fall back to `enUS`; it does not require a change to web catalogs or SavedVariables fields. Conversely, selecting Norsk bokmål in the web app does not change the game client or its addon.
+The in-game addon has a separate Lua table: `addon/ForeverAtlas/ForeverAtlas.toc` loads `Locales/enUS.lua` before the UI. It defines `ns.L`, the default English labels and `string.format` templates. `Locales/nbNO.lua` overrides only the observed sell hint strings if the client reports `nbNO` or `nb`; clients without that locale use English. Addon packs follow client locale identifiers and fall back to `enUS`, without changes to web catalogs or SavedVariables fields. Selecting Norsk bokmål in the web app does not change the game client or its addon.
 
 ## Migration status
 

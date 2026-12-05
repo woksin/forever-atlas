@@ -36,6 +36,11 @@ if ! printf '%s\n' 'ForeverAtlasSell = { schema = 1 }' | cmp -s - "$addon/Genera
     exit 1
 fi
 
+if ! printf '%s\n' 'ForeverAtlasSellHints = { schema = 1 }' | cmp -s - "$addon/Generated/SellHints.lua"; then
+    printf 'Refusing to package a non-default Generated/SellHints.lua. Use a clean release checkout.\n' >&2
+    exit 1
+fi
+
 if ! printf '%s\n' 'ForeverAtlasRoute = { schema = 1 }' | cmp -s - "$addon/Generated/Route.lua"; then
     printf 'Refusing to package a non-default Generated/Route.lua. Use a clean release checkout.\n' >&2
     exit 1
