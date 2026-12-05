@@ -8,6 +8,7 @@ import { Alert, Box, Button, Paper, Typography } from '@mui/material';
 import { SummaryForWorkspace } from './Overview';
 import { TodayAdvisor } from '../Advice/Current/TodayAdvisor';
 import { SinceLastVisitCard } from '../SinceLastVisit/SinceLastVisitCard';
+import { groupRunPrepText } from '../../Progression/RaidPrep/GroupRun/groupRunPrepText';
 import { RaidPrepTodaySignal } from '../../Progression/RaidPrep/Summary/RaidPrepTodaySignal';
 import { DropAttemptsTodaySignal } from '../../Farming/DropAttempts/Tracking/DropAttemptsTodaySignal';
 import { RestockTodaySignal } from '../../Inventory/Restock/Shortfall/RestockTodaySignal';
@@ -42,6 +43,7 @@ const EmptyState = () => {
 
 export const TodayPage = () => {
     const { page, overview } = useTranslation(todayText);
+    const { title: groupRunPrep } = useTranslation(groupRunPrepText);
     const format = useMessageFormat();
     const { selected, isLoading } = useSelectedWorkspace();
     const [summary] = SummaryForWorkspace.when(!!selected).use(selected ? { workspaceId: selected.id } : undefined);
@@ -65,6 +67,7 @@ export const TodayPage = () => {
                                 <MetricCard label={overview.stale} value={format.number(data.staleCount)} subtitle={overview.staleSubtitle} />
                                 <MetricCard label={overview.unknownBanks} value={format.number(data.charactersWithUnknownBank)} subtitle={overview.unknownBanksSubtitle} />
                             </Box>
+                            <Button size='small' component={RouterLink} to={`/raid-prep?workspace=${selected.id.toString()}`} sx={{ alignSelf: 'start' }}>{groupRunPrep}</Button>
                             <Alert severity='info' action={<Button size='small' color='inherit' component={RouterLink} to='/settings/coverage'>{page.coverageAction}</Button>}>{page.coverageNotice}</Alert>
                         </>
                     )}
