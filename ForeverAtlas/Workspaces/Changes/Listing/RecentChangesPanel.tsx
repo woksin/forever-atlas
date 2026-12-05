@@ -14,8 +14,8 @@ import { UndoAvailability } from '../UndoAvailability';
 import { useUndoChange } from '../useUndoChange';
 import { RecentChangeRow, RecentChangesInWorkspace } from './Listing';
 
-// Mirror RecentChanges.MaximumEntries and RecentChanges.UndoWindow on the server.
-const listLength = 50;
+// Mirror RecentChangeRow.MaximumRows and RecentChanges.UndoWindow on the server.
+const listLength = 100;
 const windowDays = 7;
 
 type Text = ReturnType<typeof changesText.forLocale>;
@@ -33,6 +33,30 @@ const templateOf = (kind: RecentChangeKind, kinds: Text['kinds']): string => {
     case RecentChangeKind.goalRestored: return kinds.goalRestored;
     case RecentChangeKind.wantedItemAdded: return kinds.wantedItemAdded;
     case RecentChangeKind.wantedItemChanged: return kinds.wantedItemChanged;
+    case RecentChangeKind.reminderCreated: return kinds.reminderCreated;
+    case RecentChangeKind.reminderSnoozed: return kinds.reminderSnoozed;
+    case RecentChangeKind.reminderCompleted: return kinds.reminderCompleted;
+    case RecentChangeKind.reminderAdvanced: return kinds.reminderAdvanced;
+    case RecentChangeKind.reminderPutBack: return kinds.reminderPutBack;
+    case RecentChangeKind.reminderRemoved: return kinds.reminderRemoved;
+    case RecentChangeKind.weekBlockPlaced: return kinds.weekBlockPlaced;
+    case RecentChangeKind.weekBlockMoved: return kinds.weekBlockMoved;
+    case RecentChangeKind.weekBlockRemoved: return kinds.weekBlockRemoved;
+    case RecentChangeKind.weekBlockRestored: return kinds.weekBlockRestored;
+    case RecentChangeKind.mailRuleDefined: return kinds.mailRuleDefined;
+    case RecentChangeKind.mailRuleUpdated: return kinds.mailRuleUpdated;
+    case RecentChangeKind.mailRuleRemoved: return kinds.mailRuleRemoved;
+    case RecentChangeKind.mailRuleRestored: return kinds.mailRuleRestored;
+    case RecentChangeKind.itemReserveSet: return kinds.itemReserveSet;
+    case RecentChangeKind.restockProfileSaved: return kinds.restockProfileSaved;
+    case RecentChangeKind.restockProfilePutBack: return kinds.restockProfilePutBack;
+    case RecentChangeKind.characterRolesSet: return kinds.characterRolesSet;
+    case RecentChangeKind.characterArchived: return kinds.characterArchived;
+    case RecentChangeKind.characterRestored: return kinds.characterRestored;
+    case RecentChangeKind.characterLinked: return kinds.characterLinked;
+    case RecentChangeKind.characterUnlinked: return kinds.characterUnlinked;
+    case RecentChangeKind.sellKeepAdded: return kinds.sellKeepAdded;
+    case RecentChangeKind.sellKeepRemoved: return kinds.sellKeepRemoved;
     default: return kinds.wantedItemRemoved;
     }
 };
@@ -62,6 +86,8 @@ const Changes = ({ workspaceId }: { workspaceId: Guid }) => {
         prior: row.priorGoalName ?? '',
         count: row.goalCount,
         owner: characters.nameOf(row.ownerId),
+        other: characters.nameOf(row.otherCharacterId),
+        label: row.label ?? '',
         item: row.itemId === undefined || row.itemId === null
             ? ''
             : items.get(row.itemId)?.name ?? format.fill(text.item, { id: String(row.itemId) }),
@@ -87,7 +113,7 @@ const Changes = ({ workspaceId }: { workspaceId: Guid }) => {
                             {row.undo === UndoAvailability.available && (
                                 <Button variant='outlined' size='small' disabled={undoing.busy}
                                     aria-label={format.fill(text.undoLabel, { change })}
-                                    onClick={() => { void undoing.undo(row.id); }}>{text.undo}</Button>
+                                    onClick={() => { void undoing.undo(row.id, row.streamId); }}>{text.undo}</Button>
                             )}
                         </Stack>
                     );

@@ -1,5 +1,6 @@
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Goals.Tree;
 using ForeverAtlas.Goals.Tree.Archiving;
 using ForeverAtlas.Goals.Tree.Completing;
@@ -8,10 +9,13 @@ using ForeverAtlas.Goals.Tree.Editing;
 using ForeverAtlas.Goals.Tree.Linking;
 using ForeverAtlas.Goals.Tree.Renaming;
 using ForeverAtlas.Goals.Tree.Restoring;
+using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Market.Watchlist.ListingWantedItems;
 using ForeverAtlas.Market.Watchlist.RemovingWantedItem;
 using ForeverAtlas.Market.Watchlist.SettingWantedItem;
+using ForeverAtlas.Workspaces.Changes.Journal;
 using ForeverAtlas.Workspaces.Changes.Undoing;
+using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Workspaces.Changes.Listing;
@@ -22,7 +26,8 @@ namespace ForeverAtlas.Workspaces.Changes.Listing;
 /// <see cref="Touches"/> names every goal or wanted item whose state or links the change (and so its inverse)
 /// involves; a later change touching any of them makes this one stale. <see cref="CorrelationId"/> is the correlation
 /// of the command that appended the event, so a screen can find the changes its own commands made (ADR 0189); it is
-/// missing on entries recorded before it was kept.
+/// missing on entries recorded before it was kept. A character link entry (ADR 0202) has the alias as
+/// <see cref="OwnerId"/> and the kept character as <see cref="OtherCharacterId"/>.
 /// </summary>
 public record RecentChange(
     long Id,
@@ -38,11 +43,13 @@ public record RecentChange(
     WantedItem? PriorWanted,
     bool Undone = false,
     long? UndoOf = null,
-    Guid? CorrelationId = null);
+    Guid? CorrelationId = null,
+    CharacterId? OtherCharacterId = null);
 
 /// <summary>
-/// The latest player-entered changes of a workspace (ADR 0179), reduced from the goal tree and wanted item events
-/// on the workspace stream. It keeps its own copy of the current goals and wanted items so that each entry can
+/// The latest player-entered changes of a workspace (ADR 0179), reduced from the goal tree, wanted item and
+/// character link events on the workspace stream. Changes recorded on other streams are kept per stream by
+/// <see cref="StreamChanges"/> (ADR 0202). It keeps its own copy of the current goals and wanted items so that each entry can
 /// record the state before the change; the copy is built with the same reducers as the real read models.
 /// </summary>
 [ReadModel]
@@ -115,6 +122,14 @@ public record RecentChanges(WorkspaceId Id, RecentChange[] Entries, AccountGoal[
             .Add(WantedChange(context, RecentChangeKind.WantedItemRemoved, removed.OwnerId, removed.ItemId, prior));
     }
 
+    // Character links (ADR 0202). No copy of the links is kept: a link touches only its alias, and the undo command
+    // checks the link against the workspace's own routes.
+    public static RecentChanges Reduce(CharacterIdentitiesLinked linked, RecentChanges? current, EventContext context) =>
+        (current ?? Empty(context)).Add(LinkChange(context, RecentChangeKind.CharacterLinked, linked.AliasCharacterId, linked.KeptCharacterId));
+
+    public static RecentChanges Reduce(CharacterIdentitiesUnlinked unlinked, RecentChanges? current, EventContext context) =>
+        (current ?? Empty(context)).Add(LinkChange(context, RecentChangeKind.CharacterUnlinked, unlinked.AliasCharacterId, unlinked.KeptCharacterId));
+
     // The undo command appends this right after its compensating event, so the newest entry is that compensation.
     // It is tagged as undo-created even when adding it pushed the undone entry out of the list.
     public static RecentChanges Reduce(ChangeUndone undone, RecentChanges? current, EventContext context)
@@ -153,7 +168,8 @@ public record RecentChanges(WorkspaceId Id, RecentChange[] Entries, AccountGoal[
     }
 
     static bool HasInverse(RecentChangeKind kind) =>
-        kind is not (RecentChangeKind.GoalMarkCleared or RecentChangeKind.GoalRestored or RecentChangeKind.GoalDeadlineChanged);
+        kind is not (RecentChangeKind.GoalMarkCleared or RecentChangeKind.GoalRestored or RecentChangeKind.GoalDeadlineChanged
+            or RecentChangeKind.CharacterUnlinked);
 
     bool TargetIsAsLeft(RecentChange change) => change.Kind switch
     {
@@ -161,6 +177,9 @@ public record RecentChanges(WorkspaceId Id, RecentChange[] Entries, AccountGoal[
         RecentChangeKind.GoalDefined => change.GoalId is not null && Tree().StandsAlone(change.GoalId),
         RecentChangeKind.WantedItemRemoved => !HasWanted(change),
         RecentChangeKind.WantedItemAdded or RecentChangeKind.WantedItemChanged => HasWanted(change),
+
+        // Whether the link still stands is read from the workspace when the undo is decided.
+        RecentChangeKind.CharacterLinked => true,
         _ => change.GoalId is not null && Tree().Find(change.GoalId) is not null
     };
 
@@ -196,6 +215,10 @@ public record RecentChanges(WorkspaceId Id, RecentChange[] Entries, AccountGoal[
     static RecentChange WantedChange(EventContext context, RecentChangeKind kind, CharacterId ownerId, int itemId, WantedItem? prior) =>
         new((long)context.SequenceNumber.Value, context.Occurred, kind, [$"wanted:{ownerId.Value:N}:{itemId}"], null, null, ownerId, itemId, [], [], prior, CorrelationId: Correlation(context));
 
+    static RecentChange LinkChange(EventContext context, RecentChangeKind kind, CharacterId aliasId, CharacterId keptId) =>
+        new((long)context.SequenceNumber.Value, context.Occurred, kind, [$"link:{aliasId.Value:N}"], null, null, aliasId, null, [], [], null,
+            CorrelationId: Correlation(context), OtherCharacterId: keptId);
+
     static Guid? Correlation(EventContext context) => context.CorrelationId?.Value is { } id && id != Guid.Empty ? id : null;
 
     static RecentChanges Empty(EventContext context) => new(new WorkspaceId(Guid.Parse(context.EventSourceId.Value)), [], [], []);
@@ -203,7 +226,9 @@ public record RecentChanges(WorkspaceId Id, RecentChange[] Entries, AccountGoal[
 
 /// <summary>
 /// One row of the Recent changes list: what changed, when, and whether it can be undone now. Names of characters
-/// and items are resolved by the screen from the roster and the observed catalog.
+/// and items are resolved by the screen from the roster and the observed catalog. <see cref="StreamId"/> is set for
+/// a change recorded on a stream of its own (ADR 0202) and is what the undo command needs to find it;
+/// <see cref="Label"/> is the reminder text, block title or rule name the player entered.
 /// </summary>
 [ReadModel]
 public record RecentChangeRow(
@@ -219,20 +244,57 @@ public record RecentChangeRow(
     int? ItemId,
     UndoAvailability Undo,
     long? UndoOf,
-    Guid? CorrelationId)
+    Guid? CorrelationId,
+    Guid? StreamId = null,
+    string? Label = null,
+    CharacterId? OtherCharacterId = null)
 {
+    /// <summary>Rows listed at most. The workspace stream keeps 50 entries and every other stream 10; the newest win.</summary>
+    public const int MaximumRows = 100;
+
     /// <summary>The changes inside the undo window, newest first.</summary>
     public static ISubject<IEnumerable<RecentChangeRow>> RecentChangesInWorkspace(WorkspaceId workspaceId, IReadModels models, TimeProvider clock) =>
-        models.Observe<RecentChanges>(changes => changes.Id == workspaceId)
-            .Select(found => Rows(found.FirstOrDefault(), clock.GetUtcNow()))
+        Observable.CombineLatest(
+            models.Observe<RecentChanges>(changes => changes.Id == workspaceId),
+            // Role and keep rule events do not name the workspace; those streams are placed by their ID below.
+            models.Observe<StreamChanges>(journal => journal.WorkspaceId == workspaceId || journal.WorkspaceId == null),
+            models.Observe<WorkspaceContents>(contents => contents.Id == workspaceId),
+            (found, journals, contents) => Rows(workspaceId, found.FirstOrDefault(), journals, contents.FirstOrDefault(), clock.GetUtcNow()))
             .AsLiveQuery();
 
-    static IEnumerable<RecentChangeRow> Rows(RecentChanges? changes, DateTimeOffset now) => changes is null
-        ? []
-        : [.. changes.Entries.Where(entry => now - entry.At <= RecentChanges.UndoWindow).OrderByDescending(entry => entry.Id)
-            .Select(entry => new RecentChangeRow(
-                entry.Id, changes.Id, entry.At, entry.Kind, entry.GoalId, entry.GoalName,
-                entry.Kind == RecentChangeKind.GoalRenamed ? entry.PriorGoals.FirstOrDefault()?.Name : null,
-                entry.Kind == RecentChangeKind.GoalArchived ? entry.PriorGoals.Length : 1,
-                entry.OwnerId, entry.ItemId, changes.AvailabilityOf(entry, now), entry.UndoOf, entry.CorrelationId))];
+    /// <summary>
+    /// Whether the stream belongs to the workspace: its events named the workspace, or it is the workspace's sell
+    /// preferences or one of its characters. A journal is never used for a workspace that is deleted or unknown:
+    /// a stream that got no removal when its workspace was deleted can still have one (ADR 0202).
+    /// </summary>
+    /// <param name="journal">The changes of one stream.</param>
+    /// <param name="workspaceId">The workspace.</param>
+    /// <param name="contents">What the workspace holds.</param>
+    /// <returns>True when the stream's changes are listed for the workspace.</returns>
+    internal static bool BelongsTo(StreamChanges journal, WorkspaceId workspaceId, WorkspaceContents? contents) =>
+        contents is { IsDeleted: false } && contents.Id == workspaceId && (journal.WorkspaceId is { } named
+            ? named == workspaceId
+            : journal.Id.Value == SellPreferencesId.For(workspaceId).Value || contents.CharacterIds.Contains(journal.Id.Value));
+
+    static IEnumerable<RecentChangeRow> Rows(
+        WorkspaceId workspaceId, RecentChanges? changes, IEnumerable<StreamChanges> journals, WorkspaceContents? contents, DateTimeOffset now)
+    {
+        if (contents is { IsDeleted: true }) return [];
+
+        IEnumerable<RecentChangeRow> onWorkspace = changes is null
+            ? []
+            : changes.Entries.Where(entry => now - entry.At <= RecentChanges.UndoWindow)
+                .Select(entry => new RecentChangeRow(
+                    entry.Id, changes.Id, entry.At, entry.Kind, entry.GoalId, entry.GoalName,
+                    entry.Kind == RecentChangeKind.GoalRenamed ? entry.PriorGoals.FirstOrDefault()?.Name : null,
+                    entry.Kind == RecentChangeKind.GoalArchived ? entry.PriorGoals.Length : 1,
+                    entry.OwnerId, entry.ItemId, changes.AvailabilityOf(entry, now), entry.UndoOf, entry.CorrelationId,
+                    OtherCharacterId: entry.OtherCharacterId));
+        var onStreams = journals.Where(journal => BelongsTo(journal, workspaceId, contents))
+            .SelectMany(journal => journal.Entries.Where(entry => now - entry.At <= RecentChanges.UndoWindow)
+                .Select(entry => new RecentChangeRow(
+                    entry.Id, workspaceId, entry.At, entry.Kind, null, null, null, 1, entry.OwnerId, entry.ItemId,
+                    journal.AvailabilityOf(entry, now), entry.UndoOf, entry.CorrelationId, journal.Id.Value, entry.Label)));
+        return [.. onWorkspace.Concat(onStreams).OrderByDescending(row => row.Id).Take(MaximumRows)];
+    }
 }

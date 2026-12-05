@@ -203,7 +203,7 @@ const Agenda = ({ workspaceId }: { workspaceId: string }) => {
                     </ToggleButtonGroup>
                 </Box>
                 <CharacterFilterSelect characters={characters} filter={filter} />
-                <ReminderBulkEdit reminders={shownReminders} selection={selection} characters={characters} />
+                <ReminderBulkEdit workspaceId={id} reminders={shownReminders} selection={selection} characters={characters} />
                 {!trees.isAuthorized && <Alert severity='warning'>{page.accountGoalsUnauthorized}</Alert>}
                 {trees.isAuthorized && !trees.isSuccess && !trees.isPerforming && <Alert severity='error'>{page.accountGoalsFailed}</Alert>}
                 {!equipment.isAuthorized && <Alert severity='warning'>{page.equipmentUnauthorized}</Alert>}

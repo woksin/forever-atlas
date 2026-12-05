@@ -1,5 +1,6 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Inventory.Restock.Profile;
+using ForeverAtlas.Inventory.Restock.Undoing;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 
@@ -19,6 +20,12 @@ public record RestockProfile(RestockProfileId Id, WorkspaceId WorkspaceId, Chara
 
     public static RestockProfile Reduce(RestockProfileSaved saved, RestockProfile? current, EventContext context) =>
         new(new(Guid.Parse(context.EventSourceId.Value)), saved.WorkspaceId, saved.CharacterId, saved.Items, context.Occurred);
+
+    // Undo of a save (ADR 0202): the earlier targets with their own save time, or no profile when there was none.
+    public static RestockProfile? Reduce(RestockProfileSaveUndone undone, RestockProfile? current, EventContext context) =>
+        undone.SavedAt is { } savedAt
+            ? new(new(Guid.Parse(context.EventSourceId.Value)), undone.WorkspaceId, undone.CharacterId, undone.Items, savedAt)
+            : null;
 
     public static RestockProfile? Reduce(WorkspaceItemRemoved removed, RestockProfile? current) => null;
 }

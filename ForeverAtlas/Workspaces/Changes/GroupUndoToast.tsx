@@ -23,7 +23,11 @@ const normalized = (id: { toString(): string } | undefined | null) => id?.toStri
  * and nothing is inferred about a command without an entry: whatever the reason (it recorded nothing, or its entry
  * is no longer listed), there is then no group to offer.
  */
-export const changeIdsOf = (rows: readonly RecentChangeRow[], correlationIds: readonly string[]): number[] | undefined => {
+export const changeIdsOf = (rows: readonly RecentChangeRow[], correlationIds: readonly string[]): number[] | undefined =>
+    changesOf(rows, correlationIds)?.map(row => row.id);
+
+/** The listed entries behind `changeIdsOf`; their stream IDs name the streams the undo has to read (ADR 0202). */
+const changesOf = (rows: readonly RecentChangeRow[], correlationIds: readonly string[]): RecentChangeRow[] | undefined => {
     const wanted = correlationIds.map(normalized);
     if (wanted.length === 0 || wanted.some(id => emptyCorrelation.test(id)) || new Set(wanted).size !== wanted.length) return undefined;
 
@@ -34,7 +38,7 @@ export const changeIdsOf = (rows: readonly RecentChangeRow[], correlationIds: re
     // An entry already undone, or one that is itself an undo, is not part of what this step can take back.
     return entries.some(row => row.undo === UndoAvailability.undone || (row.undoOf !== undefined && row.undoOf !== null))
         ? undefined
-        : entries.map(row => row.id);
+        : entries;
 };
 
 /**
@@ -52,7 +56,8 @@ export const useGroupUndoToast = (workspaceId?: Guid) => {
     const [busy, setBusy] = useState(false);
     const [notice, setNotice] = useState<string>();
     const rows = result.data.filter(row => row.workspaceId.toString() === workspaceId?.toString());
-    const ids = expected && changeIdsOf(rows, expected);
+    const changes = expected && changesOf(rows, expected);
+    const ids = changes?.map(row => row.id);
     const known = !!ids;
 
     // A step whose entries are not all listed in time gets no "Undo all", only the pointer to Recent changes.
@@ -70,11 +75,12 @@ export const useGroupUndoToast = (workspaceId?: Guid) => {
         setNotice(undefined);
     };
     const undo = async () => {
-        if (!workspaceId || !ids || busy) return;
+        if (!workspaceId || !ids || !changes || busy) return;
         setBusy(true);
         try {
             command.workspaceId = workspaceId;
             command.changeIds = ids;
+            command.streamIds = changes.flatMap(row => row.streamId ? [row.streamId] : []);
             const outcome = await command.execute();
             setNotice(outcome.isSuccess
                 ? fill(text.toast.groupUndone, { count: ids.length })
