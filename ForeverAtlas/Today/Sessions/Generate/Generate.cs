@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Content.Impact;
 using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Today.Advice.Current;
@@ -51,9 +52,9 @@ public record SavedSessionPlan(PlanId Id, WorkspaceId WorkspaceId, string Market
 [Command]
 public record GenerateSessionPlan(WorkspaceId WorkspaceId, string MarketKey)
 {
-    public async Task<IEnumerable<EventForEventSourceId>> Handle(IReadModels rm, TimeProvider clock, IEnumerable<IItemPriceLookup> lookups)
+    public async Task<IEnumerable<EventForEventSourceId>> Handle(IReadModels rm, TimeProvider clock, IEnumerable<IItemPriceLookup> lookups, IContentImpactCatalog catalog)
     {
-        var advice = await TodayAdvice.AdviceForWorkspace(WorkspaceId, MarketKey, rm, clock, lookups);
+        var advice = await TodayAdvice.AdviceForWorkspace(WorkspaceId, MarketKey, rm, clock, lookups, catalog);
         var previous = (await rm.Current<SavedSessionPlan>(plan => plan.WorkspaceId == WorkspaceId && plan.MarketKey == MarketKey))
             .OrderByDescending(plan => plan.EvaluatedAt).ThenBy(plan => plan.Id.Value).FirstOrDefault();
         var id = new PlanId(Guid.NewGuid());

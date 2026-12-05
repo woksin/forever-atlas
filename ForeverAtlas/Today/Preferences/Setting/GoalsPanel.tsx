@@ -19,6 +19,7 @@ export interface GoalValues {
     progressWeight: number;
     riskWeight: number;
     preferenceWeight: number;
+    demoteContentAffected: boolean;
 }
 
 export interface GoalsPanelProps {
@@ -86,6 +87,7 @@ export const GoalsPanel = ({ workspaceId, applied, isSaved, objectives, kinds, o
         command.progressWeight = values.progressWeight;
         command.riskWeight = values.riskWeight;
         command.preferenceWeight = values.preferenceWeight;
+        command.demoteContentAffected = values.demoteContentAffected;
         return command.execute();
     }).then(ok => { if (ok) onSaved(); });
 
@@ -131,6 +133,14 @@ export const GoalsPanel = ({ workspaceId, applied, isSaved, objectives, kinds, o
                     ))}
                 </tbody>
             </Box>
+            <Typography variant='subtitle2' sx={{ mt: 2 }}>Content changes</Typography>
+            <FormControlLabel
+                control={<Checkbox size='small' checked={values.demoteContentAffected} onChange={event => set({ demoteContentAffected: event.target.checked })} />}
+                label='Move actions affected by verified content changes below unaffected ones'
+            />
+            <Typography variant='caption' color='text.secondary' component='div'>
+                Off by default: affected actions are only flagged. When on, they move below unaffected actions of the same tier; scores do not change.
+            </Typography>
             <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', mt: 1.5 }}>
                 <Button variant='contained' size='small' disabled={runner.busy || !isValid} onClick={save}>Save goals and recompute</Button>
                 {runner.succeeded && <Typography variant='caption' color='text.secondary'>Saved.</Typography>}

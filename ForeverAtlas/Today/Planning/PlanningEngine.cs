@@ -62,6 +62,7 @@ public static class PlanningEngine
         Score(scored, context);
         var ordered = scored
             .OrderBy(entry => entry.Eligibility == Eligibilities.Eligible ? 0 : entry.Eligibility == Eligibilities.VerifyFirst ? 1 : 2)
+            .ThenBy(entry => context.DemoteContentAffected && entry.Candidate.ContentAffects.Count > 0 ? 1 : 0) // Opt-in only: never changes a score, only the order inside a tier.
             .ThenByDescending(entry => entry.Score)
             .ThenBy(entry => entry.Spread)
             .ThenBy(entry => entry.Candidate.Minutes)
@@ -79,7 +80,7 @@ public static class PlanningEngine
             entry.Candidate.Deadline, Math.Round(entry.Score, 4), entry.Components, entry.OnFrontier, entry.SupersededBy,
             context.Marks.TryGetValue(entry.Candidate.Key, out var mark) && mark.IsBookmarked, planned.Contains(entry.Candidate.Key),
             entry.Candidate.Evidence, entry.Candidate.Assumptions, entry.Candidate.Link, entry.Candidate.ItemId, entry.Candidate.Quantity,
-            entry.Candidate.HasPlayerText)).ToArray();
+            entry.Candidate.HasPlayerText, entry.Candidate.ContentAffects)).ToArray();
         return new(activities, plan, hidden);
     }
 
