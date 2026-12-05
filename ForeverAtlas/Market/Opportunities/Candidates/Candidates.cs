@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+using ForeverAtlas.Market.Opportunities.Demand;
 using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Market.Opportunities.Candidates;
@@ -23,7 +25,11 @@ public record OpportunityCandidate(string Id, string Version, WorkspaceId Worksp
 
 public record CandidateEvidence(string Source, string SnapshotId, string GameBuild, string Coverage, DateTimeOffset ObservedAt,
     DateTimeOffset RetrievedAt, DateTimeOffset ValidUntil, string[] Sources, string[] SnapshotIds, DateTimeOffset OldestObservedAt,
-    bool AiDisclosurePermitted);
+    bool AiDisclosurePermitted)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DemandWindow[]? DemandWindows { get; init; }
+}
 
 public record CandidateAsk(string TotalCopper, long Units, string? WholeUnitCopper);
 

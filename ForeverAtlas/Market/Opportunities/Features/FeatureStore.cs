@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using ForeverAtlas.Market.Analytics;
 using ForeverAtlas.Market.Opportunities.Sources;
 using ForeverAtlas.Market.Providers;
@@ -32,6 +33,11 @@ internal sealed class FeatureStore(MarketAnalyticsStore analytics)
         ON CONFLICT (workspace_id, market_key, item_id, as_of) DO UPDATE SET
             regime = excluded.regime, regime_reason = excluded.regime_reason, lineage_json = excluded.lineage_json
         """;
+
+    static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web)
+    {
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+    };
 
     internal async Task<IReadOnlyList<MarketFeatureSnapshot>> Record(IReadOnlyList<CalculatedFeature> features, CancellationToken cancellationToken)
     {
@@ -91,8 +97,10 @@ internal sealed class FeatureStore(MarketAnalyticsStore analytics)
             sources = feature.Lineage.Sources.Select(source => source.Value),
             snapshotIds = feature.Lineage.SnapshotIds,
             oldestObservedAt = feature.Lineage.OldestObservedAt.ToUnixTimeMilliseconds(),
-            newestObservedAt = feature.Lineage.NewestObservedAt.ToUnixTimeMilliseconds()
-        }));
+            newestObservedAt = feature.Lineage.NewestObservedAt.ToUnixTimeMilliseconds(),
+            // Only the latest item projection carries demand. Regime history must not retain old prep evidence.
+            demandWindows = sql == WriteFeature && feature.DemandWindows.Count > 0 ? feature.DemandWindows : null
+        }, _json));
         return command;
     }
 

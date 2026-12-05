@@ -1,5 +1,6 @@
 using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Market.Opportunities.Candidates;
+using ForeverAtlas.Market.Opportunities.Demand;
 using ForeverAtlas.Market.Opportunities.Features;
 using ForeverAtlas.Market.Opportunities.Fixture;
 using ForeverAtlas.Market.Opportunities.History;
@@ -40,6 +41,7 @@ public static class MarketServices
         services.AddOptions<FeatureParameters>().Bind(configuration.GetSection("Market:Opportunities:Features"))
             .Validate(parameters => parameters.IsValid);
         services.AddSingleton<FeatureStore>();
+        services.AddTransient<DemandFeatures>();
         services.AddTransient<IMarketFeatures, MarketFeatures>();
         services.AddOpportunityCandidates();
         services.AddPersonalOpportunityRanking();

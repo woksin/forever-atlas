@@ -1,3 +1,4 @@
+using ForeverAtlas.Market.Opportunities.Demand;
 using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Market.Opportunities.Features;
@@ -16,7 +17,10 @@ internal sealed record FeatureLineage(IReadOnlyList<ProviderId> Sources, IReadOn
 internal sealed record MarketFeatureSnapshot(WorkspaceId Workspace, MarketKey Market, MarketItemId Item, DateTimeOffset AsOf,
     long? ReferenceUnitCopper, int ObservationCount, int DistinctDays, bool WarmingUp, MarketRegime Regime,
     long? CurrentLowestUnitCopper, decimal? DiscountToReferencePercent, decimal? RefillUnitsPerHour, string? RegimeReason,
-    FeatureLineage Lineage);
+    FeatureLineage Lineage)
+{
+    public IReadOnlyList<DemandWindow> DemandWindows { get; init; } = [];
+}
 
 /// <summary>Computed market features (implemented by M2b, read by M2c candidates and later milestones).</summary>
 internal interface IMarketFeatures

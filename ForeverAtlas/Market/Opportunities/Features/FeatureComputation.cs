@@ -1,3 +1,4 @@
+using ForeverAtlas.Market.Opportunities.Demand;
 using ForeverAtlas.Market.Opportunities.Sources;
 using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Market.Providers.Fixture;
@@ -10,7 +11,7 @@ internal sealed record CalculatedFeature(MarketFeatureSnapshot Snapshot, DateTim
 internal static class FeatureComputation
 {
     internal static CalculatedFeature? Calculate(WorkspaceId workspace, MarketKey market, MarketItemId item,
-        IReadOnlyList<OrderBookObservation> observations, DateTimeOffset asOf, FeatureParameters parameters)
+        IReadOnlyList<OrderBookObservation> observations, DateTimeOffset asOf, FeatureParameters parameters, IEnumerable<DemandWindow>? windows = null)
     {
         var isFixture = market == FixtureMarketProvider.HordeMarketKey || market == FixtureMarketProvider.AllianceMarketKey;
         var bookSeries = Series(observations, market, item, asOf, isFixture);
@@ -27,9 +28,15 @@ internal static class FeatureComputation
             Array.AsReadOnly(bookSeries.Select(book => book.Observation.Evidence.SnapshotId).Distinct(StringComparer.Ordinal).ToArray()),
             bookSeries[0].At, current.At);
         var snapshot = new MarketFeatureSnapshot(workspace, market, item, asOf, baseline.UnitCopper, baseline.Observations, baseline.DistinctDays,
-            baseline.WarmingUp, regime.Regime, prices.Ask, prices.Discount, refill, regime.Reason, lineage);
+            baseline.WarmingUp, regime.Regime, prices.Ask, prices.Discount, refill, regime.Reason, lineage)
+        {
+            DemandWindows = DemandEvidence(windows, bookSeries, asOf, isFixture)
+        };
         return new(snapshot, expired ? current.Observation.Evidence.ValidUntil : regime.Episode?.StartedAt ?? current.At);
     }
+
+    static IReadOnlyList<DemandWindow> DemandEvidence(IEnumerable<DemandWindow>? windows, FeatureBook[] series, DateTimeOffset asOf, bool isFixture) =>
+        isFixture || windows is null || series[^1].Observation.Evidence.ValidUntil <= asOf ? [] : AnnouncementMovement.Attach(windows, series, asOf);
 
     static (long? Ask, decimal? Discount) CurrentPrices(FeatureBook current, ReferenceBaseline baseline)
     {
