@@ -17,7 +17,7 @@ public record LoggedLoot(int ItemId, string ItemName, int Quantity);
 public record LoggedCost(FarmCostCategory Category, Copper Amount, string? Description);
 
 /// <summary>
-/// A finished session reported in one piece: by hand today, by addon telemetry later.
+/// A finished session reported in one piece, by hand or by the addon.
 /// </summary>
 public record LoggedFarmSession(
     CharacterId? CharacterId,
@@ -95,7 +95,7 @@ public record FarmSessionInactiveTimeReported(long Seconds);
 
 /// <summary>
 /// Turns a reported finished session into the same facts a live session produces, stamped with the
-/// reported times. A future addon import reuses this with its own source and session key.
+/// reported times. An addon import reuses this with its own source and session key.
 /// </summary>
 public static class LoggedSessionTranslation
 {
@@ -138,7 +138,10 @@ public static class LoggedSessionTranslation
             yield return At(id, new FarmSessionNoteAdded(session.Note), session.EndedAt);
         }
 
-        yield return At(id, new FarmSessionEnded(LootValuation.AgainstReferenceTable(loot.Select(line => line.ItemId))), session.EndedAt);
+        object ended = source == FarmSessionSource.AddonTelemetry
+            ? new FarmSessionEndedWithoutValuation()
+            : new FarmSessionEnded(LootValuation.AgainstReferenceTable(loot.Select(line => line.ItemId)));
+        yield return At(id, ended, session.EndedAt);
     }
 
     static EventForEventSourceId At(FarmSessionId id, object @event, DateTimeOffset occurred) =>

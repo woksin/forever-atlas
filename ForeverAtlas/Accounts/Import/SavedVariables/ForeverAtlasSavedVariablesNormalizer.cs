@@ -52,9 +52,11 @@ public static class ForeverAtlasSavedVariablesNormalizer
             exportedAt, characters.Select(character => NormalizeCharacter(character.Key, character.Value)).ToArray());
     }
 
+    internal static SourceCharacterKey SourceKeyFor(string key) =>
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key))).Substring(0, 32);
+
     static ExportedCharacter NormalizeCharacter(string key, SavedVariablesFields fields)
     {
-        var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key))).Substring(0, 32);
         var name = fields.Text("name");
         var @class = fields.OptionalText("class");
         var race = fields.OptionalText("race");
@@ -65,7 +67,7 @@ public static class ForeverAtlasSavedVariablesNormalizer
         var ruleset = Ruleset(fields.OptionalText("ruleset"));
         var sections = NormalizeSections(fields.OptionalObject("sections"));
         fields.WarnAboutUnknownFields();
-        return new(hash, name, @class, race, level, faction, observedAt, sections, region, ruleset);
+        return new(SourceKeyFor(key), name, @class, race, level, faction, observedAt, sections, region, ruleset);
     }
 
     static GameRegion Region(string? value) => value switch

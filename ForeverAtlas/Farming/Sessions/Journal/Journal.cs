@@ -92,24 +92,11 @@ public record FarmSession(
     public static FarmSession? Reduce(FarmSessionInactiveTimeReported reported, FarmSession? current) =>
         current is null ? null : current with { InactiveSeconds = current.InactiveSeconds + Math.Max(0, reported.Seconds) };
 
-    public static FarmSession? Reduce(FarmSessionEnded ended, FarmSession? current, EventContext context)
-    {
-        if (current is null or { State: FarmSessionState.Ended })
-        {
-            return current;
-        }
+    public static FarmSession? Reduce(FarmSessionEnded ended, FarmSession? current, EventContext context) =>
+        End(current, context.Occurred, new(context.Occurred, ended.Valuation));
 
-        var valuation = new FarmSessionValuation(context.Occurred, ended.Valuation);
-        return current with
-        {
-            State = FarmSessionState.Ended,
-            EndedAt = context.Occurred,
-            PausedAt = null,
-            InactiveSeconds = current.InactiveSeconds + SecondsSincePause(current, context.Occurred),
-            ValuationAtEnd = valuation,
-            LatestValuation = valuation
-        };
-    }
+    public static FarmSession? Reduce(FarmSessionEndedWithoutValuation ended, FarmSession? current, EventContext context) =>
+        End(current, context.Occurred, null);
 
     public static FarmSession? Reduce(FarmSessionLootRepriced repriced, FarmSession? current, EventContext context) =>
         current is null ? null : current with { LatestValuation = new(context.Occurred, repriced.Valuation) };
@@ -153,6 +140,19 @@ public record FarmSession(
 
     public static FarmSession? Reduce(FarmSessionNoteAdded added, FarmSession? current, EventContext context) =>
         current is null ? null : current with { Notes = [.. current.Notes, new FarmSessionNote(context.Occurred, added.Text)] };
+
+    static FarmSession? End(FarmSession? current, DateTimeOffset occurred, FarmSessionValuation? valuation) =>
+        current is null or { State: FarmSessionState.Ended }
+            ? current
+            : current with
+            {
+                State = FarmSessionState.Ended,
+                EndedAt = occurred,
+                PausedAt = null,
+                InactiveSeconds = current.InactiveSeconds + SecondsSincePause(current, occurred),
+                ValuationAtEnd = valuation,
+                LatestValuation = valuation
+            };
 
     static long SecondsSincePause(FarmSession session, DateTimeOffset now) =>
         session.PausedAt is { } pausedAt ? Math.Max(0, (long)(now - pausedAt).TotalSeconds) : 0;
