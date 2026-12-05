@@ -1,10 +1,30 @@
+using System.Linq.Expressions;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using ForeverAtlas.Advisor.Mcp.Proposals;
+using ForeverAtlas.Agenda.Instances;
+using ForeverAtlas.Agenda.Reminders.Listing;
+using ForeverAtlas.Agenda.Timers.Listing;
+using ForeverAtlas.Content.Corrections.KnowledgeCorrections;
+using ForeverAtlas.Farming.Sessions.Journal;
+using ForeverAtlas.Forecasting.Backtests.Listing;
 using ForeverAtlas.Inventory.Availability;
 using ForeverAtlas.Inventory.Holdings;
-using ForeverAtlas.Professions.Recipes.Observing;
+using ForeverAtlas.Inventory.Reservations.Listing;
+using ForeverAtlas.Ledger.AuctionMail;
+using ForeverAtlas.Ledger.Entries;
+using ForeverAtlas.Ledger.Reconciliation;
+using ForeverAtlas.Market.Portfolio.Positions;
 using ForeverAtlas.Market.Selling.Preferences;
+using ForeverAtlas.Market.Watchlist;
+using ForeverAtlas.Market.Watchlist.Listing;
 using ForeverAtlas.Notifications.AlertHistory.Recording;
+using ForeverAtlas.Professions.Recipes.Observing;
+using ForeverAtlas.Progression.Gear.WeightSets;
+using ForeverAtlas.Progression.Raids.Plans;
+using ForeverAtlas.Today.Actions.Listing;
+using ForeverAtlas.Today.Sessions.Generate;
+using ForeverAtlas.Today.Sessions.LinkingFarmSession;
 
 namespace ForeverAtlas.Workspaces.Workspace.Deletion;
 
@@ -24,16 +44,49 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
             .Select(character => character.Id).ToArrayAsync(cancellationToken);
         var batches = await db.ImportBatches.Where(batch => batch.WorkspaceId == WorkspaceId)
             .Select(batch => batch.Id).ToArrayAsync(cancellationToken);
-        var recipes = await rm.Current<KnownRecipeObservation>(recipe => recipe.WorkspaceId == WorkspaceId);
-        return new WorkspaceRemoval(contents.CharacterIds.Union(characters.Select(id => id.Value))
-            .Union(contents.BatchIds).Union(batches.Select(id => id.Value))
-            .Union(contents.ProductionPlanIds ?? [])
-            .Union((contents.ItemInfo ?? []).Select(item => item.Id))
-            .Union(alerts?.AlertIds ?? [])
-            .Union(recipes.Select(recipe => recipe.Id))
-            .Union([SellPreferencesId.For(WorkspaceId).Value])
-            .Append(AvailabilityPolicyId.For(WorkspaceId).Value).Distinct().ToArray());
+        IEnumerable<Guid> indexed =
+        [
+            .. contents.CharacterIds, .. characters.Select(id => id.Value),
+            .. contents.BatchIds, .. batches.Select(id => id.Value),
+            .. contents.ProductionPlanIds ?? [],
+            .. (contents.ItemInfo ?? []).Select(item => item.Id),
+            .. alerts?.AlertIds ?? []
+        ];
+        var projected = await ProjectedIds(rm);
+        return new WorkspaceRemoval(indexed.Concat(projected).Distinct().ToArray());
     }
+
+    // A stream shared by several models (e.g. position and trade cash flows) only needs one removal.
+    async Task<IEnumerable<Guid>> ProjectedIds(IReadModels rm) =>
+    [
+        .. await Ids<KnownRecipeObservation>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id),
+        SellPreferencesId.For(WorkspaceId).Value,
+        AvailabilityPolicyId.For(WorkspaceId).Value,
+        InstanceTrackerId.For(WorkspaceId).Value,
+        ReconciliationId.For(WorkspaceId).Value,
+        .. await Ids<McpWriteProposal>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        .. await Ids<Reminder>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        .. await Ids<CharacterTimer>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        .. await Ids<KnowledgeCorrection>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        .. await Ids<FarmSession>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        .. await Ids<BacktestRun>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        .. await Ids<ItemReserve>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        .. await Ids<AuctionMailOutcome>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        .. await Ids<LedgerEntry>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        .. await Ids<Position>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        .. await Ids<WatchlistEntry>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        // Alert dismissals intentionally outlive the corresponding watchlist entry.
+        .. await Ids<AlertDismissals>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        .. await Ids<StatWeightSet>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        .. await Ids<RaidPlan>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        .. await Ids<ActivityState>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        .. await Ids<SavedSessionPlan>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        .. await Ids<SavedRecommendation>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        .. await Ids<SavedFarmSessionLink>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value)
+    ];
+
+    static async Task<IEnumerable<Guid>> Ids<T>(IReadModels rm, Expression<Func<T, bool>> scope, Func<T, Guid> id) =>
+        (await rm.Current(scope)).Select(id);
 
     public IEnumerable<EventForEventSourceId> Handle(WorkspaceRemoval removal) =>
     [

@@ -1,5 +1,6 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Ledger.AuctionMail;
 
@@ -23,6 +24,8 @@ public record AuctionMailOutcome(
     DateTimeOffset ObservedAt,
     bool IsSample = false)
 {
+    public static AuctionMailOutcome? Reduce(WorkspaceItemRemoved removed, AuctionMailOutcome? current) => null;
+
     public int? ItemId { get; init; }
 
     public DateTimeOffset? MailExpiresAt { get; init; }

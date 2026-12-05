@@ -1,5 +1,6 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Agenda.Lockouts.Observing;
 
@@ -16,6 +17,8 @@ public record CharacterObservedLockouts(
     DateTimeOffset? ObservedAt,
     IEnumerable<ObservedLockout> Instances)
 {
+    public static CharacterObservedLockouts? Reduce(WorkspaceItemRemoved removed, CharacterObservedLockouts? current) => null;
+
     public static ISubject<IEnumerable<CharacterObservedLockouts>> ObservedLockoutsInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<CharacterObservedLockouts>(lockouts => lockouts.WorkspaceId == workspaceId);
 

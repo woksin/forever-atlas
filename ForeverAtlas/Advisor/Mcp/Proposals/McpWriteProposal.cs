@@ -1,6 +1,7 @@
 using ForeverAtlas.Advisor.Mcp.Proposals.Deciding;
 using ForeverAtlas.Advisor.Mcp.Proposals.Proposing;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Advisor.Mcp.Proposals;
 
@@ -8,6 +9,8 @@ namespace ForeverAtlas.Advisor.Mcp.Proposals;
 public record McpWriteProposal(ProposalId Id, WorkspaceId WorkspaceId, string Tool, string Arguments, Guid ClientGrantId,
     long ProposedAt, long ExpiresAt, long? DecidedAt = null, bool? Approved = null)
 {
+    public static McpWriteProposal? Reduce(WorkspaceItemRemoved removed, McpWriteProposal? current) => null;
+
     internal bool IsPendingIn(WorkspaceId workspace, long now) => WorkspaceId == workspace && DecidedAt is null && ExpiresAt > now;
 
     public static McpWriteProposal Reduce(McpWriteProposed proposed, McpWriteProposal? current, EventContext context) =>

@@ -2,6 +2,7 @@ using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Ledger.Entries.Recording;
 using ForeverAtlas.Ledger.Entries.Voiding;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Ledger.Entries;
 
@@ -17,6 +18,8 @@ public record LedgerEntry(
     string? Description,
     bool IsVoided = false)
 {
+    public static LedgerEntry? Reduce(WorkspaceItemRemoved removed, LedgerEntry? current) => null;
+
     public static LedgerEntry Reduce(LedgerEntryRecorded recorded, LedgerEntry? current, EventContext context) =>
         current ?? new(
             new LedgerEntryId(Guid.Parse(context.EventSourceId.Value)),

@@ -1,4 +1,5 @@
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Settings.Accessibility.Preferences;
 
@@ -45,6 +46,8 @@ public record AccessibilityPreferencesSet(ReducedMotion ReducedMotion, ContrastL
 [ReadModel]
 public record AccessibilityPreferences(WorkspaceId Id, ReducedMotion ReducedMotion, ContrastLevel Contrast, int TextScalePercent, TimeFormat TimeFormat)
 {
+    public static AccessibilityPreferences? Reduce(WorkspaceDeleted removed, AccessibilityPreferences? current) => null;
+
     public static ISubject<IEnumerable<AccessibilityPreferences>> AccessibilityForWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<AccessibilityPreferences>(preferences => preferences.Id == workspaceId);
 

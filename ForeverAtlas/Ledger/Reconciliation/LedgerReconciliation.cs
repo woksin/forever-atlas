@@ -2,6 +2,7 @@ using ForeverAtlas.Ledger.Reconciliation.Dismissing;
 using ForeverAtlas.Ledger.Reconciliation.Linking;
 using ForeverAtlas.Ledger.Reconciliation.Transfers;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Ledger.Reconciliation;
 
@@ -23,6 +24,8 @@ public record LedgerReconciliation(
     IEnumerable<string> DismissedPairs,
     IEnumerable<string> InternalTransfers)
 {
+    public static LedgerReconciliation? Reduce(WorkspaceItemRemoved removed, LedgerReconciliation? current) => null;
+
     static LedgerReconciliation Start(WorkspaceId workspaceId, EventContext context) =>
         new(new ReconciliationId(Guid.Parse(context.EventSourceId.Value)), workspaceId, [], [], []);
 

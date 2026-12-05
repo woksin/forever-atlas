@@ -9,6 +9,7 @@ using ForeverAtlas.Farming.Sessions.Journal;
 using ForeverAtlas.Today.Planning;
 using ForeverAtlas.Today.Sessions.Generate;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 using ForeverAtlas.Workspaces.Workspace;
 
 namespace ForeverAtlas.Today.Sessions.LinkingFarmSession;
@@ -56,6 +57,7 @@ public record RecommendationFarmSessionLinked(
 
 [ReadModel]
 [FromEvent<RecommendationFarmSessionLinked>]
+[RemovedWith<WorkspaceItemRemoved>]
 public record SavedFarmSessionLink(RecommendationId Id, WorkspaceId WorkspaceId, FarmSessionId FarmSessionId);
 
 public record FarmSessionEvidenceOption(FarmSessionId Id, CharacterId? CharacterId, string? Route, FarmSessionSource Source,

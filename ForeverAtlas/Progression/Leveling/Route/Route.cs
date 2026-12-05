@@ -4,6 +4,7 @@ using ForeverAtlas.Progression.Leveling.Preferences;
 using ForeverAtlas.Progression.Leveling.StepDeferral;
 using ForeverAtlas.Progression.Leveling.StepSkipping;
 using ForeverAtlas.Progression.Quests.Journal;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Progression.Leveling.Route;
 
@@ -17,6 +18,8 @@ public record LevelingState(
     IEnumerable<string> Skipped,
     IEnumerable<DeferredStep> Deferred)
 {
+    public static LevelingState? Reduce(WorkspaceItemRemoved removed, LevelingState? current) => null;
+
     public static ISubject<IEnumerable<LevelingState>> LevelingStateForCharacter(CharacterId characterId, IReadModels rm) =>
         rm.Observe<LevelingState>(state => state.Id == characterId);
 

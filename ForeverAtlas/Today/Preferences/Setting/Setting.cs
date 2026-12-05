@@ -1,6 +1,7 @@
 using Cratis.Arc.Chronicle.Commands;
 using ForeverAtlas.Today.Planning;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Today.Preferences.Setting;
 
@@ -94,6 +95,8 @@ public record PlanningPreferences(
     DateTimeOffset? SetAt,
     bool DemoteContentAffected = false)
 {
+    public static PlanningPreferences? Reduce(WorkspaceDeleted removed, PlanningPreferences? current) => null;
+
     public const int MinimumMinutes = 5;
     public const int MaximumMinutes = 480;
 

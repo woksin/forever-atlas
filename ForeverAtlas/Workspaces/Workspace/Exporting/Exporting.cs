@@ -3,6 +3,9 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Inventory.Holdings;
+using ForeverAtlas.Inventory.ItemCatalog;
+using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
@@ -29,24 +32,31 @@ public class WorkspaceExportController(
         foreach (var characterId in characterIds)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (await readModels.GetInstanceById<CharacterDetail>(characterId.Value) is { } character && character.WorkspaceId == id)
+            if (await readModels.GetInstanceById<CharacterDetail>(characterId.Value) is { } character &&
+                character.WorkspaceId == id && character.IsDemo == workspace.IsDemo)
                 characters.Add(character);
         }
 
+        var catalog = await readModels.Current<ItemInfo>(item => item.WorkspaceId == id).WaitAsync(cancellationToken);
         if (await readModels.GetInstanceById<Listing.Workspace>(workspaceId) is null) return NotFound();
-        var snapshots = characters.GroupBy(character => character.AccountAlias ?? new AccountAlias($"workspace-{workspaceId:N}"))
-            .SelectMany(account => account.Chunk(200).Select(batch => ExportAccount(account.Key, batch))).ToArray();
-        object document = snapshots.Length == 1 && !workspace.IsDemo ? snapshots[0] : new WorkspaceExport(1, workspace.IsDemo, snapshots);
-        var result = JsonSerializer.SerializeToNode(document, document.GetType(), json.Value.JsonSerializerOptions);
+        var alias = new AccountAlias($"workspace-{workspaceId:N}");
+        var accounts = characters.GroupBy(character => character.AccountAlias ?? alias)
+            .SelectMany(account => account.Chunk(200).Select(batch => ExportAccount(account.Key, batch)));
+        // Catalog observations belong to the workspace, not a particular character or account.
+        var catalogPages = catalog.Select(row => row.Observation).OrderBy(item => item.ItemId)
+            .Chunk(ItemInfoObservation.MaximumRows).Select(items => ExportAccount(alias, [], items));
+        var document = new WorkspaceExport(2, workspace.IsDemo, [.. accounts, .. catalogPages]);
+        var result = JsonSerializer.SerializeToNode(document, json.Value.JsonSerializerOptions);
         if (result is not null) UseCanonicalCompleteness(result);
         return File(JsonSerializer.SerializeToUtf8Bytes(result), "application/json", "forever-atlas-workspace.json");
     }
 
     static bool IsLocalHost(string host) => host.Equals("localhost", StringComparison.OrdinalIgnoreCase) || host is "127.0.0.1" or "[::1]" or "::1";
 
-    AccountExport ExportAccount(AccountAlias alias, CharacterDetail[] characters) => new(1, $"workspace-export:{Guid.NewGuid():N}",
-        "workspace-export", alias, new("workspace-export", "1", 0), new("Forever", GameRegion.Unknown, GameRuleset.Unknown, "Unknown"),
-        clock.GetUtcNow(), characters.Select(ExportCharacter).ToArray());
+    AccountExport ExportAccount(AccountAlias alias, CharacterDetail[] characters, ItemInfoObservation[]? items = null) =>
+        new(1, $"{AccountExport.WorkspaceSnapshotSource}:{Guid.NewGuid():N}", AccountExport.WorkspaceSnapshotSource, alias,
+            new(AccountExport.WorkspaceSnapshotSource, "1", 0), new("Forever", GameRegion.Unknown, GameRuleset.Unknown, "Unknown"),
+            clock.GetUtcNow(), characters.Select(ExportCharacter).ToArray(), items);
 
     static ExportedCharacter ExportCharacter(CharacterDetail character) => new(
         character.SourceCharacterKey ?? new SourceCharacterKey(character.Id.Value.ToString("N")),

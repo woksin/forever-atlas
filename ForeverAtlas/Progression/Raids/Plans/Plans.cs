@@ -5,6 +5,7 @@ using ForeverAtlas.Progression.Raids.Planning;
 using ForeverAtlas.Progression.Raids.PrepAcknowledgement;
 using ForeverAtlas.Progression.Raids.Rescheduling;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Progression.Raids.Plans;
 
@@ -29,6 +30,8 @@ public record RaidPlan(
     GameBuild GameBuild,
     string CatalogVersion)
 {
+    public static RaidPlan? Reduce(WorkspaceItemRemoved removed, RaidPlan? current) => null;
+
     public static ISubject<IEnumerable<RaidPlan>> RaidPlansInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<RaidPlan>(plan => plan.WorkspaceId == workspaceId);
 

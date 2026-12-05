@@ -30,7 +30,8 @@ public record DismissWatchlistAlert(WorkspaceId WorkspaceId, MarketKey MarketKey
             return AlertChanged();
         }
 
-        var dismissal = dismissals?.For(price.IsFixture);
+        var isFixture = AlertRules.IsFixture(price);
+        var dismissal = dismissals?.For(isFixture);
         if (dismissal?.Covers(price.ObservedAt) == true)
         {
             return Result<IEnumerable<WatchlistAlertDismissed>, ValidationResult>.Success([]);
@@ -43,7 +44,7 @@ public record DismissWatchlistAlert(WorkspaceId WorkspaceId, MarketKey MarketKey
         }
 
         return Result<IEnumerable<WatchlistAlertDismissed>, ValidationResult>.Success(
-            [new(WorkspaceId, MarketKey, price.IsFixture, price.ObservedAt, Snooze ? now + AlertRules.SnoozeFor : null)]);
+            [new(WorkspaceId, MarketKey, isFixture, price.ObservedAt, Snooze ? now + AlertRules.SnoozeFor : null)]);
     }
 
     static ValidationResult AlertChanged() =>

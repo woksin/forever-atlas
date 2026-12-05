@@ -2,6 +2,7 @@ using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Content.Corrections.KnowledgeCorrections;
 
@@ -33,6 +34,8 @@ public record KnowledgeCorrection(
     CorrectionRejectionReason? RejectionReason,
     IEnumerable<CorrectionAuditEntry> Audit)
 {
+    public static KnowledgeCorrection? Reduce(WorkspaceItemRemoved removed, KnowledgeCorrection? current) => null;
+
     /// <summary>Every correction of the workspace, for the review queue and audit.</summary>
     public static ISubject<IEnumerable<KnowledgeCorrection>> CorrectionsInWorkspace(WorkspaceId workspaceId, IReadModels readModels) =>
         readModels.Observe<KnowledgeCorrection>(correction => correction.WorkspaceId == workspaceId);

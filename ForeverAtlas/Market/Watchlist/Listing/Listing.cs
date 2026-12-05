@@ -1,4 +1,5 @@
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Market.Watchlist.Listing;
 
@@ -15,6 +16,8 @@ public record WatchlistEntry(
     long? AlertAboveCopper,
     DateTimeOffset AddedAt)
 {
+    public static WatchlistEntry? Reduce(WorkspaceItemRemoved removed, WatchlistEntry? current) => null;
+
     public static ISubject<IEnumerable<WatchlistEntry>> WatchlistInMarket(WorkspaceId workspaceId, MarketKey marketKey, IReadModels rm) =>
         rm.Observe<WatchlistEntry>(entry => entry.WorkspaceId == workspaceId && entry.MarketKey == marketKey);
 

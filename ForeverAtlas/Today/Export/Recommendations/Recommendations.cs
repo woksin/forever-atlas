@@ -8,6 +8,7 @@ using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Today.Advice.Current;
 using ForeverAtlas.Today.Planning;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Today.Export.Recommendations;
 
@@ -23,6 +24,8 @@ public record CharacterAddonIdentity(
     ImportBatchId LatestBatchId,
     bool IsDemo)
 {
+    public static CharacterAddonIdentity? Reduce(WorkspaceItemRemoved removed, CharacterAddonIdentity? current) => null;
+
     public static CharacterAddonIdentity Reduce(CharacterObserved observed, CharacterAddonIdentity? current, EventContext context) => new(
         current?.Id ?? new CharacterId(Guid.Parse(context.EventSourceId.Value)),
         observed.WorkspaceId,
@@ -38,6 +41,8 @@ public record CharacterAddonIdentity(
 [ReadModel]
 public record ImportedGameBuild(ImportBatchId Id, WorkspaceId WorkspaceId, GameBuild GameBuild, SourceName Source)
 {
+    public static ImportedGameBuild? Reduce(WorkspaceItemRemoved removed, ImportedGameBuild? current) => null;
+
     public static ImportedGameBuild Reduce(AccountExportImported imported, ImportedGameBuild? current, EventContext context) => new(
         current?.Id ?? new ImportBatchId(Guid.Parse(context.EventSourceId.Value)),
         imported.WorkspaceId,

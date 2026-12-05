@@ -8,10 +8,12 @@ import { ImportPreview, PreviewSavedVariables } from './Upload';
 import { PreviewPortableExport } from '../Portable/Portable';
 import { AccountExport } from '../AccountExport';
 import { registerTalentsExportField } from '../TalentsExportFields';
+import { registerItemInfoExportField } from '../ItemInfoExportFields';
 import { ImportAccountExport } from '../Importing/Importing';
 import { CompletenessChip } from '../../../Design/CompletenessChip';
 
 registerTalentsExportField();
+registerItemInfoExportField();
 
 type Phase = 'idle' | 'previewing' | 'previewed' | 'importing' | 'done' | 'failed';
 type ImportSource = 'atlas' | 'alts' | 'portable' | 'auto';
@@ -20,7 +22,9 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const portableExports = (text: string): AccountExport[] => {
     const parsed = JSON.parse(text);
     if (parsed?.isDemo === true) throw new Error('Demo exports are not imported as real observations.');
-    const snapshots = Array.isArray(parsed?.accountExports) ? parsed.accountExports : [parsed];
+    const wrapped = Array.isArray(parsed?.accountExports);
+    if (wrapped && parsed.schemaVersion !== 1 && parsed.schemaVersion !== 2) throw new Error('Invalid portable account export.');
+    const snapshots: AccountExport[] = wrapped ? parsed.accountExports : [parsed];
     if (snapshots.length < 1 || snapshots.length > 64 || snapshots.some(snapshot => snapshot?.schemaVersion !== 1)) {
         throw new Error('Invalid portable account export.');
     }
@@ -36,6 +40,7 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
     const [remaining, setRemaining] = useState<AccountExport[]>([]);
     const [message, setMessage] = useState<string>();
     const [accountToken, setAccountToken] = useState('');
+    const itemCount = result && 'items' in result.export && Array.isArray(result.export.items) ? result.export.items.length : 0;
     const isPortable = source === 'portable';
     const busy = phase === 'previewing' || phase === 'importing';
 
@@ -129,7 +134,8 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
                     {remaining.length > 0 && <Typography color='text.secondary'>{remaining.length} more account snapshot(s) to review after this one.</Typography>}
                     {result.alreadyImported && <Alert severity='info'>Already imported — nothing new will be recorded</Alert>}
                     {result.warnings.map(w => <Alert key={w} severity='warning'>{w}</Alert>)}
-                    {result.characters.length === 0 && <Typography color='text.secondary'>This export contains no characters.</Typography>}
+                    {itemCount > 0 && <Typography color='text.secondary'>Item catalog observations: {itemCount}</Typography>}
+                    {result.characters.length === 0 && itemCount === 0 && <Typography color='text.secondary'>This export contains no characters.</Typography>}
                     {result.characters.map((c, index) => (
                         <Box key={result.export.characters[index]?.sourceCharacterKey ?? index}>
                             <Typography sx={{ fontWeight: 700 }}>{c.name} {c.level != null && `· level ${c.level}`} {!c.isKnown && <Chip size='small' label='New' sx={{ ml: 1 }} />}</Typography>

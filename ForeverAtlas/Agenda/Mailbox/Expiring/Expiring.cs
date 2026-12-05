@@ -1,6 +1,7 @@
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Agenda.Mailbox.Expiring;
 
@@ -16,6 +17,8 @@ public record CharacterObservedMail(
     DateTimeOffset? ObservedAt,
     IEnumerable<ObservedMailExpiry> Mails)
 {
+    public static CharacterObservedMail? Reduce(WorkspaceItemRemoved removed, CharacterObservedMail? current) => null;
+
     public string? Source { get; init; }
 
     public static CharacterObservedMail Reduce(CharacterObserved observed, CharacterObservedMail? current, EventContext context) =>

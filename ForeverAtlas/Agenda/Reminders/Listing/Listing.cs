@@ -3,6 +3,7 @@ using ForeverAtlas.Agenda.Reminders.Completing;
 using ForeverAtlas.Agenda.Reminders.Creating;
 using ForeverAtlas.Agenda.Reminders.Snoozing;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Agenda.Reminders.Listing;
 
@@ -21,6 +22,8 @@ public record Reminder(
     DateTimeOffset? SnoozedUntil = null,
     DateTimeOffset? CompletedAt = null)
 {
+    public static Reminder? Reduce(WorkspaceItemRemoved removed, Reminder? current) => null;
+
     public static ISubject<IEnumerable<Reminder>> RemindersInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<Reminder>(reminder => reminder.WorkspaceId == workspaceId);
 

@@ -2,6 +2,7 @@ using System.Reactive.Linq;
 using ForeverAtlas.Market.Prices.Current;
 using ForeverAtlas.Market.Watchlist.Listing;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace;
 
 namespace ForeverAtlas.Market.Watchlist.AlertInbox;
 
@@ -28,11 +29,14 @@ public record WatchlistAlert(
 
     public static ISubject<IEnumerable<WatchlistAlert>> AlertsInMarket(WorkspaceId workspaceId, MarketKey marketKey, IReadModels rm, TimeProvider clock) =>
         Observable.CombineLatest(
+                rm.Observe<WorkspaceContents>(workspace => workspace.Id == workspaceId && !workspace.IsDeleted),
                 WatchlistEntry.WatchlistInMarket(workspaceId, marketKey, rm),
                 ItemPrice.PricesInMarket(marketKey, rm),
                 rm.Observe<AlertDismissals>(state => state.WorkspaceId == workspaceId && state.MarketKey == marketKey),
                 Observable.Timer(TimeSpan.Zero, _reevaluateEvery),
-                (entries, prices, dismissals, _) => Evaluate(entries, prices, dismissals, clock.GetUtcNow()))
+                (workspaces, entries, prices, dismissals, _) => workspaces.FirstOrDefault() is { } workspace
+                    ? Evaluate(entries, workspace.IsDemo ? prices.Where(AlertRules.IsFixture) : prices, dismissals, clock.GetUtcNow())
+                    : Array.Empty<WatchlistAlert>())
             .AsLiveQuery();
 
     static IEnumerable<WatchlistAlert> Evaluate(
@@ -49,7 +53,7 @@ public record WatchlistAlert(
 
     static WatchlistAlert ToAlert(WatchlistEntry entry, ItemPrice? price, AlertDismissals? dismissals, DateTimeOffset now)
     {
-        var isFixture = price?.IsFixture ?? AlertRules.IsFixtureMarket(entry.MarketKey);
+        var isFixture = price is null ? AlertRules.IsFixtureMarket(entry.MarketKey) : AlertRules.IsFixture(price);
         var dismissal = dismissals?.For(isFixture);
         return new(entry.WorkspaceId, entry.MarketKey, entry.ItemId, price?.ItemName ?? $"Item #{entry.ItemId}",
             entry.AlertBelowCopper, entry.AlertAboveCopper, price?.AskCopper, price?.ObservedAt,
