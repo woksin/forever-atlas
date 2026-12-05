@@ -5,7 +5,7 @@ import { useTranslation } from '@cratis/arc.react';
 import { Chip, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { StatementForWorkspace } from '../../Ledger/Statement/Statement';
-import { categoryLabels } from '../../Ledger/labels';
+import { useLedgerLabels } from '../../Ledger/useLedgerLabels';
 import { formatSignedCopper } from '../../Design/Planning';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { charactersText } from '../charactersText';
@@ -16,6 +16,7 @@ const top = 5;
 /** Realized cash flows for this character. Estimated loot is never part of these numbers. */
 export const LedgerSection = ({ characterId, workspaceId }: HubProps) => {
     const { hub: { ledger: text } } = useTranslation(charactersText);
+    const { categoryLabels } = useLedgerLabels();
     const format = useMessageFormat();
     const signed = (copper: number) => formatSignedCopper(copper, format.locale);
     const [result] = StatementForWorkspace.use({ workspaceId: Guid.parse(workspaceId) as never });

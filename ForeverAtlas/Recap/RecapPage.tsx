@@ -21,6 +21,8 @@ import { JourneyRead, JourneyReadResult } from './JourneyRead';
 import { alertsBlock, cooldownBlock, farmBlock, goldBlock, importsBlock, journeyBlocks, ledgerBlock, playedTimeBlock, RecapBlock, RecapContext } from './recapBlocks';
 import { recapMarkdown } from './recapMarkdown';
 import { containsInstant, recapPeriod, RecapPeriod } from './recapPeriod';
+import { useLedgerLabels } from '../Ledger/useLedgerLabels';
+import { notificationsText } from '../Notifications/notificationsText';
 import { recapText } from './recapText';
 
 type ReadStatus = RecapBlock['status'];
@@ -110,7 +112,9 @@ const RecapContent = ({ workspaceId, period, now, isDemo }: ContentProps) => {
     const { preferences } = useAccessibility();
     const text = useTranslation(recapText);
     const locale = useLocale()?.formatLocale ?? 'en';
-    const context: RecapContext = { text, locale };
+    const { categoryLabels: ledgerCategories } = useLedgerLabels();
+    const { categories: notificationCategories } = useTranslation(notificationsText);
+    const context: RecapContext = { text, locale, ledgerCategories, notificationCategories };
     const directoryStatus = readStatus(directory);
     const characters = directoryStatus ? [] : directory.data;
     const timelines = useTimelines(characters);

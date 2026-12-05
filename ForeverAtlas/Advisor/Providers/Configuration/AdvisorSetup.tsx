@@ -2,8 +2,10 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { FormEvent, ReactNode, useState } from 'react';
+import { useTranslation } from '@cratis/arc.react';
 import { Alert, Button, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
 import { AdvisorStatus, ProviderKind } from '../../advisorApi';
+import { advisorText } from '../../advisorText';
 
 export type SetupInput = { kind: ProviderKind; origin: string; model: string; apiKey?: string };
 
@@ -16,6 +18,7 @@ const origins = {
 export const AdvisorSetup = ({ status, busy, onConfigure, onDisable, children }: {
     status: AdvisorStatus; busy: boolean; onConfigure: (input: SetupInput) => void; onDisable: () => void; children: ReactNode;
 }) => {
+    const { setup: text } = useTranslation(advisorText);
     const [kind, setKind] = useState(status.provider?.kind ?? ProviderKind.Ollama);
     const [origin, setOrigin] = useState(status.provider ? `${status.provider.local ? 'http' : 'https'}://${status.provider.host}` : origins[kind]);
     const local = kind === ProviderKind.Ollama;
@@ -31,29 +34,29 @@ export const AdvisorSetup = ({ status, busy, onConfigure, onDisable, children }:
 
     return <Paper variant='outlined' sx={{ p: 2 }}>
         <Stack spacing={2}>
-            <Typography variant='h2'>Provider setup</Typography>
+            <Typography variant='h2'>{text.title}</Typography>
             {status.provider
-                ? <Alert severity='info'>Active: {status.provider.model} at {status.provider.host} ({status.provider.local ? 'loopback' : 'external'}).</Alert>
-                : <Alert severity='info'>Advisor is off. Configure a provider only if you want to use it.</Alert>}
+                ? <Alert severity='info'>{text.active.replace('{model}', status.provider.model).replace('{host}', status.provider.host).replace('{scope}', status.provider.local ? text.loopback : text.external)}</Alert>
+                : <Alert severity='info'>{text.off}</Alert>}
             <Stack component='form' spacing={2} onSubmit={submit}>
-                <TextField select label='Provider' value={kind} onChange={event => {
+                <TextField select label={text.provider} value={kind} onChange={event => {
                     const next = Number(event.target.value) as ProviderKind;
                     setKind(next);
                     setOrigin(origins[next]);
                 }} disabled={busy}>
-                    <MenuItem value={ProviderKind.Ollama}>Ollama (local)</MenuItem>
-                    <MenuItem value={ProviderKind.OpenAiCompatible}>OpenAI-compatible (external)</MenuItem>
-                    <MenuItem value={ProviderKind.Anthropic}>Anthropic (external)</MenuItem>
+                    <MenuItem value={ProviderKind.Ollama}>{text.ollama}</MenuItem>
+                    <MenuItem value={ProviderKind.OpenAiCompatible}>{text.openAi}</MenuItem>
+                    <MenuItem value={ProviderKind.Anthropic}>{text.anthropic}</MenuItem>
                 </TextField>
-                <TextField label='Endpoint origin' value={origin} onChange={event => setOrigin(event.target.value)} disabled={busy} required
-                    helperText={local ? 'Use the direct loopback HTTP origin, without a path. Disable Ollama cloud features (OLLAMA_NO_CLOUD=1) and do not use a forwarding service.' : 'Use a public HTTPS origin without a path, credentials or query string.'} />
-                <TextField label='Model' name='model' defaultValue={status.provider?.model} required disabled={busy} slotProps={{ htmlInput: { maxLength: 100 } }} />
-                {!local && <TextField label='API key' name='apiKey' type='password' autoComplete='new-password' required disabled={busy}
-                    helperText='Stored by this app on the server, not in browser storage. Re-enter the key to replace the provider settings.'
+                <TextField label={text.origin} value={origin} onChange={event => setOrigin(event.target.value)} disabled={busy} required
+                    helperText={local ? text.originLocalHelp : text.originExternalHelp} />
+                <TextField label={text.model} name='model' defaultValue={status.provider?.model} required disabled={busy} slotProps={{ htmlInput: { maxLength: 100 } }} />
+                {!local && <TextField label={text.apiKey} name='apiKey' type='password' autoComplete='new-password' required disabled={busy}
+                    helperText={text.apiKeyHelp}
                     slotProps={{ htmlInput: { maxLength: 2048 } }} />}
                 <Stack direction='row' spacing={1} flexWrap='wrap' useFlexGap>
-                    <Button type='submit' variant='contained' disabled={busy}>{status.provider ? 'Replace provider' : 'Save provider'}</Button>
-                    {status.provider && <Button onClick={onDisable} disabled={busy}>Turn advisor off</Button>}
+                    <Button type='submit' variant='contained' disabled={busy}>{status.provider ? text.replace : text.saveProvider}</Button>
+                    {status.provider && <Button onClick={onDisable} disabled={busy}>{text.turnOff}</Button>}
                 </Stack>
             </Stack>
             {children}

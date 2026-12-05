@@ -52,7 +52,7 @@ Migrated on `track/localize-modules-2` (each with its own `<module>Text.ts` cata
 Module progress on this track (catalog `<module>Text.ts`, English base and `nb`):
 
 - Done: Economy, Workshop, Accounts (import and upload screens), Onboarding, Workspaces, Diagnostics, Notifications (`notificationCategoryLabel` stays English for Recap).
-- Partly done: Ledger (`ledgerText.ts`, `useLedgerLabels.ts`; record form, reconciliation, transfer and Journalator panels). `LedgerPage.tsx` and `labels.ts` still need migrating.
-- Not started: Forecasting, Advisor.
+- Done: Ledger (`ledgerText.ts`, `useLedgerLabels.ts`; `LedgerPage.tsx` migrated, `labels.ts` removed; Recap and the character hub use the ledger and notification catalogs), Forecasting (`forecastingText.ts`, `useForecastLabels.ts`), Advisor UI text (`advisorText.ts`; provider prompts and MCP tool descriptions stay English).
+- Not started: Inventory, Settings, Market (Market Deals is owned elsewhere).
 
 Server messages, third-party control labels, and game-data localization are separate work.

@@ -9,10 +9,9 @@ import { CharacterDirectoryEntry } from '../Characters/Roster/Directory/Director
 import { formatDuration, formatRate, formatSignedCopper } from '../Farming/money';
 import { FarmSessionView } from '../Farming/Sessions/Journal/Journal';
 import { CashDirection } from '../Ledger/CashDirection';
-import { categoryLabels } from '../Ledger/labels';
+import { LedgerCategory } from '../Ledger/LedgerCategory';
 import { LedgerPeriod } from '../Ledger/Statement/Period/Period';
 import { FiredAlert } from '../Notifications/AlertHistory/Listing/Listing';
-import { notificationCategoryLabel } from '../Notifications/NotificationCategory';
 import { CharacterProfessionRecords } from '../Professions/Matrix/Records/Records';
 import { CharacterPlayedTimeRow } from '../Progression/Leveling/PlayedTime/PlayedTime';
 import { fillTemplate } from '../Localization/fillTemplate';
@@ -33,6 +32,10 @@ export interface RecapBlock {
 export interface RecapContext {
     text: RecapText;
     locale: string;
+    /** Ledger category names in the active language, keyed by the ledger category. */
+    ledgerCategories: Record<LedgerCategory, string>;
+    /** Notification category names in the active language, keyed by the server's kind token. */
+    notificationCategories: Record<string, string>;
 }
 
 type FormatAt = (date: Date) => string;
@@ -41,14 +44,14 @@ type NameOf = (id: CharacterDirectoryEntry['id'] | null | undefined) => string;
 
 const characterNoun = (text: RecapText, count: number) => count === 1 ? text.common.characterOne : text.common.characterMany;
 
-export const ledgerBlock = ({ text, locale }: RecapContext, ledger?: LedgerPeriod): RecapBlock => ({
+export const ledgerBlock = ({ text, locale, ledgerCategories }: RecapContext, ledger?: LedgerPeriod): RecapBlock => ({
     title: text.ledger.title,
     source: text.ledger.source,
     summary: ledger?.netCopper == null ? undefined : fillTemplate(text.ledger.net, { amount: formatSignedCopper(ledger.netCopper, true, locale) }),
     rows: (ledger?.byCategory ?? []).slice(0, 5).map(item => {
         const income = item.direction === CashDirection.income;
         return fillTemplate(text.ledger.row, {
-            category: categoryLabels[item.category] ?? text.ledger.other,
+            category: ledgerCategories[item.category] ?? text.ledger.other,
             direction: income ? text.ledger.income : text.ledger.expense,
             amount: formatSignedCopper(income ? item.copper : -item.copper, true, locale),
         });
@@ -144,13 +147,13 @@ export const goldBlock = (context: RecapContext, characters: CharacterDirectoryE
     };
 };
 
-export const alertsBlock = ({ text }: RecapContext, alerts: FiredAlert[], inPeriod: InPeriod, formatAt: FormatAt): RecapBlock => {
+export const alertsBlock = ({ text, notificationCategories }: RecapContext, alerts: FiredAlert[], inPeriod: InPeriod, formatAt: FormatAt): RecapBlock => {
     const fired = alerts.filter(alert => inPeriod(alert.firedAt));
     return {
         title: text.alerts.title,
         source: text.alerts.source,
         empty: fired.length === 0,
-        rows: fired.map(alert => fillTemplate(text.alerts.row, { at: formatAt(alert.firedAt), category: notificationCategoryLabel(alert.kind), title: alert.title, detail: alert.detail })),
+        rows: fired.map(alert => fillTemplate(text.alerts.row, { at: formatAt(alert.firedAt), category: notificationCategories[alert.kind] ?? alert.kind, title: alert.title, detail: alert.detail })),
         note: text.alerts.note,
     };
 };

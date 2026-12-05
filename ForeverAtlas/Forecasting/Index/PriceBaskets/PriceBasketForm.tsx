@@ -2,12 +2,15 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { FormEvent, useState } from 'react';
+import { useTranslation } from '@cratis/arc.react';
 import { Alert, Box, Button, IconButton, MenuItem, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { DefinePriceBasket } from './Defining/Defining';
 import { PriceBasket } from './Listing/Listing';
 import { MissingDataPolicy } from './MissingDataPolicy';
-import { policyExplanations, policyLabels } from './basketLabels';
+import { forecastingText } from '../../forecastingText';
+import { useForecastLabels } from '../../useForecastLabels';
+import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { ForecastSeries } from '../../Baselines/Viewing/Viewing';
 import { formatInstant, parseUtcInput } from '../../../Content/labels';
 import { runCommand } from '../../../Content/runCommand';
@@ -28,6 +31,9 @@ interface PriceBasketFormProps {
 
 /** Define a basket, or publish a new version of one. Published versions are never edited. */
 export const PriceBasketForm = ({ series, basket, onSaved }: PriceBasketFormProps) => {
+    const { basket: text } = useTranslation(forecastingText);
+    const format = useMessageFormat();
+    const { policyExplanations, policyLabels } = useForecastLabels();
     const latest = basket ? [...basket.versions].sort((a, b) => b.version - a.version)[0] : undefined;
     const [command] = DefinePriceBasket.use();
     const [name, setName] = useState(basket?.name ?? '');
@@ -56,7 +62,7 @@ export const PriceBasketForm = ({ series, basket, onSaved }: PriceBasketFormProp
         command.basePeriodStart = from;
         command.basePeriodEnd = to;
         command.policy = policy;
-        const failure = await runCommand(command, 'The basket could not be saved.');
+        const failure = await runCommand(command, text.saveFailed);
         setError(failure);
         setBusy(false);
         if (!failure) onSaved();
@@ -64,30 +70,30 @@ export const PriceBasketForm = ({ series, basket, onSaved }: PriceBasketFormProp
 
     return (
         <Box component='form' onSubmit={submit} sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, maxWidth: 720 }}>
-            <Typography variant='subtitle1' component='h3'>{basket ? `New version of ${basket.name} (after version ${basket.latestVersion})` : 'Define a basket'}</Typography>
-            <TextField size='small' label='Basket name' value={name} onChange={e => setName(e.target.value)} slotProps={{ htmlInput: { maxLength: 80 } }} />
+            <Typography variant='subtitle1' component='h3'>{basket ? format.fill(text.newVersion, { name: basket.name, latest: basket.latestVersion }) : text.define}</Typography>
+            <TextField size='small' label={text.name} value={name} onChange={e => setName(e.target.value)} slotProps={{ htmlInput: { maxLength: 80 } }} />
             {rows.map((row, index) => (
                 <Box key={index} sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-                    <TextField select size='small' label={`Item ${index + 1}`} value={row.item} onChange={e => update(index, { item: e.target.value })} sx={{ minWidth: 260 }}>
+                    <TextField select size='small' label={format.fill(text.item, { index: index + 1 })} value={row.item} onChange={e => update(index, { item: e.target.value })} sx={{ minWidth: 260 }}>
                         {items.map(s => <MenuItem key={s.item as unknown as string} value={s.item as unknown as string}>{s.itemName}</MenuItem>)}
                     </TextField>
-                    <TextField size='small' label='Weight' type='number' value={row.weight} onChange={e => update(index, { weight: e.target.value })} slotProps={{ htmlInput: { min: 0, step: 'any' } }} sx={{ width: 120 }} />
-                    <IconButton aria-label={`Remove item ${index + 1}`} disabled={rows.length === 1} onClick={() => setRows(rows.filter((_, i) => i !== index))}>×</IconButton>
+                    <TextField size='small' label={text.weight} type='number' value={row.weight} onChange={e => update(index, { weight: e.target.value })} slotProps={{ htmlInput: { min: 0, step: 'any' } }} sx={{ width: 120 }} />
+                    <IconButton aria-label={format.fill(text.removeItem, { index: index + 1 })} disabled={rows.length === 1} onClick={() => setRows(rows.filter((_, i) => i !== index))}>×</IconButton>
                 </Box>
             ))}
-            <Box><Button size='small' disabled={rows.length >= maxItems} onClick={() => setRows([...rows, { item: '', weight: '1' }])}>Add item</Button></Box>
+            <Box><Button size='small' disabled={rows.length >= maxItems} onClick={() => setRows([...rows, { item: '', weight: '1' }])}>{text.addItem}</Button></Box>
             <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
-                <TextField size='small' label='Base period start (UTC)' type='datetime-local' value={start} onChange={e => setStart(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
-                <TextField size='small' label='Base period end (UTC)' type='datetime-local' value={end} onChange={e => setEnd(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
+                <TextField size='small' label={text.baseStart} type='datetime-local' value={start} onChange={e => setStart(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
+                <TextField size='small' label={text.baseEnd} type='datetime-local' value={end} onChange={e => setEnd(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
             </Box>
-            <TextField select size='small' label='Missing-data policy' value={policy} onChange={e => setPolicy(Number(e.target.value) as MissingDataPolicy)} helperText={policyExplanations[policy]}>
+            <TextField select size='small' label={text.policy} value={policy} onChange={e => setPolicy(Number(e.target.value) as MissingDataPolicy)} helperText={policyExplanations[policy]}>
                 {(Object.values(MissingDataPolicy).filter(v => typeof v === 'number') as MissingDataPolicy[]).map(value => <MenuItem key={value} value={value}>{policyLabels[value]}</MenuItem>)}
             </TextField>
             <Typography variant='caption' color='text.secondary'>
-                Base period {formatInstant(parseUtcInput(start))} to {formatInstant(parseUtcInput(end))} is 100. At most {maxItems} items; the base period is at most 31 days. A published version cannot be changed, only replaced by a new version.
+                {format.fill(text.note, { start: formatInstant(parseUtcInput(start)), end: formatInstant(parseUtcInput(end)), max: maxItems })}
             </Typography>
             {error && <Alert severity='error'>{error}</Alert>}
-            <Box><Button type='submit' variant='contained' disabled={busy || !valid}>{busy ? 'Saving…' : basket ? 'Publish new version' : 'Publish basket'}</Button></Box>
+            <Box><Button type='submit' variant='contained' disabled={busy || !valid}>{busy ? text.saving : basket ? text.publishVersion : text.publishBasket}</Button></Box>
         </Box>
     );
 };

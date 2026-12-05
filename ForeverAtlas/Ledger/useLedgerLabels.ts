@@ -7,7 +7,7 @@ import { LedgerLineStatus } from './LedgerLineStatus';
 import { LedgerOrigin } from './LedgerOrigin';
 import { ledgerText } from './ledgerText';
 
-/** Localized labels for the ledger enums, keyed like the English constants in `labels.ts`. */
+/** Localized labels for the ledger enums. */
 export const useLedgerLabels = () => {
     const { categories, origins, statuses } = useTranslation(ledgerText);
     const categoryLabels: Record<LedgerCategory, string> = {
