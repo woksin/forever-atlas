@@ -43,6 +43,7 @@ Generated/RaidPrep.lua
 Generated/Sell.lua
 Generated/Route.lua
 Generated/Targets.lua
+Generated/Goals.lua
 Generated/Mail.lua
 Recommendations.lua
 Integrations/Coexistence.lua

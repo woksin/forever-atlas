@@ -37,4 +37,8 @@ Spec §11.16 asks for a goal tree and opportunity planning (B-210). The app alre
 - A gold or collection goal whose linked target is closed shows as unknown with a step to set it again.
 - The overview reads the account snapshot and profession state on every change of a character in the workspace. That matches Raid prep readiness and is bounded by the 200-goal cap.
 - `ReputationState` has no workspace key, so the query reads all of it once per evaluation and narrows by the workspace's characters, and a reputation change alone does not trigger a re-evaluation.
-- Not done: export/import of goals, Agenda deadlines, per-goal shopping needs computed from Workshop, name search for items, played time as a measure, specs.
+- Not done: export/import of goals for workspace backup, Agenda deadlines, per-goal shopping needs computed from Workshop, name search for items, played time as a measure, specs.
+
+## Addendum: read-only addon cache
+
+[Addon Goals v1](../integrations/addon-goals-v1.md) exports open goals for one imported character plus workspace-wide goals. It samples the existing overview and shares its shortfall calculation rather than storing progress or duplicating how goals are evaluated. The Connector writes a bounded, character-matched cache for 24 hours; next steps are plain text. This handoff does not back up the tree, import changes, or execute game actions.

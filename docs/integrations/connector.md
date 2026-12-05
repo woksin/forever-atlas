@@ -70,6 +70,8 @@ Automatic and manual imports use the same [unverified Auctionator layout](auctio
 
 Use **Send to addon** on Restock or Drop attempts, then `write-targets --from targets.json`. Set `targetsInputRoot` to the approved absolute input directory and `targetsScope` to the exact exported scope. The guarded writer checks the workspace, account, character, build and 24-hour lifetime and replaces only `Generated/Targets.lua`. Reload manually to see the cache status and item tooltip lines. See the [Targets contract](addon-targets-v1.md) for limits and what the counts mean.
 
+Use `write-goals --from goals.json` with the [Goals export](addon-goals-v1.md). Set `goalsInputRoot` to the approved absolute input directory and `goalsScope` to the exact exported scope. The guarded writer replaces only `Generated/Goals.lua`. Reload manually and open **Goals** to read the current character's cached goals and workspace-wide goals.
+
 ## Cached mail plan
 
 `write-mail --from <relative-json>` writes only `Generated/Mail.lua` with the guarded offline writer, separate from sync. Set `mailInputRoot` to an approved absolute input directory and `mailScope` to the exact scoped export for the configured workspace. The [mail plan contract](addon-mail-v1.md) describes setup, limits, and the manual mailbox handoff. The writer accepts schema 1 and schema 2; schema 2 adds keep, reserve, plan-need and outgoing-mail details. Keep the file private: it contains character names and may contain plan names and reserve earmarks.

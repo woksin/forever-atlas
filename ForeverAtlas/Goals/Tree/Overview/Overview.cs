@@ -322,9 +322,12 @@ public static class GoalTreeMath
         return [.. import, .. MeasureSteps(goal, state, measurement, evidence)];
     }
 
+    internal static long? Shortfall(long? observed, long? required) =>
+        observed is { } value && required is { } target ? Math.Max(0, target - value) : null;
+
     static IEnumerable<GoalStep> MeasureSteps(AccountGoal goal, GoalState state, Measurement measurement, GoalEvidence evidence)
     {
-        long? shortfall = measurement is { Observed: { } observed, Required: { } required } ? Math.Max(0, required - observed) : null;
+        var shortfall = Shortfall(measurement.Observed, measurement.Required);
         return goal.Target.Measure switch
         {
             GoalMeasure.Level => OwnerSteps(GoalStepKind.LevelCharacter, measurement),

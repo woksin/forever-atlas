@@ -45,6 +45,10 @@ if ! printf '%s\n' 'ForeverAtlasTargets = { schema = 1 }' | cmp -s - "$addon/Gen
     printf 'Refusing to package a non-default Generated/Targets.lua. Use a clean release checkout.\n' >&2
     exit 1
 fi
+if ! printf '%s\n' 'ForeverAtlasGoals = { schema = 1 }' | cmp -s - "$addon/Generated/Goals.lua"; then
+    printf 'Refusing to package a non-default Generated/Goals.lua. Use a clean release checkout.\n' >&2
+    exit 1
+fi
 if ! printf '%s\n' 'ForeverAtlasMail = { schema = 1 }' | cmp -s - "$addon/Generated/Mail.lua"; then
     printf 'Refusing to package a non-default Generated/Mail.lua. Use a clean release checkout.\n' >&2
     exit 1

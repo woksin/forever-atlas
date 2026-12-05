@@ -1,0 +1,1 @@
+ForeverAtlasGoals = { schema = 1 }

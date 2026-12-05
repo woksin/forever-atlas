@@ -26,6 +26,8 @@ internal sealed record ConnectorSettings
     public string? RouteInputRoot { get; init; }
     public string? TargetsInputRoot { get; init; }
     public RecommendationScope? TargetsScope { get; init; }
+    public string? GoalsInputRoot { get; init; }
+    public RecommendationScope? GoalsScope { get; init; }
     public string? MailInputRoot { get; init; }
     public RecommendationScope? MailScope { get; init; }
     public WtfBackupSettings? WtfBackup { get; init; }
