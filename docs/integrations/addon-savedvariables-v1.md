@@ -395,3 +395,7 @@ Lua timestamps are Unix seconds; canonical JSON times are ISO timestamps. Merge 
 ### Quest objectives (B-483)
 
 Optional `sections.questItemNeeds = { version = 1, completeness = "partial", observedAt, rows }` holds up to 128 current objectives. Rows are `{ questId, questTitle, objective, text, itemId?, have?, need?, finished? }`; quest and item IDs are positive integers, the objective index is 1–32, and known counts are 0–1,000,000. The quest ID and objective index are unique within a reading. `observedAt` is Unix seconds in Lua and an ISO timestamp in canonical JSON. Missing item ID or counts stay unknown; only a readable snapshot replaces an older one, including an explicitly empty `rows`. Settings → Data can clear or age-prune it as a snapshot. See [ADR 0274](../decisions/0274-addon-batch-9.md).
+
+### Own gathering-node receipts (B-484)
+
+Optional `sections.gatheringNodes = { version = 1, completeness = "partial", observedAt, rows }` holds up to 96 `{ id, kind, nodeName?, zone, mapId?, x?, y?, at, items }` rows. `id` is an opaque local receipt key; `kind` is `herb`, `ore` or `skinning`. `x` and `y` are paired optional 0–200 cell indices for the given map (divide by two to display percent). `items` holds 1–16 distinct positive item IDs with positive received quantities (at most 1,000,000 each). Missing position/name is unknown. Times are Unix seconds in Lua and ISO timestamps in canonical JSON. Merge retains the newest 96 distinct receipts; Settings → Data can clear or age-prune them. See [ADR 0274](../decisions/0274-addon-batch-9.md).

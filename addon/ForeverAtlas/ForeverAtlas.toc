@@ -20,6 +20,8 @@ Observers/Bags.lua
 Observers/Items.lua
 Observers/LootLog.lua
 Observers/Disenchant.lua
+Observers/GatherSpell.lua
+Observers/GatheringNodes.lua
 Observers/OwnLoot.lua
 Observers/SessionLoot.lua
 Observers/Bank.lua

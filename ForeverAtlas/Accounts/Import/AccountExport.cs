@@ -1,3 +1,4 @@
+using ForeverAtlas.Farming.Gathering.Observing;
 using ForeverAtlas.Progression.Quests.ItemNeeds;
 using ForeverAtlas.Workshop.Enchanting.Yields;
 using ForeverAtlas.Characters.Pets.Roster;
@@ -95,7 +96,8 @@ public record ExportedSections(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedRareSightings? RareSightings = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedHunterPets? HunterPets = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedDisenchantYields? DisenchantYields = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedQuestItemNeeds? QuestItemNeeds = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedQuestItemNeeds? QuestItemNeeds = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedGatheringNodes? GatheringNodes = null);
 
 public record ExportedInventory(
     [property: JsonConverter(typeof(JsonStringEnumConverter<SectionCompleteness>))] SectionCompleteness Completeness,

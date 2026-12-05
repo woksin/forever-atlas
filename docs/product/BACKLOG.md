@@ -400,6 +400,7 @@ Source: scout research of popular Classic/Forever addons (UnitScan Hardcore, Jou
 | ID | Item | Milestone | Spec | Blocked by |
 | --- | --- | --- | --- | --- |
 | B-483 | [P2, S/M] Observe quest log objectives across alts; known item needs claim stock before selling, and unlinked objective text stays visible. No quest database. **Source implemented; Forever APIs unverified** ([ADR 0274](../decisions/0274-addon-batch-9.md)). | M7 | §11.12 | B-398, Forever API probe |
+| B-484 | [P2, M] Observe own successful gathering receipts with coarse location, zone density and yield, and link to overlapping farming sessions. No routing, waypoints or targeting. **Source implemented; Forever APIs unverified** ([ADR 0274](../decisions/0274-addon-batch-9.md)). | M7 | §11.12 | B-015, Forever API probe |
 
 Non-negotiables carried from the spec: no automated buying/posting/cancelling, no price-floor defence or cornering features, no fabricated data, provider rights applied before persistence, all money math server-side in integer copper.
 
