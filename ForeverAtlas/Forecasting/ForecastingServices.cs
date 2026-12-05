@@ -8,13 +8,14 @@ namespace ForeverAtlas.Forecasting;
 public static class ForecastingServices
 {
     /// <summary>
-    /// Registers the fixture price source and the fixture impact catalog unless another module registered its own first.
+    /// Registers the price fixture for explicit selection and as the default for hosts without a price source.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <returns>The same collection.</returns>
     public static IServiceCollection AddContentForecastingFixtures(this IServiceCollection services)
     {
-        services.TryAddSingleton<IPriceHistorySource, FixturePriceHistorySource>();
+        services.TryAddSingleton<FixturePriceHistorySource>();
+        services.TryAddSingleton<IPriceHistorySource>(provider => provider.GetRequiredService<FixturePriceHistorySource>());
         services.TryAddSingleton<IContentImpactCatalog, FixtureContentImpactCatalog>();
         return services;
     }

@@ -3,7 +3,7 @@ using ForeverAtlas.Content.Fixture;
 namespace ForeverAtlas.Forecasting.Fixture;
 
 /// <summary>
-/// Synthetic hourly price series for exploring forecasts before a market provider is wired in.
+/// Synthetic hourly price series for explicitly exploring forecasts without stored Market history.
 /// Each price is a pure function of the hour, so the series is stable between calls and never changes in hindsight.
 /// It does not describe any real market.
 /// </summary>

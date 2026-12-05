@@ -1,0 +1,83 @@
+using System.Globalization;
+using ForeverAtlas.Forecasting;
+using ForeverAtlas.Market.Providers;
+using ForecastMarketKey = ForeverAtlas.Forecasting.MarketKey;
+
+namespace ForeverAtlas.Market.Prices.History;
+
+/// <summary>
+/// Reads retained minimum asks, not sale prices. One forecast series belongs to exactly one market scope and provider.
+/// </summary>
+internal sealed class MarketPriceHistorySource(IReadModels readModels, MarketProviderRegistry providers) : IPriceHistorySource
+{
+    const string ItemPrefix = "item:";
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<PriceSeriesDescriptor>> ListSeries(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var histories = await readModels.GetInstances<ItemPriceHistory>();
+        cancellationToken.ThrowIfCancellationRequested();
+        return
+        [
+            .. histories.SelectMany(history => history.Coverage
+                .Where(coverage => coverage.IsFixture == history.IsFixture)
+                .Select(coverage => new PriceSeriesDescriptor(
+                    SeriesMarket(history.MarketKey, coverage),
+                    SourceName(history.MarketKey, coverage.ProviderId),
+                    ItemKey(history.ItemId),
+                    history.ItemName,
+                    history.IsFixture)))
+                .OrderBy(series => series.MarketName, StringComparer.Ordinal)
+                .ThenBy(series => series.ItemName, StringComparer.Ordinal)
+                .ThenBy(series => series.Item.Value, StringComparer.Ordinal)
+        ];
+    }
+
+    /// <inheritdoc/>
+    public async Task<PriceHistory?> GetHistory(PriceSeriesKey key, DateTimeOffset from, DateTimeOffset until, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var parts = key.Market?.Value?.Split(':', 4);
+        if (parts is not { Length: 4 } || parts[0] != "market" || string.IsNullOrWhiteSpace(parts[3]) || !TryItemId(key.Item, out var itemId))
+        {
+            return null;
+        }
+
+        MarketKey market = parts[3];
+        var history = await ItemPriceHistory.HistoryForItem(market, itemId, readModels);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (history is null || history.MarketKey != market || history.ItemId != itemId)
+        {
+            return null;
+        }
+
+        var source = history.Coverage.FirstOrDefault(coverage => coverage.IsFixture == history.IsFixture && SeriesMarket(market, coverage) == key.Market);
+        if (source is null)
+        {
+            return null;
+        }
+
+        var observations = history.Points
+            .Where(point => point.ProviderId == source.ProviderId && point.ObservedAt >= from && point.ObservedAt <= until)
+            .OrderBy(point => point.ObservedAt)
+            .Select(point => new PriceObservation(point.ObservedAt, point.MinAskCopper))
+            .ToArray();
+        return new(key, history.ItemName, observations, history.IsFixture, $"{SourceName(market, source.ProviderId)} · minimum ask (not sales)");
+    }
+
+    string SourceName(MarketKey market, ProviderId provider) => $"{market.Value} · {providers.Find(provider)?.Descriptor.Name ?? provider.Value}";
+
+    static ForecastMarketKey SeriesMarket(MarketKey market, ProviderCoverage source) =>
+        new($"market:{(source.IsFixture ? "fixture" : "observed")}:{Uri.EscapeDataString(source.ProviderId.Value)}:{market.Value}");
+
+    static PriceItemKey ItemKey(int itemId) => new(ItemPrefix + itemId.ToString(CultureInfo.InvariantCulture));
+
+    static bool TryItemId(PriceItemKey item, out int id)
+    {
+        id = 0;
+        return item?.Value is { } value && value.StartsWith(ItemPrefix, StringComparison.Ordinal)
+            && int.TryParse(value.AsSpan(ItemPrefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out id)
+            && id > 0 && item == ItemKey(id);
+    }
+}

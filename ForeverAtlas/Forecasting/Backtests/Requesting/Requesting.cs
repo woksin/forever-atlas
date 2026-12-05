@@ -2,7 +2,6 @@ using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
 using ForeverAtlas.Content.Impact;
-using ForeverAtlas.Content.Timeline.Listing;
 using ForeverAtlas.Forecasting.Baselines;
 using ForeverAtlas.Workspaces;
 
@@ -47,7 +46,7 @@ public record RequestBacktest(
             return new BacktestOutcome(requested, null, BacktestFailureReason.PeriodShorterThanHorizon);
         }
 
-        var timeline = (await readModels.GetInstances<ContentTimelineEntry>()).ToArray();
+        var timeline = (await ForecastMarkers.GetTimeline(Market, readModels)).ToArray();
         var results = new List<BacktestItemResult>();
         PriceHistory? anyHistory = null;
         foreach (var item in items)
