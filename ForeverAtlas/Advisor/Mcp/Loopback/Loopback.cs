@@ -19,12 +19,14 @@ internal sealed class McpGrant(WorkspaceId workspaceId, byte[] tokenHash, DateTi
 
     public WorkspaceId WorkspaceId { get; } = workspaceId;
     public Guid PublicId { get; } = Guid.NewGuid();
+    public DateTimeOffset ExpiresAt { get; } = expiresAt;
 
     public static McpGrant? Read(IConfigurationSection configuration, TimeProvider clock)
     {
         if (!Guid.TryParse(configuration["WorkspaceId"], out var id) || id == Guid.Empty) return null;
+        var now = clock.GetUtcNow();
         if (!DateTimeOffset.TryParse(configuration["ExpiresAt"], CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var expiry) ||
-            expiry - clock.GetUtcNow() > TimeSpan.FromDays(30)) return null;
+            expiry <= now || expiry - now > TimeSpan.FromDays(30)) return null;
 
         var token = configuration["Token"];
         if (token is null || Hash(token) is not { } hash) return null;
@@ -36,7 +38,7 @@ internal sealed class McpGrant(WorkspaceId workspaceId, byte[] tokenHash, DateTi
     public bool Allows(HttpRequest request, TimeProvider clock)
     {
         var header = request.Headers.Authorization.ToString();
-        return expiresAt > clock.GetUtcNow() && header.Length == 71 && header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) &&
+        return ExpiresAt > clock.GetUtcNow() && header.Length == 71 && header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) &&
             Hash(header[7..]) is { } candidate && CryptographicOperations.FixedTimeEquals(tokenHash, candidate);
     }
 

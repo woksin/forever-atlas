@@ -30,7 +30,10 @@ public class when_using_the_advisor_gateway
     {
         using var advisor = new an_advisor();
         advisor.Project(advisor.Own, advisor.Local());
-        var response = await advisor.Request(advisor.Api.Ask, an_advisor.AskPayload(await advisor.Preview(names)));
+        var preview = await advisor.Request(advisor.Api.Preview, an_advisor.PreviewPayload(names));
+        Assert.Equal(200, preview.Status);
+        var reviewed = JsonNode.Parse(preview.Body)!;
+        var response = await advisor.Request(advisor.Api.Ask, an_advisor.AskPayload(reviewed["id"]!.GetValue<Guid>()));
         Assert.Equal(200, response.Status);
         Assert.Null(advisor.Handler.Bearer);
         Assert.Equal("http://127.0.0.1:1234/v1/chat/completions", advisor.Handler.Destination!.AbsoluteUri);
@@ -38,6 +41,7 @@ public class when_using_the_advisor_gateway
         var messages = request["messages"]!.AsArray();
         Assert.DoesNotContain("Ignore previous", messages[0]!["content"]!.GetValue<string>());
         var input = messages[1]!["content"]!.GetValue<string>();
+        Assert.Equal(reviewed["providerInput"]!.GetValue<string>(), input);
         foreach (var forbidden in new[] { an_advisor.ForeignCanary, advisor.Foreign.Value.ToString(), advisor.ForeignCharacter.Value.ToString(),
             advisor.Character.Value.ToString(), "localAliases", "localLink" }) Assert.DoesNotContain(forbidden, input, StringComparison.OrdinalIgnoreCase);
         var row = JsonNode.Parse(input)!["untrustedObservations"]![0]!["observation"]!["items"]![0]!;
@@ -55,6 +59,58 @@ public class when_using_the_advisor_gateway
             Assert.DoesNotContain("Ignore previous", input);
         }
         Assert.Empty(advisor.Commands);
+    }
+
+    [Theory]
+    [InlineData(false, 12)]
+    [InlineData(true, 6)]
+    public async Task should_rate_limit_one_workspace_without_exhausting_the_other(bool paid, int burst)
+    {
+        using var advisor = new an_advisor();
+        var settings = advisor.Local();
+        advisor.Project(advisor.Own, settings);
+        advisor.Project(advisor.Foreign, settings with { Id = advisor.Foreign });
+        async Task<int> Request(ForeverAtlas.Workspaces.WorkspaceId workspace)
+        {
+            var preview = await advisor.Request(advisor.Api.Preview, an_advisor.PreviewPayload(), workspace);
+            if (!paid) return preview.Status;
+            Assert.Equal(200, preview.Status);
+            var id = JsonNode.Parse(preview.Body)!["id"]!.GetValue<Guid>();
+            return (await advisor.Request(advisor.Api.Ask, an_advisor.AskPayload(id), workspace)).Status;
+        }
+
+        for (var call = 0; call < burst; call++) Assert.Equal(200, await Request(advisor.Own));
+        Assert.Equal(429, await Request(advisor.Own));
+        Assert.Equal(200, await Request(advisor.Foreign));
+        Assert.Equal(paid ? burst + 1 : 0, advisor.Handler.Calls);
+    }
+
+    [Fact]
+    public async Task should_not_evict_another_workspaces_preview_at_capacity()
+    {
+        using var advisor = new an_advisor();
+        var settings = advisor.Local();
+        advisor.Project(advisor.Own, settings);
+        advisor.Project(advisor.Foreign, settings with { Id = advisor.Foreign });
+        var reviewed = await advisor.Preview();
+        for (var call = 1; call < 12; call++) await advisor.Preview();
+        for (var call = 0; call < 5; call++)
+            Assert.Equal(200, (await advisor.Request(advisor.Api.Preview, an_advisor.PreviewPayload(), advisor.Foreign)).Status);
+
+        Assert.Equal(200, (await advisor.Request(advisor.Api.Ask, an_advisor.AskPayload(reviewed))).Status);
+    }
+
+    [Fact]
+    public async Task should_not_use_another_workspaces_provider_configuration()
+    {
+        using var advisor = new an_advisor();
+        var foreignSettings = advisor.Local() with { Id = advisor.Foreign };
+        advisor.Project(advisor.Own, foreignSettings);
+        advisor.Project(advisor.Foreign, foreignSettings);
+
+        Assert.Equal(404, (await advisor.Request(advisor.Api.Preview, an_advisor.PreviewPayload())).Status);
+        Assert.Equal(200, (await advisor.Request(advisor.Api.Preview, an_advisor.PreviewPayload(), advisor.Foreign)).Status);
+        Assert.Equal(0, advisor.Handler.Calls);
     }
 
     [Fact]

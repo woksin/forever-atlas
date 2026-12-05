@@ -1,3 +1,4 @@
+using System.Threading.RateLimiting;
 using ForeverAtlas.Advisor.Chat.Evidence;
 using ForeverAtlas.Advisor.Providers.Configuration;
 using ForeverAtlas.Workspaces;
@@ -10,6 +11,13 @@ internal sealed record AdvisorPreview(Guid Id, WorkspaceId WorkspaceId, Guid Rev
 internal sealed class AdvisorRuns : IDisposable
 {
     const int MaxPendingPreviews = 16;
+    const int MaxPreviewsPerWorkspace = 12;
+    readonly PartitionedRateLimiter<(WorkspaceId Workspace, bool Paid)> _rate = PartitionedRateLimiter.Create<(WorkspaceId Workspace, bool Paid), (WorkspaceId, bool)>(
+        request => RateLimitPartition.GetTokenBucketLimiter((request.Workspace, request.Paid), key => new()
+        {
+            TokenLimit = key.Item2 ? 6 : 12, TokensPerPeriod = key.Item2 ? 1 : 3, ReplenishmentPeriod = TimeSpan.FromSeconds(10),
+            QueueLimit = 0, AutoReplenishment = true
+        }));
     readonly Lock _gate = new();
     readonly Dictionary<Guid, AdvisorPreview> _previews = [];
     readonly Dictionary<WorkspaceId, Guid> _awaitingProjection = [];
@@ -56,7 +64,12 @@ internal sealed class AdvisorRuns : IDisposable
         {
             if (_awaitingProjection.ContainsKey(workspaceId)) return null;
             RemovePreviews(value => value.ExpiresAt <= now);
-            if (_previews.Count >= MaxPendingPreviews) _previews.Remove(_previews.MinBy(pair => pair.Value.ExpiresAt).Key);
+            var local = _previews.Values.Where(value => value.WorkspaceId == workspaceId).ToArray();
+            if (local.Length >= MaxPreviewsPerWorkspace || _previews.Count >= MaxPendingPreviews)
+            {
+                if (local.MinBy(value => value.ExpiresAt) is not { } oldest) return null;
+                _previews.Remove(oldest.Id);
+            }
             _previews.Add(preview.Id, preview);
             return preview;
         }
@@ -76,7 +89,17 @@ internal sealed class AdvisorRuns : IDisposable
         }
     }
 
-    public void Dispose() => _purge.Dispose();
+    public bool TryAcquire(WorkspaceId workspace, bool paid)
+    {
+        using var lease = _rate.AttemptAcquire((workspace, paid));
+        return lease.IsAcquired;
+    }
+
+    public void Dispose()
+    {
+        _purge.Dispose();
+        _rate.Dispose();
+    }
 
     void PurgeExpired()
     {

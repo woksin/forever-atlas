@@ -103,7 +103,7 @@ internal sealed class ConversationStore(IDataProtectionProvider protection, Time
         {
             var contents = await models.GetInstanceById<WorkspaceContents>(workspace.Value, session);
             token.ThrowIfCancellationRequested();
-            return contents is { IsDeleted: false };
+            return contents is { IsDeleted: false } && contents.Id == workspace;
         }
         finally { await models.DehydrateSession(session, typeof(WorkspaceContents), workspace.Value); }
     }

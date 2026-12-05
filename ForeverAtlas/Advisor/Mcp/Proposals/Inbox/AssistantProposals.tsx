@@ -148,7 +148,7 @@ export const AssistantProposals = ({ workspace }: { workspace: string }) => {
         {loading && <Typography>{text.loading}</Typography>}
         {!loading && inbox?.proposals.length === 0 && <Typography>{text.empty}</Typography>}
         {inbox?.proposals.map(proposal => <ProposalCard key={proposal.id} proposal={proposal} decided={decided} enabled={inbox.enabled} busy={busy}
-            onDecide={approve => void update(signal => proposalInboxApi.decide(workspace, proposal.id, approve, signal),
+            onDecide={approve => void update(signal => proposalInboxApi.decide(workspace, proposal, approve, signal),
                 approve ? text.approved : text.rejected)} />)}
         {(page > 0 || inbox?.hasMore) && <Stack direction='row' spacing={1}>
             <Button disabled={busy || page === 0} onClick={() => changeView(decided, page - 1)}>{text.previous}</Button>

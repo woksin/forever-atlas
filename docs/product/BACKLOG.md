@@ -418,7 +418,7 @@ Non-negotiables carried from the spec: no automated buying/posting/cancelling, n
 | B-479 | Workspace erasure scope defined in [ADR 0280](../adr/0280-workspace-erasure.md). Open: verify historical stream ownership, prevent late writes and replay resurrection, prove derived-store removal, and implement the owner-only flow and separate Connector cleanup. | M6 | §17 | B-020, B-026 |
 | B-480 | Centralized redaction across app/Connector logs, diagnostics and crash exports; support ZIP allowlist and preview. Source and specs added; runtime verification pending. See the [sink inventory](../security/threat-review.md#b-480-diagnostic-sink-inventory). | M6 | §17 | B-025, B-026 |
 | B-481 | Bound provider response processing and exercise schema, plausibility and provenance validation. **Implemented in source**; specs and runtime verification pending. See [ADR 0278](../adr/0278-bounded-provider-responses.md). | M6 | §17 | B-009, B-026 |
-| B-482 | Verify AI/MCP workspace isolation, disclosure and cost limits, and approval for proposed writes. B-115/B-116 add consent, narrower egress and static coverage; build, spec execution and integration verification remain open. MCP is already grant-bound ([ADR 0276](../decisions/0276-selected-workspace-integrity.md)); verify joins and approval independently. | M6 | §17 | B-026, B-473 |
+| B-482 | Verify AI/MCP workspace isolation, disclosure, limits and approval. **Hardened in source**: workspace-only evidence, disclosure, workspace budgets and proposal-revision approval ([ADR 0287](../decisions/0287-ai-mcp-isolation-verification.md)). Build, spec execution and runtime verification pending. | M6 | §17 | B-026, B-473 |
 
 ## Non-goals (§3, §22)
 

@@ -8,7 +8,7 @@ internal sealed partial class WorkspaceReads
     public async Task<LoginRouteObservation> LoginRoute(WorkspaceToolScope scope, string marketKey, int repairThreshold, int page, CancellationToken token)
     {
         var route = await First(LoginRoutePlan.LoginRouteInWorkspace(scope.WorkspaceId, marketKey, repairThreshold,
-            _models, _clock, _prices, _vendorPrices, _contentCatalog), token);
+            _models, _clock, _prices, _vendorPrices, _contentCatalog, allowSharedMarket: false), token);
         return new(route.AvailableMinutes, route.UnavailableSources, Observations(route.Stops.Select(RouteStop), page,
             new("Forever Atlas Today login route", route.AsOf)));
     }

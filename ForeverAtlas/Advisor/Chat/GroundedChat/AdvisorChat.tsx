@@ -12,7 +12,8 @@ import { DataClassOptions } from '../../Providers/Privacy/AdvisorPrivacy';
 import { EvidenceDetails, EvidenceDrawer } from '../Evidence/EvidenceDrawer';
 import { AnswerCard } from './AnswerCard';
 
-type Turn = { id: string; question: string; result: Answer };
+type SendDisclosure = Pick<Preview, 'id' | 'question' | 'provider' | 'providerInput'>;
+type Turn = { disclosure: SendDisclosure; result: Answer };
 type Phase = 'ready' | 'previewing' | 'asking';
 
 const ProviderNotice = ({ provider }: { provider: Provider }) => {
@@ -24,6 +25,11 @@ const ProviderNotice = ({ provider }: { provider: Provider }) => {
         {policy ? <a href={policy} target='_blank' rel='noreferrer'>{text.privacyPolicy}</a> : text.checkPolicy}
     </Alert>;
 };
+
+const ProviderInput = ({ input, label }: { input: string; label: string }) => <details>
+    <summary>{label}</summary>
+    <Typography component='pre' sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{input}</Typography>
+</details>;
 
 export const AdvisorChat = ({ workspace, allowed, provider, remainingToday, onSaved }: {
     workspace: string; allowed: number; provider: Provider; remainingToday: number; onSaved: () => void;
@@ -37,6 +43,7 @@ export const AdvisorChat = ({ workspace, allowed, provider, remainingToday, onSa
     const [preview, setPreview] = useState<Preview>();
     const [saveConversation, setSaveConversation] = useState(false);
     const [turns, setTurns] = useState<Turn[]>([]);
+    const [uncertain, setUncertain] = useState<SendDisclosure>();
     const [cited, setCited] = useState<Evidence>();
     const [message, setMessage] = useState<string>();
     const run = useRef<AbortController | null>(null);
@@ -85,10 +92,14 @@ export const AdvisorChat = ({ workspace, allowed, provider, remainingToday, onSa
         if (!preview) return;
         void execute('asking', async signal => {
             setPreview(undefined);
-            const result = await advisorApi.ask(workspace, preview.id, saveConversation, signal);
+            const { id, question: reviewedQuestion, provider: destination, providerInput } = preview;
+            const disclosure = { id, question: reviewedQuestion, provider: destination, providerInput };
+            setUncertain(disclosure);
+            const result = await advisorApi.ask(workspace, id, saveConversation, signal);
             if (signal.aborted) return;
             if (result.conversationSaved) onSaved();
-            setTurns(previous => [...previous.slice(-7), { id: preview.id, question: preview.question, result }]);
+            setUncertain(undefined);
+            setTurns(previous => [...previous.slice(-7), { disclosure, result }]);
             setQuestion('');
         }, text.askFailed);
     };
@@ -102,12 +113,15 @@ export const AdvisorChat = ({ workspace, allowed, provider, remainingToday, onSa
         <Typography variant='caption' color='text.secondary'>{format.fill(text.remaining, { count: remaining })}</Typography>
         {!provider.local && <Alert severity='info'>{format.fill(text.externalNotice, { host: provider.host })}</Alert>}
         {!allowed && <Alert severity='info'>{text.needClass}</Alert>}
-        {turns.length > 0 && <Button sx={{ alignSelf: 'start' }} onClick={() => { setTurns([]); setCited(undefined); }}>{text.clear}</Button>}
-        {turns.map(turn => <Stack spacing={1} key={turn.id}>
-            <AnswerCard question={turn.question} result={turn.result} onEvidence={setCited} />
+        {(turns.length > 0 || uncertain) && <Button sx={{ alignSelf: 'start' }} onClick={() => { setTurns([]); setUncertain(undefined); setCited(undefined); }}>{text.clear}</Button>}
+        {turns.map(turn => <Stack spacing={1} key={turn.disclosure.id}>
+            <AnswerCard question={turn.disclosure.question} result={turn.result} onEvidence={setCited} />
+            <ProviderInput input={turn.disclosure.providerInput} label={format.fill(text.sentInput, { host: turn.disclosure.provider.host })} />
             {turn.result.conversationSaved === true && <Alert severity='success'>{text.savedConversation}</Alert>}
             {turn.result.conversationSaved === false && <Alert severity='warning'>{text.saveConversationFailed}</Alert>}
         </Stack>)}
+        {uncertain && !busy && <ProviderInput input={uncertain.providerInput}
+            label={format.fill(text.uncertainInput, { host: uncertain.provider.host })} />}
         <Stack component='form' spacing={1} onSubmit={prepare}>
             <TextField label={text.question} value={question} onChange={event => setQuestion(event.target.value)} disabled={!editing || !allowed}
                 multiline minRows={3} slotProps={{ htmlInput: { maxLength: 2000 } }} />
@@ -131,6 +145,7 @@ export const AdvisorChat = ({ workspace, allowed, provider, remainingToday, onSa
                     <AccordionSummary>{item.tool}</AccordionSummary>
                     <AccordionDetails><EvidenceDetails item={item} /></AccordionDetails>
                 </Accordion>)}
+                <ProviderInput input={preview.providerInput} label={text.previewInput} />
                 <FormControlLabel label={text.saveConversation} control={<Checkbox disabled={busy} checked={saveConversation}
                     onChange={event => setSaveConversation(event.target.checked)} />} />
                 <Stack direction='row' spacing={1}>

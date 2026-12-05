@@ -119,20 +119,25 @@ public record TodayAdvice(
     /// <param name="vendorPrices">Workspace-scoped observed vendor floors.</param>
     /// <param name="catalog">The content impact relations used to flag candidates touched by verified content facts.</param>
     /// <returns>The advice.</returns>
-    public static async Task<TodayAdvice> AdviceForWorkspace(
+    public static Task<TodayAdvice> AdviceForWorkspace(WorkspaceId workspaceId, string marketKey, IReadModels rm, TimeProvider clock,
+        IEnumerable<IItemPriceLookup> priceLookups, IVendorPriceLookup vendorPrices, IContentImpactCatalog catalog) =>
+        AdviceForWorkspace(workspaceId, marketKey, rm, clock, priceLookups, vendorPrices, catalog, allowSharedMarket: true);
+
+    internal static async Task<TodayAdvice> AdviceForWorkspace(
         WorkspaceId workspaceId,
         string marketKey,
         IReadModels rm,
         TimeProvider clock,
         IEnumerable<IItemPriceLookup> priceLookups,
         IVendorPriceLookup vendorPrices,
-        IContentImpactCatalog catalog)
+        IContentImpactCatalog catalog,
+        bool allowSharedMarket)
     {
-        var lookups = priceLookups.ToArray();
+        IItemPriceLookup[] lookups = allowSharedMarket ? priceLookups.ToArray() : [];
         var snapshot = await AccountSnapshot.Load(workspaceId, rm, clock);
         var now = snapshot.Now;
         var key = string.IsNullOrWhiteSpace(marketKey) ? PriceBook.DefaultMarketKey : marketKey.Trim();
-        var market = MarketOf(key, await rm.Current<SourceHealth>(), now);
+        var market = MarketOf(key, allowSharedMarket ? await rm.Current<SourceHealth>() : [], now);
         var comparison = await WorkshopComparison.CompareWithVendorFloorsForWorkspace(workspaceId, key, rm, clock, lookups, vendorPrices);
         var matrix = await ProfessionMatrix.MatrixForWorkspace(workspaceId, rm, clock);
         // Archived and linked-away characters are off the roster (ADR 0160): their timers and reminders are not advice.
@@ -155,8 +160,9 @@ public record TodayAdvice(
         var behindGoldGoalScopes = await GoldGoalOverview.BehindGoalScopes(workspaceId, rm, entries, sessions, now);
 
         var workspace = workspaceId is null ? null : await rm.GetInstanceById<WorkspaceContents>(workspaceId.Value);
+        if (workspace?.Id != workspaceId) workspace = null;
         var isDemo = snapshot.IsDemo || workspace is { IsDemo: true };
-        var newer = workspace is { IsDeleted: false } ? await WorkspaceAdvice.Load(workspace, key, snapshot, timerRows, rm, clock) : [];
+        var newer = workspace is { IsDeleted: false } ? await WorkspaceAdvice.Load(workspace, key, snapshot, timerRows, rm, clock, allowSharedMarket) : [];
         var characters = snapshot.Characters.ToDictionary(character => character.Id);
         ActivityCandidate[] candidates =
         [

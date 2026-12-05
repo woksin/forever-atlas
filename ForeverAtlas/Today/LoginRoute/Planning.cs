@@ -34,10 +34,16 @@ public record LoginRoutePlan(DateTimeOffset AsOf, int? AvailableMinutes, LoginRo
 
     public static ISubject<LoginRoutePlan> LoginRouteInWorkspace(WorkspaceId workspaceId, string marketKey, int repairThreshold,
         IReadModels models, TimeProvider clock, IEnumerable<IItemPriceLookup> prices, IVendorPriceLookup vendorPrices, IContentImpactCatalog catalog) =>
-        Observe(workspaceId, marketKey, repairThreshold, models, clock, prices, vendorPrices, catalog).AsLiveQuery();
+        LoginRouteInWorkspace(workspaceId, marketKey, repairThreshold, models, clock, prices, vendorPrices, catalog, allowSharedMarket: true);
+
+    internal static ISubject<LoginRoutePlan> LoginRouteInWorkspace(WorkspaceId workspaceId, string marketKey, int repairThreshold,
+        IReadModels models, TimeProvider clock, IEnumerable<IItemPriceLookup> prices, IVendorPriceLookup vendorPrices, IContentImpactCatalog catalog,
+        bool allowSharedMarket) =>
+        Observe(workspaceId, marketKey, repairThreshold, models, clock, prices, vendorPrices, catalog, allowSharedMarket).AsLiveQuery();
 
     static IObservable<LoginRoutePlan> Observe(WorkspaceId workspaceId, string marketKey, int repairThreshold,
-        IReadModels models, TimeProvider clock, IEnumerable<IItemPriceLookup> prices, IVendorPriceLookup vendorPrices, IContentImpactCatalog catalog)
+        IReadModels models, TimeProvider clock, IEnumerable<IItemPriceLookup> prices, IVendorPriceLookup vendorPrices, IContentImpactCatalog catalog,
+        bool allowSharedMarket)
     {
         if (workspaceId is null || workspaceId == WorkspaceId.NotSet)
             return Observable.Return(new LoginRoutePlan(clock.GetUtcNow(), null, [], []));
@@ -50,9 +56,9 @@ public record LoginRoutePlan(DateTimeOffset AsOf, int? AvailableMinutes, LoginRo
             Read(() => AgendaMailExpiry.MailExpiriesInWorkspace(workspaceId, models, clock)),
             Read(() => CharacterDetail.EquipmentInWorkspace(workspaceId, models)),
             Read(() => CharacterStorageCapacity.StorageCapacityInWorkspace(workspaceId, models)),
-            Read(() => OwnAuction.ObserveComparedListings(workspaceId, models, clock, includeEnded: true).Select(snapshot => snapshot.Auctions)),
+            Read(() => OwnAuction.ObserveComparedListings(workspaceId, models, clock, includeEnded: true, allowSharedMarket: allowSharedMarket).Select(snapshot => snapshot.Auctions)),
             ObserveAdvice(characters, workspaceId, models,
-                () => TodayAdvice.AdviceForWorkspace(workspaceId, marketKey, models, clock, prices, vendorPrices, catalog)),
+                () => TodayAdvice.AdviceForWorkspace(workspaceId, marketKey, models, clock, prices, vendorPrices, catalog, allowSharedMarket)),
             (entries, timers, reminders, mail, equipment, storage, auctions, advice) => new LoginRouteSources(entries, timers,
                 reminders, mail, equipment, storage, auctions, advice))
             .CombineLatest(Read(() => CharacterHearth.ObserveWorkspace(workspaceId, models)), (sources, hearth) => sources with { Hearth = hearth })

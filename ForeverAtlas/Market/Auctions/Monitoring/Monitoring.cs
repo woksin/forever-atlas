@@ -40,7 +40,7 @@ public record OwnAuction(OwnListing Listing, RetainedAsk? Ask, AuctionComparison
             .AsLiveQuery();
 
     internal static IObservable<(OwnAuction[] Auctions, DateTimeOffset Now)> ObserveComparedListings(
-        WorkspaceId workspaceId, IReadModels rm, TimeProvider clock, bool includeEnded) =>
+        WorkspaceId workspaceId, IReadModels rm, TimeProvider clock, bool includeEnded, bool allowSharedMarket = true) =>
         rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId)
             .Select(characters => characters.OrderBy(character => character.Name.Value, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(character => character.Id.Value)
@@ -49,7 +49,7 @@ public record OwnAuction(OwnListing Listing, RetainedAsk? Ask, AuctionComparison
                 listings,
                 listings.Select(MarketsOf)
                     .DistinctUntilChanged((previous, next) => previous.SequenceEqual(next))
-                    .Select(markets => ObserveAsks(markets, rm)).Switch(),
+                    .Select(markets => ObserveAsks(allowSharedMarket ? markets : [], rm)).Switch(),
                 Observable.Timer(TimeSpan.Zero, _reevaluateEvery),
                 (own, asks, _) =>
                 {

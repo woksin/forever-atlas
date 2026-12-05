@@ -7,6 +7,7 @@ namespace ForeverAtlas.Advisor;
 internal sealed class AdvisorBudget(TimeProvider clock)
 {
     const int DailyLimit = 60;
+    const int McpDailyLimit = 1_000;
     readonly string _path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData,
         Environment.SpecialFolderOption.DoNotVerify), "ForeverAtlas", "Advisor", "budget.sqlite");
 
@@ -30,6 +31,17 @@ internal sealed class AdvisorBudget(TimeProvider clock)
         return reserve.ExecuteNonQuery() == 1;
     }
 
+    public bool TryAcquireMcp(WorkspaceId workspace)
+    {
+        using var connection = Open();
+        using var reserve = ForToday(connection, workspace, """
+            INSERT INTO McpBudget (Workspace, UtcDay, Calls) VALUES ($workspace, $day, 1)
+            ON CONFLICT (Workspace, UtcDay) DO UPDATE SET Calls = Calls + 1 WHERE Calls < $limit
+            """);
+        reserve.Parameters.AddWithValue("$limit", McpDailyLimit);
+        return reserve.ExecuteNonQuery() == 1;
+    }
+
     SqliteConnection Open()
     {
         if (!Path.IsPathFullyQualified(_path)) throw new IOException();
@@ -43,7 +55,11 @@ internal sealed class AdvisorBudget(TimeProvider clock)
                 CREATE TABLE IF NOT EXISTS AdvisorBudget (
                     Workspace TEXT NOT NULL, UtcDay TEXT NOT NULL, Calls INTEGER NOT NULL CHECK (Calls BETWEEN 1 AND 60),
                     PRIMARY KEY (Workspace, UtcDay)
-                )
+                );
+                CREATE TABLE IF NOT EXISTS McpBudget (
+                    Workspace TEXT NOT NULL, UtcDay TEXT NOT NULL, Calls INTEGER NOT NULL CHECK (Calls > 0),
+                    PRIMARY KEY (Workspace, UtcDay)
+                );
                 """;
             schema.ExecuteNonQuery();
             return connection;

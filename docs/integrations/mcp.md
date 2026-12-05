@@ -19,7 +19,9 @@ Forever Atlas has a player-facing MCP endpoint that is read-only by default. It 
 
 To revoke immediately, stop the backend. Clear the three values and restart to leave MCP off, or replace the token and expiry and restart to rotate the grant. A running backend uses the grant from startup; editing the environment of a shell does not revoke an already-running grant. Also remove the revoked token from the client. Previously fetched data may remain in the client; manage retention there. A local connector can send the returned data elsewhere, so connect only a client you trust.
 
-## Catalog v1.15.0
+The advisor page shows recent MCP results for the selected workspace (up to 20, in memory for up to 15 minutes). It cannot show what the client shares onward. Content calls are limited to 1,000 per workspace per UTC day and 512 KiB per result. The usual transport rate limit also applies.
+
+## Catalog v1.17.0
 
 | Tool | Input | Result |
 | --- | --- | --- |
@@ -49,7 +51,7 @@ To revoke immediately, stop the backend. Clear the three values and restart to l
 | `get_sell_through_outcomes` | Optional `page` | Counts of sold, expired and cancelled Journalator outcomes by item for the granted workspace over the last 30 days. Sell-through and expiry rates are null unless the item is identified and has at least 10 outcomes. Below-threshold, unidentified and met states are explicit. |
 | `get_storage_advice` | Optional `page` | Observed free and total general-purpose bag slots per character, separate keyring and specialty-bag observations, vendor candidates, and consolidation and surplus hints in the granted workspace. Bag capacity has its own observation time and freshness. |
 | `explain_figure` | `figureId` | One figure’s calculation inputs, source labels and ages, and assumptions. Missing or insufficient evidence is `unknown`. No workspace selector or price lookup. |
-| `what_changed_since` | `since`, optional `through` (UTC `yyyy-MM-ddTHH:mm:ss.fffZ`), optional `page` | Visit digest for the granted workspace: imports, timers, alerts, goal milestones, auction outcomes and mail warnings. The start is exclusive and the end is inclusive; if omitted, `through` defaults to server time. Use the returned `through` for subsequent pages. |
+| `what_changed_since` | `since`, optional `through` (UTC `yyyy-MM-ddTHH:mm:ss.fffZ`), optional `page` | Visit digest for the granted workspace: imports, timers, agenda alerts, goal milestones, auction outcomes and mail warnings. Browser market alerts lack workspace lineage and are omitted. The start is exclusive and the end is inclusive; if omitted, `through` defaults to server time. Use the returned `through` for subsequent pages. |
 | `list_data_gaps` | Optional `page` | Workspace-owned mapping, possible identity links, missing or stale coverage, uncatalogued IDs and older adapter files, with fix hints. Shared-market skipped rows are `unknown`. |
 | `get_lockout_matrix` | Optional `page` | Characters, lockout cells, and observed last-hour instance-entry counts in three paged lists. An absent cell is unknown, not unsaved. |
 | `get_raid_attendance` | `characterId`, optional `period` and `page` | Own-addon raid entries and saved raid lockouts for one character in the granted workspace. Period `0` starts at the current reset week; `1` through `99` walk back 12 weeks at a time. The response separates the paged `weeks` and `raids`, counts weeks without captures for the period, and identifies the unverified regional schedule. A week without a capture is unknown, never missed. |

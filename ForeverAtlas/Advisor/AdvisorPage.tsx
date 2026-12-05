@@ -8,6 +8,7 @@ import { Alert, Button, Stack, Typography } from '@mui/material';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { ConversationHistory } from './Chat/Conversations/ConversationHistory';
 import { AdvisorChat } from './Chat/GroundedChat/AdvisorChat';
+import { McpDisclosure } from './Mcp/Loopback/McpDisclosure';
 import { AssistantProposals } from './Mcp/Proposals/Inbox/AssistantProposals';
 import { advisorApi, advisorFailure, AdvisorStatus } from './advisorApi';
 import { advisorText } from './advisorText';
@@ -44,6 +45,7 @@ const WorkspaceAdvisor = ({ workspace }: { workspace: string }) => {
             {historyOpen ? conversations.hide : conversations.title}
         </Button>
         {historyOpen && <ConversationHistory workspace={workspace} revision={historyRevision} />}
+        <McpDisclosure workspace={workspace} />
         {(settings || !busy) && <AssistantProposals workspace={workspace} />}
     </Stack>;
 };

@@ -12,7 +12,7 @@ namespace ForeverAtlas.Advisor.Mcp.Proposals.Deciding;
 
 [Command]
 [ProtocolOnly]
-public record DecideMcpWrite(ProposalId ProposalId, WorkspaceId WorkspaceId, bool Approve) : ICanProvideEventSourceId
+public record DecideMcpWrite(ProposalId ProposalId, WorkspaceId WorkspaceId, bool Approve, string Revision) : ICanProvideEventSourceId
 {
     public EventSourceId GetEventSourceId() => ProposalId;
 
@@ -25,10 +25,11 @@ public record DecideMcpWrite(ProposalId ProposalId, WorkspaceId WorkspaceId, boo
         CancellationToken token)
     {
         var now = clock.GetUtcNow().ToUnixTimeMilliseconds();
-        if (!proposal.IsPendingIn(WorkspaceId, now))
+        if (workspace.Id != WorkspaceId || proposal.Id != ProposalId || !proposal.IsPendingIn(WorkspaceId, now) ||
+            !string.Equals(proposal.Revision(), Revision, StringComparison.Ordinal))
             return ValidationResult.Error("The proposal is not pending in this workspace.");
         if (!Approve) return new EventForEventSourceId(ProposalId, new McpWriteRejected(now));
-        if (settings is not { Enabled: true }) return ValidationResult.Error("Approval is not enabled in this workspace.");
+        if (settings is not { Enabled: true } || settings.Id != WorkspaceId) return ValidationResult.Error("Approval is not enabled in this workspace.");
         return await ApproveAction(proposal, pipeline, clock, token);
     }
 
