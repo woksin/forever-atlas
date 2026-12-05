@@ -80,7 +80,7 @@ public record CraftingAnswer(bool IsDemo, CraftingRecipe[] Recipes)
     static string MissingRecipeKnowledge(CharacterDetail character, EffectiveProfession? profession, bool readBook, DateTimeOffset now)
     {
         if (readBook) return "notSeen";
-        return profession is null && character.Professions is { Completeness: SectionCompleteness.Complete, ObservedAt: { } at } && at <= now
+        return profession is null && character.ProfessionSkillLines is null && character.Professions is { Completeness: SectionCompleteness.Complete, ObservedAt: { } at } && at <= now
             ? "noProfession" : "notRead";
     }
 

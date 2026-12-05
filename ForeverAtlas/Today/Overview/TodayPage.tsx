@@ -17,6 +17,7 @@ import { RestockTodaySignal } from '../../Inventory/Restock/Shortfall/RestockTod
 import { GoalTreeTodaySignal } from '../../Goals/Tree/GoalTreeTodaySignal';
 import { MailRoutingTodaySignal } from '../../Inventory/MailRouting/WaitingPlans/MailRoutingTodaySignal';
 import { StorageTodaySignal } from '../../Inventory/Storage/TodaySignal/StorageTodaySignal';
+import { ProfessionSkillLinesPanel } from '../../Professions/Matrix/SkillLines/ProfessionSkillLinesPanel';
 import { IdleCooldownTodayHint } from '../../Professions/Cooldowns/Idle/IdleCooldownTodayHint';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { QueryState } from '../../Design/QueryState';
@@ -85,6 +86,7 @@ export const TodayPage = () => {
             {selected && <StorageTodaySignal key={`storage:${selected.id.toString()}`} workspaceId={selected.id} />}
             {selected && <GoalTreeTodaySignal key={`goals:${selected.id.toString()}`} workspaceId={selected.id} />}
             {selected && !selected.isDemo && <IdleCooldownTodayHint key={String(selected.id)} workspaceId={selected.id} />}
+            {selected && <ProfessionSkillLinesPanel key={`professions:${selected.id}`} workspaceId={selected.id} />}
             {selected && <TodayAdvisor workspaceId={selected.id} />}
         </Box>
     );

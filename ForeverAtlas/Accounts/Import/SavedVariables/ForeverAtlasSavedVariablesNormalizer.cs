@@ -211,7 +211,9 @@ public static class ForeverAtlasSavedVariablesNormalizer
                 Rows = [.. readings.Where(row => watchedIds.Contains(row.QuestId))]
             },
             ObserverErrors: ReadObserverErrors(fields),
-            OwnLoot: fields.Section("ownLoot", OwnLoot));
+            OwnLoot: fields.Section("ownLoot", OwnLoot),
+            RecipeVendorSightings: fields.Section("recipeVendorSightings", ProfessionEvidenceFields.VendorSightings),
+            ProfessionSkillLines: fields.Section("professionSkillLines", ProfessionEvidenceFields.SkillLines));
         fields.WarnAboutUnknownFields();
         return sections;
     }

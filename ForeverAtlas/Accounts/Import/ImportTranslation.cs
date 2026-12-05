@@ -6,8 +6,10 @@ using ForeverAtlas.Progression.Quests.Watching;
 using ForeverAtlas.Progression.Training.Visits;
 using ForeverAtlas.Professions.Cooldowns.Record;
 using ForeverAtlas.Professions.Matrix;
+using ForeverAtlas.Professions.Matrix.SkillLines;
 using ForeverAtlas.Professions.Recipes.Observing;
 using ForeverAtlas.Settings.Coverage.ObserverErrors;
+using ForeverAtlas.Workshop.Crafting.VendorSightings;
 using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Accounts.Import;
@@ -110,6 +112,10 @@ public static class ImportTranslation
         if (sections.ClientBuild is { } clientBuild)
             yield return new ClientBuildObserved(batchId, clientBuild);
         if (export.Source.Id.Value is not ("forever-atlas-addon" or AccountExport.WorkspaceSnapshotSource)) yield break;
+        if (sections.RecipeVendorSightings is { } vendors && vendors.IsValid())
+            yield return new RecipeVendorSightingsObserved(workspaceId, batchId, vendors);
+        if (sections.ProfessionSkillLines is { } lines && lines.IsValid())
+            yield return new ProfessionSkillLinesObserved(batchId, lines);
         if (sections.ObserverErrors is { } errors && errors.IsValid())
             yield return new AddonObserverErrorsObserved(workspaceId, batchId, errors);
         if (sections.Hearth is { } hearth && hearth.IsValid())

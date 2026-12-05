@@ -23,12 +23,13 @@ public record ProfessionMatrix(
     {
         var snapshot = await AccountSnapshot.Load(workspaceId, rm, clock);
         var state = await ProfessionState.Load(workspaceId, snapshot, rm);
-        var keys = SyntheticCatalog.ProfessionKeys.Union(state.Professions.Select(profession => profession.ProfessionKey)).Order(StringComparer.Ordinal);
+        var legacyKeys = snapshot.Characters.Any(character => character.ProfessionSkillLines is null) ? SyntheticCatalog.ProfessionKeys : [];
+        var keys = legacyKeys.Union(state.Professions.Select(profession => profession.ProfessionKey)).Order(StringComparer.Ordinal);
         var characters = snapshot.Characters.Select(character => new MatrixCharacter(
             character.Id,
             character.Name.Value,
-            character.Professions?.Completeness ?? SectionCompleteness.Unknown,
-            character.Professions?.ObservedAt,
+            character.ProfessionSkillLines?.Completeness ?? character.Professions?.Completeness ?? SectionCompleteness.Unknown,
+            character.ProfessionSkillLines?.ObservedAt ?? character.Professions?.ObservedAt,
             [.. state.Professions.Where(profession => profession.CharacterId == character.Id).Select(profession => ProfessionFrom(profession, state.Catalog))]));
         return new(
             snapshot.IsDemo, SyntheticCatalog.Version, SyntheticCatalog.Notice, SkillColor.ChanceModel,

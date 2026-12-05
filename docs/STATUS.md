@@ -320,6 +320,10 @@ Decisions: ADR 0020–0027. Saved plans were source-reviewed only; proxy generat
 - Today can suggest "Train <rank> <skill>" (kind `profession-training`) when a currently known skill is within 10 points of its cap. Trainer, cost and requirements are an unknown prerequisite.
 - Gaps: the addon reports a skill only from its own Trade Skill or Craft window, so it never reports Fishing or Lockpicking; record them manually. Names are matched in English only. BagSync professions are not read. Which skills Alts Forever includes is not verified. No trainer, cost, requirement or recipe data. The demo fixtures have no secondary profession. Not built or tested.
 
+### Recipe vendor sightings and observed professions (B-445, B-447)
+
+Workshop shows what each character saw for sale, including the copper quote, observation age and limited stock at that visit. The addon records recipe-class merchant items only; there is no vendor table or verified link from an item to the craft it teaches. Characters, Workshop and Today list reported profession and secondary lines with their ranks and caps, including unfamiliar names. Legacy imports still work. The client API shapes and app integration have not been verified. See [ADR 0251](decisions/0251-recipe-vendor-sightings-and-observed-professions.md).
+
 ## Track E — M1 connector and setup
 
 Implemented the Alts Forever SavedVariables adapter against [pinned public source](integrations/alts-forever.md), synthetic Lua fixture, detected-format preview, and [local companion](integrations/connector.md). The setup wizard is at `/welcome`; Settings shows source history, unknown character mappings, canonical download and confirmed workspace removal. Remote pairing is disabled. Removal is not historic event erasure; see [ADR 0050](decisions/0050-e-connector-and-workspace-retention.md). No build, tests, client check or app run on this track; verify proxies, import/deletion replay, CLI pairing/watcher/permissions and browser flows during integration.

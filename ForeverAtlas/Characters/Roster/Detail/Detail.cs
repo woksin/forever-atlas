@@ -5,6 +5,7 @@ using ForeverAtlas.Characters.Roster.Currencies;
 using ForeverAtlas.Characters.Roster.Roles;
 using ForeverAtlas.Goals.Gold.Reserving;
 using ForeverAtlas.Onboarding.Setup.Mapping;
+using ForeverAtlas.Professions.Matrix.SkillLines;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 using ForeverAtlas.Workspaces;
 
@@ -44,6 +45,7 @@ public record CharacterDetail(
 {
     public CharacterRole[]? Roles { get; init; }
     public ExportedRepairQuote? RepairQuote { get; init; }
+    public ProfessionSkillLineSection? ProfessionSkillLines { get; init; }
     public long? GoldReserveCopper { get; init; }
     public DateTimeOffset? GoldReserveSetAt { get; init; }
 
@@ -195,6 +197,11 @@ public record CharacterDetail(
     public static CharacterDetail? Reduce(RepairQuoteObserved observed, CharacterDetail? current) =>
         current is not null && (current.RepairQuote is null || observed.Quote.ObservedAt >= current.RepairQuote.ObservedAt)
             ? current with { RepairQuote = observed.Quote }
+            : current;
+
+    public static CharacterDetail? Reduce(ProfessionSkillLinesObserved observed, CharacterDetail? current) =>
+        current is not null && (current.ProfessionSkillLines is null || observed.Evidence.ObservedAt >= current.ProfessionSkillLines.ObservedAt)
+            ? current with { ProfessionSkillLines = new(observed.Evidence.Completeness, observed.Evidence.ObservedAt, observed.Evidence.Lines) }
             : current;
 
     public static CharacterDetail? Reduce(ProfessionsObserved observed, CharacterDetail? current)

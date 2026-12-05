@@ -50,13 +50,14 @@ local function mapCount(rows)
 end
 
 local sectionOrder = {
-    "bags", "bank", "equipment", "repairQuote", "money", "currencies", "stats", "talents", "specSnapshot", "professions", "recipes", "mail", "outgoingMail",
+    "bags", "bank", "equipment", "repairQuote", "money", "currencies", "stats", "talents", "specSnapshot", "professions", "professionSkillLines", "recipes", "recipeVendorSightings", "mail", "outgoingMail",
     "auctionMail", "auctions", "lockouts", "worldBuffs", "instanceEntries", "playedTime", "xpGains", "deaths", "quests", "watchedQuests", "trainerVisits", "ownLoot", "reputation",
     "foreverProgression", "pvpProgress", "mounts", "clientBuild", "hearth", "flightMaps", "addonCost", "observerErrors",
 }
 local countsBySection = {
     bags = storageCount, bank = storageCount, equipment = fields("slots", "emptySlots"), flightMaps = nested("maps", "nodes"),
     currencies = fields("currencies"), talents = nested("tabs", "talents"), professions = fields("skills"),
+    professionSkillLines = fields("lines"), recipeVendorSightings = nested("vendors", "items"),
     -- Attached copper is a scalar in each capped inbox summary; the section byte budget also covers it.
     recipes = nested("books", "recipes", "reagents"), mail = fields("items", "mails"), auctionMail = fields("records", "returns"),
     outgoingMail = nested("records", "items"),
@@ -113,7 +114,7 @@ end
 
 local logFields = { instanceEntries = { "entries", "enteredAtServer", "enteredAtUtc" },
     playedTime = { "snapshots", "at" }, xpGains = { "spans", "endedAt", "startedAt" }, recipes = { "books", "observedAt" },
-    ownLoot = { "rows", "at" }, trainerVisits = { "visits", "at" }, watchedQuests = { "rows", "at" },
+    ownLoot = { "rows", "at" }, trainerVisits = { "visits", "at" }, recipeVendorSightings = { "vendors", "at" }, watchedQuests = { "rows", "at" },
     deaths = { "records", "at" }, outgoingMail = { "records", "sentAt" }, flightMaps = { "maps", "observedAt" },
     observerErrors = { "rows", "lastAt" } }
 
@@ -179,7 +180,7 @@ local function removeSection(name, section, cutoff, now)
         replacement.snapshots = {} -- Keep the per-character high-water mark even after clearing all rows.
         return true, replacement
     end
-    if (name == "playedTime" or name == "instanceEntries" or name == "xpGains" or name == "deaths" or name == "trainerVisits" or name == "ownLoot" or name == "watchedQuests" or name == "foreverProgression" or name == "outgoingMail" or name == "repairQuote") and section.version ~= 1 then return false end
+    if (name == "playedTime" or name == "instanceEntries" or name == "xpGains" or name == "deaths" or name == "trainerVisits" or name == "ownLoot" or name == "recipeVendorSightings" or name == "professionSkillLines" or name == "watchedQuests" or name == "foreverProgression" or name == "outgoingMail" or name == "repairQuote") and section.version ~= 1 then return false end
     if name == "flightMaps" and section.version ~= 1 then return false end
     if name == "recipes" and section.version ~= nil and section.version ~= 1 and section.version ~= 2 then return false end
     if name == "auctionMail" then

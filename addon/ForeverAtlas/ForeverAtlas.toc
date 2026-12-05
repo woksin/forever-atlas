@@ -43,6 +43,8 @@ Observers/Deaths.lua
 Observers/Quests.lua
 Observers/WatchedQuests.lua
 Observers/TrainerVisits.lua
+Observers/RecipeVendors.lua
+Observers/ProfessionSkillLines.lua
 Observers/ForeverProgression.lua
 Observers/PvpProgress.lua
 Observers/Mounts.lua

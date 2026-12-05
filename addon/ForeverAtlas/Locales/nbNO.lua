@@ -240,6 +240,8 @@ ns.L.qolRepairDecrease = "Senk varselgrensen for reparasjon med 1 gull"
 ns.L.qolRepairIncrease = "Hev varselgrensen for reparasjon med 1 gull"
 ns.L.storage.sections.trainerVisits = "Trenerbesøk"
 ns.L.storage.sections.ownLoot = "Eget mottatt bytte"
+ns.L.storage.sections.professionSkillLines = "Observerte yrkesferdigheter"
+ns.L.storage.sections.recipeVendorSightings = "Oppskrifter sett hos selgere"
 ns.L.storage.sections.watchedQuests = "Avlesninger av fulgte oppdrag"
 ns.L.settingsPanel = {
     syncTitle = "Lokal synkronisering og personvern",
@@ -275,7 +277,7 @@ ns.L.storage.sections.specSnapshot = "Spesialisering (ubekreftet)"
 
 -- Titles of the observation categories and tooltip modules shown in Settings.
 local collectionTitles = {
-    watchedQuests = "Avlesninger av fulgte oppdrag", trainerVisits = "Trenerbesøk", ownLoot = "Eget mottatt bytte",
+    watchedQuests = "Avlesninger av fulgte oppdrag", trainerVisits = "Trenerbesøk", ownLoot = "Eget mottatt bytte", recipeVendorSightings = "Oppskrifter sett hos selgere",
     identity = "Karakteridentitet (kreves for innsamling)", bags = "Vesker", bank = "Personlig bank",
     mail = "Postvedlegg og auksjonsfakturaer", outgoingMail = "Sendt post", equipment = "Utstyr", repairQuote = "Reparasjonspris (ubekreftede klientdata)",
     money = "Gullbeholdning", currencies = "Valutaer", professions = "Yrker, oppskrifter og nedkjølingstider",
