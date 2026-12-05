@@ -28,7 +28,7 @@ ns.L = {
             money = "Gold balance", currencies = "Currencies", professions = "Professions", recipes = "Recipes and cooldowns",
             stats = "Character stats", talents = "Talents", quests = "Quest log", questHistory = "Completed quests",
             reputation = "Reputation", lockouts = "Lockouts", auctions = "Auctions", worldBuffs = "World buffs",
-            playedTime = "Level and experience snapshots", mounts = "Mounts", clientBuild = "Client build",
+            playedTime = "Level and experience snapshots", hearth = "Bind location and hearthstone", flightMaps = "Flight maps", mounts = "Mounts", clientBuild = "Client build",
             legacyPoints = "Legacy points", wellRested = "Well Rested", legacyChallenges = "Legacy challenges", libraryBooks = "Library books",
         },
         -- Match Settings → Data coverage guidance, adapted to the current character.
@@ -116,7 +116,7 @@ ns.L = {
             recipes = "Recipe books, recipes and reagents", mail = "Mailbox", outgoingMail = "Sent mail", auctionMail = "Auction mail",
             auctions = "Owned auctions", lockouts = "Saved lockouts", worldBuffs = "World buffs",
             instanceEntries = "Instance entries", playedTime = "Played time", quests = "Quests", reputation = "Reputation",
-            foreverProgression = "Forever progression", mounts = "Mounts", clientBuild = "Client probe", items = "Item catalog",
+            foreverProgression = "Forever progression", hearth = "Bind location and hearthstone", flightMaps = "Flight maps", mounts = "Mounts", clientBuild = "Client probe", items = "Item catalog",
             lootLog = "Loot log", journal = "Observation journal", sessions = "Finished farm sessions",
             activeSession = "Active or paused farm session",
         },
@@ -476,7 +476,7 @@ ns.L = {
 ns.collectionOrder = {
     { "identity", "Character identity (required for collection)" },
     { "bags", "Bags" }, { "bank", "Personal bank" }, { "mail", "Mailbox attachments and auction invoices" }, { "outgoingMail", "Sent mail" }, { "equipment", "Equipment" },
-    { "money", "Gold balance" }, { "currencies", "Currencies" }, { "professions", "Professions, recipes and cooldowns" },
+    { "money", "Gold balance" }, { "hearth", "Bind location and hearthstone" }, { "flightMaps", "Flight maps" }, { "currencies", "Currencies" }, { "professions", "Professions, recipes and cooldowns" },
     { "stats", "Character stats" }, { "talents", "Talent tabs, ranks and points" }, { "quests", "Quest log and completed quest IDs" },
     { "reputation", "Reputation" }, { "lockouts", "Instance lockouts" }, { "instanceEntries", "Instance entries" },
     { "worldBuffs", "World buffs on the character at login and logout" }, { "auctions", "Own auction listings" },

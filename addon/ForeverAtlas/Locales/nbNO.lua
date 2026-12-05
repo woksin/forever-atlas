@@ -31,7 +31,7 @@ ns.L.stale = {
         money = "Gullbeholdning", currencies = "Valutaer", professions = "Yrker", recipes = "Oppskrifter og nedkjølingstider",
         stats = "Karakterstatistikk", talents = "Talenter", quests = "Oppdragslogg", questHistory = "Fullførte oppdrag",
         reputation = "Omdømme", lockouts = "Lockouts", auctions = "Auksjoner", worldBuffs = "Verdensforsterkninger",
-        playedTime = "Nivå og erfaring", mounts = "Riddyr", clientBuild = "Klientbygg",
+        playedTime = "Nivå og erfaring", hearth = "Bindested og hjemstein", flightMaps = "Flyrutekart", mounts = "Riddyr", clientBuild = "Klientbygg",
         legacyPoints = "Legacy-poeng", wellRested = "Well Rested", legacyChallenges = "Legacy-utfordringer", libraryBooks = "Bibliotekbøker",
     },
     actions = {
@@ -77,6 +77,9 @@ ns.L.dataBroker = {
     altRow = "%s · %s · %s · %s", workspace = "Arbeidsområde",
     open = "Klikk for å åpne Forever Atlas.",
 }
+
+ns.L.storage.sections.hearth = "Bindested og hjemstein"
+ns.L.storage.sections.flightMaps = "Flyrutekart"
 
 ns.L.tooltipAlsoOn = {
     row = "Også hos: %s %s (%s)",
@@ -235,7 +238,7 @@ local collectionTitles = {
     reputation = "Omdømme", lockouts = "Instans-lockouts", instanceEntries = "Instansinnganger",
     worldBuffs = "Verdensforsterkninger på karakteren ved inn- og utlogging", auctions = "Egne auksjonsoppføringer",
     items = "Gjenstandsdetaljer for observerte gjenstands-ID-er", foreverProgression = "Forever-progresjon",
-    lootLog = "Personlig byttelogg", playedTime = "Spilletid og nivåøyeblikksbilder",
+    lootLog = "Personlig byttelogg", playedTime = "Spilletid og nivåøyeblikksbilder", hearth = "Bindested og hjemstein", flightMaps = "Flyrutekart",
     mounts = "Innsamlede ID-er fra riddyrjournalen", clientBuild = "Klientbygg og realm", sessions = "Manuelle farmøkter",
 }
 for _, category in ipairs(ns.collectionOrder) do category[2] = collectionTitles[category[1]] or category[2] end

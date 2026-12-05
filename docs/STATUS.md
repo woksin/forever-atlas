@@ -808,3 +808,7 @@ Hardcoded English in the addon Today, Characters, Inventory, Professions, Timers
 ## Client change notices (B-430, ADR 0206)
 
 The Data-quality inbox, addon compatibility and import screens show which observer stopped reporting a realm name and the date of the first affected capture after its last good one. Old exports without a usable probe get a withheld comparison, not a change date. The notice explains why possible duplicate characters need review and does not change totals. The connector shows the app's notices in `status` and alongside drift when the app is available. The app and connector copy are in English and Norwegian Bokmål; MCP `list_data_gaps` includes the same findings. Uses existing capture events and import receipts; no new events. Other probe fields and patch attribution are out of scope. No builds, tests, runs, CI or specs; Arc query proxies need generation during integration.
+
+## Observed travel and purse (B-410–412, ADR 0212)
+
+Implemented optional Forever Atlas addon observations and manual imports. Characters compares per-zone flight map readings across alts and distinguishes unknown maps from observed node names. The server login route and character detail show dated bind and estimated hearthstone readiness. Imported farm sessions show gold in/out by observed window (including Other), and Activity Yield presents fully observed purse rates separately from realized yield. English and Norwegian Bokmål are supported. B-007 real-client verification remains open for travel APIs, event timing and purse attribution.

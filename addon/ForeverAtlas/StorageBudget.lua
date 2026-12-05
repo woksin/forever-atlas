@@ -51,10 +51,10 @@ end
 local sectionOrder = {
     "bags", "bank", "equipment", "money", "currencies", "stats", "talents", "professions", "recipes", "mail", "outgoingMail",
     "auctionMail", "auctions", "lockouts", "worldBuffs", "instanceEntries", "playedTime", "quests", "reputation",
-    "foreverProgression", "mounts", "clientBuild",
+    "foreverProgression", "mounts", "clientBuild", "hearth", "flightMaps",
 }
 local countsBySection = {
-    bags = storageCount, bank = storageCount, equipment = fields("slots", "emptySlots"),
+    bags = storageCount, bank = storageCount, equipment = fields("slots", "emptySlots"), flightMaps = nested("maps", "nodes"),
     currencies = fields("currencies"), talents = nested("tabs", "talents"), professions = fields("skills"),
     recipes = nested("books", "recipes", "reagents"), mail = fields("items", "mails"), auctionMail = fields("records", "returns"),
     outgoingMail = nested("records", "items"),
@@ -108,7 +108,7 @@ end
 
 local logFields = { instanceEntries = { "entries", "enteredAtServer", "enteredAtUtc" },
     playedTime = { "snapshots", "at" }, recipes = { "books", "observedAt" },
-    outgoingMail = { "records", "sentAt" } }
+    outgoingMail = { "records", "sentAt" }, flightMaps = { "maps", "observedAt" } }
 
 local function pruneRows(name, section, cutoff)
     local fields = logFields[name]
@@ -172,6 +172,7 @@ local function removeSection(name, section, cutoff, now)
         return true, replacement
     end
     if (name == "playedTime" or name == "instanceEntries" or name == "foreverProgression" or name == "outgoingMail") and section.version ~= 1 then return false end
+    if name == "flightMaps" and section.version ~= 1 then return false end
     if name == "recipes" and section.version ~= nil and section.version ~= 1 and section.version ~= 2 then return false end
     if name == "auctionMail" then
         if section.version and section.version ~= 1 and section.version ~= 2 then return false end

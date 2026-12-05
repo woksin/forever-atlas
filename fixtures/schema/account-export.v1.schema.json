@@ -312,6 +312,35 @@
         "currencyBalances": {
           "$ref": "#/$defs/currencyBalances"
         },
+        "hearth": {
+          "type": ["object", "null"],
+          "properties": {
+            "observedAt": { "type": "string", "format": "date-time" },
+            "bindLocation": { "type": ["string", "null"], "minLength": 1, "maxLength": 128 },
+            "remainingSeconds": { "type": ["integer", "null"], "minimum": 0, "maximum": 86400 }
+          },
+          "required": ["observedAt"],
+          "anyOf": [
+            { "required": ["bindLocation"], "properties": { "bindLocation": { "type": "string" } } },
+            { "required": ["remainingSeconds"], "properties": { "remainingSeconds": { "type": "integer" } } }
+          ]
+        },
+        "flightMaps": {
+          "type": ["array", "null"],
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "properties": {
+              "zone": { "type": "string", "minLength": 1, "maxLength": 128 },
+              "observedAt": { "type": "string", "format": "date-time" },
+              "nodes": {
+                "type": "array", "maxItems": 128, "uniqueItems": true,
+                "items": { "type": "string", "minLength": 1, "maxLength": 128 }
+              }
+            },
+            "required": ["zone", "observedAt", "nodes"]
+          }
+        },
         "currency": {
           "anyOf": [
             {

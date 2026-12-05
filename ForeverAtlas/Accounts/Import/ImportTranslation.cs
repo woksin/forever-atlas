@@ -82,6 +82,12 @@ public static class ImportTranslation
             yield return new OutgoingMailObserved(workspaceId, batchId, export.Source.Id, outgoing.ObservedAt, outgoing.Records);
         if (sections.ClientBuild is { } clientBuild)
             yield return new ClientBuildObserved(batchId, clientBuild);
+        if (export.Source.Id.Value != "forever-atlas-addon") yield break;
+        if (sections.Hearth is { } hearth && hearth.IsValid())
+            yield return new CharacterHearthObserved(workspaceId, batchId, hearth);
+        if (sections.FlightMaps is { } maps && ExportedFlightMap.ValidCollection(maps))
+            foreach (var map in maps)
+                yield return new CharacterFlightMapObserved(workspaceId, batchId, map);
     }
 
     static IEnumerable<object> WorldBuffsOf(WorkspaceId workspaceId, ImportBatchId batchId, AccountExport export, ExportedSections sections) =>

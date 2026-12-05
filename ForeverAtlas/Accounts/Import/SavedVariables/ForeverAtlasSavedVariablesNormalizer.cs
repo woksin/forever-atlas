@@ -176,7 +176,9 @@ public static class ForeverAtlasSavedVariablesNormalizer
             fields.Section("worldBuffs", WorldBuffsSection),
             fields.Section("playedTime", PlayedTime),
             fields.Section("outgoingMail", OutgoingMailFields.Read),
-            fields.Section("currencies", CurrencyBalances));
+            fields.Section("currencies", CurrencyBalances),
+            Hearth: fields.Section("hearth", TravelFields.Hearth),
+            FlightMaps: fields.Section("flightMaps", TravelFields.FlightMaps));
         fields.WarnAboutUnknownFields();
         return sections;
     }

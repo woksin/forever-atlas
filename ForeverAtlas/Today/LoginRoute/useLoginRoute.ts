@@ -5,6 +5,7 @@ import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
 import { agendaText } from '../../Agenda/agendaText';
 import { useInstanceCapText } from '../../Agenda/Instances';
+import { useHearthLabel } from '../../Characters/Travel/Hearth/HearthReading';
 import { loginChecklistText } from '../../Characters/LoginChecklist/loginChecklistText';
 import { readEquipmentAuditPreferences } from '../../Characters/Equipment/Audit/equipmentPreferences';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
@@ -29,6 +30,7 @@ export const useLoginRoute = ({ workspaceId, marketKey }: LoginRouteInputs) => {
     const format = useMessageFormat();
     const mailText = useMailCollectionText();
     const capText = useInstanceCapText();
+    const hearthLabel = useHearthLabel();
     const { repairThreshold } = readEquipmentAuditPreferences(workspaceId.toString());
     const [query] = LoginRouteInWorkspace.use({ workspaceId, marketKey, repairThreshold });
     const unavailable = !query.isAuthorized || (!query.isPerforming && !query.isSuccess);
@@ -36,13 +38,14 @@ export const useLoginRoute = ({ workspaceId, marketKey }: LoginRouteInputs) => {
     const data = !unavailable && query.hasData ? query.data : undefined;
 
     const reasonLabel = reasonLabelWith({ text, checklistText, repairTitle: items.repairTitle, eligibility, format, mailText, capText });
-    const stops = (data?.stops ?? []).flatMap(stop => presentStop(stop, reasonLabel));
+    const stops = (data?.stops ?? []).flatMap(stop => presentStop(stop, reasonLabel,
+        stop.hearth && data ? hearthLabel(stop.hearth, data.asOf) : undefined));
 
     return { stops, loading, unavailable: unavailable || !!data?.unavailableSources?.length,
         availableMinutes: data?.availableMinutes ?? undefined, now: data?.asOf, text, checklistText, format, capText };
 };
 
-const presentStop = (stop: LoginRouteStop, reasonLabel: (reason: LoginRouteReason) => string) => {
+const presentStop = (stop: LoginRouteStop, reasonLabel: (reason: LoginRouteReason) => string, hearth?: string) => {
     const rows = stop.reasons.map((reason): LoginReason => ({
         key: reason.key, label: reasonLabel(reason), to: reason.link, stale: reason.stale, verify: reason.verify,
         evidenceAt: reason.evidenceAt ?? undefined, someUndated: reason.someUndated, usesFixture: reason.usesFixture,
@@ -52,7 +55,7 @@ const presentStop = (stop: LoginRouteStop, reasonLabel: (reason: LoginRouteReaso
     const [first] = rows;
     if (!first) return [];
     return [{
-        character: { id: stop.characterId, name: stop.name, isDemo: stop.isDemo }, rows, first, stale: stop.stale,
+        character: { id: stop.characterId, name: stop.name, isDemo: stop.isDemo }, rows, first, hearth, stale: stop.stale,
         verifyOnly: stop.verifyOnly, fits: stop.fits ?? undefined, low: stop.lowMinutes, high: stop.highMinutes,
     }];
 };

@@ -124,6 +124,8 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
                         sections.RuleFor(value => value.ForeverProgression).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.Talents).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.ClientBuild).Must(ValidClientBuild);
+                        sections.RuleFor(value => value.Hearth).Must(section => section is null || section.IsValid());
+                        sections.RuleFor(value => value.FlightMaps).Must(ExportedFlightMap.ValidCollection);
                         sections.RuleFor(value => value.Mounts).Must(section => section is null || section.IsPositiveSnapshot());
                         sections.RuleFor(value => value.Currency).Must(ValidCurrency).WithState(_ => "currency-observation");
                         sections.RuleFor(value => value.CurrencyBalances).Must(balances => balances?.IsValid() ?? true).WithState(_ => "currency-balances-observation");

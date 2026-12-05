@@ -29,14 +29,18 @@ public record ActivityYieldRow(YieldActivity Activity, int? FinishedSessions, in
     internal DateTimeOffset? NewestCashAt { get; init; }
 }
 
+public record ObservedPurseYield(int RatedSessions, decimal? LowCopperPerHour, decimal? HighCopperPerHour);
+
 /// <summary>
-/// Historical ranges use recorded cash and active time only. Market values and Today estimates never enter the rates.
+/// Realized yield uses recorded cash and active time only. Observed purse rates are shown separately.
 /// </summary>
 [ReadModel]
 public record ActivityYieldComparison(int PeriodDays, int MinimumSamples, DateTimeOffset AsOf, bool IsDemo, ActivityYieldRow[] Activities)
 {
     const int MinimumRatedSessions = 3;
     const int MinimumActiveSeconds = 60;
+
+    public ObservedPurseYield? FarmPurseMovement { get; init; }
 
     public static ISubject<ActivityYieldComparison> ActivityYieldForWorkspace(WorkspaceId workspaceId, int periodDays, IReadModels models, TimeProvider clock)
     {
@@ -63,26 +67,32 @@ public record ActivityYieldComparison(int PeriodDays, int MinimumSamples, DateTi
             {
                 var now = clock.GetUtcNow();
                 var active = characters.Select(character => character.Id).ToHashSet();
-                var farming = Summarize(evidence.Sessions, evidence.Lines, active, now.AddDays(-days), now);
+                var finished = evidence.Sessions.Where(session => !session.IsSample && session.State == FarmSessionState.Ended &&
+                    IsEligibleCharacter(session.CharacterId, active) && session.EndedAt is { } ended && ended >= now.AddDays(-days) && ended <= now).ToArray();
+                var farming = Summarize(finished, evidence.Lines, active, now);
                 return new ActivityYieldComparison(days, MinimumRatedSessions, now, false,
                 [
                     farming,
                     Unmeasured(YieldActivity.CooldownCrafts),
                     Unmeasured(YieldActivity.AuctionTrading),
                     Unmeasured(YieldActivity.RaidCash)
-                ]);
+                ]) { FarmPurseMovement = PurseYield(finished) };
             });
     }
 
     // None of these sources links a measured session duration to realized ledger cash.
     static ActivityYieldRow Unmeasured(YieldActivity activity) => new(activity, null, 0, null, null);
 
-    static ActivityYieldRow Summarize(IEnumerable<FarmSessionView> sessions, LedgerLine[] lines, IReadOnlySet<CharacterId> active,
-        DateTimeOffset from, DateTimeOffset through)
+    static ObservedPurseYield? PurseYield(FarmSessionView[] finished)
     {
-        var finished = sessions.Where(session => !session.IsSample && session.State == FarmSessionState.Ended &&
-            IsEligibleCharacter(session.CharacterId, active) &&
-            session.EndedAt is { } ended && ended >= from && ended <= through).ToArray();
+        if (finished.All(session => session.CoinMovement is null)) return null;
+        var rates = finished.Where(session => session is { CoinMovement.Partial: false, ActiveSeconds: >= MinimumActiveSeconds })
+            .Select(session => session.CoinMovement!.NetCopper * 3600m / session.ActiveSeconds!.Value).ToArray();
+        return new(rates.Length, rates.Length < MinimumRatedSessions ? null : rates.Min(), rates.Length < MinimumRatedSessions ? null : rates.Max());
+    }
+
+    static ActivityYieldRow Summarize(FarmSessionView[] finished, LedgerLine[] lines, IReadOnlySet<CharacterId> active, DateTimeOffset through)
+    {
         var cashBySession = CashBySession(finished, lines, active, through);
         var rated = finished.Where(session => session.ActiveSeconds >= MinimumActiveSeconds && cashBySession.Contains(session.Id.Value))
             .Select(session => (Session: session, Cash: cashBySession[session.Id.Value])).ToArray();
