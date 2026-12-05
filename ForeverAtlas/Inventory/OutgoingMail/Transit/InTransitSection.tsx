@@ -3,13 +3,13 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Alert, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
+import { Alert, Paper, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
 import { Panel } from '../../../Design/Planning';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { ItemLabel, type ItemNames } from '../../ItemCatalog/Listing/ItemLabel';
 import { outgoingMailText } from '../outgoingMailText';
 import { type InTransitMail, MailInTransitForWorkspace } from './Transit';
-import { scrollTableSx } from '../../../Design/responsive';
+import { CardTable } from '../../../Design/CardTable';
 
 const matchesCharacter = (mail: InTransitMail, characterId?: string) =>
     !characterId || mail.senderId.toString() === characterId || mail.recipientId?.toString() === characterId;
@@ -39,7 +39,7 @@ export const InTransitSection = ({ tab, workspaceId, names, characterId, search 
         <Panel title={text.title}>
             <Alert severity='info' variant='outlined'>{text.notice}</Alert>
             <TableContainer component={Paper} variant='outlined'>
-                <Table size='small' aria-label={text.title} sx={scrollTableSx}>
+                <CardTable size='small' aria-label={text.title}>
                     <TableHead>
                         <TableRow>
                             {[text.item, text.quantity, text.sender, text.status, text.sentAt].map(heading => <TableCell key={heading}>{heading}</TableCell>)}
@@ -56,7 +56,7 @@ export const InTransitSection = ({ tab, workspaceId, names, characterId, search 
                             </TableRow>
                         ))}
                     </TableBody>
-                </Table>
+                </CardTable>
             </TableContainer>
         </Panel>
     );

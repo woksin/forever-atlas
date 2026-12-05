@@ -3,7 +3,7 @@
 
 import { useSearchParams } from 'react-router-dom';
 import { useRevealLinkedRow } from '../../../Design/useRevealLinkedRow';
-import { Alert, Box, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Alert, Box, Chip, Paper, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { useTranslation } from '@cratis/arc.react';
 import { Fragment } from 'react';
 import { MailPlan } from './Planning';
@@ -16,7 +16,8 @@ import { PrintActions } from '../../../Design/PrintActions';
 import { formatRelative } from '../../../Design/format';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { inventoryText } from '../../inventoryText';
-import { panelPadding, scrollTableSx } from '../../../Design/responsive';
+import { CardTable } from '../../../Design/CardTable';
+import { panelPadding } from '../../../Design/responsive';
 
 type Source = MailPlan['sources'][number];
 type Line = Source['lines'][number];
@@ -93,7 +94,7 @@ const Lines = ({ lines, names, label, capacity, sourceId }: { lines: Line[]; nam
     const { text, format, quantity, keepLabel, where } = useMailPlanText();
     return (
     <TableContainer>
-        <Table size='small' aria-label={label} sx={scrollTableSx}>
+        <CardTable size='small' aria-label={label}>
             <TableHead>
                 <TableRow>
                     <TableCell>{text.headings.item}</TableCell>
@@ -135,7 +136,7 @@ const Lines = ({ lines, names, label, capacity, sourceId }: { lines: Line[]; nam
                     </TableRow>;
                 })}
             </TableBody>
-        </Table>
+        </CardTable>
     </TableContainer>
     );
 };

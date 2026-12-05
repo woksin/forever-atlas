@@ -46,3 +46,18 @@ export const cardTableSx: SxProps<Theme> = theme => ({
         },
     },
 });
+
+/**
+ * Below `sm` the primary action of a screen sticks just above the bottom tab bar (see `StickyPrimaryAction`);
+ * from `sm` up it is a plain box. No animation, so reduced-motion needs no special case.
+ */
+export const stickyPrimaryActionSx: SxProps<Theme> = theme => ({
+    [theme.breakpoints.down('sm')]: {
+        position: 'sticky',
+        bottom: 'calc(4.5rem + env(safe-area-inset-bottom))',
+        zIndex: 4,
+        py: 1,
+        bgcolor: 'background.default',
+        '& > .MuiButton-root': { width: '100%', minHeight: 44 },
+    },
+});

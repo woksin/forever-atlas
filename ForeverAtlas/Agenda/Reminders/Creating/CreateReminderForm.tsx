@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Alert, Box, Button, MenuItem, TextField } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
+import { StickyPrimaryAction } from '../../../Design/StickyPrimaryAction';
 import { CreateReminder } from './Creating';
 import { CreateRecurringReminder } from '../Recurring/Recurring';
 import { AgendaText, agendaText } from '../../agendaText';
@@ -111,7 +112,7 @@ export const CreateReminderForm = ({ workspaceId, characters, initialCharacterId
             </TextField>
             <TextField autoFocus={autoFocus} size='small' label={form.text} value={text} onChange={e => setText(e.target.value)} sx={{ flexGrow: 1, minWidth: 240 }} slotProps={{ htmlInput: { maxLength: 300 } }} />
             <ScheduleFields value={schedule} onChange={setSchedule} form={form} />
-            <Button variant='contained' disabled={runner.busy || !valid} onClick={create}>{form.add}</Button>
+            <StickyPrimaryAction><Button variant='contained' disabled={runner.busy || !valid} onClick={create}>{form.add}</Button></StickyPrimaryAction>
             {runner.error && <Alert severity='error' sx={{ width: '100%' }}>{runner.error}</Alert>}
         </Box>
     );

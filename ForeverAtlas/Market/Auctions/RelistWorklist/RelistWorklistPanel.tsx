@@ -4,9 +4,9 @@
 import { useId } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
-import { Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Stack, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { QueryState } from '../../../Design/QueryState';
-import { scrollTableSx } from '../../../Design/responsive';
+import { CardTable } from '../../../Design/CardTable';
 import type { ItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { useAuctionLabels } from '../Monitoring/useAuctionLabels';
 import { RelistWorklistInWorkspace } from './RelistWorklist';
@@ -34,7 +34,7 @@ export const RelistWorklistPanel = ({ workspaceId, names }: { workspaceId: Guid;
                     {format.fill(text.history, { days: data.sellThroughWindowDays, minimum: data.minimumOutcomes })}
                 </Typography>
                 <TableContainer tabIndex={0} role='region' aria-labelledby={titleId}>
-                    <Table size='small' aria-labelledby={titleId} sx={scrollTableSx}>
+                    <CardTable size='small' aria-labelledby={titleId}>
                         <TableHead><TableRow>
                             <TableCell scope='col'>{headings.listing}</TableCell>
                             <TableCell scope='col'>{text.review}</TableCell>
@@ -44,7 +44,7 @@ export const RelistWorklistPanel = ({ workspaceId, names }: { workspaceId: Guid;
                             <TableCell scope='col'>{text.sellThrough}</TableCell>
                         </TableRow></TableHead>
                         <TableBody>{rows.map(row => <RelistWorklistRow key={row.listing.key} row={row} names={names} />)}</TableBody>
-                    </Table>
+                    </CardTable>
                 </TableContainer>
             </>}
         </QueryState>
