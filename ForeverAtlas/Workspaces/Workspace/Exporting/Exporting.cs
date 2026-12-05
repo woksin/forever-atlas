@@ -22,6 +22,7 @@ using ForeverAtlas.Goals.Tree;
 using ForeverAtlas.Progression.Gear.Plan;
 using ForeverAtlas.Progression.Reputation.Progress;
 using ForeverAtlas.Agenda.Reminders.Listing;
+using ForeverAtlas.Agenda.WeekPlan.Listing;
 using ForeverAtlas.Market.Deals.Preferences;
 using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Market.Sources.Preferences;
@@ -134,6 +135,11 @@ public class WorkspaceExportController(
         // Only what the player set and still has; completed reminders and alert history are not state to restore.
         var reminders = (await OpenRemindersAsync(id, cancellationToken)).OrderBy(reminder => reminder.CreatedAt)
             .ThenBy(reminder => reminder.Id.Value).Select(ReminderExport.From).ToArray();
+        var weekBlocks = (await WeekBlocksAsync(id, cancellationToken)).OrderBy(block => block.Day, StringComparer.Ordinal)
+            .ThenBy(block => block.StartMinute).ThenBy(block => block.Id.Value).Select(WeekBlockExport.From).ToArray();
+        // Checked on the blocks that are written: one may have been placed since the limits were read above.
+        if (weekBlocks.Length > WorkspaceImportLimits.MaxWeekBlocks)
+            return Conflict(new { sections = new[] { new ExportOverLimit(WorkspaceImportSections.WeekBlocks, weekBlocks.Length, WorkspaceImportLimits.MaxWeekBlocks) } });
         var sellPreferences = SellPreferencesExport.From(await readModels.GetInstanceById<SellPreferences>(SellPreferencesId.For(id).Value));
         var watchlist = (await WatchedAsync(id, cancellationToken)).OrderBy(entry => entry.MarketKey.Value, StringComparer.Ordinal).ThenBy(entry => entry.ItemId)
             .Select(WatchlistEntryExport.From).ToArray();
@@ -168,6 +174,7 @@ public class WorkspaceExportController(
             SectionSourcePreferences: characters.SelectMany(SectionSourcePreferenceExport.From).ToArray() is { Length: > 0 } pins ? pins : null,
             AccessibilityPreferences: accessibilityPreferences,
             GoalDeadlineLead: goalDeadlineLead,
+            WeekBlocks: weekBlocks.Length == 0 ? null : weekBlocks,
             // The sections above name characters by workspace identity; this is what lets an import find them again.
             CharacterIdentities: characters.Count == 0 ? null
                 : [.. characters.Select(character => new ExportedCharacterIdentity(character.Id.Value, character.AccountAlias ?? alias, CharacterKey(character)))]);
@@ -185,6 +192,7 @@ public class WorkspaceExportController(
             .. new (string Section, int Count, int Limit)[]
             {
                 (WorkspaceImportSections.Reminders, (await OpenRemindersAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxReminders),
+                (WorkspaceImportSections.WeekBlocks, (await WeekBlocksAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxWeekBlocks),
                 (WorkspaceImportSections.SellPreferences, keep, WorkspaceImportLimits.MaxSellKeepItems),
                 (WorkspaceImportSections.Watchlist, (await WatchedAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxWatchlistEntries)
             }.Where(row => row.Count > row.Limit).Select(row => new ExportOverLimit(row.Section, row.Count, row.Limit))
@@ -194,6 +202,9 @@ public class WorkspaceExportController(
     async Task<Reminder[]> OpenRemindersAsync(WorkspaceId id, CancellationToken cancellationToken) =>
         [.. (await readModels.Current<Reminder>(reminder => reminder.WorkspaceId == id).WaitAsync(cancellationToken))
             .Where(reminder => reminder.CompletedAt is null).DistinctBy(reminder => reminder.Id)];
+
+    async Task<WeekBlock[]> WeekBlocksAsync(WorkspaceId id, CancellationToken cancellationToken) =>
+        [.. (await readModels.Current<WeekBlock>(block => block.WorkspaceId == id).WaitAsync(cancellationToken)).DistinctBy(block => block.Id)];
 
     async Task<WatchlistEntry[]> WatchedAsync(WorkspaceId id, CancellationToken cancellationToken) =>
         [.. (await readModels.Current<WatchlistEntry>(entry => entry.WorkspaceId == id).WaitAsync(cancellationToken)).DistinctBy(entry => entry.Id)];
@@ -289,6 +300,7 @@ public record ExportOverLimit(string Section, int Count, int Limit);
 /// <param name="LevelingPreferences">Chosen leveling preferences per character. Absent when none were chosen.</param>
 /// <param name="AccessibilityPreferences">The accessibility display preferences. Absent when never set.</param>
 /// <param name="GoalDeadlineLead">The goal deadline notification lead days. Absent when the default applies.</param>
+/// <param name="WeekBlocks">Blocks the player planned on the Agenda week (ADR 0158). Absent when there are none.</param>
 /// <param name="SectionSourcePreferences">Pinned section sources per character (ADR 0151). Absent when nothing is pinned.</param>
 /// <param name="CharacterIdentities">The workspace identity of every exported character, so character ids in the other sections can be mapped on import. Absent in files written before ADR 0136.</param>
 public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] AccountExports, DropTargetExport[]? DropTargets = null, ExportedGearSets[]? GearSets = null, RestockProfileExport[]? RestockProfiles = null,
@@ -309,6 +321,7 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] LevelingPreferencesExport[]? LevelingPreferences = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AccessibilityPreferencesExport? AccessibilityPreferences = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GoalDeadlineLeadExport? GoalDeadlineLead = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WeekBlockExport[]? WeekBlocks = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SectionSourcePreferenceExport[]? SectionSourcePreferences = null);
 
 public record ExportedGearSets(SourceCharacterKey CharacterKey, CharacterName CharacterName, GearSet[] Sets);

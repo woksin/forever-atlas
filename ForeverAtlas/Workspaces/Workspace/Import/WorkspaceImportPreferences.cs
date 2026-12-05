@@ -4,6 +4,8 @@ using ForeverAtlas.Agenda.Reminders;
 using ForeverAtlas.Agenda.Reminders.Creating;
 using ForeverAtlas.Agenda.Reminders.Listing;
 using ForeverAtlas.Agenda.Reminders.Snoozing;
+using ForeverAtlas.Agenda.WeekPlan;
+using ForeverAtlas.Agenda.WeekPlan.Placing;
 using ForeverAtlas.Characters.Roster;
 using ForeverAtlas.Characters.Roster.Sources;
 using ForeverAtlas.Market;
@@ -73,6 +75,40 @@ public sealed partial record WorkspaceImportPlan
             }
 
             if (restored + skipped > 0) Sections.Add(new(WorkspaceImportSections.Reminders, restored, skipped));
+            return null;
+        }
+
+        // A block keeps where it came from as a label only: saved Today and Workshop plans are not in the file, so the
+        // pointer to one would name nothing in the new workspace.
+        string? AddWeekBlocks()
+        {
+            if (export.WeekBlocks is not { } blocks) return null;
+            if (blocks.Length > WorkspaceImportLimits.MaxWeekBlocks) return $"The week plan section {Invalid}";
+            int restored = 0, skipped = 0;
+            var validator = new PlaceWeekBlockValidator();
+            var seen = new HashSet<Guid>();
+            foreach (var block in blocks)
+            {
+                if (block is null || block.Id == Guid.Empty || block.StartMinute is not { } startMinute || block.PlacedAt == default || !seen.Add(block.Id))
+                    return $"A planned week block {Invalid}";
+                var owner = Character(block.CharacterId);
+                // An empty character id reaches the validator as it is, so it is refused there and not counted as unknown.
+                var place = new PlaceWeekBlock(workspace, owner ?? (block.CharacterId is { } named ? named == Guid.Empty ? CharacterId.NotSet : CharacterId.New() : null),
+                    block.Kind, block.Title ?? string.Empty, block.Day, startMinute, block.Minutes, block.Source, null);
+                if (!validator.Validate(place).IsValid) return $"The planned week block \"{Shown(block.Title)}\" {Invalid}";
+                if (block.CharacterId is not null && owner is null)
+                {
+                    skipped++;
+                    Warn(WorkspaceImportWarnings.WeekBlockCharacterNotFound);
+                    continue;
+                }
+
+                WeekBlockId id = ObservationIdentifier.For("imported-week-block", workspace, block.Id.ToString("N"));
+                Events.AddRange(place.Events(id).Select(@event => At(@event, block.PlacedAt)));
+                restored++;
+            }
+
+            if (restored + skipped > 0) Sections.Add(new(WorkspaceImportSections.WeekBlocks, restored, skipped));
             return null;
         }
 

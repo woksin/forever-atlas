@@ -57,6 +57,7 @@ public static class WorkspaceImportSections
     public const string LevelingPreferences = "levelingPreferences";
     public const string AccessibilityPreferences = "accessibilityPreferences";
     public const string GoalDeadlineLead = "goalDeadlineLead";
+    public const string WeekBlocks = "weekBlocks";
     public const string SectionSourcePreferences = "sectionSourcePreferences";
 }
 
@@ -88,6 +89,9 @@ public static class WorkspaceImportWarnings
 
     /// <summary>A reminder is about a character the file does not identify.</summary>
     public const string ReminderCharacterNotFound = "reminderCharacterNotFound";
+
+    /// <summary>A planned week block is for a character the file does not identify.</summary>
+    public const string WeekBlockCharacterNotFound = "weekBlockCharacterNotFound";
 
     /// <summary>Leveling preferences are for a character the file does not identify.</summary>
     public const string LevelingCharacterNotFound = "levelingCharacterNotFound";
@@ -163,7 +167,7 @@ public sealed partial record WorkspaceImportPlan(
                 AddAccounts, AddIdentities, AddDropTargets, AddGearSets, AddRestockProfiles, AddMailRoutingRules,
                 AddDealPreferences, AddNotificationDelivery, AddGoldGoals, AddCollectionGoals, AddReputationGoals, AddGearUpgradeGoals,
                 AddAccountGoals, AddReminders, AddSellPreferences, AddWatchlist, AddPriceSourcePreferences, AddPlanningPreferences,
-                AddLevelingPreferences, AddAccessibilityPreferences, AddGoalDeadlineLead, AddSectionSourcePreferences
+                AddLevelingPreferences, AddAccessibilityPreferences, AddGoalDeadlineLead, AddWeekBlocks, AddSectionSourcePreferences
             ];
             return sections.Select(add => add() ?? TooManyEvents()).FirstOrDefault(refusal => refusal is not null);
         }
