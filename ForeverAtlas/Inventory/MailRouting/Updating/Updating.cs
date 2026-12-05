@@ -21,10 +21,21 @@ public record UpdateMailRoutingRule(
     int KeepOnSource,
     int Priority) : IMailRoutingRuleInput
 {
-    public Result<MailRoutingRuleUpdated, ValidationResult> Handle(MailRoutingRule? rule) =>
-        rule is null
-            ? ValidationResult.Error("The routing rule does not exist.", [nameof(RuleId)])
-            : new MailRoutingRuleUpdated(this.NameOf(), Match, this.ItemIdsOf(), this.PlanIdOf(), DestinationId, KeepOnSource, Priority);
+    public Result<IEnumerable<MailRoutingRuleUpdated>, ValidationResult> Handle(MailRoutingRule? rule)
+    {
+        if (rule is null)
+        {
+            return ValidationResult.Error("The routing rule does not exist.", [nameof(RuleId)]);
+        }
+
+        var update = new MailRoutingRuleUpdated(this.NameOf(), Match, this.ItemIdsOf(), this.PlanIdOf(), DestinationId, KeepOnSource, Priority);
+        return Result<IEnumerable<MailRoutingRuleUpdated>, ValidationResult>.Success(Unchanged(rule, update) ? [] : [update]);
+    }
+
+    static bool Unchanged(MailRoutingRule rule, MailRoutingRuleUpdated update) =>
+        rule.Name == update.Name && rule.Match == update.Match && rule.ItemIds.SequenceEqual(update.ItemIds) &&
+        rule.PlanId == update.PlanId && rule.DestinationId == update.DestinationId &&
+        rule.KeepOnSource == update.KeepOnSource && rule.Priority == update.Priority;
 }
 
 public class UpdateMailRoutingRuleValidator : CommandValidator<UpdateMailRoutingRule>
