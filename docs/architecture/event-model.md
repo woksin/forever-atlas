@@ -86,3 +86,21 @@ A raid plan stores the planned instant in UTC; the time zone is display metadata
 | `TrainingNeeds` | Query: training needs per character. |
 | `RaidPlan`, `RaidReadiness`, `ContentJournal` | Raid plans, per-character readiness, and content history. |
 | `ProgressionOverview` | Hub cards and upcoming raids across characters. |
+
+## Agenda week plan (B-349, ADR 0158)
+
+A planned block is the player's intention for a day. Each block is its own event source (`WeekBlockId`). `Day` is a calendar date written `yyyy-MM-dd` and `StartMinute` a wall-clock minute, both in the player's own local time; neither is an instant. No event here is an observation of the game, and none says an activity was done.
+
+| Event | Appended by | Payload | Meaning |
+|---|---|---|---|
+| `week-block-placed` | `PlaceWeekBlock` (also workspace import) | `WorkspaceId`, `CharacterId?`, `Kind` (`farm`, `craft`, `other`), `Title`, `Day`, `StartMinute` (0–1439), `Minutes` (5–720), `Source` (`manual`, `today-plan`, `workshop-plan`), `SourceId?` | The player put a block on a day. `SourceId` points at the saved Today recommendation or Workshop plan it was placed from, for display only. |
+| `week-block-moved` | `MoveWeekBlock` | `Day`, `StartMinute`, `Minutes` | The player changed the day, start or length. |
+| `week-block-removed` | `RemoveWeekBlock` | none | The player took the block off the week. It does not mean done. |
+
+| Read model | Purpose |
+|---|---|
+| `WeekBlock` | Reducer per block; query `WeekBlocksInWorkspace`. Removed by `week-block-removed` and by `workspace-item-removed` when the workspace is deleted. |
+
+`SavedRecommendation` gained the query `RecommendationsForPlan` (no event change) so the planner can tell which steps of a saved Today plan are farm or crafting steps.
+
+Workspace export writes the blocks as the optional `weekBlocks` section without `SourceId`; import replays them through `PlaceWeekBlockValidator` with new ids (ADR 0136 pattern).

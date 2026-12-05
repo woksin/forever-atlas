@@ -1,4 +1,5 @@
 using ForeverAtlas.Agenda.Reminders.Listing;
+using ForeverAtlas.Agenda.WeekPlan.Listing;
 using ForeverAtlas.Notifications.Delivery.GoalDeadline;
 using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Market.Sources.Preferences;
@@ -19,6 +20,16 @@ public record ReminderExport(Guid Id, Guid? CharacterId, string Text, DateTimeOf
 {
     internal static ReminderExport From(Reminder reminder) =>
         new(reminder.Id.Value, reminder.CharacterId?.Value, reminder.Text, reminder.DueAt, reminder.CreatedAt, reminder.SnoozedUntil);
+}
+
+/// <summary>
+/// A block the player planned on a local day (ADR 0158). The pointer to the saved plan it came from is not exported:
+/// saved plans are not in the file. A removed block is gone and is not exported.
+/// </summary>
+public record WeekBlockExport(Guid Id, Guid? CharacterId, string Kind, string Title, string Day, int StartMinute, int Minutes, string Source, DateTimeOffset PlacedAt)
+{
+    internal static WeekBlockExport From(WeekBlock block) =>
+        new(block.Id.Value, block.CharacterId?.Value, block.Kind, block.Title, block.Day, block.StartMinute, block.Minutes, block.Source, block.PlacedAt);
 }
 
 /// <summary>The sell thresholds the player changed from the defaults, and the items to keep. Fees and vendor evidence are not exported.</summary>
