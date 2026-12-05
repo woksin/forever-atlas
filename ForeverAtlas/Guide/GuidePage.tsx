@@ -5,6 +5,7 @@ import { Alert, Stack, Typography } from '@mui/material';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { CollectionCoverage } from '../Collections/Catalog/Coverage/CollectionCoverage';
 import { CollectionGoalForm } from '../Collections/Goals/Setting/CollectionGoalForm';
+import { AllTheThingsCollections } from '../Collections/Observations/AllTheThings/AllTheThingsCollections';
 import { MountEvidence } from '../Collections/Mounts/Evidence/MountEvidence';
 import { GoalProgress } from '../Collections/Goals/Progress/GoalProgress';
 import { MultiDaySchedule } from '../Goals/Opportunities/Planning/MultiDaySchedule';
@@ -18,6 +19,7 @@ export const GuidePage = () => {
             <Alert severity='info'>{selected.isDemo && 'Demo workspace. '}These goals belong to this workspace. Goal IDs have no verified mapping to mount journal IDs. Matching numbers, including fixture IDs, do not confirm or contradict manual progress.</Alert>
             <GoalProgress workspaceId={selected.id} />
             <MountEvidence workspaceId={selected.id} />
+            {!selected.isDemo && <AllTheThingsCollections key={selected.id.toString()} workspaceId={selected.id} />}
             <CollectionCoverage workspaceId={selected.id} />
             <CollectionGoalForm workspaceId={selected.id} />
             <OpportunityPlan workspaceId={selected.id} />

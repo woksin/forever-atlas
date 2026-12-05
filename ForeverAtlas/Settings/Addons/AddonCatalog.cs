@@ -55,7 +55,7 @@ public static class AddonCatalog
         (["Guidelime", "Guidelime_Camelot"], new("Guidelime", "Questing", "Blocked: checklist state is not a quest log or completion history; recordings are account-wide.",
             AdapterStatus.None, "All Rights Reserved per the TOC; no upstream content reused.", Guides, "B-315",
             SourceRevision: "07d634a34cf5e53ae067e49700ef544fbad5b85e", SavedVariablesSchema: "No imported fields. Reviewed GuidelimeDataChar.progress[guide][step].stepText / completed / skip and GuidelimeData.recordedSteps")),
-        (["AllTheThings"], new("AllTheThings", "Collections", "Account-wide collection and completion tracker; Atlas observes mounts only.", AdapterStatus.Planned, "MIT (GitHub API)", null, "B-320")),
+        (["AllTheThings"], new("AllTheThings", "Collections", "Reads ATTCharacterData[GUID] and ATTAccountWideData category ID maps (BattlePets, Factions, FlightPaths, Mounts, Quests, Spells, Toys); character name, realm and TimeStamps by category when present. Pinned source: ATTWoWAddon/AllTheThings@ee629c531431370afd0dc8b3d0b69dc4d0690f0c.", AdapterStatus.Supported, "MIT (upstream LICENSE)", null, "B-320", "/guide#allthethings")),
         (["AutoBiographer"], new("AutoBiographer", "Character journey", "Life log of levels, kills, travel and notes.", AdapterStatus.Supported, "No licence detected", null, "B-323", "/characters")),
         (["GatherMate2"], new("GatherMate2", "Farming and gathering",
             "Manual base SavedVariables import, pinned to Nevcairiel/GatherMate2 1.52.7 (b8a6ff4dc6f39bdf39f7f1fb619cc9c67886e831). " +
