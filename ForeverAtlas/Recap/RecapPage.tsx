@@ -24,6 +24,8 @@ import { containsInstant, recapPeriod, RecapPeriod } from './recapPeriod';
 import { useLedgerLabels } from '../Ledger/useLedgerLabels';
 import { notificationsText } from '../Notifications/notificationsText';
 import { recapText } from './recapText';
+import { panelPadding } from '../Design/responsive';
+import { stackedFormSx } from '../Design/responsive';
 
 type ReadStatus = RecapBlock['status'];
 
@@ -34,7 +36,7 @@ const RecapSection = ({ block }: { block: RecapBlock }) => {
     const heading = useId();
     const { section } = useTranslation(recapText);
     return (
-        <Paper variant='outlined' component='section' aria-labelledby={heading} sx={{ p: 2, display: 'grid', gap: 1, overflowWrap: 'anywhere' }}>
+        <Paper variant='outlined' component='section' aria-labelledby={heading} sx={{ p: panelPadding, display: 'grid', gap: 1, overflowWrap: 'anywhere' }}>
             <Typography id={heading} variant='h2' component='h2'>{block.title}</Typography>
             <Typography variant='body2' color='text.secondary'>{fillTemplate(section.source, { source: block.source })}</Typography>
             {block.status === 'loading' && <Typography role='status' color='text.secondary'>{section.loading}</Typography>}
@@ -157,7 +159,7 @@ const RecapFilters = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: bool
         <>
             <Typography>{page.intro}</Typography>
             {isDemo && <Alert severity='info'>{page.demo}</Alert>}
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'flex-start' }}>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'flex-start', ...stackedFormSx }}>
                 <TextField label={page.dateLabel} type='date' size='small' value={picked} onChange={event => setPicked(event.target.value)}
                     error={invalidDate} helperText={invalidDate ? page.dateInvalid : page.dateHint}
                     slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: today } }} />
