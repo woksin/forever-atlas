@@ -1,6 +1,7 @@
 using Cratis.Arc.Validation;
 using Cratis.Monads;
 using ForeverAtlas.Inventory.Availability;
+using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Notifications.AlertHistory.Recording;
 
 namespace ForeverAtlas.Workspaces.Workspace.Deletion;
@@ -25,6 +26,7 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
             .Union(contents.BatchIds).Union(batches.Select(id => id.Value))
             .Union(contents.ProductionPlanIds ?? [])
             .Union(alerts?.AlertIds ?? [])
+            .Union([SellPreferencesId.For(WorkspaceId).Value])
             .Append(AvailabilityPolicyId.For(WorkspaceId).Value).Distinct().ToArray());
     }
 

@@ -11,6 +11,9 @@ local shopping
 local rawRaidPrep = ForeverAtlasRaidPrep
 ForeverAtlasRaidPrep = nil
 local raidPrep
+local rawSell = ForeverAtlasSell
+ForeverAtlasSell = nil
+local sell
 
 local function shape(value, keys)
     value = ns.Value(value, "table")
@@ -308,6 +311,41 @@ function ns.CachedShopping()
     if not shopping or connectorScopeProblem(shopping.scope) then return end
     local now = ns.Now()
     if now and shopping.generatedAt <= now and now < shopping.expiresAt then return shopping end
+end
+
+local sellKeys = { itemId = true, name = true, quantity = true, action = true, unitCopper = true }
+local function validateSell()
+    local data = shape(rawSell, connectorKeys)
+    if not data or ns.Integer(data.schema, 1, 1) ~= 1 then return end
+    local seen = {}
+    local valid = validateConnector(data, function(row)
+        if not shape(row, sellKeys) then return false end
+        local id = ns.Integer(row.itemId, 1, 2147483647)
+        local action = ns.Value(row.action, "string")
+        if not id or (action ~= "post" and action ~= "vendor") or not connectorText(row.name, 180)
+            or not ns.Integer(row.quantity, 1, maxSafeInteger) or not ns.Integer(row.unitCopper, 1, maxSafeInteger) then return false end
+        local key = action .. ":" .. id
+        if seen[key] then return false end
+        seen[key] = true
+        return true
+    end, 300, 6 * 3600)
+    if valid and valid.scope.market == "sell" then return valid end
+end
+
+function ns.CachedSell()
+    if rawSell ~= nil then
+        local ok, validated = pcall(validateSell)
+        if ok then sell = validated end
+        rawSell = nil
+    end
+    if not sell or connectorScopeProblem(sell.scope) then return end
+    local now = ns.Now()
+    if now and sell.generatedAt <= now and now < sell.expiresAt then return sell end
+end
+
+function ns.SellBagCount(itemId)
+    if not ns.Enabled("bags") then return end
+    return ns.Integer(ns.Read(ns.Api(C_Item, "GetItemCount", GetItemCount), "number", itemId, false, false), 0, maxSafeInteger)
 end
 
 function ns.ShoppingRemaining(item)

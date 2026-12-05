@@ -13,6 +13,7 @@ import { TradePerformancePanel } from './Portfolio/TradePerformance/TradePerform
 import { RecordTradeForm } from './Portfolio/Trading/RecordTradeForm';
 import { MarketScreener } from './Prices/Current/MarketScreener';
 import { usePrices } from './Prices/Current/usePrices';
+import { SellAdvisorPanel } from './Selling/SellAdvisorPanel';
 import { SourceHealthPanel } from './Sources/Health/SourceHealthPanel';
 import { RefreshSourceButton } from './Sources/Refreshing/RefreshSourceButton';
 import { AuctionatorScanImportPanel } from './Sources/ScanImporting/AuctionatorScanImportPanel';
@@ -28,6 +29,7 @@ const auctionatorScanProviderId = 'auctionator-scan';
 enum MarketTab {
     Screener = 'screener',
     MyAuctions = 'my-auctions',
+    Sell = 'sell',
     Alerts = 'alerts',
     Portfolio = 'portfolio',
     Sources = 'sources',
@@ -44,7 +46,7 @@ export const MarketPage = () => {
     const { markets, selected: market, select, isLoading, isFailed } = useSelectedMarket();
     const [params] = useSearchParams();
     const [tab, setTab] = useState(params.get('tab') === MarketTab.Sources ? MarketTab.Sources : MarketTab.Screener);
-    const usesSelectedMarket = tab !== MarketTab.MyAuctions;
+    const usesSelectedMarket = tab !== MarketTab.MyAuctions && tab !== MarketTab.Sell;
     const workspaceId = workspace?.id.toString();
     const watchlist = useWatchlist(workspaceId, market?.key);
     const watchedIds = new Set(watchlist.map(item => item.itemId));
@@ -74,6 +76,7 @@ export const MarketPage = () => {
             <Tabs variant='scrollable' value={tab} onChange={(_, next: MarketTab) => next !== MarketTab.Index && setTab(next)} aria-label='Market sections'>
                 <Tab value={MarketTab.Screener} label='Screener' />
                 <Tab value={MarketTab.MyAuctions} label='My auctions' />
+                <Tab value={MarketTab.Sell} label='Sell or keep' />
                 <Tab value={MarketTab.Alerts} label='Watchlist alerts' />
                 <Tab value={MarketTab.Portfolio} label='Portfolio' />
                 <Tab value={MarketTab.Sources} label='Sources' />
@@ -105,6 +108,10 @@ export const MarketPage = () => {
             )}
 
             {tab === MarketTab.MyAuctions && <WorkspaceAuctions workspaceId={workspaceId} />}
+
+            {tab === MarketTab.Sell && (workspace
+                ? <SellAdvisorPanel key={workspaceId} workspaceId={workspace.id} />
+                : <Typography color='text.secondary'>Select a workspace to see sell or keep advice.</Typography>)}
 
             {tab === MarketTab.Alerts && (
                 market && workspaceId
