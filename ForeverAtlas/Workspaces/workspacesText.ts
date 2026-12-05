@@ -126,6 +126,8 @@ export const workspacesText = defineTranslations('en', {
             placeNotes: 'Place notes',
             pvpBonusWeekNote: 'PvP holiday bonus week note',
             prepWindows: 'Event prep windows',
+            farmSessions: 'Farm sessions',
+            farmSessionFacts: 'Recorded farm session facts',
         },
         warnings: {
             gearSetsCharacterNotFound: 'Gear sets for {count} character(s) are left out: the character is not in the file, or more than one account in the file has it.',
@@ -150,6 +152,7 @@ export const workspacesText = defineTranslations('en', {
             productionPlanCharacterNotFound: '{count} saved production plan(s) are left out: they name a character the file does not identify or that is not being imported.',
             productionPlanCharacterRetired: '{count} saved production plan(s) are left out: a character they name is archived or linked to another here, or this merge does that.',
             combatLogCharacterUnavailable: '{count} combat log receipt(s) are partial because some characters could not be matched.',
+            farmSessionCharacterUnavailable: '{count} farm session(s) were skipped because their character was missing, archived, or linked away.',
             gdkpCashCharacterUnavailable: '{count} GDKP entry/entries are left out: their character could not be restored or is no longer on this roster.',
             placeNoteGoalNotFound: '{count} place note(s) are left out because their attached goal was not restored or merged.',
             currencyHistoryCharacterNotFound: 'Currency history for {count} character(s) is left out: the file does not identify those characters.',
@@ -286,6 +289,8 @@ export const workspacesText = defineTranslations('en', {
                 placeNotes: 'Stedsnotater',
                 pvpBonusWeekNote: 'Notat om PvP-bonusuke',
                 prepWindows: 'Forberedelser til arrangementer',
+                farmSessions: 'Farmøkter',
+                farmSessionFacts: 'Registrerte hendelser for farmøkter',
             },
             warnings: {
                 gearSetsCharacterNotFound: 'Utstyrssett for {count} karakter(er) utelates: karakteren finnes ikke i filen, eller flere kontoer i filen har den.',
@@ -310,6 +315,7 @@ export const workspacesText = defineTranslations('en', {
                 productionPlanCharacterNotFound: '{count} lagrede produksjonsplan(er) utelates: de nevner en karakter som filen ikke identifiserer, eller som ikke importeres.',
                 productionPlanCharacterRetired: '{count} lagrede produksjonsplan(er) utelates: en karakter de nevner er arkivert eller koblet til en annen her, eller denne flettingen gjør det.',
                 combatLogCharacterUnavailable: '{count} kamploggkvittering(er) er ufullstendige fordi noen karakterer ikke kunne knyttes til karakterlisten.',
+                farmSessionCharacterUnavailable: '{count} farmøkt(er) ble hoppet over fordi karakteren manglet, var arkivert eller var slått sammen med en annen.',
                 gdkpCashCharacterUnavailable: '{count} GDKP-post(er) utelates: karakteren kunne ikke gjenopprettes eller er ikke lenger på denne karakterlisten.',
                 placeNoteGoalNotFound: '{count} stedsnotat(er) utelates fordi målet de er knyttet til, ikke ble gjenopprettet eller slått sammen.',
                 currencyHistoryCharacterNotFound: 'Valutahistorikken til {count} karakter(er) utelates: filen identifiserer ikke karakterene.',

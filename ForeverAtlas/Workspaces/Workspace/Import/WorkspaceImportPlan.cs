@@ -94,6 +94,10 @@ public static class WorkspaceImportSections
     /// <summary>The optional player-entered holiday bonus week note (ADR 0214).</summary>
     public const string PvpBonusWeekNote = "pvpBonusWeekNote";
     public const string PrepWindows = "prepWindows";
+
+    public const string FarmSessions = "farmSessions";
+
+    internal const string FarmSessionFacts = "farmSessionFacts";
 }
 
 public static class WorkspaceImportWarnings
@@ -177,6 +181,9 @@ public static class WorkspaceImportWarnings
     public const string GdkpCashCharacterUnavailable = "gdkpCashCharacterUnavailable";
 
     public const string CurrencyHistoryCharacterNotFound = "currencyHistoryCharacterNotFound";
+
+    /// <summary>A farm session was skipped because its owner is no longer an active own character.</summary>
+    public const string FarmSessionCharacterUnavailable = "farmSessionCharacterUnavailable";
 
     /// <summary>
     /// A currency history observation would stand as the character's current balances in place of the ones the file
@@ -308,7 +315,8 @@ public sealed partial record WorkspaceImportPlan(
                 AddDealPreferences, AddNotificationDelivery, AddGoldGoals, AddCollectionGoals, AddReputationGoals, AddGearUpgradeGoals,
                 AddAccountGoals, AddReminders, AddSellPreferences, AddWatchlist, AddPriceSourcePreferences, AddPlanningPreferences,
                 AddLevelingPreferences, AddAccessibilityPreferences, AddGoalDeadlineLead, AddWeekBlocks, AddSectionSourcePreferences,
-                AddCharacterRoles, AddCharacterGoldReserves, AddProductionPlans, AddCurrencyHistory, AddGdkpCash, .. late, AddWantedItems, AddGearTargets, AddPlaceNotes, AddPvpBonusWeekNote, AddCombatLogs, AddPrepWindows
+                AddCharacterRoles, AddCharacterGoldReserves, AddProductionPlans, AddCurrencyHistory, AddGdkpCash, .. late, AddWantedItems, AddGearTargets, AddPlaceNotes, AddPvpBonusWeekNote,
+                AddCombatLogs, AddPrepWindows, AddFarmSessions
             ];
             return sections.Select(add => add() ?? TooManyEvents()).FirstOrDefault(refusal => refusal is not null);
         }

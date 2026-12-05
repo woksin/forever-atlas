@@ -45,6 +45,7 @@ using ForeverAtlas.Today.Actions.Listing;
 using ForeverAtlas.Today.Sessions.Generate;
 using ForeverAtlas.Today.Sessions.LinkingFarmSession;
 using ForeverAtlas.Workspaces.Changes.Journal;
+using ForeverAtlas.Workspaces.Workspace.Import;
 
 namespace ForeverAtlas.Workspaces.Workspace.Deletion;
 
@@ -52,7 +53,8 @@ namespace ForeverAtlas.Workspaces.Workspace.Deletion;
 public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
 {
     public async Task<Result<WorkspaceRemoval, ValidationResult>> Provide(
-        WorkspaceContents? contents, WorkspaceAlertIndex? alerts, ForeverAtlasDbContext db, IReadModels rm, CancellationToken cancellationToken)
+        WorkspaceContents? contents, WorkspaceAlertIndex? alerts, FarmSessionBackupIndex? farmSessions,
+        ForeverAtlasDbContext db, IReadModels rm, CancellationToken cancellationToken)
     {
         if (contents is null || contents.IsDeleted || Confirmation != "DELETE")
         {
@@ -77,6 +79,7 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
             .. contents.RecurringReminderIds ?? [],
             .. contents.GdkpCashIds ?? [],
             .. contents.CombatLogIds ?? [],
+            .. (farmSessions?.Entries ?? []).Select(entry => entry.StreamId),
             .. (contents.ItemInfo ?? []).Select(item => item.Id),
             .. alerts?.AlertIds ?? []
         ];

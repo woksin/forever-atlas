@@ -107,6 +107,7 @@ public static class WorkspaceMergeWarnings
 /// <param name="ClientObservations">Dated calendar sightings and API probe intervals already indexed.</param>
 /// <param name="SpecSnapshots">The protected character spec snapshot index for the account importer.</param>
 /// <param name="CombatLogIds">Receipt streams the workspace has indexed, including those not yet projected.</param>
+/// <param name="FarmSessionIds">Portable farm session IDs already held by the workspace.</param>
 internal sealed record WorkspaceMergeSeed(
     WorkspaceId Workspace,
     string Salt,
@@ -124,7 +125,8 @@ internal sealed record WorkspaceMergeSeed(
     Guid[]? GdkpCashIds = null,
     WorkspaceClientObservations? ClientObservations = null,
     SpecSnapshotIndexEntry[]? SpecSnapshots = null,
-    Guid[]? CombatLogIds = null);
+    Guid[]? CombatLogIds = null,
+    Guid[]? FarmSessionIds = null);
 
 /// <summary>
 /// What the merge reads of the workspace through the command pipeline. In the merge command these are injected, so
@@ -146,11 +148,12 @@ internal sealed record WorkspaceMergeSeed(
 /// <param name="BonusWeekNote">The workspace’s PvP bonus-week note.</param>
 /// <param name="GearTargets">The workspace’s gear target list (ADR 0221).</param>
 /// <param name="PrepWindows">The workspace’s saved event prep windows (ADR 0222).</param>
+/// <param name="FarmSessions">The guarded index of sessions restored or merged from backups (ADR 0226).</param>
 internal sealed record WorkspaceMergeGuards(
     WorkspaceContents? Contents, WorkspaceMergeLedger? Ledger, GoalTree? Tree, GoldGoalBook? GoldGoals, CollectionGoalBook? CollectionGoals,
     NotificationDeliveryPreferences? Delivery, PlanningPreferences? Planning, AccessibilityPreferences? Accessibility, GoalDeadlineLead? DeadlineLead,
     WantedList? Wanted, CharacterIdentityLedger? Identities, RestockTemplateBook? RestockTemplates, PlaceNoteBook? Places = null,
-    PvpBonusWeekNote? BonusWeekNote = null, GearTargetList? GearTargets = null, PrepWindowBook? PrepWindows = null)
+    PvpBonusWeekNote? BonusWeekNote = null, GearTargetList? GearTargets = null, PrepWindowBook? PrepWindows = null, FarmSessionBackupIndex? FarmSessions = null)
 {
     /// <summary>
     /// The goals and the workspace-wide settings as these models hold them, in place of what the advisory read of
@@ -225,6 +228,7 @@ internal sealed class WorkspaceMerge
     readonly WorkspaceContents _contents;
     readonly GoalTree _tree;
     readonly WorkspaceMergeLedger? _ledger;
+    readonly HashSet<Guid> _farmSessionIds;
     readonly JsonSerializerOptions _json;
     readonly Side _theirs;
     readonly Side _ours;
@@ -240,7 +244,7 @@ internal sealed class WorkspaceMerge
 
     WorkspaceMerge(
         WorkspaceId workspace, WorkspaceImportDocument document, WorkspaceExport live, WorkspaceContents contents, GoalTree? tree,
-        WorkspaceMergeLedger? ledger, JsonSerializerOptions json)
+        WorkspaceMergeLedger? ledger, JsonSerializerOptions json, HashSet<Guid> farmSessionIds)
     {
         _workspace = workspace;
         _document = document;
@@ -249,6 +253,7 @@ internal sealed class WorkspaceMerge
         _contents = contents;
         _tree = tree ?? new GoalTree(workspace, [], false);
         _ledger = ledger;
+        _farmSessionIds = farmSessionIds;
         _json = json;
         _theirs = new(_file);
         _ours = new(_live);
@@ -344,7 +349,15 @@ internal sealed class WorkspaceMerge
         if (WorkspaceImportFile.Read(content, json, out var refusal) is not { } document) return (null, refusal);
         if (WorkspaceImportPlan.Build(document, WorkspaceImportReading.PreviewName, out refusal, providers) is null) return (null, refusal);
         if ((await reader.ReadAsync(workspace.Value, cancellationToken)).Export is not { } live) return (null, "Choose an existing workspace to merge the file into.");
-        return (new WorkspaceMerge(workspace, document, guards.Over(live), contents, guards.Tree, guards.Ledger, json), null);
+        HashSet<Guid> farmSessionIds = [];
+        if (document.Export.FarmSessions is { Length: > 0 })
+        {
+            var indexed = (guards.FarmSessions?.Entries ?? []).ToDictionary(entry => entry.StreamId, entry => entry.SessionId);
+            var projected = await reader.FarmSessionsAsync(workspace, cancellationToken);
+            farmSessionIds.UnionWith(indexed.Values);
+            farmSessionIds.UnionWith(projected.Select(session => indexed.GetValueOrDefault(session.Id.Value, session.Id.Value)));
+        }
+        return (new WorkspaceMerge(workspace, document, guards.Over(live), contents, guards.Tree, guards.Ledger, json, farmSessionIds), null);
     }
 
     /// <summary>The choices that add what is new and change nothing the workspace holds.</summary>
@@ -405,8 +418,8 @@ internal sealed class WorkspaceMerge
 
     WorkspaceMergePlan? Build(Draft draft, List<(string Section, WorkspaceMergeChoice Choice)> chosen, MarketProviderRegistry? providers, out string? refusal)
     {
-        // The file's fingerprint is part of every id this merge derives. A section that wrote an entry is closed for
-        // the file (see the ledger), so an id derived from a file is written once and never again.
+        // The file's fingerprint salts derived ids unless the section keeps a stable portable key, such as a farm
+        // session ID. A section that wrote an entry is closed for the file (see the ledger).
         var salt = _document.Fingerprint;
         // A snapshot is one batch to the account importer. The file and the parts merged name the batch, so neither a
         // later merge of the other part of the same snapshot nor a later export lands on this batch's stream.
@@ -426,7 +439,8 @@ internal sealed class WorkspaceMerge
             _workspace, salt, _liveCharacters, _contents.ItemInfo ?? [], _contents.LootWindowIds ?? [], _heldGoldGoals,
             [.. (_file.GoldGoals ?? []).Select(goal => goal.Id)], draft.GoldGoalsAdded ? Array.Empty<Guid>() : _newGoldGoals.ToArray(), _heldAccountGoals, _tree,
             draft.KeepDealThresholds, _contents.IdentityRoutes,
-            [.. _archivedHere], _contents.GdkpCashIds, _contents.ClientObservations, _contents.SpecSnapshots, CombatLogIds: _contents.CombatLogIds);
+            [.. _archivedHere], _contents.GdkpCashIds, _contents.ClientObservations, _contents.SpecSnapshots, CombatLogIds: _contents.CombatLogIds,
+            FarmSessionIds: [.. _farmSessionIds]);
         if (WorkspaceImportPlan.BuildInto(export, seed, out refusal, providers) is not { } plan) return null;
 
         // The ledger names what the builder wrote, not what was chosen: an entry it left out is counted as left out.
@@ -689,11 +703,21 @@ internal sealed class WorkspaceMerge
         ComparePlayerEntries();
         CompareGdkpCash();
         CompareCombatLogs();
+        CompareFarmSessions();
         Rows(WorkspaceImportSections.PrepWindows, _entries, _file.PrepWindows, _live.PrepWindows,
             (window, _) => window.Id.ToString("N"), (window, _) => Setting(window.Details.Normalized(window.Details.Calendar)),
             (draft, taken) => draft.Export = draft.Export with { PrepWindows = taken }, PrepWindowBook.MaximumWindows);
         ComparePlaceNotes();
         CompareIdentityDecisions();
+    }
+
+    void CompareFarmSessions()
+    {
+        if (_file.FarmSessions is not { Length: > 0 } sessions) return;
+        var added = sessions.Where(session => !_farmSessionIds.Contains(session.Id)).ToArray();
+        _parts.Add(new(WorkspaceImportSections.FarmSessions, _entries, added.Length, sessions.Length - added.Length, 0,
+            _farmSessionIds.Count, added.Length, WorkspaceImportLimits.MaxFarmSessions, false,
+            (draft, _) => draft.Export = draft.Export with { FarmSessions = added }));
     }
 
     void ComparePlaceNotes()
