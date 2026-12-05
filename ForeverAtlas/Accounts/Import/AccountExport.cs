@@ -93,7 +93,11 @@ public record ExportedSections(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedInstanceRecaps? InstanceRecaps = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedRareSightings? RareSightings = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedHunterPets? HunterPets = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedDisenchantYields? DisenchantYields = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedDisenchantYields? DisenchantYields = null)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ExportedOwnMailTransfer[]? OwnMailTransfers { get; init; }
+}
 
 public record ExportedInventory(
     [property: JsonConverter(typeof(JsonStringEnumConverter<SectionCompleteness>))] SectionCompleteness Completeness,

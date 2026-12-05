@@ -23,34 +23,23 @@ local function attachments()
     return items
 end
 
-local function recipient()
-    local box = SendMailNameEditBox
-    local raw = box and ns.Plain(ns.Read(box.GetText, "string", box), 193)
-    if not raw then return end
-    local name, realm = raw:match("^%s*([^%s%-]+)%s*%-%s*(.-)%s*$")
-    if name then
-        realm = ns.Plain(realm, 128)
-        if realm then return ns.Plain(name, 64), realm end
-        return
-    end
-    name = raw:match("^%s*([^%s%-]+)%s*$")
-    return ns.Plain(name, 64), ns.Plain(ns.Read(GetNormalizedRealmName, "string"), 128)
-        or ns.Plain(ns.Read(GetRealmName, "string"), 128)
-end
-
 local function draft()
-    if not ns.character or not ns.Enabled("outgoingMail") then return end
-    local name, realm = recipient()
+    local sender = ns.LiveCharacterKey()
+    if not sender or not ns.db.knownCharacters[sender] or not ns.Enabled("outgoingMail") then return end
+    local box = SendMailNameEditBox
+    local recipient, name, realm = ns.OwnMailCharacter(box and ns.Read(box.GetText, "string", box))
+    if not recipient or recipient == sender then return end
     local items = attachments()
     local copper = ns.Integer(ns.Read(MoneyInputFrame_GetCopper, "number", SendMailMoney), 0)
     local moneyButton = SendMailSendMoneyButton
     if not moneyButton then return end
     local ok, checked = ns.Call(moneyButton.GetChecked, moneyButton)
-    if not ok or ns.IsSecret(checked) or not name or not items or not copper then return end
+    if not ok or ns.IsSecret(checked) or not items or not copper then return end
     local sendingMoney = not not checked -- Same branch as the Classic send-button handler.
     if #items == 0 and (not sendingMoney or copper == 0) then return end -- No inventory or currency evidence.
-    return { recipientName = name, recipientRealm = realm, items = items,
-        moneyCopper = sendingMoney and copper or 0, codCopper = sendingMoney and 0 or copper }
+    return { recipientKey = recipient, recipientName = name, recipientRealm = realm, items = items,
+        moneyCopper = sendingMoney and copper or 0, codCopper = sendingMoney and 0 or copper,
+        transferPending = sendingMoney or copper == 0 or nil }
 end
 
 local function store()
@@ -86,8 +75,9 @@ ns.ObserveEvent("outgoingMail", "MAIL_SHOW", function()
     local button = SendMailMailButton
     if not button or not available() then return end
     if not sendHooked then
-        sendHooked = ns.Call(hooksecurefunc, "SendMail", function()
-            pending, candidate = candidate, nil
+        sendHooked = ns.Call(hooksecurefunc, "SendMail", function(address)
+            local recipient = ns.OwnMailCharacter(address)
+            pending, candidate = candidate and candidate.recipientKey == recipient and candidate or nil, nil
         end)
     end
     if sendHooked and not buttonHooked then

@@ -78,6 +78,14 @@ public static class ImportTranslation
         {
             yield return timers;
         }
+
+        if (!isDemo)
+        {
+            foreach (var transfer in ExportedOwnMailTransfer.Observations(workspaceId, export, characters, route))
+            {
+                yield return transfer;
+            }
+        }
     }
 
     static (ExportedCollectionIds?, ExportedCollectionIds?, ExportedCollectionIds?) CollectionIds(ExportedSections sections, SourceName source) =>

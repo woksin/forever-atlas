@@ -29,6 +29,7 @@ export const ledgerText = defineTranslations('en', {
         auctionMail: 'Auction mail',
         journalator: 'Journalator',
         gdkp: 'Manual GDKP entry',
+        ownMailTransfer: 'Verified own mail',
     },
     statuses: {
         counted: 'Counted',
@@ -147,6 +148,7 @@ export const ledgerText = defineTranslations('en', {
             auctionMail: 'Auksjonspost',
             journalator: 'Journalator',
             gdkp: 'Manuell GDKP-post',
+            ownMailTransfer: 'Bekreftet egen post',
         },
         statuses: {
             counted: 'Telt med',

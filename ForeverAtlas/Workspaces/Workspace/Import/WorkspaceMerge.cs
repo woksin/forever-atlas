@@ -308,7 +308,8 @@ internal sealed class WorkspaceMerge
     [
         .. _file.AccountExports.Any(account => account.WorldBuffTimers?.Events?.Any() == true) ? new[] { WorkspaceImportSections.WorldBuffTimers } : [],
         .. _file.AccountExports.Any(account => account.LootLog is { Windows.Length: > 0 }) ? new[] { WorkspaceImportSections.LootLog } : [],
-        .. _file.CurrencyHistory is { Length: > 0 } ? new[] { WorkspaceImportSections.CurrencyHistory } : []
+        .. _file.CurrencyHistory is { Length: > 0 } ? new[] { WorkspaceImportSections.CurrencyHistory } : [],
+        .. _file.OwnMailTransfers is { Length: > 0 } ? new[] { WorkspaceImportSections.OwnMailTransfers } : []
     ];
 
     /// <summary>

@@ -3,4 +3,9 @@
 export enum LedgerOrigin {
     manualEntry = 0,
     farmSession = 1,
+    marketTrade = 2,
+    auctionMail = 3,
+    journalator = 4,
+    gdkp = 5,
+    ownMailTransfer = 6,
 }

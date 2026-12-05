@@ -34,6 +34,7 @@ using ForeverAtlas.Progression.Training.Visits;
 using ForeverAtlas.Workshop.Crafting.VendorSightings;
 using ForeverAtlas.Ledger.Entries;
 using ForeverAtlas.Ledger.Reconciliation;
+using ForeverAtlas.Ledger.OwnTransfers;
 using ForeverAtlas.Market.Deals.Preferences;
 using ForeverAtlas.Market.Opportunities.Plans;
 using ForeverAtlas.Market.Portfolio.Positions;
@@ -143,6 +144,7 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
         .. await Ids<StreamChanges>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<AuctionMailOutcome>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<ReturnedAuctionMail>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        .. await Ids<OwnMailTransfer>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<LedgerEntry>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<Position>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<WatchlistEntry>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),

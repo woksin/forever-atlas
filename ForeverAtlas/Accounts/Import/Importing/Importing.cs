@@ -121,7 +121,9 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
             RuleFor(command => command.Export.Characters)
                 .Must((command, characters) => ValidCharacterCount(command, characters))
                 .WithMessage("An account export must contain 1 to 200 characters.")
-                .DependentRules(() => RuleForEach(command => command.Export.Characters).NotNull().ChildRules(character =>
+                .DependentRules(() => RuleForEach(command => command.Export.Characters).NotNull()
+                    .Must((command, character) => ExportedOwnMailTransfer.ValidCharacter(command.Export, character))
+                    .WithMessage("The completed own mail transfer evidence is invalid.").ChildRules(character =>
                 {
                     character.RuleFor(value => value.SourceCharacterKey).NotNull();
                     character.RuleFor(value => value.SourceCharacterKey).Must(key => HasSourceIdentity(key?.Value))
