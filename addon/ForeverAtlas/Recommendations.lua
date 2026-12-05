@@ -531,6 +531,11 @@ end
 
 local readAlsoOn = scopedCache("alsoOn", rawAlsoOn, validateAlsoOn)
 rawAlsoOn = nil
+function ns.CachedHoldings()
+    local data, now = readAlsoOn()
+    if data then return data, now, alsoOnLifetime end
+end
+
 function ns.CachedAlsoOn(itemId)
     local data, now = readAlsoOn()
     if data and alsoOnById[itemId] then return alsoOnById[itemId], data.characters, now, alsoOnLifetime end

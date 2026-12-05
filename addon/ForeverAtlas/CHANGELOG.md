@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added **Where is it?** to Atlas hub (B-353). Search the current alt holdings cache by item ID or locally observed name for bags, bank, mail and auction counts with observation ages. Known alt inventory addons take precedence. Live Forever behavior is unverified.
+
 - Added the read-only **Forever Atlas** LibDataBroker feed (B-339) for cached Agenda counts or Today suggestions, with cache age, a short tooltip and a click to open the addon. It is available only when another addon provides LibStub and LibDataBroker-1.1. Live Forever and broker display behavior is unverified.
 
 - Added `/atlas stale` (also `/fatlas stale`) to show missing or more-than-seven-day-old observations for this character, with manual refresh guidance. The command only prints text; `/atlas` is registered only if free. Live Forever behavior is unverified.

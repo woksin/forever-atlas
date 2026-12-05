@@ -58,6 +58,17 @@ ns.L.tooltipAlsoOn = {
     locations = { bags = "vesker %d", bank = "bank %d", mail = "post %d", auction = "auksjon %d" },
 }
 
+ns.L.holdingsSearch = {
+    title = "Hvor er den?", input = "Søk i lagret beholdning etter gjenstandsnavn eller ID",
+    age = "Beholdning eksportert %s",
+    coverage = "Bare observerte antall vises. Øvrig beholdning er ukjent. Prøv gjenstands-ID-en hvis navnet mangler.",
+    unavailable = "Ingen gyldig lagret beholdning for denne karakteren. Eksporter den fra Beholdning i appen.",
+    deferred = "Beholdningssøk overlates til %s så lenge den er lastet inn.",
+    noMatch = "Ingen treff i de lagrede dataene. Beholdningen kan være ukjent eller utdatert.",
+    namedItem = "%s (#%d)", itemId = "Gjenstand #%d", owner = "%s · %s · Eldste observasjon: %s",
+    more = "Viser %d av %d treff. Avgrens søket for å se flere.",
+}
+
 ns.L.sellHints = {
     title = "Salgstips fra observerte auksjoner",
     notice = "Kun veiledende. Prisbåndet er relativt til markedsverdien da varen ble lagt ut, ikke dagens pris. Varer som ikke vises, har ukjent salgstips.",

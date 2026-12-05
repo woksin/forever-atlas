@@ -68,6 +68,7 @@ UI/Route.lua
 UI/Session.lua
 UI/Settings.lua
 UI/Storage.lua
+UI/HoldingsSearch.lua
 UI/Launcher.lua
 UI/Entry.lua
 Integrations/DataBroker.lua
