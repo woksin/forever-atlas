@@ -8,6 +8,7 @@ import { useTranslation } from '@cratis/arc.react';
 import { Alert, Box, Button, Chip, MenuItem, Paper, Tab, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { inventoryText } from './inventoryText';
+import { GuildBankReference } from './GuildBank/Reference/GuildBankReference';
 import { useInventoryLabels } from './useInventoryLabels';
 import { VendorCapturePanel } from '../Market/Selling/VendorCaptures/VendorCapturePanel';
 import { InventoryForWorkspace, InventoryOverview } from './Holdings/Search/Search';
@@ -276,7 +277,7 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
     const visibleTotals = totals.filter(total => matches(search, names.get(total.itemId)?.name, total.itemName, total.itemId));
     const unknownForTab = shownLocations.filter(location => location.location === tab && location.knowledge === 'unknown');
 
-    return (
+    const holdings = (
         <QueryState isPerforming={overview.isPerforming} hasData={overview.hasData} isAuthorized={overview.isAuthorized} isSuccess={overview.isSuccess}>
             {data && locations.length === 0 && <NoHoldingsYet what='are no holdings' />}
             {data && !(locations.length === 0) && (
@@ -340,6 +341,10 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
             )}
         </QueryState>
     );
+    return <>
+        {holdings}
+        <GuildBankReference workspaceId={workspaceId} names={names} characters={characters} />
+    </>;
 };
 
 export const InventoryPage = () => {

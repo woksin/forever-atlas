@@ -18,7 +18,10 @@ public record SourceDescriptor(
 /// <summary>
 /// One capability of a source. A source is used only for the capabilities it declares.
 /// </summary>
-public record SourceCapability(string Name, bool Implemented, string Description);
+public record SourceCapability(string Name, bool Implemented, string Description)
+{
+    public string Status { get; init; } = Implemented ? SourceCapabilityStatuses.Supported : SourceCapabilityStatuses.Unavailable;
+}
 
 /// <summary>
 /// The reviewed usage policy of a source. A source with unreviewed terms stays disabled for automatic ingestion.

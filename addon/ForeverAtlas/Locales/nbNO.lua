@@ -209,6 +209,7 @@ ns.L.sessionPanel = {
     value = "Foreløpig bytteverdi, ikke realisert inntekt: %s · %s/%s rader med pris · %s · %s",
     elapsed = "Medgått tid: %s · Observert rått gull (netto endring i pungen): %s",
     gainsNote = "Veskegevinster kan inkludere handler, uttak eller flytting mellom lagringssteder. Kjøp påvirker pungen. Dette er ikke fortjeneste.",
+    receiptNote = "Lootmottak er klientrapporter og er ikke verifisert i Forever. Bevegelser i pungen er ikke fortjeneste.", noReceipts = "Ingen bekreftede lootmottak registrert.",
     manualCost = "Manuell kostnad (trekkes ikke fra automatisk): %s", noteRow = "Notat: %s",
     gaps = "Noen observasjoner var utilgjengelige eller avkortet.", noGains = "Ingen veskegevinster observert.",
     gainsUnknown = "Ukjente veskegevinster: Ingen sammenlignbare fulle øyeblikksbilder ennå.", lootRow = "%s × %s",
@@ -239,6 +240,8 @@ ns.L.qolRepairDecrease = "Senk varselgrensen for reparasjon med 1 gull"
 ns.L.qolRepairIncrease = "Hev varselgrensen for reparasjon med 1 gull"
 ns.L.storage.sections.trainerVisits = "Trenerbesøk"
 ns.L.storage.sections.ownLoot = "Eget mottatt bytte"
+ns.L.storage.sections.professionSkillLines = "Observerte yrkesferdigheter"
+ns.L.storage.sections.recipeVendorSightings = "Oppskrifter sett hos selgere"
 ns.L.storage.sections.watchedQuests = "Avlesninger av fulgte oppdrag"
 ns.L.settingsPanel = {
     syncTitle = "Lokal synkronisering og personvern",
@@ -269,13 +272,14 @@ ns.L.storage.sections.eventCalendar = "Ubekreftede kalenderobservasjoner"
 ns.L.storage.sections.apiCapabilities = "Ubekreftet sjekk av klient-API-er"
 ns.L.storage.sections.addonCost = "Ressursbruk for Forever Atlas (ubekreftet)"
 ns.L.storage.sections.observerErrors = "Feil i addonobservatører"
+ns.L.storage.sections.guildBank = "Laugslager (referanse)"
 ns.L.storage.sections.repairQuote = "Reparasjonspris (ubekreftede klientdata)"
 ns.L.storage.sections.specSnapshot = "Spesialisering (ubekreftet)"
 
 -- Titles of the observation categories and tooltip modules shown in Settings.
 local collectionTitles = {
-    watchedQuests = "Avlesninger av fulgte oppdrag", trainerVisits = "Trenerbesøk", ownLoot = "Eget mottatt bytte",
-    identity = "Karakteridentitet (kreves for innsamling)", bags = "Vesker", bank = "Personlig bank",
+    watchedQuests = "Avlesninger av fulgte oppdrag", trainerVisits = "Trenerbesøk", ownLoot = "Eget mottatt bytte", recipeVendorSightings = "Oppskrifter sett hos selgere",
+    identity = "Karakteridentitet (kreves for innsamling)", bags = "Vesker", bank = "Personlig bank", guildBank = "Viste faner i laugslageret (referanse)",
     mail = "Postvedlegg og auksjonsfakturaer", outgoingMail = "Sendt post", equipment = "Utstyr", repairQuote = "Reparasjonspris (ubekreftede klientdata)",
     money = "Gullbeholdning", currencies = "Valutaer", professions = "Yrker, oppskrifter og nedkjølingstider",
     stats = "Karakterstatistikk", talents = "Talentfaner, rangeringer og poeng",

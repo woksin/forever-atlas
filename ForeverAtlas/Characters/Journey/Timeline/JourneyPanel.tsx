@@ -14,6 +14,8 @@ import { charactersText, type CharactersText } from '../../charactersText';
 import { JourneyMoment, JourneyMomentKind } from '../JourneyMoment';
 import { JourneyForCharacter } from './Timeline';
 import { JourneyImport } from './JourneyImport';
+import { HardcoreFactsPanel } from '../Hardcore/HardcoreFactsPanel';
+import type { CharacterDetail } from '../../Roster/Detail/Detail';
 import { formatDuration, timeToLevel } from './journeyStats';
 
 type Filter = 'all' | 'levels' | 'deaths' | 'firsts';
@@ -65,7 +67,7 @@ const DeathLogStatus = ({ count, ...query }: DeathLogStatusProps) => {
     const text = useTranslation(deathLogText);
     const { fill } = useMessageFormat();
     return <Box>
-        <Typography component='h3' variant='subtitle1'>{text.timelineTitle}</Typography>
+        <Typography component='h4' variant='subtitle1'>{text.timelineTitle}</Typography>
         <QueryState {...query} isEmpty={count === 0} emptyMessage={text.noRecords}>
             <Typography variant='body2'>{fill(text.retained, { count })}</Typography>
             <Typography variant='caption' color='text.secondary'>{text.unverified}</Typography>
@@ -73,15 +75,16 @@ const DeathLogStatus = ({ count, ...query }: DeathLogStatusProps) => {
     </Box>;
 };
 
-type Props = { characterId: string; workspaceId: string; isDemo: boolean };
+type Props = { characterId: string; workspaceId: string; isDemo: boolean; identity: Pick<CharacterDetail, 'level' | 'clientBuild'> };
 
-export const JourneyPanel = ({ characterId, workspaceId, isDemo }: Props) => {
+export const JourneyPanel = ({ characterId, workspaceId, isDemo, identity }: Props) => {
     const { journey: text } = useTranslation(charactersText);
     const deathText = useTranslation(deathLogText);
     const format = useMessageFormat();
     const character = Guid.parse(characterId);
     const [result] = JourneyForCharacter.use({ id: character });
-    const [deathLog] = DeathsForCharacter.use({ workspaceId: Guid.parse(workspaceId), characterId: character });
+    const workspace = Guid.parse(workspaceId);
+    const [deathLog] = DeathsForCharacter.use({ workspaceId: workspace, characterId: character });
     const records = deathLog.data[0]?.records ?? [];
     const [filter, setFilter] = useState<Filter>('all');
     const headingId = useId();
@@ -96,8 +99,10 @@ export const JourneyPanel = ({ characterId, workspaceId, isDemo }: Props) => {
         <Paper variant='outlined' component='section' aria-labelledby={headingId} sx={{ p: { xs: 1.5, sm: 2 }, display: 'grid', gap: 1.5 }}>
             <Typography id={headingId} variant='h2' component='h2'>{text.title}</Typography>
             <JourneyImport characterId={characterId} workspaceId={workspaceId} isDemo={isDemo} />
-            {showDeathLog && <DeathLogStatus count={records.length} isPerforming={deathLog.isPerforming} hasData={deathLog.hasData}
-                isAuthorized={deathLog.isAuthorized} isSuccess={deathLog.isSuccess} />}
+            <HardcoreFactsPanel characterId={character} workspaceId={workspace} identity={identity}>
+                <DeathLogStatus count={records.length} isPerforming={deathLog.isPerforming} hasData={deathLog.hasData}
+                    isAuthorized={deathLog.isAuthorized} isSuccess={deathLog.isSuccess} />
+            </HardcoreFactsPanel>
             {moments.length === 0 && records.length === 0 ? (
                 <Typography color='text.secondary'>{text.empty}</Typography>
             ) : (

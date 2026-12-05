@@ -124,11 +124,11 @@ ns.L = {
         reopen = "Return to Settings and reopen Data to count this database.",
         noConfirmation = "Storage changes are unavailable without a confirmation dialog.",
         sections = {
-            identity = "Saved characters (identity)", bags = "Bags", bank = "Bank", equipment = "Equipment", repairQuote = "Repair quote (unverified client data)",
+            identity = "Saved characters (identity)", bags = "Bags", bank = "Bank", guildBank = "Guild bank (reference)", equipment = "Equipment", repairQuote = "Repair quote (unverified client data)",
             money = "Money", currencies = "Currencies", stats = "Stats", talents = "Talents", specSnapshot = "Spec snapshot (unverified)", professions = "Professions",
             recipes = "Recipe books, recipes and reagents", mail = "Mailbox", outgoingMail = "Sent mail", auctionMail = "Auction mail",
             auctions = "Owned auctions", lockouts = "Saved lockouts", worldBuffs = "World buffs",
-            instanceEntries = "Instance entries", playedTime = "Played time", xpGains = "XP gain windows", deaths = "Death log", quests = "Quests", watchedQuests = "Watched quest readings", trainerVisits = "Trainer visits", ownLoot = "Own loot receipts", reputation = "Reputation",
+            instanceEntries = "Instance entries", playedTime = "Played time", xpGains = "XP gain windows", deaths = "Death log", quests = "Quests", watchedQuests = "Watched quest readings", trainerVisits = "Trainer visits", ownLoot = "Own loot receipts", professionSkillLines = "Observed profession lines", recipeVendorSightings = "Recipe vendor sightings", reputation = "Reputation",
             foreverProgression = "Forever progression", hearth = "Bind location and hearthstone", flightMaps = "Flight maps", mounts = "Mounts", clientBuild = "Client probe", items = "Item catalog", addonCost = "Forever Atlas addon cost (unverified)",
             pvpProgress = "PvP rank and honor (unverified)",
             observerErrors = "Addon observer errors",
@@ -461,6 +461,7 @@ ns.L = {
         value = "Provisional loot value, not realized income: %s · %s/%s rows priced · %s · %s",
         elapsed = "Elapsed: %s · Observed raw gold (net purse movement): %s",
         gainsNote = "Bag gains can include trades, withdrawals or moves between storage. Purchases affect purse movement. This is not profit.",
+        receiptNote = "Loot receipts are client reports and are unverified on Forever. Purse movement is not profit.", noReceipts = "No confirmed loot receipts captured.",
         manualCost = "Manual cost (not subtracted automatically): %s", noteRow = "Note: %s",
         gaps = "Some observations were unavailable or capped.", noGains = "No bag gains observed.",
         gainsUnknown = "Bag gains unknown: no comparable full snapshots yet.", lootRow = "%s × %s",
@@ -497,7 +498,7 @@ ns.L = {
 }
 ns.collectionOrder = {
     { "identity", "Character identity (required for collection)" },
-    { "bags", "Bags" }, { "bank", "Personal bank" }, { "mail", "Mailbox attachments and auction invoices" }, { "outgoingMail", "Sent mail" }, { "equipment", "Equipment" }, { "repairQuote", "Repair quote (unverified client data)" },
+    { "bags", "Bags" }, { "bank", "Personal bank" }, { "guildBank", "Viewed guild bank tabs (reference)" }, { "mail", "Mailbox attachments and auction invoices" }, { "outgoingMail", "Sent mail" }, { "equipment", "Equipment" }, { "repairQuote", "Repair quote (unverified client data)" },
     { "money", "Gold balance" }, { "hearth", "Bind location and hearthstone" }, { "flightMaps", "Flight maps" }, { "currencies", "Currencies" }, { "professions", "Professions, recipes and cooldowns" },
     { "stats", "Character stats" }, { "talents", "Talent tabs, ranks and points" },
     { "specSnapshot", "Active spec and talent points (unverified)" }, { "quests", "Quest log and completed quest IDs" },
@@ -508,7 +509,7 @@ ns.collectionOrder = {
     { "pvpProgress", "PvP rank and honor (unverified)" },
     { "lootLog", "Personal loot log" },
     { "eventCalendar", "Calendar sightings at login (unverified)" }, { "apiCapabilities", "Client API probe (unverified)" },
-    { "watchedQuests", "Watched quest readings" }, { "trainerVisits", "Trainer visits" }, { "ownLoot", "Own loot receipts" },
+    { "watchedQuests", "Watched quest readings" }, { "trainerVisits", "Trainer visits" }, { "ownLoot", "Own loot receipts" }, { "recipeVendorSightings", "Recipe vendor sightings" },
     { "playedTime", "Played time and level snapshots" }, { "xpGains", "XP gains and pace" }, { "deaths", "Death log" },
     { "mounts", "Collected mount journal IDs" }, { "clientBuild", "Client build and realm" }, { "addonCost", "Forever Atlas addon cost (unverified)" }, { "sessions", "Manual farm sessions" },
 }

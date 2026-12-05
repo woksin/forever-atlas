@@ -8,6 +8,7 @@ import { Alert, Box, Button, Paper, Typography } from '@mui/material';
 import { SummaryForWorkspace } from './Overview';
 import { PrepWindowsTodayCard } from '../../Agenda/EventPrep/PrepWindowsPanel';
 import { TodayAdvisor } from '../Advice/Current/TodayAdvisor';
+import { HtmlSnapshotDownload } from '../Export/HtmlSnapshot/HtmlSnapshotDownload';
 import { SinceLastVisitCard } from '../SinceLastVisit/SinceLastVisitCard';
 import { groupRunPrepText } from '../../Progression/RaidPrep/GroupRun/groupRunPrepText';
 import { RaidPrepTodaySignal } from '../../Progression/RaidPrep/Summary/RaidPrepTodaySignal';
@@ -16,6 +17,7 @@ import { RestockTodaySignal } from '../../Inventory/Restock/Shortfall/RestockTod
 import { GoalTreeTodaySignal } from '../../Goals/Tree/GoalTreeTodaySignal';
 import { MailRoutingTodaySignal } from '../../Inventory/MailRouting/WaitingPlans/MailRoutingTodaySignal';
 import { StorageTodaySignal } from '../../Inventory/Storage/TodaySignal/StorageTodaySignal';
+import { ProfessionSkillLinesPanel } from '../../Professions/Matrix/SkillLines/ProfessionSkillLinesPanel';
 import { IdleCooldownTodayHint } from '../../Professions/Cooldowns/Idle/IdleCooldownTodayHint';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { QueryState } from '../../Design/QueryState';
@@ -54,6 +56,7 @@ export const TodayPage = () => {
     return (
         <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
             <Typography variant='h1' component='h1'>{page.title}</Typography>
+            {selected && <HtmlSnapshotDownload key={selected.id.toString()} workspaceId={selected.id} />}
             {selected && <SinceLastVisitCard workspaceId={selected.id} />}
             {!selected ? (isLoading ? <Typography color='text.secondary'>{page.loading}</Typography> : <EmptyState />) : (
                 <QueryState isPerforming={summary.isPerforming} hasData={summary.hasData} isAuthorized={summary.isAuthorized} isSuccess={summary.isSuccess} isEmpty={!data || data.characterCount === 0} emptyMessage={<EmptyState />}>
@@ -83,6 +86,7 @@ export const TodayPage = () => {
             {selected && <StorageTodaySignal key={`storage:${selected.id.toString()}`} workspaceId={selected.id} />}
             {selected && <GoalTreeTodaySignal key={`goals:${selected.id.toString()}`} workspaceId={selected.id} />}
             {selected && !selected.isDemo && <IdleCooldownTodayHint key={String(selected.id)} workspaceId={selected.id} />}
+            {selected && <ProfessionSkillLinesPanel key={`professions:${selected.id}`} workspaceId={selected.id} />}
             {selected && <TodayAdvisor workspaceId={selected.id} />}
         </Box>
     );

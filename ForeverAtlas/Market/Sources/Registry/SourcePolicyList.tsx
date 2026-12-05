@@ -13,10 +13,11 @@ export interface SourcePolicyListProps {
     renderAction?: (providerId: string, isFixture: boolean) => ReactNode;
 }
 
-const termsKeys: Record<string, 'notApplicable' | 'reviewed' | 'unreviewed'> = {
+const termsKeys: Record<string, 'notApplicable' | 'reviewed' | 'unreviewed' | 'unverified'> = {
     'not-applicable': 'notApplicable',
     'reviewed': 'reviewed',
     'unreviewed': 'unreviewed',
+    'unverified': 'unverified',
 };
 
 const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
@@ -30,6 +31,8 @@ const SourceCard = ({ source, action }: { source: MarketSource; action?: ReactNo
     const { text, format } = useSourcesLabels();
     const registry = text.registry;
     const factTypes: Record<string, string> = registry.factType;
+    const capabilityNames: Record<string, string> = registry.capabilityNames;
+    const capabilityStates: Record<string, string> = registry.capabilityStates;
     const terms = termsKeys[source.termsStatus] ? registry.terms[termsKeys[source.termsStatus]] : source.termsStatus;
     return (
     <Paper variant='outlined' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
@@ -39,7 +42,7 @@ const SourceCard = ({ source, action }: { source: MarketSource; action?: ReactNo
             <Chip size='small' variant='outlined' label={factTypes[source.factType] ?? source.factType} />
             <Chip size='small' color={source.enabled ? 'success' : 'default'} variant={source.enabled ? 'filled' : 'outlined'} label={source.enabled ? registry.enabled : registry.disabled} />
             {!source.hasAdapter && <Chip size='small' variant='outlined' label={registry.noAdapter} />}
-            <Chip size='small' variant='outlined' color={source.termsStatus === 'unreviewed' ? 'warning' : 'default'}
+            <Chip size='small' variant='outlined' color={['unreviewed', 'unverified'].includes(source.termsStatus) ? 'warning' : 'default'}
                 label={source.termsReviewedOn ? format.fill(registry.termsWithDate, { terms, date: source.termsReviewedOn }) : terms} />
         </Box>
         <Typography variant='body2' color='text.secondary'>{source.limitations}</Typography>
@@ -53,12 +56,19 @@ const SourceCard = ({ source, action }: { source: MarketSource; action?: ReactNo
             <Fact label={registry.schemaVersion}>{source.schemaVersion}</Fact>
             <Fact label={registry.remediation}>{source.remediation}</Fact>
         </Box>
-        <Box component='ul' sx={{ m: 0, pl: 2.5 }}>
-            {source.capabilities.map(capability => (
-                <Typography key={capability.name} component='li' variant='body2'>
-                    <strong>{capability.name}</strong> {format.fill(registry.capability, { state: capability.implemented ? registry.implemented : registry.notImplemented })} {capability.description}
-                </Typography>
-            ))}
+        <Box component='ul' aria-label={registry.matrix} sx={{ m: 0, pl: 2.5 }}>
+            {source.capabilities.map(capability => {
+                const status = 'status' in capability && typeof capability.status === 'string'
+                    ? capability.status
+                    : capability.implemented ? 'supported' : 'unavailable';
+                return (
+                    <Typography key={capability.name} component='li' variant='body2'>
+                        <strong>{capabilityNames[capability.name] ?? capability.name}</strong>{' '}
+                        {format.fill(registry.capability, { state: capabilityStates[status] ?? status })}{' '}
+                        {capability.description}
+                    </Typography>
+                );
+            })}
         </Box>
         {action}
     </Paper>

@@ -22,4 +22,8 @@ public record FarmSessionEnded(LootValuation Valuation);
 /// A reported session ended without a loot valuation.
 /// </summary>
 [EventType("farm-session-ended-without-valuation")]
-public record FarmSessionEndedWithoutValuation;
+public record FarmSessionEndedWithoutValuation
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public FarmLootCapture? LootCapture { get; init; }
+}

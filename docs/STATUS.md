@@ -76,7 +76,7 @@ The [addon storage-budget audit](integrations/addon-storage-budget.md) documents
 
 - B-431: `/fatlas cost` (or `/atlas cost` when the alias is available) and logout sample Atlas's cached counters and a bounded SavedVariables size estimate. Data coverage and the redacted support bundle report the dated partial readings; workspace snapshots preserve them. The readings alone cannot say whether Atlas slows the game down.
 - B-438: enable Quest reward values in addon Settings. The panel shows cached unit vendor values and scoped wanted-list status, without recommending or choosing a reward. Export Addon targets and write it with Connector to refresh wanted status. No reward data is saved. Known exact-name overlap defers the panel.
-- B-439 remains open: confirm the source/receipt API, the gold/hour basis and workspace snapshot scope. B-431/B-438 were not built, tested or verified on Forever. See [ADR 0225](decisions/0225-own-addon-cost-quest-rewards-and-farm-sources.md).
+- B-439: ended addon sessions show confirmed item receipts and matched loot coin by source in **Farming → Session journal → Details**. The per-kind gold/hour estimate uses the whole session’s active time and dated asks or a vendor floor; it does not change realized cash. Optional source fields and capture flags survive v1 farm-session imports and workspace backups. B-431/B-438/B-439 were not built, tested or verified on Forever. See [ADR 0225](decisions/0225-own-addon-cost-quest-rewards-and-farm-sources.md).
 
 ### Calendar sightings and API probe (B-428, B-429)
 
@@ -137,6 +137,10 @@ Settings → Browser notifications provides opt-in per browser and workspace, wi
 Market → Opportunities → Price Gap Lab uses a fixed synthetic replay with exact divisible/whole-lot acquisition, unverified configurable fee/deposit assumptions, and server-calculated cash and inventory scenarios. Enable with `Market__Opportunities__EnableDemo=true`; default off. No live source, database writes, Chronicle events, game actions or MCP changes. See [ADR 0232](decisions/0232-synthetic-price-gap-lab.md) for the query contract and defaults.
 
 MR01–MR08/MR20/MR21 specs are written but unrun. Build, Arc proxy generation/review, backend specs, frontend checks and browser smoke/accessibility are deferred to the final integration gate. Live source rights, fees, execution rules and data coverage remain unverified.
+
+### MR-M2a — Own-scan opportunity evidence (B-461, unverified)
+
+Market → Sources shows capabilities and retention/disclosure rights. Dated player-imported asks populate workspace-scoped opportunity history as summary evidence only; exact purchase cost and market-wide depth are unavailable. Unverified providers do not supply opportunity evidence. See [ADR 0233](decisions/0233-workspace-opportunity-evidence.md) for storage and replay. Build, proxy generation, specs, and runtime verification are deferred to integration.
 
 ### Claimed versus free stock (B-398)
 
@@ -319,6 +323,10 @@ Decisions: ADR 0020–0027. Saved plans were source-reviewed only; proxy generat
 - Class skills (Lockpicking, Poisons) appear only when a source or manual entry reported that key. They show skill and maximum only.
 - Today can suggest "Train <rank> <skill>" (kind `profession-training`) when a currently known skill is within 10 points of its cap. Trainer, cost and requirements are an unknown prerequisite.
 - Gaps: the addon reports a skill only from its own Trade Skill or Craft window, so it never reports Fishing or Lockpicking; record them manually. Names are matched in English only. BagSync professions are not read. Which skills Alts Forever includes is not verified. No trainer, cost, requirement or recipe data. The demo fixtures have no secondary profession. Not built or tested.
+
+### Recipe vendor sightings and observed professions (B-445, B-447)
+
+Workshop shows what each character saw for sale, including the copper quote, observation age and limited stock at that visit. The addon records recipe-class merchant items only; there is no vendor table or verified link from an item to the craft it teaches. Characters, Workshop and Today list reported profession and secondary lines with their ranks and caps, including unfamiliar names. Legacy imports still work. The client API shapes and app integration have not been verified. See [ADR 0251](decisions/0251-recipe-vendor-sightings-and-observed-professions.md).
 
 ## Track E — M1 connector and setup
 
@@ -881,7 +889,7 @@ The addon can export a bounded, partial XP log. Leveling ETA shows XP/hour by ob
 The bounded, partial addon death log appears on the character journey timeline and in linked finished farm session details. Time, level and zone are retained when the client exposes them. The current non-combat notification does not give a cause. No cause is stored, and the app shows it as unknown pending a verified non-combat source. Capture still awaits B-007. A missing record is not a confirmed zero. No retirement rule or sample backfill is included.
 ## Observed travel and purse (B-410–412, ADR 0212)
 
-Implemented optional Forever Atlas addon observations and manual imports. Characters compares per-zone flight map readings across alts and distinguishes unknown maps from observed node names. The server login route and character detail show dated bind and estimated hearthstone readiness. Workspace exports now preserve those readings through import and character merge; importing the same file again does not add events. Completed addon session exports already carry coin movements through the separate farm-session importer; workspace exports do not include farm sessions. Imported farm sessions show gold in/out by observed window (including Other), and Activity Yield presents fully observed purse rates separately from realized yield. English and Norwegian Bokmål are supported. B-007 real-client verification remains open for travel APIs, event timing and purse attribution.
+Implemented optional Forever Atlas addon observations and manual imports. Characters compares per-zone flight map readings across alts and distinguishes unknown maps from observed node names. The server login route and character detail show dated bind and estimated hearthstone readiness. Workspace exports now preserve those readings through import and character merge; importing the same file again does not add events. Completed addon session exports already carry coin movements through the separate farm-session importer; workspace exports now include matched-owner farm sessions (ADR 0226). Imported farm sessions show gold in/out by observed window (including Other), and Activity Yield presents fully observed purse rates separately from realized yield. English and Norwegian Bokmål are supported. B-007 real-client verification remains open for travel APIs, event timing and purse attribution.
 
 ## Observed trainer bills and watched quest chains (B-436, B-437)
 
@@ -898,3 +906,17 @@ Market reference prices, bands and forecasts show the depth of the underlying sc
 ## Bag families and gold waiting in mail (B-448, B-449, ADR 0231)
 
 Storage shows free slots by bag family, including unknown family; restock separates general and known specialty room. Mail routing and the login route do not count specialty slots as general-purpose. Character detail and the login route show observed inbox gold, its age and any reported expiry. Attached gold is not owned gold until it appears in a purse observation and is never added to net worth or goals from the inbox. Existing v1 inputs remain valid; workspace snapshots carry the dated evidence through export/import/merge and deletion. English and Norwegian Bokmål; new demo workspaces have synthetic bag-family and inbox-gold readings. Build, proxy generation and tests were not run; Forever API verification remains open (B-007). See [ADR 0231](decisions/0231-bag-families-and-inbox-gold.md).
+
+## Read-only workspace snapshot (B-453)
+
+Today can save a self-contained HTML copy of selected workspace sections (Today, Agenda, login route, saved shopping lists and raid prep). Exported evidence keeps its age or is labelled unknown; demo data is marked. Gold and ledger require a fresh opt-in for each file. See [ADR 0252](decisions/0252-read-only-html-snapshot.md). Build and offline browser behavior are unverified.
+## Simulator export, multi-computer workflow and guild points (B-442, B-399, B-421)
+
+Progression copies observed gear as WoWSims-style JSON or plain IDs; the gear-target overlay is optional and there are no new fixture observations. Startup warns for recognizable synced database folders and links to the export/merge workflow. Character detail stores player-entered guild points; Goals and Raid prep hide expired values. Guild history travels with workspace backups. See [ADR 0254](decisions/0254-sim-export-synced-folder-warning-guild-points.md) for limitations and outstanding verification.
+### Workspace equipment warnings, accessibility and evidence age (B-401, B-406, B-414)
+
+Settings now stores equipment warning thresholds and evidence age limits for the selected workspace. Group run prep, equipment audit and the read-only `get_group_run_prep` MCP tool use the saved warning policy; an unset workspace can adopt its old browser value once. Accessibility settings include portable row density and status-chip icons, with independent resets for workspace preferences and browser overrides. Evidence displays retain an “Older than default” label; adjusted age limits are capped at twice their defaults. English and Norwegian Bokmål, no new fixtures. See [ADR 0253](decisions/0253-workspace-settings-thresholds-accessibility-staleness.md). Builds, tests, proxy generation, backup round trips and live MCP/browser behaviour were not verified on this track.
+
+## Guild bank reference and Hardcore facts (B-422, B-416)
+
+Inventory lists dated guild bank tabs the player viewed, separately from all owned stock and totals. The character journey shows observed level, played time, retained deaths and the existing client Hardcore flag (unknown if absent), with no rule or eligibility evaluation. Workspace files preserve the readings. English and Norwegian Bokmål; no synthetic guild or Hardcore readings were added. See [ADR 0255](decisions/0255-guild-bank-reference-and-hardcore-facts.md). Live Forever capture (B-007), generated proxies, build and specs remain unverified.

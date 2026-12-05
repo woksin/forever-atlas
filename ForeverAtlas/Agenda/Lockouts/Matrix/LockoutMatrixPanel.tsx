@@ -1,6 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { assessEvidenceAge, evidenceAgeMarkers } from '../../../Design/evidence';
+import { useEvidenceAgeLimits } from '../../../Design/EvidenceAgeContext';
 import { useId } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
@@ -29,7 +31,9 @@ const LockoutStatus = ({ cell, now }: { cell?: MatrixLockoutCell; now: Date }) =
         [MatrixLockoutState.unsaved]: text.unsaved,
         [MatrixLockoutState.resettingSoon]: text.soon,
     };
+    const limits = useEvidenceAgeLimits();
     if (!cell) return <>{text.unknown}</>;
+    const assessment = assessEvidenceAge(cell.evidenceAt, cell.unsavedEvidence ? 'unsavedLockout' : 'recordedTimer', limits, now);
     const age = formatRelative(cell.evidenceAt ?? undefined, now, format.locale);
     const evidence = {
         [MatrixLockoutEvidence.observed]: format.fill(text.observed, { age, source: cell.source?.toString() ?? text.unknown }),
@@ -38,7 +42,7 @@ const LockoutStatus = ({ cell, now }: { cell?: MatrixLockoutCell; now: Date }) =
     };
     return <>
         <Typography variant='body2' sx={{ fontWeight: 600 }}>{labels[cell.state]}</Typography>
-        <Typography variant='caption' component='div' color='text.secondary'>{evidence[cell.evidence]}</Typography>
+        <Typography variant='caption' component='div' color='text.secondary'>{[evidence[cell.evidence], ...evidenceAgeMarkers(assessment, format.locale)].join(' · ')}</Typography>
         {cell.resetsAt && <Typography variant='caption' component='div' color='text.secondary'>
             {format.fill(text.reset, { time: format.instant(cell.resetsAt) })}
         </Typography>}

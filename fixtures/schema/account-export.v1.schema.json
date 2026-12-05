@@ -312,6 +312,43 @@
           },
           "required": ["version", "observedAt", "rows"]
         },
+        "guildBank": {
+          "type": ["object", "null"],
+          "properties": {
+            "version": { "const": 1 },
+            "completeness": { "enum": ["partial", "Partial"] },
+            "observedAt": { "type": "string", "format": "date-time" },
+            "guildName": { "type": "string", "minLength": 1, "maxLength": 128 },
+            "tabs": {
+              "type": "array", "minItems": 1, "maxItems": 8,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "tabIndex": { "type": "integer", "minimum": 1, "maximum": 8 },
+                  "name": { "type": "string", "minLength": 1, "maxLength": 128 },
+                  "observedAt": { "type": "string", "format": "date-time" },
+                  "stacks": {
+                    "type": "array", "maxItems": 98,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "slot": { "type": "integer", "minimum": 1, "maximum": 98 },
+                        "itemId": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+                        "quantity": { "type": "integer", "minimum": 1, "maximum": 2147483647 }
+                      },
+                      "required": ["slot", "itemId", "quantity"],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": ["tabIndex", "name", "observedAt", "stacks"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": ["version", "completeness", "observedAt", "guildName", "tabs"],
+          "additionalProperties": false
+        },
         "deaths": {
           "type": ["object", "null"],
           "properties": {

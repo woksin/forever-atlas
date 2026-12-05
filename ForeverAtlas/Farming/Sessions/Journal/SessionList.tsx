@@ -27,6 +27,7 @@ import { panelPadding, scrollTableSx } from '../../../Design/responsive';
 import type { BuildMarker } from '../../../Accounts/Import/BuildMarkers/BuildMarkers';
 import { BuildMarkerNotes } from '../../../Accounts/Import/BuildMarkers/BuildMarkerNotes';
 import { SessionDeathSummary } from './SessionDeathSummary';
+import { SourceYieldPanel } from './SourceYieldPanel';
 
 const SellLoot = ({ session, line }: { session: FarmSessionView; line: FarmLootView }) => {
     const [sale] = RecordFarmLootSale.use();
@@ -132,6 +133,7 @@ const SessionDetail = ({ session, names, minimum }: { session: FarmSessionView; 
                     </TableBody>
                 </Table></TableContainer>
             )}
+            {session.source === FarmSessionSource.addonTelemetry && <SourceYieldPanel session={session} />}
             {session.coinMovement && <CoinMovementPanel movement={session.coinMovement} />}
             {session.cash.length > 0 && (
                 <TableContainer><Table size='small' aria-label={text.cashLabel} sx={scrollTableSx}>

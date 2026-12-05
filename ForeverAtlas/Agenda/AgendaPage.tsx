@@ -1,6 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { assessEvidenceAge, evidenceAgeMarkers, type EvidenceSource } from '../Design/evidence';
+import { useEvidenceAgeLimits } from '../Design/EvidenceAgeContext';
 import { useMemo, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { useLocale, useTranslation } from '@cratis/arc.react';
@@ -131,6 +133,12 @@ const AgendaRow = ({ item, now, owner, workspaceId, selection }: { item: AgendaI
     const runner = useCommandRunner();
     const text = useTranslation(agendaText);
     const locale = useLocale()?.formatLocale ?? 'en';
+    const limits = useEvidenceAgeLimits();
+    const source: EvidenceSource | undefined = item.timer ? 'recordedTimer' : item.mail ? 'mailbox' : item.type === 'repair' ? 'characterSection' : undefined;
+    const age = source ? assessEvidenceAge(item.evidenceAt, source, limits, now) : undefined;
+    const displayState = age?.custom && age.stale ? 'stale'
+        : age?.custom && item.state === 'stale' && !age.stale && (!item.mail || !item.at || item.at > now) ? 'unknown' : item.state;
+    const details = [agendaDetail(item, now, text, locale), ...(age ? evidenceAgeMarkers(age, locale) : [])].join(' · ');
     const goalId = item.type === 'accountGoal' ? accountGoalId(item.key) : undefined;
 
     return (
@@ -141,7 +149,7 @@ const AgendaRow = ({ item, now, owner, workspaceId, selection }: { item: AgendaI
                     onChange={() => selection.toggle(item.reminder!.id.toString())}
                     slotProps={{ input: { 'aria-label': fillTemplate(text.bulk.select, { name: item.title }) } }} />
             )}
-            <Chip size='small' variant='outlined' color={stateColors[item.state]} label={item.stateLabel ?? text.states[item.state]} sx={{ minWidth: { xs: 0, sm: 110 } }} />
+            <Chip size='small' variant='outlined' color={stateColors[displayState]} label={displayState === item.state && item.stateLabel ? item.stateLabel : text.states[displayState]} sx={{ minWidth: { xs: 0, sm: 110 } }} />
             <Box sx={{ flexGrow: 1, minWidth: { xs: 0, sm: 220 }, flexBasis: { xs: '100%', sm: 'auto' }, overflowWrap: 'anywhere' }}>
                 <Typography>
                     {owner && <>{owner}{item.characterId && <EntityCardTrigger entity={{ kind: 'character', id: item.characterId }} name={owner} />}{' · '}</>}
@@ -150,7 +158,7 @@ const AgendaRow = ({ item, now, owner, workspaceId, selection }: { item: AgendaI
                     {goalId && <EntityCardTrigger entity={{ kind: 'goal', id: goalId }} name={item.title} />}
                 </Typography>
                 <Typography variant='caption' color='text.secondary' component='div'>
-                    {agendaDetail(item, now, text, locale)}
+                    {details}
                 </Typography>
             </Box>
             {item.timer && !item.timer.isProfessionRecord && item.timer.source !== TimerSource.observed && <Button size='small' disabled={runner.busy} onClick={() => runner.run(() => { remove.timerId = item.timer!.id as never; return remove.execute(); })}>{text.row.remove}</Button>}

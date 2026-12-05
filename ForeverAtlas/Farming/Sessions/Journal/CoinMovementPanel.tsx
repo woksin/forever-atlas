@@ -15,7 +15,9 @@ export const CoinMovementPanel = ({ movement }: { movement: ObservedCoinMovement
     const { locale } = useMessageFormat();
     const causes = [
         [CoinWindowKind.vendor, text.vendor], [CoinWindowKind.mailbox, text.mailbox], [CoinWindowKind.trade, text.trade],
-        [CoinWindowKind.auctionHouse, text.auctionHouse], [CoinWindowKind.questTurnIn, text.questTurnIn], [CoinWindowKind.other, text.other],
+        [CoinWindowKind.auctionHouse, text.auctionHouse], [CoinWindowKind.questTurnIn, text.questTurnIn],
+        ...(movement.rows.some(row => row.kind === CoinWindowKind.loot) ? [[CoinWindowKind.loot, text.loot] as const] : []),
+        [CoinWindowKind.other, text.other],
     ] as const;
     return <>
         <Typography component='h3' variant='subtitle1'>{text.title}</Typography>

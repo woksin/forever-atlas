@@ -1,8 +1,10 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.ClientObservations;
 using ForeverAtlas.Agenda.EventPrep.Listing;
+using ForeverAtlas.Agenda.GuildPoints.Listing;
 using ForeverAtlas.Agenda.SoftReserves.Listing;
 using ForeverAtlas.Agenda.Pvp.NoteSetting;
 using ForeverAtlas.Accounts.Import.Importing;
@@ -151,11 +153,13 @@ internal sealed record WorkspaceMergeSeed(
 /// <param name="PrepWindows">The workspace’s saved event prep windows (ADR 0222).</param>
 /// <param name="FarmSessions">The guarded index of sessions restored or merged from backups (ADR 0226).</param>
 /// <param name="SoftReserves">The workspace’s own-character soft-reserve memos (ADR 0230).</param>
+/// <param name="GuildPoints">The workspace’s player-entered guild points history (ADR 0254).</param>
 internal sealed record WorkspaceMergeGuards(
     WorkspaceContents? Contents, WorkspaceMergeLedger? Ledger, GoalTree? Tree, GoldGoalBook? GoldGoals, CollectionGoalBook? CollectionGoals,
     NotificationDeliveryPreferences? Delivery, PlanningPreferences? Planning, AccessibilityPreferences? Accessibility, GoalDeadlineLead? DeadlineLead,
     WantedList? Wanted, CharacterIdentityLedger? Identities, RestockTemplateBook? RestockTemplates, PlaceNoteBook? Places = null,
-    PvpBonusWeekNote? BonusWeekNote = null, GearTargetList? GearTargets = null, PrepWindowBook? PrepWindows = null, FarmSessionBackupIndex? FarmSessions = null, SoftReserveBook? SoftReserves = null)
+    PvpBonusWeekNote? BonusWeekNote = null, GearTargetList? GearTargets = null, PrepWindowBook? PrepWindows = null, FarmSessionBackupIndex? FarmSessions = null, SoftReserveBook? SoftReserves = null,
+    GuildPointsBook? GuildPoints = null)
 {
     /// <summary>
     /// The goals and the workspace-wide settings as these models hold them, in place of what the advisory read of
@@ -181,6 +185,7 @@ internal sealed record WorkspaceMergeGuards(
         PvpBonusWeekNote = PvpBonusWeekNoteExport.From(BonusWeekNote),
         PrepWindows = PrepWindowExport.From(PrepWindows),
         SoftReserves = SoftReserveExport.From(SoftReserves),
+        GuildPoints = GuildPointExport.From(GuildPoints),
         CharacterIdentityDecisions = Decisions(live.CharacterIdentityDecisions?.Archived),
         RestockTemplates = RestockTemplates?.Templates is { Length: > 0 } templates
             ? [.. templates.OrderBy(template => template.Id.Value).Select(RestockTemplateExport.From)]
@@ -591,7 +596,7 @@ internal sealed class WorkspaceMerge
         return node?.ToJsonString() ?? "null";
     }
 
-    // For sampled counters, PvP, addon cost and trainer visits, the reading's age is evidence even when the values did not change.
+    // For dated readings, age is evidence even when the values did not change.
     string CharacterObservation(ExportedCharacter row)
     {
         var content = Observation(row);
@@ -600,7 +605,11 @@ internal sealed class WorkspaceMerge
         if (row.Sections?.Bags is { Capacity: not null } bags) content = Text(content, bags.CapacityDate?.UtcTicks);
         if (row.Sections?.Bank is { Capacity: not null } bank) content = Text(content, bank.CapacityDate?.UtcTicks);
         if (row.Sections?.Mail is { Mails: not null } inbox) content = Text(content, inbox.InboxDate?.UtcTicks);
-        return row.Sections?.TrainerVisits is { } trainers ? Text(content, trainers.ObservedAt.UtcTicks) : content;
+        if (row.Sections?.GuildBank is { Tabs: { } tabs } guildBank)
+            content = Text(content, guildBank.ObservedAt.UtcTicks, tabs.Select(tab => tab?.ObservedAt.UtcTicks).ToArray());
+        if (row.Sections?.ClientBuild is { HardcoreActive: not null } build) content = Text(content, build.ObservedAt?.UtcTicks);
+        if (row.Sections?.TrainerVisits is { } trainers) content = Text(content, trainers.ObservedAt.UtcTicks);
+        return row.Sections?.ProfessionSkillLines is { } lines ? Text(content, lines.ObservedAt.UtcTicks) : content;
     }
 
     string Setting(object value) => JsonSerializer.Serialize(value, value.GetType(), _json);
@@ -720,6 +729,10 @@ internal sealed class WorkspaceMerge
             reserve => Setting(reserve with { Details = reserve.Details.Normalized() with
                 { Key = reserve.Details.Key.Identity() with { OwnerId = CharacterId.NotSet } } }),
             (draft, taken) => draft.Export = draft.Export with { SoftReserves = taken }, SoftReserveBook.MaximumEntries);
+        Placed(WorkspaceImportSections.GuildPoints, _entries, _file.GuildPoints, _live.GuildPoints,
+            row => row.Balance.OwnerId.Value,
+            row => Setting(new { Guild = row.Balance.GuildKey(), row.Balance.Kind, Value = row.Balance.Value.Value.ToString("G29", CultureInfo.InvariantCulture), Time = row.TypedAt.UtcTicks }),
+            _ => string.Empty, (draft, taken) => draft.Export = draft.Export with { GuildPoints = taken }, GuildPointsBook.MaximumEntries);
         ComparePlaceNotes();
         CompareIdentityDecisions();
     }

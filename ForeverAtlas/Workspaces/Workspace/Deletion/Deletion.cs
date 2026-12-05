@@ -17,6 +17,7 @@ using ForeverAtlas.Farming.LootLog.OwnLoot;
 using ForeverAtlas.Farming.Sessions.Journal;
 using ForeverAtlas.Forecasting.Backtests.Listing;
 using ForeverAtlas.Inventory.Availability;
+using ForeverAtlas.Inventory.GuildBank.Reference;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.MailRouting.Listing;
 using ForeverAtlas.Inventory.OutgoingMail.Transit;
@@ -30,6 +31,7 @@ using ForeverAtlas.Progression.Leveling.Experience;
 using ForeverAtlas.Progression.Leveling.PlayedTime;
 using ForeverAtlas.Progression.Quests.Watching;
 using ForeverAtlas.Progression.Training.Visits;
+using ForeverAtlas.Workshop.Crafting.VendorSightings;
 using ForeverAtlas.Ledger.Entries;
 using ForeverAtlas.Ledger.Reconciliation;
 using ForeverAtlas.Market.Deals.Preferences;
@@ -113,6 +115,7 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
         .. await Ids<CharacterObserverErrors>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterExperience>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterDeaths>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        .. await Ids<CharacterRecipeVendorSightings>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterTrainerVisits>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterOwnLoot>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterWatchedQuests>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
@@ -122,6 +125,7 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
         .. await Ids<RestockHistory>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterOutgoingMail>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterObservedMail>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        .. await Ids<CharacterGuildBank>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterStorageCapacity>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<Reminder>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<WeekBlock>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
@@ -157,6 +161,7 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
 
     public IEnumerable<EventForEventSourceId> Handle(WorkspaceRemoval removal) =>
     [
+        // BookHistoryProjector uses WorkspaceDeleted to erase the workspace's opportunity analytics.
         new(WorkspaceId, new WorkspaceDeleted()),
         .. removal.ItemIds.Select(id => new EventForEventSourceId(new EventSourceId(id.ToString()), new WorkspaceItemRemoved()))
     ];

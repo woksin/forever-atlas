@@ -1,6 +1,6 @@
 # ADR 0225: Own addon cost, quest reward values and farm loot sources
 
-**Status:** B-431 and B-438 implemented, not built or run. B-439 awaiting decisions below. Forever client APIs are unverified (B-007).
+**Status:** B-431 and B-438 implemented, not built or run. B-439 decided. Forever client APIs are unverified (B-007).
 
 ## Own addon cost (B-431)
 
@@ -14,6 +14,10 @@ An opt-in, read-only panel opens beside the visible quest reward choices. It lis
 
 The existing Targets export and Connector writer carry an optional, bounded list of item IDs wanted for the selected character. Old caches without the field, expired/mismatched caches and choices without a readable item ID all mean wanted status unknown. A current scoped cache with an explicit empty list means no items were wanted at export. Notes, price targets and other characters' entries are not sent. Use a matching app, Connector and addon version when exporting the new field.
 
-## Farm session yield by source kind (B-439) — open
+## Farm session yield by source kind (B-439) — decided
 
-The existing session records bag gains, not confirmed loot receipts. The separate loot log observes window entries and client GUID prefixes, neither of which proves the player received an item or splits an object into fishing, herb, ore, skinning or chest. Confirm which Forever report identifies both receipt and source kind; leave unreported kinds unknown. Do not assign cached loot value, purse movements or sale proceeds to a kind without an agreed basis. Decide whether per-kind gold/hour is an explicitly estimated vendor floor over whole-session active time, or a realized rate that needs paired cash and time evidence. Existing workspace snapshots do not restore farm sessions; confirm whether to add a full session round-trip or preserve the dedicated farm-session import boundary.
+An item counts only after a matching own-player loot receipt (`CHAT_MSG_LOOT` with the localized `LOOT_ITEM_SELF` or `LOOT_ITEM_SELF_MULTIPLE` format), or a matching gain in comparable bags within a short window after loot closes. An offered slot is not a receipt. At loot-window time the addon reads guarded `GetLootSourceInfo` GUID types and `IsFishingLoot`, and checks the player's active gather cast (herb, ore or skinning by reported spell ID or client spell name in a recognized spell family). A GameObject without a matching gather cast is a chest when the reports support that distinction; an object that cannot be disambiguated stays object, and unavailable or ambiguous sources stay unknown. An Item GUID is an object source, not an item-type inference. No input or action is automated.
+
+Per-kind gold/hour is an **estimate**, a contribution to whole-session yield. Value confirmed receipts at the observed ask range or vendor floor with the age of the evidence, and use the session's entire active time, never time presumed spent at one source. Include positively confirmed looted coin from the matching loot window, separately from the item estimate. Do not attribute sales, mail, other purse changes or recorded ledger cash to a loot source. The realized ledger is unchanged.
+
+The optional source kind travels with loot facts through the dedicated farm-session import and the workspace backup round-trip (ADR 0226). Old v1 data stays valid and does not become confirmed loot. Unrecognized source-kind strings become unknown. Client report availability and matching assumptions remain unverified on Forever (B-007).

@@ -6,7 +6,9 @@ import { StateShape, useStateIcon } from '../Design/StateIcon';
 import { WithGlossary } from '../Glossary/GlossaryHint';
 import { GlossaryTermKey } from '../Glossary/glossaryTerms';
 import { Freshness } from './Freshness';
-import { freshnessOf } from './marketFormat';
+import { evidenceAgeMarkers } from '../Design/evidence';
+import { useEvidenceAgeLimits } from '../Design/EvidenceAgeContext';
+import { marketEvidenceAge } from './marketFormat';
 import { useMarketFormat } from './useMarketFormat';
 
 const freshnessColor: Record<Freshness, 'success' | 'warning' | 'error' | 'default'> = {
@@ -47,9 +49,10 @@ export const FreshnessChip = ({ observedAt, factType }: { observedAt: Date | str
         [Freshness.Unknown]: text.freshness.unknown,
     };
     const isUpperBound = factType === inferredFactType;
-    const byAge = freshnessOf(observedAt);
+    const { freshness: byAge, assessment } = marketEvidenceAge(observedAt, undefined, useEvidenceAgeLimits());
     const freshness = isUpperBound && byAge === Freshness.Fresh ? Freshness.Aging : byAge;
     const icon = useStateIcon(freshnessShape[freshness]);
+    const label = observedAt ? format.fill(text.freshness.label, { state: freshnessLabel[freshness], age: relative(observedAt) }) : text.freshness.neverObserved;
     return (
         <WithGlossary term={isUpperBound ? 'inferred' : freshnessTerm[freshness]}>
         <Tooltip title={format.fill(isUpperBound ? text.freshness.observedNoLaterThan : text.freshness.observed, { time: dateTime(observedAt) })}>
@@ -58,7 +61,7 @@ export const FreshnessChip = ({ observedAt, factType }: { observedAt: Date | str
                 icon={icon}
                 variant={freshness === Freshness.Unknown ? 'outlined' : 'filled'}
                 color={freshnessColor[freshness]}
-                label={observedAt ? format.fill(text.freshness.label, { state: freshnessLabel[freshness], age: relative(observedAt) }) : text.freshness.neverObserved}
+                label={[label, ...evidenceAgeMarkers(assessment, format.locale)].join(' · ')}
             />
         </Tooltip>
         </WithGlossary>

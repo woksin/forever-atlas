@@ -1,0 +1,44 @@
+# ADR 0233 — Workspace opportunity evidence (MR-M2a / B-461)
+
+**Status:** Accepted for MR-M2a; integration verification pending.
+
+## Decision
+
+Extend the existing `market.db` analytical store, not Chronicle's event store or the workspace backup format. `OpportunityTables.TableSet` is one registration for both DDL and owned-table validation. Legacy read paths retain their base-table check; legacy prune recognizes the new tables as owned but does not prune them. Writers use `MarketAnalyticsStore.Open` to install the DDL; readers use `OpenExisting` with the needed table names, without opening a writer or migrating on read. New SQL writes must use this store and its path guard, not open the Chronicle or read-model database.
+
+`IBookHistory.ForItem(workspace, market, item, since, cancellationToken)` returns normalized MR-M1 observations in ascending observation time, using retrieval time and then source/snapshot as deterministic tie breakers. `ObservedItems(workspace, market, since, cancellationToken)` returns distinct observed item stream IDs. Both apply the inclusive lower bound, require workspace and market, exclude evidence without a current persistence grant, and return empty on a missing history schema. Neither is an Arc endpoint; callers must resolve/authorize workspace ownership before querying. Do not rank synthetic evidence alongside live observations. MR-M1's demo attaches its bundled books separately and keeps them in memory.
+
+## Ingestion, deletion and rights
+
+- Replay the existing workspace scan import event, checking its deterministic workspace-market-item stream, canonical market, dated observation provenance, and the source's `ItemSummary` grant. No new Chronicle event or schema change. Local provider parsers already skip unsupported formats and noncanonical variant keys. Require a positive plausible ask, a coherent optional median/quantity, and do not use inferred file times, future observations, invalid prices/quantities, fixture imports, or attached depth as valid own-scan summaries. Build is `unknown`; an adapter schema is not a game build. The initial research freshness window is 24 hours from observation time, not import time. Older rows can inform historical research without becoming fresh on re-import.
+- These imports prove only a **SummaryOnly** quote for a numeric item, not price-tier quantity, lot ownership, variant comparability or current tradability. Normalize denies summary fields alongside executable depth. No levels or lots are synthesized, and MR-M1 acquisition and valuation still cannot yield an exact cost from summaries. Real depth requires verified book identity and tradability and the MR-M1 rejects for invalid or duplicate lots, zero/negative prices, invalid quantities, and totals that overflow.
+- Hash the source, canonical market/item, provider market, adapter schema, observation instant and summary values into a stable snapshot ID. Append with an immutable unique key and `ON CONFLICT DO NOTHING` so replay is idempotent and late arrivals never replace newer observations. Keep a narrower notion of comparable evidence in downstream calculations: different sources need not be independent.
+- The existing `WorkspaceDeleted` event drives transactional erasure of all six evidence/derived tables for that workspace only. Observations cascade into their levels and lots. A workspace-ID-only tombstone and insert triggers prevent late deliveries and replays from re-creating data after deletion. Deletion is eventual through the reactor, not a side effect of preparing a command. Do not export these tables or the tombstone in workspace backups.
+- `SourceRights` is a fail-closed, explicit grant for a source and capability, distinct from an implemented/advertised adapter or existing source review. Own imports allow local summary history and derived local evidence, not redistribution, model training or AI disclosure. Synthetic fixtures are permitted, with their fixture provenance. TK and unverified sources have no opportunity grant. The existing market refresh/legacy price paths are unchanged; there is no new opportunity export or AI consumer. Any future consumer must apply `CanExport` or `CanShowToAi` to **all** input evidence before disclosure, never to just the result's label.
+- Auctionhouse.fyi and Blizzard remain unverified, no adapters. Ahledger remains unverified, with retention, derived persistence, model training, redistribution and AI disclosure marked restricted. No transient adapter is added; before any future transient use, verify terms (including the December 10, 2026 change), attribution and cache rules. No persisted raw or derived artifact may rely on transient-only evidence. No terms-change eviction workflow is needed for these sources now because nothing from them is admitted to this store; implement revocation/eviction before admitting a revocable feed.
+
+## SQLite schema contract
+
+`OpportunityTables.cs` is the executable DDL. All columns are `NOT NULL` except those marked `?` below. All seven tables are `WITHOUT ROWID`. `workspace_id` and `item_id` are canonical `D`-format GUID `TEXT`, not numeric game item IDs. `market_key`, `source_id` and `snapshot_id` are `TEXT`. `observed_at`, `retrieved_at`, `valid_until`, `as_of`, `generated_at`, `expires_at` are UTC Unix milliseconds (`INTEGER`). Boolean columns use `INTEGER` 0/1; coverage, execution mode and regime use their C# enum numbers. Nullable copper/quantity columns are `INTEGER`. Decimal percentages and units/hour use lossless invariant `TEXT`, not SQLite `REAL`.
+
+Call `(workspace_id, market_key, item_id)` the *item key*, and those columns plus `(source_id, snapshot_id)` the *observation key*.
+
+| Table | Primary key | Other columns |
+| --- | --- | --- |
+| `market_observation` | observation key | `observed_at`, `retrieved_at`, `valid_until`, `game_build TEXT`, `provider_market_key TEXT`, `schema_version TEXT`, `fact_type TEXT`, `is_fixture INTEGER`, `coverage INTEGER`, `execution_mode INTEGER`, `divisible_ownership_verified INTEGER`, `summary_lowest_unit_copper?`, `summary_median_unit_copper?`, `summary_quantity?` |
+| `book_level` | observation key + `unit_copper INTEGER` | `quantity INTEGER`, `listing_count INTEGER?` |
+| `auction_lot` | observation key + `ordinal INTEGER` | `source_auction_id TEXT?`, `quantity INTEGER`, `total_buyout_copper INTEGER?` (null = bid only), `is_owned INTEGER?` |
+| `market_feature` | item key | `as_of`, `reference_unit_copper?`, `observation_count INTEGER`, `distinct_days INTEGER`, `warming_up INTEGER`, `regime INTEGER`, `current_lowest_unit_copper?`, `discount_to_reference_percent TEXT?`, `refill_units_per_hour TEXT?`, `regime_reason TEXT?`, `lineage_json TEXT` |
+| `market_regime` | item key + `as_of` | `regime INTEGER`, `regime_reason TEXT?`, `lineage_json TEXT` |
+| `opportunity_candidate` | item key + `strategy TEXT` | `status TEXT`, `reason TEXT?`, `generated_at`, `expires_at`, `payload_json TEXT`, `lineage_json TEXT` |
+| `opportunity_removed_workspace` | `workspace_id` | none; erasure guard only, no market evidence |
+
+Levels and lots reference the observation key via cascading foreign keys. Observation indexes are `(workspace_id, market_key, item_id, observed_at)` and `(workspace_id, market_key, observed_at, item_id)`. The candidate TTL index is `(workspace_id, market_key, expires_at)`. M2b writes the latest feature and regime history in one transaction; compare `as_of` before replacing the latest feature. M2c writes through the shared schema, checks its coherent-input version before replacing a candidate, and filters expired rows (`expires_at <= now`) even offline. No JSON payload should contain evidence outside its permitted workspace or source rights.
+
+`lineage_json` carries `sources` (provider ID strings), `snapshotIds` (stable snapshot ID strings), `oldestObservedAt`, and `newestObservedAt` (UTC Unix milliseconds), matching `FeatureLineage`. Derived candidates may add other decision metadata to `payload_json`, not drop their input lineage.
+
+## Follow-ups and verification
+
+Market-wide depth requires an addon browse-scan observer that records visible lots while the AH browse window is open. It needs B-007 and a real-client/game API check; the existing addon observes the player's own listings, not a market-wide book. No addon changes here. Coverage, stable lot IDs, variant/tradability checks, storage growth/retention, and the M2b/M2c consumers remain integration follow-ups.
+
+MR12 (summary research without exact cost), MR32 (invalid inputs), and the ingestion/policy portion of MR39 are addressed here. MR24 revocation and downstream disclosure integration are not complete. Source-rights, ingest, and replay/erasure specs are written but unrun; build, Arc proxy generation, frontend, and database replay/deletion validation are deferred to integration.

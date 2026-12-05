@@ -15,6 +15,7 @@ export const coinMovementText = defineTranslations('en', {
     trade: 'Trade',
     auctionHouse: 'Auction house',
     questTurnIn: 'Quest turn-in',
+    loot: 'Loot receipt',
     other: 'Other',
     unknown: 'Unknown',
 }, {
@@ -30,6 +31,7 @@ export const coinMovementText = defineTranslations('en', {
         trade: 'Handel',
         auctionHouse: 'Auksjonshus',
         questTurnIn: 'Innlevering av oppdrag',
+        loot: 'Lootmottak',
         other: 'Annet',
         unknown: 'Ukjent',
     },

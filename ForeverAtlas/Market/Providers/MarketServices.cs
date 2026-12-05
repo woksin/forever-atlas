@@ -1,6 +1,7 @@
 using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Market.Opportunities.Features;
 using ForeverAtlas.Market.Opportunities.Fixture;
+using ForeverAtlas.Market.Opportunities.History;
 using ForeverAtlas.Market.Prices.Current;
 using ForeverAtlas.Market.Providers.Auctionator;
 using ForeverAtlas.Market.Providers.AuctionHouseTk;
@@ -24,11 +25,15 @@ public static class MarketServices
         services.AddSingleton<IMarketProvider, FixtureMarketProvider>();
         services.AddTransient<IMarketProvider>(provider => provider.GetRequiredService<AuctionHouseTkProvider>());
         services.AddSingleton<IMarketProvider>(new DescriptorOnlyProvider(PlannedSources.BlizzardGameData));
+        services.AddSingleton<IMarketProvider>(new DescriptorOnlyProvider(PlannedSources.AuctionHouseFyi));
+        services.AddSingleton<IMarketProvider>(new DescriptorOnlyProvider(PlannedSources.AhLedger));
         services.AddSingleton<IMarketProvider, AuctionatorScanProvider>();
         services.AddSingleton<IMarketProvider, AuctioneerScanProvider>();
         services.AddSingleton<IMarketProvider, AuctionHouseDatabaseScanProvider>();
         services.AddTransient<MarketProviderRegistry>();
         services.AddSingleton<Analytics.MarketAnalyticsStore>();
+        services.AddSingleton<AnalyticsBookHistory>();
+        services.AddSingleton<IBookHistory>(provider => provider.GetRequiredService<AnalyticsBookHistory>());
         services.AddSingleton<OpportunityFixtureSource>();
         services.AddOptions<FeatureParameters>().Bind(configuration.GetSection("Market:Opportunities:Features"))
             .Validate(parameters => parameters.IsValid);

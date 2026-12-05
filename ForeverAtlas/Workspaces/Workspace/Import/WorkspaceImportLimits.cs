@@ -2,6 +2,7 @@ using System.Text.Json;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.ClientObservations;
 using ForeverAtlas.Accounts.Import.Importing;
+using ForeverAtlas.Agenda.GuildPoints.Listing;
 using ForeverAtlas.Agenda.SoftReserves.Listing;
 using ForeverAtlas.Characters.Identity.Dismissing;
 using ForeverAtlas.Characters.Roster.Currencies.History;
@@ -21,6 +22,8 @@ using ForeverAtlas.Progression.CombatLogs;
 using ForeverAtlas.Progression.Gear.GearSets;
 using ForeverAtlas.Progression.Quests.Watching;
 using ForeverAtlas.Progression.Training.Visits;
+using ForeverAtlas.Professions.Matrix.SkillLines;
+using ForeverAtlas.Workshop.Crafting.VendorSightings;
 using ForeverAtlas.Today.Planning;
 
 namespace ForeverAtlas.Workspaces.Workspace.Import;
@@ -131,6 +134,7 @@ public static class WorkspaceImportLimits
         (["watchlist"], MaxWatchlistEntries),
         (["wantedItems"], WantedList.MaximumItems),
         (["softReserves"], SoftReserveBook.MaximumEntries),
+        (["guildPoints"], GuildPointsBook.MaximumEntries),
         (["gearTargets"], GearTargetList.MaximumTargets),
         (["placeNotes"], PlaceNoteBook.MaximumNotes),
         (["priceSourcePreferences", "sources"], MaxPriceSources),
@@ -229,7 +233,12 @@ public static class WorkspaceImportLimits
             Under(Section("xpGains"), "spans", ExportedXpGains.MaximumSpans),
             ([.. Section("xpGains"), "spans", Any, "gains"], ExportedXpGains.MaximumGainsPerSpan),
             Under(Section("deaths"), "records", ExportedDeaths.MaximumEntries),
+            Under(Section("guildBank"), "tabs", ExportedGuildBank.MaximumTabs),
+            ([.. Section("guildBank"), "tabs", Any, "stacks"], GuildBankTab.MaximumSlots),
             Under(Section("trainerVisits"), "visits", ExportedTrainerVisits.MaximumVisits),
+            Under(Section("professionSkillLines"), "lines", ExportedProfessionSkillLines.MaximumLines),
+            Under(Section("recipeVendorSightings"), "vendors", ExportedRecipeVendorSightings.MaximumVendors),
+            ([.. Section("recipeVendorSightings"), "vendors", Any, "items"], ExportedRecipeVendorSightings.MaximumItems),
             ([.. Section("trainerVisits"), "visits", Any, "services"], ExportedTrainerVisits.MaximumServices),
             Under(Section("watchedQuests"), "watches", ExportedWatchedQuests.MaximumWatches),
             Under(Section("watchedQuests"), "rows", ExportedWatchedQuests.MaximumWatches),

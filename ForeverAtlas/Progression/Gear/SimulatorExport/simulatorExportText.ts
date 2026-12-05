@@ -1,0 +1,35 @@
+import { defineTranslations } from '@cratis/arc/localization';
+
+export const simulatorExportText = defineTranslations('en', {
+    title: 'Export gear for a simulator',
+    intro: 'Gear only. Use JSON import in WoWSims, or copy one item ID per line for another planner. Simulator support for Forever items may vary.',
+    observed: 'Equipped gear was observed {age}.',
+    unknownAge: 'Equipped gear observation age is unknown.',
+    missing: 'Missing (not observed): {slots}.',
+    ammo: 'Ammo',
+    withTargets: 'Overlay gear targets',
+    targetNote: 'Targets are plans, not equipped items. If a slot has several targets it is left out.',
+    conflicts: 'Missing (several targets): {slots}.',
+    details: 'WoWSims text omits ammo, shirt and tabard. Only observed enchant IDs are included; this capture does not record gems.',
+    noItems: 'No item IDs to export for this selection.',
+    wowsims: 'WoWSims JSON',
+    ids: 'Plain item IDs',
+    empty: 'No character equipment record was found.',
+}, {
+    nb: {
+        title: 'Eksporter utstyr til en simulator',
+        intro: 'Kun utstyr. Bruk JSON-import i WoWSims, eller kopier én gjenstands-ID per linje til en annen planlegger. Støtte for Forever-gjenstander kan variere.',
+        observed: 'Påkledd utstyr ble observert {age}.',
+        unknownAge: 'Det er ukjent når påkledd utstyr ble observert.',
+        missing: 'Mangler (ikke observert): {slots}.',
+        ammo: 'Ammunisjon',
+        withTargets: 'Legg utstyrsmål over påkledd utstyr',
+        targetNote: 'Mål er planer, ikke påkledd utstyr. Plasser med flere mål utelates.',
+        conflicts: 'Mangler (flere mål): {slots}.',
+        details: 'WoWSims-teksten utelater ammunisjon, skjorte og tabard. Bare observerte fortryllelses-ID-er tas med. Edelstener registreres ikke.',
+        noItems: 'Ingen gjenstands-ID-er å eksportere for dette valget.',
+        wowsims: 'WoWSims-JSON',
+        ids: 'Gjenstands-ID-er i klartekst',
+        empty: 'Fant ingen utstyrsregistrering for karakteren.',
+    },
+});

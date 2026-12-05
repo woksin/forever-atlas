@@ -1,3 +1,4 @@
+using ForeverAtlas.Market.Opportunities.Sources;
 using ForeverAtlas.Market.Providers;
 
 namespace ForeverAtlas.Market.Sources.Registry;
@@ -46,7 +47,13 @@ public record MarketSource(
             source.Policy.Attribution,
             source.Policy.Remediation,
             source.Limitations,
-            source.Capabilities.Select(capability => new MarketSourceCapability(capability.Name, capability.Implemented, capability.Description))));
+            SourceRights.MatrixFor(source).Select(capability => new MarketSourceCapability(capability.Name, capability.Implemented, capability.Description)
+            {
+                Status = capability.Status
+            })));
 }
 
-public record MarketSourceCapability(string Name, bool Implemented, string Description);
+public record MarketSourceCapability(string Name, bool Implemented, string Description)
+{
+    public string Status { get; init; } = string.Empty;
+}

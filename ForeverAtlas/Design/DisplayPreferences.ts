@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+export type RowDensity = 'standard' | 'compact' | 'relaxed';
 export type MotionPreference = 'system' | 'on' | 'off';
 export type ContrastPreference = 'standard' | 'high';
 export type TimePreference = 'system' | 'hour24' | 'hour12';
@@ -14,6 +15,9 @@ export interface DisplayPreferences {
     contrast: ContrastPreference;
     textScalePercent: number;
     timeFormat: TimePreference;
+    rowDensity: RowDensity;
+    /** When true, status chips also carry an icon so no state depends on colour alone. */
+    chipIcons: boolean;
 }
 
 /** What the theme applies once the operating system settings have been taken into account. */
@@ -29,6 +33,8 @@ export const defaultDisplayPreferences: DisplayPreferences = {
     contrast: 'standard',
     textScalePercent: 100,
     timeFormat: 'system',
+    rowDensity: 'standard',
+    chipIcons: false,
 };
 
 /**

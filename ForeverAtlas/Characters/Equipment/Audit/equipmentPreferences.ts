@@ -26,12 +26,12 @@ export const parseEnchantSlots = (input: string): number[] | undefined => {
         : undefined;
 };
 
-const defaultPreferences: EquipmentAuditPreferences = { repairThreshold: defaultRepairThreshold, enchantSlots: [] };
+export const defaultEquipmentAuditPreferences: EquipmentAuditPreferences = { repairThreshold: defaultRepairThreshold, enchantSlots: [] };
 
-export const readEquipmentAuditPreferences = (workspaceId: string): EquipmentAuditPreferences => {
+export const readStoredEquipmentAuditPreferences = (workspaceId: string): EquipmentAuditPreferences | undefined => {
     try {
         const saved: unknown = JSON.parse(localStorage.getItem(keyFor(workspaceId)) ?? 'null');
-        if (saved === null || typeof saved !== 'object') return defaultPreferences;
+        if (saved === null || typeof saved !== 'object') return undefined;
         const threshold = 'repairThreshold' in saved ? saved.repairThreshold : undefined;
         const slots = 'enchantSlots' in saved ? saved.enchantSlots : undefined;
         return {
@@ -39,10 +39,6 @@ export const readEquipmentAuditPreferences = (workspaceId: string): EquipmentAud
             enchantSlots: Array.isArray(slots) ? slots.filter((slot: unknown) => isWholeNumberInRange(slot, 30)) : [],
         };
     } catch {
-        return defaultPreferences;
+        return undefined;
     }
-};
-
-export const saveEquipmentAuditPreferences = (workspaceId: string, preferences: EquipmentAuditPreferences): void => {
-    localStorage.setItem(keyFor(workspaceId), JSON.stringify(preferences));
 };

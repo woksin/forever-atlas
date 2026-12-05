@@ -9,9 +9,11 @@ using ForeverAtlas.Accounts.Import.AddonCost;
 using ForeverAtlas.Accounts.Import.ClientObservations;
 using ForeverAtlas.Agenda.EventPrep.Listing;
 using ForeverAtlas.Agenda.Mailbox.Expiring;
+using ForeverAtlas.Agenda.GuildPoints.Listing;
 using ForeverAtlas.Agenda.SoftReserves.Listing;
 using ForeverAtlas.Progression.Quests.Watching;
 using ForeverAtlas.Progression.Training.Visits;
+using ForeverAtlas.Workshop.Crafting.VendorSightings;
 using ForeverAtlas.Agenda.Pvp.NoteSetting;
 using ForeverAtlas.Agenda.WorldBuffs.Observing;
 using ForeverAtlas.Characters.Deaths.Observing;
@@ -27,6 +29,7 @@ using ForeverAtlas.Farming.DropAttempts.Tracking;
 using ForeverAtlas.Farming.LootLog.OwnLoot;
 using ForeverAtlas.Farming.Places.Listing;
 using ForeverAtlas.Farming.Sessions.Journal;
+using ForeverAtlas.Inventory.GuildBank.Reference;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.Storage.Capacity;
 using ForeverAtlas.Ledger;
@@ -254,6 +257,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             .DistinctBy(row => row.Id).ToDictionary(row => row.Id, row => row.Reading);
         var trainers = (await readModels.Current<CharacterTrainerVisits>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
             .DistinctBy(row => row.Id).ToDictionary(row => row.Id, row => row.Evidence);
+        var recipeVendors = (await readModels.Current<CharacterRecipeVendorSightings>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
+            .DistinctBy(row => row.Id).ToDictionary(row => row.Id, row => row.Evidence);
         var watchedQuests = (await readModels.Current<CharacterWatchedQuests>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
             .DistinctBy(row => row.Id).ToDictionary(row => row.Id, row => row.Evidence);
         var observerErrors = (await readModels.Current<CharacterObserverErrors>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
@@ -263,7 +268,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         var inventories = await ReadInventoryEvidence(id, cancellationToken);
         var supplemental = new SupplementalCharacterSections(Played: playedTimes, Outgoing: outgoing, Experience: experience,
             Deaths: deaths, Pvp: pvp, Specs: specs, Hearths: hearths, FlightMaps: flightMaps, AddonCosts: costs,
-            TrainerVisits: trainers, WatchedQuests: watchedQuests, ObserverErrors: observerErrors, Inventories: inventories, OwnLoot: ownLoot);
+            TrainerVisits: trainers, RecipeVendors: recipeVendors, WatchedQuests: watchedQuests, ObserverErrors: observerErrors, Inventories: inventories, OwnLoot: ownLoot);
         var accounts = characters.GroupBy(character => character.AccountAlias ?? alias)
             .SelectMany(account => account.Chunk(200).Select(batch => WithWorldBuffs(ExportAccount(account.Key, batch, supplemental: supplemental), batch, worldBuffs)));
         // Recorded timer events belong to an account, not a character, so each log is a page of its own.
@@ -407,6 +412,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             CombatLogs: combatLogs.Length == 0 ? null : combatLogs,
             PrepWindows: PrepWindowExport.From(await readModels.GetInstanceById<PrepWindowBook>(workspaceId).WaitAsync(cancellationToken)),
             SoftReserves: SoftReserveExport.From(await readModels.GetInstanceById<SoftReserveBook>(workspaceId).WaitAsync(cancellationToken)),
+            GuildPoints: GuildPointExport.From(await readModels.GetInstanceById<GuildPointsBook>(workspaceId).WaitAsync(cancellationToken)),
             // The sections above name characters by workspace identity; this is what lets an import find them again.
             CharacterIdentities: characters.Count == 0 ? null
                 : [.. characters.Select(character => new ExportedCharacterIdentity(character.Id.Value, character.AccountAlias ?? alias, CharacterKey(character)))],
@@ -541,6 +547,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         IReadOnlyDictionary<CharacterId, CharacterFlightMaps> FlightMaps,
         IReadOnlyDictionary<CharacterId, ExportedAddonCost> AddonCosts,
         IReadOnlyDictionary<CharacterId, ExportedTrainerVisits> TrainerVisits,
+        IReadOnlyDictionary<CharacterId, ExportedRecipeVendorSightings> RecipeVendors,
         IReadOnlyDictionary<CharacterId, ExportedWatchedQuests> WatchedQuests,
         IReadOnlyDictionary<CharacterId, ExportedObserverErrors> ObserverErrors,
         InventoryEvidence Inventories,
@@ -548,14 +555,17 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
 
     sealed record InventoryEvidence(
         IReadOnlyDictionary<CharacterId, CharacterStorageCapacity> Capacity,
-        IReadOnlyDictionary<CharacterId, CharacterObservedMail> Inbox);
+        IReadOnlyDictionary<CharacterId, CharacterObservedMail> Inbox,
+        IReadOnlyDictionary<CharacterId, ExportedGuildBank> GuildBanks);
 
     async Task<InventoryEvidence> ReadInventoryEvidence(WorkspaceId id, CancellationToken cancellationToken)
     {
         var capacity = await readModels.Current<CharacterStorageCapacity>(row => row.WorkspaceId == id).WaitAsync(cancellationToken);
         var inbox = await readModels.Current<CharacterObservedMail>(row => row.WorkspaceId == id).WaitAsync(cancellationToken);
+        var guildBanks = await readModels.Current<CharacterGuildBank>(row => row.WorkspaceId == id).WaitAsync(cancellationToken);
         return new(Capacity: capacity.DistinctBy(row => row.Id).ToDictionary(row => row.Id),
-            Inbox: inbox.DistinctBy(row => row.Id).ToDictionary(row => row.Id));
+            Inbox: inbox.DistinctBy(row => row.Id).ToDictionary(row => row.Id),
+            GuildBanks: guildBanks.DistinctBy(row => row.Id).ToDictionary(row => row.Id, row => row.Reading));
     }
 
     static SourceCharacterKey CharacterKey(CharacterDetail character) =>
@@ -589,7 +599,11 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             PvpProgress: supplemental?.Pvp.GetValueOrDefault(character.Id),
             SpecSnapshot: supplemental?.Specs.GetValueOrDefault(character.Id),
             AddonCost: supplemental?.AddonCosts.GetValueOrDefault(character.Id),
-            ObserverErrors: supplemental?.ObserverErrors.GetValueOrDefault(character.Id)),
+            ObserverErrors: supplemental?.ObserverErrors.GetValueOrDefault(character.Id),
+            RecipeVendorSightings: supplemental?.RecipeVendors.GetValueOrDefault(character.Id),
+            ProfessionSkillLines: character.ProfessionSkillLines?.ToExport(),
+            GuildBank: supplemental?.Inventories.GuildBanks.GetValueOrDefault(character.Id),
+            ClientBuild: character.ClientBuild is { HardcoreActive: not null } build ? build : null),
         character.Region, character.Ruleset);
 
     // The character rows are in batch order. Each observation keeps the source that first recorded it.
@@ -678,6 +692,7 @@ public record ExportOverLimit(string Section, int Count, int Limit);
 /// <param name="CombatLogs">Own-character combat log receipts (ADR 0217). Absent when there are none.</param>
 /// <param name="GearTargets">Player-entered gear targets (ADR 0221). Absent when there are none.</param>
 /// <param name="FarmSessions">Own-character farm sessions and their recorded facts, when present.</param>
+/// <param name="GuildPoints">Player-entered guild points history (ADR 0254). Absent when empty.</param>
 public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] AccountExports, DropTargetExport[]? DropTargets = null, ExportedGearSets[]? GearSets = null, RestockProfileExport[]? RestockProfiles = null,
     MailRoutingRuleExport[]? MailRoutingRules = null,
     DealPreferencesExport? DealPreferences = null,
@@ -712,7 +727,8 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GearTargetExport[]? GearTargets = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PrepWindowExport[]? PrepWindows = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] FarmSessionExport[]? FarmSessions = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SoftReserveExport[]? SoftReserves = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SoftReserveExport[]? SoftReserves = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GuildPointExport[]? GuildPoints = null);
 
 public record RestockTemplateExport(Guid Id, string Name, string? Class, CharacterRole? Role, RestockTemplateTarget[] Items, DateTimeOffset SavedAt)
 {
