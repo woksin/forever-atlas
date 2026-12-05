@@ -22,6 +22,7 @@ local function toggle(category)
     if category == "identity" or category == "bags" then
         ns.RefreshVendor()
         ns.RefreshAuctionPost()
+        ns.RefreshMail()
     end
     refresh()
 end
@@ -73,6 +74,12 @@ function ns.Panels.settings(view)
         if ns.InCombat() then return end
         settings.auctionPostHelper = settings.auctionPostHelper ~= true or nil
         ns.RefreshAuctionPost()
+        refresh()
+    end)
+    view.Action(settings.mailHelper == true and ns.L.mailDisable or ns.L.mailEnable, function()
+        if ns.InCombat() then return end
+        settings.mailHelper = settings.mailHelper ~= true or nil
+        ns.RefreshMail()
         refresh()
     end)
     view.Title("Observation categories")

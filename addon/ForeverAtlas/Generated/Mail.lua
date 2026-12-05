@@ -1,0 +1,1 @@
+ForeverAtlasMail = { schema = 1 }

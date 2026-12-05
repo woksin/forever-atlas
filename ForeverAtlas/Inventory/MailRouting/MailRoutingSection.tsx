@@ -4,6 +4,7 @@
 import { useMemo } from 'react';
 import { Guid } from '@cratis/fundamentals';
 import { DefineMailRoutingRuleForm } from './Defining/DefineMailRoutingRuleForm';
+import { MailDownload } from './Export/MailDownload';
 import { MailRoutingRules } from './Listing/MailRoutingRules';
 import { MailPlanForWorkspace } from './Planning/Planning';
 import { MailPlanView } from './Planning/MailPlanView';
@@ -30,6 +31,7 @@ export const MailRoutingSection = ({ workspaceId, characters, names }: { workspa
                     {plan && <MailPlanView plan={plan} names={names} />}
                 </QueryState>
             </Panel>
+            <MailDownload key={workspaceId.toString()} workspaceId={workspaceId} />
         </>
     );
 };

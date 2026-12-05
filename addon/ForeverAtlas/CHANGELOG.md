@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Added a character-matched Targets cache with hub status and optional item tooltip lines for restock quantities, live bags when available, and open drop attempts as exported. A drop chance is shown only as the player's estimate. Live Forever behavior is unverified.
+- Added an opt-in mailbox helper and Hub cache status for exported alt mail plans. It shows the recipient, planned quantity, binding state and available live bag counts, and supports bag-slot highlighting and a copyable recipient on ready rows. Mail entry, attachments and sending are manual. Live Forever behavior is unverified.
 - Added an opt-in auction-house Post helper for matched, unexpired Sell v2 caches. It shows live bag-slot quantities, cached unit prices, cache age, reason codes and Keep flags. Slot highlighting and optional copyable unit prices leave posting entirely manual. Live Forever and Auctionator layouts are unverified.
 - Added the optional `playedTime` section: level and experience snapshots at login, logout and level-up (at most 200), plus total and this-level played time whenever the client reports it, for example after `/played`. An opt-in setting, off by default, requests it once per login; the chat lines are left as the client prints them. Live Forever behavior is unverified.
 - Added an opt-in merchant Sell helper that matches Vendor and Keep advice to live bag slots, shows cached unit values for Vendor advice, and highlights slots without selling. Live Forever behavior is unverified.

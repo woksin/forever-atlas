@@ -41,6 +41,7 @@ Generated/RaidPrep.lua
 Generated/Sell.lua
 Generated/Route.lua
 Generated/Targets.lua
+Generated/Mail.lua
 Recommendations.lua
 Integrations/Coexistence.lua
 Integrations/TomTom.lua
@@ -51,6 +52,7 @@ UI/Panels.lua
 UI/Sell.lua
 UI/SellSlots.lua
 UI/Vendor.lua
+UI/Mail.lua
 UI/AuctionPost.lua
 UI/Route.lua
 UI/Session.lua
