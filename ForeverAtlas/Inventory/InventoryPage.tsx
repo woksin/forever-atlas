@@ -6,6 +6,7 @@ import { Alert, Box, Chip, MenuItem, Paper, Tab, Table, TableBody, TableCell, Ta
 import { Guid } from '@cratis/fundamentals';
 import { InventoryForWorkspace, InventoryOverview } from './Holdings/Search/Search';
 import { useAccountRevision } from './Holdings/useAccountRevision';
+import { DirectTransferPlanner } from './Transfers/Plan/DirectTransferPlanner';
 import { ReserveEditor } from './Reservations/Reserve/ReserveEditor';
 import { NoHoldingsYet } from '../Workshop/Demo/Load/NoHoldingsYet';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
@@ -143,7 +144,7 @@ const CurrenciesTable = ({ currencies }: { currencies: Currency[] }) => (
     </TableContainer>
 );
 
-const ItemDetail = ({ workspaceId, itemId, rows, total }: { workspaceId: Guid; itemId: number; rows: Row[]; total?: Total }) => {
+const ItemDetail = ({ workspaceId, itemId, rows, total, recipients, revision }: { workspaceId: Guid; itemId: number; rows: Row[]; total?: Total; recipients: Location[]; revision: string }) => {
     const first = rows[0];
     const name = itemLabel(itemId, first?.itemName ?? total?.itemName);
     const usedIn = first?.usedInRecipes ?? [];
@@ -171,13 +172,14 @@ const ItemDetail = ({ workspaceId, itemId, rows, total }: { workspaceId: Guid; i
             </Box>
             {total && (
                 <Typography variant='body2'>
-                    Transferable across the workspace: {total.isLowerBound ? 'at least ' : ''}{total.transferableQuantity.toLocaleString('en-US')}
+                    Observed in bags and banks across the workspace: {total.isLowerBound ? 'at least ' : ''}{total.transferableQuantity.toLocaleString('en-US')}
                     {total.staleQuantity > 0 ? `, of which ${total.staleQuantity.toLocaleString('en-US')} stale` : ''}.
                     {total.isLowerBound ? ' Some bags or banks are unknown or partial, so more may exist.' : ''}
                 </Typography>
             )}
             <ReserveEditor key={itemId} workspaceId={workspaceId} itemId={itemId} quantity={total?.reserveQuantity ?? 0} earmark={total?.earmark ?? ''} />
-            <Typography variant='caption' color='text.secondary'>Market depth and a transfer planner for single items are not built yet. Production plans in Workshop respect this reserve.</Typography>
+            <DirectTransferPlanner key={`transfer:${itemId}`} workspaceId={workspaceId} itemId={itemId} recipients={recipients} revision={revision} />
+            <Typography variant='caption' color='text.secondary'>Market depth is not shown. Workshop production plans also respect this reserve.</Typography>
         </Panel>
     );
 };
@@ -252,7 +254,7 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
                     {tab === 'currencies' && <CurrenciesTable currencies={data.currencies ?? []} />}
                     {tab === 'sources' && <SourcesTable locations={locations} />}
                     {selectedItemId !== undefined && tab !== 'currencies' && tab !== 'sources' && tab !== 'mail' && (
-                        <ItemDetail workspaceId={workspaceId} itemId={selectedItemId} rows={rows.filter(row => row.itemId === selectedItemId)} total={totals.find(total => total.itemId === selectedItemId)} />
+                        <ItemDetail recipients={locations.filter(location => location.location === 'bags')} revision={revision} workspaceId={workspaceId} itemId={selectedItemId} rows={rows.filter(row => row.itemId === selectedItemId)} total={totals.find(total => total.itemId === selectedItemId)} />
                     )}
                 </>
             )}

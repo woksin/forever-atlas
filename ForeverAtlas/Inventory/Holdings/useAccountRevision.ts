@@ -25,7 +25,7 @@ export const useAccountRevision = (workspaceId: Guid): AccountRevision => {
     const [reserves] = ReservesInWorkspace.use({ workspaceId });
 
     const revision = [
-        ...characters.data.map(character => `c:${character.id}:${time(character.lastObservedAt)}`),
+        ...characters.data.map(character => `c:${character.id}:${time(character.lastObservedAt)}:${character.faction}:${character.region}:${character.ruleset}:${character.bagsObservedAt}:${character.bankObservedAt}`),
         ...records.data.map(record => `p:${record.id}:${record.recipes.length}:${[...record.professions, ...record.cooldowns].map(entry => time(entry.recordedAt)).join(',')}`),
         ...reserves.data.map(reserve => `r:${reserve.itemId}:${reserve.quantity}:${reserve.earmark}`),
     ].join('|');

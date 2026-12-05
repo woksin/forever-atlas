@@ -111,7 +111,8 @@ What is demo or fixture data:
 Known gaps:
 
 - Mail, auction escrow, account and guild storage are not observed and never counted.
-- No stack splitting or transfer planner for single items, no market depth on the item detail.
+- In Inventory, select an item, a recipient and 1–10,000 additional copies to plan a manual move. The planner sets the full reserve aside once from fresh bag/bank stock on other characters with matching account alias, faction, region and ruleset. Stale, unknown-age and scope-blocked sources are shown but not allocated. Shortage is against observed stock, not proof that no more copies exist. At most 50 source locations are shown; the shortage includes all matching sources.
+- Matching scope is a prerequisite, not permission: per-copy binding, recipient restrictions, realm/mail eligibility, travel time, delivery delay and postage are not verified. No stack splitting, sending, or market depth on the item detail.
 - Specializations, trainers and recipe sources are not modelled; cooldowns are user-recorded only.
 - Skill path: owned stock, reserves and market depth do not constrain the route; net and gross objectives only.
 - Production plans are not stored and have no progress; reserves are per item, not per character or goal.

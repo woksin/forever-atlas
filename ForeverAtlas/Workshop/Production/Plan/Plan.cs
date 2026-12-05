@@ -211,11 +211,9 @@ public record ProductionPlan(
             {
                 var holding = snapshot.Holdings.First(candidate =>
                     candidate.CharacterId == transfer.Key.From && candidate.ItemId == transfer.Key.ItemId && candidate.IsTransferable);
-                var sameFaction = holding.Faction is not null && producer.Faction is not null && holding.Faction == producer.Faction;
-                var note = sameFaction ? string.Empty :
-                    holding.Faction is null || producer.Faction is null
-                        ? "The faction of one character is unknown; check that a transfer is possible."
-                        : "The characters are in different factions; a direct transfer may not be possible.";
+                var factionBlocker = TransferScope.FactionBlocker(holding.Faction, producer.Faction);
+                var sameFaction = factionBlocker is null;
+                var note = factionBlocker ?? string.Empty;
                 if (holding.Knowledge == Knowledge.Stale)
                 {
                     note = $"{note} The quantity is stale; verify it in game.".Trim();
