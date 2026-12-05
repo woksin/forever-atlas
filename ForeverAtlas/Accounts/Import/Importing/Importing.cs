@@ -67,6 +67,7 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
                         sections.RuleFor(value => value.Auctions).Must(ValidAuctions);
                         sections.RuleFor(value => value.Equipment).Must(ValidEquipment);
                         sections.RuleFor(value => value.Professions).Must(ValidProfessions);
+                        sections.RuleFor(value => value.Lockouts).Must(ValidLockouts);
                         sections.RuleFor(value => value.Mounts).Must(section => section is null || section.IsPositiveSnapshot());
                         sections.RuleFor(value => value.Currency).Must(ValidCurrency).WithState(_ => "currency-observation");
                     });
@@ -84,6 +85,11 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
         (ValidObservation(section.Completeness, section.ObservedAt) && WithinSectionLimit(section.Listings) &&
             (section.Listings is null || section.Listings.All(listing => listing is { ItemId: > 0, Quantity: > 0 } &&
                 listing.AuctionId is null or > 0 && listing.BuyoutCopper is null or > 0)));
+
+    static bool ValidLockouts(ExportedLockouts? section) => section is null ||
+        (ValidObservation(section.Completeness, section.ObservedAt) &&
+            (section.Instances is null || (section.Instances.Take(101).Count() <= 100 &&
+                section.Instances.All(instance => instance is { Name.Length: > 0 and <= 96 }))));
 
     static bool ValidEquipment(ExportedEquipment? section) => section is null ||
         (ValidObservation(section.Completeness, section.ObservedAt) && WithinSectionLimit(section.Slots) &&

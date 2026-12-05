@@ -10,6 +10,7 @@ public static class ForeverAtlasSavedVariablesNormalizer
 {
     const int MaximumMailItems = 256;
     const int MaximumAuctionListings = 150;
+    const int MaximumLockouts = 100;
 
     public static NormalizationResult Normalize(IReadOnlyDictionary<string, LuaValue> assignments)
     {
@@ -103,7 +104,8 @@ public static class ForeverAtlasSavedVariablesNormalizer
             fields.Section("attunements", Attunements),
             fields.Section("mounts", Mounts),
             fields.Section("mail", Mail),
-            fields.Section("auctions", Auctions));
+            fields.Section("auctions", Auctions),
+            fields.Section("lockouts", Lockouts));
         fields.WarnAboutUnknownFields();
         return sections;
     }
@@ -128,6 +130,13 @@ public static class ForeverAtlasSavedVariablesNormalizer
         new(completeness, observedAt, fields.Array("listings", listing => new ObservedAuctionListing(
             listing.PositiveInt32("itemId"), listing.PositiveInt32("quantity"), listing.OptionalPositiveInteger("auctionId"),
             listing.OptionalPositiveInteger("buyoutCopper"), listing.OptionalTimestamp("expiresAt")), MaximumAuctionListings));
+
+    // The addon reads at most 100 saved instances. It writes resetsAt as an absolute time only when the client gave seconds remaining.
+    static ExportedLockouts Lockouts(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt) =>
+        new(completeness, observedAt, fields.Array("instances", instance => new ObservedLockout(
+            instance.Text("name"), instance.OptionalInt32("difficultyId"), instance.OptionalText("difficulty"),
+            instance.OptionalBoolean("locked") ?? throw instance.Invalid("locked", "must be a boolean"),
+            instance.OptionalBoolean("extended"), instance.OptionalBoolean("raid"), instance.OptionalTimestamp("resetsAt")), MaximumLockouts));
 
     static ExportedEquipment Equipment(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt) =>
         new(completeness, observedAt, fields.Array("slots", item => new EquippedItem(item.Int32("slot"), item.Int32("itemId"))));

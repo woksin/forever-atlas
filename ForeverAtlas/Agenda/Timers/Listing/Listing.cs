@@ -1,5 +1,6 @@
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Agenda.Lockouts.Observing;
 using ForeverAtlas.Agenda.Timers.Removing;
 using ForeverAtlas.Agenda.Timers.Setting;
 using ForeverAtlas.Characters.Roster.Directory;
@@ -66,19 +67,35 @@ public record AgendaTimer(
     /// <summary>Recorded by hand in Professions rather than set in Agenda; there is no Agenda timer to remove.</summary>
     public bool IsProfessionRecord { get; init; }
 
+    /// <summary>Where an observed lockout was read, such as the addon and its version; null for manual timers.</summary>
+    public string? Provenance { get; init; }
+
+    /// <summary>Difficulty name and id of an observed lockout when the client gave them.</summary>
+    public string? Difficulty { get; init; }
+
+    public int? DifficultyId { get; init; }
+
+    /// <summary>
+    /// A manual lockout whose ready time is only inferred, stale or unknown while an import has observed the same
+    /// instance. The manual record is kept, never deleted; the observed row is the one to trust.
+    /// </summary>
+    public bool SupersededByObserved { get; init; }
+
     public static ISubject<IEnumerable<AgendaTimer>> TimersInWorkspace(WorkspaceId workspaceId, IReadModels rm, TimeProvider clock) =>
         Observable.CombineLatest(
                 rm.Observe<CharacterTimer>(timer => timer.WorkspaceId == workspaceId),
                 rm.Observe<CharacterProfessionRecords>(record => record.WorkspaceId == workspaceId),
                 rm.Observe<CharacterDirectoryEntry>(character => character.WorkspaceId == workspaceId),
+                rm.Observe<CharacterObservedLockouts>(lockouts => lockouts.WorkspaceId == workspaceId),
                 Observable.Timer(TimeSpan.Zero, _reevaluateEvery),
-                (timers, records, characters, _) => ComposeTimeline(timers, records, characters, clock.GetUtcNow()))
+                (timers, records, characters, observed, _) => ComposeTimeline(timers, records, characters, observed, clock.GetUtcNow()))
             .AsLiveQuery();
 
     static IEnumerable<AgendaTimer> ComposeTimeline(
         IEnumerable<CharacterTimer> timers,
         IEnumerable<CharacterProfessionRecords> records,
         IEnumerable<CharacterDirectoryEntry> characters,
+        IEnumerable<CharacterObservedLockouts> observedLockouts,
         DateTimeOffset now)
     {
         // Profession records can outlive removed characters. Only show records for the current workspace roster.
@@ -89,15 +106,50 @@ public record AgendaTimer(
         var recordedGroups = professionTimers.Select(timer => (timer.WorkspaceId, timer.CharacterId, timer.SharedGroup)).ToHashSet();
         var agendaTimers = TimerRules.ToAgenda(timers.Where(timer => !timer.IsRemoved), now);
 
+        var observed = observedLockouts.Where(lockouts => roster.Contains((lockouts.WorkspaceId, lockouts.Id)))
+            .SelectMany(lockouts => lockouts.Instances.Where(instance => instance.Locked || instance.Extended == true)
+                .Select(instance => FromObservedLockout(lockouts, instance, now)))
+            .OfType<AgendaTimer>()
+            .ToArray();
+        var observedLabels = observed.Select(timer => (timer.CharacterId, InstanceName: timer.Label.Trim().ToUpperInvariant())).ToHashSet();
+
         // A label is not a group identity. Only an explicit shared group can link a manual profession timer.
         return
         [
-            .. agendaTimers.Where(timer => timer.Kind != TimerKind.ProfessionCooldown || timer.Source != TimerSource.Manual ||
+            .. agendaTimers.Select(timer => IsInferredManualLockout(timer) && observedLabels.Contains((timer.CharacterId, timer.Label.Trim().ToUpperInvariant()))
+                ? timer with { SupersededByObserved = true }
+                : timer).Where(timer => timer.Kind != TimerKind.ProfessionCooldown || timer.Source != TimerSource.Manual ||
                 string.IsNullOrWhiteSpace(timer.SharedGroup) ||
                 !recordedGroups.Contains((timer.WorkspaceId, timer.CharacterId, ProfessionKeys.Normalize(timer.SharedGroup)))),
-            .. professionTimers
+            .. professionTimers,
+            .. observed
         ];
     }
+
+    static bool IsInferredManualLockout(AgendaTimer timer) =>
+        timer is { Source: TimerSource.Manual, Kind: TimerKind.RaidLockout or TimerKind.DungeonLockout, Status: TimerStatus.InferredReady or TimerStatus.Stale or TimerStatus.Unknown };
+
+    // A row without an observation time cannot be dated, so it is not shown rather than guessed.
+    static AgendaTimer? FromObservedLockout(CharacterObservedLockouts lockouts, ObservedLockout instance, DateTimeOffset now) =>
+        lockouts.ObservedAt is not { } observedAt ? null : new AgendaTimer(
+            new TimerId(ObservationIdentifier.For("agenda-observed-lockout", lockouts.WorkspaceId, lockouts.Id.Value.ToString("N"),
+                instance.Name.Trim().ToUpperInvariant(), instance.DifficultyId?.ToString() ?? string.Empty)),
+            lockouts.WorkspaceId,
+            lockouts.Id,
+            instance.Raid switch { true => TimerKind.RaidLockout, false => TimerKind.DungeonLockout, _ => TimerKind.Other },
+            instance.Name.Trim(),
+            null,
+            instance.ResetsAt,
+            instance.ResetsAt,
+            false,
+            TimerSource.Observed,
+            observedAt,
+            TimerRules.Classify(instance.ResetsAt, observedAt, now))
+        {
+            Provenance = lockouts.Source.Value,
+            Difficulty = string.IsNullOrWhiteSpace(instance.Difficulty) ? null : instance.Difficulty.Trim(),
+            DifficultyId = instance.DifficultyId
+        };
 
     static AgendaTimer FromProfessionRecord(CharacterProfessionRecords record, RecordedCooldown cooldown, DateTimeOffset now) => new(
         new TimerId(ObservationIdentifier.For("agenda-profession-cooldown", record.WorkspaceId, record.Id.Value.ToString("N"), cooldown.CooldownGroup)),
