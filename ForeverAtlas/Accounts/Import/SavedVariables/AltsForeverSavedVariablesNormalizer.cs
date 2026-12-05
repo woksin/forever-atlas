@@ -42,7 +42,7 @@ public static class AltsForeverSavedVariablesNormalizer
             warnings.Add("Skipped character entries without a usable identity or observation timestamp.");
         }
 
-        var groups = candidates.GroupBy(source => source.Name, StringComparer.OrdinalIgnoreCase).Take(201).ToArray();
+        var groups = candidates.GroupBy(source => source.Identity, StringComparer.OrdinalIgnoreCase).Take(201).ToArray();
         if (groups.Length is < 1 or > 200)
         {
             return new(null, warnings, ["Alts Forever must contain 1 to 200 distinct characters with observation timestamps."]);
@@ -50,14 +50,14 @@ public static class AltsForeverSavedVariablesNormalizer
 
         if (groups.Length != candidates.Length)
         {
-            warnings.Add("Duplicate legacy character entries were suppressed; only the newest snapshot for each name was used.");
+            warnings.Add("Duplicate character entries were suppressed; only the newest snapshot for each character was used.");
         }
 
         try
         {
             var rulesets = Field(root, "rulesets") as LuaTable;
             var normalized = groups.Select(group => ReadCharacter(group.OrderByDescending(source => source.At)
-                .ThenBy(source => source.Key, StringComparer.Ordinal).First(), rulesets, version == 1)).ToArray();
+                .ThenBy(source => source.Key, StringComparer.Ordinal).First(), rulesets)).ToArray();
             var alias = $"alts-{accountToken:N}";
             var exportedAt = normalized.Max(character => character.ObservedAt);
             return new(new(1, $"{alias}:{Hash(snapshot)}", alias, alias,
@@ -74,11 +74,14 @@ public static class AltsForeverSavedVariablesNormalizer
     {
         var split = legacy ? key.LastIndexOf('-') : -1;
         var name = Text(fields, "name") ?? (split > 0 ? key[..split] : key);
+        var realm = legacy ? null : Text(fields, "realm");
+        // The name length keeps the name/realm boundary unambiguous in the v2 key.
+        var identity = legacy ? name : FormattableString.Invariant($"{name.Length}:{name}{realm}");
         var stamps = new[] { Time(fields, "updated"), Time(fields, "seen"), Time(fields, "bankAt") };
-        return new(key, name, stamps.Max(), fields);
+        return new(key, name, realm, identity, stamps.Max(), fields);
     }
 
-    static ExportedCharacter ReadCharacter(SourceCharacter source, LuaTable? rulesets, bool legacy)
+    static ExportedCharacter ReadCharacter(SourceCharacter source, LuaTable? rulesets)
     {
         var fields = source.Fields;
         var at = source.At!.Value;
@@ -91,8 +94,8 @@ public static class AltsForeverSavedVariablesNormalizer
             Inventory(fields, "bags", session), Inventory(fields, "bank", Time(fields, "bankAt")),
             Equipment(fields, session), Professions(fields, session),
             money is >= 0 && session.HasValue ? new(SectionCompleteness.Complete, session, new Copper(money.Value)) : null);
-        return new(Hash(source.Name.ToUpperInvariant())[..32], source.Name, Text(fields, "class"), null, PositiveInt(fields, "level"), faction,
-            at, sections, GameRegion.Unknown, legacy ? GameRuleset.Unknown : ReadRuleset(Text(fields, "realm"), rulesets));
+        return new(Hash(source.Identity.ToUpperInvariant())[..32], source.Name, Text(fields, "class"), null, PositiveInt(fields, "level"), faction,
+            at, sections, GameRegion.Unknown, ReadRuleset(source.Realm, rulesets));
     }
 
     static GameRuleset ReadRuleset(string? realm, LuaTable? rulesets) => (realm is null ? null : Text(rulesets, realm) ?? realm.ToLowerInvariant()) switch
@@ -169,5 +172,5 @@ public static class AltsForeverSavedVariablesNormalizer
         ? DateTimeOffset.FromUnixTimeSeconds(seconds) : null;
     static string Hash(string value) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
 
-    sealed record SourceCharacter(string Key, string Name, DateTimeOffset? At, LuaTable Fields);
+    sealed record SourceCharacter(string Key, string Name, string? Realm, string Identity, DateTimeOffset? At, LuaTable Fields);
 }

@@ -14,8 +14,7 @@ internal static class Recommendations
 
     internal static async Task Write(ConnectorSettings settings, string input, CancellationToken cancellationToken)
     {
-        if (settings.RecommendationsInputRoot is not { } sourceRoot || settings.AddonDirectory is not { } addon ||
-            !Path.GetFileName(Path.TrimEndingDirectorySeparator(addon)).Equals("ForeverAtlas", StringComparison.Ordinal))
+        if (settings.RecommendationsInputRoot is not { } sourceRoot || ConfinedAddonDirectory(settings) is not { } addon)
             throw new InvalidDataException("Configure a JSON input root and your ForeverAtlas addon directory.");
         var toc = LocalFiles.Confined(addon, "ForeverAtlas.toc");
         var manifest = LocalFiles.Utf8.GetString(await LocalFiles.Read(toc, 64 * 1024, cancellationToken));
@@ -26,6 +25,21 @@ internal static class Recommendations
         if (!IsValid(document, settings, DateTimeOffset.UtcNow.ToUnixTimeSeconds()))
             throw new InvalidDataException("Use a current schema-1 document matching the configured recommendation scope and limits.");
         await LocalFiles.Replace(LocalFiles.Confined(addon, "Generated/Recommendations.lua"), Render(document!), cancellationToken);
+    }
+
+    static string? ConfinedAddonDirectory(ConnectorSettings settings)
+    {
+        if (settings.AddonDirectory is not { } addon || !Path.IsPathFullyQualified(addon))
+            return null;
+
+        var directory = new DirectoryInfo(Path.TrimEndingDirectorySeparator(Path.GetFullPath(addon)));
+        if (directory is not { Name: "ForeverAtlas", Parent.Parent.Parent: { Name: var flavor, Parent: not null } })
+            return null;
+
+        var relative = Path.Combine(flavor, "Interface", "AddOns", "ForeverAtlas");
+        var root = settings.WowRoots.FirstOrDefault(candidate =>
+            LocalFiles.PathComparer.Equals(directory.FullName, Path.GetFullPath(relative, candidate)));
+        return root is null ? null : LocalFiles.Confined(root, relative);
     }
 
     static bool IsValid(RecommendationDocument? document, ConnectorSettings settings, long now) =>
