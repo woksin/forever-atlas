@@ -213,3 +213,21 @@ Design: [ADR 0165](../decisions/0165-recurring-custom-reminders.md).
 `SetWantedItem` requires a catalog observation and an active owner in the workspace (`RetiredAt == null`). It replaces the entry for the owner/item pair, or adds it if absent. `RemoveWantedItem` removes the pair, even after the owner retires. `WantedList` folds both events and is removed by `WorkspaceDeleted`. `WantedItemsInWorkspace` joins that intent to retained character and holdings evidence on read. The Market view uses the existing price query in the owner’s scope; price, threshold status and observed completion are not events.
 
 The optional `wantedItems` workspace snapshot section restores `WantedItemSet` events after character identity decisions are applied, skipping missing or retired owners and counting them in an import warning. See [ADR 0170](../decisions/0170-workshop-wanted-items.md).
+
+## Undo and recent changes (B-373, ADR 0179)
+
+| Event | Event source | Payload |
+| --- | --- | --- |
+| `AccountGoalsRestored` (`account-goals-restored`) | `WorkspaceId` | `AccountGoalId GoalId`, `RestoredGoal[] Goals` (ID, name, target, owners, deadline, parent, dependencies, defined, done-mark and last-edited times, deadline revision), `RestoredDependencies[] Dependents` (`AccountGoalId GoalId`, `AccountGoalId[] DependsOn`) |
+| `ChangeUndone` (`change-undone`) | `WorkspaceId` | `long ChangeId` (sequence number of the event that made the undone change) |
+
+| Command | Appends |
+| --- | --- |
+| `UndoChange(WorkspaceId, long ChangeId)` | The compensating event for the entry (`AccountGoalArchived`, `AccountGoalRenamed`, `AccountGoalEdited`, `AccountGoalLinked`, `AccountGoalCompletionMarked`, `AccountGoalsRestored`, `WantedItemSet` or `WantedItemRemoved`), then `ChangeUndone`. Refused when the entry is missing, already undone, older than 7 days, not the latest change for its goal or wanted item, of a kind without an inverse, or no longer fits the tree or list. |
+
+| Read model | Storage and source | Key fields and access |
+| --- | --- | --- |
+| `RecentChanges` | Reducer on the workspace stream of the goal tree events, `AccountGoalsRestored`, `WantedItemSet`, `WantedItemRemoved`, `ChangeUndone` and `WorkspaceDeleted` | `WorkspaceId`, the last 50 entries (event sequence number, time, kind, target key, authored state before the change, undone flag, the entry it undoes) and its own copy of the current goals and wanted items. Read by key in `UndoChange`; removed by `WorkspaceDeleted`. |
+| `RecentChangeRow` | Query only | `RecentChangesInWorkspace(workspaceId)` returns the entries of the last 7 days, newest first, each with `UndoAvailability`. |
+
+`GoalTree` folds `AccountGoalsRestored` by adding the goals back and returning the listed dependencies. No event is deleted or rewritten by an undo, and observation events are never folded into `RecentChanges`. Not in export or import.
