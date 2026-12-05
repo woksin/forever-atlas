@@ -1,0 +1,16 @@
+using Microsoft.AspNetCore.Mvc;
+
+namespace ForeverAtlas.Diagnostics.Health;
+
+/// <summary>
+/// The redacted health checks shown on /settings/diagnostics.
+/// </summary>
+[ApiController]
+[Route("api/diagnostics/health")]
+public class DiagnosticsHealthController(DiagnosticsSnapshot snapshot) : ControllerBase
+{
+    [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Read(CancellationToken cancellationToken) =>
+        LocalRequest.IsDirectLoopback(HttpContext) ? Ok(await snapshot.Build(cancellationToken)) : NotFound();
+}

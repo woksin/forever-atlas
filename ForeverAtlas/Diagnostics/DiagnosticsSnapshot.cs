@@ -1,0 +1,234 @@
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using ForeverAtlas.Accounts.Import.History;
+using ForeverAtlas.Advisor.Mcp.Loopback;
+using ForeverAtlas.Advisor.Providers.Configuration;
+using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Diagnostics.Redaction;
+using ForeverAtlas.Market.Sources.Health;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+
+namespace ForeverAtlas.Diagnostics;
+
+/// <summary>
+/// Composes health checks from existing read models and readiness, then redacts their free text.
+/// A failed check reports the exception class, never the exception message.
+/// </summary>
+public sealed class DiagnosticsSnapshot(
+    ForeverAtlasDbContext db, IReadModels readModels, HealthCheckService health, IConfiguration configuration, TimeProvider clock)
+{
+    const int MaxRows = 50;
+    const int MaxReadRows = 2_000;
+    const int DetailPageSize = 25;
+    const int MaxFiles = 5000;
+
+    static readonly Regex _sourceVersion = new(@"\A[0-9]+(?:\.[0-9]+)*\z", RegexOptions.NonBacktracking, TimeSpan.FromMilliseconds(50));
+
+    public async Task<JsonObject> Build(CancellationToken cancellationToken) =>
+        (await BuildWithTerms(cancellationToken)).Checks;
+
+    internal async Task<(JsonObject Checks, string[] Terms)> BuildWithTerms(CancellationToken cancellationToken)
+    {
+        var (terms, limitation) = await ReadRedactionTerms(cancellationToken);
+        var includeFreeText = limitation is null;
+        var checks = new JsonObject
+        {
+            ["app"] = App(includeFreeText),
+            ["chronicle"] = await Check(() => Chronicle(cancellationToken)),
+            ["counts"] = await Check(() => Counts(cancellationToken)),
+            ["imports"] = await Check(() => Imports(cancellationToken)),
+            ["connector"] = await Check(() => Connector(cancellationToken)),
+            ["marketSources"] = await Check(() => MarketSources(includeFreeText)),
+            ["features"] = await Check(Features),
+            ["disk"] = await Check(() => Task.FromResult(Disk()))
+        };
+        if (limitation is not null) checks["redaction"] = limitation;
+        return ((JsonObject)DiagnosticsRedaction.Redact(checks, terms)!, terms);
+    }
+
+    async Task<(string[] Terms, JsonObject? Limitation)> ReadRedactionTerms(CancellationToken cancellationToken)
+    {
+        try
+        {
+            // Read all projected names and account aliases, up to 2,000 rows per projection, not just the 50 displayed.
+            // One extra row detects overflow; on overflow or read failure do not include arbitrary text in the checks.
+            var names = await db.CharacterDirectory.Select(character => character.Name).Take(MaxReadRows + 1).ToArrayAsync(cancellationToken);
+            if (names.Length <= MaxReadRows)
+            {
+                var terms = names.Select(name => name.Value).ToList();
+                if (await AddDetailTerms(terms, cancellationToken)) return (terms.ToArray(), null);
+            }
+            return ([], new JsonObject { ["status"] = "limitExceeded", ["limit"] = MaxReadRows });
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return ([], Unavailable(exception));
+        }
+    }
+
+    async Task<bool> AddDetailTerms(List<string> terms, CancellationToken cancellationToken)
+    {
+        // Details contain inventory, so fetch small, aligned pages instead of one large Chronicle response.
+        for (var skip = 0; skip < MaxReadRows; skip += DetailPageSize)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var page = (await readModels.Materialized.GetInstances<CharacterDetail>(skip, DetailPageSize)).ToArray();
+            terms.AddRange(page.Select(character => character.Name.Value));
+            terms.AddRange(page.Select(character => character.AccountAlias?.Value).OfType<string>());
+            if (page.Length < DetailPageSize) return true;
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        return !(await readModels.Materialized.GetInstances<CharacterDetail>(MaxReadRows, 1)).Any();
+    }
+
+    static async Task<JsonNode> Check(Func<Task<JsonNode>> read)
+    {
+        try
+        {
+            return await read();
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return Unavailable(exception);
+        }
+    }
+
+    static JsonObject Unavailable(Exception exception) => new() { ["status"] = "unavailable", ["errorClass"] = exception.GetType().Name };
+
+    static JsonNode App(bool includeFreeText) => new JsonObject
+    {
+        ["version"] = includeFreeText ? typeof(DiagnosticsSnapshot).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+            ?? typeof(DiagnosticsSnapshot).Assembly.GetName().Version?.ToString() : null,
+        ["runtime"] = includeFreeText ? RuntimeInformation.FrameworkDescription : null,
+        ["os"] = includeFreeText ? RuntimeInformation.OSDescription : null,
+        ["architecture"] = RuntimeInformation.OSArchitecture.ToString()
+    };
+
+    async Task<JsonNode> Chronicle(CancellationToken cancellationToken)
+    {
+        var report = await health.CheckHealthAsync(entry => entry.Name == "chronicle", cancellationToken);
+        return new JsonObject
+        {
+            ["status"] = report.Entries.Count == 0 ? "notConfigured" : report.Status.ToString(),
+            ["source"] = "readiness check; does not show that projections are current"
+        };
+    }
+
+    async Task<JsonNode> Counts(CancellationToken cancellationToken)
+    {
+        var workspaces = await readModels.Current<ForeverAtlas.Workspaces.Workspace.Listing.Workspace>();
+        return new JsonObject
+        {
+            ["workspaces"] = workspaces.Count(),
+            ["demoWorkspaces"] = workspaces.Count(workspace => workspace.IsDemo),
+            ["characters"] = await db.CharacterDirectory.CountAsync(cancellationToken)
+        };
+    }
+
+    async Task<JsonNode> Imports(CancellationToken cancellationToken)
+    {
+        // SQLite cannot order these DateTimeOffset columns. Rank timestamps only after a bounded read.
+        var characters = await db.CharacterDirectory.OrderBy(character => character.Id).Take(MaxReadRows + 1)
+            .Select(character => new { character.LastObservedAt, character.IsDemo }).ToArrayAsync(cancellationToken);
+        var batches = await db.ImportBatches.OrderBy(batch => batch.Id).Take(MaxReadRows + 1).ToArrayAsync(cancellationToken);
+
+        // Characters are labelled by order only, never by name.
+        return new JsonObject
+        {
+            ["limit"] = MaxRows,
+            ["scanTruncated"] = characters.Length > MaxReadRows || batches.Length > MaxReadRows,
+            ["lastObservedPerCharacter"] = new JsonArray(characters.Take(MaxReadRows).OrderByDescending(character => character.LastObservedAt)
+                .Take(MaxRows).Select((character, index) => (JsonNode)new JsonObject
+                {
+                    ["character"] = $"character-{index + 1}", ["lastObservedAt"] = character.LastObservedAt, ["isDemo"] = character.IsDemo
+                }).ToArray()),
+            ["recentImports"] = new JsonArray(batches.Take(MaxReadRows).OrderByDescending(batch => batch.ImportedAt)
+                .Take(MaxRows).Select(ImportSummary).ToArray())
+        };
+    }
+
+    static JsonNode ImportSummary(ImportBatch batch)
+    {
+        var result = new JsonObject { ["importedAt"] = batch.ImportedAt, ["isDemo"] = batch.IsDemo };
+        var source = batch.SourceName?.Value;
+        var version = batch.SourceVersion?.Value;
+        if (source is "forever-atlas-addon" or "forever-atlas-demo" or "alts-forever")
+        {
+            result["source"] = source;
+            if (IsSourceVersion(version)) result["sourceVersion"] = version;
+        }
+        return result;
+    }
+
+    static bool IsSourceVersion(string? version)
+    {
+        if (version is not { Length: > 0 and <= 32 }) return false;
+        try { return _sourceVersion.IsMatch(version); }
+        catch (RegexMatchTimeoutException) { return false; }
+    }
+
+    async Task<JsonNode> Connector(CancellationToken cancellationToken)
+    {
+        var timestamps = await db.ImportBatches.Where(batch => batch.ViaConnector == true).OrderBy(batch => batch.Id)
+            .Take(MaxReadRows + 1).Select(batch => (DateTimeOffset?)batch.ImportedAt).ToArrayAsync(cancellationToken);
+        return new JsonObject
+        {
+            ["lastImportedAt"] = timestamps.Length <= MaxReadRows ? timestamps.Max() : null,
+            ["scanTruncated"] = timestamps.Length > MaxReadRows,
+            ["meaning"] = "last connector import recorded; not live connection status"
+        };
+    }
+
+    async Task<JsonNode> MarketSources(bool includeFreeText)
+    {
+        var sources = (await readModels.Current<SourceHealth>()).OrderByDescending(source => source.LastAttemptAt).Take(MaxRows).ToArray();
+        return new JsonArray(sources.Select(source => (JsonNode)new JsonObject
+        {
+            ["provider"] = includeFreeText ? source.ProviderId.Value : null,
+            ["isFixture"] = source.IsFixture,
+            ["schemaVersion"] = includeFreeText ? source.SchemaVersion : null,
+            ["lastAttemptAt"] = source.LastAttemptAt,
+            ["lastSuccessAt"] = source.LastSuccessAt,
+            ["lastDataAt"] = source.LastDataAt,
+            ["lastFailureClass"] = includeFreeText ? source.LastFailureClass : null,
+            ["consecutiveFailures"] = source.ConsecutiveFailures
+        }).ToArray());
+    }
+
+    async Task<JsonNode> Features()
+    {
+        var mcp = configuration.GetSection("Advisor:Mcp");
+        var providers = (await readModels.Current<AiProviderSettings>()).Count(settings => settings.Kind is not null);
+        return new JsonObject
+        {
+            ["mcpEnabled"] = McpGrant.Read(mcp, clock) is not null,
+            ["aiProvidersConfigured"] = providers
+        };
+    }
+
+    static JsonNode Disk()
+    {
+        var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ForeverAtlas");
+        var result = new JsonObject { ["location"] = "local application data/ForeverAtlas" };
+        if (Directory.Exists(path))
+        {
+            long bytes = 0;
+            var files = 0;
+            foreach (var file in new DirectoryInfo(path).EnumerateFiles("*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint }))
+            {
+                if (++files > MaxFiles) break;
+                bytes += file.Length;
+            }
+
+            result["bytes"] = bytes;
+            result["truncated"] = files > MaxFiles;
+        }
+
+        var root = Path.GetPathRoot(path);
+        if (root is not null) result["freeBytes"] = new DriveInfo(root).AvailableFreeSpace;
+        return result;
+    }
+}

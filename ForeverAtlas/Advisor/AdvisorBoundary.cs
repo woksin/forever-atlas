@@ -1,7 +1,5 @@
-using System.Net;
 using System.Threading.RateLimiting;
 using ForeverAtlas.Advisor.Mcp.Loopback;
-using ForeverAtlas.Advisor.Providers.Configuration;
 using Microsoft.AspNetCore.Http.Features;
 
 namespace ForeverAtlas.Advisor;
@@ -60,7 +58,7 @@ internal sealed class AdvisorBoundary(McpGrant? grant, TimeProvider clock) : IDi
 
     int CheckBoundary(HttpContext http, bool mcp)
     {
-        if (!IsDirectLoopback(http)) return StatusCodes.Status403Forbidden;
+        if (!LocalRequest.IsDirectLoopback(http)) return StatusCodes.Status403Forbidden;
         var refusal = mcp ? CheckMcpGrant(http) : CheckBrowserOrigin(http.Request);
         return refusal != 0 ? refusal : CheckBody(http);
     }
@@ -96,15 +94,6 @@ internal sealed class AdvisorBoundary(McpGrant? grant, TimeProvider clock) : IDi
         body.MaxRequestBodySize = bodyLimit;
         return 0;
     }
-
-    static bool IsDirectLoopback(HttpContext http) =>
-        Loopback(http.Connection.LocalIpAddress) && Loopback(http.Connection.RemoteIpAddress) &&
-        ProviderDestination.IsLoopbackHost(http.Request.Host.Host.ToLowerInvariant()) && !HasForwardingHeaders(http.Request);
-
-    static bool HasForwardingHeaders(HttpRequest request) => request.Headers.ContainsKey("Forwarded") ||
-        request.Headers.Keys.Any(header => header.StartsWith("X-Forwarded-", StringComparison.OrdinalIgnoreCase));
-
-    static bool Loopback(IPAddress? ip) => ip is not null && IPAddress.IsLoopback(ip.IsIPv4MappedToIPv6 ? ip.MapToIPv4() : ip);
 
     RateLimiter? SelectBudget(bool mcp, bool paid) => mcp ? _mcpBudget : paid ? _modelBudget : null;
 

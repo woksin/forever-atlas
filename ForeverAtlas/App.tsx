@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { DiagnosticsPage } from './Diagnostics/DiagnosticsPage';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { DialogComponents } from '@cratis/arc.react/dialogs';
 import { BusyIndicatorDialog, ConfirmationDialog } from '@cratis/components/Dialogs';
@@ -53,6 +54,7 @@ function App() {
                         <Route path='/welcome' element={<WelcomePage />} />
                         <Route path='/advisor' element={<AdvisorPage />} />
                         <Route path='/settings' element={<SettingsPage />} />
+                        <Route path='/settings/diagnostics' element={<DiagnosticsPage />} />
                         <Route path='/settings/accessibility' element={<AccessibilitySettingsPage />} />
                         <Route path='/farming' element={<FarmingPage />} />
                         <Route path='/agenda' element={<AgendaPage />} />

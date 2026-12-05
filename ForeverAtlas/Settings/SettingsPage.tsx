@@ -60,6 +60,10 @@ export const SettingsPage = () => {
                 <Typography color='text.secondary'>Which addons are installed, whether they declare the game's Interface number, how fresh their SavedVariables are and where Forever Atlas overlaps with them. Only addon metadata and file ages are read, never SavedVariables content.</Typography>
                 <AddonCompatibilityPanel workspaceId={workspaceId} />
             </Section>
+            <Section title='Diagnostics'>
+                <Typography color='text.secondary'>Health checks and a redacted support bundle you can preview before saving.</Typography>
+                <Box><Button variant='outlined' component={RouterLink} to='/settings/diagnostics'>Open diagnostics</Button></Box>
+            </Section>
             <Section title='Theme'>
                 <Box><Button variant='outlined' onClick={toggle}>{mode === ThemeMode.Light ? 'Switch to dark theme' : 'Switch to light theme'}</Button></Box>
             </Section>
