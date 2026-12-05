@@ -1,3 +1,4 @@
+using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Workspaces.Workspace.Creation;
@@ -9,8 +10,11 @@ public record LoadDemoWorkspace
 {
     public (WorkspaceId, IEnumerable<EventForEventSourceId>) Handle([GeneratedValue] WorkspaceId id, TimeProvider clock)
     {
-        var export = DemoAccountFixture.Build(clock.GetUtcNow());
+        var export = DemoAccountFixture.Build(clock.GetUtcNow(), includeUpgradeGear: true);
+        var items = (export.Items ?? []).Select(item => (Id: ItemInfoId.For(id, item.ItemId), Item: item)).ToArray();
         return (id, [new(id, new WorkspaceCreated("Demo workspace", true)), .. ImportTranslation.Translate(id, export, isDemo: true),
-            WorkspaceImportIndexed.For(id, export)]);
+            WorkspaceImportIndexed.For(id, export),
+            .. items.Select(item => new EventForEventSourceId(item.Id, new ItemInfoObserved(id, item.Item))),
+            new(id, new WorkspaceItemInfoIndexed([.. items.Select(item => new WorkspaceItemInfoEntry(item.Id.Value, item.Item.ObservedAt))]))]);
     }
 }

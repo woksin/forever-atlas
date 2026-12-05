@@ -5,6 +5,7 @@ using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Professions.Recipes.Observing;
 using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Notifications.AlertHistory.Recording;
+using ForeverAtlas.Progression.Gear.UpgradeScales;
 
 namespace ForeverAtlas.Workspaces.Workspace.Deletion;
 
@@ -32,6 +33,7 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
             .Union(alerts?.AlertIds ?? [])
             .Union(recipes.Select(recipe => recipe.Id))
             .Union([SellPreferencesId.For(WorkspaceId).Value])
+            .Union([UpgradeScaleBookId.For(WorkspaceId).Value])
             .Append(AvailabilityPolicyId.For(WorkspaceId).Value).Distinct().ToArray());
     }
 

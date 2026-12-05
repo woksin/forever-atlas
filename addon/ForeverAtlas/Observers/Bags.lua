@@ -12,13 +12,13 @@ local function readSlot(modern, legacy, bag, slot)
         if not ok or ns.IsSecret(info) then return false end
         if info == nil then return true end
         info = ns.Value(info, "table")
-        if info then return false, ns.Integer(info.itemID, 1), ns.Integer(info.stackCount, 1) end
+        if info then return false, ns.Integer(info.itemID, 1), ns.Integer(info.stackCount, 1), info.hyperlink end
         return false
     end
     local ok, texture, quantity, _, _, _, link, _, _, itemID = ns.Call(legacy, bag, slot)
     if not ok or ns.IsSecret(texture) or ns.IsSecret(quantity) or ns.IsSecret(itemID) or ns.IsSecret(link) then return false end
     if texture == nil and itemID == nil and link == nil and (quantity == nil or quantity == 0) then return true end
-    return false, ns.Integer(itemID, 1) or ns.LinkID(link, "item"), ns.Integer(quantity, 1)
+    return false, ns.Integer(itemID, 1) or ns.LinkID(link, "item"), ns.Integer(quantity, 1), link
 end
 
 function ns.BagIndex(name, fallback)
@@ -33,14 +33,17 @@ function ns.ReadContainers(primary, first, last, location)
     local mainSlots = ns.Integer(ns.Read(count, "number", primary), 1)
     if not mainSlots then return end -- An inaccessible main container is not known empty.
     local items, slotsLeft = {}, maxSlots
+    local linkApi = ns.Api(C_Container, "GetContainerItemLink", GetContainerItemLink)
     local complete = first ~= nil and last ~= nil
     local function readBag(bag, slots)
         if not slots then complete = false; return end
         if slots > slotsLeft then complete = false end
         for slot = 1, math.min(slots, slotsLeft) do
-            local empty, itemId, quantity = readSlot(modern, legacy, bag, slot)
+            local empty, itemId, quantity, link = readSlot(modern, legacy, bag, slot)
             if itemId and quantity then
-                items[#items + 1] = { itemId = itemId, quantity = quantity, location = string.format("%s:%d:%d", location, bag, slot) }
+                link = ns.Value(link, "string") or ns.Read(linkApi, "string", bag, slot)
+                items[#items + 1] = { itemId = itemId, quantity = quantity, location = string.format("%s:%d:%d", location, bag, slot),
+                    suffixFree = ns.ItemLinkSuffixFree(link, itemId) }
             elseif not empty then
                 complete = false
             end
