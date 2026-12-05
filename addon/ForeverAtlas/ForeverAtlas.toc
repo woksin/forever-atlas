@@ -38,6 +38,7 @@ Generated/Shopping.lua
 Generated/RaidPrep.lua
 Generated/Sell.lua
 Generated/Route.lua
+Generated/Targets.lua
 Recommendations.lua
 Integrations/Coexistence.lua
 Integrations/TomTom.lua

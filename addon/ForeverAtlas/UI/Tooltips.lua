@@ -95,6 +95,34 @@ local function appendSellAdvice(lines, itemId)
     end
 end
 
+local function appendTargets(lines, itemId)
+    local cache = ns.CachedTargets()
+    if not cache then return end
+    for _, row in ipairs(cache.restock) do
+        if row.itemId == itemId then
+            local bags = ns.LiveBagCount(itemId)
+            lines[#lines + 1] = bags and string.format(L.tooltipRestockBags, row.targetQuantity, bags)
+                or string.format(L.tooltipRestockTarget, row.targetQuantity)
+            break
+        end
+    end
+    local count = 0
+    for _, row in ipairs(cache.drops) do
+        if row.itemId == itemId then
+            count = count + 1
+            if count > 3 then
+                lines[#lines + 1] = L.tooltipMoreDropTargets
+                break
+            end
+            local line = string.format(L.tooltipDropAttempts, row.attempts)
+            if row.userEstimatedChance then
+                line = line .. string.format(L.tooltipDropEstimate, row.userEstimatedChance * 100)
+            end
+            lines[#lines + 1] = line
+        end
+    end
+end
+
 local function appendRaidNeeds(lines, itemId, limit)
     local cache = ns.CachedRaidPrep()
     local rows = rowsFor(cache, itemId, true)
@@ -142,6 +170,7 @@ local function annotate(tooltip, itemId)
     end
     appendAdvice(lines, ns.Advice(), itemId)
     appendCacheNeeds(lines, itemId)
+    if allowed("targets") then appendTargets(lines, itemId) end
     if #lines == 0 then return end
     ns.Call(tooltip.AddLine, tooltip, "Forever Atlas", 0.89, 0.72, 0.43)
     for _, line in ipairs(lines) do ns.Call(tooltip.AddLine, tooltip, line, 0.84, 0.89, 0.94, true) end

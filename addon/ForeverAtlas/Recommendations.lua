@@ -12,6 +12,8 @@ local rawSell = ForeverAtlasSell
 ForeverAtlasSell = nil
 local rawRoute = ForeverAtlasRoute
 ForeverAtlasRoute = nil
+local rawTargets = ForeverAtlasTargets
+ForeverAtlasTargets = nil
 
 local function shape(value, keys)
     value = ns.Value(value, "table")
@@ -148,8 +150,7 @@ end
 
 local connectorKeys = { schema = true, scope = true, generatedAt = true, expiresAt = true, items = true }
 local connectorScopeKeys = { workspaceId = true, accountAlias = true, characterKey = true, market = true, build = true }
-local function validateConnector(data, validRow, maxItems, maxLifetime)
-    if not shape(data, connectorKeys) then return nil, "Unsupported advice schema" end
+local function validateConnectorHeader(data, maxLifetime)
     local scope = shape(data.scope, connectorScopeKeys)
     if not scope or not workspaceId(scope.workspaceId) or not connectorText(scope.accountAlias, 120)
         or not connectorText(scope.characterKey, 120) or not connectorText(scope.market, 120)
@@ -158,6 +159,13 @@ local function validateConnector(data, validRow, maxItems, maxLifetime)
     if not generated or not expires or expires <= generated or expires - generated > (maxLifetime or 7 * 86400) then
         return nil, "Invalid advice timestamps"
     end
+    return true
+end
+
+local function validateConnector(data, validRow, maxItems, maxLifetime)
+    if not shape(data, connectorKeys) then return nil, "Unsupported advice schema" end
+    local valid, reason = validateConnectorHeader(data, maxLifetime)
+    if not valid then return nil, reason end
     if not array(data.items, maxItems or 200, validRow) then return nil, "Invalid advice content" end
     return data
 end
@@ -422,10 +430,47 @@ function ns.CachedSell()
     if data then return data end
 end
 
-function ns.SellBagCount(itemId)
+local targetsKeys = { schema = true, scope = true, generatedAt = true, expiresAt = true, restock = true, drops = true }
+local restockKeys = { itemId = true, name = true, targetQuantity = true }
+local dropKeys = { itemId = true, name = true, attempts = true, userEstimatedChance = true }
+
+local function validDrop(row)
+    if not shape(row, dropKeys) or not ns.Integer(row.itemId, 1, 2147483647)
+        or not connectorText(row.name, 180) or not ns.Integer(row.attempts, 0, 2147483647)
+        or ns.IsSecret(row.userEstimatedChance) then return false end
+    if row.userEstimatedChance == nil then return true end
+    local estimate = ns.Value(row.userEstimatedChance, "number")
+    return estimate and estimate > 0 and estimate <= 1
+end
+
+local function validateTargets(raw)
+    local data = shape(raw, targetsKeys)
+    if not data or not ns.Integer(data.schema, 1, 1) or not validateConnectorHeader(data, 86400)
+        or data.scope.market ~= "targets" then return end
+    local seen = {}
+    local function validRestock(row)
+        if not shape(row, restockKeys) then return false end
+        local id = ns.Integer(row.itemId, 1, 2147483647)
+        if not id or seen[id] or not connectorText(row.name, 180)
+            or not ns.Integer(row.targetQuantity, 1, 1000000) then return false end
+        seen[id] = true
+        return true
+    end
+    if array(data.restock, 100, validRestock) and array(data.drops, 300, validDrop) then return data end
+end
+
+local readTargets = scopedCache("targets", rawTargets, validateTargets)
+rawTargets = nil
+function ns.CachedTargets()
+    local data = readTargets()
+    if data then return data end
+end
+
+function ns.LiveBagCount(itemId)
     if not ns.Enabled("bags") then return end
     return ns.Integer(ns.Read(ns.Api(C_Item, "GetItemCount", GetItemCount), "number", itemId, false, false), 0, maxSafeInteger)
 end
+ns.SellBagCount = ns.LiveBagCount
 
 function ns.ShoppingRemaining(item)
     if item.observedBagQuantity == nil or not ns.Enabled("bags") then return item.quantity, false end
