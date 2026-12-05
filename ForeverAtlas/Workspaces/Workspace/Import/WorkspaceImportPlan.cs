@@ -224,13 +224,17 @@ public sealed partial record WorkspaceImportPlan(
         {
             if (seed is null) Events.Add(new(workspace, new WorkspaceCreated(name, false)));
             else Seed(seed);
+            // A merge resolves the identity decisions it takes first, so nothing is entered for a character the same
+            // merge archives or links away (ADR 0191). A new workspace restores each character's entries as they were.
+            Func<string?>[] first = seed is null ? [] : [AddIdentityDecisions];
+            Func<string?>[] late = seed is null ? [AddIdentityDecisions] : [];
             Func<string?>[] sections =
             [
-                AddAccounts, AddIdentities, AddDropTargets, AddGearSets, AddRestockProfiles, AddRestockTemplates, AddMailRoutingRules,
+                AddAccounts, AddIdentities, .. first, AddDropTargets, AddGearSets, AddRestockProfiles, AddRestockTemplates, AddMailRoutingRules,
                 AddDealPreferences, AddNotificationDelivery, AddGoldGoals, AddCollectionGoals, AddReputationGoals, AddGearUpgradeGoals,
                 AddAccountGoals, AddReminders, AddSellPreferences, AddWatchlist, AddPriceSourcePreferences, AddPlanningPreferences,
                 AddLevelingPreferences, AddAccessibilityPreferences, AddGoalDeadlineLead, AddWeekBlocks, AddSectionSourcePreferences,
-                AddCharacterRoles, AddCharacterGoldReserves, AddIdentityDecisions, AddWantedItems
+                AddCharacterRoles, AddCharacterGoldReserves, .. late, AddWantedItems
             ];
             return sections.Select(add => add() ?? TooManyEvents()).FirstOrDefault(refusal => refusal is not null);
         }
@@ -269,9 +273,10 @@ public sealed partial record WorkspaceImportPlan(
         CharacterId Unrouted(AccountAlias alias, SourceCharacterKey key) =>
             seed is not null && seed.Characters.TryGetValue((alias.Value, key.Value), out var live) ? live : CharacterId.For(workspace, alias, key);
 
-        // Whether the existing workspace took the character an entry of the file names off its roster: it archived
-        // the character the entry lands on, or linked the named one into another. Never so for a new workspace.
-        bool IsArchivedHere(CharacterId character) => seed is not null && _archived.Contains(character);
+        // Whether the character an entry of the file lands on is off the roster of the existing workspace: the
+        // workspace archived it, or this merge archives it or links it away. A character the workspace linked away
+        // before is never landed on; IsLinkedAway tells that of the entry's old id. Never so for a new workspace.
+        bool IsRetiredHere(CharacterId character) => seed is not null && (_archived.Contains(character) || _linkedAliases.Contains(character));
 
         bool IsLinkedAway(Guid? oldId) => oldId is { } old && _linkedAway.Contains(old);
 

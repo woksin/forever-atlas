@@ -36,6 +36,9 @@ public sealed partial record WorkspaceImportPlan
         {
             if (Pair(link.KeptCharacterId, link.AliasCharacterId) is not ({ } kept, { } alias)) return LeaveOut();
             if (IsLinkedAway(link.KeptCharacterId) || IsLinkedAway(link.AliasCharacterId)) return NotApplicable();
+            // Links are restored before the file's own archive marks, so this only holds what an existing workspace
+            // archived: a merge links neither from nor to an archived character (ADR 0191).
+            if (_archived.Contains(kept) || _archived.Contains(alias)) return NotApplicable();
 
             // The file's ids were checked; the same must hold for the characters they map to here.
             var chains = _linkedAliases.Contains(kept) || _linkedKept.Contains(alias);

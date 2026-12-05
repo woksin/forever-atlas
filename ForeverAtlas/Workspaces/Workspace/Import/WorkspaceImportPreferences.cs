@@ -118,7 +118,7 @@ public sealed partial record WorkspaceImportPlan
                 }
 
                 // A merge never moves a block to another character, and plans nothing for one that is off the roster (ADR 0191).
-                if (owner is { } placed && (IsLinkedAway(block.CharacterId) || IsArchivedHere(placed)))
+                if (owner is { } placed && (IsLinkedAway(block.CharacterId) || IsRetiredHere(placed)))
                 {
                     skipped++;
                     Warn(WorkspaceImportWarnings.WeekBlockCharacterRetired);
