@@ -68,7 +68,7 @@ const stockLine = ({ itemId, itemName, target }: StockTarget, state: string, nam
     view.format.fill(view.text.stockLine, { item: itemLabel(itemId, itemName, names, view), target, state });
 
 const locationAge = (location: string, snapshot: Snapshot, view: Presentation): string =>
-    `${labelOfLocation(location, view.text)}: ${snapshotAge(snapshot, view, location === 'mail' ? 'mailbox' : 'characterSection')}`;
+    `${labelOfLocation(location, view.text)}: ${snapshotAge(snapshot, view)}`;
 
 const raidStockState = (item: RaidPrepItemReadiness, { now, text, format }: Presentation): string => {
     const hasAgedStock = item.holdings.some(({ quantity, observedAt }) => !!quantity && !!observedAt && isStale(observedAt, now));
@@ -154,7 +154,7 @@ export const observedLockoutLines = (name: string, lockouts: CharacterObservedLo
     lockouts?.instances.filter(instance => instanceKey(instance.name) === instanceKey(name)).map(instance => joinEvidence(
         instance.name, instance.difficulty ?? (instance.difficultyId != null ? view.format.fill(view.text.difficultyId, { id: instance.difficultyId }) : undefined),
         instance.locked || instance.extended ? view.text.locked : view.text.notLocked,
-        resetLabel(instance.resetsAt, view), snapshotAge(lockouts, view, instance.locked || instance.extended ? 'characterSection' : 'unsavedLockout'), lockouts.completeness === SectionCompleteness.partial && view.text.partialLockoutAge,
+        resetLabel(instance.resetsAt, view), snapshotAge(lockouts, view), lockouts.completeness === SectionCompleteness.partial && view.text.partialLockoutAge,
     )) ?? [];
 
 export const manualLockoutLines = (name: string, timers: AgendaTimer[], view: Presentation): string[] =>

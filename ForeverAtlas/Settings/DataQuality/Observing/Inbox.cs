@@ -46,10 +46,9 @@ public record DataQualityInbox(MappingGap[]? Mapping, CharacterLinkSuggestion[]?
     static CoverageGap[] CoverageGaps(IEnumerable<CharacterQualityEvidence> characters, DateTimeOffset now, EvidenceAgeLimitsSet limits) =>
         [.. characters.SelectMany(character => character.Readings.Select(reading =>
         {
-            // Readings contains only sections with exposed coverage. Like Data coverage, partial alone is not stale.
+            // These are character-section captures, including mail. Like Data coverage, partial alone is not stale.
             var missing = reading.ObservedAt is null || reading.Completeness == SectionCompleteness.Unknown;
-            var hours = reading.Section == "mail" ? limits.Mailbox : limits.CharacterSection;
-            var stale = reading.ObservedAt is { } at && now - at > TimeSpan.FromHours(hours);
+            var stale = reading.ObservedAt is { } at && now - at > TimeSpan.FromHours(limits.CharacterSection);
             return missing || stale ? new CoverageGap(character.CharacterId, character.Name, reading.Section, missing, reading.ObservedAt,
                 CaptureHints.StepFor(reading.Section), reading.AddonVersion) : null;
         }).OfType<CoverageGap>())];

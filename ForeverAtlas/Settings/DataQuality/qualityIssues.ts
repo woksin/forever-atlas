@@ -40,7 +40,7 @@ export const identityIssues = (suggestions: CharacterLinkSuggestion[], { text, f
 export const coverageIssues = (gaps: CoverageGap[], coverage: CoverageText, { text, fill }: IssueFormat, locale = 'en', limits?: EvidenceAgeHours): QualityIssue[] =>
     gaps.map(gap => {
         const section = coverage.sections[gap.section as keyof CoverageText['sections']];
-        const age = assessEvidenceAge(gap.observedAt, gap.section === 'mail' ? 'mailbox' : 'characterSection', limits);
+        const age = assessEvidenceAge(gap.observedAt, 'characterSection', limits);
         return {
             id: `coverage:${gap.characterId}:${gap.section}`,
             title: fill(gap.missing ? text.missing : text.stale, { character: gap.name, section: section.label }),

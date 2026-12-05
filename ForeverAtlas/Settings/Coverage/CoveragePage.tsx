@@ -41,7 +41,7 @@ import { ObserverErrorLedger, ObserverGapHint, useObserverErrors } from './Obser
 const CoverageChip = ({ cell, clientBuild }: { cell: CoverageCell; clientBuild?: CharacterDetail['clientBuild'] }) => {
     const { coverage: text } = useTranslation(settingsText);
     const { locale } = useMessageFormat();
-    const age = assessEvidenceAge(cell.observedAt, cell.id === 'mail' ? 'mailbox' : 'characterSection', useEvidenceAgeLimits());
+    const age = assessEvidenceAge(cell.observedAt, 'characterSection', useEvidenceAgeLimits());
     if (cell.freshness === undefined) return <Chip size='small' variant='outlined' label={text.notExposed} />;
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25, alignItems: 'flex-start' }}>
@@ -114,7 +114,7 @@ const CoverageRow = ({ character, lockouts, professions, batchSources, onCells }
         ...foreverCells(mechanics),
     ] as CoverageCell[]).map<CoverageCell>(cell => {
         if (!cell.freshness || cell.freshness === 'none') return cell;
-        const age = assessEvidenceAge(cell.observedAt, cell.id === 'mail' ? 'mailbox' : 'characterSection', ageLimits);
+        const age = assessEvidenceAge(cell.observedAt, 'characterSection', ageLimits);
         return { ...cell, freshness: age.stale ? 'stale' : 'fresh' };
     }), [c, clientBuild, journal, talents.data, reputation.data, lockouts, professions, source, mechanics, ageLimits]);
     const key = JSON.stringify(cells);
