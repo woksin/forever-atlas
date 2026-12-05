@@ -30,6 +30,7 @@ import { InventoryPage } from './Inventory/InventoryPage';
 import { ProfessionsPage } from './Professions/ProfessionsPage';
 import { WorkshopPage } from './Workshop/WorkshopPage';
 import { ProgressionPage } from './Progression/ProgressionPage';
+import { RaidPrepPage } from './Progression/RaidPrep/RaidPrepPage';
 import { WorkspaceSelector } from './Workspaces/Workspace/Listing/WorkspaceSelector';
 import { DemoBadge, WorkspaceContext } from './Workspaces/Workspace/Listing/WorkspaceContext';
 
@@ -61,6 +62,7 @@ function App() {
                         <Route path='/agenda/week' element={<WeekPage />} />
                         <Route path='/ledger' element={<LedgerPage />} />
                         <Route path='/progression' element={<ProgressionPage />} />
+                        <Route path='/raid-prep' element={<RaidPrepPage />} />
                         <Route path='/guide' element={<GuidePage />} />
                         <Route path='/inventory' element={<InventoryPage />} />
                         <Route path='/professions' element={<ProfessionsPage />} />
