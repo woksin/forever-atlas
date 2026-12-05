@@ -1,10 +1,12 @@
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Collections.Goals.Progress;
 using ForeverAtlas.Goals.Gold.Progress;
 using ForeverAtlas.Goals.Tree;
 using ForeverAtlas.Market.Providers;
+using ForeverAtlas.Market.Watchlist.ListingWantedItems;
 using ForeverAtlas.Notifications.Delivery.GoalDeadline;
 using ForeverAtlas.Notifications.Delivery.Preferences;
 using ForeverAtlas.Settings.Accessibility.Preferences;
@@ -18,10 +20,10 @@ namespace ForeverAtlas.Workspaces.Workspace.Import.Merging;
 /// <summary>
 /// Merges sections of a workspace export file into an existing workspace (ADR 0161). The file is compared to the
 /// workspace again, the chosen entries are appended together with a ledger entry, and nothing the workspace holds is
-/// removed. A refused merge records nothing. The workspace index, the merge ledger, the three goal books and the four
-/// workspace-wide settings a merge can replace (notification delivery, planning, accessibility, goal deadline lead)
-/// are injected, so Chronicle guards the append against a change to any of them. Everything else the comparison
-/// reads is an advisory snapshot, and a merge only ever adds to it.
+/// removed. A refused merge records nothing. The workspace index, the merge ledger, the three goal books, the four
+/// workspace-wide settings a merge can replace (notification delivery, planning, accessibility, goal deadline lead),
+/// the wanted list and the identity ledger (ADR 0191) are injected, so Chronicle guards the append against a change
+/// to any of them. Everything else the comparison reads is an advisory snapshot, and a merge only ever adds to it.
 /// </summary>
 /// <param name="WorkspaceId">The workspace the file is merged into.</param>
 /// <param name="Content">The file's text. It is private and is not written to the audit trail.</param>
@@ -29,10 +31,11 @@ namespace ForeverAtlas.Workspaces.Workspace.Import.Merging;
 [Command]
 public record MergeWorkspaceExport(WorkspaceId WorkspaceId, [property: NotAudited] string Content, IEnumerable<WorkspaceMergeSectionChoice> Choices)
 {
-    [Unprotected("Characters, observations and add-only settings are advisory snapshot inputs for the comparison; the injected workspace, merge ledger, goal book and replaceable setting reads guard the append.")]
+    [Unprotected("Characters, observations and add-only settings are advisory snapshot inputs for the comparison; the injected workspace, merge ledger, goal book, replaceable setting, wanted list and identity ledger reads guard the append.")]
     public async Task<Result<WorkspaceMergePlan, ValidationResult>> Provide(
         WorkspaceContents? contents, WorkspaceMergeLedger? ledger, GoalTree? tree, GoldGoalBook? goldGoals, CollectionGoalBook? collectionGoals,
         NotificationDeliveryPreferences? delivery, PlanningPreferences? planning, AccessibilityPreferences? accessibility, GoalDeadlineLead? deadlineLead,
+        WantedList? wanted, CharacterIdentityLedger? identities,
         ForeverAtlasDbContext db, IReadModels rm, TimeProvider clock,
         IOptions<JsonOptions> json, MarketProviderRegistry providers, CancellationToken cancellationToken)
     {
@@ -40,7 +43,7 @@ public record MergeWorkspaceExport(WorkspaceId WorkspaceId, [property: NotAudite
             return ValidationResult.Error("Choose an active workspace to merge the file into.", [nameof(WorkspaceId)]);
 
         var (merge, refusal) = await WorkspaceMerge.ReadAsync(
-            WorkspaceId, Content, new(contents, ledger, tree, goldGoals, collectionGoals, delivery, planning, accessibility, deadlineLead),
+            WorkspaceId, Content, new(contents, ledger, tree, goldGoals, collectionGoals, delivery, planning, accessibility, deadlineLead, wanted, identities),
             new WorkspaceExportReader(db, rm, clock),
             json.Value.JsonSerializerOptions, providers, cancellationToken);
         if (merge is null) return ValidationResult.Error(refusal!, [nameof(Content)]);

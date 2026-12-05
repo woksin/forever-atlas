@@ -21,6 +21,13 @@ public sealed partial record WorkspaceImportPlan
                     continue;
                 }
 
+                // The live command refuses a character the workspace archived, so a merge leaves the entry out (ADR 0191).
+                if (IsArchivedHere(character))
+                {
+                    Warn(WorkspaceImportWarnings.CharacterGoldReserveCharacterRetired);
+                    continue;
+                }
+
                 Events.Add(new(character, new CharacterGoldReserveSet(entry.ReserveCopper)));
                 restored++;
             }

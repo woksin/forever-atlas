@@ -117,7 +117,15 @@ public sealed partial record WorkspaceImportPlan
                     continue;
                 }
 
-                WeekBlockId id = ObservationIdentifier.For("imported-week-block", workspace, block.Id.ToString("N"));
+                // A merge never moves a block to another character, and plans nothing for one that is off the roster (ADR 0191).
+                if (owner is { } placed && (IsLinkedAway(block.CharacterId) || IsArchivedHere(placed)))
+                {
+                    skipped++;
+                    Warn(WorkspaceImportWarnings.WeekBlockCharacterRetired);
+                    continue;
+                }
+
+                WeekBlockId id = ObservationIdentifier.For("imported-week-block", workspace, Old(block.Id));
                 Events.AddRange(place.Events(id).Select(@event => At(@event, block.PlacedAt)));
                 restored++;
             }
