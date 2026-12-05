@@ -110,7 +110,7 @@ public sealed partial record WorkspaceImportPlan
             var seen = new HashSet<Guid>();
             foreach (var entry in entries)
             {
-                if (entry is not { MarketKey: { Length: > 0 and <= WorkspaceImportLimits.MaxMarketKeyLength } market } || market.Any(char.IsControl) || entry.AddedAt == default)
+                if (entry is not { MarketKey: { Length: > 0 and <= WorkspaceImportLimits.MaxMarketKeyLength } market } || !IsCanonicalScope(market) || entry.AddedAt == default)
                     return $"A watchlist entry {Invalid}";
                 var key = new MarketKey(market);
                 var add = new AddWatchlistItem(workspace, key, entry.ItemId);
@@ -131,6 +131,12 @@ public sealed partial record WorkspaceImportPlan
             return null;
         }
 
+        // The scope key Forever Atlas writes: region/ruleset/house, each part non-empty, lower case and without spaces,
+        // as MarketKey.For makes it. Local price data is not needed: the key names a scope, it does not prove one.
+        static bool IsCanonicalScope(string key) =>
+            key.Split('/') is { Length: 3 } parts && parts.All(part => part.Length > 0 && part == MarketKey.For(part, part, part).Value.Split('/')[0] &&
+                !part.Any(character => char.IsWhiteSpace(character) || char.IsControl(character)));
+
         string? AddPriceSourcePreferences()
         {
             if (export.PriceSourcePreferences is not { } preference) return null;
@@ -148,10 +154,11 @@ public sealed partial record WorkspaceImportPlan
         string? AddPlanningPreferences()
         {
             if (export.PlanningPreferences is not { } planning) return null;
-            // The command keeps the first of a repeated kind; a repeat is not something the screen can send.
+            // The command keeps the first of a repeated kind, and the screen cannot put one kind in both lists (avoid and prefer).
             if (planning is not { AvoidedKinds: not null, PreferredKinds: not null } || planning.SetAt == default ||
                 planning.AvoidedKinds.Distinct().Count() != planning.AvoidedKinds.Length ||
-                planning.PreferredKinds.Distinct().Count() != planning.PreferredKinds.Length)
+                planning.PreferredKinds.Distinct().Count() != planning.PreferredKinds.Length ||
+                planning.AvoidedKinds.Intersect(planning.PreferredKinds).Any())
                 return $"The planning preferences section {Invalid}";
             var set = new SetPlanningPreferences(workspace, planning.Objective, planning.AvailableMinutes, planning.ReserveCopper, planning.MaxRisk,
                 planning.AvoidedKinds, planning.PreferredKinds, planning.GoldWeight, planning.ProgressWeight, planning.RiskWeight,

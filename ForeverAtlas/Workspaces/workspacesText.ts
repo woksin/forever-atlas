@@ -23,6 +23,10 @@ export const workspacesText = defineTranslations('en', {
         failed: 'Could not delete the workspace.',
         done: 'Workspace deletion recorded.',
     },
+    exporting: {
+        overLimit: 'The export is withheld: {section} holds {count} entries, and an import accepts at most {limit}. Remove some so the file can be imported again. Nothing is cut from the file.',
+        limitsUnavailable: 'Could not check whether the export fits what an import accepts, so the download is withheld. Try again.',
+    },
     importing: {
         intro: 'Import a workspace export file into a new workspace. Nothing is merged into an existing workspace, and you see what will be recorded before anything is.',
         choose: 'Import workspace…',
@@ -101,6 +105,10 @@ export const workspacesText = defineTranslations('en', {
             delete: 'Slett arbeidsområde',
             failed: 'Kunne ikke slette arbeidsområdet.',
             done: 'Slettingen av arbeidsområdet er registrert.',
+        },
+        exporting: {
+            overLimit: 'Eksporten holdes tilbake: {section} har {count} oppføringer, og en import godtar høyst {limit}. Fjern noen, slik at filen kan importeres igjen. Ingenting kuttes fra filen.',
+            limitsUnavailable: 'Kunne ikke sjekke om eksporten passer med det en import godtar, så nedlastingen holdes tilbake. Prøv igjen.',
         },
         importing: {
             intro: 'Importer en eksportfil for et arbeidsområde til et nytt arbeidsområde. Ingenting flettes inn i et eksisterende arbeidsområde, og du ser hva som blir registrert før noe registreres.',

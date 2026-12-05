@@ -28,6 +28,7 @@ import { BrowserNotificationSettings } from '../Notifications/BrowserNotificatio
 import { SetupChecklist } from '../Onboarding/Checklist/SetupChecklist';
 import { LocaleSetting } from './Display/LocaleSetting';
 import { displayText } from './Display/displayText';
+import { WorkspaceExportDownload } from '../Workspaces/Workspace/Exporting/WorkspaceExportDownload';
 import { settingsText } from './settingsText';
 import { BackupInstructions } from './Backups/BackupInstructions';
 
@@ -105,7 +106,7 @@ export const SettingsPage = () => {
             <Section title={page.workspaceData}>
                 <Typography color='text.secondary'>{page.workspaceDataIntro}</Typography>
                 {selected && <>
-                    <Box><Button variant='outlined' component='a' href={`/api/workspaces/${selected.id}/export`}>{page.downloadJson}</Button></Box>
+                    <Box><WorkspaceExportDownload workspaceId={selected.id}>{page.downloadJson}</WorkspaceExportDownload></Box>
                     <WorkspaceDeletion key={workspaceId} id={selected.id} name={selected.name} />
                 </>}
                 <WorkspaceImport onImported={select} />
