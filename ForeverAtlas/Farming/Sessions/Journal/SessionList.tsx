@@ -4,6 +4,8 @@
 import { Fragment, useState } from 'react';
 import { Alert, Box, Button, Chip, MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { FarmLootView, FarmSessionView } from './Journal';
+import type { LootVendorMinimum, SessionVendorFloor } from '../../Pricing/VendorFloors/VendorFloors';
+import { LootVendorMinimumNote } from '../../Pricing/VendorFloors/LootVendorMinimumNote';
 import { ItemLabel, type ItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { FarmSessionState } from '../FarmSessionState';
 import { FarmSessionSource } from '../../FarmSessionSource';
@@ -56,11 +58,11 @@ const SellLoot = ({ session, line }: { session: FarmSessionView; line: FarmLootV
 };
 
 const importedValuationNotes: Partial<Record<FarmSessionSource, string>> = {
-    [FarmSessionSource.addonTelemetry]: 'Addon bag gains are unpriced. Net purse movement is shown in the notes, not included in recorded cash or treated as profit.',
+    [FarmSessionSource.addonTelemetry]: 'Addon bag gains have no reference-price estimate. Net purse movement is shown in the notes, not included in recorded cash or treated as profit.',
     [FarmSessionSource.lootAppraiserReloaded]: 'Imported LootAppraiser Reloaded observation. Any addon estimate in the notes is separate from recorded cash and Atlas loot valuations.',
 };
 
-const SessionDetail = ({ session, names }: { session: FarmSessionView; names?: ItemNames }) => {
+const SessionDetail = ({ session, names, minimum }: { session: FarmSessionView; names?: ItemNames; minimum?: LootVendorMinimum }) => {
     const [reprice] = RepriceFarmSessionLoot.use();
     const runner = useCommandRunner();
 
@@ -84,6 +86,11 @@ const SessionDetail = ({ session, names }: { session: FarmSessionView; names?: I
                 </Box>
             )}
             {runner.error && <Alert severity='error'>{runner.error}</Alert>}
+            {minimum && session.loot.some(line => line.quantity > line.soldQuantity) && (
+                <Typography variant='body2'>
+                    Vendor floor for unsold loot (minimum): {formatOptionalCopper(minimum.totalCopper)}. <LootVendorMinimumNote minimum={minimum} />
+                </Typography>
+            )}
             {session.loot.length === 0 ? <Typography variant='body2' color='text.secondary'>No loot recorded.</Typography> : (
                 <Table size='small' aria-label='Session loot'>
                     <TableHead>
@@ -138,10 +145,10 @@ const SessionDetail = ({ session, names }: { session: FarmSessionView; names?: I
 
 const headers = ['Started', 'Character', 'Route', 'Active time', 'Realized net', 'Unsold loot (estimate)', 'Realized / h', 'Expected / h', ''];
 
-type SessionListProps = { sessions: FarmSessionView[]; characters: CharacterNames; names?: ItemNames };
+type SessionListProps = { sessions: FarmSessionView[]; characters: CharacterNames; names?: ItemNames; floors?: readonly SessionVendorFloor[] };
 
 /** Ended sessions, newest first. Realized and estimated figures sit in separate columns. */
-export const SessionList = ({ sessions, characters, names }: SessionListProps) => {
+export const SessionList = ({ sessions, characters, names, floors }: SessionListProps) => {
     const ended = sessions.filter(session => session.state === FarmSessionState.ended);
     const samples = ended.some(session => session.source !== FarmSessionSource.manual)
         ? ended.filter(session => session.isSample)
@@ -149,7 +156,7 @@ export const SessionList = ({ sessions, characters, names }: SessionListProps) =
 
     return (
         <>
-            <SessionTable sessions={samples.length > 0 ? ended.filter(session => !session.isSample) : ended} characters={characters} names={names} />
+            <SessionTable sessions={samples.length > 0 ? ended.filter(session => !session.isSample) : ended} characters={characters} names={names} floors={floors} />
             {samples.length > 0 && <SessionTable sessions={samples} characters={characters} samples />}
         </>
     );
@@ -177,7 +184,7 @@ const realizedNetLabel = (session: FarmSessionView) =>
     session.source === FarmSessionSource.lootAppraiserReloaded && session.cash.length === 0
         ? 'Unknown' : formatSignedCopper(session.realizedNetCopper);
 
-const SessionTable = ({ sessions, characters, names, samples = false }: SessionListProps & { samples?: boolean }) => {
+const SessionTable = ({ sessions, characters, names, floors, samples = false }: SessionListProps & { samples?: boolean }) => {
     const [expanded, setExpanded] = useState<string>();
     const titleId = samples ? 'sample-sessions-title' : 'sessions-title';
 
@@ -211,7 +218,7 @@ const SessionTable = ({ sessions, characters, names, samples = false }: SessionL
                                         </TableRow>
                                         {isOpen && (
                                             <TableRow>
-                                                <TableCell colSpan={headers.length}><SessionDetail session={session} names={names} /></TableCell>
+                                                <TableCell colSpan={headers.length}><SessionDetail session={session} names={names} minimum={floors?.find(floor => floor.sessionId.toString() === id)?.minimum} /></TableCell>
                                             </TableRow>
                                         )}
                                     </Fragment>

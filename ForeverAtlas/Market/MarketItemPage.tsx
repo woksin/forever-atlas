@@ -7,6 +7,7 @@ import { useSelectedMarket } from './useSelectedMarket';
 import { InvestmentScenarioPanel } from './Investment/Simulation/InvestmentScenarioPanel';
 import { ItemPriceSummary } from './Prices/Current/ItemPriceSummary';
 import { ItemHistory } from './Prices/History/ItemHistory';
+import { ItemVendorFloor } from './Sources/VendorFloor/ItemVendorFloor';
 import { AlertThresholdEditor } from './Watchlist/AlertThreshold/AlertThresholdEditor';
 import { useWatchlist } from './Watchlist/Listing/useWatchlist';
 import { WatchToggle } from './Watchlist/WatchToggle';
@@ -30,6 +31,9 @@ export const MarketItemPage = () => {
             {itemId === 0 && <Alert severity='warning'>This is not a valid item address.</Alert>}
             {isFailed && <Alert severity='error'>The markets could not be loaded. Try again shortly.</Alert>}
             {!isFailed && !isLoading && !market && <Typography color='text.secondary'>No market data has been loaded. Load it from the Market screen.</Typography>}
+            {itemId > 0 && itemId <= 2147483647 && workspace && (
+                <ItemVendorFloor key={`${workspace.id}:${itemId}`} workspaceId={workspace.id} itemId={itemId} />
+            )}
             {itemId > 0 && market && (
                 <>
                     {market.isFixture && <Alert severity='warning'>Synthetic fixture data for {market.label}. The prices are invented.</Alert>}

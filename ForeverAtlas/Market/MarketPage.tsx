@@ -18,6 +18,7 @@ import { SourceHealthPanel } from './Sources/Health/SourceHealthPanel';
 import { RefreshSourceButton } from './Sources/Refreshing/RefreshSourceButton';
 import { AuctionatorScanImportPanel } from './Sources/ScanImporting/AuctionatorScanImportPanel';
 import { SourcePolicyList } from './Sources/Registry/SourcePolicyList';
+import { VendorFloorSource } from './Sources/VendorFloor/VendorFloorSource';
 import { AlertInbox } from './Watchlist/AlertInbox/AlertInbox';
 import { useWatchlist } from './Watchlist/Listing/useWatchlist';
 import { WatchToggle } from './Watchlist/WatchToggle';
@@ -153,6 +154,11 @@ export const MarketPage = () => {
                                 ? <AuctionatorScanImportPanel />
                                 : <RefreshSourceButton providerId={providerId} label={isFixture ? 'Load or extend fixture data' : 'Refresh now'} />
                         )} />
+                    </Box>
+                    <Box component='section' aria-labelledby='vendor-floor-title'>
+                        <Typography id='vendor-floor-title' variant='h6' component='h2' sx={{ mb: 1 }}>Vendor floor · item catalog</Typography>
+                        {workspace ? <VendorFloorSource key={workspace.id.toString()} workspaceId={workspace.id} />
+                            : <Typography color='text.secondary'>Select a workspace to view observed vendor prices.</Typography>}
                     </Box>
                 </Box>
             )}

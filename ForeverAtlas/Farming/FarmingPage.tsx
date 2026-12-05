@@ -15,10 +15,15 @@ import { GatherMateImport } from './GatherMate/Importing/GatherMateImport';
 import { GatherMateRanking } from './GatherMate/Density/GatherMateRanking';
 import { SessionsInWorkspace } from './Sessions/Journal/Journal';
 import { QueryState } from '../Design/QueryState';
+import { Metric, Money } from '../Design/Planning';
+import { FarmVendorFloorsInWorkspace } from './Pricing/VendorFloors/VendorFloors';
+import { LootVendorMinimumNote } from './Pricing/VendorFloors/LootVendorMinimumNote';
 import { useCharacterNames } from './useCharacterNames';
 
 const FarmingLab = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: boolean }) => {
     const [sessions] = SessionsInWorkspace.use({ workspaceId: workspaceId as never });
+    const [floors] = FarmVendorFloorsInWorkspace.use({ workspaceId: Guid.parse(workspaceId) });
+    const minimum = floors.data?.account;
     const characters = useCharacterNames(workspaceId);
     const names = useItemNames(isDemo ? undefined : Guid.parse(workspaceId));
 
@@ -26,8 +31,14 @@ const FarmingLab = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: bool
         <>
             <Alert severity='info'>
                 Realized gold is coin, sales and costs you recorded. Unsold loot estimates use a synthetic reference price table
-                and are shown separately. Imported addon bag gains are unpriced. Routes and their benchmarks are synthetic placeholders.
+                and are shown separately. Imported addon bag gains have no reference-price estimate. Routes and their benchmarks are synthetic placeholders.
             </Alert>
+            <QueryState {...floors}>
+                {minimum && <Box>
+                    <Metric label='Unsold loot · vendor floor (minimum)' value={<Money copper={minimum.totalCopper} />} />
+                    <Typography variant='caption' color='text.secondary'><LootVendorMinimumNote minimum={minimum} /></Typography>
+                </Box>}
+            </QueryState>
             <AddonSessionImportPanel
                 workspaceId={workspaceId}
                 isDemo={isDemo}
@@ -38,7 +49,7 @@ const FarmingLab = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: bool
                 {sessions.data.length === 0 && <LoadSampleSessions workspaceId={workspaceId} characterId={characters.options[0]?.id} />}
                 <ActiveSessionPanel workspaceId={workspaceId} sessions={sessions.data} characters={characters} />
                 <LogSessionForm workspaceId={workspaceId} characters={characters} />
-                <SessionList sessions={sessions.data} characters={characters} names={names} />
+                <SessionList sessions={sessions.data} characters={characters} names={names} floors={floors.data?.sessions} />
             </QueryState>
             <RouteRanking workspaceId={workspaceId} />
             <GatherMateImport workspaceId={workspaceId} isDemo={isDemo} />
