@@ -174,7 +174,8 @@ public record AcceptKnowledgeCorrection(WorkspaceId WorkspaceId, CorrectionId Co
     public Task<Result<KnowledgeCorrection, ValidationResult>> Provide(IReadModels readModels) =>
         KnowledgeCorrection.ProposedInWorkspace(CorrectionId, WorkspaceId, readModels);
 
-    public KnowledgeCorrectionAccepted Handle(KnowledgeCorrection correction) => new(Reviewer.Trim(), Reason);
+    // WorkspaceId is the first event source candidate, so the correction stream is named explicitly.
+    public EventForEventSourceId Handle(KnowledgeCorrection correction) => new(CorrectionId, new KnowledgeCorrectionAccepted(Reviewer.Trim(), Reason));
 }
 
 public class AcceptKnowledgeCorrectionValidator : CommandValidator<AcceptKnowledgeCorrection>
@@ -197,7 +198,7 @@ public record RejectKnowledgeCorrection(WorkspaceId WorkspaceId, CorrectionId Co
     public Task<Result<KnowledgeCorrection, ValidationResult>> Provide(IReadModels readModels) =>
         KnowledgeCorrection.ProposedInWorkspace(CorrectionId, WorkspaceId, readModels);
 
-    public KnowledgeCorrectionRejected Handle(KnowledgeCorrection correction) => new(Reviewer.Trim(), Reason);
+    public EventForEventSourceId Handle(KnowledgeCorrection correction) => new(CorrectionId, new KnowledgeCorrectionRejected(Reviewer.Trim(), Reason));
 }
 
 public class RejectKnowledgeCorrectionValidator : CommandValidator<RejectKnowledgeCorrection>
