@@ -16,6 +16,7 @@ using ForeverAtlas.Ledger.Entries;
 using ForeverAtlas.Ledger.Reconciliation;
 using ForeverAtlas.Market.Portfolio.Positions;
 using ForeverAtlas.Market.Selling.Preferences;
+using ForeverAtlas.Market.Sources.Preferences;
 using ForeverAtlas.Market.Watchlist;
 using ForeverAtlas.Market.Watchlist.Listing;
 using ForeverAtlas.Notifications.AlertHistory.Recording;
@@ -63,6 +64,7 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
     [
         .. await Ids<KnownRecipeObservation>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id),
         SellPreferencesId.For(WorkspaceId).Value,
+        PriceSourcePreferenceId.For(WorkspaceId).Value,
         UpgradeScaleBookId.For(WorkspaceId).Value,
         AvailabilityPolicyId.For(WorkspaceId).Value,
         InstanceTrackerId.For(WorkspaceId).Value,

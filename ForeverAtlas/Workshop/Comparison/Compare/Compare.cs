@@ -54,7 +54,7 @@ public record WorkshopComparison(
     {
         var snapshot = await AccountSnapshot.Load(workspaceId, rm, clock);
         var state = await ProfessionState.Load(workspaceId, snapshot, rm);
-        var prices = await PriceBook.Load(priceLookups, marketKey, snapshot.AvailableTotals(), state.Catalog.ObservedItems);
+        var prices = await PriceBook.Load(priceLookups, marketKey, snapshot.AvailableTotals(), state.Catalog.ObservedItems, workspaceId);
         var costing = new CraftCosting(prices, state.Catalog);
         var disposalItems = SyntheticCatalog.Items
             .Where(item => prices.Owned(item.ItemId) > 0 || state.Catalog.Producing(item.ItemId).Any())
@@ -75,7 +75,7 @@ public record WorkshopComparison(
             recipes,
             [.. CooldownChoices(recipes)],
             [.. disposalItems.Select(item => DisposalFrom(item, state, prices, floors.GetValueOrDefault(item.ItemId), useLegacyAuctionValues))],
-            [.. AssumptionsOf(prices)]);
+            [.. AssumptionsOf(prices), .. prices.SourceEvidence()]);
     }
 
     static RecipeComparison RecipeFrom(

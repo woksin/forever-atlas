@@ -63,7 +63,7 @@ public record SkillPathPlan(
             return Empty(key, goal, targetSkill, "The skill of this character in this profession is unknown. Import it or record it manually.");
         }
 
-        var prices = await PriceBook.Load(priceLookups, marketKey, snapshot.AvailableTotals());
+        var prices = await PriceBook.Load(priceLookups, marketKey, snapshot.AvailableTotals(), [], workspaceId);
         var costing = new CraftCosting(prices);
         var request = new SkillPathRequest(key, profession.Skill, targetSkill, profession.KnownRecipeIds, includeLearnable, goal);
         var catalog = state.Catalog.Recipes.Where(recipe => recipe.ProfessionKey == key).ToArray();
@@ -85,7 +85,7 @@ public record SkillPathPlan(
             segments,
             [.. MaterialsOf(route, costing)],
             [.. CandidatesOf(profession, costing, goal, fixtures, Recovery)],
-            [.. AssumptionsOf(profession, prices, route), .. VendorEvidence(floors, snapshot.Now)],
+            [.. AssumptionsOf(profession, prices, route), .. VendorEvidence(floors, snapshot.Now), .. prices.SourceEvidence()],
             [.. GapsOf(profession, route, targetSkill, catalog, costing)]);
     }
 

@@ -14,7 +14,9 @@ import { RecordTradeForm } from './Portfolio/Trading/RecordTradeForm';
 import { MarketScreener } from './Prices/Current/MarketScreener';
 import { usePrices } from './Prices/Current/usePrices';
 import { SellAdvisorPanel } from './Selling/SellAdvisorPanel';
+import { PriceSourceCoverageTable } from './Sources/Coverage/PriceSourceCoverageTable';
 import { SourceHealthPanel } from './Sources/Health/SourceHealthPanel';
+import { PriceSourceEditor } from './Sources/Preferences/PriceSourceEditor';
 import { RefreshSourceButton } from './Sources/Refreshing/RefreshSourceButton';
 import { AuctionatorScanImportPanel } from './Sources/ScanImporting/AuctionatorScanImportPanel';
 import { SourcePolicyList } from './Sources/Registry/SourcePolicyList';
@@ -144,6 +146,15 @@ export const MarketPage = () => {
 
             {tab === MarketTab.Sources && (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                    <Box component='section' aria-labelledby='source-coverage-title'>
+                        <Typography id='source-coverage-title' variant='h6' component='h2' sx={{ mb: 1 }}>Price source coverage</Typography>
+                        <PriceSourceCoverageTable key={`${market?.key}:${workspaceId}`} marketKey={market?.key} workspaceId={workspace?.id} />
+                    </Box>
+                    <Box component='section' aria-labelledby='source-preference-title'>
+                        <Typography id='source-preference-title' variant='h6' component='h2' sx={{ mb: 1 }}>Workspace price source order</Typography>
+                        {workspace ? <PriceSourceEditor key={workspaceId} workspaceId={workspace.id} />
+                            : <Typography color='text.secondary'>Select a workspace to edit its price source order.</Typography>}
+                    </Box>
                     <Box component='section' aria-labelledby='health-title'>
                         <Typography id='health-title' variant='h6' component='h2' sx={{ mb: 1 }}>Source health</Typography>
                         <SourceHealthPanel />

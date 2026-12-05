@@ -68,7 +68,7 @@ public record OwnAuction(OwnListing Listing, RetainedAsk? Ask, AuctionComparison
         return new(listing, ask, AuctionComparisonRules.Evaluate(listing, ask, now));
     }
 
-    static IEnumerable<OwnListing> ListingsOf(CharacterDetail character)
+    internal static IEnumerable<OwnListing> ListingsOf(CharacterDetail character)
     {
         if (character.Auctions is not { Listings: not null } section || section.Completeness == SectionCompleteness.Unknown)
         {

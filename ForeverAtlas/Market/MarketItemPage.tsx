@@ -7,6 +7,7 @@ import { useSelectedMarket } from './useSelectedMarket';
 import { InvestmentScenarioPanel } from './Investment/Simulation/InvestmentScenarioPanel';
 import { ItemPriceSummary } from './Prices/Current/ItemPriceSummary';
 import { ItemHistory } from './Prices/History/ItemHistory';
+import { SourceComparisonPanel } from './Prices/SourceComparison/SourceComparisonPanel';
 import { ItemVendorFloor } from './Sources/VendorFloor/ItemVendorFloor';
 import { AlertThresholdEditor } from './Watchlist/AlertThreshold/AlertThresholdEditor';
 import { useWatchlist } from './Watchlist/Listing/useWatchlist';
@@ -64,6 +65,8 @@ export const MarketItemPage = () => {
                             </>
                         )}
                     </ItemPriceSummary>
+                    {itemId <= 2147483647 && <SourceComparisonPanel key={`${market.key}:${workspaceId}:${itemId}`}
+                        marketKey={market.key} itemId={itemId} workspaceId={workspace?.id} />}
                 </>
             )}
         </Box>
