@@ -9,13 +9,13 @@ import { charactersText } from '../charactersText';
 import { CharacterFilter } from './useCharacterFilter';
 
 /** A character select with a removable chip for the active `?character=` filter. Renders nothing when the workspace has no characters. */
-export const CharacterFilterSelect = ({ characters, filter }: { characters: CharacterNames; filter: CharacterFilter }) => {
+export const CharacterFilterSelect = ({ characters, filter, autoFocus }: { characters: CharacterNames; filter: CharacterFilter; autoFocus?: boolean }) => {
     const { filter: text } = useTranslation(charactersText);
     const format = useMessageFormat();
     if (characters.options.length === 0) return null;
     return (
         <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap' }}>
-            <TextField select size='small' label={text.character} value={filter.characterId ?? 'all'} onChange={event => filter.set(event.target.value === 'all' ? undefined : event.target.value)} sx={{ minWidth: 200, width: { xs: '100%', sm: 'auto' } }}>
+            <TextField autoFocus={autoFocus} select size='small' label={text.character} value={filter.characterId ?? 'all'} onChange={event => filter.set(event.target.value === 'all' ? undefined : event.target.value)} sx={{ minWidth: 200, width: { xs: '100%', sm: 'auto' } }}>
                 <MenuItem value='all'>{text.allCharacters}</MenuItem>
                 {characters.options.map(option => <MenuItem key={option.id} value={option.id}>{option.name}</MenuItem>)}
             </TextField>

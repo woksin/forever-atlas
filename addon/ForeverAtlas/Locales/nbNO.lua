@@ -2,6 +2,39 @@ local _, ns = ...
 local locale = ns.Read(GetLocale, "string")
 if locale ~= "nbNO" and locale ~= "nb" then return end
 
+ns.L.slashHelp = "Bruk /fatlas, /fatlas status, /fatlas stale, /fatlas session eller /fatlas export."
+ns.L.stale = {
+    title = "Manglende observasjoner eller øyeblikksbilder eldre enn %d dager på denne karakteren:",
+    noGaps = "Ingen manglende observasjoner eller øyeblikksbilder eldre enn %d dager i aktiverte, støttede deler.",
+    noCharacter = "Ingen observasjon av denne karakteren ennå.",
+    noClock = "Kan ikke sjekke alderen på observasjonene: Klokken er utilgjengelig.",
+    disabled = "Karakterobservasjon er slått av i innstillingene.",
+    row = "%s (%s): %s",
+    unknown = "mangler gyldig observasjonstidspunkt", stale = "utdatert",
+    sections = {
+        bags = "Vesker", bank = "Bank", mail = "Post", auctionMail = "Auksjonspost", equipment = "Utstyr",
+        money = "Gullbeholdning", currencies = "Valutaer", professions = "Yrker", recipes = "Oppskrifter og nedkjølingstider",
+        stats = "Karakterstatistikk", talents = "Talenter", quests = "Oppdragslogg", questHistory = "Fullførte oppdrag",
+        reputation = "Omdømme", lockouts = "Lockouts", auctions = "Auksjoner", worldBuffs = "Verdensforsterkninger",
+        playedTime = "Nivå og erfaring", mounts = "Riddyr", clientBuild = "Klientbygg",
+        legacyPoints = "Legacy-poeng", wellRested = "Well Rested", legacyChallenges = "Legacy-utfordringer", libraryBooks = "Bibliotekbøker",
+    },
+    actions = {
+        login = "Logg inn på denne karakteren med addonen aktivert.",
+        bank = "Åpne den personlige banken på denne karakteren.",
+        mail = "Åpne postkassen på denne karakteren.",
+        professions = "Åpne yrkesvinduene dine på denne karakteren.",
+        lockouts = "Åpne raidinformasjonspanelet på denne karakteren.",
+        auctions = "Åpne egne auksjonsoppføringer på denne karakteren.",
+        libraryBooks = "Lever inn et bibliotekboksoppdrag på denne karakteren med addonen aktivert.",
+    },
+}
+
+ns.L.tooltipAlsoOn = {
+    row = "Også hos: %s %s (%s siden)",
+    locations = { bags = "vesker %d", bank = "bank %d", mail = "post %d", auction = "auksjon %d" },
+}
+
 ns.L.sellHints = {
     title = "Salgstips fra observerte auksjoner",
     notice = "Kun veiledende. Prisbåndet er relativt til markedsverdien da varen ble lagt ut, ikke dagens pris. Varer som ikke vises, har ukjent salgstips.",

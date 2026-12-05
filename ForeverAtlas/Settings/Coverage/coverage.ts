@@ -50,13 +50,14 @@ export interface CoverageCell {
 
 export const cellOf = (
     id: CoverageSectionId,
-    section: { completeness?: SectionCompleteness; observedAt?: Date | string | null; source?: string | null } | undefined | null,
-    source?: string
+    section: { completeness?: SectionCompleteness | null; observedAt?: Date | string | null; source?: string | null } | undefined | null,
+    source?: string,
+    now?: Date
 ): CoverageCell => ({
     id,
-    completeness: section?.completeness,
+    completeness: section?.completeness ?? undefined,
     observedAt: section?.observedAt ?? undefined,
-    freshness: freshnessOf(section?.observedAt, section?.completeness),
+    freshness: freshnessOf(section?.observedAt, section?.completeness ?? undefined, now),
     // A per-container source recorded with the observation wins; otherwise the latest batch's source is shown for dated sections.
     source: section?.source ?? (section?.observedAt ? source : undefined),
 });

@@ -1,9 +1,10 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { MdAccountBalance, MdArticle, MdAutoAwesome, MdBuild, MdEvent, MdFlag, MdGrass, MdGroups, MdHome, MdInventory2, MdNotifications, MdScience, MdSettings, MdShowChart, MdTaskAlt } from 'react-icons/md';
+import { MdAccountBalance, MdArticle, MdAutoAwesome, MdBuild, MdEvent, MdFlag, MdGrass, MdGroups, MdHome, MdInventory2, MdInbox, MdNotifications, MdScience, MdSettings, MdShowChart, MdTaskAlt } from 'react-icons/md';
 import { useTranslation } from '@cratis/arc.react';
 import { useMemo } from 'react';
+import { dataQualityPath } from '../Settings/DataQuality/DataQualityContext';
 import { NavGroup } from './NavGroup';
 import { NavItem } from './NavItem';
 import { layoutText } from './layoutText';
@@ -33,6 +34,7 @@ const entries: readonly (Omit<NavItem, 'label' | 'description' | 'tag'> & {
     { path: '/content', label: 'content', group: NavGroup.Intelligence, icon: MdArticle },
     { path: '/advisor', label: 'advisor', group: NavGroup.Intelligence, icon: MdAutoAwesome, tag: 'optional' },
     { path: '/settings', label: 'settings', group: NavGroup.Intelligence, icon: MdSettings },
+    { path: dataQualityPath, label: 'dataQuality', group: NavGroup.Intelligence, icon: MdInbox },
 ];
 
 /** Shipped screens that still carry milestone descriptions in the sidebar catalog. */

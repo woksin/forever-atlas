@@ -24,8 +24,16 @@ interface LootDraft {
 
 const row = { display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start', ...stackedFormSx } as const;
 
+interface LogSessionFormProps {
+    workspaceId: string;
+    characters: CharacterNames;
+    initialCharacterId?: string;
+    formOnly?: boolean;
+    onSaved?: () => void;
+}
+
 /** Logs a finished session after the fact. Logging the same character and times again changes nothing. */
-export const LogSessionForm = ({ workspaceId, characters }: { workspaceId: string; characters: CharacterNames }) => {
+export const LogSessionForm = ({ workspaceId, characters, initialCharacterId = '', formOnly = false, onSaved }: LogSessionFormProps) => {
     const [log] = LogFarmSession.use();
     const [prices] = AllReferencePrices.use();
     const [routes] = RankingForWorkspace.use({ workspaceId: workspaceId as never });
@@ -34,7 +42,7 @@ export const LogSessionForm = ({ workspaceId, characters }: { workspaceId: strin
     const [open, setOpen] = useState(false);
     const [saved, setSaved] = useState(false);
 
-    const [characterId, setCharacterId] = useState('');
+    const [characterId, setCharacterId] = useState(initialCharacterId);
     const [routeId, setRouteId] = useState('');
     const [startText, setStartText] = useState('');
     const [endText, setEndText] = useState('');
@@ -89,19 +97,22 @@ export const LogSessionForm = ({ workspaceId, characters }: { workspaceId: strin
             setGoldText('');
             setRepairText('');
             setNoteText('');
+            onSaved?.();
         }
     };
 
     return (
-        <Paper variant='outlined' component='section' aria-labelledby='log-session-title' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            <Box sx={{ ...row, alignItems: 'center' }}>
-                <Typography id='log-session-title' variant='h2' component='h2'>{text.title}</Typography>
-                <Button size='small' aria-expanded={open} onClick={() => setOpen(!open)}>{open ? text.hide : text.open}</Button>
-            </Box>
-            {open && (
+        <Paper variant='outlined' component={formOnly ? 'div' : 'section'} aria-labelledby={formOnly ? undefined : 'log-session-title'} sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            {!formOnly && (
+                <Box sx={{ ...row, alignItems: 'center' }}>
+                    <Typography id='log-session-title' variant='h2' component='h2'>{text.title}</Typography>
+                    <Button size='small' aria-expanded={open} onClick={() => setOpen(!open)}>{open ? text.hide : text.open}</Button>
+                </Box>
+            )}
+            {(formOnly || open) && (
                 <>
                     <Box sx={row}>
-                        <TextField select size='small' label={text.character} value={characterId} onChange={e => setCharacterId(e.target.value)} sx={{ minWidth: 180 }}>
+                        <TextField autoFocus={formOnly} select size='small' label={text.character} value={characterId} onChange={e => setCharacterId(e.target.value)} sx={{ minWidth: 180 }}>
                             <MenuItem value=''>{text.notSet}</MenuItem>
                             {characters.options.map(option => <MenuItem key={option.id} value={option.id}>{option.name}</MenuItem>)}
                         </TextField>

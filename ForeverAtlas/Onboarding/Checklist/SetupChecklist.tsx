@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useContext, useState } from 'react';
+import { ReactNode, useContext, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { Box, Button, Chip, LinearProgress, Paper, Stack, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
@@ -21,7 +21,7 @@ const stateColor: Record<StepState, 'success' | 'warning' | 'default'> = { done:
 const dismissKey = (workspaceId?: string) => `forever-atlas.setup-checklist.dismissed.${workspaceId ?? 'none'}`;
 
 /** Setup progress derived from existing reads only. Dismissal is stored in this browser per workspace. */
-export const SetupChecklist = ({ workspaceId }: { workspaceId?: string }) => {
+export const SetupChecklist = ({ workspaceId, prioritySteps }: { workspaceId?: string; prioritySteps?: ReactNode }) => {
     const { checklist: text } = useTranslation(onboardingText);
     const format = useMessageFormat();
     const id = workspaceId ? Guid.parse(workspaceId) : undefined;
@@ -70,6 +70,7 @@ export const SetupChecklist = ({ workspaceId }: { workspaceId?: string }) => {
                 </Stack>
                 <LinearProgress variant='determinate' value={applicable.length === 0 ? 0 : (done / applicable.length) * 100} aria-label={text.progress} />
                 <Typography variant='body2' color='text.secondary'>{text.intro}</Typography>
+                {prioritySteps}
                 <Stack component='ul' gap={1.5} sx={{ m: 0, p: 0, listStyle: 'none' }}>
                     {steps.map(step => (
                         <Box component='li' key={step.id}>

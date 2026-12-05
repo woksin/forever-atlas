@@ -2,6 +2,34 @@ local _, ns = ...
 -- Labels for navigation, collection and tooltip preferences; enUS is the fallback locale.
 ns.L = {
     title = "Forever Atlas", today = "Today", agenda = "Agenda", characters = "Characters", inventory = "Inventory search",
+    slashHelp = "Use /fatlas, /fatlas status, /fatlas stale, /fatlas session, or /fatlas export.",
+    stale = {
+        title = "Missing observations or snapshots older than %d days on this character:",
+        noGaps = "No missing observations or snapshots older than %d days in enabled, supported sections.",
+        noCharacter = "No current character observation yet.",
+        noClock = "Cannot check observation age: clock unavailable.",
+        disabled = "Character observation is disabled in Settings.",
+        row = "%s (%s): %s",
+        unknown = "no usable observation time", stale = "stale",
+        sections = {
+            bags = "Bags", bank = "Bank", mail = "Mail", auctionMail = "Auction mail", equipment = "Equipment",
+            money = "Gold balance", currencies = "Currencies", professions = "Professions", recipes = "Recipes and cooldowns",
+            stats = "Character stats", talents = "Talents", quests = "Quest log", questHistory = "Completed quests",
+            reputation = "Reputation", lockouts = "Lockouts", auctions = "Auctions", worldBuffs = "World buffs",
+            playedTime = "Level and experience snapshots", mounts = "Mounts", clientBuild = "Client build",
+            legacyPoints = "Legacy points", wellRested = "Well Rested", legacyChallenges = "Legacy challenges", libraryBooks = "Library books",
+        },
+        -- Match Settings → Data coverage guidance, adapted to the current character.
+        actions = {
+            login = "Log in to this character with the addon enabled.",
+            bank = "Open the personal bank on this character.",
+            mail = "Open the mailbox on this character.",
+            professions = "Open your profession windows on this character.",
+            lockouts = "Open the raid information panel on this character.",
+            auctions = "Open own auction listings on this character.",
+            libraryBooks = "Turn in a library book quest on this character with the addon enabled.",
+        },
+    },
     professions = "Professions", timers = "Timers", session = "Farm session", guide = "Guide / Shopping", settings = "Settings",
     agendaUnavailable = "Cached agenda unavailable",
     agendaCachedAt = "Cached agenda · generated %s",
@@ -76,6 +104,10 @@ ns.L = {
     shoppingMaxPrice = "Max unit price at export: %.0f copper",
     sell = "Sell",
     sellUnavailable = "Cached sell advice unavailable or expired.",
+    tooltipAlsoOn = {
+        row = "Also on: %s %s (%s ago)",
+        locations = { bags = "bags %d", bank = "bank %d", mail = "mail %d", auction = "auction %d" },
+    },
     sellHints = {
         title = "Observed sell hints",
         notice = "Advisory only. The band is relative to the market value at listing time, not a current price. Unlisted items are unknown.",

@@ -20,6 +20,29 @@ local function appendStock(lines, item)
     if #owners > 6 then lines[#lines + 1] = "More locations in Inventory search" end
 end
 
+local alsoOnLocations = { "bags", "bank", "mail", "auction" }
+local function appendAlsoOn(lines, itemId)
+    local owners, names, now, lifetime = ns.CachedAlsoOn(itemId)
+    if not owners then return end
+    local current = ns.Plain(ns.Read(UnitName, "string", "player"), 192)
+    if not current then return end
+    current = current:lower()
+    local shown = 0
+    for _, owner in ipairs(owners) do
+        local name = names[owner.characterIndex]
+        local age = now - owner.observedAt
+        if name:lower() ~= current and age >= 0 and age <= lifetime then
+            local counts = {}
+            for _, location in ipairs(alsoOnLocations) do
+                if owner[location] then counts[#counts + 1] = string.format(L.tooltipAlsoOn.locations[location], owner[location]) end
+            end
+            lines[#lines + 1] = string.format(L.tooltipAlsoOn.row, name, table.concat(counts, ", "), ns.Duration(age))
+            shown = shown + 1
+            if shown == 4 then return end
+        end
+    end
+end
+
 local function appendCrafters(lines, item)
     local names, keys = {}, ns.SortedCharacters(item.crafters)
     for i = 1, math.min(#keys, 6) do names[#names + 1] = ns.CharacterLabel(keys[i]) end
@@ -176,6 +199,7 @@ local function annotate(tooltip, itemId)
             if allowed("crafters") then appendCrafters(lines, item) end
         end
     end
+    if allowed("stock") and not ns.TooltipDeferral("alsoOn") then appendAlsoOn(lines, itemId) end
     appendAdvice(lines, ns.Advice(), itemId)
     appendCacheNeeds(lines, itemId)
     if allowed("targets") then appendTargets(lines, itemId) end

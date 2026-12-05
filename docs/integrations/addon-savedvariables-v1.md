@@ -2,7 +2,7 @@
 
 **Unverified in a live Forever client.** This is the data contract for manual import, not a live protocol. `/fatlas export` increments `exportGeneration` and stamps `exportedAt`. The game writes `WTF/Account/<account>/SavedVariables/ForeverAtlas.lua` on logout or `/reload`; the addon cannot flush the file itself. Run the command again before importing a new observation batch.
 
-The [generated sell hints cache](addon-generated-data-v1.md#sell-hints-cache) travels in the other direction (app to addon) and is not stored in SavedVariables.
+The generated [sell hints](addon-generated-data-v1.md#sell-hints-cache) and [alt holdings](addon-generated-data-v1.md#alt-holdings-cache) caches travel in the other direction (app to addon) and are not stored in SavedVariables.
 
 ## Example
 

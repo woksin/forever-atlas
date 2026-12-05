@@ -36,6 +36,22 @@ Today shows cached suggestions in order with item ID, title, supplied note/reaso
 
 The app uses [ADR 0146 price bands](../decisions/0146-price-band-sell-through.md) and [ADR 0142 outcomes](../decisions/0142-sell-through.md) for the selected character. A band needs at least 10 matched outcomes and at least one observed sale to be suggested. Of eligible bands, the app chooses the highest observed rate, breaking ties by larger sample, then preferring `near`, then `below`. This describes historical evidence; it does not predict a sale, set a price, or provide posting instructions. Missing rows, missing or mismatched scope, invalid or expired data, and insufficient evidence are unknown. The Sell tab and item tooltips display only text; the latter honor the existing cached sell advice tooltip setting.
 
+## Alt holdings cache
+
+The app exports `also-on.json`; [Connector](connector.md#cached-alt-holdings) renders a single assignment to `ForeverAtlasAlsoOn` in `Generated/AlsoOn.lua`. The packaged fallback is exactly `ForeverAtlasAlsoOn = { schema = 1 }` followed by a newline. It is not a SavedVariables section.
+
+| Root key | Contract |
+| --- | --- |
+| `schema` | `1`. |
+| `scope` | Same shape and limits as item recommendations; `market` must be `also-on`. The account provides the data; the exact character key and build bind the export to its intended login. |
+| `generatedAt`, `expiresAt` | Whole UTC Unix seconds with `generatedAt <= now < expiresAt` and a lifetime of at most 24 hours. |
+| `characters` | Dense array of up to eight names, at most 64 UTF-16 code units per name. No controls, markup or line separators. Owners refer to this array by its 1-based index. |
+| `items` | Dense array of up to 100 unique positive 32-bit item IDs: `{ itemId, owners }`. Each `owners` array has one or more rows `{ characterIndex, observedAt, bags?, bank?, mail?, auction? }`, at most one per character. At least one location count is required. Counts are positive 32-bit integers and represent observed item units, not stacks or listings. Missing locations are unknown, not zero. |
+
+Only the selected character's imported workspace account contributes, excluding that character and demo data. The app takes up to eight other roster characters by most recent character observation (ties by stable character ID) and up to 100 items by newest owner timestamp (ties by item ID). Each owner's `observedAt` is the oldest timestamp of the counts shown on that row. At export the app skips undated, future-dated or more-than-24-hour-old location evidence; the addon hides a row when its oldest observation becomes more than 24 hours old. A count is a snapshot, possibly partial; mail or auction counts are not available bag stock. Empty arrays are valid when there is no usable evidence.
+
+While matched and current, the cache adds up to four `Also on` rows to an item's tooltip. The addon checks the live account, character key and build and suppresses rows matching the player's live name as a fallback. The stock tooltip setting applies. The line is hidden while Syndicator, BagSync, Altoholic/DataStore, Alts Forever, ArkInventory or Bagnon/BagBrother is loaded. There is no polling or gameplay automation. Live tooltip behavior on Forever remains unverified.
+
 ## Goals cache
 
 [Addon Goals v1](addon-goals-v1.md) uses the same local producer and exact account, character and build checks. The Connector replaces `Generated/Goals.lua`, and the addon shows open goals and text-only next steps for the matched character plus workspace-wide goals. The cache expires after 24 hours.

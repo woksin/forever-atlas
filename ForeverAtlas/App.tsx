@@ -17,6 +17,9 @@ import { ContentPage } from './Content/ContentPage';
 import { WelcomePage } from './Onboarding/WelcomePage';
 import { SettingsPage } from './Settings/SettingsPage';
 import { CoveragePage } from './Settings/Coverage/CoveragePage';
+import { DataQualityPage } from './Settings/DataQuality/DataQualityPage';
+import { DataQualityProvider } from './Settings/DataQuality/DataQualityProvider';
+import { dataQualityPath } from './Settings/DataQuality/DataQualityContext';
 import { AccessibilitySettingsPage } from './Settings/Accessibility/AccessibilitySettingsPage';
 import { AccessibilitySync } from './Settings/Accessibility/AccessibilitySync';
 import { MarketPage } from './Market/MarketPage';
@@ -48,7 +51,11 @@ function App() {
             <BrowserRouter>
                 <AccessibilitySync />
                 <Routes>
-                    <Route element={<AppShell workspaceSelector={<WorkspaceSelector />} workspaceContext={<WorkspaceContext />} demoBadge={<DemoBadge />} />}>
+                    <Route element={
+                        <DataQualityProvider>
+                            <AppShell workspaceSelector={<WorkspaceSelector />} workspaceContext={<WorkspaceContext />} demoBadge={<DemoBadge />} />
+                        </DataQualityProvider>
+                    }>
                         <Route path='/' element={<Navigate to='/today' replace />} />
                         <Route path='/today' element={<TodayPage />} />
                         <Route path='/today/plan/:planId' element={<PlanHistoryPage />} />
@@ -64,6 +71,7 @@ function App() {
                         <Route path='/advisor' element={<AdvisorPage />} />
                         <Route path='/settings' element={<SettingsPage />} />
                         <Route path='/settings/coverage' element={<CoveragePage />} />
+                        <Route path={dataQualityPath} element={<DataQualityPage />} />
                         <Route path='/settings/diagnostics' element={<DiagnosticsPage />} />
                         <Route path='/settings/accessibility' element={<AccessibilitySettingsPage />} />
                         <Route path='/farming' element={<FarmingPage />} />

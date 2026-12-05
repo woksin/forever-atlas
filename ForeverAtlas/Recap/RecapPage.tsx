@@ -18,7 +18,7 @@ import { AuctionOutcomesInPeriod } from '../Market/Selling/Outcomes/Outcomes';
 import { SessionsInWorkspace } from '../Farming/Sessions/Journal/Journal';
 import { SentMailInWorkspace } from '../Inventory/OutgoingMail/Sent/Sent';
 import { MailInTransitForWorkspace } from '../Inventory/OutgoingMail/Transit/Transit';
-import { RealizedLedgerInPeriod } from '../Ledger/Statement/Period/Period';
+import { RealizedLedgerReview } from '../Ledger/Statement/Review/Review';
 import { AlertsInWorkspace } from '../Notifications/AlertHistory/Listing/Listing';
 import { ProfessionRecordsInWorkspace } from '../Professions/Matrix/Records/Records';
 import { PlayedTimeInWorkspace } from '../Progression/Leveling/PlayedTime/PlayedTime';
@@ -26,11 +26,13 @@ import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelecte
 import { fillTemplate } from '../Localization/fillTemplate';
 import { JourneyRead, JourneyReadResult } from './JourneyRead';
 import { alertsBlock, auctionOutcomesBlock, cooldownBlock, currencyBlock, farmBlock, goalsBlock, goldBlock, importsBlock, journeyBlocks, ledgerBlock, mailInTransitBlock, playedTimeBlock, readStatus, sentMailBlock, RecapBlock, RecapContext } from './recapBlocks';
+import { recapHighlights } from './recapHighlights';
 import { recapMarkdown } from './recapMarkdown';
 import { containsInstant, formatInZone, recapPeriod, RecapPeriod } from './recapPeriod';
 import { useLedgerLabels } from '../Ledger/useLedgerLabels';
 import { notificationsText } from '../Notifications/notificationsText';
 import { recapText } from './recapText';
+import { ScorecardPanel } from './Scorecard/ScorecardPanel';
 import { panelPadding } from '../Design/responsive';
 import { stackedFormSx } from '../Design/responsive';
 
@@ -96,14 +98,14 @@ const useTimelines = (characters: CharacterDirectoryEntry[]) => {
     if (results.some(({ result }) => !result || result.status === 'loading')) status = 'loading';
     else if (results.some(({ result }) => result.status === 'unavailable')) status = 'unavailable';
     const moments = results.flatMap(({ character, result }) => result?.status === 'ready'
-        ? result.moments.map(moment => ({ name: character.name, moment })) : []);
+        ? result.moments.map(moment => ({ name: character.name, characterId: character.id.toString(), isDemo: character.isDemo, moment })) : []);
     return { report, status, moments };
 };
 
-type ContentProps = { workspaceId: Guid; period: RecapPeriod; now: Date; isDemo: boolean };
+type ContentProps = { workspaceId: Guid; period: RecapPeriod; now: Date; isDemo: boolean; copyOnly: boolean };
 
-const RecapContent = ({ workspaceId, period, now, isDemo }: ContentProps) => {
-    const [ledger] = RealizedLedgerInPeriod.use({ workspaceId, startDate: period.start, endDate: period.end, timeZoneId: period.timeZone });
+const RecapContent = ({ workspaceId, period, now, isDemo, copyOnly }: ContentProps) => {
+    const [ledger] = RealizedLedgerReview.use({ workspaceId, startDate: period.start, endDate: period.end, timeZoneId: period.timeZone });
     const [sessions] = SessionsInWorkspace.use({ workspaceId });
     const [directory] = CharactersInWorkspace.use({ workspaceId });
     const [cooldowns] = ProfessionRecordsInWorkspace.use({ workspaceId });
@@ -130,15 +132,23 @@ const RecapContent = ({ workspaceId, period, now, isDemo }: ContentProps) => {
     const nameOf = (id: Guid | null | undefined) => id ? names.get(id.toString()) ?? text.common.unknownCharacter : text.common.account;
     const inPeriod = containsInstant(period, now);
     const formatAt = formatInZone(locale, period.timeZone, preferences.timeFormat);
-    const moments = timelines.moments.filter(({ moment }) => inPeriod(moment.occurredAt));
-    const journey = journeyBlocks(context, moments, formatAt).map(block => ({ ...block, status: directoryStatus ?? timelines.status }));
+    const journeyStatus = directoryStatus ?? timelines.status;
+    const journey = journeyBlocks(context, timelines.moments.filter(({ moment }) => inPeriod(moment.occurredAt)), formatAt)
+        .map(block => ({ ...block, status: journeyStatus }));
+    const playedCharacters = played.data?.characters ?? [];
 
     const blocks: RecapBlock[] = [
-        { ...ledgerBlock(context, ledger.data), status: readStatus(ledger) },
+        ...recapHighlights(context, period, now, isDemo, {
+            ledger: { data: ledger.data, status: readStatus(ledger) },
+            sessions: { data: sessions.data, status: readStatus(sessions) },
+            played: { data: playedCharacters, status: readStatus(played) },
+            journey: { data: timelines.moments, status: journeyStatus },
+        }),
+        { ...ledgerBlock(context, ledger.data?.current), status: readStatus(ledger) },
         { ...farmBlock(context, sessions.data, inPeriod, formatAt, nameOf), status: readStatus(sessions) },
         ...journey,
         { ...goldBlock(context, characters, period, inPeriod, formatAt), status: directoryStatus },
-        { ...playedTimeBlock(context, played.data?.characters ?? [], period, inPeriod, formatAt), status: readStatus(played) },
+        { ...playedTimeBlock(context, playedCharacters, period, inPeriod, formatAt), status: readStatus(played) },
         { ...currencyBlock(context, currencies.data, period, inPeriod, formatAt, nameOf), status: readStatus(currencies) },
         { ...sentMailBlock(context, sentMail.data, period, inPeriod, formatAt), status: readStatus(sentMail) },
         { ...mailInTransitBlock(context, inTransit.data, inPeriod, formatAt), status: readStatus(inTransit) },
@@ -152,12 +162,15 @@ const RecapContent = ({ workspaceId, period, now, isDemo }: ContentProps) => {
         <>
             {characters.map(character => <JourneyRead key={character.id.toString()} id={character.id} report={timelines.report} />)}
             <CopyRecap key={`${period.start}/${period.end}/${period.timeZone}`} period={period} isDemo={isDemo} blocks={blocks} />
-            {blocks.map(block => <RecapSection key={block.title} block={block} />)}
+            {copyOnly
+                ? blocks.some(block => block.status === 'loading') && <Typography role='status' color='text.secondary'>{text.section.loading}</Typography>
+                : blocks.map(block => <RecapSection key={block.title} block={block} />)}
+            {!copyOnly && <ScorecardPanel workspaceId={workspaceId} timeZone={period.timeZone} />}
         </>
     );
 };
 
-const RecapFilters = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: boolean }) => {
+export const RecapFilters = ({ workspaceId, isDemo, copyOnly = false }: { workspaceId: Guid; isDemo: boolean; copyOnly?: boolean }) => {
     const now = useNow();
     const { page, period: periodText } = useTranslation(recapText);
     const [picked, setPicked] = useState('');
@@ -168,10 +181,9 @@ const RecapFilters = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: bool
     const invalidDate = zoneOk && !period;
     return (
         <>
-            <Typography>{page.intro}</Typography>
             {isDemo && <Alert severity='info'>{page.demo}</Alert>}
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'flex-start', ...stackedFormSx }}>
-                <TextField label={page.dateLabel} type='date' size='small' value={picked} onChange={event => setPicked(event.target.value)}
+                <TextField autoFocus={copyOnly} label={page.dateLabel} type='date' size='small' value={picked} onChange={event => setPicked(event.target.value)}
                     error={invalidDate} helperText={invalidDate ? page.dateInvalid : page.dateHint}
                     slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: today } }} />
                 <TextField label={page.timeZoneLabel} size='small' value={timeZone} onChange={event => setTimeZone(event.target.value.trim())}
@@ -180,7 +192,7 @@ const RecapFilters = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: bool
             </Box>
             {period && <>
                 <Typography role='status'>{fillTemplate(page.range, { label: period.label, start: period.start, end: period.end, timeZone: period.timeZone })}</Typography>
-                <RecapContent workspaceId={workspaceId} period={period} now={now} isDemo={isDemo} />
+                <RecapContent workspaceId={workspaceId} period={period} now={now} isDemo={isDemo} copyOnly={copyOnly} />
             </>}
         </>
     );
@@ -192,7 +204,12 @@ export const RecapPage = () => {
     return (
         <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Typography variant='h1' component='h1'>{page.title}</Typography>
-            {selected ? <RecapFilters key={selected.id.toString()} workspaceId={selected.id} isDemo={selected.isDemo} /> : (
+            {selected ? (
+                <>
+                    <Typography>{page.intro}</Typography>
+                    <RecapFilters key={selected.id.toString()} workspaceId={selected.id} isDemo={selected.isDemo} />
+                </>
+            ) : (
                 <Typography color='text.secondary'>{isLoading ? page.loadingWorkspaces : isFailed ? page.workspacesFailed : page.noWorkspace}</Typography>
             )}
         </Box>

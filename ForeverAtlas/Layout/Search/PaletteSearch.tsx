@@ -5,22 +5,22 @@ import { KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { Box, Chip, DialogContent, List, ListItemButton, ListItemText, TextField, Typography } from '@mui/material';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
-import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directory';
+import { CharacterDirectoryEntry } from '../../Characters/Roster/Directory/Directory';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
-import { digestText } from '../../Today/SinceLastVisit/digestText';
 import { useVisitDigest } from '../../Today/SinceLastVisit/visitContext';
 import { SearchWorkspace } from '../../Workspaces/Search/Finding/Finding';
-import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
+import { Workspace } from '../../Workspaces/Workspace/Listing/Listing';
 import { layoutText } from '../layoutText';
 import { useNavigation } from '../navigation';
 import { ItemAnswerCard } from './ItemAnswerCard';
+import { PaletteAction } from './PaletteAction';
 
 type SearchText = ReturnType<typeof layoutText.forLocale>['search'];
 type Category = keyof SearchText['category'];
 
-interface PaletteResult {
+interface NavigationResult {
     key: string;
-    category: Category;
+    action?: never;
     path: string;
     params?: Record<string, string>;
     label: string;
@@ -28,6 +28,15 @@ interface PaletteResult {
     isSample?: boolean;
     itemId?: number;
 }
+
+type PaletteResult = NavigationResult | {
+    key: string;
+    action: PaletteAction;
+    label: string;
+    detail: string;
+    isSample?: never;
+    itemId?: never;
+};
 
 interface PaletteGroup {
     category: Category;
@@ -47,7 +56,7 @@ interface Hit {
 }
 
 type Fill = (template: string, values: Record<string, string | number>) => string;
-type Described = Pick<PaletteResult, 'path' | 'params' | 'detail'>;
+type Described = Pick<NavigationResult, 'path' | 'params' | 'detail'>;
 type Describe = (hit: Hit, who: string | undefined, text: SearchText['detail'], fill: Fill) => Described;
 
 const join = (...parts: (string | undefined | null | false)[]) => parts.filter(Boolean).join(' · ');
@@ -89,15 +98,21 @@ const useDebounced = (value: string) => {
     return debounced;
 };
 
-export const PaletteSearch = ({ onNavigate }: { onNavigate: () => void }) => {
+interface PaletteSearchProps {
+    selected?: Workspace;
+    characters: CharacterDirectoryEntry[];
+    characterStatus: string;
+    actions: PaletteAction[];
+    onAction: (id: PaletteAction['id']) => void;
+    onNavigate: () => void;
+}
+
+export const PaletteSearch = ({ selected, characters, characterStatus, actions, onAction, onNavigate }: PaletteSearchProps) => {
     const { search } = useTranslation(layoutText);
-    const { title: digestTitle } = useTranslation(digestText);
     const visit = useVisitDigest();
     const format = useMessageFormat();
     const { shippedNavigationItems } = useNavigation();
     const pages = [...shippedNavigationItems, { path: '/welcome', label: search.welcome }];
-    const { selected, isLoading, isFailed } = useSelectedWorkspace();
-    const [directory] = CharactersInWorkspace.when(!!selected).use(selected ? { workspaceId: selected.id } : undefined);
     const [searchParams] = useSearchParams();
     const navigate = useNavigate();
     const [query, setQuery] = useState('');
@@ -113,9 +128,6 @@ export const PaletteSearch = ({ onNavigate }: { onNavigate: () => void }) => {
     const isSearchable = !!selected && serverTerm.length >= minimumTermLength;
     const [found] = SearchWorkspace.when(isSearchable).use(selected && isSearchable ? { workspaceId: selected.id, term: serverTerm } : undefined);
 
-    const characters = workspaceId && directory.isAuthorized && directory.isSuccess
-        ? directory.data.filter(character => character.workspaceId.toString() === workspaceId)
-        : [];
     const term = query.trim().toLowerCase();
 
     const named = (names: string[], count: number) => {
@@ -133,7 +145,7 @@ export const PaletteSearch = ({ onNavigate }: { onNavigate: () => void }) => {
         const results = group.hits.map((hit): PaletteResult => {
             const who = hit.characterCount > 0 ? named(hit.characters, hit.characterCount) : undefined;
             return {
-                key: hit.key, category, label: hit.name, isSample: hit.isSample,
+                key: hit.key, label: hit.name, isSample: hit.isSample,
                 itemId: category === 'item' && hit.itemId != null ? hit.itemId : undefined,
                 ...describe(hit, who, search.detail, format.fill),
             };
@@ -141,29 +153,32 @@ export const PaletteSearch = ({ onNavigate }: { onNavigate: () => void }) => {
         return [{ category, results, total: group.total }];
     });
 
+    const hasDigest = !!visit && visit.workspaceId === workspaceId;
+    const actionResults = actions.filter(action => (action.id !== 'visitDigest' || hasDigest) && action.label.toLowerCase().includes(term))
+        .map((action): PaletteResult => ({ key: `action:${action.id}`, action, label: action.label, detail: action.disabledReason ?? '' }));
     const pageResults = pages.filter(page => page.label.toLowerCase().includes(term) || page.path.includes(term))
-        .map((page): PaletteResult => ({ key: `page:${page.path}`, category: 'page', path: page.path, label: page.label, detail: '' }));
-    if (visit && visit.workspaceId === workspaceId && digestTitle.toLowerCase().includes(term)) {
-        pageResults.push({ key: 'page:visit-digest', category: 'page', path: '/today', label: digestTitle, detail: '' });
-    }
+        .map((page): PaletteResult => ({ key: `page:${page.path}`, path: page.path, label: page.label, detail: '' }));
     const characterResults = characters.filter(character => character.name.toLowerCase().includes(term))
         .map((character): PaletteResult => ({
             key: `character:${character.id}`,
-            category: 'character',
             path: `/characters/${character.id}`,
             label: character.name,
             detail: join(character.class, character.region, character.ruleset),
             isSample: character.isDemo,
         }));
     const groups: PaletteGroup[] = [
+        { category: 'action' as const, results: actionResults, total: actionResults.length },
         { category: 'page' as const, results: pageResults, total: pageResults.length },
         { category: 'character' as const, results: characterResults, total: characterResults.length },
         ...serverGroups,
     ].filter(group => group.results.length > 0);
     const results = groups.flatMap(group => group.results);
-    const expandedResult = expanded?.workspaceId === workspaceId ? results.find(result => result.key === expanded?.key) : undefined;
+    const expandedResult = expanded?.workspaceId === workspaceId
+        ? results.find((result): result is NavigationResult => !result.action && result.key === expanded?.key)
+        : undefined;
 
-    const activeIndex = Math.max(0, results.findIndex(result => result.key === highlightedKey));
+    const highlightedIndex = results.findIndex(result => result.key === highlightedKey);
+    const activeIndex = highlightedIndex >= 0 ? highlightedIndex : Math.max(0, results.findIndex(result => !result.action?.disabledReason));
     const activeResult = results[activeIndex];
     const optionId = (result: PaletteResult) => `${listId}-${results.indexOf(result)}`;
     const activeId = activeResult ? optionId(activeResult) : undefined;
@@ -172,8 +187,7 @@ export const PaletteSearch = ({ onNavigate }: { onNavigate: () => void }) => {
         activeOption.current?.scrollIntoView({ block: 'nearest' });
     }, [activeId, activeResult?.key]);
 
-    const openResult = (result: PaletteResult) => {
-        if (result.key === 'page:visit-digest') visit?.reopen();
+    const openResult = (result: NavigationResult) => {
         const workspace = workspaceId ?? searchParams.get('workspace');
         const params = new URLSearchParams({ ...(workspace && { workspace }), ...result.params });
         const query = params.toString();
@@ -182,7 +196,16 @@ export const PaletteSearch = ({ onNavigate }: { onNavigate: () => void }) => {
     };
 
     const chooseResult = (result: PaletteResult) => {
-        if (workspaceId && result.itemId !== undefined) {
+        if (result.action) {
+            if (result.action.disabledReason) return;
+            if (result.action.id === 'visitDigest') {
+                visit?.reopen();
+                navigate({ pathname: '/today', search: workspaceId ? `?${new URLSearchParams({ workspace: workspaceId })}` : '' });
+                onNavigate();
+            } else {
+                onAction(result.action.id);
+            }
+        } else if (workspaceId && result.itemId !== undefined) {
             setHighlightedKey(result.key);
             setExpanded({ workspaceId, key: result.key });
         } else {
@@ -209,12 +232,6 @@ export const PaletteSearch = ({ onNavigate }: { onNavigate: () => void }) => {
             chooseResult(activeResult);
         }
     };
-
-    let characterStatus = '';
-    if (isLoading || (selected && directory.isPerforming && !directory.hasData)) characterStatus = search.loading;
-    else if (selected && !directory.isAuthorized) characterStatus = search.unauthorized;
-    else if (isFailed || (selected && !directory.isSuccess)) characterStatus = search.failed;
-    else if (!selected) characterStatus = search.selectWorkspace;
 
     let workspaceStatus = '';
     if (selected && term.length < minimumTermLength) workspaceStatus = format.fill(search.hint, { count: minimumTermLength });
@@ -260,6 +277,7 @@ export const PaletteSearch = ({ onNavigate }: { onNavigate: () => void }) => {
                                 <List role='presentation' disablePadding>
                                     {group.results.map(result => {
                                         const isActive = result === activeResult;
+                                        const isDisabled = !!result.action?.disabledReason;
                                         return (
                                             <ListItemButton
                                                 component='li'
@@ -267,18 +285,19 @@ export const PaletteSearch = ({ onNavigate }: { onNavigate: () => void }) => {
                                                 key={result.key}
                                                 id={optionId(result)}
                                                 tabIndex={-1}
-                                                aria-selected={isActive}
+                                                aria-selected={isActive && !isDisabled}
+                                                aria-disabled={isDisabled || undefined}
                                                 aria-details={expandedResult === result ? answerId : undefined}
                                                 selected={isActive}
                                                 ref={isActive ? activeOption : undefined}
                                                 onMouseDown={event => event.preventDefault()}
                                                 onClick={() => chooseResult(result)}
-                                                sx={{ gap: 1 }}
+                                                sx={{ gap: 1, ...(isDisabled && { cursor: 'not-allowed', color: 'text.secondary' }) }}
                                             >
                                                 <ListItemText
                                                     primary={result.label}
                                                     secondary={join(result.detail, result.itemId !== undefined && search.itemAnswer.preview) || undefined}
-                                                    slotProps={{ primary: { noWrap: true }, secondary: { noWrap: true } }}
+                                                    slotProps={{ primary: { noWrap: true }, secondary: { noWrap: !isDisabled } }}
                                                 />
                                                 {result.isSample && <Chip size='small' variant='outlined' label={search.sampleData} sx={{ flexShrink: 0 }} />}
                                             </ListItemButton>

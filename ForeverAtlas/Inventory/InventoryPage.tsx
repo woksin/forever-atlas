@@ -12,6 +12,7 @@ import { InventoryForWorkspace, InventoryOverview } from './Holdings/Search/Sear
 import { ItemLabel, type ItemNames, useItemNames } from './ItemCatalog/Listing/ItemLabel';
 import { WhereToGetIt } from '../Farming/LootLog/Listing/WhereToGetIt';
 import { useAccountRevision } from './Holdings/useAccountRevision';
+import { AlsoOnDownload } from './Holdings/AlsoOn/AlsoOnDownload';
 import { DirectTransferPlanner } from './Transfers/Plan/DirectTransferPlanner';
 import { AvailabilityPolicyEditor } from './Availability/Policy/AvailabilityPolicyEditor';
 import { ReserveEditor } from './Reservations/Reserve/ReserveEditor';
@@ -306,7 +307,12 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
                     )}
                     {tab === 'restock' && <RestockSection workspaceId={workspaceId} names={names} observedItems={observedItems} characters={characters} characterId={filter.characterId} />}
                     {tab === 'currencies' && <CurrenciesTable currencies={shownCurrencies} />}
-                    {tab === 'sources' && <SourcesTable locations={shownLocations} />}
+                    {tab === 'sources' && (
+                        <>
+                            <SourcesTable locations={shownLocations} />
+                            {!data.isDemo && <AlsoOnDownload workspaceId={workspaceId} />}
+                        </>
+                    )}
                     {tab === 'routing' && <MailRoutingSection workspaceId={workspaceId} characters={characters} names={names} />}
                     {selectedItemId !== undefined && tab !== 'currencies' && tab !== 'sources' && tab !== 'restock' && tab !== 'routing' && (
                         <ItemDetail names={names} recipients={locations.filter(location => location.location === 'bags')} revision={revision} workspaceId={workspaceId} itemId={selectedItemId} rows={rows.filter(row => row.itemId === selectedItemId)} total={totals.find(total => total.itemId === selectedItemId)} />

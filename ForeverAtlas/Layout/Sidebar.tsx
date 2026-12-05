@@ -1,9 +1,12 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { Box, List, ListItemButton, ListItemIcon, ListItemText, ListSubheader, Typography } from '@mui/material';
-import { NavLink } from 'react-router-dom';
+import { Box, Chip, List, ListItemButton, ListItemIcon, ListItemText, ListSubheader, Typography } from '@mui/material';
+import { NavLink, useMatch } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
+import { useMessageFormat } from '../Localization/useMessageFormat';
+import { dataQualityPath, useDataQuality } from '../Settings/DataQuality/DataQualityContext';
+import { dataQualityText } from '../Settings/DataQuality/dataQualityText';
 import { AtlasMark } from './AtlasMark';
 import { navigationGroups, useNavigation } from './navigation';
 import { layoutText } from './layoutText';
@@ -16,6 +19,12 @@ export interface SidebarProps {
 export const Sidebar = ({ onNavigate }: SidebarProps) => {
     const { shell, navGroup } = useTranslation(layoutText);
     const { navigationItems } = useNavigation();
+    const dataQualityActive = !!useMatch(dataQualityPath);
+    const { issues } = useDataQuality();
+    const { title, countOne, countOther } = useTranslation(dataQualityText);
+    const { fill, number } = useMessageFormat();
+    const count = issues.length;
+    const qualityLabel = count ? fill(count === 1 ? countOne : countOther, { name: title, count }) : undefined;
 
     return (
         <Box component='nav' aria-label={shell.primaryNavigation} sx={{ display: 'flex', flexDirection: 'column', height: '100%', bgcolor: 'var(--atlas-navigation)', px: 1.5, pt: 2.5, pb: 2, overflowY: 'auto' }}>
@@ -35,8 +44,9 @@ export const Sidebar = ({ onNavigate }: SidebarProps) => {
                             key={item.path}
                             component={NavLink}
                             to={item.path}
-                            end={item.end}
+                            end={item.end || (dataQualityActive && item.path === '/settings')}
                             onClick={onNavigate}
+                            aria-label={item.path === dataQualityPath ? qualityLabel : undefined}
                             sx={{
                                 gap: 1.25, borderRadius: '7px', border: '1px solid transparent', my: '1px', py: 1, color: 'text.secondary',
                                 '&:hover': { bgcolor: 'var(--atlas-elevated)', color: 'text.primary' },
@@ -45,6 +55,7 @@ export const Sidebar = ({ onNavigate }: SidebarProps) => {
                         >
                             <ListItemIcon sx={{ minWidth: 0, color: 'inherit' }}><item.icon size={18} aria-hidden='true' /></ListItemIcon>
                             <ListItemText primary={item.label} slotProps={{ primary: { sx: { fontSize: 13, fontWeight: 'inherit' } } }} />
+                            {item.path === dataQualityPath && count > 0 && <Chip aria-hidden='true' size='small' color='warning' label={number(count)} />}
                             {item.tag && <Typography component='span' sx={{ ml: 'auto', fontSize: 10, color: 'text.disabled' }}>{item.tag}</Typography>}
                         </ListItemButton>
                     ))}
