@@ -14,10 +14,13 @@ import type { ActivityYieldComparison, ActivityYieldRow } from './ActivityYield'
 import { activityYieldText } from './activityYieldText';
 import { YieldActivity } from './YieldActivity';
 import { formatRange } from '../../Design/evidence';
+import type { BuildMarker } from '../../Accounts/Import/BuildMarkers/BuildMarkers';
+import { BuildMarkerNotes } from '../../Accounts/Import/BuildMarkers/BuildMarkerNotes';
+import { useBuildMarkers } from '../../Accounts/Import/BuildMarkers/useBuildMarkers';
 
 const periods = [7, 30, 90];
 
-const YieldResults = ({ data }: { data: ActivityYieldComparison }) => {
+const YieldResults = ({ data, markers }: { data: ActivityYieldComparison; markers: readonly BuildMarker[] }) => {
     const text = useTranslation(activityYieldText);
     const format = useMessageFormat();
     const labels = {
@@ -31,10 +34,13 @@ const YieldResults = ({ data }: { data: ActivityYieldComparison }) => {
     const observedRange = ({ lowCopperPerHour: low, highCopperPerHour: high }: ActivityYieldRow) =>
         low == null || high == null ? text.insufficient : format.fill(text.range, { range: formatRange(gold.format(low / 10000), gold.format(high / 10000), format.locale) });
 
+    const through = new Date(data.asOf).getTime();
+    const from = through - data.periodDays * 86_400_000;
     return <>
         <Typography variant='body2' color='text.secondary'>
             {format.fill(text.basis, { minimum: data.minimumSamples, when: format.instant(data.asOf) })}
         </Typography>
+        <BuildMarkerNotes markers={markers} from={from} through={through} />
         <TableContainer>
             <CardTable size='small' aria-label={text.title}>
                 <TableHead>
@@ -72,6 +78,7 @@ export const ActivityYieldPanel = ({ workspaceId }: { workspaceId: Guid }) => {
     const [periodDays, setPeriodDays] = useState(30);
     const [result] = ActivityYieldForWorkspace.use({ workspaceId, periodDays });
     const data = result.hasData && result.data?.periodDays === periodDays ? result.data : undefined;
+    const markers = useBuildMarkers(data && !data.isDemo ? workspaceId : undefined);
     const chooser = (
         <TextField select id='activity-yield-period' size='small' label={text.period} value={periodDays} onChange={event => setPeriodDays(Number(event.target.value))}>
             {periods.map(days => <MenuItem key={days} value={days}>{format.fill(text.lastDays, { days })}</MenuItem>)}
@@ -82,7 +89,7 @@ export const ActivityYieldPanel = ({ workspaceId }: { workspaceId: Guid }) => {
         <Panel title={text.title} aside={data?.isDemo ? undefined : chooser}>
             <QueryState isPerforming={result.isPerforming} hasData={data !== undefined} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
                 isEmpty={data?.activities.length === 0} emptyMessage={data?.isDemo ? text.demo : undefined}>
-                {data && <YieldResults data={data} />}
+                {data && <YieldResults data={data} markers={markers} />}
             </QueryState>
         </Panel>
     );

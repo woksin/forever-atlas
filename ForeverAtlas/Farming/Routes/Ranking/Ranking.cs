@@ -32,7 +32,9 @@ public record FarmRouteRanking(
     int SessionsWithUnpricedLoot,
     DateTimeOffset? LastMeasuredAt,
     string CatalogVersion,
-    bool IsSyntheticFixture)
+    bool IsSyntheticFixture,
+    DateTimeOffset? RateWindowStart = null,
+    DateTimeOffset? RateWindowEnd = null)
 {
     public static ISubject<IEnumerable<FarmRouteRanking>> RankingForWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<FarmSession>(session => session.WorkspaceId == workspaceId)
@@ -71,7 +73,8 @@ public static class FarmRouteLearning
     static FarmRouteRanking Estimate(FarmRoute route, FarmSessionView[] sessions)
     {
         // Expected rate where the loot could be valued, otherwise the realized rate, which is a lower bound.
-        long[] rates = [.. sessions.Select(session => session.ExpectedCopperPerHour ?? session.RealizedCopperPerHour).OfType<long>().Order()];
+        var rated = sessions.Where(session => session.ExpectedCopperPerHour is not null || session.RealizedCopperPerHour is not null).ToArray();
+        long[] rates = [.. rated.Select(session => (session.ExpectedCopperPerHour ?? session.RealizedCopperPerHour)!.Value).Order()];
         long[] realized = [.. sessions.Select(session => session.RealizedCopperPerHour).OfType<long>().Order()];
         var median = Quantile(rates, 0.5);
         var estimate = median is null
@@ -99,7 +102,9 @@ public static class FarmRouteLearning
             sessions.Count(session => session.UnpricedLootLines > 0),
             sessions.Length == 0 ? null : sessions.Max(session => session.EndedAt),
             FarmRouteCatalog.Version,
-            true);
+            true,
+            rated.Min(session => (DateTimeOffset?)session.StartedAt),
+            rated.Max(session => session.EndedAt));
     }
 
     static FarmRankingConfidence ConfidenceFor(int samples) => samples switch

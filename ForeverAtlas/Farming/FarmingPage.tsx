@@ -24,6 +24,7 @@ import { FarmVendorFloorsInWorkspace } from './Pricing/VendorFloors/VendorFloors
 import { LootVendorMinimumNote } from './Pricing/VendorFloors/LootVendorMinimumNote';
 import { useCharacterNames } from './useCharacterNames';
 import { farmingText } from './farmingText';
+import { useBuildMarkers } from '../Accounts/Import/BuildMarkers/useBuildMarkers';
 
 const FarmingLab = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: boolean }) => {
     const [sessions] = SessionsInWorkspace.use({ workspaceId: workspaceId as never });
@@ -32,6 +33,7 @@ const FarmingLab = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: bool
     const characters = useCharacterNames(workspaceId);
     const names = useItemNames(isDemo ? undefined : Guid.parse(workspaceId));
     const { page } = useTranslation(farmingText);
+    const markers = useBuildMarkers(isDemo ? undefined : Guid.parse(workspaceId));
 
     return (
         <>
@@ -54,9 +56,9 @@ const FarmingLab = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: bool
                 {sessions.data.length === 0 && <LoadSampleSessions workspaceId={workspaceId} characterId={characters.options[0]?.id} />}
                 <ActiveSessionPanel workspaceId={workspaceId} sessions={sessions.data} characters={characters} />
                 <LogSessionForm workspaceId={workspaceId} characters={characters} />
-                <SessionList sessions={sessions.data} characters={characters} names={names} floors={floors.data?.sessions} />
+                <SessionList sessions={sessions.data} characters={characters} names={names} floors={floors.data?.sessions} markers={markers} />
             </QueryState>
-            <RouteRanking workspaceId={workspaceId} />
+            <RouteRanking workspaceId={workspaceId} markers={markers} />
             <GatherMateImport workspaceId={workspaceId} isDemo={isDemo} />
             <GatherMateRanking workspaceId={workspaceId} />
             {!isDemo && <GatherMateWaypointExport workspaceId={workspaceId} />}

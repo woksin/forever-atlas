@@ -70,7 +70,8 @@ export const MarketItemPage = () => {
                                             belowCopper={watched.alertBelowCopper} aboveCopper={watched.alertAboveCopper} />
                                     </Box>
                                 )}
-                                <ItemHistory key={`${market.key}-${itemId}`} marketKey={market.key} itemId={itemId} latestObservedAt={observedAt} />
+                                <ItemHistory key={`${market.key}-${itemId}`} marketKey={market.key} itemId={itemId} latestObservedAt={observedAt}
+                                    workspaceId={workspace?.id} />
                             </>
                         )}
                     </ItemPriceSummary>
