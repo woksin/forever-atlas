@@ -15,6 +15,9 @@ export const AnswerCard = ({ question, result, onEvidence }: { question: string;
         <Typography sx={{ overflowWrap: 'anywhere' }} fontWeight='bold'>{question}</Typography>
         <Typography variant='caption' color='text.secondary'>{text.interpretation}</Typography>
         <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{result.answer}</Typography>
+        {result.inputTokens != null && result.outputTokens != null && <Typography variant='caption' color='text.secondary'>
+            {format.fill(text.usage, { input: result.inputTokens, output: result.outputTokens })}
+        </Typography>}
         {result.unsupported && <Alert severity='warning'>{text.unsupported}
             {result.discardedCitations > 0 && format.fill(text.discarded, { count: result.discardedCitations })}</Alert>}
         {result.assumptions.length > 0 && <Typography sx={{ overflowWrap: 'anywhere' }}>{format.fill(text.assumptions, { items: result.assumptions.join(' · ') })}</Typography>}

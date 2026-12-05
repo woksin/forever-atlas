@@ -19,6 +19,7 @@ internal sealed record ProviderDestination(ProviderHost Host, int Port, bool Loc
         if (kind == AiProviderKind.Anthropic && string.IsNullOrWhiteSpace(origin)) origin = "https://api.anthropic.com";
         if (kind == AiProviderKind.OpenAiCompatible && string.IsNullOrWhiteSpace(origin)) origin = "https://api.openai.com";
         if (kind == AiProviderKind.Ollama && string.IsNullOrWhiteSpace(origin)) origin = "http://127.0.0.1:11434";
+        if (kind == AiProviderKind.LocalOpenAiCompatible && string.IsNullOrWhiteSpace(origin)) origin = "http://127.0.0.1:1234";
         if (!Enum.IsDefined(kind) || origin is null || origin.Length > 250 || origin.Any(c =>
                 !char.IsAsciiLetterOrDigit(c) && c is not ('.' or '-' or '/' or ':' or '[' or ']')) ||
             !Uri.TryCreate(origin, UriKind.Absolute, out var uri) || uri.AbsolutePath != "/" || uri.Port <= 0)
@@ -27,7 +28,7 @@ internal sealed record ProviderDestination(ProviderHost Host, int Port, bool Loc
         }
 
         var host = uri.IdnHost;
-        if (kind == AiProviderKind.Ollama)
+        if (IsLocal(kind))
         {
             return uri.Scheme == "http" && IsLoopbackHost(host) ? new(new(host), uri.Port, true) : null;
         }
@@ -37,6 +38,8 @@ internal sealed record ProviderDestination(ProviderHost Host, int Port, bool Loc
         if (kind == AiProviderKind.Anthropic && host != "api.anthropic.com") return null;
         return new(new(host), uri.Port, false);
     }
+
+    public static bool IsLocal(AiProviderKind kind) => kind is AiProviderKind.Ollama or AiProviderKind.LocalOpenAiCompatible;
 
     // Ollama's explicit cloud tags delegate inference to a remote provider.
     public static bool IsLocalModel(string model) => !model.EndsWith(":cloud", StringComparison.OrdinalIgnoreCase) &&

@@ -13,6 +13,7 @@ const origins = {
     [ProviderKind.OpenAiCompatible]: 'https://api.openai.com',
     [ProviderKind.Anthropic]: 'https://api.anthropic.com',
     [ProviderKind.Ollama]: 'http://127.0.0.1:11434',
+    [ProviderKind.LocalOpenAiCompatible]: 'http://127.0.0.1:1234',
 };
 
 export const AdvisorSetup = ({ status, busy, onConfigure, onDisable, children }: {
@@ -21,7 +22,7 @@ export const AdvisorSetup = ({ status, busy, onConfigure, onDisable, children }:
     const { setup: text } = useTranslation(advisorText);
     const [kind, setKind] = useState(status.provider?.kind ?? ProviderKind.Ollama);
     const [origin, setOrigin] = useState(status.provider ? `${status.provider.local ? 'http' : 'https'}://${status.provider.host}` : origins[kind]);
-    const local = kind === ProviderKind.Ollama;
+    const local = kind === ProviderKind.Ollama || kind === ProviderKind.LocalOpenAiCompatible;
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -45,6 +46,7 @@ export const AdvisorSetup = ({ status, busy, onConfigure, onDisable, children }:
                     setOrigin(origins[next]);
                 }} disabled={busy}>
                     <MenuItem value={ProviderKind.Ollama}>{text.ollama}</MenuItem>
+                    <MenuItem value={ProviderKind.LocalOpenAiCompatible}>{text.kinds.localOpenAi}</MenuItem>
                     <MenuItem value={ProviderKind.OpenAiCompatible}>{text.openAi}</MenuItem>
                     <MenuItem value={ProviderKind.Anthropic}>{text.anthropic}</MenuItem>
                 </TextField>
