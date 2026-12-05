@@ -45,8 +45,11 @@ internal sealed partial class WorkspaceReads
     {
         var plans = await First(RoutingPlan.MailPlanForWorkspace(scope.WorkspaceId, _models, _clock), token);
         var plan = plans.Single();
-        var sources = plan.Sources.SelectMany(source => source.Lines.Select(line => PlanRow(source, line)).DefaultIfEmpty(PlanRow(source, null)));
-        var problems = plan.RuleProblems.Select(problem => new MailPlanObservation(null, null, null, null, null, problem.RuleId.Value, Clip(problem.Problem)));
+        var sources = plan.Sources.OrderBy(source => source.CharacterId.Value).SelectMany(source => source.Lines
+            .OrderBy(line => line.RuleId.Value).ThenBy(line => line.ItemId).ThenBy(line => line.Status)
+            .Select(line => PlanRow(source, line)).DefaultIfEmpty(PlanRow(source, null)));
+        var problems = plan.RuleProblems.OrderBy(problem => problem.RuleId.Value)
+            .Select(problem => new MailPlanObservation(null, null, null, null, null, problem.RuleId.Value, Clip(problem.Problem)));
         return Observations(sources.Concat(problems), page, new("Forever Atlas manual mail routing plan", _clock.GetUtcNow(), plan.IsDemo));
     }
 
@@ -54,7 +57,7 @@ internal sealed partial class WorkspaceReads
     {
         var overviews = await First(GoldGoalOverview.GoldGoalsInWorkspace(scope.WorkspaceId, _models, _clock), token);
         var overview = overviews.Single();
-        return Observations(overview.Goals.Select(goal => new GoldGoalObservation(goal.GoalId.Value, Clip(goal.Name), goal.TargetCopper,
+        return Observations(overview.Goals.OrderBy(goal => goal.GoalId.Value).Select(goal => new GoldGoalObservation(goal.GoalId.Value, Clip(goal.Name), goal.TargetCopper,
             goal.CharacterId?.Value, goal.Deadline, goal.Status.ToString(), goal.ObservedCopper, goal.UnobservedCharacters, goal.OldestGoldObservedAt,
             goal.CharacterMissing, goal.RemainingCopper, goal.PaceWindowDays, goal.PaceCashFlows, goal.PaceCopperPerDay, goal.ProjectedAt,
             goal.RequiredCopperPerDay, goal.RequiredCopperPerHour, goal.FarmEstimate)), page,
@@ -64,7 +67,7 @@ internal sealed partial class WorkspaceReads
     public async Task<ObservationPage<PlayedTimeObservation>> PlayedTime(WorkspaceToolScope scope, int page, CancellationToken token)
     {
         var overview = await First(PlayedTimeOverview.PlayedTimeInWorkspace(scope.WorkspaceId, _models), token);
-        return Observations(overview.Characters.Select(row => new PlayedTimeObservation(row.Id.Value, Clip(row.Name.Value), row.IsDemo,
+        return Observations(overview.Characters.OrderBy(row => row.Id.Value).Select(row => new PlayedTimeObservation(row.Id.Value, Clip(row.Name.Value), row.IsDemo,
             row.TotalPlayedSeconds, row.LevelPlayedSeconds, row.PlayedAtLevel, row.PlayedObservedAt, row.LastSnapshotAt,
             row.XpPerPlayedHour, row.PaceIsEstimate, row.PaceFrom, row.PaceTo)), page,
             new("Forever Atlas played time and progression snapshots", _clock.GetUtcNow()));

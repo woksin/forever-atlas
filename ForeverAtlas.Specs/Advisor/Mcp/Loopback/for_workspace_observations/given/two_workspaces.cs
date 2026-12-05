@@ -147,7 +147,10 @@ public abstract class two_workspaces : Specification
         return (http.Response.StatusCode, result);
     }
 
-    void Rows<T>(params T[] rows) where T : class
+    protected void Instance<T>(Guid id, T row) where T : class =>
+        _models.GetInstanceById<T>(id).Returns(Task.FromResult<T?>(row));
+
+    protected void Rows<T>(params T[] rows) where T : class
     {
         _models.Observe<T>(Arg.Any<Expression<Func<T, bool>>?>()).Returns(call =>
         {

@@ -262,6 +262,8 @@ Track implementation pending integration verification. Advisor chat stays off un
 
 B-114 extends the read-only MCP catalog with character currencies, outgoing mail in transit, mail routing plans, gold goals, played time and leveling pace, world buffs, notification quiet hours and workspace search. All use the server-validated workspace grant. Scoping specs were added but not run; build and MCP protocol behavior are unverified. **Follow-up: scan workspace ownership.** Deal finding stays unavailable in MCP because imported scans are keyed by market and cannot be attributed to the granted workspace.
 
+MCP catalog 1.3 adds read-only deal comparisons from workspace-owned scans (superseding the earlier deal-finder restriction), the account goal tree and 30-day Journalator sell-through outcomes. Legacy unowned and other workspaces’ scans remain excluded. Rates require an identified item and at least ten outcomes; comparisons and rates are not profit forecasts. The tools use the validated grant and return clipped, paged observations. Shared content-timeline search results remain untrusted; search audit hashes are grant-salted. Deal-finder scoping specs were added but not run. Build and protocol behavior are unverified; see the [ADR 0082 addendum](decisions/0082-h-mcp-workspace-observations.md#addendum-catalog-13).
+
 B-303 adds **Assistant proposals** in `/advisor`: separately opt in to local MCP proposals for one Agenda reminder or manual collection goal at a time. Approve the exact preview to run the existing command, reject it, or let it expire after 24 hours. See [ADR 0081](decisions/0081-h-mcp-write-proposals.md). Build, protocol, SQLite replay and approval behavior are unverified.
 ## M7 — Progression
 
