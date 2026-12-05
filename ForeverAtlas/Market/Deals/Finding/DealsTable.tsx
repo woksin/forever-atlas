@@ -1,86 +1,118 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useTranslation } from '@cratis/arc.react';
 import { Fragment, ReactNode, useState } from 'react';
 import { Box, Button, Chip, Collapse, Link as MuiLink, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { Link } from 'react-router-dom';
-import { ConfidenceChip, FixtureChip } from '../../MarketChips';
-import { formatDateTime, formatPrice, formatQuantity } from '../../marketFormat';
-import { formatRelative } from '../../../Design/format';
-import { compareLabels, kindLabel } from '../dealText';
+import { formatCopper, formatRelative } from '../../../Design/format';
+import { useMessageFormat } from '../../../Localization/useMessageFormat';
+import { dealLabel, dealText } from '../dealText';
 import { MarketDeal } from './Finding';
 
-const inferredFactType = 'inferred';
-
-/** The scan a deal rests on, in the words the finder is allowed to use: observed, at a time, never current or certain. */
-const observedText = (deal: MarketDeal): string => {
-    const at = formatDateTime(deal.evidence.observedAt);
-    return deal.evidence.factType === inferredFactType
-        ? `Observed in your scans no later than ${at} (file time; the scan may be older)`
-        : `Observed in your scans at ${at} (${formatRelative(deal.evidence.observedAt)})`;
+/** A scan is evidence at a point in time, never a current or confirmed listing. */
+const ScanTime = ({ observedAt, factType }: { observedAt?: Date | string | null; factType: string }) => {
+    const { table } = useTranslation(dealText);
+    const format = useMessageFormat();
+    if (!observedAt) return <>{table.unknownTime}</>;
+    const time = format.instant(observedAt);
+    return <>{factType === 'inferred'
+        ? format.fill(table.observedNoLaterThan, { time })
+        : format.fill(table.observed, { time, age: formatRelative(observedAt, new Date(), format.locale) })}</>;
 };
 
-const Evidence = ({ deal }: { deal: MarketDeal }) => (
-    <Box sx={{ display: 'grid', gap: 0.5 }}>
-        <Typography variant='body2'>{observedText(deal)}</Typography>
+const Evidence = ({ deal }: { deal: MarketDeal }) => {
+    const { table, confidence } = useTranslation(dealText);
+    const format = useMessageFormat();
+    const evidence = deal.evidence;
+    return <Box sx={{ display: 'grid', gap: 0.5 }}>
+        <Typography variant='body2'><ScanTime observedAt={evidence.observedAt} factType={evidence.factType} /></Typography>
         <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap', alignItems: 'center' }}>
-            {deal.evidence.isStale && <Chip size='small' color='error' label='Stale scan' />}
-            {deal.evidence.isFixture && <FixtureChip />}
-            <Chip size='small' variant='outlined' label={`Source: ${deal.evidence.source}`} />
-            <Chip size='small' variant='outlined' label={`Earlier priced scans: ${deal.evidence.sampleCount}`} />
-            <ConfidenceChip confidence={deal.evidence.confidence} />
+            {evidence.isStale && <Chip size='small' color='error' label={table.stale} />}
+            {evidence.isFixture && <Chip size='small' color='warning' label={table.fixture} />}
+            <Chip size='small' variant='outlined' label={format.fill(table.source, { source: evidence.source })} />
+            <Chip size='small' variant='outlined' label={format.fill(table.history, { count: evidence.sampleCount })} />
+            {deal.kind !== 'below-vendor' && <Chip size='small' variant='outlined'
+                label={format.fill(table.confidence, { level: dealLabel(confidence, evidence.confidence) })} />}
         </Box>
-    </Box>
-);
+    </Box>;
+};
 
-const Details = ({ deal }: { deal: MarketDeal }) => (
-    <Box sx={{ display: 'grid', gap: 1, py: 1 }}>
+const Reagents = ({ craft }: { craft: NonNullable<MarketDeal['craft']> }) => {
+    const { table } = useTranslation(dealText);
+    const format = useMessageFormat();
+    return <Box>
+        <Typography variant='body2'>
+            {format.fill(table.craftOutput, {
+                recipe: craft.recipeName, profession: craft.professionKey, count: craft.outputQuantity,
+                price: formatCopper(craft.typicalUnitCopper, format.locale),
+            })}
+            {craft.knownBy.length > 0 && <> {format.fill(table.knownBy, { characters: craft.knownBy.join(', ') })}</>}
+        </Typography>
+        <Table size='small' aria-label={format.fill(table.reagents, { recipe: craft.recipeName })} sx={{ maxWidth: 720 }}>
+            <TableHead>
+                <TableRow>
+                    <TableCell>{table.reagent}</TableCell><TableCell align='right'>{table.quantity}</TableCell>
+                    <TableCell align='right'>{table.reagentAsk}</TableCell><TableCell>{table.reagentScan}</TableCell>
+                </TableRow>
+            </TableHead>
+            <TableBody>
+                {craft.reagents.map(reagent => (
+                    <TableRow key={reagent.itemId}>
+                        <TableCell>{reagent.itemName}</TableCell>
+                        <TableCell align='right'>{format.number(reagent.quantity)}</TableCell>
+                        <TableCell align='right'>{formatCopper(reagent.unitCopper, format.locale)}</TableCell>
+                        <TableCell>
+                            <ScanTime observedAt={reagent.observedAt} factType={reagent.factType} />
+                            {' · '}{format.fill(table.source, { source: reagent.source })}
+                            {reagent.isStale && <> · {table.stale}</>}{reagent.isFixture && <> · {table.fixture}</>}
+                        </TableCell>
+                    </TableRow>
+                ))}
+            </TableBody>
+        </Table>
+    </Box>;
+};
+
+const Details = ({ deal }: { deal: MarketDeal }) => {
+    const { table, assumptions } = useTranslation(dealText);
+    const format = useMessageFormat();
+    const assumptionText = (assumption: MarketDeal['assumptions'][number]) => {
+        const template = dealLabel(assumptions, assumption.code);
+        if (template === assumption.code) return assumption.text;
+        switch (assumption.code) {
+            case 'cut-applied':
+                return assumption.amount == null ? assumption.text
+                    : format.fill(template, { percent: format.number(assumption.amount), source: assumption.source ?? '' });
+            case 'deposit-not-deducted':
+                return assumption.amount == null ? assumption.text
+                    : format.fill(template, { deposit: formatCopper(assumption.amount, format.locale) });
+            default:
+                return template;
+        }
+    };
+    return <Box sx={{ display: 'grid', gap: 1, py: 1 }}>
         {deal.kind === 'below-vendor' && (
-            <Typography variant='body2'>Vendor sell price observed in your item catalog {deal.vendorObservedAt ? `at ${formatDateTime(deal.vendorObservedAt)}` : 'at an unknown time'}.</Typography>
+            <Typography variant='body2'>{deal.vendorObservedAt
+                ? format.fill(table.vendorObserved, { time: format.instant(deal.vendorObservedAt) }) : table.vendorTimeUnknown}</Typography>
         )}
         {deal.kind === 'below-typical' && deal.percentOfTypical != null && (
-            <Typography variant='body2'>The ask was {deal.percentOfTypical.toFixed(1)}% of the typical price of {formatPrice(deal.compareCopper)}.</Typography>
+            <Typography variant='body2'>{format.fill(table.typical, {
+                percent: format.number(deal.percentOfTypical, 1), price: formatCopper(deal.compareCopper, format.locale),
+            })}</Typography>
         )}
         {deal.evidence.unitsListed != null && (
-            <Typography variant='body2'>Units listed in that scan, at any price: {formatQuantity(deal.evidence.unitsListed)}.</Typography>
+            <Typography variant='body2'>{format.fill(table.units, { count: deal.evidence.unitsListed })}</Typography>
         )}
-        {deal.craft && (
-            <Box>
-                <Typography variant='body2'>
-                    {deal.craft.recipeName} ({deal.craft.professionKey}) makes {deal.craft.outputQuantity} at a typical {formatPrice(deal.craft.typicalUnitCopper)} each.
-                    Recorded as known by {deal.craft.knownBy.join(', ') || 'no character'}.
-                </Typography>
-                <Table size='small' aria-label={`Reagents of ${deal.craft.recipeName}`} sx={{ maxWidth: 720 }}>
-                    <TableHead>
-                        <TableRow>
-                            <TableCell>Reagent to buy</TableCell><TableCell align='right'>Quantity</TableCell>
-                            <TableCell align='right'>Cheapest ask each</TableCell><TableCell>Observed in your scans</TableCell>
-                        </TableRow>
-                    </TableHead>
-                    <TableBody>
-                        {deal.craft.reagents.map(reagent => (
-                            <TableRow key={reagent.itemId}>
-                                <TableCell>{reagent.itemName}</TableCell>
-                                <TableCell align='right'>{reagent.quantity}</TableCell>
-                                <TableCell align='right'>{formatPrice(reagent.unitCopper)}</TableCell>
-                                <TableCell>
-                                    {reagent.observedAt ? `${formatDateTime(reagent.observedAt)} · ${reagent.source}` : reagent.source}
-                                    {reagent.isStale && ' · stale'}{reagent.isFixture && ' · synthetic fixture'}
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-            </Box>
-        )}
+        {deal.craft && <Reagents craft={deal.craft} />}
         <Box>
-            <Typography variant='body2' sx={{ fontWeight: 600 }}>Assumptions</Typography>
+            <Typography variant='body2' sx={{ fontWeight: 600 }}>{table.assumptions}</Typography>
             <Box component='ul' sx={{ m: 0, pl: 2.5 }}>
-                {deal.assumptions.map(assumption => <Typography key={assumption} component='li' variant='body2'>{assumption}</Typography>)}
+                {deal.assumptions.map(assumption => <Typography key={assumption.code} component='li' variant='body2'>{assumptionText(assumption)}</Typography>)}
             </Box>
         </Box>
-    </Box>
-);
+    </Box>;
+};
 
 export interface DealsTableProps {
     deals: MarketDeal[];
@@ -89,51 +121,53 @@ export interface DealsTableProps {
 
 /** One row per observed price gap, with the scan it rests on beside it and the assumptions one click away. */
 export const DealsTable = ({ deals, renderActions }: DealsTableProps) => {
+    const { table, kinds, comparisons } = useTranslation(dealText);
+    const format = useMessageFormat();
     const [open, setOpen] = useState<string>();
     return (
         <TableContainer component={Paper} variant='outlined'>
-            <Table size='small' aria-label='Deals observed in your scans'>
+            <Table size='small' aria-label={table.name}>
                 <TableHead>
                     <TableRow>
-                        <TableCell>Item</TableCell>
-                        <TableCell>Kind</TableCell>
-                        <TableCell align='right'>Cost</TableCell>
-                        <TableCell align='right'>Compared with</TableCell>
-                        <TableCell align='right'>Gap</TableCell>
-                        <TableCell>Evidence</TableCell>
+                        <TableCell>{table.item}</TableCell>
+                        <TableCell>{table.kind}</TableCell>
+                        <TableCell align='right'>{table.cost}</TableCell>
+                        <TableCell align='right'>{table.comparison}</TableCell>
+                        <TableCell align='right'>{table.gap}</TableCell>
+                        <TableCell>{table.evidence}</TableCell>
                         <TableCell />
                     </TableRow>
                 </TableHead>
                 <TableBody>
                     {deals.map(deal => {
-                        const key = `${deal.kind}:${deal.itemId}`;
+                        const key = `${deal.kind}:${deal.itemId}:${deal.craft?.recipeId ?? ''}`;
                         const isOpen = open === key;
                         return (
                             <Fragment key={key}>
                                 <TableRow>
                                     <TableCell>
                                         <MuiLink component={Link} to={`/market/items/${deal.itemId}`}>{deal.itemName}</MuiLink>
-                                        {deal.craft && <Typography variant='body2' color='text.secondary'>Craft: {deal.craft.recipeName}</Typography>}
+                                        {deal.craft && <Typography variant='body2' color='text.secondary'>{format.fill(table.craft, { recipe: deal.craft.recipeName })}</Typography>}
                                     </TableCell>
-                                    <TableCell>{kindLabel(deal.kind)}</TableCell>
+                                    <TableCell>{dealLabel(kinds, deal.kind)}</TableCell>
                                     <TableCell align='right'>
-                                        {formatPrice(deal.costCopper)}
-                                        <Typography variant='body2' color='text.secondary'>{deal.craft ? 'reagents, one craft' : 'cheapest ask, each'}</Typography>
-                                    </TableCell>
-                                    <TableCell align='right'>
-                                        {formatPrice(deal.compareCopper)}
-                                        <Typography variant='body2' color='text.secondary'>{compareLabels[deal.kind] ?? ''}</Typography>
+                                        {formatCopper(deal.costCopper, format.locale)}
+                                        <Typography variant='body2' color='text.secondary'>{deal.craft ? table.craftCost : table.askCost}</Typography>
                                     </TableCell>
                                     <TableCell align='right'>
-                                        {formatPrice(deal.profitCopper)}
-                                        <Typography variant='body2' color='text.secondary'>{deal.craft ? 'per craft, not guaranteed' : 'each, not guaranteed'}</Typography>
+                                        {formatCopper(deal.compareCopper, format.locale)}
+                                        <Typography variant='body2' color='text.secondary'>{dealLabel(comparisons, deal.kind)}</Typography>
+                                    </TableCell>
+                                    <TableCell align='right'>
+                                        {formatCopper(deal.profitCopper, format.locale)}
+                                        <Typography variant='body2' color='text.secondary'>{deal.craft ? table.craftGap : table.unitGap}</Typography>
                                     </TableCell>
                                     <TableCell><Evidence deal={deal} /></TableCell>
                                     <TableCell>
                                         <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                                             <Button size='small' color='inherit' aria-expanded={isOpen} onClick={() => setOpen(isOpen ? undefined : key)}
-                                                aria-label={`${isOpen ? 'Hide' : 'Show'} assumptions for ${deal.itemName}`}>
-                                                {isOpen ? 'Hide details' : 'Details'}
+                                                aria-label={format.fill(isOpen ? table.hideDetailsFor : table.showDetailsFor, { item: deal.itemName })}>
+                                                {isOpen ? table.hideDetails : table.details}
                                             </Button>
                                             {renderActions?.(deal)}
                                         </Box>
