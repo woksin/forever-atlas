@@ -1,6 +1,7 @@
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using ForeverAtlas.Market.Providers;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
@@ -21,7 +22,7 @@ public record ImportWorkspace([property: NotAudited] string Content, WorkspaceNa
         ? EventSourceId.Unspecified
         : WorkspaceImportPlan.WorkspaceFor(WorkspaceImportFile.FingerprintOf(Content));
 
-    public Result<WorkspaceImportPlan, ValidationResult> Provide(WorkspaceContents? existing, IOptions<JsonOptions> json)
+    public Result<WorkspaceImportPlan, ValidationResult> Provide(WorkspaceContents? existing, IOptions<JsonOptions> json, MarketProviderRegistry providers)
     {
         // A deleted workspace is not brought back: its id stays retired, as deletion promises.
         if (WorkspaceImportReading.StateOf(existing) == WorkspaceImportState.ImportedThenDeleted)
@@ -31,7 +32,7 @@ public record ImportWorkspace([property: NotAudited] string Content, WorkspaceNa
                 [nameof(Content)]);
         }
 
-        return WorkspaceImportReading.Plan(Content, new(Name?.Value?.Trim() ?? string.Empty), json.Value.JsonSerializerOptions, out var refusal) is { } plan
+        return WorkspaceImportReading.Plan(Content, new(Name?.Value?.Trim() ?? string.Empty), json.Value.JsonSerializerOptions, out var refusal, providers) is { } plan
             ? plan
             : ValidationResult.Error(refusal!, [nameof(Content)]);
     }

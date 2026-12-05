@@ -11,6 +11,7 @@ using ForeverAtlas.Inventory.MailRouting.Defining;
 using ForeverAtlas.Inventory.Restock;
 using ForeverAtlas.Inventory.Restock.Profile;
 using ForeverAtlas.Market.Deals.Excluding;
+using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Market.Deals.Preferences;
 using ForeverAtlas.Market.Deals.Setting;
 using ForeverAtlas.Notifications.Delivery.Preferences;
@@ -48,6 +49,13 @@ public static class WorkspaceImportSections
     public const string ReputationGoals = "reputationGoals";
     public const string GearUpgradeGoals = "gearUpgradeGoals";
     public const string AccountGoals = "accountGoals";
+    public const string Reminders = "reminders";
+    public const string SellPreferences = "sellPreferences";
+    public const string Watchlist = "watchlist";
+    public const string PriceSourcePreferences = "priceSourcePreferences";
+    public const string PlanningPreferences = "planningPreferences";
+    public const string LevelingPreferences = "levelingPreferences";
+    public const string AccessibilityPreferences = "accessibilityPreferences";
 }
 
 public static class WorkspaceImportWarnings
@@ -75,6 +83,12 @@ public static class WorkspaceImportWarnings
 
     /// <summary>An account goal measures a gold goal that was left out.</summary>
     public const string AccountGoalGoldGoalLeftOut = "accountGoalGoldGoalLeftOut";
+
+    /// <summary>A reminder is about a character the file does not identify.</summary>
+    public const string ReminderCharacterNotFound = "reminderCharacterNotFound";
+
+    /// <summary>Leveling preferences are for a character the file does not identify.</summary>
+    public const string LevelingCharacterNotFound = "levelingCharacterNotFound";
 }
 
 /// <summary>
@@ -107,18 +121,20 @@ public sealed partial record WorkspaceImportPlan(
     /// <param name="document">The file as read.</param>
     /// <param name="name">Name of the new workspace.</param>
     /// <param name="refusal">Why the file was refused, when it was.</param>
+    /// <param name="providers">The price sources this installation can rank. A file with a price source section is refused without them.</param>
     /// <returns>The plan, or null when the file was refused.</returns>
-    public static WorkspaceImportPlan? Build(WorkspaceImportDocument document, WorkspaceName name, out string? refusal)
+    public static WorkspaceImportPlan? Build(WorkspaceImportDocument document, WorkspaceName name, out string? refusal, MarketProviderRegistry? providers = null)
     {
-        var builder = new Builder(WorkspaceFor(document.Fingerprint), document.Export);
+        var builder = new Builder(WorkspaceFor(document.Fingerprint), document.Export, providers);
         refusal = builder.Plan(name);
         return refusal is null
             ? new WorkspaceImportPlan(builder.Workspace, builder.Events, [.. builder.Sections], [.. builder.Warnings.Select(pair => new WorkspaceImportWarning(pair.Key, pair.Value))], document.UnknownSections)
             : null;
     }
 
-    sealed partial class Builder(WorkspaceId workspace, WorkspaceExport export)
+    sealed partial class Builder(WorkspaceId workspace, WorkspaceExport export, MarketProviderRegistry? providers)
     {
+        readonly MarketProviderRegistry? _providers = providers;
         readonly Dictionary<Guid, CharacterId> _characters = [];
         readonly Dictionary<string, HashSet<CharacterId>> _charactersByKey = new(StringComparer.Ordinal);
         readonly Dictionary<Guid, WorkspaceItemInfoEntry> _itemInfo = [];
@@ -141,7 +157,8 @@ public sealed partial record WorkspaceImportPlan(
             [
                 AddAccounts, AddIdentities, AddDropTargets, AddGearSets, AddRestockProfiles, AddMailRoutingRules,
                 AddDealPreferences, AddNotificationDelivery, AddGoldGoals, AddCollectionGoals, AddReputationGoals, AddGearUpgradeGoals,
-                AddAccountGoals
+                AddAccountGoals, AddReminders, AddSellPreferences, AddWatchlist, AddPriceSourcePreferences, AddPlanningPreferences,
+                AddLevelingPreferences, AddAccessibilityPreferences
             ];
             return sections.Select(add => add() ?? TooManyEvents()).FirstOrDefault(refusal => refusal is not null);
         }

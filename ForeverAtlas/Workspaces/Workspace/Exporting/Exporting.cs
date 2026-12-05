@@ -21,7 +21,14 @@ using ForeverAtlas.Goals.Gold.Progress;
 using ForeverAtlas.Goals.Tree;
 using ForeverAtlas.Progression.Gear.Plan;
 using ForeverAtlas.Progression.Reputation.Progress;
+using ForeverAtlas.Agenda.Reminders.Listing;
 using ForeverAtlas.Market.Deals.Preferences;
+using ForeverAtlas.Market.Selling.Preferences;
+using ForeverAtlas.Market.Sources.Preferences;
+using ForeverAtlas.Market.Watchlist.Listing;
+using ForeverAtlas.Progression.Leveling.Route;
+using ForeverAtlas.Settings.Accessibility.Preferences;
+using ForeverAtlas.Today.Preferences.Setting;
 using ForeverAtlas.Notifications.Delivery.Preferences;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -109,6 +116,25 @@ public class WorkspaceExportController(
 
         var accountGoals = ((await readModels.GetInstanceById<GoalTree>(workspaceId))?.Goals ?? []).OrderBy(goal => goal.DefinedAt)
             .ThenBy(goal => goal.Id.Value).Select(AccountGoalExport.From).ToArray();
+        // Only what the player set and still has; completed reminders and alert history are not state to restore.
+        var reminders = (await readModels.Current<Reminder>(reminder => reminder.WorkspaceId == id).WaitAsync(cancellationToken))
+            .Where(reminder => reminder.CompletedAt is null).DistinctBy(reminder => reminder.Id).OrderBy(reminder => reminder.CreatedAt)
+            .ThenBy(reminder => reminder.Id.Value).Select(ReminderExport.From).ToArray();
+        var sellPreferences = SellPreferencesExport.From(await readModels.GetInstanceById<SellPreferences>(SellPreferencesId.For(id).Value));
+        var watchlist = (await readModels.Current<WatchlistEntry>(entry => entry.WorkspaceId == id).WaitAsync(cancellationToken))
+            .DistinctBy(entry => entry.Id).OrderBy(entry => entry.MarketKey.Value, StringComparer.Ordinal).ThenBy(entry => entry.ItemId)
+            .Select(WatchlistEntryExport.From).ToArray();
+        var priceSources = PriceSourcePreferenceExport.From(await readModels.GetInstanceById<PriceSourcePreference>(PriceSourcePreferenceId.For(id).Value));
+        var planningPreferences = PlanningPreferencesExport.From(await readModels.GetInstanceById<PlanningPreferences>(workspaceId));
+        var accessibilityPreferences = AccessibilityPreferencesExport.From(await readModels.GetInstanceById<AccessibilityPreferences>(workspaceId));
+        var levelingPreferences = new List<LevelingPreferencesExport>();
+        foreach (var character in characters.OrderBy(character => character.Id.Value))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (LevelingPreferencesExport.From(character.Id.Value, await readModels.GetInstanceById<LevelingState>(character.Id.Value)) is { } leveling)
+                levelingPreferences.Add(leveling);
+        }
+
         var document = new WorkspaceExport(2, workspace.IsDemo, [.. accounts, .. catalogPages, .. timerPages], dropTargets.Length == 0 ? null : dropTargets,
             gearSets.Length == 0 ? null : gearSets, restockProfiles.Length == 0 ? null : restockProfiles,
             mailRoutingRules.Length == 0 ? null : mailRoutingRules,
@@ -119,6 +145,13 @@ public class WorkspaceExportController(
             ReputationGoals: reputationGoals.Count == 0 ? null : [.. reputationGoals],
             GearUpgradeGoals: gearUpgradeGoals.Count == 0 ? null : [.. gearUpgradeGoals],
             AccountGoals: accountGoals.Length == 0 ? null : accountGoals,
+            Reminders: reminders.Length == 0 ? null : reminders,
+            SellPreferences: sellPreferences,
+            Watchlist: watchlist.Length == 0 ? null : watchlist,
+            PriceSourcePreferences: priceSources,
+            PlanningPreferences: planningPreferences,
+            LevelingPreferences: levelingPreferences.Count == 0 ? null : [.. levelingPreferences],
+            AccessibilityPreferences: accessibilityPreferences,
             // The sections above name characters by workspace identity; this is what lets an import find them again.
             CharacterIdentities: characters.Count == 0 ? null
                 : [.. characters.Select(character => new ExportedCharacterIdentity(character.Id.Value, character.AccountAlias ?? alias, CharacterKey(character)))]);
@@ -204,6 +237,13 @@ public class WorkspaceExportController(
 /// <param name="ReputationGoals">Open reputation goals per character. Absent when there are none.</param>
 /// <param name="GearUpgradeGoals">Open gear upgrade goals per character. Absent when there are none.</param>
 /// <param name="AccountGoals">The account goal tree as it stands now (ADR 0143). Absent when there are none.</param>
+/// <param name="Reminders">Open reminders. Absent when there are none.</param>
+/// <param name="SellPreferences">Sell thresholds changed from the defaults and the keep items. Absent when neither was set.</param>
+/// <param name="Watchlist">Watched items with their alert bands. Absent when none are watched.</param>
+/// <param name="PriceSourcePreferences">The ranked price sources. Absent while the default ranking is in use.</param>
+/// <param name="PlanningPreferences">The planning preferences. Absent when never set.</param>
+/// <param name="LevelingPreferences">Chosen leveling preferences per character. Absent when none were chosen.</param>
+/// <param name="AccessibilityPreferences">The accessibility display preferences. Absent when never set.</param>
 /// <param name="CharacterIdentities">The workspace identity of every exported character, so character ids in the other sections can be mapped on import. Absent in files written before ADR 0136.</param>
 public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] AccountExports, DropTargetExport[]? DropTargets = null, ExportedGearSets[]? GearSets = null, RestockProfileExport[]? RestockProfiles = null,
     MailRoutingRuleExport[]? MailRoutingRules = null,
@@ -214,7 +254,14 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CollectionGoalExport[]? CollectionGoals = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ReputationGoalExport[]? ReputationGoals = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GearUpgradeGoalExport[]? GearUpgradeGoals = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AccountGoalExport[]? AccountGoals = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AccountGoalExport[]? AccountGoals = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ReminderExport[]? Reminders = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SellPreferencesExport? SellPreferences = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WatchlistEntryExport[]? Watchlist = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PriceSourcePreferenceExport? PriceSourcePreferences = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PlanningPreferencesExport? PlanningPreferences = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] LevelingPreferencesExport[]? LevelingPreferences = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AccessibilityPreferencesExport? AccessibilityPreferences = null);
 
 public record ExportedGearSets(SourceCharacterKey CharacterKey, CharacterName CharacterName, GearSet[] Sets);
 
