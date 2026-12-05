@@ -1,15 +1,21 @@
 using System.Globalization;
 using ForeverAtlas.Advisor;
+using ForeverAtlas.Security.Pairing;
 
 namespace ForeverAtlas.Security;
 
 /// <summary>Host, browser origin and CSRF policy for the single-user local web app.</summary>
-internal sealed class LoopbackBoundary(RequestDelegate next, IWebHostEnvironment environment, IConfiguration configuration, LocalSession session)
+internal sealed class LoopbackBoundary(RequestDelegate next, IWebHostEnvironment environment, IConfiguration configuration, LocalSession session, DevicePairing pairing)
 {
     static readonly string[] _hosts = ["localhost", "127.0.0.1", "[::1]"];
     readonly int? _publishedPort = configuration.GetValue<int?>("LocalWeb:PublishedPort");
 
-    public async Task InvokeAsync(HttpContext http)
+    // Classify by the physical listener, never by a caller-selected Host or forwarding header.
+    public Task InvokeAsync(HttpContext http) => pairing.Access is { } lan && http.Connection.LocalPort == lan.Port
+        ? HandleLanRequest(http, lan)
+        : HandleLoopbackRequest(http);
+
+    async Task HandleLoopbackRequest(HttpContext http)
     {
         var request = http.Request;
         var direct = LocalRequest.HasLoopbackPeers(http);
@@ -35,14 +41,99 @@ internal sealed class LoopbackBoundary(RequestDelegate next, IWebHostEnvironment
             return;
         }
 
-        await HandleBrowserRequest(http, port);
+        var pairingRefusal = LoopbackPairingRefusal(http);
+        if (pairingRefusal != 0)
+        {
+            http.Response.StatusCode = pairingRefusal;
+            return;
+        }
+
+        if (environment.IsDevelopment()) http.Features.Set(new DevelopmentBrowserOrigin());
+        await HandleBrowserRequest(http, port, Classify(http), lan: false);
     }
 
-    async Task HandleBrowserRequest(HttpContext http, int port)
+    static int LoopbackPairingRefusal(HttpContext http)
     {
-        if (environment.IsDevelopment()) http.Features.Set(new DevelopmentBrowserOrigin());
+        if (IsPairingExchange(http)) return StatusCodes.Status404NotFound;
+        if (!IsPairingManagement(http)) return 0;
+        http.Response.Headers.CacheControl = "no-store";
+        return LocalRequest.IsDirectLoopback(http) ? 0 : StatusCodes.Status403Forbidden;
+    }
+
+    async Task HandleLanRequest(HttpContext http, LanAccess lan)
+    {
+        var request = http.Request;
+        if (request.Scheme != lan.Scheme || !MatchesAuthority(request, lan.Port, lan.Host))
+        {
+            http.Response.StatusCode = StatusCodes.Status400BadRequest;
+            return;
+        }
+
+        ScheduleSecurityHeaders(http);
+        // Never cache LAN responses; a reload must consult the current device registry.
+        http.Response.OnStarting(() =>
+        {
+            http.Response.Headers.CacheControl = "no-store";
+            return Task.CompletedTask;
+        });
+        if (!pairing.Enabled || !AllowsLanTransport(http))
+        {
+            http.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return;
+        }
+
         var kind = Classify(http);
-        if (!AllowsBrowserRequest(http.Request, port, kind))
+        if (IsPairingExchange(http))
+        {
+            await HandlePairingExchange(http, kind);
+            return;
+        }
+
+        if (pairing.Authenticate(PairingProtocol.ReadCookie(request, lan.Port)) is { } device)
+        {
+            await HandlePairedDevice(http, lan.Port, kind, device);
+            return;
+        }
+
+        if (kind is BrowserRequest.Read && IsPairingShell(http)) await next(http);
+        else http.Response.StatusCode = StatusCodes.Status401Unauthorized;
+    }
+
+    static bool AllowsLanTransport(HttpContext http) => !LocalRequest.HasForwardingHeaders(http.Request) &&
+        !IsPairingManagement(http) && http.GetEndpoint()?.Metadata.GetMetadata<LocalBoundary>() is null;
+
+    static bool IsPairingManagement(HttpContext http) => http.Request.Path.StartsWithSegments(PairingProtocol.ManagementPath);
+
+    static bool IsPairingExchange(HttpContext http) => http.GetEndpoint()?.Metadata.GetMetadata<PairingExchange>() is not null;
+
+    async Task HandlePairingExchange(HttpContext http, BrowserRequest kind)
+    {
+        var request = http.Request;
+        if (kind is BrowserRequest.Mutation && HasOriginProof(request, kind) && LocalSession.HasRequestHeader(request)) await next(http);
+        else http.Response.StatusCode = StatusCodes.Status403Forbidden;
+    }
+
+    async Task HandlePairedDevice(HttpContext http, int port, BrowserRequest kind, CancellationToken device)
+    {
+        using var revoked = device.Register(http.Abort);
+        if (!device.IsCancellationRequested) await HandleBrowserRequest(http, port, kind, lan: true);
+    }
+
+    static bool IsPairingShell(HttpContext http)
+    {
+        var path = http.Request.Path;
+        var endpoint = http.GetEndpoint();
+        return endpoint is null
+            ? path == "/index.html" || path == "/favicon.svg" || path.StartsWithSegments("/assets")
+            : endpoint.Metadata.GetMetadata<PairingShell>() is not null && !IsReservedPath(path);
+    }
+
+    static bool IsReservedPath(PathString path) => path.StartsWithSegments("/api") || path.StartsWithSegments("/.cratis") ||
+        path.StartsWithSegments("/swagger");
+
+    async Task HandleBrowserRequest(HttpContext http, int port, BrowserRequest kind, bool lan)
+    {
+        if (!AllowsBrowserRequest(http.Request, port, kind, lan))
         {
             http.Response.StatusCode = StatusCodes.Status403Forbidden;
             return;
@@ -50,7 +141,8 @@ internal sealed class LoopbackBoundary(RequestDelegate next, IWebHostEnvironment
 
         if (kind is BrowserRequest.Bootstrap)
         {
-            session.IssueCookie(http, port);
+            session.IssueCookie(http, port, lan);
+            if (!lan && LocalRequest.IsDirectLoopback(http)) http.Response.Headers["X-Forever-Atlas-Loopback"] = "1";
             http.Response.Headers.CacheControl = "no-store";
             http.Response.StatusCode = StatusCodes.Status204NoContent;
             return;
@@ -64,12 +156,12 @@ internal sealed class LoopbackBoundary(RequestDelegate next, IWebHostEnvironment
     bool AllowsTransport(HttpRequest request, bool direct) =>
         !LocalRequest.HasForwardingHeaders(request) && (direct || _publishedPort is not null);
 
-    bool AllowsBrowserRequest(HttpRequest request, int port, BrowserRequest kind)
+    bool AllowsBrowserRequest(HttpRequest request, int port, BrowserRequest kind, bool lan)
     {
         if (kind is BrowserRequest.Read) return true;
         if (!HasOriginProof(request, kind)) return false;
         if (NeedsCustomHeader(kind) && !LocalSession.HasRequestHeader(request)) return false;
-        return kind is BrowserRequest.Bootstrap || session.HasCookie(request, port);
+        return kind is BrowserRequest.Bootstrap || session.HasCookie(request, port, lan);
     }
 
     static bool NeedsCustomHeader(BrowserRequest kind) => kind is BrowserRequest.Bootstrap or BrowserRequest.Mutation;
@@ -95,14 +187,16 @@ internal sealed class LoopbackBoundary(RequestDelegate next, IWebHostEnvironment
         return HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method) ? BrowserRequest.Read : BrowserRequest.Mutation;
     }
 
-    internal static bool AllowsHost(HttpRequest request, int expectedPort)
+    internal static bool AllowsHost(HttpRequest request, int expectedPort) => _hosts.Any(host => MatchesAuthority(request, expectedPort, host));
+
+    static bool MatchesAuthority(HttpRequest request, int expectedPort, string host)
     {
         if (expectedPort is < 1 or > 65535) return false;
         var authority = request.Host.Value;
         var suffix = ":" + expectedPort.ToString(CultureInfo.InvariantCulture);
         var defaultPort = request.IsHttps ? 443 : 80;
-        return _hosts.Any(host => string.Equals(authority, host + suffix, StringComparison.OrdinalIgnoreCase) ||
-            (expectedPort == defaultPort && string.Equals(authority, host, StringComparison.OrdinalIgnoreCase)));
+        return string.Equals(authority, host + suffix, StringComparison.OrdinalIgnoreCase) ||
+            (expectedPort == defaultPort && string.Equals(authority, host, StringComparison.OrdinalIgnoreCase));
     }
 
     static bool IsEventStream(HttpRequest request) => request.Path.StartsWithSegments("/.cratis/queries/sse") ||

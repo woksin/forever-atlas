@@ -13,13 +13,18 @@ using ForeverAtlas.Diagnostics.Crashes.Capture;
 using ForeverAtlas.Diagnostics.Bundle.Download;
 using ForeverAtlas.Diagnostics.Bundle.Logging;
 using ForeverAtlas.Security;
+using ForeverAtlas.Security.Pairing;
 using ForeverAtlas.Settings.Addons;
 using ForeverAtlas.Workspaces.Workspace.Import;
 using ForeverAtlas.Workspaces.PlayersMet;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
+const string defaultLocalUrl = "http://localhost:5000";
 var builder = WebApplication.CreateBuilder(args);
-if (string.IsNullOrWhiteSpace(builder.Configuration["urls"])) builder.WebHost.UseUrls("http://localhost:5000");
+var lanAccess = LanAccess.Read(builder.Configuration);
+if (string.IsNullOrWhiteSpace(builder.Configuration["urls"]) &&
+    (lanAccess is null || !builder.Configuration.GetSection("Kestrel:Endpoints").Exists()))
+    builder.WebHost.UseUrls(defaultLocalUrl);
 builder.Services.AddSingleton<LocalSession>();
 builder.Services.AddSingleton<SupportLog>();
 builder.Services.AddSingleton<ILoggerProvider>(services => services.GetRequiredService<SupportLog>());
@@ -28,6 +33,8 @@ builder.AddAdvisor();
 builder.Services.AddScoped<ForeverAtlas.Diagnostics.DiagnosticsSnapshot>();
 builder.Services.AddScoped<BundleContents>();
 builder.Services.TryAddSingleton(TimeProvider.System);
+builder.Services.AddSingleton(services => new DevicePairing(lanAccess, services.GetRequiredService<TimeProvider>(),
+    services.GetRequiredService<ILogger<DevicePairing>>()));
 builder.Services.AddSingleton<CrashReportStore>();
 builder.Services.AddHostedService<CrashReportRetention>();
 builder.Services.AddSingleton<PlayersMetStore>();
@@ -53,6 +60,11 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options => options.AddConcepts());
 
 var app = builder.Build();
+if (lanAccess is { } configuredLan && configuredLan.SharesLoopbackPort(builder.Configuration, defaultLocalUrl))
+{
+    app.Logger.LogCritical("The loopback listener uses LAN port {Port}. Configure distinct ports for loopback and LAN access.", configuredLan.Port);
+    throw new InvalidOperationException("The loopback and LAN listeners must use distinct ports.");
+}
 
 app.UseMiddleware<CrashCaptureMiddleware>();
 app.UseRouting();
@@ -71,6 +83,7 @@ app.UseCratis();
 app.UseSwagger();
 app.UseSwaggerUI();
 app.MapDefaultEndpoints();
-app.MapFallbackToFile("/index.html");
+app.MapPairing();
+app.MapFallbackToFile("/index.html").WithMetadata(new PairingShell());
 
 await app.RunAsync();

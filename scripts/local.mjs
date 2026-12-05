@@ -53,6 +53,7 @@ async function backup() {
             compose(['stop', 'app']);
             compose(['stop', 'chronicle']);
             requireStopped();
+            // Archive only /data/state, never the sibling /data/paired-devices registry.
             // Players met is a local-only third-party history store, not part of the workspace backup.
             compose([...dataTool, `
                 cd /data/state

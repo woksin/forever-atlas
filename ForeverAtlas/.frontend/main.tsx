@@ -12,16 +12,17 @@ import App from '../App.tsx';
 import { CrashCapture } from '../Diagnostics/Crashes/Capture/CrashCapture';
 import { AtlasThemeProvider } from '../Design/AtlasThemeProvider.tsx';
 import { initializeLocalSession } from '../Security/localSession';
+import { PairDeviceScreen } from '../Security/Pairing/PairDeviceScreen';
 
-void initializeLocalSession().then(() => {
+void initializeLocalSession().then(needsPairing => {
     ReactDOM.createRoot(document.getElementById('root')!).render(
         <React.StrictMode>
             <AtlasLocaleProvider>
                 <AtlasThemeProvider>
                     <CratisComponentsProvider value={{ locale: 'en-US' }} library={muiUiLibrary} toaster>
-                        <CrashCapture>
+                        {needsPairing ? <PairDeviceScreen /> : <CrashCapture>
                             <App />
-                        </CrashCapture>
+                        </CrashCapture>}
                     </CratisComponentsProvider>
                 </AtlasThemeProvider>
             </AtlasLocaleProvider>

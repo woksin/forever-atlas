@@ -47,6 +47,9 @@ import { syncedFolderText } from './Storage/SyncedFolder/syncedFolderText';
 import { storageText } from './Storage/Overview/storageText';
 import { PlayersMetPanel } from '../Workspaces/PlayersMet/PlayersMetPanel';
 import { playersMetText } from '../Workspaces/PlayersMet/playersMetText';
+import { DevicePairingSettings } from '../Security/Pairing/DevicePairingSettings';
+import { hasDirectLoopbackSession } from '../Security/localSession';
+import { pairingText } from '../Security/Pairing/pairingText';
 
 const Section = ({ title, id, children }: { title: string; id?: string; children: ReactNode }) => {
     const headingId = useId();
@@ -63,6 +66,7 @@ export const SettingsPage = () => {
     const { selected, select } = useSelectedWorkspace();
     const { mode, toggle } = useThemeMode();
     const display = useTranslation(displayText);
+    const pairing = useTranslation(pairingText);
     const { page } = useTranslation(settingsText);
     const { title: catalogCoverageTitle } = useTranslation(catalogCoverageText);
     const { settings: tour } = useTranslation(tourText);
@@ -165,6 +169,9 @@ export const SettingsPage = () => {
                 <LocaleSetting />
                 <ShortcutSetting />
             </Section>
+            {hasDirectLoopbackSession() && <Section title={pairing.heading}>
+                <DevicePairingSettings />
+            </Section>}
             <Section title={page.theme}>
                 <Box><Button variant='outlined' onClick={toggle}>{mode === ThemeMode.Light ? page.switchToDark : page.switchToLight}</Button></Box>
             </Section>
