@@ -26,6 +26,7 @@ internal sealed class OrderBookObservation
 {
     internal const int MaxRows = 500;
     internal const int MaxLotQuantity = 1_000;
+    const long MaxSummaryUnitCopper = 100_000_000_000; // 10,000,000 gold
 
     internal MarketKey Market { get; }
     internal MarketItemId Item { get; }
@@ -93,9 +94,13 @@ internal sealed class OrderBookObservation
         // A summary is a research quote about a canonical item, not verified tradability or quantity at a price.
         return book.ExecutionMode == LotExecutionMode.Unknown && !book.DivisibleOwnershipVerified &&
             book.Levels is not { Count: > 0 } && book.Lots is not { Count: > 0 } &&
-            book.SummaryLowestUnitCopper is > 0 && book.SummaryMedianUnitCopper is not <= 0 &&
-            !(book.SummaryMedianUnitCopper < book.SummaryLowestUnitCopper) && book.SummaryQuantity is not <= 0;
+            HasValidSummaryAsks(book) && book.SummaryQuantity is not <= 0;
     }
+
+    static bool HasValidSummaryAsks(RawOrderBook book) =>
+        book.SummaryLowestUnitCopper is > 0 and <= MaxSummaryUnitCopper &&
+        book.SummaryMedianUnitCopper is null or (> 0 and <= MaxSummaryUnitCopper) &&
+        !(book.SummaryMedianUnitCopper < book.SummaryLowestUnitCopper);
 
     static void ValidateLevels(PriceLevel[] levels)
     {
