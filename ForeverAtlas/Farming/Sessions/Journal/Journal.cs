@@ -287,7 +287,7 @@ public static class FarmSessionMath
         session.Loot.Sum(line => (UnitEstimate(line.ItemId, valuation).Unit ?? 0) * line.Quantity);
 
     // A market reference outranks the vendor price; neither known leaves the item unpriced.
-    static (LootValueBasis Basis, long? Unit) UnitEstimate(int itemId, LootValuation? valuation) =>
+    internal static (LootValueBasis Basis, long? Unit) UnitEstimate(int itemId, LootValuation? valuation) =>
         valuation?.Prices.FirstOrDefault(price => price.ItemId == itemId) switch
         {
             { ReferenceUnit: { } reference } => (LootValueBasis.ReferenceEstimate, (long?)reference.Value),
