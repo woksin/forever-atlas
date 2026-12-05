@@ -61,8 +61,10 @@ dist/
 .DS_Store
 Thumbs.db
 
-# Local Chronicle data for the SQLite database choice
+# Local Chronicle data and private self-host configuration
 chronicle-data/
+/.env
+/certs/
 
 # Local agent scratch
 .ai-work/

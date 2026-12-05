@@ -1,0 +1,28 @@
+# Stage and verify an alpha release
+
+Do not publish a supported public alpha before the [security review](security.md), release-artifact testing, and [addon policy/client review](https://github.com/woksin/forever-atlas/blob/main/docs/integrations/addon-release.md). This workflow creates a draft prerelease; a maintainer must explicitly publish it after review. Staged artifacts are not evidence of compatibility.
+
+## One-time GitHub configuration
+
+- Protect `alpha-v*` tags with a repository ruleset so only designated release maintainers can create them; restrict updates and deletion. Use signed, approved tags on reviewed commits that have passed CI. Verify the tag signature and commit before approval; the workflow's `--verify-tag` checks existence, not signature.
+- **Before pushing the first `alpha-v*` tag, pre-create both GitHub environments:** `alpha-release` for the `github-release` job and `curseforge-release` for the `curseforge` job. Restrict both to the protected `alpha-v*` tags and configure required independent reviewers with self-review disabled and no bypass for ordinary publishers. This is a hard gate: do not push the first tag or use either publication job without these controls. GitHub can auto-create missing environments without protection rules; the workflow cannot enforce environment configuration in YAML.
+- Leave CurseForge upload unconfigured by default. Only after an authorized project exists and verification is recorded, set its repo variable `CF_PROJECT_ID` and the exact tested `CF_GAME_VERSION_NAME` and `CF_GAME_VERSION_TYPE_ID` (the Forever flavor's type from the official WoW upload API, not an invented ID). Store `CF_API_KEY` as a **`curseforge-release` environment secret only**. Never set it at repository or organization scope, put it in a URL, or log it.
+
+## Package and inspect
+
+An `alpha-v<app-semver>` push runs the package job. It builds against committed proxies, runs executable specs, builds and lints the web app with immutable Yarn install, publishes a self-contained Linux x64 backend with the web assets, and builds two Linux container images. It packages the addon with its independent TOC version, requiring Lua 5.1, and produces the zip, per-file manifest, zip checksum, bundle, and build verification record. `SHA256SUMS` covers every file in `dist` except itself. The protected GitHub job attaches these to a draft prerelease on the existing tag. It does not use the shared Cratis release action: the tag already exists and must not be inferred from PR labels or created by this workflow. It is the only job with `contents: write`; others have `contents: read`. Actions are pinned by full SHA; no PR event triggers this workflow.
+
+Check the exact workflow run and tag, and for the release record:
+
+- Compare SHA-256 for both packages. Inspect zip entries for the single addon directory and no SavedVariables, executable, tools or private generated advice. Check the included source licenses and third-party redistribution terms.
+- On a clean machine without the .NET SDK or npm, install the bundle, check the default ports, run the demo and synthetic manual import, restart, rehearse a backup/restore and document upgrade/rollback. Verify against both databases and note the platform and versions. Review loopback and browser security limitations before public distribution.
+- Record the tested addon interface/client build, schema compatibility (app imports v1; addon optional extension fields are not consumed by the v1 importer), test report, changelog, known issues and checksums. Record no real player data. If the live client cannot be tested, leave the addon as an unverified developer artifact; do not list it as compatible.
+- Review outstanding gates: release signing, locked .NET dependency graph, SBOM/license/secret-scan automation, proxy drift (PR CI), browser and native Windows matrices, and published-site deployment are not provided by this release job. Images are in the GitHub bundle; no GHCR publication or native installer is configured.
+
+## Optional CurseForge upload
+
+The job is skipped on tag pushes, on PRs, on non-tag dispatches, if the opt-in is off, or if the project variable is missing. The API token is only available to the upload step; that step fails without it.
+
+Compute and record the SHA-256 of the exact addon ZIP that passed review. Do not take the expected digest from a checksum asset on the same published release. Dispatch **Alpha release** on the existing published `alpha-v…` tag with `publish_curseforge=true` and `expected_sha256` set to the recorded 64-character hex digest. For example, with `tag` set to the published tag and `reviewed_sha256` to the recorded digest, run `gh workflow run release.yml --ref "$tag" -f publish_curseforge=true -f expected_sha256="$reviewed_sha256"` (the workflow must also exist on the default branch).
+
+Before approving the `curseforge-release` deployment, the reviewer must compare the digest in the workflow run title with the independently verified digest in the release record. After approval, the job downloads the GitHub addon ZIP and checks it against the dispatch digest, then resolves one exact tested name/flavor via the official [CurseForge Upload API](https://support.curseforge.com/support/solutions/articles/9000197321) and submits it as an alpha file. It has no GitHub release write permission. Do not publish based on an upload receipt alone: verify the platform's project/file listing and supported game version, then record its URL and artifact SHA-256. When prerequisites are absent, use the approved manual procedure in the addon checklist; no account creation or browser login is automated.

@@ -4,6 +4,8 @@ Forever Atlas is a local-first companion for World of Warcraft: Forever. The M0â
 
 The planned import is local and manual: you choose a SavedVariables file, preview it, and confirm the import into the local Chronicle/SQLite store. Treat SavedVariables as private: they contain character names and observations. The companion does not need your game credentials. See [branch status](docs/STATUS.md) for implementation and verification progress.
 
+For the developer-preview release bundle, see [alpha operations](docs/operations/README.md), [security limitations](SECURITY.md) and the [privacy notice](docs/operations/privacy.md).
+
 ## Run locally
 
 - Install the .NET 11 SDK and start Docker. Aspire runs the Chronicle development container and keeps SQLite data in `chronicle-data/` beside the solution. Use the development container on a trusted machine.

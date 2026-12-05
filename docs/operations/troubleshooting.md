@@ -1,0 +1,17 @@
+# Troubleshooting and local diagnostics
+
+| Symptom | Check |
+| --- | --- |
+| Port already in use | Change `FA_PORT` in `.env`; keep binding only to loopback. |
+| Browser receives a Host error | Use `localhost` or `127.0.0.1`. Do not broaden `AllowedHosts`. |
+| App not listening | Check `docker compose ps` and `docker compose logs --tail=100 app chronicle` locally. If images are missing, use the matching bundle's start script. |
+| `/alive` works but `/health` fails | The process is running but Chronicle is not reporting `Healthy`. Check Chronicle startup, storage permission, certificate expiry, PFX passwords and the scoped client's settings. Do not disable certificate validation to get past a TLS error. |
+| Database is empty or import did not appear | Check the Compose project name and correct workspace. Verify that event storage and sink are in the same writable local volume, there is sufficient free disk, and the read model has caught up. Readiness does not establish that projections are current. |
+| Addon has no new data | Check the tested client version in release notes, game-folder selection and the timestamp of the last normal logout/reload. Preview before importing again. |
+| Old database will not open | Check bundle and backup versions, encryption certificates, and restore into a fresh project; do not reset the old volume. |
+
+The app exposes basic liveness (`/alive`) and readiness (`/health`) in the bundle. The readiness check also queries Chronicle's internal listener. Responses provide status only; there is no support-bundle uploader. Container logs are configured as JSON console output. Keep logging at its default level; do not enable EF sensitive-data logging, request bodies, authorization headers, raw Lua, or protocol dumps in a real workspace. Correlate by timestamp, service version, and trace ID if present, not player names.
+
+Before sharing diagnostics, review and redact the full excerpt: remove credentials, connection strings, tokens, paths, character or account names, workspace identifiers, raw imports, and private URLs. Do not attach `.env`, full `docker inspect` or expanded `docker compose config`, SQLite files or backups. JSON formatting is not redaction.
+
+The app uses Cratis OpenTelemetry defaults for ASP.NET Core, HTTP client, runtime and Cratis sources. Aspire supplies an exporter in development. The Compose bundle sets no OTLP destination, and does not enroll users in telemetry or crash reporting. If you explicitly configure an OTLP sink, use one you control with access restrictions, short retention and appropriate redaction; instrumentation may include routes, destination URLs or exception details. There is no public dashboard in the bundle. Provider freshness metrics, observer lag dashboards, redacted support-bundle preview and crash reporting are not delivered here.
