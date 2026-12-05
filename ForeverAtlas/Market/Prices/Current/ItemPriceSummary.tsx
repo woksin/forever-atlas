@@ -12,6 +12,7 @@ import { ConfidenceChip, FixtureChip, FreshnessChip } from '../../MarketChips';
 import { WatchedItem } from '../../WatchedItem';
 import { WhereToGetIt } from '../../../Farming/LootLog/Listing/WhereToGetIt';
 import { usePricesLabels } from '../usePricesLabels';
+import { EntityCardTrigger } from '../../../Layout/Cards/EntityCard';
 
 export interface ItemPriceSummaryProps {
     marketKey: string;
@@ -46,7 +47,7 @@ export const ItemPriceSummary = ({ marketKey, itemId, watched, actions, children
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
                         <Typography variant='h1' component='h1'>{!price.isFixture && isItemIdLabel(itemId, price.itemName)
                             ? <ItemLabel itemId={itemId} names={names} fallback={price.itemName} />
-                            : price.itemName}</Typography>
+                            : price.itemName}<EntityCardTrigger entity={{ kind: 'item', id: String(itemId) }} name={price.itemName} /></Typography>
                         {price.isFixture && <FixtureChip />}
                         <FreshnessChip observedAt={price.observedAt} factType={price.factType} />
                         <ConfidenceChip confidence={price.confidence} />

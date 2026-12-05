@@ -33,6 +33,7 @@ import { useRefreshOn } from '../../../Design/useRefreshOn';
 import { formatRelative } from '../../../Design/format';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { labelOf, todayText } from '../../todayText';
+import { EntityCardTrigger } from '../../../Layout/Cards/EntityCard';
 
 const time = (value: Date | string | undefined) => value ? new Date(value).getTime() : 0;
 
@@ -235,6 +236,7 @@ export const TodayAdvisor = ({ workspaceId }: { workspaceId: Guid }) => {
                                     {characters.map(option => <MenuItem key={option.id} value={option.id}>{option.name}</MenuItem>)}
                                 </TextField>
                             </Box>
+                            {character && <EntityCardTrigger entity={{ kind: 'character', id: character.id }} name={character.name} />}
                             {character && <LoginChecklist compact key={`${workspaceId}:${character.id}`} characterId={character.id} characterName={character.name} workspaceId={workspaceId} advice={data} />}
                             {filtered.length === 0
                                 ? <Typography variant='body2' color='text.secondary'>{text.noMatch}</Typography>

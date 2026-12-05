@@ -10,7 +10,7 @@ import { Guid } from '@cratis/fundamentals';
 import { inventoryText } from './inventoryText';
 import { useInventoryLabels } from './useInventoryLabels';
 import { InventoryForWorkspace, InventoryOverview } from './Holdings/Search/Search';
-import { ItemLabel, type ItemNames, useItemNames } from './ItemCatalog/Listing/ItemLabel';
+import { ItemLabel, type ItemNames, itemName, useItemNames } from './ItemCatalog/Listing/ItemLabel';
 import { WhereToGetIt } from '../Farming/LootLog/Listing/WhereToGetIt';
 import { useAccountRevision } from './Holdings/useAccountRevision';
 import { AlsoOnDownload } from './Holdings/AlsoOn/AlsoOnDownload';
@@ -31,6 +31,7 @@ import { useCharacterFilter } from '../Characters/Filter/useCharacterFilter';
 import { CharacterFilterSelect } from '../Characters/Filter/CharacterFilterSelect';
 import { stackedFormSx } from '../Design/responsive';
 import { CardTable } from '../Design/CardTable';
+import { EntityCardTrigger } from '../Layout/Cards/EntityCard';
 
 type Row = InventoryOverview['rows'][number];
 type Total = InventoryOverview['totals'][number];
@@ -61,9 +62,9 @@ const HoldingsTable = ({ rows, names, selectedItemId, onSelect }: { rows: Row[];
             <TableBody>
                 {rows.map((row, index) => (
                     <TableRow key={`${row.characterId}:${row.location}:${row.itemId}:${index}`} hover selected={row.itemId === selectedItemId}>
-                        <TableCell component='th' scope='row'><Button size='small' aria-pressed={row.itemId === selectedItemId} sx={selectButtonSx} onClick={() => onSelect(row.itemId)}><ItemLabel itemId={row.itemId} names={names} fallback={row.itemName} /></Button></TableCell>
+                        <TableCell component='th' scope='row'><Button size='small' aria-pressed={row.itemId === selectedItemId} sx={selectButtonSx} onClick={() => onSelect(row.itemId)}><ItemLabel itemId={row.itemId} names={names} fallback={row.itemName} /></Button><EntityCardTrigger entity={{ kind: 'item', id: String(row.itemId) }} name={itemName(row.itemId, names, row.itemName)} /></TableCell>
                         <TableCell>{row.itemId}</TableCell>
-                        <TableCell>{row.characterName}</TableCell>
+                        <TableCell>{row.characterName}<EntityCardTrigger entity={{ kind: 'character', id: row.characterId.toString() }} name={row.characterName} /></TableCell>
                         <TableCell>{locationLabel(row.location)}</TableCell>
                         <TableCell>{qty(row.quantity)}</TableCell>
                         <TableCell>{row.stacks}</TableCell>
@@ -94,7 +95,7 @@ const TotalsTable = ({ totals, names, selectedItemId, onSelect }: { totals: Tota
             <TableBody>
                 {totals.map(total => (
                     <TableRow key={total.itemId} hover selected={total.itemId === selectedItemId}>
-                        <TableCell component='th' scope='row'><Button size='small' aria-pressed={total.itemId === selectedItemId} sx={selectButtonSx} onClick={() => onSelect(total.itemId)}><ItemLabel itemId={total.itemId} names={names} fallback={total.itemName} /></Button></TableCell>
+                        <TableCell component='th' scope='row'><Button size='small' aria-pressed={total.itemId === selectedItemId} sx={selectButtonSx} onClick={() => onSelect(total.itemId)}><ItemLabel itemId={total.itemId} names={names} fallback={total.itemName} /></Button><EntityCardTrigger entity={{ kind: 'item', id: String(total.itemId) }} name={itemName(total.itemId, names, total.itemName)} /></TableCell>
                         <TableCell>{qty(total.knownQuantity)}</TableCell>
                         <TableCell>{qty(total.staleQuantity)}</TableCell>
                         <TableCell>{atLeast(total, total.transferableQuantity)}</TableCell>
