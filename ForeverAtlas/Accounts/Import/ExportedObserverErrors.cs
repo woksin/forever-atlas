@@ -25,11 +25,11 @@ public record ObserverFailure(string Observer, string Message, int Count, DateTi
 
     static readonly HashSet<string> _probes = new(StringComparer.Ordinal)
     {
-        "addonCost", "auctionInvoices", "auctions", "bank", "clientBuild", "containers", "currencies", "equipment",
+        "auctionInvoices", "auctions", "bank", "clientBuild", "containers", "currencies", "deaths", "equipment",
         "flightMaps", "foreverLegacyChallenges", "foreverLegacyPoints", "foreverLibraryBooks", "foreverWellRested",
         "hearth", "identity", "instanceEntries", "items", "lockouts", "lootLog", "mail", "money", "mounts", "outgoingMail",
         "playedTime", "playerGUID", "professions", "pvpProgress", "questHistory", "quests", "recipeCooldowns", "recipes",
-        "region", "repairQuote", "reputation", "requestTimePlayed", "specSnapshot", "stats", "talents", "worldBuffs"
+        "region", "repairQuote", "reputation", "requestTimePlayed", "specSnapshot", "stats", "talents", "worldBuffs", "xpGains"
     };
 
     internal bool IsValid(DateTimeOffset observedAt) => Observer is { Length: > 0 and <= 48 } &&

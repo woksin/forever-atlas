@@ -5,12 +5,15 @@ namespace ForeverAtlas.Specs.Accounts.Import.SavedVariables.for_ForeverAtlasSave
 
 public class when_reading_observer_errors : Specification
 {
-    [Fact]
-    public void should_keep_the_fixed_failure_summary()
+    [Theory]
+    [InlineData("bags")]
+    [InlineData("probe:deaths")]
+    [InlineData("probe:xpGains")]
+    public void should_keep_a_valid_failure_summary_among_invalid_rows(string observer)
     {
-        var result = Read("bags", "Restricted client value", 2);
+        var result = Read($"{{ observer = 'xpGains' }}, {Row(observer, "Restricted client value", 2)}, {Row("probe:unknown", "Restricted client value", 2)}");
         var failure = result.AccountExport!.Characters.Single().Sections.ObserverErrors!.Rows.Single();
-        failure.ShouldEqual(new ObserverFailure("bags", "Restricted client value", 2,
+        failure.ShouldEqual(new ObserverFailure(observer, "Restricted client value", 2,
             DateTimeOffset.FromUnixTimeSeconds(1764849290), DateTimeOffset.FromUnixTimeSeconds(1764849300), "0.2", "12345"));
     }
 
@@ -18,18 +21,22 @@ public class when_reading_observer_errors : Specification
     [InlineData("bags", "C:/Atlas/Player-Realm/Bag.lua:12", 2)]
     [InlineData("Player-Realm", "Restricted client value", 2)]
     [InlineData("bags", "Restricted client value", 1000001)]
-    public void should_refuse_unrecognized_or_unbounded_diagnostics(string observer, string message, int count) =>
-        Read(observer, message, count).AccountExport.ShouldBeNull();
+    public void should_import_the_character_without_a_ledger_when_no_row_is_valid(string observer, string message, int count) =>
+        Read(Row(observer, message, count)).AccountExport!.Characters.Single().Sections.ObserverErrors.ShouldBeNull();
 
-    static NormalizationResult Read(string observer, string message, int count) =>
+    static string Row(string observer, string message, int count) => $$"""
+        { observer = "{{observer}}", message = "{{message}}", count = {{count}},
+            firstAt = 1764849290, lastAt = 1764849300, addonVersion = "0.2", clientBuild = "12345" }
+        """;
+
+    static NormalizationResult Read(string rows) =>
         ForeverAtlasSavedVariablesNormalizer.Normalize(LuaDataParser.Parse($$"""
             ForeverAtlasDB = {
                 schema = 1, addonVersion = "0.2", accountToken = "fixture-account", deviceId = "fixture-device",
                 exportGeneration = 1, gameBuild = "Forever", exportedAt = 1764849300,
                 characters = { example = { name = "Example", observedAt = 1764849300, sections = {
                     observerErrors = { version = 1, completeness = "partial", observedAt = 1764849300,
-                        rows = { { observer = "{{observer}}", message = "{{message}}", count = {{count}},
-                            firstAt = 1764849290, lastAt = 1764849300, addonVersion = "0.2", clientBuild = "12345" } } },
+                        rows = { {{rows}} } },
                 } } },
             }
             """, LuaParseLimits.Default).Values!);
