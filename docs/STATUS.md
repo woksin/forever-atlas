@@ -429,6 +429,10 @@ Select an item hit (click or Enter) to expand its answer in the palette. It list
 
 Ctrl/Cmd+K now has a searchable **Actions** group. Enter opens the existing forms for adding a reminder or gold goal, logging a completed farm session, or recording a ledger entry. A valid character filter or character detail page prefills character scope; account-wide actions still work without a character. **Switch character filter** uses the page's filter where supported, or opens Inventory with that filter. **Copy recap** opens the existing date/time-zone and copy controls, with the existing sample-data label and copy status. Workspace-dependent actions show why they are disabled without a workspace; switching the filter also requires a character. Forms still require an explicit save, and no destructive action is exposed. English and Norwegian Bokmål; no new commands, events, or fixtures. Not built, tested, or run on this track.
 
+### Keyboard map (B-344)
+
+Press `?` for the shortcut dialog and Escape to close it, or expand **Keyboard shortcuts** in the command palette for the same list. `/` opens the palette with focus in search; `g` followed by a page letter jumps to a shipped screen (for example `g t` Today, `g a` Agenda, `g i` Inventory, `g m` Market). Global shortcuts are suppressed inside editable fields and focused dialogs. Settings → Display can turn off character-key shortcuts in this browser without disabling Ctrl/Cmd+K. English and Norwegian Bokmål; no workspace data or fixtures. Not built, tested, or run on this track. See the [shortcut map README](../ForeverAtlas/Layout/Shortcuts/README.md).
+
 ## Workspace import (ADR 0136)
 
 Settings → Workspace data → **Import workspace…** reads a portable workspace file, shows what it would record (counts per section, warnings, sections this version does not know) and, on confirm, creates a **new** workspace and opens it. Nothing is merged into an existing workspace. Slice: `ForeverAtlas/Workspaces/Workspace/Import/` (`PreviewWorkspaceImport`, `ImportWorkspace`, `WorkspaceImportFile`, `WorkspaceImportPlan`).

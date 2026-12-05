@@ -1,6 +1,6 @@
 # Command palette and workspace search
 
-Open **Search** in the top bar or press Ctrl+K / Cmd+K when not typing in a field. Use the arrow keys (or Home / End) to move through results, Enter to open the highlighted result, and Escape to close. The dialog focuses the search field and returns focus on close.
+Open **Search** in the top bar or press Ctrl+K / Cmd+K (or `/` with character-key shortcuts enabled) when not typing in a field or using a dialog. Use the arrow keys (or Home / End) to move through results, Enter to open the highlighted result, and Escape to close. The dialog focuses the search field and returns focus on close. Expand **Keyboard shortcuts** below the results to see the [shortcut map](../Shortcuts/README.md).
 
 Results are grouped by category. Three categories are matched in the browser and are available at once, also for a blank query:
 
