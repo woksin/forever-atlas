@@ -46,29 +46,6 @@ public class LinkCashFlowsValidator : CommandValidator<LinkCashFlows>
     }
 }
 
-/// <summary>Brings a linked secondary line back into the totals.</summary>
-[Command]
-public record UnlinkCashFlows(WorkspaceId WorkspaceId, string SecondaryKey) : ICanProvideEventSourceId
-{
-    public EventSourceId GetEventSourceId() => WorkspaceId is not null
-        ? ReconciliationId.For(WorkspaceId)
-        : EventSourceId.Unspecified;
-
-    public Result<CashFlowsUnlinked, ValidationResult> Handle(LedgerReconciliation? reconciliation) =>
-        reconciliation?.Links.FirstOrDefault(link => link.SecondaryKey == SecondaryKey) is { } link
-            ? new CashFlowsUnlinked(WorkspaceId, link.PrimaryKey, link.SecondaryKey)
-            : ValidationResult.Error("That cash flow is not linked.", [nameof(SecondaryKey)], state: "not-linked");
-}
-
-public class UnlinkCashFlowsValidator : CommandValidator<UnlinkCashFlows>
-{
-    public UnlinkCashFlowsValidator()
-    {
-        RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
-        RuleFor(command => command.SecondaryKey).Must(CashFlowKeys.IsValid).WithMessage("Choose a cash flow from the ledger.");
-    }
-}
-
 [EventType("ledger-cash-flows-linked")]
 public record CashFlowsLinked(WorkspaceId WorkspaceId, string PrimaryKey, string SecondaryKey);
 

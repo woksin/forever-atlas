@@ -8,7 +8,8 @@ import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { ledgerText } from '../../ledgerText';
 import { LedgerLine } from '../../Statement/Statement';
 import { LedgerLineStatus } from '../../LedgerLineStatus';
-import { MarkInternalTransfer, UnmarkInternalTransfer } from './Transfers';
+import { MarkInternalTransfer } from './Transfers';
+import { UnmarkInternalTransfer } from '../Unmarking/Unmarking';
 import { useCommandRunner } from '../../../Farming/useCommandRunner';
 import { formatInstant } from '../../../Farming/money';
 
