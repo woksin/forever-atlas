@@ -154,7 +154,7 @@ internal static class LoginRouteReasons
             Stale: stale, SomeUndated: oldest is not null && evidence.Any(reference => reference.ObservedAt is null),
             UsesFixture: evidence.Any(reference => reference.IsFixture), Label: mailCollection ? activity.CharacterName : activity.Title,
             HasPlayerText: activity.HasPlayerText, AdviceRank: activity.Rank, AdviceMinutes: activity.Minutes, Eligibility: eligibility,
-            IsMailCollection: mailCollection);
+            IsMailCollection: mailCollection) { InstanceCap = activity.InstanceCap };
     }
 
     static string AgendaLink(CharacterId character) => $"/agenda?character={character.Value}";

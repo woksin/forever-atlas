@@ -3,6 +3,7 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import { Box, Button, Typography } from '@mui/material';
+import { formatRange } from '../../../Design/evidence';
 import { type Advice, type Activity } from '../../Advice/Current/adviceTypes';
 import { labelOf, todayText } from '../../todayText';
 
@@ -11,6 +12,32 @@ const { kind: kindLabels, eligibility: eligibilityLabels, hiddenReason: hiddenLa
 
 const text = (value: string): string => value.replace(/\s+/g, ' ').replace(/[\\`*_{}[\]()#+.!|<>~&-]/g, '\\$&');
 const at = (value?: Date | string): string => value ? new Date(value).toISOString() : 'time unknown';
+
+type CapEstimate = NonNullable<Activity['instanceCap']>;
+
+const scenarioLine = ({ source, sourceUrl, entriesPerHour, entriesPerDay }: CapEstimate['scenarios'][number]) => {
+    const hour = entriesPerHour == null ? undefined : `${entriesPerHour}/hour`;
+    const day = entriesPerDay != null ? `${entriesPerDay}/24 hours` : sourceUrl ? 'daily limit not reported' : undefined;
+    const label = sourceUrl ? `[${text(source)}](${sourceUrl}) (reported default)` : text(source);
+    return `- ${label}: ${[hour, day].filter(Boolean).join(' · ')}`;
+};
+
+const slotRange = ({ earliestSlotAt, latestSlotAt, evaluatedAt }: CapEstimate) => {
+    if (!earliestSlotAt || !latestSlotAt) return 'unknown without a recent dated log';
+    const iso = (value: Date | string) => new Date(value) <= new Date(evaluatedAt) ? 'now' : at(value);
+    return formatRange(iso(earliestSlotAt), iso(latestSlotAt));
+};
+
+const instanceCapLines = (activity: Activity): string[] => {
+    if (activity.kind !== 'instance-cap') return [];
+    const cap = activity.instanceCap;
+    if (!cap) return ['Estimated next slot (unverified): unknown without a recent dated log'];
+    return [
+        `Estimated next slot (unverified): ${slotRange(cap)}`,
+        `Recorded: ${cap.entriesInLastHour} in the past hour · ${cap.entriesInLastDay} in the past 24 hours`,
+        ...cap.scenarios.map(scenarioLine),
+    ];
+};
 
 const actionLines = (activity: Activity): string[] => [
     `### ${activity.rank}. ${text(activity.title)}`,
@@ -22,6 +49,7 @@ const actionLines = (activity: Activity): string[] => [
     ...(activity.link ? [`In-app location: ${text(activity.link)}`] : []),
     '',
     `${text(activity.reasonCode)}: ${text(activity.why)}`,
+    ...instanceCapLines(activity),
     activity.gold
         ? `Gold (low / middle / high): ${activity.gold.lowCopper} / ${activity.gold.midCopper} / ${activity.gold.highCopper} copper. ${text(activity.gold.basis)}`
         : `Gold: ${text(activity.goldUnknownReason ?? 'Unknown')}`,

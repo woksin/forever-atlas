@@ -1,6 +1,6 @@
 # 0103 — Import bounded instance-entry observations; estimate a configurable rolling cap
 
-**Status:** Accepted for B-314. Upstream layouts verified in source; live Forever capture and the cap mechanism are unverified.
+**Status:** Accepted for B-314. Upstream layouts verified in source; live Forever capture and the cap mechanism are unverified. [ADR 0207](0207-instance-entry-cap-range.md) amends the estimate to compare hourly and daily rules.
 
 Record observed party and raid transitions, not the game's hidden lockout counter. The Forever Atlas addon introduces the optional `instanceEntries` section at version 1; root schema 1 and the existing `lockouts` section are unchanged. Server and client UTC epoch clocks are independent; prefer the server reading for the window, use the UTC reading if unavailable, and never synthesize a missing clock. A reload inside an instance is not a new observation. The Classic APIs used here do not identify a particular copy of an instance; a re-entry into the same copy may count, a transition not observed may be missed.
 

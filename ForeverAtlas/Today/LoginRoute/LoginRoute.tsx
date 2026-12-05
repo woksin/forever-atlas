@@ -3,6 +3,7 @@
 
 import { Box, Chip, Link, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
+import { InstanceCapSummary } from '../../Agenda/Instances';
 import { DemoChip, Panel } from '../../Design/Planning';
 import { PrintActions } from '../../Design/PrintActions';
 import { loginRouteSummary, reasonAge, reasonWarning, stopState } from './loginRouteSummary';
@@ -17,7 +18,7 @@ const Reason = ({ reason, route }: { reason: LoginReason; route: Route }) => {
     const { checklistText } = route;
     const age = reasonAge(reason, route);
     const warning = reasonWarning(reason, route);
-    return (
+    return <>
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'baseline', overflowWrap: 'anywhere' }}>
             <Link component={RouterLink} to={reason.to} variant='body2'>{reason.label}</Link>
             <Typography variant='caption' color='text.secondary'>{age}</Typography>
@@ -25,7 +26,8 @@ const Reason = ({ reason, route }: { reason: LoginReason; route: Route }) => {
             {warning && <Chip size='small' color='warning' label={warning} />}
             {reason.usesFixture && <Chip size='small' variant='outlined' label={checklistText.fixture} />}
         </Box>
-    );
+        {reason.instanceCap && <InstanceCapSummary estimate={reason.instanceCap} />}
+    </>;
 };
 
 const Stop = ({ stop, route }: { stop: Route['stops'][number]; route: Route }) => {
