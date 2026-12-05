@@ -9,6 +9,7 @@ import { Guid } from '@cratis/fundamentals';
 import { ForeverProgressionPanel } from '../../../Progression/ForeverMechanics/Observing/ForeverProgressionPanel';
 import { CharacterById } from './Detail';
 import { CurrencyBalancesPanel } from '../Currencies/CurrencyBalancesPanel';
+import { SectionSourcesPanel } from '../Sources/SectionSourcesPanel';
 import { JourneyPanel } from '../../Journey/Timeline/JourneyPanel';
 import { CharacterHubSections } from '../../Hub/CharacterHubSections';
 import { freshnessOf } from '../../Hub/freshness';
@@ -52,7 +53,7 @@ export const CharacterDetailPage = () => {
     const { detail: text } = useTranslation(charactersText);
     const format = useMessageFormat();
     const { id } = useParams();
-    const [result] = CharacterById.when(!!id).use(id ? { id: Guid.parse(id) } : undefined);
+    const [result, reload] = CharacterById.when(!!id).use(id ? { id: Guid.parse(id) } : undefined);
     const c = result.data;
     const stacks = (count: number, source?: string | null) => {
         const detail = format.fill(text.bagsDetail, { count });
@@ -88,6 +89,7 @@ export const CharacterDetailPage = () => {
                             <SectionCard title={text.currency} completeness={c.currency?.completeness} observedAt={c.currency?.observedAt} detail={c.currency?.copper != null ? formatCopper(c.currency.copper, format.locale) : undefined} howToRefresh={text.currencyRefresh} />
                         </Box>
                         <Box><Button size='small' component={RouterLink} to='/settings/coverage'>{text.coverage}</Button></Box>
+                        <SectionSourcesPanel characterId={c.id} onChanged={() => reload(id ? { id: Guid.parse(id) } : undefined)} />
                         <CurrencyBalancesPanel characterId={c.id} />
                         <CharacterHubSections characterId={c.id.toString()} workspaceId={c.workspaceId.toString()} characterName={c.name.toString()} />
                         <ForeverProgressionPanel characterId={c.id} />

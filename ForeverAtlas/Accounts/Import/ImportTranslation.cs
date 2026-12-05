@@ -179,7 +179,7 @@ public static class ImportTranslation
 
         if (sections.Professions is { } professions)
         {
-            yield return new ProfessionsObserved(batchId, professions.Completeness, professions.ObservedAt, professions.Skills ?? []);
+            yield return new ProfessionsObserved(batchId, professions.Completeness, professions.ObservedAt, professions.Skills ?? [], source.Value);
         }
 
         if (sections.CurrencyBalances is { } balances)
