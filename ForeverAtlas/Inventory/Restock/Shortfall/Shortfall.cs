@@ -24,7 +24,16 @@ public record RestockLine(
     long? BankQuantity,
     long? ObservedQuantity,
     long? Shortfall,
-    string State);
+    string State)
+{
+    public RestockConsumption? Consumption { get; init; }
+}
+
+/// <summary>Observed weekly depletion range; the rates and durations are absent below the minimum sample count.</summary>
+public record RestockConsumption(int SampleCount, int ExcludedCount, double? MinimumPerWeek = null, double? MaximumPerWeek = null,
+    RestockDays? TargetDays = null, RestockDays? ObservedDays = null);
+
+public record RestockDays(double Minimum, double Maximum);
 
 /// <summary>
 /// A character's profile compared with its bags and bank. The next raid is the earliest upcoming raid plan that lists the character.
@@ -43,7 +52,7 @@ public record RestockCharacter(
     DateTimeOffset? NextRaidAt,
     string? NextRaidName);
 
-/// <summary>Shortfalls are recalculated from the last observations. Only the targets are stored.</summary>
+/// <summary>Shortfalls and consumption estimates are recalculated from observations on read.</summary>
 [ReadModel]
 public record RestockOverview(WorkspaceId WorkspaceId, RestockCharacter[] Characters)
 {
@@ -52,10 +61,11 @@ public record RestockOverview(WorkspaceId WorkspaceId, RestockCharacter[] Charac
             models.Observe<RestockProfile>(profile => profile.WorkspaceId == workspaceId),
             models.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId),
             models.Observe<RaidPlan>(plan => plan.WorkspaceId == workspaceId),
-            // Knowledge turns stale and raids pass with time, without any new event.
+            RestockConsumptionEvidence.Observe(workspaceId, models),
+            // Knowledge turns stale, samples age out and raids pass with time, without any new event.
             Observable.Timer(TimeSpan.Zero, TimeSpan.FromMinutes(1)),
-            (profiles, characters, raids, _) => (IEnumerable<RestockOverview>)
-                [new(workspaceId, RestockShortfalls.Compare(profiles, characters, raids, clock.GetUtcNow()))])
+            (profiles, characters, raids, consumption, _) => (IEnumerable<RestockOverview>)
+                [new(workspaceId, RestockShortfalls.Compare(profiles, characters, raids, clock.GetUtcNow(), consumption))])
             .AsLiveQuery();
 }
 
@@ -69,13 +79,19 @@ public static class RestockState
 internal static class RestockShortfalls
 {
     internal static RestockCharacter[] Compare(
-        IEnumerable<RestockProfile> profiles, IEnumerable<CharacterDetail> characters, IEnumerable<RaidPlan> raids, DateTimeOffset now)
+        IEnumerable<RestockProfile> profiles, IEnumerable<CharacterDetail> characters, IEnumerable<RaidPlan> raids, DateTimeOffset now,
+        RestockConsumptionEvidence consumption)
     {
         var byId = characters.Where(character => character.RetiredAt is null).ToDictionary(character => character.Id);
         var upcoming = raids.Where(plan => !plan.Cancelled && plan.PlannedAt >= now).OrderBy(plan => plan.PlannedAt).ToArray();
         return [.. profiles.Where(profile => profile.Items.Length > 0 && byId.ContainsKey(profile.CharacterId))
-            .Select(profile => Compare(profile, byId[profile.CharacterId], now,
-                upcoming.FirstOrDefault(plan => plan.Characters.Contains(profile.CharacterId))))
+            .Select(profile =>
+            {
+                var character = byId[profile.CharacterId];
+                var shortfall = Compare(profile, character, now, upcoming.FirstOrDefault(plan => plan.Characters.Contains(character.Id)));
+                var rates = consumption.For(character, now);
+                return shortfall with { Lines = [.. shortfall.Lines.Select(line => line with { Consumption = rates.Estimate(line) })] };
+            })
             .OrderBy(character => character.CharacterName, StringComparer.Ordinal)];
     }
 

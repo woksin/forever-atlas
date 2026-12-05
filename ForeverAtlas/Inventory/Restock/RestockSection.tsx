@@ -54,6 +54,35 @@ const StateChip = ({ line }: { line: RestockLine }) => {
             : <Chip size='small' variant='outlined' label={common.unknown} />;
 };
 
+const Consumption = ({ estimate }: { estimate: RestockLine['consumption'] }) => {
+    const { restock: text } = useTranslation(inventoryText);
+    const format = useMessageFormat();
+    if (!estimate) return text.notEnoughSamples;
+    const label = estimate.minimumPerWeek == null || estimate.maximumPerWeek == null ? text.notEnoughSamples
+        : format.fill(text.perWeek, { low: format.number(estimate.minimumPerWeek, 1), high: format.number(estimate.maximumPerWeek, 1) });
+    return (
+        <>
+            {label}
+            <Typography variant='body2' color='text.secondary'>
+                {format.fill(text.sampleCount, { count: estimate.sampleCount })}
+                {estimate.excludedCount > 0 && ` · ${format.fill(text.excludedCount, { count: estimate.excludedCount })}`}
+            </Typography>
+        </>
+    );
+};
+
+const StockLifetime = ({ days, observed = false }: {
+    days: NonNullable<RestockLine['consumption']>['targetDays'] | undefined;
+    observed?: boolean;
+}) => {
+    const { restock: text } = useTranslation(inventoryText);
+    const format = useMessageFormat();
+    if (!days) return null;
+    const label = days.maximum > 0 && days.maximum < 1 ? (observed ? text.observedUnderOneDay : text.targetUnderOneDay)
+        : format.fill(observed ? text.observedLifetime : text.targetLifetime, { low: Math.floor(days.minimum), high: Math.ceil(days.maximum) });
+    return <Typography variant='body2' color='text.secondary'>{label}</Typography>;
+};
+
 const ShortfallTable = ({ character, names }: { character: RestockCharacter; names: ItemNames }) => {
     const [params] = useSearchParams();
     const itemId = params.get('character') === character.characterId.toString() ? params.get('itemId') : null;
@@ -75,11 +104,18 @@ const ShortfallTable = ({ character, names }: { character: RestockCharacter; nam
                     return <TableRow key={line.itemId} selected={linked} tabIndex={linked ? -1 : undefined} ref={linked ? reveal : undefined}>
                         <TableCell component='th' scope='row'><ItemLabel itemId={line.itemId} names={names} fallback={line.itemName} /></TableCell>
                         <TableCell>{line.itemId}</TableCell>
-                        <TableCell>{quantity(line.targetQuantity)}</TableCell>
+                        <TableCell>
+                            {quantity(line.targetQuantity)}
+                            <StockLifetime days={line.consumption?.targetDays} />
+                        </TableCell>
+                        <TableCell><Consumption estimate={line.consumption} /></TableCell>
                         <TableCell>{quantity(line.bagQuantity)}</TableCell>
                         <TableCell>{quantity(line.bankQuantity)}</TableCell>
                         <TableCell>{quantity(line.observedQuantity)}</TableCell>
-                        <TableCell><StateChip line={line} /></TableCell>
+                        <TableCell>
+                            <StateChip line={line} />
+                            <StockLifetime days={line.consumption?.observedDays} observed />
+                        </TableCell>
                         <TableCell>{line.note || common.dash}</TableCell>
                     </TableRow>;
                 })}
@@ -162,6 +198,7 @@ export const RestockSection = ({ workspaceId, names, observedItems, characters, 
             <Typography variant='body2' color='text.secondary'>
                 {text.intro}
             </Typography>
+            <Typography variant='body2' color='text.secondary'>{text.consumptionHint}</Typography>
             <RestockProfileEditor workspaceId={workspaceId} characters={characters} profiles={all} options={options} names={names} initialCharacterId={characterId} />
             <TargetsDownload workspaceId={workspaceId} initialCharacterId={characterId} />
             {shown.length === 0
