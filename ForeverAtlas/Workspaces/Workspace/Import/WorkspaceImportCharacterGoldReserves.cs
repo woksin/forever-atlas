@@ -15,9 +15,16 @@ public sealed partial record WorkspaceImportPlan
             var restored = 0;
             foreach (var entry in entries)
             {
-                if (Character(entry.CharacterId) is not { } character)
+                if (Entered(entry.CharacterId) is not { } character)
                 {
                     Warn(WorkspaceImportWarnings.CharacterGoldReserveCharacterNotFound);
+                    continue;
+                }
+
+                // Nothing is entered for a character that is archived, or that this merge archives or links away (ADR 0191).
+                if (IsRetiredHere(character))
+                {
+                    Warn(WorkspaceImportWarnings.CharacterGoldReserveCharacterRetired);
                     continue;
                 }
 

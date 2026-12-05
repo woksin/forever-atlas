@@ -15,16 +15,25 @@ public sealed partial record WorkspaceImportPlan
 
             var seen = new HashSet<Guid>();
             var validator = new SaveRestockTemplateValidator();
+            var restored = 0;
             foreach (var template in templates)
             {
                 if (template is null || !seen.Add(template.Id)) return $"A restock template {Invalid}";
                 var save = new SaveRestockTemplate(workspace, new(template.Id), template.Name, template.Class, template.Role, template.Items);
-                if (!validator.Validate(save).IsValid || template.Items.Any(item => !_itemInfo.ContainsKey(ItemInfoId.For(workspace, item.ItemId).Value)))
-                    return $"A restock template {Invalid}";
+                if (!validator.Validate(save).IsValid) return $"A restock template {Invalid}";
+                if (template.Items.Any(item => !_itemInfo.ContainsKey(ItemInfoId.For(workspace, item.ItemId).Value)))
+                {
+                    // A file always holds the catalog entries its templates name. A merge may leave the catalog out, and
+                    // then the whole template is left out: none is saved in part or with an unobserved item (ADR 0191).
+                    if (seed is null) return $"A restock template {Invalid}";
+                    Warn(WorkspaceImportWarnings.RestockTemplateItemNotInCatalog);
+                    continue;
+                }
 
                 Events.Add(new(workspace, save.ToEvent()) { Occurred = template.SavedAt });
+                restored++;
             }
-            Sections.Add(new(WorkspaceImportSections.RestockTemplates, templates.Length, 0));
+            Sections.Add(new(WorkspaceImportSections.RestockTemplates, restored, templates.Length - restored));
             return null;
         }
     }

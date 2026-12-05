@@ -556,7 +556,21 @@ Settings → Workspace data → **Import workspace…** now asks where the file 
 
 The merge command reads the workspace as an advisory snapshot (`[Unprotected]`); the injected workspace index, merge ledger, goal tree, gold goal book, collection goal book and four workspace-keyed settings models guard the append, and the goal sections and those settings are compared from them. The ledger records what was written and left out per section. A section that wrote an entry is closed for that file: there is no partial retry, and the result says left-out entries were not merged and can be added by hand or merged from a new export. A merge that writes nothing is refused. Ids and batch ids carry the file's fingerprint. Confirmed identity links are applied to every character lookup, so nothing is placed on a retired alias. The export reader returns over-limit sections as data and the download answers 409.
 
-Gaps: not built, tested or run, and no specs are written for the merge. World buff timers, loot log observations, planned week blocks and character identity decisions are not merged in this version; the preview and result say so. A differing id-keyed entry cannot be taken from the file, and neither can a differing setting other than the four guarded ones. Characters cannot be merged while a character on either side has no account alias. A demo workspace takes no merge. Goals named differently in the two workspaces become two goals.
+Gaps: not built, tested or run, and no specs are written for the merge. World buff timers and loot log observations are not merged; the preview and result say so (the other sections merge since B-388, below). A differing id-keyed entry cannot be taken from the file, and neither can a differing setting other than the four guarded ones. Characters cannot be merged while a character on either side has no account alias. A demo workspace takes no merge. Goals named differently in the two workspaces become two goals.
+
+## Merge the remaining player-entered sections (B-388, ADR 0191)
+
+A merge into the open workspace now also takes planned week blocks, character roles, character gold reserves, wanted items, restock templates (B-381) and character identity decisions. Only world buff timers and the loot log stay out. Code: `Import/WorkspaceMerge.cs` (`ComparePlayerEntries`, `CompareIdentityDecisions`, `Placed`, `Lands`) and the builder's section files.
+
+- **Week blocks:** add new only; a differing block keeps the workspace's. A block for a character the workspace archived or linked away is left out, never moved.
+- **Roles and gold reserves:** add only where the character has none; a differing value keeps the workspace's. Read as an advisory snapshot.
+- **Wanted items and restock templates:** add new, and optionally take the file's version of a differing entry. `WantedList` and `RestockTemplateBook` are injected, so the append is guarded. An entry whose item is not in the workspace's catalog (or the catalog section of the same merge) is left out; a template is never saved in part.
+- **Identity decisions:** add new only, never suggested. Nothing is unlinked, restored or re-pointed. A decision that contradicts a link the workspace holds is shown as differing and not recorded. `CharacterIdentityLedger` is injected.
+- Entries land on the character the workspace resolves through confirmed links. Caps refuse the section as over limit (500 wanted items, 30 templates, 5,000 dismissed suggestions, the week block import limit).
+- No new events. Six new left-out warning codes, shown in English and Norwegian.
+- After review: the preview is planned by the same code as the merge for the choices shown (`WorkspaceMerge.Read`; `PreviewWorkspaceMerge` takes optional `Choices` and the screen asks again on each change), so it reports what is written and left out per section. A section over its cap is marked and offers only skip. Repeated week blocks in a file are one entry. A merge resolves its identity decisions first and enters nothing for a character it retires. No link from or to an archived character. A file holding a linked alias and its kept character is no longer refused.
+
+Gaps: not built, tested or run; no specs (the merge has no spec harness yet). Roles, reserves and archive marks are not guarded reads, so a value set between the read and the append can be replaced for that character. Differing roles, reserves and week blocks cannot be taken from the file.
 
 ## Workspace export completeness audit (ADR 0136)
 

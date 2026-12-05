@@ -46,6 +46,8 @@ Character identity updates when the incoming identity observation is at least as
 
 `MergeWorkspaceExport` appends the events of the chosen entries (the same events a new-workspace import records) and `WorkspaceExportMerged` together. `PreviewWorkspaceMerge` appends nothing.
 
+Since B-388 (ADR 0191) a merge can also record `week-block-placed`, `character-roles-set`, `character-gold-reserve-set`, `wanted-item-set`, `restock-template-saved`, `character-identities-linked`, `character-identity-absorbed`, `character-link-suggestion-dismissed` and `character-archived`. No event type or payload changed. Both commands also read `WantedList`, `CharacterIdentityLedger` and `RestockTemplateBook` by workspace key; in `MergeWorkspaceExport` these reads guard the append.
+
 ## M7 — Progression events, commands and read models
 
 Unbuilt and unverified; data comes from the synthetic fixture catalog ([ADR 0060](../decisions/0060-progression-fixture-catalog-and-scoring.md)). Design: [m7-progression](../design/milestones/m7-progression.md).

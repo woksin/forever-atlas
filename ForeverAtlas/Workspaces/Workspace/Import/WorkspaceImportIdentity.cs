@@ -35,10 +35,15 @@ public sealed partial record WorkspaceImportPlan
         bool Restore(IdentityLinkExport link)
         {
             if (Pair(link.KeptCharacterId, link.AliasCharacterId) is not ({ } kept, { } alias)) return LeaveOut();
+            if (IsLinkedAway(link.KeptCharacterId) || IsLinkedAway(link.AliasCharacterId)) return NotApplicable();
+            // Links are restored before the file's own archive marks, so this only holds what an existing workspace
+            // archived: a merge links neither from nor to an archived character (ADR 0191).
+            if (_archived.Contains(kept) || _archived.Contains(alias)) return NotApplicable();
 
             // The file's ids were checked; the same must hold for the characters they map to here.
             var chains = _linkedAliases.Contains(kept) || _linkedKept.Contains(alias);
-            if (chains || !_linkedAliases.Add(alias)) return LeaveOut();
+            // In a merge the links the workspace holds count too: nothing is linked twice or across one of them.
+            if (chains || !_linkedAliases.Add(alias)) return seed is null ? LeaveOut() : NotApplicable();
             _linkedKept.Add(kept);
             Events.Add(Dated(new(workspace, new CharacterIdentitiesLinked(kept, alias)), link.LinkedAt));
             Events.Add(Dated(new(alias, new CharacterIdentityAbsorbed(workspace, kept)), link.LinkedAt));
@@ -48,21 +53,29 @@ public sealed partial record WorkspaceImportPlan
         bool Restore(IdentityDismissalExport dismissal)
         {
             if (Pair(dismissal.EarlierCharacterId, dismissal.LaterCharacterId) is not ({ } earlier, { } later)) return LeaveOut();
+            if (IsLinkedAway(dismissal.EarlierCharacterId) || IsLinkedAway(dismissal.LaterCharacterId)) return NotApplicable();
             Events.Add(new(workspace, new CharacterLinkSuggestionDismissed(earlier, later)));
             return true;
         }
 
         bool Restore(ArchivedCharacterExport mark)
         {
-            if (Character(mark.CharacterId) is not { } character) return LeaveOut();
-            _archived.Add(character);
+            if (Entered(mark.CharacterId) is not { } character) return LeaveOut();
+            // A merge never archives the kept character for a mark on an entry linked into it, nor archives twice (ADR 0191).
+            if (IsLinkedAway(mark.CharacterId) || !_archived.Add(character)) return NotApplicable();
             Events.Add(Dated(new(character, new CharacterArchived(workspace)), mark.ArchivedAt));
             return true;
         }
 
         // Both characters as the new workspace knows them, or nothing when the file does not hold two different ones.
         (CharacterId First, CharacterId Second)? Pair(Guid first, Guid second) =>
-            Character(first) is { } one && Character(second) is { } other && one != other ? (one, other) : null;
+            Entered(first) is { } one && Entered(second) is { } other && one != other ? (one, other) : null;
+
+        bool NotApplicable()
+        {
+            Warn(WorkspaceImportWarnings.IdentityDecisionNotApplicable);
+            return false;
+        }
 
         bool LeaveOut()
         {

@@ -19,10 +19,17 @@ public sealed partial record WorkspaceImportPlan
             var restored = 0;
             foreach (var entry in entries)
             {
-                var owner = Character(entry.OwnerId);
+                var owner = Entered(entry.OwnerId);
                 var set = new SetWantedItem(workspace, owner ?? new CharacterId(entry.OwnerId), entry.ItemId, entry.TargetCopper, entry.Note);
-                if (!validator.Validate(set).IsValid || !_itemInfo.ContainsKey(ItemInfoId.For(workspace, entry.ItemId).Value))
-                    return $"A wanted item {Invalid}";
+                var observed = _itemInfo.ContainsKey(ItemInfoId.For(workspace, entry.ItemId).Value);
+                // A file always holds the catalog entry of an item it wants. A merge may leave the catalog out, and
+                // then the entry is left out too: nothing is wanted that the workspace has not observed (ADR 0191).
+                if (!validator.Validate(set).IsValid || (!observed && seed is null)) return $"A wanted item {Invalid}";
+                if (!observed)
+                {
+                    Warn(WorkspaceImportWarnings.WantedItemNotInCatalog);
+                    continue;
+                }
 
                 if (!IsActiveOwner(owner))
                 {

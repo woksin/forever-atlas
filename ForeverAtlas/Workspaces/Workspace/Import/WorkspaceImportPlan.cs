@@ -105,6 +105,24 @@ public static class WorkspaceImportWarnings
 
     public const string WantedItemOwnerUnavailable = "wantedItemOwnerUnavailable";
 
+    /// <summary>A merge left out a wanted item: the item is not in the workspace's observed catalog and is not being merged with it (ADR 0191).</summary>
+    public const string WantedItemNotInCatalog = "wantedItemNotInCatalog";
+
+    /// <summary>A merge left out a restock template: one of its items is not in the workspace's observed catalog and is not being merged with it (ADR 0191).</summary>
+    public const string RestockTemplateItemNotInCatalog = "restockTemplateItemNotInCatalog";
+
+    /// <summary>A merge left out a planned week block: the workspace archived its character or linked it into another (ADR 0191).</summary>
+    public const string WeekBlockCharacterRetired = "weekBlockCharacterRetired";
+
+    /// <summary>A merge left out role assignments: the workspace archived the character (ADR 0191).</summary>
+    public const string CharacterRolesCharacterRetired = "characterRolesCharacterRetired";
+
+    /// <summary>A merge left out a gold reserve: the workspace archived the character (ADR 0191).</summary>
+    public const string CharacterGoldReserveCharacterRetired = "characterGoldReserveCharacterRetired";
+
+    /// <summary>A merge left out an identity decision: the workspace already holds it, or it names an entry the workspace linked into another (ADR 0191).</summary>
+    public const string IdentityDecisionNotApplicable = "identityDecisionNotApplicable";
+
     /// <summary>Leveling preferences are for a character the file does not identify.</summary>
     public const string LevelingCharacterNotFound = "levelingCharacterNotFound";
 
@@ -191,6 +209,9 @@ public sealed partial record WorkspaceImportPlan(
         readonly Func<CharacterId, CharacterId> _route = IdentityRoutes.Resolver(seed?.IdentityRoutes);
         readonly Dictionary<Guid, CharacterId?> _keyedByOldId = [];
         readonly HashSet<CharacterId> _identified = [];
+        // Old ids of characters the existing workspace linked into another (ADR 0160). An entry for one lands on the
+        // kept character; what must not move there is left out (ADR 0191). A new workspace has none.
+        readonly HashSet<Guid> _linkedAway = [];
         int _items;
         int _timers;
 
@@ -203,13 +224,17 @@ public sealed partial record WorkspaceImportPlan(
         {
             if (seed is null) Events.Add(new(workspace, new WorkspaceCreated(name, false)));
             else Seed(seed);
+            // A merge resolves the identity decisions it takes first, so nothing is entered for a character the same
+            // merge archives or links away (ADR 0191). A new workspace restores each character's entries as they were.
+            Func<string?>[] first = seed is null ? [] : [AddIdentityDecisions];
+            Func<string?>[] late = seed is null ? [AddIdentityDecisions] : [];
             Func<string?>[] sections =
             [
-                AddAccounts, AddIdentities, AddDropTargets, AddGearSets, AddRestockProfiles, AddRestockTemplates, AddMailRoutingRules,
+                AddAccounts, AddIdentities, .. first, AddDropTargets, AddGearSets, AddRestockProfiles, AddRestockTemplates, AddMailRoutingRules,
                 AddDealPreferences, AddNotificationDelivery, AddGoldGoals, AddCollectionGoals, AddReputationGoals, AddGearUpgradeGoals,
                 AddAccountGoals, AddReminders, AddSellPreferences, AddWatchlist, AddPriceSourcePreferences, AddPlanningPreferences,
                 AddLevelingPreferences, AddAccessibilityPreferences, AddGoalDeadlineLead, AddWeekBlocks, AddSectionSourcePreferences,
-                AddCharacterRoles, AddCharacterGoldReserves, AddIdentityDecisions, AddWantedItems
+                AddCharacterRoles, AddCharacterGoldReserves, .. late, AddWantedItems
             ];
             return sections.Select(add => add() ?? TooManyEvents()).FirstOrDefault(refusal => refusal is not null);
         }
@@ -226,6 +251,15 @@ public sealed partial record WorkspaceImportPlan(
                 sameKey.Add(kept);
             }
 
+            // What the workspace already decided (ADR 0160, ADR 0191): nothing is linked across these links, and
+            // nothing that needs an active character is placed on an archived one.
+            foreach (var route in merge.IdentityRoutes ?? [])
+            {
+                _linkedAliases.Add(new CharacterId(route.AliasCharacterId));
+                _linkedKept.Add(new CharacterId(route.KeptCharacterId));
+            }
+
+            foreach (var id in merge.ArchivedCharacters ?? []) _archived.Add(new CharacterId(id));
             foreach (var entry in merge.ItemInfo) _itemInfo[entry.Id] = entry;
             _lootWindows.UnionWith(merge.LootWindowIds);
             _skippedGoldGoals.UnionWith(merge.WithheldGoldGoals);
@@ -234,8 +268,17 @@ public sealed partial record WorkspaceImportPlan(
         // An existing workspace keeps the id it gave a character; a new one derives the id as the account importer
         // does. Either way a linked alias stands for the character it was linked to (ADR 0160), also when the
         // workspace still lists the alias, so nothing that depends on the character is placed on a retired one.
-        CharacterId CharacterFor(AccountAlias alias, SourceCharacterKey key) =>
-            _route(seed is not null && seed.Characters.TryGetValue((alias.Value, key.Value), out var live) ? live : CharacterId.For(workspace, alias, key));
+        CharacterId CharacterFor(AccountAlias alias, SourceCharacterKey key) => _route(Unrouted(alias, key));
+
+        CharacterId Unrouted(AccountAlias alias, SourceCharacterKey key) =>
+            seed is not null && seed.Characters.TryGetValue((alias.Value, key.Value), out var live) ? live : CharacterId.For(workspace, alias, key);
+
+        // Whether the character an entry of the file lands on is off the roster of the existing workspace: the
+        // workspace archived it, or this merge archives it or links it away. A character the workspace linked away
+        // before is never landed on; IsLinkedAway tells that of the entry's old id. Never so for a new workspace.
+        bool IsRetiredHere(CharacterId character) => seed is not null && (_archived.Contains(character) || _linkedAliases.Contains(character));
+
+        bool IsLinkedAway(Guid? oldId) => oldId is { } old && _linkedAway.Contains(old);
 
         // The part of a derived id that names the file's entry. A merge adds the file's fingerprint, so that an entry
         // merged again from a later export never lands on the stream of one the player has since closed or removed.
@@ -285,7 +328,9 @@ public sealed partial record WorkspaceImportPlan(
             _timers += command.Export.WorldBuffTimers?.Events.Count() ?? 0;
             foreach (var key in command.Export.Characters.Select(character => character.SourceCharacterKey))
             {
-                var id = _route(CharacterId.For(workspace, command.Export.AccountAlias, key));
+                var direct = CharacterId.For(workspace, command.Export.AccountAlias, key);
+                var id = _route(direct);
+                if (direct != id && Guid.TryParseExact(key.Value, "N", out var linkedAway)) _linkedAway.Add(linkedAway);
                 _present.Add(id);
                 if (!_charactersByKey.TryGetValue(key.Value, out var sameKey)) _charactersByKey[key.Value] = sameKey = [];
                 sameKey.Add(id);
@@ -323,9 +368,13 @@ public sealed partial record WorkspaceImportPlan(
                     !named.Add(identity.CharacterId))
                     return $"The character identities section {Invalid}";
                 var id = CharacterFor(identity.AccountAlias, identity.CharacterKey);
+                // An entry the existing workspace linked into another shares the kept character with that character's
+                // own row, and with other entries linked into it. The link explains it, so the file still says one thing.
+                var linkedAway = Unrouted(identity.AccountAlias, identity.CharacterKey) != id;
+                if (linkedAway) _linkedAway.Add(identity.CharacterId);
                 if (!_present.Contains(id)) continue;
                 var keyedAsAnother = _keyedByOldId.TryGetValue(identity.CharacterId, out var keyed) && keyed != id;
-                if (keyedAsAnother || !_identified.Add(id)) return $"The character identities section {Invalid}";
+                if (keyedAsAnother || (!linkedAway && !_identified.Add(id))) return $"The character identities section {Invalid}";
                 _characters[identity.CharacterId] = id;
             }
 
@@ -340,6 +389,10 @@ public sealed partial record WorkspaceImportPlan(
             if (_characters.TryGetValue(old, out var mapped)) return mapped;
             return _keyedByOldId.GetValueOrDefault(old) is { } keyed && !_identified.Contains(keyed) ? keyed : null;
         }
+
+        // The character an entry of the B-388 sections is for. A merge only takes the file's own word for it, an
+        // identity row, so the preview and the builder agree on which character of the workspace that is (ADR 0191).
+        CharacterId? Entered(Guid? oldId) => seed is null || (oldId is { } old && _characters.ContainsKey(old)) ? Character(oldId) : null;
 
         string? AddDropTargets()
         {
