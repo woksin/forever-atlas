@@ -161,7 +161,7 @@ export const TodayAdvisor = ({ workspaceId }: { workspaceId: Guid }) => {
                         generate.workspaceId = workspaceId; generate.marketKey = marketKey; return generate.execute();
                     }).then(ok => { if (ok) regenerate(); })} busy={advice.isPerforming || runner.busy} />
                     {runner.errors.map(error => <Alert severity='error' key={error}>{error}</Alert>)}
-                    {latest && <Typography variant='body2'>Last generated plan: {time(latest.validUntil) <= Date.now() ? 'Expired' : latest.inputStamp !== data.inputStamp ? 'Inputs changed — regenerate to save the new plan' : 'Fresh'} · {formatRelative(latest.evaluatedAt)}</Typography>}
+                    {latest && <Typography variant='body2'><RouterLink to={`/today/plan/${latest.id}`}>Last generated plan</RouterLink>: {time(latest.validUntil) <= Date.now() ? 'Expired' : latest.inputStamp !== data.inputStamp ? 'Inputs changed — regenerate to save the new plan' : 'Fresh'} · {formatRelative(latest.evaluatedAt)}</Typography>}
                     {markets.length > 1 && <MarketSelector markets={markets} selected={market} onSelect={select} />}
                     {!data.hasCharacters && (
                         <Alert severity='info' variant='outlined'>

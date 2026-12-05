@@ -26,11 +26,24 @@ public record RecommendationGenerated(Guid PlanId, WorkspaceId WorkspaceId, Char
     string ModelVersion, DateTimeOffset EvaluatedAt, DateTimeOffset ValidUntil);
 
 [ReadModel]
+[FromEvent<RecommendationGenerated>]
+public record SavedRecommendation(RecommendationId Id, Guid PlanId, WorkspaceId WorkspaceId, CharacterId? CharacterId,
+    string ActivityKey, string Occurrence, string Kind, string ReasonCode, long? ExpectedCopper, int Minutes,
+    string Confidence, string ModelVersion, DateTimeOffset EvaluatedAt, DateTimeOffset ValidUntil)
+{
+    public static ISubject<IEnumerable<SavedRecommendation>> RecordedEvidence(WorkspaceId workspaceId, Guid recommendationId, IReadModels rm) =>
+        rm.Observe<SavedRecommendation>(row => row.WorkspaceId == workspaceId && row.Id == new RecommendationId(recommendationId));
+}
+
+[ReadModel]
 [FromEvent<SessionPlanGenerated>]
 public record SavedSessionPlan(PlanId Id, WorkspaceId WorkspaceId, string MarketKey, string Objective, int AvailableMinutes,
     long ReserveCopper, string ModelVersion, DateTimeOffset EvaluatedAt, DateTimeOffset ValidUntil, Guid? SupersedesPlanId,
     string InputStamp, IEnumerable<SavedStep> Steps, long? LowCopper, long? MidCopper, long? HighCopper)
 {
+    public static ISubject<IEnumerable<SavedSessionPlan>> PlanHistory(WorkspaceId workspaceId, IReadModels rm) =>
+        rm.Observe<SavedSessionPlan>(plan => plan.WorkspaceId == workspaceId);
+
     public static ISubject<IEnumerable<SavedSessionPlan>> PlansInMarket(WorkspaceId workspaceId, string marketKey, IReadModels rm) =>
         rm.Observe<SavedSessionPlan>(plan => plan.WorkspaceId == workspaceId && plan.MarketKey == marketKey);
 }
