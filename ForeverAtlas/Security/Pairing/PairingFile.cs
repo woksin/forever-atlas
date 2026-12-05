@@ -2,7 +2,16 @@ using System.Text.Json;
 
 namespace ForeverAtlas.Security.Pairing;
 
-internal sealed record PairedDevice(Guid Id, string Name, DateTimeOffset CreatedAt, DateTimeOffset LastSeenAt, string CredentialHash);
+internal sealed record PairedDevice(Guid Id, string Name, DateTimeOffset CreatedAt, DateTimeOffset LastSeenAt, string CredentialHash)
+{
+    public DateTimeOffset AbsoluteExpiresAt { get; init; }
+
+    public static DateTimeOffset Deadline(DateTimeOffset from, int days)
+    {
+        var utc = from.ToUniversalTime();
+        return days >= (DateTimeOffset.MaxValue - utc).TotalDays ? DateTimeOffset.MaxValue : utc.AddDays(days);
+    }
+}
 internal sealed record PairingState(string Authority, bool Enabled, IReadOnlyList<PairedDevice> Devices);
 
 /// <summary>Atomic instance-local state, deliberately not a Chronicle or workspace store.</summary>
@@ -19,7 +28,7 @@ internal sealed class PairingFile(LanAccess access)
             using var file = File.OpenRead(_path);
             if (file.Length > 32_768 || JsonSerializer.Deserialize<PairingState>(file) is not { } stored || !IsValid(stored))
                 throw new JsonException();
-            if (stored.Authority == access.Authority) return stored;
+            if (stored.Authority == access.Authority) return WithCredentialExpiry(stored);
         }
         catch (FileNotFoundException) { }
         catch (DirectoryNotFoundException) { }
@@ -67,9 +76,21 @@ internal sealed class PairingFile(LanAccess access)
         return true;
     }
 
+    // Legacy records use their original issuance time, not the upgrade or restart time.
+    static PairingState WithCredentialExpiry(PairingState stored) => stored with
+    {
+        Devices = stored.Devices.Select(device => device.AbsoluteExpiresAt == default
+            ? device with { AbsoluteExpiresAt = PairedDevice.Deadline(device.CreatedAt, LanAccess.DefaultDeviceCredentialLifetimeDays) }
+            : device).ToArray()
+    };
+
     static bool IsValid(PairingState state) => !string.IsNullOrEmpty(state.Authority) &&
-        state.Devices is { Count: <= DevicePairing.DeviceLimit } &&
-        state.Devices.All(device => device is not null && device.Id != Guid.Empty && DevicePairing.IsDeviceName(device.Name) &&
-            device.CredentialHash is { Length: 64 } && device.CredentialHash.All(Uri.IsHexDigit)) &&
+        state.Devices is { Count: <= DevicePairing.DeviceLimit } && state.Devices.All(IsValidDevice) &&
         state.Devices.Select(device => device.Id).Distinct().Count() == state.Devices.Count;
+
+    static bool IsValidDevice(PairedDevice device) => device is not null && device.Id != Guid.Empty && DevicePairing.IsDeviceName(device.Name) &&
+        HasValidCredentialDates(device) && device.CredentialHash is { Length: 64 } && device.CredentialHash.All(Uri.IsHexDigit);
+
+    static bool HasValidCredentialDates(PairedDevice device) => device.CreatedAt != default && device.LastSeenAt >= device.CreatedAt &&
+        (device.AbsoluteExpiresAt == default || device.AbsoluteExpiresAt > device.CreatedAt);
 }

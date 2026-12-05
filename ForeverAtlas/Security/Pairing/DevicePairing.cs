@@ -10,7 +10,7 @@ public sealed class DevicePairing
     internal const int DeviceLimit = 32;
     const int AttemptLimit = 5;
     static readonly TimeSpan _codeLifetime = TimeSpan.FromMinutes(5);
-    static readonly TimeSpan _lastSeenInterval = TimeSpan.FromMinutes(1);
+    static readonly TimeSpan _lastSeenInterval = TimeSpan.FromHours(1);
     readonly Lock _gate = new();
     readonly Dictionary<Guid, CancellationTokenSource> _connections = [];
     readonly TimeProvider _clock;
@@ -99,7 +99,7 @@ public sealed class DevicePairing
         }
     }
 
-    internal PairingOutcome Pair(string? code, string? name, out string? credential)
+    internal PairingOutcome Pair(string? code, string? name, out IssuedDeviceCredential? credential)
     {
         credential = null;
         lock (_gate)
@@ -114,9 +114,13 @@ public sealed class DevicePairing
             if (_state.Devices.Count >= DeviceLimit) return PairingOutcome.Refused;
             var token = RandomNumberGenerator.GetBytes(32);
             var now = _clock.GetUtcNow();
-            var device = new PairedDevice(Guid.NewGuid(), name!.Trim(), now, now, Convert.ToHexString(SHA256.HashData(token)));
+            var absoluteExpiry = PairedDevice.Deadline(now, Access!.DeviceCredentialLifetimeDays);
+            var device = new PairedDevice(Guid.NewGuid(), name!.Trim(), now, now, Convert.ToHexString(SHA256.HashData(token)))
+            {
+                AbsoluteExpiresAt = absoluteExpiry
+            };
             if (!Save(_state with { Devices = [.. _state.Devices, device] })) return PairingOutcome.StorageFailure;
-            credential = Convert.ToHexString(token);
+            credential = new(Convert.ToHexString(token), absoluteExpiry);
             return PairingOutcome.Paired;
         }
     }
@@ -130,15 +134,23 @@ public sealed class DevicePairing
             if (!_state.Enabled || _state.Devices.FirstOrDefault(device =>
                     CryptographicOperations.FixedTimeEquals(Convert.FromHexString(device.CredentialHash), candidate)) is not { } match) return null;
 
-            RecordLastSeen(match);
+            var now = _clock.GetUtcNow();
+            if (now >= CredentialExpiry(match)) return null;
+
+            RecordLastSeen(match, now);
             if (!_connections.TryGetValue(match.Id, out var connection)) _connections[match.Id] = connection = new();
             return connection.Token;
         }
     }
 
-    void RecordLastSeen(PairedDevice match)
+    internal DateTimeOffset CredentialExpiry(PairedDevice device)
     {
-        var now = _clock.GetUtcNow();
+        var idleExpiry = PairedDevice.Deadline(device.LastSeenAt, Access!.DeviceCredentialIdleDays);
+        return idleExpiry < device.AbsoluteExpiresAt ? idleExpiry : device.AbsoluteExpiresAt;
+    }
+
+    void RecordLastSeen(PairedDevice match, DateTimeOffset now)
+    {
         if (now > match.LastSeenAt)
             _state = _state with { Devices = _state.Devices.Select(device => device.Id == match.Id ? device with { LastSeenAt = now } : device).ToArray() };
         if (_clock.GetElapsedTime(_lastSeenWrite) < _lastSeenInterval) return;
@@ -170,3 +182,9 @@ public sealed class DevicePairing
 }
 
 internal enum PairingOutcome { Refused, Locked, StorageFailure, Paired }
+
+internal sealed class IssuedDeviceCredential(string value, DateTimeOffset absoluteExpiresAt)
+{
+    public string Value { get; } = value;
+    public DateTimeOffset AbsoluteExpiresAt { get; } = absoluteExpiresAt;
+}

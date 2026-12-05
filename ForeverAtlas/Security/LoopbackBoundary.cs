@@ -63,9 +63,10 @@ internal sealed class LoopbackBoundary(RequestDelegate next, IWebHostEnvironment
     async Task HandleLanRequest(HttpContext http, LanAccess lan)
     {
         var request = http.Request;
-        if (request.Scheme != lan.Scheme || !MatchesAuthority(request, lan.Port, lan.Host))
+        var refusal = LanAuthorityRefusal(request, lan);
+        if (refusal != 0)
         {
-            http.Response.StatusCode = StatusCodes.Status400BadRequest;
+            http.Response.StatusCode = refusal;
             return;
         }
 
@@ -97,6 +98,14 @@ internal sealed class LoopbackBoundary(RequestDelegate next, IWebHostEnvironment
 
         if (kind is BrowserRequest.Read && IsPairingShell(http)) await next(http);
         else http.Response.StatusCode = StatusCodes.Status401Unauthorized;
+    }
+
+    static int LanAuthorityRefusal(HttpRequest request, LanAccess lan)
+    {
+        if (!request.IsHttps && !lan.AllowInsecureLan) return StatusCodes.Status403Forbidden;
+        return request.Scheme == lan.Scheme && MatchesAuthority(request, lan.Port, lan.Host)
+            ? 0
+            : StatusCodes.Status400BadRequest;
     }
 
     static bool AllowsLanTransport(HttpContext http) => !LocalRequest.HasForwardingHeaders(http.Request) &&

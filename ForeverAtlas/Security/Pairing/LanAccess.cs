@@ -6,7 +6,13 @@ namespace ForeverAtlas.Security.Pairing;
 /// <summary>Operator-provisioned LAN listener. Provisioning alone does not grant access.</summary>
 internal sealed record LanAccess(string Host, int Port, string Scheme, string StateDirectory)
 {
+    public const int DefaultDeviceCredentialLifetimeDays = 90;
+    const int DefaultDeviceCredentialIdleDays = 30;
+
     public string Authority => $"{Scheme}://{Host}:{Port}";
+    public bool AllowInsecureLan { get; init; }
+    public int DeviceCredentialLifetimeDays { get; init; } = DefaultDeviceCredentialLifetimeDays;
+    public int DeviceCredentialIdleDays { get; init; } = DefaultDeviceCredentialIdleDays;
 
     public static LanAccess? Read(IConfiguration configuration)
     {
@@ -18,6 +24,7 @@ internal sealed record LanAccess(string Host, int Port, string Scheme, string St
         var scheme = section["LanScheme"] ?? "https";
         if (!IsLanHost(host) || port is not (>= 1 and <= 65535) || scheme is not ("https" or "http") || section["PublishedPort"] is not null)
             throw new InvalidOperationException("LAN access requires an exact non-loopback host, a dedicated port without PublishedPort, and an http or https scheme.");
+        var allowInsecureLan = ReadInsecureOverride(section, scheme);
 
         var allowedHosts = configuration["AllowedHosts"]?.Split(';', StringSplitOptions.TrimEntries) ?? [];
         if (!allowedHosts.Contains(host!, StringComparer.OrdinalIgnoreCase) || allowedHosts.Any(value => value is "*" or "[::]" or "0.0.0.0" || value.StartsWith("*.", StringComparison.Ordinal)))
@@ -27,7 +34,12 @@ internal sealed record LanAccess(string Host, int Port, string Scheme, string St
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify),
             "ForeverAtlas", "paired-devices");
         if (!Path.IsPathFullyQualified(directory)) throw new InvalidOperationException("DeviceStateDirectory must be an absolute instance data path.");
-        return new(host!.ToLowerInvariant(), port.Value, scheme, directory);
+        return new(host!.ToLowerInvariant(), port.Value, scheme, directory)
+        {
+            AllowInsecureLan = allowInsecureLan,
+            DeviceCredentialLifetimeDays = ReadPositiveDays(section, "DeviceCredentialLifetimeDays", DefaultDeviceCredentialLifetimeDays),
+            DeviceCredentialIdleDays = ReadPositiveDays(section, "DeviceCredentialIdleDays", DefaultDeviceCredentialIdleDays)
+        };
     }
 
     public bool SharesLoopbackPort(IConfiguration configuration, string defaultUrl)
@@ -40,6 +52,20 @@ internal sealed record LanAccess(string Host, int Port, string Scheme, string St
 
         return (string.IsNullOrWhiteSpace(urls) ? defaultUrl : urls)
             .Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Any(IsLoopbackOnLanPort);
+    }
+
+    static bool ReadInsecureOverride(IConfiguration section, string scheme)
+    {
+        var allowed = section.GetValue<bool>("AllowInsecureLan");
+        if (scheme == "http" && !allowed)
+            throw new InvalidOperationException("LAN access requires HTTPS unless LocalWeb:AllowInsecureLan is explicitly enabled.");
+        return allowed;
+    }
+
+    static int ReadPositiveDays(IConfiguration section, string key, int defaultDays)
+    {
+        var days = section.GetValue(key, defaultDays);
+        return days > 0 ? days : throw new InvalidOperationException($"{key} must be positive.");
     }
 
     bool IsLoopbackOnLanPort(string? url)

@@ -13,6 +13,8 @@ export class PairedDeviceSummary {
     createdAt!: Date;
     @field(Date)
     lastSeenAt!: Date;
+    @field(Date)
+    expiresAt!: Date;
 }
 
 export class PairingStatus {
@@ -24,6 +26,8 @@ export class PairingStatus {
     canCreateCode!: boolean;
     @field(PairedDeviceSummary, true)
     devices!: PairedDeviceSummary[];
+    @field(Boolean)
+    allowInsecureLan!: boolean;
 }
 
 export class LocalPairingStatus extends QueryFor<PairingStatus> {
