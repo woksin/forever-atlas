@@ -19,18 +19,20 @@ namespace ForeverAtlas.Market.Sources.ScanImporting;
 /// <param name="FileModifiedAt">The file's modified time as the player's computer reports it. The latest any scan in it can have happened.</param>
 /// <param name="Mappings">The player's explicit choice of market scope for each key to import.</param>
 /// <param name="ConnectorWorkspaceId">The paired workspace for Connector coverage, omitted by manual imports.</param>
-/// <param name="DryRun">Return the same outcome without recording market or coverage events.</param>
+/// <param name="DryRun">Return the same outcome without recording market, ownership or coverage events.</param>
+/// <param name="WorkspaceId">The active workspace for a manual import. The Connector uses its paired workspace instead.</param>
 [Command]
 public record ImportAuctionatorScan(
     [property: NotAudited] string Content,
     DateTimeOffset FileModifiedAt,
     IEnumerable<AuctionatorMarketMapping> Mappings,
     WorkspaceId? ConnectorWorkspaceId = null,
-    bool DryRun = false)
+    bool DryRun = false,
+    WorkspaceId? WorkspaceId = null)
 {
     const int MaxScopePartLength = 40;
 
-    // Every priced item becomes one appended event. A larger import is refused whole, never cut short.
+    // Every priced item appends a market observation and a workspace observation. A larger import is refused whole.
     const int MaxItemsPerImport = 25_000;
 
     // The same allowance the batch validation gives a provider clock.
@@ -38,16 +40,26 @@ public record ImportAuctionatorScan(
 
     public async Task<Result<AuctionatorScanImport, ValidationResult>> Provide(MarketProviderRegistry registry, TimeProvider clock, IReadModels readModels)
     {
-        if (ConnectorWorkspaceId is { } pairedWorkspace &&
-            await readModels.GetInstanceById<WorkspaceContents>(pairedWorkspace.Value) is not { IsDeleted: false, IsDemo: false })
+        var workspaceId = ConnectorWorkspaceId ?? WorkspaceId;
+        var workspace = workspaceId is { Value: var id } && id != Guid.Empty
+            ? await readModels.GetInstanceById<WorkspaceContents>(id) : null;
+        if (ConnectorWorkspaceId is not null && !AcceptsConnectorWorkspace(workspace))
         {
             return ValidationResult.Error("Pair the connector with an existing non-demo workspace.", [nameof(ConnectorWorkspaceId)]);
         }
 
-        return PrepareImport(registry, clock.GetUtcNow());
+        if (workspace is not { IsDeleted: false })
+        {
+            return ValidationResult.Error("Choose an existing workspace to import this scan.", [nameof(WorkspaceId)]);
+        }
+
+        return PrepareImport(registry, clock.GetUtcNow(), workspace.Id);
     }
 
-    Result<AuctionatorScanImport, ValidationResult> PrepareImport(MarketProviderRegistry registry, DateTimeOffset now)
+    bool AcceptsConnectorWorkspace(WorkspaceContents? workspace) =>
+        workspace is { IsDeleted: false, IsDemo: false } && (WorkspaceId is null || WorkspaceId == workspace.Id);
+
+    Result<AuctionatorScanImport, ValidationResult> PrepareImport(MarketProviderRegistry registry, DateTimeOffset now, WorkspaceId workspaceId)
     {
         if (registry.Find(AuctionatorScanProvider.Id) is not { Descriptor: { Policy.Enabled: true } source })
         {
@@ -84,7 +96,7 @@ public record ImportAuctionatorScan(
                 tables[mapping.ProviderMarketKey], ScopeOf(mapping), database.SchemaVersion, determinable, FileModifiedAt, now)))
             .Select(mapped => new AuctionatorMappedMarket(mapped.Table, mapped.Batch, MarketBatchValidation.Validate(mapped.Batch.Batch, now)))
             .ToArray();
-        return new AuctionatorScanImport(source, database.SchemaVersion, database.Markets.Count(market => market.IsReadable) - batches.Length, batches);
+        return new AuctionatorScanImport(workspaceId, source, database.SchemaVersion, database.Markets.Count(market => market.IsReadable) - batches.Length, batches);
     }
 
     public (AuctionatorImportOutcome, IEnumerable<EventForEventSourceId>) Handle(AuctionatorScanImport import)
@@ -97,7 +109,8 @@ public record ImportAuctionatorScan(
             var validated = market.Validated with { RejectedRows = market.Validated.RejectedRows + market.Table.InvalidRows };
             if (!DryRun)
             {
-                events.AddRange(MarketBatchTranslation.Translate(import.Source, validated, item => AuctionatorScanBatches.FactTypeOf(market.Batch, item)));
+                events.AddRange(MarketBatchTranslation.TranslateImport(
+                    import.Source, validated, import.WorkspaceId, item => AuctionatorScanBatches.FactTypeOf(market.Batch, item)));
             }
             var datedByFileTime = validated.Batch.Items.Count(item => market.Batch.ItemsDatedByFileTime.Contains(item.ItemId));
             outcome = outcome with
@@ -111,9 +124,9 @@ public record ImportAuctionatorScan(
             };
         }
 
-        if (!DryRun && outcome.Items > 0 && ConnectorWorkspaceId is { } pairedWorkspace)
+        if (!DryRun && outcome.Items > 0 && ConnectorWorkspaceId is not null)
         {
-            events.Add(new(pairedWorkspace, new AuctionatorScanImportedByConnector()));
+            events.Add(new(import.WorkspaceId, new AuctionatorScanImportedByConnector()));
         }
 
         return (outcome, events);
@@ -221,7 +234,7 @@ public record AuctionatorImportOutcome(
 /// <summary>
 /// A file that passed detection and mapping checks, ready to be recorded.
 /// </summary>
-public record AuctionatorScanImport(SourceDescriptor Source, string SchemaVersion, int UnmappedMarkets, IReadOnlyList<AuctionatorMappedMarket> Markets);
+public record AuctionatorScanImport(WorkspaceId WorkspaceId, SourceDescriptor Source, string SchemaVersion, int UnmappedMarkets, IReadOnlyList<AuctionatorMappedMarket> Markets);
 
 /// <summary>
 /// One mapped key with its batch before and after the shared batch validation.

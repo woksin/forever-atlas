@@ -396,3 +396,7 @@ Settings → Workspace data → **Import workspace…** reads a portable workspa
 
 ## Mobile views (B-217, partial)
 Shell (drawer, compact topbar, full-screen palette), Today, Agenda list and Characters directory have reduced small-screen layouts; approach and remaining modules in `docs/design/mobile.md`. Not verified in a browser.
+
+## Auction scan workspace ownership (ADR 0141)
+
+Manual Auctionator, Auction House Database and Auctioneer imports record the selected workspace; Connector Auctionator imports record the paired workspace. `DealsForWorkspace` filters owned scan histories on the server and supplies Today's deal hint. Market → Deals, shared prices and coverage keep their existing behavior. Legacy scans and fixture refreshes do not supply owned deal evidence. No advisor tool or workspace export support for owned scans yet. Build, proxy generation, replay and two-workspace behavior are unverified. See [ADR 0141](decisions/0141-scan-workspace-ownership.md).

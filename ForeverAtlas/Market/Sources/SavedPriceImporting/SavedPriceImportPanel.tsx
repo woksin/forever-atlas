@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { ChangeEvent, useState } from 'react';
+import { Guid } from '@cratis/fundamentals';
 import { Alert, Box, Button, Checkbox, FormControlLabel, MenuItem, TextField, Typography } from '@mui/material';
 import { stackedFormSx } from '../../../Design/responsive';
 import { useSourcesLabels } from '../useSourcesLabels';
@@ -10,6 +11,7 @@ import { ImportSavedPrices } from './SavedPriceImporting';
 
 interface SavedPriceImportPanelProps {
     sourceId: 'ahdb-scan' | 'auctioneer-classic-era-scan';
+    workspaceId?: Guid;
 }
 
 interface ChosenFile {
@@ -25,7 +27,7 @@ const validationMessage = (outcome: { isAuthorized: boolean; isValid: boolean; v
     !outcome.isAuthorized ? notAuthorized
         : !outcome.isValid ? outcome.validationResults.map(result => result.message).filter(Boolean).join(' ') || fallback : fallback;
 
-export const SavedPriceImportPanel = ({ sourceId }: SavedPriceImportPanelProps) => {
+export const SavedPriceImportPanel = ({ sourceId, workspaceId }: SavedPriceImportPanelProps) => {
     const { text: sources, format, dateTime: formatDateTime } = useSourcesLabels();
     const text = sources.savedImport;
     const [previewCommand] = PreviewSavedPrices.use();
@@ -38,6 +40,9 @@ export const SavedPriceImportPanel = ({ sourceId }: SavedPriceImportPanelProps) 
     const [confirmed, setConfirmed] = useState(false);
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState<{ severity: 'success' | 'error'; text: string }>();
+
+    if (!workspaceId) return <Typography color='text.secondary'>{sources.selectWorkspaceToImport}</Typography>;
+
     const classicEra = sourceId === 'auctioneer-classic-era-scan';
     const fileName = classicEra ? 'Auc-ScanData.lua' : 'AuctionDB.lua';
     const board = file?.preview.boards.find(candidate => candidate.key === boardKey);
@@ -87,6 +92,7 @@ export const SavedPriceImportPanel = ({ sourceId }: SavedPriceImportPanelProps) 
         setBusy(true);
         setMessage(undefined);
         try {
+            importCommand.workspaceId = workspaceId;
             importCommand.sourceId = sourceId;
             importCommand.content = file.content;
             importCommand.boardKey = boardKey;

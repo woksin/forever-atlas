@@ -177,7 +177,7 @@ export const MarketPage = () => {
                         <Typography id='policy-title' variant='h6' component='h2' sx={{ mb: 1 }}>{text.sourceRegistry}</Typography>
                         <SourcePolicyList renderAction={(providerId, isFixture) => (
                             providerId === auctionatorScanProviderId
-                                ? <AuctionatorScanImportPanel />
+                                ? <AuctionatorScanImportPanel key={workspaceId} workspaceId={workspace?.id} />
                                 : <RefreshSourceButton providerId={providerId} label={isFixture ? text.loadFixtureData : text.refreshNow} />
                         )} />
                     </Box>

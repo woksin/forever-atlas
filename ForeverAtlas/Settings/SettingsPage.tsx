@@ -89,10 +89,10 @@ export const SettingsPage = () => {
                 <ImportHistoryList workspaceId={workspaceId} />
             </Section>
             <Section title={page.ahdb} id='import-ahdb'>
-                <SavedPriceImportPanel key={workspaceId} sourceId='ahdb-scan' />
+                <SavedPriceImportPanel key={workspaceId} workspaceId={selected?.id} sourceId='ahdb-scan' />
             </Section>
             <Section title={page.auctioneer} id='import-auctioneer'>
-                <SavedPriceImportPanel key={workspaceId} sourceId='auctioneer-classic-era-scan' />
+                <SavedPriceImportPanel key={workspaceId} workspaceId={selected?.id} sourceId='auctioneer-classic-era-scan' />
             </Section>
             <Section title={page.coverage} id='coverage'>
                 <Typography color='text.secondary'>{page.coverageIntro}</Typography>

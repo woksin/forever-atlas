@@ -5,6 +5,7 @@ import { defineTranslations } from '@cratis/arc/localization';
 
 /** Price source screens: coverage, health, registry, refresh, preference order, imports and vendor floors. Server-supplied policy text is shown as sent. */
 export const sourcesText = defineTranslations('en', {
+    selectWorkspaceToImport: 'Select a workspace to import scans.',
     coverage: {
         observedIn: 'Observed items in {market}.',
         selectMarket: 'Select a market to see auction coverage.',
@@ -185,6 +186,7 @@ export const sourcesText = defineTranslations('en', {
     },
 }, {
     nb: {
+        selectWorkspaceToImport: 'Velg et arbeidsområde for å importere skanninger.',
         coverage: {
             observedIn: 'Observerte varer i {market}.',
             selectMarket: 'Velg et marked for å se auksjonsdekning.',
