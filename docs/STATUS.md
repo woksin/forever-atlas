@@ -146,3 +146,9 @@ Track implementation pending integration verification. `/advisor` stays off unti
 - Scores omit set bonuses, enchants and gems, talents, caps, weapon skill, conditional effects and simulation.
 - No specs recorded as run, no generated TypeScript proxy refresh, no UI check, no CodeScene result recorded here.
 - Event and read-model storage layout on SQLite is unverified.
+
+## Track K — Collections and Guide (M10)
+
+`/guide` tracks workspace collection goals with manual acquisition, offers a labelled demo-only collectible source catalog, and plans shared runs against a single-session or seven-day time budget. The weekly plan uses user-selected dates and a time zone; each run is charged once and each goal is credited at most once. It fills days in order rather than optimizing the whole week.
+
+No live ownership or reset, cooldown, lockout, or deadline data is used by the planner. Verified catalog sources, multi-character scheduling, broader progression and profession coverage, localization, accessibility auditing, and community contributions remain open. Not compiled or run; new Arc proxies still need generation.
