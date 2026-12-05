@@ -30,6 +30,7 @@ export const AcknowledgeAlertButton = ({ workspaceId, alertId, title }: { worksp
             <Button variant='outlined' size='small' aria-label={format.fill(text.ariaLabel, { title })} disabled={state === 'saving' || state === 'saved'} onClick={acknowledge}>
                 {state === 'saving' ? text.saving : state === 'saved' ? text.saved : text.idle}
             </Button>
+            <span role='status' style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>{state === 'saved' ? text.saved : ''}</span>
             {state === 'failed' && <Alert severity='error'>{text.failed}</Alert>}
         </Stack>
     );

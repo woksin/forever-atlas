@@ -44,7 +44,7 @@ const GearSetCard = ({ set }: { set: SetView }) => {
                 <TableBody>
                     {set.slots.map(slot => (
                         <TableRow key={slot.slot}>
-                            <TableCell>{slot.slotName}</TableCell>
+                            <TableCell component='th' scope='row'>{slot.slotName}</TableCell>
                             <TableCell>{itemText(slot, text)}</TableCell>
                             <TableCell>
                                 {Number(slot.place) === notFoundPlace

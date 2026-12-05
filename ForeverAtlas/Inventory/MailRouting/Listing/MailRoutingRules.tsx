@@ -16,6 +16,7 @@ import { useCommandRunner } from '../../../Farming/useCommandRunner';
 import type { CharacterNames } from '../../../Farming/useCharacterNames';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { inventoryText } from '../../inventoryText';
+import { scrollTableSx } from '../../Design/responsive';
 
 type Rule = ReturnType<typeof MailRoutingRulesInWorkspace.use>[0]['data'][number];
 
@@ -62,7 +63,7 @@ export const MailRoutingRules = ({ workspaceId, characters, names, problems }: M
                 ? <Typography color='text.secondary'>{text.empty}</Typography>
                 : (
                     <TableContainer>
-                        <Table size='small' aria-label={text.aria}>
+                        <Table size='small' aria-label={text.aria} sx={scrollTableSx}>
                             <TableHead>
                                 <TableRow>
                                     <TableCell>{text.headings.priority}</TableCell>

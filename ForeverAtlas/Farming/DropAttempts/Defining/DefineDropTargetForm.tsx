@@ -13,8 +13,9 @@ import { useCommandRunner } from '../../useCommandRunner';
 import { fromLocalInput } from '../../money';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { farmingText } from '../../farmingText';
+import { panelPadding, stackedFormSx } from '../../Design/responsive';
 
-const row = { display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start' } as const;
+const row = { display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start', ...stackedFormSx } as const;
 const instanceListId = 'drop-target-observed-instances';
 
 /** Adds an item to hunt. The drop chance is optional and always the player's own estimate. */
@@ -65,7 +66,7 @@ export const DefineDropTargetForm = ({ workspaceId, observedInstances }: { works
     };
 
     return (
-        <Paper component='section' variant='outlined' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+        <Paper component='section' variant='outlined' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             <Typography variant='h2' component='h2' sx={{ fontSize: '1.1rem' }}>{form.title}</Typography>
             <Box sx={row}>
                 <TextField label={form.itemId} size='small' type='number' value={itemId} onChange={event => setItemId(event.target.value)}

@@ -46,7 +46,7 @@ export const TrainingTab = ({ characterId }: { characterId: Guid }) => {
                                     <TableBody>
                                         {needs.map(need => (
                                             <TableRow key={need.key}>
-                                                <TableCell>{need.name}{need.provenance.isFixture && <Chip size='small' variant='outlined' label={text.fixture} sx={{ ml: 1 }} />}</TableCell>
+                                                <TableCell component='th' scope='row'>{need.name}{need.provenance.isFixture && <Chip size='small' variant='outlined' label={text.fixture} sx={{ ml: 1 }} />}</TableCell>
                                                 <TableCell>{label(labels.trainingKinds, need.kind, shared.unknown)}</TableCell>
                                                 <TableCell>{need.requiredLevel}{need.levelsAway != null ? fillTemplate(text.levelsAway, { count: need.levelsAway }) : ''}</TableCell>
                                                 <TableCell>

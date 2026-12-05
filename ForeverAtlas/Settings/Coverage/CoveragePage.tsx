@@ -18,6 +18,7 @@ import { QuestJournalForCharacter } from '../../Progression/Quests/Journal/Journ
 import { ReputationStateForCharacter } from '../../Progression/Reputation/Progress/Progress';
 import { AllSourceHealth } from '../../Market/Sources/Health/Health';
 import { MatrixForWorkspace } from '../../Professions/Matrix/Overview/Overview';
+import { scrollTableSx } from '../../Design/responsive';
 import { QueryState } from '../../Design/QueryState';
 import { CompletenessChip } from '../../Design/CompletenessChip';
 import { formatRelative } from '../../Design/format';
@@ -130,15 +131,15 @@ const ThirdPartySources = () => {
         <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Typography variant='h2' component='h2' sx={{ fontSize: 18 }}>{text.title}</Typography>
             <TableContainer component={Paper} variant='outlined'>
-                <Table size='small' aria-label={text.tableAria}>
+                <Table size='small' aria-label={text.tableAria} sx={scrollTableSx}>
                     <TableHead><TableRow><TableCell>{text.source}</TableCell><TableCell>{text.state}</TableCell></TableRow></TableHead>
                     <TableBody>
-                        {auctionator.length === 0 && <TableRow><TableCell>Auctionator</TableCell><TableCell>{text.noAuctionator}</TableCell></TableRow>}
+                        {auctionator.length === 0 && <TableRow><TableCell component='th' scope='row'>Auctionator</TableCell><TableCell>{text.noAuctionator}</TableCell></TableRow>}
                         {auctionator.map(source => {
                             const freshness = freshnessOf(source.lastDataAt);
                             return (
                                 <TableRow key={source.id.toString()}>
-                                    <TableCell>Auctionator{source.isFixture ? text.fixture : ''}</TableCell>
+                                    <TableCell component='th' scope='row'>Auctionator{source.isFixture ? text.fixture : ''}</TableCell>
                                     <TableCell>
                                         {freshness === 'none' ? text.noData : format.fill(freshness === 'stale' ? text.staleData : text.freshData, { when: formatRelative(source.lastDataAt, undefined, format.locale) })}
                                         {format.fill(text.scope, { scope: source.marketKey })}
@@ -146,7 +147,7 @@ const ThirdPartySources = () => {
                                 </TableRow>
                             );
                         })}
-                        {thirdParty.map(source => <TableRow key={source.name}><TableCell>{source.name}</TableCell><TableCell>{text.notes[source.note]}</TableCell></TableRow>)}
+                        {thirdParty.map(source => <TableRow key={source.name}><TableCell component='th' scope='row'>{source.name}</TableCell><TableCell>{text.notes[source.note]}</TableCell></TableRow>)}
                     </TableBody>
                 </Table>
             </TableContainer>
@@ -186,7 +187,7 @@ export const CoveragePage = () => {
                     {format.fill(list.length === 1 ? text.summaryOne : text.summaryOther, { fresh: summary.fresh, total: summary.total, count: list.length })}
                 </Typography>
                 <TableContainer component={Paper} variant='outlined'>
-                    <Table size='small' aria-label={text.tableAria}>
+                    <Table size='small' aria-label={text.tableAria} sx={scrollTableSx}>
                         <TableHead>
                             <TableRow>
                                 <TableCell>{text.character}</TableCell>

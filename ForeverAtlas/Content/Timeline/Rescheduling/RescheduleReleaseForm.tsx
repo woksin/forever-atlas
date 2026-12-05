@@ -9,6 +9,7 @@ import { parseUtcInput } from '../../labels';
 import { runCommand } from '../../runCommand';
 import { contentText } from '../../contentText';
 import { RescheduleRelease } from './Rescheduling';
+import { stackedFormSx } from '../../../Design/responsive';
 
 export const RescheduleReleaseForm = ({ factId, reviewer }: { factId: string; reviewer: string }) => {
     const { reschedule } = useTranslation(contentText);
@@ -38,7 +39,7 @@ export const RescheduleReleaseForm = ({ factId, reviewer }: { factId: string; re
     };
 
     return (
-        <Box component='form' onSubmit={submit} sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+        <Box component='form' onSubmit={submit} sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', ...stackedFormSx }}>
             <TextField required size='small' label={reschedule.newDate} type='datetime-local' value={effectiveAt} onChange={e => setEffectiveAt(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
             <TextField required size='small' label={reschedule.reason} value={reason} onChange={e => setReason(e.target.value)} slotProps={{ htmlInput: { maxLength: 500 } }} />
             <Button type='submit' variant='outlined' disabled={!date || !canSubmit}>{reschedule.submit}</Button>

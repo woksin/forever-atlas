@@ -10,6 +10,7 @@ import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { notificationsText } from '../notificationsText';
 import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directory';
 import { useAccessibility } from '../../Design/AccessibilityContext';
+import { panelPadding, stackedFormSx } from '../../Design/responsive';
 import { QueryState } from '../../Design/QueryState';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { BrowserNotificationContext } from '../BrowserNotificationContext';
@@ -53,7 +54,7 @@ const History = ({ workspaceId }: { workspaceId: Guid }) => {
             {notifications?.historyWriteFailed && (
                 <Alert severity='warning'>{text.writeFailed}</Alert>
             )}
-            <Stack direction={{ xs: 'column', sm: 'row' }} gap={1}>
+            <Stack direction={{ xs: 'column', sm: 'row' }} gap={1} sx={stackedFormSx}>
                 <TextField select size='small' label={text.kind} value={kind} onChange={event => setKind(event.target.value)} sx={{ minWidth: 140 }}>
                     <MenuItem value=''>{text.allKinds}</MenuItem>
                     {Object.values(NotificationCategory).map(category => (
@@ -71,9 +72,9 @@ const History = ({ workspaceId }: { workspaceId: Guid }) => {
                 </TextField>
             </Stack>
             <QueryState {...result} isEmpty={!result.data?.length} emptyMessage={text.empty}>
-                <Stack component='ul' gap={1} sx={{ listStyle: 'none', m: 0, p: 0 }}>
+                <Stack component='ul' gap={1} aria-label={text.title} sx={{ listStyle: 'none', m: 0, p: 0 }}>
                     {result.data?.map(alert => (
-                        <Box component='li' key={alert.id.toString()} sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 2, overflowWrap: 'anywhere' }}>
+                        <Box component='li' key={alert.id.toString()} sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: panelPadding, overflowWrap: 'anywhere' }}>
                             <Typography component='h2' variant='h6'>{alert.title}</Typography>
                             <Typography variant='body2'>{alert.detail}</Typography>
                             <Typography variant='body2' color='text.secondary' sx={{ my: 1 }}>

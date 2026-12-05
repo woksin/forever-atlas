@@ -12,6 +12,7 @@ import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { inventoryText } from '../../inventoryText';
 import { QueryState } from '../../../Design/QueryState';
 import { useRefreshOn } from '../../../Design/useRefreshOn';
+import { stackedFormSx } from '../../../Design/responsive';
 
 const TransferResult = ({ request, revision }: { request: PlanDirectTransferParameters; revision: string }) => {
     const { transfer: text } = useTranslation(inventoryText);
@@ -49,8 +50,8 @@ export const DirectTransferPlanner = ({ workspaceId, itemId, recipients, revisio
     const valid = Number.isInteger(value) && value >= 1 && value <= 10000;
     return <Box sx={{ display: 'grid', gap: 1 }}>
         <Typography variant='subtitle2'>{text.title}</Typography>
-        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-            <TextField select size='small' label={text.recipient} value={target ? recipient : ''} sx={{ minWidth: 200 }} onChange={event => { setRecipient(event.target.value); setRequest(undefined); }}>
+        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', ...stackedFormSx }}>
+            <TextField select size='small' label={text.recipient} value={target ? recipient : ''} sx={{ minWidth: { sm: 200 } }} onChange={event => { setRecipient(event.target.value); setRequest(undefined); }}>
                 {recipients.map(row => <MenuItem key={row.characterId.toString()} value={row.characterId.toString()}>{row.characterName} · {row.characterId.toString().slice(0, 8)}</MenuItem>)}
             </TextField>
             <TextField size='small' label={text.quantity} type='number' helperText={text.quantityHelp} value={quantity} error={!valid} onChange={event => { setQuantity(event.target.value); setRequest(undefined); }} />

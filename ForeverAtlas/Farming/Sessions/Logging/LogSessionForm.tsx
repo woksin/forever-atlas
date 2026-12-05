@@ -14,6 +14,7 @@ import { useCommandRunner } from '../../useCommandRunner';
 import { fromLocalInput, parseGoldToCopper } from '../../money';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { farmingText } from '../../farmingText';
+import { panelPadding, stackedFormSx } from '../../Design/responsive';
 
 interface LootDraft {
     itemId: number;
@@ -21,7 +22,7 @@ interface LootDraft {
     quantity: number;
 }
 
-const row = { display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start' } as const;
+const row = { display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start', ...stackedFormSx } as const;
 
 /** Logs a finished session after the fact. Logging the same character and times again changes nothing. */
 export const LogSessionForm = ({ workspaceId, characters }: { workspaceId: string; characters: CharacterNames }) => {
@@ -92,7 +93,7 @@ export const LogSessionForm = ({ workspaceId, characters }: { workspaceId: strin
     };
 
     return (
-        <Paper variant='outlined' component='section' aria-labelledby='log-session-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+        <Paper variant='outlined' component='section' aria-labelledby='log-session-title' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             <Box sx={{ ...row, alignItems: 'center' }}>
                 <Typography id='log-session-title' variant='h2' component='h2'>{text.title}</Typography>
                 <Button size='small' aria-expanded={open} onClick={() => setOpen(!open)}>{open ? text.hide : text.open}</Button>

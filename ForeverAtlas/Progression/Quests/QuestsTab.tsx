@@ -81,7 +81,7 @@ export const QuestsTab = ({ characterId }: { characterId: Guid }) => {
                             <TableBody>
                                 {entries.map(entry => (
                                     <TableRow key={String(entry.quest)}>
-                                        <TableCell>{entry.name}</TableCell>
+                                        <TableCell component='th' scope='row'>{entry.name}</TableCell>
                                         <TableCell>{entry.zone ?? text.unknown}</TableCell>
                                         <TableCell>{entry.minLevel ?? text.unknown}</TableCell>
                                         <TableCell>

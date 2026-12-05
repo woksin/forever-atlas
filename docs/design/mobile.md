@@ -21,4 +21,14 @@ Shared helpers in `Design/responsive.ts`: `panelPadding` (1.5 below `sm`), `scro
 - Tabs on Progression already scroll. The archive confirmation dialog comes from `@cratis/arc.react` and was not changed.
 
 ## Remaining (not yet adapted)
-Market, Inventory, Settings (localization work active there). Tables were not converted to stacked cards (horizontal scroll used); Progression raid-prep, gear and reputation tabs and the Goals opportunity planner were only given padding/form fixes. Layout was not verified in a browser (no builds/runs).
+Market (localization work active there). Tables were not converted to stacked cards (horizontal scroll used); Progression raid-prep, gear and reputation tabs and the Goals opportunity planner were only given padding/form fixes. Layout was not verified in a browser (no builds/runs).
+
+## Round 3 (structural, unverified in a browser)
+Same helpers (`panelPadding`, `scrollTableSx`, `stackedFormSx`):
+- **Inventory**: holdings, totals, sources, currencies, restock, mail plan/rules and in-transit tables scroll with a sticky first column; filters, reserve editor, mail-rule fields and transfer planner stack on `xs`.
+- **Settings**: coverage matrix, third-party sources and add-on tables scroll; sections and accessibility form fields stack on `xs`.
+- **Farming**: route ranking, gather ranking, session list and session detail tables scroll; panels, drop target and log/active session rows tighten and stack.
+- **Content**: timeline table scrolls, filters and facts/corrections/announcement forms stack, impact cards tighten.
+- **Progression**: already adapted (round 2); only accessibility changes this round.
+- **Notifications, Diagnostics, Workspaces**: filter fields, delivery settings, bundle buttons and workspace deletion stack on `xs`; preview blocks wrap.
+No dialogs exist in these modules (confirmations come from `@cratis/arc.react`, not changed).

@@ -25,6 +25,7 @@ import { fillTemplate } from '../../../Localization/fillTemplate';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { farmingText } from '../../farmingText';
 import { costCategoryLabels } from './labels';
+import { panelPadding, stackedFormSx } from '../../Design/responsive';
 
 export interface ActiveSessionPanelProps {
     workspaceId: string;
@@ -32,7 +33,7 @@ export interface ActiveSessionPanelProps {
     characters: CharacterNames;
 }
 
-const row = { display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start' } as const;
+const row = { display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start', ...stackedFormSx } as const;
 
 const StartSession = ({ workspaceId, characters }: { workspaceId: string; characters: CharacterNames }) => {
     const [start] = StartFarmSession.use();
@@ -205,7 +206,7 @@ export const ActiveSessionPanel = ({ workspaceId, sessions, characters }: Active
     const { activeSession: text } = useTranslation(farmingText);
 
     return (
-        <Paper variant='outlined' component='section' aria-labelledby='active-session-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+        <Paper variant='outlined' component='section' aria-labelledby='active-session-title' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             <Typography id='active-session-title' variant='h2' component='h2'>{text.title}</Typography>
             <StartSession workspaceId={workspaceId} characters={characters} />
             {open.length === 0

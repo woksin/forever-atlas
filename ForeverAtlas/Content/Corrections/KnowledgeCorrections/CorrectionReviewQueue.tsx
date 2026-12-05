@@ -17,6 +17,7 @@ import { runCommand } from '../../runCommand';
 import { contentText } from '../../contentText';
 import { QueryState } from '../../../Design/QueryState';
 import { useSelectedWorkspace } from '../../../Workspaces/Workspace/Listing/useSelectedWorkspace';
+import { panelPadding, stackedFormSx } from '../../../Design/responsive';
 
 const reviewer = 'Local reviewer';
 
@@ -43,14 +44,14 @@ const ReviewForm = ({ workspaceId, correctionId }: { workspaceId: string; correc
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Box component='form' onSubmit={e => run(e, true)} sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-                <TextField select size='small' label={text.acceptanceReason} value={acceptReason} onChange={e => setAcceptReason(Number(e.target.value))} sx={{ minWidth: 260 }}>
+            <Box component='form' onSubmit={e => run(e, true)} sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', ...stackedFormSx }}>
+                <TextField select size='small' label={text.acceptanceReason} value={acceptReason} onChange={e => setAcceptReason(Number(e.target.value))} sx={{ minWidth: { sm: 260 } }}>
                     {(Object.entries(acceptanceReasonLabels(labels.acceptanceReason)) as [string, string][]).map(([value, label]) => <MenuItem key={value} value={Number(value)}>{label}</MenuItem>)}
                 </TextField>
                 <Button type='submit' variant='contained' disabled={busy}>{text.accept}</Button>
             </Box>
-            <Box component='form' onSubmit={e => run(e, false)} sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-                <TextField select size='small' label={text.rejectionReason} value={rejectReason} onChange={e => setRejectReason(Number(e.target.value))} sx={{ minWidth: 260 }}>
+            <Box component='form' onSubmit={e => run(e, false)} sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', ...stackedFormSx }}>
+                <TextField select size='small' label={text.rejectionReason} value={rejectReason} onChange={e => setRejectReason(Number(e.target.value))} sx={{ minWidth: { sm: 260 } }}>
                     {(Object.entries(correctionRejectionReasonLabels(labels.correctionRejectionReason)) as [string, string][]).map(([value, label]) => <MenuItem key={value} value={Number(value)}>{label}</MenuItem>)}
                 </TextField>
                 <Button type='submit' variant='outlined' color='error' disabled={busy}>{text.reject}</Button>
@@ -66,7 +67,7 @@ const CorrectionCard = ({ correction }: { correction: KnowledgeCorrection }) => 
     const { common, labels, corrections: text } = useTranslation(contentText);
     const evidenceKinds = evidenceKindLabels(labels.evidenceKind);
     return (
-    <Paper variant='outlined' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
+    <Paper variant='outlined' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1 }}>
         <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
             <Chip size='small' color={correction.status === CorrectionStatus.accepted ? 'success' : correction.status === CorrectionStatus.rejected ? 'error' : 'default'} label={correctionStatusLabels(labels.correctionStatus)[correction.status]} />
             <Typography variant='subtitle1' component='h3'>{correction.target.key} · {correction.fieldKey}</Typography>

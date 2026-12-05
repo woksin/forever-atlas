@@ -9,6 +9,7 @@ import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { ItemLabel, type ItemNames } from '../../ItemCatalog/Listing/ItemLabel';
 import { outgoingMailText } from '../outgoingMailText';
 import { type InTransitMail, MailInTransitForWorkspace } from './Transit';
+import { scrollTableSx } from '../../Design/responsive';
 
 const matchesCharacter = (mail: InTransitMail, characterId?: string) =>
     !characterId || mail.senderId.toString() === characterId || mail.recipientId?.toString() === characterId;
@@ -38,7 +39,7 @@ export const InTransitSection = ({ tab, workspaceId, names, characterId, search 
         <Panel title={text.title}>
             <Alert severity='info' variant='outlined'>{text.notice}</Alert>
             <TableContainer component={Paper} variant='outlined'>
-                <Table size='small' aria-label={text.title}>
+                <Table size='small' aria-label={text.title} sx={scrollTableSx}>
                     <TableHead>
                         <TableRow>
                             {[text.item, text.quantity, text.sender, text.status, text.sentAt].map(heading => <TableCell key={heading}>{heading}</TableCell>)}
@@ -47,7 +48,7 @@ export const InTransitSection = ({ tab, workspaceId, names, characterId, search 
                     <TableBody>
                         {rows.map(({ itemId, quantity, recipient, mail }) => (
                             <TableRow key={`${mail.senderId}:${mail.recordId}:${itemId}`}>
-                                <TableCell>{names.has(itemId) ? <ItemLabel itemId={itemId} names={names} /> : format.fill(text.itemFallback, { id: itemId })}</TableCell>
+                                <TableCell component='th' scope='row'>{names.has(itemId) ? <ItemLabel itemId={itemId} names={names} /> : format.fill(text.itemFallback, { id: itemId })}</TableCell>
                                 <TableCell>{quantity.toLocaleString(format.locale)}</TableCell>
                                 <TableCell>{mail.senderName}</TableCell>
                                 <TableCell>{format.fill(text.inMailTo, { recipient })}</TableCell>

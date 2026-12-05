@@ -10,6 +10,7 @@ import { DemoChip } from '../../../Design/Planning';
 import { formatRelative } from '../../../Design/format';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { inventoryText } from '../../inventoryText';
+import { panelPadding, scrollTableSx } from '../../Design/responsive';
 
 type Source = MailPlan['sources'][number];
 type Line = Source['lines'][number];
@@ -55,7 +56,7 @@ const Lines = ({ lines, names, label }: { lines: Line[]; names: ItemNames; label
     const { text, format, quantity, keepLabel, where } = useMailPlanText();
     return (
     <TableContainer>
-        <Table size='small' aria-label={label}>
+        <Table size='small' aria-label={label} sx={scrollTableSx}>
             <TableHead>
                 <TableRow>
                     <TableCell>{text.headings.item}</TableCell>
@@ -68,7 +69,7 @@ const Lines = ({ lines, names, label }: { lines: Line[]; names: ItemNames; label
             <TableBody>
                 {lines.map(line => (
                     <TableRow key={`${line.itemId}:${Number(line.status)}`}>
-                        <TableCell><ItemLabel itemId={line.itemId} names={names} /></TableCell>
+                        <TableCell component='th' scope='row'><ItemLabel itemId={line.itemId} names={names} /></TableCell>
                         <TableCell align='right'>
                             {quantity(line.quantity)}
                             {line.keptOnSource > 0 && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{keepLabel(line)}</Typography>}
@@ -98,7 +99,7 @@ const SourceCard = ({ source, names }: { source: Source; names: ItemNames }) => 
     const toMail = source.lines.filter(line => Number(line.status) === ready);
     const notRouted = source.lines.filter(line => Number(line.status) !== ready);
     return (
-        <Paper component='article' variant='outlined' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
+        <Paper component='article' variant='outlined' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Typography variant='subtitle1' component='h3'>{source.characterName}</Typography>
             <Typography variant='body2' color='text.secondary'>{format.fill(text.sourceAges, { bags: ageLabel(source.bags), bank: ageLabel(source.bank) })}</Typography>
             {(!source.bags.isObserved || !source.bank.isObserved) && (

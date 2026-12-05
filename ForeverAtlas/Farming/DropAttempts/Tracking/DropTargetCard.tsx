@@ -18,8 +18,9 @@ import { useCommandRunner } from '../../useCommandRunner';
 import { formatInstant } from '../../money';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { farmingText } from '../../farmingText';
+import { panelPadding, stackedFormSx } from '../../Design/responsive';
 
-const row = { display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' } as const;
+const row = { display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', ...stackedFormSx } as const;
 
 const Luck = ({ target }: { target: DropTargetProgress }) => {
     const { luck } = useTranslation(farmingText).drop;
@@ -147,7 +148,7 @@ export const DropTargetCard = ({ target, characters }: { target: DropTargetProgr
     }, card.removeFailed);
 
     return (
-        <Paper component='article' variant='outlined' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+        <Paper component='article' variant='outlined' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             <Box sx={row}>
                 <Typography variant='h3' component='h3' sx={{ fontSize: '1.05rem' }}>{target.name}</Typography>
                 <Typography variant='caption' color='text.secondary'>{fillTemplate(card.item, { id: target.itemId })}</Typography>

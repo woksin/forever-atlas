@@ -89,8 +89,8 @@ export const CrashReportsPanel = ({ attachments, changeAttachments }: Props) => 
             </ListItemButton>)}
         </List>}
         {report && <>
-            <Box component='pre' aria-label={text.preview} tabIndex={0}
-                sx={{ maxHeight: 300, overflow: 'auto', p: 1, border: 1, borderColor: 'divider', fontSize: 12 }}>{report.text}</Box>
+            <Box component='pre' role='region' aria-label={text.preview} tabIndex={0}
+                sx={{ maxHeight: 300, overflow: 'auto', p: 1, border: 1, borderColor: 'divider', fontSize: 12, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{report.text}</Box>
             <Stack direction='row' gap={1} flexWrap='wrap'>
                 <Button disabled={busy} onClick={() => { void run(async () => { await navigator.clipboard.writeText(report.text); setCopied(true); }); }}>{text.copy}</Button>
                 <Button disabled={busy} onClick={() => saveDiagnosticsFile(report.text, 'forever-atlas-crash-report.json')}>{text.save}</Button>
@@ -100,7 +100,7 @@ export const CrashReportsPanel = ({ attachments, changeAttachments }: Props) => 
                 <Button color='error' disabled={busy} onClick={() => { void remove(report.id); }}>{text.delete}</Button>
             </Stack>
         </>}
-        {copied && <Alert severity='success'>{text.copied}</Alert>}
+        {copied && <Alert severity='success' role='status'>{text.copied}</Alert>}
         {unreadable && <Alert severity='warning'>{text.unreadable}</Alert>}
         {failed && !unreadable && <Alert severity='warning'>{text.unavailable}</Alert>}
     </Stack>;

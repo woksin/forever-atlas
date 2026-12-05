@@ -15,6 +15,7 @@ import { RescheduleReleaseForm } from './Timeline/Rescheduling/RescheduleRelease
 import { CancelReleaseButton } from './Timeline/Cancellation/CancelReleaseButton';
 import { contentText } from './contentText';
 import { drivesPlans, factKindLabels, formatInstant } from './labels';
+import { panelPadding } from '../Design/responsive';
 
 const reviewer = 'Local reviewer';
 
@@ -30,7 +31,7 @@ export const ContentFactPanel = ({ fact }: ContentFactPanelProps) => {
     const proposed = fact.proposedEffectiveAt ? new Date(fact.proposedEffectiveAt).toISOString().slice(0, 16) : '';
 
     return (
-        <Paper variant='outlined' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Paper variant='outlined' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
                 <Typography variant='h6' sx={{ flex: 1 }}>{fact.assertion}</Typography>
                 <Chip size='small' variant='outlined' label={factKindLabels(labels.factKind)[fact.kind]} />

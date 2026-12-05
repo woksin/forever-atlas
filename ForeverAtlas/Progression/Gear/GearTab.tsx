@@ -233,7 +233,7 @@ export const GearTab = ({ characterId, workspaceId }: { characterId: Guid; works
                                 <TableBody>
                                     {data.slots.flatMap(slot => [
                                         <TableRow key={`slot-${slot.slot}`} sx={{ bgcolor: 'action.hover' }}>
-                                            <TableCell><strong>{slot.slotName}</strong></TableCell>
+                                            <TableCell component='th' scope='row'><strong>{slot.slotName}</strong></TableCell>
                                             <TableCell>{slot.equipped ? slot.equipped.name : Number(data.equipmentCompleteness) === 2 ? tab.empty : tab.notObserved}</TableCell>
                                             <TableCell>{slot.equipped ? stats(slot.equipped.stats) : '—'}</TableCell>
                                             <TableCell>{score(slot.currentScore, number)}</TableCell>

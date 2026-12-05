@@ -13,6 +13,7 @@ import { ContentSubjectKind } from '../../ContentSubjectKind';
 import { confidenceClassLabels, factKindLabels, parseUtcInput, subjectKindLabels } from '../../labels';
 import { runCommand } from '../../runCommand';
 import { contentText } from '../../contentText';
+import { stackedFormSx } from '../../../Design/responsive';
 
 export interface AnnouncementOption {
     id: string;
@@ -70,11 +71,11 @@ export const ProposeFactForm = ({ announcements }: { announcements: Announcement
     }
 
     return (
-        <Box component='form' onSubmit={submit} sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, maxWidth: 640 }}>
+        <Box component='form' onSubmit={submit} sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, maxWidth: 640, ...stackedFormSx }}>
             <TextField select size='small' label={propose.source} required value={announcementId} onChange={e => setAnnouncementId(e.target.value)}>
                 {announcements.map(option => <MenuItem key={option.id} value={option.id}>{option.label}</MenuItem>)}
             </TextField>
-            <Box sx={{ display: 'flex', gap: 1.5 }}>
+            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1.5, ...stackedFormSx }}>
                 <TextField select size='small' label={propose.kind} value={kind} onChange={e => setKind(Number(e.target.value))} sx={{ flex: 1 }}>
                     {enumOptions(factKindLabels(labels.factKind)).map(option => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
                 </TextField>
@@ -86,8 +87,8 @@ export const ProposeFactForm = ({ announcements }: { announcements: Announcement
             <TextField size='small' label={propose.effectiveAt} type='datetime-local' value={effectiveAt} onChange={e => setEffectiveAt(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
             <Typography variant='subtitle2' component='h3'>{propose.subjects}</Typography>
             {subjects.map((subject, index) => (
-                <Box key={index} sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-                    <TextField select size='small' label={propose.type} value={subject.kind} onChange={e => updateSubject(index, { kind: Number(e.target.value) })} sx={{ width: 150 }}>
+                <Box key={index} sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
+                    <TextField select size='small' label={propose.type} value={subject.kind} onChange={e => updateSubject(index, { kind: Number(e.target.value) })} sx={{ width: { xs: '100%', sm: 150 } }}>
                         {enumOptions(subjectKindLabels(labels.subjectKind)).map(option => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
                     </TextField>
                     <TextField size='small' label={propose.identifier} required={index === 0} value={subject.key} onChange={e => updateSubject(index, { key: e.target.value })} sx={{ flex: 1 }} />
@@ -97,7 +98,7 @@ export const ProposeFactForm = ({ announcements }: { announcements: Announcement
             <Box><Button size='small' startIcon={<MdAdd />} onClick={() => setSubjects(current => [...current, { kind: ContentSubjectKind.item, key: '' }])}>{propose.addSubject}</Button></Box>
             <Box><Button type='submit' variant='contained' disabled={busy || !announcementId}>{busy ? common.proposing : propose.submit}</Button></Box>
             {error && <Alert severity='error'>{error}</Alert>}
-            {saved && <Alert severity='success'>{propose.saved}</Alert>}
+            {saved && <Alert severity='success' role='status'>{propose.saved}</Alert>}
         </Box>
     );
 };

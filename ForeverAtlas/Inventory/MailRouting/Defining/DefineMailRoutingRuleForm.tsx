@@ -9,6 +9,7 @@ import { applyRuleInput, useRuleFields } from '../MailRoutingRuleFields';
 import { useCommandRunner } from '../../../Farming/useCommandRunner';
 import type { CharacterNames } from '../../../Farming/useCharacterNames';
 import { inventoryText } from '../../inventoryText';
+import { stackedFormSx } from '../../../Design/responsive';
 
 /** Adds one routing rule. */
 export const DefineMailRoutingRuleForm = ({ workspaceId, characters }: { workspaceId: Guid; characters: CharacterNames }) => {
@@ -31,7 +32,7 @@ export const DefineMailRoutingRuleForm = ({ workspaceId, characters }: { workspa
         <Box component='form' onSubmit={event => { event.preventDefault(); void submit(); }} sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             <Typography variant='subtitle2' component='h3'>{text.addTitle}</Typography>
             {fields}
-            <Box sx={{ display: 'flex', gap: 1.5 }}>
+            <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', ...stackedFormSx }}>
                 <Button type='submit' variant='contained' disabled={runner.busy || !input}>{text.addSubmit}</Button>
             </Box>
             {runner.error && <Alert severity='error'>{runner.error}</Alert>}

@@ -14,6 +14,7 @@ import { formatInstant } from '../../money';
 import { GatherMateDensityForWorkspace, type GatherMateZone } from './Density';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { farmingText } from '../../farmingText';
+import { scrollTableSx } from '../../Design/responsive';
 
 // Labels describe professions, not the names of individual nodes. See the integration's skill-line sources.
 const gatheringProfessions = [
@@ -44,11 +45,11 @@ const RankedZonesTable = ({ rows }: { rows: ReturnType<typeof rankZones> }) => {
     return rows.length === 0
     ? <Typography color='text.secondary'>{ranking.noMatches}</Typography>
     : <TableContainer>
-        <Table size='small' aria-label={ranking.tableLabel}>
+        <Table size='small' aria-label={ranking.tableLabel} sx={scrollTableSx}>
             <TableHead><TableRow><TableCell>{ranking.rank}</TableCell><TableCell>{ranking.zone}</TableCell><TableCell align='right'>{ranking.rankedNodes}</TableCell><TableCell>{ranking.nodeTypes}</TableCell></TableRow></TableHead>
             <TableBody>
                 {rows.map(({ zone, types, count }, index) => <TableRow key={zone.mapId}>
-                    <TableCell>{index + 1}</TableCell>
+                    <TableCell component='th' scope='row'>{index + 1}</TableCell>
                     <TableCell>{fillTemplate(ranking.map, { id: zone.mapId })}</TableCell>
                     <TableCell align='right'>{count.toLocaleString(locale)}{count !== zone.count && ` / ${zone.count.toLocaleString(locale)}`}</TableCell>
                     <TableCell>{types.map(type => fillTemplate(ranking.nodeType, { category: type.category, id: type.nodeTypeId, count: type.count.toLocaleString(locale) })).join(' · ')}</TableCell>
