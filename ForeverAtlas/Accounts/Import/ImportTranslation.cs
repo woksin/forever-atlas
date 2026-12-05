@@ -146,6 +146,11 @@ public static class ImportTranslation
             yield return new MountJournalObserved(batchId, mounts);
         }
 
+        if (sections.ForeverProgression is { } progression)
+        {
+            yield return new ForeverProgressionObserved(batchId, source, progression);
+        }
+
         if (sections.Quests is { } quests)
         {
             yield return new QuestStateObserved(batchId, quests.Completeness, quests.ObservedAt, quests.Completed ?? [], quests.Active ?? [],

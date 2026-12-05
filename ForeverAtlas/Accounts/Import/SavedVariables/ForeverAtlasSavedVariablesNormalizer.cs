@@ -127,7 +127,8 @@ public static class ForeverAtlasSavedVariablesNormalizer
             fields.Section("clientBuild", ClientBuild),
             fields.Section("talents", Talents),
             fields.Section("instanceEntries", InstanceEntries),
-            fields.Section("recipes", RecipeBooks));
+            fields.Section("recipes", RecipeBooks),
+            fields.Section("foreverProgression", ForeverProgressionSavedVariables.Read));
         fields.WarnAboutUnknownFields();
         return sections;
     }

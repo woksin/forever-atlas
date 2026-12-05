@@ -72,6 +72,7 @@ ns.collectionOrder = {
     { "stats", "Character stats" }, { "talents", "Talent tabs, ranks and points" }, { "quests", "Quest log and completed quest IDs" },
     { "reputation", "Reputation" }, { "lockouts", "Instance lockouts" }, { "instanceEntries", "Instance entries" }, { "auctions", "Own auction listings" },
     { "items", "Item details for observed item IDs" },
+    { "foreverProgression", "Forever progression" },
     { "mounts", "Collected mount journal IDs" }, { "clientBuild", "Client build and realm" }, { "sessions", "Manual farm sessions" },
 }
 ns.tooltipOrder = {

@@ -7,7 +7,8 @@ import { Freshness, freshnessOf } from '../../Characters/Hub/freshness';
 /** The addon sections Atlas observes per character, in matrix column order. */
 export type CoverageSectionId =
     | 'bags' | 'bank' | 'mail' | 'auctions' | 'auctionMail' | 'equipment' | 'professions' | 'lockouts'
-    | 'quests' | 'questHistory' | 'talents' | 'reputation' | 'currency' | 'clientBuild' | 'mounts';
+    | 'quests' | 'questHistory' | 'talents' | 'reputation' | 'currency' | 'clientBuild' | 'mounts'
+    | 'legacyPoints' | 'wellRested' | 'legacyChallenges' | 'libraryBooks';
 
 export interface CoverageSection {
     id: CoverageSectionId;
@@ -36,6 +37,10 @@ export const coverageSections: readonly CoverageSection[] = [
     { id: 'currency', label: 'Currency / gold', exposed: true, action: login },
     { id: 'clientBuild', label: 'Client build', exposed: true, action: login },
     { id: 'mounts', label: 'Mounts', exposed: true, action: login },
+    { id: 'legacyPoints', label: 'Legacy points', exposed: true, action: login },
+    { id: 'wellRested', label: 'Well Rested', exposed: true, action: login },
+    { id: 'legacyChallenges', label: 'Legacy challenges', exposed: true, action: login },
+    { id: 'libraryBooks', label: 'Library books', exposed: true, action: 'Turn in a library book quest on {name} with the addon enabled' },
 ];
 
 export interface CoverageCell {

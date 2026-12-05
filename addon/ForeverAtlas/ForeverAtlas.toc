@@ -27,6 +27,7 @@ Observers/Reputation.lua
 Observers/Lockouts.lua
 Observers/InstanceEntries.lua
 Observers/Quests.lua
+Observers/ForeverProgression.lua
 Observers/Mounts.lua
 Sessions.lua
 Export.lua

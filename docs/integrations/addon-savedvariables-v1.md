@@ -163,3 +163,16 @@ items = { version = 2, byId = {
 The addon only requests IDs from its own exported bags, bank, equipment, mail, auction listings/invoices and recipe outputs. A cache miss waits for `GET_ITEM_INFO_RECEIVED` (up to 128 pending IDs, 30 seconds, and two event-driven retries after the initial lookup). Known rows are refreshed at most daily for currently observed IDs; new observations displace the oldest when the section is full. Collection can be disabled without discarding retained observations. API shape and cache behavior still require verification in the live Forever client.
 
 The app normalizes these rows into optional canonical `AccountExport.items`. Each workspace retains the latest observation per item ID. Older or equal timestamps and repeat imports do not replace it; omitted rows do not remove retained observations. Item names and quality are display metadata, not market prices, recipe knowledge, or evidence that an item is still held.
+
+## Optional `foreverProgression` section, version 1
+
+`characters[key].sections.foreverProgression` has `version = 1`, `completeness = "partial"` and `observedAt` (Unix seconds of the latest section refresh). It contains at least one of the following independent readings. Each present reading has its own `observedAt` (Unix seconds); consumers use that time for freshness. Missing readings and unlisted IDs are unknown, not zero or incomplete.
+
+| Reading | Fields |
+| --- | --- |
+| `legacyPoints` | `pool` (account spendable pool at capture, including points spent on this character) and `spent` (points spent on this character); both non-negative integers. |
+| `wellRested` | `rank` (0–5), as reported by the Adventure trait node. |
+| `challenges` | `rows`: 1–512 distinct `achievementId` records, each with optional plain `title`, `completed` (character flag, boolean), and positive `rewardPoints`. Not all challenges are necessarily visible. |
+| `libraryBooks` | `rows`: 1–128 distinct completed `questId` records for independently corroborated library book quests. Empty or unavailable reads are not exported. |
+
+The addon reads only on clients exposing the verified Legacy feature marker. Turning off **Forever progression** stops capture without erasing prior readings. This does not change root schema `1` or the existing quest section. Unsupported section versions fail preview. See [ADR 0109](../decisions/0109-forever-progression-observers.md) for verified sources, caveats and the blocked quest classification.

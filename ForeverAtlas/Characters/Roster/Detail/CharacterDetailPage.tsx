@@ -5,6 +5,7 @@ import { ReactNode } from 'react';
 import { Link as RouterLink, useParams } from 'react-router-dom';
 import { Box, Button, Chip, Paper, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
+import { ForeverProgressionPanel } from '../../../Progression/ForeverMechanics/Observing/ForeverProgressionPanel';
 import { CharacterById } from './Detail';
 import { JourneyPanel } from '../../Journey/Timeline/JourneyPanel';
 import { CharacterHubSections } from '../../Hub/CharacterHubSections';
@@ -73,6 +74,7 @@ export const CharacterDetailPage = () => {
                         </Box>
                         <Box><Button size='small' component={RouterLink} to='/settings/coverage'>Data coverage</Button></Box>
                         <CharacterHubSections characterId={c.id.toString()} workspaceId={c.workspaceId.toString()} characterName={c.name.toString()} />
+                        <ForeverProgressionPanel characterId={c.id} />
                         <JourneyPanel characterId={c.id.toString()} workspaceId={c.workspaceId.toString()} isDemo={c.isDemo} />
                     </>
                 )}
