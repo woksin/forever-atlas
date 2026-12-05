@@ -10,6 +10,7 @@ import { Box, Button, Typography } from '@mui/material';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { UploadImport } from '../Accounts/Import/Upload/UploadImport';
 import { SyndicatorImport } from '../Accounts/Import/Syndicator/SyndicatorImport';
+import { BagSyncImport } from '../Accounts/Import/BagSync/BagSyncImport';
 import { LoadDemoButton } from '../Accounts/Import/Demo/LoadDemoButton';
 import { LoadWorkshopDemoButton } from '../Workshop/Demo/Load/LoadWorkshopDemoButton';
 import { ImportHistoryList } from '../Accounts/Import/History/ImportHistoryList';
@@ -41,6 +42,9 @@ export const SettingsPage = () => {
             </Section>
             <Section title='Syndicator inventory'>
                 <SyndicatorImport key={workspaceId} workspaceId={workspaceId} />
+            </Section>
+            <Section title='BagSync inventory'>
+                <BagSyncImport key={workspaceId} workspaceId={workspaceId} />
             </Section>
             <Section title='Demo'>
                 <Typography color='text.secondary'>Loads clearly labelled sample characters into a separate demo workspace.</Typography>

@@ -36,7 +36,7 @@ try
                 foreach (var account in install.Accounts) Console.WriteLine($"  Account: {account}");
                 foreach (var sourcePath in install.Sources)
                 {
-                    Console.WriteLine(Path.GetFileName(sourcePath) == "Syndicator.lua"
+                    Console.WriteLine(Path.GetFileName(sourcePath) is "Syndicator.lua" or "BagSync.lua"
                         ? $"  SavedVariables: {sourcePath} (not a sync source; import it in the app under Settings)"
                         : $"  SavedVariables: {sourcePath}");
                 }
