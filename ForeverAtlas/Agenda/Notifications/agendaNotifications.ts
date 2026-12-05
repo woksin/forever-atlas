@@ -2,14 +2,12 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { NotificationCandidate } from '../../Notifications/NotificationCandidate';
-import { AgendaItem, formatUntil } from '../agendaItems';
+import { AgendaItem, formatUntil, mailExpiryWindowMs } from '../agendaItems';
 import { TimerStatus } from '../Timers/TimerStatus';
 import { agendaText, AgendaText } from '../agendaText';
 import { fillTemplate } from '../../Localization/fillTemplate';
 
 export type AgendaNotification = NotificationCandidate;
-
-const mailWindowMs = 24 * 3600000;
 
 /**
  * What deserves a browser notification now: a reminder that came due, mail expiring within 24 hours according to a
@@ -33,7 +31,7 @@ export const notificationsFor = (items: AgendaItem[], now: Date, previousCheck: 
         }
         if (item.mail) {
             const until = at - now.getTime();
-            return !item.mail.isStale && until > 0 && until <= mailWindowMs
+            return !item.mail.isStale && until > 0 && until <= mailExpiryWindowMs
                 ? [candidate(at, text.notifications.mailSoon, fillTemplate(text.notifications.mailBody, { until: formatUntil(item.at, now, text.until) }))]
                 : [];
         }

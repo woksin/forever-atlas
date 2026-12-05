@@ -13,25 +13,33 @@ import { SentMailInWorkspace } from './Mailbox/Sent/Sent';
 import { toAgendaItems, toGoldGoalAgendaItems, toSentMailAgendaItems } from './agendaItems';
 import { agendaText } from './agendaText';
 
-/**
- * Shared Agenda reads for timers, reminders, mail, repairs and gold goals. Week and goal alerts use the
- * goal progress queries directly: the Agenda timeline includes gold pace, not the underlying goal state.
- */
-export const useAgendaItems = (workspaceId: { toString(): string }, now: Date) => {
+/** Agenda's character evidence, also used by the login checklist. */
+export const useCharacterAgendaItems = (workspaceId: { toString(): string }, now: Date) => {
     const text = useTranslation(agendaText);
     const locale = useLocale()?.formatLocale;
     const args = { workspaceId: workspaceId as never };
     const [timers] = TimersInWorkspace.use(args);
     const [reminders] = RemindersInWorkspace.use(args);
     const [mail] = MailExpiriesInWorkspace.use(args);
-    const [sentMail] = SentMailInWorkspace.use(args);
-    const [goldGoals] = GoldGoalsInWorkspace.use(args);
     const [equipment] = EquipmentInWorkspace.use(args);
     const [{ repairThreshold }] = useState(() => readEquipmentAuditPreferences(workspaceId.toString()));
+    const items = useMemo(() => toAgendaItems(timers.data, reminders.data, now, mail.data, equipment.data, repairThreshold, text, locale),
+        [timers.data, reminders.data, mail.data, equipment.data, repairThreshold, now, text, locale]);
+    return { items, timers, reminders, mail, equipment };
+};
+
+/** Week and goal alerts use the progress queries directly; the Agenda timeline only includes gold pace. */
+export const useAgendaItems = (workspaceId: { toString(): string }, now: Date) => {
+    const agenda = useCharacterAgendaItems(workspaceId, now);
+    const text = useTranslation(agendaText);
+    const locale = useLocale()?.formatLocale;
+    const args = { workspaceId: workspaceId as never };
+    const [sentMail] = SentMailInWorkspace.use(args);
+    const [goldGoals] = GoldGoalsInWorkspace.use(args);
     const items = useMemo(() => [
-        ...toAgendaItems(timers.data, reminders.data, now, mail.data, equipment.data, repairThreshold, text, locale),
+        ...agenda.items,
         ...toSentMailAgendaItems(sentMail.data, text, locale),
         ...toGoldGoalAgendaItems(goldGoals.data[0]?.goals, text),
-    ], [timers.data, reminders.data, mail.data, sentMail.data, equipment.data, repairThreshold, goldGoals.data, now, text, locale]);
-    return { items, timers, reminders, mail, goldGoals, equipment };
+    ], [agenda.items, sentMail.data, goldGoals.data, text, locale]);
+    return { ...agenda, items, goldGoals };
 };
