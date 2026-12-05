@@ -20,6 +20,7 @@ public record LoadDemoWorkspace
             .. DemoInventory.Events(id, now),
             .. DemoActivities.Events(id, now),
             .. DemoEconomy.Events(id, export),
-            .. DemoMarket.Events(id, now)]);
+            .. DemoMarket.Events(id, now),
+            .. DemoWorkshop.Events(id)]);
     }
 }
