@@ -55,14 +55,8 @@ public record AccountGoalProgress(
     /// <summary>The observed gap to the target, if known. A partial observation can bound rather than fix the gap.</summary>
     public long? Shortfall => State == GoalState.Unknown ? null : GoalTreeMath.Shortfall(Observed, Required);
 
-    /// <summary>The linked gold goal's character scope, null for workspace-wide gold or other measures.</summary>
-    public CharacterId? LinkedGoldCharacterId { get; init; }
-
     /// <summary>Distinguishes an observed reach from a reached measure that relies on a manual statement.</summary>
     public bool ReachedByObservation { get; init; }
-
-    /// <summary>The mail-counting rule used for an items-held target; a policy edit alone is not new evidence.</summary>
-    public bool? CountedMail { get; init; }
 }
 
 public record GoldGoalOption(GoldGoalId Id, string Name);
@@ -185,9 +179,7 @@ public static class GoalTreeMath
                 openLeaf,
                 openLeaf && waitingOn.Length == 0 ? [.. Steps(goal, states[goal.Id], measurement, evidence)] : [])
             {
-                LinkedGoldCharacterId = measurement.LinkedGoldCharacterId,
-                ReachedByObservation = states[goal.Id] == GoalState.Reached && ReachedByObservation(goal.Target.Measure, measurement),
-                CountedMail = goal.Target.Measure == GoalMeasure.ItemsHeld ? evidence.Snapshot.EffectivePolicy.CountMailAttachments : null
+                ReachedByObservation = states[goal.Id] == GoalState.Reached && ReachedByObservation(goal.Target.Measure, measurement)
             };
         }).ToArray();
 
@@ -245,10 +237,7 @@ public static class GoalTreeMath
             gold.UnobservedCharacters,
             gold.ObservedCopper is not null && gold.UnobservedCharacters > 0,
             gold.OldestGoldObservedAt,
-            [])
-        {
-            LinkedGoldCharacterId = gold.CharacterId
-        };
+            []);
     }
 
     // Every owner has to reach the target. One owner observed below it keeps the goal open; otherwise a missing
@@ -446,8 +435,6 @@ public static class GoalTreeMath
         DateTimeOffset? OldestObservedAt,
         OwnerValue[] Owners)
     {
-        public CharacterId? LinkedGoldCharacterId { get; init; }
-
         public static readonly Measurement Manual = new(null, null, null, null, false, 0, false, null, []);
         public static readonly Measurement Missing = new(null, null, null, null, true, 0, false, null, []);
     }

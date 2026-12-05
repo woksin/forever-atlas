@@ -4,6 +4,7 @@
 import { ReactNode, useMemo } from 'react';
 import { Guid } from '@cratis/fundamentals';
 import { AgendaNotificationSource } from '../Agenda/Notifications/AgendaNotificationSource';
+import { GoalReachedRecorder } from '../Goals/Milestones/Observing/GoalReachedRecorder';
 import { UndercutNotificationSource } from '../Market/Auctions/Monitoring/UndercutNotificationSource';
 import { MarketAlertNotificationSource } from '../Market/Watchlist/AlertInbox/MarketAlertNotificationSource';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
@@ -26,6 +27,7 @@ export const BrowserNotifications = ({ children }: { children: ReactNode }) => {
     const notifications = useBrowserNotifications(workspaceId);
     return (
         <BrowserNotificationContext.Provider value={notifications}>
+            {workspaceId && <GoalReachedRecorder key={`goals-reached:${workspaceId}`} workspaceId={workspaceId} />}
             {workspaceId && notifications?.enabled && notifications.deliveryPolicy && (
                 <Sources key={workspaceId.toString()} workspaceId={workspaceId} categories={notifications.categories} />
             )}

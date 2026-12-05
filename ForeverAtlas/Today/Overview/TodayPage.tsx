@@ -11,7 +11,6 @@ import { RaidPrepTodaySignal } from '../../Progression/RaidPrep/Summary/RaidPrep
 import { DropAttemptsTodaySignal } from '../../Farming/DropAttempts/Tracking/DropAttemptsTodaySignal';
 import { RestockTodaySignal } from '../../Inventory/Restock/Shortfall/RestockTodaySignal';
 import { GoalTreeTodaySignal } from '../../Goals/Tree/GoalTreeTodaySignal';
-import { GoalReachedRecorder } from '../../Goals/Milestones/Observing/GoalReachedRecorder';
 import { MailRoutingTodaySignal } from '../../Inventory/MailRouting/WaitingPlans/MailRoutingTodaySignal';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { QueryState } from '../../Design/QueryState';
@@ -74,7 +73,6 @@ export const TodayPage = () => {
             {selected && <RestockTodaySignal key={`restock:${selected.id.toString()}`} workspaceId={selected.id} />}
             {selected && <MailRoutingTodaySignal key={`mail-routing:${selected.id.toString()}`} workspaceId={selected.id} />}
             {selected && <GoalTreeTodaySignal key={`goals:${selected.id.toString()}`} workspaceId={selected.id} />}
-            {selected && <GoalReachedRecorder key={`goals-reached:${selected.id.toString()}`} workspaceId={selected.id} isDemo={selected.isDemo} />}
             {selected && <TodayAdvisor workspaceId={selected.id} />}
         </Box>
     );

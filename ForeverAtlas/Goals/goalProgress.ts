@@ -5,6 +5,7 @@ import type { Guid } from '@cratis/fundamentals';
 import type { QueryResultWithState } from '@cratis/arc/queries';
 import { GoldGoalStatus } from './Gold/GoldGoalStatus';
 import type { GoldGoalProgress } from './Gold/Progress/Progress';
+import { GoalKind } from './Milestones/GoalKind';
 import { GoalMeasure } from './Tree/GoalMeasure';
 import { GoalState } from './Tree/Overview/GoalState';
 import type { GoalView } from './Tree/goalTreeModel';
@@ -19,12 +20,7 @@ export interface GoalProgress {
     shortfall: number | null | undefined;
     shortfallBound?: 'upper' | 'lower';
     inCopper: boolean;
-    observed: number | null | undefined;
-    required: number | null | undefined;
-    unobserved: number;
-    goldScope?: string;
     reachedByObservation: boolean;
-    countedMail?: boolean | null;
 }
 
 export const workspaceGoalOverview = <T extends { workspaceId: Guid }>(result: QueryResultWithState<T[]>, workspaceId: Guid): T | undefined =>
@@ -32,8 +28,10 @@ export const workspaceGoalOverview = <T extends { workspaceId: Guid }>(result: Q
         ? result.data.find(row => row.workspaceId.toString() === workspaceId.toString())
         : undefined;
 
+export const goalKey = (kind: GoalKind, id: Guid): string => `${kind === GoalKind.gold ? 'gold-goal' : 'account-goal'}:${id}`;
+
 export const treeGoalProgress = (goal: GoalView): GoalProgress => ({
-    key: `account-goal:${goal.goalId}`,
+    key: goalKey(GoalKind.account, goal.goalId),
     name: goal.name,
     source: 'tree',
     state: goal.state,
@@ -42,16 +40,11 @@ export const treeGoalProgress = (goal: GoalView): GoalProgress => ({
     shortfall: goal.shortfall,
     shortfallBound: goal.isLowerBound ? 'upper' : goal.unknownOwners > 0 ? 'lower' : undefined,
     inCopper: goal.target.measure === GoalMeasure.gold,
-    observed: goal.observed,
-    required: goal.required,
-    unobserved: goal.unknownOwners,
-    goldScope: goal.linkedGoldCharacterId?.toString(),
     reachedByObservation: goal.reachedByObservation,
-    countedMail: goal.countedMail,
 });
 
 export const goldGoalProgress = (goal: GoldGoalProgress): GoalProgress => ({
-    key: `gold-goal:${goal.goalId}`,
+    key: goalKey(GoalKind.gold, goal.goalId),
     name: goal.name,
     source: 'gold',
     // Pace can be unknown even when gold was observed and the goal is open.
@@ -61,9 +54,5 @@ export const goldGoalProgress = (goal: GoldGoalProgress): GoalProgress => ({
     shortfall: goal.remainingCopper,
     shortfallBound: goal.unobservedCharacters > 0 ? 'upper' : undefined,
     inCopper: true,
-    observed: goal.observedCopper,
-    required: goal.targetCopper,
-    unobserved: goal.unobservedCharacters,
-    goldScope: goal.characterId?.toString(),
     reachedByObservation: goal.status === GoldGoalStatus.reached,
 });

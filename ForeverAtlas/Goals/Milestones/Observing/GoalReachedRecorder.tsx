@@ -1,47 +1,62 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useEffect, useRef } from 'react';
-import { Guid } from '@cratis/fundamentals';
+import { useEffect, useMemo, useRef } from 'react';
+import type { QueryResultWithState } from '@cratis/arc/queries';
+import type { Guid } from '@cratis/fundamentals';
 import { GoldGoalStatus } from '../../Gold/GoldGoalStatus';
 import { GoldGoalsInWorkspace } from '../../Gold/Progress/Progress';
-import { GoalState } from '../../Tree/Overview/GoalState';
+import { goalKey, goldGoalProgress, treeGoalProgress, workspaceGoalOverview } from '../../goalProgress';
+import { useReachedGoalNotifications } from '../../Notifications/useReachedGoalNotifications';
 import { GoalTreeInWorkspace } from '../../Tree/Overview/Overview';
 import { GoalKind } from '../GoalKind';
-import { GoalMilestonesInWorkspace } from '../Listing/Listing';
+import { type GoalMilestone, GoalMilestonesInWorkspace } from '../Listing/Listing';
 import { RecordGoalsReached } from './Observing';
 
-/**
- * Renders nothing. While the app is open it records goals it sees reached (once each), because a goal's state is composed
- * on read and nothing else keeps the time it was first seen reached. Demo workspaces record nothing.
- */
-export const GoalReachedRecorder = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: boolean }) => {
+const observedKeys = (milestones: QueryResultWithState<GoalMilestone[]>): ReadonlySet<string> | undefined =>
+    milestones.isSuccess && milestones.isReady && milestones.isAuthorized
+        ? new Set(milestones.data.filter(milestone => milestone.reachedObservedAt != null).map(milestone => goalKey(milestone.kind, milestone.goalId)))
+        : undefined;
+
+const pendingIds = (kind: GoalKind, goals: { goalId: Guid }[], observed: ReadonlySet<string> | undefined, sent: ReadonlySet<string>): Guid[] =>
+    observed ? goals.map(goal => goal.goalId).filter(id => !observed.has(goalKey(kind, id)) && !sent.has(goalKey(kind, id))) : [];
+
+/** Records first-seen milestones for the selected non-demo workspace, independent of browser alert opt-in. */
+export const GoalReachedRecorder = ({ workspaceId }: { workspaceId: Guid }) => {
     const [tree] = GoalTreeInWorkspace.use({ workspaceId });
     const [gold] = GoldGoalsInWorkspace.use({ workspaceId });
     const [milestones] = GoalMilestonesInWorkspace.use({ workspaceId });
     const [command] = RecordGoalsReached.use();
     const sent = useRef(new Set<string>());
 
-    const ready = !isDemo && tree.isSuccess && tree.isReady && gold.isSuccess && gold.isReady && milestones.isSuccess && milestones.isReady;
-    const known = new Set(milestones.data.filter(milestone => milestone.reachedObservedAt != null).map(milestone => `${milestone.kind}:${milestone.goalId.toString()}`));
-    const pending = (kind: GoalKind, ids: Guid[]) => ids.filter(id => !known.has(`${kind}:${id.toString()}`) && !sent.current.has(`${kind}:${id.toString()}`));
-    const account = ready ? pending(GoalKind.account, (tree.data[0]?.goals ?? []).filter(goal => goal.state === GoalState.reached).map(goal => goal.goalId)) : [];
-    const golden = ready ? pending(GoalKind.gold, (gold.data[0]?.goals ?? []).filter(goal => goal.status === GoldGoalStatus.reached).map(goal => goal.goalId)) : [];
+    const treeOverview = workspaceGoalOverview(tree, workspaceId);
+    const goldOverview = workspaceGoalOverview(gold, workspaceId);
+    const observed = observedKeys(milestones);
+    const reachedAccount = useMemo(() => treeOverview && !treeOverview.containsDemoData
+        ? treeOverview.goals.filter(goal => goal.reachedByObservation) : [], [treeOverview]);
+    const reachedGold = useMemo(() => goldOverview && !goldOverview.containsDemoData
+        ? goldOverview.goals.filter(goal => goal.status === GoldGoalStatus.reached) : [], [goldOverview]);
+    useReachedGoalNotifications(observed, [...reachedAccount.map(treeGoalProgress), ...reachedGold.map(goldGoalProgress)]);
+
+    const account = pendingIds(GoalKind.account, reachedAccount, observed, sent.current);
+    const golden = pendingIds(GoalKind.gold, reachedGold, observed, sent.current);
     const signature = `${account.map(String).join(',')}|${golden.map(String).join(',')}`;
 
     useEffect(() => {
         const send = async (kind: GoalKind, ids: Guid[]) => {
-            if (!ids.length) return;
-            ids.forEach(id => sent.current.add(`${kind}:${id.toString()}`));
+            const unsent = ids.filter(id => !sent.current.has(goalKey(kind, id)));
+            if (!unsent.length) return;
+            unsent.forEach(id => sent.current.add(goalKey(kind, id)));
+            let recorded = false;
             try {
                 command.workspaceId = workspaceId;
                 command.kind = kind;
-                command.goalIds = ids;
-                await command.execute();
+                command.goalIds = unsent;
+                recorded = (await command.execute()).isSuccess;
             } catch {
-                // Best effort: a failed record is tried again after the next load.
-                ids.forEach(id => sent.current.delete(`${kind}:${id.toString()}`));
+                // Best effort: pending observations can be tried again on the next load.
             }
+            if (!recorded) unsent.forEach(id => sent.current.delete(goalKey(kind, id)));
         };
         void (async () => {
             await send(GoalKind.account, account);

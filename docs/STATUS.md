@@ -427,7 +427,7 @@ Manual Auctionator, Auction House Database and Auctioneer imports record the sel
 
 ### Account and gold goal deadlines
 
-**Agenda → Week** now shows dated account-tree and gold goals on their deadline day with state and known shortfall. The Agenda notification category adds approaching, observed-reached, and passed-deadline alerts; each condition is deduplicated per goal and workspace using the existing delivery and history paths. **Settings → Browser notifications** controls the approaching lead (default 3 days). This supersedes the Agenda gap above. Demo workspaces do not send alerts. See the [ADR 0143 addendum](decisions/0143-goal-tree.md#addendum-agenda-deadlines-and-alerts). Proxy generation, build, tests and browser verification are pending.
+**Agenda → Week** now shows dated account-tree and gold goals on their deadline day with state and known shortfall. The Agenda notification category adds approaching, observed-reached, and passed-deadline alerts; each condition is deduplicated per goal and workspace using the existing delivery and history paths. **Settings → Browser notifications** controls the approaching lead (default 3 days). Reached alerts reuse the Recap milestone log; the shared recorder now runs throughout the app for the selected workspace instead of on Today and Recap only. The initial log is not replayed as alerts. This supersedes the Agenda gap above. Demo workspaces do not send alerts. See the [ADR 0143 addendum](decisions/0143-goal-tree.md#addendum-agenda-deadlines-and-alerts). Proxy generation, build, tests and browser verification are pending.
 
 ## Workspace export completeness audit (ADR 0136)
 
