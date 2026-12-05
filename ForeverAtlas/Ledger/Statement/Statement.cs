@@ -3,12 +3,16 @@ using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Farming.Sessions;
 using ForeverAtlas.Farming.Sessions.Journal;
 using ForeverAtlas.Ledger.Entries;
+using ForeverAtlas.Ledger.Reconciliation;
+using ForeverAtlas.Ledger.Trades;
+using ForeverAtlas.Market.Portfolio;
 using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Ledger.Statement;
 
 /// <summary>
 /// One realized cash flow. The signed amount is positive for income and negative for an expense.
+/// A line that is not counted is listed but is in no total; the provenance says why and the linked key names the line it duplicates.
 /// </summary>
 public record LedgerLine(
     string Key,
@@ -20,7 +24,10 @@ public record LedgerLine(
     LedgerCategory Category,
     long SignedCopper,
     string? Description,
-    bool IsSample = false);
+    bool IsSample = false,
+    LedgerLineStatus Status = LedgerLineStatus.Counted,
+    string? LinkedKey = null,
+    string? Provenance = null);
 
 /// <summary>
 /// Realized totals for one character, or for cash flows not tied to a character when the character is null.
@@ -36,7 +43,7 @@ public record LedgerTotals(
 public record LedgerCategoryTotal(LedgerCategory Category, CashDirection Direction, long Copper, int Entries);
 
 /// <summary>
-/// The ledger of a workspace: realized cash flows from manual entries and farm sessions, their totals, and,
+/// The ledger of a workspace: realized cash flows from manual entries, farm sessions and manual market trades, their totals, and,
 /// kept apart, the estimated value of farm loot that has not been sold.
 /// </summary>
 [ReadModel]
@@ -54,7 +61,10 @@ public record LedgerStatement(
         rm.Observe<LedgerEntry>(entry => entry.WorkspaceId == workspaceId)
             .CombineLatest(
                 rm.Observe<FarmSession>(session => session.WorkspaceId == workspaceId),
-                (entries, sessions) => LedgerMath.Build(workspaceId, entries, sessions.Select(FarmSessionMath.ToView)))
+                rm.Observe<PositionCashFlows>(flows => flows.WorkspaceId == workspaceId),
+                rm.Observe<LedgerReconciliation>(reconciliation => reconciliation.WorkspaceId == workspaceId),
+                (entries, sessions, trades, reconciliation) =>
+                    LedgerMath.Build(workspaceId, entries, sessions.Select(FarmSessionMath.ToView), trades, reconciliation.FirstOrDefault()))
             .AsLiveQuery();
 }
 
@@ -66,15 +76,17 @@ public static class LedgerMath
     // The newest lines are listed; totals cover all non-sample lines.
     const int ListedLines = 500;
 
-    public static LedgerStatement Build(WorkspaceId workspaceId, IEnumerable<LedgerEntry> entries, IEnumerable<FarmSessionView> sessions)
+    public static LedgerStatement Build(
+        WorkspaceId workspaceId,
+        IEnumerable<LedgerEntry> entries,
+        IEnumerable<FarmSessionView> sessions,
+        IEnumerable<PositionCashFlows>? trades = null,
+        LedgerReconciliation? reconciliation = null)
     {
         var farmed = sessions.ToArray();
-        LedgerLine[] allLines =
-        [
-            .. entries.Where(entry => !entry.IsVoided).Select(FromEntry),
-            .. farmed.SelectMany(FromSession)
-        ];
-        var lines = allLines.Where(line => !line.IsSample).ToArray();
+        var allLines = Lines(entries, farmed, trades ?? [], reconciliation);
+        // Only counted lines are in a total: a linked duplicate or an internal transfer is listed but never summed.
+        var lines = allLines.Where(line => !line.IsSample && line.Status == LedgerLineStatus.Counted).ToArray();
         var actualSessions = farmed.Where(session => !session.IsSample).ToArray();
 
         // Only a valued session has an estimate; unvalued sessions leave it unknown rather than zero.
@@ -107,6 +119,64 @@ public static class LedgerMath
             actualSessions.Sum(session => session.UnpricedLootLines),
             farmed.Any(session => session.IsSample));
     }
+
+    /// <summary>
+    /// Every realized cash flow of the workspace, each marked with whether it is counted. A link whose primary line no longer exists
+    /// (a voided entry) excludes nothing, so the remaining record keeps the cash in the totals.
+    /// </summary>
+    public static LedgerLine[] Lines(
+        IEnumerable<LedgerEntry> entries,
+        IEnumerable<FarmSessionView> sessions,
+        IEnumerable<PositionCashFlows> trades,
+        LedgerReconciliation? reconciliation)
+    {
+        LedgerLine[] raw =
+        [
+            .. entries.Where(entry => !entry.IsVoided).Select(FromEntry),
+            .. sessions.SelectMany(FromSession),
+            .. trades.SelectMany(FromTrades)
+        ];
+        if (reconciliation is null)
+        {
+            return raw;
+        }
+
+        var byKey = raw.Where(line => !line.IsSample).DistinctBy(line => line.Key).ToDictionary(line => line.Key);
+        var primaries = reconciliation.Links
+            .Where(link => byKey.ContainsKey(link.PrimaryKey) && byKey.ContainsKey(link.SecondaryKey))
+            .GroupBy(link => link.SecondaryKey)
+            .ToDictionary(group => group.Key, group => byKey[group.First().PrimaryKey]);
+        var transfers = reconciliation.InternalTransfers.ToHashSet();
+
+        return [.. raw.Select(line =>
+        {
+            if (line.IsSample)
+            {
+                return line;
+            }
+
+            if (primaries.TryGetValue(line.Key, out var primary))
+            {
+                return line with
+                {
+                    Status = LedgerLineStatus.LinkedDuplicate,
+                    LinkedKey = primary.Key,
+                    Provenance = $"Same cash movement as a {Source(primary.Origin)} line from {primary.At.UtcDateTime:yyyy-MM-dd HH:mm} UTC, which is counted. You linked them."
+                };
+            }
+
+            return transfers.Contains(line.Key)
+                ? line with { Status = LedgerLineStatus.InternalTransfer, Provenance = "Transfer between your own characters. You marked it, so it is not income or expense." }
+                : line;
+        })];
+    }
+
+    static string Source(LedgerOrigin origin) => origin switch
+    {
+        LedgerOrigin.ManualEntry => "manual entry",
+        LedgerOrigin.FarmSession => "farm session",
+        _ => "market trade"
+    };
 
     static LedgerTotals Totals(CharacterId? characterId, IEnumerable<LedgerLine> lines, Dictionary<Guid, long> estimates)
     {
@@ -142,6 +212,18 @@ public static class LedgerMath
             cash.Kind == FarmCashKind.Cost ? -cash.Amount.Value : cash.Amount.Value,
             cash.Description ?? session.RouteName,
             session.IsSample));
+
+    static IEnumerable<LedgerLine> FromTrades(PositionCashFlows flows) =>
+        flows.Lines.Select((trade, index) => new LedgerLine(
+            $"trade:{flows.Id.Value:N}:{index}",
+            LedgerOrigin.MarketTrade,
+            flows.Id.Value,
+            null,
+            trade.At,
+            trade.SignedCopper < 0 ? CashDirection.Expense : CashDirection.Income,
+            trade.Side == TradeSide.Buy ? LedgerCategory.Purchase : LedgerCategory.Trade,
+            trade.SignedCopper,
+            $"{(trade.Side == TradeSide.Buy ? "Bought" : "Sold")} {trade.Quantity} × {trade.ItemName}"));
 
     static LedgerCategory Category(FarmCashLine cash) => cash.Kind switch
     {

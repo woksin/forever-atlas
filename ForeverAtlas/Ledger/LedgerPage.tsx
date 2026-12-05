@@ -9,7 +9,10 @@ import { VoidLedgerEntry } from './Entries/Voiding/Voiding';
 import { RecordEntryForm } from './Entries/Recording/RecordEntryForm';
 import { CashDirection } from './CashDirection';
 import { LedgerOrigin } from './LedgerOrigin';
-import { categoryLabels, originLabels } from './labels';
+import { LedgerLineStatus } from './LedgerLineStatus';
+import { ReconciliationPanel } from './Reconciliation/Candidates/ReconciliationPanel';
+import { TransferButton } from './Reconciliation/Transfers/TransferButton';
+import { categoryLabels, originLabels, statusLabels } from './labels';
 import { QueryState } from '../Design/QueryState';
 import { useCharacterNames } from '../Farming/useCharacterNames';
 import { useCommandRunner } from '../Farming/useCommandRunner';
@@ -56,7 +59,7 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
     return (
         <>
             <Alert severity='info'>
-                The ledger holds realized cash only: entries you recorded and the coin, sales and costs of farm sessions. The estimated value of
+                The ledger holds realized cash only: entries you recorded, the coin, sales and costs of farm sessions and your manual market trades. A cash flow you link as a duplicate or mark as an internal transfer is listed but not counted. The estimated value of
                 unsold farm loot is shown beside it and is never added to a realized total. It is not a reconciliation against your in-game gold.
             </Alert>
             <QueryState isPerforming={result.isPerforming} hasData={ready} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
@@ -130,9 +133,18 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                                                     <TableCell>
                                                         {originLabels[line.origin]}
                                                         <SampleDataChip shown={line.isSample} />
+                                                        {line.status !== LedgerLineStatus.counted && (
+                                                            <Box>
+                                                                <Chip size='small' variant='outlined' label={statusLabels[line.status]} />
+                                                                {line.provenance && <Typography variant='caption' color='text.secondary' component='div'>{line.provenance}</Typography>}
+                                                            </Box>
+                                                        )}
                                                     </TableCell>
                                                     <TableCell>{formatSignedCopper(line.signedCopper, true)}</TableCell>
-                                                    <TableCell>{line.origin === LedgerOrigin.manualEntry && <VoidButton line={line} />}</TableCell>
+                                                    <TableCell>
+                                                        {line.origin === LedgerOrigin.manualEntry && <VoidButton line={line} />}
+                                                        <TransferButton workspaceId={workspaceId} line={line} />
+                                                    </TableCell>
                                                 </TableRow>
                                             ))}
                                         </TableBody>
@@ -140,12 +152,13 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                                 </TableContainer>
                             )}
                             {statement.totalLines > statement.lines.length && (
-                                <Typography variant='caption' color='text.secondary'>Showing the newest {statement.lines.length} of {statement.totalLines}. Totals cover all non-sample entries.</Typography>
+                                <Typography variant='caption' color='text.secondary'>Showing the newest {statement.lines.length} of {statement.totalLines}. Totals cover all counted non-sample entries.</Typography>
                             )}
                         </Paper>
                     </>
                 )}
             </QueryState>
+            <ReconciliationPanel workspaceId={workspaceId} characters={characters} />
             <Paper variant='outlined' component='section' aria-labelledby='ledger-record-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 <Typography id='ledger-record-title' variant='h2' component='h2'>Record a cash flow</Typography>
                 <RecordEntryForm workspaceId={workspaceId} characters={characters} />

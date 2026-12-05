@@ -17,3 +17,12 @@ Spec §12.1 separates realized ledger events from estimates. Farm sessions alrea
 ## Consequences
 
 The Ledger module depends on the Farming read model. Other tracks (auction sales, crafting costs) can add their realized flows as further inputs to the same composition. The ledger is not a reconciliation against observed character gold: unexplained balance changes are not detected yet.
+
+## Addendum: reconciliation (A16)
+
+- Manual market trades (`PositionCashFlows`) are a third input: a purchase is an expense including fees, a sale is its net proceeds.
+- Duplicates are never merged on their own. The ledger suggests pairs from different sources with the same direction and amount, a compatible character and a 48 hour window; the user links a pair (`CashFlowsLinked`), dismisses it, or unlinks it later. The secondary line stays listed with its provenance and is in no total. If the primary line is voided the secondary counts again.
+- A line can be marked an internal transfer between owned characters (`InternalTransferMarked`); it is listed and left out of income and expenses.
+- Decisions are one stream per workspace, addressed by `ReconciliationId`, and keys that match no line of the workspace have no effect.
+- Not done: importing sales or purchases from in-game mail. Mail has not been observed yet; it is the next step and would add a source to the same candidate matching.
+

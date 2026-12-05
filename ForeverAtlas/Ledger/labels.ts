@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { LedgerCategory } from './LedgerCategory';
+import { LedgerLineStatus } from './LedgerLineStatus';
 import { LedgerOrigin } from './LedgerOrigin';
 
 export const categoryLabels: Record<LedgerCategory, string> = {
@@ -25,4 +26,11 @@ export const categoryLabels: Record<LedgerCategory, string> = {
 export const originLabels: Record<LedgerOrigin, string> = {
     [LedgerOrigin.manualEntry]: 'Manual entry',
     [LedgerOrigin.farmSession]: 'Farm session',
+    [LedgerOrigin.marketTrade]: 'Market trade',
+};
+
+export const statusLabels: Record<LedgerLineStatus, string> = {
+    [LedgerLineStatus.counted]: 'Counted',
+    [LedgerLineStatus.linkedDuplicate]: 'Duplicate, not counted',
+    [LedgerLineStatus.internalTransfer]: 'Internal transfer, not counted',
 };

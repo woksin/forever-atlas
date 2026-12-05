@@ -6,5 +6,6 @@ namespace ForeverAtlas.Ledger;
 public enum LedgerOrigin
 {
     ManualEntry = 0,
-    FarmSession = 1
+    FarmSession = 1,
+    MarketTrade = 2
 }
