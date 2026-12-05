@@ -33,8 +33,8 @@ export const DiagnosticsPage = () => {
         setMessage(undefined);
         buildBundle(new AbortController().signal).then(setBundle, (error: Error) => setMessage(error.message));
     };
-    const save = () => bundle && saveBundle(bundle, new AbortController().signal)
-        .then(() => setMessage('Saved. Only the size and ruleset version were recorded.'), (error: Error) => setMessage(error.message));
+    const save = () => bundle && saveBundle(bundle)
+        .then(() => setMessage('Saved. The server recorded only the size and ruleset version when it created the preview.'), (error: Error) => setMessage(error.message));
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

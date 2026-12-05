@@ -13,9 +13,10 @@ public record DiagnosticsBundleId(Guid Value) : EventSourceId<Guid>(Value), IGen
 }
 
 /// <summary>
-/// Records that a bundle was saved. Only its size and ruleset version are kept, never its content.
+/// Records that the server created a bundle. Only its size and ruleset version are kept, never its content.
 /// </summary>
 [Command]
+[ProtocolOnly]
 public record RecordDiagnosticsBundle(long Size, string RulesetVersion)
 {
     public (DiagnosticsBundleId, DiagnosticsBundleCreated) Handle([GeneratedValue] DiagnosticsBundleId id) => (id, new(Size, RulesetVersion));

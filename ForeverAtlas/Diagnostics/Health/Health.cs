@@ -12,5 +12,5 @@ public class DiagnosticsHealthController(DiagnosticsSnapshot snapshot) : Control
     [HttpGet]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Read(CancellationToken cancellationToken) =>
-        LocalRequest.IsLoopback(HttpContext) ? Ok(await snapshot.Build(cancellationToken)) : NotFound();
+        LocalRequest.IsDirectLoopback(HttpContext) ? Ok(await snapshot.Build(cancellationToken)) : NotFound();
 }
