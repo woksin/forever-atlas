@@ -144,6 +144,7 @@ export const AddonSessionImportPanel = ({ workspaceId, isDemo, journalSessionIds
                     {error && <Alert severity='error'>{error}</Alert>}
                     {review && (
                         <AddonSessionReview
+                            workspaceId={Guid.parse(workspaceId)}
                             fileName={review.fileName}
                             preview={review.preview}
                             names={names}

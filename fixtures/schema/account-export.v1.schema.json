@@ -70,6 +70,12 @@
       },
       "minItems": 1,
       "maxItems": 200
+    },
+    "lootLog": {
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/lootLog" }
+      ]
     }
   },
   "required": [
@@ -83,6 +89,57 @@
     "characters"
   ],
   "$defs": {
+    "lootLog": {
+      "type": "object",
+      "description": "Forever Atlas addon observations. At most 2000 rows counting windows, sources and items, with unique window record IDs.",
+      "properties": {
+        "version": { "const": 1 },
+        "windows": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/lootWindow" },
+          "maxItems": 2000
+        }
+      },
+      "required": ["version", "windows"]
+    },
+    "lootWindow": {
+      "type": "object",
+      "description": "At most 128 rows counting the window, its sources and their items.",
+      "properties": {
+        "recordId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "\\S" },
+        "observedAt": { "type": "string", "format": "date-time" },
+        "mapId": { "type": ["integer", "null"], "minimum": 1 },
+        "isRateSample": { "type": "boolean" },
+        "sources": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/lootSource" },
+          "minItems": 1,
+          "maxItems": 127
+        }
+      },
+      "required": ["recordId", "observedAt", "isRateSample", "sources"]
+    },
+    "lootSource": {
+      "type": "object",
+      "properties": {
+        "sourceType": { "enum": ["Creature", "GameObject", "Item", null] },
+        "sourceId": { "type": ["integer", "null"], "minimum": 1 },
+        "sourceName": { "type": ["string", "null"], "minLength": 1, "maxLength": 128 },
+        "items": {
+          "type": "array",
+          "maxItems": 127,
+          "items": {
+            "type": "object",
+            "properties": {
+              "itemId": { "type": "integer", "minimum": 1 },
+              "quantity": { "type": "integer", "minimum": 1 }
+            },
+            "required": ["itemId", "quantity"]
+          }
+        }
+      },
+      "required": ["items"]
+    },
     "character": {
       "type": "object",
       "properties": {

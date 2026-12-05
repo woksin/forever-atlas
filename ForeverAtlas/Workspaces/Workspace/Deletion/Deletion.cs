@@ -28,6 +28,7 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
             .Union(contents.BatchIds).Union(batches.Select(id => id.Value))
             .Union(contents.ProductionPlanIds ?? [])
             .Union((contents.ItemInfo ?? []).Select(item => item.Id))
+            .Union(contents.LootWindowIds ?? [])
             .Union(alerts?.AlertIds ?? [])
             .Union(recipes.Select(recipe => recipe.Id))
             .Append(AvailabilityPolicyId.For(WorkspaceId).Value).Distinct().ToArray());

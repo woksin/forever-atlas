@@ -6,6 +6,7 @@ import { Alert, Box, Button, Chip, MenuItem, Paper, Table, TableBody, TableCell,
 import { FarmLootView, FarmSessionView } from './Journal';
 import { ItemLabel, type ItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { FarmSessionState } from '../FarmSessionState';
+import { WhereToGetIt } from '../../LootLog/Listing/WhereToGetIt';
 import { FarmSessionSource } from '../../FarmSessionSource';
 import { FarmSaleChannel } from '../FarmSaleChannel';
 import { FarmCashKind } from '../FarmCashKind';
@@ -92,9 +93,12 @@ const SessionDetail = ({ session, names }: { session: FarmSessionView; names?: I
                     <TableBody>
                         {session.loot.map(line => (
                             <TableRow key={line.itemId}>
-                                <TableCell>{session.source === FarmSessionSource.addonTelemetry
-                                    ? <ItemLabel itemId={line.itemId} names={names} />
-                                    : line.itemName}</TableCell>
+                                <TableCell>
+                                    {session.source === FarmSessionSource.addonTelemetry ? <>
+                                        <ItemLabel itemId={line.itemId} names={names} />
+                                        <WhereToGetIt workspaceId={session.workspaceId} itemId={line.itemId} />
+                                    </> : line.itemName}
+                                </TableCell>
                                 <TableCell>{line.quantity}</TableCell>
                                 <TableCell>{line.soldQuantity}</TableCell>
                                 <TableCell>{formatOptionalCopper(line.unitEstimateCopper)}</TableCell>

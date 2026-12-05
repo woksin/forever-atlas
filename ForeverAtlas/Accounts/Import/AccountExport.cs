@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using ForeverAtlas.Farming.LootLog;
 using ForeverAtlas.Inventory.ItemCatalog;
 
 namespace ForeverAtlas.Accounts.Import;
@@ -12,7 +13,8 @@ public record AccountExport(
     ExportGame Game,
     DateTimeOffset ExportedAt,
     IEnumerable<ExportedCharacter> Characters,
-    ItemInfoObservation[]? Items = null);
+    ItemInfoObservation[]? Items = null,
+    LootLogExport? LootLog = null);
 
 public record ExportSource(SourceName Id, SourceVersion Version, long ExportGeneration);
 

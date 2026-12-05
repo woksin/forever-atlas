@@ -3,6 +3,8 @@ using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
 using ForeverAtlas.Accounts.Import.History;
+using ForeverAtlas.Farming.LootLog;
+using ForeverAtlas.Farming.LootLog.Listing;
 using ForeverAtlas.Inventory.ItemCatalog;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Workspaces;
@@ -25,7 +27,7 @@ public record ImportAccountExport(WorkspaceId WorkspaceId, [property: NotAudited
             return ValidationResult.Error("Pair the connector with an existing workspace.", [nameof(WorkspaceId)]);
         if (ViaConnector is true && workspace?.IsDemo is true)
             return ValidationResult.Error("Choose a real workspace for connector imports.", [nameof(WorkspaceId)]);
-        return new ImportWorkspaceDecision(workspace is not null, workspace?.ItemInfo ?? []);
+        return new ImportWorkspaceDecision(workspace is not null, workspace?.ItemInfo ?? [], workspace?.LootWindowIds ?? []);
     }
 
     public IEnumerable<EventForEventSourceId> Handle(ImportBatch? existing, ImportWorkspaceDecision workspace)
@@ -33,11 +35,19 @@ public record ImportAccountExport(WorkspaceId WorkspaceId, [property: NotAudited
         if (existing is not null) return [];
         var translated = ImportTranslation.Translate(WorkspaceId, Export, isDemo: false, viaConnector: ViaConnector);
         var updates = NewItemObservations(workspace.ItemInfo);
-        if (workspace.ShouldIndex || updates.Length > 0) translated = translated.Append(WorkspaceImportIndexed.For(WorkspaceId, Export));
-        if (updates.Length == 0) return translated;
-
-        return translated.Concat(updates.Select(update => new EventForEventSourceId(update.Id, new ItemInfoObserved(WorkspaceId, update.Item))))
-            .Append(new(WorkspaceId, new WorkspaceItemInfoIndexed([.. updates.Select(update => new WorkspaceItemInfoEntry(update.Id.Value, update.Item.ObservedAt))])));
+        var loot = NewLootWindows(workspace.LootWindowIds);
+        var hasNewAccountObservations = updates.Length + loot.Length > 0;
+        if (workspace.ShouldIndex || hasNewAccountObservations)
+            translated = translated.Append(WorkspaceImportIndexed.For(WorkspaceId, Export));
+        if (updates.Length > 0)
+        {
+            translated = translated.Concat(updates.Select(update => new EventForEventSourceId(update.Id, new ItemInfoObserved(WorkspaceId, update.Item))))
+                .Append(new(WorkspaceId, new WorkspaceItemInfoIndexed([.. updates.Select(update => new WorkspaceItemInfoEntry(update.Id.Value, update.Item.ObservedAt))])));
+        }
+        if (loot.Length == 0) return translated;
+        var provenance = new LootLogProvenance(ImportBatchId.For(WorkspaceId, Export.BatchId), Export.Source.Id, Export.Source.Version, Export.Game.Build);
+        return translated.Concat(loot.Select(entry => new EventForEventSourceId(entry.Id, new LootWindowObserved(WorkspaceId, entry.Window, provenance))))
+            .Append(new(WorkspaceId, new WorkspaceLootWindowsIndexed([.. loot.Select(entry => entry.Id.Value)])));
     }
 
     (ItemInfoId Id, ItemInfoObservation Item)[] NewItemObservations(WorkspaceItemInfoEntry[] itemInfo)
@@ -48,7 +58,15 @@ public record ImportAccountExport(WorkspaceId WorkspaceId, [property: NotAudited
             .Where(update => retained.GetValueOrDefault(update.Id.Value) < update.Item.ObservedAt)];
     }
 
-    public sealed record ImportWorkspaceDecision(bool ShouldIndex, WorkspaceItemInfoEntry[] ItemInfo);
+    (LootWindowId Id, LootWindowObservation Window)[] NewLootWindows(Guid[] retained)
+    {
+        if (Export.LootLog is not { Windows.Length: > 0 } log) return [];
+        var known = retained.ToHashSet();
+        return [.. log.Windows.Select(window => (Id: LootWindowId.For(WorkspaceId, window.RecordId), Window: window))
+            .Where(row => !known.Contains(row.Id.Value))];
+    }
+
+    public sealed record ImportWorkspaceDecision(bool ShouldIndex, WorkspaceItemInfoEntry[] ItemInfo, Guid[] LootWindowIds);
 }
 
 public class ImportAccountExportValidator : CommandValidator<ImportAccountExport>
@@ -66,6 +84,7 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
             RuleFor(command => command.Export.Source).NotNull();
             RuleFor(command => command.Export.Game).NotNull();
             RuleFor(command => command.Export.Items).Must(ValidItemInfo);
+            RuleFor(command => command.Export.LootLog).Must((command, log) => ValidLootLog(command.Export, log));
             RuleFor(command => command.Export.Characters)
                 .Must(characters => characters is not null && characters.Take(201).Count() is >= 1 and <= 200)
                 .WithMessage("An account export must contain 1 to 200 characters.")
@@ -121,6 +140,10 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
         (ValidObservation(section.Completeness, section.ObservedAt) &&
             (section.Instances is null || (section.Instances.Take(101).Count() <= 100 &&
                 section.Instances.All(instance => instance is { Name.Length: > 0 and <= 96 }))));
+
+    static bool ValidLootLog(AccountExport export, LootLogExport? log) => log is null ||
+        (export.Source?.Id?.Value == "forever-atlas-addon" && LootWindowObservation.IsPlain(export.Source.Version?.Value) &&
+            LootWindowObservation.IsPlain(export.Game?.Build?.Value) && log.IsValid());
 
     static bool ValidStandingRows(ExportedReputation? section) => section is not { Standings: { } rows } ||
         (ValidObservation(section.Completeness, section.ObservedAt) && rows.Take(201).Count() <= 200 && rows.All(ValidStandingRow));
