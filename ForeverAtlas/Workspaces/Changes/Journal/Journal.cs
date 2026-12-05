@@ -146,10 +146,9 @@ public record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId, StreamC
     {
         var state = Start(current, context, saved.WorkspaceId);
         var prior = state.State.Restock;
-        // Saving the same targets again only moves the save time; it is not listed.
-        if (prior is not null && prior.Items.SequenceEqual(saved.Items))
-            return state with { State = state.State with { Restock = RestockProfile.Reduce(saved, prior, context) } };
 
+        // Saving the same targets again still moves the save time the player sees, so it is a change of its own:
+        // it makes an earlier save stale, and its undo writes the earlier save time back.
         return state.Record(context, RecentChangeKind.RestockProfileSaved, RestockPart,
             state.State with { Restock = RestockProfile.Reduce(saved, prior, context) }, null, saved.CharacterId, null);
     }

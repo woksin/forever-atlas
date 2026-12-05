@@ -24,22 +24,49 @@ namespace ForeverAtlas.Workspaces.Changes.Journal;
 
 /// <summary>
 /// What an undo reads beyond the change lists: the workspace, single read models by key, and the number of mail
-/// routing rules. <see cref="RulesRestored"/> counts the rules an undo of several changes has already put back.
+/// routing rules. When several changes are undone together (ADR 0189), <see cref="Apply"/> folds each decided
+/// event in, so a later decision in the group sees the characters and the rule count the earlier ones leave.
 /// </summary>
 internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents workspace, IDecisionReads reads, IReadModels models)
 {
+    readonly Dictionary<Guid, CharacterDetail?> _characters = [];
     int? _rules;
+    int _rulesDelta;
 
     internal WorkspaceId WorkspaceId { get; } = workspaceId;
     internal WorkspaceContents Workspace { get; } = workspace;
-    internal int RulesRestored { get; set; }
 
-    internal async Task<CharacterDetail?> Character(Guid id) => (await reads.Get<CharacterDetail>(id)).Instance;
+    internal async Task<CharacterDetail?> Character(Guid id)
+    {
+        if (!_characters.TryGetValue(id, out var character))
+            _characters[id] = character = (await reads.Get<CharacterDetail>(id)).Instance;
+        return character;
+    }
 
     internal async Task<StreamChanges?> Journal(Guid streamId) => (await reads.Get<StreamChanges>(streamId)).Instance;
 
+    // The count is a query over the stored rules, not a guarded decision read (ADR 0202, limits).
     internal async Task<int> Rules() =>
-        (_rules ??= (await models.Current<MailRoutingRule>(rule => rule.WorkspaceId == WorkspaceId)).Count) + RulesRestored;
+        (_rules ??= (await models.Current<MailRoutingRule>(rule => rule.WorkspaceId == WorkspaceId)).Count) + _rulesDelta;
+
+    /// <summary>
+    /// Folds an event the undo will append into what later decisions read: character events with the reducers of
+    /// <see cref="CharacterDetail"/>, and a removed or restored mail routing rule into the rule count.
+    /// </summary>
+    /// <param name="streamId">The stream the event goes to.</param>
+    /// <param name="appended">The event.</param>
+    /// <returns>Awaitable task.</returns>
+    internal async Task Apply(Guid streamId, object appended)
+    {
+        switch (appended)
+        {
+            case MailRoutingRuleRemoved: _rulesDelta--; break;
+            case MailRoutingRuleRestored: _rulesDelta++; break;
+            case CharacterRestored restored: _characters[streamId] = CharacterDetail.Reduce(restored, await Character(streamId)); break;
+            case CharacterIdentityReleased released: _characters[streamId] = CharacterDetail.Reduce(released, await Character(streamId)); break;
+            case CharacterRolesSet set: _characters[streamId] = CharacterDetail.Reduce(set, await Character(streamId)); break;
+        }
+    }
 }
 
 /// <summary>
@@ -110,7 +137,6 @@ internal static class StreamUndo
         if (await reads.Rules() >= MailRoutingLimits.MaxRulesPerWorkspace)
             return (null, $"A workspace holds at most {MailRoutingLimits.MaxRulesPerWorkspace} routing rules. Remove one first.");
 
-        reads.RulesRestored++;
         return (new MailRoutingRuleRestored(before.WorkspaceId, before.Name, before.Match, before.ItemIds, before.PlanId, before.DestinationId,
             before.KeepOnSource, before.Priority, before.DefinedAt), null);
     }

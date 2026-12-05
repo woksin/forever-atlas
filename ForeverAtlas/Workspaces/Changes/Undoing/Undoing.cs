@@ -44,7 +44,8 @@ public record UndoChange(WorkspaceId WorkspaceId, long ChangeId, Guid? StreamId 
         if (StreamId is { } streamId) return await UndoOnStream(streamId, workspace, reads, models, clock.GetUtcNow());
         if (changes?.Find(ChangeId) is not { } change) return Refuse("That change is no longer in the recent changes list.");
         var (compensation, problem) = await Decide(
-            WorkspaceId, changes, change, tree, wanted, goldGoals, collections, workspace?.IdentityRoutes ?? [], reads, clock.GetUtcNow());
+            WorkspaceId, changes, change, tree, wanted, goldGoals, collections, workspace?.IdentityRoutes ?? [],
+            async id => (await reads.Get<CharacterDetail>(id)).Instance, clock.GetUtcNow());
         if (compensation is null) return Refuse(problem ?? "That change cannot be undone.");
 
         return Result<IEnumerable<EventForEventSourceId>, ValidationResult>.Success(
@@ -92,12 +93,13 @@ public record UndoChange(WorkspaceId WorkspaceId, long ChangeId, Guid? StreamId 
     /// </summary>
     internal static async Task<(object? Compensation, string? Problem)> Decide(
         WorkspaceId workspaceId, RecentChanges changes, RecentChange change, GoalTree? tree, WantedList? wanted,
-        GoldGoalBook? goldGoals, CollectionGoalBook? collections, IEnumerable<CharacterIdentityRoute> routes, IDecisionReads reads, DateTimeOffset now)
+        GoldGoalBook? goldGoals, CollectionGoalBook? collections, IEnumerable<CharacterIdentityRoute> routes,
+        Func<Guid, Task<CharacterDetail?>> character, DateTimeOffset now)
     {
         if (Unavailable(changes.AvailabilityOf(change, now)) is { } unavailable) return (null, unavailable);
 
         var (compensation, problem) = change.Kind is RecentChangeKind.WantedItemAdded or RecentChangeKind.WantedItemChanged or RecentChangeKind.WantedItemRemoved
-            ? await UndoWanted(workspaceId, change, wanted, reads)
+            ? await UndoWanted(workspaceId, change, wanted, character)
             : change.Kind == RecentChangeKind.CharacterLinked ? UndoLink(change, routes)
             : UndoGoal(change, tree ?? new GoalTree(workspaceId, [], false), target => EditAccountGoal.HasLinkedTarget(target, goldGoals, collections));
         return compensation is null ? (null, problem ?? "That change cannot be undone.") : (compensation, null);
@@ -171,7 +173,7 @@ public record UndoChange(WorkspaceId WorkspaceId, long ChangeId, Guid? StreamId 
         return (new AccountGoalLinked(prior.Id, prior.ParentId, prior.DependsOn), null);
     }
 
-    static async Task<(object? Compensation, string? Problem)> UndoWanted(WorkspaceId workspaceId, RecentChange change, WantedList? wanted, IDecisionReads reads)
+    static async Task<(object? Compensation, string? Problem)> UndoWanted(WorkspaceId workspaceId, RecentChange change, WantedList? wanted, Func<Guid, Task<CharacterDetail?>> character)
     {
         if (change is not { OwnerId: { } ownerId, ItemId: { } itemId }) return (null, null);
 
@@ -188,7 +190,7 @@ public record UndoChange(WorkspaceId WorkspaceId, long ChangeId, Guid? StreamId 
             return (null, $"Remove a wanted item first. The list holds up to {WantedList.MaximumItems} entries.");
 
         // The same owner rule as saving a wanted item: entries are only written for an active character of this workspace.
-        var owner = (await reads.Get<CharacterDetail>(ownerId.Value)).Instance;
+        var owner = await character(ownerId.Value);
         if (owner is not { RetiredAt: null } || owner.WorkspaceId != workspaceId)
             return (null, "The owner is no longer an active character in this workspace.");
         return (new WantedItemSet(ownerId, itemId, prior.TargetCopper, prior.Note), null);

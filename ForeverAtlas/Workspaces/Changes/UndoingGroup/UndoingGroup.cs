@@ -4,6 +4,7 @@ using Cratis.Arc.Validation;
 using Cratis.Chronicle.ReadModels;
 using Cratis.Monads;
 using ForeverAtlas.Characters.Identity;
+using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Collections.Goals.Progress;
 using ForeverAtlas.Goals.Gold.Progress;
 using ForeverAtlas.Goals.Tree;
@@ -62,19 +63,30 @@ public record UndoChanges(WorkspaceId WorkspaceId, long[] ChangeIds, Guid[]? Str
         var sequence = (ulong)(changes?.Entries ?? []).Select(entry => entry.Id)
             .Concat(journals.Values.SelectMany(candidate => candidate.Entries.Select(entry => entry.Id))).Max();
         var events = new List<EventForEventSourceId>();
+
+        // Characters are read through the group's reads when there are any, so an archive or link undone earlier
+        // in the group is seen by a later undo that needs the character active.
+        Func<Guid, Task<CharacterDetail?>> character = undoReads is null
+            ? async id => (await reads.Get<CharacterDetail>(id)).Instance
+            : undoReads.Character;
         foreach (var id in ids)
         {
             // Each undo adds an entry, which can push the oldest one out. A change that would be gone before its turn is not guessed at.
             if (state.Changes.Find(id) is { } change)
             {
                 var (compensation, problem) = await UndoChange.Decide(
-                    WorkspaceId, state.Changes, change, state.Tree, state.Wanted, goldGoals, collections, state.Routes, reads, now);
+                    WorkspaceId, state.Changes, change, state.Tree, state.Wanted, goldGoals, collections, state.Routes, character, now);
                 if (compensation is null) return Refuse($"Nothing was undone. {problem}");
 
                 var undone = new ChangeUndone(change.Id);
                 state = state.After(compensation, Context(WorkspaceId, ++sequence, now)).After(undone, Context(WorkspaceId, ++sequence, now));
                 events.Add(new(WorkspaceId, compensation));
                 events.AddRange(UndoChange.Companions(WorkspaceId, compensation));
+
+                // The alias of an undone link is released on its own stream; later decisions see it active again.
+                if (undoReads is not null && compensation is CharacterIdentitiesUnlinked unlinked)
+                    await undoReads.Apply(unlinked.AliasCharacterId.Value, new CharacterIdentityReleased(WorkspaceId, unlinked.KeptCharacterId));
+
                 events.Add(new(WorkspaceId, undone));
             }
             else if (undoReads is not null && journals.Values.FirstOrDefault(candidate => candidate.Find(id) is not null) is { } journal)
@@ -85,6 +97,7 @@ public record UndoChanges(WorkspaceId WorkspaceId, long[] ChangeIds, Guid[]? Str
                 var undone = new StreamChangeUndone(id);
                 journals[journal.Id.Value] = journal.After(compensation, Context(journal.Id, ++sequence, now))
                     ?.After(undone, Context(journal.Id, ++sequence, now)) ?? journal;
+                await undoReads.Apply(journal.Id.Value, compensation);
                 events.Add(new(journal.Id, compensation));
                 events.Add(new(journal.Id, undone));
             }

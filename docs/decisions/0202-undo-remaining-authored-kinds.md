@@ -28,7 +28,7 @@ Extends [ADR 0179](0179-undo-recent-changes.md) (undo and Recent changes) and [A
 | Mail routing rule changed | `MailRoutingRuleUpdated` | With the earlier values. |
 | Mail routing rule removed | `MailRoutingRuleRestored` (new) | Carries the rule and the time it was first added, which orders rules of equal priority. Refused at the rule limit. |
 | Item reserve set, changed or cleared | `ItemReserveSet` | With the earlier quantity and earmark. A reserve that was never set comes back as a cleared one, which is how the app stores "no reserve". |
-| Restock profile saved | `RestockProfileSaveUndone` (new) | Carries the earlier targets and their save time, so the shown age of the targets is exact. No earlier profile means the profile is removed. |
+| Restock profile saved (also a save of the same targets, which moves the save time) | `RestockProfileSaveUndone` (new) | Carries the earlier targets and their save time, so the shown age of the targets is exact. No earlier profile means the profile is removed. |
 | Character roles set | `CharacterRolesSet` | With the earlier roles. Refused when the character is archived or linked away, as setting roles is. |
 | Character archived | `CharacterRestored` | |
 | Character linked | `CharacterIdentitiesUnlinked` and `CharacterIdentityReleased` | The same two events as unlinking by hand. Refused when the link no longer stands. |
@@ -53,6 +53,20 @@ Bulk close and snooze on Agenda and bulk copy, move and remove on Inventory → 
 ## Not in scope
 
 Gold, collection, reputation and gear goals, saved views and notes are still neither listed nor undoable.
+
+## Concurrency
+
+- Read protection is on for the project (`CratisReadProtection` is `On` in `ForeverAtlas.csproj`). The undo commands take `RecentChanges`, `GoalTree`, `WantedList`, the goal books and `WorkspaceContents` as handler parameters, and read each journal and each `CharacterDetail` through `IDecisionReads`. Those are the reads the framework guards through the commit, on the workspace stream and on every stream a journal or character was read from. No concurrency scope is built by hand; no other command in the app does.
+- **Not guarded:** the mail routing rule count used when a removed rule is restored. It is a query over many rule streams, which a key-based decision read cannot express. Two restores at the same moment at the limit could leave one rule too many. Accepted for a single local player.
+- Whether the guard refuses a concurrent second undo has not been proven against Chronicle; nothing here was run.
+
+## Group undo and dependent state
+
+Inside one group, each decided event is also folded into what later decisions read: `CharacterRestored`, `CharacterIdentityReleased` and `CharacterRolesSet` with the reducers of `CharacterDetail`, and a removed or restored mail routing rule into the rule count. So undoing an archive or a link and then a role change or wanted item of that character works in one group, and undoing a new rule frees a slot for a restore later in the same group.
+
+## Deleted workspaces
+
+A journal is reduced on its own stream and cannot see that its workspace was deleted. Deleting a workspace now removes every journal that names it. A stream that got no removal when its workspace was deleted before this change (a rule removed earlier, for example) can still get a journal when the read model is first built. Such a journal is never used: the list and both commands accept a journal only for an active workspace it belongs to. The rows stay stored and unreachable; nothing purges them.
 
 ## Consequences and limits
 

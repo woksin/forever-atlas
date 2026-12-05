@@ -264,16 +264,17 @@ public record RecentChangeRow(
 
     /// <summary>
     /// Whether the stream belongs to the workspace: its events named the workspace, or it is the workspace's sell
-    /// preferences or one of its characters.
+    /// preferences or one of its characters. A journal is never used for a workspace that is deleted or unknown:
+    /// a stream that got no removal when its workspace was deleted can still have one (ADR 0202).
     /// </summary>
     /// <param name="journal">The changes of one stream.</param>
     /// <param name="workspaceId">The workspace.</param>
     /// <param name="contents">What the workspace holds.</param>
     /// <returns>True when the stream's changes are listed for the workspace.</returns>
     internal static bool BelongsTo(StreamChanges journal, WorkspaceId workspaceId, WorkspaceContents? contents) =>
-        journal.WorkspaceId is { } named
+        contents is { IsDeleted: false } && contents.Id == workspaceId && (journal.WorkspaceId is { } named
             ? named == workspaceId
-            : journal.Id.Value == SellPreferencesId.For(workspaceId).Value || contents?.CharacterIds.Contains(journal.Id.Value) is true;
+            : journal.Id.Value == SellPreferencesId.For(workspaceId).Value || contents.CharacterIds.Contains(journal.Id.Value));
 
     static IEnumerable<RecentChangeRow> Rows(
         WorkspaceId workspaceId, RecentChanges? changes, IEnumerable<StreamChanges> journals, WorkspaceContents? contents, DateTimeOffset now)
