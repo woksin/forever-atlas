@@ -105,6 +105,7 @@ export const workspacesText = defineTranslations('en', {
             weekBlocks: 'Planned week blocks',
             sectionSourcePreferences: 'Pinned sources for character sections',
             characterIdentityDecisions: 'Character links, dismissed link suggestions and archived characters',
+            characterRoles: 'Character roles',
         },
         warnings: {
             gearSetsCharacterNotFound: 'Gear sets for {count} character(s) are left out: the character is not in the file, or more than one account in the file has it.',
@@ -123,6 +124,7 @@ export const workspacesText = defineTranslations('en', {
             mergeLiveCharacterWithoutAccount: 'Characters cannot be merged: {count} character(s) in this workspace have no account name, so the file\'s characters cannot be matched to them.',
             mergeFileCharacterWithoutAccount: 'Characters cannot be merged: {count} character(s) in the file have no account name, so they cannot be matched to the workspace\'s characters.',
             mergeWorldBuffTimersOverCap: 'World buff timers cannot be merged: {count} account(s) would hold more timer events than a workspace keeps for one account, and the oldest would be dropped.',
+            characterRolesCharacterNotFound: 'Role assignments for {count} character(s) are left out: the file does not identify those characters.',
         },
     },
 }, {
@@ -228,6 +230,7 @@ export const workspacesText = defineTranslations('en', {
                 weekBlocks: 'Planlagte ukeblokker',
                 sectionSourcePreferences: 'Festede kilder for karakterseksjoner',
                 characterIdentityDecisions: 'Karakterkoblinger, avviste koblingsforslag og arkiverte karakterer',
+                characterRoles: 'Karakterroller',
             },
             warnings: {
                 gearSetsCharacterNotFound: 'Utstyrssett for {count} karakter(er) utelates: karakteren finnes ikke i filen, eller flere kontoer i filen har den.',
@@ -246,6 +249,7 @@ export const workspacesText = defineTranslations('en', {
                 mergeLiveCharacterWithoutAccount: 'Karakterer kan ikke flettes inn: {count} karakter(er) i dette arbeidsområdet mangler kontonavn, så filens karakterer kan ikke kobles til dem.',
                 mergeFileCharacterWithoutAccount: 'Karakterer kan ikke flettes inn: {count} karakter(er) i filen mangler kontonavn, så de kan ikke kobles til karakterene i arbeidsområdet.',
                 mergeWorldBuffTimersOverCap: 'Tidtakerhendelser for verdensbuffer kan ikke flettes inn: {count} konto(er) ville fått flere tidtakerhendelser enn et arbeidsområde beholder for én konto, og de eldste ville blitt fjernet.',
+                characterRolesCharacterNotFound: 'Rolletildelinger for {count} karakter(er) utelates: filen identifiserer ikke karakterene.',
             },
         },
     },

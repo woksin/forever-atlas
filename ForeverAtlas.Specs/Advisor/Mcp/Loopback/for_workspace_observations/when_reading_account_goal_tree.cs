@@ -21,7 +21,6 @@ public class when_reading_account_goal_tree : given.two_workspaces_with_goal_tre
         _result.UntrustedObservations.Single().UnknownOwners.ShouldEqual(1);
 
     [Fact]
-    public void should_only_identify_granted_workspace_characters_in_next_steps() =>
-        _result.UntrustedObservations.Single().NextSteps.Single(step => step.Character is not null)
-            .Character!.CharacterId.ShouldEqual(_ownCharacter.Value);
+    public void should_not_suggest_a_step_without_a_known_row() =>
+        _result.UntrustedObservations.Single().NextSteps.ShouldBeEmpty();
 }

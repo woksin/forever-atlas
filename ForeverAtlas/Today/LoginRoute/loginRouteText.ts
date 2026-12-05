@@ -20,6 +20,7 @@ export const loginRouteText = defineTranslations('en', {
     reset: 'Recorded reset has passed: {label} ({time}). Verify availability.',
     expiringAuctions: 'Review auctions before they end (earliest recorded end: {time})',
     undercutAuctions: 'Review undercut auctions for relisting',
+    passedAuctions: 'Check auctions whose scheduled end has passed ({time}). This does not confirm an unsold return.',
     range: 'Estimated {low}–{high} min',
     more: 'More reasons ({count})',
 }, {
@@ -40,6 +41,7 @@ export const loginRouteText = defineTranslations('en', {
         reset: 'Registrert tilbakestillingstidspunkt er passert: {label} ({time}). Sjekk tilgjengeligheten.',
         expiringAuctions: 'Se over auksjonene før de utløper (tidligste registrerte utløp: {time})',
         undercutAuctions: 'Se over auksjoner med lavere konkurrerende pris før eventuell ny utlegging',
+        passedAuctions: 'Sjekk auksjoner med passert planlagt sluttid ({time}). Det bekrefter ikke at en usolgt vare er returnert.',
         range: 'Anslått {low}–{high} min',
         more: 'Flere grunner ({count})',
     },

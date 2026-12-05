@@ -74,6 +74,7 @@ Like inventory, one event per present section; an absent section emits none.
 | `CloseReputationGoal` | `ReputationGoalClosed` | `CharacterId` |
 | `SetLevelingPreferences` | `LevelingPreferencesSet` | `CharacterId` |
 | `PinSectionSource` | `SectionSourcePreferenceSet` | `CharacterId` |
+| `SetCharacterRoles` | `CharacterRolesSet` (`character-roles-set`) | `CharacterId` |
 | `SkipLevelingStep` | `LevelingStepSkipped` | `CharacterId` |
 | `DeferLevelingStep` | `LevelingStepDeferred` | `CharacterId` |
 | `CreateRaidPlan` | `RaidPlanCreated` | new `RaidPlanId` |
@@ -82,6 +83,8 @@ Like inventory, one event per present section; an absent section emits none.
 | `AcknowledgePrepItem` | `PrepChecklistItemAcknowledged` | `RaidPlanId` |
 
 A raid plan stores the planned instant in UTC; the time zone is display metadata.
+
+`CharacterRolesSet` replaces the player's complete role set (`CharacterRole[] Roles`: main, banker, crafter, farmer); an empty set clears it. The command checks that the character belongs to the workspace and has no `RetiredAt`. The `CharacterDetail` reducer retains roles across observations, archive/restore and link/unlink. The live directory overlays roles for active entries only; linking never transfers roles to the kept entry. Workspace files may carry `characterRoles` by character ID, including inactive assignments, and restore them through the existing identity mapping. `WorkspaceItemRemoved` removes the character document and its roles. See [ADR 0169](../decisions/0169-character-roles.md).
 
 ### Read models
 
@@ -184,3 +187,15 @@ A link or unlink appends its workspace event and its alias event in one append. 
 - **Given** that link, **when** the player undoes it, **then** Bar is on the roster again with what was observed for it before the link, and the next import of Bar is recorded on Bar.
 - **Given** an archived character, **when** it is imported again, **then** its observations are recorded and it stays archived until the player restores it.
 - **Given** a workspace file whose `characterIdentityDecisions` links an alias twice or forms a chain, **when** it is imported, **then** the file is refused and nothing is appended. **Given** a decision naming a character the file does not hold, **then** that decision is left out and counted and the rest is imported.
+
+## Recurring custom reminders (B-360)
+
+Design: [ADR 0165](../decisions/0165-recurring-custom-reminders.md).
+
+| Event | Event source | Payload and effect |
+| --- | --- | --- |
+| `RecurringReminderCreated` (`recurring-reminder-created`) | New `ReminderId` | `WorkspaceId`, optional `CharacterId`, `Text`, `Recurrence` (`StartDate`, `LocalTime`, `TimeZoneId`, `IntervalDays`), resolved UTC `DueAt`. |
+| `WorkspaceRecurringReminderIndexed` (`workspace-recurring-reminder-indexed`) | `WorkspaceId` | `ReminderId`; appended with creation or import. Workspace deletion uses the index and projected reminder IDs, appends `WorkspaceItemRemoved` on each reminder stream, and clears the index. |
+| `ReminderOccurrenceAdvanced` (`reminder-occurrence-advanced`) | `ReminderId` | Pending `DueAt`, resolved `NextDueAt`, `Skipped` (false when marked done). If the pending instant matches, the reducer replaces it and clears the snooze. |
+
+`CreateRecurringReminder` and `AdvanceReminder` append the new facts. The existing `ReminderSnoozed` (`reminder-snoozed`) has an optional `OccurrenceDueAt` guard used for recurring snoozes only; old payloads still apply to one-off reminders. `ReminderCreated` and `ReminderCompleted` remain unchanged; the latter also closes a series on Stop repeating. A missing optional `Recurrence` in the `Reminder` read model or portable export means one-off. `RemindersInWorkspace` joins the live character directory and excludes missing or retired owners without altering history. There is no clock-driven append.

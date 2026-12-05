@@ -1,6 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useSearchParams } from 'react-router-dom';
+import { useRevealLinkedRow } from '../../../Design/useRevealLinkedRow';
 import { ReactNode } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
@@ -15,6 +17,9 @@ import { SetProductionPlanStep } from '../Tracking/Tracking';
 import { SavedPlan } from './Listing';
 
 export const PlanChecklist = ({ saved }: { saved: SavedPlan }) => {
+    const [params] = useSearchParams();
+    const linkedStep = params.get('revision') === saved.revision.toString() ? params.get('step') : null;
+    const reveal = useRevealLinkedRow();
     const { checklist: text } = useTranslation(workshopText);
     const format = useMessageFormat();
     const count = (value: number) => value.toLocaleString(format.locale);
@@ -43,12 +48,14 @@ export const PlanChecklist = ({ saved }: { saved: SavedPlan }) => {
         return format.fill(text.observedHolding, { quantity: count(row.observedQuantity), stale: row.staleQuantity ? format.fill(text.stale, { quantity: count(row.staleQuantity) }) : '' });
     };
 
-    const row = (index: number, label: string, evidence?: ReactNode) => (
-        <ListItem key={index} sx={{ display: 'block' }}>
-            <FormControlLabel label={label} control={<Checkbox checked={saved.completedSteps.includes(index)} disabled={saved.isArchived || runner.busy} onChange={event => { void tick(index, event.target.checked); }} />} />
-            {evidence && <Typography component='div' variant='body2' color='text.secondary' sx={{ pl: 4 }}>{evidence}</Typography>}
-        </ListItem>
-    );
+    const row = (index: number, label: string, evidence?: ReactNode) => {
+        const linked = String(index) === linkedStep;
+        return <ListItem key={index} tabIndex={linked ? -1 : undefined} ref={linked ? reveal : undefined}
+            sx={{ display: 'block', bgcolor: linked ? 'action.selected' : undefined }}>
+                <FormControlLabel label={label} control={<Checkbox checked={saved.completedSteps.includes(index)} disabled={saved.isArchived || runner.busy} onChange={event => { void tick(index, event.target.checked); }} />} />
+                {evidence && <Typography component='div' variant='body2' color='text.secondary' sx={{ pl: 4 }}>{evidence}</Typography>}
+            </ListItem>;
+    };
 
     return (
         <Panel title={text.title}>

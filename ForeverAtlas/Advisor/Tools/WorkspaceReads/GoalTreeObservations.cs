@@ -23,7 +23,13 @@ internal sealed partial class WorkspaceReads
         [GoalStepKind.CraftInWorkshop] = ("Check whether the missing items can be crafted.", "Workshop"),
         [GoalStepKind.AddCollectionTarget] = ("Choose a collection target.", "Guide"),
         [GoalStepKind.PlanCollection] = ("Plan the collection target.", "Guide"),
-        [GoalStepKind.MarkDone] = ("Mark the goal done when complete.", "Account Goals")
+        [GoalStepKind.MarkDone] = ("Mark the goal done when complete.", "Account Goals"),
+        [GoalStepKind.ShoppingNeed] = ("Review this shopping need:", "Workshop"),
+        [GoalStepKind.MailRoute] = ("Review the mail route to:", "Inventory"),
+        [GoalStepKind.RestockTarget] = ("Review the restock target for:", "Inventory"),
+        [GoalStepKind.Recipe] = ("Review this recipe:", "Workshop"),
+        [GoalStepKind.ProductionPlan] = ("Continue this production plan:", "Workshop"),
+        [GoalStepKind.FarmRoute] = ("Review this recorded farm route:", "Farming")
     };
 
     public async Task<ObservationPage<AccountGoalObservation>> AccountGoals(WorkspaceToolScope scope, int page, CancellationToken token)
@@ -50,7 +56,7 @@ internal sealed partial class WorkspaceReads
     {
         var (text, screen) = _stepDescriptions.GetValueOrDefault(step.Kind, ("Review this goal.", "Account Goals"));
         var character = step.CharacterId is { } id && names.TryGetValue(id, out var name) ? new GoalOwnerObservation(id.Value, Clip(name)) : null;
-        return new(Clip(text), Clip(screen), character, step.ItemId, step.Amount);
+        return new(Clip(step.Name is { } label ? $"{text} {label}" : text), Clip(screen), character, step.ItemId, step.Amount);
     }
 }
 

@@ -1,6 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useSearchParams } from 'react-router-dom';
+import { useRevealLinkedRow } from '../../Design/useRevealLinkedRow';
 import { useMemo, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Alert, Box, Button, Chip, Link, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
@@ -53,6 +55,9 @@ const StateChip = ({ line }: { line: RestockLine }) => {
 };
 
 const ShortfallTable = ({ character, names }: { character: RestockCharacter; names: ItemNames }) => {
+    const [params] = useSearchParams();
+    const itemId = params.get('character') === character.characterId.toString() ? params.get('itemId') : null;
+    const reveal = useRevealLinkedRow();
     const { restock: text, common } = useTranslation(inventoryText);
     const format = useMessageFormat();
     const quantity = useQuantity();
@@ -65,8 +70,9 @@ const ShortfallTable = ({ character, names }: { character: RestockCharacter; nam
                 </TableRow>
             </TableHead>
             <TableBody>
-                {character.lines.map(line => (
-                    <TableRow key={line.itemId}>
+                {character.lines.map(line => {
+                    const linked = String(line.itemId) === itemId;
+                    return <TableRow key={line.itemId} selected={linked} tabIndex={linked ? -1 : undefined} ref={linked ? reveal : undefined}>
                         <TableCell component='th' scope='row'><ItemLabel itemId={line.itemId} names={names} fallback={line.itemName} /></TableCell>
                         <TableCell>{line.itemId}</TableCell>
                         <TableCell>{quantity(line.targetQuantity)}</TableCell>
@@ -75,8 +81,8 @@ const ShortfallTable = ({ character, names }: { character: RestockCharacter; nam
                         <TableCell>{quantity(line.observedQuantity)}</TableCell>
                         <TableCell><StateChip line={line} /></TableCell>
                         <TableCell>{line.note || common.dash}</TableCell>
-                    </TableRow>
-                ))}
+                    </TableRow>;
+                })}
             </TableBody>
         </Table>
     </TableContainer>

@@ -11,6 +11,7 @@ import type { useMessageFormat } from '../../Localization/useMessageFormat';
 import { AuctionComparison } from '../../Market/Auctions/Monitoring/AuctionComparison';
 import type { OwnAuction } from '../../Market/Auctions/Monitoring/Monitoring';
 import { comparisonAt } from '../../Market/Auctions/Monitoring/relistPrice';
+import type { RelistEntry } from '../../Market/Auctions/RelistWorklist/RelistWorklist';
 import { freshForMs } from '../../Market/marketFormat';
 import type { Activity } from '../Advice/Current/adviceTypes';
 import { LoginPriority } from './LoginPriority';
@@ -89,6 +90,36 @@ export const auctionReasons = (auctions: readonly OwnAuction[], presentation: Ro
         if (!previous || compareAuctions(reason, previous) < 0) best.set(reason.characterId, reason);
     }
     return [...best.values()];
+};
+
+type PassedAuction = { characterId: string; end: Date; evidenceAt?: Date; stale: boolean };
+
+const passedAuction = ({ listing, reason, listingIsRecent }: RelistEntry, now: Date): PassedAuction | undefined => {
+    if (reason !== 'scheduledEndPassed' || listing.isDemo) return;
+    const { expiresAt: end, observedAt, characterId } = listing;
+    if (!end || end > now) return;
+    const evidenceAt = observedAt ?? undefined;
+    const recent = evidenceAt ? isRecent(evidenceAt, now) : false;
+    return { characterId: characterId.toString(), end, evidenceAt, stale: !listingIsRecent || !recent };
+};
+
+const comparePassed = (left: PassedAuction, right: PassedAuction) =>
+    Number(left.stale) - Number(right.stale) || right.end.getTime() - left.end.getTime();
+
+/** One check per character, kept separate from active auctions. A scheduled end is not a sale or return. */
+export const passedAuctionReasons = (rows: readonly RelistEntry[] | undefined, { now, text, format }: RoutePresentation): LoginReason[] => {
+    const latest = new Map<string, PassedAuction>();
+    for (const row of rows ?? []) {
+        const candidate = passedAuction(row, now);
+        if (!candidate) continue;
+        const previous = latest.get(candidate.characterId);
+        if (!previous || comparePassed(candidate, previous) < 0) latest.set(candidate.characterId, candidate);
+    }
+    return [...latest.values()].map(({ characterId, end, evidenceAt, stale }) => ({
+        key: 'passed-auctions', characterId, to: '/market?tab=my-auctions', evidenceAt, stale, someUndated: !evidenceAt,
+        label: format.fill(text.passedAuctions, { time: format.instant(end) }),
+        priority: stale ? LoginPriority.Verify : LoginPriority.Due,
+    }));
 };
 
 const agendaActivityKinds = new Set(['cooldown', 'timer', 'reminder']);

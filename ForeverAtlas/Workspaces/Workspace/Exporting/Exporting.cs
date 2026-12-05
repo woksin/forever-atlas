@@ -217,6 +217,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             GoalDeadlineLead: goalDeadlineLead,
             WeekBlocks: weekBlocks.Length == 0 ? null : weekBlocks,
             CharacterIdentityDecisions: CharacterIdentityDecisionsExport.From(characters, await readModels.GetInstanceById<CharacterIdentityLedger>(workspaceId)),
+            CharacterRoles: CharacterRolesExport.From(characters),
             // The sections above name characters by workspace identity; this is what lets an import find them again.
             CharacterIdentities: characters.Count == 0 ? null
                 : [.. characters.Select(character => new ExportedCharacterIdentity(character.Id.Value, character.AccountAlias ?? alias, CharacterKey(character)))]);
@@ -322,6 +323,7 @@ public record ExportOverLimit(string Section, int Count, int Limit);
 /// <param name="SectionSourcePreferences">Pinned section sources per character (ADR 0151). Absent when nothing is pinned.</param>
 /// <param name="CharacterIdentityDecisions">Confirmed identity links, dismissed link suggestions and archived characters (ADR 0160). Absent when the player made none.</param>
 /// <param name="CharacterIdentities">The workspace identity of every exported character, so character ids in the other sections can be mapped on import. Absent in files written before ADR 0136.</param>
+/// <param name="CharacterRoles">Player-assigned roles per character (ADR 0169). Absent when there are none.</param>
 public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] AccountExports, DropTargetExport[]? DropTargets = null, ExportedGearSets[]? GearSets = null, RestockProfileExport[]? RestockProfiles = null,
     MailRoutingRuleExport[]? MailRoutingRules = null,
     DealPreferencesExport? DealPreferences = null,
@@ -342,7 +344,8 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GoalDeadlineLeadExport? GoalDeadlineLead = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WeekBlockExport[]? WeekBlocks = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SectionSourcePreferenceExport[]? SectionSourcePreferences = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CharacterIdentityDecisionsExport? CharacterIdentityDecisions = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CharacterIdentityDecisionsExport? CharacterIdentityDecisions = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CharacterRolesExport[]? CharacterRoles = null);
 
 public record ExportedGearSets(SourceCharacterKey CharacterKey, CharacterName CharacterName, GearSet[] Sets);
 
