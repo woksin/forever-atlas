@@ -3,17 +3,20 @@
 
 import { useState } from 'react';
 import { Alert, Box, Button, TextField } from '@mui/material';
+import { useTranslation } from '@cratis/arc.react';
 import { DialogButtons, DialogResult, useConfirmationDialog } from '@cratis/arc.react/dialogs';
 import { useCommandRunner } from '../../../Design/useCommandRunner';
 import { ArchiveProductionPlan } from '../Archiving/Archiving';
 import { RenameProductionPlan } from '../Renaming/Renaming';
 import { SavedPlan } from './Listing';
+import { workshopText } from '../../workshopText';
 
 export const SavedPlanActions = ({ saved }: { saved: SavedPlan }) => {
+    const { actions: text } = useTranslation(workshopText);
     const [draft, setDraft] = useState<string>();
     const [rename] = RenameProductionPlan.use();
     const [archive] = ArchiveProductionPlan.use();
-    const runner = useCommandRunner('The production plan could not be updated.');
+    const runner = useCommandRunner(text.failure);
     const [confirm] = useConfirmationDialog();
     const [confirming, setConfirming] = useState(false);
     const [confirmationFailed, setConfirmationFailed] = useState(false);
@@ -34,8 +37,8 @@ export const SavedPlanActions = ({ saved }: { saved: SavedPlan }) => {
         setConfirming(true);
         setConfirmationFailed(false);
         try {
-            const result = await confirm('Archive production plan?',
-                'Archiving makes the saved plan read-only and hides it from the default list.', DialogButtons.YesNo);
+            const result = await confirm(text.archiveTitle,
+                text.archiveBody, DialogButtons.YesNo);
             if (result !== DialogResult.Yes) return;
             await runner.run(() => {
                 archive.workspaceId = saved.workspaceId;
@@ -51,11 +54,11 @@ export const SavedPlanActions = ({ saved }: { saved: SavedPlan }) => {
 
     return <>
         <Box component='form' onSubmit={event => { event.preventDefault(); void renamePlan(); }} sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
-            <TextField size='small' label='Plan name' value={draft ?? saved.name} onChange={event => setDraft(event.target.value)} slotProps={{ htmlInput: { maxLength: 120 } }} />
-            <Button type='submit' variant='outlined' disabled={busy || !draft?.trim() || draft.trim() === saved.name}>Rename</Button>
-            <Button type='button' onClick={() => { void archivePlan(); }} disabled={busy}>Archive…</Button>
+            <TextField size='small' label={text.planName} value={draft ?? saved.name} onChange={event => setDraft(event.target.value)} slotProps={{ htmlInput: { maxLength: 120 } }} />
+            <Button type='submit' variant='outlined' disabled={busy || !draft?.trim() || draft.trim() === saved.name}>{text.rename}</Button>
+            <Button type='button' onClick={() => { void archivePlan(); }} disabled={busy}>{text.archive}</Button>
         </Box>
-        {confirmationFailed && <Alert severity='error'>Could not open the archive confirmation.</Alert>}
+        {confirmationFailed && <Alert severity='error'>{text.confirmFailed}</Alert>}
         {runner.errors.length > 0 && <Alert severity='error'>{runner.errors.join(' ')}</Alert>}
     </>;
 };

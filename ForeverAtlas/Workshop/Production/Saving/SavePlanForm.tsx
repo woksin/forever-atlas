@@ -5,18 +5,21 @@ import { useState } from 'react';
 import { Alert, Box, Button, TextField } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from '@cratis/arc.react';
 import { useCommandRunner } from '../../../Design/useCommandRunner';
 import { PreviewProductionPlanParameters } from '../Previewing/Previewing';
 import { SaveProductionPlan } from './Saving';
+import { workshopText } from '../../workshopText';
 
 export const SavePlanForm = ({ request, fingerprint, disabled }: {
     request: PreviewProductionPlanParameters;
     fingerprint: string;
     disabled: boolean;
 }) => {
+    const { save: text } = useTranslation(workshopText);
     const [name, setName] = useState('');
     const [save] = SaveProductionPlan.use();
-    const runner = useCommandRunner('The production plan could not be saved.');
+    const runner = useCommandRunner(text.failure);
     const navigate = useNavigate();
     const submit = async () => {
         if (disabled || runner.busy || !name.trim()) return;
@@ -38,8 +41,8 @@ export const SavePlanForm = ({ request, fingerprint, disabled }: {
 
     return (
         <Box component='form' onSubmit={event => { event.preventDefault(); void submit(); }} sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
-            <TextField size='small' label='Plan name' value={name} onChange={event => setName(event.target.value)} slotProps={{ htmlInput: { maxLength: 120 } }} />
-            <Button type='submit' variant='outlined' disabled={disabled || runner.busy || !name.trim()}>Save this plan</Button>
+            <TextField size='small' label={text.planName} value={name} onChange={event => setName(event.target.value)} slotProps={{ htmlInput: { maxLength: 120 } }} />
+            <Button type='submit' variant='outlined' disabled={disabled || runner.busy || !name.trim()}>{text.submit}</Button>
             {runner.errors.length > 0 && <Alert severity='error'>{runner.errors.join(' ')}</Alert>}
         </Box>
     );
