@@ -53,6 +53,6 @@ Migrated on `track/localize-modules-4`: Farming (`Farming/farmingText.ts`, inclu
 
 Content (`Content/contentText.ts`; the label maps in `labels.ts` and `Corrections/labels.ts` are now functions of the catalog, and Content timestamps stay UTC with a localized "Unknown").
 
-Progression is migrating by sub-area, each with its own `<area>Text.ts` catalog and shared enum labels in `Progression/progressionText.ts`: Gear (`Gear/gearText.ts`; the Pawn tag parser takes the catalog's `pawn` messages), Leveling (`Leveling/levelingText.ts`), Reputation (`Reputation/reputationText.ts`), Raids (`Raids/raidsText.ts`), Quests (`Quests/questsText.ts`), Training (`Training/trainingText.ts`), Forever mechanics (`ForeverMechanics/foreverText.ts`), Hub (`Hub/hubText.ts`).
+Progression is migrating by sub-area, each with its own `<area>Text.ts` catalog and shared enum labels in `Progression/progressionText.ts`: Gear (`Gear/gearText.ts`; the Pawn tag parser takes the catalog's `pawn` messages), Leveling (`Leveling/levelingText.ts`), Reputation (`Reputation/reputationText.ts`), Raids (`Raids/raidsText.ts`), Quests (`Quests/questsText.ts`), Training (`Training/trainingText.ts`), Forever mechanics (`ForeverMechanics/foreverText.ts`), Hub (`Hub/hubText.ts`), Raid prep (`Progression/RaidPrep/raidPrepText.ts`); the Catalog sub-area has no UI. Progression is fully migrated.
 
 Server messages, third-party control labels, and game-data localization are separate work.
