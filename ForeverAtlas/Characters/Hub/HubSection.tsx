@@ -30,7 +30,7 @@ export const HubSection = ({ title, freshness, observedAt, howToImport, link, is
     const headingId = useId();
     const relative = formatRelative(observedAt, undefined, format.locale);
     return (
-        <Paper variant='outlined' component='section' aria-labelledby={headingId} sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
+        <Paper variant='outlined' component='section' aria-labelledby={headingId} sx={{ p: { xs: 1.5, sm: 2 }, display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
                 <Typography id={headingId} variant='h6' component='h2'>{title}</Typography>
                 {!isLoading && freshness === 'none' && <Chip size='small' variant='outlined' label={text.noData} />}

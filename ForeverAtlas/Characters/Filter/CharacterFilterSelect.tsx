@@ -15,7 +15,7 @@ export const CharacterFilterSelect = ({ characters, filter }: { characters: Char
     if (characters.options.length === 0) return null;
     return (
         <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap' }}>
-            <TextField select size='small' label={text.character} value={filter.characterId ?? 'all'} onChange={event => filter.set(event.target.value === 'all' ? undefined : event.target.value)} sx={{ minWidth: 200 }}>
+            <TextField select size='small' label={text.character} value={filter.characterId ?? 'all'} onChange={event => filter.set(event.target.value === 'all' ? undefined : event.target.value)} sx={{ minWidth: 200, width: { xs: '100%', sm: 'auto' } }}>
                 <MenuItem value='all'>{text.allCharacters}</MenuItem>
                 {characters.options.map(option => <MenuItem key={option.id} value={option.id}>{option.name}</MenuItem>)}
             </TextField>

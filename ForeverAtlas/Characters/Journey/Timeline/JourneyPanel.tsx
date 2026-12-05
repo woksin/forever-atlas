@@ -58,7 +58,7 @@ export const JourneyPanel = ({ characterId, workspaceId, isDemo }: Props) => {
     const highest = moments.reduce((level, moment) => moment.kind === JourneyMomentKind.levelReached ? Math.max(level, moment.number ?? 0) : level, 0);
 
     return (
-        <Paper variant='outlined' component='section' aria-labelledby={headingId} sx={{ p: 2, display: 'grid', gap: 1.5 }}>
+        <Paper variant='outlined' component='section' aria-labelledby={headingId} sx={{ p: { xs: 1.5, sm: 2 }, display: 'grid', gap: 1.5 }}>
             <Typography id={headingId} variant='h2' component='h2'>{text.title}</Typography>
             <JourneyImport characterId={characterId} workspaceId={workspaceId} isDemo={isDemo} />
             {moments.length === 0 ? (
@@ -95,7 +95,7 @@ export const JourneyPanel = ({ characterId, workspaceId, isDemo }: Props) => {
                         <Box component='ol' aria-label={text.timeline} sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: 0.5 }}>
                             {shown.map(moment => (
                                 <Box component='li' key={moment.key} sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
-                                    <Typography variant='body2' color='text.secondary' sx={{ minWidth: 150 }}>{format.instant(moment.occurredAt)}</Typography>
+                                    <Typography variant='body2' color='text.secondary' sx={{ minWidth: { sm: 150 } }}>{format.instant(moment.occurredAt)}</Typography>
                                     <Typography variant='body2'>{describeMoment(moment, text)}</Typography>
                                 </Box>
                             ))}
