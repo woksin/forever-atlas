@@ -107,7 +107,8 @@ public static class ForeverAtlasSavedVariablesNormalizer
             fields.Section("mail", Mail),
             fields.Section("auctions", Auctions),
             fields.Section("lockouts", Lockouts),
-            fields.Section("auctionMail", AuctionMail));
+            fields.Section("auctionMail", AuctionMail),
+            fields.Section("clientBuild", ClientBuild));
         fields.WarnAboutUnknownFields();
         return sections;
     }
@@ -197,7 +198,49 @@ public static class ForeverAtlasSavedVariablesNormalizer
 
     static ExportedReputation Reputation(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt) =>
         new(completeness, observedAt, fields.Array("factions", faction => new ObservedFaction(
-            faction.Int32("factionId"), Standing(faction.OptionalInt32("standing")), faction.OptionalInt32("value"), faction.OptionalInt32("max"))));
+            faction.Int32("factionId"), Standing(faction.OptionalInt32("standing")), faction.OptionalInt32("value"), faction.OptionalInt32("max"))),
+            fields.Array("standings", FactionStanding, 200));
+
+    static ObservedFactionStanding FactionStanding(SavedVariablesFields fields)
+    {
+        var name = ObservedText(fields, "name", 128);
+        var id = fields.OptionalInt32("factionId");
+        if (id is < 0)
+        {
+            throw fields.Invalid("factionId", "must be nonnegative");
+        }
+        if (name is null && id is null)
+        {
+            throw fields.Invalid("factionId", "is required when the name is missing");
+        }
+        return new(name, fields.OptionalInt32("standingId"), fields.OptionalInt32("barMin"), fields.OptionalInt32("barMax"),
+            fields.OptionalInt32("barValue"), fields.OptionalBoolean("isHeader"), id);
+    }
+
+    static ExportedClientBuild ClientBuild(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt)
+    {
+        var tocVersion = fields.OptionalInt32("tocVersion");
+        if (tocVersion is <= 0)
+        {
+            throw fields.Invalid("tocVersion", "must be a positive integer when present");
+        }
+        return new(completeness, observedAt, ObservedText(fields, "version", 32), ObservedText(fields, "build", 32),
+            ObservedText(fields, "date", 32), tocVersion, ObservedText(fields, "realm", 128), fields.OptionalBoolean("hardcoreActive"));
+    }
+
+    static string? ObservedText(SavedVariablesFields fields, string field, int maximum)
+    {
+        var value = fields.OptionalText(field);
+        if (value is null)
+        {
+            return null;
+        }
+        if (value.Length > maximum || string.IsNullOrWhiteSpace(value))
+        {
+            throw fields.Invalid(field, $"must be a nonempty string of at most {maximum} characters when present");
+        }
+        return value;
+    }
 
     static ExportedAttunements Attunements(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt) =>
         new(completeness, observedAt, fields.Array("attunements", attunement => new ObservedAttunement(

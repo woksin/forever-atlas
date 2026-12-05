@@ -16,7 +16,8 @@ public record ReputationObserved(
     ImportBatchId ImportBatchId,
     SectionCompleteness Completeness,
     DateTimeOffset? ObservedAt,
-    IEnumerable<ObservedFaction> Factions);
+    IEnumerable<ObservedFaction> Factions,
+    IEnumerable<ObservedFactionStanding>? Standings = null);
 
 [EventType("attunement-state-observed")]
 public record AttunementStateObserved(

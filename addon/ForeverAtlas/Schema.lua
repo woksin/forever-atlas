@@ -10,6 +10,7 @@ function ns.RandomToken(prefix, now)
 end
 
 function ns.LiveGameBuild()
+    if not GetBuildInfo then return end
     local ok, version, build = ns.Call(GetBuildInfo)
     version, build = ns.Plain(version, 32), ns.Plain(build, 32)
     if ok and version and build then return string.format("%s (%s)", version, build) end
@@ -176,7 +177,7 @@ function ns.Reset()
     ns.SetCapabilities(ns.capabilities)
     if ns.ResetSession then ns.ResetSession() end
     ns.QueueCategory("identity")
-    for _, category in ipairs({ "bags", "equipment", "money", "currencies", "stats", "quests", "mounts", "talents", "reputation", "lockouts" }) do
+    for _, category in ipairs({ "bags", "equipment", "money", "currencies", "stats", "quests", "mounts", "talents", "reputation", "lockouts", "clientBuild" }) do
         ns.QueueCategory(category)
     end
     ns.Flush()

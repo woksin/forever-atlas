@@ -89,6 +89,8 @@ public record ImportPreview(AccountExport Export, bool AlreadyImported, IEnumera
         new("Equipment", sections.Equipment?.Completeness ?? SectionCompleteness.Unknown, sections.Equipment?.ObservedAt),
         new("Professions", sections.Professions?.Completeness ?? SectionCompleteness.Unknown, sections.Professions?.ObservedAt),
         new("Currency", sections.Currency?.Completeness ?? SectionCompleteness.Unknown, sections.Currency?.ObservedAt),
+        .. sections.Reputation is { Standings: not null } reputation ? new[] { new ImportPreviewSection("Reputation", reputation.Completeness, reputation.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
+        .. sections.ClientBuild is { } clientBuild ? new[] { new ImportPreviewSection("Client build", clientBuild.Completeness, clientBuild.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. sections.Mounts is { } mounts ? new[] { new ImportPreviewSection("Mount journal (positive evidence)", mounts.Completeness, mounts.ObservedAt) } : Array.Empty<ImportPreviewSection>()
     ];
 }

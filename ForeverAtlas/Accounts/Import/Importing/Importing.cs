@@ -70,6 +70,8 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
                         sections.RuleFor(value => value.Equipment).Must(ValidEquipment);
                         sections.RuleFor(value => value.Professions).Must(ValidProfessions);
                         sections.RuleFor(value => value.Lockouts).Must(ValidLockouts);
+                        sections.RuleFor(value => value.Reputation).Must(ValidStandingRows);
+                        sections.RuleFor(value => value.ClientBuild).Must(ValidClientBuild);
                         sections.RuleFor(value => value.Mounts).Must(section => section is null || section.IsPositiveSnapshot());
                         sections.RuleFor(value => value.Currency).Must(ValidCurrency).WithState(_ => "currency-observation");
                     });
@@ -96,6 +98,20 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
         (ValidObservation(section.Completeness, section.ObservedAt) &&
             (section.Instances is null || (section.Instances.Take(101).Count() <= 100 &&
                 section.Instances.All(instance => instance is { Name.Length: > 0 and <= 96 }))));
+
+    static bool ValidStandingRows(ExportedReputation? section) => section is not { Standings: { } rows } ||
+        (ValidObservation(section.Completeness, section.ObservedAt) && rows.Take(201).Count() <= 200 && rows.All(ValidStandingRow));
+
+    static bool ValidStandingRow(ObservedFactionStanding? row) => row is { FactionId: null or >= 0 } &&
+        (row.FactionId.HasValue || row.Name is not null) && ValidObservedText(row.Name, 128);
+
+    static bool ValidClientBuild(ExportedClientBuild? section) => section is null ||
+        (ValidObservation(section.Completeness, section.ObservedAt) && (section.TocVersion is null or > 0) &&
+            ValidObservedText(section.Version, 32) && ValidObservedText(section.Build, 32) &&
+            ValidObservedText(section.Date, 32) && ValidObservedText(section.Realm, 128));
+
+    static bool ValidObservedText(string? value, int maximum) => value is null ||
+        (value.Length <= maximum && !string.IsNullOrWhiteSpace(value));
 
     static bool ValidAuctionMail(ExportedAuctionMail? section) => section is null ||
         (ValidObservation(section.Completeness, section.ObservedAt) &&

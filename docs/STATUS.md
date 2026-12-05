@@ -166,6 +166,11 @@ Track implementation pending integration verification. `/advisor` stays off unti
 - Scores omit set bonuses, enchants and gems, talents, caps, weapon skill, conditional effects and simulation.
 - No specs recorded as run, no generated TypeScript proxy refresh, no UI check, no CodeScene result recorded here.
 - Event and read-model storage layout on SQLite is unverified.
+
+### Addon reputation and client build (B-315, B-326)
+
+The addon exports partial, visible reputation standings, including rows without a faction ID. Progression lists those observations by standing without inferring identities or caps. The character detail read model records client build, realm, and the raw Hardcore flag when available; it does not infer a ruleset. Source only: compilation, generated proxies, replay, UI and live Forever APIs remain unverified.
+
 ### Track I — alpha delivery
 
 Added single-machine Compose packaging, publish profiles, a local launcher, stopped-volume backup and isolated restore, opt-in app readiness, release workflow and [operator guides](operations/README.md). The static site is not deployed. Tag builds stage a draft prerelease; CurseForge is separate and off until authorized and verified. No build, app, release workflow, fresh install or restore drill was run for this track. Demo data remains synthetic. The package is a developer preview with public security, platform and live-client verification still outstanding.
