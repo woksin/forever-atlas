@@ -15,6 +15,7 @@ using ForeverAtlas.Inventory.Availability;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.MailRouting.Listing;
 using ForeverAtlas.Inventory.OutgoingMail.Transit;
+using ForeverAtlas.Inventory.Storage.Capacity;
 using ForeverAtlas.Inventory.Reservations.Listing;
 using ForeverAtlas.Inventory.Restock.Listing;
 using ForeverAtlas.Ledger.AuctionMail;
@@ -89,6 +90,7 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
         // Currency balances are part of CharacterDetail; include a row even if its directory entry is missing.
         .. await Ids<CharacterDetail>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterOutgoingMail>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        .. await Ids<CharacterStorageCapacity>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<Reminder>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterTimer>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<KnowledgeCorrection>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),

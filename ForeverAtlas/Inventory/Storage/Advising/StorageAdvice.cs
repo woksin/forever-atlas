@@ -4,6 +4,7 @@ using ForeverAtlas.Inventory.ItemCatalog;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Inventory.MailRouting;
 using ForeverAtlas.Inventory.OutgoingMail.Transit;
+using ForeverAtlas.Inventory.Storage.Capacity;
 
 namespace ForeverAtlas.Inventory.Storage.Advising;
 
@@ -13,22 +14,24 @@ static class StorageAdvice
     const long MaxSafeCopper = 9_007_199_254_740_991L;
 
     internal static StorageOverview Compose(bool isDemo, IEnumerable<CharacterDetail> characters, IEnumerable<CharacterOutgoingMail> outgoing,
-        IEnumerable<ItemInfo> items, StorageCommitments commitments, DateTimeOffset now)
+        IEnumerable<CharacterStorageCapacity> capacities, IEnumerable<ItemInfo> items, StorageCommitments commitments, DateTimeOffset now)
     {
         var catalog = items.ToDictionary(item => item.Observation.ItemId, item => item.Observation);
         var sent = outgoing.ToDictionary(mail => mail.Id);
         var holders = characters.OrderBy(character => character.Name.Value, StringComparer.Ordinal).ThenBy(character => character.Id.Value)
             .Select(character => new StorageHolder(character, ObservedStock.Of(character, now, sent.GetValueOrDefault(character.Id)))).ToArray();
-        return new(isDemo, [.. holders.Select(holder => Describe(holder, catalog, commitments))], Consolidate(holders, catalog, commitments));
+        var capacityByCharacter = capacities.ToDictionary(capacity => capacity.Id);
+        return new(isDemo, [.. holders.Select(holder => Describe(holder, catalog, commitments,
+            capacityByCharacter.GetValueOrDefault(holder.Character.Id), now))], Consolidate(holders, catalog, commitments));
     }
 
-    static StorageCharacter Describe(StorageHolder holder, IReadOnlyDictionary<int, ItemInfoObservation> catalog, StorageCommitments commitments)
+    static StorageCharacter Describe(StorageHolder holder, IReadOnlyDictionary<int, ItemInfoObservation> catalog,
+        StorageCommitments commitments, CharacterStorageCapacity? capacity, DateTimeOffset now)
     {
         var items = holder.Stock.ItemIds.Where(id => !commitments.ProtectedItems.Contains(id))
             .Select(id => VendorItem(id, holder.Stock.Quantity(id), catalog.GetValueOrDefault(id))).OfType<StorageVendorItem>().ToArray();
-        // Only occupied stacks, not total capacity or empty slots, survive current exports/imports.
-        var bags = new StorageSpace(holder.Stock.Bags.Age, null, null);
-        var bank = new StorageSpace(holder.Stock.Bank.Age, null, null);
+        var bags = StorageSpaces.Describe(holder.Stock.Bags.Age, capacity?.Bags, now);
+        var bank = StorageSpaces.Describe(holder.Stock.Bank.Age, capacity?.Bank, now);
         return new(holder.Character.Id, holder.Character.Name.Value, bags, bank, VendorTotal(items, bags.Age, bank.Age), items);
     }
 

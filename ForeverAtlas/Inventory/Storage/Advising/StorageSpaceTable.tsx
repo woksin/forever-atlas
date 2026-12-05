@@ -7,13 +7,36 @@ import { CompletenessChip } from '../../../Design/CompletenessChip';
 import { KnowledgeChip, observedLabel, Panel } from '../../../Design/Planning';
 import { scrollTableSx } from '../../../Design/responsive';
 import { useInventoryLabels } from '../../useInventoryLabels';
-import type { StorageCharacter } from './Advising';
+import type { StorageCharacter, StorageSpace } from './Advising';
 import { storageText } from './storageText';
+
+const ObservationCell = ({ snapshot, unknown, locale }: {
+    snapshot: StorageSpace['age']; unknown: string; locale: string | undefined;
+}) => (
+    <TableCell>
+        <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
+            <KnowledgeChip knowledge={snapshot.knowledge} />
+            {snapshot.isObserved && <CompletenessChip completeness={snapshot.completeness ?? undefined} />}
+        </Box>
+        <Typography variant='caption'>
+            {snapshot.isObserved && snapshot.observedAt == null ? unknown : observedLabel(snapshot.observedAt ?? undefined, locale)}
+        </Typography>
+    </TableCell>
+);
 
 export const StorageSpaceTable = ({ characters }: { characters: readonly StorageCharacter[] }) => {
     const { space: text, unknown } = useTranslation(storageText);
     const { format, qty, locationLabel } = useInventoryLabels();
     const count = (value: number | undefined | null) => value == null ? unknown : qty(value);
+    const subclasses: Record<number, string> = {
+        1: text.soul, 2: text.herb, 3: text.enchanting, 4: text.engineering,
+        5: text.gem, 6: text.mining, 7: text.leatherworking, 8: text.inscription,
+    };
+    const containerType = (id: number, subclass: number | undefined | null) => {
+        if (id === -2) return text.keyring;
+        if (subclass == null) return unknown;
+        return subclasses[subclass] ?? format.fill(text.other, { id: qty(subclass) });
+    };
     return (
         <Panel title={text.title}>
             <Typography variant='body2' color='text.secondary'>{text.note}</Typography>
@@ -25,12 +48,14 @@ export const StorageSpaceTable = ({ characters }: { characters: readonly Storage
                             <TableCell>{text.location}</TableCell>
                             <TableCell>{text.capacity}</TableCell>
                             <TableCell>{text.free}</TableCell>
+                            <TableCell>{text.special}</TableCell>
+                            <TableCell>{text.capacityObserved}</TableCell>
                             <TableCell>{text.observed}</TableCell>
                         </TableRow>
                     </TableHead>
                     <TableBody>
                         {characters.flatMap(character => (['bags', 'bank'] as const).map(location => {
-                            const { age, capacity, freeSlots } = character[location];
+                            const { age, capacityAge, capacity, freeSlots, specialContainers } = character[location];
                             return (
                                 <TableRow key={`${character.characterId}:${location}`}>
                                     <TableCell scope='row' component='th'>{character.name}</TableCell>
@@ -38,12 +63,18 @@ export const StorageSpaceTable = ({ characters }: { characters: readonly Storage
                                     <TableCell>{count(capacity)}</TableCell>
                                     <TableCell>{count(freeSlots)}</TableCell>
                                     <TableCell>
-                                        <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
-                                            <KnowledgeChip knowledge={age.knowledge} />
-                                            {age.isObserved && <CompletenessChip completeness={age.completeness ?? undefined} />}
-                                        </Box>
-                                        <Typography variant='caption'>{age.isObserved && age.observedAt == null ? unknown : observedLabel(age.observedAt ?? undefined, format.locale)}</Typography>
+                                        {specialContainers.length === 0 ? (capacityAge.isObserved ? text.noneDetected : unknown) :
+                                            specialContainers.map(bag => (
+                                                <Typography key={bag.id} variant='body2'>
+                                                    {format.fill(text.specialSlots, {
+                                                        type: containerType(bag.id, bag.bagSubclass),
+                                                        free: count(bag.freeSlots), total: count(bag.capacity),
+                                                    })}
+                                                </Typography>
+                                            ))}
                                     </TableCell>
+                                    <ObservationCell snapshot={capacityAge} unknown={unknown} locale={format.locale} />
+                                    <ObservationCell snapshot={age} unknown={unknown} locale={format.locale} />
                                 </TableRow>
                             );
                         }))}

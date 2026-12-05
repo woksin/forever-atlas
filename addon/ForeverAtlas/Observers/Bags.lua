@@ -30,43 +30,109 @@ end
 function ns.BagIndex(name, fallback)
     local enums = ns.Value(Enum, "table")
     local indexes = enums and ns.Value(enums.BagIndex, "table")
-    return (indexes and ns.Integer(indexes[name], -1, 99)) or ns.Integer(fallback, -1, 99)
+    local minimum = name == "Keyring" and -2 or -1
+    return (indexes and ns.Integer(indexes[name], minimum, 99)) or ns.Integer(fallback, minimum, 99)
 end
 
-function ns.ReadContainers(primary, first, last, location)
+local function bagInfo(bag, bankBag)
+    local toSlot = ns.Api(C_Container, "ContainerIDToInventoryID", ContainerIDToInventoryID)
+    local inventorySlot = ns.Integer(ns.Read(toSlot, "number", bag), 1)
+    if not inventorySlot and bankBag then
+        inventorySlot = ns.Integer(ns.Read(ns.Api(nil, nil, BankButtonIDToInvSlotID), "number", bankBag), 1)
+    end
+    if not inventorySlot then return end
+
+    local itemId = ns.Integer(ns.Read(ns.Api(nil, nil, GetInventoryItemID), "number", "player", inventorySlot), 1)
+    if not itemId then return end
+    local ok, echoedId, _, _, _, _, classId, subclass = ns.Call(ns.Api(C_Item, "GetItemInfoInstant", GetItemInfoInstant), itemId)
+    if ok and ns.Integer(echoedId, 1) == itemId and ns.Integer(classId, 0) == 1 then
+        return itemId, ns.Integer(subclass, 0, 255)
+    end
+    return itemId
+end
+
+-- Keyring slot evidence does not add keyring items to the holdings used by mail and vendor advice.
+local function keyringCapacity(count, freeApi)
+    local id = ns.BagIndex("Keyring", KEYRING_CONTAINER)
+    if id and id ~= -2 then return nil, false end
+    local slots = ns.Integer(ns.Read(count, "number", -2), 0, maxSlots)
+    if not slots then return nil, not id end
+    if slots == 0 then return nil, true end
+    return { id = -2, slots = slots, freeSlots = ns.Integer(ns.Read(freeApi, "number", -2), 0, slots) }, true
+end
+
+local function capacityRow(bag, slots, free, location, first)
+    local row = { id = bag, slots = slots, freeSlots = free }
+    if bag > 0 and slots > 0 then
+        row.bagItemId, row.bagSubclass = bagInfo(bag, location == "bank" and bag - first + 1 or nil)
+    end
+    return row
+end
+
+function ns.ReadContainers(primary, first, last, location, observeCapacity)
     local count, modern, legacy = containerAPIs()
     if primary == nil or not count or not (modern or legacy) then return end
     local mainSlots = ns.Integer(ns.Read(count, "number", primary), 1)
     if not mainSlots then return end -- An inaccessible main container is not known empty.
-    local items, slotsLeft = {}, maxSlots
+    local items, containers, slotsLeft = {}, {}, maxSlots
     local linkApi = ns.Api(C_Container, "GetContainerItemLink", GetContainerItemLink)
+    local freeApi = observeCapacity and ns.Api(C_Container, "GetContainerNumFreeSlots", GetContainerNumFreeSlots)
     local complete = first ~= nil and last ~= nil
+    local isBank = location == "bank"
+    local main, low, high = isBank and -1 or 0, isBank and 5 or 1, isBank and 11 or 4
+    local capacityComplete = primary == main and first == low and last == high
     local function readBag(bag, slots)
-        if not slots then complete = false; return end
-        if slots > slotsLeft then complete = false end
+        local inScope = bag == main or (bag >= low and bag <= high)
+        if not slots then
+            complete = false
+            if inScope then capacityComplete = false end
+            return
+        end
+        local free = slots <= slotsLeft and 0 or nil
+        if free == nil then complete = false end
         for slot = 1, math.min(slots, slotsLeft) do
             local empty, itemId, quantity, link, bound = readSlot(modern, legacy, bag, slot)
             if itemId and quantity then
                 link = ns.Value(link, "string") or ns.Read(linkApi, "string", bag, slot)
                 items[#items + 1] = { itemId = itemId, quantity = quantity, location = string.format("%s:%d:%d", location, bag, slot),
                     suffixFree = ns.ItemLinkSuffixFree(link, itemId), bound = bound }
-            elseif not empty then
-                complete = false
+            elseif empty then
+                if free ~= nil then free = free + 1 end
+            else
+                complete, free = false, nil
             end
         end
         slotsLeft = math.max(0, slotsLeft - slots)
+        if observeCapacity and inScope then
+            if slots <= maxSlots then
+                free = free or ns.Integer(ns.Read(freeApi, "number", bag), 0, slots)
+                containers[#containers + 1] = capacityRow(bag, slots, free, location, first)
+            else
+                capacityComplete = false
+            end
+        end
     end
     readBag(primary, mainSlots)
     if first and last then
         for bag = first, last do readBag(bag, ns.Integer(ns.Read(count, "number", bag), 0)) end
     end
-    return { completeness = complete and "complete" or "partial", items = items }
+    if observeCapacity and not isBank then
+        local keyring, known = keyringCapacity(count, freeApi)
+        if keyring then containers[#containers + 1] = keyring end
+        capacityComplete = capacityComplete and known
+    end
+    local section = { completeness = complete and "complete" or "partial", items = items }
+    if observeCapacity then
+        section.version = 2
+        if #containers > 0 then section.capacity = { complete = capacityComplete, containers = containers } end
+    end
+    return section
 end
 
-function ns.ReadBags()
-    local backpack = ns.BagIndex("Backpack", BACKPACK_CONTAINER)
-    local count = ns.Integer(NUM_TOTAL_EQUIPPED_BAG_SLOTS, 0, 12) or ns.Integer(NUM_BAG_SLOTS, 0, 12)
-    return ns.ReadContainers(backpack, 1, count, "bag")
+function ns.ReadBags(observeCapacity)
+    local backpack = ns.BagIndex("Backpack", BACKPACK_CONTAINER) or (observeCapacity and 0 or nil)
+    local count = ns.Integer(NUM_TOTAL_EQUIPPED_BAG_SLOTS, 0, 12) or ns.Integer(NUM_BAG_SLOTS, 0, 12) or (observeCapacity and 4 or nil)
+    return ns.ReadContainers(backpack, 1, count, "bag", observeCapacity)
 end
 
 function ns.ReadBagSlot(bag, slot)
@@ -76,7 +142,7 @@ function ns.ReadBagSlot(bag, slot)
 end
 
 function ns.CaptureBags()
-    local section = ns.ReadBags()
+    local section = ns.ReadBags(true)
     if section then ns.SetSection("bags", section)
     elseif ns.SessionObservation then ns.SessionObservation("bags") end
 end
