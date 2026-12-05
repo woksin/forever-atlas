@@ -68,19 +68,24 @@ const ReminderActions = ({ reminder, runner }: { reminder: Reminder; runner: Com
     const { row: text } = useTranslation(agendaText);
 
     const repeating = !!reminder.recurrence;
+    const occurrenceDueAt = new Date(reminder.dueAt);
     const snoozeFor = (hours: number) => runner.run(() => {
         const startingAt = repeating ? Math.max(Date.now(), reminderDueAt(reminder).getTime()) : Date.now();
         snooze.reminderId = reminder.id as never;
         snooze.until = new Date(startingAt + hours * 3600000);
-        snooze.occurrenceDueAt = repeating ? new Date(reminder.dueAt) : undefined;
+        snooze.occurrenceDueAt = repeating ? occurrenceDueAt : undefined;
         return snooze.execute();
     });
-    const advanceOccurrence = (skip: boolean) => runner.run(() => {
-        advance.reminderId = reminder.id as never;
-        advance.occurrenceDueAt = new Date(reminder.dueAt);
-        advance.skip = skip;
-        return advance.execute();
-    });
+    const advanceOccurrence = (skip: boolean, clickCount: number) => {
+        // A rapid second click can reach this button after the next occurrence has rendered.
+        if (runner.busy || clickCount > 1) return;
+        return runner.run(() => {
+            advance.reminderId = reminder.id as never;
+            advance.occurrenceDueAt = occurrenceDueAt;
+            advance.skip = skip;
+            return advance.execute();
+        });
+    };
     const closeReminder = () => runner.run(() => {
         complete.reminderId = reminder.id as never;
         return complete.execute();
@@ -92,8 +97,8 @@ const ReminderActions = ({ reminder, runner }: { reminder: Reminder; runner: Com
             <Button size='small' disabled={runner.busy} onClick={() => snoozeFor(24)}>{text.snooze1d}</Button>
             {repeating ? (
                 <>
-                    <Button size='small' variant='outlined' disabled={runner.busy} onClick={() => advanceOccurrence(false)}>{text.done}</Button>
-                    <Button size='small' disabled={runner.busy} onClick={() => advanceOccurrence(true)}>{text.skipOnce}</Button>
+                    <Button size='small' variant='outlined' disabled={runner.busy} onClick={event => advanceOccurrence(false, event.detail)}>{text.done}</Button>
+                    <Button size='small' disabled={runner.busy} onClick={event => advanceOccurrence(true, event.detail)}>{text.skipOnce}</Button>
                     <Button size='small' disabled={runner.busy} onClick={closeReminder}>{text.stopRepeating}</Button>
                 </>
             ) : <Button size='small' variant='outlined' disabled={runner.busy} onClick={closeReminder}>{text.done}</Button>}
