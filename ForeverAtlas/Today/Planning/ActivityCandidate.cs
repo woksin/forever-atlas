@@ -21,9 +21,10 @@ public static class ActivityKinds
     public const string GearUpgrade = "gear-upgrade";
     public const string InstanceCap = "instance-cap";
     public const string AlertHistory = "alert-history";
+    public const string ProfessionTraining = "profession-training";
 
     public static readonly string[] All =
-        [Craft, Sell, Cooldown, Farm, Timer, Reminder, CollectData, RefreshMarket, WatchAlert, GearUpgrade, InstanceCap, AlertHistory];
+        [Craft, Sell, Cooldown, Farm, Timer, Reminder, CollectData, RefreshMarket, WatchAlert, GearUpgrade, InstanceCap, AlertHistory, ProfessionTraining];
 }
 
 /// <summary>

@@ -21,7 +21,8 @@ internal static class WorkspaceAdvice
         var upgrades = await GearAdvice.Load(workspaceId, snapshot, models, isDemo);
         var caps = await InstanceAdvice.Load(workspaceId, snapshot, timers, models, isDemo);
         var alerts = isDemo ? [] : (await models.Current<FiredAlert>(alert => alert.WorkspaceId == workspaceId && alert.AcknowledgedAt == null)).ToArray();
-        return [.. sales, .. upgrades, .. caps, .. AlertCandidates(alerts)];
+        var training = await SecondaryTrainingAdvice.Load(workspaceId, snapshot, models, isDemo);
+        return [.. sales, .. upgrades, .. caps, .. training, .. AlertCandidates(alerts)];
     }
 
     static IEnumerable<ActivityCandidate> AlertCandidates(IReadOnlyList<FiredAlert> alerts)

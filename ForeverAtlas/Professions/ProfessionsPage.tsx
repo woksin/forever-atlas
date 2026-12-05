@@ -9,6 +9,7 @@ import { ManualProfessionForm } from './Matrix/ManualEntry/ManualProfessionForm'
 import { RecipeTable } from './Recipes/MarkKnown/RecipeTable';
 import { CooldownTable } from './Cooldowns/Record/CooldownTable';
 import { SkillPathPlanner } from './SkillPath/Plan/SkillPathPlanner';
+import { SecondarySkillsPanel } from './Secondary/Overview/SecondarySkillsPanel';
 import { useRecipeRevision } from './Recipes/Observing/useRecipeRevision';
 import { useAccountRevision } from '../Inventory/Holdings/useAccountRevision';
 import { NoHoldingsYet } from '../Workshop/Demo/Load/NoHoldingsYet';
@@ -20,6 +21,9 @@ import { useRefreshOn } from '../Design/useRefreshOn';
 import { useCharacterNames } from '../Farming/useCharacterNames';
 import { useCharacterFilter } from '../Characters/Filter/useCharacterFilter';
 import { CharacterFilterSelect } from '../Characters/Filter/CharacterFilterSelect';
+
+// Offered in the manual form so a secondary profession no importer reported can still be recorded.
+const secondaryProfessionKeys = ['cooking', 'first aid', 'fishing'];
 
 interface Selection {
     characterId: string;
@@ -123,6 +127,7 @@ const ProfessionsView = ({ workspaceId }: { workspaceId: Guid }) => {
                                 : <Typography color='text.secondary'>The catalog has no recipes for this profession.</Typography>}
                         </Panel>
                     )}
+                    <SecondarySkillsPanel workspaceId={workspaceId} revision={`${revision}|${recipeRevision}`} characterId={filter.characterId} />
                     <Panel title='Cooldowns'>
                         <CooldownTable cooldowns={shownCooldowns} />
                     </Panel>
@@ -131,7 +136,7 @@ const ProfessionsView = ({ workspaceId }: { workspaceId: Guid }) => {
                     </Panel>
                     <Panel title='Record a profession manually'>
                         <Typography variant='body2' color='text.secondary'>Use this when a profession was not imported. A manual entry is labelled as manual everywhere it is used.</Typography>
-                        <ManualProfessionForm characters={data.characters} professionKeys={data.professionKeys} />
+                        <ManualProfessionForm characters={data.characters} professionKeys={[...new Set([...data.professionKeys, ...secondaryProfessionKeys])]} />
                     </Panel>
                 </>
             )}
