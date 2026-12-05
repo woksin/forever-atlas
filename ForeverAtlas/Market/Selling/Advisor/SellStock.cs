@@ -64,7 +64,7 @@ internal static class SellStock
     }
 
     // An item in any imported gear set of the workspace is kept wherever it is held: set pieces are often banked or mailed between characters.
-    static Dictionary<int, (CharacterId Owner, string OwnerName, string Set)[]> GearSetItems(AccountSnapshot snapshot, IEnumerable<CharacterGearSets> gearSets)
+    internal static Dictionary<int, (CharacterId Owner, string OwnerName, string Set)[]> GearSetItems(AccountSnapshot snapshot, IEnumerable<CharacterGearSets> gearSets)
     {
         var owners = snapshot.Characters.ToDictionary(character => character.Id, character => character.Name.Value);
         return gearSets.Where(sets => owners.ContainsKey(sets.Id))
@@ -74,10 +74,14 @@ internal static class SellStock
             .ToDictionary(group => group.Key, group => group.Select(row => (Owner: row.Id, OwnerName: owners[row.Id], Set: row.Name)).Distinct().ToArray());
     }
 
-    static string? GearSetOf(Dictionary<int, (CharacterId Owner, string OwnerName, string Set)[]> inGearSets, SellStack stack)
+    static string? GearSetOf(Dictionary<int, (CharacterId Owner, string OwnerName, string Set)[]> inGearSets, SellStack stack) =>
+        GearSetOf(inGearSets, stack.ItemId, stack.Character.Id);
+
+    // Also the keep rule of the mail plan (Inventory/MailRouting), so both screens keep the same items.
+    internal static string? GearSetOf(Dictionary<int, (CharacterId Owner, string OwnerName, string Set)[]> inGearSets, int itemId, CharacterId holder)
     {
-        if (!inGearSets.TryGetValue(stack.ItemId, out var sets)) return null;
-        var own = sets.FirstOrDefault(set => set.Owner == stack.Character.Id);
+        if (!inGearSets.TryGetValue(itemId, out var sets)) return null;
+        var own = sets.FirstOrDefault(set => set.Owner == holder);
         if (own.Set is not null) return own.Set;
         var other = sets.OrderBy(set => set.OwnerName, StringComparer.Ordinal).First();
         return $"{other.Set} ({other.OwnerName})";

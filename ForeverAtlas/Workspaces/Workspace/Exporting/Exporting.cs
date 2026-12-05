@@ -8,6 +8,8 @@ using ForeverAtlas.Farming.DropAttempts.Tracking;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.ItemCatalog;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
+using ForeverAtlas.Inventory.MailRouting;
+using ForeverAtlas.Inventory.MailRouting.Listing;
 using ForeverAtlas.Progression.Gear.GearSets;
 using ForeverAtlas.Inventory.Restock.Listing;
 using Microsoft.AspNetCore.Mvc;
@@ -59,8 +61,12 @@ public class WorkspaceExportController(
         // Only the targets the player set; shortfalls are derived again from observations.
         var restockProfiles = (await readModels.Current<RestockProfile>(profile => profile.WorkspaceId == id).WaitAsync(cancellationToken))
             .Where(profile => profile.Items.Length > 0).OrderBy(profile => profile.CharacterId.Value).Select(RestockProfileExport.From).ToArray();
+        // Only the rules the player entered; the mail plan is derived again from them and the observed inventory.
+        var mailRoutingRules = (await readModels.Current<MailRoutingRule>(rule => rule.WorkspaceId == id).WaitAsync(cancellationToken))
+            .OrderBy(rule => rule.DefinedAt).ThenBy(rule => rule.Id.Value).Select(MailRoutingRuleExport.From).ToArray();
         var document = new WorkspaceExport(2, workspace.IsDemo, [.. accounts, .. catalogPages], dropTargets.Length == 0 ? null : dropTargets,
-            gearSets.Length == 0 ? null : gearSets, restockProfiles.Length == 0 ? null : restockProfiles);
+            gearSets.Length == 0 ? null : gearSets, restockProfiles.Length == 0 ? null : restockProfiles,
+            mailRoutingRules.Length == 0 ? null : mailRoutingRules);
         var result = JsonSerializer.SerializeToNode(document, json.Value.JsonSerializerOptions);
         if (result is not null) UseCanonicalCompleteness(result);
         return File(JsonSerializer.SerializeToUtf8Bytes(result), "application/json", "forever-atlas-workspace.json");
@@ -107,6 +113,8 @@ public class WorkspaceExportController(
 }
 
 /// <param name="GearSets">Imported gear sets per character, keyed like the characters in the account exports. Absent when there are none. Importing a workspace export does not read it.</param>
-public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] AccountExports, DropTargetExport[]? DropTargets = null, ExportedGearSets[]? GearSets = null, RestockProfileExport[]? RestockProfiles = null);
+/// <param name="MailRoutingRules">Mail routing rules as entered. Absent when there are none. Importing a workspace export does not read it.</param>
+public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] AccountExports, DropTargetExport[]? DropTargets = null, ExportedGearSets[]? GearSets = null, RestockProfileExport[]? RestockProfiles = null,
+    MailRoutingRuleExport[]? MailRoutingRules = null);
 
 public record ExportedGearSets(SourceCharacterKey CharacterKey, CharacterName CharacterName, GearSet[] Sets);
