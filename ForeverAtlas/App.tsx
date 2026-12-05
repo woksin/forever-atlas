@@ -6,7 +6,7 @@ import { DialogComponents } from '@cratis/arc.react/dialogs';
 import { BusyIndicatorDialog, ConfirmationDialog } from '@cratis/components/Dialogs';
 import { AppShell } from './Layout/AppShell';
 import { PlannedPage } from './Layout/PlannedPage';
-import { navigationItems } from './Layout/navigation';
+import { plannedNavigationItems } from './Layout/navigation';
 import { AdvisorPage } from './Advisor/AdvisorPage';
 import { PlanHistoryPage, RecordedEvidencePage } from './Today/Sessions/Generate/PlanHistoryPage';
 import { TodayPage } from './Today/Overview/TodayPage';
@@ -27,9 +27,6 @@ import { WorkshopPage } from './Workshop/WorkshopPage';
 import { ProgressionPage } from './Progression/ProgressionPage';
 import { WorkspaceSelector } from './Workspaces/Workspace/Listing/WorkspaceSelector';
 import { DemoBadge, WorkspaceContext } from './Workspaces/Workspace/Listing/WorkspaceContext';
-
-/** Routes that have a real screen; the navigation still carries their milestone for the planned placeholders of others. */
-const builtRoutes = ['/inventory', '/professions', '/workshop'];
 
 function App() {
     return (
@@ -57,7 +54,7 @@ function App() {
                         <Route path='/inventory' element={<InventoryPage />} />
                         <Route path='/professions' element={<ProfessionsPage />} />
                         <Route path='/workshop' element={<WorkshopPage />} />
-                        {navigationItems.filter(item => item.milestone && item.description && !builtRoutes.includes(item.path)).map(item => (
+                        {plannedNavigationItems.map(item => (
                             <Route key={item.path} path={item.path} element={<PlannedPage title={item.label} milestone={item.milestone!} description={item.description!} />} />
                         ))}
                     </Route>

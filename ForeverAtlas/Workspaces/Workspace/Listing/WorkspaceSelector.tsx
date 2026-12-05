@@ -23,7 +23,7 @@ export const WorkspaceSelector = () => {
     if (!selected) return <Typography component='span' sx={{ fontSize: 13 }} color='text.secondary'>{isLoading ? 'Loading…' : 'Creating workspace…'}</Typography>;
 
     return (
-        <Select size='small' value={selected.id.toString()} onChange={event => select(event.target.value)} inputProps={{ 'aria-label': 'Workspace' }} sx={{ fontSize: 13, minWidth: 160 }}>
+        <Select size='small' value={selected.id.toString()} onChange={event => select(event.target.value)} inputProps={{ 'aria-label': 'Workspace' }} sx={{ fontSize: 13, minWidth: { xs: 0, sm: 160 } }}>
             {workspaces.map(workspace => <MenuItem key={workspace.id.toString()} value={workspace.id.toString()}>{workspace.name}</MenuItem>)}
         </Select>
     );
