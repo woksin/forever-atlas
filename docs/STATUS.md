@@ -63,7 +63,7 @@ Gaps: no real market data; no scheduler, rate limiter or retry; no paging for la
 What is implemented:
 
 - **Farming** (`/farming`): session journal with start, pause, resume, end, loot, raw gold, costs, sales, notes and repricing; logging a finished session with deduplication; realized and provisional value kept apart; gold per hour on active time; route ranking that blends the catalog benchmark with measured sessions and shows confidence. ADR 0030, 0031.
-- **Agenda** (`/agenda`): manual cooldowns and lockouts per character with ready / inferred / not ready / unknown / stale states, shared cooldown groups, reminders with snooze and complete, regional resets, grouping by time or character. ADR 0032.
+- **Agenda** (`/agenda`): manual cooldowns and lockouts per character with ready / inferred / not ready / unknown / stale states, shared cooldown groups, reminders with snooze and complete, regional resets, grouping by time or character. The timeline also shows cooldown groups recorded in Professions, with their provenance; only an explicit shared group can suppress a duplicate Agenda timer. [ADR 0032](decisions/0032-agenda-timers-status-on-read-and-unverified-resets.md).
 - **Ledger** (`/ledger`): manual realized cash flows with categories and void, farm session cash included, account and per-character totals, unsold loot estimate shown apart. ADR 0033.
 
 What is fixture or placeholder data:
@@ -76,7 +76,7 @@ Gaps:
 
 - No specs for these modules.
 - No addon farm telemetry; the proposed section is in `docs/integrations/farm-session-import.md`. The SavedVariables parser is unchanged.
-- No imported cooldowns or lockouts; manual entry only.
+- No automatic cooldown or lockout import; Agenda reads manual entries from Agenda and recorded cooldowns from Professions.
 - No market prices; no realized auction sales from another source; no reconciliation of the ledger against observed gold.
 - Reminders do not notify outside the open page.
 ## M8: content intelligence and forecasting (track G)

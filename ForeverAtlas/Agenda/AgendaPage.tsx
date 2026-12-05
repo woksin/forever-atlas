@@ -31,6 +31,15 @@ const stateColors: Record<AgendaState, 'success' | 'info' | 'default' | 'warning
     upcoming: 'default',
 };
 
+const agendaDetail = (item: AgendaItem, now: Date) => {
+    const timer = item.timer;
+    const detail = timer?.isProfessionRecord ? 'Profession cooldown group' : item.detail;
+    const when = item.at ? `${formatInstant(item.at)} (${formatUntil(item.at, now)})` : 'ready time unknown';
+    if (!timer) return `${detail} · ${when}`;
+    const source = timer.isProfessionRecord ? 'recorded by hand in Professions' : 'entered by hand';
+    return `${detail} · ${when} · ${source} ${formatRelative(timer.recordedAt, now)}`;
+};
+
 const AgendaRow = ({ item, now, owner }: { item: AgendaItem; now: Date; owner?: string }) => {
     const [remove] = RemoveCharacterTimer.use();
     const [snooze] = SnoozeReminder.use();
@@ -49,12 +58,10 @@ const AgendaRow = ({ item, now, owner }: { item: AgendaItem; now: Date; owner?: 
             <Box sx={{ flexGrow: 1, minWidth: 220 }}>
                 <Typography>{owner ? `${owner} · ` : ''}{item.title}</Typography>
                 <Typography variant='caption' color='text.secondary' component='div'>
-                    {item.detail}
-                    {item.at ? ` · ${formatInstant(item.at)} (${formatUntil(item.at, now)})` : ' · ready time unknown'}
-                    {item.timer ? ` · entered by hand ${formatRelative(item.timer.recordedAt, now)}` : ''}
+                    {agendaDetail(item, now)}
                 </Typography>
             </Box>
-            {item.timer && <Button size='small' disabled={runner.busy} onClick={() => runner.run(() => { remove.timerId = item.timer!.id as never; return remove.execute(); })}>Remove</Button>}
+            {item.timer && !item.timer.isProfessionRecord && <Button size='small' disabled={runner.busy} onClick={() => runner.run(() => { remove.timerId = item.timer!.id as never; return remove.execute(); })}>Remove</Button>}
             {item.reminder && (
                 <>
                     <Button size='small' disabled={runner.busy} onClick={() => snoozeFor(1)}>Snooze 1h</Button>
@@ -83,8 +90,9 @@ const Agenda = ({ workspaceId }: { workspaceId: string }) => {
     return (
         <>
             <Alert severity='info'>
-                Timers are entered by hand and reflect what you recorded, not what the game reports. "Ready (inferred)" means the ready time
-                passed after your last entry; "Stale" means nothing was recorded for over seven days after it became ready.
+                Timers reflect what you recorded in Agenda or Professions, not live game data. A Professions record takes precedence over
+                an Agenda cooldown with the same character and shared group. "Ready (inferred)" means the ready time passed after your last
+                entry; "Stale" means more than seven days have passed since the later of the ready time and the recorded time.
             </Alert>
             <Paper variant='outlined' component='section' aria-labelledby='agenda-list-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'center' }}>

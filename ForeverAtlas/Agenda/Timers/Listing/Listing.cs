@@ -2,6 +2,9 @@ using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Agenda.Timers.Removing;
 using ForeverAtlas.Agenda.Timers.Setting;
+using ForeverAtlas.Characters.Roster.Directory;
+using ForeverAtlas.Professions.Matrix;
+using ForeverAtlas.Professions.Matrix.Records;
 using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Agenda.Timers.Listing;
@@ -60,10 +63,58 @@ public record AgendaTimer(
     // Statuses change as time passes without any new fact, so the list is re-evaluated on this interval.
     static readonly TimeSpan _reevaluateEvery = TimeSpan.FromMinutes(1);
 
+    /// <summary>Recorded by hand in Professions rather than set in Agenda; there is no Agenda timer to remove.</summary>
+    public bool IsProfessionRecord { get; init; }
+
     public static ISubject<IEnumerable<AgendaTimer>> TimersInWorkspace(WorkspaceId workspaceId, IReadModels rm, TimeProvider clock) =>
-        rm.Observe<CharacterTimer>(timer => timer.WorkspaceId == workspaceId)
-            .CombineLatest(Observable.Timer(TimeSpan.Zero, _reevaluateEvery), (timers, _) => TimerRules.ToAgenda(timers.Where(timer => !timer.IsRemoved), clock.GetUtcNow()))
+        Observable.CombineLatest(
+                rm.Observe<CharacterTimer>(timer => timer.WorkspaceId == workspaceId),
+                rm.Observe<CharacterProfessionRecords>(record => record.WorkspaceId == workspaceId),
+                rm.Observe<CharacterDirectoryEntry>(character => character.WorkspaceId == workspaceId),
+                Observable.Timer(TimeSpan.Zero, _reevaluateEvery),
+                (timers, records, characters, _) => ComposeTimeline(timers, records, characters, clock.GetUtcNow()))
             .AsLiveQuery();
+
+    static IEnumerable<AgendaTimer> ComposeTimeline(
+        IEnumerable<CharacterTimer> timers,
+        IEnumerable<CharacterProfessionRecords> records,
+        IEnumerable<CharacterDirectoryEntry> characters,
+        DateTimeOffset now)
+    {
+        // Profession records can outlive removed characters. Only show records for the current workspace roster.
+        var roster = characters.Select(character => (character.WorkspaceId, character.Id)).ToHashSet();
+        var professionTimers = records.Where(record => roster.Contains((record.WorkspaceId, record.Id)))
+            .SelectMany(record => record.Cooldowns.Select(cooldown => FromProfessionRecord(record, cooldown, now)))
+            .ToArray();
+        var recordedGroups = professionTimers.Select(timer => (timer.WorkspaceId, timer.CharacterId, timer.SharedGroup)).ToHashSet();
+        var agendaTimers = TimerRules.ToAgenda(timers.Where(timer => !timer.IsRemoved), now);
+
+        // A label is not a group identity. Only an explicit shared group can link a manual profession timer.
+        return
+        [
+            .. agendaTimers.Where(timer => timer.Kind != TimerKind.ProfessionCooldown || timer.Source != TimerSource.Manual ||
+                string.IsNullOrWhiteSpace(timer.SharedGroup) ||
+                !recordedGroups.Contains((timer.WorkspaceId, timer.CharacterId, ProfessionKeys.Normalize(timer.SharedGroup)))),
+            .. professionTimers
+        ];
+    }
+
+    static AgendaTimer FromProfessionRecord(CharacterProfessionRecords record, RecordedCooldown cooldown, DateTimeOffset now) => new(
+        new TimerId(ObservationIdentifier.For("agenda-profession-cooldown", record.WorkspaceId, record.Id.Value.ToString("N"), cooldown.CooldownGroup)),
+        record.WorkspaceId,
+        record.Id,
+        TimerKind.ProfessionCooldown,
+        cooldown.CooldownGroup,
+        cooldown.CooldownGroup,
+        cooldown.ReadyAt,
+        cooldown.ReadyAt,
+        false,
+        TimerSource.Manual,
+        cooldown.RecordedAt,
+        TimerRules.Classify(cooldown.ReadyAt, cooldown.RecordedAt, now))
+    {
+        IsProfessionRecord = true
+    };
 }
 
 /// <summary>
