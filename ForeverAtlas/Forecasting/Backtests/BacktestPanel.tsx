@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { FormEvent, useState } from 'react';
+import { useTranslation } from '@cratis/arc.react';
 import { Alert, Box, Button, Chip, MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { RequestBacktest } from './Requesting/Requesting';
 import { BacktestsInWorkspace } from './Listing/Listing';
@@ -9,22 +10,22 @@ import { BacktestStatus } from './Listing/BacktestStatus';
 import { AvailableSeries } from '../Baselines/Viewing/Viewing';
 import { ForecastHorizon } from '../ForecastHorizon';
 import { NaiveVerdict } from '../Baselines/NaiveVerdict';
-import { failureLabels, horizonLabels, percent, verdictLabels } from '../forecastLabels';
+import { forecastingText } from '../forecastingText';
+import { useForecastLabels } from '../useForecastLabels';
+import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { formatInstant, parseUtcInput } from '../../Content/labels';
 import { runCommand } from '../../Content/runCommand';
 import { QueryState } from '../../Design/QueryState';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 
-const statusLabels: Record<BacktestStatus, string> = {
-    [BacktestStatus.requested]: 'Running',
-    [BacktestStatus.completed]: 'Completed',
-    [BacktestStatus.failed]: 'Failed',
-};
-
 const toInput = (date: Date) => date.toISOString().slice(0, 16);
 
 /** Request a walk-forward backtest and see every run, including failed ones. */
 export const BacktestPanel = () => {
+    const { backtest, common } = useTranslation(forecastingText);
+    const format = useMessageFormat();
+    const { failureLabels, horizonLabels, percent, statusLabels, verdictLabels } = useForecastLabels();
+    const instant = (value: Date | string | null | undefined) => value == null ? common.unknown : formatInstant(value);
     const { selected } = useSelectedWorkspace();
     const [command] = RequestBacktest.use();
     const [seriesList] = AvailableSeries.use();
@@ -49,7 +50,7 @@ export const BacktestPanel = () => {
         command.horizon = horizon;
         command.from = start;
         command.to = end;
-        setError(await runCommand(command, 'The backtest could not be requested.'));
+        setError(await runCommand(command, backtest.requestFailed));
         setBusy(false);
     };
 
@@ -57,36 +58,36 @@ export const BacktestPanel = () => {
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Alert severity='info'>A backtest walks forward over past prices and compares every model with the naive last-price baseline. Models that do not beat naive are kept and shown.</Alert>
+            <Alert severity='info'>{backtest.intro}</Alert>
             <Box component='form' onSubmit={submit} sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
-                <QueryState isPerforming={seriesList.isPerforming} hasData={seriesList.hasData} isAuthorized={seriesList.isAuthorized} isSuccess={seriesList.isSuccess} isEmpty={seriesList.data.length === 0} emptyMessage='No price series are available.'>
-                    <TextField select size='small' label='Series' value={chosen ? pick : ''} onChange={e => setPick(e.target.value)} helperText='Choose stored Market history or the offline fixture.' sx={{ minWidth: 260 }}>
-                        {seriesList.data.map(s => <MenuItem key={`${s.market}|${s.item}`} value={`${s.market}|${s.item}`}>{s.itemName} · {s.marketName}{s.isFixture ? ' (fixture)' : ''}</MenuItem>)}
+                <QueryState isPerforming={seriesList.isPerforming} hasData={seriesList.hasData} isAuthorized={seriesList.isAuthorized} isSuccess={seriesList.isSuccess} isEmpty={seriesList.data.length === 0} emptyMessage={common.noSeries}>
+                    <TextField select size='small' label={common.series} value={chosen ? pick : ''} onChange={e => setPick(e.target.value)} helperText={common.seriesHelp} sx={{ minWidth: 260 }}>
+                        {seriesList.data.map(s => <MenuItem key={`${s.market}|${s.item}`} value={`${s.market}|${s.item}`}>{format.fill(common.seriesOption, { item: s.itemName, market: s.marketName })}{s.isFixture ? common.fixtureSuffix : ''}</MenuItem>)}
                     </TextField>
                 </QueryState>
-                <TextField select size='small' label='Horizon' value={horizon} onChange={e => setHorizon(Number(e.target.value) as ForecastHorizon)} sx={{ minWidth: 130 }}>
+                <TextField select size='small' label={common.horizon} value={horizon} onChange={e => setHorizon(Number(e.target.value) as ForecastHorizon)} sx={{ minWidth: 130 }}>
                     {(Object.entries(horizonLabels) as [string, string][]).map(([value, label]) => <MenuItem key={value} value={Number(value)}>{label}</MenuItem>)}
                 </TextField>
-                <TextField size='small' label='From (UTC)' type='datetime-local' value={from} onChange={e => setFrom(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
-                <TextField size='small' label='To (UTC)' type='datetime-local' value={to} onChange={e => setTo(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
-                <Button type='submit' variant='contained' disabled={busy || !selected || !chosen}>{busy ? 'Running…' : 'Run backtest'}</Button>
+                <TextField size='small' label={backtest.from} type='datetime-local' value={from} onChange={e => setFrom(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
+                <TextField size='small' label={backtest.to} type='datetime-local' value={to} onChange={e => setTo(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
+                <Button type='submit' variant='contained' disabled={busy || !selected || !chosen}>{busy ? backtest.running : backtest.run}</Button>
             </Box>
             {error && <Alert severity='error'>{error}</Alert>}
-            <QueryState isPerforming={runs.isPerforming} hasData={runs.hasData} isAuthorized={runs.isAuthorized} isSuccess={runs.isSuccess} isEmpty={sorted.length === 0} emptyMessage='No backtests yet.'>
+            <QueryState isPerforming={runs.isPerforming} hasData={runs.hasData} isAuthorized={runs.isAuthorized} isSuccess={runs.isSuccess} isEmpty={sorted.length === 0} emptyMessage={backtest.empty}>
                 {sorted.map(run => (
                     <Paper key={run.id.toString()} variant='outlined' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
                             <Chip size='small' color={run.status === BacktestStatus.failed ? 'error' : run.status === BacktestStatus.completed ? 'success' : 'default'} label={statusLabels[run.status]} />
-                            {run.isFixture && <Chip size='small' color='warning' variant='outlined' label='Fixture data' />}
-                            <Typography variant='body2'>{horizonLabels[run.horizon]} horizon · {formatInstant(run.from)} to {formatInstant(run.to)} · {[...run.items].join(', ')} · requested {formatInstant(run.requestedAt)}</Typography>
+                            {run.isFixture && <Chip size='small' color='warning' variant='outlined' label={common.fixtureData} />}
+                            <Typography variant='body2'>{format.fill(backtest.summary, { horizon: horizonLabels[run.horizon], from: instant(run.from), to: instant(run.to), items: [...run.items].join(', '), requested: instant(run.requestedAt) })}</Typography>
                         </Box>
-                        <Typography variant='body2' color='text.secondary'>Source: {run.sourceLabel ?? seriesList.data.find(s => s.market === run.market)?.marketName ?? run.market}</Typography>
+                        <Typography variant='body2' color='text.secondary'>{format.fill(backtest.source, { source: run.sourceLabel ?? seriesList.data.find(s => s.market === run.market)?.marketName ?? run.market })}</Typography>
                         {run.status === BacktestStatus.failed && run.failureReason != null && <Alert severity='warning'>{failureLabels[run.failureReason]}</Alert>}
                         {run.status === BacktestStatus.completed && (
                             <TableContainer>
-                                <Table size='small' aria-label='Model metrics'>
+                                <Table size='small' aria-label={backtest.metricsAria}>
                                     <TableHead>
-                                        <TableRow>{['Model', 'Cutoffs', 'Series beating naive', 'Error', 'Naive error', 'Coverage', 'Verdict'].map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
+                                        <TableRow>{backtest.headings.map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
                                     </TableHead>
                                     <TableBody>
                                         {[...run.modelSummaries].map(m => {
@@ -111,7 +112,9 @@ export const BacktestPanel = () => {
                         )}
                         {run.status === BacktestStatus.completed && [...run.itemResults].map(r => (
                             <Typography key={r.item.toString()} variant='caption' color='text.secondary'>
-                                {r.itemName}: {r.historyFound ? `${r.evaluated} of ${r.cutoffs} cutoffs evaluated; skipped ${r.insufficientHistory} for short history, ${r.staleData} stale, ${r.noObservations} without observations, ${r.missingRealized} without a realized price.` : 'no price history found.'}
+                                {r.historyFound
+                                    ? format.fill(backtest.itemResult, { item: r.itemName, evaluated: r.evaluated, cutoffs: r.cutoffs, short: r.insufficientHistory, stale: r.staleData, none: r.noObservations, missing: r.missingRealized })
+                                    : format.fill(backtest.itemNoHistory, { item: r.itemName })}
                             </Typography>
                         ))}
                     </Paper>
