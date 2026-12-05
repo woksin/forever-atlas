@@ -1,5 +1,4 @@
 using ForeverAtlas.Content.Impact;
-using ForeverAtlas.Content.Timeline.Listing;
 using ForeverAtlas.Forecasting.Backtests;
 
 namespace ForeverAtlas.Forecasting.Baselines.Viewing;
@@ -97,7 +96,7 @@ public record ForecastView(
 
         var observations = history.Observations;
         var points = ForecastEngine.Points(observations);
-        var markers = ForecastMarkers.For(item, await readModels.GetInstances<ContentTimelineEntry>(), catalog);
+        var markers = ForecastMarkers.For(item, await ForecastMarkers.GetTimeline(market, readModels), catalog);
         var unavailable = ForecastEngine.Open(points, markers, cutoff, horizon, out var window);
 
         // The record against naive comes from walking forward over the same data window the forecast uses.

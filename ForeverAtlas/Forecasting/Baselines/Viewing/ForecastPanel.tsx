@@ -17,9 +17,9 @@ const width = 640;
 const height = 220;
 const pad = 36;
 
-/** Plain SVG: price history, plus the q10-q90 band and q50 of the chosen model at the horizon end. */
+/** Plot observed prices as dots so gaps are not interpolated, with the chosen model's band at the horizon end. */
 const BandChart = ({ series, cutoff, horizonHours, band }: { series: Point[]; cutoff: number; horizonHours: number; band?: { q10: number; q50: number; q90: number } }) => {
-    const priced = series.filter(p => p.price !== null) as { at: number; price: number }[];
+    const priced = series.filter((p): p is { at: number; price: number } => p.price !== null);
     if (priced.length === 0) return null;
     const end = cutoff + horizonHours * 3600_000;
     const x0 = priced[0].at;
@@ -29,11 +29,10 @@ const BandChart = ({ series, cutoff, horizonHours, band }: { series: Point[]; cu
     const span = hi - lo || 1;
     const x = (t: number) => pad + ((t - x0) / (end - x0 || 1)) * (width - pad * 2);
     const y = (v: number) => height - pad - ((v - lo) / span) * (height - pad * 2);
-    const line = priced.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(p.at).toFixed(1)},${y(p.price).toFixed(1)}`).join(' ');
     const last = priced[priced.length - 1];
     return (
         <svg viewBox={`0 0 ${width} ${height}`} role='img' aria-label='Price history with forecast range' style={{ width: '100%', maxWidth: width }}>
-            <path d={line} fill='none' stroke='currentColor' strokeWidth={1.5} />
+            {priced.map(point => <circle key={point.at} cx={x(point.at)} cy={y(point.price)} r={2} fill='currentColor' />)}
             {band && (
                 <g>
                     <polygon fill='rgba(25,118,210,0.2)' points={`${x(cutoff)},${y(last.price)} ${x(end)},${y(band.q90)} ${x(end)},${y(band.q10)}`} />
@@ -51,17 +50,18 @@ export const ForecastPanel = () => {
     const [seriesList] = AvailableSeries.use();
     const [pick, setPick] = useState('');
     const [horizon, setHorizon] = useState<ForecastHorizon>(ForecastHorizon.oneDay);
-    const chosen = seriesList.data.find(s => `${s.market}|${s.item}` === pick) ?? seriesList.data[0];
+    const chosen = seriesList.data.find(s => `${s.market}|${s.item}` === pick);
     const [result] = ForecastForItem.when(!!chosen).use(chosen ? { market: chosen.market as never, item: chosen.item as never, horizon } : undefined);
-    const view = result.data;
+    const data = result.data;
+    const view = data && chosen && data.market === chosen.market && data.item === chosen.item && data.horizon === horizon ? data : undefined;
     const models = view ? [...view.models] : [];
     const shown = models.find(m => !m.isBaseline && m.quantiles) ?? models.find(m => m.quantiles);
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <QueryState isPerforming={seriesList.isPerforming} hasData={seriesList.hasData} isAuthorized={seriesList.isAuthorized} isSuccess={seriesList.isSuccess} isEmpty={seriesList.data.length === 0} emptyMessage='No price series are available. Forecasting has no price source connected yet; the fixture source supplies synthetic series.'>
+            <QueryState isPerforming={seriesList.isPerforming} hasData={seriesList.hasData} isAuthorized={seriesList.isAuthorized} isSuccess={seriesList.isSuccess} isEmpty={seriesList.data.length === 0} emptyMessage='No price series are available.'>
                 <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
-                    <TextField select size='small' label='Series' value={chosen ? `${chosen.market}|${chosen.item}` : ''} onChange={e => setPick(e.target.value)} sx={{ minWidth: 280 }}>
+                    <TextField select size='small' label='Series' value={chosen ? pick : ''} onChange={e => setPick(e.target.value)} helperText='Choose stored Market history or the offline fixture.' sx={{ minWidth: 280 }}>
                         {seriesList.data.map(s => <MenuItem key={`${s.market}|${s.item}`} value={`${s.market}|${s.item}`}>{s.itemName} · {s.marketName}{s.isFixture ? ' (fixture)' : ''}</MenuItem>)}
                     </TextField>
                     <TextField select size='small' label='Horizon' value={horizon} onChange={e => setHorizon(Number(e.target.value) as ForecastHorizon)} sx={{ minWidth: 140 }}>
@@ -70,7 +70,7 @@ export const ForecastPanel = () => {
                 </Box>
             </QueryState>
             {chosen && (
-                <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!view} emptyMessage='The price source has no history for this series.'>
+                <QueryState isPerforming={result.isPerforming} hasData={!!view} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!view} emptyMessage='The price source has no history for this series.'>
                     {view && (
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                             <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>

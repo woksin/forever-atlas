@@ -2,6 +2,7 @@ using ForeverAtlas.Content;
 using ForeverAtlas.Content.Impact;
 using ForeverAtlas.Content.Timeline.Listing;
 using ForeverAtlas.Forecasting.Baselines;
+using ForeverAtlas.Forecasting.Fixture;
 
 namespace ForeverAtlas.Forecasting;
 
@@ -10,6 +11,10 @@ namespace ForeverAtlas.Forecasting;
 /// </summary>
 public static class ForecastMarkers
 {
+    // Content facts do not yet have a scoped join to Market series. Keep the existing timeline join in the standalone demo only.
+    internal static async Task<IEnumerable<ContentTimelineEntry>> GetTimeline(MarketKey market, IReadModels readModels) =>
+        market == FixturePriceHistorySource.Market ? await readModels.GetInstances<ContentTimelineEntry>() : [];
+
     /// <summary>
     /// Selects verified facts with an effective instant whose impact graph reaches the item.
     /// Tentative, rejected and cancelled facts are left out.
