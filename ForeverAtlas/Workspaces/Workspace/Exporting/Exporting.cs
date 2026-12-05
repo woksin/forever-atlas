@@ -193,9 +193,9 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             .DistinctBy(row => row.Id).Select(row => (row.Id, Section: row.ExportAt(now)))
             .Where(row => row.Section is not null).ToDictionary(row => row.Id, row => row.Section!);
         var experience = (await readModels.Current<CharacterExperience>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
-            .ToDictionary(row => row.Id);
+            .DistinctBy(row => row.Id).ToDictionary(row => row.Id);
         var deaths = (await readModels.Current<CharacterDeaths>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
-            .ToDictionary(row => row.Id);
+            .DistinctBy(row => row.Id).ToDictionary(row => row.Id);
         var supplemental = new SupplementalCharacterSections(playedTimes, outgoing, experience, deaths);
         var accounts = characters.GroupBy(character => character.AccountAlias ?? alias)
             .SelectMany(account => account.Chunk(200).Select(batch => WithWorldBuffs(ExportAccount(account.Key, batch, supplemental: supplemental), batch, worldBuffs)));

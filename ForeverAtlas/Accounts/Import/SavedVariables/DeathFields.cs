@@ -13,5 +13,5 @@ static class DeathFields
     }
 
     static ObservedDeath ReadDeath(SavedVariablesFields fields) => new(fields.Text("recordId"), fields.Timestamp("at"),
-        fields.OptionalInt32("level"), fields.OptionalText("zone"), fields.OptionalText("cause"));
+        fields.OptionalInt32("level"), fields.OptionalText("zone"));
 }

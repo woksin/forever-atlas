@@ -14,6 +14,6 @@ export const DeathDescription = ({ death }: { death: DeathRecord }) => {
     return <>{[
         death.level != null ? fill(text.level, { level: death.level }) : text.unknownLevel,
         death.zone ?? text.unknownZone,
-        death.cause ? fill(text.cause, { cause: death.cause }) : text.unknownCause,
+        text.unknownCause,
     ].join(' · ')}</>;
 };

@@ -217,10 +217,10 @@
                   "recordId": { "type": "string", "minLength": 1, "maxLength": 128 },
                   "at": { "type": "string", "format": "date-time" },
                   "level": { "type": ["integer", "null"], "minimum": 1, "maximum": 1000 },
-                  "zone": { "type": ["string", "null"], "minLength": 1, "maxLength": 96 },
-                  "cause": { "type": ["string", "null"], "minLength": 1, "maxLength": 96 }
+                  "zone": { "type": ["string", "null"], "minLength": 1, "maxLength": 96 }
                 },
-                "required": ["recordId", "at"]
+                "required": ["recordId", "at"],
+                "additionalProperties": false
               }
             }
           },
@@ -250,7 +250,9 @@
                         "cause": { "enum": ["other", "kill", "quest", "exploration", "Other", "Kill", "Quest", "Exploration"] },
                         "restedXp": { "type": ["integer", "null"], "minimum": 1, "maximum": 2147483647 }
                       },
-                      "required": ["at", "xp", "cause"]
+                      "required": ["at", "xp", "cause"],
+                      "if": { "properties": { "cause": { "enum": ["kill", "Kill"] } } },
+                      "else": { "properties": { "restedXp": { "type": "null" } } }
                     }
                   }
                 },

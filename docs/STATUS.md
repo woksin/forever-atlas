@@ -809,4 +809,4 @@ The addon can export a bounded, partial XP log. Leveling ETA shows XP/hour by ob
 
 ## Character death log (B-415)
 
-The bounded, partial addon death log appears on the character journey timeline and in linked finished farm session details. Time, level and zone are retained when the client exposes them. The current non-combat notification does not give a cause; the app can display a client-named cause when present, but capture is deferred until there is a verified non-combat source. Capture still awaits B-007. A missing record is not a confirmed zero. No retirement rule or sample backfill is included.
+The bounded, partial addon death log appears on the character journey timeline and in linked finished farm session details. Time, level and zone are retained when the client exposes them. The current non-combat notification does not give a cause. No cause is stored, and the app shows it as unknown pending a verified non-combat source. Capture still awaits B-007. A missing record is not a confirmed zero. No retirement rule or sample backfill is included.

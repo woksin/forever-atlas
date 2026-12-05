@@ -63,7 +63,10 @@ end
 
 local function delta(before, after)
     if before.level == after.level and before.max == after.max then return after.xp - before.xp end
-    if after.level == before.level + 1 and before.max > 0 then return before.max - before.xp + after.xp end
+    -- The level and the bar can update separately. Do not count a rollover unless both changed.
+    if after.level == before.level + 1 and after.max ~= before.max and before.max > 0 then
+        return before.max - before.xp + after.xp
+    end
 end
 
 function ns.ResetExperienceObservation()
@@ -71,20 +74,22 @@ function ns.ResetExperienceObservation()
     messages, messageCount = {}, 0
 end
 
-local function previousSpans()
+local function previousSpans(now)
     local section = ns.character.sections[category]
     if not section then return {} end
-    if type(section) == "table" and section.version == 1 and type(section.spans) == "table" then return section.spans end
+    if type(section) ~= "table" or section.version ~= 1 or type(section.spans) ~= "table" then return end
+    if ns.Integer(section.observedAt, 1, 253402300799) and section.observedAt > now then return end
+    return section.spans
 end
 
-local function persist(previous, replacement)
+local function persist(previous, replacement, now)
     local retained = {}
     for _, row in ipairs(previous) do
         if row.recordId ~= replacement.recordId then retained[#retained + 1] = row end
     end
     if #retained >= maximumSpans then table.remove(retained, 1) end
     retained[#retained + 1] = replacement
-    ns.SetSection(category, { version = 1, completeness = "partial", spans = retained })
+    ns.SetSection(category, { version = 1, completeness = "partial", spans = retained }, nil, now)
     return ns.character.sections[category] and ns.character.sections[category].spans == retained
 end
 
@@ -117,7 +122,7 @@ local function append(previous, gains, now, complete)
     local duration = now - span.startedAt
     local endedAt = complete and duration >= spanSeconds and now or nil
     if #rows > 0 and (#gains > 0 or endedAt) then
-        span.saved = persist(previous, { recordId = span.id, startedAt = span.startedAt, endedAt = endedAt, gains = rows })
+        span.saved = persist(previous, { recordId = span.id, startedAt = span.startedAt, endedAt = endedAt, gains = rows }, now)
         if not span.saved then span = nil end
     end
     if endedAt then span = nil end
@@ -131,12 +136,16 @@ local function observe(logout)
     messages, messageCount = {}, 0
     if not ns.Enabled(category) or not ns.character then return end
     local now = ns.Now()
-    local after = now and bar(now)
+    local previous = now and previousSpans(now)
+    local after = previous and bar(now)
     local before = baseline
-    baseline = after
     local gained = before and after and before.at <= now and delta(before, after)
-    local previous = previousSpans()
-    if not gained or gained < 0 or not ns.Integer(gained, 0) or not previous then span = nil; return end
+    if not after or (before and not ns.Integer(gained, 0)) then
+        baseline, span = nil, nil
+        return
+    end
+    baseline = after
+    if not before then return end
     span = span or { id = ns.RandomToken("xp", before.at), startedAt = before.at }
     if now - span.startedAt > 86400 then span = nil; return end
     -- An explicit report the bar could not account for makes this span ineligible for pace.

@@ -312,4 +312,4 @@ No new event. `BacktestItemResult`, carried by `BacktestCompleted` (`backtest-co
 
 ## Observed deaths (B-415, ADR 0213)
 
-`DeathsObserved` (`deaths-observed`) belongs to the character stream and carries `WorkspaceId`, `ImportBatchId`, section `ObservedAt` and bounded `ObservedDeath[]` records. `CharacterDeaths` retains the latest 128 records by stable ID, independent of any `JourneyMomentsRecorded` from AutoBiographer. It is removed on workspace deletion. The timeline and linked farm session details query it by workspace and character; session counts are derived by timestamp, with no event or change to the farm session contract.
+`DeathsObserved` (`deaths-observed`) belongs to the character stream and carries `WorkspaceId`, `ImportBatchId`, section `ObservedAt` and bounded `ObservedDeath[]` records without a cause field. `CharacterDeaths` retains the latest 128 records by stable ID, independent of any `JourneyMomentsRecorded` from AutoBiographer. It is removed on workspace deletion. The timeline and linked farm session details query it by workspace and character; session counts are derived by timestamp, with no event or change to the farm session contract.

@@ -19,11 +19,10 @@ public record ExportedDeaths(
         Records.Select(record => record.RecordId).Distinct(StringComparer.Ordinal).Count() == Records.Length;
 }
 
-/// <param name="Cause">Only a cause explicitly named by the client. Missing is unknown.</param>
-public record ObservedDeath(string RecordId, DateTimeOffset At, int? Level = null, string? Zone = null, string? Cause = null)
+public record ObservedDeath(string RecordId, DateTimeOffset At, int? Level = null, string? Zone = null)
 {
     internal bool IsValid(DateTimeOffset observedAt) => IsPlain(RecordId, 128) && At > DateTimeOffset.UnixEpoch && At <= observedAt &&
-        Level is null or (> 0 and <= 1000) && (Zone is null || IsPlain(Zone, 96)) && (Cause is null || IsPlain(Cause, 96));
+        Level is null or (> 0 and <= 1000) && (Zone is null || IsPlain(Zone, 96));
 
     static bool IsPlain(string value, int maximum) =>
         !string.IsNullOrWhiteSpace(value) && value.Length <= maximum && !value.Any(char.IsControl) && !value.Contains('|');
