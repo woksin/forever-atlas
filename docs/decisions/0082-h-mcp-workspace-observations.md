@@ -17,3 +17,7 @@ All three additions use the same bounded page envelope and clipped, untrusted te
 ## Addendum: catalog 1.5
 
 MCP prompts are fixed text templates that take no arguments and do not invoke tools. The fixed workspace summary resource composes the first page of existing gold-goal and played-time observations through the same grant authorization, deadline and audit path as the tools. There is no workspace selector in its URI. Integration verification is pending.
+
+## Addendum: catalog 1.6
+
+`explain_figure` accepts a bounded, validated stable ID, with no workspace input. A malformed ID is rejected before the per-grant audit HMAC. Explanations reuse the workspace’s existing calculations and expose bounded inputs, source ages and assumptions; missing and foreign rows are indistinguishable. Like WorkspaceOnly deal finding, this tool never reads the shared price projection. Sell-through-adjusted value, feasibility liquid stock, and shared quotes return `unknown` without confirming that any matching row exists. The scorecard’s saved farm estimates and frozen reference-table values are not current market quotes. Integration verification is pending.
