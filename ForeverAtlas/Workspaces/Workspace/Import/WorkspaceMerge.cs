@@ -19,6 +19,8 @@ using ForeverAtlas.Goals.Tree;
 using ForeverAtlas.Farming.Places.Listing;
 using ForeverAtlas.Inventory.MailRouting;
 using ForeverAtlas.Inventory.Restock.Templates.Listing;
+using ForeverAtlas.Ledger.Reconciliation;
+using ForeverAtlas.Ledger.Statement;
 using ForeverAtlas.Market.Deals.Preferences;
 using ForeverAtlas.Market.Opportunities.Plans;
 using ForeverAtlas.Market.Providers;
@@ -137,7 +139,9 @@ internal sealed record WorkspaceMergeSeed(
     SpecSnapshotIndexEntry[]? SpecSnapshots = null,
     Guid[]? CombatLogIds = null,
     FarmSessionBackupKeys? FarmSessions = null,
-    IReadOnlyDictionary<CharacterId, (GameRuleset Ruleset, DateTimeOffset ObservedAt)>? CharacterScopes = null);
+    IReadOnlyDictionary<CharacterId, (GameRuleset Ruleset, DateTimeOffset ObservedAt)>? CharacterScopes = null,
+    string[]? OpportunityCandidates = null,
+    OpportunityLinkTargets? OpportunityLinks = null);
 
 /// <summary>
 /// What the merge reads of the workspace through the command pipeline. In the merge command these are injected, so
@@ -246,6 +250,7 @@ internal sealed class WorkspaceMerge
     readonly GoalTree _tree;
     readonly WorkspaceMergeLedger? _ledger;
     readonly FarmSessionBackupKeys _farmSessions;
+    readonly OpportunityLinkTargets _opportunityLinks;
     readonly JsonSerializerOptions _json;
     readonly Side _theirs;
     readonly Side _ours;
@@ -262,7 +267,8 @@ internal sealed class WorkspaceMerge
 
     internal WorkspaceMerge(
         WorkspaceId workspace, WorkspaceImportDocument document, WorkspaceExport live, WorkspaceContents contents, GoalTree? tree,
-        WorkspaceMergeLedger? ledger, JsonSerializerOptions json, FarmSessionBackupKeys farmSessions, IReadOnlyDictionary<CharacterId, string?> liveRealms)
+        WorkspaceMergeLedger? ledger, JsonSerializerOptions json, FarmSessionBackupKeys farmSessions, IReadOnlyDictionary<CharacterId, string?> liveRealms,
+        OpportunityLinkTargets? opportunityLinks = null)
     {
         _workspace = workspace;
         _document = document;
@@ -272,6 +278,7 @@ internal sealed class WorkspaceMerge
         _tree = tree ?? new GoalTree(workspace, [], false);
         _ledger = ledger;
         _farmSessions = farmSessions;
+        _opportunityLinks = opportunityLinks ?? OpportunityLinkTargets.Empty;
         _liveRealms = liveRealms;
         _json = json;
         _theirs = new(_file);
@@ -373,7 +380,9 @@ internal sealed class WorkspaceMerge
             ? await FarmSessionBackupKeys.ReadAsync(workspace, models, guards.FarmSessions, cancellationToken)
             : FarmSessionBackupKeys.Empty;
         var liveRealms = await ReadLiveRealms(workspace, document.Export, models, cancellationToken);
-        return (new WorkspaceMerge(workspace, document, guards.Over(live), contents, guards.Tree, guards.Ledger, json, farmSessions, liveRealms), null);
+        var opportunityLinks = document.Export.OpportunityLedgerLinks is { Length: > 0 }
+            ? await ReadOpportunityLinkTargets(workspace, document, models, guards.FarmSessions, cancellationToken) : null;
+        return (new WorkspaceMerge(workspace, document, guards.Over(live), contents, guards.Tree, guards.Ledger, json, farmSessions, liveRealms, opportunityLinks), null);
     }
 
     static async Task<Dictionary<CharacterId, string?>> ReadLiveRealms(
@@ -467,15 +476,18 @@ internal sealed class WorkspaceMerge
             draft.KeepDealThresholds, _contents.IdentityRoutes,
             [.. _archivedHere], _contents.GdkpCashIds, _contents.ClientObservations, _contents.SpecSnapshots, CombatLogIds: _contents.CombatLogIds,
             FarmSessions: _farmSessions,
-            CharacterScopes: export.CharacterIdentityDecisions?.Links is { Length: > 0 } ? LiveCharacterScopes() : null);
+            CharacterScopes: export.CharacterIdentityDecisions?.Links is { Length: > 0 } ? LiveCharacterScopes() : null,
+            OpportunityCandidates: [.. (_live.OpportunityPlans ?? []).Select(plan => plan.CandidateKey)], OpportunityLinks: _opportunityLinks);
         if (WorkspaceImportPlan.BuildInto(export, seed, out refusal, providers) is not { } plan) return null;
 
         // The ledger names what the builder wrote, not what was chosen: an entry it left out is counted as left out.
         var written = plan.Sections.ToLookup(section => section.Section, StringComparer.Ordinal);
         var merged = chosen.Select(section => Recorded(section.Section, section.Choice, written[section.Section].FirstOrDefault(), export, draft))
             .Where(section => section.Entries + section.Skipped > 0).ToArray();
+        // A skipped link can be retried after its missing endpoint is restored; don't close a section that wrote no link.
+        var recorded = merged.Where(section => section.Section != WorkspaceImportSections.OpportunityLedgerLinks || section.Entries > 0).ToArray();
         return new(
-            merged.Length == 0 ? [] : [.. plan.Events, new(_workspace, new WorkspaceExportMerged(_document.Fingerprint, merged))], merged, plan.Warnings, NotMergedSections);
+            recorded.Length == 0 ? [] : [.. plan.Events, new(_workspace, new WorkspaceExportMerged(_document.Fingerprint, recorded))], merged, plan.Warnings, NotMergedSections);
     }
 
     static WorkspaceMergedSection Recorded(string section, WorkspaceMergeChoice choice, WorkspaceImportSection? written, WorkspaceExport export, Draft draft) => section switch
@@ -762,6 +774,7 @@ internal sealed class WorkspaceMerge
         CompareCombatLogs();
         CompareFarmSessions();
         CompareOpportunityPlans();
+        CompareOpportunityLedgerLinks();
         Rows(WorkspaceImportSections.PrepWindows, _entries, _file.PrepWindows, _live.PrepWindows,
             (window, _) => window.Id.ToString("N"), (window, _) => Setting(window.Details.Normalized(window.Details.Calendar)),
             (draft, taken) => draft.Export = draft.Export with { PrepWindows = taken }, PrepWindowBook.MaximumWindows);
@@ -788,6 +801,38 @@ internal sealed class WorkspaceMerge
         _parts.Add(new(WorkspaceImportSections.OpportunityPlans, _entries, additions.Length, incoming.Length - additions.Length, 0,
             live.Count, additions.Length, PlanInputs.MaxPlans, false,
             (draft, _) => draft.Export = draft.Export with { OpportunityPlans = additions }));
+    }
+
+    static async Task<OpportunityLinkTargets> ReadOpportunityLinkTargets(WorkspaceId workspace, WorkspaceImportDocument document, IReadModels models,
+        FarmSessionBackupIndex? farmSessions, CancellationToken cancellationToken)
+    {
+        var lines = await LedgerStatement.ReadLines(workspace, models, cancellationToken);
+        var plans = await OpportunityPlans.Read(workspace, models).WaitAsync(cancellationToken);
+        var portable = (farmSessions?.Entries ?? []).ToDictionary(entry => entry.StreamId, entry => entry.SessionId);
+        var cash = lines.Where(OpportunityLedgerCash.CanAttribute).Select(line => line.Key).ToHashSet(StringComparer.Ordinal);
+        var claims = plans.SelectMany(plan => plan.LedgerEntryIds.Select(key => (Key: key, plan.CandidateKey)))
+            .DistinctBy(claim => claim.Key).ToDictionary(claim => claim.Key, claim => claim.CandidateKey, StringComparer.Ordinal);
+        var aliases = cash.Select(key => (Key: key, Portable: OpportunityLedgerLinkExport.FarmKey(key, portable)))
+            .Where(row => row.Key != row.Portable).ToDictionary(row => row.Portable, row => row.Key, StringComparer.Ordinal);
+        foreach (var row in document.Export.GdkpCash ?? [])
+        {
+            var source = CashFlowKeys.Gdkp(row.Id);
+            var target = CashFlowKeys.Gdkp(WorkspaceImportPlan.ImportedGdkpId(workspace, document.Fingerprint, row.Id));
+            if (cash.Contains(target) && !cash.Contains(source)) aliases.TryAdd(source, target);
+        }
+        return new(cash, claims, aliases);
+    }
+
+    void CompareOpportunityLedgerLinks()
+    {
+        if (_file.OpportunityLedgerLinks is not { Length: > 0 } incoming) return;
+        var available = incoming.Where(row => !_opportunityLinks.Claimed.ContainsKey(TargetCash(row))).ToArray();
+        var identical = incoming.Count(row => _opportunityLinks.Claimed.GetValueOrDefault(TargetCash(row)) == row.CandidateKey);
+        _parts.Add(new(WorkspaceImportSections.OpportunityLedgerLinks, _entries, available.Length, identical,
+            incoming.Length - available.Length - identical, _opportunityLinks.Claimed.Count, available.Length, WorkspaceImportLimits.MaxEvents,
+            false, (draft, _) => draft.Export = draft.Export with { OpportunityLedgerLinks = available }));
+
+        string TargetCash(OpportunityLedgerLinkExport row) => _opportunityLinks.Aliases.GetValueOrDefault(row.LedgerEntryId, row.LedgerEntryId);
     }
 
     void CompareFarmSessions()

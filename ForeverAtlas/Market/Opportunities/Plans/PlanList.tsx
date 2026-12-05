@@ -9,6 +9,7 @@ import { QueryState } from '../../../Design/QueryState';
 import { opportunitiesText } from '../opportunitiesText';
 import { useOpportunityFormat } from '../Screener/useOpportunityFormat';
 import { PlanActions } from './PlanActions';
+import { PlanLedgerDetails } from './Outcomes/PlanLedgerDetails';
 import { OpportunityPlanState, PlansInWorkspace } from './Plans';
 
 export const PlanList = ({ workspaceId }: { workspaceId: Guid }) => {
@@ -41,6 +42,7 @@ export const PlanList = ({ workspaceId }: { workspaceId: Guid }) => {
                         </li>)}
                     </Box>}
                     <PlanActions workspaceId={workspaceId} plan={plan} stale={stale} />
+                    <PlanLedgerDetails workspaceId={workspaceId} planId={plan.id} />
                 </Paper>;
             })}
         </QueryState>

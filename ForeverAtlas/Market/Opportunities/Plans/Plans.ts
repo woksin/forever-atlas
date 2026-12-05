@@ -44,6 +44,7 @@ export class OpportunityPlans {
     @field(Date) adoptedAt!: Date;
     @field(Number) state!: OpportunityPlanState;
     @field(Boolean) evidenceExpired!: boolean;
+    @field(String, true) ledgerEntryIds!: string[];
 }
 
 interface PlansInWorkspaceParameters { workspaceId: Guid }

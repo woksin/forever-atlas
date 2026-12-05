@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using Cratis.Chronicle.Events.Constraints;
 using ForeverAtlas.Accounts.Import.AddonCost;
 using ForeverAtlas.Advisor.Mcp.Proposals;
 using ForeverAtlas.Agenda.Instances;
@@ -35,6 +36,7 @@ using ForeverAtlas.Workshop.Crafting.VendorSightings;
 using ForeverAtlas.Ledger.Entries;
 using ForeverAtlas.Ledger.Reconciliation;
 using ForeverAtlas.Market.Deals.Preferences;
+using ForeverAtlas.Market.Opportunities.Plans.Linking;
 using ForeverAtlas.Market.Opportunities.Plans;
 using ForeverAtlas.Market.Portfolio.Positions;
 using ForeverAtlas.Market.Selling.Outcomes;
@@ -175,4 +177,5 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
 public record WorkspaceDeleted;
 
 [EventType("workspace-item-removed")]
+[RemoveConstraint(OpportunityPlanLedgerLinked.ConstraintName)]
 public record WorkspaceItemRemoved;

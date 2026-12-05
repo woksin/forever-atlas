@@ -1,0 +1,15 @@
+# ADR 0240 — Opportunity plan ledger links and realized P&L (MR-M4b / B-463)
+
+**Status:** Accepted; runtime verification pending.
+
+## Decision
+
+A player can attribute a counted Ledger cash flow to a plan in the same active, non-demo workspace, even after the plan closes or its evidence expires. Item and a window from one day before adoption through fourteen days after suggest matches; a matching character claim ranks above an item-only match. A suggestion never creates a link. The player confirms each link and can unlink it to correct attribution. Neither action records, edits or replaces the underlying cash flow.
+
+`opportunity-plan-ledger-linked` and `opportunity-plan-ledger-unlinked` record only the stable Ledger cash-flow key on the plan stream (the stream ID is the plan ID). A trade uses the position ID and the trade's line index, not the position as a whole. No prices, copper, items or quantities are copied. Chronicle's per-value `[Unique]` constraint retains all the plan's claims and enforces one owner per key across plans, even on concurrent claims. Unlink releases just that key; workspace removal releases the plan stream's remaining keys and removes the plan projection. Completing, abandoning or expiring a plan does not release its cash-flow links.
+
+`OpportunityOutcomes` reads current Ledger lines and reconciliation decisions. It uses only confirmed links to counted, non-sample cash flows. Pending, duplicate and internal-transfer lines, and deposit commitments, cannot contribute. Returned auction deposits are removed from proceeds; known fees already reflected in net cash are not subtracted twice. An incomplete link, a missing expense side or a missing proceeds side leaves P&L unknown, not zero. The displayed result is net of the linked flows only; it is not a mark-to-market, a determination that all units sold, an imputed cost basis for held stock or proof that all cash was captured. Ledger evidence is read as an advisory snapshot: if a linked fact later disappears or reconciliation excludes it, the link remains available for correction but no longer contributes.
+
+## Workspace portability
+
+Export the live link references separately from plan intentions (ADR 0239). No new Ledger facts are included in the backup. Import and merge write a link only if the plan and cash flow exist in the target or are being restored by that operation. Restored farm-session cash keys are remapped through the portable session ID and original cash-line index. GDKP keys are remapped to the exact imported entry ID. A link to a manual Ledger entry, trade, invoice or Journalator row not carried by the current backup format can only be merged when the corresponding key already exists in the target; no fuzzy remapping or reconstruction is attempted. Missing and conflicting references are skipped, and merge never takes a claim from an existing plan. Merge inputs are advisory snapshots except for the existing guarded workspace dependencies; the append-time constraint remains authoritative for competing ownership claims.

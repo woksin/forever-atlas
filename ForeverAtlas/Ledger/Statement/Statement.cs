@@ -1,4 +1,5 @@
 using System.Reactive.Linq;
+using System.Reactive.Threading.Tasks;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Farming.Sessions;
 using ForeverAtlas.Farming.Sessions.Journal;
@@ -29,7 +30,12 @@ public record LedgerLine(
     bool IsSample = false,
     LedgerLineStatus Status = LedgerLineStatus.Counted,
     string? LinkedKey = null,
-    string? Provenance = null);
+    string? Provenance = null)
+{
+    // Supplementary source metadata for matching opportunity plans, not part of the statement API.
+    internal int? ItemId { get; init; }
+    internal long ReturnedDepositCopper { get; init; }
+}
 
 /// <summary>
 /// Realized totals for one character, or for cash flows not tied to a character when the character is null.
@@ -66,6 +72,12 @@ public record LedgerStatement(
     public static ISubject<LedgerStatement> StatementForWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         ObserveWorkspace(workspaceId, rm, (entries, sessions, trades, reconciliation, auctionMail, journalator) =>
             LedgerMath.Build(workspaceId, entries, sessions, trades, reconciliation, auctionMail, journalator));
+
+    internal static ISubject<LedgerLine[]> ObserveLines(WorkspaceId workspaceId, IReadModels models) =>
+        ObserveWorkspace<LedgerLine[]>(workspaceId, models, LedgerMath.Lines);
+
+    internal static async Task<LedgerLine[]> ReadLines(WorkspaceId workspaceId, IReadModels models, CancellationToken cancellationToken) =>
+        await ObserveLines(workspaceId, models).FirstAsync().Timeout(TimeSpan.FromSeconds(15)).ToTask(cancellationToken);
 
     internal static ISubject<T> ObserveWorkspace<T>(WorkspaceId workspaceId, IReadModels rm,
         Func<IEnumerable<LedgerEntry>, IEnumerable<FarmSessionView>, IEnumerable<PositionCashFlows>, LedgerReconciliation?, IEnumerable<AuctionMailOutcome>, IEnumerable<JournalatorCharacterLog>, T> select) =>
@@ -238,7 +250,7 @@ public static class LedgerMath
     static bool CanReconcile(LedgerLine line) => !line.IsSample && line.Status != LedgerLineStatus.Pending && line.Origin != LedgerOrigin.Gdkp;
 
     static LedgerLine FromEntry(LedgerEntry entry) => new(
-        entry.Category == LedgerCategory.Gdkp ? $"gdkp:{entry.Id.Value:N}" : $"entry:{entry.Id.Value:N}",
+        entry.Category == LedgerCategory.Gdkp ? CashFlowKeys.Gdkp(entry.Id.Value) : $"entry:{entry.Id.Value:N}",
         entry.Category == LedgerCategory.Gdkp ? LedgerOrigin.Gdkp : LedgerOrigin.ManualEntry,
         entry.Id.Value,
         entry.CharacterId,
@@ -250,7 +262,7 @@ public static class LedgerMath
 
     static IEnumerable<LedgerLine> FromSession(FarmSessionView session) =>
         session.Cash.Select((cash, index) => new LedgerLine(
-            $"farm:{session.Id.Value:N}:{index}",
+            CashFlowKeys.Farm(session.Id.Value, index),
             LedgerOrigin.FarmSession,
             session.Id.Value,
             session.CharacterId,
@@ -259,7 +271,7 @@ public static class LedgerMath
             Category(cash),
             cash.Kind == FarmCashKind.Cost ? -cash.Amount.Value : cash.Amount.Value,
             cash.Description ?? session.RouteName,
-            session.IsSample));
+            session.IsSample) { ItemId = cash.ItemId });
 
     static IEnumerable<LedgerLine> FromTrades(PositionCashFlows flows) =>
         flows.Lines.Select((trade, index) => new LedgerLine(
@@ -271,7 +283,7 @@ public static class LedgerMath
             trade.SignedCopper < 0 ? CashDirection.Expense : CashDirection.Income,
             trade.Side == TradeSide.Buy ? LedgerCategory.Purchase : LedgerCategory.Trade,
             trade.SignedCopper,
-            $"{(trade.Side == TradeSide.Buy ? "Bought" : "Sold")} {trade.Quantity} × {trade.ItemName}"));
+            $"{(trade.Side == TradeSide.Buy ? "Bought" : "Sold")} {trade.Quantity} × {trade.ItemName}") { ItemId = trade.ItemId });
 
     /// <summary>
     /// A sale is its net proceeds, a purchase its cost. A pending notice and the later invoice are two mails for one sale,
@@ -305,7 +317,7 @@ public static class LedgerMath
         MailDescription(outcome, sale ? "Sold" : "Bought"),
         outcome.IsSample,
         outcome.IsPending ? LedgerLineStatus.Pending : LedgerLineStatus.Counted,
-        Provenance: MailProvenance(outcome.IsPending, sale));
+        Provenance: MailProvenance(outcome.IsPending, sale)) { ItemId = outcome.ItemId, ReturnedDepositCopper = sale ? outcome.DepositCopper : 0 };
 
     static string? MailDescription(AuctionMailOutcome outcome, string verb) => outcome switch
     {

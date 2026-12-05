@@ -129,7 +129,11 @@ sealed record JournalatorLedgerRows(IReadOnlyList<LedgerLine> Cash, IReadOnlyLis
                     JournalatorRowKind.AuctionSale => "Journalator mail log time. Proceeds include the returned deposit minus the auction house cut.",
                     JournalatorRowKind.AuctionPurchase => "Journalator mail log time, not the purchase time.",
                     _ => Log.Source
-                });
+                })
+            {
+                ItemId = LogRow.ItemId,
+                ReturnedDepositCopper = LogRow.Kind == JournalatorRowKind.AuctionSale ? LogRow.DepositCopper ?? 0 : 0
+            };
         }
 
         internal JournalatorLedgerEvidence ToEvidence(string reason) =>
