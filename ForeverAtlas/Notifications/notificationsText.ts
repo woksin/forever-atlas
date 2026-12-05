@@ -7,6 +7,7 @@ export const notificationsText = defineTranslations('en', {
     categories: {
         'agenda': 'Agenda',
         'market-alerts': 'Market alerts',
+        'opportunities': 'Opportunities',
         'undercuts': 'Undercuts',
     } as Record<string, string>,
     history: {
@@ -47,6 +48,7 @@ export const notificationsText = defineTranslations('en', {
         groupTitles: {
             'agenda': '{count} Agenda alerts',
             'market-alerts': '{count} Market alerts',
+            'opportunities': '{count} Opportunity alerts',
             'undercuts': '{count} Undercut alerts',
         },
         groupBody: 'Open Forever Atlas to review these alerts.',
@@ -91,6 +93,7 @@ export const notificationsText = defineTranslations('en', {
         categories: {
             'agenda': 'Agenda',
             'market-alerts': 'Markedsvarsler',
+            'opportunities': 'Muligheter',
             'undercuts': 'Underbud',
         } as Record<string, string>,
         history: {
@@ -131,6 +134,7 @@ export const notificationsText = defineTranslations('en', {
             groupTitles: {
                 'agenda': '{count} agendavarsler',
                 'market-alerts': '{count} markedsvarsler',
+                'opportunities': '{count} mulighetsvarsler',
                 'undercuts': '{count} varsler om underbud',
             },
             groupBody: 'Åpne Forever Atlas for å se varslene.',

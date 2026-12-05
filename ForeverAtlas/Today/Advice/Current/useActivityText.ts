@@ -1,6 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useTranslation } from '@cratis/arc.react';
+import { todayText } from '../../todayText';
 import { useInstanceCapText } from '../../../Agenda/Instances';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import type { Activity } from './adviceTypes';
@@ -10,7 +12,12 @@ export const useActivityText = () => {
     const cap = useInstanceCapText();
     const format = useMessageFormat();
     const mail = useMailCollectionText();
+    const { opportunityReview: opportunity } = useTranslation(todayText);
     const forActivity = (activity: Activity) => {
+        if (activity.kind === 'market-opportunity') return {
+            title: opportunity.title, why: opportunity.why, goldUnknownReason: opportunity.goldReason,
+            riskReason: opportunity.riskReason, assumptions: activity.assumptions,
+        };
         if (activity.kind !== 'instance-cap') return mail.forActivity(activity);
         return {
             title: cap.title(activity.instanceCap?.logSource),

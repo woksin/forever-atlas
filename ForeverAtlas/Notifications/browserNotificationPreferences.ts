@@ -50,6 +50,7 @@ export const readBrowserPreferences = (workspaceId: Guid) => {
         categories: {
             [NotificationCategory.Agenda]: isCategoryEnabled(workspaceId, NotificationCategory.Agenda),
             [NotificationCategory.MarketAlerts]: isCategoryEnabled(workspaceId, NotificationCategory.MarketAlerts),
+            [NotificationCategory.Opportunities]: isCategoryEnabled(workspaceId, NotificationCategory.Opportunities),
             [NotificationCategory.Undercuts]: isCategoryEnabled(workspaceId, NotificationCategory.Undercuts),
         },
     };

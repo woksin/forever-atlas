@@ -23,11 +23,12 @@ public static class ActivityKinds
     public const string InstanceCap = "instance-cap";
     public const string AlertHistory = "alert-history";
     public const string ProfessionTraining = "profession-training";
+    public const string MarketOpportunity = "market-opportunity";
     public const string MarketDeal = "market-deal";
     public const string MailCollection = "mail-collection";
 
     public static readonly string[] All =
-        [Craft, Sell, Cooldown, Farm, Timer, Reminder, CollectData, RefreshMarket, WatchAlert, GearUpgrade, InstanceCap, AlertHistory, ProfessionTraining, MarketDeal, MailCollection];
+        [Craft, Sell, Cooldown, Farm, Timer, Reminder, CollectData, RefreshMarket, WatchAlert, GearUpgrade, InstanceCap, AlertHistory, ProfessionTraining, MarketDeal, MarketOpportunity, MailCollection];
 }
 
 /// <summary>

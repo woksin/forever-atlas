@@ -13,11 +13,11 @@ namespace ForeverAtlas.Market.Opportunities.Ranking;
 
 internal sealed class PersonalEvaluation(IBookHistory history, OpportunityFixtureSource fixtures, CraftAlternative alternatives)
 {
-    internal async Task<IReadOnlyList<EvaluatedOpportunity>> Compare(OpportunityCandidate row, PlayerContext? player, SellFeeEvidence? fees,
+    internal async Task<IReadOnlyList<EvaluatedOpportunity>> Compare(OpportunityCandidate row, PlayerContext? player, PersonalPolicy? policy,
         int maxCharacters, CancellationToken cancellationToken)
     {
         if (row.IsFixture) return [Replay(row)];
-        if (player is null || row.ItemNumber is not { } item || player.Characters.Count == 0)
+        if (player is null || policy is null || row.ItemNumber is not { } item || player.Characters.Count == 0)
             return [Research(row, row.Evidence.Coverage == nameof(BookCoverage.SummaryOnly) ? nameof(OpportunityReason.DepthUnavailable) : "ContextUnavailable")];
 
         var books = await history.ForItem(row.WorkspaceId, row.MarketKey, row.ItemId, row.Evidence.ObservedAt, cancellationToken);
@@ -29,7 +29,9 @@ internal sealed class PersonalEvaluation(IBookHistory history, OpportunityFixtur
         var evidence = book.Evidence;
         var prefix = row.Acquisition?.PrefixTiers;
         var fill = prefix is { } tiers ? AcquisitionWalker.Walk(book, AcquisitionStrategy.PriceGapScenario, tiers, player.AsOf) : null;
+        var fees = policy.Selling.Fees.SingleOrDefault(fee => fee.Market == player.Market.Value);
         var terms = SensitivityTerms(row, fees, player.AsOf);
+        var feeCheck = ValidFees(fees, player.AsOf);
         var rows = new List<EvaluatedOpportunity>();
         foreach (var character in player.Characters.OrderBy(character => character.Value).Take(maxCharacters))
         {
@@ -41,7 +43,7 @@ internal sealed class PersonalEvaluation(IBookHistory history, OpportunityFixtur
                     Materials = [new(item, 0, position.Units, position.Units, position.CostCopper, 0, fill.Status, fill.Reason,
                         evidence, [.. position.Lots.Select(lot => lot.Id).OfType<string>()])]
                 };
-                rows.Add(CompareOption(row, player, character, book, "PriceGapScenario", PersonalStrategy.SpeculativeBuy, prefixOption, terms));
+                rows.Add(CompareOption(row, player, character, book, "PriceGapScenario", PersonalStrategy.SpeculativeBuy, prefixOption, terms, policy, feeCheck));
             }
             var market = new CraftMarket(row.WorkspaceId, row.MarketKey, evidence.GameBuild);
             var known = player.KnownRecipeIdsFor(character);
@@ -52,10 +54,10 @@ internal sealed class PersonalEvaluation(IBookHistory history, OpportunityFixtur
             foreach (var size in Sizes(row, tradable))
             {
                 var comparisons = await alternatives.Evaluate(market, new(item, size, character, recipe?.RecipeId, tradable, terms), input, cancellationToken);
-                rows.Add(CompareOption(row, player, character, book, "Buy", PersonalStrategy.SpeculativeBuy, comparisons.Buy, terms, size));
+                rows.Add(CompareOption(row, player, character, book, "Buy", PersonalStrategy.SpeculativeBuy, comparisons.Buy, terms, policy, feeCheck, size));
                 if (size != 1) continue; // One smallest unit/batch for alternative strategies in V1.
-                rows.Add(CompareOption(row, player, character, book, "Craft", PersonalStrategy.Craft, comparisons.Craft, terms));
-                rows.Add(CompareOption(row, player, character, book, "SellOwned", PersonalStrategy.SellOwned, comparisons.UseOwnStock, terms));
+                rows.Add(CompareOption(row, player, character, book, "Craft", PersonalStrategy.Craft, comparisons.Craft, terms, policy, feeCheck));
+                rows.Add(CompareOption(row, player, character, book, "SellOwned", PersonalStrategy.SellOwned, comparisons.UseOwnStock, terms, policy, feeCheck));
             }
         }
         return rows;
@@ -88,7 +90,7 @@ internal sealed class PersonalEvaluation(IBookHistory history, OpportunityFixtur
     }
 
     static EvaluatedOpportunity CompareOption(OpportunityCandidate row, PlayerContext player, CharacterId character,
-        OrderBookObservation book, string name, PersonalStrategy strategy, CraftOption option, ScenarioTerms terms, int? requestedUnits = null)
+        OrderBookObservation book, string name, PersonalStrategy strategy, CraftOption option, ScenarioTerms terms, PersonalPolicy policy, bool? feeCheck, int? requestedUnits = null)
     {
         var cash = terms.Prices is null ? null : option.Scenario?.CashRequiredCopper;
         var metrics = RankingMetrics.From(option.Scenario, row.WarmingUp ? 0 : 1);
@@ -104,13 +106,18 @@ internal sealed class PersonalEvaluation(IBookHistory history, OpportunityFixtur
             new(book.Market, book.Item, book.Evidence.Source, book.Evidence.ObservedAt, book.Evidence.RetrievedAt, book.Evidence.ValidUntil,
                 null, purchaseDepth, option.Cost is not null && sameSnapshot), stock,
             option.Plan is { } plan ? new(plan.RecipeId, cooldowns.Length > 0 ? true : null) : null,
-            new(TransferFeasible: stock.Length == 0 && strategy == PersonalStrategy.SpeculativeBuy ? true : null, FeesValid: null,
-                HasModeledExit: null, ConfidenceAdequate: null, ConcentrationAllowed: null, AvoidsEssentialMarketCornering: null,
-                IndependentOfSellerMisconduct: null, BuysLessThanRemainingSupply: depthUnits is { } supply && option.Units > 0 ? option.Units < supply : null,
-                HasOpenItemExposure: null, IndependentlyProfitableOnNewEvidence: null, MeetsStrategyMargin: null),
+            new(TransferFeasible: option.Cost is not null && sameSnapshot ? true : null, FeesValid: feeCheck,
+                HasModeledExit: null, ConfidenceAdequate: policy.Confidence(row.ItemNumber, strategy, book.Evidence, player.AsOf),
+                ConcentrationAllowed: null, AvoidsEssentialMarketCornering: null,
+                IndependentOfSellerMisconduct: true, // Sensitivity uses only prices and costs, no seller behavior assumptions.
+                BuysLessThanRemainingSupply: depthUnits is { } supply && option.Units > 0 ? option.Units < supply : null,
+                HasOpenItemExposure: row.ItemNumber is { } item ? policy.OpenPositions.Contains(item) : null,
+                IndependentlyProfitableOnNewEvidence: null,
+                MeetsStrategyMargin: strategy == PersonalStrategy.Craft && metrics is not null
+                    ? metrics.BaseGain >= policy.Deals.Thresholds.MinimumProfitCopper : null),
             new(cash, metrics?.BaseGain, basis?.SaleNetCopper,
                 metrics is { WorstLoss: <= long.MaxValue } ? (long)metrics.WorstLoss : null));
-        var assessment = Assess(player, personal, new(0, 0, 0));
+        var assessment = Assess(player, personal, new(0, 0, 0), policy);
         var status = option.Status != OpportunityStatus.Available ? option.Status : assessment.Ranking;
         if (!sameSnapshot) status = OpportunityStatus.Stale;
         var id = $"{row.Id}/{name}/{character.Value:D}/{requestedUnits?.ToString(CultureInfo.InvariantCulture) ?? "default"}";
@@ -136,9 +143,8 @@ internal sealed class PersonalEvaluation(IBookHistory history, OpportunityFixtur
         return option.Reason == OpportunityReason.None ? null : option.Reason.ToString();
     }
 
-    // Progression floors are not inferred from an empty set of transactions or a client assertion.
-    internal static RiskAssessment Assess(PlayerContext player, PersonalCandidate candidate, PortfolioCash pending) =>
-        RiskGates.Evaluate(player, candidate, pending, nearTermProgressionCopper: null);
+    internal static RiskAssessment Assess(PlayerContext player, PersonalCandidate candidate, PortfolioCash pending, PersonalPolicy policy) =>
+        RiskGates.Evaluate(player, candidate, pending, policy.ProgressionCopper, policy.Limits);
 
     static long? CompetitorDepth(OrderBookObservation book)
     {
@@ -185,11 +191,14 @@ internal sealed class PersonalEvaluation(IBookHistory history, OpportunityFixtur
         // With no verified demand, the base marks unsold inventory; a single optimistic sale is a sensitivity only.
         var current = row.ObservedAsk is { WholeUnitCopper: { } ask } && long.TryParse(ask, CultureInfo.InvariantCulture, out var copper) ? copper : (long?)null;
         var reference = long.TryParse(row.ReferenceCopper, CultureInfo.InvariantCulture, out var target) && target > current ? target : (long?)null;
-        var prices = fees is { RecordedAt: var at, DepositCopper: >= 0, CutBasisPoints: >= 0 and <= FeeAssumptions.BasisPointScale } && at <= asOf
+        var prices = ValidFees(fees, asOf) == true
             ? SalePrices.Select(reference, current) : null;
         return prices is null ? new(long.MaxValue, null, new(0, 0, 0), 0, 0, false) :
             new(long.MaxValue, prices, new(fees!.CutBasisPoints, 0, fees.DepositCopper!.Value), 0, 1, false);
     }
+
+    static bool? ValidFees(SellFeeEvidence? fees, DateTimeOffset asOf) => fees?.DepositCopper is null ? null :
+        fees is { DepositCopper: >= 0, CutBasisPoints: >= 0 and <= FeeAssumptions.BasisPointScale } && fees.RecordedAt <= asOf;
 
     static CraftOption Value(long units, long cash, ScenarioTerms terms)
     {

@@ -53,7 +53,7 @@ public class RecordAlertFiredValidator : CommandValidator<RecordAlertFired>
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
         RuleFor(command => command.Key).Must(key => key?.Value is { Length: <= 1024 } value && !string.IsNullOrWhiteSpace(value))
             .WithMessage("An alert key of up to 1024 characters is required.");
-        RuleFor(command => command.Kind).Must(kind => kind is "agenda" or "market-alerts" or "undercuts");
+        RuleFor(command => command.Kind).Must(kind => kind is "agenda" or "market-alerts" or "opportunities" or "undercuts");
         RuleFor(command => command.Title).NotEmpty().MaximumLength(160);
         RuleFor(command => command.Detail).NotEmpty().MaximumLength(2048);
         RuleFor(command => command.CharacterId).NotEqual(CharacterId.NotSet);
