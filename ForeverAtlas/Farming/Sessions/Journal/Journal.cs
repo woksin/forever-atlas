@@ -54,7 +54,8 @@ public record FarmSession(
     IEnumerable<FarmCashLine> Cash,
     IEnumerable<FarmSessionNote> Notes,
     FarmSessionValuation? ValuationAtEnd = null,
-    FarmSessionValuation? LatestValuation = null)
+    FarmSessionValuation? LatestValuation = null,
+    bool IsSample = false)
 {
     public static FarmSession Reduce(FarmSessionStarted started, FarmSession? current, EventContext context) =>
         current ?? new(
@@ -70,7 +71,8 @@ public record FarmSession(
             0,
             [],
             [],
-            []);
+            [],
+            IsSample: started.IsSample);
 
     public static FarmSession? Reduce(FarmSessionPaused paused, FarmSession? current, EventContext context) =>
         current is { State: FarmSessionState.Active }
@@ -197,7 +199,8 @@ public record FarmSessionView(
     DateTimeOffset? LatestValuedAt,
     string? PriceTableVersion,
     long? RealizedCopperPerHour,
-    long? ExpectedCopperPerHour)
+    long? ExpectedCopperPerHour,
+    bool IsSample = false)
 {
     public static ISubject<IEnumerable<FarmSessionView>> SessionsInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<FarmSession>(session => session.WorkspaceId == workspaceId)
@@ -252,7 +255,8 @@ public static class FarmSessionMath
             session.LatestValuation?.ValuedAt,
             session.LatestValuation?.Valuation.PriceTableVersion,
             rated ? PerHour(realized, activeSeconds!.Value) : null,
-            rated && provisional is not null ? PerHour(realized + provisional.Value, activeSeconds!.Value) : null);
+            rated && provisional is not null ? PerHour(realized + provisional.Value, activeSeconds!.Value) : null,
+            session.IsSample);
     }
 
     static long? ActiveSeconds(FarmSession session) => session.EndedAt is { } endedAt

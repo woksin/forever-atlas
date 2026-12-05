@@ -32,4 +32,5 @@ public record FarmSessionStarted(
     CharacterId? CharacterId,
     FarmRouteId? RouteId,
     FarmSessionSource Source,
-    string? SourceSessionKey);
+    string? SourceSessionKey,
+    bool IsSample = false);

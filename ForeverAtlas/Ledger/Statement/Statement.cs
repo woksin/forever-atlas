@@ -19,7 +19,8 @@ public record LedgerLine(
     CashDirection Direction,
     LedgerCategory Category,
     long SignedCopper,
-    string? Description);
+    string? Description,
+    bool IsSample = false);
 
 /// <summary>
 /// Realized totals for one character, or for cash flows not tied to a character when the character is null.
@@ -46,7 +47,8 @@ public record LedgerStatement(
     IEnumerable<LedgerCategoryTotal> ByCategory,
     IEnumerable<LedgerLine> Lines,
     int TotalLines,
-    int UnpricedLootLines)
+    int UnpricedLootLines,
+    bool ContainsSampleData = false)
 {
     public static ISubject<LedgerStatement> StatementForWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<LedgerEntry>(entry => entry.WorkspaceId == workspaceId)
@@ -100,7 +102,8 @@ public static class LedgerMath
                 .OrderByDescending(total => total.Copper)],
             [.. lines.OrderByDescending(line => line.At).Take(ListedLines)],
             lines.Length,
-            farmed.Sum(session => session.UnpricedLootLines));
+            farmed.Sum(session => session.UnpricedLootLines),
+            farmed.Any(session => session.IsSample));
     }
 
     static LedgerTotals Totals(CharacterId? characterId, IEnumerable<LedgerLine> lines, Dictionary<Guid, long> estimates)
@@ -135,7 +138,8 @@ public static class LedgerMath
             cash.Kind == FarmCashKind.Cost ? CashDirection.Expense : CashDirection.Income,
             Category(cash),
             cash.Kind == FarmCashKind.Cost ? -cash.Amount.Value : cash.Amount.Value,
-            cash.Description ?? session.RouteName));
+            cash.Description ?? session.RouteName,
+            session.IsSample));
 
     static LedgerCategory Category(FarmCashLine cash) => cash.Kind switch
     {

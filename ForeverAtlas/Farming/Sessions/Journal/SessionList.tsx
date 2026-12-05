@@ -148,6 +148,7 @@ export const SessionList = ({ sessions, characters }: { sessions: FarmSessionVie
                                         <TableRow>
                                             <TableCell>
                                                 {formatInstant(session.startedAt)}
+                                                {session.isSample && <Chip size='small' variant='outlined' label='Sample data' sx={{ ml: 1 }} />}
                                                 {session.source === FarmSessionSource.addonTelemetry && <Chip size='small' variant='outlined' label='Addon' sx={{ ml: 1 }} />}
                                             </TableCell>
                                             <TableCell>{characters.nameOf(session.characterId)}</TableCell>

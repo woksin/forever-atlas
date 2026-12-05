@@ -21,7 +21,7 @@ export const LoadSampleSessions = ({ workspaceId, characterId }: { workspaceId: 
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
             <Typography color='text.secondary'>No sessions yet.</Typography>
             <Button variant='outlined' disabled={runner.busy} onClick={load}>Load synthetic sample sessions</Button>
-            <Typography variant='caption' color='text.secondary'>Eight invented sessions, each marked as a sample in its note. They count in the ranking and the ledger like real ones.</Typography>
+            <Typography variant='caption' color='text.secondary'>Eight invented sessions marked as sample data. They appear in the ledger and only count in route rankings in demo workspaces.</Typography>
             {runner.error && <Alert severity='error' sx={{ width: '100%' }}>{runner.error}</Alert>}
         </Box>
     );

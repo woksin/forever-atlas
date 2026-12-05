@@ -7,7 +7,7 @@ using ForeverAtlas.Workspaces;
 namespace ForeverAtlas.Farming.Sessions.Sampling;
 
 /// <summary>
-/// Adds a fixed set of synthetic sessions to a workspace so the journal and the ranking can be explored.
+/// Adds a fixed set of synthetic sessions to a workspace so the journal and, in demo workspaces, the ranking can be explored.
 /// Loading them twice adds them once.
 /// </summary>
 [Command]
@@ -30,7 +30,7 @@ public class LoadSampleFarmSessionsValidator : CommandValidator<LoadSampleFarmSe
 }
 
 /// <summary>
-/// Synthetic sessions over the synthetic route catalog. Every one is marked as a sample in its note.
+/// Synthetic sessions over the synthetic route catalog. Every one is marked as a sample.
 /// </summary>
 public static class SampleFarmSessions
 {
@@ -70,6 +70,7 @@ public static class SampleFarmSessions
                     sample.Repairs > 0 ? [new LoggedCost(FarmCostCategory.Repairs, sample.Repairs, null)] : [],
                     Note),
                 FarmSessionSource.Manual,
-                $"sample-{index}");
+                $"sample-{index}",
+                isSample: true);
         });
 }

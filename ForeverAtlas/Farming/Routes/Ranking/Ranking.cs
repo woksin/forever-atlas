@@ -2,6 +2,7 @@ using System.Reactive.Linq;
 using ForeverAtlas.Farming.Sessions;
 using ForeverAtlas.Farming.Sessions.Journal;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Listing;
 
 namespace ForeverAtlas.Farming.Routes.Ranking;
 
@@ -35,7 +36,11 @@ public record FarmRouteRanking(
 {
     public static ISubject<IEnumerable<FarmRouteRanking>> RankingForWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<FarmSession>(session => session.WorkspaceId == workspaceId)
-            .Select(sessions => FarmRouteLearning.Rank(sessions.Select(FarmSessionMath.ToView)))
+            .CombineLatest(
+                rm.Observe<Workspace>(workspace => workspace.Id == workspaceId),
+                (sessions, workspaces) => FarmRouteLearning.Rank(
+                    sessions.Select(FarmSessionMath.ToView),
+                    workspaces.Any(workspace => workspace.IsDemo)))
             .AsLiveQuery();
 }
 
@@ -50,9 +55,10 @@ public static class FarmRouteLearning
     // Sessions shorter than this do not count as a measurement.
     const long ShortestMeasuredSeconds = 600;
 
-    public static IEnumerable<FarmRouteRanking> Rank(IEnumerable<FarmSessionView> sessions)
+    public static IEnumerable<FarmRouteRanking> Rank(IEnumerable<FarmSessionView> sessions, bool isDemoWorkspace = false)
     {
         var measured = sessions
+            .Where(session => isDemoWorkspace || !session.IsSample)
             .Where(session => session is { State: FarmSessionState.Ended, RouteId: not null, ActiveSeconds: >= ShortestMeasuredSeconds })
             .ToLookup(session => session.RouteId!);
 

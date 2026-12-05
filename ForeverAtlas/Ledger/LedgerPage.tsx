@@ -34,6 +34,19 @@ const VoidButton = ({ line }: { line: LedgerLine }) => {
     );
 };
 
+const SampleDataChip = ({ shown, totals = false }: { shown: boolean; totals?: boolean }) => {
+    if (!shown) {
+        return null;
+    }
+
+    return totals ? (
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Chip size='small' variant='outlined' label='Sample data' />
+            <Typography variant='caption' color='text.secondary'>Ledger totals include synthetic farm sessions.</Typography>
+        </Box>
+    ) : <Chip size='small' variant='outlined' label='Sample data' sx={{ ml: 1 }} />;
+};
+
 const Ledger = ({ workspaceId }: { workspaceId: string }) => {
     const [result] = StatementForWorkspace.use({ workspaceId: workspaceId as never });
     const characters = useCharacterNames(workspaceId);
@@ -49,6 +62,7 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
             <QueryState isPerforming={result.isPerforming} hasData={ready} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
                 {ready && (
                     <>
+                        <SampleDataChip shown={statement.containsSampleData} totals />
                         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5 }} role='group' aria-label='Account totals'>
                             <Figure label='Realized income' value={formatSignedCopper(statement.account.incomeCopper)} />
                             <Figure label='Realized expenses' value={formatSignedCopper(statement.account.expenseCopper)} />
@@ -113,7 +127,10 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                                                     <TableCell>{characters.nameOf(line.characterId)}</TableCell>
                                                     <TableCell>{categoryLabels[line.category]}</TableCell>
                                                     <TableCell>{line.description ?? ''}</TableCell>
-                                                    <TableCell>{originLabels[line.origin]}</TableCell>
+                                                    <TableCell>
+                                                        {originLabels[line.origin]}
+                                                        <SampleDataChip shown={line.isSample} />
+                                                    </TableCell>
                                                     <TableCell>{formatSignedCopper(line.signedCopper, true)}</TableCell>
                                                     <TableCell>{line.origin === LedgerOrigin.manualEntry && <VoidButton line={line} />}</TableCell>
                                                 </TableRow>

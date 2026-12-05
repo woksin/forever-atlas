@@ -107,10 +107,11 @@ public static class LoggedSessionTranslation
         WorkspaceId workspaceId,
         LoggedFarmSession session,
         FarmSessionSource source,
-        string? sourceSessionKey)
+        string? sourceSessionKey,
+        bool isSample = false)
     {
         var loot = session.Loot?.ToArray() ?? [];
-        yield return At(id, new FarmSessionStarted(workspaceId, session.CharacterId, session.RouteId, source, sourceSessionKey), session.StartedAt);
+        yield return At(id, new FarmSessionStarted(workspaceId, session.CharacterId, session.RouteId, source, sourceSessionKey, isSample), session.StartedAt);
 
         if (session.InactiveSeconds > 0)
         {
