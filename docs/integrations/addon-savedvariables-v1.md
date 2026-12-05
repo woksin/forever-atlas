@@ -153,6 +153,12 @@ All calls are guarded. Missing APIs and blank, unreadable or unexpected values l
 
 The app records this section as `ClientBuildObserved` on the character's event source, and shows reported values and observation age under **Data coverage → Client build**. The Addons compatibility center links to these facts. These are probe readings only: the app neither classifies the client nor assigns a ruleset or flavor from them. The root `gameBuild` string still describes the exporting client; it is not backfilled onto historical characters with no `clientBuild` section. Older v1 observations with no probe fields remain valid.
 
+## Guild bank reference
+
+`sections.guildBank` is optional (`version = 1`, `completeness = "partial"`). Its `observedAt` is the last section update in Unix seconds. `guildName` and tab `name` are plain text (up to 128 characters). `tabs` contains at most eight viewed tabs. Each has a unique `tabIndex` (1–8), its own `observedAt`, and a `stacks` table of at most 98 rows with unique `slot` (1–98), positive `itemId` and positive `quantity`. An empty `stacks` table describes a viewed tab with no visible items at that time. A missing tab carries no evidence.
+
+This section is reference-only, independent of `bank` and all owned inventory. It contains no guild money, logs or roster data. The existing `clientBuild.hardcoreActive` boolean is a client-reported flag; omission means unknown and does not imply an eligibility decision.
+
 ## Import mapping and parser boundary
 
 The normalizer reads `ForeverAtlasDB` and derives batch ID `addon:<deviceId>:<exportGeneration>`. It maps `accountToken` to the account alias and uses the first 32 hex characters of SHA-256 of the addon character key as the opaque source key. Unix timestamps convert to UTC. The importer ignores unknown keys and reports warnings; other schema numbers are rejected (`unsupported addon schema N; update Forever Atlas`).

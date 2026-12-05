@@ -270,13 +270,14 @@ ns.L.storage.sections.eventCalendar = "Ubekreftede kalenderobservasjoner"
 ns.L.storage.sections.apiCapabilities = "Ubekreftet sjekk av klient-API-er"
 ns.L.storage.sections.addonCost = "Ressursbruk for Forever Atlas (ubekreftet)"
 ns.L.storage.sections.observerErrors = "Feil i addonobservatører"
+ns.L.storage.sections.guildBank = "Laugslager (referanse)"
 ns.L.storage.sections.repairQuote = "Reparasjonspris (ubekreftede klientdata)"
 ns.L.storage.sections.specSnapshot = "Spesialisering (ubekreftet)"
 
 -- Titles of the observation categories and tooltip modules shown in Settings.
 local collectionTitles = {
     watchedQuests = "Avlesninger av fulgte oppdrag", trainerVisits = "Trenerbesøk", ownLoot = "Eget mottatt bytte",
-    identity = "Karakteridentitet (kreves for innsamling)", bags = "Vesker", bank = "Personlig bank",
+    identity = "Karakteridentitet (kreves for innsamling)", bags = "Vesker", bank = "Personlig bank", guildBank = "Viste faner i laugslageret (referanse)",
     mail = "Postvedlegg og auksjonsfakturaer", outgoingMail = "Sendt post", equipment = "Utstyr", repairQuote = "Reparasjonspris (ubekreftede klientdata)",
     money = "Gullbeholdning", currencies = "Valutaer", professions = "Yrker, oppskrifter og nedkjølingstider",
     stats = "Karakterstatistikk", talents = "Talentfaner, rangeringer og poeng",

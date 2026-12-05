@@ -50,13 +50,13 @@ local function mapCount(rows)
 end
 
 local sectionOrder = {
-    "bags", "bank", "equipment", "repairQuote", "money", "currencies", "stats", "talents", "specSnapshot", "professions", "recipes", "mail", "outgoingMail",
+    "bags", "bank", "guildBank", "equipment", "repairQuote", "money", "currencies", "stats", "talents", "specSnapshot", "professions", "recipes", "mail", "outgoingMail",
     "auctionMail", "auctions", "lockouts", "worldBuffs", "instanceEntries", "playedTime", "xpGains", "deaths", "quests", "watchedQuests", "trainerVisits", "ownLoot", "reputation",
     "foreverProgression", "pvpProgress", "mounts", "clientBuild", "hearth", "flightMaps", "addonCost", "observerErrors",
 }
 local countsBySection = {
     bags = storageCount, bank = storageCount, equipment = fields("slots", "emptySlots"), flightMaps = nested("maps", "nodes"),
-    currencies = fields("currencies"), talents = nested("tabs", "talents"), professions = fields("skills"),
+    guildBank = nested("tabs", "stacks"), currencies = fields("currencies"), talents = nested("tabs", "talents"), professions = fields("skills"),
     -- Attached copper is a scalar in each capped inbox summary; the section byte budget also covers it.
     recipes = nested("books", "recipes", "reagents"), mail = fields("items", "mails"), auctionMail = fields("records", "returns"),
     outgoingMail = nested("records", "items"),
@@ -115,7 +115,7 @@ local logFields = { instanceEntries = { "entries", "enteredAtServer", "enteredAt
     playedTime = { "snapshots", "at" }, xpGains = { "spans", "endedAt", "startedAt" }, recipes = { "books", "observedAt" },
     ownLoot = { "rows", "at" }, trainerVisits = { "visits", "at" }, watchedQuests = { "rows", "at" },
     deaths = { "records", "at" }, outgoingMail = { "records", "sentAt" }, flightMaps = { "maps", "observedAt" },
-    observerErrors = { "rows", "lastAt" } }
+    guildBank = { "tabs", "observedAt" }, observerErrors = { "rows", "lastAt" } }
 
 local function pruneRows(name, section, cutoff)
     local fields = logFields[name]
@@ -180,7 +180,7 @@ local function removeSection(name, section, cutoff, now)
         return true, replacement
     end
     if (name == "playedTime" or name == "instanceEntries" or name == "xpGains" or name == "deaths" or name == "trainerVisits" or name == "ownLoot" or name == "watchedQuests" or name == "foreverProgression" or name == "outgoingMail" or name == "repairQuote") and section.version ~= 1 then return false end
-    if name == "flightMaps" and section.version ~= 1 then return false end
+    if (name == "flightMaps" or name == "guildBank") and section.version ~= 1 then return false end
     if name == "recipes" and section.version ~= nil and section.version ~= 1 and section.version ~= 2 then return false end
     if name == "auctionMail" then
         if section.version and section.version ~= 1 and section.version ~= 2 then return false end

@@ -70,6 +70,7 @@ public record InventoryOverview(
 
     static ItemTotal[] TotalsOf(AccountSnapshot snapshot)
     {
+        // Guild bank references never enter AccountSnapshot.Holdings (and cannot affect reserves, restock, net worth or goals).
         // A total is only a lower bound while any bag or bank in the workspace is unknown or partial.
         var isLowerBound = snapshot.Characters.Any(character =>
             character.Bags?.Completeness is not SectionCompleteness.Complete ||

@@ -591,7 +591,7 @@ internal sealed class WorkspaceMerge
         return node?.ToJsonString() ?? "null";
     }
 
-    // For sampled counters, PvP, addon cost and trainer visits, the reading's age is evidence even when the values did not change.
+    // For dated readings, age is evidence even when the values did not change.
     string CharacterObservation(ExportedCharacter row)
     {
         var content = Observation(row);
@@ -600,6 +600,9 @@ internal sealed class WorkspaceMerge
         if (row.Sections?.Bags is { Capacity: not null } bags) content = Text(content, bags.CapacityDate?.UtcTicks);
         if (row.Sections?.Bank is { Capacity: not null } bank) content = Text(content, bank.CapacityDate?.UtcTicks);
         if (row.Sections?.Mail is { Mails: not null } inbox) content = Text(content, inbox.InboxDate?.UtcTicks);
+        if (row.Sections?.GuildBank is { Tabs: { } tabs } guildBank)
+            content = Text(content, guildBank.ObservedAt.UtcTicks, tabs.Select(tab => tab?.ObservedAt.UtcTicks).ToArray());
+        if (row.Sections?.ClientBuild is { HardcoreActive: not null } build) content = Text(content, build.ObservedAt?.UtcTicks);
         return row.Sections?.TrainerVisits is { } trainers ? Text(content, trainers.ObservedAt.UtcTicks) : content;
     }
 

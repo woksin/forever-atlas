@@ -902,3 +902,7 @@ Storage shows free slots by bag family, including unknown family; restock separa
 ## Read-only workspace snapshot (B-453)
 
 Today can save a self-contained HTML copy of selected workspace sections (Today, Agenda, login route, saved shopping lists and raid prep). Exported evidence keeps its age or is labelled unknown; demo data is marked. Gold and ledger require a fresh opt-in for each file. See [ADR 0252](decisions/0252-read-only-html-snapshot.md). Build and offline browser behavior are unverified.
+
+## Guild bank reference and Hardcore facts (B-422, B-416)
+
+Inventory lists dated guild bank tabs the player viewed, separately from all owned stock and totals. The character journey shows observed level, played time, retained deaths and the existing client Hardcore flag (unknown if absent), with no rule or eligibility evaluation. Workspace files preserve the readings. English and Norwegian Bokmål; no synthetic guild or Hardcore readings were added. See [ADR 0255](decisions/0255-guild-bank-reference-and-hardcore-facts.md). Live Forever capture (B-007), generated proxies, build and specs remain unverified.

@@ -27,6 +27,7 @@ using ForeverAtlas.Farming.DropAttempts.Tracking;
 using ForeverAtlas.Farming.LootLog.OwnLoot;
 using ForeverAtlas.Farming.Places.Listing;
 using ForeverAtlas.Farming.Sessions.Journal;
+using ForeverAtlas.Inventory.GuildBank.Reference;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.Storage.Capacity;
 using ForeverAtlas.Ledger;
@@ -548,14 +549,17 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
 
     sealed record InventoryEvidence(
         IReadOnlyDictionary<CharacterId, CharacterStorageCapacity> Capacity,
-        IReadOnlyDictionary<CharacterId, CharacterObservedMail> Inbox);
+        IReadOnlyDictionary<CharacterId, CharacterObservedMail> Inbox,
+        IReadOnlyDictionary<CharacterId, ExportedGuildBank> GuildBanks);
 
     async Task<InventoryEvidence> ReadInventoryEvidence(WorkspaceId id, CancellationToken cancellationToken)
     {
         var capacity = await readModels.Current<CharacterStorageCapacity>(row => row.WorkspaceId == id).WaitAsync(cancellationToken);
         var inbox = await readModels.Current<CharacterObservedMail>(row => row.WorkspaceId == id).WaitAsync(cancellationToken);
+        var guildBanks = await readModels.Current<CharacterGuildBank>(row => row.WorkspaceId == id).WaitAsync(cancellationToken);
         return new(Capacity: capacity.DistinctBy(row => row.Id).ToDictionary(row => row.Id),
-            Inbox: inbox.DistinctBy(row => row.Id).ToDictionary(row => row.Id));
+            Inbox: inbox.DistinctBy(row => row.Id).ToDictionary(row => row.Id),
+            GuildBanks: guildBanks.DistinctBy(row => row.Id).ToDictionary(row => row.Id, row => row.Reading));
     }
 
     static SourceCharacterKey CharacterKey(CharacterDetail character) =>
@@ -589,7 +593,9 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             PvpProgress: supplemental?.Pvp.GetValueOrDefault(character.Id),
             SpecSnapshot: supplemental?.Specs.GetValueOrDefault(character.Id),
             AddonCost: supplemental?.AddonCosts.GetValueOrDefault(character.Id),
-            ObserverErrors: supplemental?.ObserverErrors.GetValueOrDefault(character.Id)),
+            ObserverErrors: supplemental?.ObserverErrors.GetValueOrDefault(character.Id),
+            GuildBank: supplemental?.Inventories.GuildBanks.GetValueOrDefault(character.Id),
+            ClientBuild: character.ClientBuild is { HardcoreActive: not null } build ? build : null),
         character.Region, character.Ruleset);
 
     // The character rows are in batch order. Each observation keeps the source that first recorded it.
