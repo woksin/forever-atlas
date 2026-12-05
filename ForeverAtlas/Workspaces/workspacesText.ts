@@ -125,6 +125,7 @@ export const workspacesText = defineTranslations('en', {
             combatLogs: 'Combat log observations',
             placeNotes: 'Place notes',
             pvpBonusWeekNote: 'PvP holiday bonus week note',
+            prepWindows: 'Event prep windows',
         },
         warnings: {
             gearSetsCharacterNotFound: 'Gear sets for {count} character(s) are left out: the character is not in the file, or more than one account in the file has it.',
@@ -284,6 +285,7 @@ export const workspacesText = defineTranslations('en', {
                 combatLogs: 'Observasjoner fra kamplogg',
                 placeNotes: 'Stedsnotater',
                 pvpBonusWeekNote: 'Notat om PvP-bonusuke',
+                prepWindows: 'Forberedelser til arrangementer',
             },
             warnings: {
                 gearSetsCharacterNotFound: 'Utstyrssett for {count} karakter(er) utelates: karakteren finnes ikke i filen, eller flere kontoer i filen har den.',

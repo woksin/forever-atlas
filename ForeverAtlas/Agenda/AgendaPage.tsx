@@ -29,6 +29,7 @@ import { ReminderBulkEdit } from './Reminders/ReminderBulkEdit';
 import { BulkSelection, useBulkSelection } from '../Design/BulkEdit/bulkEdit';
 import { RegionalResets } from './Resets/Upcoming/RegionalResets';
 import { PvpProgressPanel } from '../Progression/Pvp/Overview/PvpProgressPanel';
+import { PrepWindowsPanel } from './EventPrep/PrepWindowsPanel';
 import { PvpBonusWeekNotePanel } from './Pvp/NoteSetting/PvpBonusWeekNotePanel';
 import { AgendaItem, AgendaState, formatUntil, groupByCharacter, groupByTime, reminderDueAt } from './agendaItems';
 import { agendaText, AgendaText } from './agendaText';
@@ -236,6 +237,7 @@ const Agenda = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: boolean 
                     : <SetTimerForm workspaceId={workspaceId} characters={characters} />}
                 <CreateReminderForm workspaceId={workspaceId} characters={characters} />
             </Paper>
+            {!isDemo && <PrepWindowsPanel workspaceId={id} now={now} />}
             <AgendaDownload workspaceId={workspaceId} />
             <RaidPrepDownload workspaceId={workspaceId} />
             <Link component={RouterLink} to='/settings#browser-notifications' sx={{ alignSelf: 'flex-start' }}>{page.notificationSettings}</Link>

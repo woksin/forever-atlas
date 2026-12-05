@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.ClientObservations;
+using ForeverAtlas.Agenda.EventPrep.Listing;
 using ForeverAtlas.Agenda.Pvp.NoteSetting;
 using ForeverAtlas.Accounts.Import.Importing;
 using ForeverAtlas.Characters.Identity;
@@ -142,12 +143,14 @@ internal sealed record WorkspaceMergeSeed(
 /// <param name="Identities">The workspace's confirmed links and dismissed link suggestions (ADR 0191).</param>
 /// <param name="RestockTemplates">The workspace's restock templates (ADR 0185, ADR 0191).</param>
 /// <param name="Places">The workspace’s place note book (ADR 0209).</param>
+/// <param name="BonusWeekNote">The workspace’s PvP bonus-week note.</param>
 /// <param name="GearTargets">The workspace’s gear target list (ADR 0221).</param>
+/// <param name="PrepWindows">The workspace’s saved event prep windows (ADR 0222).</param>
 internal sealed record WorkspaceMergeGuards(
     WorkspaceContents? Contents, WorkspaceMergeLedger? Ledger, GoalTree? Tree, GoldGoalBook? GoldGoals, CollectionGoalBook? CollectionGoals,
     NotificationDeliveryPreferences? Delivery, PlanningPreferences? Planning, AccessibilityPreferences? Accessibility, GoalDeadlineLead? DeadlineLead,
     WantedList? Wanted, CharacterIdentityLedger? Identities, RestockTemplateBook? RestockTemplates, PlaceNoteBook? Places = null,
-    PvpBonusWeekNote? BonusWeekNote = null, GearTargetList? GearTargets = null)
+    PvpBonusWeekNote? BonusWeekNote = null, GearTargetList? GearTargets = null, PrepWindowBook? PrepWindows = null)
 {
     /// <summary>
     /// The goals and the workspace-wide settings as these models hold them, in place of what the advisory read of
@@ -171,6 +174,7 @@ internal sealed record WorkspaceMergeGuards(
         GearTargets = GearTargetExport.From(GearTargets),
         PlaceNotes = PlaceNoteExport.From(Places, (Tree?.Goals ?? []).Select(goal => goal.Id.Value)),
         PvpBonusWeekNote = PvpBonusWeekNoteExport.From(BonusWeekNote),
+        PrepWindows = PrepWindowExport.From(PrepWindows),
         CharacterIdentityDecisions = Decisions(live.CharacterIdentityDecisions?.Archived),
         RestockTemplates = RestockTemplates?.Templates is { Length: > 0 } templates
             ? [.. templates.OrderBy(template => template.Id.Value).Select(RestockTemplateExport.From)]
@@ -685,6 +689,9 @@ internal sealed class WorkspaceMerge
         ComparePlayerEntries();
         CompareGdkpCash();
         CompareCombatLogs();
+        Rows(WorkspaceImportSections.PrepWindows, _entries, _file.PrepWindows, _live.PrepWindows,
+            (window, _) => window.Id.ToString("N"), (window, _) => Setting(window.Details.Normalized(window.Details.Calendar)),
+            (draft, taken) => draft.Export = draft.Export with { PrepWindows = taken }, PrepWindowBook.MaximumWindows);
         ComparePlaceNotes();
         CompareIdentityDecisions();
     }
