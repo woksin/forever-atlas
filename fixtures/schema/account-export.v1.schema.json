@@ -255,6 +255,7 @@
                   "instanceId": { "type": ["integer", "null"], "minimum": 1 },
                   "difficultyId": { "type": ["integer", "null"], "minimum": 1 },
                   "difficulty": { "type": ["string", "null"], "maxLength": 64 },
+                  "raid": { "type": ["boolean", "null"] },
                   "enteredAtServer": { "type": ["string", "null"], "format": "date-time" },
                   "enteredAtUtc": { "type": ["string", "null"], "format": "date-time" }
                 },

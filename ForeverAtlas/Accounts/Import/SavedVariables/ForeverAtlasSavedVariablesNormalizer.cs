@@ -90,7 +90,8 @@ public static class ForeverAtlasSavedVariablesNormalizer
         var entries = section.Array("entries", fields => new ObservedInstanceEntry(
             fields.Text("recordId"), fields.OptionalText("name"), fields.OptionalInt32("instanceId"),
             fields.OptionalInt32("difficultyId"), fields.OptionalText("difficulty"),
-            fields.OptionalTimestamp("enteredAtServer"), fields.OptionalTimestamp("enteredAtUtc")), ExportedInstanceEntries.MaximumEntries);
+            fields.OptionalTimestamp("enteredAtServer"), fields.OptionalTimestamp("enteredAtUtc"))
+            { Raid = fields.OptionalBoolean("raid") }, ExportedInstanceEntries.MaximumEntries);
         var normalized = new ExportedInstanceEntries(ExportedInstanceEntries.CurrentVersion, completeness, observedAt, entries ?? []);
         return normalized.IsValid() ? normalized : throw section.Invalid("entries", "must be a valid partial instance-entry log");
     }
