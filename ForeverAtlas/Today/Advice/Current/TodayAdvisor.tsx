@@ -12,6 +12,7 @@ import { Guid } from '@cratis/fundamentals';
 import { AdviceForWorkspace } from './Current';
 import { Advice, Hidden } from './adviceTypes';
 import { ActivityTable, EvidenceDrawer, HeroAction, SessionPlanPanel } from './ActivityViews';
+import { useMailCollectionText } from './useMailCollectionText';
 import { RestoreButton } from '../../Actions/ActivityActions';
 import { ActivityStatesInWorkspace } from '../../Actions/Listing/Listing';
 import { GoalsPanel } from '../../Preferences/Setting/GoalsPanel';
@@ -97,13 +98,14 @@ export const CollectionSteps = ({ steps }: { steps: Advice['collectionSteps'] })
 const HiddenList = ({ workspaceId, hidden, onChanged }: { workspaceId: Guid; hidden: Hidden[]; onChanged: () => void }) => {
     const { hidden: text, hiddenReason } = useTranslation(todayText);
     const format = useMessageFormat();
+    const mail = useMailCollectionText();
     return hidden.length === 0 ? null : (
         <Panel title={format.fill(text.title, { count: hidden.length })}>
             {hidden.map(entry => {
                 const canRestore = entry.reason === 'dismissed' || entry.reason === 'snoozed' || entry.reason === 'completed';
                 return (
                     <Box key={entry.key} sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', py: 0.25 }}>
-                        <Typography variant='body2'>{entry.title}</Typography>
+                        <Typography variant='body2' sx={{ overflowWrap: 'anywhere' }}>{entry.mailRecipientName ? mail.title(entry.mailRecipientName) : entry.title}</Typography>
                         <Chip size='small' variant='outlined' label={entry.until ? format.fill(text.until, { reason: labelOf(hiddenReason, entry.reason), time: format.dateTime(entry.until) }) : labelOf(hiddenReason, entry.reason)} />
                         {canRestore && <RestoreButton workspaceId={workspaceId} activityKey={entry.key} onChanged={onChanged} />}
                     </Box>
@@ -193,7 +195,7 @@ export const TodayAdvisor = ({ workspaceId }: { workspaceId: Guid }) => {
                         </Alert>
                     )}
                     {(!data.hasCharacters || !hero || data.collectionSteps.some(step => !step.isDone)) && <CollectionSteps steps={data.collectionSteps} />}
-                    {data.hasCharacters && <SessionPlanPanel plan={data.plan} />}
+                    {data.hasCharacters && <SessionPlanPanel plan={data.plan} activities={activities} />}
                     <AdviceDownload advice={data} />
                     {data.hasCharacters && <RecommendationDownload key={`${workspaceId}:${marketKey}`} workspaceId={workspaceId} marketKey={marketKey} />}
                     {activities.length > 0 && (

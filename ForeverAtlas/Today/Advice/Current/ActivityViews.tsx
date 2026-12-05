@@ -12,6 +12,7 @@ import { Money, NoteList, Panel, formatSignedCopper } from '../../../Design/Plan
 import { formatRelative } from '../../../Design/format';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { labelOf, todayText } from '../../todayText';
+import { useMailCollectionText } from './useMailCollectionText';
 
 /** A gold range is always shown as low to high with its middle, never as one confident number. */
 export const GoldRangeText = ({ gold, unknownReason }: { gold: Gold | undefined; unknownReason?: string }) => {
@@ -69,20 +70,21 @@ export interface HeroProps {
 export const HeroAction = ({ activity, comparison, onEvidence }: HeroProps) => {
     const { hero: text, risk } = useTranslation(todayText);
     const format = useMessageFormat();
+    const display = useMailCollectionText().forActivity(activity);
     return (
         <Paper variant='outlined' sx={{ p: 2.5, borderColor: 'primary.main' }} component='section' aria-label={text.ariaLabel}>
             <Typography variant='overline' color='primary'>{text.title}</Typography>
-            <Typography variant='h5' component='h2' sx={{ mb: 1 }}>{activity.title}</Typography>
+            <Typography variant='h5' component='h2' sx={{ mb: 1, overflowWrap: 'anywhere' }}>{display.title}</Typography>
             <ActivityChips activity={activity} />
             <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap', my: 2 }}>
-                <Fact label={text.expectedOutcome}><GoldRangeText gold={activity.gold} unknownReason={activity.goldUnknownReason} /></Fact>
+                <Fact label={text.expectedOutcome}><GoldRangeText gold={activity.gold} unknownReason={display.goldUnknownReason} /></Fact>
                 <Fact label={text.time}>{format.fill(text.minutes, { count: activity.minutes })}</Fact>
-                <Fact label={text.risk}><span title={activity.riskReason}>{risk[riskClass(activity.risk)]}</span></Fact>
+                <Fact label={text.risk}><span title={display.riskReason}>{risk[riskClass(activity.risk)]}</span></Fact>
                 {activity.costCopper > 0 && <Fact label={text.cashFirst}><Money copper={activity.costCopper} /></Fact>}
             </Box>
-            <Typography variant='body2'><strong>{text.why}</strong> {activity.why}</Typography>
-            {activity.gold ? <Typography variant='body2' color='text.secondary'>{activity.gold.basis}</Typography> : <Typography variant='body2' color='text.secondary'>{activity.goldUnknownReason}</Typography>}
-            <Typography variant='body2' color='text.secondary'>{format.fill(text.riskReason, { reason: activity.riskReason })}</Typography>
+            <Typography variant='body2'><strong>{text.why}</strong> {display.why}</Typography>
+            {activity.gold ? <Typography variant='body2' color='text.secondary'>{activity.gold.basis}</Typography> : <Typography variant='body2' color='text.secondary'>{display.goldUnknownReason}</Typography>}
+            <Typography variant='body2' color='text.secondary'>{format.fill(text.riskReason, { reason: display.riskReason })}</Typography>
             {comparison.map(line => <Typography key={line} variant='body2' color='text.secondary'>{line}</Typography>)}
             <Box sx={{ display: 'flex', gap: 1, mt: 1.5, flexWrap: 'wrap' }}>
                 {activity.link && <Button variant='contained' size='small' component={RouterLink} to={activity.link}>{format.fill(text.openIn, { module: activity.module })}</Button>}
@@ -96,6 +98,7 @@ export const HeroAction = ({ activity, comparison, onEvidence }: HeroProps) => {
 export const ActivityTable = ({ activities, onSelect }: { activities: Activity[]; onSelect: (key: string) => void }) => {
     const { table: text, kind: kindLabels, risk, hero } = useTranslation(todayText);
     const format = useMessageFormat();
+    const mail = useMailCollectionText();
     return (
         <TableContainer component={Paper} variant='outlined'>
             <Table size='small' aria-label={text.ariaLabel}>
@@ -112,21 +115,25 @@ export const ActivityTable = ({ activities, onSelect }: { activities: Activity[]
                     </TableRow>
                 </TableHead>
                 <TableBody>
-                    {activities.map(activity => (
-                        <TableRow key={activity.key} hover>
-                            <TableCell>{activity.rank}</TableCell>
-                            <TableCell>
-                                <Typography variant='body2' sx={{ mb: 0.5 }}>{activity.title}</Typography>
-                                <ActivityChips activity={activity} />
-                            </TableCell>
-                            <TableCell>{labelOf(kindLabels, activity.kind)}</TableCell>
-                            <TableCell><GoldRangeText gold={activity.gold} unknownReason={activity.goldUnknownReason} /></TableCell>
-                            <TableCell align='right'>{format.fill(hero.minutes, { count: activity.minutes })}</TableCell>
-                            <TableCell>{risk[riskClass(activity.risk)]}</TableCell>
-                            <TableCell align='right'>{activity.eligibility === 'blocked' ? '—' : format.number(activity.score, 2)}</TableCell>
-                            <TableCell align='right'><Button size='small' onClick={() => onSelect(activity.key)}>{text.evidence}</Button></TableCell>
-                        </TableRow>
-                    ))}
+                    {activities.map(activity => {
+                        const display = mail.forActivity(activity);
+                        return (
+                            <TableRow key={activity.key} hover>
+                                <TableCell>{activity.rank}</TableCell>
+                                <TableCell>
+                                    <Typography variant='body2' sx={{ mb: 0.5, overflowWrap: 'anywhere' }}>{display.title}</Typography>
+                                    {activity.mailCollection && <Typography variant='caption' component='p' color='text.secondary'>{display.why}</Typography>}
+                                    <ActivityChips activity={activity} />
+                                </TableCell>
+                                <TableCell>{labelOf(kindLabels, activity.kind)}</TableCell>
+                                <TableCell><GoldRangeText gold={activity.gold} unknownReason={display.goldUnknownReason} /></TableCell>
+                                <TableCell align='right'>{format.fill(hero.minutes, { count: activity.minutes })}</TableCell>
+                                <TableCell>{risk[riskClass(activity.risk)]}</TableCell>
+                                <TableCell align='right'>{activity.eligibility === 'blocked' ? '—' : format.number(activity.score, 2)}</TableCell>
+                                <TableCell align='right'><Button size='small' onClick={() => onSelect(activity.key)}>{text.evidence}</Button></TableCell>
+                            </TableRow>
+                        );
+                    })}
                 </TableBody>
             </Table>
         </TableContainer>
@@ -134,9 +141,12 @@ export const ActivityTable = ({ activities, onSelect }: { activities: Activity[]
 };
 
 /** The steps chosen for the time budget, with a fallback per step and what has to be verified first. */
-export const SessionPlanPanel = ({ plan }: { plan: Plan }) => {
+export const SessionPlanPanel = ({ plan, activities }: { plan: Plan; activities: Activity[] }) => {
     const { plan: text, placed } = useTranslation(todayText);
     const format = useMessageFormat();
+    const mail = useMailCollectionText();
+    const mailTitles = new Map(activities.flatMap(activity => activity.mailCollection && activity.characterName
+        ? [[activity.key, mail.title(activity.characterName)] as const] : []));
     const signed = (copper: number) => formatSignedCopper(copper, format.locale);
     return (
         <Panel
@@ -160,10 +170,10 @@ export const SessionPlanPanel = ({ plan }: { plan: Plan }) => {
                             {plan.steps.map(step => (
                                 <TableRow key={step.key}>
                                     <TableCell>{format.fill(text.startAt, { minute: step.startMinute })}</TableCell>
-                                    <TableCell>{step.title} <Typography component='span' variant='caption' color='text.secondary'>{format.fill(text.stepMinutes, { minutes: step.minutes })}</Typography></TableCell>
+                                    <TableCell>{mailTitles.get(step.key) ?? step.title} <Typography component='span' variant='caption' color='text.secondary'>{format.fill(text.stepMinutes, { minutes: step.minutes })}</Typography></TableCell>
                                     <TableCell><GoldRangeText gold={step.gold} unknownReason={text.noReturnEstimate} /></TableCell>
                                     <TableCell>{labelOf(placed, step.placedBecause)}</TableCell>
-                                    <TableCell>{step.fallbackTitle ?? text.noAlternative}</TableCell>
+                                    <TableCell>{(step.fallbackKey ? mailTitles.get(step.fallbackKey) : undefined) ?? step.fallbackTitle ?? text.noAlternative}</TableCell>
                                 </TableRow>
                             ))}
                         </TableBody>
@@ -196,26 +206,28 @@ export interface EvidenceDrawerProps {
 export const EvidenceDrawer = ({ workspaceId, activity, evaluatedAt, modelVersion, onClose, onChanged }: EvidenceDrawerProps) => {
     const { drawer: text, hero, risk } = useTranslation(todayText);
     const format = useMessageFormat();
+    const mail = useMailCollectionText();
+    const display = activity && mail.forActivity(activity);
     const signed = (copper: number) => formatSignedCopper(copper, format.locale);
     return (
         <Drawer anchor='right' open={!!activity} onClose={onClose} slotProps={{ paper: { 'aria-labelledby': 'evidence-drawer-title', sx: { width: { xs: '100%', sm: 520 }, p: 2.5 } } as object }}>
-            {activity && (
+            {activity && display && (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, alignItems: 'flex-start' }}>
-                        <Typography id='evidence-drawer-title' variant='h6' component='h2'>{activity.title}</Typography>
+                        <Typography id='evidence-drawer-title' variant='h6' component='h2' sx={{ overflowWrap: 'anywhere', minWidth: 0 }}>{display.title}</Typography>
                         <Button size='small' onClick={onClose}>{text.close}</Button>
                     </Box>
                     <ActivityChips activity={activity} />
-                    <Typography variant='body2'>{activity.why}</Typography>
+                    <Typography variant='body2'>{display.why}</Typography>
                     <Typography variant='caption' color='text.secondary'>
                         {format.fill(text.reason, { code: activity.reasonCode, model: modelVersion, time: formatRelative(evaluatedAt, undefined, format.locale), module: activity.module })}
                     </Typography>
 
                     <Divider />
                     <Typography variant='subtitle2'>{text.outcomeHeading}</Typography>
-                    <Typography variant='body2'>{text.expectedOutcome} <GoldRangeText gold={activity.gold} unknownReason={activity.goldUnknownReason} /></Typography>
-                    <Typography variant='body2' color='text.secondary'>{activity.gold?.basis ?? activity.goldUnknownReason}</Typography>
-                    <Typography variant='body2'>{format.fill(text.timeAndRisk, { minutes: activity.minutes, risk: risk[riskClass(activity.risk)], reason: activity.riskReason })}</Typography>
+                    <Typography variant='body2'>{text.expectedOutcome} <GoldRangeText gold={activity.gold} unknownReason={display.goldUnknownReason} /></Typography>
+                    <Typography variant='body2' color='text.secondary'>{activity.gold?.basis ?? display.goldUnknownReason}</Typography>
+                    <Typography variant='body2'>{format.fill(text.timeAndRisk, { minutes: activity.minutes, risk: risk[riskClass(activity.risk)], reason: display.riskReason })}</Typography>
                     {activity.costCopper > 0 && <Typography variant='body2'>{format.fill(text.cashFirst, { amount: signed(activity.costCopper) })}</Typography>}
                     {activity.deadline && <Typography variant='body2'>{format.fill(text.deadline, { time: format.dateTime(activity.deadline) })}</Typography>}
 
@@ -266,7 +278,7 @@ export const EvidenceDrawer = ({ workspaceId, activity, evaluatedAt, modelVersio
 
                     <Divider />
                     <Typography variant='subtitle2'>{text.sources}</Typography>
-                    {activity.evidence.map(evidence => (
+                    {activity.mailCollection ? mail.evidence(activity.mailCollection, evaluatedAt).map(line => <Typography key={line} variant='body2'>{line}</Typography>) : activity.evidence.map(evidence => (
                         <Box key={`${evidence.source}-${evidence.detail}`}>
                             <Typography variant='body2'>
                                 {format.fill(text.source, { source: evidence.source, type: evidence.factType })}{evidence.isFixture ? text.fixtureFlag : ''}{evidence.isStale ? text.staleFlag : ''}
@@ -288,7 +300,7 @@ export const EvidenceDrawer = ({ workspaceId, activity, evaluatedAt, modelVersio
                             {format.fill(affect.isFixture ? text.contentChangeFixture : text.contentChange, { time: format.dateTime(affect.effectiveAt) })}
                         </Typography>
                     ))}
-                    <NoteList title={text.assumptions} notes={activity.assumptions} severity='info' />
+                    <NoteList title={text.assumptions} notes={display.assumptions} severity='info' />
 
                     <Divider />
                     <Typography variant='subtitle2'>{text.actions}</Typography>

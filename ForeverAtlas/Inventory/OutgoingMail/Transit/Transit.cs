@@ -73,19 +73,18 @@ static class InTransitMailRules
     internal static IEnumerable<InTransitMail> Compose(IEnumerable<CharacterOutgoingMail> logs, IEnumerable<CharacterDetail> characters, DateTimeOffset now)
     {
         var roster = characters.ToDictionary(character => character.Id);
-        var recipients = roster.Values.ToLookup(character =>
-            Address(character.Name.Value, character.ClientBuild?.NormalizedRealm ?? character.ClientBuild?.Realm, character.IsDemo));
+        var recipients = new OutgoingMailRecipients(roster.Values);
         return logs.Where(log => roster.ContainsKey(log.Id))
             .SelectMany(log => FromSender(log, roster[log.Id], recipients, now))
             .OrderByDescending(mail => mail.SentAt).ThenBy(mail => mail.RecordId, StringComparer.Ordinal).ToArray();
     }
 
     static IEnumerable<InTransitMail> FromSender(CharacterOutgoingMail log, CharacterDetail sender,
-        ILookup<(string Name, string? Realm, bool IsDemo), CharacterDetail> recipients, DateTimeOffset now)
+        OutgoingMailRecipients recipients, DateTimeOffset now)
     {
         foreach (var record in log.RetainedAt(now).Where(record => record.Items.Length > 0))
         {
-            var recipient = FindRecipient(record, sender, recipients);
+            var recipient = recipients.Find(record, sender);
             if (SupersededByInbox(record.SentAt, recipient?.Mail, now)) continue;
 
             var items = record.Items.GroupBy(item => item.ItemId)
@@ -104,20 +103,26 @@ static class InTransitMailRules
         }
     }
 
-    static CharacterDetail? FindRecipient(ObservedOutgoingMail record, CharacterDetail sender,
-        ILookup<(string Name, string? Realm, bool IsDemo), CharacterDetail> recipients)
+    // Login or a partial inbox is not a mailbox refresh. No per-message delivery ID is available.
+    static bool SupersededByInbox(DateTimeOffset sentAt, InventorySection? inbox, DateTimeOffset now) =>
+        inbox is { Completeness: SectionCompleteness.Complete, ObservedAt: { } observedAt } && observedAt > sentAt && observedAt <= now;
+}
+
+/// <summary>Resolves a recorded address only when a single compatible character in the workspace matches it.</summary>
+internal sealed class OutgoingMailRecipients(IEnumerable<CharacterDetail> characters)
+{
+    readonly ILookup<(string Name, string? Realm, bool IsDemo), CharacterDetail> _addresses = characters.ToLookup(character =>
+        Address(character.Name.Value, character.ClientBuild?.NormalizedRealm ?? character.ClientBuild?.Realm, character.IsDemo));
+
+    internal CharacterDetail? Find(ObservedOutgoingMail record, CharacterDetail sender)
     {
         var address = Address(record.RecipientName, record.RecipientRealm, sender.IsDemo);
         if (address.Realm is null) return null;
-        var matches = recipients[address].Where(character =>
+        var matches = _addresses[address].Where(character =>
             Compatible(sender.Region.Value, character.Region.Value) && Compatible(sender.Ruleset.Value, character.Ruleset.Value))
             .Take(2).ToArray();
         return matches.Length == 1 ? matches[0] : null;
     }
-
-    // Login or a partial inbox is not a mailbox refresh. No per-message delivery ID is available.
-    static bool SupersededByInbox(DateTimeOffset sentAt, InventorySection? inbox, DateTimeOffset now) =>
-        inbox is { Completeness: SectionCompleteness.Complete, ObservedAt: { } observedAt } && observedAt > sentAt && observedAt <= now;
 
     static bool Compatible(string source, string recipient) => source == recipient || source == "Unknown" || recipient == "Unknown";
 

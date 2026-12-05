@@ -71,7 +71,7 @@ export const weekDates = (startDate: string): string[] => {
 
 const sourceLabelOf = (item: AgendaItem, text: AgendaText): string => {
     if (item.timer) return `${timerKindLabel(text, item.timer.kind)}${item.timer.source === TimerSource.observed ? text.week.sources.observedSuffix : ''}`;
-    if (item.type === 'mail') return text.week.sources.mail;
+    if (item.type === 'mail' || item.type === 'sentMail') return text.week.sources.mail;
     if (item.type === 'goldGoal') return text.week.sources.goldGoal;
     if (item.type === 'repair') return text.week.sources.repair;
     return text.week.sources.reminder;
@@ -80,6 +80,7 @@ const sourceLabelOf = (item: AgendaItem, text: AgendaText): string => {
 const statusLabelOf = (item: AgendaItem, text: AgendaText, locale?: string): string => {
     const state = text.states[item.state];
     if (item.mail) return fillTemplate(text.week.status.asOf, { state, when: new Date(item.mail.observedAt).toLocaleString(locale) });
+    if (item.type === 'sentMail') return item.detail;
     return item.type === 'repair' ? fillTemplate(text.week.status.detail, { state, detail: item.detail }) : state;
 };
 
