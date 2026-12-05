@@ -51,6 +51,7 @@ local function qualityOfLife(view)
                 ns.RefreshMailSummary()
                 ns.RefreshVendorJunk()
                 ns.RefreshVendorRepair()
+                ns.RefreshQuestRewards()
                 refresh()
             end)
         end

@@ -2,6 +2,7 @@ using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using ForeverAtlas.Accounts.Import.AddonCost;
 using ForeverAtlas.Accounts.Import.ClientObservations;
 using ForeverAtlas.Accounts.Import.History;
 using ForeverAtlas.Characters.Identity;
@@ -138,6 +139,7 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
                         sections.RuleFor(value => value.AuctionMail).Must(ValidAuctionMail);
                         sections.RuleFor(value => value.Equipment).Must(ValidEquipment);
                         sections.RuleFor(value => value.RepairQuote).Must(quote => quote is null || quote.IsValid());
+                        sections.RuleFor(value => value.AddonCost).Must(ValidAddonCost);
                         sections.RuleFor(value => value.Professions).Must(ValidProfessions);
                         sections.RuleFor(value => value.Recipes).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.Lockouts).Must(ValidLockouts);
@@ -184,6 +186,8 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
     static bool ValidCalendar(ExportedEventCalendar? calendar) => calendar is null || calendar.IsValid();
 
     static bool ValidCapabilities(ExportedApiCapabilities? capabilities) => capabilities is null || capabilities.IsValid();
+
+    static bool ValidAddonCost(ExportedAddonCost? cost) => cost?.IsValid() ?? true;
 
     static bool ValidItemInfo(ItemInfoObservation[]? items) => items is null ||
         (items.Length <= ItemInfoObservation.MaximumRows && items.All(item => item is not null && item.IsValid()) &&

@@ -42,6 +42,7 @@ Observers/ForeverProgression.lua
 Observers/PvpProgress.lua
 Observers/Mounts.lua
 Observers/ApiCapabilities.lua
+Observers/AddonCost.lua
 Observers/EventCalendar.lua
 Sessions.lua
 StorageBudget.lua
@@ -71,6 +72,7 @@ UI/QolControls.lua
 UI/Vendor.lua
 UI/VendorJunk.lua
 UI/VendorRepair.lua
+UI/QuestRewards.lua
 UI/Mail.lua
 UI/MailSummary.lua
 UI/AuctionPost.lua

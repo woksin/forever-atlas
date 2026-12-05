@@ -112,6 +112,7 @@ public record ImportPreview(AccountExport Export, bool AlreadyImported, IEnumera
         .. sections.PvpProgress is { } pvp ? new[] { new ImportPreviewSection("pvpProgress", pvp.Completeness, pvp.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. sections.SpecSnapshot is { } spec ? new[] { new ImportPreviewSection("specSnapshot", spec.Completeness, spec.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. sections.Talents is { } talents ? new[] { new ImportPreviewSection("Talents", talents.Completeness, talents.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
+        .. sections.AddonCost is { } cost ? new[] { new ImportPreviewSection("addonCost", SectionCompleteness.Partial, cost.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. sections.ClientBuild is { } clientBuild ? new[] { new ImportPreviewSection("Client build", clientBuild.Completeness, clientBuild.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. sections.Lockouts is { } lockouts ? new[] { new ImportPreviewSection("Instance lockouts", lockouts.Completeness, lockouts.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. sections.InstanceEntries is { } entries ? new[] { new ImportPreviewSection("Instance entries", entries.Completeness, entries.ObservedAt) } : Array.Empty<ImportPreviewSection>(),

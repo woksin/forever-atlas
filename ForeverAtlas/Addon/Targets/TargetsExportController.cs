@@ -12,6 +12,7 @@ using ForeverAtlas.Inventory.Restock;
 using ForeverAtlas.Inventory.Restock.Listing;
 using ForeverAtlas.Inventory.Restock.Templates;
 using ForeverAtlas.Inventory.Restock.Templates.Listing;
+using ForeverAtlas.Market.Watchlist.ListingWantedItems;
 using ForeverAtlas.Today.Export.Recommendations;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
@@ -53,8 +54,9 @@ public class TargetsExportController(IReadModels models, TimeProvider clock) : C
 
         var restock = await RestockRows(workspace, character);
         var drops = await DropRows(workspace, character, cancellationToken);
+        var wanted = await WantedRows(workspace, character, cancellationToken);
         if (!await OnRoster(request)) return Refuse("The character is no longer in this workspace roster.");
-        return Download(scope, restock, drops);
+        return Download(scope, restock, drops, wanted: wanted);
     }
 
     async Task<bool> OnRoster(TargetsExportRequest request) =>
@@ -85,19 +87,31 @@ public class TargetsExportController(IReadModels models, TimeProvider clock) : C
                 target.ByCharacter.FirstOrDefault(row => row.CharacterId == character)?.Attempts ?? 0, target.EstimatedChance))];
     }
 
-    IActionResult Download(RecommendationScope scope, RestockRow[] restock, DropRow[] drops)
+    async Task<int[]> WantedRows(WorkspaceId workspace, CharacterId character, CancellationToken cancellationToken)
+    {
+        var list = await models.GetInstanceById<WantedList>(workspace.Value).WaitAsync(cancellationToken);
+        return [.. (list?.Items ?? []).Where(item => item.OwnerId == character).Select(item => item.ItemId).Order()];
+    }
+
+    IActionResult Download(RecommendationScope scope, RestockRow[] restock, DropRow[] drops, int[] wanted)
     {
         if (restock.Length > MaxRestockRows || drops.Length > MaxDropRows)
             return Refuse("The targets export exceeds the addon limit of 100 restock rows or 300 drop targets.");
+
+        if (!ValidWanted(wanted))
+            return Refuse("The wanted items exceed the targets export limits.");
 
         var generatedAt = clock.GetUtcNow().ToUnixTimeSeconds();
         var expiresAt = generatedAt + LifetimeSeconds;
         if (generatedAt <= 0 || expiresAt > MaxUnixSecond) return Refuse("The export is not current. Check your system clock.");
 
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(new TargetsDocument(1, generatedAt, expiresAt, scope, restock, drops), _wire);
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(new TargetsDocument(1, generatedAt, expiresAt, scope, restock, drops, Wanted: wanted), _wire);
         if (bytes.Length > MaxDocumentBytes) return Refuse("The targets export exceeds the Connector's 256 KiB file limit.");
         return File(bytes, "application/json");
     }
+
+    static bool ValidWanted(int[] wanted) => wanted.Length <= WantedList.MaximumItems &&
+        wanted.All(id => id > 0) && wanted.Distinct().Count() == wanted.Length;
 
     static string PlainName(int itemId, string name)
     {
@@ -107,7 +121,7 @@ public class TargetsExportController(IReadModels models, TimeProvider clock) : C
 
     IActionResult Refuse(string reason) => UnprocessableEntity(new[] { reason });
 
-    sealed record TargetsDocument(int Schema, long GeneratedAt, long ExpiresAt, RecommendationScope Scope, RestockRow[] Restock, DropRow[] Drops);
+    sealed record TargetsDocument(int Schema, long GeneratedAt, long ExpiresAt, RecommendationScope Scope, RestockRow[] Restock, DropRow[] Drops, int[]? Wanted = null);
     sealed record RestockRow(int ItemId, string Name, int TargetQuantity);
     sealed record DropRow(int ItemId, string Name, int Attempts, double? UserEstimatedChance);
 }

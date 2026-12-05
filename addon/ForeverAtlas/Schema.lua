@@ -29,6 +29,12 @@ local function measure(value, depth)
     return bytes
 end
 
+-- Use the storage budget's estimate, not a claim about Lua memory or the serialized file size.
+function ns.SavedVariablesEstimate()
+    local bytes = measure(ns.db, 1)
+    if bytes <= byteLimit then return bytes end
+end
+
 local function equal(a, b)
     if type(a) ~= "table" or type(b) ~= "table" then return a == b end
     for key, value in pairs(a) do

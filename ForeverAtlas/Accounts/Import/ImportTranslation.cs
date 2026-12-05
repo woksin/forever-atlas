@@ -1,3 +1,4 @@
+using ForeverAtlas.Accounts.Import.AddonCost;
 using ForeverAtlas.Agenda.WorldBuffs;
 using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Professions.Cooldowns.Record;
@@ -39,7 +40,8 @@ public static class ImportTranslation
             foreach (var fact in SectionsOf(batchId, export.Source.Id, character.Sections)
                 .Concat(WorldBuffsOf(workspaceId, batchId, export, character.Sections))
                 .Concat(CharacterEvidenceOf(workspaceId, batchId, export, character.Sections))
-                .Concat(StorageCapacityOf(workspaceId, batchId, export.Source.Id, character.Sections)))
+                .Concat(StorageCapacityOf(workspaceId, batchId, export.Source.Id, character.Sections))
+                .Concat(AddonCostOf(workspaceId, batchId, export.Source.Id, character.Sections.AddonCost)))
             {
                 yield return new(id, fact);
             }
@@ -69,6 +71,11 @@ public static class ImportTranslation
         if (sections.Bank is { ObservedAt: { } bankAt, Capacity: { } bank } bankSection && bankSection.HasValidCapacity(InventoryContainer.Bank))
             yield return new(workspaceId, batchId, InventoryContainer.Bank, bankAt, bank, source);
     }
+
+    static IEnumerable<CharacterAddonCostObserved> AddonCostOf(WorkspaceId workspaceId, ImportBatchId batchId, SourceName source, ExportedAddonCost? cost) =>
+        (source.Value is "forever-atlas-addon" or AccountExport.WorkspaceSnapshotSource) && cost is not null && cost.IsValid()
+            ? [new(workspaceId, batchId, cost)]
+            : [];
 
     static IEnumerable<object> CharacterEvidenceOf(WorkspaceId workspaceId, ImportBatchId batchId, AccountExport export, ExportedSections sections)
     {

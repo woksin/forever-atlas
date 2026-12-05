@@ -32,6 +32,14 @@ sealed class SavedVariablesFields(LuaTable table, string path, List<string> warn
         _ => throw Shape(field, "must be an integer", "integer", Actual(field))
     };
 
+    internal double? OptionalNumber(string field) => Take(field) switch
+    {
+        LuaNil => null,
+        LuaNumber { Integer: { } value } => value,
+        LuaNumber { Fractional: { } value } => value,
+        _ => throw Shape(field, "must be a number", "number", Actual(field))
+    };
+
     internal long? OptionalPositiveInteger(string field) => OptionalInteger(field) switch
     {
         null => null,

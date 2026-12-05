@@ -51,7 +51,7 @@ end
 local sectionOrder = {
     "bags", "bank", "equipment", "repairQuote", "money", "currencies", "stats", "talents", "specSnapshot", "professions", "recipes", "mail", "outgoingMail",
     "auctionMail", "auctions", "lockouts", "worldBuffs", "instanceEntries", "playedTime", "xpGains", "deaths", "quests", "reputation",
-    "foreverProgression", "pvpProgress", "mounts", "clientBuild", "hearth", "flightMaps",
+    "foreverProgression", "pvpProgress", "mounts", "clientBuild", "hearth", "flightMaps", "addonCost",
 }
 local countsBySection = {
     bags = storageCount, bank = storageCount, equipment = fields("slots", "emptySlots"), flightMaps = nested("maps", "nodes"),

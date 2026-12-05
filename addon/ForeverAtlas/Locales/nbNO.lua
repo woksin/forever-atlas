@@ -3,7 +3,12 @@ local locale = ns.Read(GetLocale, "string")
 if locale ~= "nbNO" and locale ~= "nb" then return end
 
 ns.L.storage.sections.pvpProgress = "PvP-rang og ære (ubekreftet)"
-ns.L.slashHelp = "Bruk /fatlas, /fatlas status, /fatlas stale, /fatlas due [karakter], /fatlas session eller /fatlas export."
+ns.L.slashHelp = "Bruk /fatlas, /fatlas status, /fatlas stale, /fatlas cost, /fatlas due [karakter], /fatlas session eller /fatlas export."
+ns.L.addonCost = {
+    notSaved = "Ingen måling av tilleggets ressursbruk ble lagret.", unknown = "ukjent",
+    row = "Delvis, ubekreftet måling: mellomlagret minnebruk %s, samlet CPU-tid %s, anslått størrelse på SavedVariables %s.",
+    verdict = "Gjør Atlas spillet tregere? Ukjent. Tallene alene gir ikke svar.",
+}
 ns.L.relativeAge = { justNow = "akkurat nå", past = "for %d %s siden", day = "d.", hour = "t.", minute = "min." }
 ns.L.due = {
     title = "Lagret agenda for %s · Lagret %s",
@@ -33,10 +38,12 @@ ns.L.stale = {
         stats = "Karakterstatistikk", talents = "Talenter", specSnapshot = "Spesialisering (ubekreftet)", quests = "Oppdragslogg", questHistory = "Fullførte oppdrag",
         reputation = "Omdømme", lockouts = "Lockouts", auctions = "Auksjoner", worldBuffs = "Verdensforsterkninger",
         playedTime = "Nivå og erfaring", hearth = "Bindested og hjemstein", flightMaps = "Flyrutekart", mounts = "Riddyr", clientBuild = "Klientbygg",
+        addonCost = "Ressursbruk for Forever Atlas (ubekreftet)",
         pvpProgress = "PvP-rang og ære (ubekreftet)",
         legacyPoints = "Legacy-poeng", wellRested = "Well Rested", legacyChallenges = "Legacy-utfordringer", libraryBooks = "Bibliotekbøker",
     },
     actions = {
+        addonCost = "Bruk /fatlas cost på denne figuren.",
         login = "Logg inn på denne karakteren med addonen aktivert.",
         bank = "Åpne den personlige banken på denne karakteren.",
         repairQuote = "Åpne en reparatør på denne karakteren.",
@@ -213,6 +220,12 @@ ns.L.qolTitle = "Hjelpefunksjoner"
 ns.L.qolOptions = {
     { "mailSummary", "postoversikt" }, { "vendorJunk", "salgsråd for grå gjenstander" },
     { "vendorRepair", "reparasjonsestimat hos selger" }, { "tooltipItemLevel", "grunnleggende gjenstandsnivå i verktøytips" },
+    { "questRewards", "salgsverdi for oppdragsbelønninger" },
+}
+ns.L.questRewards = {
+    title = "Salgsverdi for oppdragsbelønninger · ubekreftet", unavailable = "Klienten oppgir ikke valgbare belønninger.",
+    row = "%d. %s · salgsverdi per stk.: %s · %s", unnamed = "Belønning", priceUnknown = "ukjent",
+    wanted = "På ønskelisten (ved eksport)", notWanted = "Ikke på ønskelisten (ved eksport)", wantedUnknown = "Ønskelistestatus ukjent",
 }
 ns.L.qolEnable = "Slå på %s"
 ns.L.qolDisable = "Slå av %s"
@@ -247,6 +260,7 @@ ns.L.tooltipText = {
 
 ns.L.storage.sections.eventCalendar = "Ubekreftede kalenderobservasjoner"
 ns.L.storage.sections.apiCapabilities = "Ubekreftet sjekk av klient-API-er"
+ns.L.storage.sections.addonCost = "Ressursbruk for Forever Atlas (ubekreftet)"
 ns.L.storage.sections.repairQuote = "Reparasjonspris (ubekreftede klientdata)"
 ns.L.storage.sections.specSnapshot = "Spesialisering (ubekreftet)"
 
@@ -263,7 +277,7 @@ local collectionTitles = {
     eventCalendar = "Kalenderobservasjoner ved innlogging (ubekreftet)", apiCapabilities = "Sjekk av klient-API-er (ubekreftet)",
     pvpProgress = "PvP-rang og ære (ubekreftet)",
     lootLog = "Personlig byttelogg", playedTime = "Spilletid og nivåøyeblikksbilder", xpGains = "Erfaringsgevinst og tempo", deaths = "Dødslogg", hearth = "Bindested og hjemstein", flightMaps = "Flyrutekart",
-    mounts = "Innsamlede ID-er fra riddyrjournalen", clientBuild = "Klientbygg og realm", sessions = "Manuelle farmøkter",
+    mounts = "Innsamlede ID-er fra riddyrjournalen", clientBuild = "Klientbygg og realm", addonCost = "Ressursbruk for Forever Atlas (ubekreftet)", sessions = "Manuelle farmøkter",
 }
 for _, category in ipairs(ns.collectionOrder) do category[2] = collectionTitles[category[1]] or category[2] end
 local tooltipTitles = {

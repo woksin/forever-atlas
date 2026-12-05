@@ -621,7 +621,7 @@ function ns.CachedAlsoOn(itemId)
     if data and alsoOnById[itemId] then return alsoOnById[itemId], data.characters, now, alsoOnLifetime end
 end
 
-local targetsKeys = { schema = true, scope = true, generatedAt = true, expiresAt = true, restock = true, drops = true }
+local targetsKeys = { schema = true, scope = true, generatedAt = true, expiresAt = true, restock = true, drops = true, wanted = true }
 local restockKeys = { itemId = true, name = true, targetQuantity = true }
 local dropKeys = { itemId = true, name = true, attempts = true, userEstimatedChance = true }
 
@@ -632,6 +632,18 @@ local function validDrop(row)
     if row.userEstimatedChance == nil then return true end
     local estimate = ns.Value(row.userEstimatedChance, "number")
     return estimate and estimate > 0 and estimate <= 1
+end
+
+local function validWanted(rows)
+    if ns.IsSecret(rows) then return false end
+    if rows == nil then return true end
+    local seen = {}
+    return array(rows, 500, function(value)
+        local id = ns.Integer(value, 1)
+        if not id or seen[id] then return false end
+        seen[id] = true
+        return true
+    end)
 end
 
 local function validateTargets(raw)
@@ -647,7 +659,7 @@ local function validateTargets(raw)
         seen[id] = true
         return true
     end
-    if array(data.restock, 100, validRestock) and array(data.drops, 300, validDrop) then return data end
+    if array(data.restock, 100, validRestock) and array(data.drops, 300, validDrop) and validWanted(data.wanted) then return data end
 end
 
 local readTargets = scopedCache("targets", rawTargets, validateTargets)

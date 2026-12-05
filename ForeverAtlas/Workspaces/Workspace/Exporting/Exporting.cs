@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Accounts.Import.AddonCost;
 using ForeverAtlas.Accounts.Import.ClientObservations;
 using ForeverAtlas.Agenda.Pvp.NoteSetting;
 using ForeverAtlas.Agenda.WorldBuffs.Observing;
@@ -215,7 +216,9 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             .DistinctBy(row => row.Id).ToDictionary(row => row.Id);
         var flightMaps = (await readModels.Current<CharacterFlightMaps>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
             .DistinctBy(row => row.Id).ToDictionary(row => row.Id);
-        var supplemental = new SupplementalCharacterSections(playedTimes, outgoing, experience, deaths, pvp, specs, hearths, flightMaps);
+        var costs = (await readModels.Current<CharacterAddonCost>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
+            .DistinctBy(row => row.Id).ToDictionary(row => row.Id, row => row.Reading);
+        var supplemental = new SupplementalCharacterSections(playedTimes, outgoing, experience, deaths, pvp, specs, hearths, flightMaps, AddonCosts: costs);
         var accounts = characters.GroupBy(character => character.AccountAlias ?? alias)
             .SelectMany(account => account.Chunk(200).Select(batch => WithWorldBuffs(ExportAccount(account.Key, batch, supplemental: supplemental), batch, worldBuffs)));
         // Recorded timer events belong to an account, not a character, so each log is a page of its own.
@@ -447,7 +450,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         IReadOnlyDictionary<CharacterId, ExportedPvpProgress> Pvp,
         IReadOnlyDictionary<CharacterId, ExportedSpecSnapshot> Specs,
         IReadOnlyDictionary<CharacterId, CharacterHearth> Hearths,
-        IReadOnlyDictionary<CharacterId, CharacterFlightMaps> FlightMaps);
+        IReadOnlyDictionary<CharacterId, CharacterFlightMaps> FlightMaps,
+        IReadOnlyDictionary<CharacterId, ExportedAddonCost> AddonCosts);
 
     static SourceCharacterKey CharacterKey(CharacterDetail character) =>
         character.SourceCharacterKey ?? new SourceCharacterKey(character.Id.Value.ToString("N"));
@@ -473,7 +477,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
                 ? new(ExportedDeaths.CurrentVersion, SectionCompleteness.Partial, deaths.ObservedAt, deaths.Records) : null,
             RepairQuote: character.RepairQuote,
             PvpProgress: supplemental?.Pvp.GetValueOrDefault(character.Id),
-            SpecSnapshot: supplemental?.Specs.GetValueOrDefault(character.Id)),
+            SpecSnapshot: supplemental?.Specs.GetValueOrDefault(character.Id),
+            AddonCost: supplemental?.AddonCosts.GetValueOrDefault(character.Id)),
         character.Region, character.Ruleset);
 
     // The character rows are in batch order. Each observation keeps the source that first recorded it.

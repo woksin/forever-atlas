@@ -34,5 +34,6 @@ end
 ns.On("PLAYER_LOGOUT", function()
     ns.Flush()
     if ns.SuspendSession then ns.SuspendSession() end
+    ns.CaptureAddonCost()
     ns.SealExport(false)
 end)
