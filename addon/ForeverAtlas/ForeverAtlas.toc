@@ -19,6 +19,7 @@ Observers/ClientBuild.lua
 Observers/Bags.lua
 Observers/Items.lua
 Observers/LootLog.lua
+Observers/Disenchant.lua
 Observers/OwnLoot.lua
 Observers/SessionLoot.lua
 Observers/Bank.lua
@@ -37,6 +38,9 @@ Observers/Professions.lua
 Observers/Reputation.lua
 Observers/Lockouts.lua
 Observers/WorldBuffs.lua
+Observers/RareSightings.lua
+Observers/HunterPets.lua
+Observers/InstanceRecaps.lua
 Observers/InstanceEntries.lua
 Observers/PlayersMet.lua
 Observers/PlayedTime.lua

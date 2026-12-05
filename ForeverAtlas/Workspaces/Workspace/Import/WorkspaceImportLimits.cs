@@ -1,3 +1,7 @@
+using ForeverAtlas.Workshop.Enchanting.Yields;
+using ForeverAtlas.Characters.Pets.Roster;
+using ForeverAtlas.Progression.Sightings.Observing;
+using ForeverAtlas.Progression.Instances.Recaps;
 using System.Text.Json;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.ClientObservations;
@@ -232,6 +236,13 @@ public static class WorkspaceImportLimits
             Under(Section("observerErrors"), "rows", ExportedObserverErrors.MaximumRows),
             Under(Section("talents"), "tabs", ExportedTalents.MaximumTabs),
             ([.. Section("talents"), "tabs", Any, "talents"], ObservedTalentTab.MaximumTalents),
+            Under(Section("rareSightings"), "rows", ExportedRareSightings.MaximumRows),
+            ([.. Section("hunterPets"), "stable", "pets"], ExportedHunterPets.MaximumRows),
+            Under(Section("disenchantYields"), "rows", ExportedDisenchantYields.MaximumRows),
+            ([.. Section("disenchantYields"), "rows", Any, "materials"], ExportedDisenchantYields.MaximumMaterials),
+            Under(Section("instanceRecaps"), "rows", ExportedInstanceRecaps.MaximumRows),
+            ([.. Section("instanceRecaps"), "rows", Any, "loot"], ExportedInstanceRecaps.MaximumLoot),
+            ([.. Section("instanceRecaps"), "rows", Any, "encounters"], ExportedInstanceRecaps.MaximumEncounters),
             Under(Section("instanceEntries"), "entries", ExportedInstanceEntries.MaximumEntries),
             Under(Section("recipes"), "books", ExportedRecipes.MaximumBooks),
             ([.. Section("recipes"), "books", Any, "recipes"], ExportedRecipes.MaximumRecipes),

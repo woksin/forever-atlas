@@ -1,7 +1,11 @@
+using ForeverAtlas.Workshop.Enchanting.Yields;
+using ForeverAtlas.Characters.Pets.Roster;
+using ForeverAtlas.Progression.Sightings.Observing;
 using ForeverAtlas.Accounts.Import.AddonCost;
 using ForeverAtlas.Agenda.WorldBuffs;
 using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Farming.LootLog.OwnLoot;
+using ForeverAtlas.Progression.Instances.Recaps;
 using ForeverAtlas.Progression.Quests.Watching;
 using ForeverAtlas.Progression.Training.Visits;
 using ForeverAtlas.Professions.Cooldowns.Record;
@@ -43,10 +47,10 @@ public static class ImportTranslation
                 workspaceId, batchId, export.AccountAlias, character.SourceCharacterKey, character.Name,
                 character.Class, character.Race, character.Level, character.Faction, character.Region ?? export.Game.Region,
                 character.Ruleset ?? export.Game.Ruleset, character.ObservedAt, isDemo));
-            // Keep receipt evidence on its exact source character. A routed observation must not prove another record received loot.
-            if (!isDemo && id == sourceId && character.Sections.OwnLoot is { } ownLoot &&
-                ExportedOwnLoot.FromSupportedSource(export.Source.Id) && ownLoot.IsValid())
-                yield return new(id, new OwnLootObserved(workspaceId, batchId, ownLoot));
+            // Own-character evidence must stay on its exact source character, not a different routed record.
+            if (!isDemo && id == sourceId && ExportedOwnLoot.FromSupportedSource(export.Source.Id))
+                foreach (var fact in OwnCharacterEvidenceOf(workspaceId, batchId, character.Sections))
+                    yield return new(id, fact);
             var (companions, titles, toys) = CollectionIds(character.Sections, export.Source.Id);
             if (companions is not null || titles is not null || toys is not null)
                 yield return new(id, new CharacterCollectionsObserved(batchId, companions, titles, toys));
@@ -97,6 +101,20 @@ public static class ImportTranslation
         (source.Value is "forever-atlas-addon" or AccountExport.WorkspaceSnapshotSource) && cost is not null && cost.IsValid()
             ? [new(workspaceId, batchId, cost)]
             : [];
+
+    static IEnumerable<object> OwnCharacterEvidenceOf(WorkspaceId workspaceId, ImportBatchId batchId, ExportedSections sections)
+    {
+        if (sections.RareSightings is { } sightings && sightings.IsValid())
+            yield return new RareSightingsObserved(batchId, sightings);
+        if (sections.HunterPets is { } pets && pets.IsValid())
+            yield return new HunterPetsObserved(batchId, pets);
+        if (sections.DisenchantYields is { } yields && yields.IsValid())
+            yield return new DisenchantYieldsObserved(batchId, yields);
+        if (sections.InstanceRecaps is { } recaps && recaps.IsValid())
+            yield return new InstanceRecapsObserved(batchId, recaps);
+        if (sections.OwnLoot is { } loot && loot.IsValid())
+            yield return new OwnLootObserved(workspaceId, batchId, loot);
+    }
 
     static IEnumerable<object> CharacterEvidenceOf(WorkspaceId workspaceId, ImportBatchId batchId, AccountExport export, ExportedSections sections)
     {

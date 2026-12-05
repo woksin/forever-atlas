@@ -1,3 +1,7 @@
+using ForeverAtlas.Workshop.Enchanting.Yields;
+using ForeverAtlas.Characters.Pets.Roster;
+using ForeverAtlas.Progression.Sightings.Observing;
+using ForeverAtlas.Progression.Instances.Recaps;
 using System.Text.Json.Serialization;
 using ForeverAtlas.Accounts.Import.AddonCost;
 using ForeverAtlas.Progression.Quests.Watching;
@@ -85,7 +89,11 @@ public record ExportedSections(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedCollectionIds? Companions = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedCollectionIds? Titles = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedCollectionIds? Toys = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedGuildBank? GuildBank = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedGuildBank? GuildBank = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedInstanceRecaps? InstanceRecaps = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedRareSightings? RareSightings = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedHunterPets? HunterPets = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedDisenchantYields? DisenchantYields = null);
 
 public record ExportedInventory(
     [property: JsonConverter(typeof(JsonStringEnumConverter<SectionCompleteness>))] SectionCompleteness Completeness,

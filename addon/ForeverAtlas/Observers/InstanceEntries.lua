@@ -22,6 +22,7 @@ local function record(name, instanceId, difficulty, difficultyId, raid)
         difficulty = difficulty, difficultyId = difficultyId, raid = raid, enteredAtServer = server, enteredAtUtc = utc,
     }
     ns.SetSection("instanceEntries", { version = sectionVersion, completeness = "partial", entries = retained })
+    return retained[#retained]
 end
 
 local function capture()
@@ -29,6 +30,7 @@ local function capture()
     if not ok then return end
     kind = ns.Value(kind, "string")
     if kind == "none" or kind == "arena" or kind == "pvp" then
+        if previous then ns.EndInstanceRecap() end
         previous = false
         return
     end
@@ -43,7 +45,11 @@ local function capture()
         or (previous.difficultyId and difficultyId and previous.difficultyId ~= difficultyId)))
     -- First sample is a baseline, not proof of a new entry (login or reload inside an instance).
     previous = current
-    if entered then record(name, instanceId, difficulty, difficultyId, kind == "raid") end
+    if entered then
+        ns.AbandonInstanceRecap()
+        local entry = record(name, instanceId, difficulty, difficultyId, kind == "raid")
+        if entry then ns.BeginInstanceRecap(entry.recordId, name, entry.enteredAtServer or entry.enteredAtUtc) end
+    end
 end
 
 ns.Capability("instanceEntries", function()

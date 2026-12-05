@@ -18,7 +18,7 @@ export const sourceYieldText = defineTranslations('en', {
     floorAge: 'Oldest vendor floor: {when}',
     evidence: 'Price evidence',
     receipt: 'Confirmed receipts',
-    creature: 'Creature', chest: 'Chest', herb: 'Herb gathering', ore: 'Mining', skinning: 'Skinning',
+    creature: 'Creature', chest: 'Chest', herb: 'Herb gathering', ore: 'Mining', skinning: 'Skinning', disenchant: 'Disenchanting',
     fishing: 'Fishing', object: 'Object', unknown: 'Unknown',
 }, {
     nb: {
@@ -36,12 +36,12 @@ export const sourceYieldText = defineTranslations('en', {
         floorAge: 'Eldste selgerpris: {when}',
         evidence: 'Prisgrunnlag',
         receipt: 'Bekreftede mottak',
-        creature: 'Skapning', chest: 'Kiste', herb: 'Urtesanking', ore: 'Gruvedrift', skinning: 'Flåing',
+        creature: 'Skapning', chest: 'Kiste', herb: 'Urtesanking', ore: 'Gruvedrift', skinning: 'Flåing', disenchant: 'Disenchanting',
         fishing: 'Fiske', object: 'Objekt', unknown: 'Ukjent',
     },
 });
 
 export const sourceLabels = (text: ReturnType<typeof sourceYieldText.forLocale>): ReadonlyMap<string, string> => new Map([
     ['creature', text.creature], ['chest', text.chest], ['herb', text.herb], ['ore', text.ore],
-    ['skinning', text.skinning], ['fishing', text.fishing], ['object', text.object], ['unknown', text.unknown],
+    ['skinning', text.skinning], ['disenchant', text.disenchant], ['fishing', text.fishing], ['object', text.object], ['unknown', text.unknown],
 ]);

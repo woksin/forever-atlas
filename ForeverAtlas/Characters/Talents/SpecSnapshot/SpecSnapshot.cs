@@ -10,10 +10,13 @@ public record CharacterSpecObserved(WorkspaceId WorkspaceId, ImportBatchId Batch
 [ReadModel]
 public record CharacterSpecSnapshot(CharacterId Id, WorkspaceId WorkspaceId, ExportedSpecSnapshot Snapshot)
 {
+    public DateTimeOffset? PreviousBuildAt { get; init; }
+
     public static CharacterSpecSnapshot Reduce(CharacterSpecObserved observed, CharacterSpecSnapshot? current, EventContext context) =>
         current is not null && !observed.Snapshot.IsNewerChangeThan(current.Snapshot)
             ? current
-            : new(new CharacterId(Guid.Parse(context.EventSourceId.Value)), observed.WorkspaceId, observed.Snapshot);
+            : new(new CharacterId(Guid.Parse(context.EventSourceId.Value)), observed.WorkspaceId, observed.Snapshot)
+            { PreviousBuildAt = current?.Snapshot.ObservedAt };
 
     public static CharacterSpecSnapshot? Reduce(WorkspaceItemRemoved removed, CharacterSpecSnapshot? current) => null;
 

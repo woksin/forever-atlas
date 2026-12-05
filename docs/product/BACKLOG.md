@@ -389,11 +389,11 @@ Source: scout research of popular Classic/Forever addons (UnitScan Hardcore, Jou
 | --- | --- | --- | --- | --- |
 | B-466 | [P2, S/M] Own-character transfer classifier: trades and mail between the player's own characters are tagged as transfers, so the ledger, restock estimates (B-372) and gold goals do not count them as sales, losses or consumption; the other party's name is dropped after matching against the roster. Blocked on completed transfer evidence and roster matching before names are saved; see [ADR 0270](../decisions/0270-own-transfers-and-ledger-csv.md). | M4 | §11.6 | B-412, B-007 |
 | B-467 | [P2, S] Ledger and farm-session CSV export with evidence age and range per row, locale-safe numbers. [Implemented, unverified](../STATUS.md#ledger-and-farm-session-csv-b-466-b-467). | M4 | §11.6 | B-017 |
-| B-468 | [P2, M] Instance run recap: one card per instance run (entry to exit) with duration, encounters seen out of combat, deaths, repair cost, gold and loot. | M7 | §11.13 | B-314, B-415, B-408 |
-| B-469 | [P2, M] Rare and elite sighting log: rare/elite NPCs seen out of combat (target/mouseover), last seen time and zone text per character; respawn windows only from the player's own kill observations; no third-party elite lists. | M7 | §11.12 | Forever API probe |
-| B-470 | [P3, S/M] Hunter pet roster per hunter alt: stable and active pet (family, level, loyalty/happiness when reported). | M7 | §11.12 | Forever API probe |
-| B-471 | [P3, S] Talent build compare across alts with "changed since" marker (extends B-413). | M7 | §11.12 | B-413 |
-| B-472 | [P3, S] Observed disenchant yield per item and enchanter alt (extends B-439). | M3 | §11.7 | B-439 |
+| B-468 | [P2, M] Instance run recap: one card per instance run (entry to exit) with duration, encounters seen out of combat, deaths, repair quote, gold and loot. **Source implemented; live evidence unverified** ([ADR 0271](../decisions/0271-addon-batch-8.md)). | M7 | §11.13 | B-314, B-415, B-408 |
+| B-469 | [P2, M] Rare and elite sighting log: rare/elite NPCs seen out of combat (target/mouseover), last seen time and zone text per character; respawn windows only from the player's own kill observations; no third-party elite lists. **Sightings implemented in source; respawn windows blocked on own-kill evidence** ([ADR 0271](../decisions/0271-addon-batch-8.md)). | M7 | §11.12 | Forever API probe |
+| B-470 | [P3, S/M] Hunter pet roster per hunter alt: stable and active pet (family, level, loyalty/happiness when reported). **Source implemented; live APIs unverified** ([ADR 0271](../decisions/0271-addon-batch-8.md)). | M7 | §11.12 | Forever API probe |
+| B-471 | [P3, S] Talent build compare across alts with "changed since" marker (extends B-413). **Source implemented** ([ADR 0271](../decisions/0271-addon-batch-8.md)). | M7 | §11.12 | B-413 |
+| B-472 | [P3, S] Observed disenchant yield per item and enchanter alt (extends B-439). **Source implemented; input attribution API unverified** ([ADR 0271](../decisions/0271-addon-batch-8.md)). | M3 | §11.7 | B-439 |
 
 Non-negotiables carried from the spec: no automated buying/posting/cancelling, no price-floor defence or cornering features, no fabricated data, provider rights applied before persistence, all money math server-side in integer copper.
 

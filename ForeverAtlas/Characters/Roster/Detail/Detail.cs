@@ -1,3 +1,7 @@
+using ForeverAtlas.Workshop.Enchanting.Yields;
+using ForeverAtlas.Characters.Pets.Roster;
+using ForeverAtlas.Progression.Sightings.Observing;
+using ForeverAtlas.Progression.Instances.Recaps;
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Identity;
@@ -48,6 +52,10 @@ public record CharacterDetail(
     public ExportedCollectionIds? Titles { get; init; }
     public ExportedCollectionIds? Toys { get; init; }
     public CharacterRole[]? Roles { get; init; }
+    public ExportedRareSightings? RareSightings { get; init; }
+    public ExportedHunterPets? HunterPets { get; init; }
+    public ExportedDisenchantYields? DisenchantYields { get; init; }
+    public ExportedInstanceRecaps? InstanceRecaps { get; init; }
     public ExportedRepairQuote? RepairQuote { get; init; }
     public ProfessionSkillLineSection? ProfessionSkillLines { get; init; }
     public long? GoldReserveCopper { get; init; }
@@ -204,6 +212,18 @@ public record CharacterDetail(
             observed.Completeness, observed.ObservedAt)
             ? current with { Equipment = new(observed.Completeness, observed.ObservedAt, observed.Slots, observed.EmptySlots) }
             : current;
+
+    public static CharacterDetail? Reduce(RareSightingsObserved observed, CharacterDetail? current) =>
+        current is null ? null : current with { RareSightings = observed.Evidence.Merge(current.RareSightings) };
+
+    public static CharacterDetail? Reduce(HunterPetsObserved observed, CharacterDetail? current) =>
+        current is null ? null : current with { HunterPets = observed.Evidence.Merge(current.HunterPets) };
+
+    public static CharacterDetail? Reduce(DisenchantYieldsObserved observed, CharacterDetail? current) =>
+        current is null ? null : current with { DisenchantYields = observed.Evidence.Merge(current.DisenchantYields) };
+
+    public static CharacterDetail? Reduce(InstanceRecapsObserved observed, CharacterDetail? current) =>
+        current is null ? null : current with { InstanceRecaps = observed.Evidence.Merge(current.InstanceRecaps) };
 
     public static CharacterDetail? Reduce(RepairQuoteObserved observed, CharacterDetail? current) =>
         current is not null && (current.RepairQuote is null || observed.Quote.ObservedAt >= current.RepairQuote.ObservedAt)
