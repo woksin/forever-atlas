@@ -60,7 +60,7 @@ public class WorkspaceExportController(
 
     [HttpGet]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<IActionResult> Download(Guid workspaceId, CancellationToken cancellationToken)
+    public async Task<IActionResult> Download(Guid workspaceId, CancellationToken cancellationToken, [FromQuery] string? locale = null)
     {
         if (!IsLoopbackRequest()) return NotFound();
         WorkspaceId id = workspaceId;
@@ -186,10 +186,44 @@ public class WorkspaceExportController(
             // The sections above name characters by workspace identity; this is what lets an import find them again.
             CharacterIdentities: characters.Count == 0 ? null
                 : [.. characters.Select(character => new ExportedCharacterIdentity(character.Id.Value, character.AccountAlias ?? alias, CharacterKey(character)))]);
+        return FileFor(document, locale);
+    }
+
+    IActionResult FileFor(WorkspaceExport document, string? locale)
+    {
+        if (!HasWantedItemReferences(document))
+            return DownloadRefusal(StatusCodes.Status409Conflict, locale,
+                "The workspace changed while exporting. Try downloading it again.",
+                "Arbeidsområdet ble endret under eksporten. Prøv å laste det ned på nytt.");
+
         var result = JsonSerializer.SerializeToNode(document, json.Value.JsonSerializerOptions);
         if (result is not null) UseCanonicalCompleteness(result);
-        return File(JsonSerializer.SerializeToUtf8Bytes(result), "application/json", "forever-atlas-workspace.json");
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(result);
+        if (bytes.Length > WorkspaceImportFile.MaxBytes)
+            return DownloadRefusal(StatusCodes.Status413PayloadTooLarge, locale,
+                "The workspace export exceeds the 16 MiB import limit and cannot be downloaded.",
+                "Eksporten av arbeidsområdet overskrider importgrensen på 16 MiB og kan ikke lastes ned.");
+        return File(bytes, "application/json", "forever-atlas-workspace.json");
     }
+
+    // A wanted entry may have been added after the roster or catalog was read. Check the actual file, not a fresh read.
+    static bool HasWantedItemReferences(WorkspaceExport document)
+    {
+        if (document.WantedItems is not { Length: > 0 } wanted) return true;
+        var catalogIds = document.AccountExports.SelectMany(account => account.Items ?? []).Select(item => item.ItemId).ToHashSet();
+        var characters = document.AccountExports.SelectMany(account => account.Characters
+            .Select(character => (account.AccountAlias, character.SourceCharacterKey))).ToHashSet();
+        var ownerIds = (document.CharacterIdentities ?? []).Where(owner => characters.Contains((owner.AccountAlias, owner.CharacterKey)))
+            .Select(owner => owner.CharacterId).ToHashSet();
+        return wanted.All(item => catalogIds.Contains(item.ItemId) && ownerIds.Contains(item.OwnerId));
+    }
+
+    static ContentResult DownloadRefusal(int status, string? locale, string english, string norwegian) => new()
+    {
+        StatusCode = status,
+        ContentType = "text/plain; charset=utf-8",
+        Content = locale == "nb" ? norwegian : english
+    };
 
     async Task<ExportOverLimit[]> OverLimitAsync(Guid workspaceId, CancellationToken cancellationToken)
     {
