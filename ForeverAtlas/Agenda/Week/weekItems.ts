@@ -39,6 +39,7 @@ export interface Week {
 
 const toneOf: Record<string, WeekItem['statusTone']> = {
     ready: 'success', inferred: 'info', notReady: 'default', unknown: 'default', stale: 'warning', due: 'error', upcoming: 'default',
+    onTrack: 'success', behind: 'warning',
 };
 
 export const isValidZone = (timeZone: string): boolean => {
@@ -63,8 +64,12 @@ export const weekDates = (startDate: string): string[] => {
     return Array.from({ length: 7 }, (_, index) => new Date(Date.UTC(year, month - 1, day + index)).toISOString().slice(0, 10));
 };
 
-const sourceLabelOf = (item: AgendaItem): string =>
-    item.timer ? `${timerKindLabels[item.timer.kind]}${item.timer.source === TimerSource.observed ? ' (observed)' : ''}` : item.mail ? 'Mail (snapshot)' : 'Reminder';
+const sourceLabelOf = (item: AgendaItem): string => {
+    if (item.timer) return `${timerKindLabels[item.timer.kind]}${item.timer.source === TimerSource.observed ? ' (observed)' : ''}`;
+    if (item.type === 'mail') return 'Mail (snapshot)';
+    if (item.type === 'goldGoal') return 'Gold goal deadline';
+    return 'Reminder';
+};
 
 const statusLabelOf = (item: AgendaItem): string =>
     item.mail ? `${stateLabels[item.state]} · as of ${new Date(item.mail.observedAt).toLocaleString()}` : stateLabels[item.state];

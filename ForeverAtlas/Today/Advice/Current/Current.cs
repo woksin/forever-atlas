@@ -9,6 +9,7 @@ using ForeverAtlas.Content.Timeline.Listing;
 using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Farming.Routes.Ranking;
 using ForeverAtlas.Farming.Sessions.Journal;
+using ForeverAtlas.Goals.Gold.Progress;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Ledger.Entries;
 using ForeverAtlas.Ledger.Statement;
@@ -140,6 +141,7 @@ public record TodayAdvice(
         var quotes = await QuotesOf(lookups, key, watchlist.Select(entry => entry.ItemId));
         var saved = (await rm.Current<PlanningPreferences>(preferences => preferences.Id == workspaceId)).FirstOrDefault();
         var states = await rm.Current<ActivityState>(state => state.WorkspaceId == workspaceId);
+        var behindGoldGoalScopes = await GoldGoalOverview.BehindGoalScopes(workspaceId, rm, entries, sessions, now);
 
         var characters = snapshot.Characters.ToDictionary(character => character.Id);
         ActivityCandidate[] candidates =
@@ -169,7 +171,10 @@ public record TodayAdvice(
                 group => group.Key,
                 group => new ActivityMark(group.First().IsBookmarked, group.First().IsDismissed, group.First().SnoozedUntil, group.First().CompletedOccurrence),
                 StringComparer.Ordinal),
-            applied.DemoteContentAffected);
+            applied.DemoteContentAffected)
+        {
+            BehindGoldGoalScopes = behindGoldGoalScopes
+        };
         var durations = states.Where(state => state.DurationMinutes.HasValue).ToDictionary(state => state.ActivityKey, state => state.DurationMinutes!.Value);
         var flagged = ContentAwareCandidates.Annotate(
             candidates, await rm.GetInstances<ContentTimelineEntry>(), await rm.GetInstances<ContentAnnouncement>(), catalog, now);

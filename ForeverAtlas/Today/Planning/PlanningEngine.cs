@@ -23,6 +23,7 @@ public static class PlanningEngine
     const int SlotMinutes = 5;
     const int ExactLimit = 24;
     const int MinimumSpread = 3;
+    const double BehindGoldGoalWeightShare = 0.25;
 
     sealed record Scored(ActivityCandidate Candidate, string Eligibility, bool Stale, double? GoldRate, double ProgressRate)
     {
@@ -166,8 +167,24 @@ public static class PlanningEngine
                 new("preference", null, preference, context.Weights.Preference, preference * context.Weights.Preference, null),
                 new("risk", null, entry.Candidate.Risk, context.Weights.Risk, -entry.Candidate.Risk * context.Weights.Risk, null)
             ];
+            if (GoldGoalBoost(entry, context, goldNorm) is { } boost)
+            {
+                entry.Components = [.. entry.Components, boost];
+            }
             entry.Score = entry.Components.Sum(component => component.Contribution);
         }
+    }
+
+    static ScoreComponent? GoldGoalBoost(Scored entry, PlanningContext context, double goldNorm)
+    {
+        if (entry.Eligibility != Eligibilities.Eligible || entry.GoldRate is not > 0) return null;
+        var weight = context.Weights.GoldRate * BehindGoldGoalWeightShare;
+        if (weight <= 0) return null;
+
+        var scopes = context.BehindGoldGoalScopes;
+        return scopes.Contains(null) || scopes.Contains(entry.Candidate.CharacterId)
+            ? new("gold-goal-behind", null, goldNorm, weight, goldNorm * weight, "Ledger pace is behind a gold goal deadline")
+            : null;
     }
 
     sealed record Ranks(double[] Ascending, string? Note)

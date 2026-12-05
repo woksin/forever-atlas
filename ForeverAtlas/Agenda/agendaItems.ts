@@ -4,15 +4,17 @@
 import { AgendaTimer } from './Timers/Listing/Listing';
 import { Reminder } from './Reminders/Listing/Listing';
 import { SectionCompleteness } from '../Accounts/Import/SectionCompleteness';
+import { GoldGoalStatus } from '../Goals/Gold/GoldGoalStatus';
+import type { GoldGoalProgress } from '../Goals/Gold/Progress/Progress';
 import { AgendaMailExpiry } from './Mailbox/Expiring/Expiring';
 import { TimerStatus } from './Timers/TimerStatus';
 import { TimerKind } from './Timers/TimerKind';
 
-export type AgendaState = 'ready' | 'inferred' | 'notReady' | 'unknown' | 'stale' | 'due' | 'upcoming';
+export type AgendaState = 'ready' | 'inferred' | 'notReady' | 'unknown' | 'stale' | 'due' | 'upcoming' | 'onTrack' | 'behind';
 
 export interface AgendaItem {
     key: string;
-    type: 'timer' | 'reminder' | 'mail';
+    type: 'timer' | 'reminder' | 'mail' | 'goldGoal';
     characterId?: string;
     title: string;
     detail: string;
@@ -39,6 +41,8 @@ export const stateLabels: Record<AgendaState, string> = {
     stale: 'Stale',
     due: 'Due',
     upcoming: 'Upcoming',
+    onTrack: 'On track',
+    behind: 'Behind',
 };
 
 const timerStates: Record<TimerStatus, AgendaState> = {
@@ -66,6 +70,26 @@ export const mailExpiryDetail = (expiry: AgendaMailExpiry): string => [
     expiry.completeness === SectionCompleteness.complete ? '' : 'partial snapshot, later expiries may be missing',
     'returned-to-sender behaviour on Forever is unverified',
 ].filter(Boolean).join(' · ');
+
+const goldGoalStates: Record<GoldGoalStatus, AgendaState> = {
+    [GoldGoalStatus.unknown]: 'unknown',
+    [GoldGoalStatus.reached]: 'onTrack',
+    [GoldGoalStatus.overdue]: 'behind',
+    [GoldGoalStatus.noPace]: 'unknown',
+    [GoldGoalStatus.onTrack]: 'onTrack',
+    [GoldGoalStatus.behind]: 'behind',
+    [GoldGoalStatus.projected]: 'unknown',
+};
+
+export const toGoldGoalAgendaItems = (goals: GoldGoalProgress[] = []): AgendaItem[] => goals.flatMap((goal): AgendaItem[] => goal.deadline ? [{
+    key: `gold-goal:${goal.goalId}`,
+    type: 'goldGoal',
+    characterId: goal.characterId?.toString(),
+    title: goal.name,
+    detail: 'Gold goal deadline · status from observed gold and ledger pace',
+    at: new Date(goal.deadline),
+    state: goldGoalStates[goal.status],
+}] : []);
 
 export const toAgendaItems = (timers: AgendaTimer[], reminders: Reminder[], now: Date, mail: AgendaMailExpiry[] = []): AgendaItem[] => [
     ...timers.map((timer): AgendaItem => ({
@@ -112,7 +136,8 @@ export interface AgendaGroup {
 const byTime = (left: AgendaItem, right: AgendaItem) => (left.at?.getTime() ?? Number.MAX_SAFE_INTEGER) - (right.at?.getTime() ?? Number.MAX_SAFE_INTEGER);
 
 const timeBucket = (item: AgendaItem, now: Date): string => {
-    if (item.state === 'unknown' || item.state === 'stale' || !item.at) return 'Unknown or stale';
+    if (!item.at || item.state === 'stale') return 'Unknown or stale';
+    if (item.state === 'unknown' && item.type !== 'goldGoal') return 'Unknown or stale';
     const hours = (item.at.getTime() - now.getTime()) / 3600000;
     if (hours <= 0) return 'Now';
     if (hours <= 24) return 'Next 24 hours';
