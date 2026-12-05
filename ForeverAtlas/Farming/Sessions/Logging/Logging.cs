@@ -99,8 +99,10 @@ public record FarmSessionInactiveTimeReported(long Seconds);
 /// </summary>
 public static class LoggedSessionTranslation
 {
-    public static string ManualKey(LoggedFarmSession session) =>
-        $"{session.CharacterId?.Value}|{session.StartedAt.ToUniversalTime():O}|{session.EndedAt.ToUniversalTime():O}";
+    public static string ManualKey(LoggedFarmSession session) => ManualKey(session.CharacterId, session.StartedAt, session.EndedAt);
+
+    internal static string ManualKey(CharacterId? owner, DateTimeOffset startedAt, DateTimeOffset endedAt) =>
+        $"{owner?.Value}|{startedAt.ToUniversalTime():O}|{endedAt.ToUniversalTime():O}";
 
     public static IEnumerable<EventForEventSourceId> Translate(
         FarmSessionId id,

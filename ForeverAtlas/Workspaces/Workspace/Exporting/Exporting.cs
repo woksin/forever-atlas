@@ -2,6 +2,8 @@ using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using Cratis.Chronicle.Events;
+using Cratis.Chronicle.EventSequences;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.AddonCost;
 using ForeverAtlas.Accounts.Import.ClientObservations;
@@ -21,6 +23,7 @@ using ForeverAtlas.Characters.Travel.Hearth;
 using ForeverAtlas.Farming.DropAttempts;
 using ForeverAtlas.Farming.DropAttempts.Tracking;
 using ForeverAtlas.Farming.Places.Listing;
+using ForeverAtlas.Farming.Sessions.Journal;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Ledger;
 using ForeverAtlas.Ledger.Entries;
@@ -66,9 +69,11 @@ namespace ForeverAtlas.Workspaces.Workspace.Exporting;
 [ApiController]
 [Route("api/workspaces/{workspaceId:guid}/export")]
 public class WorkspaceExportController(
-    ForeverAtlasDbContext db, IReadModels readModels, TimeProvider clock, IOptions<JsonOptions> json, MarketProviderRegistry providers) : ControllerBase
+    ForeverAtlasDbContext db, IReadModels readModels, TimeProvider clock, IOptions<JsonOptions> json, MarketProviderRegistry providers,
+    IEventLog eventLog, IEventTypes eventTypes) : ControllerBase
 {
     readonly WorkspaceExportReader _reader = new(db, readModels, clock);
+    readonly FarmSessionBackupReader _farmSessions = new(eventLog, eventTypes);
 
     /// <summary>
     /// The sections that hold more than an import accepts. The export is never truncated, so the page checks this first
@@ -80,7 +85,7 @@ public class WorkspaceExportController(
     {
         if (!IsLoopbackRequest() || IsStressWorkspace(workspaceId)) return NotFound();
         if (await readModels.GetInstanceById<Listing.Workspace>(workspaceId) is null) return NotFound();
-        return Ok(await _reader.OverLimitAsync(workspaceId, cancellationToken));
+        return Ok(await _reader.OverLimitAsync(workspaceId, cancellationToken, _farmSessions));
     }
 
     [HttpGet]
@@ -91,7 +96,7 @@ public class WorkspaceExportController(
         if (await readModels.GetInstanceById<Listing.Workspace>(workspaceId) is null) return NotFound();
         // A file the import would refuse is not a backup. Nothing is cut to fit: the player is told what to trim.
         if (await _reader.OverLimitAsync(workspaceId, cancellationToken) is { Length: > 0 } overLimit) return Conflict(new { sections = overLimit });
-        var read = await _reader.ReadAsync(workspaceId, cancellationToken);
+        var read = await _reader.ReadAsync(workspaceId, cancellationToken, _farmSessions);
         // A section may have grown past its limit since the limits were read above.
         if (read.OverLimit.Length > 0) return Conflict(new { sections = read.OverLimit });
         if (read.Export is not { } document) return NotFound();
@@ -100,7 +105,8 @@ public class WorkspaceExportController(
 
     IActionResult FileFor(WorkspaceExport document, string? locale)
     {
-        if (!HasRestockTemplateReferences(document) || !HasWantedItemReferences(document) || !HasGearTargetReferences(document))
+        if (!HasRestockTemplateReferences(document) || !HasWantedItemReferences(document) || !HasGearTargetReferences(document) ||
+            !HasFarmSessionReferences(document))
             return DownloadRefusal(StatusCodes.Status409Conflict, locale,
                 "The workspace changed while exporting. Try downloading it again.",
                 "Arbeidsområdet ble endret under eksporten. Prøv å laste det ned på nytt.");
@@ -143,6 +149,13 @@ public class WorkspaceExportController(
         if (document.GearTargets is not { Length: > 0 } targets) return true;
         var characterIds = ExportedCharacterIds(document);
         return targets.All(target => characterIds.Contains(target.CharacterId));
+    }
+
+    static bool HasFarmSessionReferences(WorkspaceExport document)
+    {
+        if (document.FarmSessions is not { Length: > 0 } sessions) return true;
+        var characterIds = ExportedCharacterIds(document);
+        return sessions.All(session => characterIds.Contains(session.CharacterId));
     }
 
     static HashSet<Guid> ExportedCharacterIds(WorkspaceExport document)
@@ -193,7 +206,7 @@ public class WorkspaceExportController(
 internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModels readModels, TimeProvider clock)
 {
     /// <summary>The workspace's sections as exported now, and the sections found over an import's limit while reading them.</summary>
-    internal async Task<WorkspaceExportRead> ReadAsync(Guid workspaceId, CancellationToken cancellationToken)
+    internal async Task<WorkspaceExportRead> ReadAsync(Guid workspaceId, CancellationToken cancellationToken, FarmSessionBackupReader? farmSessions = null)
     {
         WorkspaceId id = workspaceId;
         var workspace = await readModels.GetInstanceById<Listing.Workspace>(workspaceId);
@@ -338,6 +351,16 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         if (combatLogs.Length > CombatLogCapture.MaximumFiles)
             overLimitFound.Add(new(WorkspaceImportSections.CombatLogs, combatLogs.Length, CombatLogCapture.MaximumFiles));
 
+        FarmSessionExport[]? sessionExports = null;
+        if (farmSessions is not null)
+        {
+            var owners = characters.Where(character => character.RetiredAt is null).Select(character => character.Id).ToHashSet();
+            var sessions = await OwnedFarmSessionsAsync(id, owners, cancellationToken);
+            var backup = await ReadFarmSessionsAsync(id, sessions, farmSessions, cancellationToken);
+            sessionExports = backup.Sessions;
+            if (backup.OverLimit is { } limit) overLimitFound.Add(limit);
+        }
+
         var export = new WorkspaceExport(2, workspace.IsDemo, [.. accounts, .. catalogPages, .. timerPages, .. clientPages], dropTargets.Length == 0 ? null : dropTargets,
             gearSets.Length == 0 ? null : gearSets, restockProfiles.Length == 0 ? null : restockProfiles,
             mailRoutingRules.Length == 0 ? null : mailRoutingRules,
@@ -373,13 +396,20 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             PrepWindows: PrepWindowExport.From(await readModels.GetInstanceById<PrepWindowBook>(workspaceId).WaitAsync(cancellationToken)),
             // The sections above name characters by workspace identity; this is what lets an import find them again.
             CharacterIdentities: characters.Count == 0 ? null
-                : [.. characters.Select(character => new ExportedCharacterIdentity(character.Id.Value, character.AccountAlias ?? alias, CharacterKey(character)))]);
+                : [.. characters.Select(character => new ExportedCharacterIdentity(character.Id.Value, character.AccountAlias ?? alias, CharacterKey(character)))],
+            FarmSessions: sessionExports);
         return new(export, [.. overLimitFound]);
     }
 
-    internal async Task<ExportOverLimit[]> OverLimitAsync(Guid workspaceId, CancellationToken cancellationToken)
+    internal async Task<ExportOverLimit[]> OverLimitAsync(Guid workspaceId, CancellationToken cancellationToken, FarmSessionBackupReader? farmSessions = null)
     {
         WorkspaceId id = workspaceId;
+        var owners = (await db.CharacterDirectory.Where(character => character.WorkspaceId == id && character.RetiredAt == null)
+            .Select(character => character.Id).ToArrayAsync(cancellationToken)).ToHashSet();
+        var sessions = await OwnedFarmSessionsAsync(id, owners, cancellationToken);
+        ExportOverLimit? sessionLimit = sessions.Length > WorkspaceImportLimits.MaxFarmSessions
+            ? new(WorkspaceImportSections.FarmSessions, sessions.Length, WorkspaceImportLimits.MaxFarmSessions)
+            : farmSessions is not null ? (await ReadFarmSessionsAsync(id, sessions, farmSessions, cancellationToken)).OverLimit : null;
         var keep = (await readModels.GetInstanceById<SellPreferences>(SellPreferencesId.For(id).Value))?.KeepItemIds.Length ?? 0;
         return
         [
@@ -396,8 +426,24 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
                 (WorkspaceImportSections.PlaceNotes, (await readModels.GetInstanceById<PlaceNoteBook>(workspaceId).WaitAsync(cancellationToken))?.Notes.Length ?? 0, PlaceNoteBook.MaximumNotes)
             }.Where(row => row.Count > row.Limit).Select(row => new ExportOverLimit(row.Section, row.Count, row.Limit)),
             .. RestockTemplateLimits(await RestockTemplatesAsync(id, cancellationToken)),
-            .. ProductionPlanLimits(await ProductionPlansAsync(id, cancellationToken))
+            .. ProductionPlanLimits(await ProductionPlansAsync(id, cancellationToken)),
+            .. sessionLimit is { } limit ? new[] { limit } : Array.Empty<ExportOverLimit>()
         ];
+    }
+
+    internal async Task<FarmSession[]> FarmSessionsAsync(WorkspaceId id, CancellationToken cancellationToken) =>
+        [.. (await readModels.Current<FarmSession>(session => session.WorkspaceId == id && !session.IsSample && session.CharacterId != null)
+            .WaitAsync(cancellationToken)).DistinctBy(session => session.Id).OrderBy(session => session.Id.Value)];
+
+    async Task<FarmSession[]> OwnedFarmSessionsAsync(WorkspaceId id, HashSet<CharacterId> owners, CancellationToken cancellationToken) =>
+        [.. (await FarmSessionsAsync(id, cancellationToken)).Where(session => owners.Contains(session.CharacterId!))];
+
+    async Task<FarmSessionBackupRead> ReadFarmSessionsAsync(WorkspaceId id, FarmSession[] sessions, FarmSessionBackupReader reader,
+        CancellationToken cancellationToken)
+    {
+        if (sessions.Length == 0) return new(null, null);
+        var index = await readModels.GetInstanceById<FarmSessionBackupIndex>(id.Value).WaitAsync(cancellationToken);
+        return await reader.ReadAsync(sessions, index, cancellationToken);
     }
 
     async Task<CombatLogCapture[]> CombatLogsAsync(WorkspaceId id, CancellationToken cancellationToken) =>
@@ -583,6 +629,7 @@ public record ExportOverLimit(string Section, int Count, int Limit);
 /// <param name="PvpBonusWeekNote">The optional player-entered holiday bonus week note (ADR 0214).</param>
 /// <param name="CombatLogs">Own-character combat log receipts (ADR 0217). Absent when there are none.</param>
 /// <param name="GearTargets">Player-entered gear targets (ADR 0221). Absent when there are none.</param>
+/// <param name="FarmSessions">Own-character farm sessions and their recorded facts, when present.</param>
 public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] AccountExports, DropTargetExport[]? DropTargets = null, ExportedGearSets[]? GearSets = null, RestockProfileExport[]? RestockProfiles = null,
     MailRoutingRuleExport[]? MailRoutingRules = null,
     DealPreferencesExport? DealPreferences = null,
@@ -615,7 +662,8 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PvpBonusWeekNoteExport? PvpBonusWeekNote = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CombatLogCapture[]? CombatLogs = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GearTargetExport[]? GearTargets = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PrepWindowExport[]? PrepWindows = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PrepWindowExport[]? PrepWindows = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] FarmSessionExport[]? FarmSessions = null);
 
 public record RestockTemplateExport(Guid Id, string Name, string? Class, CharacterRole? Role, RestockTemplateTarget[] Items, DateTimeOffset SavedAt)
 {

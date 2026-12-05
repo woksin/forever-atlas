@@ -90,6 +90,12 @@ public static class WorkspaceImportLimits
     /// <summary>Most lines of one kind in a saved production plan: craft steps, transfers, purchases, notes, reagents or step inputs.</summary>
     public const int MaxProductionPlanLines = 5000;
 
+    /// <summary>Own-character sessions in one backup.</summary>
+    public const int MaxFarmSessions = 1000;
+
+    /// <summary>Journal facts after the start, including repeated recordings and valuation decisions.</summary>
+    public const int MaxFarmSessionFacts = 2000;
+
     const string Any = "*";
 
     // Parents come before their children, so a child is only walked under a parent that passed its own cap.
@@ -134,6 +140,10 @@ public static class WorkspaceImportLimits
         (["characterGoldReserves"], MaxCharacters),
         (["productionPlans"], MaxProductionPlans),
         (["gdkpCash"], MaxGdkpCash),
+        (["farmSessions"], MaxFarmSessions),
+        (["farmSessions", Any, "facts"], MaxFarmSessionFacts),
+        (["farmSessions", Any, "facts", Any, "data", "valuation", "prices"], MaxFarmSessionFacts),
+        (["farmSessions", Any, "facts", Any, "data", "movement", "rows"], 6),
         (["combatLogs"], CombatLogCapture.MaximumFiles),
         (["combatLogs", Any, "deaths"], CombatLogCapture.MaximumFacts),
         (["combatLogs", Any, "raids"], CombatLogCapture.MaximumRaids),
