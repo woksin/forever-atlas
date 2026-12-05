@@ -2,11 +2,7 @@ namespace ForeverAtlas.Advisor.Tools.Catalog;
 
 internal static class ToolCatalog
 {
-<<<<<<< HEAD
     public const string Version = "1.12.0";
-=======
-    public const string Version = "1.10.0";
->>>>>>> track/b425
     public const string Characters = "list_characters";
     public const string Character = "get_character";
     public const string Inventory = "get_inventory_summary";

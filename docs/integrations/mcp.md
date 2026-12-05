@@ -19,11 +19,7 @@ Forever Atlas has a player-facing MCP endpoint that is read-only by default. It 
 
 To revoke immediately, stop the backend. Clear the three values and restart to leave MCP off, or replace the token and expiry and restart to rotate the grant. A running backend uses the grant from startup; editing the environment of a shell does not revoke an already-running grant. Also remove the revoked token from the client. Previously fetched data may remain in the client; manage retention there. A local connector can send the returned data elsewhere, so connect only a client you trust.
 
-<<<<<<< HEAD
-## Catalog v1.9
-=======
-## Catalog v1.10
->>>>>>> track/b425
+## Catalog v1.12
 
 | Tool | Input | Result |
 | --- | --- | --- |
