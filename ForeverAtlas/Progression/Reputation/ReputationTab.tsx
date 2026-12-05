@@ -8,6 +8,8 @@ import { Guid } from '@cratis/fundamentals';
 import { ReputationForCharacter } from './Progress/Progress';
 import { SetReputationGoal } from './GoalSetting/GoalSetting';
 import { CloseReputationGoal } from './GoalClosing/GoalClosing';
+import { ReputationSessionsPanel } from './SessionRates/ReputationSessionsPanel';
+import { ReputationSessionRatesForCharacter } from './SessionRates/SessionRates';
 import { CompletenessChip } from '../../Design/CompletenessChip';
 import { QueryState } from '../../Design/QueryState';
 import { formatRelative } from '../../Design/format';
@@ -47,11 +49,13 @@ const ObservedStandings = ({ rows }: { rows: ReputationProgress['standings'] }) 
 };
 
 /** Standing, goals and repeatable sources per faction for one character. */
-export const ReputationTab = ({ characterId }: { characterId: Guid }) => {
+export const ReputationTab = ({ workspaceId, characterId }: { workspaceId: Guid; characterId: Guid }) => {
     const { tab: text } = useTranslation(reputationText);
     const { common: shared } = useTranslation(progressionText);
     const labels = useProgressionLabels();
     const [result, perform] = ReputationForCharacter.use({ characterId });
+    const [sessionRates] = ReputationSessionRatesForCharacter.use({ workspaceId, characterId });
+    const sessionData = sessionRates.data?.[0];
     const refresh = useCallback(() => { perform({ characterId }); }, [perform, characterId]);
     const [setGoal] = SetReputationGoal.use();
     const [closeGoal] = CloseReputationGoal.use();
@@ -88,6 +92,7 @@ export const ReputationTab = ({ characterId }: { characterId: Guid }) => {
                         {data.factions.map(faction => {
                             const key = String(faction.faction);
                             const target = targets[key] ?? 6;
+                            const sessionRate = sessionData?.goals.find(rate => String(rate.faction) === key);
                             return (
                                 <Paper key={key} variant='outlined' sx={{ p: 1.5, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                                     <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -100,6 +105,15 @@ export const ReputationTab = ({ characterId }: { characterId: Guid }) => {
                                         <Typography variant='body2'>
                                             {faction.remainingToGoal != null ? fillTemplate(text.remaining, { amount: faction.remainingToGoal }) : faction.remainingUnknownReason ?? text.remainingUnknown}
                                         </Typography>
+                                    )}
+                                    {!data.isDemo && faction.goalTarget != null && (
+                                        <QueryState isPerforming={sessionRates.isPerforming} hasData={sessionRates.hasData}
+                                            isAuthorized={sessionRates.isAuthorized} isSuccess={sessionRates.isSuccess}>
+                                            {sessionRate && sessionData && (
+                                                <ReputationSessionsPanel workspaceId={workspaceId} characterId={characterId} rate={sessionRate}
+                                                    available={sessionData.availableSessions} reached={faction.goalReached} />
+                                            )}
+                                        </QueryState>
                                     )}
                                     {faction.sources.map(source => (
                                         <Typography key={source.key} variant='body2' color='text.secondary'>

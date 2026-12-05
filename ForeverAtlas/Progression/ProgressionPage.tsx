@@ -88,7 +88,7 @@ export const ProgressionPage = () => {
                 </>
             )}
             {selected && character && tab.key === 'quests' && <QuestsTab key={character.id.toString()} characterId={character.id} />}
-            {selected && character && tab.key === 'reputation' && <ReputationTab key={character.id.toString()} characterId={character.id} />}
+            {selected && character && tab.key === 'reputation' && <ReputationTab key={character.id.toString()} workspaceId={selected.id} characterId={character.id} />}
             {selected && character && tab.key === 'training' && <TrainingTab key={character.id.toString()} characterId={character.id} />}
             {selected && character && tab.key === 'forever' && <ForeverProgressionPanel key={character.id.toString()} characterId={character.id} detailed />}
         </Box>

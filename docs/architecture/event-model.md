@@ -218,3 +218,9 @@ Design: [ADR 0165](../decisions/0165-recurring-custom-reminders.md).
 `SetWantedItem` requires a catalog observation and an active owner in the workspace (`RetiredAt == null`). It replaces the entry for the owner/item pair, or adds it if absent. `RemoveWantedItem` removes the pair, even after the owner retires. `WantedList` folds both events and is removed by `WorkspaceDeleted`. `WantedItemsInWorkspace` joins that intent to retained character and holdings evidence on read. The Market view uses the existing price query in the owner’s scope; price, threshold status and observed completion are not events.
 
 The optional `wantedItems` workspace snapshot section restores `WantedItemSet` events after character identity decisions are applied, skipping missing or retired owners and counting them in an import warning. See [ADR 0170](../decisions/0170-workshop-wanted-items.md).
+
+## Reputation farming evidence (B-376, ADR 0182)
+
+`SetFarmSessionReputationGoal` writes `FarmSessionReputationGoalSet` (`farm-session-reputation-goal-set`) on the `FarmSessionId` stream. Its only payload is nullable `FactionKey Faction`: null clears the assignment. The session already identifies the workspace and character, so a faction identifies the reputation goal without creating a second goal identity. `FarmSession` folds the assignment; replay does not invent links for old sessions.
+
+`ReputationObservationHistory` projects a bounded window of dated `ReputationObserved` facts on the `CharacterId` stream. `ReputationSessionRates` joins active character, open goals, linked farm sessions and their numeric observations on read. Rates, samples and effort estimates are not events. `WorkspaceItemRemoved` removes both the history and the farm session with its assignment. Neither the new event nor the observation history is added to workspace export/import. See [ADR 0182](../decisions/0182-reputation-rates-from-sessions.md).
