@@ -3,14 +3,15 @@
 
 import { Alert, Box, Chip, Divider, Paper, Typography } from '@mui/material';
 import { ContentTimelineEntry } from './Timeline/Listing/Listing';
+import { ContentFactKind } from './ContentFactKind';
 import { ContentFactStatus } from './ContentFactStatus';
 import { FactStatusChip, FixtureChip } from './FactStatusChip';
 import { ContentImpactView } from './Impact/Graph/ContentImpactView';
 import { VerifyFactForm } from './Facts/Verifying/VerifyFactForm';
 import { RejectFactForm } from './Facts/Rejecting/RejectFactForm';
-import { RescheduleReleaseForm } from './Releases/Rescheduling/RescheduleReleaseForm';
-import { CancelReleaseButton } from './Releases/Cancelling/CancelReleaseButton';
-import { factKindLabels, formatInstant } from './labels';
+import { RescheduleReleaseForm } from './Timeline/Rescheduling/RescheduleReleaseForm';
+import { CancelReleaseButton } from './Timeline/Cancellation/CancelReleaseButton';
+import { drivesPlans, factKindLabels, formatInstant } from './labels';
 
 const reviewer = 'Local reviewer';
 
@@ -45,8 +46,8 @@ export const ContentFactPanel = ({ fact }: ContentFactPanelProps) => {
                     <RejectFactForm factId={factId} reviewer={reviewer} />
                 </Box>
             )}
-            {(fact.status === ContentFactStatus.confirmed || fact.status === ContentFactStatus.rescheduled) && (
-                <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+            {fact.kind === ContentFactKind.release && drivesPlans(fact.status) && (
+                <Box key={factId} sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
                     <RescheduleReleaseForm factId={factId} reviewer={reviewer} />
                     <CancelReleaseButton factId={factId} reviewer={reviewer} />
                 </Box>

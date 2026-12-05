@@ -44,9 +44,3 @@ public record ContentFactVerified(string Verifier, DateTimeOffset VerifiedAt, Da
 
 [EventType("content-fact-rejected")]
 public record ContentFactRejected(string Reviewer, FactRejectionReason Reason);
-
-[EventType("content-release-rescheduled")]
-public record ContentReleaseRescheduled(DateTimeOffset? PreviousEffectiveAt, DateTimeOffset NewEffectiveAt, string? RegionalRule, string Reviewer);
-
-[EventType("content-release-cancelled")]
-public record ContentReleaseCancelled(string Reviewer);

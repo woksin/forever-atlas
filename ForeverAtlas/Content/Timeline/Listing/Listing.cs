@@ -1,4 +1,6 @@
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Content.Timeline.Cancellation;
+using ForeverAtlas.Content.Timeline.Rescheduling;
 
 namespace ForeverAtlas.Content.Timeline.Listing;
 
@@ -110,13 +112,13 @@ public record ContentTimelineEntry(
             PreviousEffectiveAt = rescheduled.PreviousEffectiveAt,
             EffectiveAt = rescheduled.NewEffectiveAt,
             RegionalRule = rescheduled.RegionalRule,
-            Audit = [.. current.Audit, new(FactAuditAction.Rescheduled, rescheduled.Reviewer, context.Occurred, rescheduled.RegionalRule)]
+            Audit = [.. current.Audit, new(FactAuditAction.Rescheduled, rescheduled.Reviewer, context.Occurred, rescheduled.Reason ?? rescheduled.RegionalRule)]
         };
 
     public static ContentTimelineEntry? Reduce(ContentReleaseCancelled cancelled, ContentTimelineEntry? current, EventContext context) =>
         current is null || !current.Status.DrivesPlans() ? current : current with
         {
             Status = ContentFactStatus.Cancelled,
-            Audit = [.. current.Audit, new(FactAuditAction.Cancelled, cancelled.Reviewer, context.Occurred, null)]
+            Audit = [.. current.Audit, new(FactAuditAction.Cancelled, cancelled.Reviewer, context.Occurred, cancelled.Reason)]
         };
 }
