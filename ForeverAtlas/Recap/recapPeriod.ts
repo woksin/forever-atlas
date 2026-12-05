@@ -1,0 +1,47 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+export interface RecapPeriod {
+    label: string;
+    start: string;
+    end: string;
+    timeZone: string;
+}
+
+const dateLabel = (day: Date): string => day.toISOString().slice(0, 10);
+const plusDays = (day: Date, count: number): Date => {
+    const result = new Date(day);
+    result.setUTCDate(result.getUTCDate() + count);
+    return result;
+};
+
+/** UTC is used for calendar arithmetic only; membership is determined in the user's time zone. */
+export const recapPeriod = (picked: string, today: string, timeZone: string): RecapPeriod | undefined => {
+    if (!picked) {
+        const start = dateLabel(plusDays(new Date(`${today}T00:00:00Z`), -6));
+        return { label: 'Last 7 days', start, end: today, timeZone };
+    }
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(picked) || picked < '0001-01-01' || picked > today) return undefined;
+    const day = new Date(`${picked}T00:00:00Z`);
+    if (!Number.isFinite(+day) || dateLabel(day) !== picked) return undefined;
+    const monday = plusDays(day, -((day.getUTCDay() + 6) % 7));
+    const thursday = plusDays(monday, 3);
+    const year = dateLabel(thursday).slice(0, 4);
+    const yearStart = new Date(`${year}-01-01T00:00:00Z`);
+    const week = Math.floor((+thursday - +yearStart) / 604800000) + 1;
+    return { label: `ISO week ${year}-W${String(week).padStart(2, '0')}`, start: dateLabel(monday), end: dateLabel(plusDays(monday, 6)), timeZone };
+};
+
+export const containsInstant = (period: RecapPeriod, now: Date) => {
+    const format = new Intl.DateTimeFormat('en-US', { timeZone: period.timeZone, year: 'numeric', month: '2-digit', day: '2-digit' });
+    return (value: Date | string | null | undefined): boolean => {
+        if (value == null) return false;
+        const instant = new Date(value);
+        if (!Number.isFinite(+instant) || +instant > +now) return false;
+        const parts = format.formatToParts(instant);
+        const part = (type: string) => parts.find(item => item.type === type)!.value;
+        const day = `${part('year').padStart(4, '0')}-${part('month')}-${part('day')}`;
+        return day >= period.start && day <= period.end;
+    };
+};

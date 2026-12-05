@@ -59,6 +59,11 @@ public record LedgerStatement(
     bool ContainsSampleData = false)
 {
     public static ISubject<LedgerStatement> StatementForWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
+        ObserveWorkspace(workspaceId, rm, (entries, sessions, trades, reconciliation, auctionMail) =>
+            LedgerMath.Build(workspaceId, entries, sessions, trades, reconciliation, auctionMail));
+
+    internal static ISubject<T> ObserveWorkspace<T>(WorkspaceId workspaceId, IReadModels rm,
+        Func<IEnumerable<LedgerEntry>, IEnumerable<FarmSessionView>, IEnumerable<PositionCashFlows>, LedgerReconciliation?, IEnumerable<AuctionMailOutcome>, T> select) =>
         rm.Observe<LedgerEntry>(entry => entry.WorkspaceId == workspaceId)
             .CombineLatest(
                 rm.Observe<FarmSession>(session => session.WorkspaceId == workspaceId),
@@ -66,7 +71,7 @@ public record LedgerStatement(
                 rm.Observe<LedgerReconciliation>(reconciliation => reconciliation.WorkspaceId == workspaceId),
                 rm.Observe<AuctionMailOutcome>(outcome => outcome.WorkspaceId == workspaceId),
                 (entries, sessions, trades, reconciliation, auctionMail) =>
-                    LedgerMath.Build(workspaceId, entries, sessions.Select(FarmSessionMath.ToView), trades, reconciliation.FirstOrDefault(), auctionMail))
+                    select(entries, sessions.Select(FarmSessionMath.ToView), trades, reconciliation.FirstOrDefault(), auctionMail))
             .AsLiveQuery();
 }
 
@@ -89,7 +94,7 @@ public static class LedgerMath
         var farmed = sessions.ToArray();
         var allLines = Lines(entries, farmed, trades ?? [], reconciliation, auctionMail);
         // Only counted lines are in a total: a linked duplicate, an internal transfer or a pending sale is listed but never summed.
-        var lines = allLines.Where(line => !line.IsSample && line.Status == LedgerLineStatus.Counted).ToArray();
+        var lines = allLines.Where(IsCounted).ToArray();
         var actualSessions = farmed.Where(session => !session.IsSample).ToArray();
 
         // Only a valued session has an estimate; unvalued sessions leave it unknown rather than zero.
@@ -114,14 +119,19 @@ public static class LedgerMath
                 lines.Sum(line => line.SignedCopper),
                 estimates.Count == 0 ? null : estimates.Values.Sum()),
             characters,
-            [.. lines.GroupBy(line => (line.Category, line.Direction))
-                .Select(group => new LedgerCategoryTotal(group.Key.Category, group.Key.Direction, group.Sum(line => Math.Abs(line.SignedCopper)), group.Count()))
-                .OrderByDescending(total => total.Copper)],
+            [.. ByCategory(lines)],
             [.. allLines.OrderByDescending(line => line.At).Take(ListedLines)],
             allLines.Length,
             actualSessions.Sum(session => session.UnpricedLootLines),
             farmed.Any(session => session.IsSample));
     }
+
+    internal static bool IsCounted(LedgerLine line) => !line.IsSample && line.Status == LedgerLineStatus.Counted;
+
+    internal static IEnumerable<LedgerCategoryTotal> ByCategory(IEnumerable<LedgerLine> lines) =>
+        lines.GroupBy(line => (line.Category, line.Direction))
+            .Select(group => new LedgerCategoryTotal(group.Key.Category, group.Key.Direction, group.Sum(line => Math.Abs(line.SignedCopper)), group.Count()))
+            .OrderByDescending(total => total.Copper);
 
     /// <summary>
     /// Every realized cash flow of the workspace, each marked with whether it is counted. A link whose primary line no longer exists
