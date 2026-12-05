@@ -35,6 +35,7 @@ export const Sidebar = ({ onNavigate }: SidebarProps) => {
                             key={item.path}
                             component={NavLink}
                             to={item.path}
+                            end={item.end}
                             onClick={onNavigate}
                             sx={{
                                 gap: 1.25, borderRadius: '7px', border: '1px solid transparent', my: '1px', py: 1, color: 'text.secondary',

@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
 import { Alert, Box, Button, Chip, MenuItem, Paper, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
@@ -228,7 +229,8 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
     const { text, format, locationLabel } = useInventoryLabels();
     const tabs = tabKeys.map(key => ({ key, label: text.tabs[key] }));
     const { revision } = useAccountRevision(workspaceId);
-    const [tab, setTab] = useState<TabKey>('all');
+    const [params] = useSearchParams();
+    const [tab, setTab] = useState<TabKey>(params.get('tab') === 'routing' ? 'routing' : 'all');
     const [search, setSearch] = useState('');
     const [state, setState] = useState('any');
     const [selectedItemId, setSelectedItemId] = useState<number>();
