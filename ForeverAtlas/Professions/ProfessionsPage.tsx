@@ -21,6 +21,7 @@ import { useRefreshOn } from '../Design/useRefreshOn';
 import { useCharacterNames } from '../Farming/useCharacterNames';
 import { useCharacterFilter } from '../Characters/Filter/useCharacterFilter';
 import { CharacterFilterSelect } from '../Characters/Filter/CharacterFilterSelect';
+import { scrollTableSx } from '../Design/responsive';
 
 // Offered in the manual form so a secondary profession no importer reported can still be recorded.
 const secondaryProfessionKeys = ['cooking', 'first aid', 'fishing'];
@@ -46,7 +47,7 @@ const ProfessionCell = ({ profession, isSelected, onSelect }: { profession?: Mat
 
 const MatrixTable = ({ matrix, selection, onSelect }: { matrix: ProfessionMatrix; selection?: Selection; onSelect: (selection: Selection) => void }) => (
     <TableContainer component={Paper} variant='outlined'>
-        <Table size='small' aria-label='Profession matrix'>
+        <Table size='small' aria-label='Profession matrix' sx={scrollTableSx}>
             <TableHead>
                 <TableRow>
                     <TableCell>Character</TableCell>

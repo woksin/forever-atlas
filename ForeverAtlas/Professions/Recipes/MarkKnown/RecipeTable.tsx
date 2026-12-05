@@ -9,6 +9,7 @@ import { MarkRecipeKnown } from './MarkKnown';
 import { MatrixRecipe } from '../../Matrix/Overview/Overview';
 import { Money, percent } from '../../../Design/Planning';
 import { useCommandRunner } from '../../../Design/useCommandRunner';
+import { scrollTableSx } from '../../../Design/responsive';
 
 const colorLabels: Record<string, string> = {
     orange: 'Orange',
@@ -69,7 +70,7 @@ export const RecipeTable = ({ recipes }: { recipes: MatrixRecipe[] }) => {
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <TableContainer component={Paper} variant='outlined'>
-                <Table size='small' aria-label='Recipes'>
+                <Table size='small' aria-label='Recipes' sx={scrollTableSx}>
                     <TableHead>
                         <TableRow>
                             {['Recipe', 'Status', 'Skill-up', 'Assumed chance', 'Learn at', 'Yellow / green / grey at', 'Training cost', 'Cooldown', ''].map(heading => <TableCell key={heading}>{heading}</TableCell>)}

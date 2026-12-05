@@ -10,6 +10,7 @@ import { RecordProfessionCooldown } from './Record';
 import { MatrixCooldown } from '../../Matrix/Overview/Overview';
 import { formatRelative } from '../../../Design/format';
 import { useCommandRunner } from '../../../Design/useCommandRunner';
+import { scrollTableSx } from '../../../Design/responsive';
 
 const StatusChip = ({ status }: { status: string }) => {
     switch (status) {
@@ -51,7 +52,7 @@ export const CooldownTable = ({ cooldowns }: { cooldowns: MatrixCooldown[] }) =>
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <TableContainer component={Paper} variant='outlined'>
-                <Table size='small' aria-label='Profession cooldowns'>
+                <Table size='small' aria-label='Profession cooldowns' sx={scrollTableSx}>
                     <TableHead>
                         <TableRow>
                             {['Character', 'Cooldown group', 'Shared by', 'Length', 'Readiness', 'Ready at', 'Recorded', ''].map(heading => <TableCell key={heading}>{heading}</TableCell>)}
