@@ -4,6 +4,7 @@ using System.Text.Json;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Addon.Export;
 using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Market.Analytics;
 using ForeverAtlas.Market.Auctions.Monitoring;
 using ForeverAtlas.Market.Prices.History;
 using ForeverAtlas.Market.Selling.Outcomes;
@@ -19,7 +20,7 @@ public record SellHintsExportRequest(Guid WorkspaceId, Guid CharacterId, string 
 
 [ApiController]
 [Route("api/market/sell/hints/export")]
-public class SellHintsExportController(IReadModels models, TimeProvider clock) : ControllerBase
+public class SellHintsExportController(IReadModels models, TimeProvider clock, MarketAnalyticsStore analytics) : ControllerBase
 {
     const int MaximumItems = 100;
     const int LifetimeSeconds = 6 * 3600;
@@ -72,7 +73,8 @@ public class SellHintsExportController(IReadModels models, TimeProvider clock) :
             cancellationToken.ThrowIfCancellationRequested();
             var itemId = candidate.Key;
             if (await ItemPriceHistory.HistoryForItem(market, itemId, models) is not { IsFixture: false } history) continue;
-            var summary = ItemPriceBandHistory.Summarize(itemId, new([.. candidate], [.. postings[itemId]]), new(logs, [detail], [history]));
+            var summary = ItemPriceBandHistory.Summarize(itemId, new([.. candidate], [.. postings[itemId]]), new(logs, [detail], [history],
+                [new(market, await ItemPriceBandHistory.LoadAggregates(market, itemId, analytics))]));
             if (Suggest(itemId, summary) is { } hint) items.Add(hint);
         }
         return [.. items];

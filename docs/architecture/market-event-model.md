@@ -22,6 +22,8 @@ All market code is in `ForeverAtlas/Market/`. The shared pricing contract is in 
 | `ItemAddedToWatchlist`, `ItemRemovedFromWatchlist`, `WatchlistAlertThresholdSet` | watchlist entry | Watchlist changes. |
 | `WatchlistAlertDismissed` | watchlist entry | Acknowledged a specific observation, optionally snoozing that item for 24 hours. |
 | `ManualTradeRecorded` | position | A purchase or sale the user entered. |
+| `MarketRetentionChanged` | installation retention (one fixed stream) | Retention of analytical market data per source was set, or the default restored. Removes nothing. |
+| `MarketAnalyticsPruned` | installation retention | A confirmed prune of `market.db` ran: rows removed and buckets written per source. No event or read model was removed. |
 
 ## Commands
 
@@ -33,6 +35,8 @@ All market code is in `ForeverAtlas/Market/`. The shared pricing contract is in 
 | `AddWatchlistItem`, `RemoveWatchlistItem`, `SetWatchlistAlertThreshold` | `Market/Watchlist/Adding`, `Removing`, `AlertThreshold` |
 | `DismissWatchlistAlert` | `Market/Watchlist/DismissingAlert` |
 | `RecordManualTrade` | `Market/Portfolio/Trading` |
+| `SetMarketRetention(UseDefault, Sources)` | `Settings/Storage/Retention` |
+| `PruneMarketAnalytics(Confirmation, PreviewToken)` (the token of `PreviewMarketPrune`, verified inside the prune transaction) | `Settings/Storage/Pruning` |
 
 ## Local scan import
 
@@ -43,13 +47,20 @@ All market code is in `ForeverAtlas/Market/`. The shared pricing contract is in 
 | Read model | Queries | Slice |
 |---|---|---|
 | `ItemPrice` | `PricesInMarket(marketKey)`, `PriceForItem(marketKey, itemId)` (live) | `Market/Prices/Current` |
-| `ItemPriceHistory` | `HistoryForItem(marketKey, itemId)` | `Market/Prices/History` |
+| `ItemPriceHistory` | `HistoryForItem(marketKey, itemId)` (the 1,500 newest points per item) | `Market/Prices/History` |
+| `MarketRetention` | `MarketRetentionForInstallation()` (live) | `Settings/Storage/Retention` |
+| `MarketRetentionOption` | `MarketRetentionOptions()` (registered sources with the rule that applies) | `Settings/Storage/Retention` |
+| `MarketPrunePreview` | `PreviewMarketPrune()` (dry run, computed from `market.db`) | `Settings/Storage/Pruning` |
 | `SourceHealth` | `AllSourceHealth()` (live) | `Market/Sources/Health` |
 | `MarketSource` | `RegisteredSources()` (from the registry, not from events) | `Market/Sources/Registry` |
 | `WatchlistEntry` | `WatchlistInMarket(workspaceId, marketKey)` (live) | `Market/Watchlist/Listing` |
 | `AlertDismissals` | Internal per-item watermark, updated by `WatchlistAlertDismissed`. | `Market/Watchlist` |
 | `WatchlistAlert` | `AlertsInMarket(workspaceId, marketKey)` (live) | `Market/Watchlist/AlertInbox` |
 | `Position` | `PositionsInMarket(workspaceId, marketKey)` (live) | `Market/Portfolio/Positions` |
+
+## Analytical store
+
+`market.db` is not a read model and not an event store. The reactor `project-market-analytics` derives it from `MarketSnapshotsObserved`: raw observations, and after a prune hourly and daily buckets (minimum, median, maximum, count). It also keeps the last event sequence number stored per item stream, so a replay changes nothing, and how far each source was pruned. Forecasts, backtests and price bands read it. Retention and pruning apply to it only; events are never removed. See ADR 0201.
 
 ## Local alert inbox
 

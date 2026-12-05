@@ -1,12 +1,13 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { Alert, Box, Stack, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
+import { Box, Stack, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
 import { useTranslation } from '@cratis/arc.react';
 import { CardTable } from '../../../Design/CardTable';
 import { QueryState } from '../../../Design/QueryState';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { LocalStorageOverview, type StorageOverview } from './Overview';
+import { RetentionPanel } from '../Pruning/RetentionPanel';
 import { storageText } from './storageText';
 
 const StoreSizes = ({ stores, number }: { stores: StorageOverview['stores']; number: Intl.NumberFormat }) => {
@@ -25,7 +26,7 @@ const StoreSizes = ({ stores, number }: { stores: StorageOverview['stores']; num
                     <TableBody>{stores.map(store => (
                         <TableRow key={`${store.isReadModel}:${store.name}`}>
                             <TableCell component='th' scope='row' sx={{ overflowWrap: 'anywhere' }}>{store.name}</TableCell>
-                            <TableCell>{store.isReadModel ? text.readModels : text.chronicle}</TableCell>
+                            <TableCell>{store.isAnalytical ? text.analytical : store.isReadModel ? text.readModels : text.chronicle}</TableCell>
                             <TableCell align='right'>{store.bytes == null ? text.sizeUnavailable : number.format(store.bytes)}</TableCell>
                         </TableRow>
                     ))}</TableBody>
@@ -85,8 +86,8 @@ export const StoragePage = () => {
             </Box>
             <Box component='section'>
                 <Typography variant='h2' component='h2' sx={{ fontSize: 18 }}>{text.retention}</Typography>
-                <Alert severity='info' sx={{ my: 1 }}>{text.retentionUnavailable}</Alert>
-                <Typography color='text.secondary'>{text.deletion}</Typography>
+                <RetentionPanel />
+                <Typography color='text.secondary' sx={{ mt: 2 }}>{text.deletion}</Typography>
             </Box>
         </Stack>
     );

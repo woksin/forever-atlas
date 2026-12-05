@@ -39,6 +39,7 @@ export const useForecastLabels = () => {
         [ConfidenceReason.missingObservations]: text.confidenceReasons.missingObservations,
         [ConfidenceReason.shortHistory]: text.confidenceReasons.shortHistory,
         [ConfidenceReason.contentChangeNearby]: text.confidenceReasons.contentChangeNearby,
+        [ConfidenceReason.aggregatedHistory]: text.confidenceReasons.aggregatedHistory,
     };
     const verdictLabels: Record<NaiveVerdict, string> = {
         [NaiveVerdict.baseline]: text.verdicts.baseline,

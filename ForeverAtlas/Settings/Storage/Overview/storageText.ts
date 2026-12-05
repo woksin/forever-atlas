@@ -13,6 +13,7 @@ export const storageText = defineTranslations('en', {
     kind: 'Kind',
     chronicle: 'Chronicle',
     readModels: 'Read models',
+    analytical: 'Analytical market data',
     size: 'Size (bytes)',
     sizeUnavailable: 'Unavailable',
     storesUnavailable: 'No local SQLite file sizes are available.',
@@ -28,8 +29,7 @@ export const storageText = defineTranslations('en', {
     connector: 'Connector WTF backups',
     connectorUnavailable: 'The connector keeps these backups separately. Its status does not report the snapshot count or size to Atlas.',
     retention: 'Retention and pruning',
-    retentionUnavailable: 'Per-source retention, dry-run previews and pruning are unavailable until analytical retention is implemented (B-010). This page cannot remove any data, including goals or ledger entries.',
-    deletion: 'Chronicle events are immutable. In this deployment, deleting a workspace removes its read models and leaves a record of the deletion (a tombstone). It does not erase the workspace’s Chronicle history.',
+    deletion: 'Chronicle events are immutable, and pruning does not remove them. In this deployment, deleting a workspace removes its read models and leaves a record of the deletion (a tombstone). It does not erase the workspace’s Chronicle history.',
     unavailable: 'Storage information is unavailable.',
 }, {
     nb: {
@@ -42,6 +42,7 @@ export const storageText = defineTranslations('en', {
         kind: 'Type',
         chronicle: 'Chronicle',
         readModels: 'Lesemodeller',
+        analytical: 'Analysedata for markedet',
         size: 'Størrelse (byte)',
         sizeUnavailable: 'Ikke tilgjengelig',
         storesUnavailable: 'Ingen filstørrelser er tilgjengelige for lokale SQLite-databaser.',
@@ -57,8 +58,7 @@ export const storageText = defineTranslations('en', {
         connector: 'WTF-sikkerhetskopier fra Connector',
         connectorUnavailable: 'Connector lagrer disse sikkerhetskopiene separat. Statusen oppgir ikke antall kopier eller størrelse til Atlas.',
         retention: 'Oppbevaring og opprydding',
-        retentionUnavailable: 'Oppbevaring per kilde, forhåndsvisning og opprydding er ikke tilgjengelig før oppbevaring av analysedata er på plass (B-010). Denne siden kan ikke fjerne data, heller ikke mål eller regnskapsposter.',
-        deletion: 'Chronicle-hendelser kan ikke endres. I denne installasjonen fjernes arbeidsområdets lesemodeller når du sletter det, og slettingen registreres. Chronicle-historikken for arbeidsområdet blir ikke slettet.',
+        deletion: 'Chronicle-hendelser kan ikke endres, og opprydding fjerner dem ikke. I denne installasjonen fjernes arbeidsområdets lesemodeller når du sletter det, og slettingen registreres. Chronicle-historikken for arbeidsområdet blir ikke slettet.',
         unavailable: 'Lagringsinformasjon er ikke tilgjengelig.',
     },
 });

@@ -1,6 +1,7 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Inventory.Holdings;
+using ForeverAtlas.Market.Analytics;
 using ForeverAtlas.Market;
 using ForeverAtlas.Market.Selling.ListingValues;
 using ForeverAtlas.Professions.Catalog;
@@ -48,12 +49,12 @@ public record WorkshopComparison(
 
     public static async Task<WorkshopComparison> CompareWithListingValuesForWorkspace(
         WorkspaceId workspaceId, string marketKey, MarketKey? listingMarketKey, IReadModels rm, TimeProvider clock,
-        IEnumerable<IItemPriceLookup> priceLookups, IVendorPriceLookup vendorPrices)
+        IEnumerable<IItemPriceLookup> priceLookups, IVendorPriceLookup vendorPrices, MarketAnalyticsStore analytics)
     {
         var comparison = await CompareWithVendorFloorsForWorkspace(workspaceId, marketKey, rm, clock, priceLookups, vendorPrices);
         if (comparison.IsDemo || listingMarketKey is null) return comparison;
 
-        var listingValues = new CraftListingValues(priceLookups, rm, clock);
+        var listingValues = new CraftListingValues(priceLookups, rm, clock, analytics);
         return comparison with { Recipes = await listingValues.AddTo(comparison.Recipes, workspaceId, listingMarketKey) };
     }
 

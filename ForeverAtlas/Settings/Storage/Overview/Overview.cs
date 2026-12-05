@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using ForeverAtlas.Advisor.Providers.Configuration;
+using ForeverAtlas.Market.Analytics;
 using Microsoft.Data.Sqlite;
 
 namespace ForeverAtlas.Settings.Storage.Overview;
@@ -14,7 +15,8 @@ public record StorageOverview(
     const int MaxEventGroups = 1000;
 
     /// <summary>Reads file lengths and groups event-log metadata without loading event contents.</summary>
-    public static async Task<StorageOverview?> LocalStorageOverview(IConfiguration configuration, IHttpContextAccessor requests, CancellationToken cancellationToken)
+    public static async Task<StorageOverview?> LocalStorageOverview(
+        IConfiguration configuration, IHttpContextAccessor requests, MarketAnalyticsStore analytics, CancellationToken cancellationToken)
     {
         if (!CanRead(requests.HttpContext)) return null;
 
@@ -23,6 +25,11 @@ public record StorageOverview(
         if (ReadModelPath(configuration.GetConnectionString("Cratis")) is { } readModelPath)
         {
             stores.Add(Measure(readModelPath, isReadModel: true));
+        }
+
+        if (analytics.FilePath is { } analyticsPath)
+        {
+            stores.Add(Measure(analyticsPath, isReadModel: false) with { IsAnalytical = true });
         }
 
         var counts = eventLogPath is null ? null : await ReadEventCounts(eventLogPath, cancellationToken);
@@ -133,7 +140,7 @@ public record StorageOverview(
 }
 
 /// <summary>Logical file length (not allocated disk blocks), with no directory name.</summary>
-public record SqliteStoreSize(string Name, long? Bytes, bool IsReadModel);
+public record SqliteStoreSize(string Name, long? Bytes, bool IsReadModel, bool IsAnalytical = false);
 
 /// <summary>A count by recorded Chronicle type and source metadata; never a source instance ID.</summary>
 public record StoredEventCount(string? Category, string? Source, long Count);

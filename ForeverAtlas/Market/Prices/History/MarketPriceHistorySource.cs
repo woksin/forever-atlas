@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using ForeverAtlas.Forecasting;
+using ForeverAtlas.Market.Analytics;
 using ForeverAtlas.Market.Providers;
 using ForecastMarketKey = ForeverAtlas.Forecasting.MarketKey;
 
@@ -8,8 +9,9 @@ namespace ForeverAtlas.Market.Prices.History;
 
 /// <summary>
 /// Reads retained minimum asks, not sale prices. One forecast series belongs to exactly one market scope and provider.
+/// Observations come from the analytical store: raw inside the source's raw window, hourly or daily buckets beyond it (ADR 0201).
 /// </summary>
-internal sealed class MarketPriceHistorySource(IReadModels readModels, MarketProviderRegistry providers) : IPriceHistorySource
+internal sealed class MarketPriceHistorySource(IReadModels readModels, MarketProviderRegistry providers, MarketAnalyticsStore analytics) : IPriceHistorySource
 {
     const string ItemPrefix = "item:";
 
@@ -77,13 +79,33 @@ internal sealed class MarketPriceHistorySource(IReadModels readModels, MarketPro
             return null;
         }
 
-        var observations = history.Points
-            .Where(point => point.ProviderId == source.ProviderId && point.ObservedAt >= from && point.ObservedAt <= until)
-            .OrderBy(point => point.ObservedAt)
-            .Select(point => new PriceObservation(point.ObservedAt, point.MinAskCopper))
+        var label = $"{SourceName(market, source.ProviderId)} · minimum ask (not sales)";
+        var stored = await analytics.Read(market, itemId, source.ProviderId, history.IsFixture, from, until, cancellationToken);
+        if (stored.IsEmpty)
+        {
+            // Nothing projected for this series yet: the bounded read model still has its most recent observations.
+            var recent = history.Points
+                .Where(point => point.ProviderId == source.ProviderId && point.ObservedAt >= from && point.ObservedAt <= until)
+                .OrderBy(point => point.ObservedAt)
+                .Select(point => new PriceObservation(point.ObservedAt, point.MinAskCopper))
+                .ToArray();
+            return new(key, history.ItemName, recent, history.IsFixture, label);
+        }
+
+        // A bucket stands at its last observation, so a cutoff never sees a price observed after it.
+        var observations = stored.Raw.Select(point => new PriceObservation(point.ObservedAt, point.MinAskCopper))
+            .Concat(stored.Buckets.Select(Aggregated))
+            .OrderBy(observation => observation.ObservedAt)
             .ToArray();
-        return new(key, history.ItemName, observations, history.IsFixture, $"{SourceName(market, source.ProviderId)} · minimum ask (not sales)");
+        return new(key, history.ItemName, observations, history.IsFixture, stored.Buckets.Length == 0
+            ? label
+            : $"{label} · {stored.Buckets.Length} older entries are hourly or daily medians of {stored.Buckets.Sum(bucket => (long)bucket.Samples)} pruned observations");
     }
+
+    static PriceObservation Aggregated(AnalyticalBucket bucket) => new(bucket.LastObservedAt, bucket.MedianCopper)
+    {
+        Aggregate = new((int)bucket.Resolution.TotalHours, bucket.Priced, bucket.LowCopper, bucket.HighCopper)
+    };
 
     string SourceName(MarketKey market, ProviderId provider) => $"{market.Value} · {providers.Find(provider)?.Descriptor.Name ?? provider.Value}";
 

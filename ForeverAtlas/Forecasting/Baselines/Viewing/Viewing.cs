@@ -159,7 +159,7 @@ public record ForecastView(
                 score?.IntervalCoverage);
         }).ToArray();
 
-        ConfidenceReason[] reasons = window is null ? [] : ReasonsFor(window, observations.Count, points.Length);
+        ConfidenceReason[] reasons = window is null ? [] : ReasonsFor(window, observations.Count, points.Length, observations.Any(observation => observation.Aggregate is not null));
         ForecastConfidence? confidence = window is null ? null : reasons.Length switch
         {
             0 => ForecastConfidence.High,
@@ -189,7 +189,7 @@ public record ForecastView(
             SeriesFor(observations, cutoff, horizon));
     }
 
-    static ConfidenceReason[] ReasonsFor(ForecastWindow window, int observations, int priced)
+    static ConfidenceReason[] ReasonsFor(ForecastWindow window, int observations, int priced, bool aggregated)
     {
         var reasons = new List<ConfidenceReason>();
         if (window.Cutoff - window.Last.At > _agingAfter)
@@ -210,6 +210,11 @@ public record ForecastView(
         if (window.Markers.Any(marker => marker.EffectiveAt >= window.Cutoff - _contentLookback && marker.EffectiveAt <= window.Cutoff + window.Horizon.Duration()))
         {
             reasons.Add(ConfidenceReason.ContentChangeNearby);
+        }
+
+        if (aggregated)
+        {
+            reasons.Add(ConfidenceReason.AggregatedHistory);
         }
 
         return [.. reasons];

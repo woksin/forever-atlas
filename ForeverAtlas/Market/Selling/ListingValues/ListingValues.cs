@@ -1,3 +1,4 @@
+using ForeverAtlas.Market.Analytics;
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Market.Selling.Outcomes;
@@ -20,14 +21,14 @@ internal static class ListingValueCalculator
     static readonly TimeSpan _wait = TimeSpan.FromSeconds(15);
 
     internal static async Task<ListingValue?[]> ForQuotes(
-        WorkspaceId workspaceId, ListingQuote?[] quotes, IReadModels models, DateTimeOffset now)
+        WorkspaceId workspaceId, ListingQuote?[] quotes, IReadModels models, DateTimeOffset now, MarketAnalyticsStore? analytics)
     {
         var listable = quotes.OfType<ListingQuote>().ToArray();
         if (listable.Length == 0) return new ListingValue?[quotes.Length];
 
         try
         {
-            var rates = await ItemRates(workspaceId, listable, models, now);
+            var rates = await ItemRates(workspaceId, listable, models, now, analytics);
             return [.. quotes.Select(quote => quote is not null && rates.TryGetValue(quote.ItemId, out var rate) ? Estimate(quote, rate) : null)];
         }
         catch (TimeoutException)
@@ -38,7 +39,7 @@ internal static class ListingValueCalculator
     }
 
     static async Task<Dictionary<int, ItemRate>> ItemRates(
-        WorkspaceId workspaceId, ListingQuote[] quotes, IReadModels models, DateTimeOffset now)
+        WorkspaceId workspaceId, ListingQuote[] quotes, IReadModels models, DateTimeOffset now, MarketAnalyticsStore? analytics)
     {
         var evidence = await AuctionOutcomeHistory.Evidence(workspaceId, models).FirstAsync().Timeout(_wait);
         if (evidence.Workspace is not { IsDeleted: false, IsDemo: false }) return [];
@@ -48,7 +49,7 @@ internal static class ListingValueCalculator
         var outcomes = selection.Outcomes.Where(entry => entry.Item.Id is { } id && items.Contains(id)).ToLookup(entry => entry.Item.Id);
         var bandItems = quotes.Where(quote => quote.Band is not null)
             .Select(quote => quote.ItemId).Distinct().Where(id => outcomes[id].Count() >= AuctionOutcomeHistory.Minimum).ToHashSet();
-        var bands = await ItemPriceBandHistory.ForItems(workspaceId, bandItems, selection, models);
+        var bands = await ItemPriceBandHistory.ForItems(workspaceId, bandItems, selection, models, analytics);
         return items.ToDictionary(id => id, id => new ItemRate(
             outcomes[id].Count(entry => entry.Row.Kind == AuctionMailKind.Sale), outcomes[id].Count(), bands.GetValueOrDefault(id) ?? []));
     }

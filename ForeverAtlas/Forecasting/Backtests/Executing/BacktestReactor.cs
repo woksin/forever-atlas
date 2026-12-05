@@ -70,7 +70,8 @@ public class BacktestReactor(IEventStore eventStore, IPriceHistorySource prices,
             observations.Count > 0 ? observations[0].ObservedAt : null,
             observations.Count > 0 ? observations[^1].ObservedAt : null,
             observations.Count, observations.Count - points.Length, run.Cutoffs, run.Evaluated,
-            run.InsufficientHistory, run.StaleData, run.NoObservations, run.MissingRealized, run.Scores);
+            run.InsufficientHistory, run.StaleData, run.NoObservations, run.MissingRealized, run.Scores,
+            observations.Count(observation => observation.Aggregate is not null));
     }
 
     static BacktestModelSummary Summarize(IForecastModel model, IEnumerable<BacktestItemResult> results)
