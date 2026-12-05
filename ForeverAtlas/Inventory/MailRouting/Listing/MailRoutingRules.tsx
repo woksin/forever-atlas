@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { Fragment, useState } from 'react';
+import { useTranslation } from '@cratis/arc.react';
 import { Alert, Box, Button, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { MailRoutingRulesInWorkspace } from './Listing';
@@ -13,6 +14,8 @@ import { type ItemNames, itemName } from '../../ItemCatalog/Listing/ItemLabel';
 import { QueryState } from '../../../Design/QueryState';
 import { useCommandRunner } from '../../../Farming/useCommandRunner';
 import type { CharacterNames } from '../../../Farming/useCharacterNames';
+import { useMessageFormat } from '../../../Localization/useMessageFormat';
+import { inventoryText } from '../../inventoryText';
 
 type Rule = ReturnType<typeof MailRoutingRulesInWorkspace.use>[0]['data'][number];
 
@@ -28,6 +31,8 @@ export interface MailRoutingRulesProps {
 
 /** The workspace's routing rules in the order they are applied: highest priority first, then oldest. */
 export const MailRoutingRules = ({ workspaceId, characters, names, problems }: MailRoutingRulesProps) => {
+    const { mail: { rules: text } } = useTranslation(inventoryText);
+    const format = useMessageFormat();
     const [rules] = MailRoutingRulesInWorkspace.use({ workspaceId });
     const [plans] = SavedPlansInWorkspace.use({ workspaceId });
     const [remove] = RemoveMailRoutingRule.use();
@@ -40,30 +45,30 @@ export const MailRoutingRules = ({ workspaceId, characters, names, problems }: M
     const matches = (rule: Rule) => {
         if (rule.match === MailRoutingMatch.savedPlanInputs) {
             const plan = plans.data.find(saved => saved.id.toString() === rule.planId?.toString());
-            return plan ? `Reagents of plan “${plan.name}”` : 'Reagents of a saved plan that is no longer listed';
+            return plan ? format.fill(text.planReagents, { plan: plan.name }) : text.planMissing;
         }
         const shown = rule.itemIds.slice(0, shownItems).map(itemId => itemName(itemId, names)).join(', ');
-        return rule.itemIds.length > shownItems ? `${shown} and ${rule.itemIds.length - shownItems} more` : shown;
+        return rule.itemIds.length > shownItems ? format.fill(text.moreItems, { items: shown, count: rule.itemIds.length - shownItems }) : shown;
     };
 
     const removeRule = (rule: Rule) => runner.run(() => {
         remove.ruleId = rule.id;
         return remove.execute();
-    }, 'The routing rule could not be removed.');
+    }, text.removeFailed);
 
     return (
         <QueryState isPerforming={rules.isPerforming} hasData={rules.hasData} isAuthorized={rules.isAuthorized} isSuccess={rules.isSuccess}>
             {ordered.length === 0
-                ? <Typography color='text.secondary'>No routing rules yet. Add one to see what each character could mail.</Typography>
+                ? <Typography color='text.secondary'>{text.empty}</Typography>
                 : (
                     <TableContainer>
-                        <Table size='small' aria-label='Mail routing rules'>
+                        <Table size='small' aria-label={text.aria}>
                             <TableHead>
                                 <TableRow>
-                                    <TableCell>Priority</TableCell>
-                                    <TableCell>Matches</TableCell>
-                                    <TableCell>Mail to</TableCell>
-                                    <TableCell align='right'>Keep on source</TableCell>
+                                    <TableCell>{text.headings.priority}</TableCell>
+                                    <TableCell>{text.headings.matches}</TableCell>
+                                    <TableCell>{text.headings.mailTo}</TableCell>
+                                    <TableCell align='right'>{text.headings.keep}</TableCell>
                                     <TableCell />
                                 </TableRow>
                             </TableHead>
@@ -81,12 +86,12 @@ export const MailRoutingRules = ({ workspaceId, characters, names, problems }: M
                                                 {problem && <Typography variant='body2' color='warning.main'>{problem}</Typography>}
                                             </TableCell>
                                             <TableCell>{characters.nameOf(rule.destinationId)}</TableCell>
-                                            <TableCell align='right'>{rule.keepOnSource.toLocaleString('en-US')}</TableCell>
+                                            <TableCell align='right'>{rule.keepOnSource.toLocaleString(format.locale ?? 'en-US')}</TableCell>
                                             <TableCell align='right' sx={{ whiteSpace: 'nowrap' }}>
                                                 <Button size='small' color='inherit' disabled={runner.busy || editingId === id} onClick={() => setEditingId(id)}
-                                                    aria-label={`Edit rule ${rule.name || matches(rule)}`}>Edit</Button>
+                                                    aria-label={format.fill(text.editAria, { label: rule.name || matches(rule) })}>{text.edit}</Button>
                                                 <Button size='small' color='inherit' disabled={runner.busy} onClick={() => removeRule(rule)}
-                                                    aria-label={`Remove rule ${rule.name || matches(rule)}`}>Remove</Button>
+                                                    aria-label={format.fill(text.removeAria, { label: rule.name || matches(rule) })}>{text.remove}</Button>
                                             </TableCell>
                                         </TableRow>
                                         {editingId === id && (
@@ -111,7 +116,7 @@ export const MailRoutingRules = ({ workspaceId, characters, names, problems }: M
             {ordered.length > 0 && (
                 <Box>
                     <Typography variant='caption' color='text.secondary'>
-                        Each item has one destination: that of the highest-priority rule matching it, the oldest rule on a tie. Editing a rule keeps its age. A workspace holds up to 500 rules.
+                        {text.note}
                     </Typography>
                 </Box>
             )}
