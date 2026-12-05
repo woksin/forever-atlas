@@ -11,6 +11,7 @@ import { TodayPage } from './Today/Overview/TodayPage';
 import { CharactersPage } from './Characters/CharactersPage';
 import { CharacterDetailPage } from './Characters/Roster/Detail/CharacterDetailPage';
 import { SettingsPage } from './Settings/SettingsPage';
+import { ProgressionPage } from './Progression/ProgressionPage';
 import { WorkspaceSelector } from './Workspaces/Workspace/Listing/WorkspaceSelector';
 import { DemoBadge, WorkspaceContext } from './Workspaces/Workspace/Listing/WorkspaceContext';
 
@@ -26,6 +27,7 @@ function App() {
                         <Route path='/characters' element={<CharactersPage />} />
                         <Route path='/characters/:id' element={<CharacterDetailPage />} />
                         <Route path='/settings' element={<SettingsPage />} />
+                        <Route path='/progression' element={<ProgressionPage />} />
                         {navigationItems.filter(item => item.milestone && item.description).map(item => (
                             <Route key={item.path} path={item.path} element={<PlannedPage title={item.label} milestone={item.milestone!} description={item.description!} />} />
                         ))}
