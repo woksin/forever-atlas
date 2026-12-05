@@ -1,7 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { maximumBlockMinutes, minimumBlockMinutes } from './weekPlan';
+import type { QuietHours } from './weekPlan.ts';
+import { maximumBlockMinutes, minimumBlockMinutes } from './weekPlan.ts';
 
 /** The week block source of a block added from the goal schedule proposal (ADR 0262). Its source id is the goal. */
 export const goalScheduleSource = 'goal-schedule';
@@ -47,6 +48,8 @@ export interface ScheduleGoal {
     plannedUntil?: number;
     /** Evidence says it cannot start before this, such as a timer or lockout that is not ready. */
     notBefore?: number;
+    /** Expiring evidence is not actionable past this minute (unlike a goal target). */
+    expires?: number;
 }
 
 export interface ProposedBlock {
@@ -119,6 +122,14 @@ export const playWindowsProblem = (windows: readonly WeeklyWindow[]): 'shape' | 
     return undefined;
 };
 
+/** Include the preceding night: quiet hours belong to the weekday on which they start. */
+export const quietBlocks = (dates: readonly string[], quiet?: QuietHours): TakenBlock[] => {
+    if (!quiet?.quietEnabled || !dates.length) return [];
+    const previous = new Date(utcDay(dates[0]) - 86400000).toISOString().slice(0, 10);
+    return [previous, ...dates].filter(day => quiet.daysMask & (1 << new Date(utcDay(day)).getUTCDay()))
+        .map(day => ({ day, startMinute: quiet.startMinute, minutes: (quiet.endMinute - quiet.startMinute + minutesPerDay) % minutesPerDay }));
+};
+
 /** The play windows of the shown days, from now on, with every planned block cut out. */
 const freeSpans = (dates: readonly string[], windows: readonly WeeklyWindow[], taken: readonly TakenBlock[], now: number): Span[] => {
     const busy = taken
@@ -147,19 +158,20 @@ const freeSpans = (dates: readonly string[], windows: readonly WeeklyWindow[], t
 };
 
 /** Takes the earliest free time at or after a minute, in as few pieces as the windows allow. */
-const allocate = (free: readonly Span[], earliest: number, minutes: number): { blocks: Span[]; free: Span[]; missing: number } => {
+const allocate = (free: readonly Span[], earliest: number, minutes: number, expires = Infinity): { blocks: Span[]; free: Span[]; missing: number } => {
     let remaining = minutes;
     const blocks: Span[] = [];
     const rest: Span[] = [];
     for (const span of free) {
         let from = Math.max(span.from, roundUp(earliest));
-        if (remaining <= 0 || span.to - from < minimumBlockMinutes) {
+        const limit = Math.min(span.to, roundDown(expires));
+        if (remaining <= 0 || limit - from < minimumBlockMinutes) {
             rest.push(span);
             continue;
         }
         if (from > span.from) rest.push({ from: span.from, to: from });
-        while (remaining > 0 && span.to - from >= minimumBlockMinutes) {
-            const length = Math.min(remaining, span.to - from, maximumBlockMinutes);
+        while (remaining > 0 && limit - from >= minimumBlockMinutes) {
+            const length = Math.min(remaining, limit - from, maximumBlockMinutes);
             blocks.push({ from, to: from + length });
             from += length;
             remaining -= length;
@@ -275,7 +287,7 @@ export const proposeSchedule = ({ dates, now, windows, taken, goals }: ScheduleI
             finishedAt.set(goal.id, goal.plannedUntil ?? start);
         } else {
             const earliest = Math.max(start, goal.notBefore ?? start, ...prerequisites.map(id => finishedAt.get(id)!));
-            const allocation = allocate(free, earliest, remaining);
+            const allocation = allocate(free, earliest, remaining, goal.expires);
             free = allocation.free;
             result.blocks = allocation.blocks.map(span => toBlock(goal.id, span));
             result.missingMinutes = allocation.missing;

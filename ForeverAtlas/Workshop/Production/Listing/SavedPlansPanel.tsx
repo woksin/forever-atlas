@@ -29,6 +29,7 @@ export const SavedPlansPanel = ({ workspaceId }: { workspaceId: Guid }) => {
                             <Link component={RouterLink} to={`/workshop/plans/${plan.id}?workspace=${workspaceId}`}>{plan.name}</Link>
                             <Typography color='text.secondary'>
                                 {plan.snapshot.plan.recipeName || format.fill(text.recipeFallback, { id: plan.snapshot.inputs.recipeId })} · {format.fill(text.progress, { percent: planProgress(plan).percent })}
+                                 · {format.fill(text.estimated, { minutes: planProgress(plan).minutes })}
                                 {plan.snapshot.plan.blockers.length > 0 ? text.blocked : ''}
                                 {plan.isArchived ? text.archived : ''}
                                 {plan.isRestored ? format.fill(text.restored, { time: format.dateTime(plan.snapshotAt) }) : ''} · {plan.snapshot.catalogVersion}
