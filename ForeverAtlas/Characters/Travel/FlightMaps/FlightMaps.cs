@@ -1,5 +1,6 @@
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
@@ -30,8 +31,16 @@ public record FlightMapCoverage(string[] Zones, string? Zone, FlightMapAlt[] Alt
 {
     public static ISubject<FlightMapCoverage> FlightMapsInWorkspace(WorkspaceId workspaceId, string? zone, IReadModels models) =>
         models.Observe<CharacterDirectoryEntry>(row => row.WorkspaceId == workspaceId && row.RetiredAt == null)
-            .CombineLatest(models.Observe<CharacterFlightMaps>(row => row.WorkspaceId == workspaceId), (roster, evidence) => Present(roster, evidence, zone))
+            .CombineLatest(LinkedObservations.ObserveInWorkspace(workspaceId, models,
+                models.Observe<CharacterFlightMaps>(row => row.WorkspaceId == workspaceId), row => row.Id, Combine),
+                (roster, evidence) => Present(roster, evidence, zone))
             .AsLiveQuery();
+
+    static CharacterFlightMaps? Combine(CharacterId id, CharacterFlightMaps[] rows) => rows.FirstOrDefault() is { } first ? first with
+    {
+        Id = id,
+        Maps = [.. rows.SelectMany(row => row.Maps).OrderByDescending(map => map.ObservedAt).DistinctBy(map => map.Zone, StringComparer.Ordinal)]
+    } : null;
 
     static FlightMapCoverage Present(IEnumerable<CharacterDirectoryEntry> roster, IEnumerable<CharacterFlightMaps> evidence, string? zone)
     {

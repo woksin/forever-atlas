@@ -18,7 +18,7 @@ public record GearSetOverview(
     public static ISubject<IEnumerable<GearSetOverview>> GearSetsForCharacter(
         WorkspaceId workspaceId, CharacterId characterId, IReadModels models) =>
         Observable.CombineLatest(
-            models.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId),
+            LinkedObservations.Observe(workspaceId, models),
             models.Observe<CharacterGearSets>(sets => sets.WorkspaceId == workspaceId),
             models.Observe<ItemInfo>(item => item.WorkspaceId == workspaceId),
             (characters, sets, items) => Compose(characterId, characters, sets, items))

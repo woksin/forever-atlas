@@ -93,7 +93,7 @@ public record RestockOverview(WorkspaceId WorkspaceId, RestockCharacter[] Charac
     public static ISubject<IEnumerable<RestockOverview>> RestockInWorkspace(WorkspaceId workspaceId, IReadModels models, TimeProvider clock) =>
         Observable.CombineLatest(
             models.Observe<RestockProfile>(profile => profile.WorkspaceId == workspaceId),
-            models.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId),
+            LinkedObservations.Observe(workspaceId, models),
             RestockTemplateBook.Observe(workspaceId, models),
             models.Observe<RaidPlan>(plan => plan.WorkspaceId == workspaceId),
             RestockConsumptionEvidence.Observe(workspaceId, models),

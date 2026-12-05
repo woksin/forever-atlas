@@ -1,3 +1,4 @@
+using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
@@ -18,7 +19,9 @@ public record CharacterWorldBuffs(
     IEnumerable<ObservedWorldBuff> Buffs)
 {
     public static ISubject<IEnumerable<CharacterWorldBuffs>> WorldBuffsInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
-        rm.Observe<CharacterWorldBuffs>(buffs => buffs.WorkspaceId == workspaceId);
+        LinkedObservations.ObserveInWorkspace(workspaceId, rm,
+            rm.Observe<CharacterWorldBuffs>(row => row.WorkspaceId == workspaceId), row => row.Id,
+            (id, rows) => LinkedObservations.Latest(rows, row => row.ObservedAt) is { } latest ? latest with { Id = id } : null).AsLiveQuery();
 
     // The latest reading wins whatever its source: an older file must not bring back buffs a newer one no longer saw.
     public static CharacterWorldBuffs Reduce(WorldBuffsObserved observed, CharacterWorldBuffs? current, EventContext context) =>

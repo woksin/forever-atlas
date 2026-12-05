@@ -8,10 +8,10 @@ namespace ForeverAtlas.Progression;
 public static class WorkspaceCharacters
 {
     /// <summary>
-    /// All characters of the workspace.
+    /// Active characters of the workspace.
     /// </summary>
     public static async Task<IReadOnlyList<CharacterDetail>> In(Workspaces.WorkspaceId workspace, IReadModels rm) =>
-        [.. (await rm.GetInstances<CharacterDetail>()).Where(character => character.WorkspaceId == workspace).OrderBy(character => character.Name.Value, StringComparer.Ordinal)];
+        [.. (await LinkedObservations.Current(workspace, rm)).OrderBy(character => character.Name.Value, StringComparer.Ordinal)];
 
     /// <summary>
     /// The other characters of the same workspace with the same demo flag, so demo holdings never count for a real character.

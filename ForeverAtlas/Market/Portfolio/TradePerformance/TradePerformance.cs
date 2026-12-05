@@ -62,7 +62,7 @@ public record TradePerformance(string FromDate, string ThroughDate, IEnumerable<
 
         var history = LedgerStatement.ObserveWorkspace(workspaceId, rm, (entries, sessions, trades, reconciliation, invoices, journalator) =>
             TradingHistory.FromLedger(entries, sessions, trades, reconciliation, invoices, journalator));
-        var characters = rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId);
+        var characters = rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId && character.RetiredAt == null);
         return rm.Observe<Position>(position => position.WorkspaceId == workspaceId)
             .Publish(positions => Observable.CombineLatest(
                 positions, positions.Select(HeldMarkets).DistinctUntilChanged((left, right) => left.SequenceEqual(right))

@@ -14,9 +14,9 @@ internal sealed partial class WorkspaceReads
     {
         var id = figure.Value;
         var characterId = new CharacterId(figure.EntityId);
-        var characters = await First(_models.Observe<CharacterDirectoryEntry>(row => row.WorkspaceId == scope.WorkspaceId && row.Id == characterId), token);
+        var characters = await First(_models.Observe<CharacterDirectoryEntry>(row => row.WorkspaceId == scope.WorkspaceId && row.Id == characterId && row.RetiredAt == null), token);
         if (characters.SingleOrDefault() is not { } character) return UnknownFigure(id, asOf, NoFigure);
-        var playedRows = await First(_models.Observe<CharacterPlayedTime>(row => row.WorkspaceId == scope.WorkspaceId && row.Id == characterId), token);
+        var playedRows = await First(CharacterPlayedTime.PlayedTimeForCharacter(scope.WorkspaceId, characterId, _models), token);
         var played = playedRows.SingleOrDefault();
         // Journey uses the workspace-derived character key and is read only after the scoped roster check.
         var journey = await CharacterJourney.JourneyForCharacter(character.Id, _models).WaitAsync(token);

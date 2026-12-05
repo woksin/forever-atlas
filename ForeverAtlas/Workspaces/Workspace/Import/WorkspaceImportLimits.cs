@@ -44,7 +44,7 @@ namespace ForeverAtlas.Workspaces.Workspace.Import;
 /// </summary>
 public static class WorkspaceImportLimits
 {
-    /// <summary>Account snapshots, catalog pages and timer pages together.</summary>
+    /// <summary>Account snapshots and catalog, timer, loot log and client observation pages together.</summary>
     public const int MaxAccountExports = 1024;
 
     /// <summary>Characters in one account snapshot, as the account importer allows.</summary>

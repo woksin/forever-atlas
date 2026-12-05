@@ -72,7 +72,7 @@ internal sealed partial class WorkspaceReads(ForeverAtlasDbContext db, TimeProvi
     }
 
     IQueryable<CharacterDirectoryEntry> Roster(WorkspaceToolScope scope) =>
-        db.CharacterDirectory.Where(character => character.WorkspaceId == scope.WorkspaceId);
+        db.CharacterDirectory.Where(character => character.WorkspaceId == scope.WorkspaceId && character.RetiredAt == null);
 
     async Task<CharacterDirectoryEntry[]> ReadCharacterPage(WorkspaceToolScope scope, int page, CancellationToken token) =>
         await PinnedSections.Apply(

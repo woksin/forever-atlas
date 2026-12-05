@@ -1,4 +1,5 @@
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Characters.Talents.Observing;
@@ -17,7 +18,9 @@ public record CharacterTalents(
     public static CharacterTalents? Reduce(WorkspaceItemRemoved removed, CharacterTalents? current) => null;
 
     public static ISubject<IEnumerable<CharacterTalents>> TalentsForCharacter(CharacterId characterId, IReadModels rm) =>
-        rm.Observe<CharacterTalents>(talents => talents.Id == characterId);
+        LinkedObservations.ObserveFor(characterId, rm,
+            ids => rm.Observe<CharacterTalents>(row => ids.Contains(row.Id)), row => row.Id,
+            rows => LinkedObservations.Latest(rows, row => row.ObservedAt) is { } latest ? latest with { Id = characterId } : null).AsLiveQuery();
 
     public static CharacterTalents Reduce(TalentsObserved observed, CharacterTalents? current, EventContext context) =>
         current is not null && !SectionMerge.ShouldReplace(current.Completeness, current.ObservedAt, observed.Completeness, observed.ObservedAt)

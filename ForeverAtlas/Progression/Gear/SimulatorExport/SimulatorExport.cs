@@ -18,7 +18,7 @@ public record SimulatorEquipment(bool IsDemo, DateTimeOffset? ObservedAt, Simula
     public static ISubject<IEnumerable<SimulatorEquipment>> SimulatorEquipmentForCharacter(
         WorkspaceId workspaceId, CharacterId characterId, IReadModels models) =>
         Observable.CombineLatest(
-            models.Observe<CharacterDetail>(row => row.WorkspaceId == workspaceId && row.Id == characterId),
+            LinkedObservations.Observe(workspaceId, models).Select(rows => rows.Where(row => row.Id == characterId)),
             models.Observe<GearTargetList>(row => row.Id == workspaceId),
             (characters, lists) => characters.Select(character => Compose(character, lists.FirstOrDefault()))).AsLiveQuery();
 

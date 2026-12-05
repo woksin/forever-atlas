@@ -21,7 +21,7 @@ public record QuestRewardValues(CharacterId CharacterId, string CharacterName, R
     {
         if (await models.GetInstanceById<WorkspaceContents>(workspaceId.Value) is not { IsDeleted: false, IsDemo: false }) return [];
         var now = clock.GetUtcNow();
-        var characters = await models.Current<CharacterDetail>(row => row.WorkspaceId == workspaceId && row.RetiredAt == null && !row.IsDemo && row.QuestRewardOffers != null);
+        var characters = (await LinkedObservations.Current(workspaceId, models)).Where(row => !row.IsDemo);
         var alts = characters.Select(character => new AltOffers(character, now)).Where(alt => alt.Offers.Length > 0).ToArray();
         var references = new RewardReferences(workspaceId, now, lookups);
         var prices = new Dictionary<MarketKey, IReadOnlyDictionary<int, RewardPrice>>();

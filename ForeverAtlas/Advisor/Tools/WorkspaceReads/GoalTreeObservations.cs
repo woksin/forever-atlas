@@ -35,7 +35,7 @@ internal sealed partial class WorkspaceReads
     public async Task<ObservationPage<AccountGoalObservation>> AccountGoals(WorkspaceToolScope scope, int page, CancellationToken token)
     {
         var tree = (await First(GoalTreeOverview.GoalTreeInWorkspace(scope.WorkspaceId, _models, _clock), token)).Single();
-        var roster = await _models.Current<CharacterDirectoryEntry>(row => row.WorkspaceId == scope.WorkspaceId).WaitAsync(token);
+        var roster = await _models.Current<CharacterDirectoryEntry>(row => row.WorkspaceId == scope.WorkspaceId && row.RetiredAt == null).WaitAsync(token);
         var names = roster.ToDictionary(row => row.Id, row => row.Name.Value);
         var rows = tree.Goals.OrderBy(goal => goal.GoalId.Value).Select(goal => AccountGoal(goal, names));
         return Observations(rows, page, new("Forever Atlas account goals and retained observations", tree.EvaluatedAt, tree.ContainsDemoData));

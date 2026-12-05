@@ -121,7 +121,9 @@ public record ImportAccountExport(WorkspaceId WorkspaceId, [property: NotAudited
 
 public class ImportAccountExportValidator : CommandValidator<ImportAccountExport>
 {
-    public ImportAccountExportValidator()
+    public ImportAccountExportValidator() : this(false) { }
+
+    internal ImportAccountExportValidator(bool workspaceSnapshot)
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
         // Generated load data and a player's observations never share a workspace (ADR 0197).
@@ -141,7 +143,7 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
             RuleFor(command => command.Export.EventCalendar).Must(ValidCalendar);
             RuleFor(command => command.Export.ApiCapabilities).Must(ValidCapabilities);
             RuleFor(command => command.Export.Characters)
-                .Must((command, characters) => ValidCharacterCount(command, characters))
+                .Must((command, characters) => ValidCharacterCount(command, characters, workspaceSnapshot))
                 .WithMessage("An account export must contain 1 to 200 characters.")
                 .DependentRules(() => RuleForEach(command => command.Export.Characters).NotNull()
                     .Must((command, character) => ExportedOwnMailTransfer.ValidCharacter(command.Export, character))
@@ -207,10 +209,11 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
         });
     }
 
-    static bool ValidCharacterCount(ImportAccountExport command, IEnumerable<ExportedCharacter>? characters)
+    static bool ValidCharacterCount(ImportAccountExport command, IEnumerable<ExportedCharacter>? characters, bool workspaceSnapshot)
     {
         var count = characters?.Take(201).Count();
-        return count is >= 1 and <= 200 || (count == 0 && (IsCatalogPage(command) || IsWorldBuffTimerPage(command) || IsClientObservationPage(command)));
+        return count is >= 1 and <= 200 || (count == 0 && (IsCatalogPage(command) || IsWorldBuffTimerPage(command) || IsClientObservationPage(command) ||
+            (workspaceSnapshot && command.Export.LootLog is { Windows.Length: > 0 })));
     }
 
     static bool IsCatalogPage(ImportAccountExport command) => command.ViaConnector is not true &&

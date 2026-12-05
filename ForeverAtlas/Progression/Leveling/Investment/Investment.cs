@@ -19,7 +19,7 @@ public record LevelingInvestment(
 {
     public static ISubject<IEnumerable<LevelingInvestment>> LevelingInvestmentForCharacter(
         WorkspaceId workspaceId, CharacterId characterId, int horizonDays, IReadModels models, TimeProvider clock) =>
-        models.Observe<CharacterDetail>(row => row.WorkspaceId == workspaceId && row.Id == characterId && row.RetiredAt == null)
+        LinkedObservations.Observe(workspaceId, models).Select(rows => rows.Where(row => row.Id == characterId))
             .Select(rows => ObserveFor(rows.FirstOrDefault(), horizonDays, models, clock))
             .Switch().AsLiveQuery();
 

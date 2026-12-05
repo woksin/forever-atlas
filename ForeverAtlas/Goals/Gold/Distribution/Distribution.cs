@@ -36,7 +36,7 @@ public record GoldDistributionOverview(
 {
     public static ISubject<IEnumerable<GoldDistributionOverview>> GoldDistributionInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         Observable.CombineLatest(
-                rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId && character.RetiredAt == null),
+                LinkedObservations.Observe(workspaceId, rm),
                 rm.Observe<GoldGoalBook>(book => book.Id == workspaceId && !book.IsDeleted),
                 (characters, books) => (IEnumerable<GoldDistributionOverview>)[Evaluate(workspaceId, characters, books.FirstOrDefault())])
             .AsLiveQuery();

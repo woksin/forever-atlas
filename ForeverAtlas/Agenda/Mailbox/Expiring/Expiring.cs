@@ -1,5 +1,6 @@
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Staleness;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
@@ -59,7 +60,9 @@ public record AgendaMailExpiry(
 
     public static ISubject<IEnumerable<AgendaMailExpiry>> MailExpiriesInWorkspace(WorkspaceId workspaceId, IReadModels rm, TimeProvider clock) =>
         Observable.CombineLatest(
-                rm.Observe<CharacterObservedMail>(mail => mail.WorkspaceId == workspaceId),
+                LinkedObservations.ObserveInWorkspace(workspaceId, rm,
+                    rm.Observe<CharacterObservedMail>(mail => mail.WorkspaceId == workspaceId), row => row.Id,
+                    (id, rows) => LinkedObservations.Latest(rows, row => row.ObservedAt) is { } latest ? latest with { Id = id } : null),
                 Observable.Timer(TimeSpan.Zero, _reevaluateEvery),
                 (observed, _) => MailExpiryRules.ToAgenda(observed, clock.GetUtcNow()))
             .AsLiveQuery();

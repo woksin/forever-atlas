@@ -1,6 +1,7 @@
 using System.Reactive.Linq;
 using System.Reactive.Threading.Tasks;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Farming.Sessions;
 using ForeverAtlas.Farming.Sessions.Journal;
 using ForeverAtlas.Ledger.AuctionMail;
@@ -33,6 +34,8 @@ public record LedgerLine(
     string? LinkedKey = null,
     string? Provenance = null)
 {
+    public string? AliasOrigin { get; init; }
+
     // Supplementary source metadata for matching opportunity plans, not part of the statement API.
     internal int? ItemId { get; init; }
     internal long ReturnedDepositCopper { get; init; }
@@ -74,7 +77,11 @@ public record LedgerStatement(
 
     public static ISubject<LedgerStatement> StatementForWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         ObserveWorkspaceWithTransfers(workspaceId, rm, (entries, sessions, trades, reconciliation, auctionMail, journalator, transfers) =>
-            LedgerMath.Build(workspaceId, entries, sessions, trades, reconciliation, auctionMail, journalator, transfers));
+            (entries, sessions, trades, reconciliation, auctionMail, journalator, transfers))
+            .CombineLatest(rm.Observe<CharacterDetail>(row => row.WorkspaceId == workspaceId && row.LinkedInto != null),
+                (rows, aliases) => LedgerMath.Build(workspaceId, rows.entries, rows.sessions, rows.trades, rows.reconciliation,
+                    rows.auctionMail, rows.journalator, rows.transfers, aliases))
+            .AsLiveQuery();
 
     internal static ISubject<T> ObserveWorkspaceWithTransfers<T>(WorkspaceId workspaceId, IReadModels rm,
         Func<IEnumerable<LedgerEntry>, IEnumerable<FarmSessionView>, IEnumerable<PositionCashFlows>, LedgerReconciliation?, IEnumerable<AuctionMailOutcome>, IEnumerable<JournalatorCharacterLog>, IEnumerable<OwnMailTransfer>, T> select) =>
@@ -120,15 +127,23 @@ public static class LedgerMath
         LedgerReconciliation? reconciliation = null,
         IEnumerable<AuctionMailOutcome>? auctionMail = null,
         IEnumerable<JournalatorCharacterLog>? journalator = null,
-        IEnumerable<OwnMailTransfer>? ownTransfers = null)
+        IEnumerable<OwnMailTransfer>? ownTransfers = null,
+        IEnumerable<CharacterDetail>? aliases = null)
     {
+        var linked = (aliases ?? []).Where(row => row.LinkedInto is not null).ToDictionary(row => row.Id);
         var farmed = sessions.ToArray();
         var invoices = auctionMail?.ToArray() ?? [];
         var imported = JournalatorLedgerRows.Build(journalator ?? [], invoices, farmed);
-        var allLines = CollectLines(entries, farmed, trades ?? [], reconciliation, invoices, imported.Cash, ownTransfers ?? []);
+        var allLines = CollectLines(entries, farmed, trades ?? [], reconciliation, invoices, imported.Cash, ownTransfers ?? [])
+            .Select(line => line.CharacterId is { } id && linked.TryGetValue(id, out var alias)
+                ? line with { CharacterId = alias.LinkedInto, AliasOrigin = alias.Name.Value }
+                : line).ToArray();
         // Only counted lines are in a total: a linked duplicate, an internal transfer or a pending sale is listed but never summed.
         var lines = allLines.Where(IsCounted).ToArray();
-        var actualSessions = farmed.Where(session => !session.IsSample).ToArray();
+        var actualSessions = farmed.Where(session => !session.IsSample)
+            .Select(session => session.CharacterId is { } id && linked.TryGetValue(id, out var alias)
+                ? session with { CharacterId = alias.LinkedInto }
+                : session).ToArray();
 
         // Only a valued session has an estimate; unvalued sessions leave it unknown rather than zero.
         var estimates = actualSessions

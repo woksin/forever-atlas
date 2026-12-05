@@ -28,6 +28,8 @@ using ForeverAtlas.Characters.Travel.FlightMaps;
 using ForeverAtlas.Characters.Travel.Hearth;
 using ForeverAtlas.Farming.DropAttempts;
 using ForeverAtlas.Farming.DropAttempts.Tracking;
+using ForeverAtlas.Farming.LootLog;
+using ForeverAtlas.Farming.LootLog.Listing;
 using ForeverAtlas.Farming.LootLog.OwnLoot;
 using ForeverAtlas.Farming.Places.Listing;
 using ForeverAtlas.Farming.Sessions.Journal;
@@ -287,6 +289,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         var timerPages = (await readModels.Current<WorldBuffTimerLog>(log => log.WorkspaceId == id).WaitAsync(cancellationToken))
             .Where(log => log.Events.Any()).OrderBy(log => log.AccountAlias.Value, StringComparer.Ordinal)
             .Select(log => ExportAccount(log.AccountAlias, []) with { WorldBuffTimers = new([.. log.Events]) });
+        var lootPages = LootPages(alias, await readModels.Current<LootWindow>(row => row.WorkspaceId == id).WaitAsync(cancellationToken));
         var client = (await readModels.GetInstanceById<WorkspaceContents>(workspaceId).WaitAsync(cancellationToken))?.ClientObservations;
         var clientPages = ClientObservationPage(alias, client);
         // Catalog observations belong to the workspace, not a particular character or account.
@@ -399,7 +402,10 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         var opportunityLinks = await OpportunityLedgerLinksAsync(id, opportunityRows, cancellationToken);
         overLimitFound.AddRange(OpportunityLinkLimits(opportunityLinks?.Length ?? 0));
 
-        var export = new WorkspaceExport(2, workspace.IsDemo, [.. accounts, .. catalogPages, .. timerPages, .. clientPages], dropTargets.Length == 0 ? null : dropTargets,
+        AccountExport[] pages = [.. accounts, .. catalogPages, .. timerPages, .. lootPages, .. clientPages];
+        if (pages.Length > WorkspaceImportLimits.MaxAccountExports)
+            overLimitFound.Add(new("accountExports", pages.Length, WorkspaceImportLimits.MaxAccountExports));
+        var export = new WorkspaceExport(2, workspace.IsDemo, pages, dropTargets.Length == 0 ? null : dropTargets,
             gearSets.Length == 0 ? null : gearSets, restockProfiles.Length == 0 ? null : restockProfiles,
             mailRoutingRules.Length == 0 ? null : mailRoutingRules,
             DealPreferences: dealPreferences is null ? null : new(dealPreferences.Thresholds, dealPreferences.ExcludedItemIds),
@@ -581,6 +587,40 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
 
     async Task<GearTargetExport[]?> GearTargetsAsync(WorkspaceId id, CancellationToken cancellationToken) =>
         GearTargetExport.From(await readModels.GetInstanceById<GearTargetList>(id.Value).WaitAsync(cancellationToken));
+
+    IEnumerable<AccountExport> LootPages(AccountAlias alias, IEnumerable<LootWindow> windows)
+    {
+        foreach (var source in windows.Where(row => row.Provenance.Source.Value == "forever-atlas-addon")
+            .GroupBy(row => (row.Provenance.Source, row.Provenance.AddonVersion, row.Provenance.GameBuild)))
+        {
+            var page = new List<LootWindowObservation>();
+            var rows = 0;
+            foreach (var window in source.OrderBy(row => row.Observation.RecordId, StringComparer.Ordinal).Select(row => row.Observation))
+            {
+                var weight = window.RowCount();
+                if (rows + weight > LootLogExport.MaximumRows && page.Count > 0)
+                {
+                    yield return Snapshot(page);
+                    page.Clear();
+                    rows = 0;
+                }
+                page.Add(window);
+                rows += weight;
+            }
+            if (page.Count > 0) yield return Snapshot(page);
+
+            AccountExport Snapshot(List<LootWindowObservation> observations)
+            {
+                var account = ExportAccount(alias, []);
+                return account with
+                {
+                    Source = account.Source with { Id = source.Key.Source, Version = source.Key.AddonVersion },
+                    Game = account.Game with { Build = source.Key.GameBuild },
+                    LootLog = new(LootLogExport.CurrentVersion, [.. observations])
+                };
+            }
+        }
+    }
 
     AccountExport[] ClientObservationPage(AccountAlias alias, WorkspaceClientObservations? observations)
     {

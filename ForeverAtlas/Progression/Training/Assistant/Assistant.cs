@@ -15,8 +15,8 @@ public record TrainingAssistant(
     public static ISubject<IEnumerable<TrainingAssistant>> TrainingAssistantForCharacter(
         WorkspaceId workspaceId, CharacterId characterId, IReadModels models) =>
         Observable.CombineLatest(
-            models.Observe<CharacterDetail>(row => row.WorkspaceId == workspaceId && row.Id == characterId && row.RetiredAt == null),
-            models.Observe<CharacterTrainerVisits>(row => row.WorkspaceId == workspaceId && row.Id == characterId),
+            LinkedObservations.Observe(workspaceId, models).Select(rows => rows.Where(row => row.Id == characterId)),
+            CharacterTrainerVisits.ObserveFor(workspaceId, characterId, models),
             (characters, visits) => ForCharacter(characters.FirstOrDefault(), visits.FirstOrDefault()?.Evidence))
         .AsLiveQuery();
 

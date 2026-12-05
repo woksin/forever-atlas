@@ -46,7 +46,7 @@ public record CharacterProfessionLine(CharacterId CharacterId, string CharacterN
     public static ISubject<IEnumerable<CharacterProfessionLine>> ProfessionLinesInWorkspace(
         WorkspaceId workspaceId, CharacterId? characterId, bool includeCatalog, IReadModels models)
     {
-        var roster = models.Observe<CharacterDetail>(row => row.WorkspaceId == workspaceId && row.RetiredAt == null)
+        var roster = LinkedObservations.Observe(workspaceId, models)
             .Select(rows => characterId is null ? rows : rows.Where(row => row.Id == characterId));
         return (includeCatalog
             ? roster.CombineLatest(models.Observe<KnownRecipeObservation>(row => row.WorkspaceId == workspaceId), (rows, recipes) => LinesFrom(rows, CatalogKeys(recipes)))

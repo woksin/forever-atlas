@@ -167,7 +167,12 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                                             {shownLines.map(line => (
                                                 <TableRow key={line.key}>
                                                     <TableCell>{line.origin === LedgerOrigin.gdkp ? formatRaidDate(line.at, format.locale) : formatInstant(line.at, evidence.unknown, format.locale)}</TableCell>
-                                                    <TableCell>{characters.nameOf(line.characterId)}</TableCell>
+                                                    <TableCell>
+                                                        {characters.nameOf(line.characterId)}
+                                                        {line.aliasOrigin && <Typography component='div' variant='caption' color='text.secondary'>
+                                                            {format.fill(text.aliasOrigin, { name: line.aliasOrigin })}
+                                                        </Typography>}
+                                                    </TableCell>
                                                     <TableCell>{categoryLabels[line.category]}</TableCell>
                                                     <TableCell>{line.description ?? ''}</TableCell>
                                                     <TableCell>
