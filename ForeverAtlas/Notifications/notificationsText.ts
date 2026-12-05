@@ -63,6 +63,7 @@ export const notificationsText = defineTranslations('en', {
     },
     settings: {
         demoOnly: 'Browser notifications are only available in a non-demo workspace.',
+        demoPolicy: 'Sample delivery settings (read-only).',
         title: 'Browser notifications',
         offByDefault: 'Off by default for this workspace and browser. Notifications are sent only while Forever Atlas is open; nothing is pushed from a server. Demo data never sends notifications.',
         agenda: 'Agenda covers due reminders, mail expiring within 24 hours and cooldowns becoming ready. Mail times are as of the last import.',
@@ -132,6 +133,7 @@ export const notificationsText = defineTranslations('en', {
         },
         settings: {
             demoOnly: 'Nettleservarsler er bare tilgjengelige i et arbeidsområde som ikke er demo.',
+            demoPolicy: 'Eksempel på varslingsinnstillinger (skrivebeskyttet).',
             title: 'Nettleservarsler',
             offByDefault: 'Av som standard for dette arbeidsområdet og denne nettleseren. Varsler sendes bare mens Forever Atlas er åpen; ingenting sendes fra en server. Demodata sender aldri varsler.',
             agenda: 'Agenda dekker påminnelser som forfaller, post som utløper innen 24 timer og cooldowns som blir klare. Posttidene gjelder fra siste import.',

@@ -18,7 +18,7 @@ const asMinute = (time: string) => {
 };
 const toDraft = (policy: DeliveryPolicy) => ({ ...policy, start: asTime(policy.startMinute), end: asTime(policy.endMinute) });
 
-export const NotificationDeliverySettings = ({ workspaceId, policy }: { workspaceId: Guid; policy: DeliveryPolicy }) => {
+export const NotificationDeliverySettings = ({ workspaceId, policy, readOnly = false }: { workspaceId: Guid; policy: DeliveryPolicy; readOnly?: boolean }) => {
     const { delivery: text } = useTranslation(notificationsText);
     const [command] = SetNotificationDeliveryPreferences.use();
     const [edits, setEdits] = useState<Partial<ReturnType<typeof toDraft>>>({});
@@ -34,7 +34,7 @@ export const NotificationDeliverySettings = ({ workspaceId, policy }: { workspac
     const saving = feedback === 'saving';
     const save = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        if (!validTimes || !validDays || saving) return;
+        if (readOnly || !validTimes || !validDays || saving) return;
         setFeedback('saving');
         command.workspaceId = workspaceId;
         command.quietEnabled = draft.quietEnabled;
@@ -53,28 +53,28 @@ export const NotificationDeliverySettings = ({ workspaceId, policy }: { workspac
         <Stack component='form' gap={1.5} onSubmit={save}>
             <Typography component='h3' variant='h6'>{text.title}</Typography>
             <Typography color='text.secondary'>{text.description}</Typography>
-            <FormControlLabel label={text.quietEnabled} control={<Checkbox checked={draft.quietEnabled} disabled={saving}
+            <FormControlLabel label={text.quietEnabled} control={<Checkbox checked={draft.quietEnabled} disabled={readOnly || saving}
                 onChange={(_, quietEnabled) => change({ quietEnabled })} />} />
             <Stack direction={{ xs: 'column', sm: 'row' }} gap={1.5} sx={stackedFormSx}>
-                <TextField type='time' size='small' label={text.start} value={draft.start} required disabled={saving}
+                <TextField type='time' size='small' label={text.start} value={draft.start} required disabled={readOnly || saving}
                     error={!validTimes} slotProps={{ inputLabel: { shrink: true } }} onChange={event => change({ start: event.target.value })} />
-                <TextField type='time' size='small' label={text.end} value={draft.end} required disabled={saving}
+                <TextField type='time' size='small' label={text.end} value={draft.end} required disabled={readOnly || saving}
                     error={!validTimes} slotProps={{ inputLabel: { shrink: true } }} onChange={event => change({ end: event.target.value })} />
             </Stack>
             {!validTimes && <Alert severity='warning'>{text.validTimes}</Alert>}
-            <FormControl component='fieldset' error={!validDays} disabled={saving}>
+            <FormControl component='fieldset' error={!validDays} disabled={readOnly || saving}>
                 <FormLabel component='legend'>{text.days}</FormLabel>
                 <FormGroup row>
                     {Object.values(text.weekdays).map((label, day) => (
-                        <FormControlLabel key={day} label={label} control={<Checkbox disabled={saving} checked={!!(draft.daysMask & (1 << day))}
+                        <FormControlLabel key={day} label={label} control={<Checkbox disabled={readOnly || saving} checked={!!(draft.daysMask & (1 << day))}
                             onChange={() => change({ daysMask: draft.daysMask ^ (1 << day) })} />} />
                     ))}
                 </FormGroup>
             </FormControl>
             {!validDays && <Alert severity='warning'>{text.validDays}</Alert>}
             <FormControlLabel label={fillTemplate(text.groupingEnabled, { threshold: groupingThreshold })}
-                control={<Checkbox checked={draft.groupingEnabled} disabled={saving} onChange={(_, groupingEnabled) => change({ groupingEnabled })} />} />
-            <Box><Button type='submit' variant='outlined' disabled={saving || !validTimes || !validDays}>{saving ? text.saving : text.save}</Button></Box>
+                control={<Checkbox checked={draft.groupingEnabled} disabled={readOnly || saving} onChange={(_, groupingEnabled) => change({ groupingEnabled })} />} />
+            {!readOnly && <Box><Button type='submit' variant='outlined' disabled={saving || !validTimes || !validDays}>{saving ? text.saving : text.save}</Button></Box>}
             {feedback === 'saved' && <Typography role='status' color='text.secondary'>{text.saved}</Typography>}
             {feedback === 'failed' && <Alert severity='error'>{text.failed}</Alert>}
         </Stack>

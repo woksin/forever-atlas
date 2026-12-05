@@ -1,4 +1,5 @@
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
+using ForeverAtlas.Notifications.Delivery.Preferences;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Workspaces.Workspace.Creation;
@@ -21,6 +22,7 @@ public record LoadDemoWorkspace
             .. DemoActivities.Events(id, now),
             .. DemoEconomy.Events(id, export),
             .. DemoMarket.Events(id, now),
-            .. DemoWorkshop.Events(id)]);
+            .. DemoWorkshop.Events(id),
+            new(id, new NotificationDeliveryPreferencesSet(true, 22 * 60, 7 * 60, 0b0111110, true))]);
     }
 }
