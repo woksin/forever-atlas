@@ -1,6 +1,6 @@
 # Addon landscape and holistic opportunities
 
-Research snapshot, 5 December 2026. Purpose: decide what Forever Atlas should import from, defer to or leave to the popular WoW Forever addons, and which new slices are worth building. Priorities are recorded in [BACKLOG](BACKLOG.md) (B-311 to B-326; Batch 7 additions B-415 to B-430 are researched in sections 4.9 to 4.16; Batch 8 additions B-431 to B-443 in sections 4.17 to 4.22); delivery state is in [STATUS](../STATUS.md). Nothing here is tested against a live Forever client.
+Research snapshot, 5 December 2026. Purpose: decide what Forever Atlas should import from, defer to or leave to the popular WoW Forever addons, and which new slices are worth building. Priorities are recorded in [BACKLOG](BACKLOG.md) (B-311 to B-326; Batch 7 additions B-415 to B-430 are researched in sections 4.9 to 4.16; Batch 8 additions B-431 to B-443 in sections 4.17 to 4.22; Batch 9 additions B-444 to B-456 in sections 4.23 to 4.26); delivery state is in [STATUS](../STATUS.md). Nothing here is tested against a live Forever client.
 
 ## 1. Method and evidence limits
 
@@ -277,6 +277,37 @@ Added for [BACKLOG](BACKLOG.md) Batch 8 (B-431 to B-443). Read on 5 December 202
 | Roleplay and voiceover | Total RP 3: Extended 1.8M, Spoken 5.4M, Storytale (1.3k, All rights reserved) | Profiles and voice packs are the players' content; privacy. | Whether the Roleplay rulesets split prices or realms is B-443 (Blocked). |
 | Auto-loot, auto-sell, auto-quest | Speedy AutoLoot 12.1M, Faster Loot 4.5M, Scrap 33.9M, Dejunk, Leatrix Plus, QuickQuest | Automation. Our read-only grey-item and repair advice (ADR 0137) already overlaps. | Defer to them when loaded (B-433). |
 | Chat, LFG, layers, WIM | WIM 24.1M, Group Bulletin Board 9.7M, Chat Copy Paste 3.0M | Live chat; see 4.13. | See B-423. |
+
+### 4.23 Batch 9 research: sources and limits
+
+Added for [BACKLOG](BACKLOG.md) Batch 9 (B-444 to B-456). Read on 5 December 2026 from the [WoW Forever Addons](https://wowforeveraddons.com/) guides named per row below, plus two W3C WCAG 2.2 pages. The fan site's category and download figures are its own, taken from CurseForge on the dates the pages give (22 to 30 November); some counts include other game versions, as the page footnotes say. Wago pages for Mastercraft Forever, Profession Master, Crafter's Journal and Group Bulletin Board returned 404 for the slugs tried, so no Wago count exists for them. CurseForge was not reachable. Nothing was run against a Forever client, and page content was treated as data.
+
+### 4.24 Professions, recipes and crafters
+
+| Addon | What it does | Popularity | SV | Licence / compatibility | Atlas status and gap |
+| --- | --- | --- | --- | --- | --- |
+| Profession Master ([guide](https://wowforeveraddons.com/articles/profession-addons-wow-forever), updated 1 Dec; data 30 Nov) | Guild crafters, cooldowns and missing recipes | 999.5K (includes other versions) | Unverified | Unverified | Reads other players; Atlas does the own-character half (B-446). |
+| Crafter's Journal, Profession Planner | Cheapest leveling path, today's profitable crafts, recipe sources, trainers, vendors and alts | 396.1K / 427.1K | Unverified | Unverified | Recipe sources come from shipped tables; Atlas can only record vendor listings it saw (B-445). |
+| [Mastercraft Forever](https://wowforeveraddons.com/articles/profession-leveling-addons-wow-forever) (v2.1.1, 22 Nov) | 1 to 300 routes for 12 professions, shopping list from all characters, crafter finder, trade board, gathering nodes | about 1.3M (page) | Unverified | Unverified | Page says it must see each profession window and the bank once or its list over-counts; Atlas needs the same capture hints (B-393). Crafter finder and trade board are live features (B-456 only copies text). |
+| Camping Kit, CozyFire | Camping placeables, buff timers, campfires on the map | 43.9K / 49.4K | Unverified | Unverified | The guide lists "12 professions plus Camping"; Atlas assumes a fixed profession list (B-447). |
+
+### 4.25 Raid loot, mail, auction and bags
+
+| Addon or surface | What it does | Popularity | SV | Licence / compatibility | Atlas status and gap |
+| --- | --- | --- | --- | --- | --- |
+| Gargul, TLC - Loot Council ([guide](https://wowforeveraddons.com/articles/raid-loot-addons-wow-forever), updated 30 Nov) | Rolls, soft reserves, GDKP, softres.it import, prio lists | Gargul 21M all versions, about 32,000 on its Forever file (23 Nov) | Layouts in [ADR 0219](../decisions/0219-raid-loot-history-import.md) | Per ADR 0219 | History import stays blocked (B-418); a typed reserve memo needs no source file (B-444). |
+| Postal Community Edition, Postbox, Flag Up ([guide](https://wowforeveraddons.com/articles/postal-wow-forever), checked 11 Nov) | Batch collecting and sending mail | n/a | Unverified | n/a | Guide advises collecting auction mail in batches; Atlas shows gold waiting in the mailbox (B-449). |
+| Auction tools ([week two](https://wowforeveraddons.com/articles/auction-house-tools-week-two), undated) | Auctionator, TSM, Auctioneer scans | n/a | See 4.1 | See 4.1 | Guide: history starts at zero in a new economy; Atlas labels history depth (B-454). |
+| Auto Reload Forever 1.6.3, Huntwell Forever 0.4.3 ([guide](https://wowforeveraddons.com/articles/ammo-addons-wow-forever), updated 10 Nov) | Ammo warnings and restocking | n/a | Settings only | n/a | In-game and acting; Atlas only needs bag family free slots to stay honest about room (B-448). |
+| Group finders ([guide](https://wowforeveraddons.com/articles/lfg-addons-wow-forever), updated 30 Nov; [layers](https://wowforeveraddons.com/articles/layer-addons-wow-forever), updated 1 Dec) | Group Bulletin Board (9.6M), LFG Forever (1.8M), others; no automatic Dungeon Finder; no add-on can show a layer | See guide | n/a | n/a | Live chat and grouping; non-goal. Own-log comparison for quests is B-450. |
+
+### 4.26 Install, errors and accessibility
+
+- [Install FAQ](https://wowforeveraddons.com/articles/addon-install-troubleshooting-faq-wow-forever) (updated 26 Nov): add-on missing because of the wrong game folder, a nested folder of the same name or no restart; "out of date" means no Forever build or an unupdated version number. Atlas can check its own folder placement (B-451).
+- [Lua errors](https://wowforeveraddons.com/articles/catching-lua-errors) (updated 27 Nov): BugSack and BugGrabber show errors, including the secret-value class. Atlas records only its own observers' failures (B-452).
+- W3C [Non-text content](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html) and [Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) (read 5 Dec 2026): text alternatives for charts and no two-direction scrolling at 400% zoom (B-455).
+- Portability: no fan-site source; the need follows from the local-only product defaults and B-399 (B-453).
+- Considered and not added: resistance gear (no source found), world buff timing (ADR 0123 forbids predicted timers), guild bank logs (B-422 stays Blocked), raid sign-up tools of other players, layer tools.
 
 ## 5. Coverage summary (Atlas today vs landscape)
 
