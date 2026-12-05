@@ -147,7 +147,10 @@ end
 local function appendCacheNeeds(lines, itemId)
     local first = #lines
     if allowed("shoppingNeeds") then appendShoppingNeed(lines, itemId) end
-    if allowed("sellAdvice") then appendSellAdvice(lines, itemId) end
+    if allowed("sellAdvice") then
+        appendSellAdvice(lines, itemId)
+        lines[#lines + 1] = ns.SellHintLine(ns.CachedSellHint(itemId))
+    end
     if not allowed("raidPrepNeeds") then return end
     local expanded = ns.Read(IsShiftKeyDown, "boolean") == true
     -- Leave room for at least one raid assignment, even with one Shopping row and all three Sell actions.

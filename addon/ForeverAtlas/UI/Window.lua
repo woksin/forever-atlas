@@ -184,7 +184,7 @@ end
 
 local adviceElapsed = 0
 local adviceReaders = { agenda = ns.CachedAgenda, shopping = ns.CachedShopping, raidPrep = ns.CachedRaidPrep,
-    sell = ns.CachedSell, route = ns.CachedRoute, goals = ns.CachedGoals }
+    sell = function() return ns.SellCachesCurrent() end, route = ns.CachedRoute, goals = ns.CachedGoals }
 local function checkVisibleAdvice(self, elapsed)
     adviceElapsed = adviceElapsed + elapsed
     if adviceElapsed < (selected == "hub" and 5 or 1) then return end

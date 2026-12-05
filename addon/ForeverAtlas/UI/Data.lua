@@ -49,6 +49,12 @@ end
 
 function ns.ItemLabel(id) return ns.ItemName(id) or "Item #" .. id end
 
+function ns.SellHintLine(row, generatedAt)
+    local strings = ns.L.sellHints
+    if not row then return strings.unknown end
+    return string.format(strings.row, strings.bands[row.band], row.sellThrough * 100, row.sampleSize, ns.AgendaTime(generatedAt))
+end
+
 function ns.Copper(value)
     if value == nil then return "Unknown" end
     local absolute = math.abs(value)

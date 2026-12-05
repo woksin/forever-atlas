@@ -23,6 +23,19 @@ The addon compares `accountAlias` with the token from the game's active account 
 
 Today shows cached suggestions in order with item ID, title, supplied note/reason and cached copper when supplied. Missing copper is unavailable, not zero; Today’s export currently omits it. These rows do not provide guide steps, tooltip prices, farm values or import acknowledgements. The addon rechecks scope and expiry while the suggestions are visible. The complete workflow still needs live Forever client verification.
 
+## Sell hints cache
+
+[Connector setup](connector.md#cached-sell-hints) uses the same local file writer and exact account, character and build checks as item recommendations. The app writes JSON; Connector renders the same data as a single assignment to `ForeverAtlasSellHints` in `Generated/SellHints.lua`. The packaged fallback is exactly `ForeverAtlasSellHints = { schema = 1 }` followed by a newline. This cache is independent of `Generated/Sell.lua` and is not a SavedVariables section.
+
+| Root key | Contract |
+| --- | --- |
+| `schema` | `1`. |
+| `scope` | Same shape and limits as item recommendations; `market` must be `sell-hints`. |
+| `generatedAt`, `expiresAt` | Whole UTC Unix seconds with `generatedAt <= now < expiresAt` and a lifetime of at most six hours. `generatedAt` is the as-of time for all rows, not the time of a sale or a market quote. |
+| `items` | Dense array of up to 100 rows `{ itemId, band, sellThrough, sampleSize }`, one per positive 32-bit `itemId`. `band` is `below`, `near` or `above` the market value at listing time. `sellThrough` is a fraction in `(0, 1]`, not a percent. `sampleSize` is the number of observed outcomes in that band (integer, at least 10). An empty array is valid. |
+
+The app uses [ADR 0146 price bands](../decisions/0146-price-band-sell-through.md) and [ADR 0142 outcomes](../decisions/0142-sell-through.md) for the selected character. A band needs at least 10 matched outcomes and at least one observed sale to be suggested. Of eligible bands, the app chooses the highest observed rate, breaking ties by larger sample, then preferring `near`, then `below`. This describes historical evidence; it does not predict a sale, set a price, or provide posting instructions. Missing rows, missing or mismatched scope, invalid or expired data, and insufficient evidence are unknown. The Sell tab and item tooltips display only text; the latter honor the existing cached sell advice tooltip setting.
+
 ## Goals cache
 
 [Addon Goals v1](addon-goals-v1.md) uses the same local producer and exact account, character and build checks. The Connector replaces `Generated/Goals.lua`, and the addon shows open goals and text-only next steps for the matched character plus workspace-wide goals. The cache expires after 24 hours.

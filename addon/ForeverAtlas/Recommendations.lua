@@ -10,6 +10,8 @@ local rawRaidPrep = ForeverAtlasRaidPrep
 ForeverAtlasRaidPrep = nil
 local rawSell = ForeverAtlasSell
 ForeverAtlasSell = nil
+local rawSellHints = ForeverAtlasSellHints
+ForeverAtlasSellHints = nil
 local rawMail = ForeverAtlasMail
 ForeverAtlasMail = nil
 local rawRoute = ForeverAtlasRoute
@@ -432,6 +434,34 @@ rawSell = nil
 function ns.CachedSell()
     local data = readSell()
     if data then return data end
+end
+
+local sellHintKeys = { itemId = true, band = true, sellThrough = true, sampleSize = true }
+local sellHintBands = { below = true, near = true, above = true }
+local sellHintsById = {}
+
+local function validateSellHints(raw)
+    local index = {}
+    local data = validateConnector(raw, function(row)
+        if not shape(row, sellHintKeys) then return false end
+        local id = ns.Integer(row.itemId, 1)
+        local band = code(row.band, 5)
+        local rate = ns.Value(row.sellThrough, "number")
+        if not id or index[id] or not band or not sellHintBands[band]
+            or not (rate and rate > 0 and rate <= 1) or not ns.Integer(row.sampleSize, 10) then return false end
+        index[id] = row
+        return true
+    end, 100, 6 * 3600)
+    if not data or data.schema ~= 1 or data.scope.market ~= "sell-hints" then return end
+    sellHintsById = index
+    return data
+end
+
+ns.CachedSellHints = scopedCache("sellHints", rawSellHints, validateSellHints)
+rawSellHints = nil
+function ns.CachedSellHint(itemId)
+    local data = ns.CachedSellHints()
+    if data then return sellHintsById[itemId], data.generatedAt end
 end
 
 local targetsKeys = { schema = true, scope = true, generatedAt = true, expiresAt = true, restock = true, drops = true }

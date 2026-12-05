@@ -1,7 +1,8 @@
 local _, ns = ...
 local L = ns.L
-local currentPage = 1
+local currentPage, hintPage = 1, 1
 local pageSize = 12
+local renderedAdvice, renderedHints
 
 local function changePage(nextPage)
     currentPage = nextPage
@@ -12,8 +13,26 @@ ns.On("BAG_UPDATE_DELAYED", function()
     if ns.Showing("sell") then ns.RefreshUI() end
 end)
 
-function ns.Panels.sell(view)
-    local advice = ns.CachedSell()
+local function renderHints(view, cache)
+    local strings = L.sellHints
+    view.Title(strings.title)
+    view.Secondary(strings.notice)
+    if not cache or #cache.items == 0 then
+        view.Secondary(strings.unknown)
+        return
+    end
+    if hintPage > 1 then view.Action(strings.previous, function() hintPage = hintPage - 1; ns.RefreshUI(true) end) end
+    for index = (hintPage - 1) * pageSize + 1, math.min(#cache.items, hintPage * pageSize) do
+        local row = cache.items[index]
+        view.Text(ns.ItemName(row.itemId) or string.format(strings.item, row.itemId))
+        view.Secondary(ns.SellHintLine(row, cache.generatedAt))
+    end
+    if #cache.items > hintPage * pageSize then
+        view.Action(strings.next, function() hintPage = hintPage + 1; ns.RefreshUI(true) end)
+    end
+end
+
+local function renderAdvice(view, advice)
     if not advice then
         view.Secondary(L.sellUnavailable)
         return
@@ -42,5 +61,15 @@ function ns.Panels.sell(view)
         if row.reasonCode then view.Secondary(L.sellReasons[row.reasonCode]) end
     end
     if count > currentPage * pageSize then view.Action(L.sellNext, function() changePage(currentPage + 1) end) end
-    return true
+end
+
+function ns.SellCachesCurrent()
+    return renderedAdvice == ns.CachedSell() and renderedHints == ns.CachedSellHints()
+end
+
+function ns.Panels.sell(view)
+    renderedAdvice, renderedHints = ns.CachedSell(), ns.CachedSellHints()
+    renderAdvice(view, renderedAdvice)
+    renderHints(view, renderedHints)
+    return renderedAdvice ~= nil or renderedHints ~= nil
 end

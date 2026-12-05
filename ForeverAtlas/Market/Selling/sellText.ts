@@ -157,6 +157,13 @@ export const sellText = defineTranslations('en', {
         subject: 'Sell advisor',
         refused: 'Sell advice refused the export. Check the character and local addon key.',
     },
+    hintDownload: {
+        title: 'Addon sell hints',
+        description: 'Download price bands based on one imported character’s observed auction outcomes. Keep this file private. Write it with Connector, then reload the game manually.',
+        label: 'Download sell hints JSON',
+        failure: 'Could not download sell hints. Check that the local app is running and try again.',
+        refused: 'Sell hints refused the export. Check the character and local addon key.',
+    },
 }, {
     nb: {
         common: {
@@ -310,6 +317,13 @@ export const sellText = defineTranslations('en', {
             failure: 'Kunne ikke laste ned salgsråd. Sjekk at den lokale appen kjører, og prøv igjen.',
             subject: 'Salgsrådgiver',
             refused: 'Salgsrådgiveren avviste eksporten. Sjekk karakteren og den lokale addonnøkkelen.',
+        },
+        hintDownload: {
+            title: 'Salgstips for addonet',
+            description: 'Last ned prisbånd basert på observerte auksjonsutfall for én importert karakter. Hold filen privat. Skriv den med Connector, og last deretter spillet på nytt manuelt.',
+            label: 'Last ned salgstips som JSON',
+            failure: 'Kunne ikke laste ned salgstips. Sjekk at den lokale appen kjører, og prøv igjen.',
+            refused: 'Eksporten av salgstips ble avvist. Sjekk karakteren og den lokale addonnøkkelen.',
         },
     },
 });
