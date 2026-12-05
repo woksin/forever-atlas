@@ -12,6 +12,7 @@ public sealed partial record WorkspaceImportPlan
 {
     sealed partial class Builder
     {
+        readonly HashSet<CharacterId> _archived = [];
         readonly HashSet<CharacterId> _linkedAliases = [];
         readonly HashSet<CharacterId> _linkedKept = [];
 
@@ -54,6 +55,7 @@ public sealed partial record WorkspaceImportPlan
         bool Restore(ArchivedCharacterExport mark)
         {
             if (Character(mark.CharacterId) is not { } character) return LeaveOut();
+            _archived.Add(character);
             Events.Add(Dated(new(character, new CharacterArchived(workspace)), mark.ArchivedAt));
             return true;
         }

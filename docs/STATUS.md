@@ -108,6 +108,10 @@ The local alert inbox supports acknowledgement and snooze. Forecasting can read 
 
 Settings → Browser notifications provides opt-in per browser and workspace, with separate switches for Agenda, Market alerts and Undercuts. The app watches while a tab is open, on any page, and skips demo and fixture data. Market notifications start after the initial read: new triggered alerts across real markets and listings that become undercut on a fresh comparison, at most once per listing and ask snapshot. Browser delivery and generated proxy compatibility are unverified.
 
+### Wanted items (B-364)
+
+**Market → Wanted items** keeps one entry per active owner and observed catalog item, with an optional target and note. It shows the last ask and its source and age (or unknown), flags asks at or below target, and marks items done when observed in the owner's bags, bank or equipment. Open entries feed the existing Screener Watchlist view without adding alerts; Deals and Workshop shopping are unchanged. The optional workspace export section remaps active owners on import, and workspace deletion clears the list. Demo entries reuse existing fixture prices and holdings; no new game data or in-game actions. See [ADR 0170](decisions/0170-workshop-wanted-items.md). Build, generated proxies, specs and runtime behavior are unverified.
+
 ### Own-auction relist worklist (B-367)
 
 **Market → My auctions** lists retained stacks across characters that are undercut, within four hours of their scheduled end, or past it. It ranks by the comparable unit ask × stack quantity, shows the ask’s source and age, and leaves value unknown for stale listings or missing or unusable prices. The price-band column uses existing workspace outcome history; the rate stays unknown below the sample floor. A scheduled end is not confirmation that a stack returned unsold. Relisting is manual; no new events or new price read paths. See [ADR 0163](decisions/0163-a-own-auction-relist-worklist.md). Not built, tested or run.

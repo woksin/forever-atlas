@@ -10,6 +10,7 @@ using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Market.Selling.Thresholds;
 using ForeverAtlas.Market.Sources.Refreshing;
 using ForeverAtlas.Market.Watchlist;
+using ForeverAtlas.Market.Watchlist.SettingWantedItem;
 using ForeverAtlas.Workspaces;
 using static ForeverAtlas.Accounts.Import.DemoAccountFixture;
 using static ForeverAtlas.Professions.Catalog.SyntheticCatalog;
@@ -30,6 +31,9 @@ internal static class DemoMarket
         var watch = WatchlistEntryId.For(workspace, marketKey, SilkCloth);
         yield return new(watch, new ItemAddedToWatchlist(workspace, marketKey, SilkCloth));
         yield return new(watch, new WatchlistAlertThresholdSet(workspace, marketKey, SilkCloth, 350, null));
+        // Player preferences in the demo only; the two items and their observations already exist in the fixture.
+        yield return new(workspace, new WantedItemSet(CharacterId.For(workspace, Alias, Aster), Wand, 30, null));
+        yield return new(workspace, new WantedItemSet(CharacterId.For(workspace, Alias, Ember), BoltOfMageweave, null, null));
         var position = PositionId.For(workspace, marketKey, SilkCloth);
         yield return new(position, new ManualTradeRecorded(workspace, marketKey, SilkCloth, "Silk Cloth", TradeSide.Buy,
             20, 250, 0, now.AddDays(-6), "Sample purchase"));

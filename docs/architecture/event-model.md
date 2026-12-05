@@ -160,3 +160,14 @@ A link or unlink appends its workspace event and its alias event in one append. 
 - **Given** that link, **when** the player undoes it, **then** Bar is on the roster again with what was observed for it before the link, and the next import of Bar is recorded on Bar.
 - **Given** an archived character, **when** it is imported again, **then** its observations are recorded and it stays archived until the player restores it.
 - **Given** a workspace file whose `characterIdentityDecisions` links an alias twice or forms a chain, **when** it is imported, **then** the file is refused and nothing is appended. **Given** a decision naming a character the file does not hold, **then** that decision is left out and counted and the rest is imported.
+
+## Market wanted items (B-364, ADR 0170)
+
+| Event | Event source | Payload |
+| --- | --- | --- |
+| `WantedItemSet` (`wanted-item-set`) | `WorkspaceId` | `CharacterId OwnerId`, `int ItemId`, `long? TargetCopper`, `string? Note` |
+| `WantedItemRemoved` (`wanted-item-removed`) | `WorkspaceId` | `CharacterId OwnerId`, `int ItemId` |
+
+`SetWantedItem` requires a catalog observation and an active owner in the workspace (`RetiredAt == null`). It replaces the entry for the owner/item pair, or adds it if absent. `RemoveWantedItem` removes the pair, even after the owner retires. `WantedList` folds both events and is removed by `WorkspaceDeleted`. `WantedItemsInWorkspace` joins that intent to retained character and holdings evidence on read. The Market view uses the existing price query in the owner’s scope; price, threshold status and observed completion are not events.
+
+The optional `wantedItems` workspace snapshot section restores `WantedItemSet` events after character identity decisions are applied, skipping missing or retired owners and counting them in an import warning. See [ADR 0170](../decisions/0170-workshop-wanted-items.md).

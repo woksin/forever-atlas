@@ -28,6 +28,7 @@ using ForeverAtlas.Market.Deals.Preferences;
 using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Market.Sources.Preferences;
 using ForeverAtlas.Market.Watchlist.Listing;
+using ForeverAtlas.Market.Watchlist.ListingWantedItems;
 using ForeverAtlas.Progression.Leveling.Route;
 using ForeverAtlas.Notifications.Delivery.GoalDeadline;
 using ForeverAtlas.Settings.Accessibility.Preferences;
@@ -144,6 +145,9 @@ public class WorkspaceExportController(
         var sellPreferences = SellPreferencesExport.From(await readModels.GetInstanceById<SellPreferences>(SellPreferencesId.For(id).Value));
         var watchlist = (await WatchedAsync(id, cancellationToken)).OrderBy(entry => entry.MarketKey.Value, StringComparer.Ordinal).ThenBy(entry => entry.ItemId)
             .Select(WatchlistEntryExport.From).ToArray();
+        var wanted = await WantedAsync(id, cancellationToken);
+        if (wanted is { Length: > WantedList.MaximumItems })
+            return Conflict(new { sections = new[] { new ExportOverLimit(WorkspaceImportSections.WantedItems, wanted.Length, WantedList.MaximumItems) } });
         var priceSources = PriceSourcePreferenceExport.From(await readModels.GetInstanceById<PriceSourcePreference>(PriceSourcePreferenceId.For(id).Value));
         var planningPreferences = PlanningPreferencesExport.From(await readModels.GetInstanceById<PlanningPreferences>(workspaceId));
         var accessibilityPreferences = AccessibilityPreferencesExport.From(await readModels.GetInstanceById<AccessibilityPreferences>(workspaceId));
@@ -169,6 +173,7 @@ public class WorkspaceExportController(
             Reminders: reminders.Length == 0 ? null : reminders,
             SellPreferences: sellPreferences,
             Watchlist: watchlist.Length == 0 ? null : watchlist,
+            WantedItems: wanted,
             PriceSourcePreferences: priceSources,
             PlanningPreferences: planningPreferences,
             LevelingPreferences: levelingPreferences.Count == 0 ? null : [.. levelingPreferences],
@@ -196,7 +201,8 @@ public class WorkspaceExportController(
                 (WorkspaceImportSections.Reminders, (await OpenRemindersAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxReminders),
                 (WorkspaceImportSections.WeekBlocks, (await WeekBlocksAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxWeekBlocks),
                 (WorkspaceImportSections.SellPreferences, keep, WorkspaceImportLimits.MaxSellKeepItems),
-                (WorkspaceImportSections.Watchlist, (await WatchedAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxWatchlistEntries)
+                (WorkspaceImportSections.Watchlist, (await WatchedAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxWatchlistEntries),
+                (WorkspaceImportSections.WantedItems, (await WantedAsync(id, cancellationToken))?.Length ?? 0, WantedList.MaximumItems)
             }.Where(row => row.Count > row.Limit).Select(row => new ExportOverLimit(row.Section, row.Count, row.Limit))
         ];
     }
@@ -210,6 +216,15 @@ public class WorkspaceExportController(
 
     async Task<WatchlistEntry[]> WatchedAsync(WorkspaceId id, CancellationToken cancellationToken) =>
         [.. (await readModels.Current<WatchlistEntry>(entry => entry.WorkspaceId == id).WaitAsync(cancellationToken)).DistinctBy(entry => entry.Id)];
+
+    async Task<WantedItemExport[]?> WantedAsync(WorkspaceId id, CancellationToken cancellationToken)
+    {
+        var list = await readModels.GetInstanceById<WantedList>(id.Value).WaitAsync(cancellationToken);
+        return list?.Items is { Length: > 0 } items
+            ? [.. items.OrderBy(item => item.OwnerId.Value).ThenBy(item => item.ItemId)
+                .Select(item => new WantedItemExport(item.OwnerId.Value, item.ItemId, item.TargetCopper, item.Note))]
+            : null;
+    }
 
     bool IsLoopbackRequest() => IsLocalHost(Request.Host.Host) && HttpContext.Connection.RemoteIpAddress is { } client &&
         (IPAddress.IsLoopback(client) || (client.IsIPv4MappedToIPv6 && IPAddress.IsLoopback(client.MapToIPv4())));
@@ -305,6 +320,7 @@ public record ExportOverLimit(string Section, int Count, int Limit);
 /// <param name="WeekBlocks">Blocks the player planned on the Agenda week (ADR 0158). Absent when there are none.</param>
 /// <param name="SectionSourcePreferences">Pinned section sources per character (ADR 0151). Absent when nothing is pinned.</param>
 /// <param name="CharacterIdentityDecisions">Confirmed identity links, dismissed link suggestions and archived characters (ADR 0160). Absent when the player made none.</param>
+/// <param name="WantedItems">Player-entered wanted items (ADR 0170). Absent when there are none.</param>
 /// <param name="CharacterIdentities">The workspace identity of every exported character, so character ids in the other sections can be mapped on import. Absent in files written before ADR 0136.</param>
 public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] AccountExports, DropTargetExport[]? DropTargets = null, ExportedGearSets[]? GearSets = null, RestockProfileExport[]? RestockProfiles = null,
     MailRoutingRuleExport[]? MailRoutingRules = null,
@@ -326,7 +342,10 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GoalDeadlineLeadExport? GoalDeadlineLead = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WeekBlockExport[]? WeekBlocks = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SectionSourcePreferenceExport[]? SectionSourcePreferences = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CharacterIdentityDecisionsExport? CharacterIdentityDecisions = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CharacterIdentityDecisionsExport? CharacterIdentityDecisions = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WantedItemExport[]? WantedItems = null);
+
+public record WantedItemExport(Guid OwnerId, int ItemId, long? TargetCopper, string? Note);
 
 public record ExportedGearSets(SourceCharacterKey CharacterKey, CharacterName CharacterName, GearSet[] Sets);
 
