@@ -18,7 +18,7 @@ import { AuctionOutcomesInPeriod } from '../Market/Selling/Outcomes/Outcomes';
 import { SessionsInWorkspace } from '../Farming/Sessions/Journal/Journal';
 import { SentMailInWorkspace } from '../Inventory/OutgoingMail/Sent/Sent';
 import { MailInTransitForWorkspace } from '../Inventory/OutgoingMail/Transit/Transit';
-import { RealizedLedgerInPeriod } from '../Ledger/Statement/Period/Period';
+import { RealizedLedgerReview } from '../Ledger/Statement/Review/Review';
 import { AlertsInWorkspace } from '../Notifications/AlertHistory/Listing/Listing';
 import { ProfessionRecordsInWorkspace } from '../Professions/Matrix/Records/Records';
 import { PlayedTimeInWorkspace } from '../Progression/Leveling/PlayedTime/PlayedTime';
@@ -26,6 +26,7 @@ import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelecte
 import { fillTemplate } from '../Localization/fillTemplate';
 import { JourneyRead, JourneyReadResult } from './JourneyRead';
 import { alertsBlock, auctionOutcomesBlock, cooldownBlock, currencyBlock, farmBlock, goalsBlock, goldBlock, importsBlock, journeyBlocks, ledgerBlock, mailInTransitBlock, playedTimeBlock, sentMailBlock, RecapBlock, RecapContext } from './recapBlocks';
+import { recapHighlights } from './recapHighlights';
 import { recapMarkdown } from './recapMarkdown';
 import { containsInstant, recapPeriod, RecapPeriod } from './recapPeriod';
 import { useLedgerLabels } from '../Ledger/useLedgerLabels';
@@ -99,7 +100,7 @@ const useTimelines = (characters: CharacterDirectoryEntry[]) => {
     if (results.some(({ result }) => !result || result.status === 'loading')) status = 'loading';
     else if (results.some(({ result }) => result.status === 'unavailable')) status = 'unavailable';
     const moments = results.flatMap(({ character, result }) => result?.status === 'ready'
-        ? result.moments.map(moment => ({ name: character.name, moment })) : []);
+        ? result.moments.map(moment => ({ name: character.name, characterId: character.id.toString(), isDemo: character.isDemo, moment })) : []);
     return { report, status, moments };
 };
 
@@ -114,7 +115,7 @@ const formatInZone = (locale: string | undefined, timeZone: string, timeFormat: 
 type ContentProps = { workspaceId: Guid; period: RecapPeriod; now: Date; isDemo: boolean; copyOnly: boolean };
 
 const RecapContent = ({ workspaceId, period, now, isDemo, copyOnly }: ContentProps) => {
-    const [ledger] = RealizedLedgerInPeriod.use({ workspaceId, startDate: period.start, endDate: period.end, timeZoneId: period.timeZone });
+    const [ledger] = RealizedLedgerReview.use({ workspaceId, startDate: period.start, endDate: period.end, timeZoneId: period.timeZone });
     const [sessions] = SessionsInWorkspace.use({ workspaceId });
     const [directory] = CharactersInWorkspace.use({ workspaceId });
     const [cooldowns] = ProfessionRecordsInWorkspace.use({ workspaceId });
@@ -141,15 +142,23 @@ const RecapContent = ({ workspaceId, period, now, isDemo, copyOnly }: ContentPro
     const nameOf = (id: Guid | null | undefined) => id ? names.get(id.toString()) ?? text.common.unknownCharacter : text.common.account;
     const inPeriod = containsInstant(period, now);
     const formatAt = formatInZone(locale, period.timeZone, preferences.timeFormat);
-    const moments = timelines.moments.filter(({ moment }) => inPeriod(moment.occurredAt));
-    const journey = journeyBlocks(context, moments, formatAt).map(block => ({ ...block, status: directoryStatus ?? timelines.status }));
+    const journeyStatus = directoryStatus ?? timelines.status;
+    const journey = journeyBlocks(context, timelines.moments.filter(({ moment }) => inPeriod(moment.occurredAt)), formatAt)
+        .map(block => ({ ...block, status: journeyStatus }));
+    const playedCharacters = played.data?.characters ?? [];
 
     const blocks: RecapBlock[] = [
-        { ...ledgerBlock(context, ledger.data), status: readStatus(ledger) },
+        ...recapHighlights(context, period, now, isDemo, {
+            ledger: { data: ledger.data, status: readStatus(ledger) },
+            sessions: { data: sessions.data, status: readStatus(sessions) },
+            played: { data: playedCharacters, status: readStatus(played) },
+            journey: { data: timelines.moments, status: journeyStatus },
+        }),
+        { ...ledgerBlock(context, ledger.data?.current), status: readStatus(ledger) },
         { ...farmBlock(context, sessions.data, inPeriod, formatAt, nameOf), status: readStatus(sessions) },
         ...journey,
         { ...goldBlock(context, characters, period, inPeriod, formatAt), status: directoryStatus },
-        { ...playedTimeBlock(context, played.data?.characters ?? [], period, inPeriod, formatAt), status: readStatus(played) },
+        { ...playedTimeBlock(context, playedCharacters, period, inPeriod, formatAt), status: readStatus(played) },
         { ...currencyBlock(context, currencies.data, period, inPeriod, formatAt, nameOf), status: readStatus(currencies) },
         { ...sentMailBlock(context, sentMail.data, period, inPeriod, formatAt), status: readStatus(sentMail) },
         { ...mailInTransitBlock(context, inTransit.data, inPeriod, formatAt), status: readStatus(inTransit) },
