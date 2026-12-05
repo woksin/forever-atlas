@@ -6,6 +6,10 @@ import { Reminder } from './Reminders/Listing/Listing';
 import { SectionCompleteness } from '../Accounts/Import/SectionCompleteness';
 import { GoldGoalStatus } from '../Goals/Gold/GoldGoalStatus';
 import type { GoldGoalProgress } from '../Goals/Gold/Progress/Progress';
+import { formatDurability, lowestDurability, observedDurability } from '../Characters/Equipment/Audit/equipmentAudit';
+import { defaultRepairThreshold } from '../Characters/Equipment/Audit/equipmentPreferences';
+import type { CharacterEquipment } from '../Characters/Roster/Detail/EquipmentQuery';
+import { isStale } from '../Design/format';
 import { AgendaMailExpiry } from './Mailbox/Expiring/Expiring';
 import { TimerStatus } from './Timers/TimerStatus';
 import { TimerKind } from './Timers/TimerKind';
@@ -14,7 +18,7 @@ export type AgendaState = 'ready' | 'inferred' | 'notReady' | 'unknown' | 'stale
 
 export interface AgendaItem {
     key: string;
-    type: 'timer' | 'reminder' | 'mail' | 'goldGoal';
+    type: 'timer' | 'reminder' | 'mail' | 'goldGoal' | 'repair';
     characterId?: string;
     title: string;
     detail: string;
@@ -91,7 +95,30 @@ export const toGoldGoalAgendaItems = (goals: GoldGoalProgress[] = []): AgendaIte
     state: goldGoalStates[goal.status],
 }] : []);
 
-export const toAgendaItems = (timers: AgendaTimer[], reminders: Reminder[], now: Date, mail: AgendaMailExpiry[] = []): AgendaItem[] => [
+const toRepairItem = ({ id, equipment }: CharacterEquipment, threshold: number, now: Date): AgendaItem[] => {
+    const { observedAt, completeness, slots } = equipment;
+    if (!observedAt || completeness === SectionCompleteness.unknown) return [];
+    const lowest = lowestDurability(observedDurability(slots));
+    if (lowest === undefined || lowest >= threshold) return [];
+    const partial = completeness === SectionCompleteness.partial ? ' · partial snapshot' : '';
+    return [{
+        key: `repair:${id}`,
+        type: 'repair',
+        characterId: id.toString(),
+        title: 'Repair needed',
+        detail: `${formatDurability(lowest)} lowest observed durability · below ${threshold}% preference · as of ${new Date(observedAt).toLocaleString()}${partial}`,
+        state: isStale(observedAt, now) ? 'stale' : 'due',
+    }];
+};
+
+export const toAgendaItems = (
+    timers: AgendaTimer[],
+    reminders: Reminder[],
+    now: Date,
+    mail: AgendaMailExpiry[] = [],
+    equipment: CharacterEquipment[] = [],
+    repairThreshold: number = defaultRepairThreshold,
+): AgendaItem[] => [
     ...timers.map((timer): AgendaItem => ({
         key: `timer:${timer.id}`,
         type: 'timer',
@@ -125,6 +152,7 @@ export const toAgendaItems = (timers: AgendaTimer[], reminders: Reminder[], now:
         state: expiry.isStale ? 'stale' : 'upcoming',
         mail: expiry,
     })),
+    ...equipment.flatMap(character => toRepairItem(character, repairThreshold, now)),
 ];
 
 export interface AgendaGroup {
@@ -136,7 +164,9 @@ export interface AgendaGroup {
 const byTime = (left: AgendaItem, right: AgendaItem) => (left.at?.getTime() ?? Number.MAX_SAFE_INTEGER) - (right.at?.getTime() ?? Number.MAX_SAFE_INTEGER);
 
 const timeBucket = (item: AgendaItem, now: Date): string => {
-    if (!item.at || item.state === 'stale') return 'Unknown or stale';
+    if (item.state === 'stale') return 'Unknown or stale';
+    if (item.type === 'repair') return 'Now';
+    if (!item.at) return 'Unknown or stale';
     if (item.state === 'unknown' && item.type !== 'goldGoal') return 'Unknown or stale';
     const hours = (item.at.getTime() - now.getTime()) / 3600000;
     if (hours <= 0) return 'Now';

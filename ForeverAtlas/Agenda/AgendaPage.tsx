@@ -7,6 +7,8 @@ import { Alert, Box, Button, Chip, Link, Paper, ToggleButton, ToggleButtonGroup,
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { CharactersInWorkspace } from '../Characters/Roster/Directory/Directory';
 import { GoldGoalsInWorkspace } from '../Goals/Gold/Progress/Progress';
+import { EquipmentInWorkspace } from '../Characters/Roster/Detail/EquipmentQuery';
+import { readEquipmentAuditPreferences } from '../Characters/Equipment/Audit/equipmentPreferences';
 import { TimersInWorkspace } from './Timers/Listing/Listing';
 import { RemindersInWorkspace } from './Reminders/Listing/Listing';
 import { MailExpiriesInWorkspace } from './Mailbox/Expiring/Expiring';
@@ -44,6 +46,7 @@ const stateColors: Record<AgendaState, 'success' | 'info' | 'default' | 'warning
 };
 
 const agendaDetail = (item: AgendaItem, now: Date) => {
+    if (item.type === 'repair') return item.detail;
     const timer = item.timer;
     const detail = timer?.isProfessionRecord ? 'Profession cooldown group' : item.detail;
     const when = item.at ? `${formatInstant(item.at)} (${formatUntil(item.at, now)})` : 'ready time unknown';
@@ -98,6 +101,8 @@ const Agenda = ({ workspaceId }: { workspaceId: string }) => {
     const [reminders] = RemindersInWorkspace.use(args);
     const [mail] = MailExpiriesInWorkspace.use(args);
     const [goldGoals] = GoldGoalsInWorkspace.use(args);
+    const [equipment] = EquipmentInWorkspace.use(args);
+    const [{ repairThreshold }] = useState(() => readEquipmentAuditPreferences(workspaceId));
     const [directory] = CharactersInWorkspace.use(args);
     const characters = useCharacterNames(workspaceId);
     const now = useNow();
@@ -105,9 +110,9 @@ const Agenda = ({ workspaceId }: { workspaceId: string }) => {
 
     const filter = useCharacterFilter(characters);
     const allItems = useMemo(() => [
-        ...toAgendaItems(timers.data, reminders.data, now, mail.data),
+        ...toAgendaItems(timers.data, reminders.data, now, mail.data, equipment.data, repairThreshold),
         ...toGoldGoalAgendaItems(goldGoals.data[0]?.goals),
-    ], [timers.data, reminders.data, mail.data, goldGoals.data, now]);
+    ], [timers.data, reminders.data, mail.data, equipment.data, repairThreshold, goldGoals.data, now]);
     const items = useMemo(() => filter.characterId ? allItems.filter(item => item.characterId === filter.characterId) : allItems, [allItems, filter.characterId]);
     const notifications = useAgendaNotifications(workspaceId, allItems, now, characters.nameOf);
     const groups = grouping === 'time' ? groupByTime(items, now) : groupByCharacter(items, id => characters.nameOf(id));
@@ -119,6 +124,7 @@ const Agenda = ({ workspaceId }: { workspaceId: string }) => {
                 Timers reflect what you recorded in Agenda or Professions, not live game data. A Professions record takes precedence over
                 an Agenda cooldown with the same character and shared group. "Ready (inferred)" means the ready time passed after your last
                 entry; "Stale" means more than seven days have passed since the later of the ready time and the recorded time.
+                Repair needs reflect the last equipment snapshot and your repair threshold preference; these snapshots go stale after seven days.
             </Alert>
             <Link component={RouterLink} to='/agenda/week' sx={{ alignSelf: 'flex-start' }}>See the next seven days</Link>
             <Paper variant='outlined' component='section' aria-labelledby='agenda-list-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -130,6 +136,8 @@ const Agenda = ({ workspaceId }: { workspaceId: string }) => {
                     </ToggleButtonGroup>
                 </Box>
                 <CharacterFilterSelect characters={characters} filter={filter} />
+                {!equipment.isAuthorized && <Alert severity='warning'>You are not authorized to view equipment observations.</Alert>}
+                {equipment.isAuthorized && !equipment.isSuccess && !equipment.isPerforming && <Alert severity='error'>Equipment observations could not be loaded.</Alert>}
                 <QueryState
                     isPerforming={timers.isPerforming || reminders.isPerforming}
                     hasData={timers.hasData && reminders.hasData}

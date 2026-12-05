@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { Box } from '@mui/material';
+import { EquipmentAuditSection } from './EquipmentAuditSection';
 import { HoldingsSection } from './HoldingsSection';
 import { InstanceEntriesSection } from './InstanceEntriesSection';
 import { LedgerSection } from './LedgerSection';
@@ -16,6 +17,7 @@ export const CharacterHubSections = ({ characterId, workspaceId, characterName }
     <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))' }}>
         <TodaySection characterId={characterId} workspaceId={workspaceId} characterName={characterName} />
         <HoldingsSection characterId={characterId} workspaceId={workspaceId} />
+        <EquipmentAuditSection characterId={characterId} workspaceId={workspaceId} />
         <ProfessionsSection characterId={characterId} workspaceId={workspaceId} />
         <QuestsSection characterId={characterId} />
         <LockoutsSection characterId={characterId} workspaceId={workspaceId} />

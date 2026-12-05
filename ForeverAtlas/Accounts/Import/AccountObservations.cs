@@ -52,7 +52,8 @@ public record EquipmentObserved(
     ImportBatchId ImportBatchId,
     SectionCompleteness Completeness,
     DateTimeOffset? ObservedAt,
-    IEnumerable<EquippedItem> Slots);
+    IEnumerable<EquippedItem> Slots,
+    int[]? EmptySlots = null);
 
 [EventType("professions-observed")]
 public record ProfessionsObserved(

@@ -68,11 +68,15 @@ const sourceLabelOf = (item: AgendaItem): string => {
     if (item.timer) return `${timerKindLabels[item.timer.kind]}${item.timer.source === TimerSource.observed ? ' (observed)' : ''}`;
     if (item.type === 'mail') return 'Mail (snapshot)';
     if (item.type === 'goldGoal') return 'Gold goal deadline';
+    if (item.type === 'repair') return 'Equipment audit (snapshot)';
     return 'Reminder';
 };
 
-const statusLabelOf = (item: AgendaItem): string =>
-    item.mail ? `${stateLabels[item.state]} · as of ${new Date(item.mail.observedAt).toLocaleString()}` : stateLabels[item.state];
+const statusLabelOf = (item: AgendaItem): string => {
+    const state = stateLabels[item.state];
+    if (item.mail) return `${state} · as of ${new Date(item.mail.observedAt).toLocaleString()}`;
+    return item.type === 'repair' ? `${state} · ${item.detail}` : state;
+};
 
 const fromAgenda = (item: AgendaItem, nameOf: (id?: string) => string): WeekItem | undefined => item.at && {
     key: item.key,

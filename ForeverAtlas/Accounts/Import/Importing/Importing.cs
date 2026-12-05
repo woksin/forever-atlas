@@ -120,7 +120,8 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
 
     static bool ValidEquipment(ExportedEquipment? section) => section is null ||
         (ValidObservation(section.Completeness, section.ObservedAt) && WithinSectionLimit(section.Slots) &&
-            (section.Slots is null || section.Slots.All(item => item is not null)));
+            (section.Slots is null || section.Slots.All(item => item is not null && item.HasValidAuditFields())) &&
+            section.HasValidEmptySlots());
 
     static bool ValidProfessions(ExportedProfessions? section) => section is null ||
         (ValidObservation(section.Completeness, section.ObservedAt) && WithinSectionLimit(section.Skills) &&
