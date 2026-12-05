@@ -3,6 +3,7 @@
 
 import { useCallback, useState } from 'react';
 import { Box, Button, Chip, MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { Button as CratisButton, Checkbox } from '@cratis/components/Common';
 import { downloadRaidCalendar } from './ExportCalendar/downloadRaidCalendar';
@@ -14,9 +15,13 @@ import { RescheduleRaidPlan } from './Rescheduling/Rescheduling';
 import { CancelRaidPlan } from './Cancellation/Cancellation';
 import { AcknowledgePrepItem } from './PrepAcknowledgement/PrepAcknowledgement';
 import { QueryState } from '../../Design/QueryState';
+import { fillTemplate } from '../../Localization/fillTemplate';
+import { useMessageFormat } from '../../Localization/useMessageFormat';
 import {
-    CatalogNotice, Notes, Panel, RunError, cancelReasons, contentTypes, formatInstant, label, prepCategories, readinessStates, resetRules, useRun,
+    CatalogNotice, DemoChip, Notes, Panel, RunError, formatInstant, label, useProgressionLabels, useRun,
 } from '../progressionShared';
+import { progressionText } from '../progressionText';
+import { raidsText } from './raidsText';
 
 export interface RaidCharacterOption {
     id: Guid;
@@ -28,6 +33,9 @@ const browserZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZo
 const readinessColor = (state: unknown) => Number(state) === 1 ? 'success' as const : Number(state) === 2 ? 'error' as const : Number(state) === 3 ? 'info' as const : 'default' as const;
 
 const PlanReadiness = ({ raidPlanId }: { raidPlanId: Guid }) => {
+    const { readiness: text } = useTranslation(raidsText);
+    const { common: shared } = useTranslation(progressionText);
+    const labels = useProgressionLabels();
     const [result, perform] = ReadinessForPlan.use({ raidPlanId });
     const refresh = useCallback(() => { perform({ raidPlanId }); }, [perform, raidPlanId]);
     const [acknowledge] = AcknowledgePrepItem.use();
@@ -43,41 +51,41 @@ const PlanReadiness = ({ raidPlanId }: { raidPlanId: Guid }) => {
     };
 
     return (
-        <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!data || !data.contentName} emptyMessage='Plan not found.'>
+        <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!data || !data.contentName} emptyMessage={text.notFound}>
             {data && (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                     <RunError error={error} />
                     {data.plannedWithCatalogVersion !== data.catalog.version && (
-                        <Typography variant='caption' color='warning.main'>Planned with catalog {data.plannedWithCatalogVersion}; readiness is computed against {data.catalog.version}.</Typography>
+                        <Typography variant='caption' color='warning.main'>{fillTemplate(text.catalogDiffers, { planned: data.plannedWithCatalogVersion, current: data.catalog.version })}</Typography>
                     )}
                     {data.characters.map(character => (
                         <Box key={character.characterId.toString()} sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                             <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-                                <Typography variant='subtitle2'>{character.found ? String(character.name) : 'Character not found'}</Typography>
-                                {character.isDemo && <Chip size='small' color='warning' label='DEMO DATA' />}
-                                <Chip size='small' color={readinessColor(character.overall)} variant={Number(character.overall) === 0 ? 'outlined' : 'filled'} label={label(readinessStates, character.overall)} />
-                                <Typography variant='caption' color='text.secondary'>{character.notReady} not ready · {character.unknown} unknown · {character.open} open</Typography>
+                                <Typography variant='subtitle2'>{character.found ? String(character.name) : text.characterNotFound}</Typography>
+                                <DemoChip isDemo={character.isDemo} />
+                                <Chip size='small' color={readinessColor(character.overall)} variant={Number(character.overall) === 0 ? 'outlined' : 'filled'} label={label(labels.readinessStates, character.overall, shared.unknown)} />
+                                <Typography variant='caption' color='text.secondary'>{fillTemplate(text.counts, { notReady: character.notReady, unknown: character.unknown, open: character.open })}</Typography>
                             </Box>
                             <TableContainer>
-                                <Table size='small' aria-label={`Readiness of ${String(character.name)}`}>
+                                <Table size='small' aria-label={fillTemplate(text.tableLabel, { name: String(character.name) })}>
                                     <TableBody>
                                         {character.items.map(item => (
                                             <TableRow key={item.key}>
-                                                <TableCell sx={{ width: 110 }}>{label(prepCategories, item.category)}</TableCell>
+                                                <TableCell sx={{ width: 110 }}>{label(labels.prepCategories, item.category, shared.unknown)}</TableCell>
                                                 <TableCell>
-                                                    {item.label}{!item.required && <Typography variant='caption' color='text.secondary'> (not a requirement)</Typography>}
+                                                    {item.label}{!item.required && <Typography variant='caption' color='text.secondary'>{text.notRequirement}</Typography>}
                                                     <Typography variant='caption' color='text.secondary' component='div'>{item.detail}{item.note ? ` ${item.note}` : ''}</Typography>
                                                 </TableCell>
                                                 <TableCell sx={{ width: 150 }}>
-                                                    <Chip size='small' color={readinessColor(item.state)} variant={Number(item.state) === 0 || Number(item.state) === 4 ? 'outlined' : 'filled'} label={label(readinessStates, item.state)} />
-                                                    <Typography variant='caption' color='text.secondary' component='div'>{item.observed ? 'Observed' : item.acknowledged != null ? 'Your statement' : 'Not observed'}</Typography>
+                                                    <Chip size='small' color={readinessColor(item.state)} variant={Number(item.state) === 0 || Number(item.state) === 4 ? 'outlined' : 'filled'} label={label(labels.readinessStates, item.state, shared.unknown)} />
+                                                    <Typography variant='caption' color='text.secondary' component='div'>{item.observed ? text.observed : item.acknowledged != null ? text.yourStatement : text.notObserved}</Typography>
                                                 </TableCell>
                                                 <TableCell sx={{ width: 230 }}>
                                                     {item.canAcknowledge && !data.cancelled && (
                                                         <Box sx={{ display: 'flex', gap: 0.5 }}>
-                                                            <Button size='small' disabled={busy || Number(item.acknowledged) === 0 && item.acknowledged != null} onClick={() => ack(character.characterId, item.key, 0)}>Done</Button>
-                                                            <Button size='small' disabled={busy || Number(item.acknowledged) === 1} onClick={() => ack(character.characterId, item.key, 1)}>Won’t do</Button>
-                                                            {item.acknowledged != null && <Button size='small' disabled={busy} onClick={() => ack(character.characterId, item.key, 2)}>Clear</Button>}
+                                                            <Button size='small' disabled={busy || Number(item.acknowledged) === 0 && item.acknowledged != null} onClick={() => ack(character.characterId, item.key, 0)}>{text.done}</Button>
+                                                            <Button size='small' disabled={busy || Number(item.acknowledged) === 1} onClick={() => ack(character.characterId, item.key, 1)}>{text.wontDo}</Button>
+                                                            {item.acknowledged != null && <Button size='small' disabled={busy} onClick={() => ack(character.characterId, item.key, 2)}>{text.clear}</Button>}
                                                         </Box>
                                                     )}
                                                 </TableCell>
@@ -88,7 +96,7 @@ const PlanReadiness = ({ raidPlanId }: { raidPlanId: Guid }) => {
                             </TableContainer>
                         </Box>
                     ))}
-                    <Notes title='Not modeled' items={data.notModeled} />
+                    <Notes title={text.notModeled} items={data.notModeled} />
                 </Box>
             )}
         </QueryState>
@@ -96,6 +104,9 @@ const PlanReadiness = ({ raidPlanId }: { raidPlanId: Guid }) => {
 };
 
 const CreatePlan = ({ workspaceId, characters }: { workspaceId: Guid; characters: RaidCharacterOption[] }) => {
+    const { create: text } = useTranslation(raidsText);
+    const { common: shared } = useTranslation(progressionText);
+    const labels = useProgressionLabels();
     const [content] = CatalogContent.use();
     const [create] = CreateRaidPlan.use();
     const [contentKey, setContentKey] = useState('');
@@ -120,17 +131,17 @@ const CreatePlan = ({ workspaceId, characters }: { workspaceId: Guid; characters
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
-                <TextField select size='small' label='Content' value={contentKey} onChange={e => setContentKey(e.target.value)} sx={{ minWidth: 220 }}>
-                    {entries.map(entry => <MenuItem key={String(entry.key)} value={String(entry.key)}>{entry.name} ({label(contentTypes, entry.type)})</MenuItem>)}
+                <TextField select size='small' label={text.content} value={contentKey} onChange={e => setContentKey(e.target.value)} sx={{ minWidth: 220 }}>
+                    {entries.map(entry => <MenuItem key={String(entry.key)} value={String(entry.key)}>{entry.name} ({label(labels.contentTypes, entry.type, shared.unknown)})</MenuItem>)}
                 </TextField>
-                <TextField size='small' type='datetime-local' label={`When (${browserZone()})`} value={when} onChange={e => setWhen(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
-                <TextField select size='small' label='Characters' value={chosen} onChange={e => setChosen(typeof e.target.value === 'string' ? e.target.value.split(',') : e.target.value as unknown as string[])}
+                <TextField size='small' type='datetime-local' label={fillTemplate(text.when, { zone: browserZone() })} value={when} onChange={e => setWhen(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
+                <TextField select size='small' label={text.characters} value={chosen} onChange={e => setChosen(typeof e.target.value === 'string' ? e.target.value.split(',') : e.target.value as unknown as string[])}
                     slotProps={{ select: { multiple: true } }} sx={{ minWidth: 220 }}>
-                    {characters.map(c => <MenuItem key={c.id.toString()} value={c.id.toString()}>{c.name}{c.isDemo ? ' (demo)' : ''}</MenuItem>)}
+                    {characters.map(c => <MenuItem key={c.id.toString()} value={c.id.toString()}>{c.name}{c.isDemo ? text.demo : ''}</MenuItem>)}
                 </TextField>
-                <Button variant='contained' onClick={submit} disabled={busy || !valid}>Plan</Button>
+                <Button variant='contained' onClick={submit} disabled={busy || !valid}>{text.plan}</Button>
             </Box>
-            <Typography variant='caption' color='text.secondary'>The time is stored as a UTC instant. Nothing is posted to any calendar.</Typography>
+            <Typography variant='caption' color='text.secondary'>{text.note}</Typography>
             <RunError error={error} />
         </Box>
     );
@@ -140,6 +151,10 @@ const emptyCalendarSelection = (workspaceKey: string) => ({ workspaceKey, ids: n
 
 /** Content journal, raid plans and per-plan readiness. */
 export const RaidsTab = ({ workspaceId, isDemo, characters }: { workspaceId: Guid; isDemo: boolean; characters: RaidCharacterOption[] }) => {
+    const { tab: text } = useTranslation(raidsText);
+    const { common: shared } = useTranslation(progressionText);
+    const labels = useProgressionLabels();
+    const { locale } = useMessageFormat();
     const [plans] = RaidPlansInWorkspace.use({ workspaceId });
     const [content] = CatalogContent.use();
     const [reschedule] = RescheduleRaidPlan.use();
@@ -193,40 +208,40 @@ export const RaidsTab = ({ workspaceId, isDemo, characters }: { workspaceId: Gui
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <CatalogNotice catalog={content.data?.catalog} />
-            <Panel title='Plan a run'>
+            <Panel title={text.planRun}>
                 <CreatePlan workspaceId={workspaceId} characters={characters} />
             </Panel>
-            <Panel title='Raid plans'>
+            <Panel title={text.plans}>
                 <RunError error={error} />
-                <QueryState isPerforming={plans.isPerforming} hasData={plans.hasData} isAuthorized={plans.isAuthorized} isSuccess={plans.isSuccess} isEmpty={sorted.length === 0} emptyMessage='No raid plan yet.'>
-                    <Typography variant='caption' color='text.secondary'>Download a one-time snapshot of the selected plans. It marks cancellations, but does not include resets or sync later changes.</Typography>
+                <QueryState isPerforming={plans.isPerforming} hasData={plans.hasData} isAuthorized={plans.isAuthorized} isSuccess={plans.isSuccess} isEmpty={sorted.length === 0} emptyMessage={text.noPlans}>
+                    <Typography variant='caption' color='text.secondary'>{text.exportNote}</Typography>
                     {sorted.map(plan => {
                         const id = plan.id.toString();
-                        const start = formatInstant(plan.plannedAt, plan.timeZoneId);
+                        const start = formatInstant(plan.plannedAt, plan.timeZoneId, locale);
                         return (
                             <Paper key={id} variant='outlined' sx={{ p: 1.5, display: 'flex', flexDirection: 'column', gap: 1 }}>
                                 <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
                                     <Typography variant='subtitle1' component='h3'>{plan.contentName}</Typography>
                                     <Typography variant='body2'>{start}</Typography>
-                                    <Typography variant='caption' color='text.secondary'>UTC {new Date(plan.plannedAt).toISOString()}</Typography>
-                                    <Chip size='small' variant='outlined' label={`${plan.characters.length} character(s)`} />
-                                    {plan.cancelled && <Chip size='small' color='default' label={`Cancelled: ${label(cancelReasons, plan.cancelReason).toLowerCase()}`} />}
+                                    <Typography variant='caption' color='text.secondary'>{fillTemplate(text.utc, { time: new Date(plan.plannedAt).toISOString() })}</Typography>
+                                    <Chip size='small' variant='outlined' label={fillTemplate(text.characterCount, { count: plan.characters.length })} />
+                                    {plan.cancelled && <Chip size='small' color='default' label={fillTemplate(text.cancelled, { reason: label(labels.cancelReasons, plan.cancelReason, shared.unknown).toLowerCase() })} />}
                                 </Box>
                                 {plan.history.length > 0 && (
                                     <Typography variant='caption' color='text.secondary'>
-                                        Earlier times: {plan.history.map(change => formatInstant(change.plannedAt, change.timeZoneId)).join('; ')}
+                                        {fillTemplate(text.earlier, { times: plan.history.map(change => formatInstant(change.plannedAt, change.timeZoneId, locale)).join('; ') })}
                                     </Typography>
                                 )}
                                 <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-                                    <Button size='small' onClick={() => setOpen(open === id ? undefined : id)}>{open === id ? 'Hide readiness' : 'Readiness'}</Button>
+                                    <Button size='small' onClick={() => setOpen(open === id ? undefined : id)}>{open === id ? text.hideReadiness : text.readiness}</Button>
                                     {!plan.cancelled && (
                                         <>
-                                            <TextField size='small' type='datetime-local' label='New time' value={moves[id] ?? ''} onChange={e => setMoves(previous => ({ ...previous, [id]: e.target.value }))} slotProps={{ inputLabel: { shrink: true } }} />
-                                            <Button size='small' disabled={busy || !moves[id]} onClick={() => move(plan.id)}>Reschedule</Button>
-                                            <Button size='small' color='warning' disabled={busy} onClick={() => cancelPlan(plan.id)}>Cancel plan</Button>
+                                            <TextField size='small' type='datetime-local' label={text.newTime} value={moves[id] ?? ''} onChange={e => setMoves(previous => ({ ...previous, [id]: e.target.value }))} slotProps={{ inputLabel: { shrink: true } }} />
+                                            <Button size='small' disabled={busy || !moves[id]} onClick={() => move(plan.id)}>{text.reschedule}</Button>
+                                            <Button size='small' color='warning' disabled={busy} onClick={() => cancelPlan(plan.id)}>{text.cancelPlan}</Button>
                                         </>
                                     )}
-                                    <Checkbox label='Include in calendar export' aria-label={`Include in calendar export: ${plan.contentName}, ${start}`}
+                                    <Checkbox label={text.includeInCalendar} aria-label={fillTemplate(text.includeInCalendarLabel, { content: plan.contentName, start })}
                                         checked={calendar.ids.has(id)} onChange={checked => selectForCalendar(id, checked)} />
                                 </Box>
                                 {open === id && <PlanReadiness key={`${id}-${readinessVersion}`} raidPlanId={plan.id} />}
@@ -234,28 +249,28 @@ export const RaidsTab = ({ workspaceId, isDemo, characters }: { workspaceId: Gui
                         );
                     })}
                     <Box>
-                        <CratisButton variant='outline' label='Download selected plans (.ics)' disabled={!canExport} onClick={exportCalendar} />
+                        <CratisButton variant='outline' label={text.download} disabled={!canExport} onClick={exportCalendar} />
                     </Box>
-                    <RunError error={calendar.failed ? 'Could not download the raid calendar. Try again.' : undefined} />
+                    <RunError error={calendar.failed ? text.downloadFailed : undefined} />
                 </QueryState>
             </Panel>
-            <Panel title='Content journal'>
-                <QueryState isPerforming={content.isPerforming} hasData={content.hasData} isAuthorized={content.isAuthorized} isSuccess={content.isSuccess} isEmpty={(content.data?.entries ?? []).length === 0} emptyMessage='The catalog has no content.'>
+            <Panel title={text.journal}>
+                <QueryState isPerforming={content.isPerforming} hasData={content.hasData} isAuthorized={content.isAuthorized} isSuccess={content.isSuccess} isEmpty={(content.data?.entries ?? []).length === 0} emptyMessage={text.noContent}>
                     <TableContainer>
-                        <Table size='small' aria-label='Content journal'>
+                        <Table size='small' aria-label={text.journal}>
                             <TableHead>
-                                <TableRow>{['Content', 'Type', 'Level', 'Attunement', 'Reset', 'Release', 'Bosses'].map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
+                                <TableRow>{Object.values(text.columns).map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
                             </TableHead>
                             <TableBody>
                                 {(content.data?.entries ?? []).map(entry => (
                                     <TableRow key={String(entry.key)}>
-                                        <TableCell>{entry.name}{entry.provenance.isFixture && <Chip size='small' variant='outlined' label='Fixture' sx={{ ml: 1 }} />}</TableCell>
-                                        <TableCell>{label(contentTypes, entry.type)}</TableCell>
-                                        <TableCell>{entry.minLevel ?? 'Unknown'}</TableCell>
-                                        <TableCell>{entry.attunementName ?? (entry.attunement ? String(entry.attunement) : 'None known')}</TableCell>
-                                        <TableCell>{label(resetRules, entry.reset)}</TableCell>
-                                        <TableCell>{entry.releaseConfirmed && entry.releaseSourceUrl ? <a href={entry.releaseSourceUrl} target='_blank' rel='noreferrer'>Confirmed (source)</a> : 'Not confirmed'}</TableCell>
-                                        <TableCell>{entry.bosses.join(', ') || 'Unknown'}</TableCell>
+                                        <TableCell>{entry.name}{entry.provenance.isFixture && <Chip size='small' variant='outlined' label={text.fixture} sx={{ ml: 1 }} />}</TableCell>
+                                        <TableCell>{label(labels.contentTypes, entry.type, shared.unknown)}</TableCell>
+                                        <TableCell>{entry.minLevel ?? text.unknown}</TableCell>
+                                        <TableCell>{entry.attunementName ?? (entry.attunement ? String(entry.attunement) : text.noneKnown)}</TableCell>
+                                        <TableCell>{label(labels.resetRules, entry.reset, shared.unknown)}</TableCell>
+                                        <TableCell>{entry.releaseConfirmed && entry.releaseSourceUrl ? <a href={entry.releaseSourceUrl} target='_blank' rel='noreferrer'>{text.confirmed}</a> : text.notConfirmed}</TableCell>
+                                        <TableCell>{entry.bosses.join(', ') || text.unknown}</TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>
