@@ -38,7 +38,7 @@ Finish M1 verification before starting M2 (market provider and separate analytic
 
 ### Track D — in-game addon
 
-The standalone addon source now includes guarded own-character observations, a bounded v1 extension, manual farm sessions, eight in-game views, coexistence-aware tooltips and a scoped data-only advice reader. The shipped advice file is empty; no companion writer or new backend import fields are present. CurseForge metadata and release instructions are staged only. The Interface, API/event variants, tooltip behavior, performance and addon-manager update loop still require live Forever verification.
+The standalone addon source now includes guarded own-character observations, a bounded v1 extension, manual farm sessions, eight in-game views, coexistence-aware tooltips and a scoped data-only advice reader. The shipped advice file is empty. Today can display the Connector's scoped item recommendations after a manual write and reload; this does not provide guide steps, tooltip prices or a delivery receipt. CurseForge metadata and release instructions are staged only. The Interface, API/event variants, tooltip behavior, performance and addon-manager update loop still require live Forever verification.
 
 ## Track A — Market (M2)
 

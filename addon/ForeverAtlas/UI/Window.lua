@@ -179,6 +179,15 @@ local function build()
     ns.BuildControls(window)
 end
 
+local adviceElapsed = 0
+local function checkVisibleAdvice(self, elapsed)
+    adviceElapsed = adviceElapsed + elapsed
+    if adviceElapsed < 1 then return end
+    adviceElapsed = 0
+    if ns.TodayAdvice() then return end
+    if ns.InCombat() then self:Hide() else ns.RefreshUI() end
+end
+
 function ns.RefreshUI(resetScroll)
     if not window or not window:IsShown() or ns.InCombat() then return end
     local offset = resetScroll == true and 0 or scroll:GetVerticalScroll()
@@ -187,7 +196,8 @@ function ns.RefreshUI(resetScroll)
     header:SetText((ns.character and ns.CharacterLabel(ns.characterKey) or L.noCharacter) .. "   |   " .. ns.db.gameBuild)
     used, top = 0, 0
     local draw = ns.Panels[selected]
-    if draw then draw(view) end
+    local watchAdvice = draw and draw(view) == true
+    window:SetScript("OnUpdate", watchAdvice and checkVisibleAdvice or nil)
     for i = used + 1, #rows do rows[i]:Hide() end
     inner:SetHeight(math.max(top, 1))
     scroll:SetVerticalScroll(math.min(offset, math.max(0, top - scroll:GetHeight())))

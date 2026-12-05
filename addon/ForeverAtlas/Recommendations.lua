@@ -29,8 +29,8 @@ local function text(row, key, limit, optional)
     return (optional and value == nil) or ns.Plain(value, limit) ~= nil
 end
 
-local function code(value)
-    value = ns.Plain(value, 64)
+local function code(value, limit)
+    value = ns.Plain(value, limit or 64)
     return value and value:match("^[A-Za-z0-9_%-]+$")
 end
 
@@ -71,13 +71,98 @@ local function validItem(row)
             or (row.upgrade ~= nil and hasConfidence(row.upgradeConfidence)))
 end
 
+-- Control, format (including bidi), and line/paragraph separator ranges outside ASCII.
+local unsafeTextRanges = {
+    { 0x7F, 0x9F }, { 0xAD, 0xAD }, { 0x600, 0x605 }, { 0x61C, 0x61C }, { 0x6DD, 0x6DD },
+    { 0x70F, 0x70F }, { 0x890, 0x891 }, { 0x8E2, 0x8E2 }, { 0x180E, 0x180E }, { 0x200B, 0x200F },
+    { 0x2028, 0x202E }, { 0x2060, 0x206F }, { 0xFEFF, 0xFEFF }, { 0xFFF9, 0xFFFB },
+    { 0x110BD, 0x110BD }, { 0x110CD, 0x110CD }, { 0x13430, 0x1343F }, { 0x1BCA0, 0x1BCA3 },
+    { 0x1D173, 0x1D17A }, { 0xE0000, 0xE007F },
+}
+local function unsafeText(point)
+    if point < 0x20 or point == 0x7C then return true end
+    if point < 0x7F then return false end
+    if (point >= 0xE000 and point <= 0xF8FF) or point >= 0xF0000
+        or (point >= 0xFDD0 and point <= 0xFDEF) or point % 0x10000 >= 0xFFFE then return true end
+    for _, range in ipairs(unsafeTextRanges) do
+        if point < range[1] then break end
+        if point <= range[2] then return true end
+    end
+    return false
+end
+
+local function connectorText(value, limit, allowEmpty)
+    -- Connector counts UTF-16 code units; Lua receives the encoded UTF-8 bytes.
+    value = ns.Value(value, "string")
+    if not value or #value > limit * 3 then return false end
+    if #value == 0 then return allowEmpty == true end
+    local index, units, nonblank = 1, 0, false
+    while index <= #value do
+        local lead = value:byte(index)
+        local point, tails, minimum
+        if lead < 0x80 then point, tails, minimum = lead, 0, 0
+        elseif lead >= 0xC2 and lead <= 0xDF then point, tails, minimum = lead - 0xC0, 1, 0x80
+        elseif lead >= 0xE0 and lead <= 0xEF then point, tails, minimum = lead - 0xE0, 2, 0x800
+        elseif lead >= 0xF0 and lead <= 0xF4 then point, tails, minimum = lead - 0xF0, 3, 0x10000
+        else return false end
+        for offset = 1, tails do
+            local byte = value:byte(index + offset)
+            if not byte or byte < 0x80 or byte > 0xBF then return false end
+            point = point * 0x40 + byte - 0x80
+        end
+        if point < minimum or point > 0x10FFFF or (point >= 0xD800 and point <= 0xDFFF)
+            or unsafeText(point) then return false end
+        units = units + (point < 0x10000 and 1 or 2)
+        if units > limit then return false end
+        if point ~= 0x20 and point ~= 0xA0 and point ~= 0x1680 and (point < 0x2000 or point > 0x200A)
+            and point ~= 0x202F and point ~= 0x205F and point ~= 0x3000 then nonblank = true end
+        index = index + tails + 1
+    end
+    return nonblank
+end
+
+local function workspaceId(value)
+    value = ns.Value(value, "string")
+    if not value or #value ~= 36 or value == "00000000-0000-0000-0000-000000000000" then return false end
+    local a, b, c, d, e = value:match("^(%x+)%-(%x+)%-(%x+)%-(%x+)%-(%x+)$")
+    return a and #a == 8 and #b == 4 and #c == 4 and #d == 4 and #e == 12
+end
+
+local recommendationKeys = { itemId = true, title = true, note = true, copper = true, reasonCode = true }
+local function validRecommendation(row)
+    return shape(row, recommendationKeys) and ns.Integer(row.itemId, 1) and connectorText(row.title, 180)
+        and not ns.IsSecret(row.note) and (row.note == nil or connectorText(row.note, 600, true))
+        and optionalInt(row, "copper", 0, 9007199254740991)
+        and not ns.IsSecret(row.reasonCode) and (row.reasonCode == nil or code(row.reasonCode, 32))
+end
+
+local connectorKeys = { schema = true, scope = true, generatedAt = true, expiresAt = true, items = true }
+local connectorScopeKeys = { workspaceId = true, accountAlias = true, characterKey = true, market = true, build = true }
+local function validateConnector(data)
+    if not shape(data, connectorKeys) then return nil, "Unsupported advice schema" end
+    local scope = shape(data.scope, connectorScopeKeys)
+    if not scope or not workspaceId(scope.workspaceId) or not connectorText(scope.accountAlias, 120)
+        or not connectorText(scope.characterKey, 120) or not connectorText(scope.market, 120)
+        or not connectorText(scope.build, 40) then return nil, "Invalid advice scope" end
+    local generated, expires = ns.Integer(data.generatedAt, 1, 253402300799), ns.Integer(data.expiresAt, 1, 253402300799)
+    if not generated or not expires or expires <= generated or expires - generated > 7 * 86400 then
+        return nil, "Invalid advice timestamps"
+    end
+    if not array(data.items, 200, validRecommendation) then return nil, "Invalid advice content" end
+    return data
+end
+
 local rootKeys = { schema = true, scope = true, issuedAt = true, expiresAt = true, importedAt = true,
     source = true, model = true, planId = true, actions = true, steps = true, items = true }
 local scopeKeys = { accountToken = true, characterKey = true, market = true, gameBuild = true }
 local function validate()
-    local data = shape(raw, rootKeys)
-    if not data or ns.Integer(data.schema, 1, 1) ~= 1 then return nil, "Unsupported advice schema" end
+    local data = ns.Value(raw, "table")
+    if not data or getmetatable(data) ~= nil or ns.Integer(data.schema, 1, 1) ~= 1 then
+        return nil, "Unsupported advice schema"
+    end
     if next(data) == "schema" and next(data, "schema") == nil then return nil, "No companion advice" end
+    if data.generatedAt ~= nil then return validateConnector(data) end
+    if not shape(data, rootKeys) then return nil, "Unsupported advice schema" end
     local scope = shape(data.scope, scopeKeys)
     if not scope or not text(scope, "accountToken", 128) or not text(scope, "characterKey", 128)
         or not text(scope, "gameBuild", 80) or not text(scope, "market", 96) then return nil, "Invalid advice scope" end
@@ -101,7 +186,19 @@ local function validate()
     return data
 end
 
-function ns.Advice()
+local scopeMismatch = "Advice belongs to another character, account or game build"
+local function connectorScopeProblem(scope)
+    -- The client loads SavedVariables for the active account. Import preserves the token and build,
+    -- and Today emits the original character key (not its imported digest).
+    local db = ns.Value(ForeverAtlasDB, "table")
+    local account = db and db == ns.db and ns.Enabled("identity") and ns.Plain(db.accountToken, 128)
+    local character = account and ns.LiveCharacterKey()
+    local build = character and ns.LiveGameBuild()
+    if not build then return "Advice scope unavailable" end
+    if scope.accountAlias ~= account or scope.characterKey ~= character or scope.build ~= build then return scopeMismatch end
+end
+
+local function advice(includeRecommendations)
     if not checked then
         checked = true
         if raw == nil then
@@ -114,19 +211,27 @@ function ns.Advice()
     end
     if not dataset then return nil, rejected end
     local scope, now = dataset.scope, ns.Now()
-    if not ns.db or not ns.Enabled("identity") or scope.accountToken ~= ns.db.accountToken
+    if dataset.generatedAt then
+        if not includeRecommendations then return nil, "Connector recommendations do not include guide steps or market net prices" end
+        local problem = connectorScopeProblem(scope)
+        if problem then return nil, problem end
+    elseif not ns.db or not ns.Enabled("identity") or scope.accountToken ~= ns.db.accountToken
         or scope.characterKey ~= ns.characterKey or scope.gameBuild == "Unknown" or scope.gameBuild ~= ns.db.gameBuild then
-        return nil, "Advice belongs to another character, account or game build"
+        return nil, scopeMismatch
     end
-    if not now or dataset.issuedAt > now then return nil, "Advice clock unavailable or not yet valid" end
+    if not now or (dataset.generatedAt or dataset.issuedAt) > now then return nil, "Advice clock unavailable or not yet valid" end
     if dataset.expiresAt <= now then return nil, "Companion advice expired" end
-    if not expiryScheduled then
+    if not dataset.generatedAt and not expiryScheduled then
         expiryScheduled = ns.Call(ns.Api(C_Timer, "After"), dataset.expiresAt - now + 1, function()
             if ns.RefreshUI then ns.RefreshUI() end
         end)
     end
     return dataset
 end
+
+-- Guide and pricing readers use only the original scoped plan shape.
+function ns.Advice() return advice(false) end
+function ns.TodayAdvice() return advice(true) end
 
 function ns.GuideDone(planId, stepId)
     local guide = ns.db.guide

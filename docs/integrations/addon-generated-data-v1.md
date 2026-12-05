@@ -4,11 +4,26 @@ This optional, local-only handoff is separate from SavedVariables. The game load
 
 ## Producer boundary
 
-Only an authorized local companion may replace the already declared file, under the installed `Interface/AddOns/ForeverAtlas/Generated/` directory. Use a bounded typed serializer (literal strings, booleans, numbers and tables; one assignment), not downloaded Lua or templated user/provider code. Verify installation path, reject traversal/symlinks, verify selected account and character mapping, sanitize and cap all values, write atomically, and leave SavedVariables, TOC and other addons alone. Never store secrets, arbitrary commands, URLs to execute, or macros in this file. Verify app/update artifacts separately. The game treats TOC-listed Lua as executable code before Atlas sees the table: **the loader's contract validation is not a sandbox, signature, or protection from a compromised installer.** Restore the shipped fallback or reinstall from a trusted package on suspicion of file tampering. The companion writer is not implemented by this addon track.
+Only an authorized local companion may replace the already declared file, under the installed `Interface/AddOns/ForeverAtlas/Generated/` directory. Use a bounded typed serializer (literal strings, booleans, numbers and tables; one assignment), not downloaded Lua or templated user/provider code. Verify installation path, reject traversal/symlinks, verify selected account and character mapping, sanitize and cap all values, write atomically, and leave SavedVariables, TOC and other addons alone. Never store secrets, arbitrary commands, URLs to execute, or macros in this file. Verify app/update artifacts separately. The game treats TOC-listed Lua as executable code before Atlas sees the table: **the loader's contract validation is not a sandbox, signature, or protection from a compromised installer.** Restore the shipped fallback or reinstall from a trusted package on suspicion of file tampering.
 
-Reload normally to pick up a new dataset if supported by the client; a first install or changed TOC can require a full restart. There is no polling, automatic reload, live network bridge or acknowledgement of companion import unless a valid dataset supplies a confirmed `importedAt`.
+Reload normally to pick up a new dataset if supported by the client; a first install or changed TOC can require a full restart. There is no file polling, automatic reload or live network bridge. Only the scoped plan shape can supply a confirmed `importedAt`.
 
-## Literal shape
+## Connector item recommendations
+
+Follow the [download, write and reload steps](../decisions/0100-j-today-ranking-and-export.md#download-write-and-reload), then open **Today** (`/fatlas`). Both shapes use `schema = 1`; `generatedAt` selects the Connector shape, and mixing their fields is invalid.
+
+| Root key | Contract |
+| --- | --- |
+| `schema` | `1`. |
+| `scope` | `{ workspaceId, accountAlias, characterKey, market, build }`. `workspaceId` is a nonzero UUID in hyphenated form. `accountAlias`, `characterKey` and `market` are at most 120 UTF-16 code units each; `build` is at most 40. The Connector checks all five against its configuration. |
+| `generatedAt`, `expiresAt` | Whole UTC Unix seconds; `generatedAt <= now < expiresAt`, with a lifetime of at most seven days. |
+| `items` | Dense ordered array of at most 200 rows `{ itemId, title, note?, copper?, reasonCode? }`. `itemId` is a positive 32-bit integer. Title and optional note are at most 180 and 600 UTF-16 code units respectively. Optional `copper` is an integer from 0 to 2⁵³−1; optional `reasonCode` is 1–32 ASCII letters, digits, underscores or hyphens. |
+
+The addon compares `accountAlias` with the token from the game's active account SavedVariables. The exact `characterKey` must agree with current character identity (player GUID or the addon's token in the game's per-character SavedVariables), and `build` must match a fresh `GetBuildInfo` read in the same format as the export. This is exact comparison, not matching by name, realm, hash or case folding. Unavailable identity, build or clock means no advice. Workspace and market are checked by the Connector, not inferred by the addon. The addon rejects unknown fields, malformed arrays, invalid UTF-8, control/invisible formatting, line separators, and the WoW markup delimiter `|`; required text is nonblank.
+
+Today shows cached suggestions in order with item ID, title, supplied note/reason and cached copper when supplied. Missing copper is unavailable, not zero; Today’s export currently omits it. These rows do not provide guide steps, tooltip prices, farm values or import acknowledgements. The addon rechecks scope and expiry while the suggestions are visible. The complete workflow still needs live Forever client verification.
+
+## Original scoped plan shape
 
 Unknown fields, unsupported schema, malformed entries, mismatched active account/character/build and expired/future-dated data are rejected. Timestamps are whole UTC Unix seconds. Plain text must be nonblank, contain no ASCII control characters or WoW markup delimiter (`|`), and meet the specified byte limit. Producers should normalize valid UTF-8 and strip invisible formatting and direction overrides. ID/code fields are ASCII letters/digits, `_` or `-`, at most 64 bytes; item/recipe IDs are positive 32-bit integers. All prices are integer copper per item, not floating point. Confidence is `low`, `medium` or `high`.
 

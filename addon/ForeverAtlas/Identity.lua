@@ -1,14 +1,26 @@
 local _, ns = ...
 local regions = { [1] = "US", [2] = "KR", [3] = "EU", [4] = "TW", [5] = "CN" }
 
-local function key(now)
+local function observedKey()
     -- The fallback lives in the game's per-character scope; never infer identity from realm or layer.
     local token = ns.Plain(ForeverAtlasCharacterToken, 128)
+    token = token and token:match("^fa%-char%-%x+$") and token or nil
     local guid = ns.Plain(ns.Read(UnitGUID, "string", "player"), 128)
     if guid and ns.db.characters[guid] then return guid end
-    if token and token:match("^fa%-char%-%x+$") and ns.db.characters[token] then return token end
-    if guid then return guid end
-    token = token and token:match("^fa%-char%-%x+$") and token or ns.RandomToken("char", now)
+    if token and ns.db.characters[token] then return token end
+    return guid, token
+end
+
+function ns.LiveCharacterKey()
+    -- Confirm today's observed key without minting a token or trusting the cached key alone.
+    local observed = observedKey()
+    if observed == ns.characterKey then return observed end
+end
+
+local function key(now)
+    local observed, token = observedKey()
+    if observed then return observed end
+    token = token or ns.RandomToken("char", now)
     ForeverAtlasCharacterToken = token
     return token
 end

@@ -30,12 +30,29 @@ end
 local function exportState(view, advice)
     local exported = ns.db.exportGeneration > 0 and ns.Age(ns.db.exportedAt) or "not prepared"
     view.Secondary("Last export prepared: " .. exported .. " · generation " .. ns.db.exportGeneration)
-    view.Secondary("Last companion import: " .. (advice and ns.Age(advice.importedAt) or "unknown"))
-    view.Secondary("Last advice: " .. (advice and ns.Age(advice.issuedAt) or "unavailable"))
+    if not advice or not advice.generatedAt then
+        view.Secondary("Last companion import: " .. (advice and ns.Age(advice.importedAt) or "unknown"))
+    end
+    view.Secondary("Last advice: " .. (advice and ns.Age(advice.generatedAt or advice.issuedAt) or "unavailable"))
+end
+
+local function recommendations(view, advice)
+    view.Title("Cached item recommendations · " .. advice.scope.market)
+    view.Secondary("Game build: " .. advice.scope.build)
+    if #advice.items == 0 then view.Secondary("No item recommendations in this cache.") end
+    local first, last = page(view, "recommendations", #advice.items, 12)
+    for i = first, last do
+        local item = advice.items[i]
+        view.Title(i .. ". " .. item.title .. " (#" .. item.itemId .. ")")
+        if item.note and item.note ~= "" then view.Text(item.note) end
+        if item.reasonCode then view.Secondary("Reason: " .. item.reasonCode) end
+        local copper = item.copper ~= nil and string.format("%.0f", item.copper) .. " (cached)" or "unavailable"
+        view.Secondary("Copper: " .. copper)
+    end
 end
 
 function panels.today(view)
-    local advice, reason = ns.Advice()
+    local advice, reason = ns.TodayAdvice()
     view.Title("Command center")
     exportState(view, advice)
     if not advice then
@@ -50,6 +67,10 @@ function panels.today(view)
             if ns.Enabled(row[1]) and not section(ns.character, row[1]) then view.Text(row[2]) end
         end
         return
+    end
+    if advice.generatedAt then
+        recommendations(view, advice)
+        return true -- Keep checking scope and expiry while these rows are visible.
     end
     view.Title("Cached actions · " .. advice.scope.market)
     view.Secondary(advice.source .. " · model " .. advice.model .. " · " .. advice.scope.gameBuild)

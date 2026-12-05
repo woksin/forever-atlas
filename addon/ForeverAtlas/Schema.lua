@@ -9,10 +9,10 @@ function ns.RandomToken(prefix, now)
     return string.format("fa-%s-%x%06x%06x", prefix, now, math.random(0, 0xffffff), math.random(0, 0xffffff))
 end
 
-local function gameBuild()
+function ns.LiveGameBuild()
     local ok, version, build = ns.Call(GetBuildInfo)
     version, build = ns.Plain(version, 32), ns.Plain(build, 32)
-    return ok and version and build and string.format("%s (%s)", version, build) or "Unknown"
+    if ok and version and build then return string.format("%s (%s)", version, build) end
 end
 
 local function measure(value, depth)
@@ -56,7 +56,7 @@ function ns.Initialize()
         return false
     end
     local version = ns.Read(ns.Api(C_AddOns, "GetAddOnMetadata", GetAddOnMetadata), "string", addonName, "Version")
-    local build = gameBuild()
+    local build = ns.LiveGameBuild() or "Unknown"
     dirty = db.addonVersion ~= (version or "0.2.0") or db.gameBuild ~= build
     db.addonVersion, db.gameBuild = version or "0.2.0", build
     db.settings = type(db.settings) == "table" and db.settings or {}
