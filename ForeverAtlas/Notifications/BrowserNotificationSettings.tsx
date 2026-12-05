@@ -4,13 +4,7 @@
 import { useContext } from 'react';
 import { Box, Button, Checkbox, FormControlLabel, FormGroup, Paper, Typography } from '@mui/material';
 import { BrowserNotificationContext } from './BrowserNotificationContext';
-import { NotificationCategory } from './NotificationCategory';
-
-const categories = {
-    [NotificationCategory.Agenda]: 'Agenda',
-    [NotificationCategory.MarketAlerts]: 'Market alerts',
-    [NotificationCategory.Undercuts]: 'Undercuts',
-};
+import { NotificationCategory, notificationCategoryLabel } from './NotificationCategory';
 
 export const BrowserNotificationSettings = () => {
     const notifications = useContext(BrowserNotificationContext);
@@ -31,7 +25,7 @@ export const BrowserNotificationSettings = () => {
             </Typography>
             <FormGroup>
                 {Object.values(NotificationCategory).map(category => (
-                    <FormControlLabel key={category} label={categories[category]}
+                    <FormControlLabel key={category} label={notificationCategoryLabel(category)}
                         control={<Checkbox checked={notifications.categories[category]} onChange={(_, checked) => setCategory(category, checked)} />} />
                 ))}
             </FormGroup>

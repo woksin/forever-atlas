@@ -28,6 +28,7 @@ import { AgendaPage } from './Agenda/AgendaPage';
 import { WeekPage } from './Agenda/Week/WeekPage';
 import { LedgerPage } from './Ledger/LedgerPage';
 import { RecapPage } from './Recap/RecapPage';
+import { AlertHistoryPage } from './Notifications/AlertHistory/AlertHistoryPage';
 import { InventoryPage } from './Inventory/InventoryPage';
 import { ProfessionsPage } from './Professions/ProfessionsPage';
 import { WorkshopPage } from './Workshop/WorkshopPage';
@@ -65,6 +66,7 @@ function App() {
                         <Route path='/agenda' element={<AgendaPage />} />
                         <Route path='/agenda/week' element={<WeekPage />} />
                         <Route path='/ledger' element={<LedgerPage />} />
+                        <Route path='/alerts' element={<AlertHistoryPage />} />
                         <Route path='/recap' element={<RecapPage />} />
                         <Route path='/progression' element={<ProgressionPage />} />
                         <Route path='/raid-prep' element={<RaidPrepPage />} />

@@ -69,6 +69,12 @@ The local alert inbox supports acknowledgement and snooze. Forecasting can read 
 
 Settings → Browser notifications provides opt-in per browser and workspace, with separate switches for Agenda, Market alerts and Undercuts. The app watches while a tab is open, on any page, and skips demo and fixture data. Market notifications start after the initial read: new triggered alerts across real markets and listings that become undercut on a fresh comparison, at most once per listing and ask snapshot. Browser delivery and generated proxy compatibility are unverified.
 
+### Alert history (`/alerts`)
+
+Alert history records Agenda, Market and Undercut browser alerts after the browser accepts them for delivery. Existing dedupe keys are scoped to the workspace and category; repeated records do not replace the original. The newest-first list filters by kind, character and acknowledgement. Acknowledging an entry does not change its source or future notifications. Workspace deletion removes the history from reads using the same removal events as other workspace data; it is not physical event-store erasure.
+
+There is no backfill, server-side delivery or offline write queue. An alert can be displayed but not saved if the app cannot complete the write. Demo and fixture notifications are not recorded. The normal build still needs to generate the new command and query proxies; browser delivery, persistence and workspace removal have not been run or tested.
+
 ## Track C: Farming, Agenda and Ledger (M4)
 
 **Addon import follow-up not built or run.** The Farming panel uses the Arc command contracts. The normal backend build still needs to generate the `PreviewingAddon.ts` and `ImportingAddon.ts` proxies before the frontend build; neither proxy was written by hand.
@@ -78,7 +84,7 @@ What is implemented:
 - **Farming** (`/farming`): session journal with start, pause, resume, end, loot, raw gold, costs, sales, notes and repricing; logging a finished session with deduplication; realized and provisional value kept apart; gold per hour on active time; route ranking that blends the catalog benchmark with measured sessions and shows confidence. The [addon import panel](integrations/farm-session-import.md) previews completed sessions, confirms one at a time, and shows accepted imports in the live journal. ADR 0030, 0031.
 - **Agenda** (`/agenda`): manual cooldowns and lockouts per character with ready / inferred / not ready / unknown / stale states, shared cooldown groups, reminders with snooze and complete, regional resets, grouping by time or character. The timeline also shows cooldown groups recorded in Professions, with their provenance; only an explicit shared group can suppress a duplicate Agenda timer. [ADR 0032](decisions/0032-agenda-timers-status-on-read-and-unverified-resets.md).
 - **Ledger** (`/ledger`): manual realized cash flows with categories and void, farm session cash included, account and per-character totals, unsold loot estimate shown apart. ADR 0033.
-- **Recap** (`/recap`, unverified): read-only retrospective for the last seven local dates or a selected ISO week, with Markdown clipboard export. Includes realized ledger cash, completed farm sessions, AutoBiographer moments and quest turn-ins, retained gold observations, manual profession timer records and account imports. Missing history is explicit: the sources do not preserve a full gold comparison, overall quest completion delta, alert firing log or cooldown-use history.
+- **Recap** (`/recap`, unverified): read-only retrospective for the last seven local dates or a selected ISO week, with Markdown clipboard export. Includes realized ledger cash, completed farm sessions, AutoBiographer moments and quest turn-ins, retained gold observations, recorded browser alerts, manual profession timer records and account imports. The alert block uses firing time, including acknowledged alerts. Missing history is explicit: the sources do not preserve a full gold comparison, overall quest completion delta or cooldown-use history.
 
 What is fixture or placeholder data:
 

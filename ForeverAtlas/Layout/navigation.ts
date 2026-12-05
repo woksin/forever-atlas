@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { MdAccountBalance, MdArticle, MdAutoAwesome, MdBuild, MdEvent, MdGrass, MdGroups, MdHome, MdInventory2, MdScience, MdSettings, MdShowChart, MdTaskAlt } from 'react-icons/md';
+import { MdAccountBalance, MdArticle, MdAutoAwesome, MdBuild, MdEvent, MdGrass, MdGroups, MdHome, MdInventory2, MdNotifications, MdScience, MdSettings, MdShowChart, MdTaskAlt } from 'react-icons/md';
 import { NavGroup } from './NavGroup';
 import { NavItem } from './NavItem';
 
@@ -14,6 +14,7 @@ export const navigationItems: readonly NavItem[] = [
     { path: '/guide', label: 'Guide', group: NavGroup.Play, icon: MdArticle },
     { path: '/agenda', label: 'Agenda', group: NavGroup.Play, icon: MdEvent },
     { path: '/raid-prep', label: 'Raid prep', group: NavGroup.Play, icon: MdTaskAlt },
+    { path: '/alerts', label: 'Alert history', group: NavGroup.Play, icon: MdNotifications },
     { path: '/recap', label: 'Recap', group: NavGroup.Play, icon: MdArticle },
     { path: '/market', label: 'Market', group: NavGroup.Economy, icon: MdShowChart },
     { path: '/workshop', label: 'Workshop', group: NavGroup.Economy, icon: MdBuild, milestone: 'M3', description: 'Craft, buy, vendor and disenchant comparisons with a shopping and transfer plan.' },

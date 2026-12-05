@@ -11,10 +11,11 @@ import { CharacterDirectoryEntry, CharactersInWorkspace } from '../Characters/Ro
 import { useAccessibility } from '../Design/AccessibilityContext';
 import { SessionsInWorkspace } from '../Farming/Sessions/Journal/Journal';
 import { RealizedLedgerInPeriod } from '../Ledger/Statement/Period/Period';
+import { AlertsInWorkspace } from '../Notifications/AlertHistory/Listing/Listing';
 import { ProfessionRecordsInWorkspace } from '../Professions/Matrix/Records/Records';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { JourneyRead, JourneyReadResult } from './JourneyRead';
-import { cooldownBlock, farmBlock, goldBlock, importsBlock, journeyBlocks, ledgerBlock, marketBlock, noData, RecapBlock, unavailable } from './recapBlocks';
+import { alertsBlock, cooldownBlock, farmBlock, goldBlock, importsBlock, journeyBlocks, ledgerBlock, noData, RecapBlock, unavailable } from './recapBlocks';
 import { recapMarkdown } from './recapMarkdown';
 import { containsInstant, recapPeriod, RecapPeriod } from './recapPeriod';
 
@@ -98,6 +99,7 @@ const RecapContent = ({ workspaceId, period, now, isDemo }: ContentProps) => {
     const [directory] = CharactersInWorkspace.use({ workspaceId });
     const [cooldowns] = ProfessionRecordsInWorkspace.use({ workspaceId });
     const [imports] = ImportHistory.use({ workspaceId });
+    const [alerts] = AlertsInWorkspace.use({ workspaceId });
     const { preferences } = useAccessibility();
     const directoryStatus = readStatus(directory);
     const characters = directoryStatus ? [] : directory.data;
@@ -114,7 +116,7 @@ const RecapContent = ({ workspaceId, period, now, isDemo }: ContentProps) => {
         { ...farmBlock(sessions.data, inPeriod, formatAt, nameOf), status: readStatus(sessions) },
         ...journey,
         { ...goldBlock(characters, period, inPeriod, formatAt), status: directoryStatus },
-        marketBlock,
+        { ...alertsBlock(alerts.data ?? [], inPeriod, formatAt), status: readStatus(alerts) },
         { ...cooldownBlock(cooldowns.data, inPeriod, formatAt, nameOf), status: readStatus(cooldowns) },
         { ...importsBlock(imports.data, inPeriod, formatAt), status: readStatus(imports) },
     ];
