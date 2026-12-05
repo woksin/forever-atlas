@@ -42,6 +42,16 @@ public record AuctionOutcomeHistory(int WindowDays, int MinimumOutcomes, Observe
         WorkspaceId workspaceId, CharacterId? characterId, int? itemId, IReadModels models, TimeProvider clock) =>
         Observe(workspaceId, new(characterId, itemId), models, clock);
 
+    internal static IObservable<OutcomeEvidence> ObserveEvidence(WorkspaceId workspaceId, IReadModels models) =>
+        Observable.CombineLatest(
+            models.Observe<WorkspaceContents>(workspace => workspace.Id == workspaceId),
+            models.Observe<JournalatorLogBook>(book => book.Id == workspaceId),
+            models.Observe<AuctionMailOutcome>(mail => mail.WorkspaceId == workspaceId && !mail.IsSample),
+            models.Observe<ReturnedAuctionMail>(mail => mail.WorkspaceId == workspaceId && !mail.IsSample),
+            (workspaces, books, invoices, returns) => new OutcomeEvidence(workspaces.FirstOrDefault(), books.FirstOrDefault(), invoices, returns));
+
+    internal static int MinimumOutcomes => Minimum;
+
     static ISubject<AuctionOutcomeHistory> Observe(WorkspaceId workspaceId, OutcomeFilter filter, IReadModels models, TimeProvider clock) =>
         workspaceId is null || workspaceId == WorkspaceId.NotSet
             ? new BehaviorSubject<AuctionOutcomeHistory>(new(Days, Minimum, []))
@@ -52,12 +62,12 @@ public record AuctionOutcomeHistory(int WindowDays, int MinimumOutcomes, Observe
                 models.Observe<ReturnedAuctionMail>(mail => mail.WorkspaceId == workspaceId && !mail.IsSample),
                 Observable.Timer(TimeSpan.Zero, _reevaluateEvery),
                 (workspaces, books, invoices, returns, _) => Summarize(
-                    new(workspaces.FirstOrDefault(), books.FirstOrDefault(), invoices, returns), filter, clock.GetUtcNow()))
+                    new(workspaces.FirstOrDefault(), books.FirstOrDefault(), invoices, returns), filter, clock.GetUtcNow().AddDays(-Days), clock.GetUtcNow()))
                 .Scan((previous, current) => previous.Rows.SequenceEqual(current.Rows) ? previous : current)
                 .DistinctUntilChanged()
                 .AsLiveQuery();
 
-    static AuctionOutcomeHistory Summarize(OutcomeEvidence evidence, OutcomeFilter filter, DateTimeOffset now)
+    internal static AuctionOutcomeHistory Summarize(OutcomeEvidence evidence, OutcomeFilter filter, DateTimeOffset from, DateTimeOffset now)
     {
         if (evidence.Workspace is not { IsDeleted: false, IsDemo: false } workspace) return new(Days, Minimum, []);
 
@@ -66,7 +76,6 @@ public record AuctionOutcomeHistory(int WindowDays, int MinimumOutcomes, Observe
         var invoices = evidence.Invoices.Where(row => members.Contains(row.CharacterId.Value)).ToArray();
         var returns = evidence.Returns.Where(row => members.Contains(row.CharacterId.Value)).ToArray();
         var names = ResolveNames(logs, invoices, returns);
-        var from = now.AddDays(-Days);
         bool InWindow(DateTimeOffset at) => at >= from && at <= now;
         var journal = JournalatorObservations(logs).Where(row => InWindow(row.At)).ToArray();
         var sold = invoices.Where(row => row.Kind == AuctionMailKind.Sale && !row.IsPending && InWindow(row.ObservedAt))
@@ -146,10 +155,10 @@ public record AuctionOutcomeHistory(int WindowDays, int MinimumOutcomes, Observe
             rows.Any(row => row.IsJournalator), rows.Any(row => !row.IsJournalator));
     }
 
-    sealed record OutcomeEvidence(
+    internal sealed record OutcomeEvidence(
         WorkspaceContents? Workspace, JournalatorLogBook? Book, IEnumerable<AuctionMailOutcome> Invoices, IEnumerable<ReturnedAuctionMail> Returns);
 
-    readonly record struct OutcomeFilter(CharacterId? CharacterId, int? ItemId);
+    internal readonly record struct OutcomeFilter(CharacterId? CharacterId, int? ItemId);
 
     sealed record Observation(CharacterId CharacterId, AuctionMailKind Kind, string? ItemName, int? ItemId, DateTimeOffset At, bool IsJournalator);
 
@@ -157,4 +166,44 @@ public record AuctionOutcomeHistory(int WindowDays, int MinimumOutcomes, Observe
     {
         internal string Key => Id is { } id ? $"id:{id.ToString(CultureInfo.InvariantCulture)}" : $"name:{Name}";
     }
+}
+
+/// <summary>
+/// Observed auction outcomes inside a range of local dates (the Recap period). It is built from the same sources and
+/// the same per-character source choice as <see cref="AuctionOutcomeHistory"/>. A demo workspace holds no outcome
+/// history, so its range is empty and says so rather than showing figures.
+/// </summary>
+[ReadModel]
+public record AuctionOutcomePeriod(int MinimumOutcomes, ObservedItemOutcomes[] Rows, bool IsDemo, string? InputError = null)
+{
+    public static ISubject<AuctionOutcomePeriod> AuctionOutcomesInPeriod(
+        WorkspaceId workspaceId, string startDate, string endDate, string timeZoneId, IReadModels models, TimeProvider clock)
+    {
+        var minimum = AuctionOutcomeHistory.MinimumOutcomes;
+        if (!TryDate(startDate, out var start) || !TryDate(endDate, out var end) || end.DayNumber - start.DayNumber is < 0 or > 6)
+        {
+            return new BehaviorSubject<AuctionOutcomePeriod>(new(minimum, [], false, "Choose a range of up to seven calendar dates."));
+        }
+
+        if (string.IsNullOrWhiteSpace(timeZoneId) || !TimeZoneInfo.TryFindSystemTimeZoneById(timeZoneId, out var zone))
+        {
+            return new BehaviorSubject<AuctionOutcomePeriod>(new(minimum, [], false, "Enter a recognized time zone."));
+        }
+
+        if (workspaceId is null || workspaceId == WorkspaceId.NotSet) return new BehaviorSubject<AuctionOutcomePeriod>(new(minimum, [], false));
+
+        var from = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(start.ToDateTime(TimeOnly.MinValue), zone), TimeSpan.Zero);
+        var to = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(end.AddDays(1).ToDateTime(TimeOnly.MinValue), zone), TimeSpan.Zero);
+        return AuctionOutcomeHistory.ObserveEvidence(workspaceId, models)
+            .Select(evidence =>
+            {
+                var now = clock.GetUtcNow();
+                var summary = AuctionOutcomeHistory.Summarize(evidence, new(null, null), from, to < now ? to : now);
+                return new AuctionOutcomePeriod(minimum, summary.Rows, evidence.Workspace?.IsDemo ?? false);
+            })
+            .AsLiveQuery();
+    }
+
+    static bool TryDate(string value, out DateOnly date) =>
+        DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
 }
