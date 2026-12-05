@@ -21,7 +21,7 @@ const height = 220;
 const pad = 36;
 
 /** Plot observed prices as dots so gaps are not interpolated, with the chosen model's band at the horizon end. */
-const BandChart = ({ series, cutoff, horizonHours, band }: { series: Point[]; cutoff: number; horizonHours: number; band?: { q10: number; q50: number; q90: number } }) => {
+const BandChart = ({ series, cutoff, horizonHours, band, describedBy }: { series: Point[]; cutoff: number; horizonHours: number; describedBy?: string; band?: { q10: number; q50: number; q90: number } }) => {
     const { forecast: text } = useTranslation(forecastingText);
     const { locale } = useMessageFormat();
     const priced = series.filter((p): p is { at: number; price: number } => p.price !== null);
@@ -36,7 +36,7 @@ const BandChart = ({ series, cutoff, horizonHours, band }: { series: Point[]; cu
     const y = (v: number) => height - pad - ((v - lo) / span) * (height - pad * 2);
     const last = priced[priced.length - 1];
     return (
-        <svg viewBox={`0 0 ${width} ${height}`} role='img' aria-label={text.chartAria} style={{ width: '100%', maxWidth: width }}>
+        <svg viewBox={`0 0 ${width} ${height}`} role='img' aria-label={text.chartAria} aria-describedby={describedBy} style={{ width: '100%', maxWidth: width }}>
             {priced.map(point => <circle key={point.at} cx={x(point.at)} cy={y(point.price)} r={2} fill='currentColor' />)}
             {band && (
                 <g>
@@ -101,8 +101,9 @@ export const ForecastPanel = () => {
                                     series={view.series.map(o => ({ at: new Date(o.observedAt).getTime(), price: o.priceCopper ?? null }))}
                                     cutoff={new Date(view.cutoff).getTime()}
                                     horizonHours={horizon}
+                                    describedBy='forecast-chart-summary'
                                     band={shown?.quantiles ? { q10: shown.quantiles.q10, q50: shown.quantiles.q50, q90: shown.quantiles.q90 } : undefined} />
-                                <Typography variant='caption' color='text.secondary'>
+                                <Typography id='forecast-chart-summary' variant='caption' color='text.secondary'>
                                     {view.lastPriceCopper == null ? forecast.lastPriceUnknown : format.fill(forecast.lastPrice, { price: money(view.lastPriceCopper), time: instant(view.lastPricedAt) })}{shown ? format.fill(forecast.band, { name: shown.name }) : ''}
                                 </Typography>
                             </Paper>
