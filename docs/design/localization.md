@@ -37,31 +37,18 @@ The in-game addon has a separate Lua table: `addon/ForeverAtlas/ForeverAtlas.toc
 
 ## Migration status
 
-Only the shell, navigation, command palette, shared Design defaults, and the new language picker have catalogs. Start subsequent slices by migrating their authored UI text and direct formatting calls:
+Every web module under `ForeverAtlas/` now has its own English base and Norsk bokmål catalog (`*Text.ts`, checked by listing the files): Accounts, Addon, Advisor, Agenda, Characters, Collections, Content, Design, Diagnostics, Economy, Farming, Forecasting, Goals, Guide, Inventory, Layout (shell, navigation, command palette), Ledger, Market (Watchlist, Prices, Portfolio, Sources, Selling, Investment, Auctions/Monitoring, Deals), Notifications, Onboarding, Professions, Progression (one catalog per sub-area plus `progressionText.ts`), Recap, Settings, Today, Workshop and Workspaces. Money, quantity, percent and instant formatting in these modules use the active locale. New or changed UI text in any module should extend its existing catalog, not add hard-coded strings. Not built, run or reviewed by a Bokmål speaker; the wording is unverified.
 
-| Modules | Remaining work |
+What genuinely remains:
+
+| Area | State |
 | --- | --- |
-| Accounts, Addon, Onboarding, Settings, Workspaces, Diagnostics | Import and setup flows, workspace selector and badges, coverage and settings panels, diagnostics and compatibility explanations |
-| Today, Agenda, Goals, Notifications, Recap | Recommendations, planning and timer labels, history, notification text, and module-owned number and date formatting |
-| Characters, Inventory, Collections, Professions, Progression | Roster and detail views, holdings, catalog and progress copy, and completeness overrides |
-| Economy, Ledger, Farming, Forecasting, Workshop | Prices and evidence, charts and filters, activities, reports, and direct formatting calls |
-| Content, Guide, Advisor | Timeline and editorial copy, sourcing and guidance screens, and advisor interaction text |
+| Server-supplied text | Refusals, notes, scope blockers, rule problems, registry policy text and source labels from C# read models and commands are shown as the server sent them (English). |
+| Exports | CSV (Portfolio, Sell advice headers), TSV (auction relist) and ICS calendar files stay English by design. |
+| Item labels | `ItemLabel` and the Workshop reagent label fall back to the English `Item #<id>` when no name was observed. |
+| Game data | Item, zone, NPC, faction, realm, provider and world-buff names are shown as observed or authored; they are not translated. |
+| Advisor internals | Provider prompts and MCP tool descriptions stay English. |
+| Addon (Lua) | `Locales/enUS.lua` only; no other pack, and the web language choice does not affect it. |
+| Stale copy | `settingsText.ts` `languageNote` still says the interface is English only; it predates the language picker and should be corrected. |
 
-Migrated on `track/localize-modules-2` (each with its own `<module>Text.ts` catalog, English base and Norwegian Bokmål): Agenda, Collections, Guide, Recap. Calendar (`.ics`) export text in Agenda stays English. Progression and Content are still pending.
-
-Migrated on `track/localize-modules-4`: Farming (`Farming/farmingText.ts`, including the `useCommandRunner` default failure message and locale-aware money and instant display).
-
-Content (`Content/contentText.ts`; the label maps in `labels.ts` and `Corrections/labels.ts` are now functions of the catalog, and Content timestamps stay UTC with a localized "Unknown").
-
-Progression is migrating by sub-area, each with its own `<area>Text.ts` catalog and shared enum labels in `Progression/progressionText.ts`: Gear (`Gear/gearText.ts`; the Pawn tag parser takes the catalog's `pawn` messages), Leveling (`Leveling/levelingText.ts`), Reputation (`Reputation/reputationText.ts`), Raids (`Raids/raidsText.ts`), Quests (`Quests/questsText.ts`), Training (`Training/trainingText.ts`), Forever mechanics (`ForeverMechanics/foreverText.ts`), Hub (`Hub/hubText.ts`), Raid prep (`Progression/RaidPrep/raidPrepText.ts`); the Catalog sub-area has no UI. Progression is fully migrated.
-
-Module progress on this track (catalog `<module>Text.ts`, English base and `nb`):
-
-- Done: Economy, Workshop, Accounts (import and upload screens), Onboarding, Workspaces, Diagnostics, Notifications (`notificationCategoryLabel` stays English for Recap).
-- Done: Ledger (`ledgerText.ts`, `useLedgerLabels.ts`; `LedgerPage.tsx` migrated, `labels.ts` removed; Recap and the character hub use the ledger and notification catalogs), Forecasting (`forecastingText.ts`, `useForecastLabels.ts`), Advisor UI text (`advisorText.ts`; provider prompts and MCP tool descriptions stay English).
-- Done: Inventory (`inventoryText.ts`, `useInventoryLabels.ts`). Server-supplied text (refusals, notes, scope blockers, rule problems, source labels from C# read models and commands) is shown as the server sent it and is not translated client-side; only client-authored strings are in the catalog.
-- Done: Settings (`settingsText.ts`: page, backups, accessibility, addon compatibility, data coverage; language picker keeps `displayText.ts`). The accessibility page note that the interface language is English only is kept verbatim although it is now outdated.
-- Done on `track/localize-modules-7`: Professions (`professionsText.ts`, all screens), Workshop leftovers, Goals (`Goals/goalsText.ts`), Addon (`Addon/addonText.ts`; `downloadAddonExport` takes its locale from `setAddonExportLocale`, set by the export form), `formatDateTime` in `Design/DisplayPreferences` takes the active locale, and a sweep of earlier modules (Diagnostics bundle failure, Agenda week heading, Characters hub upgrades labels). World-buff names in Agenda and item/zone/NPC names stay as given.
-- Done: Market (Deals was migrated separately in `dealText.ts`). Done: shell (`Market/marketText.ts`, `useMarketFormat.ts`: page, chips, selector, index and item pages; money, quantity, percent and instant formatting use the active locale), Watchlist (`watchlistText.ts`), Prices (`pricesText.ts`, `usePricesLabels.ts`), Portfolio (`portfolioText.ts`, `usePortfolioLabels.ts`; the CSV export stays English), Sources (`sourcesText.ts`, `useSourcesLabels.ts`; registry policy text from the server is shown as sent). Selling (`Selling/sellText.ts`, `useSellLabels.ts`; sell advice CSV headers stay English), Investment (`Investment/investmentText.ts`) and Auctions/Monitoring (`Auctions/Monitoring/auctionsText.ts`, `useAuctionLabels.ts`; relist TSV stays English; undercut notification text localized) are migrated. Item, realm and provider names are not translated.
-
-Server messages, third-party control labels, and game-data localization are separate work.
+Third-party control labels and any translation of game data are separate work.
