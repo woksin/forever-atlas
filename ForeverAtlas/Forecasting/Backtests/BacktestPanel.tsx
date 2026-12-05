@@ -19,6 +19,7 @@ import { formatInstant, parseUtcInput } from '../../Content/labels';
 import { runCommand } from '../../Content/runCommand';
 import { QueryState } from '../../Design/QueryState';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
+import { formatRange } from '../../Design/evidence';
 
 const toInput = (date: Date) => date.toISOString().slice(0, 16);
 
@@ -89,7 +90,7 @@ export const BacktestPanel = () => {
                             <Chip size='small' color={run.status === BacktestStatus.failed ? 'error' : run.status === BacktestStatus.completed ? 'success' : 'default'} label={statusLabels[run.status]} />
                             {run.status === BacktestStatus.requested && <Button size='small' disabled={cancelling} onClick={() => void cancel(run)}>{backtest.cancel}</Button>}
                             {run.isFixture && <Chip size='small' color='warning' variant='outlined' label={common.fixtureData} />}
-                            <Typography variant='body2'>{format.fill(backtest.summary, { horizon: horizonLabels[run.horizon], from: instant(run.from), to: instant(run.to), items: [...run.items].join(', '), requested: instant(run.requestedAt) })}</Typography>
+                            <Typography variant='body2'>{format.fill(backtest.summary, { horizon: horizonLabels[run.horizon], range: formatRange(instant(run.from), instant(run.to), format.locale), items: [...run.items].join(', '), requested: instant(run.requestedAt) })}</Typography>
                         </Box>
                         <Typography variant='body2' color='text.secondary'>{format.fill(backtest.source, { source: run.sourceLabel ?? (chosen?.market === run.market ? chosen.marketName : run.market) })}</Typography>
                         {run.status === BacktestStatus.failed && run.failureReason != null && <Alert severity='warning'>{failureLabels[run.failureReason]}</Alert>}

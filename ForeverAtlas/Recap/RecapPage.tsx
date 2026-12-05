@@ -35,6 +35,7 @@ import { notificationsText } from '../Notifications/notificationsText';
 import { recapText } from './recapText';
 import { ScorecardPanel } from './Scorecard/ScorecardPanel';
 import { panelPadding, stackedFormSx } from '../Design/responsive';
+import { formatRange } from '../Design/evidence';
 
 type ReadStatus = RecapBlock['status'];
 
@@ -68,11 +69,12 @@ const CopyRecap = ({ period, isDemo, blocks }: { period: RecapPeriod; isDemo: bo
     const [message, setMessage] = useState('');
     const [isCopying, setIsCopying] = useState(false);
     const text = useTranslation(recapText);
+    const locale = useLocale()?.formatLocale ?? 'en';
     const copy = async () => {
         setIsCopying(true);
         setMessage('');
         try {
-            await navigator.clipboard.writeText(recapMarkdown(text, period, isDemo, blocks));
+            await navigator.clipboard.writeText(recapMarkdown(text, period, isDemo, blocks, locale));
             setMessage(text.copy.copied);
         } catch {
             setMessage(text.copy.failed);
@@ -191,7 +193,7 @@ export const RecapFilters = ({ workspaceId, isDemo, copyOnly = false }: { worksp
                 {picked && <Button onClick={() => setPicked('')}>{page.useLast7Days}</Button>}
             </Box>
             {period && <>
-                <Typography role='status'>{fillTemplate(page.range, { label: period.label, start: period.start, end: period.end, timeZone: period.timeZone })}</Typography>
+                <Typography role='status'>{fillTemplate(page.range, { label: period.label, range: formatRange(period.start, period.end, locale), timeZone: period.timeZone })}</Typography>
                 <RecapContent workspaceId={workspaceId} period={period} now={now} isDemo={isDemo} copyOnly={copyOnly} />
             </>}
         </>

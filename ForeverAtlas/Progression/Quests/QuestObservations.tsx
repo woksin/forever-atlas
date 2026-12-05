@@ -12,12 +12,14 @@ import { Panel, formatInstant } from '../progressionShared';
 import { QuestsText, questsText } from './questsText';
 import { ImportedQuestsForCharacter } from './Imported/Imported';
 import { QuestJournalForCharacter } from './Journal/Journal';
+import { formatRange } from '../../Design/evidence';
 
 const pageSize = 50;
 const sourceName = (value: string | null | undefined, text: QuestsText['observations']) => value === 'forever-atlas-addon' ? text.sourceAddon : value ?? text.unknown;
 
 const QuestIds = ({ ids, names }: { ids: number[]; names?: Map<number, string> }) => {
     const { observations: text } = useTranslation(questsText);
+    const { locale } = useMessageFormat();
     const [page, setPage] = useState(0);
     const start = Math.min(page * pageSize, Math.max(0, Math.ceil(ids.length / pageSize) - 1) * pageSize);
     if (ids.length === 0) return null;
@@ -28,7 +30,7 @@ const QuestIds = ({ ids, names }: { ids: number[]; names?: Map<number, string> }
             </Box>
             {ids.length > pageSize && <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Button size='small' disabled={start === 0} onClick={() => setPage(start / pageSize - 1)}>{text.previous}</Button>
-                <Typography variant='caption'>{fillTemplate(text.range, { from: start + 1, to: Math.min(start + pageSize, ids.length), total: ids.length })}</Typography>
+                <Typography variant='caption'>{fillTemplate(text.range, { range: formatRange(String(start + 1), String(Math.min(start + pageSize, ids.length)), locale), total: ids.length })}</Typography>
                 <Button size='small' disabled={start + pageSize >= ids.length} onClick={() => setPage(start / pageSize + 1)}>{text.next}</Button>
             </Box>}
         </Box>

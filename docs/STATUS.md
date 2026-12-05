@@ -716,6 +716,10 @@ Item, character, goal and timer names on Inventory, Workshop planner, Market, Ag
 
 Today's ranked activities already carried item and character ids; the session-plan steps and the hidden list now carry the same two ids (additive `CharacterId` and `ItemId` on `PlanStep` and `HiddenActivity`, filled from the candidate, no new events). The hero action, ranked table, session plan and hidden list show the card button after the name when the id exists and plain text otherwise. The since-last-visit digest already had goal ids and timer and mail character ids; its goal, timer and mail rows now carry the card button. Nothing is guessed from row text. Gaps: no advisor activity names a goal, so ranked rows have no goal card; alert and import rows have no entity; the hidden list shows a character card only for mail rows. Not built, linted, tested or run; proxies need generation (`itemId`, `characterId` on plan steps and hidden rows).
 
+## Evidence vocabulary in the remaining sentences (B-403)
+
+Date and page range sentences (Forecasting, saved price import, Trade performance, Quests, Recap page and Markdown copy) now use `formatRange`, and `/atlas due` and the addon stale report use one relative-age wording (`ns.RelativeAge`) in English and Norwegian Bokmål. Exports and MCP results held no age or range sentence; structured fields are unchanged. Not built, linted, tested or run. Left: the lint or spec that fails on a new literal age or range template, the Recap highlight sentences, the other addon age lines and Today `estimatedRange`; all listed in `docs/architecture/evidence-vocabulary.md`.
+
 ## Bulk edit on list screens (B-374, ADR 0189)
 
 Rows the player entered can be ticked on five screens. A bulk action opens a preview with each row before and after; rows the action would not change are listed with the reason. Applying runs the existing single-row command per row and stops at the first refusal, naming the row. No new event.

@@ -13,6 +13,7 @@ import { ForecastSeries } from '../../Baselines/Viewing/Viewing';
 import { formatCopper } from '../../../Design/format';
 import { formatInstant } from '../../../Content/labels';
 import { QueryState } from '../../../Design/QueryState';
+import { formatRange } from '../../../Design/evidence';
 
 interface InflationIndexPanelProps {
     basket: PriceBasket;
@@ -81,7 +82,7 @@ export const InflationIndexPanel = ({ basket, series }: InflationIndexPanelProps
                             <Alert severity={view.isFixture ? 'warning' : 'info'}>{text.asksNotSales} {format.fill(text.sourceNote, { source: view.sourceLabel })}</Alert>
                             <Paper variant='outlined' sx={{ p: 2 }}>
                                 <Typography variant='subtitle2' component='h3'>{text.published}</Typography>
-                                <Typography variant='body2'>{format.fill(text.publishedBody, { start: instant(view.basePeriodStart), end: instant(view.basePeriodEnd), base: view.baseValue, policy: policyLabels[view.policy] })}</Typography>
+                                <Typography variant='body2'>{format.fill(text.publishedBody, { range: formatRange(instant(view.basePeriodStart), instant(view.basePeriodEnd), format.locale), base: view.baseValue, policy: policyLabels[view.policy] })}</Typography>
                                 <TableContainer>
                                     <Table size='small' aria-label={text.itemsAria}>
                                         <TableHead><TableRow>{text.itemHeadings.map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow></TableHead>

@@ -60,7 +60,7 @@ local function reportStale()
             if not observedAt or now - observedAt > staleSeconds then
                 if not reported then ns.Report(string.format(text.title, staleDays)) end
                 -- The capture time is already local; the version that wrote a section is not stored per section, so it is not shown here.
-                local state = observedAt and string.format(text.staleAge, math.floor((now - observedAt) / 86400)) or text.unknown
+                local state = observedAt and string.format(text.staleAge, ns.RelativeAge(now - observedAt)) or text.unknown
                 ns.Report(string.format(text.row, text.sections[row.id], state,
                     text.actions[row.action or "login"]))
                 reported = true
@@ -104,7 +104,7 @@ local function reportDue(name)
     local cache, now = ns.AgendaForDue(key)
     if not cache then ns.Report(text.unavailable); return end
 
-    local header = string.format(text.title, label, ns.Duration(now - cache.generatedAt))
+    local header = string.format(text.title, label, ns.RelativeAge(now - cache.generatedAt))
     if now >= cache.expiresAt then header = header .. text.stale end
     ns.Report(header)
     local count, kinds = 0, text.kinds or ns.L.agendaKinds

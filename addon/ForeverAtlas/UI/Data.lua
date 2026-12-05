@@ -68,6 +68,16 @@ function ns.Duration(seconds)
     return string.format("%02d:%02d:%02d", math.floor(seconds / 3600), math.floor(seconds / 60) % 60, seconds % 60)
 end
 
+-- An age as the app's formatRelative says it: the largest whole unit (days, hours, minutes), "just now" under a minute.
+function ns.RelativeAge(seconds)
+    local text = ns.L.relativeAge
+    seconds = math.max(0, seconds)
+    if seconds >= 86400 then return string.format(text.past, math.floor(seconds / 86400), text.day) end
+    if seconds >= 3600 then return string.format(text.past, math.floor(seconds / 3600), text.hour) end
+    if seconds >= 60 then return string.format(text.past, math.floor(seconds / 60), text.minute) end
+    return text.justNow
+end
+
 function ns.Age(timestamp)
     local now = ns.Now()
     if not timestamp or not now or timestamp > now then return "unknown" end
