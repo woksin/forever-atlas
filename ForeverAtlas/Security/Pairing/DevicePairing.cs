@@ -17,6 +17,7 @@ public sealed class DevicePairing
     readonly ILogger<DevicePairing> _logger;
     readonly PairingFile? _file;
     long _lastSeenWrite;
+    DateTimeOffset _persistedUtcWatermark;
     bool _restrictionWriteFailed;
     PairingState _state;
     PendingCode? _pending;
@@ -29,6 +30,7 @@ public sealed class DevicePairing
         _lastSeenWrite = clock.GetTimestamp();
         _file = access is null ? null : new(access);
         _state = _file?.Load() ?? new(string.Empty, false, []);
+        _persistedUtcWatermark = _state.UtcWatermark;
     }
 
     internal LanAccess? Access { get; }
@@ -113,7 +115,7 @@ public sealed class DevicePairing
             _pending = null;
             if (_state.Devices.Count >= DeviceLimit) return PairingOutcome.Refused;
             var token = RandomNumberGenerator.GetBytes(32);
-            var now = _clock.GetUtcNow();
+            var now = ObserveUtcNow();
             var absoluteExpiry = PairedDevice.Deadline(now, Access!.DeviceCredentialLifetimeDays);
             var device = new PairedDevice(Guid.NewGuid(), name!.Trim(), now, now, Convert.ToHexString(SHA256.HashData(token)))
             {
@@ -125,28 +127,57 @@ public sealed class DevicePairing
         }
     }
 
-    internal CancellationToken? Authenticate(string? credential)
+    internal PairedDeviceGrant? Authenticate(string? credential)
     {
         if (credential is not { Length: 64 } || !credential.All(Uri.IsHexDigit)) return null;
         var candidate = SHA256.HashData(Convert.FromHexString(credential));
         lock (_gate)
         {
-            if (!_state.Enabled || _state.Devices.FirstOrDefault(device =>
-                    CryptographicOperations.FixedTimeEquals(Convert.FromHexString(device.CredentialHash), candidate)) is not { } match) return null;
-
-            var now = _clock.GetUtcNow();
-            if (now >= CredentialExpiry(match)) return null;
+            if (!_state.Enabled) return null;
+            var now = ObserveUtcNow();
+            if (!CheckpointExpiry(now)) return null;
+            if (_state.Devices.FirstOrDefault(device =>
+                    CryptographicOperations.FixedTimeEquals(Convert.FromHexString(device.CredentialHash), candidate)) is not { } match ||
+                now >= CredentialExpiry(match)) return null;
 
             RecordLastSeen(match, now);
             if (!_connections.TryGetValue(match.Id, out var connection)) _connections[match.Id] = connection = new();
-            return connection.Token;
+            // The accepted request itself counts as activity.
+            return new(connection.Token, now, CredentialExpiry(match, now));
         }
     }
 
-    internal DateTimeOffset CredentialExpiry(PairedDevice device)
+    internal void ObserveConnectionExpiry(DateTimeOffset deadline)
     {
-        var idleExpiry = PairedDevice.Deadline(device.LastSeenAt, Access!.DeviceCredentialIdleDays);
+        // The timer can reach its deadline even if the wall clock moved back meanwhile.
+        lock (_gate) CheckpointExpiry(ObserveUtcNow(deadline));
+    }
+
+    internal DateTimeOffset CredentialExpiry(PairedDevice device) => CredentialExpiry(device, device.LastSeenAt);
+
+    DateTimeOffset CredentialExpiry(PairedDevice device, DateTimeOffset lastSeenAt)
+    {
+        var idleExpiry = PairedDevice.Deadline(lastSeenAt, Access!.DeviceCredentialIdleDays);
         return idleExpiry < device.AbsoluteExpiresAt ? idleExpiry : device.AbsoluteExpiresAt;
+    }
+
+    DateTimeOffset ObserveUtcNow(DateTimeOffset minimum = default)
+    {
+        var now = _clock.GetUtcNow();
+        if (now < minimum) now = minimum;
+        if (now > _state.UtcWatermark) _state = _state with { UtcWatermark = now };
+        return _state.UtcWatermark;
+    }
+
+    bool CheckpointExpiry(DateTimeOffset now)
+    {
+        // Never let the hourly checkpoint interval resurrect an observed expiry after restart.
+        var crossedDeadline = _state.Devices.Any(device =>
+        {
+            var deadline = CredentialExpiry(device);
+            return _persistedUtcWatermark < deadline && deadline <= now;
+        });
+        return !crossedDeadline || PersistRestriction();
     }
 
     void RecordLastSeen(PairedDevice match, DateTimeOffset now)
@@ -168,6 +199,7 @@ public sealed class DevicePairing
     bool Persist(PairingState state)
     {
         if (_file?.Save(state) != true) return false;
+        _persistedUtcWatermark = state.UtcWatermark;
         _restrictionWriteFailed = false;
         return true;
     }
@@ -180,6 +212,8 @@ public sealed class DevicePairing
 
     sealed record PendingCode(byte[] Hash, long Created, int Attempts);
 }
+
+internal readonly record struct PairedDeviceGrant(CancellationToken Revoked, DateTimeOffset AuthenticatedAt, DateTimeOffset ExpiresAt);
 
 internal enum PairingOutcome { Refused, Locked, StorageFailure, Paired }
 

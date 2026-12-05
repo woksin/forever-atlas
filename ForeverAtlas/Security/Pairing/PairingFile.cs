@@ -12,7 +12,10 @@ internal sealed record PairedDevice(Guid Id, string Name, DateTimeOffset Created
         return days >= (DateTimeOffset.MaxValue - utc).TotalDays ? DateTimeOffset.MaxValue : utc.AddDays(days);
     }
 }
-internal sealed record PairingState(string Authority, bool Enabled, IReadOnlyList<PairedDevice> Devices);
+internal sealed record PairingState(string Authority, bool Enabled, IReadOnlyList<PairedDevice> Devices)
+{
+    public DateTimeOffset UtcWatermark { get; init; }
+}
 
 /// <summary>Atomic instance-local state, deliberately not a Chronicle or workspace store.</summary>
 internal sealed class PairingFile(LanAccess access)
@@ -28,7 +31,7 @@ internal sealed class PairingFile(LanAccess access)
             using var file = File.OpenRead(_path);
             if (file.Length > 32_768 || JsonSerializer.Deserialize<PairingState>(file) is not { } stored || !IsValid(stored))
                 throw new JsonException();
-            if (stored.Authority == access.Authority) return WithCredentialExpiry(stored);
+            if (stored.Authority == access.Authority) return UpgradeLegacyRegistry(stored);
         }
         catch (FileNotFoundException) { }
         catch (DirectoryNotFoundException) { }
@@ -76,12 +79,13 @@ internal sealed class PairingFile(LanAccess access)
         return true;
     }
 
-    // Legacy records use their original issuance time, not the upgrade or restart time.
-    static PairingState WithCredentialExpiry(PairingState stored) => stored with
+    // Legacy registries use original issuance times and the last activity already on disk.
+    static PairingState UpgradeLegacyRegistry(PairingState stored) => stored with
     {
         Devices = stored.Devices.Select(device => device.AbsoluteExpiresAt == default
             ? device with { AbsoluteExpiresAt = PairedDevice.Deadline(device.CreatedAt, LanAccess.DefaultDeviceCredentialLifetimeDays) }
-            : device).ToArray()
+            : device).ToArray(),
+        UtcWatermark = stored.Devices.Select(device => device.LastSeenAt).Append(stored.UtcWatermark).Max().ToUniversalTime()
     };
 
     static bool IsValid(PairingState state) => !string.IsNullOrEmpty(state.Authority) &&
