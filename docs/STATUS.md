@@ -91,3 +91,30 @@ Design: `docs/design/milestones/m8-content-forecasting.md`. ADR: `docs/decisions
 **Demo/fixture:** all price series, content facts and impact relations are synthetic and labelled as fixture. There is no real price source yet (needs Market, M2).
 
 **Gaps:** screens use generated proxies that do not exist until the first build; no specs; audit action is shown as a number; reviewer name is a fixed local label; no scenario simulation, inflation index, global search or cancel for backtests; backtests run within the request.
+## Track B: Inventory, Professions and Workshop (M3)
+
+Branch `track/workshop`. **Not built, not run and not specified yet**: written to the "no builds" rule of the parallel tracks. The React screens are written against the proxy names the generator will produce; expect compile fixes at integration.
+
+What is implemented:
+
+- **Inventory** (`/inventory`): holdings per character and location with known, stale and unknown states; bags, bank, equipped and mail views; account totals with lower-bound marking; currency per character; observation state per location; reserve and earmark per item (`SetItemReserve`).
+- **Professions** (`/professions`): matrix of imported and manual skills; catalog recipes with skill-up colour and assumed chance; mark a recipe known; record a cooldown; record a profession manually; skill path optimizer v1 with segments, materials, candidates, assumptions and gaps.
+- **Workshop** (`/workshop`): craft or buy per recipe with reagents and who can craft; production plan with craft steps, transfers, shopping list, blockers and assumptions; shared cooldown choice; vendor, auction or disenchant comparison.
+- **Demo**: `LoadWorkshopDemo` creates a "Workshop demo" workspace with four synthetic characters, one manual profession, one reserve and one waiting cooldown. It is also offered from Settings and from each empty screen.
+
+What is demo or fixture data:
+
+- Item names, vendor prices, recipes, thresholds, cooldown lengths and disenchant rates come from `SyntheticCatalog` (`synthetic-fixture-v1`), invented and labelled on every screen (ADR 0023).
+- The skill-up chance between yellow and grey is an assumed linear model (ADR 0025).
+- No market source is registered on this branch, so auction prices are unknown and every cost is vendor-based (ADR 0024).
+
+Known gaps:
+
+- Mail, auction escrow, account and guild storage are not observed and never counted.
+- No stack splitting or transfer planner for single items, no market depth on the item detail.
+- Specializations, trainers and recipe sources are not modelled; cooldowns are user-recorded only.
+- Skill path: owned stock, reserves and market depth do not constrain the route; net and gross objectives only.
+- Production plans are not stored and have no progress; reserves are per item, not per character or goal.
+- No specs for the optimizer, costing, reserve rules or reducers.
+
+Decisions: ADR 0020–0026.
