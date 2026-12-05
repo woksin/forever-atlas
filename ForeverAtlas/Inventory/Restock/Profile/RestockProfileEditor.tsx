@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Alert, Autocomplete, Box, Button, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
+import { CharacterRole } from '../../../Characters/Roster/Roles/CharacterRole';
 import { Panel } from '../../../Design/Planning';
 import { useCommandRunner } from '../../../Design/useCommandRunner';
 import type { CharacterNames } from '../../../Farming/useCharacterNames';
@@ -123,7 +124,8 @@ export const RestockProfileEditor = ({ workspaceId, characters, profiles, option
 }) => {
     const { profile: text } = useTranslation(inventoryText);
     const [chosen, setChosen] = useState<string>();
-    const characterId = chosen ?? initialCharacterId ?? characters.options[0]?.id ?? '';
+    const banker = characters.options.find(option => option.roles?.includes(CharacterRole.banker));
+    const characterId = chosen ?? initialCharacterId ?? banker?.id ?? characters.options[0]?.id ?? '';
     const profile = profiles.find(candidate => candidate.characterId.toString() === characterId);
     if (characters.options.length === 0) return null;
     // The editor starts again from the stored targets when the character changes or its profile is stored.

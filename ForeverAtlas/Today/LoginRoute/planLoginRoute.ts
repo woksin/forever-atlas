@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import type { CharacterDirectoryEntry } from '../../Characters/Roster/Directory/Directory';
+import { CharacterRole } from '../../Characters/Roster/Roles/CharacterRole';
 import { isStale } from '../../Design/format';
 import { LoginPriority } from './LoginPriority';
 import type { LoginReason } from './LoginReason';
@@ -48,7 +49,8 @@ const stopFor = (character: CharacterDirectoryEntry, reasons: LoginReason[], { n
     if (!first) return [];
     const verifyOnly = oldCharacter || first.priority === LoginPriority.Verify;
     const stale = oldCharacter || (verifyOnly && rows.some(row => row.stale));
-    return [{ character, rows, first, verifyOnly, stale, ...timeRange(first, verifyOnly) }];
+    const isMain = !!character.roles?.includes(CharacterRole.main);
+    return [{ character, rows, first, verifyOnly, stale, isMain, ...timeRange(first, verifyOnly) }];
 };
 
 type Stop = ReturnType<typeof stopFor>[number];
@@ -67,6 +69,7 @@ export const planLoginRoute = (roster: readonly CharacterDirectoryEntry[], reaso
     const byCharacter = reasonsByCharacter(reasons);
     const stops = roster.flatMap(character => stopFor(character, byCharacter.get(character.id.toString()) ?? [], context)).sort((left, right) =>
         Number(left.stale) - Number(right.stale) || Number(left.verifyOnly) - Number(right.verifyOnly) ||
-        compareReasons(left.first, right.first) || left.character.id.toString().localeCompare(right.character.id.toString()));
+        compareReasons(left.first, right.first) || Number(right.isMain) - Number(left.isMain) ||
+        left.character.id.toString().localeCompare(right.character.id.toString()));
     return fitToBudget(stops, context.availableMinutes);
 };

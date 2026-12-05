@@ -1,5 +1,7 @@
+using System.ComponentModel.DataAnnotations.Schema;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Identity;
+using ForeverAtlas.Characters.Roster.Roles;
 using ForeverAtlas.Onboarding.Setup.Mapping;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 using ForeverAtlas.Workspaces;
@@ -34,6 +36,10 @@ public record CharacterDirectoryEntry(
     DateTimeOffset? ArchivedAt = null,
     bool IsLinkedAlias = false)
 {
+    /// <summary>Overlay from the character document on live roster reads, not a directory table column.</summary>
+    [NotMapped]
+    public CharacterRole[]? Roles { get; init; }
+
     public static ISubject<IEnumerable<CharacterDirectoryEntry>> CharactersInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         PinnedSections.Observe(workspaceId, rm).AsLiveQuery();
 

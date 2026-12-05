@@ -94,7 +94,7 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
         .. await Ids<CharacterGearSets>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         // Played time also lives on the character stream; this covers a character missing from the directory.
         .. await Ids<CharacterPlayedTime>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
-        // Currency balances are part of CharacterDetail; include a row even if its directory entry is missing.
+        // Currency balances and roles are part of CharacterDetail; include a row even if its directory entry is missing.
         .. await Ids<CharacterDetail>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterOutgoingMail>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterStorageCapacity>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),

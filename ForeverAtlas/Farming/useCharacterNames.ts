@@ -4,11 +4,13 @@
 import { useMemo } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { farmingText } from './farmingText';
+import type { CharacterRole } from '../Characters/Roster/Roles/CharacterRole';
 import { CharactersInWorkspace } from '../Characters/Roster/Directory/Directory';
 
 export interface CharacterOption {
     id: string;
     name: string;
+    roles?: readonly CharacterRole[];
 }
 
 export interface CharacterNames {
@@ -21,7 +23,9 @@ export const useCharacterNames = (workspaceId?: string): CharacterNames => {
     const { common } = useTranslation(farmingText);
     const [result] = CharactersInWorkspace.when(!!workspaceId).use(workspaceId ? { workspaceId: workspaceId as never } : undefined);
     return useMemo(() => {
-        const options = result.data.map(character => ({ id: character.id.toString(), name: character.name.toString() }));
+        const options = result.data.map(character => ({
+            id: character.id.toString(), name: character.name.toString(), roles: character.roles ?? undefined,
+        }));
         const names = new Map(options.map(option => [option.id, option.name]));
         return {
             options,

@@ -6,8 +6,10 @@ import { useTranslation } from '@cratis/arc.react';
 import { Box, MenuItem, TextField } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { MailRoutingMatch } from './MailRoutingMatch';
+import { CharacterRole } from '../../Characters/Roster/Roles/CharacterRole';
+import { characterRolesText } from '../../Characters/Roster/Roles/characterRolesText';
 import { SavedPlansInWorkspace } from '../../Workshop/Production/Listing/Listing';
-import type { CharacterNames } from '../../Farming/useCharacterNames';
+import type { CharacterNames, CharacterOption } from '../../Farming/useCharacterNames';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { inventoryText } from '../inventoryText';
 import { stackedFormSx } from '../../Design/responsive';
@@ -61,6 +63,10 @@ const wholeNumber = (text: string, max: number): number | undefined => {
     return text.trim() !== '' && Number.isInteger(value) && value >= 0 && value <= max ? value : undefined;
 };
 
+const suggestDestinations = (options: readonly CharacterOption[], preferred: CharacterRole) => options
+    .map(option => ({ ...option, suggested: !!option.roles?.includes(preferred) }))
+    .sort((left, right) => Number(right.suggested) - Number(left.suggested));
+
 /**
  * The entry state of one routing rule, for adding (no initial value) or editing. `input` is undefined until
  * every field is valid. Nothing is pre-filled with item ids: Atlas ships no item categories.
@@ -68,6 +74,7 @@ const wholeNumber = (text: string, max: number): number | undefined => {
 export const useRuleFields = (workspaceId: Guid, characters: CharacterNames, initial?: RuleInput) => {
     const { fields: text } = useTranslation(inventoryText).mail;
     const format = useMessageFormat();
+    const roleText = useTranslation(characterRolesText);
     const [plans] = SavedPlansInWorkspace.use({ workspaceId });
     const [name, setName] = useState(initial?.name ?? '');
     const [match, setMatch] = useState<MailRoutingMatch>(initial?.match ?? MailRoutingMatch.item);
@@ -82,6 +89,9 @@ export const useRuleFields = (workspaceId: Guid, characters: CharacterNames, ini
     const keep = wholeNumber(keepText, 1000000);
     const priority = wholeNumber(priorityText, 1000);
     const byPlan = match === MailRoutingMatch.savedPlanInputs;
+    const preferred = byPlan ? CharacterRole.crafter : CharacterRole.banker;
+    const preferredLabel = byPlan ? roleText.crafter : roleText.banker;
+    const destinations = suggestDestinations(characters.options, preferred);
     const planReady = openPlans.some(plan => plan.id.toString() === planId);
     const itemsReady = byPlan
         ? planReady
@@ -116,7 +126,9 @@ export const useRuleFields = (workspaceId: Guid, characters: CharacterNames, ini
             <Box sx={row}>
                 <TextField select label={text.mailTo} size='small' value={destinationReady ? destinationId : ''} sx={{ minWidth: { sm: 220 } }}
                     onChange={event => setDestinationId(event.target.value)}>
-                    {characters.options.map(option => <MenuItem key={option.id} value={option.id}>{option.name} · {option.id.slice(0, 8)}</MenuItem>)}
+                    {destinations.map(option => <MenuItem key={option.id} value={option.id}>
+                        {option.name} · {option.id.slice(0, 8)}{option.suggested ? ` · ${preferredLabel}` : ''}
+                    </MenuItem>)}
                 </TextField>
                 <TextField label={text.keep} size='small' type='number' value={keepText} error={keep === undefined} sx={{ width: { xs: '100%', sm: 190 } }}
                     onChange={event => setKeepText(event.target.value)} helperText={text.keepHelp}
