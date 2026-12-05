@@ -379,7 +379,7 @@ Spec: [`docs/features/market-opportunities/MARKET_RESET_INTELLIGENCE.md`](../fea
 | B-462 | [P1, L] Personalized opportunities (MR09-MR19, MR30, MR35, MR38). M3a: workspace stock and protected-gold context, recipes, cooldowns and hard gates implemented for integration ([ADR 0236](../decisions/0236-personal-opportunity-context-and-risk-gates.md)); verification pending. M3b: buy/craft/owned-stock comparison with executable costs or explicit unknowns ([ADR 0237](../decisions/0237-price-aware-crafting-alternative.md)). M3c: ranking and shared portfolio remain. | MR-M3 |
 | B-463 | [P1, L] Plans, reservations and outcomes: OpportunityPlan lifecycle events, atomic reservations, ledger links (no parallel economic facts), realized P&L, watches and alerts, Today integration (MR22-MR29, MR32, MR39). | MR-M4 |
 | B-464 | [P2, M] Addon and companion: capped advisory display and manual checklist through the existing export protocol, expiry and permission checks (MR31). | MR-M5 |
-| B-465 | [P2, L] Content, forecasting and learning: event relationships, raid-cycle features, calibrated sell-through/refill, chronological backtests, read-only MCP tools (MR25, MR33, MR34, MR40). | MR-M6 |
+| B-465 | [P2, L] Content, forecasting and learning: event relationships, raid-cycle features, calibrated sell-through/refill, chronological backtests, read-only MCP tools (MR25, MR33, MR34, MR40). | MR-M6 — M6a adds advisory content and raid-cycle evidence (ADR 0243); calibration, backtests and MCP remain. |
 
 ## Addon landscape batch 8 (5 Dec 2026)
 

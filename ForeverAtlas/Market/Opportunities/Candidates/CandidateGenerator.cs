@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Text.Json;
+using ForeverAtlas.Market.Opportunities.Demand;
 using ForeverAtlas.Market.Opportunities.Features;
 using ForeverAtlas.Market.Opportunities.Sources;
 using ForeverAtlas.Market.Providers;
@@ -27,8 +29,8 @@ internal static class CandidateGenerator
         if (!IsCurrent(evidence, asOf) || !HasPermittedLineage(lineage, evidence) || !MatchesScope(feature, workspace, book)) return [];
 
         var observedAsk = CurrentAsk(book);
-        var version = Version(workspace, book, feature, lineage);
-        var provenance = EvidenceFor(book, lineage);
+        var provenance = EvidenceFor(book, lineage, CurrentDemand(feature, asOf));
+        var version = Version(workspace, book, feature, provenance);
         return Signals(book, feature, asOf).Select(signal => new OpportunityCandidate(
             $"{book.Item.Value:D}~{signal.Strategy}", version, workspace, book.Market, book.Item, signal.Strategy.ToString(),
             signal.Status.ToString(), signal.Reason, asOf, ModelVersion, isFixture, provenance, observedAsk,
@@ -46,20 +48,28 @@ internal static class CandidateGenerator
     static bool MatchesScope(MarketFeatureSnapshot? feature, WorkspaceId workspace, OrderBookObservation book) =>
         feature is null || (feature.Workspace == workspace && feature.Market == book.Market && feature.Item == book.Item);
 
-    static string Version(WorkspaceId workspace, OrderBookObservation book, MarketFeatureSnapshot? feature, FeatureLineage lineage) =>
+    static DemandWindow[]? CurrentDemand(MarketFeatureSnapshot? feature, DateTimeOffset asOf) =>
+        feature?.DemandWindows.Where(window => window.EndsAt > asOf).ToArray();
+
+    static string Version(WorkspaceId workspace, OrderBookObservation book, MarketFeatureSnapshot? feature, CandidateEvidence provenance) =>
         MarketIdentifier.For(ModelVersion, [workspace.Value.ToString("D"), book.Market.Value, book.Item.Value.ToString("D"),
             book.Evidence.Source.Value, book.Evidence.SnapshotId, Encode(feature?.ReferenceUnitCopper) ?? "",
             feature?.DiscountToReferencePercent?.ToString(CultureInfo.InvariantCulture) ?? "",
             feature?.RefillUnitsPerHour?.ToString(CultureInfo.InvariantCulture) ?? "", feature?.Regime.ToString() ?? "",
-            .. lineage.SnapshotIds]).ToString("D");
+            .. provenance.SnapshotIds, .. DemandVersion(provenance.DemandWindows)]).ToString("D");
 
-    static CandidateEvidence EvidenceFor(OrderBookObservation book, FeatureLineage lineage)
+    static IEnumerable<string> DemandVersion(DemandWindow[]? windows) => windows is { Length: > 0 } ? [JsonSerializer.Serialize(windows)] : [];
+
+    static CandidateEvidence EvidenceFor(OrderBookObservation book, FeatureLineage lineage, DemandWindow[]? windows)
     {
         var evidence = book.Evidence;
         return new(evidence.Source.Value, evidence.SnapshotId, evidence.GameBuild, book.Coverage.ToString(),
             evidence.ObservedAt, evidence.RetrievedAt, evidence.ValidUntil, lineage.Sources.Select(source => source.Value).ToArray(),
             lineage.SnapshotIds.ToArray(), lineage.OldestObservedAt,
-            lineage.Sources.All(source => SourceRights.CanShowToAi(source, SourceCapabilities.DerivedPersistence)));
+            windows is not { Length: > 0 } && lineage.Sources.All(source => SourceRights.CanShowToAi(source, SourceCapabilities.DerivedPersistence)))
+        {
+            DemandWindows = windows is { Length: > 0 } ? windows : null
+        };
     }
 
     static IReadOnlyList<Signal> Signals(OrderBookObservation book, MarketFeatureSnapshot? feature, DateTimeOffset asOf)

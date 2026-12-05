@@ -8,10 +8,51 @@ import { useEffect, useId, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { QueryState } from '../../../Design/QueryState';
 import { GenericOpportunitiesInMarket, type OpportunityCandidate } from '../Candidates/Candidates';
+import type { DemandWindow } from '../Demand/Demand';
 import { opportunitiesText } from '../opportunitiesText';
 import { useOpportunityFormat } from './useOpportunityFormat';
 
 const closePath = '/market?tab=opportunities';
+
+const DemandEvidence = ({ windows = [] }: { windows?: DemandWindow[] }) => {
+    const { demand } = useTranslation(opportunitiesText);
+    const { format, label, percent } = useOpportunityFormat();
+    const [now, setNow] = useState(() => Date.now());
+    const current = windows.filter(window => new Date(window.endsAt).getTime() > now);
+    const nextExpiry = Math.min(...current.map(window => new Date(window.endsAt).getTime()));
+    useEffect(() => {
+        if (!Number.isFinite(nextExpiry)) return;
+        const timer = window.setTimeout(() => setNow(Date.now()), Math.min(2_147_483_647, Math.max(0, nextExpiry - Date.now())));
+        return () => window.clearTimeout(timer);
+    }, [nextExpiry, now]);
+
+    if (current.length === 0) return null;
+    const range = (start: Date, end: Date) => format.fill(demand.range, { start: format.instant(start), end: format.instant(end) });
+    return <Stack component='section' spacing={1}>
+        <Typography variant='h4'>{demand.title}</Typography>
+        <Typography variant='body2' color='text.secondary'>{demand.disclaimer}</Typography>
+        <Stack component='ul' spacing={1} sx={{ m: 0, pl: 2 }}>
+            {current.map(link => <Box component='li' key={`${link.kind}:${link.eventId}:${new Date(link.eventAt).toISOString()}`}>
+                <Typography variant='body2' fontWeight='bold'>
+                    {format.fill(demand.event, { kind: label(demand.kinds, link.kind), name: link.label })}
+                </Typography>
+                <Typography variant='body2'>
+                    {format.fill(demand.confidence, { confidence: label(demand.confidences, link.confidence), basis: label(demand.bases, link.basis) })}
+                </Typography>
+                <Typography variant='body2'>{range(link.startsAt, link.endsAt)}</Typography>
+                {link.catalogSource && <Typography variant='body2'>{format.fill(demand.catalog, { source: link.catalogSource })}</Typography>}
+                {link.knownAt && <Typography variant='body2'>{format.fill(demand.known, { at: format.instant(link.knownAt) })}</Typography>}
+                {link.publishedAt && <Typography variant='body2'>{format.fill(demand.published, { at: format.instant(link.publishedAt) })}</Typography>}
+                {link.eventGameBuild && <Typography variant='body2'>{format.fill(demand.build, { build: link.eventGameBuild })}</Typography>}
+                {link.askMovement && <Typography variant='body2'>{format.fill(demand.movement, {
+                    basis: label(demand.bases, link.askMovement.basis), confidence: label(demand.confidences, link.askMovement.confidence),
+                    change: percent(link.askMovement.changePercent), before: format.number(link.askMovement.beforeDays),
+                    after: format.number(link.askMovement.afterDays), window: range(link.askMovement.startsAt, link.askMovement.endsAt),
+                })}</Typography>}
+            </Box>)}
+        </Stack>
+    </Stack>;
+};
 
 const CandidateEvidence = ({ row }: { row: OpportunityCandidate }) => {
     const text = useTranslation(opportunitiesText);
@@ -76,6 +117,7 @@ const CandidateEvidence = ({ row }: { row: OpportunityCandidate }) => {
                 {evidence.snapshotIds.map(id => <li key={id}>{id}</li>)}
             </Typography>
         </Box>
+        <DemandEvidence windows={evidence.demandWindows} />
         {row.itemNumber != null && <Button component={Link} to={`/market/items/${row.itemNumber}`}>{text.openItem}</Button>}
     </Stack>;
 };

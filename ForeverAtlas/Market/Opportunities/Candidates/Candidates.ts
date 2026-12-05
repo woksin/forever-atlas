@@ -3,6 +3,7 @@ import { QueryFor, QueryResultWithState } from '@cratis/arc/queries';
 import { PerformQuery, QueryWhen, SetSorting, useQuery, useSuspenseQuery } from '@cratis/arc.react/queries';
 import { SliceLocation as ArcSliceLocation, ParameterDescriptor, PartIdentity } from '@cratis/arc/reflection';
 import { Guid, field } from '@cratis/fundamentals';
+import { DemandWindow } from '../Demand/Demand';
 
 export interface GenericOpportunitiesInMarketParameters {
     workspaceId: Guid;
@@ -113,6 +114,8 @@ export class CandidateEvidence {
     oldestObservedAt!: Date;
     @field(Boolean)
     aiDisclosurePermitted!: boolean;
+    @field(DemandWindow, true)
+    demandWindows?: DemandWindow[];
 }
 
 export class OpportunityCandidate {
