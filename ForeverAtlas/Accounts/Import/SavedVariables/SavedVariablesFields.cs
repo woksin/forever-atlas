@@ -128,7 +128,7 @@ sealed class SavedVariablesFields(LuaTable table, string path, List<string> warn
         }).ToArray();
     }
 
-    internal int[]? Integers(string field)
+    internal int[]? Integers(string field, int maximum = 50000)
     {
         var array = OptionalObject(field);
         if (array is null)
@@ -136,9 +136,9 @@ sealed class SavedVariablesFields(LuaTable table, string path, List<string> warn
             return null;
         }
 
-        if (array._remaining.Count > 50000)
+        if (array._remaining.Count > maximum)
         {
-            throw Invalid(field, "must contain no more than 50000 entries");
+            throw Invalid(field, $"must contain no more than {maximum} entries");
         }
 
         var items = new SortedDictionary<long, int>();

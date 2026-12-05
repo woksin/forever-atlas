@@ -1,8 +1,12 @@
 # M10 - Complete guide
 
-Design for MASTER_SPEC §11.16 (collections and long-term account goals, P3) and the remainder of the M10 row in §20: secondary and class professions, richer routes, multi-goal scheduling, accessibility and localization, optional community contributions. Status: design only.
+Design for MASTER_SPEC §11.16 (collections and long-term account goals, P3) and the remainder of the M10 row in §20: secondary and class professions, richer routes, multi-goal scheduling, accessibility and localization, optional community contributions. Status: milestone design; bounded mount evidence slice below.
 
 M10 extends what M5 and M7 built. It adds no new engine: new goal types and activities arrive as typed `ActivityCandidate` sources and typed effects, not special-case scoring (§11.16). Coverage is measured, not asserted: a feature is "supported" only to the extent the catalog covers it, and the UI shows that coverage.
+
+### Implemented boundary: observed mount journals
+
+Guide displays the latest positive partial journal snapshot separately for each workspace/account alias/source character. See the [v1 mount observation contract](../../integrations/addon-savedvariables-v1.md#optional-v1-mount-journal-evidence). Goals carry workspace-scoped `(kind, collectibleId)` keys, not journal keys or account owners. In particular the sample glider (`990001`) is an invented fixture. No verified crosswalk exists: equal numbers do not establish agreement or disagreement. Manual marks and scheduling therefore remain unchanged. No negative ownership, pets, client compatibility or account-wide coverage is inferred.
 
 ## Scope
 

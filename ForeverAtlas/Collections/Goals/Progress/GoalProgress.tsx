@@ -19,7 +19,7 @@ export const GoalProgress = ({ workspaceId }: { workspaceId: Guid }) => {
     return <section aria-labelledby='tracked-goals'>
         <Typography component='h2' variant='h2' id='tracked-goals'>Tracked goals</Typography>
         <QueryState {...result} isEmpty={!targets.length} emptyMessage='No collection goals tracked.'>
-            <Typography>{targets.filter(target => target.manuallyAcquiredAt).length} of {targets.length} manually marked acquired.</Typography>
+            <Typography>{targets.filter(target => target.manuallyAcquiredAt).length} of {targets.length} manually marked acquired. An unmarked goal is not a claim of non-ownership.</Typography>
             <ul>{targets.map(target => {
                 const label = `${collectionKindLabels[target.kind]} #${target.collectibleId}`;
                 return <li key={label}><strong>{label}</strong> · {target.manuallyAcquiredAt ? 'Manually acquired' : 'Not marked acquired'} · {target.blockMinutes} min{target.sharedRun != null && ` · run ${target.sharedRun}`}
