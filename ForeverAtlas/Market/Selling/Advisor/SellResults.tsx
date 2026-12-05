@@ -2,14 +2,15 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { Box, Button, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
-import { formatCopper } from '../../../Design/format';
+import { useSellLabels } from '../useSellLabels';
+import { scrollTableSx } from '../../../Design/responsive';
 import { SellAdvice } from './Advisor';
 import { SellDecision } from './SellDecision';
 
-const decisions = {
+// The CSV is a data export and stays English.
+const csvDecisions = {
     [SellDecision.keep]: 'Keep', [SellDecision.post]: 'Post', [SellDecision.vendor]: 'Vendor', [SellDecision.unknown]: 'Unknown',
 };
-const copper = (value?: number | null) => value == null ? 'Unknown' : formatCopper(value);
 const timestamp = (value?: Date | string | null) => value == null ? '' : new Date(value).toISOString();
 const columns = ['Character', 'Item', 'Item ID', 'Quantity', 'Location', 'Stack number', 'Stock observed', 'Stock knowledge', 'Stock source', 'Market',
     'Advice', 'Reason', 'Fixture', 'Ask copper per item', 'Reference copper per item', 'Reference method', 'Auction provider', 'Auction fact type',
@@ -26,7 +27,7 @@ const cell = (value: unknown): string => {
 };
 
 const csvRow = (row: SellAdvice) => [row.characterName, row.itemName, row.itemId, row.quantity, row.location, row.stackNumber,
-    timestamp(row.stockObservedAt), row.stockKnowledge, row.stockSource, row.market, decisions[row.decision], row.reasons.join('; '), row.auction?.isFixture,
+    timestamp(row.stockObservedAt), row.stockKnowledge, row.stockSource, row.market, csvDecisions[row.decision], row.reasons.join('; '), row.auction?.isFixture,
     row.auction?.askCopper, row.auction?.referenceCopper, row.auction?.referenceMethod, row.auction?.provider, row.auction?.factType,
     timestamp(row.auction?.observedAt), row.auction?.confidence, row.auction?.listings, row.auction?.availableQuantity, row.auctionUnitCopper,
     row.fees?.cutBasisPoints, row.fees?.depositCopper, row.fees?.source, timestamp(row.fees?.recordedAt), row.afterCutCopper,
@@ -44,6 +45,7 @@ const downloadCsv = (rows: SellAdvice[]) => {
 };
 
 const Proceeds = ({ rows }: { rows: SellAdvice[] }) => {
+    const { text, format, bigCopper } = useSellLabels();
     const totals = { real: 0n, fixture: 0n, unknown: 0 };
     for (const row of rows) {
         if (row.decision === SellDecision.keep) continue;
@@ -51,40 +53,56 @@ const Proceeds = ({ rows }: { rows: SellAdvice[] }) => {
         else if (row.auction?.isFixture) totals.fixture += BigInt(row.proceedsCopper);
         else totals.real += BigInt(row.proceedsCopper);
     }
-    const gold = (value: bigint) => `${(value / 10000n).toLocaleString()}g ${value % 10000n / 100n}s ${value % 100n}c`;
-    return <Typography variant='body2'>Filtered estimates: {gold(totals.real)} from non-fixture evidence · {totals.unknown} stacks without known proceeds.
-        {totals.fixture > 0n && ` Synthetic fixture estimates (separate): ${gold(totals.fixture)}.`}</Typography>;
+    return <Typography variant='body2'>{format.fill(text.results.proceeds, { amount: bigCopper(totals.real), unknown: totals.unknown })}
+        {totals.fixture > 0n && format.fill(text.results.fixtureProceeds, { amount: bigCopper(totals.fixture) })}</Typography>;
 };
 
-const PriceEvidence = ({ row }: { row: SellAdvice }) => <>
-    {row.auction ? <>
-        {row.auction.isFixture && <Chip variant='outlined' color='warning' size='small' label='Synthetic fixture' />}
-        <Typography variant='body2'>Ask {copper(row.auction.askCopper)} · Reference {copper(row.auction.referenceCopper)} ({row.auction.referenceMethod})</Typography>
-        <Typography variant='caption' display='block'>{row.market} · {row.auction.provider} ({row.auction.factType}) · {row.auction.confidence} confidence · {timestamp(row.auction.observedAt)}</Typography>
-    </> : <Typography variant='body2'>Auction prices unknown{row.market ? ` · ${row.market}` : ''}</Typography>}
-    <Typography variant='body2'>{row.fees ? `Cut ${row.fees.cutBasisPoints / 100}% · Deposit loss ${copper(row.fees.depositCopper)} · ${row.fees.source} (${timestamp(row.fees.recordedAt)})` : 'Auction fees unknown'}</Typography>
-    <Typography variant='body2'>Vendor {row.vendor ? `${copper(row.vendor.unitCopper)} each · player observed: ${row.vendor.source} (${timestamp(row.vendor.recordedAt)})` : 'price unknown'}</Typography>
-</>;
+const PriceEvidence = ({ row }: { row: SellAdvice }) => {
+    const { text, format, copper, instant, confidenceLabel } = useSellLabels();
+    return <>
+        {row.auction ? <>
+            {row.auction.isFixture && <Chip variant='outlined' color='warning' size='small' label={text.results.fixture} />}
+            <Typography variant='body2'>{format.fill(text.results.askReference, { ask: copper(row.auction.askCopper), reference: copper(row.auction.referenceCopper), method: row.auction.referenceMethod })}</Typography>
+            <Typography variant='caption' display='block'>{format.fill(text.results.provenance, {
+                market: row.market ?? '', provider: row.auction.provider, factType: row.auction.factType,
+                confidence: confidenceLabel(row.auction.confidence), time: instant(row.auction.observedAt),
+            })}</Typography>
+        </> : <Typography variant='body2'>{row.market ? format.fill(text.results.pricesUnknownMarket, { market: row.market }) : text.results.pricesUnknown}</Typography>}
+        <Typography variant='body2'>{row.fees
+            ? format.fill(text.results.fees, { percent: format.number(row.fees.cutBasisPoints / 100, 2), deposit: copper(row.fees.depositCopper), source: row.fees.source, time: instant(row.fees.recordedAt) })
+            : text.results.feesUnknown}</Typography>
+        <Typography variant='body2'>{row.vendor
+            ? format.fill(text.results.vendor, { price: copper(row.vendor.unitCopper), source: row.vendor.source, time: instant(row.vendor.recordedAt) })
+            : text.results.vendorUnknown}</Typography>
+    </>;
+};
 
-export const SellResults = ({ rows }: { rows: SellAdvice[] }) => <Box sx={{ display: 'grid', gap: 1 }}>
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
-        <Proceeds rows={rows} /><Button onClick={() => downloadCsv(rows)}>Export filtered CSV</Button>
-    </Box>
-    <TableContainer component={Paper} variant='outlined'>
-        <Table size='small' aria-label='Sell or keep advice'>
-            <TableHead><TableRow>{['Stack', 'Advice', 'Prices and provenance', 'Estimated proceeds'].map(header => <TableCell key={header}>{header}</TableCell>)}</TableRow></TableHead>
-            <TableBody>{rows.map(row => <TableRow key={`${row.characterId}:${row.location}:${row.stackNumber}`}>
-                <TableCell>{row.itemName} ×{row.quantity} · #{row.itemId}<Typography variant='caption' display='block'>
-                    {row.characterName} · {row.location} · {row.stockKnowledge} · {timestamp(row.stockObservedAt)}{row.stockSource && ` · ${row.stockSource}`}
-                </Typography></TableCell>
-                <TableCell><strong>{decisions[row.decision]}</strong><Typography variant='body2'>{row.reasons.join(' ')}</Typography></TableCell>
-                <TableCell><PriceEvidence row={row} /></TableCell>
-                <TableCell>{row.decision === SellDecision.keep ? 'Not for sale' : copper(row.proceedsCopper)}
-                    {row.auctionUnitCopper != null && <Typography variant='caption' display='block'>Ask target: {copper(row.auctionUnitCopper)} each</Typography>}
-                    {row.afterCutCopper != null && <Typography variant='caption' display='block'>After cut: {copper(row.afterCutCopper)} before deposit loss</Typography>}
-                    {row.evidenceExpiresAt != null && <Typography variant='caption' display='block'>Evidence expires {timestamp(row.evidenceExpiresAt)}</Typography>}
-                </TableCell>
-            </TableRow>)}</TableBody>
-        </Table>
-    </TableContainer>
-</Box>;
+export const SellResults = ({ rows }: { rows: SellAdvice[] }) => {
+    const { text, format, copper, instant, locationLabel } = useSellLabels();
+    const decisions = {
+        [SellDecision.keep]: text.decision.keep, [SellDecision.post]: text.decision.post, [SellDecision.vendor]: text.decision.vendor, [SellDecision.unknown]: text.decision.unknown,
+    };
+    const headings = [text.results.headings.stack, text.results.headings.advice, text.results.headings.prices, text.results.headings.proceeds];
+    return <Box sx={{ display: 'grid', gap: 1 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+            <Proceeds rows={rows} /><Button onClick={() => downloadCsv(rows)}>{text.results.exportCsv}</Button>
+        </Box>
+        <TableContainer component={Paper} variant='outlined'>
+            <Table size='small' aria-label={text.results.tableLabel} sx={scrollTableSx}>
+                <TableHead><TableRow>{headings.map(header => <TableCell key={header}>{header}</TableCell>)}</TableRow></TableHead>
+                <TableBody>{rows.map(row => <TableRow key={`${row.characterId}:${row.location}:${row.stackNumber}`}>
+                    <TableCell component='th' scope='row' sx={{ fontWeight: 'normal' }}>{format.fill(text.results.stack, { item: row.itemName, quantity: row.quantity, id: row.itemId })}<Typography variant='caption' display='block'>
+                        {row.characterName} · {locationLabel(row.location)} · {row.stockKnowledge} · {instant(row.stockObservedAt)}{row.stockSource && ` · ${row.stockSource}`}
+                    </Typography></TableCell>
+                    <TableCell><strong>{decisions[row.decision]}</strong><Typography variant='body2'>{row.reasons.join(' ')}</Typography></TableCell>
+                    <TableCell><PriceEvidence row={row} /></TableCell>
+                    <TableCell>{row.decision === SellDecision.keep ? text.results.notForSale : copper(row.proceedsCopper)}
+                        {row.auctionUnitCopper != null && <Typography variant='caption' display='block'>{format.fill(text.results.askTarget, { price: copper(row.auctionUnitCopper) })}</Typography>}
+                        {row.afterCutCopper != null && <Typography variant='caption' display='block'>{format.fill(text.results.afterCut, { price: copper(row.afterCutCopper) })}</Typography>}
+                        {row.evidenceExpiresAt != null && <Typography variant='caption' display='block'>{format.fill(text.results.expires, { time: instant(row.evidenceExpiresAt) })}</Typography>}
+                    </TableCell>
+                </TableRow>)}</TableBody>
+            </Table>
+        </TableContainer>
+    </Box>;
+};

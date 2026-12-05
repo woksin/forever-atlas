@@ -3,6 +3,7 @@
 
 import { Guid } from '@cratis/fundamentals';
 import { Alert, Box, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { scrollTableSx } from '../../../Design/responsive';
 import { QueryState } from '../../../Design/QueryState';
 import { formatCopper, formatRelative } from '../../../Design/format';
 import { FixtureChip } from '../../MarketChips';
@@ -40,12 +41,12 @@ export const SourceComparisonPanel = ({ marketKey, itemId, workspaceId }: { mark
         <QueryState {...result} isEmpty={result.hasData && quotes.length === 0} emptyMessage={text.comparison.empty}>
             {spread !== undefined && spread > disagreementPercent && <Alert severity='warning'>{format.fill(text.comparison.disagreement, { percent: format.number(spread, 1) })}            </Alert>}
             {quotes.length > 0 && <TableContainer component={Paper} variant='outlined'>
-                <Table size='small' aria-label={text.comparison.tableLabel}>
+                <Table size='small' aria-label={text.comparison.tableLabel} sx={scrollTableSx}>
                     <TableHead><TableRow>{[text.comparison.headings.source, text.comparison.headings.basis, text.comparison.headings.price, text.comparison.headings.observed,
                         text.comparison.headings.age, text.comparison.headings.confidence, text.comparison.headings.provenance]
                         .map(heading => <TableCell key={heading}>{heading}</TableCell>)}</TableRow></TableHead>
                     <TableBody>{quotes.map(quote => <TableRow key={`${quote.source}:${quote.isFixture}:${quote.basis}`}>
-                        <TableCell>{quote.source} {quote.isFixture && <FixtureChip />}</TableCell>
+                        <TableCell component='th' scope='row'>{quote.source} {quote.isFixture && <FixtureChip />}</TableCell>
                         <TableCell>{quote.basis}</TableCell>
                         <TableCell>{unitPrice(quote.unitCopper)}</TableCell>
                         <TableCell>{formatDateTime(quote.observedAt)}</TableCell>

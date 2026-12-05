@@ -2,78 +2,77 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { Chip, TableCell, TableRow, Typography } from '@mui/material';
-import { formatRelative } from '../../../Design/format';
 import { isItemIdLabel, ItemLabel, type ItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { FixtureChip } from '../../MarketChips';
-import { formatDateTime, formatPrice } from '../../marketFormat';
+import { useAuctionLabels } from './useAuctionLabels';
 import { AuctionComparison } from './AuctionComparison';
 import { OwnAuction, OwnListing, RetainedAsk } from './Monitoring';
 import { comparisonAt, relistUnitCopper } from './relistPrice';
 
-const noComparison: Partial<Record<AuctionComparison, string>> = {
-    [AuctionComparison.unknownMarket]: 'Complete this character’s region, ruleset and faction mapping in Settings.',
-    [AuctionComparison.noAsk]: 'No minimum ask retained for this item and house.',
-    [AuctionComparison.unverifiedAsk]: 'Inferred, synthetic or otherwise unverified ask.',
-    [AuctionComparison.askNotRecent]: 'Ask is over four hours old or dated in the future.',
-    [AuctionComparison.noBuyout]: 'Own buyout was not observed.',
-    [AuctionComparison.listingNotRecent]: 'Own listing observation is missing, over four hours old or dated in the future.',
-};
-
-const observationAge = (time: Date) => time.getTime() > Date.now()
-    ? `Future timestamp (${formatDateTime(time)})`
-    : `${formatRelative(time)} (${formatDateTime(time)})`;
-
-const unitBuyout = ({ unitBuyoutCopper }: OwnListing) => {
-    if (unitBuyoutCopper == null) return 'Unknown';
-    if (Number.isInteger(unitBuyoutCopper)) return formatPrice(unitBuyoutCopper);
-    return `≈ ${unitBuyoutCopper.toLocaleString('en-US', { maximumSignificantDigits: 8 })} c`;
-};
-
-const Ask = ({ ask }: { ask?: RetainedAsk | null }) => (
-    <>
-        {ask?.unitCopper == null ? 'No minimum ask' : formatPrice(ask.unitCopper)}
+const Ask = ({ ask }: { ask?: RetainedAsk | null }) => {
+    const { text, format, price, observationAge } = useAuctionLabels();
+    return <>
+        {ask?.unitCopper == null ? text.row.noAsk : price(ask.unitCopper)}
         {ask?.isFixture && <FixtureChip />}
         {ask && (
             <Typography variant='body2' color='text.secondary'>
-                {ask.providerId} · {ask.factType || 'fact type unknown'} · {ask.factType === 'inferred' && 'Scan time unverified: '}
-                {observationAge(ask.observedAt)}
+                {format.fill(text.row.askLine, {
+                    provider: ask.providerId, factType: ask.factType || text.row.factTypeUnknown,
+                    age: ask.factType === 'inferred' ? format.fill(text.row.scanUnverified, { age: observationAge(ask.observedAt) }) : observationAge(ask.observedAt),
+                })}
             </Typography>
         )}
-    </>
-);
+    </>;
+};
 
 const Comparison = ({ state }: { state: AuctionComparison }) => {
-    if (state === AuctionComparison.undercut) return <Chip size='small' color='warning' label='Undercut in snapshot' />;
-    if (state === AuctionComparison.notUndercut) return <>Not undercut in snapshot</>;
+    const { text } = useAuctionLabels();
+    const reasons: Partial<Record<AuctionComparison, string>> = {
+        [AuctionComparison.unknownMarket]: text.row.noComparisonReasons.unknownMarket,
+        [AuctionComparison.noAsk]: text.row.noComparisonReasons.noAsk,
+        [AuctionComparison.unverifiedAsk]: text.row.noComparisonReasons.unverifiedAsk,
+        [AuctionComparison.askNotRecent]: text.row.noComparisonReasons.askNotRecent,
+        [AuctionComparison.noBuyout]: text.row.noComparisonReasons.noBuyout,
+        [AuctionComparison.listingNotRecent]: text.row.noComparisonReasons.listingNotRecent,
+    };
+    if (state === AuctionComparison.undercut) return <Chip size='small' color='warning' label={text.row.undercut} />;
+    if (state === AuctionComparison.notUndercut) return <>{text.row.notUndercut}</>;
     return (
         <>
-            No comparable price
-            <Typography variant='body2' color='text.secondary'>{noComparison[state]}</Typography>
+            {text.row.noComparison}
+            <Typography variant='body2' color='text.secondary'>{reasons[state]}</Typography>
         </>
     );
 };
 
-const ListingIdentity = ({ listing, itemName, names }: { listing: OwnListing; itemName?: string; names?: ItemNames }) => (
-    <>
+const ListingIdentity = ({ listing, itemName, names }: { listing: OwnListing; itemName?: string; names?: ItemNames }) => {
+    const { text, format } = useAuctionLabels();
+    return <>
         {listing.characterName} · <ItemLabel itemId={listing.itemId} names={!listing.isDemo && isItemIdLabel(listing.itemId, itemName) ? names : undefined} fallback={itemName || undefined} />
         <Typography variant='body2' color='text.secondary'>
-            Qty {listing.quantity}{listing.auctionId && ` · Auction #${listing.auctionId}`}
+            {format.fill(text.row.quantity, { quantity: listing.quantity })}{listing.auctionId && format.fill(text.row.auction, { id: listing.auctionId })}
         </Typography>
-        <Typography variant='body2' color='text.secondary'>{listing.marketKey || 'House unknown'}</Typography>
-        {listing.isDemo && <Chip size='small' color='warning' label='Demo listing' />}
-    </>
-);
+        <Typography variant='body2' color='text.secondary'>{listing.marketKey || text.row.houseUnknown}</Typography>
+        {listing.isDemo && <Chip size='small' color='warning' label={text.row.demo} />}
+    </>;
+};
 
-const Buyout = ({ listing }: { listing: OwnListing }) => (
-    <>
-        {unitBuyout(listing)}
+const Buyout = ({ listing }: { listing: OwnListing }) => {
+    const { text, format, price } = useAuctionLabels();
+    const { unitBuyoutCopper } = listing;
+    const unit = unitBuyoutCopper == null ? text.row.unknown
+        : Number.isInteger(unitBuyoutCopper) ? price(unitBuyoutCopper)
+            : `≈ ${unitBuyoutCopper.toLocaleString(format.locale, { maximumSignificantDigits: 8 })} c`;
+    return <>
+        {unit}
         {listing.quantity > 1 && listing.stackBuyoutCopper != null && (
-            <Typography variant='body2' color='text.secondary'>{formatPrice(listing.stackBuyoutCopper)} for the stack</Typography>
+            <Typography variant='body2' color='text.secondary'>{format.fill(text.row.stack, { price: price(listing.stackBuyoutCopper) })}</Typography>
         )}
-    </>
-);
+    </>;
+};
 
 export const OwnAuctionRow = ({ row, step, names }: { row: OwnAuction; step?: number; names?: ItemNames }) => {
+    const { text, format, price, dateTime, observationAge } = useAuctionLabels();
     const { listing, ask } = row;
     const now = Date.now();
     const comparison = comparisonAt(row, now);
@@ -86,12 +85,12 @@ export const OwnAuctionRow = ({ row, step, names }: { row: OwnAuction; step?: nu
             <TableCell><Ask ask={ask} /></TableCell>
             <TableCell><Comparison state={comparison} /></TableCell>
             <TableCell align='right'>
-                {suggested === undefined ? (cannotUnderbid ? 'Cannot go below 1c' : '—') : formatPrice(suggested)}
+                {suggested === undefined ? (cannotUnderbid ? text.row.floor : '—') : price(suggested)}
             </TableCell>
             <TableCell>
-                {listing.expiresAt ? formatDateTime(listing.expiresAt) : 'Unknown'}
+                {listing.expiresAt ? dateTime(listing.expiresAt) : text.row.unknown}
                 <Typography variant='body2' color='text.secondary'>
-                    {listing.observedAt ? `Last seen ${observationAge(listing.observedAt)}` : 'Listing time unknown'}
+                    {listing.observedAt ? format.fill(text.row.lastSeen, { age: observationAge(listing.observedAt) }) : text.row.listingTimeUnknown}
                 </Typography>
             </TableCell>
         </TableRow>

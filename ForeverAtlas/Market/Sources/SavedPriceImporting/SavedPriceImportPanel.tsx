@@ -3,6 +3,7 @@
 
 import { ChangeEvent, useState } from 'react';
 import { Alert, Box, Button, Checkbox, FormControlLabel, MenuItem, TextField, Typography } from '@mui/material';
+import { stackedFormSx } from '../../../Design/responsive';
 import { useSourcesLabels } from '../useSourcesLabels';
 import { PreviewSavedPrices, SavedPricesPreview } from '../SavedPricePreviewing/SavedPricePreviewing';
 import { ImportSavedPrices } from './SavedPriceImporting';
@@ -134,7 +135,7 @@ export const SavedPriceImportPanel = ({ sourceId }: SavedPriceImportPanelProps) 
                         {format.fill(text.summary, { items: board.items, from: formatDateTime(board.oldestObservedAt), to: formatDateTime(board.newestObservedAt), skipped: board.skippedRows })}
                     </Typography>
                     {board.items > maxItems && <Alert severity='warning'>{text.overLimit}</Alert>}
-                    <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                    <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', ...stackedFormSx }}>
                         <TextField label={text.region} value={region} disabled={busy} onChange={event => { setRegion(event.target.value); setConfirmed(false); }} />
                         <TextField label={text.ruleset} value={ruleset} disabled={busy} onChange={event => { setRuleset(event.target.value); setConfirmed(false); }}
                             helperText={classicEra ? text.rulesetClassic : text.rulesetForever} />

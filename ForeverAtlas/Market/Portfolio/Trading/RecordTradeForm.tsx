@@ -3,6 +3,7 @@
 
 import { FormEvent, useState } from 'react';
 import { Alert, Box, Button, MenuItem, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { stackedFormSx } from '../../../Design/responsive';
 import { Guid } from '@cratis/fundamentals';
 import { RecordManualTrade } from './Trading';
 import { TradeSide } from '../TradeSide';
@@ -72,12 +73,12 @@ export const RecordTradeForm = ({ workspaceId, marketKey, items }: RecordTradeFo
     return (
         <Box component='form' onSubmit={record} sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             <Typography variant='body2' color='text.secondary'>{text.explanation}            </Typography>
-            <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'flex-start' }}>
+            <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'flex-start', ...stackedFormSx }}>
                 <ToggleButtonGroup size='small' exclusive value={side} onChange={(_, next: TradeSide | null) => { if (next) setSide(next); }} aria-label={text.side}>
                     <ToggleButton value={TradeSide.buy}>{text.bought}</ToggleButton>
                     <ToggleButton value={TradeSide.sell}>{text.sold}</ToggleButton>
                 </ToggleButtonGroup>
-                <TextField select size='small' label={text.item} value={itemId} onChange={event => setItemId(event.target.value)} sx={{ minWidth: 260 }} helperText=' '>
+                <TextField select size='small' label={text.item} value={itemId} onChange={event => setItemId(event.target.value)} sx={{ minWidth: { sm: 260 } }} helperText=' '>
                     {[...items].sort((a, b) => a.itemName.localeCompare(b.itemName)).map(candidate => (
                         <MenuItem key={candidate.itemId} value={candidate.itemId.toString()}>{format.fill(text.itemOption, { item: candidate.itemName, id: candidate.itemId })}</MenuItem>
                     ))}

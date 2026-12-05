@@ -21,7 +21,7 @@ export const MarketSelector = ({ markets, selected, onSelect }: MarketSelectorPr
         label={text.selector.label}
         value={selected?.key ?? ''}
         onChange={event => onSelect(event.target.value)}
-        sx={{ minWidth: 280 }}
+        sx={{ minWidth: { sm: 280 }, width: { xs: '100%', sm: 'auto' } }}
     >
         {markets.map(market => (
             <MenuItem key={market.key} value={market.key}>{market.label}{market.isFixture ? text.fixture.suffix : ''}</MenuItem>

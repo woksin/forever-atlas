@@ -3,6 +3,7 @@
 
 import { FormEvent, useState } from 'react';
 import { Alert, Box, Button, TextField, Typography } from '@mui/material';
+import { stackedFormSx } from '../../../Design/responsive';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { watchlistText } from '../watchlistText';
@@ -59,7 +60,7 @@ export const AlertThresholdEditor = ({ workspaceId, marketKey, itemId, belowCopp
     return (
         <Box component='form' onSubmit={save} sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Typography variant='body2' color='text.secondary'>{text.explanation}            </Typography>
-            <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+            <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start', flexWrap: 'wrap', ...stackedFormSx }}>
                 <TextField size='small' label={text.belowLabel} placeholder={text.belowPlaceholder} value={below} onChange={event => setBelow(event.target.value)}
                     error={belowInvalid} helperText={belowInvalid ? text.invalidPrice : ' '} />
                 <TextField size='small' label={text.aboveLabel} placeholder={text.abovePlaceholder} value={above} onChange={event => setAbove(event.target.value)}

@@ -4,14 +4,17 @@
 import { Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { QueryState } from '../../../Design/QueryState';
+import { scrollTableSx } from '../../../Design/responsive';
 import { useItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { AuctionsInWorkspace } from './Monitoring';
 import { OwnAuctionRow } from './OwnAuctionRow';
 import { RelistExport } from './RelistExport';
 import { defaultCopperStep } from './relistPrice';
+import { useAuctionLabels } from './useAuctionLabels';
 import { useRelistStep } from './useRelistStep';
 
 export const MyAuctions = ({ workspaceId }: { workspaceId: string }) => {
+    const { text, format } = useAuctionLabels();
     const [result] = AuctionsInWorkspace.use({ workspaceId: Guid.parse(workspaceId) });
     const { draft, step, changeStep, saveFailed } = useRelistStep(workspaceId);
     const rows = result.data;
@@ -19,38 +22,31 @@ export const MyAuctions = ({ workspaceId }: { workspaceId: string }) => {
 
     return (
         <Stack component='section' spacing={1.5} aria-labelledby='my-auctions-title'>
-            <Typography id='my-auctions-title' variant='h6' component='h2'>My auctions</Typography>
-            <Typography variant='body2' color='text.secondary'>
-                Listings are from your last addon import, excluding known expiries that have passed. A listing may already have sold or been cancelled.
-                Each listing uses its own house’s snapshot, matched by the character’s region, ruleset and faction.
-                The minimum ask could be your own listing. These snapshots do not identify sellers.
-            </Typography>
-            <Typography variant='body2' color='text.secondary'>
-                Comparisons require a real ask and your listing to have been observed in the last four hours. Inferred asks are shown for context only.
-            </Typography>
+            <Typography id='my-auctions-title' variant='h6' component='h2'>{text.page.title}</Typography>
+            <Typography variant='body2' color='text.secondary'>{text.page.note}</Typography>
+            <Typography variant='body2' color='text.secondary'>{text.page.comparisonNote}</Typography>
             <TextField
                 size='small'
-                label='Relist offset (copper per unit)'
+                label={text.page.offset}
                 value={draft}
                 onChange={event => changeStep(event.target.value)}
                 error={step === undefined}
-                helperText={step === undefined ? 'Enter a positive whole number of copper.' :
-                    `Amount below the minimum ask, with a 1 copper floor. Your browser setting (default ${defaultCopperStep}), not a market fact.`}
+                helperText={step === undefined ? text.page.offsetInvalid : format.fill(text.page.offsetHint, { default: defaultCopperStep })}
                 slotProps={{ htmlInput: { inputMode: 'numeric' } }}
-                sx={{ alignSelf: 'start' }}
+                sx={{ alignSelf: 'start', width: { xs: '100%', sm: 'auto' } }}
             />
-            {saveFailed && <Typography variant='body2' role='status'>This browser could not save the setting.</Typography>}
-            <QueryState {...result} isEmpty={!rows.length} emptyMessage='No potentially active listings in the retained imports. Open your own auctions in game and import a new addon snapshot to check.'>
+            {saveFailed && <Typography variant='body2' role='status'>{text.page.saveFailed}</Typography>}
+            <QueryState {...result} isEmpty={!rows.length} emptyMessage={text.page.empty}>
                 <TableContainer>
-                    <Table size='small' aria-label='Last-seen own auctions and market asks'>
+                    <Table size='small' aria-label={text.page.tableLabel} sx={scrollTableSx}>
                         <TableHead>
                             <TableRow>
-                                <TableCell>Listing</TableCell>
-                                <TableCell align='right'>Own unit buyout</TableCell>
-                                <TableCell>Latest minimum unit ask</TableCell>
-                                <TableCell>Comparison</TableCell>
-                                <TableCell align='right'>Suggested relist per unit</TableCell>
-                                <TableCell>Expiry</TableCell>
+                                <TableCell>{text.page.headings.listing}</TableCell>
+                                <TableCell align='right'>{text.page.headings.ownBuyout}</TableCell>
+                                <TableCell>{text.page.headings.minimumAsk}</TableCell>
+                                <TableCell>{text.page.headings.comparison}</TableCell>
+                                <TableCell align='right'>{text.page.headings.suggested}</TableCell>
+                                <TableCell>{text.page.headings.expiry}</TableCell>
                             </TableRow>
                         </TableHead>
                         <TableBody>{rows.map(row => <OwnAuctionRow key={row.listing.key} row={row} step={step} names={names} />)}</TableBody>

@@ -7,6 +7,7 @@ import {
     Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Checkbox, Chip, FormControlLabel, MenuItem, Switch, TextField, Typography,
 } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
+import { stackedFormSx } from '../../../Design/responsive';
 import { useCommandRunner } from '../../../Design/useCommandRunner';
 import { formatPrice, parsePrice } from '../../marketFormat';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
@@ -15,7 +16,7 @@ import { SetDealItemExclusion } from '../Excluding/Excluding';
 import { SetDealThresholds } from '../Setting/Setting';
 import { DealPreferences } from './Preferences';
 
-const formRow = { display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' };
+const formRow = { display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center', ...stackedFormSx };
 const maxProfitCopper = 100_000_000_000;
 
 /** The server defaults, shown until the workspace saves its own thresholds. */
@@ -66,13 +67,13 @@ const ThresholdEditor = ({ workspaceId, current }: { workspaceId: Guid; current:
         <Typography variant='h3'>{settings.thresholds}</Typography>
         <Box sx={formRow}>
             <TextField size='small' type='number' label={settings.typical} value={percent} error={!percentValid}
-                helperText={settings.typicalHelp} onChange={event => setPercent(event.target.value)} sx={{ minWidth: 260 }} />
+                helperText={settings.typicalHelp} onChange={event => setPercent(event.target.value)} sx={{ minWidth: { sm: 260 } }} />
             <TextField size='small' type='number' label={settings.age} value={hours} error={!hoursValid}
                 helperText={settings.ageHelp} onChange={event => setHours(event.target.value)} />
             <TextField size='small' type='number' label={settings.history} value={samples} error={!samplesValid}
                 helperText={settings.historyHelp} onChange={event => setSamples(event.target.value)} />
             <TextField select size='small' label={settings.confidence} value={confidence} helperText={settings.confidenceHelp}
-                onChange={event => setConfidence(event.target.value)} sx={{ minWidth: 180 }}>
+                onChange={event => setConfidence(event.target.value)} sx={{ minWidth: { sm: 180 } }}>
                 {confidenceLevels.map(level => <MenuItem key={level} value={level}>{dealLabel(confidenceLabels, level)}</MenuItem>)}
             </TextField>
             <TextField size='small' label={settings.gap} value={profit} error={!profitValid}

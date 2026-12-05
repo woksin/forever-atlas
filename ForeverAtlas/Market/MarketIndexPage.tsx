@@ -24,7 +24,7 @@ export const MarketIndexPage = () => {
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
                 <Typography variant='h5' component='h1'>{text.title}</Typography>
                 <Button component={Link} to='/market' size='small'>{text.back}</Button>
             </Box>
@@ -34,7 +34,7 @@ export const MarketIndexPage = () => {
             <QueryState isPerforming={baskets.isPerforming || series.isPerforming} hasData={baskets.hasData && series.hasData} isAuthorized={baskets.isAuthorized && series.isAuthorized} isSuccess={baskets.isSuccess && series.isSuccess}>
                 <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
                     {list.length > 0 && (
-                        <TextField select size='small' label={text.basket} value={chosen?.id.toString() ?? ''} onChange={e => { setPick(e.target.value); setMode('view'); }} sx={{ minWidth: 240 }}>
+                        <TextField select size='small' label={text.basket} value={chosen?.id.toString() ?? ''} onChange={e => { setPick(e.target.value); setMode('view'); }} sx={{ minWidth: { sm: 240 }, width: { xs: '100%', sm: 'auto' } }}>
                             {list.map(b => <MenuItem key={b.id.toString()} value={b.id.toString()}>{b.name}</MenuItem>)}
                         </TextField>
                     )}

@@ -34,23 +34,23 @@ export const simulateInvestment = (
     { downside, base, upside }: { downside: number; base: number; upside: number }
 ) => {
     if (downside > base || base > upside) {
-        return { ok: false as const, problem: 'Enter exit prices in order: downside ≤ base ≤ upside.' };
+        return { ok: false as const, problem: 'order' as const };
     }
 
     const quantity = Math.floor((budgetCopper - expenseCopper) / entryCopper);
     if (quantity < 1) {
-        return { ok: false as const, problem: 'Budget must cover the fixed expenses and at least one unit at the entry ask.' };
+        return { ok: false as const, problem: 'budget' as const };
     }
     if (!Number.isSafeInteger(quantity * upside)) {
-        return { ok: false as const, problem: 'The exit proceeds are too large. Use a smaller budget or exit price.' };
+        return { ok: false as const, problem: 'tooLarge' as const };
     }
 
     const purchaseCopper = quantity * entryCopper;
     const outlayCopper = purchaseCopper + expenseCopper;
     const outcomes = [
-        { label: 'Downside', exitCopper: downside },
-        { label: 'Base', exitCopper: base },
-        { label: 'Upside', exitCopper: upside },
+        { label: 'downside' as const, exitCopper: downside },
+        { label: 'base' as const, exitCopper: base },
+        { label: 'upside' as const, exitCopper: upside },
     ].map(({ label, exitCopper }) => {
         const grossCopper = quantity * exitCopper;
         const feeCopper = sellingFee(grossCopper, feeBasisPoints);

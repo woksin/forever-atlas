@@ -42,6 +42,6 @@ Contrast (computed against canvas/panel/elevated, standard palettes, dark and li
 | Notifications | Alert history list named; acknowledge success announced via `role=status`; existing alerts and fieldset legends kept | Browser permission flow not exercised |
 | Diagnostics | Loading and info messages are `role=status`; preview `pre` blocks are focusable named regions | None found statically |
 | Workspaces | Selector has an accessible name; deletion uses labelled field and alert/success alerts | None found statically |
-| Market | Not touched (localization in progress) | Full audit |
+| Market | Tables named, with row headers on the first column (screener, positions, sources, depth, deals, own auctions, sell advice, scenario outcomes); filter groups labelled; keep-list chips use visible text labels | Not re-audited in a browser or with a screen reader; clickable screener rows remain keyboard-activated rows; import panels' file pickers not re-audited |
 | Content | Timeline rows no longer clickable `tr`s: the assertion is a real button; impact edge table has row headers; success messages `role=status`; evidence/subject remove icon buttons already named | Remove buttons share one name per row (no row number in catalog); Advisor not in scope |
 | Advisor | Not in scope | Not audited |
