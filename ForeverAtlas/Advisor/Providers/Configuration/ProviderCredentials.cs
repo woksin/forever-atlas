@@ -43,5 +43,36 @@ internal sealed class ProviderCredentials
         if (id is not null) File.Delete(PathFor(id));
     }
 
+    public int RemoveOrphans(IReadOnlySet<ProviderCredentialId> referenced, DateTimeOffset now, TimeSpan grace)
+    {
+        if (!Path.IsPathFullyQualified(_directory)) throw new IOException();
+        var directory = new DirectoryInfo(_directory);
+        try
+        {
+            if ((File.GetAttributes(_directory) & FileAttributes.ReparsePoint) != 0) return 0;
+        }
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException) { return 0; }
+        const UnixFileMode userOnly = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
+        if (!OperatingSystem.IsWindows() && (File.GetUnixFileMode(_directory) & ~userOnly) != 0) throw new IOException();
+
+        const int maxFiles = 1024;
+        var files = directory.EnumerateFiles("*.protected").Take(maxFiles + 1).ToArray();
+        if (files.Length > maxFiles) throw new IOException();
+        var cutoff = (now - grace).UtcDateTime;
+        return files.Count(file => TryRemoveOrphan(file, referenced, cutoff));
+    }
+
+    static bool TryRemoveOrphan(FileInfo file, IReadOnlySet<ProviderCredentialId> referenced, DateTime cutoff)
+    {
+        if (!Guid.TryParseExact(Path.GetFileNameWithoutExtension(file.Name), "N", out var id) || referenced.Contains(new(id))) return false;
+        try
+        {
+            if ((file.Attributes & FileAttributes.ReparsePoint) != 0 || file.LastWriteTimeUtc >= cutoff) return false;
+            file.Delete();
+            return true;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return false; }
+    }
+
     string PathFor(ProviderCredentialId id) => Path.Combine(_directory, $"{id.Value:N}.protected");
 }

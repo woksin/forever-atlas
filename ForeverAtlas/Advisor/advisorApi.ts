@@ -8,11 +8,13 @@ export const dataClasses = [
     { bit: 2, key: 'inventory' },
     { bit: 4, key: 'today' },
     { bit: 8, key: 'imports' },
+    { bit: 16, key: 'namesAndText' },
+    { bit: 32, key: 'todayPlan' },
 ] as const;
 
 export type Provider = { kind: ProviderKind; host: string; model: string; local: boolean };
-export type AdvisorStatus = { provider: Provider | null; allowed: number };
-export type Evidence = { id: string; tool: string; source: string; observation: unknown };
+export type AdvisorStatus = { provider: Provider | null; allowed: number; consent: { host: string; consentedAt: string } | null; consentRequired: boolean };
+export type Evidence = { id: string; tool: string; source: string; observation: unknown; localAliases?: Record<string, string> | null };
 export type Preview = { id: string; expiresAt: string; question: string; evidence: Evidence[]; provider: Provider };
 export type Answer = { answer: string; evidence: Evidence[]; assumptions: string[]; uncertainties: string[]; discardedCitations: number; unsupported: boolean; conversationSaved?: boolean };
 

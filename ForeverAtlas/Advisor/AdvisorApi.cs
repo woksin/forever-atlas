@@ -7,6 +7,7 @@ using ForeverAtlas.Advisor.Chat.Evidence;
 using ForeverAtlas.Advisor.Chat.GroundedChat;
 using ForeverAtlas.Advisor.Providers;
 using ForeverAtlas.Advisor.Providers.Configuration;
+using ForeverAtlas.Advisor.Providers.Consent;
 using ForeverAtlas.Advisor.Providers.Privacy;
 using ForeverAtlas.Advisor.Providers.Removal;
 using ForeverAtlas.Advisor.Tools.WorkspaceReads;
@@ -25,6 +26,8 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
         group.MapPost("/{workspaceId:guid}/provider", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Configure));
         group.MapPost("/{workspaceId:guid}/disable", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Disable));
         group.MapPost("/{workspaceId:guid}/privacy", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Privacy));
+        group.MapPost("/{workspaceId:guid}/consent", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Consent));
+        group.MapPost("/{workspaceId:guid}/revoke", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Revoke));
         group.MapPost("/{workspaceId:guid}/preview", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Preview));
         group.MapPost("/{workspaceId:guid}/ask", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Ask))
             .WithMetadata(new PaidRequest());
@@ -54,7 +57,14 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
     internal Task<IResult> Status(WorkspaceToolScope scope, AiProviderSettings? settings, HttpContext http)
     {
         var destination = Describe(settings);
-        return Task.FromResult(Results.Ok(new { provider = destination, allowed = (int)(settings?.DataClasses ?? AdvisorDataClasses.None) }));
+        var consent = MatchingConsent(settings);
+        return Task.FromResult(Results.Ok(new
+        {
+            provider = destination,
+            allowed = (int)(settings?.DataClasses ?? AdvisorDataClasses.None),
+            consent = consent is null ? null : new { host = consent.Host.Value, consent.ConsentedAt },
+            consentRequired = ConsentRequired(settings)
+        }));
     }
 
     internal async Task<IResult> Configure(WorkspaceToolScope scope, AiProviderSettings? settings, HttpContext http)
@@ -62,7 +72,7 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
         var request = await http.Request.ReadFromJsonAsync<ConfigureRequest>(Json, http.RequestAborted);
         if (request is null || ProviderDestination.Parse(request.Kind, request.Origin) is not { } destination ||
             request.Model is not { Length: > 0 and <= 100 } model || model.Any(ch => !char.IsAsciiLetterOrDigit(ch) && ch is not ('.' or '_' or '-' or ':' or '/')) ||
-            (destination.Local ? request.ApiKey is not null || !ProviderDestination.IsLocalModel(model) :
+            (destination.Local ? (request.Kind == AiProviderKind.Ollama ? !string.IsNullOrEmpty(request.ApiKey) : request.ApiKey is not null) || !ProviderDestination.IsLocalModel(model) :
                 !IsSafeCloudConfiguration(request.ApiKey, model, destination.Host.Value)))
             return Results.BadRequest();
 
@@ -102,15 +112,38 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
         return Results.Accepted();
     }
 
+    internal async Task<IResult> Consent(WorkspaceToolScope scope, AiProviderSettings? settings, HttpContext http)
+    {
+        var request = await http.Request.ReadFromJsonAsync<ConsentRequest>(Json, http.RequestAborted);
+        if (settings is not { Kind: { } kind, Host: { } host } || ProviderDestination.IsLocal(kind) ||
+            request is not { Acknowledged: true } || request.Host != host.Value) return Results.BadRequest();
+        var revision = Guid.NewGuid();
+        var result = await commands.Execute(new ConsentToExternalSharing(scope.WorkspaceId, new(kind, host, revision)), http.RequestServices, http.RequestAborted);
+        if (!result.IsSuccess) return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+        runs.SettingsChanged(scope.WorkspaceId, revision);
+        return Results.Accepted();
+    }
+
+    internal async Task<IResult> Revoke(WorkspaceToolScope scope, AiProviderSettings? settings, HttpContext http)
+    {
+        if (MatchingConsent(settings) is null) return Results.NoContent();
+        var revision = Guid.NewGuid();
+        var result = await commands.Execute(new RevokeExternalSharing(scope.WorkspaceId, revision), http.RequestServices, http.RequestAborted);
+        if (!result.IsSuccess) return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+        runs.SettingsChanged(scope.WorkspaceId, revision);
+        return Results.Accepted();
+    }
+
     internal async Task<IResult> Preview(WorkspaceToolScope scope, AiProviderSettings? settings, HttpContext http)
     {
         if (settings is null || Describe(settings) is not { } destination) return Results.Conflict();
+        if (ConsentRequired(settings)) return Results.StatusCode(StatusCodes.Status428PreconditionRequired);
         var request = await http.Request.ReadFromJsonAsync<PreviewRequest>(Json, http.RequestAborted);
         if (request is null || request.Question is not { Length: > 0 and <= 2000 } question || string.IsNullOrWhiteSpace(question) ||
             request.DataClasses == AdvisorDataClasses.None || (request.DataClasses & ~settings.DataClasses) != 0) return Results.BadRequest();
 
         var sources = await evidence.Collect(scope, request.DataClasses, http.RequestAborted);
-        var input = JsonSerializer.Serialize(new { question, untrustedObservations = sources }, Json);
+        var input = JsonSerializer.Serialize(new { question, untrustedObservations = sources.Select(source => new { source.Id, source.Tool, source.Source, source.Observation }) }, Json);
         if (Encoding.UTF8.GetByteCount(input) > 44_000) return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
         var preview = runs.Add(scope.WorkspaceId, settings.Revision, question, sources, input);
         return Results.Ok(new { preview.Id, preview.ExpiresAt, preview.Question, preview.Evidence, Provider = destination });
@@ -119,13 +152,14 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
     internal async Task<IResult> Ask(WorkspaceToolScope scope, AiProviderSettings? settings, HttpContext http)
     {
         if (settings?.Kind is null) return Results.Conflict();
+        if (ConsentRequired(settings)) return Results.StatusCode(StatusCodes.Status428PreconditionRequired);
         var request = await http.Request.ReadFromJsonAsync<AskRequest>(Json, http.RequestAborted);
         if (request is not { Consent: true }) return Results.BadRequest();
         if (runs.Consume(request.PreviewId, scope.WorkspaceId, settings.Revision) is not { } preview) return Results.Conflict();
         var consentedAt = clock.GetUtcNow();
         var answer = await provider.Ask(settings, preview, http.RequestAborted);
         if (answer is null) return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
-        logger.LogInformation("Local advisor completed a consented request with {SourceCount} sources {DiscardedCount} discarded citations, {InputTokens} input tokens and {OutputTokens} output tokens.",
+        logger.LogInformation("Local advisor completed a consented request with {SourceCount} sources, {DiscardedCount} discarded citations, {InputTokens} input tokens and {OutputTokens} output tokens.",
             preview.Evidence.Length, answer.DiscardedCitations, answer.InputTokens, answer.OutputTokens);
         if (request.SaveConversation && Describe(settings) is { } destination)
         {
@@ -158,11 +192,19 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
         key is { Length: >= 8 and <= 2048 } && key.All(ch => ch is >= '!' and <= '~') &&
         !model.Contains(key, StringComparison.Ordinal) && !host.Contains(key, StringComparison.OrdinalIgnoreCase);
 
+    static bool ConsentRequired(AiProviderSettings? settings) =>
+        settings?.Kind is { } kind && !ProviderDestination.IsLocal(kind) && MatchingConsent(settings) is null;
+
+    static ExternalSharingConsent? MatchingConsent(AiProviderSettings? settings) =>
+        settings is { Kind: { } kind, Host: { } host, Consent: { } consent } && !ProviderDestination.IsLocal(kind) &&
+        kind == consent.Kind && host == consent.Host ? consent : null;
+
     static ProviderDescription? Describe(AiProviderSettings? settings) =>
         settings is { Kind: { } kind, Host: { } host, Port: { } port, Model: { } model }
             ? new((int)kind, new ProviderDestination(host, port, ProviderDestination.IsLocal(kind)).Authority, model.Value, ProviderDestination.IsLocal(kind)) : null;
 
     sealed record ConfigureRequest(AiProviderKind Kind, string? Origin, string? Model, string? ApiKey);
+    sealed record ConsentRequest(string? Host, bool Acknowledged);
     sealed record PrivacyRequest(AdvisorDataClasses Allowed);
     sealed record PreviewRequest(string? Question, AdvisorDataClasses DataClasses);
     sealed record AskRequest(Guid PreviewId, bool Consent, bool SaveConversation = false);

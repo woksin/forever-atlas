@@ -26,6 +26,8 @@ export const advisorText = defineTranslations('en', {
         characters: 'Characters — names, levels and observation freshness',
         inventory: 'Inventory — character names and bag/bank coverage, not item contents',
         today: 'Today — account totals and unknown or stale counts',
+        namesAndText: 'Names and free text — character names and activity titles. Off: characters are sent as C1, C2…',
+        todayPlan: 'Today plan — top five ranked activities with evidence sources and dates, no gold values or notes',
         imports: 'Import history — source names, dates and character counts, not raw files',
     },
     privacy: {
@@ -185,6 +187,8 @@ export const advisorText = defineTranslations('en', {
             characters: 'Karakterer — navn, nivåer og hvor ferske observasjonene er',
             inventory: 'Beholdning — karakternavn og dekning av vesker og bank, ikke innholdet i gjenstandene',
             today: 'I dag — kontosummer og antall ukjente eller foreldede',
+            namesAndText: 'Navn og fritekst – karakternavn og aktivitetstitler. Av: Karakterer sendes som C1, C2 …',
+            todayPlan: 'Dagens plan – fem rangerte aktiviteter med kilder og datoer, uten gullverdier eller notater',
             imports: 'Importhistorikk — kildenavn, datoer og antall karakterer, ikke rå filer',
         },
         privacy: {

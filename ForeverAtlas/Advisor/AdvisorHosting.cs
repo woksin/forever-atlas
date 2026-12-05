@@ -22,6 +22,8 @@ internal static class AdvisorHosting
 
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddSingleton<ProviderCredentials>();
+        builder.Services.AddScoped<CredentialSweep>();
+        builder.Services.AddHostedService<StartupCredentialSweep>();
         builder.Services.AddSingleton<AdvisorRuns>();
         builder.Services.AddScoped<AdvisorApi>();
         builder.Services.AddSingleton<ConversationStore>();
