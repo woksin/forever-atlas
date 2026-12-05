@@ -39,6 +39,7 @@ function ns.Panels.settings(view)
     view.Title("Local sync & privacy")
     view.Secondary("The client writes SavedVariables on logout or normal /reload. The addon never sends data or triggers a reload.")
     view.Action("Prepare export · /fatlas export", ns.Export)
+    view.Action(ns.L.storage.title, ns.OpenStorageData)
     if ns.limitReached then view.Secondary("The storage limit was reached. Some new observations were not saved.") end
     if ns.captureFailed then view.Secondary("Some client events or observations failed. Raw API errors are not logged.") end
     view.Title("Window & launcher")

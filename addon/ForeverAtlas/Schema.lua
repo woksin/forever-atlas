@@ -4,6 +4,7 @@ local byteLimit = 12 * 1024 * 1024 -- Leave room under the companion's byte and 
 local journalLimit = 120
 local sectionBytes, characterCount, dirty = 0, 0, false
 local sizes = {}
+local inventorySections = { bags = true, bank = true, mail = true, equipment = true, recipes = true }
 
 function ns.RandomToken(prefix, now)
     return string.format("fa-%s-%x%06x%06x", prefix, now, math.random(0, 0xffffff), math.random(0, 0xffffff))
@@ -146,12 +147,22 @@ function ns.SetSection(name, section, category)
     end
     sectionBytes = sectionBytes - oldBytes + newBytes
     storedSizes[name], sections[name] = newBytes, section
-    if (changed or refreshed) and (name == "bags" or name == "bank" or name == "mail" or name == "equipment" or name == "recipes") then
+    if (changed or refreshed) and inventorySections[name] then
         ns.inventoryRevision = (ns.inventoryRevision or 0) + 1
     end
     if ns.SessionObservation then ns.SessionObservation(name, section) end
     if changed then ns.Journal("observation", name) else ns.Touch() end
     if ns.ObserveItemInfo then ns.ObserveItemInfo(name, section, now) end
+end
+
+-- Manual cleanup only. Retained data keeps its original observation time, and deletion is not a new observation.
+function ns.ShrinkStoredSection(key, name, replacement)
+    local sections, storedSizes = ns.db.characters[key].sections, sizes[key]
+    local oldBytes = storedSizes[name] or 0
+    local newBytes = replacement and measure(replacement, 1) or 0
+    sectionBytes = sectionBytes - oldBytes + newBytes
+    storedSizes[name], sections[name] = replacement and newBytes or nil, replacement
+    if inventorySections[name] then ns.inventoryRevision = (ns.inventoryRevision or 0) + 1 end
 end
 
 function ns.SealExport(manual)
@@ -169,6 +180,7 @@ function ns.Reset()
     local now = ns.Now()
     if not now then return end
     local settings = ns.db.settings
+    settings.clearedAuctionInvoices = nil
     ForeverAtlasDB = newDatabase(now)
     ForeverAtlasDB.settings = settings
     ForeverAtlasCharacterToken = nil

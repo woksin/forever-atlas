@@ -3,6 +3,8 @@ local logLimit, historyLimit = 200, 20000
 local historyStale = true
 local historyRefresh = 0
 
+function ns.InvalidateQuestHistory() historyStale = true end
+
 local function logApis()
     return ns.Api(C_QuestLog, "GetNumQuestLogEntries", GetNumQuestLogEntries), ns.Api(C_QuestLog, "GetInfo", GetQuestLogTitle)
 end

@@ -33,6 +33,7 @@ Observers/Quests.lua
 Observers/ForeverProgression.lua
 Observers/Mounts.lua
 Sessions.lua
+StorageBudget.lua
 Export.lua
 Generated/Recommendations.lua
 Generated/Agenda.lua
@@ -57,5 +58,6 @@ UI/AuctionPost.lua
 UI/Route.lua
 UI/Session.lua
 UI/Settings.lua
+UI/Storage.lua
 UI/Launcher.lua
 UI/Entry.lua

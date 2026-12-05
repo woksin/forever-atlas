@@ -69,6 +69,26 @@ local function selectDatabase()
     end
 end
 
+function ns.RemoveItemObservations(cutoff)
+    if not cutoff then
+        local changed = ns.db.items ~= nil
+        ns.db.items = nil
+        database = nil
+        selectDatabase() -- Drop pending reads and the cached row count along with the stored rows.
+        return changed
+    end
+    selectDatabase()
+    if not catalog then return false end
+    local removed = 0
+    for id, row in pairs(catalog.byId) do
+        if type(row) == "table" and ns.ObservationIsOlder(row.observedAt, cutoff) then
+            catalog.byId[id], removed = nil, removed + 1
+        end
+    end
+    rowCount = rowCount - removed
+    return removed > 0
+end
+
 local function writableCatalog()
     if not catalog then
         catalog = { version = version, byId = {} }
@@ -78,8 +98,23 @@ local function writableCatalog()
     return catalog
 end
 
+-- Normal inserts already evict one old row. Repair inherited oversized catalogs on the next write.
+local function trimCatalog(rows)
+    if rowCount <= maximumRows then return end
+    local ordered = {}
+    for id, entry in pairs(rows) do
+        if not ns.Integer(id, 1) or type(entry) ~= "table" then return end
+        ordered[#ordered + 1] = { id = id, at = ns.Integer(entry.observedAt, 1, 253402300799) or 0 }
+    end
+    table.sort(ordered, function(a, b) return a.at < b.at or (a.at == b.at and a.id < b.id) end)
+    for index = 1, rowCount - maximumRows do rows[ordered[index].id] = nil end
+    rowCount = maximumRows
+    ns.Touch()
+end
+
 local function store(id, row)
     local rows = writableCatalog().byId
+    trimCatalog(rows)
     local previous = rows[id]
     if previous and (previous.observedAt > row.observedAt or
         (previous.observedAt == row.observedAt and (previous.stats or not row.stats))) then return end
