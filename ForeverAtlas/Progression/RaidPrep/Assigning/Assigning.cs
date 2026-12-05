@@ -1,0 +1,78 @@
+using Cratis.Arc.Chronicle.Commands;
+using Cratis.Arc.Commands;
+using Cratis.Arc.Validation;
+using Cratis.Chronicle.ReadModels;
+using Cratis.Monads;
+using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Characters.Roster.Directory;
+using ForeverAtlas.Progression.Raids;
+using ForeverAtlas.Progression.Raids.Plans;
+using ForeverAtlas.Workspaces;
+
+namespace ForeverAtlas.Progression.RaidPrep.Assigning;
+
+[Command]
+public record AssignRaidPrep(
+    WorkspaceId WorkspaceId,
+    RaidPrepAssignmentId AssignmentId,
+    RaidPrepTemplateId TemplateId,
+    CharacterId CharacterId,
+    RaidPlanId? RaidPlanId,
+    string? Role) : ICanProvideEventSourceId
+{
+    public EventSourceId GetEventSourceId() => WorkspaceId is null ? EventSourceId.Unspecified : WorkspaceId;
+
+    public async Task<Result<RaidPrepAssigned, ValidationResult>> Handle(
+        RaidPrepBook? book,
+        [LookUpBy(nameof(CharacterId))] CharacterDirectoryEntry? character,
+        IDecisionReads reads)
+    {
+        var template = book?.Templates.FirstOrDefault(candidate => candidate.Id == TemplateId);
+        if (book is not { IsDeleted: false } || template is null)
+        {
+            return ValidationResult.Error("Choose a checklist template in this workspace.", [nameof(TemplateId)]);
+        }
+        if (character is null || character.WorkspaceId != WorkspaceId)
+        {
+            return ValidationResult.Error("Choose a character in this workspace.", [nameof(CharacterId)]);
+        }
+        if (RaidPlanId is not null && !CanLink((await reads.Get<RaidPlan>(RaidPlanId.Value)).Instance))
+        {
+            return ValidationResult.Error("Choose a raid plan in this workspace that is not cancelled and includes this character, or leave the link empty.", [nameof(RaidPlanId)]);
+        }
+        if (book.Assignments.Any(assignment => assignment.Id == AssignmentId ||
+            (assignment.TemplateId == TemplateId && assignment.CharacterId == CharacterId && assignment.RaidPlanId == RaidPlanId)))
+        {
+            return ValidationResult.Error("This checklist is already assigned to that character for the selected raid plan (or with no plan).", [nameof(TemplateId)]);
+        }
+
+        var role = string.IsNullOrWhiteSpace(Role) ? null : Role.Trim();
+        var items = template.Items.Where(item => item.AppliesTo(CharacterId, role)).GroupBy(item => item.ItemId)
+            .Select(group => new RaidPrepRequirement(group.Key, group.First().ItemName, group.Sum(item => (long)item.RequiredQuantity))).ToArray();
+        if (items.Length == 0 && template.ManualItems.Length == 0)
+        {
+            return ValidationResult.Error("No checklist rows apply to this character and role.", [nameof(TemplateId)]);
+        }
+
+        return new RaidPrepAssigned(new(AssignmentId, TemplateId, template.Name, CharacterId, RaidPlanId, role, items, template.ManualItems, []));
+    }
+
+    bool CanLink(RaidPlan? raid) => raid is { Cancelled: false } && raid.WorkspaceId == WorkspaceId &&
+        (!raid.Characters.Any() || raid.Characters.Contains(CharacterId));
+}
+
+public class AssignRaidPrepValidator : CommandValidator<AssignRaidPrep>
+{
+    public AssignRaidPrepValidator()
+    {
+        RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
+        RuleFor(command => command.AssignmentId).NotNull().Must(id => id is { Value: var value } && value != Guid.Empty);
+        RuleFor(command => command.TemplateId).NotNull().Must(id => id is { Value: var value } && value != Guid.Empty);
+        RuleFor(command => command.CharacterId).NotNull().NotEqual(CharacterId.NotSet);
+        RuleFor(command => command.RaidPlanId).NotEqual(Raids.RaidPlanId.NotSet);
+        RuleFor(command => command.Role).MaximumLength(60);
+    }
+}
+
+[EventType("raid-prep-assigned")]
+public record RaidPrepAssigned(RaidPrepAssignment Assignment);

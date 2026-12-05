@@ -180,6 +180,7 @@ B-303 adds **Assistant proposals** in `/advisor`: separately opt in to local MCP
 - Quests and attunements: quest journal and log, manual completion, attunement progress and chains.
 - Reputation goals and progress; leveling route with preferences, skip and defer; training needs.
 - Raids: plans (create, reschedule, cancel), prep acknowledgement, readiness, content journal; hub overview. Selected plans download as a local `.ics` snapshot with UTC start times, stable event IDs and cancellation status. It does not sync later changes or include resets; calendar-client import is unverified.
+- Raid prep (`/raid-prep`): workspace-defined item and manual templates, per-character assignments with optional raid-plan links, and readiness from fresh bags/bank with separately labelled mail and stale or unknown observations. Confirmed shortages can be copied as a Workshop-style list; no Workshop state is changed. Agenda/week shows linked prep counts and Today flags incomplete upcoming linked plans. Source only; not built or verified. See [ADR 0061](decisions/0061-raid-prep-assignments-and-observed-readiness.md).
 - `ProgressionPage` with hub, gear, leveling, quests, reputation, raids and training tabs (unbuilt).
 - Additive import: optional `quests`, `reputation` and `attunements` sections in the addon v1 normalizer, three observation events, and demo fixture data.
 

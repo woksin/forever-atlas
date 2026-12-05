@@ -13,6 +13,7 @@ export const navigationItems: readonly NavItem[] = [
     { path: '/progression', label: 'Progression', group: NavGroup.Play, icon: MdTaskAlt },
     { path: '/guide', label: 'Guide', group: NavGroup.Play, icon: MdArticle },
     { path: '/agenda', label: 'Agenda', group: NavGroup.Play, icon: MdEvent },
+    { path: '/raid-prep', label: 'Raid prep', group: NavGroup.Play, icon: MdTaskAlt },
     { path: '/recap', label: 'Recap', group: NavGroup.Play, icon: MdArticle },
     { path: '/market', label: 'Market', group: NavGroup.Economy, icon: MdShowChart },
     { path: '/workshop', label: 'Workshop', group: NavGroup.Economy, icon: MdBuild, milestone: 'M3', description: 'Craft, buy, vendor and disenchant comparisons with a shopping and transfer plan.' },

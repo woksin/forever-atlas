@@ -1,0 +1,74 @@
+using System.Reactive.Linq;
+using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Inventory.Holdings;
+using ForeverAtlas.Workspaces;
+
+namespace ForeverAtlas.Progression.RaidPrep.Readiness;
+
+public record RaidPrepHolding(string Location, long? Quantity, string Knowledge, SectionCompleteness? Completeness, DateTimeOffset? ObservedAt)
+{
+    internal bool IsFresh => Knowledge == ForeverAtlas.Inventory.Holdings.Knowledge.Known;
+}
+
+public record RaidPrepItemReadiness(
+    int ItemId,
+    string ItemName,
+    long RequiredQuantity,
+    long? ObservedQuantity,
+    long FreshUsableQuantity,
+    bool IsReady,
+    bool CanCollectMail,
+    long? MissingQuantity,
+    RaidPrepHolding[] Holdings);
+
+public record RaidPrepManualCheck(int Index, string Text, bool IsChecked);
+
+public record RaidPrepChecklist(
+    RaidPrepAssignment Assignment,
+    RaidPrepItemReadiness[] Items,
+    RaidPrepManualCheck[] ManualChecks,
+    int ReadyCount,
+    int TotalCount);
+
+/// <summary>Readiness is recalculated from last observations. Only the checklist and manual checks are persisted.</summary>
+[ReadModel]
+public record RaidPrepOverview(WorkspaceId WorkspaceId, RaidPrepTemplate[] Templates, RaidPrepChecklist[] Checklists)
+{
+    public static ISubject<IEnumerable<RaidPrepOverview>> RaidPrepInWorkspace(WorkspaceId workspaceId, IReadModels models, TimeProvider clock) =>
+        RaidPrepObservations.Books(workspaceId, models)
+            .Select(book => book is not { Assignments.Length: > 0 }
+                ? Observable.Return<IEnumerable<RaidPrepOverview>>([new(workspaceId, book?.Templates ?? [], [])])
+                : RaidPrepObservations.Observe(book.Assignments, workspaceId, models, clock)
+                    .Select(checklists => (IEnumerable<RaidPrepOverview>)[new(workspaceId, book.Templates, checklists)]))
+            .Switch()
+            .AsLiveQuery();
+}
+
+internal static class RaidPrepObservations
+{
+    internal static IObservable<RaidPrepBook?> Books(WorkspaceId workspaceId, IReadModels models) =>
+        models.Observe<RaidPrepBook>(book => book.Id == workspaceId && !book.IsDeleted).Select(books => books.FirstOrDefault());
+
+    internal static IObservable<RaidPrepChecklist[]> Observe(RaidPrepAssignment[] assignments, WorkspaceId workspaceId, IReadModels models, TimeProvider clock) =>
+        Observable.CombineLatest(
+            models.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId),
+            Observable.Timer(TimeSpan.Zero, TimeSpan.FromMinutes(1)),
+            (characters, _) => Evaluate(assignments, characters, clock.GetUtcNow()));
+
+    static RaidPrepChecklist[] Evaluate(RaidPrepAssignment[] assignments, IEnumerable<CharacterDetail> characters, DateTimeOffset now)
+    {
+        var assignedIds = assignments.Select(assignment => assignment.CharacterId).ToHashSet();
+        var stock = characters.Where(character => assignedIds.Contains(character.Id))
+            .ToDictionary(character => character.Id, character => RaidPrepStock.For(character, now));
+        var unknown = RaidPrepStock.For(null, now);
+        return [.. assignments.Select(assignment => Evaluate(assignment, stock.GetValueOrDefault(assignment.CharacterId, unknown)))];
+    }
+
+    static RaidPrepChecklist Evaluate(RaidPrepAssignment assignment, RaidPrepStock stock)
+    {
+        var items = assignment.Items.Select(stock.Evaluate).ToArray();
+        var checks = assignment.ManualItems.Select((text, index) => new RaidPrepManualCheck(index, text, assignment.CheckedItems.Contains(index))).ToArray();
+        return new(assignment, items, checks, items.Count(item => item.IsReady) + checks.Count(check => check.IsChecked), items.Length + checks.Length);
+    }
+}

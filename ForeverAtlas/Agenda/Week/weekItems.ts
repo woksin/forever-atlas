@@ -18,6 +18,7 @@ export interface WeekItem {
     statusTone: 'success' | 'info' | 'default' | 'warning' | 'error';
     /** Cancelled raid plans stay visible, struck through. */
     cancelled?: boolean;
+    raidPlanId?: string;
     /** A reset that comes from the unverified placeholder schedule. */
     unverified?: boolean;
     ownerKey: string;
@@ -114,6 +115,7 @@ const fromRaid = (plan: RaidPlan, nameOf: (id?: string) => string): WeekItem[] =
         statusLabel: plan.cancelled ? 'Cancelled' : 'Planned',
         statusTone: plan.cancelled ? 'default' : 'info',
         cancelled: plan.cancelled,
+        raidPlanId: plan.id.toString(),
         ownerKey: character ?? 'account',
         ownerTitle: nameOf(character),
     }));

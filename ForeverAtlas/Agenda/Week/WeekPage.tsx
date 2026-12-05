@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useMemo, useState } from 'react';
+import { Guid } from '@cratis/fundamentals';
 import { Link as RouterLink } from 'react-router-dom';
 import { Alert, Box, Button, Chip, Link, Paper, TextField, Typography } from '@mui/material';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
@@ -9,6 +10,7 @@ import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directo
 import { EquipmentInWorkspace } from '../../Characters/Roster/Detail/EquipmentQuery';
 import { readEquipmentAuditPreferences } from '../../Characters/Equipment/Audit/equipmentPreferences';
 import { RaidPlansInWorkspace } from '../../Progression/Raids/Plans/Plans';
+import { useLinkedRaidPrep } from '../../Progression/RaidPrep/Summary/useLinkedRaidPrep';
 import { GoldGoalsInWorkspace } from '../../Goals/Gold/Progress/Progress';
 import { TimersInWorkspace } from '../Timers/Listing/Listing';
 import { RemindersInWorkspace } from '../Reminders/Listing/Listing';
@@ -31,7 +33,7 @@ const timeIn = (at: Date, timeZone: string): string =>
 const dayTitle = (date: string): string =>
     new Intl.DateTimeFormat(undefined, { dateStyle: 'full', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
 
-const WeekRow = ({ item, timeZone, showDate }: { item: WeekItem; timeZone: string; showDate?: boolean }) => (
+const WeekRow = ({ item, timeZone, showDate, prep }: { item: WeekItem; timeZone: string; showDate?: boolean; prep?: string }) => (
     <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', py: 0.5 }}>
         <Chip size='small' variant='outlined' color={item.statusTone} label={item.statusLabel} sx={{ minWidth: 110 }} />
         <Box sx={{ flexGrow: 1, minWidth: 220 }}>
@@ -39,13 +41,14 @@ const WeekRow = ({ item, timeZone, showDate }: { item: WeekItem; timeZone: strin
             <Typography variant='caption' color='text.secondary' component='div'>
                 {item.sourceLabel} · {showDate ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZoneName: 'short', timeZone }).format(item.at) : timeIn(item.at, timeZone)}
                 {item.unverified && ' · verify in game, placeholder schedule'}
+                {!item.cancelled && prep && ` · prep ${prep} ready`}
             </Typography>
         </Box>
     </Box>
 );
 
-const Week = ({ workspaceId }: { workspaceId: string }) => {
-    const args = { workspaceId: workspaceId as never };
+const Week = ({ workspaceId }: { workspaceId: Guid }) => {
+    const args = { workspaceId };
     const [timers] = TimersInWorkspace.use(args);
     const [reminders] = RemindersInWorkspace.use(args);
     const [mail] = MailExpiriesInWorkspace.use(args);
@@ -53,9 +56,11 @@ const Week = ({ workspaceId }: { workspaceId: string }) => {
     const [equipment] = EquipmentInWorkspace.use(args);
     const [{ repairThreshold }] = useState(() => readEquipmentAuditPreferences(workspaceId));
     const [raids] = RaidPlansInWorkspace.use(args);
+    const prep = useLinkedRaidPrep(workspaceId);
+    const prepByPlan = new Map(prep.map(summary => [summary.raidPlanId.toString(), `${summary.readyCount}/${summary.totalCount}`]));
     const [resets] = UpcomingResets.use();
     const [directory] = CharactersInWorkspace.use(args);
-    const characters = useCharacterNames(workspaceId);
+    const characters = useCharacterNames(workspaceId.toString());
     const filter = useCharacterFilter(characters);
     const now = useNow();
     const [startDate, setStartDate] = useState(today);
@@ -76,7 +81,7 @@ const Week = ({ workspaceId }: { workspaceId: string }) => {
             [...toAgendaItems(timers.data, reminders.data, now, mail.data, equipment.data, repairThreshold), ...toGoldGoalAgendaItems(goldGoals.data[0]?.goals)]
                 .filter(item => !filter.characterId || item.characterId === filter.characterId),
             known.length > 0 ? known : resets.data,
-            raids.data.filter(plan => plan.workspaceId.toString() === workspaceId),
+            raids.data.filter(plan => plan.workspaceId.toString() === workspaceId.toString()),
             id => characters.nameOf(id));
     }, [zoneOk, dateOk, startDate, timeZone, timers.data, reminders.data, mail.data, equipment.data, repairThreshold, goldGoals.data, raids.data,
         resets.data, directory.data, now, characters, workspaceId, filter.characterId]);
@@ -126,7 +131,7 @@ const Week = ({ workspaceId }: { workspaceId: string }) => {
                         {week.earlier.length > 0 && (
                             <Box component='section' aria-label='Before this week' sx={{ mt: 1 }}>
                                 <Typography variant='h3' component='h3'>Before this week</Typography>
-                                {week.earlier.map(item => <WeekRow key={item.key} item={item} timeZone={timeZone} showDate />)}
+                                {week.earlier.map(item => <WeekRow key={item.key} item={item} timeZone={timeZone} prep={item.raidPlanId ? prepByPlan.get(item.raidPlanId) : undefined} showDate />)}
                             </Box>
                         )}
                         {week.days.map(day => (
@@ -136,7 +141,7 @@ const Week = ({ workspaceId }: { workspaceId: string }) => {
                                 {day.groups.map(group => (
                                     <Box key={group.key} sx={{ ml: 1 }}>
                                         <Typography variant='subtitle2' component='h4' color='text.secondary'>{group.title}</Typography>
-                                        {group.items.map(item => <WeekRow key={item.key} item={item} timeZone={timeZone} />)}
+                                        {group.items.map(item => <WeekRow key={item.key} item={item} timeZone={timeZone} prep={item.raidPlanId ? prepByPlan.get(item.raidPlanId) : undefined} />)}
                                     </Box>
                                 ))}
                             </Box>
@@ -163,7 +168,7 @@ export const WeekPage = () => {
             <Typography variant='h1' component='h1'>Agenda: week</Typography>
             <Link component={RouterLink} to='/agenda' sx={{ alignSelf: 'flex-start' }}>Back to the agenda</Link>
             {selected
-                ? <Week key={selected.id.toString()} workspaceId={selected.id.toString()} />
+                ? <Week key={selected.id.toString()} workspaceId={selected.id} />
                 : <Typography color='text.secondary'>{isLoading ? 'Loading…' : 'No workspace yet.'}</Typography>}
         </Box>
     );
