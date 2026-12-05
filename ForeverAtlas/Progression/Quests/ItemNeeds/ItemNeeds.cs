@@ -29,7 +29,10 @@ public record QuestItemNeedsObserved(ImportBatchId ImportBatchId, ExportedQuestI
 
 public record AltQuestItemObjective(CharacterId CharacterId, string CharacterName, DateTimeOffset ObservedAt, QuestItemObjective Objective)
 {
-    internal bool ClaimsStock => Objective.ItemId.HasValue && Objective.Need != 0;
+    static readonly TimeSpan _maximumClaimAge = TimeSpan.FromDays(14);
+
+    internal bool ClaimsStockAt(DateTimeOffset now) =>
+        Objective.ItemId.HasValue && Objective.Need != 0 && ObservedAt <= now && now - ObservedAt <= _maximumClaimAge;
 
     internal static IEnumerable<AltQuestItemObjective> From(IEnumerable<CharacterDetail> characters, DateTimeOffset now) => characters
         .Where(character => character.RetiredAt is null && character.QuestItemNeeds?.ObservedAt <= now)

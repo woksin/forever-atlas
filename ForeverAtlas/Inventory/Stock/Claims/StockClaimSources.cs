@@ -36,7 +36,7 @@ internal sealed class StockClaimSources
         _reserves = snapshot.Reserves.Where(reserve => reserve.Quantity > 0 || !string.IsNullOrWhiteSpace(reserve.Earmark))
             .ToLookup(reserve => reserve.ItemId, reserve => new Floor("reserve", reserve.Earmark, [], reserve.Quantity > 0 ? reserve.Quantity : null));
         _questNeeds = AltQuestItemObjective.From(snapshot.Characters, snapshot.Now)
-            .Where(row => row.ClaimsStock)
+            .Where(row => row.ClaimsStockAt(snapshot.Now))
             .ToLookup(row => row.Objective.ItemId!.Value, row => new StockClaim("questNeed", row.Objective.QuestTitle,
                 [row.CharacterName], row.Objective.Need, row.Objective.Need ?? 0));
         _opportunities = opportunities.Where(plan => plan.HasActiveAllocations(snapshot.Now))

@@ -5,16 +5,16 @@ local deferred = false
 local function entry(index, modern)
     if modern then
         local row = ns.Read(modern, "table", index)
-        if row and ns.Value(row.isHeader, "boolean") == false then
-            return ns.Integer(row.questID, 1), ns.Plain(row.title, 256)
-        end
-        return nil, nil, row and ns.Value(row.isHeader, "boolean") == true
+        if not row then return end
+        local header = ns.Value(row.isHeader, "boolean")
+        if header == false then return ns.Integer(row.questID, 1), ns.Plain(row.title, 256) end
+        return nil, nil, header, ns.Value(row.isCollapsed, "boolean")
     end
-    local ok, title, _, _, isHeader, _, _, _, questId = ns.Call(GetQuestLogTitle, index)
-    if ok and ns.Value(isHeader, "boolean") == false then
-        return ns.Integer(questId, 1), ns.Plain(title, 256)
-    end
-    return nil, nil, ok and ns.Value(isHeader, "boolean") == true
+    local ok, title, _, _, isHeader, isCollapsed, _, _, questId = ns.Call(GetQuestLogTitle, index)
+    if not ok then return end
+    local header = ns.Value(isHeader, "boolean")
+    if header == false then return ns.Integer(questId, 1), ns.Plain(title, 256) end
+    return nil, nil, header, ns.Value(isCollapsed, "boolean")
 end
 
 local function objectives(id, index, modern)
@@ -52,14 +52,17 @@ local function capture()
     local now = ns.Now()
     local modern = ns.Api(C_QuestLog, "GetInfo")
     local reader = ns.Api(C_QuestLog, "GetQuestObjectives")
-    local count = ns.Integer(ns.Read(ns.Api(C_QuestLog, "GetNumQuestLogEntries", GetNumQuestLogEntries), "number"), 0, logLimit)
-    if not now or not count or not (reader or ns.Value(GetQuestLogLeaderBoard, "function")) then return end
-    local rows, seen = {}, {}
+    local ok, shownEntries, totalQuests = ns.Call(ns.Api(C_QuestLog, "GetNumQuestLogEntries", GetNumQuestLogEntries))
+    local count, numQuests = ns.Integer(shownEntries, 0, logLimit), ns.Integer(totalQuests, 0, logLimit)
+    if not ok or not now or not count or not numQuests or not (reader or ns.Value(GetQuestLogLeaderBoard, "function")) then return end
+    local rows, seen, enumerated = {}, {}, 0
     for index = 1, count do
-        local id, title, header = entry(index, modern)
+        local id, title, header, collapsed = entry(index, modern)
+        if header and collapsed ~= false then return end
         if not header then
             if not id or not title or seen[id] then return end
             seen[id] = true
+            enumerated = enumerated + 1
             local quest = objectives(id, index, reader)
             if not quest or #rows + #quest > rowLimit then return end
             for i, row in ipairs(quest) do
@@ -69,6 +72,7 @@ local function capture()
             end
         end
     end
+    if enumerated ~= numQuests then return end
     -- Only a readable log replaces earlier evidence. An observed empty list clears old objectives.
     ns.SetSection(section, { version = 1, completeness = "partial", rows = rows }, nil, now)
 end

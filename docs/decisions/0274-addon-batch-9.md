@@ -6,9 +6,11 @@ The addon reads only the player's own evidence out of combat. No protected opera
 
 ## B-483: Quest-item needs
 
-Debounce quest-log changes and defer combat updates to `PLAYER_REGEN_ENABLED`. Read objectives through the client's quest log without selecting a quest. A client objective must explicitly identify its item; never infer it from text, objective index or a quest database. Legacy text/finished readings do not imply numeric counts. A readable empty log can supersede older objectives; a failed or unbounded read cannot.
+Debounce quest-log changes and defer combat updates to `PLAYER_REGEN_ENABLED`. Read objectives without selecting a quest or expanding headers. A collapsed or unreadable header, or a non-header count that does not match the client's `numQuests`, leaves the prior capture unchanged. Only a readable empty log can clear older objectives.
 
-Sum the last observed requirements per item, including ready-to-hand-in objectives still on the log. Do not subtract the quest log's `have` and then subtract holdings again: the log can already be counting the same bag items. Show observed bag/bank stock and compute a shortfall only with complete, fresh holdings and known requirements. Known item needs claim stock before sell/vendor advice. Unknown quantity is not free stock; whole stacks are kept conservatively and only current, explicitly unbound bag/bank stacks cover the shared claim. This is a stock total, not a guarantee that every copy can be turned in on any character.
+A client objective must explicitly identify its item; never infer it from text, objective index or a quest database. Legacy text/finished readings do not imply numeric counts. Confirming `row.itemID` or another reliable client item reference on Forever remains an open probe. The `GetItemInfo` cache cannot establish that a localized objective name refers to a particular item ID, so it is not a fallback. An unidentified item never drives a stock claim.
+
+Sum the last observed requirements per item, including ready-to-hand-in objectives still on the log. Do not subtract the quest log's `have` and then subtract holdings again: the log can already be counting the same bag items. Show observed bag/bank stock and compute a shortfall only with complete, fresh holdings and known requirements. Known item needs claim stock before sell/vendor advice for 14 days after capture; after that the objectives remain visible but stop claiming stock. Unknown quantity is not free stock; whole stacks are kept conservatively and only current, explicitly unbound bag/bank stacks cover the shared claim. This is a stock total, not a guarantee that every copy can be turned in on any character.
 
 ## B-484: Own gathering nodes
 

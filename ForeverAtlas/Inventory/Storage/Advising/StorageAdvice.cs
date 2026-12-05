@@ -23,7 +23,7 @@ static class StorageAdvice
             .Select(character => new StorageHolder(character, ObservedStock.Of(character, now, sent.GetValueOrDefault(character.Id)))).ToArray();
         var capacityByCharacter = capacities.ToDictionary(capacity => capacity.Id);
         var vendorKeep = commitments.ProtectedItems.Concat(AltQuestItemObjective.From(holders.Select(holder => holder.Character), now)
-            .Where(row => row.ClaimsStock).Select(row => row.Objective.ItemId!.Value)).ToHashSet();
+            .Where(row => row.ClaimsStockAt(now)).Select(row => row.Objective.ItemId!.Value)).ToHashSet();
         return new(isDemo, [.. holders.Select(holder => Describe(holder, catalog, vendorKeep,
             capacityByCharacter.GetValueOrDefault(holder.Character.Id), now))], Consolidate(holders, catalog, commitments));
     }

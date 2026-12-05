@@ -7,7 +7,7 @@ internal static class QuestNeedKeep
 {
     internal static IEnumerable<SellStack> KeepQuestNeeds(this IEnumerable<SellStack> stacks, AccountSnapshot snapshot)
     {
-        var claims = AltQuestItemObjective.From(snapshot.Characters, snapshot.Now).Where(row => row.ClaimsStock)
+        var claims = AltQuestItemObjective.From(snapshot.Characters, snapshot.Now).Where(row => row.ClaimsStockAt(snapshot.Now))
             .GroupBy(row => row.Objective.ItemId!.Value)
             .ToDictionary(group => group.Key, group => (Remaining: group.Sum(row => (long)(row.Objective.Need ?? 0)),
                 Unknown: group.Any(row => row.Objective.Need is null)));
