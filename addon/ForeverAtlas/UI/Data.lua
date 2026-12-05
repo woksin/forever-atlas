@@ -62,6 +62,7 @@ function ns.Copper(value)
         math.floor(absolute / 100) % 100, absolute % 100)
 end
 
+-- A length of time (session elapsed, countdown to a due time), not an age: days and hours, or hh:mm:ss.
 function ns.Duration(seconds)
     seconds = math.max(0, seconds)
     if seconds >= 86400 then return string.format("%dd %dh", math.floor(seconds / 86400), math.floor(seconds / 3600) % 24) end
@@ -78,10 +79,11 @@ function ns.RelativeAge(seconds)
     return text.justNow
 end
 
+-- An age from a timestamp, in the same wording as ns.RelativeAge; "unknown" when it cannot be told.
 function ns.Age(timestamp)
     local now = ns.Now()
     if not timestamp or not now or timestamp > now then return "unknown" end
-    return ns.Duration(now - timestamp) .. " ago"
+    return ns.RelativeAge(now - timestamp)
 end
 
 function ns.CharacterLabel(key)

@@ -36,7 +36,7 @@ local function appendAlsoOn(lines, itemId)
             for _, location in ipairs(alsoOnLocations) do
                 if owner[location] then counts[#counts + 1] = string.format(L.tooltipAlsoOn.locations[location], owner[location]) end
             end
-            lines[#lines + 1] = string.format(L.tooltipAlsoOn.row, name, table.concat(counts, ", "), ns.Duration(age))
+            lines[#lines + 1] = string.format(L.tooltipAlsoOn.row, name, table.concat(counts, ", "), ns.RelativeAge(age))
             shown = shown + 1
             if shown == 4 then return end
         end

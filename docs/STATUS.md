@@ -763,7 +763,7 @@ Today's ranked activities already carried item and character ids; the session-pl
 
 ## Evidence vocabulary in the remaining sentences (B-403)
 
-Date and page range sentences (Forecasting, saved price import, Trade performance, Quests, Recap page and Markdown copy) now use `formatRange`, and `/atlas due` and the addon stale report use one relative-age wording (`ns.RelativeAge`) in English and Norwegian Bokmål. Exports and MCP results held no age or range sentence; structured fields are unchanged. Not built, linted, tested or run. Left: the lint or spec that fails on a new literal age or range template, the Recap highlight sentences, the other addon age lines and Today `estimatedRange`; all listed in `docs/architecture/evidence-vocabulary.md`.
+Date and page range sentences (Forecasting, saved price import, Trade performance, Quests, Recap page and Markdown copy) now use `formatRange`, and `/atlas due` and the addon stale report use one relative-age wording (`ns.RelativeAge`) in English and Norwegian Bokmål. Exports and MCP results held no age or range sentence; structured fields are unchanged. Not built, linted, tested or run. Second part: Today plan history `estimatedRange`, the Recap highlight sentences (`previousRange`, `best`) and the other addon age lines (`ns.Age`, tooltip "Also on", data broker cache age) now use the shared range and age wording too, in both languages; wording changes are listed in `docs/architecture/evidence-vocabulary.md`. Left: the lint or spec that fails on a new literal age or range template (not requested), and the addon durations (session elapsed, due countdown).
 
 ## Bulk edit on list screens (B-374, ADR 0189)
 
