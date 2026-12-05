@@ -61,6 +61,7 @@ end
 
 function slots.Highlight(overlay, item)
     local button, bagFrame = slotButton(item.bag, item.slot)
+    if not button and ns.Call(OpenBag, item.bag) then button, bagFrame = slotButton(item.bag, item.slot) end
     if button and overlay then
         call(overlay, "ClearAllPoints")
         if call(overlay, "SetAllPoints", button) and call(overlay, "Show") then

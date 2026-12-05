@@ -2,13 +2,12 @@
 
 ## Unreleased
 
-- Bag-slot highlights in the merchant, auction and mail helpers now require you to open your own bags. Atlas no longer requests `/played` at login.
 - Added opt-in read-only inbox totals, COD and expiry warnings, grey-item advice with Sell v2 and Never sell protections, a repair estimate with a warning threshold, and base item level in tooltips. Loaded overlapping addons take precedence. The player performs all transactions in Blizzard's UI. Live Forever behavior is unverified.
 
 - Added a character-matched Targets cache with hub status and optional item tooltip lines for restock quantities, live bags when available, and open drop attempts as exported. A drop chance is shown only as the player's estimate. Live Forever behavior is unverified.
 - Added an opt-in mailbox helper and Hub cache status for exported alt mail plans. It shows the recipient, planned quantity, binding state and available live bag counts, and supports bag-slot highlighting and a copyable recipient on ready rows. Mail entry, attachments and sending are manual. Live Forever behavior is unverified.
 - Added an opt-in auction-house Post helper for matched, unexpired Sell v2 caches. It shows live bag-slot quantities, cached unit prices, cache age, reason codes and Keep flags. Slot highlighting and optional copyable unit prices leave posting entirely manual. Live Forever and Auctionator layouts are unverified.
-- Added the optional `playedTime` section: level and experience snapshots at login, logout and level-up (at most 200), plus total and this-level played time whenever the client reports it, for example after `/played`. Type `/played` yourself; Atlas leaves the client's chat output alone. Live Forever behavior is unverified.
+- Added the optional `playedTime` section: level and experience snapshots at login, logout and level-up (at most 200), plus total and this-level played time whenever the client reports it, for example after `/played`. An opt-in setting, off by default, requests it once per login; the chat lines are left as the client prints them. Live Forever behavior is unverified.
 - Added an opt-in merchant Sell helper that matches Vendor and Keep advice to live bag slots, shows cached unit values for Vendor advice, and highlights slots without selling. Live Forever behavior is unverified.
 - Added Atlas hub with cache status, age and expiry for Agenda, Shopping, Raid prep, Sell and Route, and the last local export time. The draggable minimap launcher opens Atlas hub or Settings and uses optional runtime broker libraries when available.
 - Added configurable item tooltip lines for raid prep shortages, shopping needs and cached Sell advice, with cache age and more lines when hovering with Shift. Sell schema 2 adds Keep decisions with reasons and Post/Vendor reason codes. Live Forever behavior is unverified.

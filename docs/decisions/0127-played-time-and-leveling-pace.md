@@ -9,8 +9,8 @@ Players want to see how long each alt has been played, how fast it levels and th
 ## Decision
 
 - **One optional addon section, `playedTime` version 1.** A bounded log (200) of snapshots with a reason (`login`, `logout`, `levelUp`, `played`), a timestamp, level, experience bar and rested experience. Total and this-level played seconds exist only on `played` snapshots. The root schema stays 1.
-- **Observe without requesting.** The addon listens for `TIME_PLAYED_MSG` whoever caused it. The player can type `/played` manually. The former opt-in login request was removed under [ADR 0137](0137-addon-qol.md).
-- **Chat output is left alone.** Hiding the lines means unregistering `TIME_PLAYED_MSG` from the chat frames or replacing `ChatFrame_DisplayTimePlayed`, which changes frames the addon does not own and can hide the answer to the player's own `/played`.
+- **Never request by default.** The addon listens for `TIME_PLAYED_MSG` whoever caused it. An opt-in setting, off by default, calls `RequestTimePlayed` once per login.
+- **Chat output is left alone.** Hiding the lines means unregistering `TIME_PLAYED_MSG` from the chat frames or replacing `ChatFrame_DisplayTimePlayed`, which changes frames the addon does not own and can hide the answer to the player's own `/played`. The setting's label says that lines are printed.
 - **One fact, `PlayedTimeObserved`, on the character stream**, carrying the snapshots, account alias and source. `CharacterPlayedTime` merges batches by `recordId` and keeps the newest 1,000 snapshots. It is removed with the workspace and carried in the workspace export as `sections.playedTime`.
 - **Everything else is derived on read** in `PlayedTimeOverview`, so the rules can change without replay:
   - *Total and account total:* the latest observed total per character, summed. Characters without an observation are counted as unknown and the sum is called a lower bound. Totals are not advanced past their observation.
@@ -29,4 +29,4 @@ Players want to see how long each alt has been played, how fast it levels and th
 
 ## Unverified on Forever
 
-`TIME_PLAYED_MSG` and its two arguments, `UnitXP`, `UnitXPMax`, `GetXPExhaustion`, `PLAYER_LEVEL_UP` carrying the new level, and whether the experience bar is current 0.35 s after a level-up.
+`TIME_PLAYED_MSG` and its two arguments, `RequestTimePlayed`, `UnitXP`, `UnitXPMax`, `GetXPExhaustion`, `PLAYER_LEVEL_UP` carrying the new level, the reload flag of `PLAYER_ENTERING_WORLD`, and whether the experience bar is current 0.35 s after a level-up.

@@ -50,8 +50,7 @@ local function selectRow(row)
     clearSelection()
     local item = matchingSlot(readBags(), row)
     if item then highlighted = slots.Highlight(panel.overlay, item) end
-    local notice = item and string.format(L.mailSlotManual, item.bag, item.slot) or L.mailSlotUnavailable
-    call(panel.notice, "SetText", highlighted and "" or notice)
+    call(panel.notice, "SetText", highlighted and "" or L.mailSlotUnavailable)
     if row.status == "ready" and panel.recipient then
         panel.recipient.value = row.destination
         if call(panel.recipient, "SetText", row.destination) then
