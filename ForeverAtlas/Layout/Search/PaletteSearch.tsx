@@ -10,6 +10,7 @@ import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { useVisitDigest } from '../../Today/SinceLastVisit/visitContext';
 import { SearchWorkspace } from '../../Workspaces/Search/Finding/Finding';
 import { Workspace } from '../../Workspaces/Workspace/Listing/Listing';
+import { ShortcutDisclosure } from '../Shortcuts/ShortcutList';
 import { layoutText } from '../layoutText';
 import { useNavigation } from '../navigation';
 import { useSavedViews } from '../SavedViews/SavedViewsProvider';
@@ -341,6 +342,7 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
                     onCollapse={collapseAnswer}
                 />
             )}
+            <ShortcutDisclosure />
         </DialogContent>
     );
 };

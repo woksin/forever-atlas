@@ -9,6 +9,8 @@ export interface NavItem {
     label: string;
     group: NavGroup;
     icon: IconType;
+    /** Optional second key for the global go-to-page sequence. */
+    shortcutKey?: string;
     /** Match only this path when a child route has its own navigation entry. */
     end?: boolean;
     /** Milestone (spec §20) in which the screen ships; absent for screens that exist today. */

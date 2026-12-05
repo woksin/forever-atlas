@@ -432,6 +432,9 @@ Ctrl/Cmd+K now has a searchable **Actions** group. Enter opens the existing form
 ### Saved views (B-336, ADR 0159)
 
 **Save current view** on Today, Agenda, Inventory or Progression pins the page's URL filters to the workspace's sidebar and the palette's **Saved views** group. Rename or delete a view from the sidebar; deletion asks for confirmation. Restoring a view drops unrecognized parameters and marks missing-character views unavailable rather than opening a different character. Names and filters stay in this browser; they are not synced or included in workspace export/import. English and Norwegian Bokmål; no new fixture data. Not built, tested, or run on this track. See [ADR 0159](decisions/0159-saved-views.md).
+### Keyboard map (B-344)
+
+Press `?` for the shortcut dialog and Escape to close it, or expand **Keyboard shortcuts** in the command palette for the same list. `/` opens the palette with focus in search; `g` followed by a page letter jumps to a shipped screen (for example `g t` Today, `g a` Agenda, `g i` Inventory, `g m` Market). Global shortcuts are suppressed inside editable fields and focused dialogs. Settings → Display can turn off character-key shortcuts in this browser without disabling Ctrl/Cmd+K. English and Norwegian Bokmål; no workspace data or fixtures. Not built, tested, or run on this track. See the [shortcut map README](../ForeverAtlas/Layout/Shortcuts/README.md).
 
 ## Workspace import (ADR 0136)
 
