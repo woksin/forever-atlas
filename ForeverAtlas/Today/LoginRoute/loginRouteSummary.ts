@@ -21,7 +21,7 @@ export const stopState = ({ stale, verifyOnly, fits }: Stop, { text }: Route): s
     stale ? text.stale : verifyOnly ? text.verify : fits === true ? text.inSession : fits === false ? text.later : undefined;
 
 const reasonLine = (reason: LoginReason, route: Route): string =>
-    [reason.label, reasonAge(reason, route), reason.someUndated ? route.checklistText.undatedEvidence : undefined,
+    [reason.label, reason.instanceCap ? route.capText.range(reason.instanceCap) : undefined, reasonAge(reason, route), reason.someUndated ? route.checklistText.undatedEvidence : undefined,
         reasonWarning(reason, route), reason.usesFixture ? route.checklistText.fixture : undefined].filter(Boolean).join(' · ');
 
 /** The route as plain text: one numbered stop per character, every reason with its evidence age and warning. */

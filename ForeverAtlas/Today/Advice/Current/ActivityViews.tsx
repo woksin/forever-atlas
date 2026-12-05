@@ -13,6 +13,8 @@ import { formatRange } from '../../../Design/evidence';
 import { formatRelative } from '../../../Design/format';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { labelOf, todayText } from '../../todayText';
+import { InstanceCapSummary, useInstanceCapText } from '../../../Agenda/Instances';
+import { useActivityText } from './useActivityText';
 import { useMailCollectionText } from './useMailCollectionText';
 import { CardTable } from '../../../Design/CardTable';
 import { EntityCardTrigger } from '../../../Layout/Cards/EntityCard';
@@ -84,7 +86,7 @@ export interface HeroProps {
 export const HeroAction = ({ activity, comparison, onEvidence }: HeroProps) => {
     const { hero: text, risk } = useTranslation(todayText);
     const format = useMessageFormat();
-    const display = useMailCollectionText().forActivity(activity);
+    const display = useActivityText().forActivity(activity);
     return (
         <Paper variant='outlined' sx={{ p: 2.5, borderColor: 'primary.main' }} component='section' aria-label={text.ariaLabel}>
             <Typography variant='overline' color='primary'>{text.title}</Typography>
@@ -112,7 +114,8 @@ export const HeroAction = ({ activity, comparison, onEvidence }: HeroProps) => {
 export const ActivityTable = ({ activities, onSelect }: { activities: Activity[]; onSelect: (key: string) => void }) => {
     const { table: text, kind: kindLabels, risk, hero } = useTranslation(todayText);
     const format = useMessageFormat();
-    const mail = useMailCollectionText();
+    const { forActivity: displayFor } = useActivityText();
+    const cap = useInstanceCapText();
     return (
         <TableContainer component={Paper} variant='outlined'>
             <CardTable size='small' aria-label={text.ariaLabel}>
@@ -130,12 +133,13 @@ export const ActivityTable = ({ activities, onSelect }: { activities: Activity[]
                 </TableHead>
                 <TableBody>
                     {activities.map(activity => {
-                        const display = mail.forActivity(activity);
+                        const display = displayFor(activity);
                         return (
                             <TableRow key={activity.key} hover>
                                 <TableCell>{activity.rank}</TableCell>
                                 <TableCell>
                                     <Typography variant='body2' sx={{ mb: 0.5, overflowWrap: 'anywhere' }}>{display.title}<RowEntityCards itemId={activity.itemId} characterId={activity.characterId} characterName={activity.characterName} title={display.title} /></Typography>
+                                    {activity.kind === 'instance-cap' && <Typography variant='caption' component='p' color='text.secondary'>{cap.range(activity.instanceCap)}</Typography>}
                                     {activity.mailCollection && <Typography variant='caption' component='p' color='text.secondary'>{display.why}</Typography>}
                                     <ActivityChips activity={activity} />
                                 </TableCell>
@@ -154,11 +158,19 @@ export const ActivityTable = ({ activities, onSelect }: { activities: Activity[]
     );
 };
 
+const useVerifyFirstNotes = (notes: Plan['verifyFirst'], activities: Activity[]) => {
+    const cap = useInstanceCapText();
+    const capNotes = new Set(activities.filter(activity => activity.kind === 'instance-cap').flatMap(activity =>
+        activity.prerequisites.map(row => row.resolution ?? row.label)));
+    return notes.map(note => capNotes.has(note) ? cap.text.verify : note);
+};
+
 /** The steps chosen for the time budget, with a fallback per step and what has to be verified first. */
 export const SessionPlanPanel = ({ plan, activities }: { plan: Plan; activities: Activity[] }) => {
     const { plan: text, placed } = useTranslation(todayText);
     const format = useMessageFormat();
     const mail = useMailCollectionText();
+    const verifyFirst = useVerifyFirstNotes(plan.verifyFirst, activities);
     const mailTitles = new Map(activities.flatMap(activity => activity.mailCollection && activity.characterName
         ? [[activity.key, mail.title(activity.characterName)] as const] : []));
     const signed = (copper: number) => formatSignedCopper(copper, format.locale);
@@ -201,7 +213,7 @@ export const SessionPlanPanel = ({ plan, activities }: { plan: Plan; activities:
                     {plan.stepsWithoutEstimate > 0 && ` ${format.fill(text.withoutEstimate, { count: plan.stepsWithoutEstimate })}`}
                 </Typography>
             )}
-            <NoteList title={text.verifyFirst} notes={plan.verifyFirst} severity='warning' />
+            <NoteList title={text.verifyFirst} notes={verifyFirst} severity='warning' />
             <NoteList title={text.notes} notes={plan.notes} severity='info' />
         </Panel>
     );
@@ -220,8 +232,8 @@ export interface EvidenceDrawerProps {
 export const EvidenceDrawer = ({ workspaceId, activity, evaluatedAt, modelVersion, onClose, onChanged }: EvidenceDrawerProps) => {
     const { drawer: text, hero, risk } = useTranslation(todayText);
     const format = useMessageFormat();
-    const mail = useMailCollectionText();
-    const display = activity && mail.forActivity(activity);
+    const { forActivity: displayFor } = useActivityText();
+    const display = activity && displayFor(activity);
     const signed = (copper: number) => formatSignedCopper(copper, format.locale);
     return (
         <Drawer anchor='right' open={!!activity} onClose={onClose} slotProps={{ paper: { 'aria-labelledby': 'evidence-drawer-title', sx: { width: { xs: '100%', sm: 520 }, p: 2.5 } } as object }}>
@@ -233,6 +245,7 @@ export const EvidenceDrawer = ({ workspaceId, activity, evaluatedAt, modelVersio
                     </Box>
                     <ActivityChips activity={activity} />
                     <Typography variant='body2'>{display.why}</Typography>
+                    <ActivityCapEvidence activity={activity} />
                     <Typography variant='caption' color='text.secondary'>
                         {format.fill(text.reason, { code: activity.reasonCode, model: modelVersion, time: formatRelative(evaluatedAt, undefined, format.locale), module: activity.module })}
                     </Typography>
@@ -245,20 +258,7 @@ export const EvidenceDrawer = ({ workspaceId, activity, evaluatedAt, modelVersio
                     {activity.costCopper > 0 && <Typography variant='body2'>{format.fill(text.cashFirst, { amount: signed(activity.costCopper) })}</Typography>}
                     {activity.deadline && <Typography variant='body2'>{format.fill(text.deadline, { time: format.dateTime(activity.deadline) })}</Typography>}
 
-                    {activity.prerequisites.length > 0 && (
-                        <>
-                            <Divider />
-                            <Typography variant='subtitle2'>{text.prerequisites}</Typography>
-                            {activity.prerequisites.map(prerequisite => (
-                                <Box key={prerequisite.label}>
-                                    <Typography variant='body2'>
-                                        {format.fill(text.prerequisite, { state: prerequisite.state === 'satisfied' ? text.met : prerequisite.state === 'unknown' ? text.unknown : text.notMet, label: prerequisite.label })}
-                                    </Typography>
-                                    {prerequisite.resolution && <Typography variant='caption' color='text.secondary'>{prerequisite.resolution}</Typography>}
-                                </Box>
-                            ))}
-                        </>
-                    )}
+                    <ActivityPrerequisites activity={activity} />
 
                     <Divider />
                     <Typography variant='subtitle2'>{format.fill(text.score, { score: format.number(activity.score, 2) })}</Typography>
@@ -292,23 +292,7 @@ export const EvidenceDrawer = ({ workspaceId, activity, evaluatedAt, modelVersio
 
                     <Divider />
                     <Typography variant='subtitle2'>{text.sources}</Typography>
-                    {activity.mailCollection ? mail.evidence(activity.mailCollection, evaluatedAt).map(line => <Typography key={line} variant='body2'>{line}</Typography>) : activity.evidence.map(evidence => (
-                        <Box key={`${evidence.source}-${evidence.detail}`}>
-                            <Typography variant='body2'>
-                                {format.fill(text.source, { source: evidence.source, type: evidence.factType })}{evidence.isFixture ? text.fixtureFlag : ''}{evidence.isStale ? text.staleFlag : ''}
-                            </Typography>
-                            <Typography variant='caption' color='text.secondary'>
-                                {evidence.observedAt
-                                    ? format.fill(text.observed, { detail: evidence.detail, time: format.dateTime(evidence.observedAt), relative: formatRelative(evidence.observedAt, undefined, format.locale) })
-                                    : format.fill(text.noObservationTime, { detail: evidence.detail })}
-                            </Typography>
-                            {evidence.link && (
-                                <Typography variant='caption' component='div'>
-                                    <Link href={evidence.link} target='_blank' rel='noopener noreferrer'>{text.sourceLink}</Link>
-                                </Typography>
-                            )}
-                        </Box>
-                    ))}
+                    <ActivityLogEvidence activity={activity} evaluatedAt={evaluatedAt} />
                     {activity.contentAffectedBy.map(affect => (
                         <Typography key={affect.factId} variant='caption' color='text.secondary' component='div'>
                             {format.fill(affect.isFixture ? text.contentChangeFixture : text.contentChange, { time: format.dateTime(affect.effectiveAt) })}
@@ -324,4 +308,67 @@ export const EvidenceDrawer = ({ workspaceId, activity, evaluatedAt, modelVersio
             )}
         </Drawer>
     );
+};
+
+const ActivityCapEvidence = ({ activity }: { activity: Activity }) => activity.kind === 'instance-cap'
+    ? <InstanceCapSummary estimate={activity.instanceCap} /> : null;
+
+const ActivityPrerequisites = ({ activity }: { activity: Activity }) => {
+    const { drawer: text } = useTranslation(todayText);
+    const cap = useInstanceCapText();
+    const format = useMessageFormat();
+    if (activity.kind === 'instance-cap') return <Typography variant='body2'>{cap.text.verify}</Typography>;
+    return activity.prerequisites.length > 0 && (
+        <>
+            <Divider />
+            <Typography variant='subtitle2'>{text.prerequisites}</Typography>
+            {activity.prerequisites.map(prerequisite => (
+                <Box key={prerequisite.label}>
+                    <Typography variant='body2'>
+                        {format.fill(text.prerequisite, { state: prerequisite.state === 'satisfied' ? text.met : prerequisite.state === 'unknown' ? text.unknown : text.notMet, label: prerequisite.label })}
+                    </Typography>
+                    {prerequisite.resolution && <Typography variant='caption' color='text.secondary'>{prerequisite.resolution}</Typography>}
+                </Box>
+            ))}
+        </>
+    );
+};
+
+const ActivityLogEvidence = ({ activity, evaluatedAt }: { activity: Activity; evaluatedAt?: Date }) => {
+    const { drawer: text } = useTranslation(todayText);
+    const mail = useMailCollectionText();
+    const format = useMessageFormat();
+    if (activity.kind === 'instance-cap') return <InstanceCapLogEvidence activity={activity} />;
+    if (activity.mailCollection) return mail.evidence(activity.mailCollection, evaluatedAt).map(line => <Typography key={line} variant='body2'>{line}</Typography>);
+    return activity.evidence.map(evidence => (
+        <Box key={`${evidence.source}-${evidence.detail}`}>
+            <Typography variant='body2'>
+                {format.fill(text.source, { source: evidence.source, type: evidence.factType })}{evidence.isFixture ? text.fixtureFlag : ''}{evidence.isStale ? text.staleFlag : ''}
+            </Typography>
+            <Typography variant='caption' color='text.secondary'>
+                {evidence.observedAt
+                    ? format.fill(text.observed, { detail: evidence.detail, time: format.dateTime(evidence.observedAt), relative: formatRelative(evidence.observedAt, undefined, format.locale) })
+                    : format.fill(text.noObservationTime, { detail: evidence.detail })}
+            </Typography>
+            {evidence.link && (
+                <Typography variant='caption' component='div'>
+                    <Link href={evidence.link} target='_blank' rel='noopener noreferrer'>{text.sourceLink}</Link>
+                </Typography>
+            )}
+        </Box>
+    ));
+};
+
+const InstanceCapLogEvidence = ({ activity }: { activity: Activity }) => {
+    const { drawer: text } = useTranslation(todayText);
+    const cap = useInstanceCapText();
+    const format = useMessageFormat();
+    const source = activity.instanceCap?.logSource ? cap.source(activity.instanceCap.logSource) : cap.text.noLog;
+    return <>{activity.evidence.map(evidence => {
+        const type = evidence.factType === 'manual' ? cap.text.manual : evidence.factType === 'fixture' ? cap.text.fixture : cap.text.estimated;
+        return <Typography key={evidence.source} variant='caption' color='text.secondary'>
+            {format.fill(text.source, { source, type })}{evidence.isFixture ? text.fixtureFlag : ''}{evidence.isStale ? text.staleFlag : ''}
+            {evidence.observedAt && ` · ${format.instant(evidence.observedAt)}`}
+        </Typography>;
+    })}</>;
 };

@@ -1,4 +1,5 @@
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Agenda.Instances;
 using ForeverAtlas.Content;
 
 namespace ForeverAtlas.Today.Planning;
@@ -167,6 +168,8 @@ public record ActivityCandidate(
 
     public MailCollectionDetails? MailCollection { get; init; }
 
+    public InstanceCapEstimate? InstanceCap { get; init; }
+
     /// <summary>Gets the verified upcoming or recently effective content facts that touch the activity.</summary>
     public IReadOnlyList<ContentAffect> ContentAffects { get; init; } = [];
 
@@ -273,6 +276,8 @@ public record RankedActivity(
     IEnumerable<ContentAffect> ContentAffectedBy)
 {
     public MailCollectionDetails? MailCollection { get; init; }
+
+    public InstanceCapEstimate? InstanceCap { get; init; }
 }
 
 public record PlanStep(

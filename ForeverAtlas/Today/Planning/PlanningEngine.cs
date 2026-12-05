@@ -88,7 +88,8 @@ public static class PlanningEngine
             entry.Candidate.Evidence, entry.Candidate.Assumptions, entry.Candidate.Link, entry.Candidate.ItemId, entry.Candidate.Quantity,
             entry.Candidate.HasPlayerText, entry.Candidate.ContentAffects)
         {
-            MailCollection = entry.Candidate.MailCollection
+            MailCollection = entry.Candidate.MailCollection,
+            InstanceCap = entry.Candidate.InstanceCap
         }).ToArray();
         return new(activities, plan, hidden);
     }

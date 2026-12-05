@@ -312,3 +312,7 @@ See [ADR 0208](../decisions/0208-manual-gdkp-ledger.md). These events record onl
 | `GdkpCashRevised` (`gdkp-cash-revised`) | `LedgerEntryId` | optional `CharacterId`, `GdkpRaidName`, `GdkpRaidDate`, `CashDirection`, positive `Copper` |
 | `WorkspaceGdkpCashIndexed` (`workspace-gdkp-cash-indexed`) | `WorkspaceId` | `Guid EntryId`; appended with creation and used by workspace deletion |
 | `LedgerEntryVoided` (`ledger-entry-voided`, reused) | `LedgerEntryId` | None; the entry stays in history but is absent from active views, totals and workspace exports |
+
+## Instance-entry cap settings (B-427, ADR 0207)
+
+`SetInstanceEntryCap` continues to append `InstanceEntryCapSet` (`instance-entry-cap-set`, `WorkspaceId`, `int EntriesPerHour`). `SetInstanceEntryDailyCap` appends `InstanceEntryDailyCapSet` (`instance-entry-daily-cap-set`, `WorkspaceId`, `int EntriesPerDay`). Both target `InstanceTrackerId.For(WorkspaceId)` and accept 1–100. The `InstanceEntryLog` reducer updates only the corresponding nullable limit; existing logs retain their hourly setting and have no daily setting. Workspace deletion already removes the tracker by this key. The settings and manual instance-entry log are not part of workspace export/import. Counts, reported defaults and the range are not persisted. See [ADR 0207](../decisions/0207-instance-entry-cap-range.md).

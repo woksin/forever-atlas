@@ -13,7 +13,7 @@ import { DemoChip } from '../../Design/Planning';
 import { StorageCapacityForCharacter } from '../../Inventory/Storage/Capacity/Capacity';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import type { Advice } from '../../Today/Advice/Current/adviceTypes';
-import { useMailCollectionText } from '../../Today/Advice/Current/useMailCollectionText';
+import { useActivityText } from '../../Today/Advice/Current/useActivityText';
 import { labelOf, todayText } from '../../Today/todayText';
 import { agendaChecklistRows, bagChecklistRows, todayChecklistRows } from './loginChecklistRows';
 import type { ChecklistRow } from './loginChecklistRows';
@@ -48,7 +48,7 @@ const ChecklistLine = ({ row, now }: { row: ChecklistRow; now: Date }) => {
 const useChecklistRows = ({ characterId, workspaceId, advice, adviceLoading, adviceUnavailable }: EvidenceProps) => {
     const text = useTranslation(loginChecklistText);
     const format = useMessageFormat();
-    const mailText = useMailCollectionText();
+    const activityText = useActivityText();
     const { eligibility } = useTranslation(todayText);
     const now = useNow();
     const agenda = useCharacterAgendaItems(workspaceId, now);
@@ -61,7 +61,7 @@ const useChecklistRows = ({ characterId, workspaceId, advice, adviceLoading, adv
         ...agendaChecklistRows(agenda.items, characterId, presentation),
         ...(!capacity.isPerforming || capacity.hasData ? bagChecklistRows(capacity.data[0]?.bags ?? undefined, presentation) : []),
         ...todayChecklistRows(advice?.activities ?? [], characterId, now, (activity, stale) => format.fill(text.pick, {
-            label: mailText.forActivity(activity).title,
+            label: activityText.checklistTitle(activity),
             state: labelOf(eligibility, stale ? 'verify-first' : activity.eligibility),
         })),
     ];

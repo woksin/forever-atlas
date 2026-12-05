@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Agenda.Instances.Observing;
 using ForeverAtlas.Agenda.Instances.Tracking;
@@ -30,15 +31,33 @@ sealed class MatrixEvidence
             .ToDictionary(list => list.Id);
     }
 
-    public WeeklyLockoutMatrix Compose(WorkspaceId workspaceId, IEnumerable<CharacterTimer> timers, IEnumerable<CharacterInstanceEntries> logs)
+    internal static IObservable<WeeklyLockoutMatrix> Observe(WorkspaceId workspaceId, IReadModels rm, TimeProvider clock) =>
+        Observable.CombineLatest(
+            PinnedSections.Observe(workspaceId, rm),
+            rm.Observe<CharacterObservedLockouts>(row => row.WorkspaceId == workspaceId),
+            rm.Observe<CharacterTimer>(timer => timer.WorkspaceId == workspaceId && !timer.IsRemoved && timer.Source == TimerSource.Manual &&
+                (timer.Kind == TimerKind.RaidLockout || timer.Kind == TimerKind.DungeonLockout)),
+            ObserveEntries(workspaceId, rm),
+            Observable.Timer(TimeSpan.Zero, TimeSpan.FromMinutes(1)),
+            (roster, snapshots, timers, entries, _) =>
+                new MatrixEvidence(roster, snapshots, clock.GetUtcNow()).Compose(workspaceId, timers, entries.Logs, entries.Settings));
+
+    static IObservable<(IEnumerable<CharacterInstanceEntries> Logs, InstanceEntryLog? Settings)> ObserveEntries(WorkspaceId workspaceId, IReadModels rm) =>
+        rm.Observe<CharacterInstanceEntries>(entries => entries.WorkspaceId == workspaceId)
+            .CombineLatest(rm.Observe<InstanceEntryLog>(log => log.WorkspaceId == workspaceId),
+                (logs, settings) => ((IEnumerable<CharacterInstanceEntries>)logs, settings.FirstOrDefault()));
+
+    public WeeklyLockoutMatrix Compose(WorkspaceId workspaceId, IEnumerable<CharacterTimer> timers, IEnumerable<CharacterInstanceEntries> logs, InstanceEntryLog? settings = null)
     {
         var facts = _lists.Values.SelectMany(list => list.Instances.Select(row => FromImport(list, row)))
             .Concat(timers.Where(timer => _owners.ContainsKey(timer.CharacterId)).Select(FromTimer));
         var instances = facts.GroupBy(fact => fact.Key).Select(group => Instance(workspaceId, group))
             .OrderBy(row => row.Name, StringComparer.OrdinalIgnoreCase).ThenBy(row => row.Kind)
             .ThenBy(row => row.DifficultyId).ThenBy(row => row.Difficulty, StringComparer.OrdinalIgnoreCase);
+        var accounts = AccountInstanceCapRules.Evaluate(logs.Where(log => _owners.ContainsKey(log.Id)), settings, _now)
+            .Select(account => new MatrixAccountEntries(account.AccountAlias, account.Source, account.EntriesInLastHour, account.ObservedAt) { Estimate = account.Estimate });
         return new(workspaceId, [.. _active.Select(row => new MatrixCharacter(row.Id, row.Name, row.Roles ?? [], row.IsDemo) { LastObservedAt = row.LastObservedAt })],
-            [.. instances], Counts(logs.Where(log => _owners.ContainsKey(log.Id))));
+            [.. instances], [.. accounts]);
     }
 
     MatrixInstance Instance(WorkspaceId workspaceId, IGrouping<InstanceKey, Fact> facts)
@@ -108,15 +127,6 @@ sealed class MatrixEvidence
 
     DateTimeOffset? CompleteAt(CharacterObservedLockouts list) =>
         list.Completeness == SectionCompleteness.Complete && list.ObservedAt <= _now ? list.ObservedAt : null;
-
-    MatrixAccountEntries[] Counts(IEnumerable<CharacterInstanceEntries> logs) =>
-        [.. logs.SelectMany(log => log.Histories.Select(history => (log.AccountAlias, History: history)))
-            .GroupBy(row => (row.AccountAlias, row.History.Source))
-            .OrderBy(group => group.Key.AccountAlias.Value, StringComparer.Ordinal).ThenBy(group => group.Key.Source.Value, StringComparer.Ordinal)
-            .Select(group => new MatrixAccountEntries(group.Key.AccountAlias, group.Key.Source,
-                group.SelectMany(row => row.History.Entries).Select(entry => entry.EntryInstant())
-                    .Count(instant => instant > _now - InstanceCapRules.Window && instant <= _now),
-                group.Max(row => row.History.ObservedAt <= _now ? row.History.ObservedAt : null)))];
 
     static ObservationScope Context(CharacterDirectoryEntry owner, SourceName source) => new(owner.Region, owner.Ruleset, owner.IsDemo, source);
 

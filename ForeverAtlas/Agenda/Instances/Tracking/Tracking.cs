@@ -1,6 +1,7 @@
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Agenda.Instances.Capping;
+using ForeverAtlas.Agenda.Instances.DailyCapping;
 using ForeverAtlas.Agenda.Instances.Logging;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
@@ -8,9 +9,8 @@ using ForeverAtlas.Workspaces.Workspace.Deletion;
 namespace ForeverAtlas.Agenda.Instances.Tracking;
 
 /// <summary>
-/// The instance entries the player logged and the hourly cap they chose. A null cap means none was chosen;
-/// the screen then shows its labelled default. How many entries fall in the last hour depends on the clock
-/// and is decided where it is shown.
+/// The instance entries the player logged and the optional hourly and daily limits they chose.
+/// Rolling entry counts and estimates are derived on read.
 /// </summary>
 [ReadModel]
 public record InstanceEntryLog(
@@ -19,10 +19,12 @@ public record InstanceEntryLog(
     int? CapPerHour,
     IEnumerable<LoggedInstanceEntry> Entries)
 {
-    public static InstanceEntryLog? Reduce(WorkspaceItemRemoved removed, InstanceEntryLog? current) => null;
-
-    // Only recent entries can matter for an hourly window; older ones are dropped so the model stays bounded.
+    // Only recent entries can matter; keep the newest observations so the log stays bounded.
     const int MaximumEntries = 200;
+
+    public int? CapPerDay { get; init; }
+
+    public static InstanceEntryLog? Reduce(WorkspaceItemRemoved removed, InstanceEntryLog? current) => null;
 
     public static InstanceEntryLog Reduce(InstanceEntryLogged logged, InstanceEntryLog? current, EventContext context)
     {
@@ -36,6 +38,9 @@ public record InstanceEntryLog(
     public static InstanceEntryLog Reduce(InstanceEntryCapSet set, InstanceEntryLog? current, EventContext context) =>
         (current ?? Empty(set.WorkspaceId, context)) with { CapPerHour = set.EntriesPerHour };
 
+    public static InstanceEntryLog Reduce(InstanceEntryDailyCapSet set, InstanceEntryLog? current, EventContext context) =>
+        (current ?? Empty(set.WorkspaceId, context)) with { CapPerDay = set.EntriesPerDay };
+
     static InstanceEntryLog Empty(WorkspaceId workspaceId, EventContext context) =>
         new(new InstanceTrackerId(Guid.Parse(context.EventSourceId.Value)), workspaceId, null, []);
 }
@@ -43,8 +48,7 @@ public record InstanceEntryLog(
 public record LoggedInstanceEntry(CharacterId CharacterId, string Instance, DateTimeOffset EnteredAt);
 
 /// <summary>
-/// The hourly entry count at the moment of reading. The cap is the player's setting; until one is set the
-/// default applies. That default is reported by Alts Forever and not verified for Forever.
+/// Manual workspace entries and an unverified cap comparison. The positional fields are the legacy single-window view.
 /// </summary>
 [ReadModel]
 public record InstanceHourlyCap(
@@ -56,6 +60,8 @@ public record InstanceHourlyCap(
     DateTimeOffset? NextSlotAt,
     IEnumerable<LoggedInstanceEntry> EntriesInWindow)
 {
+    public InstanceCapEstimate? Estimate { get; init; }
+
     // The count moves as time passes without any new fact, so it is re-evaluated on this interval.
     static readonly TimeSpan _reevaluateEvery = TimeSpan.FromMinutes(1);
 
@@ -84,11 +90,21 @@ public static class InstanceCapRules
             .OrderBy(entry => entry.EnteredAt)
             .ToArray();
 
-        var nextSlot = NextSlot(inWindow.Select(entry => entry.EnteredAt).ToArray(), cap);
-        return new(workspaceId, cap, log?.CapPerHour is null, inWindow.Length, Math.Max(0, cap - inWindow.Length), nextSlot, inWindow);
+        var nextSlot = NextSlot(inWindow.Select(entry => entry.EnteredAt).ToArray(), cap, Window);
+        return new(workspaceId, cap, log?.CapPerHour is null, inWindow.Length, Math.Max(0, cap - inWindow.Length), nextSlot, inWindow)
+        {
+            Estimate = CompareManualLog(log, now)
+        };
+    }
+
+    internal static InstanceCapEstimate CompareManualLog(InstanceEntryLog? log, DateTimeOffset now)
+    {
+        var entries = (log?.Entries ?? []).Select(entry => entry.EnteredAt).Where(at => at <= now).ToArray();
+        var observedAt = entries.Select(at => (DateTimeOffset?)at).Max();
+        return InstanceCapComparison.Evaluate(entries, log, now, observedAt) with { LogSource = "manual" };
     }
 
     // When over the cap, several entries can need to age out before a slot opens.
-    internal static DateTimeOffset? NextSlot(DateTimeOffset[] orderedEntries, int cap) =>
-        orderedEntries.Length >= cap ? orderedEntries[orderedEntries.Length - cap] + Window : null;
+    internal static DateTimeOffset? NextSlot(DateTimeOffset[] orderedEntries, int cap, TimeSpan window) =>
+        orderedEntries.Length >= cap ? orderedEntries[orderedEntries.Length - cap] + window : null;
 }

@@ -2,23 +2,30 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useState } from 'react';
-import { Alert, Box, Button, Link, MenuItem, Paper, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, MenuItem, Paper, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import { AccountCapsInWorkspace } from './Observing/Observing';
-import { HourlyCapInWorkspace, LogInstanceEntry, SetInstanceEntryCap } from './index';
+import { SetInstanceEntryCap } from './Capping/Capping';
+import { SetInstanceEntryDailyCap } from './DailyCapping/DailyCapping';
+import { InstanceCapSummary } from './InstanceCapSummary';
+import { LogInstanceEntry } from './Logging/Logging';
+import { HourlyCapInWorkspace } from './Tracking/Tracking';
+import { useInstanceCapText } from './useInstanceCapText';
 import { CharacterNames } from '../../Farming/useCharacterNames';
 import { useCommandRunner } from '../../Farming/useCommandRunner';
 import { formatInstant, fromLocalInput, toLocalInput } from '../../Farming/money';
 import { agendaText } from '../agendaText';
 import { fillTemplate } from '../../Localization/fillTemplate';
 
-/** Observed entries by account, with a separate manual log and a user-configured limit. */
+/** Observed entries by account, with a separate manual log and optional player limits. */
 export const InstanceTracker = ({ workspaceId, characters, now }: { workspaceId: string; characters: CharacterNames; now: Date }) => {
     const [result] = HourlyCapInWorkspace.use({ workspaceId: Guid.parse(workspaceId) });
     const [accountCaps] = AccountCapsInWorkspace.use({ workspaceId: Guid.parse(workspaceId) });
     const [log] = LogInstanceEntry.use();
     const [setCap] = SetInstanceEntryCap.use();
+    const [setDailyCap] = SetInstanceEntryDailyCap.use();
+    const comparison = useInstanceCapText();
     const runner = useCommandRunner();
     const { instances: text, until } = useTranslation(agendaText);
     const locale = useLocale()?.formatLocale ?? 'en';
@@ -27,11 +34,13 @@ export const InstanceTracker = ({ workspaceId, characters, now }: { workspaceId:
     const [instance, setInstance] = useState('');
     const [enteredText, setEnteredText] = useState('');
     const [capText, setCapText] = useState('');
+    const [dailyText, setDailyText] = useState('');
     const cap = result.data?.[0];
     const imported = accountCaps.data ?? [];
     const enteredAt = fromLocalInput(enteredText) ?? now;
     const capValue = Number(capText);
-    const capValid = Number.isInteger(capValue) && capValue >= 1 && capValue <= 100;
+    const dailyValue = Number(dailyText);
+    const player = cap?.estimate?.scenarios.find(scenario => !scenario.sourceUrl);
 
     const logEntry = async () => {
         if (!characterId || !instance.trim()) return;
@@ -46,13 +55,23 @@ export const InstanceTracker = ({ workspaceId, characters, now }: { workspaceId:
     };
 
     const saveCap = async () => {
-        if (!capValid) return;
+        if (!validCap(capValue)) return;
         const done = await runner.run(() => {
             setCap.workspaceId = Guid.parse(workspaceId) as never;
             setCap.entriesPerHour = capValue;
             return setCap.execute();
         }, text.capFailed);
         if (done) setCapText('');
+    };
+
+    const saveDailyCap = async () => {
+        if (!validCap(dailyValue)) return;
+        const done = await runner.run(() => {
+            setDailyCap.workspaceId = Guid.parse(workspaceId) as never;
+            setDailyCap.entriesPerDay = dailyValue;
+            return setDailyCap.execute();
+        }, text.capFailed);
+        if (done) setDailyText('');
     };
 
     return (
@@ -63,23 +82,16 @@ export const InstanceTracker = ({ workspaceId, characters, now }: { workspaceId:
             {imported.map(account => (
                 <Box key={`${account.source}:${account.accountAlias}`}>
                     <Typography>
-                        {fillTemplate(text.account, { source: account.source === 'nova-instance-tracker' ? text.sourceNova : account.source === 'alts-forever' ? text.sourceAlts : text.sourceAtlas, alias: account.accountAlias.slice(-8) })}
+                        {fillTemplate(text.account, { source: comparison.source(account.source.toString()), alias: account.accountAlias.toString().slice(-8) })}
                     </Typography>
-                    <Typography>{fillTemplate(text.thisHour, { entries: account.entriesInLastHour, cap: account.capPerHour })}</Typography>
-                    <Typography color='text.secondary'>
-                        {account.nextSlotAt ? fillTemplate(text.nextSlot, { when: when(account.nextSlotAt) }) : text.belowCap}
-                        {account.observedAt && fillTemplate(text.observed, { when: when(account.observedAt) })}
-                    </Typography>
+                    <InstanceCapSummary estimate={account.estimate} />
+                    {account.observedAt && <Typography variant='caption' color='text.secondary'>{fillTemplate(text.observed, { when: when(account.observedAt) })}</Typography>}
                 </Box>
             ))}
             {cap && (
                 <Box>
-                    <Typography>
-                        {fillTemplate(text.manualLog, { entries: cap.entriesInLastHour, cap: cap.capPerHour })}
-                    </Typography>
-                    <Typography color='text.secondary'>
-                        {cap.nextSlotAt ? fillTemplate(text.nextSlot, { when: when(cap.nextSlotAt) }) : text.belowCap}
-                    </Typography>
+                    <Typography>{text.manualLog}</Typography>
+                    <InstanceCapSummary estimate={cap.estimate} />
                 </Box>
             )}
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start', '& > .MuiTextField-root, & > .MuiButton-root': { width: { xs: '100%', sm: 'auto' } } }}>
@@ -91,13 +103,14 @@ export const InstanceTracker = ({ workspaceId, characters, now }: { workspaceId:
                 <Button variant='contained' disabled={runner.busy || !characterId || !instance.trim()} onClick={logEntry}>{text.log}</Button>
             </Box>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start', '& > .MuiTextField-root, & > .MuiButton-root': { width: { xs: '100%', sm: 'auto' } } }}>
-                <TextField size='small' type='number' label={text.capLabel} value={capText} placeholder={cap?.capPerHour.toString()} onChange={e => setCapText(e.target.value)} helperText={text.capHint} slotProps={{ htmlInput: { min: 1, max: 100 } }} sx={{ minWidth: 220 }} />
-                <Button variant='outlined' disabled={runner.busy || !capValid} onClick={saveCap}>{text.saveCap}</Button>
+                <TextField size='small' type='number' label={text.capLabel} value={capText} placeholder={player?.entriesPerHour?.toString()} onChange={e => setCapText(e.target.value)} helperText={text.capHint} slotProps={{ htmlInput: { min: 1, max: 100 } }} sx={{ minWidth: 220 }} />
+                <Button variant='outlined' disabled={runner.busy || !validCap(capValue)} onClick={saveCap}>{text.saveCap}</Button>
+                <TextField size='small' type='number' label={text.dailyCapLabel} value={dailyText} placeholder={player?.entriesPerDay?.toString()} onChange={e => setDailyText(e.target.value)} helperText={text.capHint} slotProps={{ htmlInput: { min: 1, max: 100 } }} sx={{ minWidth: 220 }} />
+                <Button variant='outlined' disabled={runner.busy || !validCap(dailyValue)} onClick={saveDailyCap}>{text.saveDailyCap}</Button>
             </Box>
-            <Typography color='text.secondary'>
-                {text.defaultCapBefore}<Link href='https://github.com/KadmaiDev/AltsForever/blob/21735c9fa6f7463d38864c19f980a8fa17f1706e/README.md'>{text.defaultCapLink}</Link>{text.defaultCapAfter}
-            </Typography>
             {runner.error && <Alert severity='error'>{runner.error}</Alert>}
         </Paper>
     );
 };
+
+const validCap = (value: number) => Number.isInteger(value) && value >= 1 && value <= 100;

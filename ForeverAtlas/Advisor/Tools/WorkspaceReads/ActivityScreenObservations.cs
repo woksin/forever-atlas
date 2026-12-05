@@ -35,7 +35,8 @@ internal sealed partial class WorkspaceReads
     {
         var key = ObservationIdentifier.For("matrix-account", scope.WorkspaceId, row.AccountAlias.Value, row.Source.Value);
         return new($"instance-entries:{key}", "accountEntries", row.ObservedAt is null ? Knowledge.Unknown : Knowledge.Known,
-            new { AccountSuffix = Clip(row.AccountAlias.Value[^Math.Min(row.AccountAlias.Value.Length, 8)..]), row.ObservedInLastHour }, [SourceAge(row.Source.Value, asOf, row.ObservedAt)]);
+            new { AccountSuffix = Clip(row.AccountAlias.Value[^Math.Min(row.AccountAlias.Value.Length, 8)..]), row.ObservedInLastHour, CapEstimate = row.Estimate },
+            [SourceAge(row.Source.Value, asOf, row.ObservedAt)]);
     }
 
     public async Task<IdleCooldownObservations> IdleCooldowns(WorkspaceToolScope scope, int page, CancellationToken token)

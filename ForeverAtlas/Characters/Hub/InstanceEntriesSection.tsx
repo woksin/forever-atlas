@@ -4,7 +4,7 @@
 import { useTranslation } from '@cratis/arc.react';
 import { Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
-import { HourlyCapInWorkspace } from '../../Agenda/Instances';
+import { HourlyCapInWorkspace, InstanceCapSummary } from '../../Agenda/Instances';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { charactersText } from '../charactersText';
 import { HubProps, HubRows, HubSection } from './HubSection';
@@ -26,7 +26,10 @@ export const InstanceEntriesSection = ({ characterId, workspaceId }: HubProps) =
             observedAt={mine[0]?.enteredAt}
             howToImport={text.howToImport}
             link={{ to: `/agenda?character=${characterId}`, label: text.open }}>
-            {cap && <Typography variant='body2'>{format.fill(text.summary, { used: cap.entriesInLastHour, cap: cap.capPerHour, defaultCap: cap.isDefaultCap ? text.defaultCap : '', mine: mine.length })}</Typography>}
+            {cap && <>
+                <Typography variant='body2'>{format.fill(text.summary, { used: cap.entriesInLastHour, mine: mine.length })}</Typography>
+                <InstanceCapSummary estimate={cap.estimate} />
+            </>}
             <HubRows label={text.ariaLabel}>
                 {mine.slice(0, top).map(entry => <li key={`${entry.instance}:${entry.enteredAt.toString()}`}>{format.fill(text.row, { instance: entry.instance, time: format.instant(entry.enteredAt) })}</li>)}
             </HubRows>
