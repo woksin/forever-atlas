@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from '@cratis/arc.react';
 import { Link } from 'react-router-dom';
 import { Alert, Button, Stack, Typography } from '@mui/material';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
@@ -10,8 +11,10 @@ import { AssistantProposals } from './Mcp/Proposals/Inbox/AssistantProposals';
 import { AdvisorSetup } from './Providers/Configuration/AdvisorSetup';
 import { AdvisorPrivacy } from './Providers/Privacy/AdvisorPrivacy';
 import { advisorApi, advisorFailure, AdvisorStatus } from './advisorApi';
+import { advisorText } from './advisorText';
 
 const WorkspaceAdvisor = ({ workspace }: { workspace: string }) => {
+    const { page: text, failures } = useTranslation(advisorText);
     const [settings, setSettings] = useState<AdvisorStatus>();
     const [version, setVersion] = useState(0);
     const [busy, setBusy] = useState(true);
@@ -21,10 +24,10 @@ const WorkspaceAdvisor = ({ workspace }: { workspace: string }) => {
         const controller = new AbortController();
         lifetime.current = controller;
         void advisorApi.status(workspace, controller.signal).then(setSettings, error => {
-            if (!controller.signal.aborted) setMessage(advisorFailure(error, 'Could not load advisor settings.'));
+            if (!controller.signal.aborted) setMessage(advisorFailure(error, text.loadFailed, failures));
         }).finally(() => { if (!controller.signal.aborted) setBusy(false); });
         return () => controller.abort();
-    }, [workspace]);
+    }, [workspace]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const update = async (save?: (signal: AbortSignal) => Promise<void>) => {
         if (!lifetime.current || busy) return;
@@ -36,12 +39,12 @@ const WorkspaceAdvisor = ({ workspace }: { workspace: string }) => {
             setSettings(await advisorApi.status(workspace, signal));
             setVersion(previous => previous + 1);
         } catch (error) {
-            if (!signal.aborted) setMessage(advisorFailure(error, 'Could not update advisor settings. Check the provider form or reload the current settings.'));
+            if (!signal.aborted) setMessage(advisorFailure(error, text.updateFailed, failures));
         } finally { if (!signal.aborted) setBusy(false); }
     };
 
     return <Stack spacing={2}>
-        {message && <Alert severity='error' action={<Button disabled={busy} onClick={() => void update()}>Reload</Button>}>{message}</Alert>}
+        {message && <Alert severity='error' action={<Button disabled={busy} onClick={() => void update()}>{text.reload}</Button>}>{message}</Alert>}
         {settings ? <>
             <AdvisorSetup key={version} status={settings} busy={busy}
                 onConfigure={input => void update(signal => advisorApi.configure(workspace, input, signal))}
@@ -49,19 +52,20 @@ const WorkspaceAdvisor = ({ workspace }: { workspace: string }) => {
                 <AdvisorPrivacy allowed={settings.allowed} busy={busy} onSave={allowed => void update(signal => advisorApi.privacy(workspace, allowed, signal))} />
             </AdvisorSetup>
             {settings.provider && <AdvisorChat key={version} workspace={workspace} allowed={settings.allowed} setupBusy={busy} />}
-        </> : busy && <Typography>Loading advisor settings…</Typography>}
+        </> : busy && <Typography>{text.loadingSettings}</Typography>}
         {(settings || !busy) && <AssistantProposals workspace={workspace} />}
     </Stack>;
 };
 
 export const AdvisorPage = () => {
+    const { page: text } = useTranslation(advisorText);
     const { selected, isLoading, isFailed } = useSelectedWorkspace();
     const workspace = selected?.id.toString();
     return <Stack spacing={2}>
-        <Typography variant='h1'>AI advisor</Typography>
-        <Typography color='text.secondary'>Optional, read-only chat. MCP proposals only change your workspace after approval. No game actions are taken.</Typography>
-        <Button component={Link} to={workspace ? `/today?workspace=${workspace}` : '/today'} sx={{ alignSelf: 'start' }}>Open deterministic Today</Button>
+        <Typography variant='h1'>{text.title}</Typography>
+        <Typography color='text.secondary'>{text.intro}</Typography>
+        <Button component={Link} to={workspace ? `/today?workspace=${workspace}` : '/today'} sx={{ alignSelf: 'start' }}>{text.openToday}</Button>
         {workspace ? <WorkspaceAdvisor key={workspace} workspace={workspace} /> :
-            <Typography>{isLoading ? 'Loading workspaces…' : isFailed ? 'Could not load workspaces.' : 'Select a workspace to set up the advisor.'}</Typography>}
+            <Typography>{isLoading ? text.loadingWorkspaces : isFailed ? text.workspacesFailed : text.selectWorkspace}</Typography>}
     </Stack>;
 };

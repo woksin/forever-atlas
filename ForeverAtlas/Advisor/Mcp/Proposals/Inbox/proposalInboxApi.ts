@@ -14,14 +14,17 @@ export type Proposal = {
 
 type ProposalPage = { enabled: boolean; proposals: Proposal[]; hasMore: boolean };
 
+/** A refused or failed proposals request; the screen chooses the localized message. */
+export class ProposalRequestError extends Error {
+    constructor(readonly status: number) { super('The assistant proposals request failed.'); }
+}
+
 async function request(workspace: string, path: string, signal: AbortSignal, body?: object) {
     const response = await fetch(`/api/advisor/${encodeURIComponent(workspace)}/proposals${path}`, {
         signal, cache: 'no-store', redirect: 'error',
         ...(body === undefined ? {} : { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } }),
     });
-    if (response.status === 403) throw new Error('Assistant proposals are only available from the app’s direct loopback address.');
-    if (response.status === 409) throw new Error('The change was not accepted. The proposal may no longer be pending, or the action may no longer be valid.');
-    if (!response.ok) throw new Error('Could not complete the assistant proposals request.');
+    if (!response.ok) throw new ProposalRequestError(response.status);
     return response;
 }
 
