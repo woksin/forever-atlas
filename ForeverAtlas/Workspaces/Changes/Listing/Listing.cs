@@ -20,7 +20,9 @@ namespace ForeverAtlas.Workspaces.Changes.Listing;
 /// One player-entered change with the authored state it replaced. <see cref="Id"/> is the sequence number of the
 /// event that made the change. The prior state is what an undo writes back; it is never an observation.
 /// <see cref="Touches"/> names every goal or wanted item whose state or links the change (and so its inverse)
-/// involves; a later change touching any of them makes this one stale.
+/// involves; a later change touching any of them makes this one stale. <see cref="CorrelationId"/> is the correlation
+/// of the command that appended the event, so a screen can find the changes its own commands made (ADR 0189); it is
+/// missing on entries recorded before it was kept.
 /// </summary>
 public record RecentChange(
     long Id,
@@ -35,7 +37,8 @@ public record RecentChange(
     AccountGoal[] PriorDependents,
     WantedItem? PriorWanted,
     bool Undone = false,
-    long? UndoOf = null);
+    long? UndoOf = null,
+    Guid? CorrelationId = null);
 
 /// <summary>
 /// The latest player-entered changes of a workspace (ADR 0179), reduced from the goal tree and wanted item events
@@ -188,10 +191,12 @@ public record RecentChanges(WorkspaceId Id, RecentChange[] Entries, AccountGoal[
 
     static RecentChange GoalChange(
         EventContext context, RecentChangeKind kind, AccountGoalId goalId, string name, AccountGoal[] prior, IEnumerable<AccountGoalId> touches) =>
-        new((long)context.SequenceNumber.Value, context.Occurred, kind, [.. touches.Distinct().Select(id => $"goal:{id.Value:N}")], goalId, name, null, null, prior, [], null);
+        new((long)context.SequenceNumber.Value, context.Occurred, kind, [.. touches.Distinct().Select(id => $"goal:{id.Value:N}")], goalId, name, null, null, prior, [], null, CorrelationId: Correlation(context));
 
     static RecentChange WantedChange(EventContext context, RecentChangeKind kind, CharacterId ownerId, int itemId, WantedItem? prior) =>
-        new((long)context.SequenceNumber.Value, context.Occurred, kind, [$"wanted:{ownerId.Value:N}:{itemId}"], null, null, ownerId, itemId, [], [], prior);
+        new((long)context.SequenceNumber.Value, context.Occurred, kind, [$"wanted:{ownerId.Value:N}:{itemId}"], null, null, ownerId, itemId, [], [], prior, CorrelationId: Correlation(context));
+
+    static Guid? Correlation(EventContext context) => context.CorrelationId?.Value is { } id && id != Guid.Empty ? id : null;
 
     static RecentChanges Empty(EventContext context) => new(new WorkspaceId(Guid.Parse(context.EventSourceId.Value)), [], [], []);
 }
@@ -213,7 +218,8 @@ public record RecentChangeRow(
     CharacterId? OwnerId,
     int? ItemId,
     UndoAvailability Undo,
-    long? UndoOf)
+    long? UndoOf,
+    Guid? CorrelationId)
 {
     /// <summary>The changes inside the undo window, newest first.</summary>
     public static ISubject<IEnumerable<RecentChangeRow>> RecentChangesInWorkspace(WorkspaceId workspaceId, IReadModels models, TimeProvider clock) =>
@@ -228,5 +234,5 @@ public record RecentChangeRow(
                 entry.Id, changes.Id, entry.At, entry.Kind, entry.GoalId, entry.GoalName,
                 entry.Kind == RecentChangeKind.GoalRenamed ? entry.PriorGoals.FirstOrDefault()?.Name : null,
                 entry.Kind == RecentChangeKind.GoalArchived ? entry.PriorGoals.Length : 1,
-                entry.OwnerId, entry.ItemId, changes.AvailabilityOf(entry, now), entry.UndoOf))];
+                entry.OwnerId, entry.ItemId, changes.AvailabilityOf(entry, now), entry.UndoOf, entry.CorrelationId))];
 }

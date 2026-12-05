@@ -37,15 +37,27 @@ public record UndoChange(WorkspaceId WorkspaceId, long ChangeId) : ICanProvideEv
     {
         if (tree is { IsDeleted: true }) return Refuse("Choose an active workspace.", nameof(WorkspaceId));
         if (changes?.Find(ChangeId) is not { } change) return Refuse("That change is no longer in the recent changes list.");
-        if (Unavailable(changes.AvailabilityOf(change, clock.GetUtcNow())) is { } unavailable) return Refuse(unavailable);
-
-        var (compensation, problem) = change.Kind is RecentChangeKind.WantedItemAdded or RecentChangeKind.WantedItemChanged or RecentChangeKind.WantedItemRemoved
-            ? await UndoWanted(change, wanted, reads)
-            : UndoGoal(change, tree ?? new GoalTree(WorkspaceId, [], false), target => EditAccountGoal.HasLinkedTarget(target, goldGoals, collections));
+        var (compensation, problem) = await Decide(WorkspaceId, changes, change, tree, wanted, goldGoals, collections, reads, clock.GetUtcNow());
         if (compensation is null) return Refuse(problem ?? "That change cannot be undone.");
 
         return Result<IEnumerable<EventForEventSourceId>, ValidationResult>.Success(
             [new EventForEventSourceId(WorkspaceId, compensation), new EventForEventSourceId(WorkspaceId, new ChangeUndone(ChangeId))]);
+    }
+
+    /// <summary>
+    /// The compensating event for one change against the given state, or the reason it is refused. Undoing a group
+    /// (ADR 0189) asks this for each change in turn, against the state the earlier compensations would leave.
+    /// </summary>
+    internal static async Task<(object? Compensation, string? Problem)> Decide(
+        WorkspaceId workspaceId, RecentChanges changes, RecentChange change, GoalTree? tree, WantedList? wanted,
+        GoldGoalBook? goldGoals, CollectionGoalBook? collections, IDecisionReads reads, DateTimeOffset now)
+    {
+        if (Unavailable(changes.AvailabilityOf(change, now)) is { } unavailable) return (null, unavailable);
+
+        var (compensation, problem) = change.Kind is RecentChangeKind.WantedItemAdded or RecentChangeKind.WantedItemChanged or RecentChangeKind.WantedItemRemoved
+            ? await UndoWanted(workspaceId, change, wanted, reads)
+            : UndoGoal(change, tree ?? new GoalTree(workspaceId, [], false), target => EditAccountGoal.HasLinkedTarget(target, goldGoals, collections));
+        return compensation is null ? (null, problem ?? "That change cannot be undone.") : (compensation, null);
     }
 
     static string? Unavailable(UndoAvailability availability) => availability switch
@@ -105,7 +117,7 @@ public record UndoChange(WorkspaceId WorkspaceId, long ChangeId) : ICanProvideEv
         return (new AccountGoalLinked(prior.Id, prior.ParentId, prior.DependsOn), null);
     }
 
-    async Task<(object? Compensation, string? Problem)> UndoWanted(RecentChange change, WantedList? wanted, IDecisionReads reads)
+    static async Task<(object? Compensation, string? Problem)> UndoWanted(WorkspaceId workspaceId, RecentChange change, WantedList? wanted, IDecisionReads reads)
     {
         if (change is not { OwnerId: { } ownerId, ItemId: { } itemId }) return (null, null);
 
@@ -123,7 +135,7 @@ public record UndoChange(WorkspaceId WorkspaceId, long ChangeId) : ICanProvideEv
 
         // The same owner rule as saving a wanted item: entries are only written for an active character of this workspace.
         var owner = (await reads.Get<CharacterDetail>(ownerId.Value)).Instance;
-        if (owner is not { RetiredAt: null } || owner.WorkspaceId != WorkspaceId)
+        if (owner is not { RetiredAt: null } || owner.WorkspaceId != workspaceId)
             return (null, "The owner is no longer an active character in this workspace.");
         return (new WantedItemSet(ownerId, itemId, prior.TargetCopper, prior.Note), null);
     }

@@ -6,12 +6,14 @@ import { useTranslation } from '@cratis/arc.react';
 import { DialogButtons, DialogResult, useConfirmationDialog } from '@cratis/arc.react/dialogs';
 import { Guid } from '@cratis/fundamentals';
 import { Alert, Box, Stack, Typography } from '@mui/material';
+import { useBulkSelection } from '../../Design/BulkEdit/bulkEdit';
 import { EmptyState } from '../../Design/EmptyState';
 import { QueryState } from '../../Design/QueryState';
 import { useItemNames } from '../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { RecentChangeKind } from '../../Workspaces/Changes/RecentChangeKind';
 import { useUndoToast } from '../../Workspaces/Changes/UndoToast';
 import { RemoveWantedItem } from './RemovingWantedItem/RemovingWantedItem';
+import { WantedBulkEdit } from './WantedBulkEdit';
 import { WantedItemForm } from './SettingWantedItem/WantedItemForm';
 import { wantedText } from './wantedText';
 import { WantedItemStatus } from './ListingWantedItems/ListingWantedItems';
@@ -25,6 +27,7 @@ const WantedPanel = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: boole
     const [remove] = RemoveWantedItem.use();
     const [confirm] = useConfirmationDialog();
     const undoToast = useUndoToast(workspaceId);
+    const selection = useBulkSelection();
     const [editing, setEditing] = useState<WantedItemStatus>();
     const [formRevision, setFormRevision] = useState(0);
     const [saved, setSaved] = useState(false);
@@ -77,10 +80,11 @@ const WantedPanel = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: boole
                 onFinish={() => { setEditing(undefined); setFormRevision(value => value + 1); setSaved(true); }} onCancel={() => setEditing(undefined)} />
         </Box>
         {removeFailed && <Alert severity='error'>{text.removeFailed}</Alert>}
+        <WantedBulkEdit workspaceId={workspaceId} rows={rows} names={names} selection={selection} onApplied={() => setEditing(undefined)} />
         <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
             isEmpty={!rows.length} emptyMessage={text.empty}>
             {[...markets].map(([marketKey, rows]) => <WantedMarketRows key={marketKey ?? ''} marketKey={marketKey} rows={rows} names={names}
-                isDemo={isDemo} busy={busy} onEdit={edit} onRemove={removeItem} />)}
+                isDemo={isDemo} busy={busy} onEdit={edit} onRemove={removeItem} selection={selection} />)}
         </QueryState>
         {undoToast.element}
     </Stack>;

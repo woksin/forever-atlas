@@ -19,6 +19,11 @@ export const savedViewsText = defineTranslations('en', {
     characterLoading: 'Checking the saved character…',
     characterMissing: 'Unavailable: the saved character is not in this workspace.',
     characterCheckFailed: 'Unavailable: could not verify the saved character.',
+    bulkSelect: 'Select saved view {name}',
+    bulkDelete: 'Delete',
+    bulkDeleteTitle: 'Delete the selected saved views',
+    bulkSaved: 'Saved in this browser',
+    bulkDeleted: 'Deleted from this browser',
 }, {
     nb: {
         title: 'Lagrede visninger',
@@ -36,5 +41,10 @@ export const savedViewsText = defineTranslations('en', {
         characterLoading: 'Kontrollerer den lagrede karakteren …',
         characterMissing: 'Utilgjengelig: Den lagrede karakteren finnes ikke i dette arbeidsområdet.',
         characterCheckFailed: 'Utilgjengelig: Kunne ikke bekrefte den lagrede karakteren.',
+        bulkSelect: 'Velg den lagrede visningen {name}',
+        bulkDelete: 'Slett',
+        bulkDeleteTitle: 'Slett de valgte lagrede visningene',
+        bulkSaved: 'Lagret i denne nettleseren',
+        bulkDeleted: 'Slettet fra denne nettleseren',
     },
 });

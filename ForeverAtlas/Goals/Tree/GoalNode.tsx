@@ -3,7 +3,7 @@
 
 import { Link as RouterLink } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Button, Chip, LinearProgress, Link, Paper, Typography } from '@mui/material';
+import { Box, Button, Checkbox, Chip, LinearProgress, Link, Paper, Typography } from '@mui/material';
 import { formatCopper, formatRelative } from '../../Design/format';
 import { CharacterNames } from '../../Farming/useCharacterNames';
 import { formatInstant } from '../../Farming/money';
@@ -41,6 +41,8 @@ export interface GoalNodeActions {
     onLinks: (goal: GoalView) => void;
     onMark: (goal: GoalView, completed: boolean) => void;
     onArchive: (goal: GoalView) => void;
+    /** The goals ticked for a bulk change. Every goal is the player's own statement, so every goal can be ticked. */
+    selection?: { has: (goalId: string) => boolean; toggle: (goalId: string) => void };
 }
 
 interface GoalNodeProps {
@@ -134,7 +136,7 @@ const GoalDates = ({ deadline, lastEditedAt }: Pick<GoalView, 'deadline' | 'last
 
 /** One goal with its observed progress, next steps and sub-goals. All values come from the server. */
 export const GoalNode = ({ goal, goals, visibleIds, itemNames, characters, workspaceId, actions, goldFeasibility }: GoalNodeProps) => {
-    const { node: text, state } = useTranslation(goalTreeText);
+    const { node: text, state, bulk } = useTranslation(goalTreeText);
     const format = useMessageFormat();
     const progressLine = useProgressLine(itemNames);
     const locale = format.locale;
@@ -160,6 +162,10 @@ export const GoalNode = ({ goal, goals, visibleIds, itemNames, characters, works
         <Box component='li' sx={{ listStyle: 'none' }}>
             <Paper variant='outlined' sx={{ p: 1.5, display: 'flex', flexDirection: 'column', gap: 0.75 }}>
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+                    {actions.selection && (
+                        <Checkbox size='small' sx={{ p: 0.25 }} disabled={actions.busy} checked={actions.selection.has(id)} onChange={() => actions.selection?.toggle(id)}
+                            slotProps={{ input: { 'aria-label': format.fill(bulk.select, { name: goal.name }) } }} />
+                    )}
                     <Typography variant='h6' component='h3' sx={{ overflowWrap: 'anywhere' }}>{goal.name}<EntityCardTrigger entity={{ kind: 'goal', id: goal.goalId.toString() }} name={goal.name} /></Typography>
                     <Chip size='small' color={stateColors[goal.state]} variant={goal.state === GoalState.markedDone ? 'outlined' : 'filled'} label={stateLabel ?? ''} />
                     {goal.isOverdue && <Chip size='small' color='error' label={text.overdue} />}

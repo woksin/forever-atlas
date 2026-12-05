@@ -17,6 +17,8 @@ interface SavedViewsContextValue {
     create: (name: string, path: SavedViewPath, search: string) => boolean;
     rename: (id: string, name: string) => boolean;
     remove: (id: string) => boolean;
+    /** Removes several views in one write: all of them or, when the browser refuses the write, none. */
+    removeMany: (ids: readonly string[]) => boolean;
 }
 
 const SavedViewsContext = createContext<SavedViewsContextValue | undefined>(undefined);
@@ -72,6 +74,7 @@ export const SavedViewsProvider = ({ children }: { children: ReactNode }) => {
     };
 
     const remove = (id: string) => update(views => views.filter(view => view.id !== id));
+    const removeMany = (ids: readonly string[]) => update(views => views.filter(view => !ids.includes(view.id)));
 
-    return <SavedViewsContext.Provider value={{ workspaceId, links, create, rename, remove }}>{children}</SavedViewsContext.Provider>;
+    return <SavedViewsContext.Provider value={{ workspaceId, links, create, rename, remove, removeMany }}>{children}</SavedViewsContext.Provider>;
 };

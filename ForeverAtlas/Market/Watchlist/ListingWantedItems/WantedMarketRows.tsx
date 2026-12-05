@@ -2,9 +2,9 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Button, Chip, Paper, Stack, Typography } from '@mui/material';
+import { Box, Button, Checkbox, Chip, Paper, Stack, Typography } from '@mui/material';
 import { QueryState } from '../../../Design/QueryState';
-import { ItemLabel, ItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
+import { ItemLabel, ItemNames, itemName } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { FixtureChip, FreshnessChip } from '../../MarketChips';
 import { ItemPrice, PricesInMarket } from '../../Prices/Current/Current';
 import { useMarketFormat } from '../../useMarketFormat';
@@ -19,6 +19,8 @@ interface WantedMarketRowsProps {
     busy: boolean;
     onEdit: (row: WantedItemStatus) => void;
     onRemove: (row: WantedItemStatus) => void;
+    /** The entries ticked for a bulk change. Every entry is the player's own; observed prices and holdings are not rows. */
+    selection: { has: (id: string) => boolean; toggle: (id: string) => void };
 }
 
 const ObservedAsk = ({ observation, targetCopper }: { observation?: ItemPrice; targetCopper?: number }) => {
@@ -36,7 +38,7 @@ const ObservedAsk = ({ observation, targetCopper }: { observation?: ItemPrice; t
     </Stack>;
 };
 
-export const WantedMarketRows = ({ marketKey, rows, names, isDemo, busy, onEdit, onRemove }: WantedMarketRowsProps) => {
+export const WantedMarketRows = ({ marketKey, rows, names, isDemo, busy, onEdit, onRemove, selection }: WantedMarketRowsProps) => {
     const text = useTranslation(wantedText);
     const { format, price, relative } = useMarketFormat();
     const [result] = PricesInMarket.when(!!marketKey).use(marketKey ? { marketKey } : undefined);
@@ -49,7 +51,11 @@ export const WantedMarketRows = ({ marketKey, rows, names, isDemo, busy, onEdit,
             return <Paper key={row.id} variant='outlined' sx={{ p: 2 }}>
                 <Stack direction={{ xs: 'column', sm: 'row' }} gap={1} justifyContent='space-between'>
                     <Box>
-                        <Typography component='h3' variant='subtitle1'><ItemLabel itemId={itemId} names={names} /></Typography>
+                        <Typography component='h3' variant='subtitle1'>
+                            <Checkbox size='small' sx={{ p: 0.25, mr: 0.5 }} disabled={busy} checked={selection.has(row.id)} onChange={() => selection.toggle(row.id)}
+                                slotProps={{ input: { 'aria-label': format.fill(text.bulk.select, { item: itemName(itemId, names), owner: row.ownerName ?? text.retired }) } }} />
+                            <ItemLabel itemId={itemId} names={names} />
+                        </Typography>
                         <Typography variant='body2' color='text.secondary'>{row.ownerName ?? text.retired}</Typography>
                         <Stack direction='row' gap={1} flexWrap='wrap' alignItems='center'>
                             <Typography variant='body2'>{targetCopper == null ? text.noTarget : format.fill(text.targetLine, { price: price(targetCopper) })}</Typography>
