@@ -19,7 +19,7 @@ export const MailExpirySection = ({ characterId, workspaceId }: HubProps) => {
             freshness={freshnessOf(mine?.observedAt, mine?.completeness)}
             observedAt={mine?.observedAt}
             howToImport='No mailbox was imported with expiry times. Open the mailbox in game with the addon enabled, then export again.'
-            link={{ to: '/agenda', label: 'Open Agenda' }}>
+            link={{ to: `/agenda?character=${characterId}`, label: 'Open Agenda' }}>
             {mine && (
                 <>
                     <Typography variant='body2'>

@@ -21,7 +21,7 @@ export const InstanceEntriesSection = ({ characterId, workspaceId }: HubProps) =
             freshness={mine.length > 0 ? 'fresh' : 'none'}
             observedAt={mine[0]?.enteredAt}
             howToImport='No instance entries logged for this character in the last hour. Entries are logged by hand on the Agenda; the game does not report them.'
-            link={{ to: '/agenda', label: 'Open Agenda' }}>
+            link={{ to: `/agenda?character=${characterId}`, label: 'Open Agenda' }}>
             {cap && <Typography variant='body2'>{cap.entriesInLastHour} of {cap.capPerHour} account entries in the last hour{cap.isDefaultCap ? ' (default cap, unverified)' : ''}; {mine.length} by this character.</Typography>}
             <HubRows label='Recent instance entries'>
                 {mine.slice(0, top).map(entry => <li key={`${entry.instance}:${entry.enteredAt.toString()}`}>{entry.instance} — {formatInstant(entry.enteredAt)}</li>)}

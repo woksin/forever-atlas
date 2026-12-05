@@ -14,6 +14,8 @@ import { UpcomingResets } from '../Resets/Upcoming/Upcoming';
 import { toAgendaItems } from '../agendaItems';
 import { useNow } from '../useNow';
 import { useCharacterNames } from '../../Farming/useCharacterNames';
+import { useCharacterFilter } from '../../Characters/Filter/useCharacterFilter';
+import { CharacterFilterSelect } from '../../Characters/Filter/CharacterFilterSelect';
 import { QueryState } from '../../Design/QueryState';
 import { buildWeek, isValidZone, WeekItem } from './weekItems';
 import { downloadWeekCalendar } from './downloadWeekCalendar';
@@ -48,6 +50,7 @@ const Week = ({ workspaceId }: { workspaceId: string }) => {
     const [resets] = UpcomingResets.use();
     const [directory] = CharactersInWorkspace.use(args);
     const characters = useCharacterNames(workspaceId);
+    const filter = useCharacterFilter(characters);
     const now = useNow();
     const [startDate, setStartDate] = useState(today);
     const [timeZone, setTimeZone] = useState(browserZone);
@@ -64,11 +67,11 @@ const Week = ({ workspaceId }: { workspaceId: string }) => {
         return buildWeek(
             startDate,
             timeZone,
-            toAgendaItems(timers.data, reminders.data, now, mail.data),
+            toAgendaItems(timers.data, reminders.data, now, mail.data).filter(item => !filter.characterId || item.characterId === filter.characterId),
             known.length > 0 ? known : resets.data,
             raids.data.filter(plan => plan.workspaceId.toString() === workspaceId),
             id => characters.nameOf(id));
-    }, [zoneOk, dateOk, startDate, timeZone, timers.data, reminders.data, mail.data, raids.data, resets.data, directory.data, now, characters, workspaceId]);
+    }, [zoneOk, dateOk, startDate, timeZone, timers.data, reminders.data, mail.data, raids.data, resets.data, directory.data, now, characters, workspaceId, filter.characterId]);
 
     const exportWeek = () => {
         if (!week) return;
@@ -89,6 +92,8 @@ const Week = ({ workspaceId }: { workspaceId: string }) => {
             </Alert>
             <Paper variant='outlined' component='section' aria-labelledby='week-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Typography id='week-title' variant='h2' component='h2'>Seven days</Typography>
+                <CharacterFilterSelect characters={characters} filter={filter} />
+                {filter.characterId && <Typography variant='caption' color='text.secondary'>Regional resets and raid plans are shared across characters and stay listed.</Typography>}
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'flex-start' }}>
                     <TextField label='Start date' type='date' size='small' value={startDate} onChange={event => setStartDate(event.target.value)}
                         error={!dateOk} helperText={dateOk ? undefined : 'Enter a valid date.'} slotProps={{ inputLabel: { shrink: true } }} />

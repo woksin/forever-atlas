@@ -14,6 +14,9 @@ import { CompletenessChip } from '../Design/CompletenessChip';
 import { DemoChip, FixtureNotice, KnowledgeChip, Money, Panel, observedLabel } from '../Design/Planning';
 import { QueryState } from '../Design/QueryState';
 import { useRefreshOn } from '../Design/useRefreshOn';
+import { useCharacterNames } from '../Farming/useCharacterNames';
+import { useCharacterFilter } from '../Characters/Filter/useCharacterFilter';
+import { CharacterFilterSelect } from '../Characters/Filter/CharacterFilterSelect';
 
 type Row = InventoryOverview['rows'][number];
 type Total = InventoryOverview['totals'][number];
@@ -213,6 +216,8 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
     const [search, setSearch] = useState('');
     const [state, setState] = useState('any');
     const [selectedItemId, setSelectedItemId] = useState<number>();
+    const characters = useCharacterNames(workspaceId.toString());
+    const filter = useCharacterFilter(characters);
 
     // Imports and reserves arrive live; the overview is computed, so it is asked for again when either changes.
     useRefreshOn(revision, () => { refresh({ workspaceId }); });
@@ -221,12 +226,15 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
     const rows = useMemo(() => data?.rows ?? [], [data]);
     const totals = useMemo(() => data?.totals ?? [], [data]);
     const locations = data?.locations ?? [];
+    const ofCharacter = (characterId: { toString(): string }) => !filter.characterId || characterId.toString() === filter.characterId;
+    const shownLocations = locations.filter(location => ofCharacter(location.characterId));
+    const shownCurrencies = (data?.currencies ?? []).filter(currency => ofCharacter(currency.characterId));
     const visibleRows = rows.filter(row =>
-        (tab === 'all' || row.location === tab) &&
+        ofCharacter(row.characterId) && (tab === 'all' || row.location === tab) &&
         (state === 'any' || row.knowledge === state) &&
         matches(search, row.itemName, row.itemId, row.characterName));
     const visibleTotals = totals.filter(total => matches(search, total.itemName, total.itemId));
-    const unknownForTab = locations.filter(location => location.location === tab && location.knowledge === 'unknown');
+    const unknownForTab = shownLocations.filter(location => location.location === tab && location.knowledge === 'unknown');
 
     return (
         <QueryState isPerforming={overview.isPerforming} hasData={overview.hasData} isAuthorized={overview.isAuthorized} isSuccess={overview.isSuccess}>
@@ -246,6 +254,7 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
                             <MenuItem value='stale'>Stale only</MenuItem>
                         </TextField>
                     </Box>
+                    <CharacterFilterSelect characters={characters} filter={filter} />
                     <Tabs value={tab} onChange={(_, value: TabKey) => setTab(value)} variant='scrollable' aria-label='Inventory views'>
                         {tabs.map(entry => <Tab key={entry.key} value={entry.key} label={entry.label} />)}
                     </Tabs>
@@ -269,13 +278,14 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
                     {tab === 'totals' && (
                         <>
                             <Typography variant='body2' color='text.secondary'>Each item is counted once, where it was observed. Equipped copies, uncollected mail and own auction listings are listed apart and are not transferable. Select an item to set a reserve.</Typography>
+                            {filter.characterId && <Alert severity='info' variant='outlined'>Totals and reserves cover the whole workspace and are not filtered by character.</Alert>}
                             {visibleTotals.length > 0
                                 ? <TotalsTable totals={visibleTotals} selectedItemId={selectedItemId} onSelect={setSelectedItemId} />
                                 : <Typography color='text.secondary'>No items match.</Typography>}
                         </>
                     )}
-                    {tab === 'currencies' && <CurrenciesTable currencies={data.currencies ?? []} />}
-                    {tab === 'sources' && <SourcesTable locations={locations} />}
+                    {tab === 'currencies' && <CurrenciesTable currencies={shownCurrencies} />}
+                    {tab === 'sources' && <SourcesTable locations={shownLocations} />}
                     {selectedItemId !== undefined && tab !== 'currencies' && tab !== 'sources' && (
                         <ItemDetail recipients={locations.filter(location => location.location === 'bags')} revision={revision} workspaceId={workspaceId} itemId={selectedItemId} rows={rows.filter(row => row.itemId === selectedItemId)} total={totals.find(total => total.itemId === selectedItemId)} />
                     )}

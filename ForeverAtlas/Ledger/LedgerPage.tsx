@@ -16,6 +16,8 @@ import { TransferButton } from './Reconciliation/Transfers/TransferButton';
 import { categoryLabels, originLabels, statusLabels } from './labels';
 import { QueryState } from '../Design/QueryState';
 import { useCharacterNames } from '../Farming/useCharacterNames';
+import { useCharacterFilter } from '../Characters/Filter/useCharacterFilter';
+import { CharacterFilterSelect } from '../Characters/Filter/CharacterFilterSelect';
 import { useCommandRunner } from '../Farming/useCommandRunner';
 import { formatInstant, formatOptionalCopper, formatSignedCopper } from '../Farming/money';
 
@@ -54,8 +56,11 @@ const SampleDataChip = ({ shown, totals = false }: { shown: boolean; totals?: bo
 const Ledger = ({ workspaceId }: { workspaceId: string }) => {
     const [result] = StatementForWorkspace.use({ workspaceId: workspaceId as never });
     const characters = useCharacterNames(workspaceId);
+    const filter = useCharacterFilter(characters);
     const statement = result.data;
     const ready = result.hasData && !!statement?.account;
+    const shownTotals = (statement?.perCharacter ?? []).filter(totals => !filter.characterId || totals.characterId?.toString() === filter.characterId);
+    const shownLines = (statement?.lines ?? []).filter(line => !filter.characterId || line.characterId?.toString() === filter.characterId);
 
     return (
         <>
@@ -63,6 +68,8 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                 The ledger holds realized cash only: entries you recorded, the coin, sales and costs of farm sessions, your manual market trades and the auction sales and purchases the addon read from your mailbox. A sale that was still pending in the mailbox is listed but not counted. A cash flow you link as a duplicate or mark as an internal transfer is listed but not counted. The estimated value of
                 unsold farm loot is shown beside it and is never added to a realized total. It is not a reconciliation against your in-game gold.
             </Alert>
+            <CharacterFilterSelect characters={characters} filter={filter} />
+            {filter.characterId && <Typography variant='caption' color='text.secondary'>Account totals and categories cover the whole account. The per-character table and the cash flow lines are filtered.</Typography>}
             <QueryState isPerforming={result.isPerforming} hasData={ready} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
                 {ready && (
                     <>
@@ -79,14 +86,14 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
 
                         <Paper variant='outlined' component='section' aria-labelledby='ledger-characters-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Typography id='ledger-characters-title' variant='h2' component='h2'>Per character</Typography>
-                            {statement.perCharacter.length === 0 ? <Typography color='text.secondary'>No cash flows yet.</Typography> : (
+                            {shownTotals.length === 0 ? <Typography color='text.secondary'>No cash flows yet.</Typography> : (
                                 <TableContainer>
                                     <Table size='small' aria-label='Totals per character'>
                                         <TableHead>
                                             <TableRow>{['Character', 'Income', 'Expenses', 'Realized net', 'Unsold loot (estimate)'].map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
                                         </TableHead>
                                         <TableBody>
-                                            {statement.perCharacter.map(totals => (
+                                            {shownTotals.map(totals => (
                                                 <TableRow key={totals.characterId?.toString() ?? 'account'}>
                                                     <TableCell>{characters.nameOf(totals.characterId)}</TableCell>
                                                     <TableCell>{formatSignedCopper(totals.incomeCopper)}</TableCell>
@@ -118,14 +125,14 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
 
                         <Paper variant='outlined' component='section' aria-labelledby='ledger-lines-title' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Typography id='ledger-lines-title' variant='h2' component='h2'>Realized cash flows</Typography>
-                            {statement.lines.length === 0 ? <Typography color='text.secondary'>Nothing recorded yet. Record an entry below or end a farm session.</Typography> : (
+                            {shownLines.length === 0 ? <Typography color='text.secondary'>Nothing recorded yet. Record an entry below or end a farm session.</Typography> : (
                                 <TableContainer>
                                     <Table size='small' aria-label='Realized cash flows'>
                                         <TableHead>
                                             <TableRow>{['When', 'Character', 'Category', 'Description', 'Source', 'Amount', ''].map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
                                         </TableHead>
                                         <TableBody>
-                                            {statement.lines.map(line => (
+                                            {shownLines.map(line => (
                                                 <TableRow key={line.key}>
                                                     <TableCell>{formatInstant(line.at)}</TableCell>
                                                     <TableCell>{characters.nameOf(line.characterId)}</TableCell>

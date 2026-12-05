@@ -25,7 +25,7 @@ export const LedgerSection = ({ characterId, workspaceId }: HubProps) => {
             freshness={lines.length > 0 ? 'fresh' : 'none'}
             observedAt={lines[0]?.at}
             howToImport='No cash flows are recorded for this character. Record entries on the Ledger; auction mail is read when the mailbox is imported.'
-            link={{ to: '/ledger', label: 'Open Ledger' }}>
+            link={{ to: `/ledger?character=${characterId}`, label: 'Open Ledger' }}>
             {totals && <Typography variant='body2'>Realized net {formatSignedCopper(totals.netCopper)} (income {formatSignedCopper(totals.incomeCopper)}, expenses {formatSignedCopper(totals.expenseCopper)}).</Typography>}
             {lines.some(line => line.isSample) && <Chip size='small' variant='outlined' label='Includes sample data' sx={{ alignSelf: 'flex-start' }} />}
             <HubRows label='Recent cash flows'>
