@@ -10,6 +10,7 @@ import { useCommandRunner } from '../../../Design/useCommandRunner';
 import { PreviewProductionPlanParameters } from '../Previewing/Previewing';
 import { SaveProductionPlan } from './Saving';
 import { workshopText } from '../../workshopText';
+import { stackedFormSx } from '../../../Design/responsive';
 
 export const SavePlanForm = ({ request, fingerprint, disabled }: {
     request: PreviewProductionPlanParameters;
@@ -40,7 +41,7 @@ export const SavePlanForm = ({ request, fingerprint, disabled }: {
     };
 
     return (
-        <Box component='form' onSubmit={event => { event.preventDefault(); void submit(); }} sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+        <Box component='form' onSubmit={event => { event.preventDefault(); void submit(); }} sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, ...stackedFormSx }}>
             <TextField size='small' label={text.planName} value={name} onChange={event => setName(event.target.value)} slotProps={{ htmlInput: { maxLength: 120 } }} />
             <Button type='submit' variant='outlined' disabled={disabled || runner.busy || !name.trim()}>{text.submit}</Button>
             {runner.errors.length > 0 && <Alert severity='error'>{runner.errors.join(' ')}</Alert>}
