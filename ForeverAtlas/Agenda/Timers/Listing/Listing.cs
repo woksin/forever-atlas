@@ -1,4 +1,3 @@
-using ForeverAtlas.Staleness;
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Agenda.Lockouts.Observing;
@@ -7,6 +6,7 @@ using ForeverAtlas.Agenda.Timers.Setting;
 using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Professions.Matrix;
 using ForeverAtlas.Professions.Matrix.Records;
+using ForeverAtlas.Staleness;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 

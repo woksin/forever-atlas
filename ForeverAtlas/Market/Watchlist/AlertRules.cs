@@ -1,8 +1,8 @@
-using ForeverAtlas.Staleness;
 using System.Globalization;
 using ForeverAtlas.Market.Prices.Current;
 using ForeverAtlas.Market.Providers.Fixture;
 using ForeverAtlas.Market.Watchlist.Listing;
+using ForeverAtlas.Staleness;
 
 namespace ForeverAtlas.Market.Watchlist;
 
