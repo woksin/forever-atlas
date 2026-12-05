@@ -16,8 +16,15 @@ internal sealed partial class WorkspaceReads
             Observations(overview.Consolidation.Select(Consolidation), page, provenance));
     }
 
-    static BagCapacityObservation BagCapacity(StorageCharacter character) => new(character.CharacterId.Value, Clip(character.Name),
-        character.Bags.FreeSlots, character.Bags.Capacity, character.Bags.CapacityAge);
+    static BagCapacityObservation BagCapacity(StorageCharacter character)
+    {
+        var bags = character.Bags;
+        var general = bags.GeneralPurpose;
+        return new(character.CharacterId.Value, Clip(character.Name), general?.FreeSlots, general?.TotalSlots, general?.Age ?? bags.CapacityAge)
+        {
+            SpecialContainers = bags.SpecialContainers
+        };
+    }
 
     static IEnumerable<StorageVendorObservation> VendorCandidates(StorageCharacter character) => character.VendorItems
         .Where(item => item.IsCandidate).OrderBy(item => item.ItemId)
@@ -33,7 +40,10 @@ internal sealed partial class WorkspaceReads
 public sealed record StorageObservations(ObservationPage<BagCapacityObservation> BagCapacity,
     ObservationPage<StorageVendorObservation> VendorCandidates, ObservationPage<StorageConsolidationObservation> Consolidation);
 public sealed record BagCapacityObservation(Guid CharacterId, string CharacterName, int? FreeSlots, int? TotalSlots,
-    ObservedSectionAge CapacityAge);
+    ObservedSectionAge CapacityAge)
+{
+    public StorageSpecialContainer[] SpecialContainers { get; init; } = [];
+}
 public sealed record StorageVendorObservation(Guid CharacterId, string CharacterName, int ItemId, string? ItemName,
     long Quantity, long? UnitCopper, long? ValueCopper, DateTimeOffset? CatalogObservedAt, ObservedSectionAge Bags, ObservedSectionAge Bank);
 public sealed record StorageConsolidationObservation(int ItemId, string? ItemName, long Held, long PlanNeed, long RestockNeed,

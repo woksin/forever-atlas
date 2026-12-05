@@ -64,7 +64,10 @@ public record StorageCharacter(
 
 public record StorageSpace(ObservedSectionAge Age, int? Capacity, int? FreeSlots,
     ObservedSectionAge CapacityAge, StorageSpecialContainer[] SpecialContainers,
-    SourceName? CapacitySource = null, int? MainBankFreeSlots = null);
+    SourceName? CapacitySource = null, int? MainBankFreeSlots = null)
+{
+    internal StorageSlotObservation? GeneralPurpose { get; init; }
+}
 
 public record StorageSpecialContainer(int Id, int? BagSubclass, int Capacity, int? FreeSlots);
 

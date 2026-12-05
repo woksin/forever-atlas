@@ -23,7 +23,7 @@ public record StorageTodayOverview(bool IsDemo, StorageBagPressure[] NearFullBag
             overview.Consolidation.Count(item => item.Surplus > 0)));
 
     static StorageBagPressure? NearFull(StorageCharacter character) =>
-        character.Bags is { Capacity: int total, FreeSlots: int free, CapacityAge.Knowledge: Knowledge.Known }
+        character.Bags.GeneralPurpose is { TotalSlots: int total, FreeSlots: int free, Age.Knowledge: Knowledge.Known }
             && total > 0 && free <= NearFullFreeSlots
             ? new(character.CharacterId, character.Name, free, total) : null;
 }
