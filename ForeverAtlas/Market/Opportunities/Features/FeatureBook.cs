@@ -27,9 +27,8 @@ internal sealed class FeatureBook(OrderBookObservation observation)
     internal BookSummary Summary => IsSummary ? ReadSummary(Observation) : default;
     internal decimal? Ask => Rows.Count > 0 ? Rows[0].UnitCopper : Summary.Lowest;
 
-    // M2a owns the normalized summary fields. Until that adapter lands, a summary has no price, not zero depth.
-    // Wire this to the M2a summary fields at integration; never fall back to manufacturing a level.
-    static BookSummary ReadSummary(OrderBookObservation observation) => default;
+    static BookSummary ReadSummary(OrderBookObservation observation) =>
+        new(observation.SummaryLowestUnitCopper, observation.SummaryMedianUnitCopper);
 
     internal long TotalDepth => Rows.Sum(row => row.Units);
     internal long DepthBelow(decimal band) => Rows.TakeWhile(row => row.UnitCopper <= band).Sum(row => row.Units);

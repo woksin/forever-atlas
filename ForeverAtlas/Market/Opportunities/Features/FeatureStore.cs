@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Text.Json;
 using ForeverAtlas.Market.Analytics;
+using ForeverAtlas.Market.Opportunities.Sources;
+using ForeverAtlas.Market.Providers;
 using Microsoft.Data.Sqlite;
 
 namespace ForeverAtlas.Market.Opportunities.Features;
@@ -33,21 +35,13 @@ internal sealed class FeatureStore(MarketAnalyticsStore analytics)
 
     internal async Task<IReadOnlyList<MarketFeatureSnapshot>> Record(IReadOnlyList<CalculatedFeature> features, CancellationToken cancellationToken)
     {
-        if (features.Count == 0) return [];
-        if (analytics.FilePath is not { } path)
-            throw new InvalidOperationException("The analytical market store is not configured as a separate local file.");
+        var permitted = features.Where(CanPersist).ToArray();
+        if (permitted.Length == 0) return [];
 
-        await using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
-        {
-            DataSource = path,
-            Mode = SqliteOpenMode.ReadWrite,
-            DefaultTimeout = 30,
-            ForeignKeys = true
-        }.ConnectionString);
-        await connection.OpenAsync(cancellationToken);
+        await using var connection = await analytics.Open(cancellationToken);
         await using var transaction = connection.BeginTransaction(deferred: false);
-        var published = new List<MarketFeatureSnapshot>(features.Count);
-        foreach (var feature in features)
+        var published = new List<MarketFeatureSnapshot>(permitted.Length);
+        foreach (var feature in permitted)
         {
             if (!await WriteSnapshot(connection, transaction, feature.Snapshot, cancellationToken)) continue;
             await WriteAssessment(connection, transaction, feature, cancellationToken);
@@ -56,6 +50,9 @@ internal sealed class FeatureStore(MarketAnalyticsStore analytics)
         await transaction.CommitAsync(cancellationToken);
         return published.AsReadOnly();
     }
+
+    static bool CanPersist(CalculatedFeature feature) => feature.Snapshot.Lineage.Sources is { Count: > 0 } sources &&
+        sources.All(source => SourceRights.CanPersist(source, SourceCapabilities.DerivedPersistence));
 
     static async Task<bool> WriteSnapshot(SqliteConnection connection, SqliteTransaction transaction, MarketFeatureSnapshot feature,
         CancellationToken cancellationToken)

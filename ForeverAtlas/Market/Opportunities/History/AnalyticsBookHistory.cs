@@ -65,6 +65,7 @@ internal sealed class AnalyticsBookHistory(MarketAnalyticsStore store) : IBookHi
     internal async Task Record(AuctionScanImportedIntoWorkspace imported, IEnumerable<OrderBookObservation> observations,
         CancellationToken cancellationToken)
     {
+        if (!store.IsAvailable) return;
         var scan = imported.Observation;
         if (scan.ProviderId is null || !SourceRights.CanPersist(scan.ProviderId, SourceCapabilities.ItemSummary)) return;
         var summaries = observations.Where(book => book.Coverage == BookCoverage.SummaryOnly && book.Evidence.Source == scan.ProviderId &&

@@ -13,6 +13,24 @@ public class when_normalizing_book_depth : Specification
     public void should_refuse_non_positive_levels(long price, long units) =>
         Catch.Exception(() => Divisible(new(price, units)).Normalize()).ShouldBeOfExactType<ArgumentException>();
 
+    [Theory]
+    [InlineData(100_000_000_001L, null)]
+    [InlineData(10_000L, 100_000_000_001L)]
+    public void should_refuse_out_of_range_summary_asks(long lowest, long? median)
+    {
+        var raw = Divisible() with
+        {
+            Coverage = BookCoverage.SummaryOnly,
+            ExecutionMode = LotExecutionMode.Unknown,
+            Levels = null,
+            DivisibleOwnershipVerified = false,
+            SummaryLowestUnitCopper = lowest,
+            SummaryMedianUnitCopper = median
+        };
+
+        Catch.Exception(() => raw.Normalize()).ShouldBeOfExactType<ArgumentException>();
+    }
+
     [Fact]
     public void should_refuse_duplicate_price_tiers() =>
         Catch.Exception(() => Divisible(new(10, 1), new(10, 2)).Normalize()).ShouldBeOfExactType<ArgumentException>();

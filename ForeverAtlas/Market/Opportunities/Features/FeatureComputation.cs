@@ -1,4 +1,5 @@
-using ForeverAtlas.Market.Deals;
+using ForeverAtlas.Market.Opportunities.Sources;
+using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Market.Providers.Fixture;
 using ForeverAtlas.Workspaces;
 
@@ -66,10 +67,9 @@ internal static class FeatureComputation
             .Reverse().Select(book => new FeatureBook(book)).ToArray();
     }
 
-    // Fail closed while M2a's canonical DerivedPersistence check is not present in this branch.
-    static bool CanDerive(ProviderId source, bool isFixture) => isFixture
-        ? source.Value == FixtureMarketProvider.Id
-        : OwnScanSources.Includes(source, false, false);
+    static bool CanDerive(ProviderId source, bool isFixture) =>
+        SourceRights.CanPersist(source, SourceCapabilities.DerivedPersistence) &&
+        (isFixture ? source.Value == FixtureMarketProvider.Id : source.Value is not (FixtureMarketProvider.Id or "market-reset-fixture"));
 
     static ResetAssessment Assess(FeatureBook[] books, FeatureParameters parameters)
     {

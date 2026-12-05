@@ -20,6 +20,29 @@ public class when_assessing_a_market_change : Specification
     void Establish() => _vectors = ScenarioFixtures.Read();
 
     [Theory]
+    [InlineData("MR12", true, 10_000L, 20)]
+    [InlineData("MR12", false, 8_000L, 25)]
+    public void should_compare_summary_prices_without_inferring_refill(string id, bool medianAvailable, long reference, int discount)
+    {
+        var vector = _vectors.GetProperty("unknownCases").EnumerateArray().Single(row => row.GetProperty("id").GetString() == id);
+        var coverage = Enum.Parse<BookCoverage>(vector.GetProperty("coverage").GetString()!);
+        OrderBookObservation Summary(int daysAgo, long lowest, long? median)
+        {
+            var at = _before.AddDays(-daysAgo);
+            return new RawOrderBook(_market, _item, new(FixtureMarketProvider.Id, $"summary-{daysAgo}", "fixture-v1", at, at, at.AddHours(2)),
+                coverage, LotExecutionMode.Unknown, false, null, null, SummaryLowestUnitCopper: lowest,
+                SummaryMedianUnitCopper: median, SummaryQuantity: 40).Normalize();
+        }
+        var result = At(TimeSpan.Zero, [Summary(3, 8_000, 10_000), Summary(2, 8_000, 10_000), Summary(1, 8_000, 10_000),
+            Summary(0, 6_000, medianAvailable ? 8_000 : null)]);
+
+        result.ReferenceUnitCopper.ShouldEqual((long?)reference);
+        result.DiscountToReferencePercent.ShouldEqual((decimal?)discount);
+        result.RefillUnitsPerHour.ShouldBeNull();
+        result.Regime.ShouldEqual(MarketRegime.Unknown);
+    }
+
+    [Theory]
     [InlineData("MR13", false)]
     [InlineData("MR13", true)]
     public void should_distinguish_competing_supply_from_possible_own_relist(string id, bool own)
