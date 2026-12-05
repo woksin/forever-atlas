@@ -6,9 +6,16 @@ import { Link as RouterLink } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
 import { Box, Button, Paper, Typography } from '@mui/material';
 import { designText } from './designText';
+import { CoverageReason, DataSection, FixKind, fixFor } from './coverageReasons';
 
 /** Why a screen is empty; each reason has a default explanation and one default action. */
-export type EmptyReason = 'noImport' | 'filtered' | 'needsSetting' | 'needsAddon' | 'demo';
+export type EmptyReason = 'noImport' | 'filtered' | 'needsSetting' | 'needsAddon' | 'demo' | 'stale' | 'addonMissing';
+
+/** How each screen-level reason reads in the central coverage lookup. */
+export const coverageReasonOf: Record<EmptyReason, CoverageReason> = {
+    noImport: 'noImport', filtered: 'filtered', needsSetting: 'sourceDisabled', needsAddon: 'neverCaptured',
+    demo: 'demoMode', stale: 'stale', addonMissing: 'addonSectionMissing',
+};
 
 export interface EmptyAction {
     label: string;
@@ -20,6 +27,8 @@ export interface EmptyAction {
 
 export interface EmptyStateProps {
     reason: EmptyReason;
+    /** The data section the screen shows; the central lookup picks the "fix this" action from reason and section. */
+    section?: DataSection;
     /** Screen-specific explanation; replaces the default sentence for the reason. */
     message?: ReactNode;
     /** Replaces the default action for the reason. */
@@ -28,15 +37,8 @@ export interface EmptyStateProps {
     secondary?: ReactNode;
 }
 
-const defaultTarget: Record<Exclude<EmptyReason, 'filtered'>, string> = {
-    noImport: '/welcome',
-    needsSetting: '/settings',
-    needsAddon: '/settings/coverage',
-    demo: '/welcome',
-};
-
 /** Says why a screen is empty and offers one action to change that. */
-export const EmptyState = ({ reason, message, action, secondary }: EmptyStateProps) => {
+export const EmptyState = ({ reason, section, message, action, secondary }: EmptyStateProps) => {
     const { emptyState } = useTranslation(designText);
     const labels: Record<EmptyReason, { text: string; action: string }> = {
         noImport: { text: emptyState.noImport, action: emptyState.noImportAction },
@@ -44,8 +46,19 @@ export const EmptyState = ({ reason, message, action, secondary }: EmptyStatePro
         needsSetting: { text: emptyState.needsSetting, action: emptyState.needsSettingAction },
         needsAddon: { text: emptyState.needsAddon, action: emptyState.needsAddonAction },
         demo: { text: emptyState.demo, action: emptyState.demoAction },
+        stale: { text: emptyState.stale, action: emptyState.dataQualityAction },
+        addonMissing: { text: emptyState.addonMissing, action: emptyState.needsAddonAction },
     };
-    const chosen = action ?? { label: labels[reason].action, to: reason === 'filtered' ? undefined : defaultTarget[reason] };
+    const fixLabels: Record<FixKind, string> = {
+        import: reason === 'demo' ? emptyState.demoAction : emptyState.noImportAction,
+        step: emptyState.fixStepAction,
+        dataQuality: emptyState.dataQualityAction,
+        coverage: emptyState.needsAddonAction,
+        settings: emptyState.needsSettingAction,
+        clearFilter: emptyState.filteredAction,
+    };
+    const fix = fixFor(coverageReasonOf[reason], section);
+    const chosen = action ?? { label: section ? fixLabels[fix.kind] : labels[reason].action, to: fix.to };
     return (
         <Paper variant='outlined' role='status' sx={{ p: { xs: 2, sm: 3 } }}>
             <Typography color='text.secondary' sx={{ mb: 2 }}>{message ?? labels[reason].text}</Typography>

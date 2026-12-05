@@ -7,6 +7,7 @@ import { AllSourceHealth, SourceHealth } from './Health';
 import { QueryState } from '../../../Design/QueryState';
 import { FixtureChip, FreshnessChip } from '../../MarketChips';
 import { useSourcesLabels } from '../useSourcesLabels';
+import { useStateIcon } from '../../../Design/StateIcon';
 
 const failureKeys: Record<string, 'disabled' | 'notSupported' | 'unavailable' | 'rateLimited' | 'unauthorized' | 'schemaChanged' | 'noData'> = {
     'disabled': 'disabled',
@@ -20,13 +21,15 @@ const failureKeys: Record<string, 'disabled' | 'notSupported' | 'unavailable' | 
 
 const StatusChip = ({ source }: { source: SourceHealth }) => {
     const { text, format } = useSourcesLabels();
+    const failed = source.consecutiveFailures > 0;
+    const icon = useStateIcon(failed ? 'bad' : source.lastSuccessAt ? 'good' : 'neutral');
     const failure = (failureClass?: string) => text.health.failure[failureKeys[failureClass ?? ''] ?? 'error'];
     if (source.consecutiveFailures > 0) {
-        return <Chip size='small' color='error' label={format.fill(text.health.failing, { reason: failure(source.lastFailureClass) })} />;
+        return <Chip size='small' icon={icon} color='error' label={format.fill(text.health.failing, { reason: failure(source.lastFailureClass) })} />;
     }
     return source.lastSuccessAt
-        ? <Chip size='small' color='success' variant='outlined' label={text.health.lastOk} />
-        : <Chip size='small' variant='outlined' label={text.health.neverSucceeded} />;
+        ? <Chip size='small' icon={icon} color='success' variant='outlined' label={text.health.lastOk} />
+        : <Chip size='small' icon={icon} variant='outlined' label={text.health.neverSucceeded} />;
 };
 
 /** Health and freshness of every source feed, per market: last success, last data, what it delivered and why it last failed. */

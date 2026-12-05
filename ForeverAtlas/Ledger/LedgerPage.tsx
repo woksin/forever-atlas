@@ -220,7 +220,7 @@ export const LedgerPage = () => {
             <Typography variant='h1' component='h1'>{text.title}</Typography>
             {selected
                 ? <Ledger key={selected.id.toString()} workspaceId={selected.id.toString()} />
-                : isLoading ? <Typography color='text.secondary'>{text.loading}</Typography> : <EmptyState reason='noImport' message={text.noWorkspace} />}
+                : isLoading ? <Typography color='text.secondary'>{text.loading}</Typography> : <EmptyState reason='noImport' section='ledger' message={text.noWorkspace} />}
         </Box>
     );
 };

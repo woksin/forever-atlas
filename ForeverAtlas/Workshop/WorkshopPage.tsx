@@ -366,7 +366,7 @@ export const WorkshopPage = () => {
                     <ProfessionSkillLinesPanel key={`professions:${selected.id}`} workspaceId={selected.id} includeCatalog />
                     <WorkshopView key={String(selected.id)} workspaceId={selected.id} />
                 </>
-            ) : isLoading ? <Typography color='text.secondary'>{text.loading}</Typography> : <EmptyState reason='noImport' message={text.noWorkspace} />}
+            ) : isLoading ? <Typography color='text.secondary'>{text.loading}</Typography> : <EmptyState reason='noImport' section='workshop' message={text.noWorkspace} />}
         </Box>
     );
 };

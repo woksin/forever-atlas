@@ -212,7 +212,7 @@ export const RecapPage = () => {
                     <RecapFilters key={selected.id.toString()} workspaceId={selected.id} isDemo={selected.isDemo} />
                 </>
             ) : (
-                isLoading || isFailed ? <Typography color='text.secondary'>{isLoading ? page.loadingWorkspaces : page.workspacesFailed}</Typography> : <EmptyState reason='noImport' message={page.noWorkspace} />
+                isLoading || isFailed ? <Typography color='text.secondary'>{isLoading ? page.loadingWorkspaces : page.workspacesFailed}</Typography> : <EmptyState reason='noImport' section='recap' message={page.noWorkspace} />
             )}
         </Box>
     );

@@ -87,10 +87,11 @@ export const ConfidenceChip = ({ confidence }: { confidence: string }) => {
 /** Marks synthetic data wherever it is shown. */
 export const FixtureChip = () => {
     const { text } = useMarketFormat();
+    const icon = useStateIcon('attention');
     return (
         <WithGlossary term='fixture'>
             <Tooltip title={text.fixture.chipHint}>
-                <Chip size='small' color='warning' label={text.fixture.chip} />
+                <Chip size='small' icon={icon} color='warning' label={text.fixture.chip} />
             </Tooltip>
         </WithGlossary>
     );

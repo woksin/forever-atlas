@@ -97,7 +97,7 @@ export const CharacterDirectory = ({ workspaceId }: CharacterDirectoryPageProps)
     const { directory: text } = useTranslation(charactersText);
     const [result] = CharactersInWorkspace.when(!!workspaceId).use(workspaceId ? { workspaceId: workspaceId as never } : undefined);
 
-    return <QueryState {...result} isEmpty={result.data.length === 0} emptyReason='noImport' emptyMessage={text.empty}>
+    return <QueryState {...result} isEmpty={result.data.length === 0} emptyReason='noImport' emptySection='characters' emptyMessage={text.empty}>
         <FilteredDirectory key={workspaceId} roster={result.data} />
     </QueryState>;
 };

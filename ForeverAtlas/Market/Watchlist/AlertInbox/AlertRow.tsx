@@ -12,10 +12,12 @@ import { watchlistText } from '../watchlistText';
 import { AlertState } from '../AlertState';
 import { DismissWatchlistAlert } from '../DismissingAlert/DismissingAlert';
 import { WatchlistAlert } from './Listing';
+import { useStateIcon } from '../../../Design/StateIcon';
 
 export const AlertRow = ({ row, names }: { row: WatchlistAlert; names?: ItemNames }) => {
     const text = useTranslation(watchlistText).row;
     const { format, price, dateTime, relative } = useMarketFormat();
+    const statusIcon = useStateIcon(row.state === AlertState.triggered ? 'attention' : 'neutral');
     const statusLabel: Record<AlertState, string> = {
         [AlertState.triggered]: text.status.triggered,
         [AlertState.snoozed]: text.status.snoozed,
@@ -69,7 +71,7 @@ export const AlertRow = ({ row, names }: { row: WatchlistAlert; names?: ItemName
                 <Stack direction='row' spacing={1} useFlexGap flexWrap='wrap' alignItems='center'>
                     <Link component={RouterLink} to={`/market/items/${row.itemId}?${itemParams}`}><ItemLabel itemId={row.itemId} names={itemNames} fallback={row.itemName} /></Link>
                     {row.isFixture && <FixtureChip />}
-                    <Chip size='small' color={active ? 'info' : 'default'} label={statusLabel[row.state]} />
+                    <Chip size='small' icon={statusIcon} color={active ? 'info' : 'default'} label={statusLabel[row.state]} />
                 </Stack>
                 <Typography variant='body2'>{format.fill(text.latestAsk, { ask: price(row.askCopper), thresholds })}</Typography>
                 <Typography variant='body2' color='text.secondary'>

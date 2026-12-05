@@ -65,7 +65,7 @@ const WorkspaceAuctions = ({ workspaceId }: { workspaceId?: string }) => {
     const { text } = useMarketFormat();
     const id = workspaceId ? Guid.parse(workspaceId) : undefined;
     const names = useItemNames(id);
-    if (!id) return <EmptyState reason='noImport' message={text.page.selectWorkspaceListings} />;
+    if (!id) return <EmptyState reason='noImport' section='market' message={text.page.selectWorkspaceListings} />;
 
     return <Stack key={workspaceId} spacing={3} sx={{ minWidth: 0 }}>
         <RelistWorklistPanel workspaceId={id} names={names} />
@@ -156,36 +156,36 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
             {tab === MarketTab.Opportunities && (market && workspace
                 ? <OpportunityScreener key={`${workspace.id}:${market.key}:${opportunityId ?? ''}:${params.get('v') ?? ''}`}
                     workspaceId={workspace.id} marketKey={market.key} candidateId={opportunityId} expectedVersion={params.get('v') ?? undefined} />
-                : <EmptyState reason='noImport' message={opportunity.selectScope} />)}
+                : <EmptyState reason='noImport' section='market' message={opportunity.selectScope} />)}
 
             {tab === MarketTab.MyAuctions && <WorkspaceAuctions workspaceId={workspaceId} />}
 
             {tab === MarketTab.Sell && (workspace
                 ? <SellAdvisorPanel key={workspaceId} workspaceId={workspace.id} isDemo={workspace.isDemo} />
-                : <EmptyState reason='noImport' message={text.selectWorkspaceSell} />)}
+                : <EmptyState reason='noImport' section='market' message={text.selectWorkspaceSell} />)}
 
             {tab === MarketTab.Deals && (
                 market && workspace
                     ? <DealsPanel key={`${workspaceId}:${market.key}`} workspaceId={workspace.id} marketKey={market.key} />
-                    : <EmptyState reason='noImport' message={text.selectWorkspaceDeals} />
+                    : <EmptyState reason='noImport' section='market' message={text.selectWorkspaceDeals} />
             )}
 
             {tab === MarketTab.Alerts && (
                 market && workspaceId
                     ? <AlertInbox key={`${workspaceId}:${market.key}`} workspaceId={workspaceId} marketKey={market.key} />
-                    : <EmptyState reason='noImport' message={text.selectWorkspaceAlerts} />
+                    : <EmptyState reason='noImport' section='market' message={text.selectWorkspaceAlerts} />
             )}
 
             {tab === MarketTab.Wanted && <WorkspaceWantedPanel workspace={workspace} />}
 
             {tab === MarketTab.TradeChat && (workspace && !workspace.isDemo
                 ? <TradeChatPanel key={workspaceId} workspaceId={workspace.id} />
-                : <EmptyState reason='noImport' message={tradeChat.selectWorkspace} />)}
+                : <EmptyState reason='noImport' section='market' message={tradeChat.selectWorkspace} />)}
 
             {tab === MarketTab.Portfolio && (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                     {!market || !workspaceId
-                        ? <EmptyState reason='noImport' message={text.selectWorkspaceTrades} />
+                        ? <EmptyState reason='noImport' section='market' message={text.selectWorkspaceTrades} />
                         : (
                             <>
                                 <Box component='section' aria-labelledby='positions-title'>
@@ -211,7 +211,7 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
                     <Box component='section' aria-labelledby='source-preference-title'>
                         <Typography id='source-preference-title' variant='h6' component='h2' sx={{ mb: 1 }}>{text.sourceOrder}</Typography>
                         {workspace ? <PriceSourceEditor key={workspaceId} workspaceId={workspace.id} />
-                            : <EmptyState reason='noImport' message={text.selectWorkspaceOrder} />}
+                            : <EmptyState reason='noImport' section='market' message={text.selectWorkspaceOrder} />}
                     </Box>
                     <Box component='section' aria-labelledby='health-title'>
                         <Typography id='health-title' variant='h6' component='h2' sx={{ mb: 1 }}>{text.sourceHealth}</Typography>
@@ -228,7 +228,7 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
                     <Box component='section' aria-labelledby='vendor-floor-title'>
                         <Typography id='vendor-floor-title' variant='h6' component='h2' sx={{ mb: 1 }}>{text.vendorFloor}</Typography>
                         {workspace ? <VendorFloorSource key={workspace.id.toString()} workspaceId={workspace.id} />
-                            : <EmptyState reason='noImport' message={text.selectWorkspaceVendor} />}
+                            : <EmptyState reason='noImport' section='market' message={text.selectWorkspaceVendor} />}
                     </Box>
                 </Box>
             )}

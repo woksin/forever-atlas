@@ -7,6 +7,7 @@ import { MarketSource, RegisteredSources } from './Registry';
 import { QueryState } from '../../../Design/QueryState';
 import { FixtureChip } from '../../MarketChips';
 import { useSourcesLabels } from '../useSourcesLabels';
+import { useStateIcon } from '../../../Design/StateIcon';
 
 export interface SourcePolicyListProps {
     /** Action shown for a source that is enabled and has an adapter, such as a refresh button. */
@@ -30,6 +31,7 @@ const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
 const SourceCard = ({ source, action }: { source: MarketSource; action?: ReactNode }) => {
     const { text, format } = useSourcesLabels();
     const registry = text.registry;
+    const enabledIcon = useStateIcon(source.enabled ? 'good' : 'neutral');
     const factTypes: Record<string, string> = registry.factType;
     const capabilityNames: Record<string, string> = registry.capabilityNames;
     const capabilityStates: Record<string, string> = registry.capabilityStates;
@@ -40,7 +42,7 @@ const SourceCard = ({ source, action }: { source: MarketSource; action?: ReactNo
             <Typography variant='h6' component='h3'>{source.name}</Typography>
             {source.isFixture && <FixtureChip />}
             <Chip size='small' variant='outlined' label={factTypes[source.factType] ?? source.factType} />
-            <Chip size='small' color={source.enabled ? 'success' : 'default'} variant={source.enabled ? 'filled' : 'outlined'} label={source.enabled ? registry.enabled : registry.disabled} />
+            <Chip size='small' icon={enabledIcon} color={source.enabled ? 'success' : 'default'} variant={source.enabled ? 'filled' : 'outlined'} label={source.enabled ? registry.enabled : registry.disabled} />
             {!source.hasAdapter && <Chip size='small' variant='outlined' label={registry.noAdapter} />}
             <Chip size='small' variant='outlined' color={['unreviewed', 'unverified'].includes(source.termsStatus) ? 'warning' : 'default'}
                 label={source.termsReviewedOn ? format.fill(registry.termsWithDate, { terms, date: source.termsReviewedOn }) : terms} />
