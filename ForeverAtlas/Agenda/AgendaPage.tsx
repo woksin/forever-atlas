@@ -6,12 +6,7 @@ import { Link as RouterLink } from 'react-router-dom';
 import { Alert, Box, Button, Chip, Link, Paper, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { CharactersInWorkspace } from '../Characters/Roster/Directory/Directory';
-import { GoldGoalsInWorkspace } from '../Goals/Gold/Progress/Progress';
-import { EquipmentInWorkspace } from '../Characters/Roster/Detail/EquipmentQuery';
-import { readEquipmentAuditPreferences } from '../Characters/Equipment/Audit/equipmentPreferences';
-import { TimersInWorkspace } from './Timers/Listing/Listing';
-import { RemindersInWorkspace } from './Reminders/Listing/Listing';
-import { MailExpiriesInWorkspace } from './Mailbox/Expiring/Expiring';
+import { useAgendaItems } from './useAgendaItems';
 import { AgendaDownload } from './Export/Upcoming/AgendaDownload';
 import { RemoveCharacterTimer } from './Timers/Removing/Removing';
 import { SnoozeReminder } from './Reminders/Snoozing/Snoozing';
@@ -21,7 +16,7 @@ import { InstanceTracker } from './Instances/InstanceTracker';
 import { SetTimerForm } from './Timers/Setting/SetTimerForm';
 import { CreateReminderForm } from './Reminders/Creating/CreateReminderForm';
 import { RegionalResets } from './Resets/Upcoming/RegionalResets';
-import { AgendaItem, AgendaState, formatUntil, groupByCharacter, groupByTime, stateLabels, toAgendaItems, toGoldGoalAgendaItems } from './agendaItems';
+import { AgendaItem, AgendaState, formatUntil, groupByCharacter, groupByTime, stateLabels } from './agendaItems';
 import { useNow } from './useNow';
 import { QueryState } from '../Design/QueryState';
 import { formatRelative } from '../Design/format';
@@ -94,23 +89,13 @@ const AgendaRow = ({ item, now, owner }: { item: AgendaItem; now: Date; owner?: 
 };
 
 const Agenda = ({ workspaceId }: { workspaceId: string }) => {
-    const args = { workspaceId: workspaceId as never };
-    const [timers] = TimersInWorkspace.use(args);
-    const [reminders] = RemindersInWorkspace.use(args);
-    const [mail] = MailExpiriesInWorkspace.use(args);
-    const [goldGoals] = GoldGoalsInWorkspace.use(args);
-    const [equipment] = EquipmentInWorkspace.use(args);
-    const [{ repairThreshold }] = useState(() => readEquipmentAuditPreferences(workspaceId));
-    const [directory] = CharactersInWorkspace.use(args);
+    const [directory] = CharactersInWorkspace.use({ workspaceId: workspaceId as never });
     const characters = useCharacterNames(workspaceId);
     const now = useNow();
+    const { items: allItems, timers, reminders, equipment } = useAgendaItems(workspaceId, now);
     const [grouping, setGrouping] = useState<'time' | 'character'>('time');
 
     const filter = useCharacterFilter(characters);
-    const allItems = useMemo(() => [
-        ...toAgendaItems(timers.data, reminders.data, now, mail.data, equipment.data, repairThreshold),
-        ...toGoldGoalAgendaItems(goldGoals.data[0]?.goals),
-    ], [timers.data, reminders.data, mail.data, equipment.data, repairThreshold, goldGoals.data, now]);
     const items = useMemo(() => filter.characterId ? allItems.filter(item => item.characterId === filter.characterId) : allItems, [allItems, filter.characterId]);
     const groups = grouping === 'time' ? groupByTime(items, now) : groupByCharacter(items, id => characters.nameOf(id));
     const regions = useMemo(() => [...new Set(directory.data.map(character => character.region.toString()))], [directory.data]);

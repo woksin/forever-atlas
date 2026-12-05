@@ -7,16 +7,10 @@ import { Link as RouterLink } from 'react-router-dom';
 import { Alert, Box, Button, Chip, Link, Paper, TextField, Typography } from '@mui/material';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directory';
-import { EquipmentInWorkspace } from '../../Characters/Roster/Detail/EquipmentQuery';
-import { readEquipmentAuditPreferences } from '../../Characters/Equipment/Audit/equipmentPreferences';
 import { RaidPlansInWorkspace } from '../../Progression/Raids/Plans/Plans';
 import { useLinkedRaidPrep } from '../../Progression/RaidPrep/Summary/useLinkedRaidPrep';
-import { GoldGoalsInWorkspace } from '../../Goals/Gold/Progress/Progress';
-import { TimersInWorkspace } from '../Timers/Listing/Listing';
-import { RemindersInWorkspace } from '../Reminders/Listing/Listing';
-import { MailExpiriesInWorkspace } from '../Mailbox/Expiring/Expiring';
 import { UpcomingResets } from '../Resets/Upcoming/Upcoming';
-import { toAgendaItems, toGoldGoalAgendaItems } from '../agendaItems';
+import { useAgendaItems } from '../useAgendaItems';
 import { useNow } from '../useNow';
 import { useCharacterNames } from '../../Farming/useCharacterNames';
 import { useCharacterFilter } from '../../Characters/Filter/useCharacterFilter';
@@ -49,12 +43,8 @@ const WeekRow = ({ item, timeZone, showDate, prep }: { item: WeekItem; timeZone:
 
 const Week = ({ workspaceId }: { workspaceId: Guid }) => {
     const args = { workspaceId };
-    const [timers] = TimersInWorkspace.use(args);
-    const [reminders] = RemindersInWorkspace.use(args);
-    const [mail] = MailExpiriesInWorkspace.use(args);
-    const [goldGoals] = GoldGoalsInWorkspace.use(args);
-    const [equipment] = EquipmentInWorkspace.use(args);
-    const [{ repairThreshold }] = useState(() => readEquipmentAuditPreferences(workspaceId));
+    const now = useNow();
+    const { items: agendaItems, timers, reminders, mail, goldGoals, equipment } = useAgendaItems(workspaceId, now);
     const [raids] = RaidPlansInWorkspace.use(args);
     const prep = useLinkedRaidPrep(workspaceId);
     const prepByPlan = new Map(prep.map(summary => [summary.raidPlanId.toString(), `${summary.readyCount}/${summary.totalCount}`]));
@@ -62,7 +52,6 @@ const Week = ({ workspaceId }: { workspaceId: Guid }) => {
     const [directory] = CharactersInWorkspace.use(args);
     const characters = useCharacterNames(workspaceId.toString());
     const filter = useCharacterFilter(characters);
-    const now = useNow();
     const [startDate, setStartDate] = useState(today);
     const [timeZone, setTimeZone] = useState(browserZone);
     const [exportFailed, setExportFailed] = useState(false);
@@ -78,12 +67,12 @@ const Week = ({ workspaceId }: { workspaceId: Guid }) => {
         return buildWeek(
             startDate,
             timeZone,
-            [...toAgendaItems(timers.data, reminders.data, now, mail.data, equipment.data, repairThreshold), ...toGoldGoalAgendaItems(goldGoals.data[0]?.goals)]
+            agendaItems
                 .filter(item => !filter.characterId || item.characterId === filter.characterId),
             known.length > 0 ? known : resets.data,
             raids.data.filter(plan => plan.workspaceId.toString() === workspaceId.toString()),
             id => characters.nameOf(id));
-    }, [zoneOk, dateOk, startDate, timeZone, timers.data, reminders.data, mail.data, equipment.data, repairThreshold, goldGoals.data, raids.data,
+    }, [zoneOk, dateOk, startDate, timeZone, agendaItems, raids.data,
         resets.data, directory.data, now, characters, workspaceId, filter.characterId]);
 
     const exportWeek = () => {

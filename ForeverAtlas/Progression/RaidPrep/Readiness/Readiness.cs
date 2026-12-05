@@ -1,6 +1,8 @@
+using System.Reactive;
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Inventory.Availability.Listing;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Workspaces;
 
@@ -53,15 +55,20 @@ internal static class RaidPrepObservations
     internal static IObservable<RaidPrepChecklist[]> Observe(RaidPrepAssignment[] assignments, WorkspaceId workspaceId, IReadModels models, TimeProvider clock) =>
         Observable.CombineLatest(
             models.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId),
+            models.Observe<WorkspaceAvailabilityPolicy>(policy => policy.WorkspaceId == workspaceId),
             Observable.Timer(TimeSpan.Zero, TimeSpan.FromMinutes(1)),
-            (characters, _) => Evaluate(assignments, characters, clock.GetUtcNow()));
+            (_, _, _) => Unit.Default)
+            .Select(_ => Observable.FromAsync(() => AccountSnapshot.Load(workspaceId, models, clock)))
+            .Switch()
+            .Select(snapshot => Evaluate(assignments, snapshot));
 
-    static RaidPrepChecklist[] Evaluate(RaidPrepAssignment[] assignments, IEnumerable<CharacterDetail> characters, DateTimeOffset now)
+    static RaidPrepChecklist[] Evaluate(RaidPrepAssignment[] assignments, AccountSnapshot snapshot)
     {
+        var now = snapshot.Now;
         var assignedIds = assignments.Select(assignment => assignment.CharacterId).ToHashSet();
-        var stock = characters.Where(character => assignedIds.Contains(character.Id))
-            .ToDictionary(character => character.Id, character => RaidPrepStock.For(character, now));
-        var unknown = RaidPrepStock.For(null, now);
+        var stock = snapshot.Characters.Where(character => assignedIds.Contains(character.Id))
+            .ToDictionary(character => character.Id, character => RaidPrepStock.For(character, snapshot, now));
+        var unknown = RaidPrepStock.For(null, null, now);
         return [.. assignments.Select(assignment => Evaluate(assignment, stock.GetValueOrDefault(assignment.CharacterId, unknown)))];
     }
 

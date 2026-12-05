@@ -4,12 +4,16 @@ using ForeverAtlas.Inventory.Holdings;
 
 namespace ForeverAtlas.Progression.RaidPrep.Readiness;
 
-internal sealed record RaidPrepStock(RaidPrepStock.Section Bags, RaidPrepStock.Section Bank, RaidPrepStock.Section Mail)
+internal sealed record RaidPrepStock(RaidPrepStock.Section Bags, RaidPrepStock.Section Bank, RaidPrepStock.Section Mail, AccountSnapshot? Snapshot = null, CharacterId? CharacterId = null)
 {
-    internal static RaidPrepStock For(CharacterDetail? character, DateTimeOffset now) => new(
+    // Availability follows the shared rule (AccountSnapshot.BreakdownOf, ADR 0027): mail counts by the workspace policy,
+    // fresh and non-COD, for its own character only; auction listings are recoverable at most and never count as ready.
+    internal static RaidPrepStock For(CharacterDetail? character, AccountSnapshot? snapshot, DateTimeOffset now) => new(
         Section.From(InventoryLocation.Bags, character?.Bags, now),
         Section.From(InventoryLocation.Bank, character?.Bank, now),
-        Section.From(InventoryLocation.Mail, character?.Mail, now));
+        Section.From(InventoryLocation.Mail, character?.Mail, now),
+        character is null ? null : snapshot,
+        character?.Id);
 
     internal RaidPrepItemReadiness Evaluate(RaidPrepRequirement item)
     {
@@ -18,11 +22,16 @@ internal sealed record RaidPrepStock(RaidPrepStock.Section Bags, RaidPrepStock.S
         var mail = Mail.ForItem(item.ItemId);
         RaidPrepHolding[] holdings = [bags, bank, mail];
         var observed = holdings.Any(holding => holding.Quantity.HasValue) ? holdings.Sum(holding => holding.Quantity) : null;
-        var usable = FreshCount(bags) + FreshCount(bank);
+        var countsMail = Snapshot?.EffectivePolicy.CountMailAttachments ?? AvailabilityPolicy.Default.CountMailAttachments;
+        var countedMail = Snapshot is not null && CharacterId is not null ? Snapshot.BreakdownOf(item.ItemId, CharacterId).Mailbox : 0;
+        var usable = FreshCount(bags) + FreshCount(bank) + countedMail;
         var ready = usable >= item.RequiredQuantity;
-        var canCollectMail = !ready && usable + FreshCount(mail) >= item.RequiredQuantity;
-        long? missing = holdings.All(holding => holding.IsFresh && holding.Completeness == SectionCompleteness.Complete)
-            ? Math.Max(0, item.RequiredQuantity - usable - FreshCount(mail))
+        var uncountedMail = FreshCount(mail) - countedMail;
+        var canCollectMail = !ready && uncountedMail > 0 && usable + uncountedMail >= item.RequiredQuantity;
+        // Mail only has to be fresh and complete to confirm a shortage when the policy counts it.
+        var confirming = countsMail ? holdings : [bags, bank];
+        long? missing = confirming.All(holding => holding.IsFresh && holding.Completeness == SectionCompleteness.Complete)
+            ? Math.Max(0, item.RequiredQuantity - usable)
             : null;
         return new(item.ItemId, item.ItemName, item.RequiredQuantity, observed, usable, ready, canCollectMail, missing, holdings);
     }
