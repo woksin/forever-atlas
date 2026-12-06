@@ -26,6 +26,7 @@ using ForeverAtlas.Characters.Roster.Currencies.History;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Characters.Roster.Roles;
 using ForeverAtlas.Characters.Talents.SpecSnapshot;
+using ForeverAtlas.Characters.Talents.Plans;
 using ForeverAtlas.Characters.Travel.FlightMaps;
 using ForeverAtlas.Characters.Travel.Hearth;
 using ForeverAtlas.Farming.DropAttempts;
@@ -267,6 +268,10 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             .Select(GoldGoalExport.From).ToArray();
         var collectionGoals = ((await readModels.GetInstanceById<CollectionGoalBook>(workspaceId).WaitAsync(cancellationToken))?.Targets ?? [])
             .OrderBy(target => target.Kind).ThenBy(target => target.CollectibleId.Value).Select(CollectionGoalExport.From).ToArray();
+        var talentPlans = (await readModels.Current<CharacterTalentPlans>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
+            .Where(row => row.Builds.Length > 0).Join(characters, row => row.Id, character => character.Id,
+                (row, character) => new TalentPlansExport(character.Id.Value, row.Builds, row.TargetBuildId))
+            .OrderBy(row => row.CharacterId).ToArray();
         var reputationGoals = new List<ReputationGoalExport>();
         var gearUpgradeGoals = new List<GearUpgradeGoalExport>();
         foreach (var character in characters.OrderBy(character => character.Id.Value))
@@ -414,7 +419,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             FarmSessions: sessionExports, OpportunityPlans: opportunityPlans,
             OwnMailTransfers: ownMailTransfers.Length == 0 ? null : ownMailTransfers, OpportunityLedgerLinks: opportunityLinks,
             LootAddonHistory: lootAddonHistory.Length == 0 ? null : lootAddonHistory, JournalNotes: journalNotes,
-            WeeklyReflections: reflections?.Weeks is { Length: > 0 } weeks ? [.. weeks.OrderBy(week => week.WeekStart, StringComparer.Ordinal)] : null);
+            WeeklyReflections: reflections?.Weeks is { Length: > 0 } weeks ? [.. weeks.OrderBy(week => week.WeekStart, StringComparer.Ordinal)] : null,
+            TalentPlans: talentPlans.Length == 0 ? null : talentPlans);
         return new(export, [.. overLimitFound]);
     }
 
@@ -830,7 +836,9 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] OpportunityLedgerLinkExport[]? OpportunityLedgerLinks = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] LootAddonExport[]? LootAddonHistory = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] JournalNoteExport[]? JournalNotes = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WeeklyReflection[]? WeeklyReflections = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WeeklyReflection[]? WeeklyReflections = null,
+
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] TalentPlansExport[]? TalentPlans = null);
 
 /// <summary>A plan and cash flow reference, never a second copy of the ledger fact.</summary>
 public record OpportunityLedgerLinkExport(string CandidateKey, string LedgerEntryId)

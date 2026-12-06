@@ -94,5 +94,8 @@ public enum RecentChangeKind
     JournalNoteDeleted = 59,
     JournalNotePinChanged = 60,
     JournalNoteRestored = 61,
-    WeeklyReflectionChanged = 62
+    WeeklyReflectionChanged = 62,
+
+    /// <summary>A player saved, renamed, deleted or targeted a talent build plan.</summary>
+    TalentPlanChanged = 63
 }

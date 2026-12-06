@@ -37,7 +37,7 @@ public static class WorkspaceImportFile
         nameof(WorkspaceExport.MailRoutingRules), nameof(WorkspaceExport.DealPreferences),
         nameof(WorkspaceExport.NotificationDelivery), nameof(WorkspaceExport.CharacterIdentities),
         nameof(WorkspaceExport.GoldGoals), nameof(WorkspaceExport.CollectionGoals), nameof(WorkspaceExport.ReputationGoals),
-        nameof(WorkspaceExport.GearUpgradeGoals), nameof(WorkspaceExport.AccountGoals),
+        nameof(WorkspaceExport.GearUpgradeGoals), nameof(WorkspaceExport.TalentPlans), nameof(WorkspaceExport.AccountGoals),
         nameof(WorkspaceExport.Reminders), nameof(WorkspaceExport.SellPreferences), nameof(WorkspaceExport.Watchlist),
         nameof(WorkspaceExport.PriceSourcePreferences), nameof(WorkspaceExport.PlanningPreferences),
         nameof(WorkspaceExport.LevelingPreferences), nameof(WorkspaceExport.AccessibilityPreferences),
@@ -102,6 +102,8 @@ public static class WorkspaceImportFile
                 return $"The section {oversized} holds more than can be imported, so nothing was imported.";
             var export = root.Deserialize<WorkspaceExport>(new JsonSerializerOptions(options) { PropertyNameCaseInsensitive = true });
             if (export is null) return "The file is not a Forever Atlas workspace export.";
+            if (export.TalentPlans is { } plans && !TalentPlansExport.Valid(plans))
+                return "The file contains invalid or duplicate talent plans.";
             if (export.SoftReserves is { } reserves && !SoftReserveExport.Valid(reserves))
                 return "The file contains invalid or duplicate soft reserves.";
             if (export.LootAddonHistory is { } loot && !LootAddonExport.Valid(loot))

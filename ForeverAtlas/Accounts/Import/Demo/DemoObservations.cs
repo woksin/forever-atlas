@@ -51,7 +51,10 @@ internal static class DemoObservations
             {
                 ClientBuild = new(SectionCompleteness.Partial, character.ObservedAt, null, "sample-build-01", null, null, Realm, null),
                 WatchedQuests = SampleWatches(character, now),
-                RepeatableQuests = SampleRepeatables(character, now)
+                RepeatableQuests = SampleRepeatables(character, now),
+                // These synthetic ranks exercise the editor; they make no claim about any real talent tree.
+                Talents = character.SourceCharacterKey.Value == Aster ? new(SectionCompleteness.Partial, character.ObservedAt,
+                    [new(1, "Demo tree", 3, null, null, [new(1, "Demo talent A", 1, 1, 3, 5), new(2, "Demo talent B", 1, 2, 0, 5)])], 23) : null
             }
         };
     }

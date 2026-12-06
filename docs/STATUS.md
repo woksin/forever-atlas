@@ -26,6 +26,10 @@ Inventory → Vendor run groups a character's known restock shortfalls and unche
 
 Saved production plans show intermediates before finals, assigned crafters, observed bag allocations and alt holding hints. App checkboxes use the saved revision's progress. The Connector writes a capped private export for one crafter, and the addon estimates check-off from bag gains without crafting calls or writing progress back. Demo plans can illustrate the flow but cannot export live data. Build, packaging and live Forever behavior are unverified. See [ADR 0299](decisions/0299-workshop-craft-queue.md).
 
+## Talent build plans (B-502)
+
+Character detail saves named observed-rank allocations, selects one target, compares known ranks, and estimates level points and reset costs under labelled Classic assumptions. Workspace backup and recent changes cover the authored plans. A fresh demo has a synthetic talent snapshot for Demo Aster. No third-party talent format or Forever tree data is inferred. Builds, specs and browser behavior are unverified. See [ADR 0304](decisions/0304-talent-build-plans.md).
+
 ## Export audiences (B-476)
 
 Private exports are labelled for owner use. Shareable outputs preview the minimized payload; offline HTML uses character aliases unless the owner opts in to names. B-492 requires an explicit audience or an exact non-export allow-list entry in the route inventory spec, without changing runtime routing. See the [export inventory](decisions/0277-export-audiences.md). Build, specs and UI behavior are not verified.

@@ -62,4 +62,5 @@ export enum RecentChangeKind {
     journalNotePinChanged = 60,
     journalNoteRestored = 61,
     weeklyReflectionChanged = 62,
+    talentPlanChanged = 63,
 }
