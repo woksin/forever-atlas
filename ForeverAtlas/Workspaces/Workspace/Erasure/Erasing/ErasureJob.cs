@@ -17,10 +17,24 @@ internal sealed class ErasureJob(IEventStore store, ErasureJournal journal, Eras
         ErasureResidual.ConnectorWtfBackups, ErasureResidual.CrashReportsAndLogs, ErasureResidual.SqliteFreePagesAndWal
     ];
 
+    // Retry state is per process: a restart retries at once, then backs off again. The journal stays the source of truth.
+    static readonly ConcurrentDictionary<Guid, (int Attempts, DateTimeOffset NextAttempt)> _backoff = new();
+    internal const int MaximumAttempts = 12;
+    static readonly TimeSpan _firstDelay = TimeSpan.FromSeconds(5);
+    static readonly TimeSpan _longestDelay = TimeSpan.FromMinutes(10);
+
+    internal static TimeSpan DelayAfter(int attempts) =>
+        TimeSpan.FromTicks(Math.Min(_longestDelay.Ticks, _firstDelay.Ticks * (1L << Math.Min(attempts - 1, 20))));
+
     internal async Task Resume(Guid workspace, CancellationToken token)
     {
         var entries = await journal.Read(workspace);
-        if (WorkspaceErasureStatus.From(entries) is not { IsTerminal: false } job) return;
+        if (WorkspaceErasureStatus.From(entries) is not { IsTerminal: false } job)
+        {
+            _backoff.TryRemove(workspace, out _);
+            return;
+        }
+        if (_backoff.TryGetValue(workspace, out var backoff) && backoff.NextAttempt > clock.GetUtcNow()) return;
 
         var stage = job.Stage;
         var started = entries.OfType<WorkspaceErasureRedactionStarted>().Any(start => start.ErasureId == job.ErasureId);
@@ -43,21 +57,29 @@ internal sealed class ErasureJob(IEventStore store, ErasureJournal journal, Eras
             }
             var residuals = _retained.ToDictionary(category => category, _ => 1);
             stage = ErasureStage.Redacting;
-            await journal.Append(workspace, new WorkspaceErasureRedactionStarted(job.ErasureId));
+            // Journal each stage once per erasure; a retried pass must not grow the journal.
+            if (!started) await journal.Append(workspace, new WorkspaceErasureRedactionStarted(job.ErasureId));
             started = true;
             await Redact(workspace, plan, token);
-            await journal.Append(workspace, new WorkspaceErasureRedactionSubmitted(job.ErasureId, plan.SourceCount));
+            if (!entries.OfType<WorkspaceErasureRedactionSubmitted>().Any(entry => entry.ErasureId == job.ErasureId))
+                await journal.Append(workspace, new WorkspaceErasureRedactionSubmitted(job.ErasureId, plan.SourceCount));
             stage = ErasureStage.Repairing;
             await Repair(plan, token);
             stage = ErasureStage.Verifying;
-            await journal.Append(workspace, new WorkspaceErasureVerificationStarted(job.ErasureId));
+            if (!entries.OfType<WorkspaceErasureVerificationStarted>().Any(entry => entry.ErasureId == job.ErasureId))
+                await journal.Append(workspace, new WorkspaceErasureVerificationStarted(job.ErasureId));
             await stores.PurgeAndVerify(workspace, plan, residuals, token);
             await VerifyPartitions(plan, residuals, token);
             var redacted = await ReadBack(workspace, plan, token);
-            var remaining = plan.SourceCount - redacted;
-            if (remaining != 0) residuals[ErasureResidual.UnredactedEvents] = remaining;
+            // Personal events that are still readable are not a residual: completion needs a positive read-back.
+            if (redacted != plan.SourceCount)
+            {
+                await Retry(workspace, job.ErasureId, stage);
+                return;
+            }
             await journal.Append(workspace, new WorkspaceErasureVerified(job.ErasureId, redacted, residuals));
             await journal.Append(workspace, new WorkspaceErasureCompleted(job.ErasureId, clock.GetUtcNow(), [.. residuals.Keys], job.ConnectorCleanup));
+            _backoff.TryRemove(workspace, out _);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
         catch (Exception error)
@@ -65,10 +87,28 @@ internal sealed class ErasureJob(IEventStore store, ErasureJournal journal, Eras
             // Missing evidence isn't a residual. Leave the durable plan pending so the worker
             // can reissue the whole repair set on the next pass, including after restart.
             if (stage is ErasureStage.Repairing or ErasureStage.Verifying ||
-                (started && error is not ErasureRefused { Reason: ErasureFailure.PlanChanged })) return;
+                (started && error is not ErasureRefused { Reason: ErasureFailure.PlanChanged }))
+            {
+                await Retry(workspace, job.ErasureId, stage);
+                return;
+            }
+            _backoff.TryRemove(workspace, out _);
             await journal.Append(workspace, new WorkspaceErasureFailed(job.ErasureId, stage,
                 error is ErasureRefused refused ? refused.Reason : ErasureFailure.OperationFailed));
         }
+    }
+
+    // Back off a retryable pass; after the cap, stop in a failed state the owner can retry (WorkspaceErasureRetryRequested).
+    async Task Retry(Guid workspace, Guid erasure, ErasureStage stage)
+    {
+        var attempts = _backoff.TryGetValue(workspace, out var previous) ? previous.Attempts + 1 : 1;
+        if (attempts >= MaximumAttempts)
+        {
+            _backoff.TryRemove(workspace, out _);
+            await journal.Append(workspace, new WorkspaceErasureFailed(erasure, stage, ErasureFailure.OperationFailed));
+            return;
+        }
+        _backoff[workspace] = (attempts, clock.GetUtcNow() + DelayAfter(attempts));
     }
 
     internal static bool RepairsMatch(ErasureRepair[] planned, ErasureRepair[] current) => planned.Length == current.Length &&
