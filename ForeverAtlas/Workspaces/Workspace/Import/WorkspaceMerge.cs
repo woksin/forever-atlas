@@ -30,6 +30,7 @@ using ForeverAtlas.Ledger.Statement;
 using ForeverAtlas.Market.Deals.Preferences;
 using ForeverAtlas.Market.Opportunities.Plans;
 using ForeverAtlas.Market.Providers;
+using ForeverAtlas.Market.Watchlist.Groups;
 using ForeverAtlas.Market.Watchlist.ListingWantedItems;
 using ForeverAtlas.Progression.Gear.Targets.Listing;
 using ForeverAtlas.Notifications.Delivery.GoalDeadline;
@@ -148,7 +149,8 @@ internal sealed record WorkspaceMergeSeed(
     FarmSessionBackupKeys? FarmSessions = null,
     IReadOnlyDictionary<CharacterId, (GameRuleset Ruleset, DateTimeOffset ObservedAt)>? CharacterScopes = null,
     string[]? OpportunityCandidates = null,
-    OpportunityLinkTargets? OpportunityLinks = null, AuthoredFarmRoute[]? FarmRoutes = null, AuthoredFarmRoute[]? IncomingFarmRoutes = null);
+    OpportunityLinkTargets? OpportunityLinks = null, AuthoredFarmRoute[]? FarmRoutes = null, AuthoredFarmRoute[]? IncomingFarmRoutes = null,
+    WatchlistGroup[]? WatchGroups = null);
 
 /// <summary>
 /// What the merge reads of the workspace through the command pipeline. In the merge command these are injected, so
@@ -313,6 +315,9 @@ internal sealed class WorkspaceMerge
 
     /// <summary>Sections of the file the importer does not handle.</summary>
     public string[] UnknownSections => _document.UnknownSections;
+
+    internal bool WatchGroupsMatch(WatchlistGroups? current) =>
+        (current?.Groups ?? []).OrderBy(group => group.Id).SequenceEqual(_live.WatchlistGroups ?? []);
 
     /// <summary>
     /// Sections a new-workspace import restores and a merge does not take. For currency history (ADR 0200), the workspace
@@ -488,7 +493,8 @@ internal sealed class WorkspaceMerge
             FarmSessions: _farmSessions,
             CharacterScopes: export.CharacterIdentityDecisions?.Links is { Length: > 0 } ? LiveCharacterScopes() : null,
             OpportunityCandidates: [.. (_live.OpportunityPlans ?? []).Select(plan => plan.CandidateKey)], OpportunityLinks: _opportunityLinks,
-            FarmRoutes: _live.FarmRoutes, IncomingFarmRoutes: _file.FarmRoutes);
+            FarmRoutes: _live.FarmRoutes, IncomingFarmRoutes: _file.FarmRoutes,
+            WatchGroups: _live.WatchlistGroups);
         if (WorkspaceImportPlan.BuildInto(export, seed, out refusal, providers) is not { } plan) return null;
 
         // The ledger names what the builder wrote, not what was chosen: an entry it left out is counted as left out.
@@ -1192,8 +1198,13 @@ internal sealed class WorkspaceMerge
                 draft.Export = draft.Export with { SellPreferences = sell with { PostingRules = taken } };
             }, PostingRule.MaximumRules);
 
+        Rows(WorkspaceImportSections.WatchlistGroups, _entries, _file.WatchlistGroups, _live.WatchlistGroups,
+            (group, _) => group.Id.ToString("N"), (group, _) => group.Name,
+            (draft, taken) => draft.Export = draft.Export with { WatchlistGroups = taken }, WatchlistGroups.MaximumGroups);
+
         Rows(WorkspaceImportSections.Watchlist, _entries, _file.Watchlist, _live.Watchlist,
-            (entry, _) => Text(entry.MarketKey, entry.ItemId), (entry, _) => Text(entry.AlertBelowCopper, entry.AlertAboveCopper),
+            (entry, _) => Text(entry.MarketKey, entry.ItemId), (entry, _) => Text(entry.AlertBelowCopper, entry.AlertAboveCopper,
+                entry.Organization is { } organization ? Setting(organization.Canonical()) : null),
             (draft, taken) => draft.Export = draft.Export with { Watchlist = taken }, WorkspaceImportLimits.MaxWatchlistEntries);
 
         One(WorkspaceImportSections.PriceSourcePreferences, _settings, _file.PriceSourcePreferences, _live.PriceSourcePreferences, sources => sources,

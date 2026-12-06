@@ -20,7 +20,11 @@ using ForeverAtlas.Goals.Tree;
 using ForeverAtlas.Farming.Places.Listing;
 using ForeverAtlas.Inventory.Restock.Templates.Listing;
 using ForeverAtlas.Market.Providers;
+using ForeverAtlas.Market.Watchlist.Groups;
+using ForeverAtlas.Market.Watchlist.Listing;
 using ForeverAtlas.Market.Watchlist.ListingWantedItems;
+using ForeverAtlas.Market.Watchlist.OrganizingItem;
+using ForeverAtlas.Market.Watchlist.SettingGroup;
 using ForeverAtlas.Progression.Gear.Targets.Listing;
 using ForeverAtlas.Professions.Specializations.Recording;
 using ForeverAtlas.Characters.Roster.Detail;
@@ -104,6 +108,17 @@ public record MergeWorkspaceExport(WorkspaceId WorkspaceId, [property: NotAudite
             if (((alreadyIndexed || character is not null) && !CharacterSpecializations.IsActive(WorkspaceId, characterId, character, contents)) ||
                 (await reads.Get<CharacterSpecializations>(id)).Instance is { Entries.Length: > 0 })
                 return ValidationResult.Error("The destination for profession specialization notes changed. Preview the merge again.", [nameof(Choices)]);
+        }
+        if (plan.Events.Any(entry => entry.Event is WatchlistGroupChanged or WatchlistItemOrganized))
+        {
+            var groups = (await reads.Get<WatchlistGroups>(WatchlistGroupsId.For(WorkspaceId).Value)).Instance;
+            if (!merge.WatchGroupsMatch(groups))
+                return ValidationResult.Error("Watchlist groups changed in the destination. Preview the merge again.", [nameof(Choices)]);
+            foreach (var entry in plan.Events.Where(entry => entry.Event is WatchlistItemOrganized))
+            {
+                if ((await reads.Get<WatchlistEntry>(Guid.Parse(entry.EventSourceId.Value))).Instance is not null)
+                    return ValidationResult.Error("The watchlist changed in the destination. Preview the merge again.", [nameof(Choices)]);
+            }
         }
         return plan;
     }

@@ -127,5 +127,11 @@ public enum RecentChangeKind
     SectionSourcePinned = 104,
 
     /// <summary>A player returned a character section to automatic source selection.</summary>
-    SectionSourcePinCleared = 105
+    SectionSourcePinCleared = 105,
+
+    /// <summary>A watchlist group was created, renamed or removed.</summary>
+    WatchlistGroupChanged = 120,
+
+    /// <summary>A watched item’s groups or tags changed, or a suggestion was confirmed.</summary>
+    WatchlistItemOrganized = 121
 }

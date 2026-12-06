@@ -76,6 +76,7 @@ using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Market.Selling.PostingRules;
 using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Market.Sources.Preferences;
+using ForeverAtlas.Market.Watchlist.Groups;
 using ForeverAtlas.Market.Watchlist.Listing;
 using ForeverAtlas.Market.Watchlist.ListingWantedItems;
 using ForeverAtlas.Progression.Gear.Targets.Listing;
@@ -322,8 +323,12 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             overLimitFound.Add(new(WorkspaceImportSections.PostingRules, rules.Length, PostingRule.MaximumRules));
         if (buyRules?.Rules is { Length: > BuyRule.MaximumRules } savedBuyRules)
             overLimitFound.Add(new(WorkspaceImportSections.BuyRules, savedBuyRules.Length, BuyRule.MaximumRules));
+        var watchGroups = (await readModels.GetInstanceById<WatchlistGroups>(WatchlistGroupsId.For(id).Value).WaitAsync(cancellationToken))?.Groups ?? [];
+        if (watchGroups.Length > WatchlistGroups.MaximumGroups)
+            overLimitFound.Add(new(WorkspaceImportSections.WatchlistGroups, watchGroups.Length, WatchlistGroups.MaximumGroups));
+        var activeWatchGroups = watchGroups.Select(group => group.Id).ToHashSet();
         var watchlist = (await WatchedAsync(id, cancellationToken)).OrderBy(entry => entry.MarketKey.Value, StringComparer.Ordinal).ThenBy(entry => entry.ItemId)
-            .Select(WatchlistEntryExport.From).ToArray();
+            .Select(entry => WatchlistEntryExport.From(entry, activeWatchGroups)).ToArray();
         var wanted = await WantedAsync(id, cancellationToken);
         if (wanted is { Length: > WantedList.MaximumItems })
             overLimitFound.Add(new(WorkspaceImportSections.WantedItems, wanted.Length, WantedList.MaximumItems));
@@ -418,6 +423,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             Reminders: reminders.Length == 0 ? null : reminders,
             SellPreferences: sellPreferences,
             Watchlist: watchlist.Length == 0 ? null : watchlist,
+            WatchlistGroups: watchGroups.Length == 0 ? null : [.. watchGroups.OrderBy(group => group.Id)],
             WantedItems: wanted,
             GearTargets: gearTargets,
             RestockTemplates: templates.Length == 0 ? null : [.. templates.Select(RestockTemplateExport.From)],
@@ -841,6 +847,7 @@ public record ExportOverLimit(string Section, int Count, int Limit);
 /// <param name="PlayWindows">The player's stated weekly play windows (ADR 0262). Absent when none are stated.</param>
 /// <param name="OpportunityPlans">Plans and intended allocations. Restricted evidence is omitted (ADR 0239).</param>
 /// <param name="BuyRules">Player-authored Deal watch rules. No scan evidence or checklist state is exported.</param>
+/// <param name="WatchlistGroups">The active named watchlist groups. Memberships and tags travel with watched entries.</param>
 public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] AccountExports, DropTargetExport[]? DropTargets = null, ExportedGearSets[]? GearSets = null, RestockProfileExport[]? RestockProfiles = null,
     MailRoutingRuleExport[]? MailRoutingRules = null,
     DealPreferencesExport? DealPreferences = null,
@@ -886,7 +893,8 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WeeklyReflection[]? WeeklyReflections = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] TalentPlansExport[]? TalentPlans = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BuyRule[]? BuyRules = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] RosterPlanExport[]? RosterPlans = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] RosterPlanExport[]? RosterPlans = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WatchlistGroup[]? WatchlistGroups = null)
 {
     /// <summary>Player-authored routes, including immutable versions retained by linked sessions.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

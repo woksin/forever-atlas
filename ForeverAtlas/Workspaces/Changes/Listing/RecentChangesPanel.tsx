@@ -96,6 +96,8 @@ const templateOf = (kind: RecentChangeKind, kinds: Text['kinds']): string => {
     case RecentChangeKind.farmSessionNoteAdded: return kinds.farmSessionNoteAdded;
     case RecentChangeKind.weeklyReflectionChanged: return kinds.weeklyReflectionChanged;
     case RecentChangeKind.farmSessionNoteRemoved: return kinds.farmSessionNoteRemoved;
+    case RecentChangeKind.watchlistGroupChanged: return kinds.watchlistGroupChanged;
+    case RecentChangeKind.watchlistItemOrganized: return kinds.watchlistItemOrganized;
     default: return kinds.wantedItemRemoved;
     }
 };

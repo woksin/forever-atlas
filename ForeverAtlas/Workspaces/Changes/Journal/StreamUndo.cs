@@ -31,6 +31,11 @@ using ForeverAtlas.Ledger.Gdkp.Revising;
 using ForeverAtlas.Market.Deals.BuyRules;
 using ForeverAtlas.Market.Deals.BuyRules.Removing;
 using ForeverAtlas.Market.Deals.BuyRules.Setting;
+using ForeverAtlas.Market.Watchlist;
+using ForeverAtlas.Market.Watchlist.Groups;
+using ForeverAtlas.Market.Watchlist.Listing;
+using ForeverAtlas.Market.Watchlist.OrganizingItem;
+using ForeverAtlas.Market.Watchlist.SettingGroup;
 using ForeverAtlas.Market.Selling.PostingRules;
 using ForeverAtlas.Market.Selling.PostingRules.Setting;
 using ForeverAtlas.Market.Selling.PostingRules.Removing;
@@ -89,6 +94,10 @@ internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents works
             _ledgerEntries[id] = entry = (await reads.Get<LedgerEntry>(id)).Instance;
         return entry;
     }
+
+    internal async Task<WatchlistGroups?> WatchGroups(Guid id) => (await reads.Get<WatchlistGroups>(id)).Instance;
+
+    internal async Task<WatchlistEntry?> Watched(Guid id) => (await reads.Get<WatchlistEntry>(id)).Instance;
 
     internal async Task<StreamChanges?> Journal(Guid streamId) => (await reads.Get<StreamChanges>(streamId)).Instance;
 
@@ -230,11 +239,38 @@ internal static class StreamUndo
                 ? (new FarmSessionNoteRemoved(note.Index), null) : (null, UndoProblem.StateChanged);
         if (change.Specialization is { } specialization) return await UndoSpecialization(journal.Id.Value, specialization, reads);
         if (change.TalentPlan is { } talentPlan) return await UndoTalentPlan(journal.Id.Value, talentPlan, reads);
+        if (change.Kind == RecentChangeKind.WatchlistGroupChanged) return await UndoWatchlistGroup(journal, change, reads);
+        if (change.Kind == RecentChangeKind.WatchlistItemOrganized) return await UndoWatchlistItem(journal, change, reads);
         if (change.Kind is RecentChangeKind.RosterPlanSet or RecentChangeKind.RosterPlanCleared)
             return await UndoRosterPlan(journal, change, reads);
         if (change.Reputation is not null || change.Gear is not null) return await UndoCharacterGoal(journal.Id.Value, change, reads);
         var (compensation, problem) = await DecideOther(journal, change, reads);
         return (compensation, problem is null ? null : new UndoProblem(problem));
+    }
+
+    static async Task<(object? Compensation, UndoProblem? Problem)> UndoWatchlistGroup(StreamChanges journal, StreamChange change, UndoReads reads)
+    {
+        var part = change.Touches.Single();
+        var current = await reads.WatchGroups(journal.Id.Value);
+        if (current is null || current.WorkspaceId != reads.WorkspaceId) return (null, UndoProblem.StateChanged);
+        var before = change.Prior.WatchGroups?.FirstOrDefault(group => StreamChanges.WatchlistGroupPart(group.Id) == part);
+        var after = journal.State.WatchGroups?.FirstOrDefault(group => StreamChanges.WatchlistGroupPart(group.Id) == part);
+        if ((before ?? after) is not { } changed || current.Groups.FirstOrDefault(group => group.Id == changed.Id) != after)
+            return (null, UndoProblem.StateChanged);
+        if (before is not null && !WatchlistGroups.CanSet(current.Groups, before.Id, before.Name))
+            return (null, new("The earlier group no longer fits within the group limit or its name is now in use."));
+        return (new WatchlistGroupChanged(reads.WorkspaceId, changed.Id, before?.Name), null);
+    }
+
+    static async Task<(object? Compensation, UndoProblem? Problem)> UndoWatchlistItem(StreamChanges journal, StreamChange change, UndoReads reads)
+    {
+        var current = await reads.Watched(journal.Id.Value);
+        var before = change.Prior.WatchedItem;
+        if (current is null || current.WorkspaceId != reads.WorkspaceId || !StreamChanges.SameWatchlistItem(current, journal.State.WatchedItem) ||
+            (before is null && (current.AlertAboveCopper is not null || current.AlertBelowCopper is not null)))
+            return (null, UndoProblem.StateChanged);
+        return (new WatchlistItemOrganized(reads.WorkspaceId, current.MarketKey, current.ItemId,
+            before is null ? null : before.Organization ?? WatchlistOrganization.Empty), null);
     }
 
     static async Task<(object? Compensation, UndoProblem? Problem)> UndoRosterPlan(StreamChanges journal, StreamChange change, UndoReads reads)

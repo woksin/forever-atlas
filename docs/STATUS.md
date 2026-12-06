@@ -24,6 +24,9 @@ Settings → Integrations offers an off-by-default public API probe and a separa
 ## Own boss attempt statistics (B-534)
 
 Explicitly mapped per-character DBM and BigWigs files can supply bounded own boss and difficulty statistics beside lockouts and raid attendance, with addon, file age and missing values marked not observed. Candidate layouts still need consented samples; build, browser and Connector sync are unverified. See [ADR 0334](decisions/0334-own-boss-attempt-statistics.md).
+## Watchlist groups (B-520)
+
+Market → Watchlist has named groups, item tags, individually confirmed suggestions, and market-scoped ask ranges and observed stock counts. Groups and tags participate in undo and workspace backups. Build, specs and browser behavior are unverified. See [ADR 0332](decisions/0332-market-watchlist-groups.md).
 
 ## Addon market price tooltips (B-497)
 
