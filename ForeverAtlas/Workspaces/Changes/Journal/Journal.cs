@@ -45,6 +45,7 @@ using ForeverAtlas.Agenda.Reminders.Reassigning;
 using ForeverAtlas.Workspaces.Changes.BulkEditing;
 using ForeverAtlas.Farming.Sessions.Journal;
 using ForeverAtlas.Farming.Sessions.Noting;
+using ForeverAtlas.Professions.Specializations.Recording;
 using ForeverAtlas.Progression.Gear.Plan;
 using ForeverAtlas.Progression.Reputation.Progress;
 
@@ -94,7 +95,7 @@ public record StreamChange(
     GearGoalChange? Gear = null,
     Guid? BulkGroupId = null,
     FarmNoteChange? FarmNote = null,
-    TalentPlanChange? TalentPlan = null);
+    TalentPlanChange? TalentPlan = null, SpecializationChange? Specialization = null);
 
 /// <summary>
 /// The latest player-entered changes of one stream outside the workspace stream (ADR 0202): a reminder, a week
@@ -107,7 +108,7 @@ public record StreamChange(
 [ReadModel]
 public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId, StreamChange[] Entries, AuthoredState State,
     ReputationState? Reputation = null, CharacterGearPlan? Gear = null, CharacterId? FarmOwner = null, FarmSessionNote[]? FarmNotes = null,
-    CharacterTalentPlans? TalentPlans = null)
+    CharacterTalentPlans? TalentPlans = null, CharacterSpecializations? Specializations = null)
 {
     /// <summary>Entries kept per stream. An entry is only pushed out by newer entries of the same stream.</summary>
     public const int MaximumEntries = 10;
@@ -352,6 +353,8 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
         ReputationGoalRestored restored => Reduce(restored, this, context),
         GearGoalSlotRestored restored => Reduce(restored, this, context),
         TalentPlanChangeRestored restored => Reduce(restored, this, context),
+        ProfessionSpecializationRecorded recorded => Reduce(recorded, this, context),
+        ProfessionSpecializationCleared cleared => Reduce(cleared, this, context),
         ReminderCharacterChanged changed => Reduce(changed, this, context),
         ReminderCreationUndone undone => Reduce(undone, this, context),
         ReminderChangeUndone undone => Reduce(undone, this, context),
@@ -397,19 +400,22 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
         or RecentChangeKind.FarmSessionNoteAdded
         or RecentChangeKind.ReminderCharacterChanged or RecentChangeKind.ReputationGoalChanged or RecentChangeKind.GearGoalChanged
         or RecentChangeKind.GdkpCashRecorded or RecentChangeKind.GdkpCashRevised or RecentChangeKind.GdkpCashVoided
-        or RecentChangeKind.TalentPlanChanged or RecentChangeKind.TrackedWeaponTypeChanged;
+        or RecentChangeKind.TalentPlanChanged or RecentChangeKind.TrackedWeaponTypeChanged
+        or RecentChangeKind.ProfessionSpecializationRecorded or RecentChangeKind.ProfessionSpecializationCleared;
 
     CharacterId Character() => new(Id.Value);
 
     StreamChanges Record(EventContext context, RecentChangeKind kind, string part, AuthoredState after, string? label, CharacterId? ownerId, int? itemId,
-        ReputationGoalChange? reputation = null, GearGoalChange? gear = null, FarmNoteChange? farmNote = null, TalentPlanChange? talentPlan = null) =>
+        ReputationGoalChange? reputation = null, GearGoalChange? gear = null, FarmNoteChange? farmNote = null, TalentPlanChange? talentPlan = null,
+        SpecializationChange? specialization = null) =>
         this with
         {
             State = after,
             Entries =
             [
                 .. Entries.Append(new StreamChange((long)context.SequenceNumber.Value, context.Occurred, kind, [part], State, label, ownerId, itemId,
-                    CorrelationId: Correlation(context), GdkpAfter: after.Gdkp, Reputation: reputation, Gear: gear, BulkGroupId: BulkEditRecorded.GroupOf(context), FarmNote: farmNote, TalentPlan: talentPlan)).TakeLast(MaximumEntries)
+                    CorrelationId: Correlation(context), GdkpAfter: after.Gdkp, Reputation: reputation, Gear: gear, BulkGroupId: BulkEditRecorded.GroupOf(context), FarmNote: farmNote, TalentPlan: talentPlan,
+                    Specialization: specialization)).TakeLast(MaximumEntries)
             ]
         };
 

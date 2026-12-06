@@ -236,6 +236,8 @@ internal sealed class WorkspaceSourceIndex(SourceIndexStore store) : IReactor
     [Observes<global::ForeverAtlas.Professions.Recipes.Bands.RecipeDifficultyBandsObserved>]
     [Observes<global::ForeverAtlas.Professions.Recipes.MarkKnown.RecipeMarkedKnown>]
     [Observes<global::ForeverAtlas.Professions.Recipes.Observing.KnownRecipeObserved>]
+    [Observes<global::ForeverAtlas.Professions.Specializations.Recording.ProfessionSpecializationRecorded>]
+    [Observes<global::ForeverAtlas.Professions.Specializations.Recording.ProfessionSpecializationCleared>]
     [Observes<global::ForeverAtlas.Progression.CombatLogs.Importing.CombatLogImported>]
     [Observes<global::ForeverAtlas.Progression.CombatLogs.Importing.WorkspaceCombatLogIndexed>]
     [Observes<global::ForeverAtlas.Progression.Gear.BuildRetirement.TargetBuildRetired>]

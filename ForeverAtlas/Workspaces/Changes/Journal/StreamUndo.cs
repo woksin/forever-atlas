@@ -37,6 +37,7 @@ using ForeverAtlas.Workspaces.Changes.Listing;
 using ForeverAtlas.Workspaces.Changes.Undoing;
 using ForeverAtlas.Workspaces.Workspace;
 
+using ForeverAtlas.Professions.Specializations.Recording;
 using ForeverAtlas.Progression.Gear.Plan;
 using ForeverAtlas.Progression.Reputation.Progress;
 
@@ -59,6 +60,7 @@ internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents works
     readonly Dictionary<Guid, CharacterGearPlan?> _gear = [];
     readonly Dictionary<Guid, FarmSession?> _sessions = [];
     readonly Dictionary<Guid, CharacterTalentPlans?> _talentPlans = [];
+    readonly Dictionary<Guid, CharacterSpecializations?> _specializations = [];
     int? _rules;
     int _rulesDelta;
 
@@ -105,6 +107,12 @@ internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents works
         return state;
     }
 
+    internal async Task<CharacterSpecializations?> Specializations(Guid id)
+    {
+        if (!_specializations.TryGetValue(id, out var state)) _specializations[id] = state = (await reads.Get<CharacterSpecializations>(id)).Instance;
+        return state;
+    }
+
     // The count is a query over the stored rules, not a guarded decision read (ADR 0202, limits).
     internal async Task<int> Rules() =>
         (_rules ??= (await models.Current<MailRoutingRule>(rule => rule.WorkspaceId == WorkspaceId)).Count) + _rulesDelta;
@@ -131,6 +139,12 @@ internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents works
                 break;
             case TalentPlanChangeRestored talentPlan:
                 _talentPlans[streamId] = CharacterTalentPlans.Reduce(talentPlan, await TalentPlans(streamId), EventContext.EmptyWithEventSourceId(new ChangeStreamId(streamId)));
+                break;
+            case ProfessionSpecializationRecorded recorded:
+                _specializations[streamId] = CharacterSpecializations.Reduce(recorded, await Specializations(streamId), EventContext.EmptyWithEventSourceId(new ChangeStreamId(streamId)));
+                break;
+            case ProfessionSpecializationCleared cleared:
+                _specializations[streamId] = CharacterSpecializations.Reduce(cleared, await Specializations(streamId));
                 break;
             case LedgerEntryVoided or GdkpCashRevised or GdkpCashUnvoided:
                 _ledgerEntries[streamId] = FoldLedger(appended, await Ledger(streamId));
@@ -170,10 +184,23 @@ internal static class StreamUndo
             return await reads.Session(journal.Id.Value) is { } session && session.WorkspaceId == reads.WorkspaceId &&
                 note.Index >= 0 && session.Notes.ElementAtOrDefault(note.Index) == note.Note
                 ? (new FarmSessionNoteRemoved(note.Index), null) : (null, UndoProblem.StateChanged);
+        if (change.Specialization is { } specialization) return await UndoSpecialization(journal.Id.Value, specialization, reads);
         if (change.TalentPlan is { } talentPlan) return await UndoTalentPlan(journal.Id.Value, talentPlan, reads);
         if (change.Reputation is not null || change.Gear is not null) return await UndoCharacterGoal(journal.Id.Value, change, reads);
         var (compensation, problem) = await DecideOther(journal, change, reads);
         return (compensation, problem is null ? null : new UndoProblem(problem));
+    }
+
+    static async Task<(object? Compensation, UndoProblem? Problem)> UndoSpecialization(Guid id, SpecializationChange change, UndoReads reads)
+    {
+        if (!CharacterSpecializations.IsActive(reads.WorkspaceId, new(id), await reads.Character(id), reads.Workspace))
+            return (null, new("Choose an active character in this workspace."));
+        var current = await reads.Specializations(id);
+        if (current?.Find(change.ProfessionKey) != change.After ||
+            (change.After is null && change.Before is not null && current?.Entries.Length >= CharacterSpecializations.MaximumEntries))
+            return (null, UndoProblem.StateChanged);
+        return (change.Before is { } before ? new ProfessionSpecializationRecorded(reads.WorkspaceId, before)
+            : new ProfessionSpecializationCleared(reads.WorkspaceId, change.ProfessionKey), null);
     }
 
     static async Task<(object? Compensation, UndoProblem? Problem)> UndoTalentPlan(Guid id, TalentPlanChange change, UndoReads reads)

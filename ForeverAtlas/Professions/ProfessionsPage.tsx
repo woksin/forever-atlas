@@ -9,6 +9,8 @@ import { useMessageFormat } from '../Localization/useMessageFormat';
 import { professionsText } from './professionsText';
 import { MatrixCharacter, MatrixForWorkspace, MatrixProfession, ProfessionMatrix } from './Matrix/Overview/Overview';
 import { ManualProfessionForm } from './Matrix/ManualEntry/ManualProfessionForm';
+import { SpecializationNote } from './Specializations/Recording/SpecializationNote';
+import { UnlearnReview } from './Specializations/UnlearnReview/UnlearnReview';
 import { RecipeTable } from './Recipes/MarkKnown/RecipeTable';
 import { CooldownTable } from './Cooldowns/Record/CooldownTable';
 import { SkillPathPlanner } from './SkillPath/Plan/SkillPathPlanner';
@@ -116,7 +118,9 @@ const ProfessionsView = ({ workspaceId }: { workspaceId: Guid }) => {
     const selectedRecipes = selection
         ? (data?.recipes ?? []).filter(recipe => recipe.characterId.toString() === selection.characterId && recipe.professionKey === selection.professionKey)
         : [];
+    const selectedCharacter = shownCharacters.find(character => character.characterId.toString() === selection?.characterId);
     const selectedName = data?.characters.find(character => character.characterId.toString() === selection?.characterId)?.characterName;
+    const selectedProfession = selectedCharacter?.professions.find(profession => profession.professionKey === selection?.professionKey);
 
     return (
         <QueryState isPerforming={matrix.isPerforming} hasData={matrix.hasData} isAuthorized={matrix.isAuthorized} isSuccess={matrix.isSuccess}>
@@ -135,9 +139,15 @@ const ProfessionsView = ({ workspaceId }: { workspaceId: Guid }) => {
                     </Panel>
                     {selection && (
                         <Panel title={format.fill(text.recipesTitle, { character: selectedName ?? text.unknownCharacter, profession: selection.professionKey })}>
+                            {selectedCharacter && selectedProfession && (
+                                <Box key={`${workspaceId}:${selection.characterId}:${selection.professionKey}`} sx={{ display: 'grid', gap: 2 }}>
+                                    <SpecializationNote workspaceId={workspaceId} characterId={selectedCharacter.characterId} professionKey={selection.professionKey} />
+                                    <UnlearnReview workspaceId={workspaceId} characterId={selectedCharacter.characterId} profession={selectedProfession} recipes={selectedRecipes} />
+                                </Box>
+                            )}
                             <Alert severity='info' variant='outlined'>{data.chanceModel}</Alert>
                             {selectedRecipes.length > 0
-                                ? <RecipeTable recipes={selectedRecipes} />
+                                ? <RecipeTable key={`${workspaceId}:${selection.characterId}:${selection.professionKey}`} workspaceId={workspaceId} recipes={selectedRecipes} />
                                 : <Typography color='text.secondary'>{text.noRecipes}</Typography>}
                         </Panel>
                     )}

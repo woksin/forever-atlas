@@ -103,5 +103,8 @@ public enum RecentChangeKind
     AuctionBuyRuleChanged = 64,
 
     /// <summary>A player set or cleared the weapon type tracked for trainer visits.</summary>
-    TrackedWeaponTypeChanged = 86
+    TrackedWeaponTypeChanged = 86,
+
+    ProfessionSpecializationRecorded = 108,
+    ProfessionSpecializationCleared = 109
 }

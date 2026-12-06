@@ -2,6 +2,7 @@ using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Chronicle.ReadModels;
 using Cratis.Monads;
+using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Agenda.EventPrep.Listing;
 using ForeverAtlas.Agenda.GuildPoints.Listing;
 using ForeverAtlas.Agenda.SoftReserves.Listing;
@@ -18,6 +19,8 @@ using ForeverAtlas.Inventory.Restock.Templates.Listing;
 using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Market.Watchlist.ListingWantedItems;
 using ForeverAtlas.Progression.Gear.Targets.Listing;
+using ForeverAtlas.Professions.Specializations.Recording;
+using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Notifications.Delivery.GoalDeadline;
 using ForeverAtlas.Notifications.Delivery.Preferences;
 using ForeverAtlas.Settings.Accessibility.Preferences;
@@ -38,7 +41,7 @@ namespace ForeverAtlas.Workspaces.Workspace.Import.Merging;
 /// PvP bonus week note (ADR 0214), the gear target list (ADR 0221), the event prep window book (ADR 0222), the farm
 /// session backup index (ADR 0226), the guild points book (ADR 0254), and the weekly reflection book (ADR 0301)
 /// are injected, so Chronicle guards the append against a change to any of them. Decision reads do the same for
-/// characters receiving talent plans (ADR 0304).
+/// characters receiving talent plans (ADR 0304) or profession specialization notes (ADR 0326).
 /// Everything else the comparison reads is an advisory snapshot, and a merge only ever adds to it.
 /// </summary>
 /// <param name="WorkspaceId">The workspace the file is merged into.</param>
@@ -47,7 +50,7 @@ namespace ForeverAtlas.Workspaces.Workspace.Import.Merging;
 [Command]
 public record MergeWorkspaceExport(WorkspaceId WorkspaceId, [property: NotAudited] string Content, IEnumerable<WorkspaceMergeSectionChoice> Choices)
 {
-    [Unprotected("Characters, observations and add-only settings are advisory snapshot inputs for the comparison; the injected workspace, merge ledger, goal book, replaceable setting, wanted list, identity ledger, restock template book, place note book, gear target list, PvP bonus week note, event prep window, farm session backup index, guild points book and weekly reflection book reads, plus decision reads of destination talent plans, guard the append.")]
+    [Unprotected("Characters, observations and add-only settings are advisory snapshot inputs for the comparison; the injected workspace, merge ledger, goal book, replaceable setting, wanted list, identity ledger, restock template book, place note book, gear target list, PvP bonus week note, event prep window, farm session backup index, guild points book and weekly reflection book reads, plus decision reads of destination talent plans and specialization notes, guard the append.")]
     public async Task<Result<WorkspaceMergePlan, ValidationResult>> Provide(
         WorkspaceContents? contents, WorkspaceMergeLedger? ledger, GoalTree? tree, GoldGoalBook? goldGoals, CollectionGoalBook? collectionGoals,
         NotificationDeliveryPreferences? delivery, PlanningPreferences? planning, AccessibilityPreferences? accessibility, GoalDeadlineLead? deadlineLead,
@@ -83,6 +86,16 @@ public record MergeWorkspaceExport(WorkspaceId WorkspaceId, [property: NotAudite
         {
             if ((await reads.Get<CharacterTalentPlans>(Guid.Parse(source))).Instance is { Builds.Length: > 0 })
                 return ValidationResult.Error("Talent plans changed in the destination. Preview the merge again.", [nameof(Choices)]);
+        }
+        foreach (var source in plan.Events.Where(entry => entry.Event is ProfessionSpecializationRecorded).Select(entry => entry.EventSourceId.Value).Distinct())
+        {
+            var id = Guid.Parse(source);
+            var characterId = new CharacterId(id);
+            var character = (await reads.Get<CharacterDetail>(id)).Instance;
+            var alreadyIndexed = WorkspaceContents.OwnsCharacter(contents, characterId);
+            if (((alreadyIndexed || character is not null) && !CharacterSpecializations.IsActive(WorkspaceId, characterId, character, contents)) ||
+                (await reads.Get<CharacterSpecializations>(id)).Instance is { Entries.Length: > 0 })
+                return ValidationResult.Error("The destination for profession specialization notes changed. Preview the merge again.", [nameof(Choices)]);
         }
         return plan;
     }
