@@ -14,11 +14,13 @@ internal static class ImportUploadBoundary
     const long CanonicalBodyBytes = 32L * 1024 * 1024;
     const long AddonReportBodyBytes = 8L * 1024 * 1024;
     const long BossStatsBodyBytes = 96 * 1024;
+    const string ShoppingListPreviewPath = "/api/market/shopping-lists/previewing";
 
     internal static Task Invoke(HttpContext http, RequestDelegate next)
     {
         if (!HttpMethods.IsPost(http.Request.Method)) return next(http);
         var path = http.Request.Path.Value?.TrimEnd('/').ToLowerInvariant();
+        if (path == ShoppingListPreviewPath) http.Response.Headers.CacheControl = "no-store";
         return path switch
         {
             "/api/accounts/import/portable" or "/api/accounts/import/importing" => Read(http, next, CanonicalBodyBytes, wrapsFiles: false),
@@ -107,6 +109,7 @@ internal static class ImportUploadBoundary
         "/api/accounts/import/quest-progress/previewing" or "/api/accounts/import/quest-progress/importing" or
         "/api/characters/journey/previewing" or "/api/characters/journey/importing" or
         "/api/farming/gather-mate/importing" or "/api/farming/sessions/previewing-addon" or "/api/farming/sessions/importing-addon" or
+        ShoppingListPreviewPath or
         "/api/market/sources/scan-previewing" or "/api/market/sources/scan-importing" or
         "/api/market/sources/saved-price-previewing" or "/api/market/sources/saved-price-importing" or
         "/api/progression/gear/gear-sets/previewing" or "/api/progression/gear/gear-sets/importing" => LuaParseLimits.Default.MaxInputBytes,

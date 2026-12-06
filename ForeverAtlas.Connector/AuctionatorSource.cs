@@ -1,3 +1,5 @@
+using ForeverAtlas.Market.Providers.Auctionator;
+
 namespace ForeverAtlas.Connector;
 
 internal sealed record AuctionatorSource
@@ -21,6 +23,12 @@ internal sealed record AuctionatorSource
         if (!IsConfigured(roots.Length)) throw new InvalidDataException("Configure a named Auctionator source and an explicit market mapping.");
         var install = string.IsNullOrEmpty(Install) ? string.Empty : Install.Replace('\\', '/') + "/";
         return LocalFiles.Confined(roots[Root!.Value], $"{install}WTF/Account/{Account}/SavedVariables/{FileName}");
+    }
+
+    internal async Task<string> ExportShoppingLists(string[] roots, CancellationToken cancellationToken)
+    {
+        var snapshot = await Synchronization.Snapshot(PathUnder(roots), cancellationToken);
+        return AuctionatorShoppingLists.ToExport(AuctionatorShoppingLists.FromSavedVariables(snapshot.Text));
     }
 
     internal object Mapping() => new { ProviderMarketKey = RealmFactionKey, Region = Region!.Trim(), Ruleset = Ruleset!.Trim(), House = House!.Trim() };

@@ -61,7 +61,7 @@ public partial record ItemPasteResolution(WorkspaceId WorkspaceId, string Term, 
         };
     }
 
-    static (string Kind, string? IdText) Identify(string term)
+    internal static (string Kind, string? IdText) Identify(string term)
     {
         if (term.All(char.IsAsciiDigit)) return ("id", term);
         var link = ItemLink().Match(term);

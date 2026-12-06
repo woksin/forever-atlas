@@ -43,6 +43,7 @@ import { AddWatchlistEntry } from './Watchlist/Adding/AddWatchlistEntry';
 import { AlertInbox } from './Watchlist/AlertInbox/AlertInbox';
 import { useWatchlist } from './Watchlist/Listing/useWatchlist';
 import { WatchToggle } from './Watchlist/WatchToggle';
+import { ShoppingListImportPanel } from './ShoppingLists/Previewing/ShoppingListImportPanel';
 import { WorkspaceWantedPanel } from './Watchlist/WantedPanel';
 import { useScreenerWatchlist } from './Watchlist/ListingWantedItems/useWantedItems';
 import { wantedText } from './Watchlist/wantedText';
@@ -213,7 +214,10 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
                     : <EmptyState reason='noImport' section='market' message={text.selectWorkspaceAlerts} />
             )}
 
-            {tab === MarketTab.Wanted && <WorkspaceWantedPanel workspace={workspace} />}
+            {tab === MarketTab.Wanted && <Stack spacing={2}>
+                <WorkspaceWantedPanel workspace={workspace} />
+                {workspace && !workspace.isDemo && <ShoppingListImportPanel key={workspaceId} workspaceId={workspace.id} markets={markets} />}
+            </Stack>}
 
             {tab === MarketTab.TradeChat && (workspace && !workspace.isDemo
                 ? <TradeChatPanel key={workspaceId} workspaceId={workspace.id} />
