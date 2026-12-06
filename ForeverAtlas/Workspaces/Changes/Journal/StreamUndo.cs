@@ -22,6 +22,9 @@ using ForeverAtlas.Ledger.Entries.Voiding;
 using ForeverAtlas.Ledger.Gdkp;
 using ForeverAtlas.Ledger.Gdkp.Removing;
 using ForeverAtlas.Ledger.Gdkp.Revising;
+using ForeverAtlas.Market.Deals.BuyRules;
+using ForeverAtlas.Market.Deals.BuyRules.Removing;
+using ForeverAtlas.Market.Deals.BuyRules.Setting;
 using ForeverAtlas.Market.Selling.PostingRules;
 using ForeverAtlas.Market.Selling.PostingRules.Setting;
 using ForeverAtlas.Market.Selling.PostingRules.Removing;
@@ -202,6 +205,7 @@ internal static class StreamUndo
             RecentChangeKind.CharacterArchived => await UndoArchive(journal, reads),
 
             RecentChangeKind.AuctionPostingRuleChanged => UndoPostingRule(change, current),
+            RecentChangeKind.AuctionBuyRuleChanged => UndoBuyRule(change, current),
             _ => UndoSellPreference(change)
         };
     }
@@ -214,6 +218,16 @@ internal static class StreamUndo
         if (current.PostingRules is { Length: >= PostingRule.MaximumRules } rules && !rules.Any(rule => rule.Scope == scope))
             return (null, "The workspace is at its posting-rule limit.");
         return (new AuctionPostingRuleSet(before), null);
+    }
+
+    static (object? Compensation, string? Problem) UndoBuyRule(StreamChange change, AuthoredState current)
+    {
+        var scope = PostingRuleScope.FromKey(change.Touches.Single());
+        var before = change.Prior.BuyRules?.FirstOrDefault(rule => rule.Scope == scope);
+        if (before is null) return (new AuctionBuyRuleRemoved(scope), null);
+        if (current.BuyRules is { Length: >= BuyRule.MaximumRules } rules && !rules.Any(rule => rule.Scope == scope))
+            return (null, "The workspace is at its buy-rule limit.");
+        return (new AuctionBuyRuleSet(before), null);
     }
 
     static (object? Compensation, string? Problem) UndoSellPreference(StreamChange change) => change.Kind switch

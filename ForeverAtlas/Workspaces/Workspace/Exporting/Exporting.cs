@@ -65,6 +65,7 @@ using ForeverAtlas.Progression.Gear.Plan;
 using ForeverAtlas.Progression.Reputation.Progress;
 using ForeverAtlas.Agenda.Reminders.Listing;
 using ForeverAtlas.Agenda.WeekPlan.Listing;
+using ForeverAtlas.Market.Deals.BuyRules;
 using ForeverAtlas.Market.Deals.Preferences;
 using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Market.Selling.PostingRules;
@@ -321,6 +322,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         var mailRoutingRules = (await readModels.Current<MailRoutingRule>(rule => rule.WorkspaceId == id).WaitAsync(cancellationToken))
             .OrderBy(rule => rule.DefinedAt).ThenBy(rule => rule.Id.Value).Select(MailRoutingRuleExport.From).ToArray();
         // Only what the player set; the deals are derived again from retained scans. Absent when nothing was ever set.
+        var buyRules = await readModels.GetInstanceById<BuyRuleSettings>(DealPreferencesId.For(id).Value);
         var dealPreferences = await readModels.GetInstanceById<DealPreferences>(DealPreferencesId.For(id).Value);
         var notificationDelivery = await readModels.GetInstanceById<NotificationDeliveryPreferences>(workspaceId);
         // Only the goals that are open now, as the player set them; progress is derived again from observations.
@@ -354,6 +356,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         var sellPreferences = SellPreferencesExport.From(await readModels.GetInstanceById<SellPreferences>(SellPreferencesId.For(id).Value));
         if (sellPreferences?.PostingRules is { Length: > PostingRule.MaximumRules } rules)
             overLimitFound.Add(new(WorkspaceImportSections.PostingRules, rules.Length, PostingRule.MaximumRules));
+        if (buyRules?.Rules is { Length: > BuyRule.MaximumRules } savedBuyRules)
+            overLimitFound.Add(new(WorkspaceImportSections.BuyRules, savedBuyRules.Length, BuyRule.MaximumRules));
         var watchlist = (await WatchedAsync(id, cancellationToken)).OrderBy(entry => entry.MarketKey.Value, StringComparer.Ordinal).ThenBy(entry => entry.ItemId)
             .Select(WatchlistEntryExport.From).ToArray();
         var wanted = await WantedAsync(id, cancellationToken);
@@ -463,7 +467,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
                 : [.. characters.Select(character => new ExportedCharacterIdentity(character.Id.Value, character.AccountAlias ?? alias, CharacterKey(character)))],
             FarmSessions: sessionExports, OpportunityPlans: opportunityPlans,
             OwnMailTransfers: ownMailTransfers.Length == 0 ? null : ownMailTransfers, OpportunityLedgerLinks: opportunityLinks,
-            LootAddonHistory: lootAddonHistory.Length == 0 ? null : lootAddonHistory);
+            LootAddonHistory: lootAddonHistory.Length == 0 ? null : lootAddonHistory,
+            BuyRules: buyRules?.Rules is { Length: > 0 } activeBuyRules ? activeBuyRules : null);
         return new(export, [.. overLimitFound]);
     }
 
@@ -837,6 +842,7 @@ public record ExportOverLimit(string Section, int Count, int Limit);
 /// <param name="GuildPoints">Player-entered guild points history (ADR 0254). Absent when empty.</param>
 /// <param name="PlayWindows">The player's stated weekly play windows (ADR 0262). Absent when none are stated.</param>
 /// <param name="OpportunityPlans">Plans and intended allocations. Restricted evidence is omitted (ADR 0239).</param>
+/// <param name="BuyRules">Player-authored Deal watch rules. No scan evidence or checklist state is exported.</param>
 public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] AccountExports, DropTargetExport[]? DropTargets = null, ExportedGearSets[]? GearSets = null, RestockProfileExport[]? RestockProfiles = null,
     MailRoutingRuleExport[]? MailRoutingRules = null,
     DealPreferencesExport? DealPreferences = null,
@@ -877,7 +883,8 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] OpportunityPlanExport[]? OpportunityPlans = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] OwnMailTransferExport[]? OwnMailTransfers = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] OpportunityLedgerLinkExport[]? OpportunityLedgerLinks = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] LootAddonExport[]? LootAddonHistory = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] LootAddonExport[]? LootAddonHistory = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BuyRule[]? BuyRules = null);
 
 /// <summary>A plan and cash flow reference, never a second copy of the ledger fact.</summary>
 public record OpportunityLedgerLinkExport(string CandidateKey, string LedgerEntryId)

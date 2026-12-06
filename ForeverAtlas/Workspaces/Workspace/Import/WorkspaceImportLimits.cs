@@ -7,6 +7,7 @@ using ForeverAtlas.Workshop.Enchanting.Yields;
 using ForeverAtlas.Characters.Pets.Roster;
 using ForeverAtlas.Progression.Sightings.Observing;
 using ForeverAtlas.Progression.Instances.Recaps;
+using ForeverAtlas.Market.Deals.BuyRules;
 using ForeverAtlas.Market.Selling.PostingRules;
 using System.Text.Json;
 using ForeverAtlas.Accounts.Import;
@@ -202,6 +203,7 @@ public static class WorkspaceImportLimits
         (["characterIdentityDecisions", "dismissed"], DismissCharacterLinkSuggestion.MaximumDismissed),
         (["characterIdentityDecisions", "archived"], MaxCharacters),
         (["dealPreferences", "excludedItemIds"], DealPreferences.MaximumExcludedItems),
+        (["buyRules"], BuyRule.MaximumRules),
         (["dealPreferences", "thresholds", "kinds"], MaxDealKinds)
     ];
 

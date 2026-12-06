@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace ForeverAtlas.Market;
 
 /// <summary>
@@ -28,7 +30,12 @@ public record ObservedSnapshot(
     long? MedianAskCopper,
     int? Listings,
     long? Quantity,
-    IEnumerable<DepthLevel>? Depth);
+    IEnumerable<DepthLevel>? Depth)
+{
+    // The largest individual buyout stack at the reported minimum, where available. Not total quantity or depth.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public long? MinimumAskStackQuantity { get; init; }
+}
 
 /// <summary>
 /// One price level of the ask side of the book: the units offered at one unit price.

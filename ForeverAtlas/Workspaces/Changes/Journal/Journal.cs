@@ -27,6 +27,9 @@ using ForeverAtlas.Ledger.Entries.Voiding;
 using ForeverAtlas.Ledger.Gdkp.Recording;
 using ForeverAtlas.Ledger.Gdkp.Removing;
 using ForeverAtlas.Ledger.Gdkp.Revising;
+using ForeverAtlas.Market.Deals.BuyRules;
+using ForeverAtlas.Market.Deals.BuyRules.Removing;
+using ForeverAtlas.Market.Deals.BuyRules.Setting;
 using ForeverAtlas.Market.Selling.PostingRules;
 using ForeverAtlas.Market.Selling.PostingRules.Setting;
 using ForeverAtlas.Market.Selling.PostingRules.Removing;
@@ -63,7 +66,7 @@ public record AuthoredState(
     int[]? KeepItemIds = null,
     LedgerEntry? Gdkp = null,
     AuctionFeeAssumptions? AuctionAssumptions = null,
-    PostingRule[]? PostingRules = null);
+    PostingRule[]? PostingRules = null, BuyRule[]? BuyRules = null);
 
 /// <summary>
 /// One player-entered change on a stream of its own, with the authored state of that stream before the change.
@@ -260,6 +263,21 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
     public static StreamChanges? Reduce(AuctionPostingRuleRemoved removed, StreamChanges? current, EventContext context) =>
         PostingRuleChanged(current, context, removed.Scope, null);
 
+    public static StreamChanges? Reduce(AuctionBuyRuleSet set, StreamChanges? current, EventContext context) =>
+        BuyRuleChanged(current, context, set.Rule.Scope, set.Rule);
+
+    public static StreamChanges? Reduce(AuctionBuyRuleRemoved removed, StreamChanges? current, EventContext context) =>
+        BuyRuleChanged(current, context, removed.Scope, null);
+
+    static StreamChanges? BuyRuleChanged(StreamChanges? current, EventContext context, PostingRuleScope scope, BuyRule? after)
+    {
+        var state = Start(current, context, null);
+        if (state.State.BuyRules?.FirstOrDefault(rule => rule.Scope == scope) == after) return Unchanged(current, state);
+        var rules = BuyRule.WithRule(state.State.BuyRules, scope, after);
+        return state.Record(context, RecentChangeKind.AuctionBuyRuleChanged, scope.Key("buy"),
+            state.State with { BuyRules = rules }, null, null, scope.ItemId);
+    }
+
     static StreamChanges? PostingRuleChanged(StreamChanges? current, EventContext context, PostingRuleScope scope, PostingRule? after)
     {
         var state = Start(current, context, null);
@@ -341,6 +359,8 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
         AuctionFeeAssumptionsSet set => Reduce(set, this, context),
         AuctionFeeAssumptionsCleared cleared => Reduce(cleared, this, context),
         AuctionPostingRuleSet set => Reduce(set, this, context),
+        AuctionBuyRuleSet set => Reduce(set, this, context),
+        AuctionBuyRuleRemoved removed => Reduce(removed, this, context),
         AuctionPostingRuleRemoved removed => Reduce(removed, this, context),
         GdkpCashRevised revised => Reduce(revised, this, context),
         LedgerEntryVoided voided => Reduce(voided, this, context),
@@ -356,7 +376,8 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
         or RecentChangeKind.MailRuleDefined or RecentChangeKind.MailRuleUpdated or RecentChangeKind.MailRuleRemoved
         or RecentChangeKind.ItemReserveSet or RecentChangeKind.RestockProfileSaved or RecentChangeKind.CharacterRolesSet
         or RecentChangeKind.CharacterArchived or RecentChangeKind.SellKeepAdded or RecentChangeKind.SellKeepRemoved
-        or RecentChangeKind.AuctionFeeAssumptionsChanged or RecentChangeKind.AuctionPostingRuleChanged or RecentChangeKind.FarmSessionNoteAdded
+        or RecentChangeKind.AuctionFeeAssumptionsChanged or RecentChangeKind.AuctionPostingRuleChanged or RecentChangeKind.AuctionBuyRuleChanged
+        or RecentChangeKind.FarmSessionNoteAdded
         or RecentChangeKind.ReminderCharacterChanged or RecentChangeKind.ReputationGoalChanged or RecentChangeKind.GearGoalChanged
         or RecentChangeKind.GdkpCashRecorded or RecentChangeKind.GdkpCashRevised or RecentChangeKind.GdkpCashVoided;
 

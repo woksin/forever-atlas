@@ -88,5 +88,7 @@ public enum RecentChangeKind
     AuctionFeeAssumptionsChanged = 55,
 
     /// <summary>A player saved or removed a manual posting rule.</summary>
-    AuctionPostingRuleChanged = 56
+    AuctionPostingRuleChanged = 56,
+
+    AuctionBuyRuleChanged = 64
 }

@@ -19,6 +19,8 @@ public record AuctionSourceObservation(
     DateTimeOffset RetrievedAt, DateTimeOffset OldestObservedAt, DateTimeOffset ObservedAt,
     long? MinAskCopper, long? MedianAskCopper, long? Quantity, PricePoint[] Window)
 {
+    public long? MinimumAskStackQuantity { get; init; }
+
     internal const string MinimumAsk = "Minimum ask";
     internal const string SnapshotMedian = "Snapshot median ask";
 
@@ -53,7 +55,10 @@ public record AuctionSourceObservation(
         return prior is not null && prior.ObservedAt > latest.ObservedAt
             ? prior with { OldestObservedAt = earliest, Window = window }
             : new(observed.ProviderId, observed.IsFixture, observed.ProviderMarketKey, observed.SchemaVersion, observed.FactType,
-                observed.RetrievedAt, earliest, latest.ObservedAt, latest.MinAskCopper, latest.MedianAskCopper, latest.Quantity, window);
+                observed.RetrievedAt, earliest, latest.ObservedAt, latest.MinAskCopper, latest.MedianAskCopper, latest.Quantity, window)
+            {
+                MinimumAskStackQuantity = latest.MinimumAskStackQuantity
+            };
     }
 
     internal PriceHistoryDepth HistoryDepth() => PriceHistoryDepth.From((Window ?? [])

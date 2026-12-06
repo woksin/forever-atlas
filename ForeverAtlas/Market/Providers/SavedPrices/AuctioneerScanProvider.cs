@@ -64,7 +64,7 @@ internal sealed class AuctioneerScanProvider : ISavedPriceSource
             return null;
         }
 
-        var prices = new Dictionary<int, (DateTimeOffset At, long Min)>();
+        var prices = new Dictionary<int, ScanListing>();
         var skipped = 0;
         foreach (var entry in ropes.Entries)
         {
@@ -74,8 +74,10 @@ internal sealed class AuctioneerScanProvider : ISavedPriceSource
             }
         }
 
-        return new(key, prices.Where(item => item.Value.Min > 0)
-            .Select(item => SavedPriceFile.Item(item.Key, item.Value.At, item.Value.Min)).ToArray(), skipped);
+        return new(key, prices.Values.Where(listing => listing.UnitBuyout > 0)
+            .Select(listing => new ItemSnapshots(listing.ItemId, string.Empty, string.Empty,
+                [new(listing.ObservedAt, listing.UnitBuyout, null, null, null, null) { MinimumAskStackQuantity = listing.Quantity }]))
+            .ToArray(), skipped);
     }
 
     static LuaTable? PackedRopes(LuaTable scan)
@@ -89,7 +91,7 @@ internal sealed class AuctioneerScanProvider : ISavedPriceSource
             && SavedPriceFile.IsArray(ropes) ? ropes : null;
     }
 
-    static bool ReadRope(LuaString rope, DateTimeOffset now, Dictionary<int, (DateTimeOffset At, long Min)> prices, ref int skipped)
+    static bool ReadRope(LuaString rope, DateTimeOffset now, Dictionary<int, ScanListing> prices, ref int skipped)
     {
         if (LuaDataParser.ParseReturnedTable(rope.Value, RopeLimits) is not { } rows || !SavedPriceFile.IsArray(rows))
         {
@@ -132,7 +134,7 @@ internal sealed class AuctioneerScanProvider : ISavedPriceSource
             return null;
         }
 
-        return UnitBuyout(buyout, count) is long copper ? new((int)itemId.Value, at, copper) : null;
+        return count is long units && UnitBuyout(buyout, units) is long copper ? new((int)itemId.Value, at, copper, units) : null;
     }
 
     static long? UnitBuyout(long? buyout, long? count)
@@ -146,17 +148,15 @@ internal sealed class AuctioneerScanProvider : ISavedPriceSource
         return copper <= SavedPriceFile.MaximumCopper ? copper : null;
     }
 
-    static void KeepLatest(ScanListing listing, Dictionary<int, (DateTimeOffset At, long Min)> prices)
+    static void KeepLatest(ScanListing listing, Dictionary<int, ScanListing> prices)
     {
-        if (!prices.TryGetValue(listing.ItemId, out var current) || current.At < listing.ObservedAt)
+        if (!prices.TryGetValue(listing.ItemId, out var current) || current.ObservedAt < listing.ObservedAt ||
+            current.ObservedAt == listing.ObservedAt && listing.UnitBuyout > 0 && (current.UnitBuyout == 0 ||
+                listing.UnitBuyout < current.UnitBuyout || listing.UnitBuyout == current.UnitBuyout && listing.Quantity > current.Quantity))
         {
-            prices[listing.ItemId] = (listing.ObservedAt, listing.UnitBuyout);
-        }
-        else if (current.At == listing.ObservedAt && listing.UnitBuyout > 0 && (current.Min == 0 || listing.UnitBuyout < current.Min))
-        {
-            prices[listing.ItemId] = (listing.ObservedAt, listing.UnitBuyout);
+            prices[listing.ItemId] = listing;
         }
     }
 
-    readonly record struct ScanListing(int ItemId, DateTimeOffset ObservedAt, long UnitBuyout);
+    readonly record struct ScanListing(int ItemId, DateTimeOffset ObservedAt, long UnitBuyout, long Quantity);
 }

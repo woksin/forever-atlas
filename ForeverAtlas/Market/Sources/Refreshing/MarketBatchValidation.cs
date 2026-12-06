@@ -44,6 +44,7 @@ public static class MarketBatchValidation
         && IsPrice(snapshot.MedianAskCopper)
         && snapshot.Listings is null or >= 0
         && snapshot.Quantity is null or >= 0
+        && (snapshot.MinimumAskStackQuantity is null || snapshot.MinimumAskStackQuantity > 0 && snapshot.MinAskCopper > 0)
         && (snapshot.Depth is null || snapshot.Depth.All(level => level.UnitPriceCopper is > 0 and <= MaxPlausibleCopper && level.Quantity > 0 && level.Listings >= 0));
 
     static bool IsPrice(long? copper) => copper is null or (> 0 and <= MaxPlausibleCopper);

@@ -15,6 +15,10 @@ This page describes the code on `integration`, not a release. The foundation cov
 
 **Load demo** now seeds fictional currency, inventory and mail observations, progression and collections, Agenda and raid prep, farm and ledger history, Workshop, the synthetic deal market, read-only quiet hours, and the fixture content timeline. Storage now contrasts observed capacity and free slots with unknown capacity, and Recap can show a goal first seen reached separately from a manual completion. Sample historical auction listings and expired/cancelled return mail are seeded but remain excluded from outcome figures and sell-through estimates. Connector cache refresh requires a non-demo workspace. See the [route and Today advice coverage matrix](design/demo-coverage.md) for what each screen demonstrates and which flows still require user action or a real workspace. Existing demos are not backfilled; demo exports are still refused for real import, and demo notification delivery and history remain disabled. Build, specs and browser behavior are not verified.
 
+## Deal watch (B-501)
+
+Market → Deals gives the player a manual checklist ranked against workspace buy rules, using only their own imported scan summaries (or the labelled demo market). Stale scans and unavailable quantity or listing age are explicit. No game actions, addon hooks or Connector output. Build, proxy generation and runtime behavior are unverified. See [ADR 0305](decisions/0305-market-manual-deal-watch.md).
+
 ## Workshop craft queue (B-500)
 
 Saved production plans show intermediates before finals, assigned crafters, observed bag allocations and alt holding hints. App checkboxes use the saved revision's progress. The Connector writes a capped private export for one crafter, and the addon estimates check-off from bag gains without crafting calls or writing progress back. Demo plans can illustrate the flow but cannot export live data. Build, packaging and live Forever behavior are unverified. See [ADR 0299](decisions/0299-workshop-craft-queue.md).

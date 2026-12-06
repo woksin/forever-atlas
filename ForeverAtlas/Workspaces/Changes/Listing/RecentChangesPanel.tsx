@@ -57,6 +57,7 @@ const templateOf = (kind: RecentChangeKind, kinds: Text['kinds']): string => {
     case RecentChangeKind.characterUnlinked: return kinds.characterUnlinked;
     case RecentChangeKind.sellKeepAdded: return kinds.sellKeepAdded;
     case RecentChangeKind.sellKeepRemoved: return kinds.sellKeepRemoved;
+    case RecentChangeKind.auctionBuyRuleChanged: return kinds.auctionBuyRuleChanged;
     case RecentChangeKind.auctionPostingRuleChanged: return kinds.auctionPostingRuleChanged;
     case RecentChangeKind.auctionFeeAssumptionsChanged: return kinds.auctionFeeAssumptionsChanged;
     case RecentChangeKind.gdkpCashRecorded: return kinds.gdkpCashRecorded;
