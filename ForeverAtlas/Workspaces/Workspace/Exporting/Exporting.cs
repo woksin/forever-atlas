@@ -1,3 +1,5 @@
+using Cratis.Types;
+using ForeverAtlas.Workspaces.Workspace.Backup;
 using ForeverAtlas.Agenda.PlaySessions.Listing;
 using ForeverAtlas.Agenda.PlaySessions.Observing;
 using ForeverAtlas.Inventory.Restock.Substitutions;
@@ -102,7 +104,7 @@ using ForeverAtlas.Workspaces.Workspace.Import;
 using ForeverAtlas.Notifications.Delivery.Preferences;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
-using ForeverAtlas.Progression.Leveling.Targets;
+using System.Text.Json;
 
 namespace ForeverAtlas.Workspaces.Workspace.Exporting;
 
@@ -112,9 +114,9 @@ namespace ForeverAtlas.Workspaces.Workspace.Exporting;
 [ExportAudienceAttribute(ExportAudience.Private)]
 public class WorkspaceExportController(
     ForeverAtlasDbContext db, IReadModels readModels, TimeProvider clock, IOptions<JsonOptions> json, MarketProviderRegistry providers,
-    IEventLog eventLog, IEventTypes eventTypes) : ControllerBase
+    IEventLog eventLog, IEventTypes eventTypes, IInstancesOf<IWorkspaceBackupSection> sections) : ControllerBase
 {
-    readonly WorkspaceExportReader _reader = new(db, readModels, clock);
+    readonly WorkspaceExportReader _reader = new(db, readModels, clock, sections);
     readonly FarmSessionBackupReader _farmSessions = new(eventLog, eventTypes);
 
     /// <summary>
@@ -161,7 +163,7 @@ public class WorkspaceExportController(
                 "Eksporten av arbeidsområdet overskrider importgrensen på 16 MiB og kan ikke lastes ned.");
         // A file under the size limit can still hold more than one import records, as many small observations do.
         // The import's own builder counts, on the bytes that would be downloaded.
-        if (WorkspaceImportFile.Read(System.Text.Encoding.UTF8.GetString(bytes), json.Value.JsonSerializerOptions, out _) is { } written &&
+        if (WorkspaceImportFile.Read(System.Text.Encoding.UTF8.GetString(bytes), json.Value.JsonSerializerOptions, out _, sections) is { } written &&
             WorkspaceImportPlan.ExceedsEventBudget(written, providers))
             return DownloadRefusal(StatusCodes.Status413PayloadTooLarge, locale,
                 $"The workspace export would record more than {WorkspaceImportLimits.MaxEvents} events, which is more than one import accepts, and cannot be downloaded. Archive saved production plans or remove characters you no longer need. Nothing is cut from the file.",
@@ -189,7 +191,7 @@ public class WorkspaceExportController(
 /// Reads a workspace as the portable file describes it. The download writes it; merging a file into a workspace
 /// (ADR 0161) compares the file against it, so both see the workspace through one definition of its sections.
 /// </summary>
-internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModels readModels, TimeProvider clock)
+internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModels readModels, TimeProvider clock, IInstancesOf<IWorkspaceBackupSection>? sections = null)
 {
     internal async Task<bool> IsActive(Guid workspaceId, CancellationToken cancellationToken = default) =>
         await readModels.GetInstanceById<WorkspaceContents>(workspaceId).WaitAsync(cancellationToken) is { IsDeleted: false } &&
@@ -302,7 +304,6 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             .Where(row => row.Builds.Length > 0).Join(characters, row => row.Id, character => character.Id,
                 (row, character) => new TalentPlansExport(character.Id.Value, row.Builds, row.TargetBuildId))
             .OrderBy(row => row.CharacterId).ToArray();
-        var levelingTargets = await ExportLevelingTargets(workspaceId, characters.Select(character => character.Id), cancellationToken);
         var rosterPlans = (await readModels.Current<CharacterRosterPlan>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
             .Where(row => !row.Plan.IsEmpty).Join(characters, row => row.Id, character => character.Id,
                 (row, character) => new RosterPlanExport(character.Id.Value, row.Plan))
@@ -492,24 +493,16 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         {
             EncounterPrepNotes = encounterNotes,
             ReputationTurnIns = turnIns,
-            LevelingTargets = levelingTargets,
             TrackedWeaponTypes = TrackedWeaponTypesExport.From(characters),
             ProfessionSpecializations = specializations.Length == 0 ? null : specializations,
             FarmRoutes = routes.Length == 0 ? null : [.. routes.OrderBy(route => route.Id)],
             ConsumableGroups = groups.Length == 0 ? null : [.. groups.Select(ConsumableGroupExport.From)],
             AddonSetupVault = setupVault
         };
+        var owners = characters.Select(character => character.Id.Value).ToHashSet();
+        foreach (var section in sections?.AsEnumerable() ?? [])
+            if (await section.Capture(id, owners, cancellationToken) is { } value) export.FeatureSections.Add(section.Name, value);
         return new(export, [.. overLimitFound]);
-    }
-
-    async Task<LevelingTargetExport[]?> ExportLevelingTargets(Guid workspaceId, IEnumerable<CharacterId> owners, CancellationToken cancellationToken)
-    {
-        var targets = (await readModels.GetInstanceById<LevelingTargetBook>(workspaceId).WaitAsync(cancellationToken))?.Entries;
-        if (targets is not { Length: > 0 }) return null;
-        var result = targets.Join(owners, target => target.CharacterId, owner => owner,
-                (target, owner) => new LevelingTargetExport(owner.Value, target.Level, target.Date))
-            .OrderBy(target => target.CharacterId).ToArray();
-        return result.Length == 0 ? null : result;
     }
 
     internal async Task<ExportOverLimit[]> OverLimitAsync(Guid workspaceId, CancellationToken cancellationToken, FarmSessionBackupReader? farmSessions = null)
@@ -970,9 +963,8 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public TurnInRecipe[]? ReputationTurnIns { get; init; }
 
-    /// <summary>Optional player-stated alt deadlines, with no derived outlook or undo history.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public LevelingTargetExport[]? LevelingTargets { get; init; }
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement> FeatureSections { get; init; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Player-authored routes, including immutable versions retained by linked sessions.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

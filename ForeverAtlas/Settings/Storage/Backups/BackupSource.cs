@@ -1,3 +1,5 @@
+using Cratis.Types;
+using ForeverAtlas.Workspaces.Workspace.Backup;
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
@@ -17,9 +19,9 @@ namespace ForeverAtlas.Settings.Storage.Backups;
 
 internal sealed class BackupSource(
     IEventStore store, ForeverAtlasDbContext db, TimeProvider clock,
-    IOptions<JsonOptions> json, MarketProviderRegistry providers)
+    IOptions<JsonOptions> json, MarketProviderRegistry providers, IInstancesOf<IWorkspaceBackupSection> sections)
 {
-    readonly WorkspaceExportReader _reader = new(db, store.ReadModels, clock);
+    readonly WorkspaceExportReader _reader = new(db, store.ReadModels, clock, sections);
     readonly RetiredSources _retired = new(store);
     readonly FarmSessionBackupReader _sessions = new(store.EventLog, store.EventTypes);
 
@@ -30,7 +32,7 @@ internal sealed class BackupSource(
         var mode = beforeStartup ? RegistrationMode.AtDeployment : chronicle.Options.RegistrationMode;
         var store = await chronicle.GetEventStore(chronicle.Options.EventStore, EventStoreNamespaceName.Default, mode).WaitAsync(token);
         return new(store, services.GetRequiredService<ForeverAtlasDbContext>(), services.GetRequiredService<TimeProvider>(),
-            services.GetRequiredService<IOptions<JsonOptions>>(), services.GetRequiredService<MarketProviderRegistry>());
+            services.GetRequiredService<IOptions<JsonOptions>>(), services.GetRequiredService<MarketProviderRegistry>(), services.GetRequiredService<IInstancesOf<IWorkspaceBackupSection>>());
     }
 
     internal Task<bool> IsRetired(Guid workspace) => _retired.IsRetired(new WorkspaceId(workspace));
@@ -65,7 +67,7 @@ internal sealed class BackupSource(
 
         var options = json.Value.JsonSerializerOptions;
         var bytes = WorkspaceBackupFile.Encode(export, options);
-        if (bytes.Length > WorkspaceImportFile.MaxBytes || WorkspaceImportFile.Read(Encoding.UTF8.GetString(bytes), options, out _) is not { } parsed ||
+        if (bytes.Length > WorkspaceImportFile.MaxBytes || WorkspaceImportFile.Read(Encoding.UTF8.GetString(bytes), options, out _, sections) is not { } parsed ||
             WorkspaceImportPlan.Build(parsed, WorkspaceImportReading.PreviewName, out _, providers) is null) return null;
         return bytes;
     }

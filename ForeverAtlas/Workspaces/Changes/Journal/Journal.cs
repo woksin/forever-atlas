@@ -60,8 +60,6 @@ using ForeverAtlas.Farming.Sessions.Journal;
 using ForeverAtlas.Farming.Sessions.Noting;
 using ForeverAtlas.Professions.Specializations.Recording;
 using ForeverAtlas.Progression.EncounterPrep.Removing;
-using ForeverAtlas.Progression.Leveling.TargetClearing;
-using ForeverAtlas.Progression.Leveling.TargetSetting;
 using ForeverAtlas.Progression.EncounterPrep.Saving;
 using ForeverAtlas.Progression.Reputation.TurnIns.Removing;
 using ForeverAtlas.Progression.Reputation.TurnIns.Saving;
@@ -134,8 +132,7 @@ public record StreamChange(
     SourcedSection? PinnedSection = null, EncounterPrepChange? EncounterPrep = null,
     AddonSetupChange? AddonSetup = null,
     CharacterTimer? TimerAfter = null,
-    ReputationTurnInChange? TurnIn = null,
-    LevelingTargetChange? LevelingTarget = null);
+    ReputationTurnInChange? TurnIn = null);
 
 /// <summary>
 /// The latest player-entered changes in the stream journal (ADR 0202): a reminder, a week
@@ -428,8 +425,6 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
         ReputationTurnInRemoved turnInRemoved => Reduce(turnInRemoved, this, context),
         EncounterPrepNoteSaved saved => Reduce(saved, this, context),
         EncounterPrepNoteRemoved removed => Reduce(removed, this, context),
-        LevelingTargetSet set => Reduce(set, this, context),
-        LevelingTargetCleared cleared => Reduce(cleared, this, context),
         AddonSetupRestored restored => Reduce(restored, this, context),
         AddonSetupRemoved removed => Reduce(removed, this, context),
         FarmSessionRouteVersionLinked linked => Reduce(linked, this, context),
@@ -497,15 +492,14 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
         or RecentChangeKind.SectionSourcePinned or RecentChangeKind.SectionSourcePinCleared
         or RecentChangeKind.WatchlistGroupChanged or RecentChangeKind.WatchlistItemOrganized
         or RecentChangeKind.AddonSetupSaved or RecentChangeKind.AddonSetupRemoved
-        or RecentChangeKind.TimerRedated or RecentChangeKind.TimerDismissed
-        or RecentChangeKind.LevelingTargetSet or RecentChangeKind.LevelingTargetCleared;
+        or RecentChangeKind.TimerRedated or RecentChangeKind.TimerDismissed;
 
     CharacterId Character() => new(Id.Value);
 
     StreamChanges Record(EventContext context, RecentChangeKind kind, string part, AuthoredState after, string? label, CharacterId? ownerId, int? itemId,
         ReputationGoalChange? reputation = null, GearGoalChange? gear = null, FarmNoteChange? farmNote = null, TalentPlanChange? talentPlan = null,
         SpecializationChange? specialization = null, FarmRouteVersionChange? farmRoute = null, FarmSessionRouteChange? farmSessionRoute = null, SourcedSection? pinnedSection = null,
-        EncounterPrepChange? encounterPrep = null, AddonSetupChange? addonSetup = null, ReputationTurnInChange? turnIn = null, LevelingTargetChange? levelingTarget = null) =>
+        EncounterPrepChange? encounterPrep = null, AddonSetupChange? addonSetup = null, ReputationTurnInChange? turnIn = null) =>
         this with
         {
             State = after,
@@ -514,7 +508,7 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
                 .. Entries.Append(new StreamChange((long)context.SequenceNumber.Value, context.Occurred, kind, [part], State, label, ownerId, itemId,
                     CorrelationId: Correlation(context), GdkpAfter: after.Gdkp, Reputation: reputation, Gear: gear, BulkGroupId: BulkEditRecorded.GroupOf(context), FarmNote: farmNote, TalentPlan: talentPlan,
                     Specialization: specialization, FarmRoute: farmRoute, FarmSessionRoute: farmSessionRoute, PinnedSection: pinnedSection,
-                    EncounterPrep: encounterPrep, AddonSetup: addonSetup, TimerAfter: after.Timer, TurnIn: turnIn, LevelingTarget: levelingTarget)).TakeLast(MaximumEntries)
+                    EncounterPrep: encounterPrep, AddonSetup: addonSetup, TimerAfter: after.Timer, TurnIn: turnIn)).TakeLast(MaximumEntries)
             ]
         };
 

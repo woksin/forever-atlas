@@ -40,9 +40,6 @@ using ForeverAtlas.Recap.WeeklyReview.Reflection;
 using ForeverAtlas.Workspaces.Workspace.Exporting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
-using ForeverAtlas.Progression.Leveling;
-using ForeverAtlas.Progression.Leveling.TargetSetting;
-using ForeverAtlas.Progression.Leveling.Targets;
 
 namespace ForeverAtlas.Workspaces.Workspace.Import.Merging;
 
@@ -105,8 +102,6 @@ public record MergeWorkspaceExport(WorkspaceId WorkspaceId, [property: NotAudite
             if ((await reads.Get<CharacterTalentPlans>(Guid.Parse(source))).Instance is { Builds.Length: > 0 })
                 return ValidationResult.Error("Talent plans changed in the destination. Preview the merge again.", [nameof(Choices)]);
         }
-        if (await CheckLevelingTargets(plan, contents, reads) is { } targetRefusal)
-            return ValidationResult.Error(targetRefusal, [nameof(Choices)]);
         foreach (var entry in plan.Events.Where(entry => entry.Event is RosterPlanSet))
         {
             if ((await reads.Get<CharacterRosterPlan>(Guid.Parse(entry.EventSourceId.Value))).Instance is { } existing && !existing.Plan.IsEmpty)
@@ -134,23 +129,6 @@ public record MergeWorkspaceExport(WorkspaceId WorkspaceId, [property: NotAudite
             }
         }
         return plan;
-    }
-
-    async Task<string?> CheckLevelingTargets(WorkspaceMergePlan plan, WorkspaceContents contents, IDecisionReads reads)
-    {
-        var owners = plan.Events.Select(entry => entry.Event).OfType<LevelingTargetSet>().Select(entry => entry.Target.CharacterId).ToArray();
-        if (owners.Length == 0) return null;
-        var current = (await reads.Get<LevelingTargetBook>(WorkspaceId.Value)).Instance;
-        if ((current?.Entries.Length ?? 0) + owners.Length > LevelingTarget.MaximumTargets ||
-            owners.Any(owner => current?.Find(owner) is not null))
-            return "Leveling targets changed in the destination. Preview the merge again.";
-        foreach (var owner in owners.Where(owner => WorkspaceContents.OwnsCharacter(contents, owner)))
-        {
-            var character = (await reads.Get<CharacterDetail>(owner.Value)).Instance;
-            if (character is not { RetiredAt: null } || character.WorkspaceId != WorkspaceId)
-                return "A leveling target character changed in the destination. Preview the merge again.";
-        }
-        return null;
     }
 
     public (WorkspaceMergeResult, IEnumerable<EventForEventSourceId>) Handle(WorkspaceMergePlan plan) =>

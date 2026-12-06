@@ -1,3 +1,4 @@
+using ForeverAtlas.Workspaces.Workspace.Backup;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.ClientObservations;
 using ForeverAtlas.Accounts.Import.Importing;
@@ -76,7 +77,6 @@ public static class WorkspaceImportSections
     public const string PriceSourcePreferences = "priceSourcePreferences";
     public const string PlanningPreferences = "planningPreferences";
     public const string LevelingPreferences = "levelingPreferences";
-    public const string LevelingTargets = "levelingTargets";
     public const string AccessibilityPreferences = "accessibilityPreferences";
     public const string WeeklyReflections = "weeklyReflections";
     public const string GoalDeadlineLead = "goalDeadlineLead";
@@ -137,7 +137,6 @@ public static class WorkspaceImportWarnings
     public const string ProfessionSpecializationsCharacterUnavailable = "professionSpecializationsCharacterUnavailable";
     public const string FarmSessionRouteUnavailable = "farmSessionRouteUnavailable";
     public const string TalentPlansCharacterUnavailable = "talentPlansCharacterUnavailable";
-    public const string LevelingTargetCharacterUnavailable = "levelingTargetCharacterUnavailable";
     public const string RosterPlanCharacterUnavailable = "rosterPlanCharacterUnavailable";
 
     /// <summary>A gear set list names a character that is not in the file, or that more than one account in the file has.</summary>
@@ -275,7 +274,7 @@ public sealed partial record WorkspaceImportPlan(
         MarketProviderRegistry? providers)
     {
         var builder = new Builder(WorkspaceFor(document.Fingerprint), document.Export, providers,
-            indexedGdkpCashIds: destination.Existing?.GdkpCashIds, farmSessionKeys: destination.FarmSessions);
+            indexedGdkpCashIds: destination.Existing?.GdkpCashIds, farmSessionKeys: destination.FarmSessions, translators: document.Translators);
         refusal = builder.Plan(destination.Name);
         return refusal is null
             ? new WorkspaceImportPlan(builder.Workspace, builder.Events, [.. builder.Sections], [.. builder.Warnings.Select(pair => new WorkspaceImportWarning(pair.Key, pair.Value))], document.UnknownSections)
@@ -292,7 +291,7 @@ public sealed partial record WorkspaceImportPlan(
     /// <returns>True when the import would refuse the file for its event count.</returns>
     internal static bool ExceedsEventBudget(WorkspaceImportDocument document, MarketProviderRegistry? providers)
     {
-        var builder = new Builder(WorkspaceFor(document.Fingerprint), document.Export, providers);
+        var builder = new Builder(WorkspaceFor(document.Fingerprint), document.Export, providers, translators: document.Translators);
         // The builder checks the budget after each section, so it only ever stops above the cap for that reason.
         builder.Plan(WorkspaceImportReading.PreviewName);
         return builder.Events.Count > WorkspaceImportLimits.MaxEvents;
@@ -318,7 +317,7 @@ public sealed partial record WorkspaceImportPlan(
     }
 
     sealed partial class Builder(WorkspaceId workspace, WorkspaceExport export, MarketProviderRegistry? providers, WorkspaceMergeSeed? seed = null,
-        Guid[]? indexedGdkpCashIds = null, FarmSessionBackupKeys? farmSessionKeys = null)
+        Guid[]? indexedGdkpCashIds = null, FarmSessionBackupKeys? farmSessionKeys = null, IWorkspaceBackupSection[]? translators = null)
     {
         readonly MarketProviderRegistry? _providers = providers;
         readonly Dictionary<Guid, CharacterId> _characters = [];
@@ -360,7 +359,7 @@ public sealed partial record WorkspaceImportPlan(
                 AddAccounts, AddIdentities, .. first, AddDropTargets, AddGearSets, AddRestockProfiles, AddRestockTemplates, AddConsumableGroups, AddMailRoutingRules,
                 AddDealPreferences, AddBuyRules, AddNotificationDelivery, AddGoldGoals, AddCollectionGoals, AddReputationGoals, AddGearUpgradeGoals, AddTalentPlans, AddRosterPlans, AddProfessionSpecializations,
                 AddAccountGoals, AddReminders, AddSellPreferences, AddWatchlistGroups, AddWatchlist, AddPriceSourcePreferences, AddPlanningPreferences,
-                AddLevelingPreferences, AddLevelingTargets, AddAccessibilityPreferences, AddGoalDeadlineLead, AddWeekBlocks, AddSectionSourcePreferences,
+                AddLevelingPreferences, AddFeatureSections, AddAccessibilityPreferences, AddGoalDeadlineLead, AddWeekBlocks, AddSectionSourcePreferences,
                 AddCharacterRoles, AddTrackedWeaponTypes, AddCharacterGoldReserves, AddProductionPlans, AddCurrencyHistory, AddGdkpCash, AddOwnMailTransfers, AddLootAddonHistory, .. late, AddWantedItems, AddGearTargets, AddPlaceNotes, AddPvpBonusWeekNote,
                 AddCombatLogs, AddPrepWindows, AddAddonSetupVault, AddFarmRoutes, AddFarmSessions, AddJournalNotes, AddEncounterPrepNotes, AddReputationTurnIns, AddSoftReserves, AddGuildPoints, AddPlayWindows, AddOpportunityPlans, AddOpportunityLedgerLinks
             ];
@@ -546,6 +545,23 @@ public sealed partial record WorkspaceImportPlan(
         // The character an entry of the B-388 sections is for. A merge only takes the file's own word for it, an
         // identity row, so the preview and the builder agree on which character of the workspace that is (ADR 0191).
         CharacterId? Entered(Guid? oldId) => seed is null || (oldId is { } old && _characters.ContainsKey(old)) ? Character(oldId) : null;
+
+        string? AddFeatureSections()
+        {
+            foreach (var section in translators ?? [])
+            {
+                if (export.FeatureSections.FirstOrDefault(pair => string.Equals(pair.Key, section.Name, StringComparison.OrdinalIgnoreCase)).Value is not { ValueKind: not System.Text.Json.JsonValueKind.Undefined } value) continue;
+                try
+                {
+                    var plan = section.Restore(value, workspace, id => Entered(id));
+                    Events.AddRange(plan.Events);
+                    Sections.Add(new(section.Name, plan.Events.Count, plan.Skipped));
+                    if (plan.Skipped > 0) Warnings[plan.MissingReferenceCode] = plan.Skipped;
+                }
+                catch (System.Text.Json.JsonException) { return $"The {section.Name} section {Invalid}"; }
+            }
+            return null;
+        }
 
         string? AddDropTargets()
         {

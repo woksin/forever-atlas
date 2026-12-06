@@ -165,9 +165,4 @@ public enum RecentChangeKind
     /// <summary>A player removed a reputation turn-in recipe.</summary>
     ReputationTurnInRemoved = 149,
 
-    /// <summary>A player set or edited an alt's leveling target.</summary>
-    LevelingTargetSet = 168,
-
-    /// <summary>A player cleared an alt's leveling target.</summary>
-    LevelingTargetCleared = 169
 }

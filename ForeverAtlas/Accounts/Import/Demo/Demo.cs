@@ -1,3 +1,4 @@
+using Cratis.Types;
 using ForeverAtlas.Content.Fixture.Loading;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Notifications.Delivery.Preferences;
@@ -10,7 +11,7 @@ namespace ForeverAtlas.Accounts.Import.Demo;
 [Command]
 public record LoadDemoWorkspace
 {
-    public async Task<(WorkspaceId, IEnumerable<EventForEventSourceId>)> Handle([GeneratedValue] WorkspaceId id, TimeProvider clock, IReadModels readModels)
+    public async Task<(WorkspaceId, IEnumerable<EventForEventSourceId>)> Handle([GeneratedValue] WorkspaceId id, TimeProvider clock, IReadModels readModels, IInstancesOf<IDemoSeed> seeds)
     {
         var now = clock.GetUtcNow();
         var content = await LoadContentFixture.MissingSeeds(readModels, now);
@@ -29,7 +30,7 @@ public record LoadDemoWorkspace
             .. DemoMarket.Events(id, now),
             .. DemoWorkshop.Events(id),
             .. DemoRosterPlans.Events(id),
-            .. DemoLevelingTargets.Events(id, now),
+            .. seeds.SelectMany(seed => seed.Events(id, now)),
             new(id, new NotificationDeliveryPreferencesSet(true, 22 * 60, 7 * 60, 0b0111110, true)),
             .. content.Events]);
     }

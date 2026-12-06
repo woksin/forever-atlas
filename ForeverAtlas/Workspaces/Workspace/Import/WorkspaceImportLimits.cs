@@ -198,7 +198,6 @@ public static class WorkspaceImportLimits
         (["planningPreferences", "avoidedKinds"], ActivityKinds.All.Length),
         (["planningPreferences", "preferredKinds"], ActivityKinds.All.Length),
         (["levelingPreferences"], MaxCharacters),
-        (["levelingTargets"], ForeverAtlas.Progression.Leveling.LevelingTarget.MaximumTargets),
         (["sectionSourcePreferences"], MaxSectionSourcePreferences),
         (["characterRoles"], MaxCharacters),
         (["trackedWeaponTypes"], MaxCharacters),

@@ -1,4 +1,5 @@
 using Cratis.Arc.Chronicle.Commands;
+using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Chronicle.ReadModels;
 using Cratis.Monads;
@@ -12,28 +13,43 @@ using ForeverAtlas.Workspaces.Workspace;
 namespace ForeverAtlas.Progression.Leveling.TargetSetting;
 
 [Command]
-public record SetLevelingTarget(WorkspaceId WorkspaceId, CharacterId CharacterId, int Level, string Date) : ICanProvideEventSourceId
+public record SetLevelingTarget(WorkspaceId WorkspaceId, CharacterId CharacterId, TargetLevel Level, TargetDate Date) : ICanProvideEventSourceId
 {
-    public EventSourceId GetEventSourceId() => WorkspaceId is null ? EventSourceId.Unspecified : WorkspaceId;
+    public EventSourceId GetEventSourceId() => CharacterId;
 
     public async Task<Result<LevelingTargetSet[], ValidationResult>> Handle(
-        WorkspaceContents? workspace, LevelingQueueOrder? queue, LevelingTargetBook? targets, IDecisionReads reads, TimeProvider clock)
+        [LookUpBy(nameof(WorkspaceId))] WorkspaceContents? workspace,
+        [LookUpBy(nameof(WorkspaceId))] LevelingQueueOrder? queue,
+        CharacterDirectoryEntry? character, CurrentTarget? previous, IDecisionReads reads)
     {
-        if (workspace is not { IsDeleted: false } || workspace.Id != WorkspaceId)
-            return ValidationResult.Error("Choose an active workspace.", [nameof(WorkspaceId)]);
-        var target = new LevelingTarget(CharacterId, Level, Date);
-        if (!target.IsValid() || !target.IsEditableDate(clock.GetUtcNow()))
-            return ValidationResult.Error("Enter a supported level and a target date within the next five years.", [nameof(Level), nameof(Date)]);
-        if (queue?.CharacterIds.Contains(CharacterId) != true ||
-            (await reads.Get<CharacterDirectoryEntry>(CharacterId.Value)).Instance is not { RetiredAt: null } character || character.WorkspaceId != WorkspaceId)
+        if (!WorkspaceContents.OwnsCharacter(workspace, CharacterId) || character is not { RetiredAt: null } ||
+            character.WorkspaceId != WorkspaceId || queue?.CharacterIds.Contains(CharacterId) != true)
             return ValidationResult.Error("Choose an active character in this workspace's leveling queue.", [nameof(CharacterId)]);
+        if (previous?.Level == Level && previous.Date == Date) return Array.Empty<LevelingTargetSet>();
 
-        var before = targets?.Find(CharacterId);
-        if (before is null && targets?.Entries.Length >= LevelingTarget.MaximumTargets)
-            return ValidationResult.Error("Clear a leveling target before adding another.", [nameof(CharacterId)]);
-        return before == target ? Array.Empty<LevelingTargetSet>() : new[] { new LevelingTargetSet(WorkspaceId, target) };
+        // The workspace projection is keyed by payload; it is not a source-scoped decision read.
+        // Only a roster large enough to hit the limit needs independent guards on other characters.
+        if (previous is null && workspace!.CharacterIds.Length > LevelingTarget.MaximumTargets)
+        {
+            var count = 0;
+            foreach (var owner in workspace.CharacterIds.Where(id => id != CharacterId.Value))
+                if ((await reads.Get<CurrentTarget>(owner)).Instance is not null && ++count >= LevelingTarget.MaximumTargets)
+                    return ValidationResult.Error("Clear a leveling target before adding another.", [nameof(CharacterId)]);
+        }
+        return new[] { new LevelingTargetSet(WorkspaceId, Level, Date) };
+    }
+}
+
+public class SetLevelingTargetValidator : CommandValidator<SetLevelingTarget>
+{
+    public SetLevelingTargetValidator(TimeProvider clock)
+    {
+        RuleFor(c => c.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
+        RuleFor(c => c.CharacterId).NotNull().NotEqual(CharacterId.NotSet);
+        RuleFor(c => c.Level).Must(level => level?.IsSupported == true);
+        RuleFor(c => c.Date).Must(date => date?.IsEditableOn(DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime)) == true);
     }
 }
 
 [EventType("leveling-target-set")]
-public record LevelingTargetSet(WorkspaceId WorkspaceId, LevelingTarget Target);
+public record LevelingTargetSet(WorkspaceId WorkspaceId, TargetLevel Level, TargetDate Date);

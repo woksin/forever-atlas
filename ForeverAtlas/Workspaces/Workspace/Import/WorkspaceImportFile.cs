@@ -1,3 +1,4 @@
+using ForeverAtlas.Workspaces.Workspace.Backup;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -12,7 +13,10 @@ namespace ForeverAtlas.Workspaces.Workspace.Import;
 /// <param name="Export">The sections the importer handles.</param>
 /// <param name="UnknownSections">Top-level sections of the file the importer does not handle. They are reported, never imported.</param>
 /// <param name="Fingerprint">SHA-256 of the file's text, which identifies the same file when it is chosen again.</param>
-public sealed record WorkspaceImportDocument(WorkspaceExport Export, string[] UnknownSections, string Fingerprint);
+public sealed record WorkspaceImportDocument(WorkspaceExport Export, string[] UnknownSections, string Fingerprint)
+{
+    internal IWorkspaceBackupSection[] Translators { get; init; } = [];
+}
 
 /// <summary>
 /// Reads the file the workspace export writes (ADR 0136). Nothing is trusted: the size, the JSON, the schema
@@ -40,7 +44,7 @@ public static class WorkspaceImportFile
         nameof(WorkspaceExport.GearUpgradeGoals), nameof(WorkspaceExport.TalentPlans), nameof(WorkspaceExport.RosterPlans), nameof(WorkspaceExport.AccountGoals),
         nameof(WorkspaceExport.Reminders), nameof(WorkspaceExport.SellPreferences), nameof(WorkspaceExport.Watchlist), nameof(WorkspaceExport.WatchlistGroups),
         nameof(WorkspaceExport.PriceSourcePreferences), nameof(WorkspaceExport.PlanningPreferences),
-        nameof(WorkspaceExport.LevelingPreferences), nameof(WorkspaceExport.LevelingTargets), nameof(WorkspaceExport.AccessibilityPreferences),
+        nameof(WorkspaceExport.LevelingPreferences), nameof(WorkspaceExport.AccessibilityPreferences),
         nameof(WorkspaceExport.WeeklyReflections), nameof(WorkspaceExport.GoalDeadlineLead), nameof(WorkspaceExport.WeekBlocks), nameof(WorkspaceExport.SectionSourcePreferences),
         nameof(WorkspaceExport.CharacterIdentityDecisions), nameof(WorkspaceExport.CharacterRoles), nameof(WorkspaceExport.TrackedWeaponTypes), nameof(WorkspaceExport.ProfessionSpecializations), nameof(WorkspaceExport.WantedItems), nameof(WorkspaceExport.CharacterGoldReserves),
         nameof(WorkspaceExport.ProductionPlans), nameof(WorkspaceExport.CurrencyHistory), nameof(WorkspaceExport.PlaceNotes), nameof(WorkspaceExport.GdkpCash), nameof(WorkspaceExport.PvpBonusWeekNote),
@@ -57,9 +61,9 @@ public static class WorkspaceImportFile
     /// <param name="options">The serializer options the export was written with.</param>
     /// <param name="refusal">Why the file was refused, when it was.</param>
     /// <returns>The document, or null when the file was refused.</returns>
-    public static WorkspaceImportDocument? Read(string? content, JsonSerializerOptions options, out string? refusal)
+    public static WorkspaceImportDocument? Read(string? content, JsonSerializerOptions options, out string? refusal, IEnumerable<IWorkspaceBackupSection>? sections = null)
     {
-        refusal = Refuse(content, options, out var document);
+        refusal = Refuse(content, options, out var document, sections?.ToArray() ?? []);
         return document;
     }
 
@@ -72,7 +76,7 @@ public static class WorkspaceImportFile
     /// <param name="content">The file's text.</param>
     public static string FingerprintOf(string content) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(content)));
 
-    static string? Refuse(string? content, JsonSerializerOptions options, out WorkspaceImportDocument? document)
+    static string? Refuse(string? content, JsonSerializerOptions options, out WorkspaceImportDocument? document, IWorkspaceBackupSection[] sections)
     {
         document = null;
         if (string.IsNullOrWhiteSpace(content)) return "The file is empty.";
@@ -113,8 +117,6 @@ public static class WorkspaceImportFile
                 return "The file contains invalid or duplicate talent plans.";
             if (export.ConsumableGroups is { } groups && !ConsumableGroupExport.Valid(groups))
                 return "The consumable substitution groups section contains invalid or conflicting entries.";
-            if (export.LevelingTargets is { } targets && !LevelingTargetExport.Valid(targets))
-                return "The file contains invalid or duplicate leveling targets.";
             if (export.RosterPlans is { } roster && !RosterPlanExport.Valid(roster))
                 return "The file contains invalid or duplicate roster plans.";
             if (export.AddonSetupVault is { } setups && !AddonSetupExport.Valid(setups))
@@ -131,7 +133,7 @@ public static class WorkspaceImportFile
                 return "The file contains invalid or duplicate loot addon history.";
             if (export.GuildPoints is { } guildPoints && !GuildPointExport.Valid(guildPoints))
                 return "The file contains invalid or duplicate guild point entries.";
-            document = new(export, UnknownSectionsAmong(names), FingerprintOf(content));
+            document = new(export, UnknownSectionsAmong(names.Except(sections.Select(section => section.Name), StringComparer.OrdinalIgnoreCase)), FingerprintOf(content)) { Translators = sections };
             return null;
         }
         catch (Exception error) when (error is JsonException or InvalidOperationException or FormatException or NotSupportedException or ArgumentException)

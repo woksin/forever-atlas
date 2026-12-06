@@ -1,22 +1,20 @@
-using System.Globalization;
 using ForeverAtlas.Accounts.Import;
-using ForeverAtlas.Progression.Leveling.Eta;
 
 namespace ForeverAtlas.Progression.Leveling;
 
-/// <summary>A player-stated target for one character, by the end of a local calendar day.</summary>
-public record LevelingTarget(CharacterId CharacterId, int Level, string Date)
+/// <summary>A target is for the end of a calendar day, not an instant in the server's time zone.</summary>
+public record TargetDate(DateOnly Value) : ConceptAs<DateOnly>(Value)
 {
-    internal const int MaximumLevel = LevelingEta.ForeverLevelCap;
-    internal const int MaximumTargets = 1000;
+    public bool IsEditableOn(DateOnly today) => Value >= today.AddDays(-1) && Value <= today.AddYears(5).AddDays(1);
+}
 
-    internal bool IsValid() => CharacterId is not null && CharacterId != CharacterId.NotSet &&
-        Level is >= 1 and <= MaximumLevel && TryDate(Date, out _);
+public record TargetLevel(int Value) : ConceptAs<int>(Value)
+{
+    public const int Cap = 60;
+    public bool IsSupported => Value is >= 1 and <= Cap;
+}
 
-    internal bool IsEditableDate(DateTimeOffset now) => TryDate(Date, out var date) &&
-        date >= DateOnly.FromDateTime(now.UtcDateTime).AddDays(-1) && date <= DateOnly.FromDateTime(now.UtcDateTime).AddYears(5).AddDays(1);
-
-    // A backup or undo can restore a historical target, without making it a valid new deadline today.
-    static bool TryDate(string? value, out DateOnly date) =>
-        DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out date) && date.Year is >= 2020 and <= 2100;
+public record LevelingTarget(CharacterId CharacterId, TargetLevel Level, TargetDate Date)
+{
+    public const int MaximumTargets = 1000;
 }

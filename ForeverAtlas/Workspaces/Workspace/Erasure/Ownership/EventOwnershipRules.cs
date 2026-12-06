@@ -181,6 +181,8 @@ internal static class EventOwnershipRules
         ["ledger-internal-transfer-marked"] = EventOwnership.CarriesWorkspace,
         ["ledger-internal-transfer-unmarked"] = EventOwnership.CarriesWorkspace,
         ["leveling-preferences-set"] = EventOwnership.ViaSource,
+        ["leveling-target-set"] = EventOwnership.CarriesWorkspace,
+        ["leveling-target-cleared"] = EventOwnership.CarriesWorkspace,
         ["leveling-queue-order-set"] = EventOwnership.ViaSource,
         ["leveling-step-deferred"] = EventOwnership.ViaSource,
         ["leveling-step-skipped"] = EventOwnership.ViaSource,

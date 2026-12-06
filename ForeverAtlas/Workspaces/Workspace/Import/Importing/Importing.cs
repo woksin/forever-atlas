@@ -1,3 +1,5 @@
+using Cratis.Types;
+using ForeverAtlas.Workspaces.Workspace.Backup;
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
@@ -23,7 +25,7 @@ public record ImportWorkspace([property: NotAudited] string Content, WorkspaceNa
         : WorkspaceImportPlan.WorkspaceFor(WorkspaceImportFile.FingerprintOf(Content));
 
     public async Task<Result<WorkspaceImportPlan, ValidationResult>> Provide(WorkspaceContents? existing, FarmSessionBackupIndex? farmSessions,
-        IReadModels rm, IOptions<JsonOptions> json, MarketProviderRegistry providers, CancellationToken cancellationToken)
+        IReadModels rm, IOptions<JsonOptions> json, MarketProviderRegistry providers, IInstancesOf<IWorkspaceBackupSection> sections, CancellationToken cancellationToken)
     {
         // A deleted workspace is not brought back: its id stays retired, as deletion promises.
         if (WorkspaceImportReading.StateOf(existing) == WorkspaceImportState.ImportedThenDeleted)
@@ -33,7 +35,7 @@ public record ImportWorkspace([property: NotAudited] string Content, WorkspaceNa
                 [nameof(Content)]);
         }
 
-        if (WorkspaceImportFile.Read(Content, json.Value.JsonSerializerOptions, out var refusal) is not { } document)
+        if (WorkspaceImportFile.Read(Content, json.Value.JsonSerializerOptions, out var refusal, sections) is not { } document)
             return ValidationResult.Error(refusal!, [nameof(Content)]);
 
         var keys = document.Export.FarmSessions is { Length: > 0 }
