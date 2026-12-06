@@ -127,20 +127,74 @@ local function reportDue(name)
     if count == 0 then ns.Report(text.empty) end
 end
 
+local prefix = "/fatlas"
+local help = ns.L.slashCommands
+local registry = {
+    { name = "", description = help.open, needsCache = false, run = function() ns.Open("today") end },
+    { name = "help", description = help.help, needsCache = false, run = function() ns.ShowSlashHelp(ns.Report, ns.Report) end },
+    { name = "status", description = help.status, needsCache = false, run = ns.Status },
+    { name = "stale", description = help.stale, needsCache = false, run = reportStale },
+    { name = "cost", description = help.cost, needsCache = false, run = ns.ReportAddonCost },
+    { name = "due", description = help.due, argument = help.character, needsCache = true, run = reportDue },
+    { name = "session", description = help.session, needsCache = false, run = function() ns.Open("session") end },
+    { name = "watch", description = help.watch, needsCache = false, run = ns.WatchQuests },
+    { name = "repeatable", description = help.repeatable, needsCache = false, run = ns.RepeatableQuests },
+    { name = "export", description = help.export, needsCache = false, run = ns.Export },
+}
+
+local function invocation(name)
+    return name == "" and prefix or prefix .. " " .. name
+end
+
+function ns.ShowSlashHelp(title, row)
+    title(help.title)
+    for _, entry in ipairs(registry) do
+        local usage = invocation(entry.name)
+        if entry.argument then usage = usage .. " " .. entry.argument end
+        row(string.format(help.row, usage, entry.description, entry.needsCache and help.cacheRequired or help.cacheOptional))
+    end
+end
+
+local function editDistance(word, name)
+    local previous, current = {}, {}
+    for j = 0, #name do previous[j] = j end
+    for i = 1, #word do
+        current[0] = i
+        local byte = word:byte(i)
+        for j = 1, #name do
+            local substitution = byte == name:byte(j) and 0 or 1
+            current[j] = math.min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + substitution)
+        end
+        previous, current = current, previous
+    end
+    return previous[#name]
+end
+
+local function reportUnknown(word)
+    -- Only suggest within two edits; the length check also bounds the distance calculation.
+    local nearest, best = nil, 3
+    for _, entry in ipairs(registry) do
+        local name = entry.name
+        if name ~= "" and math.abs(#word - #name) < best then
+            local distance = editDistance(word, name)
+            if distance < best then nearest, best = name, distance end
+        end
+    end
+    if nearest then
+        ns.Report(string.format(help.suggest, invocation(nearest), invocation("help")))
+    else
+        ns.Report(string.format(help.unknown, invocation("help")))
+    end
+end
+
 local function command(message)
     if not ns.db then ns.Report(ns.L.chat.savedVariables); return end
     local word, argument = (ns.Value(message, "string") or ""):match("^%s*(%S*)%s*(.-)%s*$")
     word = word:lower()
-    if word == "" then ns.Open("today")
-    elseif word == "status" then ns.Status()
-    elseif word == "stale" then reportStale()
-    elseif word == "cost" then ns.ReportAddonCost()
-    elseif word == "due" then reportDue(argument)
-    elseif word == "session" then ns.Open("session")
-    elseif word == "watch" then ns.WatchQuests(argument)
-    elseif word == "repeatable" then ns.RepeatableQuests(argument)
-    elseif word == "export" then ns.Export()
-    else ns.Report(ns.L.slashHelp) end
+    for _, entry in ipairs(registry) do
+        if word == entry.name then return entry.run(argument) end
+    end
+    reportUnknown(word)
 end
 
 local function register()
@@ -154,14 +208,14 @@ local function register()
     for name, alias in pairs(_G) do
         if type(name) == "string" and name:match("^SLASH_") and ns.Value(alias, "string") then
             local lower = alias:lower()
-            if lower == "/fatlas" then
+            if lower == prefix then
                 ns.Report(ns.L.chat.slashTaken)
                 return
             end
             if lower == "/atlas" then atlasAvailable = false end
         end
     end
-    SLASH_FOREVERATLAS1 = "/fatlas"
+    SLASH_FOREVERATLAS1 = prefix
     if atlasAvailable then SLASH_FOREVERATLAS2 = "/atlas" end
     commands.FOREVERATLAS = command
 end
