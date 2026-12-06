@@ -40,7 +40,7 @@ public static class WorkspaceImportFile
         nameof(WorkspaceExport.GearUpgradeGoals), nameof(WorkspaceExport.TalentPlans), nameof(WorkspaceExport.RosterPlans), nameof(WorkspaceExport.AccountGoals),
         nameof(WorkspaceExport.Reminders), nameof(WorkspaceExport.SellPreferences), nameof(WorkspaceExport.Watchlist), nameof(WorkspaceExport.WatchlistGroups),
         nameof(WorkspaceExport.PriceSourcePreferences), nameof(WorkspaceExport.PlanningPreferences),
-        nameof(WorkspaceExport.LevelingPreferences), nameof(WorkspaceExport.AccessibilityPreferences),
+        nameof(WorkspaceExport.LevelingPreferences), nameof(WorkspaceExport.LevelingTargets), nameof(WorkspaceExport.AccessibilityPreferences),
         nameof(WorkspaceExport.WeeklyReflections), nameof(WorkspaceExport.GoalDeadlineLead), nameof(WorkspaceExport.WeekBlocks), nameof(WorkspaceExport.SectionSourcePreferences),
         nameof(WorkspaceExport.CharacterIdentityDecisions), nameof(WorkspaceExport.CharacterRoles), nameof(WorkspaceExport.TrackedWeaponTypes), nameof(WorkspaceExport.ProfessionSpecializations), nameof(WorkspaceExport.WantedItems), nameof(WorkspaceExport.CharacterGoldReserves),
         nameof(WorkspaceExport.ProductionPlans), nameof(WorkspaceExport.CurrencyHistory), nameof(WorkspaceExport.PlaceNotes), nameof(WorkspaceExport.GdkpCash), nameof(WorkspaceExport.PvpBonusWeekNote),
@@ -113,6 +113,8 @@ public static class WorkspaceImportFile
                 return "The file contains invalid or duplicate talent plans.";
             if (export.ConsumableGroups is { } groups && !ConsumableGroupExport.Valid(groups))
                 return "The consumable substitution groups section contains invalid or conflicting entries.";
+            if (export.LevelingTargets is { } targets && !LevelingTargetExport.Valid(targets))
+                return "The file contains invalid or duplicate leveling targets.";
             if (export.RosterPlans is { } roster && !RosterPlanExport.Valid(roster))
                 return "The file contains invalid or duplicate roster plans.";
             if (export.AddonSetupVault is { } setups && !AddonSetupExport.Valid(setups))

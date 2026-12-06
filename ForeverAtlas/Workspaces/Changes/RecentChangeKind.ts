@@ -85,4 +85,6 @@ export enum RecentChangeKind {
     timerDismissed = 143,
     reputationTurnInSaved = 148,
     reputationTurnInRemoved = 149,
+    levelingTargetSet = 168,
+    levelingTargetCleared = 169,
 }

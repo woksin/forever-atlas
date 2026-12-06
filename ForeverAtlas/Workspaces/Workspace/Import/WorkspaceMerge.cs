@@ -47,6 +47,7 @@ using ForeverAtlas.Settings.Accessibility.Preferences;
 using ForeverAtlas.Today.Preferences.Setting;
 using ForeverAtlas.Recap.WeeklyReview.Reflection;
 using ForeverAtlas.Workspaces.Workspace.Exporting;
+using ForeverAtlas.Progression.Leveling;
 
 namespace ForeverAtlas.Workspaces.Workspace.Import;
 
@@ -1192,6 +1193,10 @@ internal sealed class WorkspaceMerge
         Placed(WorkspaceImportSections.RosterPlans, _entries, _file.RosterPlans, _live.RosterPlans,
             row => row.CharacterId, _ => string.Empty, row => Text(row.Plan.Canonical()),
             (draft, taken) => draft.Export = draft.Export with { RosterPlans = taken }, WorkspaceImportLimits.MaxCharacters, skipRouted: true);
+
+        Placed(WorkspaceImportSections.LevelingTargets, _entries, _file.LevelingTargets, _live.LevelingTargets,
+            target => target.CharacterId, _ => string.Empty, target => Text(target.Level, target.Date),
+            (draft, taken) => draft.Export = draft.Export with { LevelingTargets = taken }, LevelingTarget.MaximumTargets, skipRouted: true);
 
         // A goal of the tree is the same goal when it has the same name under the same chain of parents. The whole
         // file tree is handed on: the builder leaves the goals the workspace holds as they are and links new ones to them.

@@ -102,6 +102,7 @@ using ForeverAtlas.Workspaces.Workspace.Import;
 using ForeverAtlas.Notifications.Delivery.Preferences;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
+using ForeverAtlas.Progression.Leveling.Targets;
 
 namespace ForeverAtlas.Workspaces.Workspace.Exporting;
 
@@ -301,6 +302,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             .Where(row => row.Builds.Length > 0).Join(characters, row => row.Id, character => character.Id,
                 (row, character) => new TalentPlansExport(character.Id.Value, row.Builds, row.TargetBuildId))
             .OrderBy(row => row.CharacterId).ToArray();
+        var levelingTargets = await ExportLevelingTargets(workspaceId, characters.Select(character => character.Id), cancellationToken);
         var rosterPlans = (await readModels.Current<CharacterRosterPlan>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
             .Where(row => !row.Plan.IsEmpty).Join(characters, row => row.Id, character => character.Id,
                 (row, character) => new RosterPlanExport(character.Id.Value, row.Plan))
@@ -490,6 +492,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         {
             EncounterPrepNotes = encounterNotes,
             ReputationTurnIns = turnIns,
+            LevelingTargets = levelingTargets,
             TrackedWeaponTypes = TrackedWeaponTypesExport.From(characters),
             ProfessionSpecializations = specializations.Length == 0 ? null : specializations,
             FarmRoutes = routes.Length == 0 ? null : [.. routes.OrderBy(route => route.Id)],
@@ -497,6 +500,16 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             AddonSetupVault = setupVault
         };
         return new(export, [.. overLimitFound]);
+    }
+
+    async Task<LevelingTargetExport[]?> ExportLevelingTargets(Guid workspaceId, IEnumerable<CharacterId> owners, CancellationToken cancellationToken)
+    {
+        var targets = (await readModels.GetInstanceById<LevelingTargetBook>(workspaceId).WaitAsync(cancellationToken))?.Entries;
+        if (targets is not { Length: > 0 }) return null;
+        var result = targets.Join(owners, target => target.CharacterId, owner => owner,
+                (target, owner) => new LevelingTargetExport(owner.Value, target.Level, target.Date))
+            .OrderBy(target => target.CharacterId).ToArray();
+        return result.Length == 0 ? null : result;
     }
 
     internal async Task<ExportOverLimit[]> OverLimitAsync(Guid workspaceId, CancellationToken cancellationToken, FarmSessionBackupReader? farmSessions = null)
@@ -956,6 +969,10 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     /// <summary>Player-authored reputation turn-in recipes and optional observation times.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public TurnInRecipe[]? ReputationTurnIns { get; init; }
+
+    /// <summary>Optional player-stated alt deadlines, with no derived outlook or undo history.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public LevelingTargetExport[]? LevelingTargets { get; init; }
 
     /// <summary>Player-authored routes, including immutable versions retained by linked sessions.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

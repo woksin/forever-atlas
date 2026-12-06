@@ -21,7 +21,7 @@ public record RestedXpBank(int MinimumPairs, RestedXpAlt[] Alts, CharacterId? Su
                 LinkedObservations.ForActive(roster, observations, row => row.Id, LatestHistory), clock.GetUtcNow())).AsLiveQuery();
 
     // A linked alias may supply the latest reading, but two logs must not be joined to make a pair.
-    static CharacterPlayedTime? LatestHistory(CharacterId id, CharacterPlayedTime[] rows) =>
+    internal static CharacterPlayedTime? LatestHistory(CharacterId id, CharacterPlayedTime[] rows) =>
         rows.Where(row => row.Snapshots.Any()).OrderByDescending(row => row.Snapshots.Last().At).FirstOrDefault() is { } latest
             ? latest with { Id = id }
             : null;
@@ -57,7 +57,7 @@ static class RestedXpRules
         return new(MinimumPairs, alts, suggestion?.Id);
     }
 
-    static RestedXpAlt Alt(CharacterDirectoryEntry row, CharacterPlayedTime? history, DateTimeOffset now)
+    internal static RestedXpAlt Alt(CharacterDirectoryEntry row, CharacterPlayedTime? history, DateTimeOffset now)
     {
         var snapshots = history?.Snapshots.ToArray() ?? [];
         var logout = snapshots.LastOrDefault(snapshot => snapshot.Reason == ProgressSnapshotReason.Logout);
