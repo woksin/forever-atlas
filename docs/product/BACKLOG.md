@@ -416,6 +416,18 @@ Non-negotiables carried from the spec: no automated buying/posting/cancelling, n
 | B-490 | [P3, S] Keep a private log of own world-buff gains, time and zone on a supported flavor; layer stays unknown. **Source implemented; Forever APIs and flavor unverified** ([ADR 0293](../decisions/0293-buffs-consumables-and-supplies.md)). | M7 | §11.12 | B-326, B-488 |
 | B-491 | [P2, M] Workspace-bound Connector credential for erasure cleanup: the Connector proves it is paired to the erased workspace before it may read or acknowledge pending cleanup. Until then both cleanup routes refuse (403) and Connector-side cleanup stays pending (B-479, [ADR 0280](../adr/0280-workspace-erasure.md)). | M6 | §6.3, §17 | B-028 |
 | B-492 | [P3, S] Fail-closed export audience: every mapped Atlas route needs an `ExportAudience` or an exact non-export allow-list entry in the route inventory spec. **Implemented in source; verification pending** (B-476 review follow-up, [ADR 0277](../decisions/0277-export-audiences.md)). | M6 | §17 | B-476 |
+| B-493 | [P1, M] Daily and weekly repeatable quest tracker: which alts still owe which repeatable this reset, with labelled gold/reputation value; addon observes repeatable completion (Forever repeatable flags unverified: labelled assumption). | M7 | §11.12, §11.14 | B-108, B-016 |
+| B-494 | [P1, M] Auction posting rules (TSM-operations style): per item/category undercut %, floor (craft cost/vendor), cap, duration, stack size; advisory evaluation feeding the relist worklist and addon post hints. Never posts. | M4 | §11.6 | B-366, B-367 |
+| B-495 | [P1, M] Scheduled rotating local backups with restore points: automatic timestamped workspace backups (before update, every N days, keep last K) in the local data folder only; explicit restore with preview. | M6 | §17, §6.3 | B-020 |
+| B-496 | [P2, M] Bag and bank space planner: per-character slot pressure by bag family and a ranked move/sell/mail/bank list from vendor value, reservations and keep/sell hints. | M3 | §11.4 | B-448, B-409, B-103 |
+| B-497 | [P2, M] Market price line in addon tooltips: latest labelled price with age, source and depth for watchlist/held/goal items via a capped generated export; never presents stale prices as current. | M5 | §13.4, §15.3 | B-454, B-391 |
+| B-498 | [P2, M] Boss and dungeon loot browser with who-needs-it across alts. Blocked on a licence-checked dataset (B-322). | M8 | §11.11 | B-322 |
+| B-499 | [P2, S] Character and session journal: timestamped free-text notes per character/session, searchable, shown in digest/recap; excluded from support bundle and advisor by default. | M7 | §11.2 | B-002 |
+| B-500 | [P2, M] Craft queue: ordered craft checklist from a production plan, rendered in-game as a read-only checklist (no automated crafting, no protected tradeskill calls). | M3 | §11.8, §13.4 | B-313, B-316 |
+| B-501 | [P3, M] Manual deal watch: after the player's own scan, rank listings under the player's buy rule net of fees as a passive checklist. Deferred: policy boundary review first. | M4 | §11.5 | B-494 |
+| B-502 | [P3, S] Talent build plans: named builds per character, diff against observed talents, respec cost (Forever talent facts unverified: labelled). | M7 | §11.11 | B-413 |
+| B-503 | [P3, S] Vendor shopping run: group restock by vendor sightings, order stops, export TomTom waypoints. | M3 | §11.4 | B-445 |
+| B-504 | [P2, S] Weekly review: Week plan vs completed activities and ledger gold, with player prompts for next week (fold into B-342 Recap if overlapping). | M5 | §11.2 | B-349, B-342 |
 
 ## Security review follow-ups (B-026)
 
