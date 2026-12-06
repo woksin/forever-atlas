@@ -5,6 +5,8 @@ export enum SavedViewPath {
     Today = '/today',
     Agenda = '/agenda',
     Inventory = '/inventory',
+    Ledger = '/ledger',
+    Market = '/market',
     Progression = '/progression',
 }
 

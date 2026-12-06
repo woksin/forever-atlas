@@ -1091,3 +1091,6 @@ Settings search matches localized English and Bokmål names and descriptions and
 ## Alt roster plan (B-524)
 
 Characters compares each active alt's intended professions, secondary skills and roles against saved tags and dated profession evidence. Gaps list other alts with relevant evidence and link recorded recipes to the existing Workshop crafter check. Plans are advice only, undoable and included in workspace backups; merge never overwrites an existing plan. New demo workspaces contain labelled sample plans. See [ADR 0318](decisions/0318-alt-roster-plan.md). Implemented, unverified: builds, specs, generated proxy drift, replay, backup round trips and browser behavior were not checked.
+## Table preferences (B-515)
+
+Implemented, unverified. Inventory holdings/totals, Ledger flows and the Market screener have workspace-scoped browser settings for columns, default sort and row limit, with one-click reset and optional saved-view snapshots. Demo uses the same controls; no fixtures changed. Ledger sorting uses its existing latest-500-line statement window. No device sync. See [ADR 0322](decisions/0322-table-preferences.md). Builds, tests and browser interaction were not run.

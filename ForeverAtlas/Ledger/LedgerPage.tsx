@@ -36,6 +36,10 @@ import { formatInstant, formatOptionalCopper, formatSignedCopper } from '../Farm
 import { panelPadding } from '../Design/responsive';
 import { CardTable } from '../Design/CardTable';
 import { LedgerDownloadHeading } from './LedgerDownloadHeading';
+import { RowWindowFooter, useRowWindow } from '../Design/RowWindow';
+import { TableId } from '../Layout/TablePreferences/TableId';
+import { TablePreferenceControls } from '../Layout/TablePreferences/TablePreferenceControls';
+import { useTablePreferences } from '../Layout/TablePreferences/useTablePreferences';
 
 const Figure = ({ label, value, note }: { label: string; value: string; note?: ReactNode }) => (
     <Paper variant='outlined' sx={{ p: 1.5, minWidth: 190, flexGrow: 1 }}>
@@ -96,7 +100,18 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
     const statement = result.data;
     const ready = result.hasData && !!statement?.account;
     const shownTotals = (statement?.perCharacter ?? []).filter(totals => !filter.characterId || totals.characterId?.toString() === filter.characterId);
-    const shownLines = (statement?.lines ?? []).filter(line => !filter.characterId || line.characterId?.toString() === filter.characterId);
+    const table = useTablePreferences(workspaceId, TableId.LedgerStatement);
+    const { sortBy, direction, rowLimit } = table.preferences;
+    const lines = (statement?.lines ?? []).filter(line => !filter.characterId || line.characterId?.toString() === filter.characterId);
+    const newestFirst = sortBy === 'at' && direction === 'desc';
+    if (!newestFirst) lines.sort((left, right) => {
+        const order = sortBy === 'amount' ? left.signedCopper - right.signedCopper
+            : sortBy === 'category' ? categoryLabels[left.category].localeCompare(categoryLabels[right.category], format.locale)
+            : sortBy === 'character' ? characters.nameOf(left.characterId).localeCompare(characters.nameOf(right.characterId), format.locale)
+            : left.at.getTime() - right.at.getTime();
+        return direction === 'desc' ? -order : order;
+    });
+    const drawn = useRowWindow(lines, rowLimit, `${table.scope}:${ruleset}:${filter.characterId}:${sortBy}:${direction}`);
 
     return (
         <>
@@ -163,24 +178,27 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
 
                         <Paper variant='outlined' component='section' aria-labelledby='ledger-lines-title' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <LedgerDownloadHeading workspaceId={workspaceId} characterId={filter.characterId} ruleset={ruleset} />
-                            {shownLines.length === 0 ? <Typography color='text.secondary'>{text.nothingRecorded}</Typography> : (
+                            <TablePreferenceControls table={table} headings={text.flowHeadings} />
+                            {lines.length === 0 ? <Typography color='text.secondary'>{text.nothingRecorded}</Typography> : (
                                 <TableContainer>
                                     <CardTable size='small' aria-label={text.realizedFlows}>
                                         <TableHead>
-                                            <TableRow>{text.flowHeadings.map((h, index) => <TableCell key={index}>{h}</TableCell>)}</TableRow>
+                                            <TableRow>{table.definition.columnIds.map((id, index) => table.isVisible(id) && (
+                                                <TableCell key={id} sortDirection={sortBy === id ? direction : false}>{text.flowHeadings[index]}</TableCell>
+                                            ))}</TableRow>
                                         </TableHead>
                                         <TableBody>
-                                            {shownLines.map(line => (
+                                            {drawn.shown.map(line => (
                                                 <TableRow key={line.key}>
                                                     <TableCell>{line.origin === LedgerOrigin.gdkp ? formatRaidDate(line.at, format.locale) : formatInstant(line.at, evidence.unknown, format.locale)}</TableCell>
-                                                    <TableCell>
+                                                    {table.isVisible('character') && <TableCell>
                                                         {characters.nameOf(line.characterId)}
                                                         {line.aliasOrigin && <Typography component='div' variant='caption' color='text.secondary'>
                                                             {format.fill(text.aliasOrigin, { name: line.aliasOrigin })}
                                                         </Typography>}
-                                                    </TableCell>
-                                                    <TableCell>{categoryLabels[line.category]}</TableCell>
-                                                    <TableCell>{line.description ?? ''}</TableCell>
+                                                    </TableCell>}
+                                                    {table.isVisible('category') && <TableCell>{categoryLabels[line.category]}</TableCell>}
+                                                    {table.isVisible('description') && <TableCell>{line.description ?? ''}</TableCell>}
                                                     <TableCell>
                                                         {originLabels[line.origin]}
                                                         <SampleDataChip shown={line.isSample} />
@@ -191,7 +209,7 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                                                             </Box>
                                                         )}
                                                     </TableCell>
-                                                    <TableCell>{signed(line.signedCopper, true)}</TableCell>
+                                                    {table.isVisible('amount') && <TableCell>{signed(line.signedCopper, true)}</TableCell>}
                                                     <TableCell>
                                                         {line.origin === LedgerOrigin.manualEntry && <VoidButton line={line} />}
                                                         {![LedgerOrigin.gdkp, LedgerOrigin.ownMailTransfer].includes(line.origin) && line.status !== LedgerLineStatus.pending && <TransferButton workspaceId={workspaceId} line={line} />}
@@ -202,8 +220,12 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                                     </CardTable>
                                 </TableContainer>
                             )}
+                            <RowWindowFooter rows={drawn} />
                             {statement.totalLines > statement.lines.length && (
-                                <Typography variant='caption' color='text.secondary'>{format.fill(text.showingNewest, { shown: statement.lines.length, total: statement.totalLines })}</Typography>
+                                <Typography variant='caption' color='text.secondary'>
+                                    {format.fill(newestFirst && !filter.characterId && drawn.shown.length === statement.lines.length
+                                        ? text.showingNewest : text.newestWindow, { shown: statement.lines.length, total: statement.totalLines })}
+                                </Typography>
                             )}
                         </Paper>
                     </>

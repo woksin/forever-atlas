@@ -22,12 +22,15 @@ export interface RowWindow<T> {
  * Keeps a long table to a bounded number of rendered rows. It only decides what is drawn: callers filter, sort
  * and total over the full list first, so a search still finds every row and no figure is computed from a cut list.
  */
-export const useRowWindow = <T,>(rows: T[]): RowWindow<T> => {
-    const [limit, setLimit] = useState(rowWindowSize);
+export const useRowWindow = <T,>(rows: T[], pageSize = rowWindowSize, scope = ''): RowWindow<T> => {
+    const key = `${scope}:${pageSize}`;
+    const [position, setPosition] = useState({ key, limit: pageSize });
+    if (position.key !== key) setPosition({ key, limit: pageSize });
+    const limit = position.key === key ? position.limit : pageSize;
     return {
         shown: rows.length > limit ? rows.slice(0, limit) : rows,
         total: rows.length,
-        showMore: () => setLimit(current => current + rowWindowSize),
+        showMore: () => setPosition(current => ({ key, limit: (current.key === key ? current.limit : pageSize) + pageSize })),
     };
 };
 

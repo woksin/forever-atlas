@@ -9,6 +9,7 @@ import { savedViewFilters } from './savedViewFilters';
 import { SavedViewLink } from './SavedViewLink';
 import { SavedViewPath } from './SavedViewPath';
 import { savedViewsText } from './savedViewsText';
+import { tableViewParam } from './tableForSavedView';
 
 type Directory = ReturnType<typeof CharactersInWorkspace.use>[0];
 type Text = ReturnType<typeof savedViewsText.forLocale>;
@@ -46,6 +47,8 @@ export const useSavedViewLinks = (workspace: Workspace | undefined, views: Saved
             params.set('character', match.id.toString());
         }
         params.set('workspace', workspaceId);
+        if (view.path === SavedViewPath.Market) params.set('tab', 'screener');
+        if (view.tablePreferences) params.set(tableViewParam, view.id);
         return { ...view, params: Object.fromEntries(params) };
     });
 };
