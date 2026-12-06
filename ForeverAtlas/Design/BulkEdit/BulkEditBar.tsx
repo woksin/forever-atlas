@@ -5,19 +5,23 @@ import { ReactNode } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Button, Paper, Typography } from '@mui/material';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
+import { BulkSelection } from './bulkEdit';
 import { bulkEditText } from './bulkEditText';
 
-/** Shown while rows are ticked: how many, the bulk actions of the screen, and a way out. */
-export const BulkEditBar = ({ count, onClear, children }: { count: number; onClear: () => void; children: ReactNode }) => {
+/** Selects the shown rows and displays the actions available for the current selection. */
+export const BulkEditBar = ({ count, selection, shown, children }: { count: number; selection: BulkSelection; shown: readonly string[]; children: ReactNode }) => {
     const text = useTranslation(bulkEditText);
     const { fill } = useMessageFormat();
-    if (count === 0) return null;
+    if (shown.length === 0) return null;
     return (
         <Paper variant='outlined' component='section' aria-label={text.barLabel}
             sx={{ p: 1, display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
-            <Typography role='status' sx={{ mr: 1 }}>{fill(text.selected, { count })}</Typography>
-            {children}
-            <Button size='small' onClick={onClear}>{text.clear}</Button>
+            <Button size='small' onClick={() => selection.select(shown)} disabled={shown.every(selection.has)}>{text.chooseAllShown}</Button>
+            {count > 0 && <>
+                <Typography role='status' sx={{ mr: 1 }}>{fill(text.selected, { count })}</Typography>
+                {children}
+                <Button size='small' onClick={selection.clear}>{text.clear}</Button>
+            </>}
         </Paper>
     );
 };

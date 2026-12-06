@@ -34,7 +34,7 @@ public record GoldGoal(
 /// Progress is never stored here: it depends on observed gold, the ledger and the clock, and is composed on read.
 /// </summary>
 [ReadModel]
-public record GoldGoalBook(WorkspaceId Id, GoldGoal[] Goals, bool IsDeleted)
+public partial record GoldGoalBook(WorkspaceId Id, GoldGoal[] Goals, bool IsDeleted)
 {
     public const int MaximumGoals = 50;
     public const int MaximumNameLength = 80;

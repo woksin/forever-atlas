@@ -8,13 +8,14 @@ import { Button, Typography } from '@mui/material';
 import { BulkCharacterSelect } from '../../Design/BulkEdit/BulkCharacterSelect';
 import { BulkEditBar } from '../../Design/BulkEdit/BulkEditBar';
 import { BulkEditDialog } from '../../Design/BulkEdit/BulkEditDialog';
-import { BulkPreviewRow, BulkSelection, BulkStep, runBulkSteps } from '../../Design/BulkEdit/bulkEdit';
+import { BulkPreviewRow, BulkSelection, maxBulkChanges, applyBulkEdit } from '../../Design/BulkEdit/bulkEdit';
 import type { CharacterNames } from '../../Farming/useCharacterNames';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
+import { ApplyBulkEdit } from '../../Workspaces/Changes/BulkEditing/BulkEditing';
+import { BulkEditAction } from '../../Workspaces/Changes/BulkEditing/BulkEditAction';
 import { useGroupUndoToast } from '../../Workspaces/Changes/GroupUndoToast';
 import { type ItemNames, itemName } from '../ItemCatalog/Listing/ItemLabel';
 import { inventoryText } from '../inventoryText';
-import { SaveRestockProfile } from './Profile/Profile';
 import type { RestockOverview } from './Shortfall/Shortfall';
 
 type RestockCharacter = RestockOverview['characters'][number];
@@ -28,34 +29,32 @@ const maxTargets = 100;
 /** The key of one target row: the profile's character and the item. */
 export const restockRowKey = (characterId: { toString(): string }, itemId: number) => `${characterId.toString()}:${itemId}`;
 
+export const isAuthoredRestockTarget = (line: RestockLine) => line.isAuthored;
+
 const targetOf = (line: RestockLine): Target => ({ itemId: line.itemId, itemName: line.itemName, targetQuantity: line.targetQuantity, note: line.note ?? undefined });
 
 interface RestockBulkEditProps {
     workspaceId: Guid;
     /** Every saved profile of the workspace, not only the shown ones: a save replaces the whole profile. */
     profiles: readonly RestockCharacter[];
+    visibleProfiles: readonly RestockCharacter[];
     names: ItemNames;
     characters: CharacterNames;
     selection: BulkSelection;
 }
 
-/**
- * Bulk changes to the ticked restock targets: copy them to other characters, move them to one character, or
- * remove them. A profile is saved whole, so each changed character gets one existing "save profile" command with
- * its other targets untouched, and the whole step gets one Undo (ADR 0189, ADR 0202).
- */
-export const RestockBulkEdit = ({ workspaceId, profiles, names, characters, selection }: RestockBulkEditProps) => {
+/** Previews the selected rows before applying one atomic change. */
+export const RestockBulkEdit = ({ workspaceId, profiles, visibleProfiles, names, characters, selection }: RestockBulkEditProps) => {
     const { restockBulk: text } = useTranslation(inventoryText);
     const format = useMessageFormat();
-    const [save, setValues] = SaveRestockProfile.use();
+    const [bulk, setBulk] = ApplyBulkEdit.use();
     const undoToast = useGroupUndoToast(workspaceId);
     const [action, setAction] = useState<Action>();
     const [targets, setTargets] = useState<string[]>([]);
 
-    const selected = profiles.flatMap(profile => profile.lines
-        .filter(line => selection.has(restockRowKey(profile.characterId, line.itemId)))
-        .map(line => ({ profile, line })));
-    const linesOf = (characterId: string) => profiles.find(profile => profile.characterId.toString() === characterId)?.lines ?? [];
+    const shown = visibleProfiles.flatMap(profile => profile.lines.filter(isAuthoredRestockTarget).map(line => ({ profile, line })));
+    const selected = shown.filter(({ profile, line }) => selection.has(restockRowKey(profile.characterId, line.itemId)));
+    const linesOf = (characterId: string) => profiles.find(profile => profile.characterId.toString() === characterId)?.lines.filter(isAuthoredRestockTarget) ?? [];
     const quantity = (line: { targetQuantity: number }) => format.fill(text.quantity, { count: line.targetQuantity });
 
     /** The profiles as they will be saved, by character, with the preview row of each ticked target. */
@@ -106,24 +105,10 @@ export const RestockBulkEdit = ({ workspaceId, profiles, names, characters, sele
     };
     const { rows, next } = action ? plan() : { rows: [], next: new Map<string, Target[]>() };
 
-    // Destinations are saved before the profiles that lose targets, so a refusal part-way never loses a target.
-    const steps = (): BulkStep[] => {
-        const sources = new Set(selected.map(({ profile }) => profile.characterId.toString()));
-        return [...next]
-            .filter(([characterId, lines]) => JSON.stringify(lines) !== JSON.stringify(linesOf(characterId).map(targetOf)))
-            .sort(([a], [b]) => Number(sources.has(a)) - Number(sources.has(b)))
-            .map(([characterId, lines]) => ({
-                label: characters.nameOf(characterId),
-                run: () => {
-                    setValues({ workspaceId, characterIds: [Guid.parse(characterId)], items: lines });
-                    return save.execute();
-                },
-            }));
-    };
-    const apply = async () => {
-        const outcome = await runBulkSteps(steps(), text.failed);
-        undoToast.expect(outcome.correlationIds);
-        return outcome;
+    const apply = () => {
+        const profiles = [...next].map(([characterId, after]) => ({ characterId: Guid.parse(characterId), before: linesOf(characterId).map(targetOf), after }));
+        setBulk({ workspaceId, action: BulkEditAction.restock, profiles });
+        return applyBulkEdit(() => bulk.execute(), text.failed, undoToast.expect);
     };
     const close = (applied: boolean) => {
         setAction(undefined);
@@ -132,13 +117,13 @@ export const RestockBulkEdit = ({ workspaceId, profiles, names, characters, sele
     const title = action === 'copy' ? text.copyTitle : action === 'move' ? text.moveTitle : text.removeTitle;
 
     return <>
-        <BulkEditBar count={selected.length} onClear={selection.clear}>
+        <BulkEditBar count={selected.length} selection={selection} shown={shown.map(({ profile, line }) => restockRowKey(profile.characterId, line.itemId))}>
             <Button size='small' variant='outlined' onClick={() => { setTargets([]); setAction('copy'); }}>{text.copy}</Button>
             <Button size='small' variant='outlined' onClick={() => { setTargets([]); setAction('move'); }}>{text.move}</Button>
             <Button size='small' variant='outlined' onClick={() => setAction('remove')}>{text.remove}</Button>
         </BulkEditBar>
         {action && (
-            <BulkEditDialog title={title} rows={rows} undoable ready={action === 'remove' || targets.length > 0}
+            <BulkEditDialog title={title} rows={rows} undoable ready={(action === 'remove' || targets.length > 0) && next.size <= maxBulkChanges}
                 onApply={apply} onClose={close}>
                 {action !== 'remove' && <>
                     <Typography variant='body2' color='text.secondary'>{text.replaceHelp}</Typography>

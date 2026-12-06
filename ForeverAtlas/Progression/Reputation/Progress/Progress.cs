@@ -11,7 +11,7 @@ namespace ForeverAtlas.Progression.Reputation.Progress;
 /// Observed standings and the reputation goals of one character.
 /// </summary>
 [ReadModel]
-public record ReputationState(
+public partial record ReputationState(
     CharacterId Id,
     SectionCompleteness Completeness,
     DateTimeOffset? ObservedAt,

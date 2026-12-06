@@ -2,10 +2,12 @@ using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Agenda.Pvp.NoteSetting;
 using ForeverAtlas.Characters.Identity;
+using ForeverAtlas.Collections.Goals.Progress;
 using ForeverAtlas.Farming.Places;
 using ForeverAtlas.Farming.Places.Listing;
 using ForeverAtlas.Farming.Places.Removing;
 using ForeverAtlas.Farming.Places.Saving;
+using ForeverAtlas.Goals.Gold.Progress;
 using ForeverAtlas.Goals.Tree;
 using ForeverAtlas.Goals.Tree.Archiving;
 using ForeverAtlas.Goals.Tree.Completing;
@@ -18,6 +20,7 @@ using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Market.Watchlist.ListingWantedItems;
 using ForeverAtlas.Market.Watchlist.RemovingWantedItem;
 using ForeverAtlas.Market.Watchlist.SettingWantedItem;
+using ForeverAtlas.Workspaces.Changes.BulkEditing;
 using ForeverAtlas.Workspaces.Changes.Journal;
 using ForeverAtlas.Workspaces.Changes.Undoing;
 using ForeverAtlas.Workspaces.Workspace;
@@ -57,7 +60,11 @@ public record RecentChange(
     Guid? CorrelationId = null,
     CharacterId? OtherCharacterId = null,
     PlaceNoteChange? PlaceNote = null,
-    PvpBonusWeekNoteChange? BonusWeekNote = null)
+    PvpBonusWeekNoteChange? BonusWeekNote = null,
+    GoldGoalChange? Gold = null,
+    CollectionTargetChange? Collection = null,
+    Guid? BulkGroupId = null,
+    BulkEditRecorded? Bulk = null)
 {
     internal bool IsNote => PlaceNote is not null || BonusWeekNote is not null;
 
@@ -70,8 +77,9 @@ public record RecentChange(
 /// (ADR 0202). This journal keeps its own copy of the authored state needed to record the state before the change.
 /// </summary>
 [ReadModel]
-public record RecentChanges(WorkspaceId Id, RecentChange[] Entries, AccountGoal[] Goals, WantedItem[] Wanted,
-    PlaceNoteBook? PlaceNotes = null, PvpBonusWeekNote? BonusWeekNote = null)
+public partial record RecentChanges(WorkspaceId Id, RecentChange[] Entries, AccountGoal[] Goals, WantedItem[] Wanted,
+    PlaceNoteBook? PlaceNotes = null, PvpBonusWeekNote? BonusWeekNote = null,
+    GoldGoalBook? GoldGoals = null, CollectionGoalBook? CollectionGoals = null)
 {
     public const int MaximumEntries = 50;
     public static readonly TimeSpan UndoWindow = TimeSpan.FromDays(7);
@@ -232,6 +240,8 @@ public record RecentChanges(WorkspaceId Id, RecentChange[] Entries, AccountGoal[
 
     bool TargetIsAsLeft(RecentChange change) => change.Kind switch
     {
+        RecentChangeKind.GoldGoalChanged => change.Gold is { } gold && GoldGoals?.Find(gold.Id) == gold.After,
+        RecentChangeKind.CollectionGoalChanged => change.Collection is { } collection && CollectionGoals?.Find(collection.Kind, collection.Id) == collection.After,
         RecentChangeKind.GoalArchived => !change.PriorGoals.Any(goal => Tree().Find(goal.Id) is not null),
         RecentChangeKind.GoalDefined => change.GoalId is not null && Tree().StandsAlone(change.GoalId),
         RecentChangeKind.WantedItemRemoved => !HasWanted(change),
@@ -274,10 +284,10 @@ public record RecentChanges(WorkspaceId Id, RecentChange[] Entries, AccountGoal[
 
     static RecentChange GoalChange(
         EventContext context, RecentChangeKind kind, AccountGoalId goalId, string name, AccountGoal[] prior, IEnumerable<AccountGoalId> touches) =>
-        new((long)context.SequenceNumber.Value, context.Occurred, kind, [.. touches.Distinct().Select(id => $"goal:{id.Value:N}")], goalId, name, null, null, prior, [], null, CorrelationId: Correlation(context));
+        new((long)context.SequenceNumber.Value, context.Occurred, kind, [.. touches.Distinct().Select(id => $"goal:{id.Value:N}")], goalId, name, null, null, prior, [], null, CorrelationId: Correlation(context), BulkGroupId: BulkEditRecorded.GroupOf(context));
 
     static RecentChange WantedChange(EventContext context, RecentChangeKind kind, CharacterId ownerId, int itemId, WantedItem? prior) =>
-        new((long)context.SequenceNumber.Value, context.Occurred, kind, [$"wanted:{ownerId.Value:N}:{itemId}"], null, null, ownerId, itemId, [], [], prior, CorrelationId: Correlation(context));
+        new((long)context.SequenceNumber.Value, context.Occurred, kind, [$"wanted:{ownerId.Value:N}:{itemId}"], null, null, ownerId, itemId, [], [], prior, CorrelationId: Correlation(context), BulkGroupId: BulkEditRecorded.GroupOf(context));
 
     static RecentChange LinkChange(EventContext context, RecentChangeKind kind, CharacterId aliasId, CharacterId keptId) =>
         new((long)context.SequenceNumber.Value, context.Occurred, kind, [$"link:{aliasId.Value:N}"], null, null, aliasId, null, [], [], null,
@@ -345,20 +355,31 @@ public record RecentChangeRow(
     {
         if (contents is { IsDeleted: true }) return [];
 
+        var owned = journals.Where(journal => BelongsTo(journal, workspaceId, contents)).ToArray();
         IEnumerable<RecentChangeRow> onWorkspace = changes is null
             ? []
-            : changes.Entries.Where(entry => now - entry.At <= RecentChanges.UndoWindow)
+            : changes.Entries.Where(entry => entry.BulkGroupId is null && now - entry.At <= RecentChanges.UndoWindow)
                 .Select(entry => new RecentChangeRow(
                     entry.Id, changes.Id, entry.At, entry.Kind, entry.GoalId, entry.GoalName,
                     entry.Kind == RecentChangeKind.GoalRenamed ? entry.PriorGoals.FirstOrDefault()?.Name : null,
-                    entry.Kind == RecentChangeKind.GoalArchived ? entry.PriorGoals.Length : 1,
-                    entry.OwnerId, entry.ItemId, changes.AvailabilityOf(entry, now), entry.UndoOf, entry.CorrelationId,
-                    Label: entry.NoteLabel, OtherCharacterId: entry.OtherCharacterId));
-        var onStreams = journals.Where(journal => BelongsTo(journal, workspaceId, contents))
-            .SelectMany(journal => journal.Entries.Where(entry => now - entry.At <= RecentChanges.UndoWindow)
+                    entry.Bulk?.ChangeCount ?? (entry.Kind == RecentChangeKind.GoalArchived ? entry.PriorGoals.Length : 1),
+                    entry.OwnerId, entry.ItemId, (entry.Bulk is null ? changes.AvailabilityOf(entry, now) : BulkAvailability(entry, changes, owned)), entry.UndoOf, entry.CorrelationId,
+                    Label: entry.NoteLabel ?? entry.GoalName, OtherCharacterId: entry.OtherCharacterId));
+        var onStreams = owned
+            .SelectMany(journal => journal.Entries.Where(entry => entry.BulkGroupId is null && now - entry.At <= RecentChanges.UndoWindow)
                 .Select(entry => new RecentChangeRow(
                     entry.Id, workspaceId, entry.At, entry.Kind, null, null, null, 1, entry.OwnerId, entry.ItemId,
                     journal.AvailabilityOf(entry, now), entry.UndoOf, entry.CorrelationId, journal.Id.Value, entry.Label)));
         return [.. onWorkspace.Concat(onStreams).OrderByDescending(row => row.Id).Take(MaximumRows)];
+    }
+
+    static UndoAvailability BulkAvailability(RecentChange entry, RecentChanges changes, StreamChanges[] journals)
+    {
+        if (entry.Undone) return UndoAvailability.Undone;
+        var group = entry.Bulk!;
+        var workspaceCount = changes.Entries.Count(member => member.BulkGroupId == group.GroupId);
+        var streamCount = journals.Where(journal => group.StreamIds.Contains(journal.Id.Value))
+            .Sum(journal => journal.Entries.Count(member => member.BulkGroupId == group.GroupId));
+        return workspaceCount + streamCount == group.ChangeCount ? UndoAvailability.Available : UndoAvailability.TargetGone;
     }
 }

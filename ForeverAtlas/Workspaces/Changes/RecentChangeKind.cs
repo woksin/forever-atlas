@@ -76,5 +76,13 @@ public enum RecentChangeKind
     PlaceNoteRemoved = 43,
     PlaceNoteRestored = 44,
     PvpBonusWeekNoteSet = 45,
-    PvpBonusWeekNoteCleared = 46
+    PvpBonusWeekNoteCleared = 46,
+    GoldGoalChanged = 47,
+    CollectionGoalChanged = 48,
+    ReputationGoalChanged = 49,
+    GearGoalChanged = 50,
+    ReminderCharacterChanged = 51,
+    BulkEdit = 52,
+    FarmSessionNoteAdded = 53,
+    FarmSessionNoteRemoved = 54
 }

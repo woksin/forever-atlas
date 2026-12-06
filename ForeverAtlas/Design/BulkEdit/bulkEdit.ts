@@ -24,39 +24,21 @@ interface CommandOutcome {
     correlationId?: { toString(): string };
 }
 
-/** One existing single-row command to run. */
-export interface BulkStep {
-    label: string;
-    run: () => Promise<CommandOutcome>;
-}
-
 export interface BulkOutcome {
-    applied: number;
-    total: number;
-    /**
-     * The correlation ID of every command that went through, in the order they ran; an empty string where a result
-     * carried none. This is what names the changes of the step for "Undo all" (ADR 0189).
-     */
-    correlationIds: string[];
-    failedLabel?: string;
     error?: string;
 }
 
-/** Runs the steps one after the other and stops at the first refusal, so what was saved is exactly what is reported. */
-export const runBulkSteps = async (steps: readonly BulkStep[], failure: string): Promise<BulkOutcome> => {
-    const correlationIds: string[] = [];
-    for (const step of steps) {
-        let error: string | undefined;
-        try {
-            const outcome = await step.run();
-            if (outcome.isSuccess) correlationIds.push(outcome.correlationId?.toString() ?? '');
-            else error = outcome.validationResults?.map(result => result.message).filter(Boolean).join(' ') || failure;
-        } catch {
-            error = failure;
+export const applyBulkEdit = async (execute: () => Promise<CommandOutcome>, failure: string, expect: (ids: string[]) => void): Promise<BulkOutcome> => {
+    try {
+        const result = await execute();
+        if (result.isSuccess) {
+            if (result.correlationId) expect([result.correlationId.toString()]);
+            return {};
         }
-        if (error) return { applied: correlationIds.length, total: steps.length, correlationIds, failedLabel: step.label, error };
+        return { error: result.validationResults?.map(entry => entry.message).filter(Boolean).join(' ') || failure };
+    } catch {
+        return { error: failure };
     }
-    return { applied: correlationIds.length, total: steps.length, correlationIds };
 };
 
 export interface BulkSelection {
@@ -64,6 +46,7 @@ export interface BulkSelection {
     has: (key: string) => boolean;
     toggle: (key: string) => void;
     clear: () => void;
+    select: (keys: readonly string[]) => void;
 }
 
 /** The rows ticked on one list screen, by row key. Only rows the player can change get a tick box. */
@@ -75,5 +58,6 @@ export const useBulkSelection = (): BulkSelection => {
         return next;
     }), []);
     const clear = useCallback(() => setKeys(new Set()), []);
-    return { keys, has: key => keys.has(key), toggle, clear };
+    const select = useCallback((ids: readonly string[]) => setKeys(new Set(ids)), []);
+    return { keys, select, has: key => keys.has(key), toggle, clear };
 };

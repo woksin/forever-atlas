@@ -10,7 +10,7 @@ namespace ForeverAtlas.Collections.Goals.Progress;
 public record CollectionTarget(CollectionKind Kind, CollectibleId CollectibleId, int BlockMinutes, int? SharedRun, DateTimeOffset? ManuallyAcquiredAt);
 
 [ReadModel]
-public record CollectionGoalBook(WorkspaceId Id, CollectionTarget[] Targets, bool IsDeleted)
+public partial record CollectionGoalBook(WorkspaceId Id, CollectionTarget[] Targets, bool IsDeleted)
 {
     public static ISubject<IEnumerable<CollectionGoalBook>> CollectionGoalsInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<CollectionGoalBook>(book => book.Id == workspaceId && !book.IsDeleted);

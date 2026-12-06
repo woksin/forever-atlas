@@ -32,17 +32,60 @@ export const decodeSavedViews = (raw: string | null): SavedView[] => {
 
 export const readSavedViews = (key: string) => {
     try {
-        return decodeSavedViews(localStorage.getItem(key));
+        return readState(key).views;
     } catch {
         return [];
     }
 };
 
-export const writeSavedViews = (key: string, change: (views: SavedView[]) => SavedView[]): SavedView[] | undefined => {
+export const writeSavedViews = (key: string, change: (views: SavedView[]) => SavedView[] | undefined): SavedView[] | undefined => {
     try {
-        const next = change(decodeSavedViews(localStorage.getItem(key)));
-        localStorage.setItem(key, JSON.stringify(next));
+        const state = readState(key);
+        const next = change(state.views);
+        if (!next) return undefined;
+        if (JSON.stringify(next) === JSON.stringify(state.views)) return state.views;
+        const history = [...state.history.filter(inWindow), { at: Date.now(), before: state.views }].slice(-25);
+        localStorage.setItem(key, JSON.stringify({ views: next, history }));
         return next;
+    } catch {
+        return undefined;
+    }
+};
+
+// v1 arrays still load; the first edit adds a bounded undo stack in the same atomic storage value.
+interface SavedViewEdit {
+    at: number;
+    before: SavedView[];
+}
+
+const readState = (key: string): { views: SavedView[]; history: SavedViewEdit[] } => {
+    const raw = localStorage.getItem(key);
+    let value: unknown;
+    try { value = JSON.parse(raw ?? '[]'); } catch { return { views: [], history: [] }; }
+    if (Array.isArray(value) || !value || typeof value !== 'object' || !('views' in value))
+        return { views: decodeSavedViews(raw), history: [] };
+    const history = 'history' in value && Array.isArray(value.history) ? value.history.flatMap((entry: unknown) => {
+        if (!entry || typeof entry !== 'object' || !('at' in entry) || typeof entry.at !== 'number' || !('before' in entry) || !Array.isArray(entry.before)) return [];
+        return [{ at: entry.at, before: decodeSavedViews(JSON.stringify(entry.before)) }];
+    }) : [];
+    return { views: decodeSavedViews(JSON.stringify(value.views)), history };
+};
+
+const inWindow = (entry: SavedViewEdit) => Date.now() - entry.at <= 7 * 24 * 60 * 60 * 1000;
+
+export const canUndoSavedViews = (key: string): boolean => {
+    try { return readState(key).history.some(inWindow); } catch { return false; }
+};
+
+export const undoSavedViewChange = (key: string, expected: SavedView[]): SavedView[] | undefined => {
+    try {
+        const state = readState(key);
+        if (JSON.stringify(state.views) !== JSON.stringify(expected)) return undefined;
+        const history = state.history.filter(inWindow);
+        const entry = history.pop();
+        if (!entry) return undefined;
+        localStorage.setItem(key, JSON.stringify({ views: entry.before, history }));
+        return entry.before;
     } catch {
         return undefined;
     }

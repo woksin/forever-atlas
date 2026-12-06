@@ -8,14 +8,14 @@ import { Button, Typography } from '@mui/material';
 import { BulkCharacterSelect } from '../../Design/BulkEdit/BulkCharacterSelect';
 import { BulkEditBar } from '../../Design/BulkEdit/BulkEditBar';
 import { BulkEditDialog } from '../../Design/BulkEdit/BulkEditDialog';
-import { BulkPreviewRow, BulkSelection, BulkStep, maxBulkChanges, runBulkSteps } from '../../Design/BulkEdit/bulkEdit';
+import { BulkPreviewRow, BulkSelection, maxBulkChanges, applyBulkEdit } from '../../Design/BulkEdit/bulkEdit';
 import { useCharacterNames } from '../../Farming/useCharacterNames';
 import { ItemNames, itemName } from '../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
+import { ApplyBulkEdit } from '../../Workspaces/Changes/BulkEditing/BulkEditing';
+import { BulkEditAction } from '../../Workspaces/Changes/BulkEditing/BulkEditAction';
 import { useGroupUndoToast } from '../../Workspaces/Changes/GroupUndoToast';
 import { WantedItemStatus } from './ListingWantedItems/ListingWantedItems';
-import { RemoveWantedItem } from './RemovingWantedItem/RemovingWantedItem';
-import { SetWantedItem } from './SettingWantedItem/SettingWantedItem';
 import { wantedText } from './wantedText';
 
 type Action = 'move' | 'remove';
@@ -30,16 +30,12 @@ interface WantedBulkEditProps {
     onApplied: () => void;
 }
 
-/**
- * Bulk changes to the ticked wanted items: move them to another character, or remove them. A move is the existing
- * "save for the new owner" followed by "remove from the old owner"; the whole step gets one Undo (ADR 0189).
- */
+/** Previews the selected rows before applying one atomic change. */
 export const WantedBulkEdit = ({ workspaceId, rows, names, selection, onApplied }: WantedBulkEditProps) => {
     const text = useTranslation(wantedText);
     const format = useMessageFormat();
     const characters = useCharacterNames(workspaceId.toString());
-    const [set] = SetWantedItem.use();
-    const [remove] = RemoveWantedItem.use();
+    const [bulk, setBulk] = ApplyBulkEdit.use();
     const undoToast = useGroupUndoToast(workspaceId);
     const [action, setAction] = useState<Action>();
     const [target, setTarget] = useState<string[]>([]);
@@ -67,40 +63,12 @@ export const WantedBulkEdit = ({ workspaceId, rows, names, selection, onApplied 
     };
     const planned = !action ? [] : action === 'move' ? moveRows() : selected.map((row): Planned => ({ ...base(row), after: text.bulk.removed }));
 
-    const removeStep = (row: WantedItemStatus): BulkStep => {
-        const { ownerId, itemId } = row.wanted;
-        return {
-            label: format.fill(text.bulk.removeStep, { item: item(row), owner: ownerOf(row) }),
-            run: () => {
-                remove.workspaceId = workspaceId;
-                remove.ownerId = ownerId;
-                remove.itemId = itemId;
-                return remove.execute();
-            },
-        };
-    };
-    // The entry is saved for the new owner before it is removed from the old one, so a refusal never loses it.
-    const moveSteps = (row: WantedItemStatus): BulkStep[] => {
-        const { itemId, targetCopper, note } = row.wanted;
-        const ownerId = Guid.parse(target[0]);
-        return [{
-            label: format.fill(text.bulk.moveStep, { item: item(row), owner: characters.nameOf(target[0]) }),
-            run: () => {
-                set.workspaceId = workspaceId;
-                set.ownerId = ownerId as typeof set.ownerId;
-                set.itemId = itemId;
-                set.targetCopper = targetCopper as typeof set.targetCopper;
-                set.note = note as typeof set.note;
-                return set.execute();
-            },
-        }, removeStep(row)];
-    };
-
-    const apply = async () => {
+    const apply = () => {
         const changing = planned.filter(entry => !entry.skip).map(entry => entry.row);
-        const outcome = await runBulkSteps(action === 'move' ? changing.flatMap(moveSteps) : changing.map(removeStep), text.bulk.failed);
-        undoToast.expect(outcome.correlationIds);
-        return outcome;
+        setBulk({ workspaceId, action: action === 'move' ? BulkEditAction.wantedMove : BulkEditAction.wantedRemove,
+            characterId: target[0] ? Guid.parse(target[0]) : undefined,
+            wanted: changing.map(({ wanted }) => ({ ownerId: Guid.parse(wanted.ownerId.toString()), itemId: wanted.itemId })) });
+        return applyBulkEdit(() => bulk.execute(), text.bulk.failed, undoToast.expect);
     };
     const close = (applied: boolean) => {
         setAction(undefined);
@@ -110,7 +78,7 @@ export const WantedBulkEdit = ({ workspaceId, rows, names, selection, onApplied 
     };
 
     return <>
-        <BulkEditBar count={selected.length} onClear={selection.clear}>
+        <BulkEditBar count={selected.length} selection={selection} shown={rows.map(row => row.id)}>
             <Button size='small' variant='outlined' onClick={() => setAction('move')}>{text.bulk.move}</Button>
             <Button size='small' variant='outlined' onClick={() => setAction('remove')}>{text.bulk.remove}</Button>
         </BulkEditBar>

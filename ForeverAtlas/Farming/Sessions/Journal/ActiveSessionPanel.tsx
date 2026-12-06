@@ -131,6 +131,7 @@ const OpenSession = ({ session, characters }: { session: FarmSessionView; charac
     const addNote = async () => {
         if (!noteText.trim()) return;
         const done = await runner.run(() => {
+            note.workspaceId = session.workspaceId;
             note.sessionId = sessionId;
             note.text = noteText.trim();
             return note.execute();

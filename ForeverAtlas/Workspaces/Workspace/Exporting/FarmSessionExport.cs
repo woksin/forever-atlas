@@ -182,7 +182,7 @@ internal sealed class FarmSessionBackupReader(IEventLog eventLog, IEventTypes ev
             return new(null, new(WorkspaceImportSections.FarmSessions, sessions.Length, WorkspaceImportLimits.MaxFarmSessions));
 
         var originals = (index?.Entries ?? []).ToDictionary(entry => entry.StreamId, entry => entry.SessionId);
-        var types = FarmSessionExportFactConverter.FactTypes.Values.Append(typeof(FarmSessionStarted))
+        var types = FarmSessionExportFactConverter.FactTypes.Values.Append(typeof(FarmSessionStarted)).Append(typeof(FarmSessionNoteRemoved))
             .Select(eventTypes.GetEventTypeFor).ToArray();
         var exports = new List<FarmSessionExport>();
         var eventCount = 0;
@@ -206,19 +206,33 @@ internal sealed class FarmSessionBackupReader(IEventLog eventLog, IEventTypes ev
     {
         var request = EventSequencePageRequest.Forward(null, 500, new(EventSourceId: session.Id, EventTypes: types));
         FarmSessionStarted? start = null;
-        var facts = new List<FarmSessionExportFact>();
+        var facts = new List<FarmSessionExportFact?>();
+        var notes = new List<int>();
         do
         {
             var page = await eventLog.GetPage(request, cancellationToken);
             start ??= page.Events.Select(appended => appended.Content).OfType<FarmSessionStarted>().FirstOrDefault();
-            facts.AddRange(page.Events.Where(appended => appended.Content is not FarmSessionStarted)
-                .Select(appended => new FarmSessionExportFact(appended.Context.Occurred, appended.Content)));
+            foreach (var appended in page.Events)
+            {
+                if (appended.Content is FarmSessionStarted) continue;
+                if (appended.Content is FarmSessionNoteRemoved removed)
+                {
+                    if (removed.Index >= 0 && removed.Index < notes.Count)
+                    {
+                        facts[notes[removed.Index]] = null;
+                        notes.RemoveAt(removed.Index);
+                    }
+                    continue;
+                }
+                if (appended.Content is FarmSessionNoteAdded) notes.Add(facts.Count);
+                facts.Add(new(appended.Context.Occurred, appended.Content));
+            }
             if (facts.Count > WorkspaceImportLimits.MaxFarmSessionFacts)
                 return (null, [], new(WorkspaceImportSections.FarmSessionFacts, facts.Count, WorkspaceImportLimits.MaxFarmSessionFacts));
             if (!page.HasMore) break;
             request = request with { From = page.Next };
         } while (true);
-        return (start, [.. facts], null);
+        return (start, [.. facts.OfType<FarmSessionExportFact>()], null);
     }
 }
 

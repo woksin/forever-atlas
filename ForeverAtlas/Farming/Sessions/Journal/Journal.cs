@@ -176,6 +176,9 @@ public record FarmSession(
     public static FarmSession? Reduce(FarmSessionNoteAdded added, FarmSession? current, EventContext context) =>
         current is null ? null : current with { Notes = [.. current.Notes, new FarmSessionNote(context.Occurred, added.Text)] };
 
+    public static FarmSession? Reduce(FarmSessionNoteRemoved removed, FarmSession? current) =>
+        current is null ? null : current with { Notes = [.. current.Notes.Where((_, index) => index != removed.Index)] };
+
     public static FarmSession? Reduce(FarmSessionReputationGoalSet set, FarmSession? current) =>
         current is null ? null : current with { ReputationGoalFaction = set.Faction };
 

@@ -103,7 +103,7 @@ public sealed partial record WorkspaceImportPlan
             {
                 if (goal is null || goal.CharacterId == Guid.Empty || !seen.Add((goal.CharacterId, goal.Faction))) return $"A reputation goal {Invalid}";
                 var owner = Character(goal.CharacterId);
-                var set = new SetReputationGoal(owner ?? CharacterId.New(), goal.Faction, goal.Target);
+                var set = new SetReputationGoal(workspace, owner ?? CharacterId.New(), goal.Faction, goal.Target);
                 if (!validator.Validate(set).IsValid) return $"A reputation goal {Invalid}";
                 if (owner is null)
                 {
@@ -112,7 +112,7 @@ public sealed partial record WorkspaceImportPlan
                     continue;
                 }
 
-                Events.Add(At(new(owner, set.Handle()), goal.SetAt));
+                Events.Add(At(new(owner, set.Event()), goal.SetAt));
                 restored++;
             }
 
@@ -131,7 +131,7 @@ public sealed partial record WorkspaceImportPlan
                 // The character has one open goal per slot; two for one slot would leave whichever came last.
                 if (goal is null || goal.CharacterId == Guid.Empty || !seen.Add((goal.CharacterId, goal.Slot))) return $"A gear upgrade goal {Invalid}";
                 var owner = Character(goal.CharacterId);
-                var set = new SetGearUpgradeGoal(owner ?? CharacterId.New(), goal.Slot, goal.ItemId, goal.PathKey);
+                var set = new SetGearUpgradeGoal(workspace, owner ?? CharacterId.New(), goal.Slot, goal.ItemId, goal.PathKey);
                 if (!validator.Validate(set).IsValid) return $"A gear upgrade goal {Invalid}";
                 if (owner is null)
                 {
@@ -140,7 +140,7 @@ public sealed partial record WorkspaceImportPlan
                     continue;
                 }
 
-                Events.Add(At(new(owner, set.Handle()), goal.SetAt));
+                Events.Add(At(new(owner, set.Event()), goal.SetAt));
                 restored++;
             }
 

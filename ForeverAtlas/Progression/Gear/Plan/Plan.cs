@@ -12,7 +12,7 @@ namespace ForeverAtlas.Progression.Gear.Plan;
 /// The gear decisions of one character: a build per role and the upgrade goals, including closed ones so a plan stays auditable.
 /// </summary>
 [ReadModel]
-public record CharacterGearPlan(CharacterId Id, IEnumerable<TargetBuild> Builds, IEnumerable<GearGoal> Goals)
+public partial record CharacterGearPlan(CharacterId Id, IEnumerable<TargetBuild> Builds, IEnumerable<GearGoal> Goals)
 {
     public static CharacterGearPlan? Reduce(WorkspaceItemRemoved removed, CharacterGearPlan? current) => null;
 

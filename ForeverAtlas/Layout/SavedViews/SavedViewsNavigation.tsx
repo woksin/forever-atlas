@@ -3,9 +3,10 @@
 
 import { useRef, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Button, Checkbox, IconButton, List, ListItemButton, Typography } from '@mui/material';
+import { Alert, Box, Button, Checkbox, IconButton, List, ListItemButton, MenuItem, TextField, Typography } from '@mui/material';
 import { MdDeleteOutline, MdEdit } from 'react-icons/md';
 import { Link as RouterLink } from 'react-router-dom';
+import { BulkCharacterSelect } from '../../Design/BulkEdit/BulkCharacterSelect';
 import { BulkEditBar } from '../../Design/BulkEdit/BulkEditBar';
 import { BulkEditDialog } from '../../Design/BulkEdit/BulkEditDialog';
 import { BulkSelection, useBulkSelection } from '../../Design/BulkEdit/bulkEdit';
@@ -61,34 +62,54 @@ const SavedViewRow = ({ view, onNavigate, selection }: { view: SavedViewLink; on
 
 export const SavedViewsNavigation = ({ onNavigate }: { onNavigate?: () => void }) => {
     const text = useTranslation(savedViewsText);
-    const { workspaceId, links, removeMany } = useSavedViews();
+    const { workspaceId, links, characters, removeMany, changeScope, canUndo, undo } = useSavedViews();
     const selection = useBulkSelection();
-    const [deleting, setDeleting] = useState(false);
-    if (links.length === 0) return null;
-    // A view deleted in another tab is no longer listed, so it is no longer counted or previewed.
+    const [action, setAction] = useState<'delete' | 'scope'>();
+    const [target, setTarget] = useState<string[]>([]);
+    const [wholeWorkspace, setWholeWorkspace] = useState(true);
+    const [undoError, setUndoError] = useState(false);
+    if (links.length === 0 && !canUndo && !undoError) return null;
     const selected = links.filter(view => selection.has(view.id));
-    // Saved views are kept in this browser only: one write removes them all, and there is no event to undo.
-    const apply = async () => removeMany(selected.map(view => view.id))
-        ? { applied: selected.length, total: selected.length, correlationIds: [] }
-        : { applied: 0, total: selected.length, correlationIds: [], failedLabel: selected[0]?.name, error: text.deleteFailed };
+    const characterLabel = (id?: string) => id ? characters.nameOf(id) : text.scopeWorkspace;
+    const scope = wholeWorkspace ? undefined : target[0];
+    const preview = selected.map(view => {
+        if (action === 'delete') return { key: view.id, label: view.name, before: text.bulkSaved, after: text.bulkDeleted };
+        const character = new URLSearchParams(view.query).get('character') ?? undefined;
+        return { key: view.id, label: view.name, before: characterLabel(character), after: characterLabel(scope),
+            skip: character === scope ? text.scopeSame : undefined };
+    });
+    const apply = async () => {
+        const ids = preview.filter(row => !row.skip).map(row => row.key);
+        const saved = action === 'delete' ? removeMany(ids) : changeScope(ids, scope);
+        return saved ? {} : { error: text.saveFailed };
+    };
     return (
         <List disablePadding aria-label={text.title}>
             <Typography component='li' variant='overline' color='text.secondary' sx={{ px: 1, listStyleType: 'none' }}>{text.title}</Typography>
             {links.map(view => <SavedViewRow key={`${workspaceId}:${view.id}`} view={view} onNavigate={onNavigate} selection={selection} />)}
-            {selected.length > 0 && (
-                <Box component='li' sx={{ px: 0.5, py: 0.5, listStyleType: 'none' }}>
-                    <BulkEditBar count={selected.length} onClear={selection.clear}>
-                        <Button size='small' variant='outlined' aria-haspopup='dialog' onClick={() => setDeleting(true)}>{text.bulkDelete}</Button>
-                    </BulkEditBar>
-                </Box>
-            )}
-            {deleting && (
-                <BulkEditDialog title={text.bulkDeleteTitle} undoable={false} onApply={apply}
-                    rows={selected.map(view => ({ key: view.id, label: view.name, before: text.bulkSaved, after: text.bulkDeleted }))}
-                    onClose={applied => {
-                        setDeleting(false);
+            <Box component='li' sx={{ px: 0.5, py: 0.5, listStyleType: 'none' }}>
+                {canUndo && <Button size='small' onClick={() => setUndoError(!undo())}>{text.undo}</Button>}
+                {undoError && <Alert severity='error' onClose={() => setUndoError(false)}>{text.undoFailed}</Alert>}
+                <BulkEditBar count={selected.length} selection={selection} shown={links.map(view => view.id)}>
+                    <Button size='small' variant='outlined' aria-haspopup='dialog' onClick={() => setAction('delete')}>{text.bulkDelete}</Button>
+                    <Button size='small' variant='outlined' aria-haspopup='dialog' onClick={() => setAction('scope')}>{text.scope}</Button>
+                </BulkEditBar>
+            </Box>
+            {action && (
+                <BulkEditDialog title={action === 'delete' ? text.bulkDeleteTitle : text.scope} undoable undoHint={text.undoHint}
+                    ready={action === 'delete' || wholeWorkspace || target.length > 0} onApply={apply} rows={preview} onClose={applied => {
+                        setAction(undefined);
                         if (applied) selection.clear();
-                    }} />
+                    }}>
+                    {action === 'scope' && <>
+                        <TextField select size='small' label={text.scope} value={wholeWorkspace ? 'workspace' : 'character'}
+                            onChange={event => setWholeWorkspace(event.target.value === 'workspace')}>
+                            <MenuItem value='workspace'>{text.scopeWorkspace}</MenuItem>
+                            <MenuItem value='character'>{text.scopeCharacter}</MenuItem>
+                        </TextField>
+                        {!wholeWorkspace && <BulkCharacterSelect characters={characters} value={target} onChange={setTarget} />}
+                    </>}
+                </BulkEditDialog>
             )}
         </List>
     );
