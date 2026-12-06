@@ -37,14 +37,16 @@ static class StorageStacks
 
     // The addon and these adapters identify individual stack rows. Alts Forever aggregates by item ID;
     // an aggregate (or an unrecognized location) is never evidence of an individual partial stack.
-    static string? ContainerOf(string location)
+    static string? ContainerOf(string location) => SlotOf(location)?.Container;
+
+    internal static (string Container, int Slot)? SlotOf(string location)
     {
         var parts = location.Split(':');
         if (!int.TryParse(parts[^1], NumberStyles.None, CultureInfo.InvariantCulture, out var slot) || slot <= 0) return null;
-        if (parts is ["datastore", "bank-main", _]) return "main";
+        if (parts is ["datastore", "bank-main", _]) return ("main", slot);
 
         return int.TryParse(ContainerIndex(parts), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var index)
-            ? index.ToString(CultureInfo.InvariantCulture) : null;
+            ? (index.ToString(CultureInfo.InvariantCulture), slot) : null;
     }
 
     static string? ContainerIndex(string[] parts) => parts switch
