@@ -11,6 +11,7 @@ import { SightingsPanel } from './Sightings/Observing/SightingsPanel';
 import { HunterPetsPanel } from '../Characters/Pets/Roster/HunterPetsPanel';
 import { TalentBuildPanel } from '../Characters/Talents/Compare/TalentBuildPanel';
 import { InstanceRecapPanel } from './Instances/Recaps/InstanceRecapPanel';
+import { RaidNightCostPanel } from './Instances/RaidNightCost/RaidNightCostPanel';
 import { HubOverview } from './Hub/Overview/HubOverview';
 import { ForeverProgressionPanel } from './ForeverMechanics/Observing/ForeverProgressionPanel';
 import { GearTab } from './Gear/GearTab';
@@ -89,7 +90,10 @@ export const ProgressionPage = () => {
             {selected && tab.key === 'sightings' && <SightingsPanel workspaceId={selected.id} />}
             {selected && tab.key === 'hunterPets' && <HunterPetsPanel workspaceId={selected.id} />}
             {selected && tab.key === 'talentBuilds' && <TalentBuildPanel workspaceId={selected.id} />}
-            {selected && tab.key === 'recaps' && <InstanceRecapPanel workspaceId={selected.id} />}
+            {selected && tab.key === 'recaps' && <>
+                <RaidNightCostPanel workspaceId={selected.id} isDemo={selected.isDemo} />
+                <InstanceRecapPanel workspaceId={selected.id} />
+            </>}
             {selected && tab.key === 'raids' && (
                 <RaidsTab workspaceId={selected.id} isDemo={selected.isDemo} characters={characters.map(c => ({ id: c.id, name: String(c.name), isDemo: c.isDemo }))} />
             )}
