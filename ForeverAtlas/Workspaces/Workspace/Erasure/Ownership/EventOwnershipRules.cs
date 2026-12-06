@@ -80,6 +80,7 @@ internal static class EventOwnershipRules
         ["collection-goal-set"] = EventOwnership.ViaSource,
         ["collection-progress-marked-manually"] = EventOwnership.ViaSource,
         ["combat-log-imported"] = EventOwnership.CarriesWorkspace,
+        ["connector-cleanup-credential-removed"] = EventOwnership.Global,
         ["connector-workspace-cleanup-confirmed"] = EventOwnership.Global,
         ["content-announcement-observed"] = EventOwnership.Global,
         ["content-fact-proposed"] = EventOwnership.Global,

@@ -10,6 +10,7 @@ internal static class AtlasEndpoints
     {
         app.MapAdvisor();
         ErasureApi.Map(app);
+        ConnectorErasureApi.Map(app);
         app.MapControllers();
         app.MapDefaultEndpoints();
         app.MapPairing();

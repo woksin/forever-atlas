@@ -295,6 +295,7 @@ internal sealed class WorkspaceSourceIndex(SourceIndexStore store) : IReactor
     [Observes<global::ForeverAtlas.Workspaces.Workspace.Creation.WorkspaceCreated>]
     [Observes<global::ForeverAtlas.Workspaces.Workspace.Deletion.WorkspaceDeleted>]
     [Observes<global::ForeverAtlas.Workspaces.Workspace.Deletion.WorkspaceItemRemoved>]
+    [Observes<global::ForeverAtlas.Workspaces.Workspace.Erasure.ConnectorCleanupCredentialRemoved>]
     [Observes<global::ForeverAtlas.Workspaces.Workspace.Erasure.ConnectorWorkspaceCleanupConfirmed>]
     [Observes<global::ForeverAtlas.Workspaces.Workspace.Erasure.WorkspaceErasureCompleted>]
     [Observes<global::ForeverAtlas.Workspaces.Workspace.Erasure.WorkspaceErasureFailed>]

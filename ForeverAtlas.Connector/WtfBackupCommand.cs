@@ -39,7 +39,7 @@ internal static class WtfBackupCommand
             }
             return 0;
         }
-        catch (WtfBackupException error)
+        catch (Exception error) when (error is WtfBackupException or ReadableCleanupCredentialConfig)
         {
             ConnectorLog.Error(error.Message);
             return 1;

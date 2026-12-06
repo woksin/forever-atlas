@@ -5,7 +5,6 @@ using ForeverAtlas.Workspaces.Workspace.Erasure.Erasing;
 namespace ForeverAtlas.Workspaces.Workspace.Erasure;
 
 internal sealed class OwnerOnly { }
-internal sealed class ConnectorErasure { }
 
 internal sealed class ErasureApi(ErasureJournal journal, IEventStore store, OwnerCode codes, TimeProvider clock, ErasureRequestGate gate)
 {
@@ -16,12 +15,6 @@ internal sealed class ErasureApi(ErasureJournal journal, IEventStore store, Owne
         owner.MapPost("/owner-code", (Guid workspace, HttpContext http, ErasureApi api) => api.Issue(workspace, http));
         owner.MapPost("/", (Guid workspace, HttpContext http, ErasureApi api) => api.Change(workspace, http, false));
         owner.MapPost("/retry", (Guid workspace, HttpContext http, ErasureApi api) => api.Change(workspace, http, true));
-
-        var connector = app.MapGroup("/api/workspaces/erasure").WithMetadata(new ConnectorErasure());
-        // Neither a loopback session nor a host-wide LAN device cookie proves Connector ownership
-        // of a workspace. Leave cleanup pending until workspace-bound Connector pairing is available.
-        connector.MapGet("/pending-connector-cleanup", () => Results.StatusCode(StatusCodes.Status403Forbidden));
-        connector.MapPost("/connector-cleanup-confirmed", () => Results.StatusCode(StatusCodes.Status403Forbidden));
     }
 
     async Task<IResult> Status(Guid workspace, HttpContext http)
@@ -62,7 +55,7 @@ internal sealed class ErasureApi(ErasureJournal journal, IEventStore store, Owne
         finally { gate.Lock.Release(); }
     }
 
-    static async Task<(T? Request, int ErrorStatus)> Read<T>(HttpContext http) where T : class
+    internal static async Task<(T? Request, int ErrorStatus)> Read<T>(HttpContext http) where T : class
     {
         var refusal = LocalRequest.LimitJsonBody(http, 4096);
         if (refusal != 0) return (null, refusal);

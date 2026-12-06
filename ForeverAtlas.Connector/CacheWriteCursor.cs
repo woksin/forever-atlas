@@ -37,14 +37,11 @@ internal sealed record CacheWriteCursor(string ScopeHash, DateTimeOffset Written
     internal static async Task RemoveForWorkspace(ConnectorSettings settings, string cursorPath, string name, CancellationToken token)
     {
         var path = PathFor(cursorPath, name);
-        LocalFiles.VerifyNoLinks(path);
-        if (!File.Exists(path)) return;
+        if (!LocalFiles.ExistsForCleanup(path)) return;
         var entry = JsonSerializer.Deserialize<CacheWriteCursor>(await LocalFiles.Read(path, 1024, token), ConnectorSettings.Json);
-        if (entry?.ScopeHash == ScopeFor(settings))
-        {
-            LocalFiles.VerifyNoLinks(path, requireExisting: true);
-            File.Delete(path);
-        }
+        if (entry?.ScopeHash is not { Length: 64 } scope || !scope.All(Uri.IsHexDigit))
+            throw new InvalidDataException("The cache cursor scope could not be verified.");
+        if (string.Equals(scope, ScopeFor(settings), StringComparison.OrdinalIgnoreCase)) LocalFiles.DeleteAndVerify(path);
     }
 
     // Separate checkpoints avoid overwriting import progress or the times of other cache writers.
