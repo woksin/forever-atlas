@@ -94,7 +94,12 @@ local function updateAge()
     panel.age = age
     for _, row in ipairs(panel.rows) do
         if row.item then
-            call(row.evidence, "SetText", string.format(L.auctionPostEvidence, row.item.actions.post.reasonCode, age))
+            local post = row.item.actions.post
+            local evidence = post.reasonCode
+            if post.stackSize then
+                evidence = string.format(L.auctionPostRule, L.sellReasons[evidence], post.quantity, post.stackSize, post.durationHours)
+            end
+            call(row.evidence, "SetText", string.format(L.auctionPostEvidence, evidence, age))
         end
     end
 end

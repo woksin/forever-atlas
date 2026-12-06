@@ -67,6 +67,7 @@ using ForeverAtlas.Agenda.Reminders.Listing;
 using ForeverAtlas.Agenda.WeekPlan.Listing;
 using ForeverAtlas.Market.Deals.Preferences;
 using ForeverAtlas.Market.Providers;
+using ForeverAtlas.Market.Selling.PostingRules;
 using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Market.Sources.Preferences;
 using ForeverAtlas.Market.Watchlist.Listing;
@@ -351,6 +352,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         if (weekBlocks.Length > WorkspaceImportLimits.MaxWeekBlocks)
             overLimitFound.Add(new(WorkspaceImportSections.WeekBlocks, weekBlocks.Length, WorkspaceImportLimits.MaxWeekBlocks));
         var sellPreferences = SellPreferencesExport.From(await readModels.GetInstanceById<SellPreferences>(SellPreferencesId.For(id).Value));
+        if (sellPreferences?.PostingRules is { Length: > PostingRule.MaximumRules } rules)
+            overLimitFound.Add(new(WorkspaceImportSections.PostingRules, rules.Length, PostingRule.MaximumRules));
         var watchlist = (await WatchedAsync(id, cancellationToken)).OrderBy(entry => entry.MarketKey.Value, StringComparer.Ordinal).ThenBy(entry => entry.ItemId)
             .Select(WatchlistEntryExport.From).ToArray();
         var wanted = await WantedAsync(id, cancellationToken);
@@ -473,7 +476,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         ExportOverLimit? sessionLimit = sessions.Length > WorkspaceImportLimits.MaxFarmSessions
             ? new(WorkspaceImportSections.FarmSessions, sessions.Length, WorkspaceImportLimits.MaxFarmSessions)
             : farmSessions is not null ? (await ReadFarmSessionsAsync(id, sessions, farmSessions, cancellationToken)).OverLimit : null;
-        var keep = (await readModels.GetInstanceById<SellPreferences>(SellPreferencesId.For(id).Value))?.KeepItemIds.Length ?? 0;
+        var sell = await readModels.GetInstanceById<SellPreferences>(SellPreferencesId.For(id).Value);
+        var keep = sell?.KeepItemIds.Length ?? 0;
         var opportunityRows = (await OpportunityPlans.Read(id, readModels).WaitAsync(cancellationToken)).ToArray();
         return
         [
@@ -486,6 +490,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
                 (WorkspaceImportSections.OwnMailTransfers, (await OwnMailTransfersAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxOwnMailTransfers),
                 (WorkspaceImportSections.WeekBlocks, (await WeekBlocksAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxWeekBlocks),
                 (WorkspaceImportSections.SellPreferences, keep, WorkspaceImportLimits.MaxSellKeepItems),
+                (WorkspaceImportSections.PostingRules, sell?.PostingRules?.Length ?? 0, PostingRule.MaximumRules),
                 (WorkspaceImportSections.Watchlist, (await WatchedAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxWatchlistEntries),
                 (WorkspaceImportSections.WantedItems, (await WantedAsync(id, cancellationToken))?.Length ?? 0, WantedList.MaximumItems),
                 (WorkspaceImportSections.GearTargets, (await GearTargetsAsync(id, cancellationToken))?.Length ?? 0, GearTargetList.MaximumTargets),

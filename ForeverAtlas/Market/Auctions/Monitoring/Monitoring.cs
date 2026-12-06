@@ -27,6 +27,9 @@ public record OwnListing(
 public record RetainedAsk(string ItemName, long? UnitCopper, DateTimeOffset ObservedAt, ProviderId ProviderId, string FactType, bool IsFixture)
 {
     public PriceHistoryDepth? HistoryDepth { get; init; }
+    internal string? Confidence { get; init; }
+    internal int? Listings { get; init; }
+    internal long? AvailableQuantity { get; init; }
 }
 
 [ReadModel]
@@ -68,7 +71,11 @@ public record OwnAuction(OwnListing Listing, RetainedAsk? Ask, AuctionComparison
         return Observable.CombineLatest<IEnumerable<ItemPrice>>(markets.Select(market => ItemPrice.ObservePricesInMarket(market, rm)))
             .Select(houses => houses.SelectMany(prices => prices).ToDictionary(
                 price => (price.MarketKey, price.ItemId),
-                price => new RetainedAsk(price.ItemName, price.AskCopper, price.ObservedAt, price.ProviderId, price.FactType, price.IsFixture) { HistoryDepth = price.HistoryDepth() }));
+                price => new RetainedAsk(price.ItemName, price.AskCopper, price.ObservedAt, price.ProviderId, price.FactType, price.IsFixture)
+                {
+                    HistoryDepth = price.HistoryDepth(), Confidence = price.Confidence,
+                    Listings = price.Listings, AvailableQuantity = price.AvailableQuantity
+                }));
     }
 
     static OwnAuction WithAsk(OwnListing listing, IReadOnlyDictionary<(MarketKey, int), RetainedAsk> asks, DateTimeOffset now)

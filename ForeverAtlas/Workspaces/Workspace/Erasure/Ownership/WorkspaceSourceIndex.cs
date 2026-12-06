@@ -194,6 +194,8 @@ internal sealed class WorkspaceSourceIndex(SourceIndexStore store) : IReactor
     [Observes<global::ForeverAtlas.Market.Selling.Assumptions.AuctionFeeAssumptionsCleared>]
     [Observes<global::ForeverAtlas.Market.Selling.Assumptions.AuctionFeeAssumptionsSet>]
     [Observes<global::ForeverAtlas.Market.Selling.Fees.SellMarketFeesChanged>]
+    [Observes<global::ForeverAtlas.Market.Selling.PostingRules.Removing.AuctionPostingRuleRemoved>]
+    [Observes<global::ForeverAtlas.Market.Selling.PostingRules.Setting.AuctionPostingRuleSet>]
     [Observes<global::ForeverAtlas.Market.Selling.Keeping.SellKeepItemChanged>]
     [Observes<global::ForeverAtlas.Market.Selling.Thresholds.SellThresholdsSet>]
     [Observes<global::ForeverAtlas.Market.Selling.Vendor.SellVendorPriceChanged>]

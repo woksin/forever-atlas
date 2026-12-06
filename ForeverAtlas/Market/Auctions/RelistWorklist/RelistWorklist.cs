@@ -3,6 +3,8 @@ using System.Reactive.Linq;
 using ForeverAtlas.Market.Auctions.Monitoring;
 using ForeverAtlas.Market.Selling.Outcomes;
 using ForeverAtlas.Market.Selling.PriceBands;
+using ForeverAtlas.Market.Selling.PostingRules;
+using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Market.Auctions.RelistWorklist;
@@ -10,7 +12,10 @@ namespace ForeverAtlas.Market.Auctions.RelistWorklist;
 /// <summary>A retained listing to verify by hand. A passed end time is not an observed auction outcome.</summary>
 public record RelistEntry(
     OwnListing Listing, RetainedAsk? Ask, string Reason, bool ListingIsRecent, bool AskIsComparable,
-    decimal? ValueAtRiskCopper, string? PriceBand, PriceBandOutcomes? Outcomes);
+    decimal? ValueAtRiskCopper, string? PriceBand, PriceBandOutcomes? Outcomes)
+{
+    public PostingSuggestion? Posting { get; init; }
+}
 
 /// <summary>Own auction chores ranked by gross stack value at a recent ask, not by expected proceeds.</summary>
 [ReadModel]
@@ -27,9 +32,14 @@ public record RelistWorklist(RelistEntry[] Rows, int EndingSoonHours, int SellTh
         workspaceId is null || workspaceId == WorkspaceId.NotSet
             ? new BehaviorSubject<RelistWorklist>(Result([]))
             : OwnAuction.ObserveComparedListings(workspaceId, models, clock, includeEnded: true)
-                .CombineLatest(AuctionOutcomeHistory.Evidence(workspaceId, models), (snapshot, evidence) =>
+                .CombineLatest(AuctionOutcomeHistory.Evidence(workspaceId, models),
+                    SellPreferences.SellPreferencesForWorkspace(workspaceId, models), (snapshot, evidence, preferences) =>
                     ReadBands(workspaceId, Rank(snapshot.Auctions, snapshot.Now),
-                        () => AuctionOutcomeHistory.Select(evidence, new(null, null), snapshot.Now), models, analytics))
+                        () => AuctionOutcomeHistory.Select(evidence, new(null, null), snapshot.Now), models, analytics)
+                    .SelectMany(result => Observable.FromAsync(async () => result with
+                    {
+                        Rows = await RelistPosting.Add(new(workspaceId, preferences.SingleOrDefault(), clock, snapshot.Now), result.Rows, models)
+                    })))
                 .Switch()
                 .AsLiveQuery();
 

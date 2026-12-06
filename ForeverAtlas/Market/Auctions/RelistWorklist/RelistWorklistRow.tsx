@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { PostingRuleAdvice } from '../../Selling/PostingRules/PostingRuleAdvice';
 import { PriceHistoryLabel } from '../../../Economy/Pricing/PriceHistoryLabel';
 import { useTranslation } from '@cratis/arc.react';
 import { TableCell, TableRow, Typography } from '@mui/material';
@@ -49,7 +50,7 @@ export const RelistWorklistRow = ({ row, names }: { row: RelistEntry; names: Ite
     const { listing, ask, valueAtRiskCopper } = row;
     return <TableRow>
         <TableCell component='th' scope='row'><OwnListingIdentity listing={listing} itemName={ask?.itemName} names={names} /></TableCell>
-        <TableCell><ReviewReason row={row} /></TableCell>
+        <TableCell><ReviewReason row={row} />{row.posting && <PostingRuleAdvice rule={row.posting} />}</TableCell>
         <TableCell align='right'><OwnListingBuyout listing={listing} /></TableCell>
         <TableCell>
             <RetainedAskEvidence ask={ask} />

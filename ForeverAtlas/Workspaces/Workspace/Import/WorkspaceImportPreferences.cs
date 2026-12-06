@@ -12,6 +12,8 @@ using ForeverAtlas.Characters.Roster.Sources;
 using ForeverAtlas.Market;
 using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Market.Selling.Keeping;
+using ForeverAtlas.Market.Selling.PostingRules;
+using ForeverAtlas.Market.Selling.PostingRules.Setting;
 using ForeverAtlas.Market.Selling.Assumptions;
 using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Market.Selling.Thresholds;
@@ -138,8 +140,11 @@ public sealed partial record WorkspaceImportPlan
         string? AddSellPreferences()
         {
             if (export.SellPreferences is not { } sell) return null;
+            var rules = sell.PostingRules ?? [];
+            if (rules.Length > PostingRule.MaximumRules || rules.Any(rule => rule is not { IsValid: true }) ||
+                rules.Select(rule => rule.Scope).Distinct().Count() != rules.Length) return $"The auction posting rules {Invalid}";
             if (sell is not { KeepItemIds: { Length: <= WorkspaceImportLimits.MaxSellKeepItems } keep } || keep.Distinct().Count() != keep.Length ||
-                (sell.Thresholds is null && sell.AuctionAssumptions is null && keep.Length == 0))
+                (sell.Thresholds is null && sell.AuctionAssumptions is null && keep.Length == 0 && rules.Length == 0))
                 return $"The sell preferences section {Invalid}";
             var id = SellPreferencesId.For(workspace);
             var restored = 0;
@@ -169,7 +174,9 @@ public sealed partial record WorkspaceImportPlan
                 restored++;
             }
 
-            Sections.Add(new(WorkspaceImportSections.SellPreferences, restored, 0));
+            foreach (var rule in rules) Events.Add(new(id, new AuctionPostingRuleSet(rule)));
+            if (restored > 0) Sections.Add(new(WorkspaceImportSections.SellPreferences, restored, 0));
+            if (rules.Length > 0) Sections.Add(new(WorkspaceImportSections.PostingRules, rules.Length, 0));
             return null;
         }
 

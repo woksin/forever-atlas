@@ -346,3 +346,7 @@ local tooltipTitles = {
     transfer = "Lagret overføring og reservasjon", upgrade = "Lagret oppgraderingstips",
 }
 for _, module in ipairs(ns.tooltipOrder) do module[2] = tooltipTitles[module[1]] or module[2] end
+
+ns.L.sellReasons["rule-ask"] = "Regel: salgspris"
+ns.L.sellReasons["rule-normal"] = "Regel: normalpris"
+ns.L.auctionPostRule = "%s · %.0f totalt / %d per stabel · %d t"

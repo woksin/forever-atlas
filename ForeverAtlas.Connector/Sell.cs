@@ -31,15 +31,23 @@ internal static class Sell
         (item.Action == "keep" ? ValidKeep(item, schema) : ValidPrice(item, schema));
 
     static bool ValidKeep(SellItem item, int schema) =>
-        schema == 2 && item.UnitCopper is null && Plain(item.Reason, 120) && item.ReasonCode is null;
+        schema == 2 && item.UnitCopper is null && Plain(item.Reason, 120) && item.ReasonCode is null && NoPostingRule(item);
 
     static bool ValidPrice(SellItem item, int schema) =>
         item.Action is "post" or "vendor" && item.UnitCopper is > 0 and <= MaxSafeInteger && item.Reason is null &&
-        (schema == 1 ? item.ReasonCode is null : ValidReasonCode(item.Action, item.ReasonCode));
+        (schema == 1 ? item.ReasonCode is null && NoPostingRule(item) : ValidReasonCode(item));
 
-    static bool ValidReasonCode(string action, string? code) => action == "post"
-        ? code == "fresh-ask"
-        : code is "no-supply" or "beats-net" or "beats-upper-bound";
+    static bool ValidReasonCode(SellItem item) => item.Action == "post"
+        ? item.ReasonCode switch
+        {
+            "fresh-ask" => NoPostingRule(item),
+            "rule-ask" or "rule-normal" => item is { StackSize: >= 1 and <= 10_000, DurationHours: >= 1 and <= 168 } &&
+                item.Quantity % item.StackSize.Value == 0,
+            _ => false
+        }
+        : NoPostingRule(item) && item.ReasonCode is "no-supply" or "beats-net" or "beats-upper-bound";
+
+    static bool NoPostingRule(SellItem item) => item is { StackSize: null, DurationHours: null };
 
     static string Render(SellDocument document)
     {
@@ -50,11 +58,13 @@ internal static class Sell
             if (item.UnitCopper is { } copper) lua.Append(FormattableString.Invariant($", unitCopper = {copper}"));
             if (item.Reason is { } reason) lua.Append($", reason = {Literal(reason)}");
             if (item.ReasonCode is { } code) lua.Append($", reasonCode = {Literal(code)}");
+            if (item.StackSize is { } stack) lua.Append(FormattableString.Invariant($", stackSize = {stack}, durationHours = {item.DurationHours}"));
             lua.Append(" },\n");
         }
         return lua.Append("} }\n").ToString();
     }
 
     sealed record SellDocument(int Schema, long GeneratedAt, long ExpiresAt, RecommendationScope Scope, SellItem[] Items);
-    sealed record SellItem(int ItemId, string Name, long Quantity, string Action, long? UnitCopper = null, string? Reason = null, string? ReasonCode = null);
+    sealed record SellItem(int ItemId, string Name, long Quantity, string Action, long? UnitCopper = null, string? Reason = null, string? ReasonCode = null,
+        int? StackSize = null, int? DurationHours = null);
 }

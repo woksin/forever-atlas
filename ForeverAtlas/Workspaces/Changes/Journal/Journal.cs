@@ -27,6 +27,10 @@ using ForeverAtlas.Ledger.Entries.Voiding;
 using ForeverAtlas.Ledger.Gdkp.Recording;
 using ForeverAtlas.Ledger.Gdkp.Removing;
 using ForeverAtlas.Ledger.Gdkp.Revising;
+using ForeverAtlas.Market.Selling.PostingRules;
+using ForeverAtlas.Market.Selling.PostingRules.Setting;
+using ForeverAtlas.Market.Selling.PostingRules.Removing;
+using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Market.Selling.Assumptions;
 using ForeverAtlas.Market.Selling.Keeping;
 using ForeverAtlas.Workspaces.Changes.Listing;
@@ -58,7 +62,8 @@ public record AuthoredState(
     bool Archived = false,
     int[]? KeepItemIds = null,
     LedgerEntry? Gdkp = null,
-    AuctionFeeAssumptions? AuctionAssumptions = null);
+    AuctionFeeAssumptions? AuctionAssumptions = null,
+    PostingRule[]? PostingRules = null);
 
 /// <summary>
 /// One player-entered change on a stream of its own, with the authored state of that stream before the change.
@@ -249,6 +254,21 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
             state.State with { AuctionAssumptions = after }, null, null, null);
     }
 
+    public static StreamChanges? Reduce(AuctionPostingRuleSet set, StreamChanges? current, EventContext context) =>
+        PostingRuleChanged(current, context, set.Rule.Scope, set.Rule);
+
+    public static StreamChanges? Reduce(AuctionPostingRuleRemoved removed, StreamChanges? current, EventContext context) =>
+        PostingRuleChanged(current, context, removed.Scope, null);
+
+    static StreamChanges? PostingRuleChanged(StreamChanges? current, EventContext context, PostingRuleScope scope, PostingRule? after)
+    {
+        var state = Start(current, context, null);
+        if (state.State.PostingRules?.FirstOrDefault(rule => rule.Scope == scope) == after) return Unchanged(current, state);
+        var rules = SellPreferences.WithRule(state.State.PostingRules, scope, after);
+        return state.Record(context, RecentChangeKind.AuctionPostingRuleChanged, scope.Key(),
+            state.State with { PostingRules = rules }, null, null, scope.ItemId);
+    }
+
     // The undo command appends this right after its compensating event, so the newest entry is that compensation.
     // It is tagged as undo-created even when adding it pushed the undone entry out of the list.
     public static StreamChanges? Reduce(StreamChangeUndone undone, StreamChanges? current)
@@ -320,6 +340,8 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
         SellKeepItemChanged changed => Reduce(changed, this, context),
         AuctionFeeAssumptionsSet set => Reduce(set, this, context),
         AuctionFeeAssumptionsCleared cleared => Reduce(cleared, this, context),
+        AuctionPostingRuleSet set => Reduce(set, this, context),
+        AuctionPostingRuleRemoved removed => Reduce(removed, this, context),
         GdkpCashRevised revised => Reduce(revised, this, context),
         LedgerEntryVoided voided => Reduce(voided, this, context),
         GdkpCashUnvoided unvoided => Reduce(unvoided, this, context),
@@ -334,7 +356,7 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
         or RecentChangeKind.MailRuleDefined or RecentChangeKind.MailRuleUpdated or RecentChangeKind.MailRuleRemoved
         or RecentChangeKind.ItemReserveSet or RecentChangeKind.RestockProfileSaved or RecentChangeKind.CharacterRolesSet
         or RecentChangeKind.CharacterArchived or RecentChangeKind.SellKeepAdded or RecentChangeKind.SellKeepRemoved
-        or RecentChangeKind.AuctionFeeAssumptionsChanged or RecentChangeKind.FarmSessionNoteAdded
+        or RecentChangeKind.AuctionFeeAssumptionsChanged or RecentChangeKind.AuctionPostingRuleChanged or RecentChangeKind.FarmSessionNoteAdded
         or RecentChangeKind.ReminderCharacterChanged or RecentChangeKind.ReputationGoalChanged or RecentChangeKind.GearGoalChanged
         or RecentChangeKind.GdkpCashRecorded or RecentChangeKind.GdkpCashRevised or RecentChangeKind.GdkpCashVoided;
 

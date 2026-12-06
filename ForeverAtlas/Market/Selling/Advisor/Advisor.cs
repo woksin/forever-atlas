@@ -11,6 +11,8 @@ using ForeverAtlas.Market.Prices.Current;
 using ForeverAtlas.Market.Selling.ListingValues;
 using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Market.Selling.Assumptions;
+using ForeverAtlas.Market.Selling.PostingRules;
+using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Progression.Gear.GearSets;
 using ForeverAtlas.Progression.RaidPrep;
 using ForeverAtlas.Workshop.Production.Listing;
@@ -34,6 +36,7 @@ public record SellAdvice(
 {
     public ListingValue? SellThroughValue { get; init; }
     public StockPosition? Stock { get; init; }
+    public PostingSuggestion? Posting { get; init; }
 
     internal SellProtection Protection { get; init; }
     internal bool IsBound { get; init; }
@@ -42,7 +45,7 @@ public record SellAdvice(
     public static async Task<IEnumerable<SellAdvice>> SellOrKeep(
         WorkspaceId workspaceId, CharacterId? characterId, IReadModels models, TimeProvider clock, MarketAnalyticsStore analytics)
     {
-        var rows = (await Calculate(new(workspaceId, characterId, AllowFixture: true, IncludeStock: true), models, clock)).ToArray();
+        var rows = (await Calculate(new(workspaceId, characterId, AllowFixture: true, IncludeStock: true, IncludePosting: true), models, clock)).ToArray();
         var quotes = rows.Select(ListingQuoteFor).ToArray();
         var estimates = await ListingValueCalculator.ForQuotes(workspaceId, quotes, models, clock.GetUtcNow(), analytics);
         return rows.Select((row, index) => row with { SellThroughValue = estimates[index] }).ToArray();
@@ -57,6 +60,9 @@ public record SellAdvice(
         WorkspaceId workspaceId, CharacterId? characterId, IReadModels models, TimeProvider clock, bool allowFixture) =>
         Calculate(new(workspaceId, characterId, allowFixture, IncludeStock: false), models, clock);
 
+    internal static Task<IEnumerable<SellAdvice>> ForSellExport(WorkspaceId workspaceId, CharacterId characterId, IReadModels models, TimeProvider clock) =>
+        Calculate(new(workspaceId, characterId, AllowFixture: false, IncludeStock: false, IncludePosting: true), models, clock);
+
     internal static Task<IEnumerable<SellAdvice>> ForVendorCaptures(WorkspaceId workspaceId, VendorCaptureScope scope, IReadModels models, TimeProvider clock) =>
         Calculate(new(workspaceId, null, AllowFixture: false, IncludeStock: true, Captures: scope), models, clock);
 
@@ -66,14 +72,14 @@ public record SellAdvice(
             (Market is null || AuctionFeeEstimates.MarketOf(stack.Character) == Market) && (ItemId is null || stack.ItemId == ItemId);
     }
 
-    readonly record struct SellScope(WorkspaceId WorkspaceId, CharacterId? CharacterId, bool AllowFixture, bool IncludeStock, VendorCaptureScope? Captures = null)
+    readonly record struct SellScope(WorkspaceId WorkspaceId, CharacterId? CharacterId, bool AllowFixture, bool IncludeStock, VendorCaptureScope? Captures = null, bool IncludePosting = false)
     {
         internal bool Includes(SellStack stack) => (CharacterId is null || stack.Character.Id == CharacterId) && (Captures?.Includes(stack) ?? true);
     }
 
     static async Task<IEnumerable<SellAdvice>> Calculate(SellScope scope, IReadModels models, TimeProvider clock)
     {
-        var (workspaceId, characterId, allowFixture, includeStock, captures) = scope;
+        var (workspaceId, characterId, allowFixture, includeStock, captures, includePosting) = scope;
         if (workspaceId is null || workspaceId == WorkspaceId.NotSet ||
             await models.GetInstanceById<WorkspaceContents>(workspaceId.Value) is not { IsDeleted: false } workspace) return [];
 
@@ -101,11 +107,15 @@ public record SellAdvice(
         var positions = includeStock && stacks.Length > 0
             ? (await StockBalances.Load(workspaceId, snapshot, new(preferences.KeepItemIds, restock, plans), models)).PositionsFor(stacks.Select(stack => stack.ItemId))
             : null;
-        var prices = new PriceBook(await LoadPrices(stacks, models), await AuctionFeeEstimates.Load(workspaceId, preferences, models, snapshot.Now),
+        var applyRules = includePosting && preferences.PostingRules is { Length: > 0 } && stacks.Length > 0;
+        var catalog = applyRules ? await models.Current<ItemInfo>(item => item.WorkspaceId == workspaceId) : null;
+        var quotes = await LoadPrices(stacks, models);
+        var fees = await AuctionFeeEstimates.Load(workspaceId, preferences, models, snapshot.Now, catalog);
+        var prices = new PriceBook(quotes, fees,
             preferences.VendorPrices.ToDictionary(price => (price.Market, price.ItemId)));
         var threshold = preferences.Threshold with { IncludeFixture = allowFixture && preferences.Threshold.IncludeFixture };
 
-        return stacks.Select(stack =>
+        var rows = stacks.Select(stack =>
         {
             // Compare prices for protected stock too, but keep the original protection for the capture view.
             var priced = captures is not null ? stack with { Protection = default } : stack;
@@ -116,6 +126,13 @@ public record SellAdvice(
                 IsBound = stack.Bound == true
             };
         }).ToArray();
+        if (applyRules)
+        {
+            var evidence = await PostingEvidence.Load(preferences, workspaceId, snapshot,
+                quotes.Keys.Select(key => (key.Item1, key.Item2)), models, catalog);
+            HeldPosting.Apply(rows, stacks, evidence, fees, threshold, snapshot.Now);
+        }
+        return rows;
     }
 
     readonly record struct PriceBook(Dictionary<(string, int), ItemPrice> Quotes, AuctionFeeEstimates Fees,
