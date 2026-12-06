@@ -9,6 +9,8 @@ using ForeverAtlas.Agenda.WeekPlan.Restoring;
 using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Characters.Roster.Roles;
+using ForeverAtlas.Characters.Talents;
+using ForeverAtlas.Characters.Talents.Plans;
 using ForeverAtlas.Inventory.MailRouting;
 using ForeverAtlas.Inventory.MailRouting.Listing;
 using ForeverAtlas.Inventory.MailRouting.Removing;
@@ -49,6 +51,7 @@ internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents works
     readonly Dictionary<Guid, ReputationState?> _reputation = [];
     readonly Dictionary<Guid, CharacterGearPlan?> _gear = [];
     readonly Dictionary<Guid, FarmSession?> _sessions = [];
+    readonly Dictionary<Guid, CharacterTalentPlans?> _talentPlans = [];
     int? _rules;
     int _rulesDelta;
 
@@ -89,6 +92,12 @@ internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents works
         return state;
     }
 
+    internal async Task<CharacterTalentPlans?> TalentPlans(Guid id)
+    {
+        if (!_talentPlans.TryGetValue(id, out var state)) _talentPlans[id] = state = (await reads.Get<CharacterTalentPlans>(id)).Instance;
+        return state;
+    }
+
     // The count is a query over the stored rules, not a guarded decision read (ADR 0202, limits).
     internal async Task<int> Rules() =>
         (_rules ??= (await models.Current<MailRoutingRule>(rule => rule.WorkspaceId == WorkspaceId)).Count) + _rulesDelta;
@@ -112,6 +121,9 @@ internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents works
                 break;
             case GearGoalSlotRestored gear:
                 _gear[streamId] = CharacterGearPlan.Reduce(gear, await Gear(streamId), EventContext.EmptyWithEventSourceId(new ChangeStreamId(streamId)));
+                break;
+            case TalentPlanChangeRestored talentPlan:
+                _talentPlans[streamId] = CharacterTalentPlans.Reduce(talentPlan, await TalentPlans(streamId), EventContext.EmptyWithEventSourceId(new ChangeStreamId(streamId)));
                 break;
             case LedgerEntryVoided or GdkpCashRevised or GdkpCashUnvoided:
                 _ledgerEntries[streamId] = FoldLedger(appended, await Ledger(streamId));
@@ -150,9 +162,20 @@ internal static class StreamUndo
             return await reads.Session(journal.Id.Value) is { } session && session.WorkspaceId == reads.WorkspaceId &&
                 note.Index >= 0 && session.Notes.ElementAtOrDefault(note.Index) == note.Note
                 ? (new FarmSessionNoteRemoved(note.Index), null) : (null, UndoProblem.StateChanged);
+        if (change.TalentPlan is { } talentPlan) return await UndoTalentPlan(journal.Id.Value, talentPlan, reads);
         if (change.Reputation is not null || change.Gear is not null) return await UndoCharacterGoal(journal.Id.Value, change, reads);
         var (compensation, problem) = await DecideOther(journal, change, reads);
         return (compensation, problem is null ? null : new UndoProblem(problem));
+    }
+
+    static async Task<(object? Compensation, UndoProblem? Problem)> UndoTalentPlan(Guid id, TalentPlanChange change, UndoReads reads)
+    {
+        if (!TalentBuildCharacter.IsActive(reads.WorkspaceId, new(id), await reads.Character(id), reads.Workspace))
+            return (null, new(TalentBuildCharacter.NotAvailable));
+        var plans = await reads.TalentPlans(id);
+        if (plans is null || plans.TargetBuildId != change.NextTarget || !TalentBuild.Same(plans.Find(change.BuildId), change.After))
+            return (null, UndoProblem.StateChanged);
+        return (new TalentPlanChangeRestored(reads.WorkspaceId, change.BuildId, change.Before, change.PriorTarget), null);
     }
 
     static async Task<(object? Compensation, UndoProblem? Problem)> UndoCharacterGoal(Guid id, StreamChange change, UndoReads reads)

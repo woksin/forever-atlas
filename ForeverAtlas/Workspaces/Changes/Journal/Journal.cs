@@ -13,6 +13,7 @@ using ForeverAtlas.Agenda.WeekPlan.Removing;
 using ForeverAtlas.Agenda.WeekPlan.Restoring;
 using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Characters.Roster.Roles;
+using ForeverAtlas.Characters.Talents.Plans;
 using ForeverAtlas.Inventory.MailRouting.Defining;
 using ForeverAtlas.Inventory.MailRouting.Listing;
 using ForeverAtlas.Inventory.MailRouting.Removing;
@@ -82,7 +83,8 @@ public record StreamChange(
     ReputationGoalChange? Reputation = null,
     GearGoalChange? Gear = null,
     Guid? BulkGroupId = null,
-    FarmNoteChange? FarmNote = null);
+    FarmNoteChange? FarmNote = null,
+    TalentPlanChange? TalentPlan = null);
 
 /// <summary>
 /// The latest player-entered changes of one stream outside the workspace stream (ADR 0202): a reminder, a week
@@ -94,7 +96,8 @@ public record StreamChange(
 /// </summary>
 [ReadModel]
 public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId, StreamChange[] Entries, AuthoredState State,
-    ReputationState? Reputation = null, CharacterGearPlan? Gear = null, CharacterId? FarmOwner = null, FarmSessionNote[]? FarmNotes = null)
+    ReputationState? Reputation = null, CharacterGearPlan? Gear = null, CharacterId? FarmOwner = null, FarmSessionNote[]? FarmNotes = null,
+    CharacterTalentPlans? TalentPlans = null)
 {
     /// <summary>Entries kept per stream. An entry is only pushed out by newer entries of the same stream.</summary>
     public const int MaximumEntries = 10;
@@ -298,6 +301,7 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
         FarmSessionNoteRemoved note => Reduce(note, this, context),
         ReputationGoalRestored restored => Reduce(restored, this, context),
         GearGoalSlotRestored restored => Reduce(restored, this, context),
+        TalentPlanChangeRestored restored => Reduce(restored, this, context),
         ReminderCharacterChanged changed => Reduce(changed, this, context),
         ReminderCreationUndone undone => Reduce(undone, this, context),
         ReminderChangeUndone undone => Reduce(undone, this, context),
@@ -336,19 +340,20 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
         or RecentChangeKind.CharacterArchived or RecentChangeKind.SellKeepAdded or RecentChangeKind.SellKeepRemoved
         or RecentChangeKind.AuctionFeeAssumptionsChanged or RecentChangeKind.FarmSessionNoteAdded
         or RecentChangeKind.ReminderCharacterChanged or RecentChangeKind.ReputationGoalChanged or RecentChangeKind.GearGoalChanged
-        or RecentChangeKind.GdkpCashRecorded or RecentChangeKind.GdkpCashRevised or RecentChangeKind.GdkpCashVoided;
+        or RecentChangeKind.GdkpCashRecorded or RecentChangeKind.GdkpCashRevised or RecentChangeKind.GdkpCashVoided
+        or RecentChangeKind.TalentPlanChanged;
 
     CharacterId Character() => new(Id.Value);
 
     StreamChanges Record(EventContext context, RecentChangeKind kind, string part, AuthoredState after, string? label, CharacterId? ownerId, int? itemId,
-        ReputationGoalChange? reputation = null, GearGoalChange? gear = null, FarmNoteChange? farmNote = null) =>
+        ReputationGoalChange? reputation = null, GearGoalChange? gear = null, FarmNoteChange? farmNote = null, TalentPlanChange? talentPlan = null) =>
         this with
         {
             State = after,
             Entries =
             [
                 .. Entries.Append(new StreamChange((long)context.SequenceNumber.Value, context.Occurred, kind, [part], State, label, ownerId, itemId,
-                    CorrelationId: Correlation(context), GdkpAfter: after.Gdkp, Reputation: reputation, Gear: gear, BulkGroupId: BulkEditRecorded.GroupOf(context), FarmNote: farmNote)).TakeLast(MaximumEntries)
+                    CorrelationId: Correlation(context), GdkpAfter: after.Gdkp, Reputation: reputation, Gear: gear, BulkGroupId: BulkEditRecorded.GroupOf(context), FarmNote: farmNote, TalentPlan: talentPlan)).TakeLast(MaximumEntries)
             ]
         };
 

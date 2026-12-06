@@ -1,5 +1,6 @@
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Validation;
+using Cratis.Chronicle.ReadModels;
 using Cratis.Monads;
 using ForeverAtlas.Agenda.EventPrep.Listing;
 using ForeverAtlas.Agenda.GuildPoints.Listing;
@@ -7,6 +8,8 @@ using ForeverAtlas.Agenda.SoftReserves.Listing;
 using ForeverAtlas.Agenda.PlayWindows.Setting;
 using ForeverAtlas.Agenda.Pvp.NoteSetting;
 using ForeverAtlas.Characters.Identity;
+using ForeverAtlas.Characters.Talents.Plans;
+using ForeverAtlas.Characters.Talents.SavingBuild;
 using ForeverAtlas.Collections.Goals.Progress;
 using ForeverAtlas.Goals.Gold.Progress;
 using ForeverAtlas.Goals.Tree;
@@ -33,7 +36,7 @@ namespace ForeverAtlas.Workspaces.Workspace.Import.Merging;
 /// the wanted list, the identity ledger, the restock template book (ADR 0191), the place note book (ADR 0209), the
 /// PvP bonus week note (ADR 0214), the gear target list (ADR 0221), the event prep window book (ADR 0222), and the farm
 /// session backup index (ADR 0226), and the guild points book (ADR 0254) are injected, so Chronicle guards the append
-/// against a change to any of them.
+/// against a change to any of them. Decision reads do the same for characters receiving talent plans (ADR 0304).
 /// Everything else the comparison reads is an advisory snapshot, and a merge only ever adds to it.
 /// </summary>
 /// <param name="WorkspaceId">The workspace the file is merged into.</param>
@@ -42,15 +45,15 @@ namespace ForeverAtlas.Workspaces.Workspace.Import.Merging;
 [Command]
 public record MergeWorkspaceExport(WorkspaceId WorkspaceId, [property: NotAudited] string Content, IEnumerable<WorkspaceMergeSectionChoice> Choices)
 {
-    [Unprotected("Characters, observations and add-only settings are advisory snapshot inputs for the comparison; the injected workspace, merge ledger, goal book, replaceable setting, wanted list, identity ledger, restock template book, place note book, gear target list, PvP bonus week note, event prep window and farm session backup index and guild points book reads guard the append.")]
+    [Unprotected("Characters, observations and add-only settings are advisory snapshot inputs for the comparison; the injected workspace, merge ledger, goal book, replaceable setting, wanted list, identity ledger, restock template book, place note book, gear target list, PvP bonus week note, event prep window and farm session backup index and guild points book reads, plus decision reads of destination talent plans, guard the append.")]
     public async Task<Result<WorkspaceMergePlan, ValidationResult>> Provide(
         WorkspaceContents? contents, WorkspaceMergeLedger? ledger, GoalTree? tree, GoldGoalBook? goldGoals, CollectionGoalBook? collectionGoals,
         NotificationDeliveryPreferences? delivery, PlanningPreferences? planning, AccessibilityPreferences? accessibility, GoalDeadlineLead? deadlineLead,
         WantedList? wanted, CharacterIdentityLedger? identities, RestockTemplateBook? restockTemplates, PlaceNoteBook? places,
         PvpBonusWeekNote? bonusWeekNote, GearTargetList? gearTargets, PrepWindowBook? prepWindows, FarmSessionBackupIndex? farmSessions, SoftReserveBook? softReserves,
         ForeverAtlasDbContext db, IReadModels rm, TimeProvider clock,
-        IOptions<JsonOptions> json, MarketProviderRegistry providers, CancellationToken cancellationToken, GuildPointsBook? guildPoints = null,
-        PlayWindowAvailability? playWindows = null)
+        IOptions<JsonOptions> json, MarketProviderRegistry providers, CancellationToken cancellationToken, IDecisionReads reads,
+        GuildPointsBook? guildPoints = null, PlayWindowAvailability? playWindows = null)
     {
         if (contents is not { IsDeleted: false })
             return ValidationResult.Error("Choose an active workspace to merge the file into.", [nameof(WorkspaceId)]);
@@ -69,7 +72,17 @@ public record MergeWorkspaceExport(WorkspaceId WorkspaceId, [property: NotAudite
                 return ValidationResult.Error("A section was given two choices. Nothing was merged.", [nameof(Choices)]);
         }
 
-        return merge.Plan(choices, providers, out refusal) is { } plan ? plan : ValidationResult.Error(refusal!, [nameof(Choices)]);
+        if (merge.Plan(choices, providers, out refusal) is not { } plan)
+            return ValidationResult.Error(refusal!, [nameof(Choices)]);
+
+        // A character's plan set merges as a unit, only into an empty destination. Guard that decision against
+        // concurrent edits, including a target being set after the preview/export read.
+        foreach (var source in plan.Events.Where(entry => entry.Event is TalentBuildSaved).Select(entry => entry.EventSourceId.Value).Distinct())
+        {
+            if ((await reads.Get<CharacterTalentPlans>(Guid.Parse(source))).Instance is { Builds.Length: > 0 })
+                return ValidationResult.Error("Talent plans changed in the destination. Preview the merge again.", [nameof(Choices)]);
+        }
+        return plan;
     }
 
     public (WorkspaceMergeResult, IEnumerable<EventForEventSourceId>) Handle(WorkspaceMergePlan plan) =>

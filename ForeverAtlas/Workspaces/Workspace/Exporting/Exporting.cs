@@ -27,6 +27,7 @@ using ForeverAtlas.Characters.Roster.Currencies.History;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Characters.Roster.Roles;
 using ForeverAtlas.Characters.Talents.SpecSnapshot;
+using ForeverAtlas.Characters.Talents.Plans;
 using ForeverAtlas.Characters.Travel.FlightMaps;
 using ForeverAtlas.Characters.Travel.Hearth;
 using ForeverAtlas.Farming.DropAttempts;
@@ -327,6 +328,10 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             .Select(GoldGoalExport.From).ToArray();
         var collectionGoals = ((await readModels.GetInstanceById<CollectionGoalBook>(workspaceId))?.Targets ?? [])
             .OrderBy(target => target.Kind).ThenBy(target => target.CollectibleId.Value).Select(CollectionGoalExport.From).ToArray();
+        var talentPlans = (await readModels.Current<CharacterTalentPlans>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
+            .Where(row => row.Builds.Length > 0).Join(characters, row => row.Id, character => character.Id,
+                (row, character) => new TalentPlansExport(character.Id.Value, row.Builds, row.TargetBuildId))
+            .OrderBy(row => row.CharacterId).ToArray();
         var reputationGoals = new List<ReputationGoalExport>();
         var gearUpgradeGoals = new List<GearUpgradeGoalExport>();
         foreach (var character in characters.OrderBy(character => character.Id.Value))
@@ -460,7 +465,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
                 : [.. characters.Select(character => new ExportedCharacterIdentity(character.Id.Value, character.AccountAlias ?? alias, CharacterKey(character)))],
             FarmSessions: sessionExports, OpportunityPlans: opportunityPlans,
             OwnMailTransfers: ownMailTransfers.Length == 0 ? null : ownMailTransfers, OpportunityLedgerLinks: opportunityLinks,
-            LootAddonHistory: lootAddonHistory.Length == 0 ? null : lootAddonHistory);
+            LootAddonHistory: lootAddonHistory.Length == 0 ? null : lootAddonHistory,
+            TalentPlans: talentPlans.Length == 0 ? null : talentPlans);
         return new(export, [.. overLimitFound]);
     }
 
@@ -869,7 +875,8 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] OpportunityPlanExport[]? OpportunityPlans = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] OwnMailTransferExport[]? OwnMailTransfers = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] OpportunityLedgerLinkExport[]? OpportunityLedgerLinks = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] LootAddonExport[]? LootAddonHistory = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] LootAddonExport[]? LootAddonHistory = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] TalentPlansExport[]? TalentPlans = null);
 
 /// <summary>A plan and cash flow reference, never a second copy of the ledger fact.</summary>
 public record OpportunityLedgerLinkExport(string CandidateKey, string LedgerEntryId)

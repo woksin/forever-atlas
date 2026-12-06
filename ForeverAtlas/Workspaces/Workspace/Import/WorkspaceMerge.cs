@@ -1106,6 +1106,10 @@ internal sealed class WorkspaceMerge
             (goal, side) => Text(side.Who(goal.CharacterId), goal.Slot), (goal, _) => Text(goal.ItemId, goal.PathKey),
             (draft, taken) => draft.Export = draft.Export with { GearUpgradeGoals = taken }, WorkspaceImportLimits.MaxGearUpgradeGoals);
 
+        Placed(WorkspaceImportSections.TalentPlans, _entries, _file.TalentPlans, _live.TalentPlans,
+            row => row.CharacterId, _ => string.Empty, row => Text(row.CanonicalBuilds(), row.TargetBuildId),
+            (draft, taken) => draft.Export = draft.Export with { TalentPlans = taken }, WorkspaceImportLimits.MaxCharacters);
+
         // A goal of the tree is the same goal when it has the same name under the same chain of parents. The whole
         // file tree is handed on: the builder leaves the goals the workspace holds as they are and links new ones to them.
         Rows(WorkspaceImportSections.AccountGoals, _entries, _file.AccountGoals, _live.AccountGoals,
