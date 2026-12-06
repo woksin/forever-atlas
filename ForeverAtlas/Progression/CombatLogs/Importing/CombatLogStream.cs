@@ -6,10 +6,10 @@ namespace ForeverAtlas.Progression.CombatLogs.Importing;
 /// <summary>Hash raw bytes while handing at most one bounded line to the translator. Nothing buffers the HTTP body.</summary>
 internal static class CombatLogStream
 {
-    internal const int MaximumBytes = 64 * 1024 * 1024;
+    internal const int MaximumBytes = 1024 * 1024 * 1024;
     const int MaximumLineBytes = 16 * 1024;
-    const int MaximumLines = 1_000_000;
-    internal const string BodyLimitMessage = "A combat log upload may not exceed 64 MiB.";
+    const int MaximumLines = 12_000_000;
+    internal const string BodyLimitMessage = "A combat log upload may not exceed 1 GiB.";
     static readonly UTF8Encoding _utf8 = new(false, true);
 
     internal static async Task<(CombatLogCapture? Capture, string? Refusal)> Read(Stream input, CombatLogParser parser, CancellationToken cancellationToken)

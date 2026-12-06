@@ -4,7 +4,7 @@ import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { combatLogText } from './combatLogText';
 
-const maxBytes = 64 * 1024 * 1024;
+const maxBytes = 1024 * 1024 * 1024;
 const resultMessages: Record<number, 'queued' | 'duplicate' | 'tooLarge' | 'full'> = {
     202: 'queued', 204: 'duplicate', 413: 'tooLarge', 507: 'full',
 };
