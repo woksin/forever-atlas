@@ -36,9 +36,9 @@ static async Task<int> RunConnector(string[] commandLine)
     // Keep argument validation independent of file access.
     if (command is not (["status"] or ["discover"] or ["import", "--dry-run"] or ["import", "--dry-run", _] or ["sync"] or ["watch"] or ["pause"] or ["resume"] or ["login", "enable" or "disable"] or ["finish-erasure-cleanup", _] or ["addons"] or ["addons", "--send"] or ["doctor"] or ["backup-card"] or
         ["export-diagnostics"] or ["write-recommendations", "--from", _] or ["write-agenda", "--from", _] or ["write-shopping", "--from", _] or ["write-raidprep", "--from", _] or ["write-sell", "--from", _] or
-        ["write-sell-hints", "--from", _] or ["write-opportunity-checklist", "--from", _] or ["write-craft-queue", "--from", _] or ["write-also-on", "--from", _] or ["write-tooltip-prices", "--from", _] or ["auctionator", "--dry-run", _] or ["write-route", "--from", _] or ["write-targets", "--from", _] or ["write-mail", "--from", _] or ["write-goals", "--from", _]))
+        ["write-sell-hints", "--from", _] or ["write-opportunity-checklist", "--from", _] or ["write-craft-queue", "--from", _] or ["write-also-on", "--from", _] or ["write-tooltip-prices", "--from", _] or ["auctionator", "--dry-run" or "--shopping-lists", _] or ["write-route", "--from", _] or ["write-targets", "--from", _] or ["write-mail", "--from", _] or ["write-goals", "--from", _]))
     {
-        ConnectorLog.Error("Usage: Connector [--config <file>] status | discover | addons [--send] | import --dry-run [source-number] | auctionator --dry-run <mapping-name> | sync | watch | pause | resume | login enable/disable (default config only) | finish-erasure-cleanup <recorded-erasure-id> | doctor | backup-card | export-diagnostics | write-recommendations --from <relative-json> | write-agenda --from <relative-json> | write-shopping --from <relative-json> | write-raidprep --from <relative-json> | write-sell --from <relative-json> | write-sell-hints --from <relative-json> | write-opportunity-checklist --from <relative-json> | write-craft-queue --from <relative-json> | write-also-on --from <relative-json> | write-tooltip-prices --from <relative-json> | write-route --from <relative-json> | write-mail --from <relative-json> | write-targets --from <relative-json> | write-goals --from <relative-json>");
+        ConnectorLog.Error("Usage: Connector [--config <file>] status | discover | addons [--send] | import --dry-run [source-number] | auctionator --dry-run <mapping-name> | auctionator --shopping-lists <mapping-name> | sync | watch | pause | resume | login enable/disable (default config only) | finish-erasure-cleanup <recorded-erasure-id> | doctor | backup-card | export-diagnostics | write-recommendations --from <relative-json> | write-agenda --from <relative-json> | write-shopping --from <relative-json> | write-raidprep --from <relative-json> | write-sell --from <relative-json> | write-sell-hints --from <relative-json> | write-opportunity-checklist --from <relative-json> | write-craft-queue --from <relative-json> | write-also-on --from <relative-json> | write-tooltip-prices --from <relative-json> | write-route --from <relative-json> | write-mail --from <relative-json> | write-targets --from <relative-json> | write-goals --from <relative-json>");
         return 2;
     }
 
@@ -197,12 +197,23 @@ static async Task<int> RunConnector(string[] commandLine)
                     });
                 }
                 break;
-            case ["auctionator", "--dry-run", var mappingName]:
+            case ["auctionator", var auctionatorAction, var mappingName]:
                 var auctionator = settings.AuctionatorSources.FirstOrDefault(candidate => string.Equals(candidate.Name, mappingName, StringComparison.OrdinalIgnoreCase));
                 if (auctionator is null)
                 {
                     ConnectorLog.Error("Choose a configured Auctionator mapping by name.");
                     return 2;
+                }
+                if (auctionatorAction == "--shopping-lists")
+                {
+                    // Explicit private export for copying into the app, not a diagnostic or a sync operation.
+                    try { Console.WriteLine(await auctionator.ExportShoppingLists(settings.WowRoots, cancellationToken)); }
+                    catch (InvalidDataException)
+                    {
+                        ConnectorLog.Error("Could not export bounded shopping lists from this source. Choose its SavedVariables file in Forever Atlas to preview it directly.");
+                        return 1;
+                    }
+                    break;
                 }
                 using (var app = new AppClient(settings))
                 {
