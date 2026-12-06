@@ -64,10 +64,11 @@ internal sealed class WorkspaceErasureCleanup(ConnectorSettings settings, string
                 catch (Exception error) when (!token.IsCancellationRequested && Errors.IsExpected(error)) { skipped++; }
             }
         }
-        foreach (var path in GeneratedCaches.Names.Select(name => $"{cursorPath}.{name}").Prepend(cursorPath))
+        await Synchronization.RemoveWorkspaceCursor(settings, cursorPath, token);
+        foreach (var name in GeneratedCaches.Names)
         {
-            LocalFiles.VerifyNoLinks(path);
-            File.Delete(path);
+            try { await CacheWriteCursor.RemoveForWorkspace(settings, cursorPath, name, token); }
+            catch (Exception error) when (!token.IsCancellationRequested && Errors.IsExpected(error)) { skipped++; }
         }
         var receipt = new CleanupReceipt(pending.WorkspaceId, pending.ErasureId, removed, skipped);
         await LocalFiles.Replace(receiptPath, JsonSerializer.Serialize(receipt, ConnectorSettings.Json), token);
