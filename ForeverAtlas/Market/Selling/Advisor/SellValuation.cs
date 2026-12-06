@@ -12,7 +12,7 @@ internal static class SellValuation
 {
     internal const long MaxSafeCopper = 9_007_199_254_740_991;
 
-    internal static SellAdvice Evaluate(SellStack stack, SellPriceEvidence prices, SellThreshold threshold, DateTimeOffset now)
+    internal static SellAdvice Evaluate(SellStack stack, SellPriceEvidence prices, SellThreshold threshold, DateTimeOffset now, bool vendorCapture = false)
     {
         var advice = CreateAdvice(stack, prices);
         if (stack.Protection.IsProtected) return advice with
@@ -20,27 +20,49 @@ internal static class SellValuation
             Decision = SellDecision.Keep, Reasons = [.. stack.Protection.Reasons()], Protection = stack.Protection
         };
         if (!stack.IsCurrent(now)) return Unknown(advice, "The holding is stale or undated; refresh the inventory observation.");
-        if (prices.Market is null) return Unknown(advice, "The character's market scope is unknown.");
+        var comparison = CompareMarket(advice, stack.Holding.ObservedAt!.Value, threshold, now);
+        if (stack.Bound != true) return comparison;
+        if (!vendorCapture) return VendorForBoundStack(comparison, stack, now);
+
+        // The capture view reports the comparison as evidence, not a recommendation for bound stock.
+        return comparison.Decision == SellDecision.Post
+            ? Unknown(comparison with { Decision = SellDecision.Unknown, CacheReasonCode = null, ProceedsCopper = null },
+                "Observed as bound to this character, so it cannot be posted on the auction house.")
+            : comparison;
+    }
+
+    static SellAdvice CompareMarket(SellAdvice advice, DateTimeOffset observedAt, SellThreshold threshold, DateTimeOffset now)
+    {
+        if (advice.Market is null) return Unknown(advice, "The character's market scope is unknown.");
         if (advice.Auction is not { } quote) return Unknown(advice, "No auction observation in the character's market; liquidity is unknown.");
         var maxAge = TimeSpan.FromHours(threshold.MaxAgeHours);
         if (RejectQuote(quote, threshold.IncludeFixture, now, maxAge) is { } refusal) return Unknown(advice, refusal);
 
-        var stockExpiry = stack.Holding.ObservedAt!.Value.AddDays(Knowledge.StaleAfterDays);
+        var stockExpiry = observedAt.AddDays(Knowledge.StaleAfterDays);
         var quoteExpiry = quote.ObservedAt + maxAge;
         advice = advice with { EvidenceExpiresAt = stockExpiry < quoteExpiry ? stockExpiry : quoteExpiry };
-        return NeverPostBound(Compare(advice, quote, threshold), stack);
+        return Compare(advice, quote, threshold);
     }
 
-    // A stack observed as bound cannot be listed, so it is never Post. Vendor advice stands, and unknown binding
-    // changes nothing: most sources do not record it (ADR 0128).
-    static SellAdvice NeverPostBound(SellAdvice advice, SellStack stack) =>
-        stack.Bound == true && advice.Decision == SellDecision.Post
-            ? advice with
-            {
-                Decision = SellDecision.Unknown, CacheReasonCode = null, ProceedsCopper = null,
-                Reasons = ["Observed as bound to this character, so it cannot be posted on the auction house."]
-            }
-            : advice;
+    static SellAdvice VendorForBoundStack(SellAdvice comparison, SellStack stack, DateTimeOffset now)
+    {
+        var advice = comparison with { AuctionUnitCopper = null, AfterCutCopper = null };
+        var vendor = advice.Vendor is { UnitCopper: > 0 } recorded && recorded.RecordedAt <= now
+            ? recorded : stack.CapturedVendor(advice.Market);
+        if (advice.Decision == SellDecision.Vendor && advice.Vendor == vendor) return advice;
+
+        advice = advice with
+        {
+            Auction = advice.Auction?.IsFixture == true ? null : advice.Auction,
+            Vendor = vendor, CacheReasonCode = null, EvidenceExpiresAt = null, ProceedsCopper = null,
+            Decision = SellDecision.Unknown
+        };
+        // The existing addon recommendation contract requires an auction comparison as evidence for vendor advice.
+        // Bound-only vendor valuations stay in the app; no unsupported reason code is exported.
+        return StackValue(vendor?.UnitCopper, advice.Quantity) is { } proceeds
+            ? advice with { Decision = SellDecision.Vendor, ProceedsCopper = proceeds, Reasons = ["Use the observed vendor value for this bound stack."] }
+            : Unknown(advice, "This bound stack cannot be listed, and no usable vendor price is known.");
+    }
 
     static SellAdvice CreateAdvice(SellStack stack, SellPriceEvidence prices)
     {

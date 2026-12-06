@@ -66,7 +66,7 @@ const stateColors: Record<AgendaState, 'success' | 'info' | 'default' | 'warning
 };
 
 const agendaDetail = (item: AgendaItem, now: Date, text: AgendaText, locale: string) => {
-    if (item.type === 'repair' || item.type === 'sentMail') return item.detail;
+    if (item.type === 'repair' || item.type === 'sentMail' || item.type === 'tradeWindow') return item.detail;
     const timer = item.timer;
     const detail = timer?.isProfessionRecord ? text.row.professionGroup : item.detail;
     const when = item.at ? `${formatInstant(item.at, text.until.unknown, locale)} (${formatUntil(item.at, now, text.until)})` : text.row.readyUnknown;
@@ -187,7 +187,7 @@ const Agenda = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: boolean 
     const { emptyState } = useTranslation(designText);
     const characters = useCharacterNames(workspaceId);
     const now = useNow();
-    const { items: agendaItems, timers, reminders, equipment } = useAgendaItems(id, now);
+    const { items: agendaItems, timers, reminders, equipment, tradeWindows } = useAgendaItems(id, now);
     const tree = workspaceGoalOverview(trees, id);
     const activeIds = useMemo(() => new Set(directory.data
         .filter(owner => owner.workspaceId.toString() === workspaceId)
@@ -228,9 +228,11 @@ const Agenda = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: boolean 
                 {trees.isAuthorized && !trees.isSuccess && !trees.isPerforming && <Alert severity='error'>{page.accountGoalsFailed}</Alert>}
                 {!equipment.isAuthorized && <Alert severity='warning'>{page.equipmentUnauthorized}</Alert>}
                 {equipment.isAuthorized && !equipment.isSuccess && !equipment.isPerforming && <Alert severity='error'>{page.equipmentFailed}</Alert>}
+                {!tradeWindows.isAuthorized && <Alert severity='warning'>{page.tradeWindowsUnauthorized}</Alert>}
+                {tradeWindows.isAuthorized && !tradeWindows.isSuccess && !tradeWindows.isPerforming && <Alert severity='error'>{page.tradeWindowsFailed}</Alert>}
                 <QueryState
-                    isPerforming={timers.isPerforming || reminders.isPerforming || (allItems.length === 0 && trees.isPerforming)}
-                    hasData={timers.hasData && reminders.hasData && (allItems.length > 0 || !trees.isPerforming)}
+                    isPerforming={timers.isPerforming || reminders.isPerforming || (allItems.length === 0 && (trees.isPerforming || tradeWindows.isPerforming))}
+                    hasData={timers.hasData && reminders.hasData && (allItems.length > 0 || (!trees.isPerforming && !tradeWindows.isPerforming))}
                     isAuthorized={timers.isAuthorized && reminders.isAuthorized}
                     isSuccess={timers.isSuccess && reminders.isSuccess}
                     isEmpty={items.length === 0}

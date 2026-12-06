@@ -350,16 +350,26 @@ public static class ForeverAtlasSavedVariablesNormalizer
         SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt, InventoryContainer section)
     {
         var version = fields.OptionalInt32("version");
-        var items = fields.Array("items", item => new ObservedItem(
-            item.Int32("itemId"), item.Text("location"), item.PositiveInt32("quantity"), item.OptionalBoolean("suffixFree"),
-            // Absent on older addons and on clients that do not report binding: unknown, never unbound.
-            item.OptionalBoolean("bound"), version == 2 ? ReadVendorPrice(item) : null));
+        var bagReadAt = section == InventoryContainer.Bags && completeness is (SectionCompleteness.Partial or SectionCompleteness.Complete) &&
+            observedAt > DateTimeOffset.UnixEpoch ? observedAt : null;
+        var items = fields.Array("items", item => InventoryStack(item, version, bagReadAt));
         var capacity = version == 2 ? StorageCapacityFields.Read(fields) : null;
         if (version == 2) fields.OptionalBoolean("vendorPricesUnverified");
         if ((observedAt is null || observedAt <= DateTimeOffset.UnixEpoch || completeness == SectionCompleteness.Unknown) && items?.Any(item => item.VendorSellCopper.HasValue) is true)
             throw fields.Invalid("items", "vendor prices require a dated bag or bank observation");
         var inventory = new ExportedInventory(completeness, observedAt, items, Capacity: capacity);
         return inventory.HasValidCapacity(section) ? inventory : throw fields.Invalid("capacity", "must contain valid dated container observations");
+    }
+
+    static ObservedItem InventoryStack(SavedVariablesFields item, int? version, DateTimeOffset? bagReadAt)
+    {
+        var stack = new ObservedItem(item.Int32("itemId"), item.Text("location"), item.PositiveInt32("quantity"),
+            item.OptionalBoolean("suffixFree"), item.OptionalBoolean("bound"), version == 2 ? ReadVendorPrice(item) : null);
+        if (bagReadAt is null || !stack.CanCarryBagBinding) return stack;
+
+        // Bag evidence is optional, including kinds or window shapes introduced by newer addons.
+        return (stack with { Binding = BagBindingFields.Kind(item), TradeWindow = BagBindingFields.TradeWindow(item, bagReadAt) })
+            .WithBindingRestriction();
     }
 
     static long? ReadVendorPrice(SavedVariablesFields item)

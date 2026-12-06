@@ -505,7 +505,7 @@
         "bags": {
           "anyOf": [
             {
-              "$ref": "#/$defs/storageInventory"
+              "$ref": "#/$defs/bagInventory"
             },
             {
               "type": "null"
@@ -606,6 +606,45 @@
         }
       },
       "required": []
+    },
+    "bagInventory": {
+      "$ref": "#/$defs/storageInventory",
+      "properties": {
+        "items": {
+          "items": {
+            "properties": {
+              "binding": { "enum": ["soulbound", "bindOnEquip", "bindOnUse", "account", null] },
+              "tradeWindow": {
+                "type": ["object", "null"],
+                "properties": {
+                  "remainingSeconds": { "type": "integer", "minimum": 1, "maximum": 7200 },
+                  "readAt": { "type": "string", "format": "date-time" }
+                },
+                "required": ["remainingSeconds", "readAt"],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      },
+      "if": {
+        "required": ["items"],
+        "properties": {
+          "items": { "type": "array", "contains": {
+            "anyOf": [
+              { "required": ["binding"], "properties": { "binding": { "type": "string" } } },
+              { "required": ["tradeWindow"], "properties": { "tradeWindow": { "type": "object" } } }
+            ]
+          } }
+        }
+      },
+      "then": {
+        "required": ["observedAt"],
+        "properties": {
+          "completeness": { "enum": ["partial", "complete"] },
+          "observedAt": { "type": "string", "format": "date-time" }
+        }
+      }
     },
     "storageInventory": {
       "$ref": "#/$defs/inventory",

@@ -19,7 +19,8 @@ local function fields(...)
 end
 
 local function storageCount(section)
-    -- A bag-family mask is part of its existing capacity row, never a second row.
+    -- A bag-family mask and bag binding/window evidence stay in their existing rows.
+    -- The section byte budget includes the optional two-scalar window object.
     return #list(section.items) + #list(list(section.capacity).containers)
 end
 

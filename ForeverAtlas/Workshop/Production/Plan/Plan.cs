@@ -226,13 +226,13 @@ public record ProductionPlan(
     /// </summary>
     sealed class Workings(AccountSnapshot snapshot, ProfessionState state, CraftCosting costing, IRecipeLookup catalog, EffectiveProfession producer)
     {
-        // Workshop stock is the shared availability rule (ADR 0027): bags and bank anywhere, plus the producer's own fresh
-        // non-COD mailbox by policy. Another character's mailbox needs a transfer step, so it is never drawn from, and own
-        // auction listings are never stock; an item is never counted twice.
+        // The producer can use their own stock, including fresh non-COD mail by policy (ADR 0027).
+        // Other characters can supply only bag or bank copies not marked bound; mail and auctions are never donors.
         readonly Dictionary<(CharacterId Character, int ItemId), long> _stock = snapshot.Holdings
             .Where(holding => snapshot.IsAvailableTo(holding, producer.CharacterId))
             .GroupBy(holding => (holding.CharacterId, holding.ItemId))
-            .ToDictionary(group => group.Key, group => group.Sum(holding => holding.Quantity));
+            .ToDictionary(group => group.Key, group => group.Sum(holding =>
+                holding.CharacterId == producer.CharacterId ? holding.Quantity : holding.TransferCandidateQuantity));
 
         readonly Dictionary<int, long> _reserveLeft = snapshot.Reserves.ToDictionary(reserve => reserve.ItemId, reserve => (long)reserve.Quantity);
         readonly List<(CatalogRecipe Recipe, long Crafts, int Depth, EffectiveProfession? Crafter)> _crafts = [];
@@ -322,7 +322,7 @@ public record ProductionPlan(
             .Select(transfer =>
             {
                 var holding = snapshot.Holdings.First(candidate =>
-                    candidate.CharacterId == transfer.Key.From && candidate.ItemId == transfer.Key.ItemId && candidate.IsTransferable);
+                    candidate.CharacterId == transfer.Key.From && candidate.ItemId == transfer.Key.ItemId && candidate.TransferCandidateQuantity > 0);
                 var factionBlocker = TransferScope.FactionBlocker(holding.Faction, producer.Faction);
                 var sameFaction = factionBlocker is null;
                 var note = factionBlocker ?? string.Empty;

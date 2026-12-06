@@ -258,7 +258,7 @@ sealed class SavedVariablesFields(LuaTable table, string path, List<string> warn
         }
     }
 
-    LuaValue Take(string field) => _remaining.Remove(new LuaString(field), out var value) ? value : LuaNil.Value;
+    internal LuaValue Take(string field) => _remaining.Remove(new LuaString(field), out var value) ? value : LuaNil.Value;
 
     static Dictionary<LuaValue, LuaValue> FieldsFrom(LuaTable source)
     {

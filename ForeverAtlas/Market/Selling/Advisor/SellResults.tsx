@@ -124,6 +124,10 @@ export const SellResults = ({ workspaceId, rows, observedEvidence }: SellResults
                             <strong>{decisions[row.decision]}</strong><Typography variant='body2'>{row.reasons.join(' ')}</Typography>
                         </>}
                         {row.posting && <PostingRuleAdvice rule={row.posting} />}
+                        {row.isBound && <Chip size='small' variant='outlined' label={text.results.bound} />}
+                        {row.tradeWindowEndsAt && <Typography variant='body2'>{format.fill(text.results.tradeWindow, {
+                            end: instant(row.tradeWindowEndsAt),
+                        })}</Typography>}
                         {row.stock && <>
                             <StockSummary position={row.stock} sellQuantity={row.quantity} />
                             <StockDetails workspaceId={workspaceId} itemId={row.itemId} itemName={row.itemName} />

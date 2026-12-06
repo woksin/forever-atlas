@@ -3,6 +3,7 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import type { InventoryOverview } from './Holdings/Search/Search';
+import { ItemBinding } from '../Accounts/Import/ItemBinding';
 import { inventoryText } from './inventoryText';
 import { useMessageFormat } from '../Localization/useMessageFormat';
 
@@ -31,8 +32,15 @@ export const useInventoryLabels = () => {
         return format.fill(text.listing.summary, { buyout, timeLeft: row.timeLeft ? timeLeft[row.timeLeft] ?? row.timeLeft : text.timeLeft.unknown });
     };
 
+    const bindingKinds: Record<ItemBinding, string> = {
+        [ItemBinding.soulbound]: text.binding.soulbound,
+        [ItemBinding.bindOnEquip]: text.binding.bindOnEquip,
+        [ItemBinding.bindOnUse]: text.binding.bindOnUse,
+        [ItemBinding.account]: text.binding.account,
+    };
+
     /** Binding as observed per stack. Only bag and bank stacks can carry it; anything not observed stays unknown, never unbound. */
-    const bindingLabel = (row: Row) => {
+    const boundStateLabel = (row: Row) => {
         if (row.location !== 'bags' && row.location !== 'bank') return text.common.dash;
         const bound = row.boundQuantity ?? 0;
         const unbound = row.unboundQuantity ?? 0;
@@ -47,9 +55,19 @@ export const useInventoryLabels = () => {
         ].filter(Boolean).join(', ');
     };
 
+    const bindingLabel = (row: Row) => {
+        const bound = row.boundQuantity ?? 0;
+        return [
+            boundStateLabel(row),
+            ...(row.bindingBreakdown?.map(entry => `${qty(entry.quantity)} × ${bindingKinds[entry.kind] ?? text.binding.unknown}`) ?? []),
+            bound > 0 && format.fill(text.binding.restricted, { count: qty(bound) }),
+        ].filter(Boolean).join(' · ');
+    };
+
     return {
         text, format, qty, locationLabel, listingLabel, bindingLabel,
         transferableLabel: (row: Row) => row.isTransferable ? text.transferable.yes : notTransferable[row.location] ?? text.transferable.no,
-        notTransferableReasonLabel: (location: string) => notTransferableReason[location] ?? text.transferable.no,
+        notTransferableReasonLabel: (row: Row) => (row.boundQuantity ?? 0) > 0
+            ? text.binding.bound : notTransferableReason[row.location] ?? text.transferable.no,
     };
 };

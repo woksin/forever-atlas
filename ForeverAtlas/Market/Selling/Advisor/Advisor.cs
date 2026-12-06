@@ -38,8 +38,10 @@ public record SellAdvice(
     public StockPosition? Stock { get; init; }
     public PostingSuggestion? Posting { get; init; }
 
+    public bool IsBound { get; init; }
+    public DateTimeOffset? TradeWindowEndsAt { get; init; }
+
     internal SellProtection Protection { get; init; }
-    internal bool IsBound { get; init; }
     internal string? CacheReasonCode { get; init; }
 
     public static async Task<IEnumerable<SellAdvice>> SellOrKeep(
@@ -74,7 +76,8 @@ public record SellAdvice(
 
     readonly record struct SellScope(WorkspaceId WorkspaceId, CharacterId? CharacterId, bool AllowFixture, bool IncludeStock, VendorCaptureScope? Captures = null, bool IncludePosting = false)
     {
-        internal bool Includes(SellStack stack) => (CharacterId is null || stack.Character.Id == CharacterId) && (Captures?.Includes(stack) ?? true);
+        internal bool Includes(SellStack stack) => (CharacterId is null || stack.Character.Id == CharacterId) &&
+            (Captures?.Includes(stack) ?? true);
     }
 
     static async Task<IEnumerable<SellAdvice>> Calculate(SellScope scope, IReadModels models, TimeProvider clock)
@@ -119,11 +122,12 @@ public record SellAdvice(
         {
             // Compare prices for protected stock too, but keep the original protection for the capture view.
             var priced = captures is not null ? stack with { Protection = default } : stack;
-            return SellValuation.Evaluate(priced, prices.For(stack, captures is not null), threshold, snapshot.Now) with
+            return SellValuation.Evaluate(priced, prices.For(stack, captures is not null), threshold, snapshot.Now, vendorCapture: captures is not null) with
             {
                 Stock = positions?.GetValueOrDefault(stack.ItemId),
                 Protection = stack.Protection,
-                IsBound = stack.Bound == true
+                IsBound = stack.Bound == true,
+                TradeWindowEndsAt = stack.ActiveTradeWindowEnd(snapshot.Now)
             };
         }).ToArray();
         if (applyRules)
@@ -142,16 +146,11 @@ public record SellAdvice(
         {
             var market = AuctionFeeEstimates.MarketOf(stack.Character);
             var quote = market is null ? null : Quotes.GetValueOrDefault((market, stack.ItemId));
-            var vendor = capturedVendor ? CapturedVendor(stack, market) : market is null ? null : Vendors.GetValueOrDefault((market, stack.ItemId));
+            var vendor = capturedVendor ? stack.CapturedVendor(market) : market is null ? null : Vendors.GetValueOrDefault((market, stack.ItemId));
             var fee = market is null ? null : Fees.For(market, stack.ItemId, stack.Quantity,
                 stack.VendorSellCopper, quote?.IsFixture == true || quote?.FactType == FactTypes.Fixture);
             return new(market, quote, fee, vendor);
         }
-
-        static SellVendorEvidence? CapturedVendor(SellStack stack, string? market) =>
-            stack is { VendorSellCopper: { } copper, Holding.ObservedAt: { } at }
-                ? new(market ?? string.Empty, stack.ItemId, copper, "client-bag-bank", at)
-                : null;
     }
 
     static async Task<Dictionary<(string, int), ItemPrice>> LoadPrices(SellStack[] stacks, IReadModels models)

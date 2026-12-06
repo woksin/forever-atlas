@@ -19,11 +19,10 @@ public record DirectTransferPlan(string? Refusal, int Reserve, long Shortage, in
         if (!characters.TryGetValue(recipientId, out var recipient))
             return new("The recipient is not observed in this workspace.", 0, 0, 0, 0, []);
 
-        // Sources are other characters' bags and bank only (IsAvailableTo for another character, ADR 0027): their mail needs
-        // its own transfer step and an auction listing is not available.
+        // Another character can supply only bag and bank stock not known to be bound (ADR 0027, ADR 0333).
         var sources = snapshot.Holdings
             .Where(h => h.ItemId == itemId && h.CharacterId != recipientId && snapshot.IsAvailableTo(h, recipientId))
-            .Select(h => new DirectTransferSource(h.CharacterId, h.CharacterName, h.Location, h.Quantity, h.Knowledge, h.ObservedAt,
+            .Select(h => new DirectTransferSource(h.CharacterId, h.CharacterName, h.Location, h.TransferCandidateQuantity, h.Knowledge, h.ObservedAt,
                 string.Join(" ", TransferScope.Blockers(characters[h.CharacterId], recipient)), 0))
             .OrderByDescending(source => source.IsCandidate)
             .ThenBy(source => source.CharacterName, StringComparer.Ordinal)

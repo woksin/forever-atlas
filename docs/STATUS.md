@@ -1145,3 +1145,6 @@ Settings shows the running app version, the addon's last scanned version (or unk
 ## Virtualized and server-paged lists (B-517)
 
 Implemented, unverified. Inventory stacks, Ledger flows, the Market screener and search use bounded render windows and sorted server pages. Saved table settings still apply; Ledger paging no longer stops at the latest 500 lines, and totals still cover the full applicable statement. No demo, event or addon changes. See [ADR 0330](decisions/0330-virtualized-server-paged-lists.md). Generated proxies, builds, browser focus/scroll behavior and stress-workspace measurements are pending.
+## Observed item binding and group-loot trade windows (B-533)
+
+**Implemented, unverified.** Addon 0.2.19 reads supported bag-slot binding and trade-window text. Inventory flags restricted stock; Mail routing, transfers and auction listing advice exclude it. Vendor advice still shows bound stacks, with a note for an observed open trade window. Agenda shows estimated remaining time and reading age, including a synthetic group-loot example in demo workspaces. Forever APIs, localization, generated proxies and the import/UI flow have not been verified. See [ADR 0333](decisions/0333-observed-bag-binding-and-group-loot-trade.md).

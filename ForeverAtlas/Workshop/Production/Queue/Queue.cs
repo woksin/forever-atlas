@@ -48,7 +48,7 @@ public record CraftQueueStep(int StepIndex, CraftQueueMaterial[] Materials)
                     .Where(holding => IsHint(holding, craft.CrafterId))
                     .GroupBy(holding => (holding.CharacterId, holding.CharacterName, holding.Location, holding.Knowledge))
                     .Select(group => new CraftQueueHolding(group.Key.CharacterName, group.Key.Location, group.Key.Knowledge,
-                        group.Sum(holding => holding.Quantity)))
+                        group.Sum(holding => holding.CharacterId == craft.CrafterId ? holding.Quantity : holding.TransferCandidateQuantity)))
                     .OrderBy(holding => holding.CharacterName, StringComparer.Ordinal).ThenBy(holding => holding.Location, StringComparer.Ordinal)
                     .ThenBy(holding => holding.Knowledge, StringComparer.Ordinal);
                 return new CraftQueueMaterial(item.Key, required, inBags, required - inBags, [.. elsewhere]);
@@ -58,7 +58,7 @@ public record CraftQueueStep(int StepIndex, CraftQueueMaterial[] Materials)
     }
 
     static bool IsHint(Holding holding, CharacterId? crafter) =>
-        holding.CharacterId == crafter ? holding.Location != InventoryLocation.Bags || holding.Knowledge == Knowledge.Stale : holding.IsTransferable;
+        holding.CharacterId == crafter ? holding.Location != InventoryLocation.Bags || holding.Knowledge == Knowledge.Stale : holding.TransferCandidateQuantity > 0;
 
     sealed class BagBudget
     {

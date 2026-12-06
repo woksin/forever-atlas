@@ -26,7 +26,7 @@ export type AgendaState = 'ready' | 'inferred' | 'notReady' | 'unknown' | 'stale
 
 export interface AgendaItem {
     key: string;
-    type: 'timer' | 'reminder' | 'mail' | 'sentMail' | 'goldGoal' | 'accountGoal' | 'repair';
+    type: 'timer' | 'reminder' | 'mail' | 'sentMail' | 'tradeWindow' | 'goldGoal' | 'accountGoal' | 'repair';
     characterId?: string;
     ownerIds?: readonly string[];
     stateLabel?: string;
