@@ -8,7 +8,7 @@ namespace ForeverAtlas.Diagnostics.Redaction;
 /// </summary>
 public static partial class DiagnosticsRedaction
 {
-    public const string RulesetVersion = "4";
+    public const string RulesetVersion = "5";
     public const string Redacted = "[redacted]";
 
     const int MaxTextLength = 2048;
@@ -108,7 +108,7 @@ public static partial class DiagnosticsRedaction
 
     static bool IsPathBoundary(char value) => value is '/' or '\\' or '\'' or '"' or ')' or ']' || char.IsWhiteSpace(value);
 
-    [GeneratedRegex(@"(?i)^(name|alias|account|player|realm|text|(character|player|account|display|realm)[_-]?(name|alias)|(?:proxy[_-]?)?authorization|(?:set[_-]?)?cookies?|x[-_].+)$|notes?$|comments?$|token|secret|password|passwd|credential|api[ _-]?key|pairing[ _-]?code|private[ _-]?key", Linear, 250)]
+    [GeneratedRegex(@"(?i)^(name|alias|account|player|realm|text|(character|player|account|display|realm)[_-]?(name|alias)|(?:proxy[_-]?)?authorization|(?:set[_-]?)?cookies?|x[-_].+)$|notes?$|comments?$|token|secret|password|passwd|credential|api[ _-]?key|client[ _-]?id|authorization[ _-]?(?:code|url)|code[ _-]?(?:verifier|challenge)|blizzard[ _-]?flow|oauth[ _-]?state|pairing[ _-]?code|private[ _-]?key", Linear, 250)]
     private static partial Regex SensitiveKey();
 
     [GeneratedRegex(@"\b[a-z][a-z0-9+.\-]*://[^\s""'<>]+", Linear | RegexOptions.IgnoreCase, 250)]
@@ -136,7 +136,7 @@ public static partial class DiagnosticsRedaction
     [GeneratedRegex(@"(?i)\b((?:(?:proxy-)?authorization|(?:set-)?cookie|x-[a-z0-9-]+)\b[""']?\s*[:=]\s*)[\s\S]*", Linear, 250)]
     private static partial Regex HeaderTail();
 
-    [GeneratedRegex(@"(?i)\b([\w-]*(?:(?:api|access|private)[ _-]?key|token|secret|password|passwd|pwd|credentials?|authorization|cookies?|pairing[ _-]?code|foreveratlas\.(?:device|lanSession|localSession)\.\d+|(?:character|realm|player|account)(?:[ _-]?(?:name|alias))?|notes?|comments?)[\w-]*[""']?\s*[:=]\s*)[\s\S]*", Linear, 250)]
+    [GeneratedRegex(@"(?i)\b([\w-]*(?:(?:api|access|private)[ _-]?key|token|secret|password|passwd|pwd|credentials?|authorization|cookies?|client[ _-]?id|authorization[ _-]?(?:code|url)|code[ _-]?(?:verifier|challenge)|blizzard[ _-]?flow|oauth[ _-]?state|pairing[ _-]?code|foreveratlas\.(?:device|lanSession|localSession)\.\d+|(?:character|realm|player|account)(?:[ _-]?(?:name|alias))?|notes?|comments?)[\w-]*[""']?\s*[:=]\s*)[\s\S]*", Linear, 250)]
     private static partial Regex Assignment();
 
     [GeneratedRegex(@"\b(?:sk|pk|rk)-[A-Za-z0-9_\-]{16,}|\bgh[pousr]_[A-Za-z0-9]{16,}|\bxox[abprs]-[A-Za-z0-9\-]{10,}|\bAIza[A-Za-z0-9_\-]{20,}", Linear, 250)]

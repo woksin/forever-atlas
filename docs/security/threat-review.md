@@ -32,7 +32,7 @@ Reviewed against [product spec §17](../product/MASTER_SPEC.md#17-security-priva
 
 ## B-480 diagnostic sink inventory
 
-These are application-side controls. The redactor is `ForeverAtlas/Diagnostics/Redaction/Redaction.cs` (ruleset 4), linked into the Connector. Arbitrary text is withheld rather than relying on patterns to identify unlabelled names, notes or secrets. Reviewed diagnostic fields also receive pattern and structured-field redaction: API keys, bearer and session tokens, cookies, pairing codes, device credentials, auth/custom headers, query data, and home paths (`~`).
+These are application-side controls. The redactor is `ForeverAtlas/Diagnostics/Redaction/Redaction.cs` (ruleset 5), linked into the Connector. Arbitrary text is withheld rather than relying on patterns to identify unlabelled names, notes or secrets. Reviewed diagnostic fields also receive pattern and structured-field redaction: API keys, bearer and session tokens, cookies, pairing codes, device credentials, OAuth client IDs and code verifiers, auth/custom headers, query data, and home paths (`~`).
 
 | Sink | Boundary |
 | --- | --- |

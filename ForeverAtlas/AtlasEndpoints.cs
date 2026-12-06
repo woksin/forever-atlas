@@ -1,5 +1,6 @@
 using ForeverAtlas.Advisor;
 using ForeverAtlas.Security.Pairing;
+using ForeverAtlas.Settings.Blizzard.Profile;
 using ForeverAtlas.Settings.Storage.Backups;
 using ForeverAtlas.Workspaces.Workspace.Erasure;
 
@@ -10,6 +11,7 @@ internal static class AtlasEndpoints
     public static void MapAtlasEndpoints(this WebApplication app)
     {
         app.MapAdvisor();
+        ProfileApi.Map(app);
         ErasureApi.Map(app);
         ConnectorErasureApi.Map(app);
         BackupApi.Map(app);

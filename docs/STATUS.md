@@ -18,6 +18,9 @@ This page describes the code on `integration`, not a release. The foundation cov
 ## Profession specialization notes and unlearn review (B-526)
 
 Select a profession in the matrix to record an editable specialization note, with optional known trainer evidence. Observed recipes show retained trainer and pattern-merchant name matches, not verified acquisition rules. The drop review warns about recipe losses and opportunity cost and requires acknowledgment before showing advice; it cannot change anything in game. New demos have fictional source and difficulty evidence. Build, browser behavior and Forever specialization rules are unverified. See [ADR 0326](decisions/0326-profession-specializations-and-unlearn-review.md).
+## Blizzard API capability and profile link (B-527)
+
+Settings → Integrations offers an off-by-default public API probe and a separate consented profile link for read-only level suggestions. It does not replace addon observations. Build, proxy generation, browser OAuth, and live Forever capabilities are unverified. See [ADR 0331](decisions/0331-blizzard-capability-and-profile.md).
 
 ## Addon market price tooltips (B-497)
 

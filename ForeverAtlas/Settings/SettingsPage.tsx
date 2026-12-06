@@ -63,6 +63,8 @@ import { licencesText } from './Licences/licencesText';
 import { InstalledVersionDetails } from './Updates/InstalledVersionDetails';
 import { ReleaseCheckSettings } from './Updates/ReleaseCheckSettings';
 import { updatesText } from './Updates/updatesText';
+import { BlizzardSettings } from './Blizzard/BlizzardSettings';
+import { blizzardText } from './Blizzard/blizzardText';
 
 const Section = ({ title, id, children }: { title: string; id?: string; children: ReactNode }) => {
     const headingId = useId();
@@ -84,6 +86,7 @@ export const SettingsPage = () => {
     const updates = useTranslation(updatesText);
     const licences = useTranslation(licencesText);
     const { page } = useTranslation(settingsText);
+    const blizzard = useTranslation(blizzardText);
     const lootAddons = useTranslation(lootAddonText);
     const { title: catalogCoverageTitle } = useTranslation(catalogCoverageText);
     const { settings: tour } = useTranslation(tourText);
@@ -197,6 +200,9 @@ export const SettingsPage = () => {
                 <LocaleSetting />
                 <ShortcutSetting />
             </Section>
+            {hasDirectLoopbackSession() && <Section title={blizzard.title} id='blizzard'>
+                <BlizzardSettings key={workspaceId} workspace={selected?.isDemo ? undefined : workspaceId} />
+            </Section>}
             {hasDirectLoopbackSession() && <Section title={page.aiAdvisor} id='ai-advisor'>
                 {selected ? <AdvisorSettings key={selected.id.toString()} workspace={selected.id.toString()} /> : <Typography>{page.aiAdvisorSelect}</Typography>}
             </Section>}
