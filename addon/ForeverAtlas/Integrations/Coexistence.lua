@@ -46,7 +46,7 @@ function ns.TooltipDeferral(module)
         for _, name in ipairs(altHoldings) do
             if loaded[name] then return name end
         end
-    elseif module == "vendor" or module == "market" or module == "de" then
+    elseif module == "vendor" or module == "market" or module == "de" or module == "tooltipPrices" then
         if loaded.Auctionator then return "Auctionator" end
     end
 end

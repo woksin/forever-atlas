@@ -12,7 +12,8 @@ internal sealed class WorkspaceErasureCleanup(ConnectorSettings settings, string
         ("Agenda", "ForeverAtlasAgenda"), ("AlsoOn", "ForeverAtlasAlsoOn"), ("CraftQueue", "ForeverAtlasCraftQueue"), ("Goals", "ForeverAtlasGoals"),
         ("Mail", "ForeverAtlasMail"), ("RaidPrep", "ForeverAtlasRaidPrep"), ("Recommendations", "ForeverAtlasRecommendations"),
         ("Route", "ForeverAtlasRoute"), ("Sell", "ForeverAtlasSell"), ("SellHints", "ForeverAtlasSellHints"),
-        ("Shopping", "ForeverAtlasShopping"), ("Targets", "ForeverAtlasTargets"), ("OpportunityChecklist", "opportunityChecklist")
+        ("Shopping", "ForeverAtlasShopping"), ("Targets", "ForeverAtlasTargets"), ("OpportunityChecklist", "opportunityChecklist"),
+        ("TooltipPrices", "ForeverAtlasTooltipPrices")
     ];
 
     internal static async Task<ConnectorSettings> ForCleanupReceipt(ConnectorSettings settings, string configPath, CancellationToken token)
@@ -82,7 +83,7 @@ internal sealed class WorkspaceErasureCleanup(ConnectorSettings settings, string
         {
             WorkspaceId = Guid.Empty, AgendaScope = null, AlsoOnScope = null, CraftQueueScope = null, GoalsScope = null, MailScope = null,
             OpportunityChecklistScope = null, RaidPrepScope = null, RecommendationsScope = null, SellScope = null,
-            SellHintsScope = null, ShoppingScope = null, TargetsScope = null
+            SellHintsScope = null, ShoppingScope = null, TargetsScope = null, TooltipPricesScope = null
         };
         await LocalFiles.Replace(configPath, JsonSerializer.Serialize(cleared, ConnectorSettings.Json), token);
         await app.ConfirmErasure(receipt, token);

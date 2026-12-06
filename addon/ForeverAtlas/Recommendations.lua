@@ -18,6 +18,8 @@ local rawOpportunityChecklist = ns.opportunityChecklist
 ns.opportunityChecklist = nil
 local rawAlsoOn = ForeverAtlasAlsoOn
 ForeverAtlasAlsoOn = nil
+local rawTooltipPrices = ForeverAtlasTooltipPrices
+ForeverAtlasTooltipPrices = nil
 local rawMail = ForeverAtlasMail
 ForeverAtlasMail = nil
 local rawRoute = ForeverAtlasRoute
@@ -470,6 +472,39 @@ end
 function ns.AgendaForDue(characterKey)
     local status, now, matched = agendaState(characterKey)
     if status == "ready" or status == "expired" then return characterAgenda(matched, characterKey), now end
+end
+
+local tooltipPriceHeader = { schema = true, scope = true, generatedAt = true, expiresAt = true, freshForSeconds = true, items = true }
+local tooltipPriceKeys = { itemId = true, copper = true, observedAt = true, source = true, scans = true, days = true, warmingUp = true }
+local tooltipPricesById
+
+local function validateTooltipPrices(raw)
+    local data = shape(raw, tooltipPriceHeader)
+    if not data or not ns.Integer(data.schema, 1, 1) or not validateConnectorHeader(data) then return end
+    local freshness = ns.Integer(data.freshForSeconds, 0, 8 * 3600)
+    if not freshness or freshness % 3600 ~= 0 then return end
+    local index = {}
+    if not array(data.items, 1000, function(row)
+        if not shape(row, tooltipPriceKeys) then return end
+        local id, source = ns.Integer(row.itemId, 1), code(row.source, 32)
+        local scans, days = ns.Integer(row.scans, 0), ns.Integer(row.days, 0)
+        local warming = ns.Value(row.warmingUp, "boolean")
+        if not id or index[id] or source ~= "own-scan" or not scans or not days or warming == nil
+            or (scans == 0) ~= (days == 0) or (not warming and (scans < 3 or days < 3))
+            or not ns.Integer(row.copper, 1, 9007199254740991) or not ns.Integer(row.observedAt, 1, data.generatedAt) then return end
+        index[id] = row
+        return true
+    end) then return end
+    tooltipPricesById = index
+    return data
+end
+
+local readTooltipPrices = scopedCache("tooltipPrices", rawTooltipPrices, validateTooltipPrices)
+rawTooltipPrices = nil
+
+function ns.CachedTooltipPrice(itemId)
+    local data = readTooltipPrices()
+    if data and tooltipPricesById then return tooltipPricesById[itemId], data.freshForSeconds end
 end
 
 local shoppingKeys = { itemId = true, name = true, quantity = true, observedQuantity = true, observedBagQuantity = true,

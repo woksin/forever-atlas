@@ -31,6 +31,8 @@ internal sealed record ConnectorSettings
     public RecommendationScope? OpportunityChecklistScope { get; init; }
     public string? AlsoOnInputRoot { get; init; }
     public RecommendationScope? AlsoOnScope { get; init; }
+    public string? TooltipPricesInputRoot { get; init; }
+    public RecommendationScope? TooltipPricesScope { get; init; }
     public string? RouteInputRoot { get; init; }
     public string? TargetsInputRoot { get; init; }
     public RecommendationScope? TargetsScope { get; init; }

@@ -22,6 +22,7 @@ B-492 makes the [`MapAtlasEndpoints` inventory spec](../../ForeverAtlas.Specs/Se
 | GET `/api/workspaces/{workspaceId:guid}/reports/{ledger.csv,farm-sessions.csv}` | Private | Accounting evidence and stable IDs. |
 | POST `/api/addon/goals/export` | Private | Goal data for the local addon. |
 | POST `/api/addon/targets/export` | Private | Target data for the local addon. |
+| POST `/api/addon/tooltip-prices/export` | Private | Selected character market prices for tracked items; account, build and character scoped. |
 | POST `/api/today/export/recommendations` | Private | Recommendations for the local addon. |
 | POST `/api/agenda/export/upcoming` | Private | Agenda and character scope for the local addon. |
 | POST `/api/workshop/export/shopping` | Private | Shopping data for the local addon. |
