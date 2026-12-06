@@ -1075,6 +1075,11 @@ Item entity cards and Inventory item details show the latest imported vendor off
 ## Observed gold history (B-513)
 
 Ledger and character detail chart dated liquid coin observations with a text summary and a keyboard-accessible table. Account points use same-UTC-day readings for the active roster, label missing evidence and never mix in item valuations. Import and counted ledger markers do not change the balances. Demo imports contain sample history. [ADR 0310](decisions/0310-observed-gold-history.md) describes the window and coverage rules. Implemented, unverified: replay, generated proxies, live updates and narrow/zoomed layouts have not been checked.
+
+## Own-sale and content markers (B-525)
+
+Item price history shows counted Ledger sales and confirmed, sourced content dates beside build markers, with a chronological accessible list. Net proceeds are separate from asks; invoice dates are observations, and timing does not imply a price effect. No new fixtures or addon changes. Sales with missing item, quantity or market evidence are omitted. See [ADR 0328](decisions/0328-market-price-chart-markers.md). Build, generated proxy, live updates and browser behavior are unverified.
+
 ## Per-item cost basis (B-505)
 
 Implemented, unverified. Inventory detail and item cards show weighted acquisition cost from counted purchases, ended farm sessions and completed Workshop crafts with observed inputs, alongside a labelled market ask and before-fees margin. Missing costs stay unknown; demo asks are labelled and do not produce a margin. This is a read of recorded history, not lot accounting or a ledger change. See [ADR 0306](decisions/0306-item-cost-basis.md) for evidence coverage and limitations. No builds, specs or browser checks were run.

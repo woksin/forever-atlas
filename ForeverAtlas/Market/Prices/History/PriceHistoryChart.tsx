@@ -14,12 +14,14 @@ import { BuildMarkerNotes } from '../../../Accounts/Import/BuildMarkers/BuildMar
 import { ChartAlternative } from '../../../Design/ChartAlternative';
 import { chartText } from '../../../Design/chartText';
 import { summarizeSeries } from '../../../Design/chartSummary';
+import { ChartAnnotationMarks, ChartAnnotationNotes, useChartAnnotations, type ChartAnnotationScope } from './ChartAnnotations';
 
 export interface PriceHistoryChartProps {
     points: HistoryPoint[];
     buckets: ChartPriceBucket[];
     isFixture: boolean;
     markers: readonly BuildMarker[];
+    annotationScope?: ChartAnnotationScope;
 }
 
 const width = 880;
@@ -79,7 +81,8 @@ const chartModel = (points: HistoryPoint[], buckets: ChartPriceBucket[], range: 
     const intervals = visible.slice(1).map((point, index) => point.time - visible[index].time);
     const maxGap = (median(intervals) ?? 0) * 2 || Number.MAX_SAFE_INTEGER;
     const start = visibleBuckets.reduce((earliest, point) => Math.min(earliest, Math.max(point.start, cutoff)), visible[0]?.time ?? end);
-    if (values.length === 0) return { visible, visibleBuckets, start, end, empty: true as const };
+    const x = (time: number) => margin.left + (end === start ? plotWidth / 2 : ((time - start) / (end - start)) * plotWidth);
+    if (values.length === 0) return { visible, visibleBuckets, start, end, x, empty: true as const };
 
     // The value axis is fitted to the observed prices and does not start at zero; the axis labels say so.
     const low = values.reduce((lowest, value) => Math.min(lowest, value));
@@ -87,7 +90,6 @@ const chartModel = (points: HistoryPoint[], buckets: ChartPriceBucket[], range: 
     const pad = Math.max(1, (high - low) * 0.08);
     const min = Math.max(0, low - pad);
     const max = high + pad;
-    const x = (time: number) => margin.left + (end === start ? plotWidth / 2 : ((time - start) / (end - start)) * plotWidth);
     const y = (value: number) => margin.top + plotHeight - ((value - min) / (max - min)) * plotHeight;
     const path = (runs: { time: number; value: number }[][]) => runs.filter(run => run.length > 1)
         .map(run => run.map((sample, index) => `${index === 0 ? 'M' : 'L'}${x(sample.time).toFixed(1)},${y(sample.value).toFixed(1)}`).join(' ')).join(' ');
@@ -128,13 +130,14 @@ const BucketMarker = ({ x, y, bucket, color, description }: BucketMarkerProps) =
 };
 
 /** Price history as plain SVG: minimum ask and snapshot median over time, with gaps left open. */
-export const PriceHistoryChart = ({ points, buckets, isFixture, markers }: PriceHistoryChartProps) => {
+export const PriceHistoryChart = ({ points, buckets, isFixture, markers, annotationScope }: PriceHistoryChartProps) => {
     const theme = useTheme();
     const { text, format, relative, price: formatPrice, dateTime: formatDateTime } = usePricesLabels();
     const [range, setRange] = useState(ChartRange.Week);
     const alternative = useTranslation(chartText);
 
     const model = useMemo(() => chartModel(points, buckets, range), [points, buckets, range]);
+    const annotations = useChartAnnotations(isFixture ? undefined : annotationScope, model);
 
     const hasBuckets = (model?.visibleBuckets.length ?? 0) > 0;
     const describeBucket = (bucket: ChartPriceBucket) => format.fill(text.chart.bucketDetails, {
@@ -223,6 +226,8 @@ export const PriceHistoryChart = ({ points, buckets, isFixture, markers }: Price
                                 ))}
                             </>
                         )}
+                        <ChartAnnotationMarks rows={annotations.rows} x={model.x} top={margin.top} bottom={height - margin.bottom}
+                            priceScale={model.empty ? undefined : model} />
                         {model.empty && <text x={width / 2} y={height / 2} textAnchor='middle' fontSize={13} fill={theme.palette.text.secondary}>{text.chart.emptyInRange}</text>}
                     </Box>
                     <Typography variant='caption' color='text.secondary'>
@@ -230,6 +235,7 @@ export const PriceHistoryChart = ({ points, buckets, isFixture, markers }: Price
                         {isFixture ? text.chart.fixtureNote : ''}
                     </Typography>
                     <BuildMarkerNotes markers={markers} from={model.start} through={model.end} />
+                    <ChartAnnotationNotes {...annotations} />
                 </ChartAlternative>
             )}
         </Box>
