@@ -9,6 +9,7 @@ using ForeverAtlas.Advisor.Mcp.Loopback;
 using ForeverAtlas.Advisor.Mcp.Proposals.Inbox;
 using ForeverAtlas.Exporting;
 using ForeverAtlas.Security.Pairing;
+using ForeverAtlas.Settings.Storage.Backups;
 using ForeverAtlas.Workspaces.Workspace.Erasure;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -47,6 +48,7 @@ public class when_discovering_export_endpoints : Specification
         builder.Services.AddScoped<ConversationHistoryApi>();
         builder.Services.AddScoped<ProposalInboxApi>();
         builder.Services.AddScoped<McpDisclosure>();
+        builder.Services.AddSingleton<WorkspaceBackups>(_ => throw new NotSupportedException());
         builder.Services.AddScoped<ErasureApi>(_ => throw new NotSupportedException());
         builder.Services.AddScoped<IReadModels>(_ => throw new NotSupportedException());
         builder.Services.AddSingleton<DevicePairing>(_ => throw new NotSupportedException());
@@ -129,6 +131,11 @@ public class when_discovering_export_endpoints : Specification
             "POST /api/workspaces/{workspaceId:guid}/players-met/import",
             "DELETE /api/workspaces/{workspaceId:guid}/players-met",
             "DELETE /api/workspaces/{workspaceId:guid}/players-met/{person:long:min(1)}",
+
+            // Owner-only settings and point metadata; the file route has a Private audience.
+            "GET /api/storage/workspace-backups",
+            "PUT /api/storage/workspace-backups/preferences",
+            "POST /api/storage/workspace-backups/prepare",
 
             // Owner erasure controls and status. Connector placeholders only return 403.
             "GET /api/workspaces/{workspace:guid}/erasure",

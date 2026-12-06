@@ -106,6 +106,7 @@ services:
       AllowedHosts: 'localhost;127.0.0.1;[::1]'
       ConnectionStrings__Cratis: Data Source=/data/state/chronicle+ForeverAtlas.db
       Storage__ChronicleDatabasePath: /data/state/chronicle.db
+      Storage__DataDirectory: /data
       ConnectionStrings__Market: Data Source=/data/state/market.db
       Cratis__Chronicle__ConnectionString: chronicle://forever-atlas:${FA_CLIENT_SECRET:?Set a Chronicle client secret}@chronicle:35000
       Cratis__Chronicle__Tls__SkipCertificateValidation: 'false'

@@ -19,6 +19,10 @@ This page describes the code on `integration`, not a release. The foundation cov
 
 Private exports are labelled for owner use. Shareable outputs preview the minimized payload; offline HTML uses character aliases unless the owner opts in to names. B-492 requires an explicit audience or an exact non-export allow-list entry in the route inventory spec, without changing runtime routing. See the [export inventory](decisions/0277-export-audiences.md). Build, specs and UI behavior are not verified.
 
+## Local workspace restore points (B-495)
+
+Settings → Storage has local backup preferences, **Prepare for update**, and a list of timestamped restore points and failed attempts. Version changes attempt a backup before app imports or registration; restore on direct loopback uses the existing preview and explicit confirmation to import into a new workspace. Managed restore points are in the erasure repair set. Synthetic demo/stress workspaces and offline database/Connector backups are out of scope. Implemented, unverified; see [ADR 0297](decisions/0297-b-local-workspace-restore-points.md).
+
 ## Baseline versions
 
 | Tool or dependency | Version |
