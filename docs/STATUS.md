@@ -1088,3 +1088,6 @@ Global search and Ctrl/Cmd+K accept English/Bokmål item, character, goal and pl
 ## Settings search and changes (B-518)
 
 Settings search matches localized English and Bokmål names and descriptions and links to existing sections. The changes list shows scoped overrides and resets them through existing settings writes. Demo keeps its normal preferences but does not list notification changes. Actions and credentials are not resettable settings. See [ADR 0319](decisions/0319-settings-search-and-defaults.md). Build, specs, anchor navigation and live reset behavior are unverified.
+## Alt roster plan (B-524)
+
+Characters compares each active alt's intended professions, secondary skills and roles against saved tags and dated profession evidence. Gaps list other alts with relevant evidence and link recorded recipes to the existing Workshop crafter check. Plans are advice only, undoable and included in workspace backups; merge never overwrites an existing plan. New demo workspaces contain labelled sample plans. See [ADR 0318](decisions/0318-alt-roster-plan.md). Implemented, unverified: builds, specs, generated proxy drift, replay, backup round trips and browser behavior were not checked.

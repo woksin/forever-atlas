@@ -23,6 +23,7 @@ using ForeverAtlas.Agenda.Pvp.NoteSetting;
 using ForeverAtlas.Agenda.WorldBuffs.Observing;
 using ForeverAtlas.Characters.Deaths.Observing;
 using ForeverAtlas.Characters.Identity;
+using ForeverAtlas.Characters.RosterPlan.Plans;
 using ForeverAtlas.Characters.Roster.Currencies.History;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Characters.Roster.Roles;
@@ -278,6 +279,10 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             .Where(row => row.Builds.Length > 0).Join(characters, row => row.Id, character => character.Id,
                 (row, character) => new TalentPlansExport(character.Id.Value, row.Builds, row.TargetBuildId))
             .OrderBy(row => row.CharacterId).ToArray();
+        var rosterPlans = (await readModels.Current<CharacterRosterPlan>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
+            .Where(row => !row.Plan.IsEmpty).Join(characters, row => row.Id, character => character.Id,
+                (row, character) => new RosterPlanExport(character.Id.Value, row.Plan))
+            .OrderBy(row => row.CharacterId).ToArray();
         var reputationGoals = new List<ReputationGoalExport>();
         var gearUpgradeGoals = new List<GearUpgradeGoalExport>();
         foreach (var character in characters.OrderBy(character => character.Id.Value))
@@ -431,6 +436,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             LootAddonHistory: lootAddonHistory.Length == 0 ? null : lootAddonHistory, JournalNotes: journalNotes,
             WeeklyReflections: reflections?.Weeks is { Length: > 0 } weeks ? [.. weeks.OrderBy(week => week.WeekStart, StringComparer.Ordinal)] : null,
             TalentPlans: talentPlans.Length == 0 ? null : talentPlans,
+            RosterPlans: rosterPlans.Length == 0 ? null : rosterPlans,
             BuyRules: buyRules?.Rules is { Length: > 0 } activeBuyRules ? activeBuyRules : null)
         {
             TrackedWeaponTypes = TrackedWeaponTypesExport.From(characters)
@@ -861,7 +867,8 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] JournalNoteExport[]? JournalNotes = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WeeklyReflection[]? WeeklyReflections = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] TalentPlansExport[]? TalentPlans = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BuyRule[]? BuyRules = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BuyRule[]? BuyRules = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] RosterPlanExport[]? RosterPlans = null)
 {
     /// <summary>Optional trainer service names tracked per character.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

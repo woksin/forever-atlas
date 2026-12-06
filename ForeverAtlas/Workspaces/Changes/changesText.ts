@@ -5,7 +5,7 @@ import { defineTranslations } from '@cratis/arc/localization';
 
 export const changesText = defineTranslations('en', {
     title: 'Recent changes',
-    intro: 'Your latest changes from the past {days} days, {count} at most: goals, wanted items, reminders, restock profiles, mail routing rules, item reserves, week blocks, character roles, talent plans, links and archiving, sell keep rules, auction fee assumptions, GDKP entries, place and session notes, the PvP bonus-week note and bulk edits. Undo writes the earlier entry back as a new change; nothing is erased from history. An undo cannot itself be undone.',
+    intro: 'Your latest changes from the past {days} days, {count} at most: goals, wanted items, reminders, restock profiles, mail routing rules, item reserves, week blocks, character roles, roster plans, talent plans, links and archiving, sell keep rules, auction fee assumptions, GDKP entries, place and session notes, the PvP bonus-week note and bulk edits. Undo writes the earlier entry back as a new change; nothing is erased from history. An undo cannot itself be undone.',
     notCovered: 'Undo saved view changes under Saved views on this device. Restoring an archived character and removing a character link are listed but cannot be undone; archive or link again instead. Imported observations are never undone this way.',
     selectWorkspace: 'Select a workspace to see its recent changes.',
     empty: 'No changes in the past {days} days.',
@@ -87,6 +87,8 @@ export const changesText = defineTranslations('en', {
         reputationGoalChanged: 'Reputation goal for {owner} changed',
         gearGoalChanged: 'Gear goal for {owner} changed',
         talentPlanChanged: 'Talent plans for {owner} changed: {label}',
+        rosterPlanSet: 'Roster plan saved for {owner}',
+        rosterPlanCleared: 'Roster plan cleared for {owner}',
         reminderCharacterChanged: 'Reminder «{label}» reassigned',
         bulkEdit: 'Bulk edit ({count} changes)',
         farmSessionNoteAdded: 'Farming session note added',
@@ -112,7 +114,7 @@ export const changesText = defineTranslations('en', {
 }, {
     nb: {
         title: 'Siste endringer',
-        intro: 'De siste endringene dine fra de siste {days} dagene, høyst {count}: mål, ønskede gjenstander, påminnelser, påfyllingsprofiler, regler for postruting, gjenstandsreserver, ukeblokker, figurroller, talentplaner, figurkoblinger og arkivering, behold-regler for salg, forutsetninger for auksjonsgebyrer, GDKP-oppføringer, steds- og øktnotater, notatet om PvP-bonusuken og masseendringer. Angre skriver den tidligere oppføringen tilbake som en ny endring; ingenting slettes fra historikken. En angring kan ikke selv angres.',
+        intro: 'De siste endringene dine fra de siste {days} dagene, høyst {count}: mål, ønskede gjenstander, påminnelser, påfyllingsprofiler, regler for postruting, gjenstandsreserver, ukeblokker, figurroller, rolle- og yrkesplaner, talentplaner, figurkoblinger og arkivering, behold-regler for salg, forutsetninger for auksjonsgebyrer, GDKP-oppføringer, steds- og øktnotater, notatet om PvP-bonusuken og masseendringer. Angre skriver den tidligere oppføringen tilbake som en ny endring; ingenting slettes fra historikken. En angring kan ikke selv angres.',
         notCovered: 'Angre endringer av lagrede visninger under Lagrede visninger på denne enheten. Gjenoppretting av en arkivert figur og fjerning av en figurkobling vises, men kan ikke angres; arkiver eller koble på nytt i stedet. Importerte observasjoner angres aldri på denne måten.',
         selectWorkspace: 'Velg et arbeidsområde for å se de siste endringene.',
         empty: 'Ingen endringer de siste {days} dagene.',
@@ -194,6 +196,8 @@ export const changesText = defineTranslations('en', {
             reputationGoalChanged: 'Omdømmemålet for {owner} ble endret',
             gearGoalChanged: 'Utstyrsmålet for {owner} ble endret',
             talentPlanChanged: 'Talentplanene til {owner} ble endret: {label}',
+            rosterPlanSet: 'Rolle- og yrkesplanen til {owner} ble lagret',
+            rosterPlanCleared: 'Rolle- og yrkesplanen til {owner} ble tømt',
             reminderCharacterChanged: 'Påminnelsen «{label}» ble tildelt på nytt',
             bulkEdit: 'Masseendring ({count} endringer)',
             farmSessionNoteAdded: 'Øktnotatet ble lagt til',

@@ -24,6 +24,7 @@ using ForeverAtlas.Agenda.SoftReserves.Listing;
 using ForeverAtlas.Characters.Identity.Dismissing;
 using ForeverAtlas.Characters.Roster.Currencies.History;
 using ForeverAtlas.Characters.Roster.Roles;
+using ForeverAtlas.Characters.RosterPlan;
 using ForeverAtlas.Characters.Talents;
 using ForeverAtlas.Characters.Talents.Plans;
 using ForeverAtlas.Farming.LootLog;
@@ -151,6 +152,10 @@ public static class WorkspaceImportLimits
         (["collectionGoals"], MaxCollectionGoals),
         (["reputationGoals"], MaxReputationGoals),
         (["gearUpgradeGoals"], MaxGearUpgradeGoals),
+        (["rosterPlans"], MaxCharacters),
+        (["rosterPlans", Any, "plan", "professions"], RosterPlan.MaximumSkillsPerGroup),
+        (["rosterPlans", Any, "plan", "secondarySkills"], RosterPlan.MaximumSkillsPerGroup),
+        (["rosterPlans", Any, "plan", "roles"], CharacterRolesSet.MaximumRoles),
         (["talentPlans"], MaxCharacters),
         (["talentPlans", Any, "builds"], CharacterTalentPlans.MaximumBuilds),
         (["talentPlans", Any, "builds", Any, "talents"], PlannedTalent.MaximumEntries),

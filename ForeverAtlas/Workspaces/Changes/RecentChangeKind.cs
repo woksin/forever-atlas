@@ -103,5 +103,11 @@ public enum RecentChangeKind
     AuctionBuyRuleChanged = 64,
 
     /// <summary>A player set or cleared the weapon type tracked for trainer visits.</summary>
-    TrackedWeaponTypeChanged = 86
+    TrackedWeaponTypeChanged = 86,
+
+    /// <summary>A player saved an alt roster plan.</summary>
+    RosterPlanSet = 94,
+
+    /// <summary>A player cleared an alt roster plan.</summary>
+    RosterPlanCleared = 95
 }

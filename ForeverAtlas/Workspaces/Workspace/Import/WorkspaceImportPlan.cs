@@ -61,6 +61,7 @@ public static class WorkspaceImportSections
     public const string ReputationGoals = "reputationGoals";
     public const string GearUpgradeGoals = "gearUpgradeGoals";
     public const string TalentPlans = "talentPlans";
+    public const string RosterPlans = "rosterPlans";
     public const string AccountGoals = "accountGoals";
     public const string Reminders = "reminders";
     public const string SellPreferences = "sellPreferences";
@@ -123,6 +124,7 @@ public static class WorkspaceImportSections
 public static class WorkspaceImportWarnings
 {
     public const string TalentPlansCharacterUnavailable = "talentPlansCharacterUnavailable";
+    public const string RosterPlanCharacterUnavailable = "rosterPlanCharacterUnavailable";
 
     /// <summary>A gear set list names a character that is not in the file, or that more than one account in the file has.</summary>
     public const string GearSetsCharacterNotFound = "gearSetsCharacterNotFound";
@@ -342,7 +344,7 @@ public sealed partial record WorkspaceImportPlan(
             Func<string?>[] sections =
             [
                 AddAccounts, AddIdentities, .. first, AddDropTargets, AddGearSets, AddRestockProfiles, AddRestockTemplates, AddMailRoutingRules,
-                AddDealPreferences, AddBuyRules, AddNotificationDelivery, AddGoldGoals, AddCollectionGoals, AddReputationGoals, AddGearUpgradeGoals, AddTalentPlans,
+                AddDealPreferences, AddBuyRules, AddNotificationDelivery, AddGoldGoals, AddCollectionGoals, AddReputationGoals, AddGearUpgradeGoals, AddTalentPlans, AddRosterPlans,
                 AddAccountGoals, AddReminders, AddSellPreferences, AddWatchlist, AddPriceSourcePreferences, AddPlanningPreferences,
                 AddLevelingPreferences, AddAccessibilityPreferences, AddGoalDeadlineLead, AddWeekBlocks, AddSectionSourcePreferences,
                 AddCharacterRoles, AddTrackedWeaponTypes, AddCharacterGoldReserves, AddProductionPlans, AddCurrencyHistory, AddGdkpCash, AddOwnMailTransfers, AddLootAddonHistory, .. late, AddWantedItems, AddGearTargets, AddPlaceNotes, AddPvpBonusWeekNote,

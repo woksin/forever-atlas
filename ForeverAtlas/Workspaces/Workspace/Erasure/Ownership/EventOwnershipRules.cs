@@ -270,6 +270,8 @@ internal static class EventOwnershipRules
         ["restock-template-removed"] = EventOwnership.ViaSource,
         ["restock-template-saved"] = EventOwnership.ViaSource,
         ["section-source-preference-set"] = EventOwnership.ViaSource,
+        ["roster-plan-restored"] = EventOwnership.CarriesWorkspace,
+        ["roster-plan-set"] = EventOwnership.CarriesWorkspace,
         ["sell-keep-item-changed"] = EventOwnership.ViaSource,
         ["sell-market-fees-changed"] = EventOwnership.ViaSource,
         ["sell-thresholds-set"] = EventOwnership.ViaSource,

@@ -37,7 +37,7 @@ public static class WorkspaceImportFile
         nameof(WorkspaceExport.MailRoutingRules), nameof(WorkspaceExport.DealPreferences),
         nameof(WorkspaceExport.NotificationDelivery), nameof(WorkspaceExport.CharacterIdentities),
         nameof(WorkspaceExport.GoldGoals), nameof(WorkspaceExport.CollectionGoals), nameof(WorkspaceExport.ReputationGoals),
-        nameof(WorkspaceExport.GearUpgradeGoals), nameof(WorkspaceExport.TalentPlans), nameof(WorkspaceExport.AccountGoals),
+        nameof(WorkspaceExport.GearUpgradeGoals), nameof(WorkspaceExport.TalentPlans), nameof(WorkspaceExport.RosterPlans), nameof(WorkspaceExport.AccountGoals),
         nameof(WorkspaceExport.Reminders), nameof(WorkspaceExport.SellPreferences), nameof(WorkspaceExport.Watchlist),
         nameof(WorkspaceExport.PriceSourcePreferences), nameof(WorkspaceExport.PlanningPreferences),
         nameof(WorkspaceExport.LevelingPreferences), nameof(WorkspaceExport.AccessibilityPreferences),
@@ -106,6 +106,8 @@ public static class WorkspaceImportFile
                 return "The file contains invalid or duplicate tracked weapon types.";
             if (export.TalentPlans is { } plans && !TalentPlansExport.Valid(plans))
                 return "The file contains invalid or duplicate talent plans.";
+            if (export.RosterPlans is { } roster && !RosterPlanExport.Valid(roster))
+                return "The file contains invalid or duplicate roster plans.";
             if (export.SoftReserves is { } reserves && !SoftReserveExport.Valid(reserves))
                 return "The file contains invalid or duplicate soft reserves.";
             if (export.LootAddonHistory is { } loot && !LootAddonExport.Valid(loot))

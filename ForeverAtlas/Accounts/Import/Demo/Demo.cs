@@ -28,6 +28,7 @@ public record LoadDemoWorkspace
             .. DemoAuctionHistory.Events(id, export),
             .. DemoMarket.Events(id, now),
             .. DemoWorkshop.Events(id),
+            .. DemoRosterPlans.Events(id),
             new(id, new NotificationDeliveryPreferencesSet(true, 22 * 60, 7 * 60, 0b0111110, true)),
             .. content.Events]);
     }
