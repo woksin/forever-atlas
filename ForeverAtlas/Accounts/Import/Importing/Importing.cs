@@ -174,6 +174,7 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
                         sections.RuleFor(value => value.AddonCost).Must(ValidAddonCost);
                         sections.RuleFor(value => value.Professions).Must(ValidProfessions);
                         sections.RuleFor(value => value.Recipes).Must(section => section is null || section.IsValid());
+                        sections.RuleFor(value => value.RecipeBands).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.RecipeVendorSightings).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.ProfessionSkillLines).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.Lockouts).Must(ValidLockouts);

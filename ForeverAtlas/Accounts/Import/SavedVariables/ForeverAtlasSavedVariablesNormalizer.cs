@@ -232,7 +232,8 @@ public static class ForeverAtlasSavedVariablesNormalizer
         sections = sections with
         {
             OwnMailTransfers = fields.Section("ownMailTransfers", OwnMailTransferFields.Read),
-            RepeatableQuests = fields.Section("repeatableQuests", RepeatableQuestFields.Read)
+            RepeatableQuests = fields.Section("repeatableQuests", RepeatableQuestFields.Read),
+            RecipeBands = fields.Section("recipeBands", RecipeBandFields.Read)
         };
         fields.WarnAboutUnknownFields();
         return sections;

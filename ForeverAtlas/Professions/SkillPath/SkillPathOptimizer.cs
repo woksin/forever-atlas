@@ -1,4 +1,5 @@
 using ForeverAtlas.Professions.Catalog;
+using ForeverAtlas.Professions.Recipes.Bands;
 
 namespace ForeverAtlas.Professions.SkillPath;
 
@@ -10,7 +11,10 @@ public record SkillPathRequest(
     bool IncludeLearnable,
     string Objective);
 
-public record SkillPathStep(CatalogRecipe Recipe, int Skill, decimal Chance, decimal GrossPerCraft, decimal RecoveryPerCraft);
+public record SkillPathStep(CatalogRecipe Recipe, int Skill, decimal Chance, decimal GrossPerCraft, decimal RecoveryPerCraft)
+{
+    public bool UsesObservedBand { get; init; }
+}
 
 public record SkillPathRoute(IReadOnlyList<SkillPathStep> Steps, IReadOnlyList<CatalogRecipe> Learned, int ReachedSkill, decimal Score);
 
@@ -32,13 +36,14 @@ public static class SkillPathOptimizer
         Plan(request, costing, SyntheticCatalog.RecipesOf(request.ProfessionKey));
 
     internal static SkillPathRoute Plan(SkillPathRequest request, CraftCosting costing, IEnumerable<CatalogRecipe> recipes,
-        Func<CatalogRecipe, decimal>? recovery = null)
+        Func<CatalogRecipe, decimal>? recovery = null, IReadOnlyDictionary<int, string>? observedBands = null)
     {
         var candidates = Candidates(recipes, costing, recovery ?? Recovery).ToArray();
         var known = candidates.Where(candidate => request.KnownRecipeIds.Contains(candidate.Recipe.RecipeId)).ToArray();
         var learnable = request.IncludeLearnable
             ? candidates
-                .Where(candidate => !request.KnownRecipeIds.Contains(candidate.Recipe.RecipeId) && candidate.Recipe.RequiredSkill < request.TargetSkill)
+                .Where(candidate => !candidate.Recipe.IsObserved && !request.KnownRecipeIds.Contains(candidate.Recipe.RecipeId) &&
+                    candidate.Recipe.RequiredSkill < request.TargetSkill)
                 .OrderBy(candidate => candidate.Recipe.RequiredSkill).ThenBy(candidate => candidate.Recipe.RecipeId)
                 .Take(MaxLearnable)
                 .ToArray()
@@ -48,7 +53,7 @@ public static class SkillPathOptimizer
         for (var subset = 0; subset < 1 << learnable.Length; subset++)
         {
             var learned = learnable.Where((_, index) => (subset & (1 << index)) != 0).ToArray();
-            var route = Walk(request, [.. known, .. learned], [.. learned.Select(candidate => candidate.Recipe)]);
+            var route = Walk(request, [.. known, .. learned], [.. learned.Select(candidate => candidate.Recipe)], observedBands);
             if (best is null || route.ReachedSkill > best.ReachedSkill ||
                 (route.ReachedSkill == best.ReachedSkill && route.Score < best.Score))
             {
@@ -89,7 +94,8 @@ public static class SkillPathOptimizer
     static SkillPathRoute Walk(
         SkillPathRequest request,
         (CatalogRecipe Recipe, decimal Gross, decimal Recovery)[] available,
-        IReadOnlyList<CatalogRecipe> learned)
+        IReadOnlyList<CatalogRecipe> learned,
+        IReadOnlyDictionary<int, string>? observedBands)
     {
         var steps = new List<SkillPathStep>();
         var score = learned.Sum(recipe => (decimal)(recipe.TrainingCostCopper ?? 0));
@@ -100,7 +106,8 @@ public static class SkillPathOptimizer
             var choiceScore = 0m;
             foreach (var (recipe, gross, recovery) in available)
             {
-                var chance = SkillColor.Chance(recipe, skill);
+                var band = skill == request.CurrentSkill ? observedBands?.GetValueOrDefault(recipe.RecipeId) : null;
+                var chance = band is null ? SkillColor.Chance(recipe, skill) : ObservedSkillBands.EstimatedChance(band);
                 if (chance <= 0m)
                 {
                     continue;
@@ -109,7 +116,7 @@ public static class SkillPathOptimizer
                 var perPoint = Metric(request.Objective, gross, recovery) / chance;
                 if (choice is null || perPoint < choiceScore || (perPoint == choiceScore && recipe.RecipeId < choice.Recipe.RecipeId))
                 {
-                    choice = new(recipe, skill, chance, gross, recovery);
+                    choice = new(recipe, skill, chance, gross, recovery) { UsesObservedBand = band is not null };
                     choiceScore = perPoint;
                 }
             }

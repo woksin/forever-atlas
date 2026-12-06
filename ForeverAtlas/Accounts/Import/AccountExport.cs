@@ -112,6 +112,9 @@ public record ExportedSections(
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ExportedOwnMailTransfer[]? OwnMailTransfers { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ExportedRecipeBands? RecipeBands { get; init; }
 }
 
 public record ExportedInventory(

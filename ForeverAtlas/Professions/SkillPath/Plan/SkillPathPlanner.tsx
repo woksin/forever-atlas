@@ -8,6 +8,7 @@ import { useTranslation } from '@cratis/arc.react';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { professionsText } from '../../professionsText';
 import { PlanSkillPath, PlanSkillPathParameters, SkillPathPlan } from './Plan';
+import { RecipeBandsForCharacter } from '../../Recipes/Bands/Bands';
 import { SkillColorChip } from '../../Recipes/MarkKnown/RecipeTable';
 import { EstimateChip, Metric, Money, NoteList, basisLabel, percent } from '../../../Design/Planning';
 import { formatRange } from '../../../Design/evidence';
@@ -78,6 +79,7 @@ const PlanResult = ({ plan }: { plan: SkillPathPlan }) => {
                                         <TableCell>{segment.fromSkill} → {segment.toSkill}</TableCell>
                                         <TableCell>{segment.recipeName}</TableCell>
                                         <TableCell>{chanceRange(segment.minChance, segment.maxChance, format.locale)}</TableCell>
+                                        <TableCell>{segment.usesObservedBand ? text.observedBand : text.estimatedBand}</TableCell>
                                         <TableCell>{crafts(segment.expectedCrafts)}</TableCell>
                                         <TableCell>{segment.bufferedCrafts}</TableCell>
                                         <TableCell><Money copper={segment.grossSpendCopper} /></TableCell>
@@ -119,6 +121,9 @@ const PlanResult = ({ plan }: { plan: SkillPathPlan }) => {
             {plan.candidates.length > 0 && (
                 <Box>
                     <Typography variant='subtitle2' color='text.secondary' sx={{ mb: 0.5 }}>{text.evidenceTitle}</Typography>
+                    {plan.candidates.some(candidate => candidate.usesObservedBand) && (
+                        <Typography variant='caption' color='text.secondary'>{text.observedBandNote}</Typography>
+                    )}
                     <TableContainer component={Paper} variant='outlined'>
                         <Table size='small' aria-label={text.candidatesLabel} sx={scrollTableSx}>
                             <TableHead>
@@ -133,6 +138,7 @@ const PlanResult = ({ plan }: { plan: SkillPathPlan }) => {
                                         <TableCell>{candidate.isKnown ? text.yes : text.no}</TableCell>
                                         <TableCell><SkillColorChip color={candidate.color} /></TableCell>
                                         <TableCell>{percent(candidate.skillUpChance, format.locale)}</TableCell>
+                                        <TableCell>{candidate.usesObservedBand ? text.observedBand : text.estimatedBand}</TableCell>
                                         <TableCell><Money copper={candidate.grossPerCraftCopper} /></TableCell>
                                         <TableCell><Money copper={candidate.recoveryPerCraftCopper} /></TableCell>
                                         <TableCell><Money copper={candidate.netPerCraftCopper} /></TableCell>
@@ -152,7 +158,10 @@ const PlanResult = ({ plan }: { plan: SkillPathPlan }) => {
 
 const PlanQuery = ({ request, revision }: { request: PlanSkillPathParameters; revision: string }) => {
     const [plan, refresh] = PlanSkillPath.use(request);
-    useRefreshOn(revision, () => { refresh(request); });
+    const [bands] = RecipeBandsForCharacter.use({ workspaceId: request.workspaceId, characterId: request.characterId });
+    const bandRevision = bands.data[0]?.scans
+        .map(scan => `${scan.professionKey}:${new Date(scan.observedAt).getTime()}`).join('|') ?? '';
+    useRefreshOn(`${revision}|${bandRevision}`, () => { refresh(request); });
     return (
         <QueryState isPerforming={plan.isPerforming} hasData={plan.hasData} isAuthorized={plan.isAuthorized} isSuccess={plan.isSuccess}>
             {plan.hasData && <PlanResult plan={plan.data} />}

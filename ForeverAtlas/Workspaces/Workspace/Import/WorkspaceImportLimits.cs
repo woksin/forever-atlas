@@ -283,6 +283,8 @@ public static class WorkspaceImportLimits
             Under(Section("recipes"), "books", ExportedRecipes.MaximumBooks),
             ([.. Section("recipes"), "books", Any, "recipes"], ExportedRecipes.MaximumRecipes),
             ([.. Section("recipes"), "books", Any, "recipes", Any, "reagents"], ExportedRecipes.MaximumReagents),
+            Under(Section("recipeBands"), "scans", ExportedRecipes.MaximumBooks),
+            ([.. Section("recipeBands"), "scans", Any, "readings"], ExportedRecipes.MaximumRecipes),
             Under(Section("worldBuffs"), "buffs", ExportedWorldBuffs.MaximumBuffs),
             Under(Section("activeBuffs"), "buffs", ExportedActiveBuffs.MaximumBuffs),
             Under(Section("personalWorldBuffs"), "rows", ExportedPersonalWorldBuffs.MaximumRows),

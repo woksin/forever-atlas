@@ -16,6 +16,7 @@ using ForeverAtlas.Progression.Training.Visits;
 using ForeverAtlas.Professions.Cooldowns.Record;
 using ForeverAtlas.Professions.Matrix;
 using ForeverAtlas.Professions.Matrix.SkillLines;
+using ForeverAtlas.Professions.Recipes.Bands;
 using ForeverAtlas.Professions.Recipes.Observing;
 using ForeverAtlas.Settings.Coverage.ObserverErrors;
 using ForeverAtlas.Workshop.Crafting.VendorSightings;
@@ -64,6 +65,8 @@ public static class ImportTranslation
                     yield return new(id, new ActiveBuffsObserved(workspaceId, batchId, snapshot));
                 if (viaConnector != true && character.Sections.PersonalWorldBuffs is { } log && log.IsValid())
                     yield return new(id, new PersonalWorldBuffGainsObserved(workspaceId, batchId, log));
+                if (character.Sections.RecipeBands is { } bands && bands.IsValid())
+                    yield return new(RecipeDifficultyBands.Stream(workspaceId, id), new RecipeDifficultyBandsObserved(workspaceId, id, batchId, bands));
             }
             var (companions, titles, toys) = CollectionIds(character.Sections, export.Source.Id);
             if (companions is not null || titles is not null || toys is not null)
