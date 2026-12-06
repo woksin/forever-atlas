@@ -25,6 +25,9 @@ Inventory → Vendor run groups a character's known restock shortfalls and unche
 ## Addon compact panel (B-523)
 
 `/fatlas panel` opens a movable, scalable, read-only Agenda and Shopping view outside combat. It reads installed exports rather than demo fixtures, showing upcoming dates across exported alts, cache and evidence ages, and current bag counts for restock, purchase and craft item rows when available. The route export shows only stops, not vendor purchase lines. Lua syntax, packaging and live Forever behavior are unverified. See [ADR 0321](decisions/0321-addon-compact-panel.md).
+## Market scan coach (B-519)
+
+Market → Scan coach ranks watched and stocked items due for a manual rescan in the selected house, using a cadence chosen for the current visit. The checklist shows dated own-scan ages, history depth and supported historical stock value without replacing missing evidence with zero. In a newly loaded demo, choose a two-hour cadence to see ranked estimates from labelled fixture scans. The checklist never scans or refreshes a source. Build, proxy generation and browser behavior are unverified. See [ADR 0316](decisions/0316-market-scan-coach.md).
 
 ## Deal watch (B-501)
 

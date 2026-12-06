@@ -24,6 +24,8 @@ import { TradePerformancePanel } from './Portfolio/TradePerformance/TradePerform
 import { RecordTradeForm } from './Portfolio/Trading/RecordTradeForm';
 import { MarketScreener } from './Prices/Current/MarketScreener';
 import { usePrices } from './Prices/Current/usePrices';
+import { ScanCoachPanel } from './ScanCoach/Checklist/ScanCoachPanel';
+import { scanCoachText } from './ScanCoach/Checklist/scanCoachText';
 import { SellAdvisorPanel } from './Selling/SellAdvisorPanel';
 import { TradeChatPanel } from './TradeChat/TradeChatPanel';
 import { tradeChatText } from './TradeChat/tradeChatText';
@@ -51,6 +53,7 @@ enum MarketTab {
     MyAuctions = 'my-auctions',
     Sell = 'sell',
     Deals = 'deals',
+    ScanCoach = 'scan-coach',
     Alerts = 'alerts',
     Wanted = 'wanted',
     TradeChat = 'trade-chat',
@@ -60,7 +63,7 @@ enum MarketTab {
     Opportunities = 'opportunities',
 }
 
-const deepLinkedTabs = [MarketTab.Sources, MarketTab.Sell, MarketTab.Deals, MarketTab.MyAuctions, MarketTab.Wanted, MarketTab.TradeChat, MarketTab.Opportunities];
+const deepLinkedTabs = [MarketTab.Sources, MarketTab.Sell, MarketTab.Deals, MarketTab.ScanCoach, MarketTab.MyAuctions, MarketTab.Wanted, MarketTab.TradeChat, MarketTab.Opportunities];
 
 const WorkspaceAuctions = ({ workspaceId }: { workspaceId?: string }) => {
     const { text } = useMarketFormat();
@@ -84,6 +87,8 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
     const [params] = useSearchParams();
     const tradeChat = useTranslation(tradeChatText);
     const opportunity = useTranslation(opportunitiesText);
+    const scanCoach = useTranslation(scanCoachText);
+    const [scanCadenceHours, setScanCadenceHours] = useState(24);
     const requestedTab = opportunityId ? MarketTab.Opportunities : params.get('tab');
     const [tab, setTab] = useState(() => deepLinkedTabs.find(tab => tab === requestedTab) ?? MarketTab.Screener);
     const usesSelectedMarket = tab !== MarketTab.MyAuctions && tab !== MarketTab.Sell && tab !== MarketTab.Wanted && tab !== MarketTab.TradeChat;
@@ -121,6 +126,7 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
                 <Tab value={MarketTab.MyAuctions} label={text.tabs.myAuctions} />
                 <Tab value={MarketTab.Sell} label={text.tabs.sell} />
                 <Tab value={MarketTab.Deals} label={text.tabs.deals} />
+                <Tab value={MarketTab.ScanCoach} label={scanCoach.tab} />
                 <Tab value={MarketTab.Alerts} label={text.tabs.alerts} />
                 <Tab value={MarketTab.Wanted} label={wanted.title} />
                 <Tab value={MarketTab.TradeChat} label={tradeChat.title} />
@@ -172,6 +178,14 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
                 market && workspace
                     ? <DealsPanel key={`${workspaceId}:${market.key}`} workspaceId={workspace.id} marketKey={market.key} />
                     : <EmptyState reason='noImport' section='market' message={text.selectWorkspaceDeals} />
+            )}
+
+            {tab === MarketTab.ScanCoach && (
+                market && workspace
+                    ? <ScanCoachPanel key={`${workspaceId}:${market.key}`} workspaceId={workspace.id} marketKey={market.key}
+                        cadenceHours={scanCadenceHours} onCadenceChange={setScanCadenceHours}
+                        marketItemNames={new Map(marks.map(item => [item.itemId, item.itemName]))} />
+                    : <EmptyState reason='noImport' section='market' message={scanCoach.selectScope} />
             )}
 
             {tab === MarketTab.Alerts && (
