@@ -20,6 +20,17 @@ internal static class DemoEconomy
         var now = export.ExportedAt;
         var tailor = CharacterId.For(workspace, Alias, Aster);
         var courier = CharacterId.For(workspace, Alias, Ember);
+        var batch = ImportBatchId.For(workspace, export.BatchId);
+        foreach (var (days, tailorCopper, courierCopper) in new (int, long, long)[]
+        {
+            (18, 895_500, 30_050), (10, 1_110_600, 17_250), (3, 1_216_000, 12_000)
+        })
+        {
+            var at = now.AddDays(-days);
+            // Historical readings on the same demo import; the latest observations remain unchanged.
+            yield return new(tailor, new CurrencyObserved(batch, SectionCompleteness.Complete, at, new Copper(tailorCopper), Source: export.Source.Id.Value));
+            yield return new(courier, new CurrencyObserved(batch, SectionCompleteness.Complete, at, new Copper(courierCopper), Source: export.Source.Id.Value));
+        }
         yield return new(tailor, new ProfessionCooldownRecorded(TransmuteCooldown, now.AddMinutes(-30)));
         yield return new(LedgerEntryId.New(), new LedgerEntryRecorded(workspace, tailor,
             CashDirection.Income, LedgerCategory.AuctionSale, 45_000, now.AddDays(-1), "Sample sale proceeds"));

@@ -6,6 +6,7 @@ import { Link as RouterLink, useParams } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
 import { Alert, Box, Button, Chip, Paper, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
+import { GoldHistoryPanel } from '../../../Ledger/GoldHistory/GoldHistoryPanel';
 import { GuildPointsPanel } from '../../../Agenda/GuildPoints/GuildPointsPanel';
 import { RaidAttendancePanel } from '../../../Agenda/Lockouts/Attendance/RaidAttendancePanel';
 import { MailboxGoldPanel } from '../../../Agenda/Mailbox/Waiting/MailboxGoldPanel';
@@ -114,6 +115,7 @@ export const CharacterDetailPage = () => {
                         {!c.isDemo && <GuildPointsPanel key={`guild-${c.id}`} workspaceId={c.workspaceId} characterId={c.id} canRecord={!c.retiredAt} />}
                         <SectionSourcesPanel characterId={c.id} onChanged={() => reload({ workspaceId: c.workspaceId, id: c.id })} />
                         <CurrencyBalancesPanel workspaceId={c.workspaceId} characterId={c.id} />
+                        <GoldHistoryPanel workspaceId={c.workspaceId.toString()} characterId={c.id.toString()} />
                         {!c.isDemo && <LootAddonPanel workspaceId={c.workspaceId} characterId={c.id} />}
                         <MailboxGoldPanel workspaceId={c.workspaceId} characterId={c.id} />
                         <RaidAttendancePanel key={c.id.toString()} workspaceId={c.workspaceId} characterId={c.id} />

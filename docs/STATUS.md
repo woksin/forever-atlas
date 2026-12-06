@@ -1039,3 +1039,6 @@ Recap now has an English/Bokmål Weekly review view. It compares placed intentio
 ## General merchant sightings (B-511)
 
 Item entity cards and Inventory item details show the latest imported vendor offer and a separate historical vendor buy floor, with the vendor, zone, bundle price, limited-stock count when recorded and observation age. The floor is not an NPC sell price or a claim of current availability. Uses B-503 merchant data only; no demo prices or addon changes. See [ADR 0312](decisions/0312-merchant-sightings.md). Build, generated proxy, tests, browser behavior and the live Forever merchant API are unverified.
+## Observed gold history (B-513)
+
+Ledger and character detail chart dated liquid coin observations with a text summary and a keyboard-accessible table. Account points use same-UTC-day readings for the active roster, label missing evidence and never mix in item valuations. Import and counted ledger markers do not change the balances. Demo imports contain sample history. [ADR 0310](decisions/0310-observed-gold-history.md) describes the window and coverage rules. Implemented, unverified: replay, generated proxies, live updates and narrow/zoomed layouts have not been checked.
