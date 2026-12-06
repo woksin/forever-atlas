@@ -12,6 +12,7 @@ using ForeverAtlas.Characters.Roster.Sources;
 using ForeverAtlas.Market;
 using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Market.Selling.Keeping;
+using ForeverAtlas.Market.Selling.Assumptions;
 using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Market.Selling.Thresholds;
 using ForeverAtlas.Market.Sources.Preferences;
@@ -138,7 +139,7 @@ public sealed partial record WorkspaceImportPlan
         {
             if (export.SellPreferences is not { } sell) return null;
             if (sell is not { KeepItemIds: { Length: <= WorkspaceImportLimits.MaxSellKeepItems } keep } || keep.Distinct().Count() != keep.Length ||
-                (sell.Thresholds is null && keep.Length == 0))
+                (sell.Thresholds is null && sell.AuctionAssumptions is null && keep.Length == 0))
                 return $"The sell preferences section {Invalid}";
             var id = SellPreferencesId.For(workspace);
             var restored = 0;
@@ -146,6 +147,15 @@ public sealed partial record WorkspaceImportPlan
             {
                 var set = new SetSellThresholds(workspace, thresholds.MaxAgeHours, thresholds.MinimumConfidence, thresholds.IncludeFixture);
                 if (!new SetSellThresholdsValidator().Validate(set).IsValid) return $"The sell thresholds {Invalid}";
+                Events.Add(set.Handle(id));
+                restored++;
+            }
+
+            if (sell.AuctionAssumptions is { } assumptions)
+            {
+                var set = new SetAuctionFeeAssumptions(workspace, assumptions.CutBasisPoints, assumptions.DepositModel,
+                    assumptions.DepositBasisPoints, assumptions.FlatDepositCopper);
+                if (!new SetAuctionFeeAssumptionsValidator().Validate(set).IsValid) return $"The auction fee assumptions {Invalid}";
                 Events.Add(set.Handle(id));
                 restored++;
             }

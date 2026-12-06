@@ -712,6 +712,10 @@ end
 local goalsKeys = { schema = true, scope = true, generatedAt = true, expiresAt = true, characterId = true, goals = true }
 local goalKeys = { name = true, measure = true, state = true, subject = true, observed = true, required = true,
     shortfall = true, isLowerBound = true, hasMissingObservations = true, deadline = true, owners = true, hints = true }
+local goalsV2Keys = { schema = true, scope = true, generatedAt = true, expiresAt = true, characterId = true, goals = true, itemNeeds = true }
+local goalV2Keys = { name = true, measure = true, state = true, subject = true, observed = true, required = true,
+    shortfall = true, isLowerBound = true, hasMissingObservations = true, deadline = true, owners = true, hints = true, itemId = true }
+local goalNeedKeys = { itemId = true, kind = true, name = true }
 local goalOwnerKeys = { characterId = true, name = true }
 local maxGoalNumber = 9007199254740991
 
@@ -733,18 +737,29 @@ local function validGoalProgress(row)
         and ns.Value(row.hasMissingObservations, "boolean") ~= nil
 end
 
-local function validGoal(row)
-    return shape(row, goalKeys) and connectorText(row.name, 80)
+local function validGoal(row, schema)
+    return shape(row, schema == 2 and goalV2Keys or goalKeys)
+        and optionalInt(row, "itemId", 1, 2147483647) and (row.itemId == nil or ns.Value(row.measure, "string") == "ItemsHeld") and connectorText(row.name, 80)
         and ns.L.goalMeasures[ns.Value(row.measure, "string")] and ns.L.goalStates[ns.Value(row.state, "string")]
         and (row.subject == nil or connectorText(row.subject, 80)) and validGoalProgress(row)
         and optionalInt(row, "deadline", -62135596800, 253402300799) and validGoalOwners(row.owners)
         and array(row.hints, 5, function(hint) return connectorText(hint, 160) end)
 end
 
+local function validGoalNeed(row)
+    return shape(row, goalNeedKeys) and ns.Integer(row.itemId, 1, 2147483647)
+        and not ns.IsSecret(row.name) and not ns.IsSecret(row.kind)
+        and (row.kind == "keep" and row.name == nil
+            or row.kind == "production" and (row.name == nil or connectorText(row.name, 80)))
+end
+
 local function validateGoals(raw)
-    local data = shape(raw, goalsKeys)
-    if data and ns.Integer(data.schema, 1, 1) and validateConnectorHeader(data, 86400) and data.scope.market == "goals"
-        and workspaceId(data.characterId) and array(data.goals, 200, validGoal) then return data end
+    local data = ns.Value(raw, "table")
+    local schema = data and ns.Integer(data.schema, 1, 2)
+    if schema and shape(data, schema == 2 and goalsV2Keys or goalsKeys) and validateConnectorHeader(data, 86400)
+        and data.scope.market == "goals" and workspaceId(data.characterId)
+        and array(data.goals, 200, function(row) return validGoal(row, schema) end)
+        and not ns.IsSecret(data.itemNeeds) and (data.itemNeeds == nil or array(data.itemNeeds, 500, validGoalNeed)) then return data end
 end
 
 local readGoals = scopedCache("goals", rawGoals, validateGoals)

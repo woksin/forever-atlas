@@ -6,6 +6,8 @@ using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Addon.Export;
 using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Goals.Tree;
+using ForeverAtlas.Market.Selling.Preferences;
+using ForeverAtlas.Workshop.Production.Listing;
 using ForeverAtlas.Goals.Tree.Overview;
 using ForeverAtlas.Today.Export.Recommendations;
 using ForeverAtlas.Workspaces;
@@ -55,8 +57,21 @@ public class GoalsExportController(IReadModels models, TimeProvider clock) : Con
         var directory = await models.Current<CharacterDirectoryEntry>(entry => entry.WorkspaceId == workspace && !entry.IsDemo && entry.RetiredAt == null);
         var names = directory.ToDictionary(entry => entry.Id, entry => entry.Name.Value);
         var goals = AddonGoalRows.From(overview, character, names);
+        var needs = await ItemNeeds(workspace);
         if (!await OnRoster(scope.WorkspaceId, character.Value)) return Refuse("The character is no longer in this workspace roster.");
-        return Download(scope, character.Value, overview.EvaluatedAt, goals);
+        return Download(scope, character.Value, overview.EvaluatedAt, goals, needs);
+    }
+
+    async Task<AddonItemNeed[]> ItemNeeds(WorkspaceId workspace)
+    {
+        const int maximumNeeds = 500;
+        var preferences = await SellPreferences.Load(workspace, models);
+        var plans = await models.Current<SavedPlan>(plan => plan.WorkspaceId == workspace && !plan.IsArchived);
+        var keep = preferences.KeepItemIds.Where(id => id > 0).Order().Select(id => new AddonItemNeed(id, "keep", null));
+        var reagents = plans.OrderBy(plan => plan.Name, StringComparer.Ordinal).ThenBy(plan => plan.Id.Value)
+            .SelectMany(plan => PlanNeeds.ReagentsNeeded(plan).Reagents.Keys.Where(id => id > 0).Order()
+                .Select(id => new AddonItemNeed(id, "production", AddonGoalRows.Plain(plan.Name, 80))));
+        return [.. keep.Concat(reagents).Distinct().Take(maximumNeeds)];
     }
 
     async Task<bool> OnRoster(Guid workspaceId, Guid characterId) =>
@@ -64,18 +79,21 @@ public class GoalsExportController(IReadModels models, TimeProvider clock) : Con
         await models.GetInstanceById<WorkspaceContents>(workspaceId) is { IsDeleted: false, IsDemo: false } contents &&
         contents.CharacterIds.Contains(characterId);
 
-    IActionResult Download(RecommendationScope scope, Guid characterId, DateTimeOffset evaluatedAt, AddonGoalRow[] goals)
+    IActionResult Download(RecommendationScope scope, Guid characterId, DateTimeOffset evaluatedAt, AddonGoalRow[] goals, AddonItemNeed[] needs)
     {
         if (!AddonGoalRows.WithinLimits(goals)) return Refuse("The goals export exceeds the addon's row or number limits.");
         var generatedAt = evaluatedAt.ToUnixTimeSeconds();
         var expiresAt = generatedAt + LifetimeSeconds;
         if (generatedAt <= 0 || expiresAt > MaximumUnixSecond) return Refuse("The export is not current. Check your system clock.");
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(new GoalsDocument(1, generatedAt, expiresAt, scope, characterId, goals), _wire);
+        var schema = needs.Length > 0 || goals.Any(goal => goal.ItemId.HasValue) ? 2 : 1;
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(new GoalsDocument(schema, generatedAt, expiresAt, scope, characterId, goals,
+            needs.Length > 0 ? needs : null), _wire);
         if (bytes.Length > MaximumDocumentBytes) return Refuse("The goals export exceeds the Connector's 256 KiB file limit.");
         return File(bytes, "application/json", "goals.json");
     }
 
     IActionResult Refuse(string reason) => UnprocessableEntity(new[] { reason });
 
-    sealed record GoalsDocument(int Schema, long GeneratedAt, long ExpiresAt, RecommendationScope Scope, Guid CharacterId, AddonGoalRow[] Goals);
+    sealed record GoalsDocument(int Schema, long GeneratedAt, long ExpiresAt, RecommendationScope Scope, Guid CharacterId, AddonGoalRow[] Goals, AddonItemNeed[]? ItemNeeds);
+    sealed record AddonItemNeed(int ItemId, string Kind, string? Name);
 }

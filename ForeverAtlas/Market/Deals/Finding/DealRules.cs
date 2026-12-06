@@ -2,6 +2,7 @@ using System.Globalization;
 using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Market.Deals.Preferences;
 using ForeverAtlas.Market.Prices;
+using ForeverAtlas.Market.Selling.Assumptions;
 using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Professions.Catalog;
 
@@ -15,7 +16,10 @@ internal record DealInputs(
     IReadOnlyDictionary<int, VendorFloorQuote> VendorFloors,
     SellFeeEvidence? Fees,
     KnownRecipes Recipes,
-    Func<int, (string Name, string Category)> Label);
+    Func<int, (string Name, string Category)> Label)
+{
+    internal Func<int, int, bool, SellFeeEvidence>? ListingFees { get; init; }
+}
 
 internal static class DealRules
 {
@@ -26,7 +30,8 @@ internal static class DealRules
     static readonly DealAssumption _grossGap = new("gross-gap", "This compares two asks before any fees. It does not estimate resale proceeds.");
     static readonly DealAssumption _reagentAsks = new("reagent-asks", "Each reagent is costed at its cheapest observed ask. Buying the required quantity can cost more.");
     static readonly DealAssumption _cooldown = new("cooldown", "This recipe has a cooldown, so it cannot be repeated freely.");
-    static readonly DealAssumption _depositUnknown = new("deposit-unknown", "No deposit is recorded, so none is considered. A deposit is lost when a listing does not sell.");
+    static readonly DealAssumption _depositUnknown = new("deposit-unknown", "Deposit unknown: this is an after-cut upper bound, not net proceeds.");
+    static readonly DealAssumption _feeScenario = new("fee-scenario", "Auction fees and deposit behavior are assumed, not verified on Forever.");
 
     internal static IEnumerable<MarketDeal> BelowVendor(DealInputs inputs) =>
         from quote in inputs.Quotes.Values
@@ -53,7 +58,7 @@ internal static class DealRules
     /// <summary>Craft spreads need the recorded auction-house cut; without one the kind is not computed.</summary>
     internal static IEnumerable<MarketDeal> CraftSpread(DealInputs inputs, DealThresholds thresholds)
     {
-        if (inputs.Fees is null)
+        if (inputs.Fees is null && inputs.ListingFees is null)
         {
             yield break;
         }
@@ -82,9 +87,11 @@ internal static class DealRules
             return null;
         }
 
-        var fees = inputs.Fees!;
+        var isFixture = !recipe.IsObserved || output.IsFixture || reagents.Any(reagent => reagent.IsFixture);
+        var fees = inputs.ListingFees?.Invoke(recipe.Output.ItemId, recipe.Output.Quantity, isFixture) ?? inputs.Fees!;
         var total = (long)cost;
-        var proceeds = AfterCut((long)gross, fees.CutBasisPoints);
+        // Stress case: one lost deposit before a sale. An unknown deposit leaves only an upper bound.
+        var proceeds = AfterCut((long)gross, fees.CutBasisPoints) - (fees.DepositCopper ?? 0);
         if (proceeds <= total)
         {
             return null;
@@ -93,7 +100,7 @@ internal static class DealRules
         var evidence = output.Evidence() with
         {
             IsStale = output.IsStale || reagents.Any(reagent => reagent.IsStale),
-            IsFixture = !recipe.IsObserved || output.IsFixture || reagents.Any(reagent => reagent.IsFixture)
+            IsFixture = isFixture
         };
         var label = inputs.Label(recipe.Output.ItemId);
         return new(
@@ -106,7 +113,7 @@ internal static class DealRules
             ]);
     }
 
-    internal static long AfterCut(long gross, int cutBasisPoints) => (long)decimal.Floor(gross * (10_000m - cutBasisPoints) / 10_000m);
+    internal static long AfterCut(long gross, int cutBasisPoints) => AuctionFeeAssumptions.AfterCut(gross, cutBasisPoints);
 
     internal static int Rank(string confidence) => confidence switch
     {
@@ -122,10 +129,11 @@ internal static class DealRules
 
     static DealAssumption[] FeeAssumptions(SellFeeEvidence fees) =>
         [
-            new("cut-applied", string.Create(CultureInfo.InvariantCulture, $"Auction-house cut of {fees.CutBasisPoints / 100m:0.##}% subtracted, as you recorded it ({fees.Source})."),
-                fees.CutBasisPoints / 100m, fees.Source),
+            _feeScenario,
+            new("cut-applied", string.Create(CultureInfo.InvariantCulture, $"Auction-house cut of {fees.CutBasisPoints / 100m:0.##}% subtracted."),
+                fees.CutBasisPoints / 100m),
             fees.DepositCopper is { } deposit
-                ? new("deposit-not-deducted", string.Create(CultureInfo.InvariantCulture, $"Deposit of {deposit}c per listing, as you recorded it, is not subtracted. It is lost when a listing does not sell."), deposit)
+                ? new("deposit-deducted", string.Create(CultureInfo.InvariantCulture, $"Subtracts one assumed lost deposit of {deposit}c before a sale."), deposit)
                 : _depositUnknown
         ];
 

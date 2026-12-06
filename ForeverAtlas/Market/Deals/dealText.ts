@@ -21,7 +21,7 @@ export const dealText = defineTranslations('en', {
     comparisons: {
         'below-vendor': 'Observed vendor sell price',
         'below-typical': 'Typical ask in your scans',
-        'craft-spread': 'Estimated output value after the recorded cut',
+        'craft-spread': 'Estimated output value after fees',
     },
     confidence: {
         low: 'Low', medium: 'Medium', high: 'High', none: 'No price',
@@ -39,9 +39,10 @@ export const dealText = defineTranslations('en', {
         'gross-gap': 'This compares two asks before any fees. It does not estimate resale proceeds.',
         'reagent-asks': 'Each reagent is costed at its cheapest observed ask. Buying the required quantity can cost more.',
         cooldown: 'This recipe has a cooldown, so it cannot be repeated freely.',
-        'deposit-unknown': 'No deposit is recorded, so none is considered. A deposit is lost when a listing does not sell.',
-        'cut-applied': 'Auction-house cut of {percent}% subtracted, as you recorded it ({source}).',
-        'deposit-not-deducted': 'The recorded deposit of {deposit} per listing is not subtracted. It is lost when a listing does not sell.',
+        'fee-scenario': 'Assumed, not verified on Forever',
+        'deposit-unknown': 'Deposit unknown: this is an after-cut upper bound, not net proceeds.',
+        'cut-applied': 'Subtracts an auction-house cut of {percent}%.',
+        'deposit-deducted': 'Subtracts one assumed lost deposit of {deposit} before a sale.',
     },
     panel: {
         title: 'Deals',
@@ -57,7 +58,7 @@ export const dealText = defineTranslations('en', {
         staleShown: 'Deals from those scans are marked stale.',
         staleHidden: 'Those scans are left out.',
         withoutCut: 'No auction-house cut is recorded for this market; craft spreads are not computed.',
-        withCut: 'Recorded auction-house cut: {percent}%.',
+        withCut: 'Auction-house cut: {percent}% (assumed, not verified on Forever).',
         limit: 'Additional deals not listed: {count}. Raise the minimum gap to narrow the list.',
         empty: 'No deals in your scans match the current settings. Import a newer scan from the Sources tab, or adjust the deal settings.',
         exclude: 'Exclude',
@@ -138,7 +139,7 @@ export const dealText = defineTranslations('en', {
         comparisons: {
             'below-vendor': 'Observert salgspris til NPC',
             'below-typical': 'Typisk utropspris i skanningene',
-            'craft-spread': 'Anslått verdi etter registrert auksjonsgebyr',
+            'craft-spread': 'Anslått verdi etter gebyrer',
         },
         confidence: {
             low: 'Lav', medium: 'Middels', high: 'Høy', none: 'Ingen pris',
@@ -156,9 +157,10 @@ export const dealText = defineTranslations('en', {
             'gross-gap': 'Dette sammenligner to utropspriser før gebyrer. Det er ikke et anslag på inntekt ved videresalg.',
             'reagent-asks': 'Hvert materiale er priset til laveste observerte utropspris. Det kan koste mer å kjøpe hele mengden.',
             cooldown: 'Oppskriften har en cooldown og kan derfor ikke gjentas fritt.',
-            'deposit-unknown': 'Ingen depositumssats er registrert eller tatt med. Depositumet går tapt hvis annonsen ikke fører til salg.',
-            'cut-applied': 'Auksjonsgebyret på {percent} % er trukket fra, slik du registrerte det ({source}).',
-            'deposit-not-deducted': 'Det registrerte depositumet på {deposit} per annonse er ikke trukket fra. Det går tapt hvis annonsen ikke fører til salg.',
+            'fee-scenario': 'Antatt, ikke bekreftet på Forever',
+            'deposit-unknown': 'Ukjent depositum: Dette er en øvre grense etter provisjon, ikke netto utbytte.',
+            'cut-applied': 'Trekker fra {percent} % i auksjonsprovisjon.',
+            'deposit-deducted': 'Trekker fra ett antatt tapt depositum på {deposit} før salg.',
         },
         panel: {
             title: 'Markedskupp',
@@ -174,7 +176,7 @@ export const dealText = defineTranslations('en', {
             staleShown: 'Kupp fra disse skanningene er merket utdaterte.',
             staleHidden: 'Disse skanningene er utelatt.',
             withoutCut: 'Ingen auksjonsgebyrer er registrert for dette markedet. Crafting-prisgap beregnes ikke.',
-            withCut: 'Registrert auksjonsgebyr: {percent} %.',
+            withCut: 'Auksjonsprovisjon: {percent} % (antatt, ikke bekreftet på Forever).',
             limit: 'Flere kupp som ikke vises: {count}. Øk minste prisgap for å begrense listen.',
             empty: 'Ingen kupp i skanningene passer innstillingene. Importer en nyere skanning fra fanen Kilder, eller juster innstillingene.',
             exclude: 'Utelat',

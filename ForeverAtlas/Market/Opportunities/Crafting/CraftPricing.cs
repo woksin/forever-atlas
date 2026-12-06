@@ -16,7 +16,7 @@ internal sealed class CraftPricing(IBookHistory history, CraftMarket market, Dat
     {
         var line = await Walk(request.ItemId, request.Units, cancellationToken);
         var comparison = line.CashCopper is { } cash
-            ? CraftOption.Value(line.PurchasedUnits, new(cash), request.Terms)
+            ? CraftOption.Value(line.PurchasedUnits, new(cash), request.TermsFor(line.PurchasedUnits))
             : new(line.PurchaseStatus, Reason: line.PurchaseReason);
         return comparison with { Materials = [line] };
     }

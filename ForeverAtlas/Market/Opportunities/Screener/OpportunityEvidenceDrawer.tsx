@@ -212,7 +212,7 @@ const PersonalEvidence = ({ row, stale }: { row: PersonalOpportunity; stale: boo
         </Box>}
         {scenarios ? <Box component='section'>
             <Typography variant='h4'>{personal.scenarios}</Typography>
-            <Typography variant='body2'>{personal.sensitivity}</Typography>
+            <Typography variant='body2'>{personal.sensitivity} {label(personal.inputs, scenarios.inputSource)}</Typography>
             <Stack component='ul' spacing={1} sx={{ pl: 3 }}>{scenarios.outcomes.map(outcome => <Box component='li' key={outcome.kind}>
                 <Typography fontWeight='bold'>{label(personal.outcomes, outcome.kind)}</Typography>
                 <Typography variant='body2'>{personal.targetSold}: {format.number(outcome.targetUnits)}</Typography>

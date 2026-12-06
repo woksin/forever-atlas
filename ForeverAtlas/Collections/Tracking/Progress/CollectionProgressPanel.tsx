@@ -3,6 +3,7 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
+import { WhoStillNeedsIt } from './WhoStillNeedsIt';
 import { Paper, Stack, Typography } from '@mui/material';
 import { QueryState } from '../../../Design/QueryState';
 import { panelPadding } from '../../../Design/responsive';
@@ -62,6 +63,7 @@ export const CollectionProgressPanel = ({ workspaceId }: { workspaceId: Guid }) 
         <Typography variant='h2' component='h2' id='collection-progress-title'>{text.title}</Typography>
         <Typography color='text.secondary'>{text.notice}</Typography>
         <QueryState {...result} isEmpty={result.data.length === 0} emptyMessage={text.empty}>
+            {result.data.length > 0 && <WhoStillNeedsIt key={workspaceId.toString()} rows={result.data} />}
             {result.data.map(row => <Scope key={row.characterId?.toString() ?? 'alts'} row={row} />)}
         </QueryState>
     </Stack>;

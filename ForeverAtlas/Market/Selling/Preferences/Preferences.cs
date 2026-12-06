@@ -3,6 +3,7 @@ using Cratis.Monads;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Market.Prices;
 using ForeverAtlas.Market.Selling.Fees;
+using ForeverAtlas.Market.Selling.Assumptions;
 using ForeverAtlas.Market.Selling.Keeping;
 using ForeverAtlas.Market.Selling.Thresholds;
 using ForeverAtlas.Market.Selling.Vendor;
@@ -31,6 +32,8 @@ public record SellVendorEvidence(string Market, int ItemId, long UnitCopper, str
 [ReadModel]
 public record SellPreferences(SellPreferencesId Id, SellThreshold Threshold, int[] KeepItemIds, SellFeeEvidence[] Fees, SellVendorEvidence[] VendorPrices)
 {
+    public AuctionFeeAssumptions? AuctionAssumptions { get; init; }
+
     public static ISubject<IEnumerable<SellPreferences>> SellPreferencesForWorkspace(WorkspaceId workspaceId, IReadModels models)
     {
         var id = SellPreferencesId.For(workspaceId);
@@ -68,6 +71,9 @@ public record SellPreferences(SellPreferencesId Id, SellThreshold Threshold, int
                 ? other.Append(new(changed.Market, changed.ItemId, copper, changed.Source, context.Occurred)) : other]
         };
     }
+
+    public static SellPreferences Reduce(AuctionFeeAssumptionsSet set, SellPreferences? current, EventContext context) =>
+        (current ?? Empty(new(Guid.Parse(context.EventSourceId.Value)))) with { AuctionAssumptions = set.Assumptions };
 
     public static SellPreferences? Reduce(WorkspaceItemRemoved removed, SellPreferences? current) => null;
 

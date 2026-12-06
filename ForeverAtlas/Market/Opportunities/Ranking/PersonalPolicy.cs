@@ -4,6 +4,7 @@ using ForeverAtlas.Market.Deals.Preferences;
 using ForeverAtlas.Market.Opportunities.Personal;
 using ForeverAtlas.Market.Portfolio.Positions;
 using ForeverAtlas.Market.Selling.Preferences;
+using ForeverAtlas.Market.Selling.Assumptions;
 using ForeverAtlas.Market.Sources.WorkspaceScans;
 using ForeverAtlas.Today.Preferences.Setting;
 
@@ -12,6 +13,8 @@ namespace ForeverAtlas.Market.Opportunities.Ranking;
 internal sealed record PersonalPolicy(long? ProgressionCopper, RiskLimits Limits, SellPreferences Selling,
     DealPreferences Deals, IReadOnlyDictionary<int, WorkspaceItemScan> Scans, IReadOnlySet<int> OpenPositions)
 {
+    internal AuctionFeeEstimates? FeeEstimates { get; init; }
+
     internal static async Task<PersonalPolicy> Read(PlayerContext player, IReadModels models)
     {
         var workspace = player.Workspace;
@@ -19,9 +22,13 @@ internal sealed record PersonalPolicy(long? ProgressionCopper, RiskLimits Limits
         var planning = await models.GetInstanceById<PlanningPreferences>(workspace.Value);
         var scans = await models.Current<WorkspaceItemScan>(row => row.WorkspaceId == workspace && row.MarketKey == market);
         var positions = await models.Current<Position>(row => row.WorkspaceId == workspace && row.MarketKey == market);
+        var selling = await SellPreferences.Load(workspace, models);
         return new(await ProgressionProtection.Read(workspace, player.IsDemo, player.AsOf, models), new(GoldFloorCopper: planning?.ReserveCopper),
-            await SellPreferences.Load(workspace, models), await DealPreferences.Load(workspace, models),
-            scans.ToDictionary(row => row.ItemId), positions.Where(row => row.Quantity > 0).Select(row => row.ItemId).ToHashSet());
+            selling, await DealPreferences.Load(workspace, models),
+            scans.ToDictionary(row => row.ItemId), positions.Where(row => row.Quantity > 0).Select(row => row.ItemId).ToHashSet())
+        {
+            FeeEstimates = player.IsDemo ? null : await AuctionFeeEstimates.Load(workspace, selling, models, player.AsOf)
+        };
     }
 
     internal bool? Confidence(int? item, PersonalStrategy strategy, BookEvidence evidence, DateTimeOffset now)

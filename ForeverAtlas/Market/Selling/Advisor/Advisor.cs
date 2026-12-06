@@ -1,7 +1,6 @@
 using ForeverAtlas.Market.Analytics;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Economy.Pricing;
-using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.Restock;
 using ForeverAtlas.Inventory.Restock.Listing;
@@ -11,6 +10,7 @@ using ForeverAtlas.Inventory.Stock.Claims;
 using ForeverAtlas.Market.Prices.Current;
 using ForeverAtlas.Market.Selling.ListingValues;
 using ForeverAtlas.Market.Selling.Preferences;
+using ForeverAtlas.Market.Selling.Assumptions;
 using ForeverAtlas.Progression.Gear.GearSets;
 using ForeverAtlas.Progression.RaidPrep;
 using ForeverAtlas.Workshop.Production.Listing;
@@ -63,7 +63,7 @@ public record SellAdvice(
     internal readonly record struct VendorCaptureScope(string? Market, int? ItemId)
     {
         internal bool Includes(SellStack stack) => stack.Holding.IsTransferable &&
-            (Market is null || MarketOf(stack.Character) == Market) && (ItemId is null || stack.ItemId == ItemId);
+            (Market is null || AuctionFeeEstimates.MarketOf(stack.Character) == Market) && (ItemId is null || stack.ItemId == ItemId);
     }
 
     readonly record struct SellScope(WorkspaceId WorkspaceId, CharacterId? CharacterId, bool AllowFixture, bool IncludeStock, VendorCaptureScope? Captures = null)
@@ -101,7 +101,7 @@ public record SellAdvice(
         var positions = includeStock && stacks.Length > 0
             ? (await StockBalances.Load(workspaceId, snapshot, new(preferences.KeepItemIds, restock, plans), models)).PositionsFor(stacks.Select(stack => stack.ItemId))
             : null;
-        var prices = new PriceBook(await LoadPrices(stacks, models), preferences.Fees.ToDictionary(fee => fee.Market, StringComparer.Ordinal),
+        var prices = new PriceBook(await LoadPrices(stacks, models), await AuctionFeeEstimates.Load(workspaceId, preferences, models, snapshot.Now),
             preferences.VendorPrices.ToDictionary(price => (price.Market, price.ItemId)));
         var threshold = preferences.Threshold with { IncludeFixture = allowFixture && preferences.Threshold.IncludeFixture };
 
@@ -118,15 +118,16 @@ public record SellAdvice(
         }).ToArray();
     }
 
-    readonly record struct PriceBook(Dictionary<(string, int), ItemPrice> Quotes, Dictionary<string, SellFeeEvidence> Fees,
+    readonly record struct PriceBook(Dictionary<(string, int), ItemPrice> Quotes, AuctionFeeEstimates Fees,
         Dictionary<(string, int), SellVendorEvidence> Vendors)
     {
         internal SellPriceEvidence For(SellStack stack, bool capturedVendor)
         {
-            var market = MarketOf(stack.Character);
+            var market = AuctionFeeEstimates.MarketOf(stack.Character);
             var quote = market is null ? null : Quotes.GetValueOrDefault((market, stack.ItemId));
-            var fee = market is null ? null : Fees.GetValueOrDefault(market);
             var vendor = capturedVendor ? CapturedVendor(stack, market) : market is null ? null : Vendors.GetValueOrDefault((market, stack.ItemId));
+            var fee = market is null ? null : Fees.For(market, stack.ItemId, stack.Quantity,
+                stack.VendorSellCopper, quote?.IsFixture == true || quote?.FactType == FactTypes.Fixture);
             return new(market, quote, fee, vendor);
         }
 
@@ -139,7 +140,7 @@ public record SellAdvice(
     static async Task<Dictionary<(string, int), ItemPrice>> LoadPrices(SellStack[] stacks, IReadModels models)
     {
         var result = new Dictionary<(string, int), ItemPrice>();
-        foreach (var market in stacks.GroupBy(stack => MarketOf(stack.Character)).Where(group => group.Key is not null))
+        foreach (var market in stacks.GroupBy(stack => AuctionFeeEstimates.MarketOf(stack.Character)).Where(group => group.Key is not null))
         {
             var key = new MarketKey(market.Key!);
             var ids = market.Select(stack => stack.ItemId).ToHashSet();
@@ -148,10 +149,4 @@ public record SellAdvice(
         }
         return result;
     }
-
-    static string? MarketOf(CharacterDetail character) =>
-        character.Faction is { } faction && Known(faction) && Known(character.Region.Value) && Known(character.Ruleset.Value)
-            ? MarketKey.For(character.Region.Value, character.Ruleset.Value, faction).Value : null;
-
-    static bool Known(string part) => !string.IsNullOrWhiteSpace(part) && !part.Trim().Equals("Unknown", StringComparison.OrdinalIgnoreCase);
 }

@@ -9,6 +9,7 @@ import { useSellLabels } from '../useSellLabels';
 import { useCommandRunner } from '../../../Design/useCommandRunner';
 import { SetSellKeepItem } from '../Keeping/Keeping';
 import { SetSellThresholds } from '../Thresholds/Thresholds';
+import { AuctionAssumptionsEditor } from '../Assumptions/AuctionAssumptionsEditor';
 import { SellMarketEvidence } from './SellMarketEvidence';
 import { SellPreferences, SellThreshold } from './Preferences';
 
@@ -84,6 +85,7 @@ export const SellSettings = ({ workspaceId, preferences, marketKeys }: {
     <AccordionDetails sx={{ display: 'grid', gap: 3 }}>
         <KeepList workspaceId={workspaceId} itemIds={preferences?.keepItemIds ?? []} />
         <ThresholdEditor workspaceId={workspaceId} current={preferences?.threshold ?? defaults} />
+        <AuctionAssumptionsEditor key={`${workspaceId}:${JSON.stringify(preferences?.auctionAssumptions ?? null)}`} workspaceId={workspaceId} current={preferences?.auctionAssumptions} />
         <SellMarketEvidence workspaceId={workspaceId} marketKeys={marketKeys} preferences={preferences} />
     </AccordionDetails>
 </Accordion>;
