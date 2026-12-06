@@ -13,6 +13,7 @@ import { useInventoryLabels } from './useInventoryLabels';
 import { VendorCapturePanel } from '../Market/Selling/VendorCaptures/VendorCapturePanel';
 import { InventoryForWorkspace, InventoryOverview } from './Holdings/Search/Search';
 import { ItemLabel, type ItemNames, itemName, useItemNames } from './ItemCatalog/Listing/ItemLabel';
+import { ItemMerchantEvidence } from './ItemCatalog/MerchantSightings/ItemMerchantEvidence';
 import { WhereToGetIt } from '../Farming/LootLog/Listing/WhereToGetIt';
 import { useAccountRevision } from './Holdings/useAccountRevision';
 import { AlsoOnDownload } from './Holdings/AlsoOn/AlsoOnDownload';
@@ -242,6 +243,7 @@ const ItemDetail = ({ workspaceId, itemId, names, rows, total, recipients, revis
                 </Typography>
             )}
             <VendorCapturePanel key={`vendor:${itemId}`} workspaceId={workspaceId} itemId={itemId} />
+            <ItemMerchantEvidence workspaceId={workspaceId} itemId={itemId} />
             <WhereToGetIt key={`sources:${itemId}`} workspaceId={workspaceId} itemId={itemId} />
             <ReserveEditor key={itemId} workspaceId={workspaceId} itemId={itemId} quantity={total?.reserveQuantity ?? 0} earmark={total?.earmark ?? ''} />
             <DirectTransferPlanner key={`transfer:${itemId}`} workspaceId={workspaceId} itemId={itemId} recipients={recipients} revision={revision} />
