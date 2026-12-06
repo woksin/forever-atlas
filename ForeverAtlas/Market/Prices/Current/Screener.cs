@@ -1,5 +1,10 @@
+using System.Globalization;
 using System.Reactive.Linq;
 using ForeverAtlas.Economy.Pricing;
+using ForeverAtlas.Inventory.ItemCatalog;
+using ForeverAtlas.Inventory.ItemCatalog.Listing;
+using ForeverAtlas.Market.Watchlist.Listing;
+using ForeverAtlas.Staleness;
 using ForeverAtlas.Workspaces;
 using Workspace = ForeverAtlas.Workspaces.Workspace.Listing.Workspace;
 
@@ -14,12 +19,39 @@ public record ScreenerPrice(
     bool IsFixture, PriceHistoryDepth ReferenceHistoryDepth, PriceHistoryDepth AskHistoryDepth,
     ScreenerAsk? LowAsk, ScreenerAsk? HighAsk, ScreenerAsk? LatestAsk)
 {
+    public bool UsesCatalogName { get; init; }
+    public int? CatalogQuality { get; init; }
+    public bool PageHasNext { get; init; }
+
     public static ISubject<IEnumerable<ScreenerPrice>> ScreenerPricesInWorkspace(
-        WorkspaceId workspaceId, MarketKey marketKey, IReadModels models, ScreenerPriceView view) =>
+        WorkspaceId workspaceId, MarketKey marketKey, IReadModels models, ScreenerPriceView view,
+        int? offset = null, int? limit = null, string? sortBy = null, bool? descending = null, string? category = null,
+        string? term = null, bool? onlyListed = null, double? staleHours = null, bool? useCatalogNames = null, string? locale = null,
+        TimeProvider? clock = null) =>
         models.Observe<Workspace>(workspace => workspace.Id == workspaceId)
             .Select(rows => rows.SingleOrDefault()?.IsDemo).DistinctUntilChanged()
-            .Select(demo => demo is null ? Observable.Return(Enumerable.Empty<ScreenerPrice>()) : view.Observe(marketKey, models)
-                .Select(prices => demo.Value ? prices : prices.Where(price => !price.IsFixture)))
+            .Select(demo =>
+            {
+                if (demo is null) return Observable.Return(Enumerable.Empty<ScreenerPrice>());
+                var prices = view.Observe(marketKey, models)
+                    .Select(rows => demo.Value ? rows : rows.Where(price => !price.IsFixture));
+                if (limit is not { } size) return prices;
+
+                var watched = category == "watchlist"
+                    ? models.Observe<WatchlistEntry>(entry => entry.WorkspaceId == workspaceId && entry.MarketKey == marketKey)
+                        .Select(rows => rows.Select(row => row.ItemId).ToHashSet())
+                    : Observable.Return(new HashSet<int>());
+                var names = useCatalogNames == true && !demo.Value
+                    ? models.Observe<ItemInfo>(item => item.WorkspaceId == workspaceId)
+                        .Select(rows => rows.GroupBy(row => row.Observation.ItemId)
+                            .ToDictionary(group => group.Key, group => group.MaxBy(row => row.Observation.ObservedAt)!.Observation))
+                    : Observable.Return(new Dictionary<int, ItemInfoObservation>());
+                var search = (term ?? string.Empty).Trim();
+                if (search.Length > 128) search = search[..128];
+                var page = new ScreenerPage(Math.Max(offset ?? 0, 0), Math.Clamp(size, 1, 200), sortBy, descending == true,
+                    category, search, onlyListed == true, staleHours, locale is "nb" or "nb-NO", clock ?? TimeProvider.System);
+                return prices.CombineLatest(watched, names, (rows, watchlist, catalog) => page.Read(rows, watchlist, catalog));
+            })
             .Switch().AsLiveQuery();
 
     internal static ScreenerPrice From(ItemPrice price)
@@ -47,3 +79,60 @@ public record ScreenerPrice(
 }
 
 public record ScreenerAsk(long Copper, DateTimeOffset ObservedAt);
+
+// Look one row ahead to signal another page without changing the existing collection response.
+internal sealed record ScreenerPage(int Offset, int Limit, string? SortBy, bool Descending, string? Category,
+    string Term, bool OnlyListed, double? StaleHours, bool IsNorwegian, TimeProvider Clock)
+{
+    public IEnumerable<ScreenerPrice> Read(IEnumerable<ScreenerPrice> rows, IReadOnlySet<int> watched, IReadOnlyDictionary<int, ItemInfoObservation> names)
+    {
+        var cutoff = StaleHours is { } hours && double.IsFinite(hours)
+            ? Clock.GetUtcNow().AddHours(-Math.Clamp(Math.Truncate(hours), 0, 2 * StalenessLimits.MarketStale.TotalHours)) : DateTimeOffset.MinValue;
+        var matches = rows.Where(price => MatchesCategory(price, watched) && (!OnlyListed || price.AskCopper is not null) && price.ObservedAt >= cutoff)
+            .Select(price => WithCatalogName(price, names))
+            .Where(price => Term.Length == 0 || price.ItemName.Contains(Term, StringComparison.OrdinalIgnoreCase) ||
+                Term == price.ItemId.ToString(CultureInfo.InvariantCulture));
+        var nameOrder = StringComparer.Create(CultureInfo.GetCultureInfo(IsNorwegian ? "nb-NO" : "en-US"), ignoreCase: true);
+        var ordered = SortBy switch
+        {
+            "askCopper" => Sort(matches, price => price.AskCopper),
+            "referenceCopper" => Sort(matches, price => price.ReferenceCopper),
+            "depthNearAskQuantity" => Sort(matches, price => price.DepthNearAskQuantity),
+            "listings" => Sort(matches, price => price.Listings),
+            "spreadCopper" => Sort(matches, price => price.SpreadCopper),
+            "change24hPercent" => Sort(matches, price => price.Change24hPercent),
+            "change7dPercent" => Sort(matches, price => price.Change7dPercent),
+            "volatilityPercent" => Sort(matches, price => price.VolatilityPercent),
+            "observedAt" => Descending ? matches.OrderByDescending(price => price.ObservedAt) : matches.OrderBy(price => price.ObservedAt),
+            _ => Descending ? matches.OrderByDescending(price => price.ItemName, nameOrder) : matches.OrderBy(price => price.ItemName, nameOrder)
+        };
+        var page = ordered.ThenBy(price => price.ItemName, nameOrder).ThenBy(price => price.ItemId).Skip(Offset).Take(Limit + 1).ToArray();
+        if (page.Length <= Limit) return page;
+        page[0] = page[0] with { PageHasNext = true };
+        return page[..Limit];
+    }
+
+    bool MatchesCategory(ScreenerPrice price, IReadOnlySet<int> watched) => Category switch
+    {
+        null or "all" => true,
+        "watchlist" => watched.Contains(price.ItemId),
+        _ => price.Category == Category
+    };
+
+    static ScreenerPrice WithCatalogName(ScreenerPrice price, IReadOnlyDictionary<int, ItemInfoObservation> names)
+    {
+        if (price.IsFixture || !IsIdLabel(price)) return price;
+        var item = names.GetValueOrDefault(price.ItemId);
+        return price with { ItemName = item?.Name ?? $"Item #{price.ItemId}", CatalogQuality = item?.Quality, UsesCatalogName = true };
+    }
+
+    static bool IsIdLabel(ScreenerPrice price) => string.IsNullOrEmpty(price.ItemName) ||
+        string.Equals(price.ItemName, $"Item #{price.ItemId}", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(price.ItemName, $"Item {price.ItemId}", StringComparison.OrdinalIgnoreCase);
+
+    IOrderedEnumerable<ScreenerPrice> Sort<T>(IEnumerable<ScreenerPrice> prices, Func<ScreenerPrice, T?> value) where T : struct
+    {
+        var knownFirst = prices.OrderBy(price => !value(price).HasValue);
+        return Descending ? knownFirst.ThenByDescending(value) : knownFirst.ThenBy(value);
+    }
+}

@@ -60,6 +60,10 @@ export const designText = defineTranslations('en', {
     rowWindow: {
         showing: 'Showing the first {shown} of {total} rows. Search and filters cover all of them.',
         more: 'Show more rows',
+        range: 'Rows {start}–{end}',
+        rangeWithTotal: 'Rows {start}–{end} of {total}',
+        previousPage: 'Previous page',
+        nextPage: 'Next page',
     },
 }, {
     nb: {
@@ -119,6 +123,10 @@ export const designText = defineTranslations('en', {
         rowWindow: {
             showing: 'Viser de første {shown} av {total} radene. Søk og filtre gjelder alle.',
             more: 'Vis flere rader',
+            range: 'Rad {start}–{end}',
+            rangeWithTotal: 'Rad {start}–{end} av {total}',
+            previousPage: 'Forrige side',
+            nextPage: 'Neste side',
         },
     },
 });

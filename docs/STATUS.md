@@ -1094,3 +1094,7 @@ Characters compares each active alt's intended professions, secondary skills and
 ## Table preferences (B-515)
 
 Implemented, unverified. Inventory holdings/totals, Ledger flows and the Market screener have workspace-scoped browser settings for columns, default sort and row limit, with one-click reset and optional saved-view snapshots. Demo uses the same controls; no fixtures changed. Ledger sorting uses its existing latest-500-line statement window. No device sync. See [ADR 0322](decisions/0322-table-preferences.md). Builds, tests and browser interaction were not run.
+
+## Virtualized and server-paged lists (B-517)
+
+Implemented, unverified. Inventory stacks, Ledger flows, the Market screener and search use bounded render windows and sorted server pages. Saved table settings still apply; Ledger paging no longer stops at the latest 500 lines, and totals still cover the full applicable statement. No demo, event or addon changes. See [ADR 0330](decisions/0330-virtualized-server-paged-lists.md). Generated proxies, builds, browser focus/scroll behavior and stress-workspace measurements are pending.

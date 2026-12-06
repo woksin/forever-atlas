@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { EmptyState } from '../Design/EmptyState';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
@@ -39,6 +39,7 @@ import { useCharacterNames } from '../Farming/useCharacterNames';
 import { useCharacterFilter } from '../Characters/Filter/useCharacterFilter';
 import { CharacterFilterSelect } from '../Characters/Filter/CharacterFilterSelect';
 import { stackedFormSx } from '../Design/responsive';
+import { RowPageControls, rowViewportSx, usePageOffset, VirtualTableBody } from '../Design/RowWindow';
 import { CardTable } from '../Design/CardTable';
 import { useDebounced } from '../Design/useDebounced';
 import { EntityCardTrigger } from '../Layout/Cards/EntityCard';
@@ -73,12 +74,13 @@ const InventoryPager = ({ page, count, setOffset, limit = pageSize }: { page: In
 
 const selectButtonSx = { minWidth: 0, p: 0, textAlign: 'left', textTransform: 'none', justifyContent: 'flex-start' } as const;
 
-const HoldingsTable = ({ rows, names, selectedItemId, onSelect, table }: { rows: Row[]; names?: ItemNames; selectedItemId?: number; onSelect: (itemId: number) => void; table: ReturnType<typeof useTablePreferences> }) => {
+const HoldingsTable = ({ rows, scope, names, selectedItemId, onSelect, table }: { scope: string; rows: Row[]; names?: ItemNames; selectedItemId?: number; onSelect: (itemId: number) => void; table: ReturnType<typeof useTablePreferences> }) => {
     const { text, format, qty, locationLabel, listingLabel, bindingLabel, transferableLabel } = useInventoryLabels();
+    const viewport = useRef<HTMLDivElement>(null);
     return (
     <>
-    <TableContainer component={Paper} variant='outlined'>
-        <CardTable size='small' aria-label={text.holdings.aria}>
+    <TableContainer component={Paper} variant='outlined' ref={viewport} tabIndex={0} sx={rowViewportSx}>
+        <CardTable observeRows size='small' aria-label={text.holdings.aria}>
             <TableHead>
                 <TableRow>
                     {table.definition.columnIds.map((id, index) => table.isVisible(id) && (
@@ -86,9 +88,11 @@ const HoldingsTable = ({ rows, names, selectedItemId, onSelect, table }: { rows:
                     ))}
                 </TableRow>
             </TableHead>
-            <TableBody>
-                {rows.map((row, index) => (
-                    <TableRow key={`${row.characterId}:${row.location}:${row.itemId}:${index}`} hover selected={row.itemId === selectedItemId}>
+            <VirtualTableBody rows={rows} scope={scope} viewport={viewport}
+                columns={table.preferences.visibleColumns.length}
+                rowKey={(row, index) => `${row.characterId}:${row.location}:${row.itemId}:${row.location === 'auction' ? row.auctionId ?? `missing:${index}` : ''}`}
+                renderRow={(row, key) => (
+                    <TableRow data-window-row={key} hover selected={row.itemId === selectedItemId}>
                         <TableCell component='th' scope='row'><Button size='small' aria-pressed={row.itemId === selectedItemId} sx={selectButtonSx} onClick={() => onSelect(row.itemId)}><ItemLabel itemId={row.itemId} names={names} fallback={row.itemName} /></Button><EntityCardTrigger entity={{ kind: 'item', id: String(row.itemId) }} name={itemName(row.itemId, names, row.itemName)} /></TableCell>
                         {table.isVisible('itemId') && <TableCell>{row.itemId}</TableCell>}
                         {table.isVisible('character') && <TableCell>{row.characterName}<EntityCardTrigger entity={{ kind: 'character', id: row.characterId.toString() }} name={row.characterName} /></TableCell>}
@@ -101,8 +105,8 @@ const HoldingsTable = ({ rows, names, selectedItemId, onSelect, table }: { rows:
                         <TableCell><Box sx={{ display: 'flex', gap: 0.5 }}><KnowledgeChip knowledge={row.knowledge} /><CompletenessChip completeness={row.completeness} /></Box></TableCell>
                         <TableCell>{observedLabel(row.observedAt, format.locale)}</TableCell>
                     </TableRow>
-                ))}
-            </TableBody>
+                )}
+            />
         </CardTable>
     </TableContainer>
     </>
@@ -308,15 +312,13 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
     const hasPage = showsRows || tab === 'totals' || tab === 'restock';
     const selectedCharacter = filter.characterId && guidPattern.test(filter.characterId) ? Guid.parse(filter.characterId) : undefined;
     const pageKey = JSON.stringify([tab, term, state, filter.characterId, table.scope, limit, sortBy, direction]);
-    const [position, setPosition] = useState({ key: pageKey, offset: 0 });
-    if (position.key !== pageKey) setPosition({ key: pageKey, offset: 0 });
-    const setOffset = (offset: number) => setPosition({ key: pageKey, offset });
+    const [offset, setOffset] = usePageOffset(pageKey);
     const args = {
         workspaceId, characterId: showsRows ? selectedCharacter : undefined, view: showsRows ? 'holdings' : tab,
         location: showsRows && tab !== 'all' ? tab : undefined,
         knowledge: showsRows && state !== 'any' ? state : undefined,
         term: term || undefined,
-        offset: position.key === pageKey ? position.offset : 0, limit,
+        offset, limit,
         sortBy: hasPreferences && sortBy ? sortBy : undefined,
         descending: hasPreferences && sortBy ? direction === 'desc' : undefined,
     };
@@ -334,7 +336,7 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
     const shownLocations = locations.filter(location => ofCharacter(location.characterId));
     const shownCurrencies = (data?.currencies ?? []).filter(currency => ofCharacter(currency.characterId));
     const unknownForTab = shownLocations.filter(location => location.location === tab && location.knowledge === 'unknown');
-    const pageData = page.hasData ? page.data : undefined;
+    const pageData = page.hasData && page.data?.offset === args.offset ? page.data : undefined;
 
     const holdings = (
         <QueryState isPerforming={overview.isPerforming} hasData={overview.hasData} isAuthorized={overview.isAuthorized} isSuccess={overview.isSuccess}>
@@ -376,9 +378,8 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
                         <QueryState isPerforming={page.isPerforming} hasData={page.hasData} isAuthorized={page.isAuthorized} isSuccess={page.isSuccess}>
                             {pageData && showsRows && <>
                                 {pageData.rows.length > 0
-                                    ? <HoldingsTable rows={pageData.rows} names={names} selectedItemId={selectedItemId} onSelect={setSelectedItemId} table={table} />
+                                    ? <HoldingsTable scope={`${pageKey}:${args.offset}`} rows={pageData.rows} names={names} selectedItemId={selectedItemId} onSelect={setSelectedItemId} table={table} />
                                     : <Typography color='text.secondary'>{data.hasHoldings ? text.view.noMatches : text.view.noHoldings}</Typography>}
-                                <InventoryPager page={pageData} count={pageData.rows.length} setOffset={setOffset} limit={limit} />
                             </>}
                             {pageData && tab === 'totals' && <>
                                 <Typography variant='body2' color='text.secondary'>{text.view.totalsIntro}</Typography>
@@ -394,6 +395,9 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
                             </>}
                         </QueryState>
                     )}
+                    {showsRows && <RowPageControls offset={args.offset} limit={limit} count={pageData?.rows.length ?? 0}
+                        total={pageData?.totalRowCount} hasNext={!!pageData && args.offset + pageData.rows.length < pageData.totalRowCount}
+                        ready={page.isAuthorized && page.isSuccess && !!pageData} setOffset={setOffset} />}
                     {tab === 'vendorRun' && <VendorRunSection key={selectedCharacter?.toString()} workspaceId={workspaceId} characterId={selectedCharacter} />}
                     {tab === 'currencies' && <CurrenciesTable currencies={shownCurrencies} />}
                     {tab === 'sources' && (

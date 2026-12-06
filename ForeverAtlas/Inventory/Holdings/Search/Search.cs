@@ -67,7 +67,7 @@ public record InventoryOverview(
     {
         var matches = snapshot.Holdings.Where(filter.MatchesHolding);
         var count = matches.Count();
-        matches = largestFirst ? matches.OrderByDescending(holding => holding.Quantity) : sortBy switch
+        var ordered = largestFirst ? matches.OrderByDescending(holding => holding.Quantity) : sortBy switch
         {
             "itemId" => Sort(matches, holding => holding.ItemId, descending),
             "character" => Sort(matches, holding => holding.CharacterName, descending, StringComparer.OrdinalIgnoreCase),
@@ -75,8 +75,14 @@ public record InventoryOverview(
             "observedAt" => descending
                 ? matches.OrderByDescending(holding => holding.ObservedAt)
                 : matches.OrderBy(holding => holding.ObservedAt is null).ThenBy(holding => holding.ObservedAt),
-            _ => matches
+            _ => null
         };
+        if (ordered is not null)
+        {
+            matches = ordered.ThenBy(holding => holding.CharacterId.Value).ThenBy(holding => holding.Location, StringComparer.Ordinal)
+                .ThenBy(holding => holding.ItemId).ThenBy(holding => holding.AuctionId).ThenBy(holding => holding.BuyoutCopper)
+                .ThenBy(holding => holding.ExpiresAt).ThenBy(holding => holding.Quantity);
+        }
         var usedIn = new Dictionary<int, string[]>();
         page = page with
         {
@@ -86,7 +92,7 @@ public record InventoryOverview(
         return largestFirst ? AddSources(page, snapshot, filter.CharacterId, includeCurrency: false) : page;
     }
 
-    static IEnumerable<T> Sort<T, TKey>(IEnumerable<T> rows, Func<T, TKey> key, bool descending, IComparer<TKey>? comparer = null) =>
+    static IOrderedEnumerable<T> Sort<T, TKey>(IEnumerable<T> rows, Func<T, TKey> key, bool descending, IComparer<TKey>? comparer = null) =>
         descending ? rows.OrderByDescending(key, comparer) : rows.OrderBy(key, comparer);
 
     static InventoryOverview TotalsPage(InventoryOverview page, AccountSnapshot snapshot, Filters filter, int limit, string? sortBy, bool descending)
@@ -153,7 +159,7 @@ public record InventoryOverview(
             holding.CharacterId, holding.CharacterName, holding.ItemId, item?.Name, holding.Location, holding.Quantity, holding.Stacks,
             holding.Knowledge, holding.Completeness, holding.ObservedAt, holding.IsTransferable, item?.VendorSellCopper,
             recipes,
-            holding.BuyoutCopper, TimeLeftOf(holding, now), holding.BoundQuantity, holding.UnboundQuantity);
+            holding.BuyoutCopper, TimeLeftOf(holding, now), holding.BoundQuantity, holding.UnboundQuantity, holding.AuctionId);
     }
 
     // The auction house buckets: short under 30 minutes, medium under 2 hours, long under 12 hours, otherwise very long.
@@ -207,7 +213,7 @@ public record InventoryOverview(
             "holders" => Sort(itemIds.Select(Total), total => total.HolderCount, descending),
             _ => null,
         };
-        return (page is null ? [.. itemIds.Skip(offset).Take(limit).Select(Total)] : [.. page.Skip(offset).Take(limit)], itemIds.Length);
+        return (page is null ? [.. itemIds.Skip(offset).Take(limit).Select(Total)] : [.. page.ThenBy(total => total.ItemId).Skip(offset).Take(limit)], itemIds.Length);
     }
 
     static IEnumerable<LocationStatus> LocationsOf(
@@ -271,7 +277,8 @@ public record InventoryRow(
     long? BuyoutCopper = null,
     string? TimeLeft = null,
     long BoundQuantity = 0,
-    long UnboundQuantity = 0);
+    long UnboundQuantity = 0,
+    long? AuctionId = null);
 
 public record InventoryItemOption(int ItemId, string? Name);
 

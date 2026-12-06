@@ -1,13 +1,13 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { ReactNode, useState } from 'react';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import { EmptyState } from '../Design/EmptyState';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { Alert, Box, Button, Chip, Paper, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
-import { LedgerLine, StatementForWorkspace } from './Statement/Statement';
+import { LedgerLine, LedgerStatement, StatementForWorkspace } from './Statement/Statement';
 import { VoidLedgerEntry } from './Entries/Voiding/Voiding';
 import { RecordEntryForm } from './Entries/Recording/RecordEntryForm';
 import { formatRaidDate, GdkpLedgerPanel } from './Gdkp/Listing/GdkpLedgerPanel';
@@ -36,7 +36,7 @@ import { formatInstant, formatOptionalCopper, formatSignedCopper } from '../Farm
 import { panelPadding } from '../Design/responsive';
 import { CardTable } from '../Design/CardTable';
 import { LedgerDownloadHeading } from './LedgerDownloadHeading';
-import { RowWindowFooter, useRowWindow } from '../Design/RowWindow';
+import { RowPageControls, rowViewportSx, usePageOffset, VirtualTableBody } from '../Design/RowWindow';
 import { TableId } from '../Layout/TablePreferences/TableId';
 import { TablePreferenceControls } from '../Layout/TablePreferences/TablePreferenceControls';
 import { useTablePreferences } from '../Layout/TablePreferences/useTablePreferences';
@@ -94,24 +94,31 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
     const signed = (copper: number, alwaysSign = false) => formatSignedCopper(copper, alwaysSign, format.locale);
     const optional = (copper: number | undefined | null) => formatOptionalCopper(copper, evidence.unknown, format.locale);
     const [ruleset, setRuleset] = useState<string>();
-    const [result] = StatementForWorkspace.use({ workspaceId: workspaceId as never, ruleset });
     const characters = useCharacterNames(workspaceId);
     const filter = useCharacterFilter(characters);
-    const statement = result.data;
-    const ready = result.hasData && !!statement?.account;
-    const shownTotals = (statement?.perCharacter ?? []).filter(totals => !filter.characterId || totals.characterId?.toString() === filter.characterId);
     const table = useTablePreferences(workspaceId, TableId.LedgerStatement);
     const { sortBy, direction, rowLimit } = table.preferences;
-    const lines = (statement?.lines ?? []).filter(line => !filter.characterId || line.characterId?.toString() === filter.characterId);
-    const newestFirst = sortBy === 'at' && direction === 'desc';
-    if (!newestFirst) lines.sort((left, right) => {
-        const order = sortBy === 'amount' ? left.signedCopper - right.signedCopper
-            : sortBy === 'category' ? categoryLabels[left.category].localeCompare(categoryLabels[right.category], format.locale)
-            : sortBy === 'character' ? characters.nameOf(left.characterId).localeCompare(characters.nameOf(right.characterId), format.locale)
-            : left.at.getTime() - right.at.getTime();
-        return direction === 'desc' ? -order : order;
+    const scope = JSON.stringify([table.scope, ruleset, filter.characterId, sortBy, direction, rowLimit, format.locale]);
+    const [offset, setOffset] = usePageOffset(scope);
+    const viewport = useRef<HTMLDivElement>(null);
+    const categoryOrder = sortBy === 'category' ? Object.entries(categoryLabels)
+        .sort(([, left], [, right]) => left.localeCompare(right, format.locale)).map(([category]) => category).join(',') : undefined;
+    const [result] = StatementForWorkspace.use({
+        workspaceId: workspaceId as never, ruleset, offset, limit: rowLimit, sortBy, descending: direction === 'desc',
+        characterId: filter.characterId && characters.options.some(character => character.id === filter.characterId)
+            ? Guid.parse(filter.characterId) : undefined, categoryOrder, locale: format.locale,
     });
-    const drawn = useRowWindow(lines, rowLimit, `${table.scope}:${ruleset}:${filter.characterId}:${sortBy}:${direction}`);
+    const current = result.isAuthorized && result.isSuccess && result.hasData && result.data?.offset === offset ? result.data : undefined;
+    // Keep figures and statement controls in place across page requests, but not across ruleset/workspace changes.
+    const totalsScope = JSON.stringify([workspaceId, ruleset]);
+    const previous = useRef<{ scope: string; data: LedgerStatement }>(null);
+    useEffect(() => {
+        if (current) previous.current = { scope: totalsScope, data: current };
+    }, [current, totalsScope]);
+    const statement = current ?? (result.isPerforming && previous.current?.scope === totalsScope ? previous.current.data : undefined);
+    const ready = !!statement?.account;
+    const shownTotals = (statement?.perCharacter ?? []).filter(totals => !filter.characterId || totals.characterId?.toString() === filter.characterId);
+    const lines = current?.lines ?? [];
 
     return (
         <>
@@ -179,17 +186,18 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                         <Paper variant='outlined' component='section' aria-labelledby='ledger-lines-title' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <LedgerDownloadHeading workspaceId={workspaceId} characterId={filter.characterId} ruleset={ruleset} />
                             <TablePreferenceControls table={table} headings={text.flowHeadings} />
-                            {lines.length === 0 ? <Typography color='text.secondary'>{text.nothingRecorded}</Typography> : (
-                                <TableContainer>
-                                    <CardTable size='small' aria-label={text.realizedFlows}>
+                            {current && lines.length === 0 ? <Typography color='text.secondary'>{text.nothingRecorded}</Typography> : (
+                                <TableContainer ref={viewport} tabIndex={0} sx={rowViewportSx} aria-busy={!current}>
+                                    <CardTable observeRows size='small' aria-label={text.realizedFlows}>
                                         <TableHead>
                                             <TableRow>{table.definition.columnIds.map((id, index) => table.isVisible(id) && (
                                                 <TableCell key={id} sortDirection={sortBy === id ? direction : false}>{text.flowHeadings[index]}</TableCell>
                                             ))}</TableRow>
                                         </TableHead>
-                                        <TableBody>
-                                            {drawn.shown.map(line => (
-                                                <TableRow key={line.key}>
+                                        <VirtualTableBody rows={lines} scope={`${scope}:${offset}`} viewport={viewport}
+                                            columns={table.preferences.visibleColumns.length} rowKey={line => line.key}
+                                            renderRow={(line, key) => (
+                                                <TableRow data-window-row={key}>
                                                     <TableCell>{line.origin === LedgerOrigin.gdkp ? formatRaidDate(line.at, format.locale) : formatInstant(line.at, evidence.unknown, format.locale)}</TableCell>
                                                     {table.isVisible('character') && <TableCell>
                                                         {characters.nameOf(line.characterId)}
@@ -215,18 +223,13 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                                                         {![LedgerOrigin.gdkp, LedgerOrigin.ownMailTransfer].includes(line.origin) && line.status !== LedgerLineStatus.pending && <TransferButton workspaceId={workspaceId} line={line} />}
                                                     </TableCell>
                                                 </TableRow>
-                                            ))}
-                                        </TableBody>
+                                            )}
+                                        />
                                     </CardTable>
                                 </TableContainer>
                             )}
-                            <RowWindowFooter rows={drawn} />
-                            {statement.totalLines > statement.lines.length && (
-                                <Typography variant='caption' color='text.secondary'>
-                                    {format.fill(newestFirst && !filter.characterId && drawn.shown.length === statement.lines.length
-                                        ? text.showingNewest : text.newestWindow, { shown: statement.lines.length, total: statement.totalLines })}
-                                </Typography>
-                            )}
+                            <RowPageControls offset={offset} limit={rowLimit} count={lines.length} total={current?.totalLines}
+                                hasNext={!!current && offset + lines.length < current.totalLines} ready={!!current} setOffset={setOffset} />
                         </Paper>
                     </>
                 )}
