@@ -1,4 +1,5 @@
 using System.Net;
+using ForeverAtlas.Advisor;
 using ForeverAtlas.Exporting;
 using ForeverAtlas.Security;
 using ForeverAtlas.Security.Pairing;
@@ -13,15 +14,18 @@ namespace ForeverAtlas.Specs.Security;
 public class when_requesting_a_private_export : Specification
 {
     [Theory]
-    [InlineData("GET", "Referer", "http://127.0.0.1:5000/settings", false, false, StatusCodes.Status204NoContent)]
-    [InlineData("GET", "Sec-Fetch-Site", "same-origin", false, false, StatusCodes.Status204NoContent)]
-    [InlineData("POST", "Origin", "http://127.0.0.1:5000", false, false, StatusCodes.Status204NoContent)]
-    [InlineData("GET", null, null, false, false, StatusCodes.Status403Forbidden)]
-    [InlineData("GET", "Origin", "https://other.example", false, false, StatusCodes.Status403Forbidden)]
-    [InlineData("POST", "Sec-Fetch-Site", "same-origin", false, false, StatusCodes.Status403Forbidden)]
-    [InlineData("POST", "Origin", "http://127.0.0.1:5000", true, false, StatusCodes.Status403Forbidden)]
-    [InlineData("POST", "Origin", "http://127.0.0.1:5000", false, true, StatusCodes.Status403Forbidden)]
-    public async Task should_require_direct_loopback_and_same_origin(string method, string? header, string? value, bool remote, bool forwarded, int statusCode)
+    [InlineData("GET", "Referer", "http://127.0.0.1:5000/settings", false, false, false, StatusCodes.Status204NoContent)]
+    [InlineData("GET", "Sec-Fetch-Site", "same-origin", false, false, false, StatusCodes.Status204NoContent)]
+    [InlineData("POST", "Origin", "http://127.0.0.1:5000", false, false, false, StatusCodes.Status204NoContent)]
+    [InlineData("GET", null, null, false, false, false, StatusCodes.Status403Forbidden)]
+    [InlineData("GET", "Origin", "https://other.example", false, false, false, StatusCodes.Status403Forbidden)]
+    [InlineData("POST", "Sec-Fetch-Site", "same-origin", false, false, false, StatusCodes.Status403Forbidden)]
+    [InlineData("POST", "Origin", "http://127.0.0.1:5000", true, false, false, StatusCodes.Status403Forbidden)]
+    [InlineData("POST", "Origin", "http://127.0.0.1:5000", false, true, false, StatusCodes.Status403Forbidden)]
+    [InlineData("POST", null, null, false, false, true, StatusCodes.Status204NoContent)]
+    [InlineData("POST", null, null, true, false, true, StatusCodes.Status403Forbidden)]
+    [InlineData("POST", null, null, false, true, true, StatusCodes.Status403Forbidden)]
+    public async Task should_require_direct_loopback_and_same_origin(string method, string? header, string? value, bool remote, bool forwarded, bool mcp, int statusCode)
     {
         var http = new DefaultHttpContext();
         http.Connection.LocalIpAddress = IPAddress.Loopback;
@@ -34,7 +38,8 @@ public class when_requesting_a_private_export : Specification
         http.Request.Headers["X-Forever-Atlas-Request"] = "1";
         if (header is not null) http.Request.Headers[header] = value;
         if (forwarded) http.Request.Headers["X-Forwarded-For"] = "127.0.0.1";
-        http.SetEndpoint(new Endpoint(null, new EndpointMetadataCollection(new ExportAudienceAttribute(ExportAudience.Private)), null));
+        object[] metadata = mcp ? [new LocalBoundary(true), new ExportAudienceAttribute(ExportAudience.Private)] : [new ExportAudienceAttribute(ExportAudience.Private)];
+        http.SetEndpoint(new Endpoint(null, new EndpointMetadataCollection(metadata), null));
 
         var session = new LocalSession();
         session.IssueCookie(http, 5000);

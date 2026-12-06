@@ -34,8 +34,11 @@ internal sealed class LoopbackBoundary(RequestDelegate next, IWebHostEnvironment
         var audiences = http.GetEndpoint()?.Metadata.GetOrderedMetadata<ExportAudienceAttribute>();
         if (audiences is null || audiences.All(marker => marker.Audience == ExportAudience.Shareable)) return true;
         http.Response.Headers.CacheControl = "no-store";
+        // Enabled MCP serves non-browser clients that send neither Origin nor Referer; AdvisorBoundary
+        // rejects any Origin and requires the expiring bearer grant, which is its CSRF defence.
+        var mcp = http.GetEndpoint()?.Metadata.GetMetadata<LocalBoundary>() is { Mcp: true };
         return audiences.All(marker => marker.Audience is ExportAudience.Private or ExportAudience.Shareable) &&
-            !onLanListener && LocalRequest.IsDirectLoopback(http) && HasPrivateExportOrigin(http.Request);
+            !onLanListener && LocalRequest.IsDirectLoopback(http) && (mcp || HasPrivateExportOrigin(http.Request));
     }
 
     static bool HasPrivateExportOrigin(HttpRequest request) => LocalRequest.IsSameOrigin(request) ||
