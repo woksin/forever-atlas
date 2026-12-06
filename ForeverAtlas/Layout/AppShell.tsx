@@ -6,6 +6,7 @@ import { useTranslation } from '@cratis/arc.react';
 import { Box, Drawer, useMediaQuery } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { Outlet } from 'react-router-dom';
+import { DegradedModeBanner } from '../Market/Sources/DegradedMode/DegradedModeBanner';
 import { atlasLayout } from '../Design/tokens';
 import { GuidedTour } from '../Tour/GuidedTour';
 import { BrowserNotifications } from '../Notifications/BrowserNotifications';
@@ -58,6 +59,7 @@ const ShellContent = ({ workspaceSelector, workspaceContext, demoBadge }: AppShe
                         <CardBackLink />
                         <SaveCurrentView />
                         <SyncedFolderWarning />
+                        <DegradedModeBanner />
                         <Outlet />
                     </BrowserNotifications>
                 </Box>

@@ -52,7 +52,7 @@ public class AuctionHouseTkProvider(HttpClient http, IOptions<AuctionHouseTkOpti
             "Not decided. Do not retain long term before a rights review.",
             "AuctionHouse.tk.gg",
             "Read the provider's terms, record the review date in configuration, verify the row schema against a permitted sample, then enable."),
-        "Disabled until the terms are reviewed. Field names are assumptions. No retry, conditional request or rate limiter yet.");
+        "Disabled until the terms are reviewed. Field names are assumptions. Transient failures retry with backoff. No conditional requests.");
 
     public Task<ProviderResult<IReadOnlyList<DiscoveredMarket>>> DiscoverMarkets(DateTimeOffset now, CancellationToken cancellationToken) =>
         Get("/api/markets", root => AuctionHouseTkMarketList.Read(root, _options.Markets), cancellationToken);

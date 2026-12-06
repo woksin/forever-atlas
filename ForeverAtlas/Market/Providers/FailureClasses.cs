@@ -10,6 +10,7 @@ public static class FailureClasses
     public const string NotSupported = "not-supported";
     public const string Unavailable = "unavailable";
     public const string RateLimited = "rate-limited";
+    public const string RefreshCooldown = "refresh-cooldown";
     public const string Unauthorized = "unauthorized";
     public const string SchemaChanged = "schema-changed";
     public const string NoData = "no-data";

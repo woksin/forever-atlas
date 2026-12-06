@@ -1145,3 +1145,7 @@ Settings shows the running app version, the addon's last scanned version (or unk
 ## Virtualized and server-paged lists (B-517)
 
 Implemented, unverified. Inventory stacks, Ledger flows, the Market screener and search use bounded render windows and sorted server pages. Saved table settings still apply; Ledger paging no longer stops at the latest 500 lines, and totals still cover the full applicable statement. No demo, event or addon changes. See [ADR 0330](decisions/0330-virtualized-server-paged-lists.md). Generated proxies, builds, browser focus/scroll behavior and stress-workspace measurements are pending.
+
+## Degraded mode (B-552)
+
+Implemented (unverified): one English/Norwegian app-shell banner maps local features, last-observed ages for affected live feeds and unavailable refreshes. The enabled market adapter's transient failures have a visible next retry and a manual retry; other failures require manual follow-up. Today excludes affected source quotes from new advice, and the banner flags price-dependent advice and older Advisor replies during degradation. Local observations and the separately labelled demo remain usable with a reachable local app. No new events or browser offline shell. See [ADR 0345](decisions/0345-b552-degraded-mode.md).

@@ -1,6 +1,7 @@
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Market;
 using ForeverAtlas.Market.Selling.Advisor;
+using ForeverAtlas.Market.Sources.Health;
 using ForeverAtlas.Today.Planning;
 using ForeverAtlas.Workspaces;
 
@@ -11,11 +12,12 @@ internal static class SalesAdvice
     const long SellThresholdCopper = 10_000;
 
     internal static async Task<ActivityCandidate[]> Load(WorkspaceId workspaceId, string marketKey, AccountSnapshot snapshot,
-        IReadModels models, TimeProvider clock, bool isDemo)
+        IReadModels models, TimeProvider clock, bool isDemo, SourceOutages outages)
     {
         if (snapshot.Holdings.Count == 0) return [];
         var rows = await SellAdvice.Calculate(workspaceId, null, models, clock, allowFixture: isDemo);
-        return [.. SellingCandidates(rows, marketKey, isDemo)];
+        var available = rows.Where(row => row.Auction is not { IsFixture: false } quote || !outages.Affects(marketKey, quote.Provider));
+        return [.. SellingCandidates(available, marketKey, isDemo)];
     }
 
     static IEnumerable<ActivityCandidate> SellingCandidates(IEnumerable<SellAdvice> rows, string marketKey, bool demo) => rows

@@ -26,6 +26,7 @@ import { AdviceDownload } from '../../Export/Advice/AdviceDownload';
 import { RecommendationDownload } from '../../Export/Recommendations/RecommendationDownload';
 import { PreferencesForWorkspace } from '../../Preferences/Setting/Setting';
 import { useAccountRevision } from '../../../Inventory/Holdings/useAccountRevision';
+import { AllSourceHealth } from '../../../Market/Sources/Health/Health';
 import { useSelectedMarket } from '../../../Market/useSelectedMarket';
 import { MarketSelector } from '../../../Market/MarketSelector';
 import { DemoChip, Metric, Money, Panel } from '../../../Design/Planning';
@@ -151,6 +152,7 @@ export const TodayAdvisor = ({ workspaceId }: { workspaceId: Guid }) => {
     const marketKey = market?.key ?? 'default';
     const args = { workspaceId, marketKey };
     const [advice, refresh] = AdviceForWorkspace.use(args);
+    const [health] = AllSourceHealth.use();
     const [roster] = CharactersInWorkspace.use({ workspaceId });
     const { revision } = useAccountRevision(workspaceId);
     const [states] = ActivityStatesInWorkspace.use({ workspaceId });
@@ -177,6 +179,7 @@ export const TodayAdvisor = ({ workspaceId }: { workspaceId: Guid }) => {
         marketKey,
         Math.floor(now.getTime() / 60000),
         revision,
+        ...health.data.map(row => `${row.id}:${time(row.lastAttemptAt)}:${row.consecutiveFailures}`).sort(),
         ...states.data.map(state => `${state.activityKey}:${state.durationMinutes}:${state.isBookmarked}:${state.isDismissed}:${time(state.snoozedUntil)}:${state.completedOccurrence ?? ''}`),
         ...preferences.data.map(entry => `p:${time(entry.setAt)}`),
     ].join('|');

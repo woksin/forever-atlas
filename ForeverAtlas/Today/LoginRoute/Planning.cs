@@ -17,6 +17,7 @@ using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.Reservations.Listing;
 using ForeverAtlas.Inventory.Storage.Capacity;
 using ForeverAtlas.Market.Auctions.Monitoring;
+using ForeverAtlas.Market.Sources.Health;
 using ForeverAtlas.Professions.Matrix.Records;
 using ForeverAtlas.Today.Actions.Listing;
 using ForeverAtlas.Today.Advice.Current;
@@ -82,6 +83,7 @@ public record LoginRoutePlan(DateTimeOffset AsOf, int? AvailableMinutes, LoginRo
             Changes(Read(() => models.Observe<InstanceEntryLog>(log => log.WorkspaceId == workspaceId))),
             Changes(Read(() => models.Observe<CharacterInstanceEntries>(row => row.WorkspaceId == workspaceId))),
             Changes(Read(() => ActivityState.ActivityStatesInWorkspace(workspaceId, models))),
+            Changes(Read(() => SourceHealth.AllSourceHealth(models))),
             Changes(Read(() => PlanningPreferences.PreferencesForWorkspace(workspaceId, models))))
         .Throttle(TimeSpan.FromMilliseconds(50)).StartWith(0L)
         .Select(_ => Read(() => Observable.FromAsync(read))).Switch();

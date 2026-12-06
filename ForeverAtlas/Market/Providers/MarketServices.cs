@@ -12,6 +12,7 @@ using ForeverAtlas.Market.Providers.AuctionHouseTk;
 using ForeverAtlas.Market.Providers.Fixture;
 using ForeverAtlas.Market.Providers.SavedPrices;
 using ForeverAtlas.Market.Selling.Outcomes;
+using ForeverAtlas.Market.Sources.Refreshing;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
@@ -37,7 +38,9 @@ public static class MarketServices
         services.AddSingleton<IMarketProvider, AuctionatorScanProvider>();
         services.AddSingleton<IMarketProvider, AuctioneerScanProvider>();
         services.AddSingleton<IMarketProvider, AuctionHouseDatabaseScanProvider>();
-        services.AddTransient<MarketProviderRegistry>();
+        services.AddSingleton<RefreshAllowance>();
+        services.AddTransient(provider => new MarketProviderRegistry(provider.GetServices<IMarketProvider>(), provider.GetRequiredService<RefreshAllowance>()));
+        services.AddHostedService<RetryMarketRefreshes>();
         services.AddSingleton<Analytics.MarketAnalyticsStore>();
         services.AddHostedService<Analytics.MarketRetentionService>();
         services.AddSingleton<AnalyticsBookHistory>();
