@@ -1,3 +1,4 @@
+using ForeverAtlas.Agenda.Repeatables.Observing;
 using ForeverAtlas.Progression.Quests.RewardChoices;
 using ForeverAtlas.Farming.Gathering.Observing;
 using ForeverAtlas.Progression.Quests.ItemNeeds;
@@ -55,6 +56,7 @@ public record CharacterDetail(
     public ExportedCollectionIds? Titles { get; init; }
     public ExportedCollectionIds? Toys { get; init; }
     public CharacterRole[]? Roles { get; init; }
+    public ExportedRepeatableQuests? RepeatableQuests { get; init; }
     public ExportedQuestItemNeeds? QuestItemNeeds { get; init; }
     public ExportedGatheringNodes? GatheringNodes { get; init; }
     public ExportedQuestRewardOffers? QuestRewardOffers { get; init; }
@@ -224,6 +226,9 @@ public record CharacterDetail(
             observed.Completeness, observed.ObservedAt)
             ? current with { Equipment = new(observed.Completeness, observed.ObservedAt, observed.Slots, observed.EmptySlots) }
             : current;
+
+    public static CharacterDetail? Reduce(RepeatableQuestsObserved observed, CharacterDetail? current) =>
+        current is null ? null : current with { RepeatableQuests = observed.Evidence.Merge(current.RepeatableQuests) };
 
     public static CharacterDetail? Reduce(QuestItemNeedsObserved observed, CharacterDetail? current) =>
         current is null ? null : current with { QuestItemNeeds = observed.Evidence.Merge(current.QuestItemNeeds) };

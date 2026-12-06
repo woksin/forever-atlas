@@ -64,6 +64,7 @@ public static class ForeverAtlasSavedVariablesNormalizer
         var calendar = ClientObservationFields.Calendar(root.OptionalObject("eventCalendar"));
         var capabilities = ClientObservationFields.Capabilities(root.OptionalObject("apiCapabilities"));
         var questList = TrainerAndQuestFields.QuestList(root.OptionalObject("watchedQuestList"));
+        root.Ignore("repeatableQuestAssumptions"); // Local configuration; only projected quest assumptions are imported.
         root.Ignore("knownCharacters"); // Private login roster; only completed receipts leave the addon.
         root.WarnAboutUnknownFields();
         return new(1, $"addon:{deviceId}:{generation.ToString(CultureInfo.InvariantCulture)}", deviceId, alias,
@@ -226,7 +227,11 @@ public static class ForeverAtlasSavedVariablesNormalizer
             Toys: fields.Section("toys", CollectionIds),
             ActiveBuffs: fields.Section("activeBuffs", BuffFields.Active),
             PersonalWorldBuffs: fields.Section("personalWorldBuffs", BuffFields.World));
-        sections = sections with { OwnMailTransfers = fields.Section("ownMailTransfers", OwnMailTransferFields.Read) };
+        sections = sections with
+        {
+            OwnMailTransfers = fields.Section("ownMailTransfers", OwnMailTransferFields.Read),
+            RepeatableQuests = fields.Section("repeatableQuests", RepeatableQuestFields.Read)
+        };
         fields.WarnAboutUnknownFields();
         return sections;
     }

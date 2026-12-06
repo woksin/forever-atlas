@@ -1,3 +1,4 @@
+using ForeverAtlas.Agenda.Repeatables.Observing;
 using ForeverAtlas.Characters.Preparation;
 using ForeverAtlas.Progression.Quests.RewardChoices;
 using ForeverAtlas.Farming.Gathering.Observing;
@@ -122,6 +123,8 @@ public static class ImportTranslation
 
     static IEnumerable<object> OwnCharacterEvidenceOf(WorkspaceId workspaceId, ImportBatchId batchId, ExportedSections sections)
     {
+        if (sections.RepeatableQuests is { } repeatables && repeatables.IsValid())
+            yield return new RepeatableQuestsObserved(batchId, repeatables);
         if (sections.QuestItemNeeds is { } questItemNeeds && questItemNeeds.IsValid())
             yield return new QuestItemNeedsObserved(batchId, questItemNeeds);
         if (sections.GatheringNodes is { } gatheringNodes && gatheringNodes.IsValid())

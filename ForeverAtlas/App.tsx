@@ -39,6 +39,7 @@ import { GuidePage } from './Guide/GuidePage';
 import { GoalTreePage } from './Goals/Tree/GoalTreePage';
 import { AgendaPage } from './Agenda/AgendaPage';
 import { WeekPage } from './Agenda/Week/WeekPage';
+import { RepeatablesPage } from './Agenda/Repeatables/Listing/RepeatablesPage';
 import { LedgerPage } from './Ledger/LedgerPage';
 import { RecapPage } from './Recap/RecapPage';
 import { AlertHistoryPage } from './Notifications/AlertHistory/AlertHistoryPage';
@@ -97,6 +98,7 @@ function App() {
                         <Route path='/farming/drop-attempts' element={<DropAttemptsPage />} />
                         <Route path='/agenda' element={<AgendaPage />} />
                         <Route path='/agenda/week' element={<WeekPage />} />
+                        <Route path='/agenda/repeatables' element={<RepeatablesPage />} />
                         <Route path='/ledger' element={<LedgerPage />} />
                         <Route path='/alerts' element={<AlertHistoryPage />} />
                         <Route path='/recap' element={<RecapPage />} />
