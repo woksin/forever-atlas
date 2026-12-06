@@ -7,22 +7,26 @@ using ForeverAtlas.Farming.Places.Listing;
 using ForeverAtlas.Farming.Places.Removing;
 using ForeverAtlas.Farming.Places.Saving;
 using ForeverAtlas.Goals.Tree;
+using ForeverAtlas.Recap.WeeklyReview.Reflection;
 using ForeverAtlas.Workspaces.Changes.Listing;
 using ForeverAtlas.Workspaces.Workspace;
 
 namespace ForeverAtlas.Workspaces.Changes.Undoing;
 
 /// <summary>The workspace note state read independently of the journal and folded during group undo.</summary>
-internal record WorkspaceNoteUndo(WorkspaceContents? Workspace, PlaceNoteBook? PlaceNotes, PvpBonusWeekNote? BonusWeekNote, JournalNoteBook? JournalNotes = null)
+internal record WorkspaceNoteUndo(WorkspaceContents? Workspace, PlaceNoteBook? PlaceNotes, PvpBonusWeekNote? BonusWeekNote, JournalNoteBook? JournalNotes = null,
+    WeeklyReflectionBook? Reflections = null)
 {
     internal static async Task<WorkspaceNoteUndo?> ReadIfNeeded(bool needed, WorkspaceContents? workspace, WorkspaceId id, IDecisionReads reads,
-        bool journalNeeded = false) => needed ? new(workspace, (await reads.Get<PlaceNoteBook>(id.Value)).Instance,
-            (await reads.Get<PvpBonusWeekNote>(id.Value)).Instance, journalNeeded ? (await reads.Get<JournalNoteBook>(id.Value)).Instance : null) : null;
+        bool journalNeeded = false, bool withReflection = false) => needed ? new(workspace, (await reads.Get<PlaceNoteBook>(id.Value)).Instance,
+            (await reads.Get<PvpBonusWeekNote>(id.Value)).Instance, journalNeeded ? (await reads.Get<JournalNoteBook>(id.Value)).Instance : null,
+            withReflection ? (await reads.Get<WeeklyReflectionBook>(id.Value)).Instance : null) : null;
 
     internal static (object? Compensation, UndoProblem? Problem) Decide(WorkspaceNoteUndo? state, RecentChange change, GoalTree? goals)
     {
         if (state is null || state.Workspace is not { IsDeleted: false } workspace) return (null, UndoProblem.WorkspaceInactive);
         if (change.JournalNote is { } note) return state.UndoJournalNote(note);
+        if (change.Reflection is { } reflection) return state.UndoReflection(reflection, workspace.IsDemo);
         return change.PlaceNote is { } place ? state.UndoPlaceNote(place, goals) : state.UndoBonusWeekNote(change, workspace.IsDemo);
     }
 
@@ -39,6 +43,18 @@ internal record WorkspaceNoteUndo(WorkspaceContents? Workspace, PlaceNoteBook? P
 
     internal WorkspaceNoteUndo After(JournalNoteRestored restored, EventContext context) =>
         this with { JournalNotes = JournalNoteBook.Reduce(restored, JournalNotes, context) };
+
+    internal WorkspaceNoteUndo After(WeeklyReflectionSaved saved, EventContext context) =>
+        this with { Reflections = WeeklyReflectionBook.Reduce(saved, Reflections, context) };
+
+    (object? Compensation, UndoProblem? Problem) UndoReflection(WeeklyReflectionChange change, bool isDemo)
+    {
+        if (isDemo) return (null, UndoProblem.WorkspaceDemo);
+        if (Reflections?.Find(change.WeekStart) != change.After ||
+            (change.After is null && Reflections?.Weeks.Length >= WeeklyReflectionBook.MaximumWeeks))
+            return (null, UndoProblem.StateChanged);
+        return (new WeeklyReflectionSaved(change.Before ?? WeeklyReflection.Blank(change.WeekStart)), null);
+    }
 
     (object? Compensation, UndoProblem? Problem) UndoBonusWeekNote(RecentChange change, bool isDemo)
     {

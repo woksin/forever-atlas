@@ -68,6 +68,7 @@ public static class WorkspaceImportSections
     public const string PlanningPreferences = "planningPreferences";
     public const string LevelingPreferences = "levelingPreferences";
     public const string AccessibilityPreferences = "accessibilityPreferences";
+    public const string WeeklyReflections = "weeklyReflections";
     public const string GoalDeadlineLead = "goalDeadlineLead";
     public const string WeekBlocks = "weekBlocks";
     public const string SectionSourcePreferences = "sectionSourcePreferences";

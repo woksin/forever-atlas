@@ -88,6 +88,7 @@ export const changesText = defineTranslations('en', {
         bulkEdit: 'Bulk edit ({count} changes)',
         farmSessionNoteAdded: 'Farming session note added',
         farmSessionNoteRemoved: 'Farming session note removed',
+        weeklyReflectionChanged: 'Weekly reflection changed',
     },
     states: {
         undone: 'Undone',
@@ -191,6 +192,7 @@ export const changesText = defineTranslations('en', {
             bulkEdit: 'Masseendring ({count} endringer)',
             farmSessionNoteAdded: 'Øktnotatet ble lagt til',
             farmSessionNoteRemoved: 'Øktnotatet ble fjernet',
+            weeklyReflectionChanged: 'Ukerefleksjonen ble endret',
         },
         states: {
             undone: 'Angret',

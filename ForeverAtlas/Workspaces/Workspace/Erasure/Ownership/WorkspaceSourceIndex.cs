@@ -259,6 +259,7 @@ internal sealed class WorkspaceSourceIndex(SourceIndexStore store) : IReactor
     [Observes<global::ForeverAtlas.Progression.Reputation.GoalSetting.ReputationGoalSet>]
     [Observes<global::ForeverAtlas.Progression.Sightings.Observing.RareSightingsObserved>]
     [Observes<global::ForeverAtlas.Progression.Training.Visits.TrainerVisitsObserved>]
+    [Observes<global::ForeverAtlas.Recap.WeeklyReview.Reflection.WeeklyReflectionSaved>]
     [Observes<global::ForeverAtlas.Settings.Accessibility.Preferences.AccessibilityPreferencesSet>]
     [Observes<global::ForeverAtlas.Settings.Accessibility.Resetting.AccessibilityPreferencesReset>]
     [Observes<global::ForeverAtlas.Settings.Addons.Report.AddonInventoryReported>]

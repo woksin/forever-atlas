@@ -93,5 +93,6 @@ public enum RecentChangeKind
     JournalNoteEdited = 58,
     JournalNoteDeleted = 59,
     JournalNotePinChanged = 60,
-    JournalNoteRestored = 61
+    JournalNoteRestored = 61,
+    WeeklyReflectionChanged = 62
 }

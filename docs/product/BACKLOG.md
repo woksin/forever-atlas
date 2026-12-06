@@ -427,7 +427,7 @@ Non-negotiables carried from the spec: no automated buying/posting/cancelling, n
 | B-501 | [P3, M] Manual deal watch: after the player's own scan, rank listings under the player's buy rule net of fees as a passive checklist. Deferred: policy boundary review first. | M4 | §11.5 | B-494 |
 | B-502 | [P3, S] Talent build plans: named builds per character, diff against observed talents, respec cost (Forever talent facts unverified: labelled). | M7 | §11.11 | B-413 |
 | B-503 | [P3, S] Vendor shopping run: group restock by vendor sightings, order stops, export TomTom waypoints. | M3 | §11.4 | B-445 |
-| B-504 | [P2, S] Weekly review: Week plan vs completed activities and ledger gold, with player prompts for next week (fold into B-342 Recap if overlapping). | M5 | §11.2 | B-349, B-342 |
+| B-504 | [P2, S] **Implemented, unverified** ([ADR 0301](../decisions/0301-recap-weekly-review.md)). Weekly review in Recap: Week plan vs recorded activity, ledger net and top earners, private weekly reflection and eligible carry-over. | M5 | §11.2 | B-349, B-342 |
 
 ## Security review follow-ups (B-026)
 

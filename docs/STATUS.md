@@ -1014,3 +1014,6 @@ B-466 records successful own-character sends as pending and completes them only 
 ## Auction posting rules (B-494)
 
 Implemented, unverified. The Sell Advisor accepts default, class/subclass and item rules for manual auction pricing. Fresh labelled asks and workspace fee assumptions support per-stock suggestions or holds; fixtures cannot produce rule-based post advice. The relist worklist shows the rule outcome alongside its existing ranking. The updated Connector and addon display in-bag posting hints only; players make every auction action themselves. See [ADR 0296](decisions/0296-market-auction-posting-rules.md). No build, specs, packaging or client checks were run.
+## Weekly review (B-504)
+
+Recap now has an English/Bokmål Weekly review view. It compares placed intentions with available dated evidence, shows realized ledger net and top earners, and can copy eligible unmatched blocks from last week into this week's plan. Unlinked blocks and missing records are not treated as proof of completion or nonparticipation. The three private reflections are saved per ISO week, undoable, backed up and erased with the workspace; they are not copied into recap markdown, support bundles or advisor input. Demo disables both writes. See [ADR 0301](decisions/0301-recap-weekly-review.md). Build, generated proxies, tests and browser behavior are unverified.

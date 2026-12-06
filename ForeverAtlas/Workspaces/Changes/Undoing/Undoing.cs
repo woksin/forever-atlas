@@ -48,7 +48,8 @@ public record UndoChange(WorkspaceId WorkspaceId, long ChangeId, Guid? StreamId 
         if (change.Bulk is { } bulk)
             return await new UndoChanges(WorkspaceId, [], bulk.StreamIds).DecideGroup(
                 changes, tree, wanted, goldGoals, collections, workspace, reads, models, clock, change);
-        var notes = await WorkspaceNoteUndo.ReadIfNeeded(change.IsNote, workspace, WorkspaceId, reads, change.JournalNote is not null);
+        var notes = await WorkspaceNoteUndo.ReadIfNeeded(change.IsNote, workspace, WorkspaceId, reads,
+            journalNeeded: change.JournalNote is not null, withReflection: change.Reflection is not null);
         var (compensation, problem) = await Decide(
             WorkspaceId, changes, change, tree, wanted, goldGoals, collections, workspace?.IdentityRoutes ?? [],
             async id => (await reads.Get<CharacterDetail>(id)).Instance, clock.GetUtcNow(), notes);

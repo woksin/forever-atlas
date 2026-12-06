@@ -61,4 +61,5 @@ export enum RecentChangeKind {
     journalNoteDeleted = 59,
     journalNotePinChanged = 60,
     journalNoteRestored = 61,
+    weeklyReflectionChanged = 62,
 }

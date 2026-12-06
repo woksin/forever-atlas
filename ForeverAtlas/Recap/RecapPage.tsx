@@ -31,13 +31,15 @@ import { JourneyRead, JourneyReadResult } from './JourneyRead';
 import { alertsBlock, auctionOutcomesBlock, cooldownBlock, currencyBlock, farmBlock, goalsBlock, goldBlock, importsBlock, journeyBlocks, ledgerBlock, mailInTransitBlock, playedTimeBlock, readStatus, sentMailBlock, withGdkpGoldContext, RecapBlock, RecapContext } from './recapBlocks';
 import { recapHighlights } from './recapHighlights';
 import { recapMarkdown } from './recapMarkdown';
-import { containsInstant, formatInZone, recapPeriod, RecapPeriod } from './recapPeriod';
+import { containsInstant, formatInZone, recapPeriod, recapPreviousRange, RecapPeriod } from './recapPeriod';
 import { useLedgerLabels } from '../Ledger/useLedgerLabels';
 import { notificationsText } from '../Notifications/notificationsText';
 import { recapText } from './recapText';
 import { ScorecardPanel } from './Scorecard/ScorecardPanel';
 import { panelPadding, stackedFormSx } from '../Design/responsive';
 import { formatRange } from '../Design/evidence';
+import { WeeklyReviewPanel } from './WeeklyReview/WeeklyReviewPanel';
+import { weeklyReviewText } from './WeeklyReview/weeklyReviewText';
 
 type ReadStatus = RecapBlock['status'];
 
@@ -179,26 +181,42 @@ const RecapContent = ({ workspaceId, period, now, isDemo, copyOnly }: ContentPro
 export const RecapFilters = ({ workspaceId, isDemo, copyOnly = false }: { workspaceId: Guid; isDemo: boolean; copyOnly?: boolean }) => {
     const now = useNow();
     const { page, period: periodText } = useTranslation(recapText);
+    const reviewText = useTranslation(weeklyReviewText);
+    const locale = useLocale()?.formatLocale ?? 'en';
+    const [weekly, setWeekly] = useState(false);
     const [picked, setPicked] = useState('');
     const [timeZone, setTimeZone] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
     const zoneOk = isValidZone(timeZone);
     const today = zoneOk ? dateInZone(now, timeZone) : '';
-    const period = zoneOk ? recapPeriod(periodText, picked, today, timeZone) : undefined;
+    const period = zoneOk ? recapPeriod(periodText, picked || (weekly ? today : ''), today, timeZone) : undefined;
     const invalidDate = zoneOk && !period;
+    const currentWeek = weekly && zoneOk ? recapPeriod(periodText, today, today, timeZone) : undefined;
+    const previousWeek = currentWeek && recapPreviousRange(currentWeek);
     return (
         <>
             {isDemo && <Alert severity='info'>{page.demo}</Alert>}
+            {!copyOnly && <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                <Button aria-pressed={!weekly} variant={!weekly ? 'contained' : 'outlined'} onClick={() => setWeekly(false)}>{reviewText.recap}</Button>
+                <Button aria-pressed={weekly} variant={weekly ? 'contained' : 'outlined'} onClick={() => setWeekly(true)}>{reviewText.review}</Button>
+            </Box>}
+            {weekly && <Typography>{reviewText.intro}</Typography>}
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'flex-start', ...stackedFormSx }}>
-                <TextField autoFocus={copyOnly} label={page.dateLabel} type='date' size='small' value={picked} onChange={event => setPicked(event.target.value)}
-                    error={invalidDate} helperText={invalidDate ? page.dateInvalid : page.dateHint}
+                <TextField autoFocus={copyOnly} label={weekly ? reviewText.date : page.dateLabel} type='date' size='small' value={picked || (weekly ? today : '')} onChange={event => setPicked(event.target.value)}
+                    error={invalidDate} helperText={invalidDate ? page.dateInvalid : (weekly ? undefined : page.dateHint)}
                     slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: today } }} />
                 <TextField label={page.timeZoneLabel} size='small' value={timeZone} onChange={event => setTimeZone(event.target.value.trim())}
                     error={!zoneOk} helperText={zoneOk ? page.timeZoneHint : page.timeZoneInvalid} />
-                {picked && <Button onClick={() => setPicked('')}>{page.useLast7Days}</Button>}
+                {weekly && previousWeek && <>
+                    <Button onClick={() => setPicked(today)}>{reviewText.currentWeek}</Button>
+                    <Button onClick={() => setPicked(previousWeek.start)}>{reviewText.lastWeek}</Button>
+                </>}
+                {!weekly && picked && <Button onClick={() => setPicked('')}>{page.useLast7Days}</Button>}
             </Box>
             {period && <>
                 <Typography role='status'>{fillTemplate(page.range, { label: period.label, range: formatRange(period.start, period.end, locale), timeZone: period.timeZone })}</Typography>
-                <RecapContent workspaceId={workspaceId} period={period} now={now} isDemo={isDemo} copyOnly={copyOnly} />
+                {weekly ? <WeeklyReviewPanel key={`${period.start}/${period.timeZone}`} workspaceId={workspaceId} period={period} isDemo={isDemo}
+                    canCarry={period.start === previousWeek?.start} />
+                    : <RecapContent workspaceId={workspaceId} period={period} now={now} isDemo={isDemo} copyOnly={copyOnly} />}
             </>}
         </>
     );
