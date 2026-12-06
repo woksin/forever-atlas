@@ -42,7 +42,7 @@ public static class WorkspaceImportFile
         nameof(WorkspaceExport.PriceSourcePreferences), nameof(WorkspaceExport.PlanningPreferences),
         nameof(WorkspaceExport.LevelingPreferences), nameof(WorkspaceExport.AccessibilityPreferences),
         nameof(WorkspaceExport.WeeklyReflections), nameof(WorkspaceExport.GoalDeadlineLead), nameof(WorkspaceExport.WeekBlocks), nameof(WorkspaceExport.SectionSourcePreferences),
-        nameof(WorkspaceExport.CharacterIdentityDecisions), nameof(WorkspaceExport.CharacterRoles), nameof(WorkspaceExport.WantedItems), nameof(WorkspaceExport.CharacterGoldReserves),
+        nameof(WorkspaceExport.CharacterIdentityDecisions), nameof(WorkspaceExport.CharacterRoles), nameof(WorkspaceExport.TrackedWeaponTypes), nameof(WorkspaceExport.WantedItems), nameof(WorkspaceExport.CharacterGoldReserves),
         nameof(WorkspaceExport.ProductionPlans), nameof(WorkspaceExport.CurrencyHistory), nameof(WorkspaceExport.PlaceNotes), nameof(WorkspaceExport.GdkpCash), nameof(WorkspaceExport.PvpBonusWeekNote),
         nameof(WorkspaceExport.CombatLogs), nameof(WorkspaceExport.GearTargets), nameof(WorkspaceExport.PrepWindows), nameof(WorkspaceExport.FarmSessions), nameof(WorkspaceExport.OpportunityPlans), nameof(WorkspaceExport.SoftReserves),
         nameof(WorkspaceExport.GuildPoints), nameof(WorkspaceExport.PlayWindows), nameof(WorkspaceExport.OwnMailTransfers), nameof(WorkspaceExport.OpportunityLedgerLinks),
@@ -102,6 +102,8 @@ public static class WorkspaceImportFile
                 return $"The section {oversized} holds more than can be imported, so nothing was imported.";
             var export = root.Deserialize<WorkspaceExport>(new JsonSerializerOptions(options) { PropertyNameCaseInsensitive = true });
             if (export is null) return "The file is not a Forever Atlas workspace export.";
+            if (export.TrackedWeaponTypes is { } weapons && !TrackedWeaponTypesExport.Valid(weapons))
+                return "The file contains invalid or duplicate tracked weapon types.";
             if (export.TalentPlans is { } plans && !TalentPlansExport.Valid(plans))
                 return "The file contains invalid or duplicate talent plans.";
             if (export.SoftReserves is { } reserves && !SoftReserveExport.Valid(reserves))

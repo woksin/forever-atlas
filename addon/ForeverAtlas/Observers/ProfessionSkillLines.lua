@@ -2,7 +2,7 @@ local _, ns = ...
 local category = "professionSkillLines"
 local maximumLines = 64
 
-local function isProfessionHeader(header)
+function ns.IsProfessionSkillHeader(header)
     return header == ns.Value(TRADE_SKILLS, "string") or header == ns.Value(PROFESSIONS, "string")
         or header == ns.Value(SECONDARY_SKILLS, "string") or header == ns.Value(SECONDARY_PROFESSIONS, "string")
         or header == "Professions" or header == "Trade Skills" or header == "Secondary Skills"
@@ -21,7 +21,7 @@ local function readLines(count)
         -- Do not carry group membership past an unreadable row that might be a header.
         if not name or ns.IsSecret(isHeader) then return end
         if set(isHeader) then
-            header, included = name, isProfessionHeader(name)
+            header, included = name, ns.IsProfessionSkillHeader(name)
             found = found or included
             partial = partial or (included and not set(expanded))
         elseif included and not seen[name] then

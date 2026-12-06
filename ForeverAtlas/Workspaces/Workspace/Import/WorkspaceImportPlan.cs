@@ -75,6 +75,7 @@ public static class WorkspaceImportSections
     public const string SectionSourcePreferences = "sectionSourcePreferences";
     public const string CharacterIdentityDecisions = "characterIdentityDecisions";
     public const string CharacterRoles = "characterRoles";
+    public const string TrackedWeaponTypes = "trackedWeaponTypes";
     public const string CharacterGoldReserves = "characterGoldReserves";
 
     /// <summary>Saved production plans, restored as the dated advice they were (ADR 0200).</summary>
@@ -190,6 +191,7 @@ public static class WorkspaceImportWarnings
 
     /// <summary>Assigned roles belong to a character the file does not identify.</summary>
     public const string CharacterRolesCharacterNotFound = "characterRolesCharacterNotFound";
+    public const string TrackedWeaponTypeCharacterUnavailable = "trackedWeaponTypeCharacterUnavailable";
     public const string CharacterGoldReserveCharacterNotFound = "characterGoldReserveCharacterNotFound";
 
     /// <summary>A saved production plan names a character the file does not identify, so it is left out whole (ADR 0200).</summary>
@@ -340,7 +342,7 @@ public sealed partial record WorkspaceImportPlan(
                 AddDealPreferences, AddNotificationDelivery, AddGoldGoals, AddCollectionGoals, AddReputationGoals, AddGearUpgradeGoals, AddTalentPlans,
                 AddAccountGoals, AddReminders, AddSellPreferences, AddWatchlist, AddPriceSourcePreferences, AddPlanningPreferences,
                 AddLevelingPreferences, AddAccessibilityPreferences, AddGoalDeadlineLead, AddWeekBlocks, AddSectionSourcePreferences,
-                AddCharacterRoles, AddCharacterGoldReserves, AddProductionPlans, AddCurrencyHistory, AddGdkpCash, AddOwnMailTransfers, AddLootAddonHistory, .. late, AddWantedItems, AddGearTargets, AddPlaceNotes, AddPvpBonusWeekNote,
+                AddCharacterRoles, AddTrackedWeaponTypes, AddCharacterGoldReserves, AddProductionPlans, AddCurrencyHistory, AddGdkpCash, AddOwnMailTransfers, AddLootAddonHistory, .. late, AddWantedItems, AddGearTargets, AddPlaceNotes, AddPvpBonusWeekNote,
                 AddCombatLogs, AddPrepWindows, AddFarmSessions, AddJournalNotes, AddSoftReserves, AddGuildPoints, AddPlayWindows, AddOpportunityPlans, AddOpportunityLedgerLinks
             ];
             return sections.Select(add => add() ?? TooManyEvents()).FirstOrDefault(refusal => refusal is not null);

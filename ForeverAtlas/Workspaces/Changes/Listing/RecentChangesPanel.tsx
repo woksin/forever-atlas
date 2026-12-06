@@ -51,6 +51,7 @@ const templateOf = (kind: RecentChangeKind, kinds: Text['kinds']): string => {
     case RecentChangeKind.restockProfileSaved: return kinds.restockProfileSaved;
     case RecentChangeKind.restockProfilePutBack: return kinds.restockProfilePutBack;
     case RecentChangeKind.characterRolesSet: return kinds.characterRolesSet;
+    case RecentChangeKind.trackedWeaponTypeChanged: return kinds.trackedWeaponTypeChanged;
     case RecentChangeKind.characterArchived: return kinds.characterArchived;
     case RecentChangeKind.characterRestored: return kinds.characterRestored;
     case RecentChangeKind.characterLinked: return kinds.characterLinked;

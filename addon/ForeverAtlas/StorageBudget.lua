@@ -54,14 +54,14 @@ local function mapCount(rows)
 end
 
 local sectionOrder = {
-    "bags", "bank", "guildBank", "equipment", "repairQuote", "money", "currencies", "stats", "talents", "specSnapshot", "professions", "professionSkillLines", "recipes", "recipeVendorSightings", "mail", "outgoingMail", "ownMailTransfers",
+    "bags", "bank", "guildBank", "equipment", "repairQuote", "money", "currencies", "stats", "talents", "specSnapshot", "professions", "professionSkillLines", "weaponSkillLines", "recipes", "recipeVendorSightings", "mail", "outgoingMail", "ownMailTransfers",
     "auctionMail", "auctions", "lockouts", "worldBuffs", "activeBuffs", "personalWorldBuffs", "questItemNeeds", "gatheringNodes", "questRewardOffers", "rareSightings", "hunterPets", "disenchantYields", "instanceEntries", "instanceRecaps", "playedTime", "xpGains", "deaths", "quests", "watchedQuests", "repeatableQuests", "trainerVisits", "ownLoot", "reputation",
     "foreverProgression", "pvpProgress", "mounts", "companions", "titles", "toys", "clientBuild", "hearth", "flightMaps", "addonCost", "observerErrors",
 }
 local countsBySection = {
     bags = storageCount, bank = storageCount, equipment = fields("slots", "emptySlots"), flightMaps = nested("maps", "nodes"),
     guildBank = nested("tabs", "stacks"), currencies = fields("currencies"), talents = nested("tabs", "talents"), professions = fields("skills"),
-    professionSkillLines = fields("lines"), recipeVendorSightings = vendorCount,
+    professionSkillLines = fields("lines"), weaponSkillLines = fields("lines"), recipeVendorSightings = vendorCount,
     -- Attached copper is a scalar in each capped inbox summary; the section byte budget also covers it.
     recipes = nested("books", "recipes", "reagents"), mail = fields("items", "mails"), auctionMail = fields("records", "returns"),
     outgoingMail = nested("records", "items"), ownMailTransfers = nested("records", "items"),
@@ -200,7 +200,7 @@ local function removeSection(name, section, cutoff, now)
         replacement.snapshots = {} -- Keep the per-character high-water mark even after clearing all rows.
         return true, replacement
     end
-    if (name == "playedTime" or name == "instanceEntries" or name == "questItemNeeds" or name == "gatheringNodes" or name == "questRewardOffers" or name == "rareSightings" or name == "hunterPets" or name == "disenchantYields" or name == "instanceRecaps" or name == "xpGains" or name == "deaths" or name == "trainerVisits" or name == "ownLoot" or name == "ownMailTransfers" or name == "recipeVendorSightings" or name == "professionSkillLines" or name == "watchedQuests" or name == "foreverProgression" or name == "outgoingMail" or name == "repairQuote") and section.version ~= 1 then return false end
+    if (name == "playedTime" or name == "instanceEntries" or name == "questItemNeeds" or name == "gatheringNodes" or name == "questRewardOffers" or name == "rareSightings" or name == "hunterPets" or name == "disenchantYields" or name == "instanceRecaps" or name == "xpGains" or name == "deaths" or name == "trainerVisits" or name == "ownLoot" or name == "ownMailTransfers" or name == "recipeVendorSightings" or name == "professionSkillLines" or name == "weaponSkillLines" or name == "watchedQuests" or name == "foreverProgression" or name == "outgoingMail" or name == "repairQuote") and section.version ~= 1 then return false end
     if (name == "flightMaps" or name == "guildBank" or name == "activeBuffs" or name == "personalWorldBuffs" or name == "repeatableQuests") and section.version ~= 1 then return false end
     if name == "recipes" and section.version ~= nil and section.version ~= 1 and section.version ~= 2 then return false end
     if name == "auctionMail" then

@@ -11,6 +11,7 @@ using ForeverAtlas.Agenda.WeekPlan.Moving;
 using ForeverAtlas.Agenda.WeekPlan.Placing;
 using ForeverAtlas.Agenda.WeekPlan.Removing;
 using ForeverAtlas.Agenda.WeekPlan.Restoring;
+using ForeverAtlas.Characters.WeaponSkills.Tracking;
 using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Characters.Roster.Roles;
 using ForeverAtlas.Characters.Talents.Plans;
@@ -51,7 +52,7 @@ public record ReserveEntry(int ItemId, int Quantity, string Earmark);
 
 /// <summary>
 /// The player-entered state held on one stream, as far as undo covers it. Only the part of the stream's own kind is
-/// set; a character stream holds the roles and the archive state. It never holds an observation.
+/// set; a character stream holds the roles, tracked weapon type and archive state. It never holds an observation.
 /// </summary>
 public record AuthoredState(
     Reminder? Reminder = null,
@@ -64,7 +65,8 @@ public record AuthoredState(
     int[]? KeepItemIds = null,
     LedgerEntry? Gdkp = null,
     AuctionFeeAssumptions? AuctionAssumptions = null,
-    PostingRule[]? PostingRules = null);
+    PostingRule[]? PostingRules = null,
+    string? TrackedWeaponType = null);
 
 /// <summary>
 /// One player-entered change on a stream of its own, with the authored state of that stream before the change.
@@ -113,6 +115,7 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
     const string ReservePart = "reserve";
     const string RestockPart = "restock";
     const string RolesPart = "roles";
+    const string TrackedWeaponPart = "tracked-weapon-type";
     const string ArchivePart = "archive";
     const string GdkpPart = "gdkp";
     const string AuctionAssumptionsPart = "auction-fee-assumptions";
@@ -204,6 +207,15 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
         var state = Start(current, context, undone.WorkspaceId);
         return state.Record(context, RecentChangeKind.RestockProfilePutBack, RestockPart,
             state.State with { Restock = RestockProfile.Reduce(undone, state.State.Restock, context) }, null, undone.CharacterId, null);
+    }
+
+    public static StreamChanges? Reduce(TrackedWeaponTypeSet set, StreamChanges? current, EventContext context)
+    {
+        var state = Start(current, context, null);
+        if (state.State.TrackedWeaponType == set.WeaponType) return Unchanged(current, state);
+
+        return state.Record(context, RecentChangeKind.TrackedWeaponTypeChanged, TrackedWeaponPart,
+            state.State with { TrackedWeaponType = set.WeaponType }, null, state.Character(), null);
     }
 
     public static StreamChanges? Reduce(CharacterRolesSet set, StreamChanges? current, EventContext context)
@@ -334,6 +346,7 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
         ItemReserveSet set => Reduce(set, this, context),
         RestockProfileSaveUndone undone => Reduce(undone, this, context),
         CharacterRolesSet set => Reduce(set, this, context),
+        TrackedWeaponTypeSet set => Reduce(set, this, context),
         CharacterRestored restored => Reduce(restored, this, context),
         StreamChangeUndone undone => Reduce(undone, this),
         _ => AfterSellOrGdkp(appended, context)
@@ -363,7 +376,7 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
         or RecentChangeKind.AuctionFeeAssumptionsChanged or RecentChangeKind.AuctionPostingRuleChanged or RecentChangeKind.FarmSessionNoteAdded
         or RecentChangeKind.ReminderCharacterChanged or RecentChangeKind.ReputationGoalChanged or RecentChangeKind.GearGoalChanged
         or RecentChangeKind.GdkpCashRecorded or RecentChangeKind.GdkpCashRevised or RecentChangeKind.GdkpCashVoided
-        or RecentChangeKind.TalentPlanChanged;
+        or RecentChangeKind.TalentPlanChanged or RecentChangeKind.TrackedWeaponTypeChanged;
 
     CharacterId Character() => new(Id.Value);
 

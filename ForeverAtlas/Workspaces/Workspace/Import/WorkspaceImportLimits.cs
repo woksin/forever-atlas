@@ -1,3 +1,4 @@
+using ForeverAtlas.Characters.WeaponSkills.Observing;
 using ForeverAtlas.Agenda.Repeatables.Observing;
 using ForeverAtlas.Characters.Journal;
 using ForeverAtlas.Characters.Journal.Listing;
@@ -174,6 +175,7 @@ public static class WorkspaceImportLimits
         (["levelingPreferences"], MaxCharacters),
         (["sectionSourcePreferences"], MaxSectionSourcePreferences),
         (["characterRoles"], MaxCharacters),
+        (["trackedWeaponTypes"], MaxCharacters),
         (["characterRoles", Any, "roles"], CharacterRolesSet.MaximumRoles),
         (["characterGoldReserves"], MaxCharacters),
         (["productionPlans"], MaxProductionPlans),
@@ -292,6 +294,7 @@ public static class WorkspaceImportLimits
             ([.. Section("guildBank"), "tabs", Any, "stacks"], GuildBankTab.MaximumSlots),
             Under(Section("trainerVisits"), "visits", ExportedTrainerVisits.MaximumVisits),
             Under(Section("professionSkillLines"), "lines", ExportedProfessionSkillLines.MaximumLines),
+            Under(Section("weaponSkillLines"), "lines", ExportedWeaponSkillLines.MaximumLines),
             Under(Section("recipeVendorSightings"), "vendors", ExportedRecipeVendorSightings.MaximumVendors),
             ([.. Section("recipeVendorSightings"), "vendors", Any, "items"], ExportedRecipeVendorSightings.MaximumItems),
             Under(Section("recipeVendorSightings"), "merchants", ExportedRecipeVendorSightings.MaximumVendors),

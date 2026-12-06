@@ -1,3 +1,4 @@
+using ForeverAtlas.Characters.WeaponSkills.Observing;
 using ForeverAtlas.Agenda.Repeatables.Observing;
 using ForeverAtlas.Characters.Preparation;
 using ForeverAtlas.Progression.Quests.RewardChoices;
@@ -171,6 +172,8 @@ public static class ImportTranslation
             yield return new RecipeVendorSightingsObserved(workspaceId, batchId, vendors);
         if (sections.ProfessionSkillLines is { } lines && lines.IsValid())
             yield return new ProfessionSkillLinesObserved(batchId, lines);
+        if (sections.WeaponSkillLines is { } skills && skills.IsValid())
+            yield return new WeaponSkillLinesObserved(batchId, skills);
         if (sections.GuildBank is { } guildBank && guildBank.IsValid())
             yield return new GuildBankTabsObserved(workspaceId, batchId, guildBank);
         if (sections.ObserverErrors is { } errors && errors.IsValid())

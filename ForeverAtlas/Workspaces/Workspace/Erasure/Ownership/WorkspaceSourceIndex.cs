@@ -99,6 +99,8 @@ internal sealed class WorkspaceSourceIndex(SourceIndexStore store) : IReactor
     [Observes<global::ForeverAtlas.Characters.Preparation.PersonalWorldBuffGainsObserved>]
     [Observes<global::ForeverAtlas.Characters.Roster.SectionSourcePreferenceSet>]
     [Observes<global::ForeverAtlas.Characters.Roster.Roles.CharacterRolesSet>]
+    [Observes<global::ForeverAtlas.Characters.WeaponSkills.Observing.WeaponSkillLinesObserved>]
+    [Observes<global::ForeverAtlas.Characters.WeaponSkills.Tracking.TrackedWeaponTypeSet>]
     [Observes<global::ForeverAtlas.Characters.Talents.DeletingBuild.TalentBuildDeleted>]
     [Observes<global::ForeverAtlas.Characters.Talents.Plans.TalentPlanChangeRestored>]
     [Observes<global::ForeverAtlas.Characters.Talents.RenamingBuild.TalentBuildRenamed>]

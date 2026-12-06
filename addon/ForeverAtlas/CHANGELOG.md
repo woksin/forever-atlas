@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 0.2.11 observes visible weapon, defense and other non-profession skill ranks and their age without expanding the skill list or training anything (B-509). The Forever skill API and heading conventions are unverified.
+
 - 0.2.8 extends merchant sightings with bounded, coin-only purchase offers and optional map coordinates near the player when the merchant opens (B-503). Existing recipe sightings remain separate. Vendor runs reuse the current Route cache and explicit TomTom action. Live Forever behavior is unverified.
 
 - 0.2.7 adds an optional item tooltip line for the last exported market ask, source and scan depth (B-497). Old asks are marked stale. A scoped Connector cache is required; live Forever behavior is unverified.

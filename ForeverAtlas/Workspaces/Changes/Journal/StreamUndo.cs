@@ -6,6 +6,7 @@ using ForeverAtlas.Agenda.WeekPlan.Listing;
 using ForeverAtlas.Agenda.WeekPlan.Moving;
 using ForeverAtlas.Agenda.WeekPlan.Removing;
 using ForeverAtlas.Agenda.WeekPlan.Restoring;
+using ForeverAtlas.Characters.WeaponSkills.Tracking;
 using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Characters.Roster.Roles;
@@ -136,6 +137,7 @@ internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents works
             case CharacterRestored restored: _characters[streamId] = CharacterDetail.Reduce(restored, await Character(streamId)); break;
             case CharacterIdentityReleased released: _characters[streamId] = CharacterDetail.Reduce(released, await Character(streamId)); break;
             case CharacterRolesSet set: _characters[streamId] = CharacterDetail.Reduce(set, await Character(streamId)); break;
+            case TrackedWeaponTypeSet set: _characters[streamId] = CharacterDetail.Reduce(set, await Character(streamId)); break;
         }
     }
 
@@ -222,6 +224,7 @@ internal static class StreamUndo
             RecentChangeKind.RestockProfileSaved when current.Restock is { } profile => await UndoRestock(prior, profile.CharacterId, reads),
 
             RecentChangeKind.CharacterRolesSet => await UndoRoles(journal, prior.Roles ?? [], reads),
+            RecentChangeKind.TrackedWeaponTypeChanged => await UndoTrackedWeaponType(journal, prior.TrackedWeaponType, reads),
             RecentChangeKind.CharacterArchived => await UndoArchive(journal, reads),
 
             RecentChangeKind.AuctionPostingRuleChanged => UndoPostingRule(change, current),
@@ -323,6 +326,17 @@ internal static class StreamUndo
             return (null, "The roles of that character are no longer as this change left them.");
 
         return (new CharacterRolesSet(before), null);
+    }
+
+    static async Task<(object? Compensation, string? Problem)> UndoTrackedWeaponType(StreamChanges journal, string? before, UndoReads reads)
+    {
+        var character = await reads.Character(journal.Id.Value);
+        if (character is not { RetiredAt: null } || character.WorkspaceId != reads.WorkspaceId)
+            return (null, "That character is archived or linked to another. Restore it first.");
+        if (character.TrackedWeaponType != journal.State.TrackedWeaponType)
+            return (null, "The tracked weapon type is no longer as this change left it.");
+
+        return (new TrackedWeaponTypeSet(before), null);
     }
 
     static async Task<(object? Compensation, string? Problem)> UndoArchive(StreamChanges journal, UndoReads reads)

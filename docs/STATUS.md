@@ -1035,3 +1035,7 @@ Recap now has an English/Bokmål Weekly review view. It compares placed intentio
 ## General merchant sightings (B-511)
 
 Item entity cards and Inventory item details show the latest imported vendor offer and a separate historical vendor buy floor, with the vendor, zone, bundle price, limited-stock count when recorded and observation age. The floor is not an NPC sell price or a claim of current availability. Uses B-503 merchant data only; no demo prices or addon changes. See [ADR 0312](decisions/0312-merchant-sightings.md). Build, generated proxy, tests, browser behavior and the live Forever merchant API are unverified.
+
+## Weapon and defense skills (B-509)
+
+Characters shows partial weapon, defense and other skill ranks with the observation age. The addon reads the client's visible skill lines without changing them. An optional, undoable weapon-type preference can flag a matching B-436 service as untrained at the dated visit; it does not assert current training status. Fresh demos provide synthetic ranks and a trainer listing for Demo Ember. Backups retain skill observations and preferences. See [ADR 0314](decisions/0314-weapon-and-defense-skill-observations.md). Build, proxies, tests, browser behavior and WoW Forever's skill APIs are unverified.
