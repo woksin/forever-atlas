@@ -111,7 +111,7 @@ internal static class DemoObservations
             InstanceEntries = new(ExportedInstanceEntries.CurrentVersion, SectionCompleteness.Partial, now.AddMinutes(-4),
                 [new("sample-instance-1", Instance, null, null, null, null, now.AddMinutes(-32))]),
             TrainerVisits = new(ExportedTrainerVisits.CurrentVersion, SectionCompleteness.Partial, at,
-                [new("Sample sewing trainer", at, 3, [DemoSpecializations.TrainerListing,
+                [new("Sample sewing trainer", at, 4, [DemoSpecializations.TrainerListing, DemoSpecializations.SpecializationListing,
                     new("Sample festival lining", "Rank 1", "unavailable", 30, 1200), new("Sample hem", null, "known", 10, 100)])]),
             Quests = new(SectionCompleteness.Partial, at, [9910001, 9910002, 9910005], [9910003, 9910006, 9910010],
                 [new(9910006, "Reach: Archive Fragments"), new(9910010, "Vault: A Key in Three Parts")]),

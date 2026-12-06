@@ -15,6 +15,8 @@ internal static class DemoSpecializations
 
     internal static TrainerService TrainerListing => new(RecipeName, null, "available", 20, 500);
 
+    internal static TrainerService SpecializationListing => new("Sample stitch specialization", null, "known", null, null);
+
     internal static RecipeVendorSnapshot MerchantListing(DateTimeOffset at) =>
         new("Sample pattern merchant", "Sample Reach", at,
             [new(9952102, $"Pattern: {RecipeName}", 1_200, 1, false) { BundleQuantity = 1 }]);
