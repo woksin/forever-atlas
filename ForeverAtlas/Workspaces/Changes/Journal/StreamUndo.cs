@@ -22,6 +22,7 @@ using ForeverAtlas.Ledger.Entries.Voiding;
 using ForeverAtlas.Ledger.Gdkp;
 using ForeverAtlas.Ledger.Gdkp.Removing;
 using ForeverAtlas.Ledger.Gdkp.Revising;
+using ForeverAtlas.Market.Selling.Assumptions;
 using ForeverAtlas.Market.Selling.Keeping;
 using ForeverAtlas.Workspaces.Changes.Listing;
 using ForeverAtlas.Workspaces.Changes.Undoing;
@@ -197,12 +198,18 @@ internal static class StreamUndo
             RecentChangeKind.CharacterRolesSet => await UndoRoles(journal, prior.Roles ?? [], reads),
             RecentChangeKind.CharacterArchived => await UndoArchive(journal, reads),
 
-            RecentChangeKind.SellKeepAdded or RecentChangeKind.SellKeepRemoved when change.ItemId is { } itemId =>
-                (new SellKeepItemChanged(itemId, change.Kind == RecentChangeKind.SellKeepRemoved), null),
-
-            _ => (null, "That change cannot be undone.")
+            _ => UndoSellPreference(change)
         };
     }
+
+    static (object? Compensation, string? Problem) UndoSellPreference(StreamChange change) => change.Kind switch
+    {
+        RecentChangeKind.SellKeepAdded or RecentChangeKind.SellKeepRemoved when change.ItemId is { } itemId =>
+            (new SellKeepItemChanged(itemId, change.Kind == RecentChangeKind.SellKeepRemoved), null),
+        RecentChangeKind.AuctionFeeAssumptionsChanged when change.Prior.AuctionAssumptions is { } before => (new AuctionFeeAssumptionsSet(before), null),
+        RecentChangeKind.AuctionFeeAssumptionsChanged => (new AuctionFeeAssumptionsCleared(), null),
+        _ => (null, "That change cannot be undone.")
+    };
 
     static async Task<(object? Compensation, string? Problem)> UndoReminderOwner(CharacterId? owner, UndoReads reads) =>
         owner is null || (reads.Workspace.CharacterIds.Contains(owner.Value) &&

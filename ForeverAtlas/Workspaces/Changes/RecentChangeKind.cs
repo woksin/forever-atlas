@@ -84,5 +84,6 @@ public enum RecentChangeKind
     ReminderCharacterChanged = 51,
     BulkEdit = 52,
     FarmSessionNoteAdded = 53,
-    FarmSessionNoteRemoved = 54
+    FarmSessionNoteRemoved = 54,
+    AuctionFeeAssumptionsChanged = 55
 }

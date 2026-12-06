@@ -54,4 +54,5 @@ export enum RecentChangeKind {
     bulkEdit = 52,
     farmSessionNoteAdded = 53,
     farmSessionNoteRemoved = 54,
+    auctionFeeAssumptionsChanged = 55,
 }

@@ -5,7 +5,7 @@ import { defineTranslations } from '@cratis/arc/localization';
 
 export const changesText = defineTranslations('en', {
     title: 'Recent changes',
-    intro: 'Your latest changes from the past {days} days, {count} at most: goals, wanted items, reminders, restock profiles, mail routing rules, item reserves, week blocks, character roles, links and archiving, sell keep rules, GDKP entries, place and session notes, the PvP bonus-week note and bulk edits. Undo writes the earlier entry back as a new change; nothing is erased from history. An undo cannot itself be undone.',
+    intro: 'Your latest changes from the past {days} days, {count} at most: goals, wanted items, reminders, restock profiles, mail routing rules, item reserves, week blocks, character roles, links and archiving, sell keep rules, auction fee assumptions, GDKP entries, place and session notes, the PvP bonus-week note and bulk edits. Undo writes the earlier entry back as a new change; nothing is erased from history. An undo cannot itself be undone.',
     notCovered: 'Undo saved view changes under Saved views on this device. Restoring an archived character and removing a character link are listed but cannot be undone; archive or link again instead. Imported observations are never undone this way.',
     selectWorkspace: 'Select a workspace to see its recent changes.',
     empty: 'No changes in the past {days} days.',
@@ -62,6 +62,7 @@ export const changesText = defineTranslations('en', {
         characterUnlinked: 'Link from {owner} to {other} removed',
         sellKeepAdded: 'Keep rule added for {item}',
         sellKeepRemoved: 'Keep rule removed for {item}',
+        auctionFeeAssumptionsChanged: 'Auction fee assumptions changed',
         gdkpCashRecorded: 'GDKP entry for “{label}” recorded',
         gdkpCashRevised: 'GDKP entry for “{label}” revised',
         gdkpCashVoided: 'GDKP entry for “{label}” voided',
@@ -100,7 +101,7 @@ export const changesText = defineTranslations('en', {
 }, {
     nb: {
         title: 'Siste endringer',
-        intro: 'De siste endringene dine fra de siste {days} dagene, høyst {count}: mål, ønskede gjenstander, påminnelser, påfyllingsprofiler, regler for postruting, gjenstandsreserver, ukeblokker, figurroller, figurkoblinger og arkivering, behold-regler for salg, GDKP-oppføringer, steds- og øktnotater, notatet om PvP-bonusuken og masseendringer. Angre skriver den tidligere oppføringen tilbake som en ny endring; ingenting slettes fra historikken. En angring kan ikke selv angres.',
+        intro: 'De siste endringene dine fra de siste {days} dagene, høyst {count}: mål, ønskede gjenstander, påminnelser, påfyllingsprofiler, regler for postruting, gjenstandsreserver, ukeblokker, figurroller, figurkoblinger og arkivering, behold-regler for salg, forutsetninger for auksjonsgebyrer, GDKP-oppføringer, steds- og øktnotater, notatet om PvP-bonusuken og masseendringer. Angre skriver den tidligere oppføringen tilbake som en ny endring; ingenting slettes fra historikken. En angring kan ikke selv angres.',
         notCovered: 'Angre endringer av lagrede visninger under Lagrede visninger på denne enheten. Gjenoppretting av en arkivert figur og fjerning av en figurkobling vises, men kan ikke angres; arkiver eller koble på nytt i stedet. Importerte observasjoner angres aldri på denne måten.',
         selectWorkspace: 'Velg et arbeidsområde for å se de siste endringene.',
         empty: 'Ingen endringer de siste {days} dagene.',
@@ -157,6 +158,7 @@ export const changesText = defineTranslations('en', {
             characterUnlinked: 'Koblingen fra {owner} til {other} ble fjernet',
             sellKeepAdded: 'Behold-regel lagt til for {item}',
             sellKeepRemoved: 'Behold-regel fjernet for {item}',
+            auctionFeeAssumptionsChanged: 'Forutsetningene for auksjonsgebyrer ble endret',
             gdkpCashRecorded: 'GDKP-oppføringen for «{label}» ble registrert',
             gdkpCashRevised: 'GDKP-oppføringen for «{label}» ble endret',
             gdkpCashVoided: 'GDKP-oppføringen for «{label}» ble annullert',
