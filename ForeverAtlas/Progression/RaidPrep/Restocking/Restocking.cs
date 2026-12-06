@@ -1,3 +1,5 @@
+using ForeverAtlas.Inventory.Restock.Substitutions;
+using ForeverAtlas.Inventory.Restock.Substitutions.Listing;
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
@@ -23,7 +25,7 @@ public record AddRaidPrepToRestock(WorkspaceId WorkspaceId, RaidPrepAssignmentId
     public EventSourceId GetEventSourceId() => WorkspaceId is null ? EventSourceId.Unspecified : WorkspaceId;
 
     public async Task<Result<IEnumerable<EventForEventSourceId>, ValidationResult>> Handle(
-        WorkspaceContents? workspace, RaidPrepBook? book, IDecisionReads reads)
+        WorkspaceContents? workspace, RaidPrepBook? book, IDecisionReads reads, ConsumableGroupBook? groups = null)
     {
         if (workspace is not { IsDeleted: false } || FindAssignment(book) is not { } assignment)
         {
@@ -46,7 +48,7 @@ public record AddRaidPrepToRestock(WorkspaceId WorkspaceId, RaidPrepAssignmentId
             (await reads.Get<CharacterDetail>(assignment.CharacterId.Value)).Instance is { } character
             ? EffectiveRestock.ForCharacter(templates, character, profile)
             : profile;
-        return CopyTargets(assignment, id, profile?.Items ?? [], effective?.Items ?? []);
+        return CopyTargets(assignment, id, profile?.Items ?? [], effective?.Items ?? [], new GroupTargets(groups?.Groups ?? []));
     }
 
     RaidPrepAssignment? FindAssignment(RaidPrepBook? book) => book is { IsDeleted: false }
@@ -68,9 +70,9 @@ public record AddRaidPrepToRestock(WorkspaceId WorkspaceId, RaidPrepAssignmentId
     }
 
     Result<IEnumerable<EventForEventSourceId>, ValidationResult> CopyTargets(RaidPrepAssignment assignment, RestockProfileId id,
-        RestockTarget[] existing, RestockTarget[] effective)
+        RestockTarget[] existing, RestockTarget[] effective, GroupTargets groups)
     {
-        var merged = Merge(existing, effective, assignment.Items);
+        var merged = Merge(existing, effective, assignment.Items, groups);
         if (merged is null || !FitsRestockProfile(assignment, merged))
         {
             return ValidationResult.Error("These requirements do not fit one Restock profile (up to 100 items and 1,000,000 units per item).", [nameof(AssignmentId)]);
@@ -84,12 +86,25 @@ public record AddRaidPrepToRestock(WorkspaceId WorkspaceId, RaidPrepAssignmentId
     bool FitsRestockProfile(RaidPrepAssignment assignment, RestockTarget[] targets) => new SaveRestockProfileValidator().Validate(new SaveRestockProfile(
         WorkspaceId, [assignment.CharacterId], [.. targets.Select(item => new RestockTargetInput(item.ItemId, item.ItemName, item.TargetQuantity, item.Note))])).IsValid;
 
-    static RestockTarget[]? Merge(RestockTarget[] existing, RestockTarget[] effective, RaidPrepRequirement[] requirements)
+    static RestockTarget[]? Merge(RestockTarget[] existing, RestockTarget[] effective, RaidPrepRequirement[] requirements, GroupTargets groups)
     {
         if (requirements.Any(item => item.RequiredQuantity is <= 0 or > int.MaxValue)) return null;
         var quantities = effective.ToDictionary(target => target.ItemId, target => target.TargetQuantity);
         var merged = existing.ToDictionary(item => item.ItemId);
-        foreach (var item in requirements)
+        var grouped = groups.Grouped(requirements, item => item.ItemId);
+        foreach (var group in grouped)
+        {
+            var highest = group.OrderByDescending(item => item.RequiredQuantity).ThenBy(item => item.ItemId).First();
+            var members = group.Key.ItemIds;
+            var personal = members.Where(merged.ContainsKey).OrderByDescending(id => merged[id].TargetQuantity).ToArray();
+            var held = personal.Length > 0 ? merged[personal[0]].TargetQuantity : members.Max(id => quantities.GetValueOrDefault(id));
+            if (held >= highest.RequiredQuantity) continue;
+            if (personal.Length > 0)
+                merged[personal[0]] = merged[personal[0]] with { TargetQuantity = (int)highest.RequiredQuantity };
+            else
+                merged[highest.ItemId] = new(highest.ItemId, highest.ItemName, (int)highest.RequiredQuantity, null);
+        }
+        foreach (var item in requirements.Where(item => !groups.Includes(item.ItemId)))
         {
             var quantity = (int)item.RequiredQuantity;
             if (quantities.GetValueOrDefault(item.ItemId) >= quantity) continue;

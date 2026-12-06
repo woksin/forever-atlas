@@ -1,3 +1,5 @@
+using ForeverAtlas.Inventory.Restock.Substitutions;
+using ForeverAtlas.Inventory.Restock.Substitutions.Listing;
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
@@ -30,7 +32,10 @@ public record RaidPrepChecklist(
     RaidPrepItemReadiness[] Items,
     RaidPrepManualCheck[] ManualChecks,
     int ReadyCount,
-    int TotalCount);
+    int TotalCount)
+{
+    public ConsumableNeed[]? Substitutions { get; init; }
+}
 
 /// <summary>Readiness is recalculated from last observations. Only the checklist and manual checks are persisted.</summary>
 [ReadModel]
@@ -55,13 +60,14 @@ internal static class RaidPrepObservations
         Observable.CombineLatest(
             models.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId),
             models.Observe<WorkspaceAvailabilityPolicy>(policy => policy.WorkspaceId == workspaceId),
+            ConsumableGroupBook.Observe(workspaceId, models),
             Observable.Timer(TimeSpan.Zero, TimeSpan.FromMinutes(1)),
-            (characters, _, _) => characters.Where(character => character.RetiredAt is not null).Select(character => character.Id).ToHashSet())
-            .Select(retired => Observable.FromAsync(() => AccountSnapshot.Load(workspaceId, models, clock))
-                .Select(snapshot => Evaluate(assignments, snapshot, retired)))
+            (characters, _, groups, _) => (retired: characters.Where(character => character.RetiredAt is not null).Select(character => character.Id).ToHashSet(), groups))
+            .Select(input => Observable.FromAsync(() => AccountSnapshot.Load(workspaceId, models, clock))
+                .Select(snapshot => Evaluate(assignments, snapshot, input.retired, new GroupTargets(input.groups))))
             .Switch();
 
-    static RaidPrepChecklist[] Evaluate(RaidPrepAssignment[] assignments, AccountSnapshot snapshot, IReadOnlySet<CharacterId> retired)
+    static RaidPrepChecklist[] Evaluate(RaidPrepAssignment[] assignments, AccountSnapshot snapshot, IReadOnlySet<CharacterId> retired, GroupTargets groups)
     {
         var now = snapshot.Now;
         var assignedIds = assignments.Select(assignment => assignment.CharacterId).ToHashSet();
@@ -69,13 +75,16 @@ internal static class RaidPrepObservations
             .ToDictionary(character => character.Id, character => RaidPrepStock.For(character, snapshot, now));
         var unknown = RaidPrepStock.For(null, null, now);
         return [.. assignments.Where(assignment => !retired.Contains(assignment.CharacterId))
-            .Select(assignment => Evaluate(assignment, stock.GetValueOrDefault(assignment.CharacterId, unknown)))];
+            .Select(assignment => Evaluate(assignment, stock.GetValueOrDefault(assignment.CharacterId, unknown), groups))];
     }
 
-    static RaidPrepChecklist Evaluate(RaidPrepAssignment assignment, RaidPrepStock stock)
+    static RaidPrepChecklist Evaluate(RaidPrepAssignment assignment, RaidPrepStock stock, GroupTargets groups)
     {
-        var items = assignment.Items.Select(stock.Evaluate).ToArray();
+        var items = assignment.Items.Where(item => !groups.Includes(item.ItemId)).Select(stock.Evaluate).ToArray();
+        var needs = groups.Grouped(assignment.Items, item => item.ItemId)
+            .Select(group => stock.Evaluate(group.Key, group.Max(item => item.RequiredQuantity))).ToArray();
         var checks = assignment.ManualItems.Select((text, index) => new RaidPrepManualCheck(index, text, assignment.CheckedItems.Contains(index))).ToArray();
-        return new(assignment, items, checks, items.Count(item => item.IsReady) + checks.Count(check => check.IsChecked), items.Length + checks.Length);
+        return new(assignment, items, checks, items.Count(item => item.IsReady) + needs.Count(need => need.Shortfall == 0) + checks.Count(check => check.IsChecked),
+            items.Length + needs.Length + checks.Length) { Substitutions = needs };
     }
 }

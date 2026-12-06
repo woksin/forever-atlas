@@ -185,6 +185,8 @@ internal sealed class WorkspaceSourceIndex(SourceIndexStore store) : IReactor
     [Observes<global::ForeverAtlas.Inventory.MailRouting.Updating.MailRoutingRuleUpdated>]
     [Observes<global::ForeverAtlas.Inventory.Reservations.Reserve.ItemReserveSet>]
     [Observes<global::ForeverAtlas.Inventory.Restock.Profile.RestockProfileSaved>]
+    [Observes<global::ForeverAtlas.Inventory.Restock.Substitutions.Removing.ConsumableGroupRemoved>]
+    [Observes<global::ForeverAtlas.Inventory.Restock.Substitutions.Saving.ConsumableGroupSaved>]
     [Observes<global::ForeverAtlas.Inventory.Restock.Templates.Removing.RestockTemplateRemoved>]
     [Observes<global::ForeverAtlas.Inventory.Restock.Templates.Saving.RestockTemplateSaved>]
     [Observes<global::ForeverAtlas.Inventory.Restock.Undoing.RestockProfileSaveUndone>]

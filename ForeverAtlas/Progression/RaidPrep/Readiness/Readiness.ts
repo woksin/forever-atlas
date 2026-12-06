@@ -1,4 +1,5 @@
 // Hand-written Arc proxy; replace on the next proxy generation.
+import { ConsumableNeedRow } from '../../../Inventory/Restock/Substitutions/needContract';
 import { ObservableQueryFor, QueryResultWithState, Sorting } from '@cratis/arc/queries';
 import { ObservableQueryWhen, SetSorting, useObservableQuery } from '@cratis/arc.react/queries';
 import { ParameterDescriptor, PartIdentity, SliceLocation } from '@cratis/arc/reflection';
@@ -103,6 +104,8 @@ export class RaidPrepManualCheck {
 }
 
 export class RaidPrepChecklist {
+    @field(ConsumableNeedRow, true)
+    substitutions?: ConsumableNeedRow[];
     @field(RaidPrepAssignment)
     assignment!: RaidPrepAssignment;
     @field(RaidPrepItemReadiness, true)

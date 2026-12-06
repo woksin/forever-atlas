@@ -1,3 +1,5 @@
+using ForeverAtlas.Inventory.Restock.Substitutions.Removing;
+using ForeverAtlas.Inventory.Restock.Substitutions.Saving;
 using Cratis.Arc.Chronicle.Commands;
 using ForeverAtlas.Characters.Journal.Adding;
 using ForeverAtlas.Characters.Journal.Deleting;
@@ -187,6 +189,8 @@ public record UndoChanges(WorkspaceId WorkspaceId, long[] ChangeIds, Guid[]? Str
             ChangeUndone undone => this with { Changes = RecentChanges.Reduce(undone, Changes, context) },
             GoldGoalRestored gold => this with { Changes = RecentChanges.Reduce(gold, Changes, context), Gold = GoldGoalBook.Reduce(gold, Gold, context) },
             CollectionGoalRestored collection => this with { Changes = RecentChanges.Reduce(collection, Changes, context), Collections = CollectionGoalBook.Reduce(collection, Collections, context) },
+            ConsumableGroupSaved saved => this with { Changes = RecentChanges.Reduce(saved, Changes, context) },
+            ConsumableGroupRemoved removed => this with { Changes = RecentChanges.Reduce(removed, Changes, context) },
             _ => AfterNote(appended, context)
         };
 

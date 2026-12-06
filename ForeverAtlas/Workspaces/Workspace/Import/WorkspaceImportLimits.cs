@@ -1,3 +1,4 @@
+using ForeverAtlas.Inventory.Restock.Substitutions;
 using ForeverAtlas.Characters.WeaponSkills.Observing;
 using ForeverAtlas.Agenda.Repeatables.Observing;
 using ForeverAtlas.Characters.Journal;
@@ -149,6 +150,8 @@ public static class WorkspaceImportLimits
         (["gearSets", Any, "sets", Any, "slots"], GearSetFile.HighestSlot + 1),
         (["restockProfiles"], MaxCharacters),
         (["restockProfiles", Any, "items"], MaxRestockItemsPerProfile),
+        (["consumableGroups"], ConsumableGroup.MaximumGroups),
+        (["consumableGroups", Any, "itemIds"], ConsumableGroup.MaximumMembers),
         (["restockTemplates"], RestockTemplateBook.MaximumTemplates),
         (["restockTemplates", Any, "items"], RestockTemplateBook.MaximumItemsPerTemplate),
         (["mailRoutingRules"], MailRoutingLimits.MaxRulesPerWorkspace),

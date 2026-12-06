@@ -7,6 +7,8 @@ import { QueryState } from '../../../Design/QueryState';
 import { ExportAudience, ExportNotice } from '../../../Exporting/ExportNotice';
 import { addonWaypointLimit } from '../../../Farming/GatherMate/Waypoints/waypointRoute';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
+import type { ItemNames } from '../../ItemCatalog/Listing/ItemLabel';
+import { SubstitutionNeeds, confirmedReplacement, needKey, type ReplacementChoices } from '../Substitutions/SubstitutionNeeds';
 import { VendorRunForCharacter, type VendorRun } from './VendorRun';
 import { vendorRunText } from './vendorRunText';
 
@@ -93,7 +95,7 @@ const Checklist = ({ workspaceId, run }: { workspaceId: Guid; run: VendorRun }) 
         {run.unroutedItemCount > 0 && <Typography color='text.secondary'>
             {format.fill(text.skipped, { count: format.number(run.unroutedItemCount) })}
         </Typography>}
-        {run.stops.length === 0 ? <Typography role='status' color='text.secondary'>{text.empty}</Typography> : <>
+        {run.stops.length === 0 ? (run.substitutions?.length ? null : <Typography role='status' color='text.secondary'>{text.empty}</Typography>) : <>
             <Typography component='div'>{text.total}: <Money copper={run.totalCopper} unknown={text.costUnknown} /></Typography>
             <Box component='ol' sx={{ m: 0, p: 0, listStyle: 'none' }}>
                 {run.stops.map((stop, index) => <CheckableStop key={stopKey(stop)} stop={stop} index={index} checked={checked} toggle={toggle} />)}
@@ -103,14 +105,34 @@ const Checklist = ({ workspaceId, run }: { workspaceId: Guid; run: VendorRun }) 
     </>;
 };
 
-export const VendorRunSection = ({ workspaceId, characterId }: { workspaceId: Guid; characterId?: Guid }) => {
+type VendorRunProps = { workspaceId: Guid; characterId?: Guid; names?: ItemNames };
+
+export const VendorRunSection = (props: VendorRunProps) =>
+    <WorkspaceVendorRun key={`${props.workspaceId}:${props.characterId}`} {...props} />;
+
+const WorkspaceVendorRun = ({ workspaceId, characterId, names }: VendorRunProps) => {
     const text = useTranslation(vendorRunText);
-    const [result] = VendorRunForCharacter.when(!!characterId).use(characterId ? { workspaceId, characterId } : undefined);
+    const [choices, setChoices] = useState<ReplacementChoices>({});
+    const [confirmed, setConfirmed] = useState('');
+    const [result] = VendorRunForCharacter.when(!!characterId).use(characterId ? { workspaceId, characterId, confirmed } : undefined);
     const run = result.data?.[0];
+    const options = run?.substitutions ?? [];
+    const choose = (key: string, item?: number) => {
+        const next = { ...choices };
+        if (item === undefined) delete next[key];
+        else next[key] = item;
+        setChoices(next);
+        setConfirmed(options.flatMap(({ need, routableItems }) => {
+            const choice = confirmedReplacement(need, next);
+            return choice && routableItems.includes(choice.itemId) ? [`${need.group.id}:${choice.itemId}:${choice.quantity}:${need.target}:${need.group.itemIds.join('.')}`] : [];
+        }).join(','));
+    };
     return <Panel title={text.title}>
         <Typography color='text.secondary'>{text.basis}</Typography>
         <Typography variant='body2' color='text.secondary'>{text.heuristic}</Typography>
         {characterId ? <QueryState {...result} isEmpty={result.hasData && !run} emptyMessage={text.empty}>
+            {options.length > 0 && <SubstitutionNeeds workspaceId={workspaceId} characterId={characterId} needs={options.map(option => option.need)} names={names}
+                routable={new Map(options.map(option => [needKey(option.need), option.routableItems]))} choices={choices} onChoice={choose} />}
             {run && <Checklist key={run.characterId.toString()} workspaceId={workspaceId} run={run} />}
         </QueryState> : <Typography role='status' color='text.secondary'>{text.pickCharacter}</Typography>}
     </Panel>;

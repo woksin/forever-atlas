@@ -1,3 +1,5 @@
+using ForeverAtlas.Inventory.Restock.Substitutions;
+using ForeverAtlas.Inventory.Restock.Substitutions.Listing;
 using System.Globalization;
 using ForeverAtlas.Market.Deals.BuyRules;
 using ForeverAtlas.Market.Selling.PostingRules;
@@ -181,7 +183,8 @@ internal sealed record WorkspaceMergeGuards(
     NotificationDeliveryPreferences? Delivery, PlanningPreferences? Planning, AccessibilityPreferences? Accessibility, GoalDeadlineLead? DeadlineLead,
     WantedList? Wanted, CharacterIdentityLedger? Identities, RestockTemplateBook? RestockTemplates, PlaceNoteBook? Places = null,
     PvpBonusWeekNote? BonusWeekNote = null, GearTargetList? GearTargets = null, PrepWindowBook? PrepWindows = null, FarmSessionBackupIndex? FarmSessions = null, SoftReserveBook? SoftReserves = null,
-    GuildPointsBook? GuildPoints = null, PlayWindowAvailability? PlayWindows = null, WeeklyReflectionBook? Reflections = null, AuthoredFarmRouteBook? FarmRoutes = null)
+    GuildPointsBook? GuildPoints = null, PlayWindowAvailability? PlayWindows = null, WeeklyReflectionBook? Reflections = null, AuthoredFarmRouteBook? FarmRoutes = null,
+    ConsumableGroupBook? ConsumableGroups = null)
 {
     /// <summary>
     /// The goals and the workspace-wide settings as these models hold them, in place of what the advisory read of
@@ -214,6 +217,9 @@ internal sealed record WorkspaceMergeGuards(
         CharacterIdentityDecisions = Decisions(live.CharacterIdentityDecisions?.Archived),
         RestockTemplates = RestockTemplates?.Templates is { Length: > 0 } templates
             ? [.. templates.OrderBy(template => template.Id.Value).Select(RestockTemplateExport.From)]
+            : null,
+        ConsumableGroups = ConsumableGroups?.Groups is { Length: > 0 } groups
+            ? [.. groups.OrderBy(group => group.Id.Value).Select(ConsumableGroupExport.From)]
             : null
     };
 
@@ -1309,6 +1315,15 @@ internal sealed class WorkspaceMerge
         Placed(WorkspaceImportSections.CharacterGoldReserves, _settings, _file.CharacterGoldReserves, _live.CharacterGoldReserves,
             entry => entry.CharacterId, _ => string.Empty, entry => Text("reserve", entry.ReserveCopper),
             (draft, taken) => draft.Export = draft.Export with { CharacterGoldReserves = taken });
+
+        // Add-only and disjoint. Use the guarded destination book rather than the advisory export snapshot.
+        var groups = (_live.ConsumableGroups ?? []).Select(group => group.ToGroup()).ToArray();
+        Rows(WorkspaceImportSections.ConsumableGroups, _entries, _file.ConsumableGroups, _live.ConsumableGroups,
+            (group, _) => group.Id.ToString("N"),
+            (group, _) => Text(group.Name.Trim(), group.ItemIds.Order().ToArray()),
+            (draft, taken) => draft.Export = draft.Export with { ConsumableGroups = taken },
+            ConsumableGroup.MaximumGroups,
+            rows => Differing(rows, row => groups.Any(row.ToGroup().ConflictsWith)));
 
         // The template book is one guarded model of the workspace, and a template keeps the id the player's file
         // gives it (ADR 0185): the same id is the same template, and a differing one can take the file's version.

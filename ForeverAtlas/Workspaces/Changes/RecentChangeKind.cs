@@ -133,5 +133,11 @@ public enum RecentChangeKind
     WatchlistGroupChanged = 120,
 
     /// <summary>A watched item’s groups or tags changed, or a suggestion was confirmed.</summary>
-    WatchlistItemOrganized = 121
+    WatchlistItemOrganized = 121,
+
+    /// <summary>A consumable substitution group was saved.</summary>
+    ConsumableGroupSaved = 126,
+
+    /// <summary>A consumable substitution group was removed.</summary>
+    ConsumableGroupRemoved = 127
 }

@@ -1,3 +1,5 @@
+using ForeverAtlas.Inventory.Restock.Substitutions;
+using ForeverAtlas.Inventory.Restock.Substitutions.Listing;
 using ForeverAtlas.Characters.Preparation;
 using System.Net;
 using System.Text.Json.Serialization;
@@ -314,7 +316,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             .ThenBy(block => block.StartMinute).ThenBy(block => block.Id.Value).Select(WeekBlockExport.From).ToArray();
         // Check the same rows we export; a block or template may have been added after the preflight.
         var templates = await RestockTemplatesAsync(id, cancellationToken);
-        var overLimitFound = RestockTemplateLimits(templates).ToList();
+        var groups = await ConsumableGroupsAsync(id, cancellationToken);
+        var overLimitFound = RestockTemplateLimits(templates).Concat(ConsumableGroupLimits(groups)).ToList();
         if (specializations.Length > WorkspaceImportLimits.MaxCharacters)
             overLimitFound.Add(new(WorkspaceImportSections.ProfessionSpecializations, specializations.Length, WorkspaceImportLimits.MaxCharacters));
         if (talentPlans.Length > WorkspaceImportLimits.MaxCharacters)
@@ -463,7 +466,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         {
             TrackedWeaponTypes = TrackedWeaponTypesExport.From(characters),
             ProfessionSpecializations = specializations.Length == 0 ? null : specializations,
-            FarmRoutes = routes.Length == 0 ? null : [.. routes.OrderBy(route => route.Id)]
+            FarmRoutes = routes.Length == 0 ? null : [.. routes.OrderBy(route => route.Id)],
+            ConsumableGroups = groups.Length == 0 ? null : [.. groups.Select(ConsumableGroupExport.From)]
         };
         return new(export, [.. overLimitFound]);
     }
@@ -508,6 +512,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             }.Where(row => row.Count > row.Limit).Select(row => new ExportOverLimit(row.Section, row.Count, row.Limit)),
             .. OpportunityLinkLimits((await EligibleOpportunityLinksAsync(id, opportunityRows, cancellationToken)).Length),
             .. RestockTemplateLimits(await RestockTemplatesAsync(id, cancellationToken)),
+            .. ConsumableGroupLimits(await ConsumableGroupsAsync(id, cancellationToken)),
             .. ProductionPlanLimits(await ProductionPlansAsync(id, cancellationToken)),
             .. sessionLimit is { } limit ? new[] { limit } : Array.Empty<ExportOverLimit>()
         ];
@@ -590,6 +595,18 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
 
     async Task<RestockTemplate[]> RestockTemplatesAsync(WorkspaceId id, CancellationToken cancellationToken) =>
         [.. (await RestockTemplateBook.Load(id, readModels).WaitAsync(cancellationToken)).OrderBy(template => template.Id.Value)];
+
+    async Task<ConsumableGroup[]> ConsumableGroupsAsync(WorkspaceId id, CancellationToken cancellationToken) =>
+        [.. ((await readModels.GetInstanceById<ConsumableGroupBook>(id.Value).WaitAsync(cancellationToken))?.Groups ?? []).OrderBy(group => group.Id.Value)];
+
+    static IEnumerable<ExportOverLimit> ConsumableGroupLimits(ConsumableGroup[] groups)
+    {
+        if (groups.Length > ConsumableGroup.MaximumGroups)
+            yield return new(WorkspaceImportSections.ConsumableGroups, groups.Length, ConsumableGroup.MaximumGroups);
+        var largest = groups.Select(group => group.ItemIds.Length).DefaultIfEmpty().Max();
+        if (largest > ConsumableGroup.MaximumMembers)
+            yield return new(WorkspaceImportSections.ConsumableGroupMembers, largest, ConsumableGroup.MaximumMembers);
+    }
 
     static IEnumerable<ExportOverLimit> RestockTemplateLimits(RestockTemplate[] templates)
     {
@@ -912,6 +929,10 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     /// <summary>Optional player-entered profession specialization notes per character.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ProfessionSpecializationsExport[]? ProfessionSpecializations { get; init; }
+
+    /// <summary>Optional player-defined groups of interchangeable consumables.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ConsumableGroupExport[]? ConsumableGroups { get; init; }
 }
 
 /// <summary>A plan and cash flow reference, never a second copy of the ledger fact.</summary>

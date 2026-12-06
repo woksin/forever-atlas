@@ -1,3 +1,5 @@
+using ForeverAtlas.Inventory.Restock.Substitutions.Removing;
+using ForeverAtlas.Inventory.Restock.Substitutions.Saving;
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
@@ -107,6 +109,9 @@ public record UndoChange(WorkspaceId WorkspaceId, long ChangeId, Guid? StreamId 
         var availability = changes.AvailabilityOf(change, now);
         if (Unavailable(availability, change.IsNote) is { } unavailable) return (null, unavailable);
         if (change.IsNote) return WorkspaceNoteUndo.Decide(notes, change, tree);
+        if (change.Substitution is { } substitution)
+            return (substitution.Before is { } before ? new ConsumableGroupSaved(workspaceId, before)
+                : new ConsumableGroupRemoved(workspaceId, substitution.Id), null);
         if (change.Gold is not null || change.Collection is not null)
             return await WorkspaceGoalUndo.Decide(workspaceId, change, tree, goldGoals, collections, character);
 

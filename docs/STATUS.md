@@ -18,6 +18,9 @@ This page describes the code on `integration`, not a release. The foundation cov
 ## Realm clock and time-zone helper (B-542)
 
 The header and Agenda show the estimated realm time, local difference and reading age from addon 0.2.16. Agenda converts pasted server times locally and reuses the unverified regional reset fixtures. New demos include a fictional clock reading. Build, browser behavior and Forever API behavior are unverified. See [ADR 0336](decisions/0336-realm-clock.md).
+## Consumable substitution groups (B-540)
+
+Inventory → Restock lets players define interchangeable consumables. Raid Prep, Restock (including class/role templates), and Vendor Run count one target and pool observed stock across its members. Fresh market asks show exact copper per use, source and age; substitutions require confirmation and never buy or consume items. Workspace backups and undo include group edits. New demos show a fictional recovery group with pooled stock and a sample vendor offer; market asks remain unknown in demo. Build, generated proxies, browser behavior and live evidence are unverified. See [ADR 0335](decisions/0335-consumable-substitution-groups.md).
 
 ## Profession specialization notes and unlearn review (B-526)
 

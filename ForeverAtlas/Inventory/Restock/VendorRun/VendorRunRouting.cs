@@ -7,8 +7,7 @@ internal static class VendorRunRouting
 {
     internal static (VendorRunStop[] Stops, int UnroutedItemCount) MakeStops(IEnumerable<VendorRunNeed> needs, IEnumerable<RecipeVendorSnapshot> vendors)
     {
-        var offers = vendors.SelectMany(vendor => vendor.Items.Where(item => !item.HasExtendedCost && item.Stock != 0)
-            .Select(item => (Vendor: vendor, Item: item))).ToLookup(offer => offer.Item.ItemId);
+        var offers = Offers(vendors);
         var routed = new List<(RecipeVendorSnapshot Vendor, VendorRunItem Item)>();
         var unrouted = 0;
         foreach (var need in needs.GroupBy(row => row.ItemId).OrderBy(group => group.Key))
@@ -34,6 +33,16 @@ internal static class VendorRunRouting
         return ([.. routed.GroupBy(row => row.Vendor).Select(group => new VendorRunStop(group.Key.Vendor, group.Key.Zone,
             group.Key.Position, group.Key.At, [.. group.Select(row => row.Item)]))], unrouted);
     }
+
+    internal static Func<int, long, bool> CanRoute(IEnumerable<RecipeVendorSnapshot> vendors)
+    {
+        var offers = Offers(vendors);
+        return (item, quantity) => BestOffer(offers[item], quantity).Quote is not null;
+    }
+
+    static ILookup<int, (RecipeVendorSnapshot Vendor, RecipeVendorItem Item)> Offers(IEnumerable<RecipeVendorSnapshot> vendors) =>
+        vendors.SelectMany(vendor => vendor.Items.Where(item => !item.HasExtendedCost && item.Stock != 0)
+            .Select(item => (Vendor: vendor, Item: item))).ToLookup(offer => offer.Item.ItemId);
 
     static (RecipeVendorSnapshot Vendor, RecipeVendorItem Item, (long Units, long? Cost)? Quote) BestOffer(
         IEnumerable<(RecipeVendorSnapshot Vendor, RecipeVendorItem Item)> offers, long quantity) =>

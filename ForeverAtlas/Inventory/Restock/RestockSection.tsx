@@ -19,6 +19,9 @@ import { ItemLabel, type ItemNames, itemName } from '../ItemCatalog/Listing/Item
 import { type BulkSelection, useBulkSelection } from '../../Design/BulkEdit/bulkEdit';
 import { isAuthoredRestockTarget, RestockBulkEdit, restockRowKey } from './RestockBulkEdit';
 import { RestockProfileEditor, type RestockItemOption } from './Profile/RestockProfileEditor';
+import { ConsumableGroupsPanel } from './Substitutions/ConsumableGroupsPanel';
+import { confirmedReplacement, SubstitutionNeeds, type ReplacementChoices } from './Substitutions/SubstitutionNeeds';
+import { substitutionsText } from './Substitutions/substitutionsText';
 import { RestockTemplatesPanel } from './Templates/RestockTemplatesPanel';
 import { RestockInWorkspace, RestockOverview } from './Shortfall/Shortfall';
 import { inventoryText } from '../inventoryText';
@@ -112,6 +115,9 @@ const ShortfallTable = ({ character, names, selection }: { character: RestockCha
     const { restock: text, restockBulk: bulk, common } = useTranslation(inventoryText);
     const format = useMessageFormat();
     const quantity = useQuantity();
+    const grouped = new Set(character.substitutions?.flatMap(need => need.group.itemIds));
+    const lines = character.lines.filter(line => !grouped.has(line.itemId));
+    if (lines.length === 0 && grouped.size > 0) return null;
     return (
     <TableContainer component={Paper} variant='outlined'>
         <CardTable size='small' aria-label={format.fill(text.aria, { name: character.characterName })}>
@@ -122,7 +128,7 @@ const ShortfallTable = ({ character, names, selection }: { character: RestockCha
                 </TableRow>
             </TableHead>
             <TableBody>
-                {character.lines.map(line => {
+                {lines.map(line => {
                     const linked = String(line.itemId) === itemId;
                     return <TableRow key={line.itemId} selected={linked} tabIndex={linked ? -1 : undefined} ref={linked ? reveal : undefined}>
                         {/* The tick selects the player's saved target; the observed quantities on the row are never edited. */}
@@ -154,7 +160,10 @@ const ShortfallTable = ({ character, names, selection }: { character: RestockCha
     );
 };
 
-const CharacterShortfall = ({ character, names, selection }: { character: RestockCharacter; names: ItemNames; selection: BulkSelection }) => {
+const CharacterShortfall = ({ workspaceId, character, names, selection, choices, onChoice }: {
+    workspaceId: Guid; character: RestockCharacter; names: ItemNames; selection: BulkSelection;
+    choices: ReplacementChoices; onChoice: (key: string, item?: number) => void;
+}) => {
     const { restock: text, tabs } = useTranslation(inventoryText);
     const { space } = useTranslation(storageText);
     const format = useMessageFormat();
@@ -181,22 +190,34 @@ const CharacterShortfall = ({ character, names, selection }: { character: Restoc
             </Alert>
         )}
         <ShortfallTable character={character} names={names} selection={selection} />
+        {!!character.substitutions?.length && <SubstitutionNeeds workspaceId={workspaceId} characterId={character.characterId}
+            needs={character.substitutions} names={names} choices={choices} onChoice={onChoice} />}
     </Panel>
     );
 };
 
 /** One row per item across the shown characters. Only known shortfalls enter the list. */
-const shoppingLines = (characters: readonly RestockCharacter[], names: ItemNames): ShoppingExportLine[] => {
+const shoppingLines = (characters: readonly RestockCharacter[], names: ItemNames, choices: CharacterChoices): ShoppingExportLine[] => {
     const lines = new Map<number, ShoppingExportLine>();
-    for (const line of characters.flatMap(character => character.lines)) {
-        if (!line.shortfall || line.shortfall <= 0) continue;
-        const current = lines.get(line.itemId);
-        lines.set(line.itemId, current
-            ? { ...current, quantity: current.quantity + line.shortfall }
-            : { itemId: line.itemId, name: itemName(line.itemId, names, line.itemName), quantity: line.shortfall, source: 'restock' });
+    const add = (itemId: number, quantity: number, name?: string) => {
+        const current = lines.get(itemId);
+        lines.set(itemId, current ? { ...current, quantity: current.quantity + quantity }
+            : { itemId, name: itemName(itemId, names, name), quantity, source: 'restock' });
+    };
+    for (const character of characters) {
+        const grouped = new Set(character.substitutions?.flatMap(need => need.group.itemIds));
+        for (const line of character.lines) {
+            if (line.shortfall && line.shortfall > 0 && !grouped.has(line.itemId)) add(line.itemId, line.shortfall, line.itemName);
+        }
+        for (const need of character.substitutions ?? []) {
+            const confirmed = confirmedReplacement(need, choices[character.characterId.toString()] ?? {});
+            if (confirmed) add(confirmed.itemId, confirmed.quantity);
+        }
     }
     return [...lines.values()].sort((a, b) => a.itemId - b.itemId);
 };
+
+type CharacterChoices = Readonly<Record<string, ReplacementChoices>>;
 
 export interface RestockSectionProps {
     workspaceId: Guid;
@@ -212,15 +233,28 @@ export interface RestockSectionProps {
  * Restock targets per character against the last bag and bank observation (ADR 0125).
  * Atlas ships no item list: targets are picked from observed items or resolved from a catalog match.
  */
-export const RestockSection = ({ workspaceId, names, observedItems, characters, characterId }: RestockSectionProps) => {
+export const RestockSection = (props: RestockSectionProps) => <WorkspaceRestock key={props.workspaceId.toString()} {...props} />;
+
+const WorkspaceRestock = ({ workspaceId, names, observedItems, characters, characterId }: RestockSectionProps) => {
     const { restock: text } = useTranslation(inventoryText);
     const format = useMessageFormat();
+    const substitutions = useTranslation(substitutionsText);
     const [result] = RestockInWorkspace.use({ workspaceId });
     const [showShopping, setShowShopping] = useState(false);
     const selection = useBulkSelection();
+    const [choices, setChoices] = useState<CharacterChoices>({});
+    const choose = (character: Guid, key: string, item?: number) => setChoices(previous => {
+        const id = character.toString();
+        const next = { ...previous[id] };
+        if (item === undefined) delete next[key];
+        else next[key] = item;
+        return { ...previous, [id]: next };
+    });
     const all = useMemo(() => result.data[0]?.characters ?? [], [result.data]);
     const shown = useMemo(() => all.filter(character => !characterId || character.characterId.toString() === characterId), [all, characterId]);
-    const lines = useMemo(() => shoppingLines(shown, names), [shown, names]);
+    const lines = useMemo(() => shoppingLines(shown, names, choices), [shown, names, choices]);
+    const pending = shown.some(character => (character.substitutions ?? []).some(need => need.shortfall != null && need.shortfall > 0 &&
+        !confirmedReplacement(need, choices[character.characterId.toString()] ?? {})));
     const unknown = shown.reduce((sum, character) => sum + character.unknownCount, 0);
     const options = useMemo(() => {
         const merged = new Map<number, RestockItemOption>();
@@ -237,15 +271,19 @@ export const RestockSection = ({ workspaceId, names, observedItems, characters, 
             <Typography variant='body2' color='text.secondary'>{text.consumptionHint}</Typography>
             <RestockProfileEditor workspaceId={workspaceId} characters={characters} options={options} names={names} initialCharacterId={characterId} />
             <RestockTemplatesPanel key={workspaceId.toString()} workspaceId={workspaceId} characters={characters} />
+            <ConsumableGroupsPanel workspaceId={workspaceId} names={names} />
             <TargetsDownload workspaceId={workspaceId} initialCharacterId={characterId} />
             <RestockBulkEdit workspaceId={workspaceId} profiles={all} visibleProfiles={shown} names={names} characters={characters} selection={selection} />
             {shown.length === 0
                 ? <Typography color='text.secondary'>{all.length === 0 ? text.noneYet : text.noneForCharacter}</Typography>
-                : shown.map(character => <CharacterShortfall key={character.characterId.toString()} character={character} names={names} selection={selection} />)}
+                : shown.map(character => <CharacterShortfall key={character.characterId.toString()} workspaceId={workspaceId} character={character}
+                    names={names} selection={selection} choices={choices[character.characterId.toString()] ?? {}}
+                    onChoice={(key, item) => choose(character.characterId, key, item)} />)}
             {shown.length > 0 && (
                 <Panel title={text.shoppingTitle} aside={<Button size='small' variant='outlined' disabled={lines.length === 0} onClick={() => setShowShopping(value => !value)}>{showShopping ? text.hideShopping : text.addShopping}</Button>}>
                     <Typography variant='body2' color='text.secondary'>
-                        {lines.length === 0 ? text.noShortfall : format.fill(lines.length === 1 ? text.shortfallItemsOne : text.shortfallItemsOther, { count: lines.length })}
+                        {lines.length === 0 ? (pending ? null : text.noShortfall) : format.fill(lines.length === 1 ? text.shortfallItemsOne : text.shortfallItemsOther, { count: lines.length })}
+                        {pending && ` ${substitutions.notIncluded}`}
                         {unknown > 0 ? format.fill(unknown === 1 ? text.leftOutOne : text.leftOutOther, { count: unknown }) : ''}
                         {' '}{format.parts(text.sendHint, { workshop: <Link component={RouterLink} to={`/workshop?workspace=${workspaceId}`}>{text.workshop}</Link> })}
                     </Typography>

@@ -33,7 +33,7 @@ public static class WorkspaceImportFile
     public static readonly string[] HandledSections =
     [
         nameof(WorkspaceExport.SchemaVersion), nameof(WorkspaceExport.IsDemo), nameof(WorkspaceExport.AccountExports),
-        nameof(WorkspaceExport.DropTargets), nameof(WorkspaceExport.GearSets), nameof(WorkspaceExport.RestockProfiles), nameof(WorkspaceExport.RestockTemplates),
+        nameof(WorkspaceExport.DropTargets), nameof(WorkspaceExport.GearSets), nameof(WorkspaceExport.RestockProfiles), nameof(WorkspaceExport.RestockTemplates), nameof(WorkspaceExport.ConsumableGroups),
         nameof(WorkspaceExport.MailRoutingRules), nameof(WorkspaceExport.DealPreferences),
         nameof(WorkspaceExport.NotificationDelivery), nameof(WorkspaceExport.CharacterIdentities),
         nameof(WorkspaceExport.GoldGoals), nameof(WorkspaceExport.CollectionGoals), nameof(WorkspaceExport.ReputationGoals),
@@ -108,6 +108,8 @@ public static class WorkspaceImportFile
                 return "The file contains invalid or duplicate profession specialization notes.";
             if (export.TalentPlans is { } plans && !TalentPlansExport.Valid(plans))
                 return "The file contains invalid or duplicate talent plans.";
+            if (export.ConsumableGroups is { } groups && !ConsumableGroupExport.Valid(groups))
+                return "The consumable substitution groups section contains invalid or conflicting entries.";
             if (export.RosterPlans is { } roster && !RosterPlanExport.Valid(roster))
                 return "The file contains invalid or duplicate roster plans.";
             if (export.FarmRoutes is { } routes && !FarmRouteBackup.Valid(routes))
