@@ -85,7 +85,7 @@ export const PaletteContent = ({ titleId, onClose }: { titleId: string; onClose:
             {activeAction ? (
                 <ActionPane action={activeAction} workspace={workspace} expectedWorkspaceId={opened?.workspaceId} onDone={onClose} />
             ) : (
-                <PaletteSearch selected={selected} characters={characters} characterStatus={characterStatus} actions={actions} onAction={openAction} onNavigate={onClose} />
+                <PaletteSearch key={workspaceId} selected={selected} characters={characters} characterStatus={characterStatus} actions={actions} onAction={openAction} onNavigate={onClose} />
             )}
             <DialogActions><Button onClick={onClose}>{search.close}</Button></DialogActions>
         </>

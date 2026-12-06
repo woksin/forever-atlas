@@ -1056,3 +1056,7 @@ Ledger and character detail chart dated liquid coin observations with a text sum
 ## Per-item cost basis (B-505)
 
 Implemented, unverified. Inventory detail and item cards show weighted acquisition cost from counted purchases, ended farm sessions and completed Workshop crafts with observed inputs, alongside a labelled market ask and before-fees margin. Missing costs stay unknown; demo asks are labelled and do not produce a margin. This is a read of recorded history, not lot accounting or a ledger change. See [ADR 0306](decisions/0306-item-cost-basis.md) for evidence coverage and limitations. No builds, specs or browser checks were run.
+
+## Search scopes and shortcuts (B-516)
+
+Global search and Ctrl/Cmd+K accept English/Bokmål item, character, goal and place prefixes. Place search finds authored notes, not inferred map locations. The empty palette lists recent searches, recently opened entities and pins; the lists are bounded, workspace-scoped and device-local, with Clear search history and Manage pins controls. Existing sample results remain labelled. See [ADR 0320](decisions/0320-search-scopes-and-shortcuts.md). Build, generated proxy, tests and browser behavior are unverified.
