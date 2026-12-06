@@ -23,6 +23,10 @@ Saved production plans show intermediates before finals, assigned crafters, obse
 
 Private exports are labelled for owner use. Shareable outputs preview the minimized payload; offline HTML uses character aliases unless the owner opts in to names. B-492 requires an explicit audience or an exact non-export allow-list entry in the route inventory spec, without changing runtime routing. See the [export inventory](decisions/0277-export-audiences.md). Build, specs and UI behavior are not verified.
 
+## Repeatable quests (B-493)
+
+Agenda → Repeatable quests shows current-reset quest evidence by alt and Today summarizes owed observations. The addon records bounded quest log, turn-in, completion-flag and daily-reset readings. `/fatlas repeatable` edits unverified cadence, flag behavior and reward assumptions. The demo uses fictional quests; live Forever behavior, regional reset rules and runtime verification are pending. See [ADR 0295](decisions/0295-repeatable-quest-evidence.md).
+
 ## Baseline versions
 
 | Tool or dependency | Version |

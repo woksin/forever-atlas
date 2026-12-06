@@ -7,6 +7,7 @@ import { useTranslation } from '@cratis/arc.react';
 import { Alert, Box, Button, Paper, Typography } from '@mui/material';
 import { SummaryForWorkspace } from './Overview';
 import { PrepWindowsTodayCard } from '../../Agenda/EventPrep/PrepWindowsPanel';
+import { RepeatablesTodaySignal } from '../../Agenda/Repeatables/Listing/RepeatablesTodaySignal';
 import { TodayAdvisor } from '../Advice/Current/TodayAdvisor';
 import { HtmlSnapshotDownload } from '../Export/HtmlSnapshot/HtmlSnapshotDownload';
 import { SinceLastVisitCard } from '../SinceLastVisit/SinceLastVisitCard';
@@ -80,6 +81,7 @@ export const TodayPage = () => {
                 </QueryState>
             )}
             {selected && !selected.isDemo && <PrepWindowsTodayCard key={String(selected.id)} workspaceId={selected.id} />}
+            {selected && !selected.isDemo && <RepeatablesTodaySignal key={`repeatables:${selected.id}`} workspaceId={selected.id} />}
             {selected && <RaidPrepTodaySignal key={selected.id.toString()} workspaceId={selected.id} />}
             {selected && <DropAttemptsTodaySignal key={`drops:${selected.id.toString()}`} workspaceId={selected.id} />}
             {selected && <RestockTodaySignal key={`restock:${selected.id.toString()}`} workspaceId={selected.id} />}

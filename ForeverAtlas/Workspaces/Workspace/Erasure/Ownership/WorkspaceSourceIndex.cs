@@ -77,6 +77,7 @@ internal sealed class WorkspaceSourceIndex(SourceIndexStore store) : IReactor
     [Observes<global::ForeverAtlas.Agenda.Reminders.Snoozing.ReminderSnoozed>]
     [Observes<global::ForeverAtlas.Agenda.Reminders.Undoing.ReminderChangeUndone>]
     [Observes<global::ForeverAtlas.Agenda.Reminders.Undoing.ReminderCreationUndone>]
+    [Observes<global::ForeverAtlas.Agenda.Repeatables.Observing.RepeatableQuestsObserved>]
     [Observes<global::ForeverAtlas.Agenda.SoftReserves.Clearing.SoftReserveCleared>]
     [Observes<global::ForeverAtlas.Agenda.SoftReserves.Setting.SoftReserveSet>]
     [Observes<global::ForeverAtlas.Agenda.Timers.Removing.CharacterTimerRemoved>]

@@ -1,3 +1,4 @@
+using ForeverAtlas.Agenda.Repeatables.Observing;
 using ForeverAtlas.Characters.Preparation;
 using ForeverAtlas.Progression.Quests.RewardChoices;
 using ForeverAtlas.Farming.Gathering.Observing;
@@ -252,6 +253,7 @@ public static class WorkspaceImportLimits
             Under(Section("observerErrors"), "rows", ExportedObserverErrors.MaximumRows),
             Under(Section("talents"), "tabs", ExportedTalents.MaximumTabs),
             ([.. Section("talents"), "tabs", Any, "talents"], ObservedTalentTab.MaximumTalents),
+            Under(Section("repeatableQuests"), "rows", ExportedRepeatableQuests.MaximumRows),
             Under(Section("questItemNeeds"), "rows", ExportedQuestItemNeeds.MaximumRows),
             Under(Section("gatheringNodes"), "rows", ExportedGatheringNodes.MaximumRows),
             ([.. Section("gatheringNodes"), "rows", Any, "items"], GatheringNodeReceipt.MaximumItems),

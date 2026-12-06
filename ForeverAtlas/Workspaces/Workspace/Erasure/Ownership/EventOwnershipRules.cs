@@ -250,6 +250,7 @@ internal static class EventOwnershipRules
         ["repair-quote-observed"] = EventOwnership.ViaSource,
         ["reputation-goal-closed"] = EventOwnership.ViaSource,
         ["reputation-goal-set"] = EventOwnership.ViaSource,
+        ["repeatable-quests-observed"] = EventOwnership.ViaSource,
         ["reputation-observed"] = EventOwnership.ViaSource,
         ["restock-profile-save-undone"] = EventOwnership.CarriesWorkspace,
         ["restock-profile-saved"] = EventOwnership.CarriesWorkspace,

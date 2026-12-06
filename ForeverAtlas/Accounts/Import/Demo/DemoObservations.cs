@@ -1,4 +1,6 @@
 using ForeverAtlas.Market.Providers.Fixture;
+using ForeverAtlas.Agenda.Repeatables.Observing;
+using ForeverAtlas.Agenda.Resets;
 using ForeverAtlas.Progression.Leveling.PlayedTime;
 using ForeverAtlas.Progression.Quests.Watching;
 using ForeverAtlas.Progression.Training.Visits;
@@ -48,10 +50,20 @@ internal static class DemoObservations
             Sections = sections with
             {
                 ClientBuild = new(SectionCompleteness.Partial, character.ObservedAt, null, "sample-build-01", null, null, Realm, null),
-                WatchedQuests = SampleWatches(character, now)
+                WatchedQuests = SampleWatches(character, now),
+                RepeatableQuests = SampleRepeatables(character, now)
             }
         };
     }
+
+    static ExportedRepeatableQuests SampleRepeatables(ExportedCharacter character, DateTimeOffset now) => new(
+        ExportedRepeatableQuests.CurrentVersion, now,
+        [
+            new(9910041, "Sample observatory rounds", ResetCadence.Daily, false, false, true, null,
+                character.SourceCharacterKey.Value == Aster ? now : null, 12_500, null),
+            new(9910042, "Sample archives report", ResetCadence.Weekly, true, true, false,
+                character.SourceCharacterKey.Value == Ember, null, null, 250)
+        ]);
 
     static ExportedWatchedQuests SampleWatches(ExportedCharacter character, DateTimeOffset now) => new(
         ExportedWatchedQuests.CurrentVersion, SectionCompleteness.Partial, now.AddDays(-1), 1,

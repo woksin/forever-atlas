@@ -122,6 +122,7 @@ public record ImportPreview(AccountExport Export, bool AlreadyImported, IEnumera
         .. sections.WorldBuffs is { } buffs ? new[] { new ImportPreviewSection("World buffs (as observed)", buffs.Completeness, buffs.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. sections.ActiveBuffs is { } active ? new[] { new ImportPreviewSection("activeBuffs", active.Completeness, active.ObservedAt) } : [],
         .. sections.PersonalWorldBuffs is { Supported: true } log ? new[] { new ImportPreviewSection("personalWorldBuffs", log.Completeness, log.ObservedAt) } : [],
+        .. sections.RepeatableQuests is { } repeatables ? new[] { new ImportPreviewSection("repeatableQuests", SectionCompleteness.Partial, repeatables.ObservedAt) } : [],
         .. sections.XpGains is { } xp ? new[] { new ImportPreviewSection("xpGains", xp.Completeness, xp.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. sections.Deaths is { } deaths ? new[] { new ImportPreviewSection("deaths", deaths.Completeness, deaths.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. sections.PlayedTime is { } playedTime ? new[] { new ImportPreviewSection("Played time and level snapshots", playedTime.Completeness, playedTime.ObservedAt) } : Array.Empty<ImportPreviewSection>(),

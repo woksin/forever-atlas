@@ -51,7 +51,7 @@ end
 
 local sectionOrder = {
     "bags", "bank", "guildBank", "equipment", "repairQuote", "money", "currencies", "stats", "talents", "specSnapshot", "professions", "professionSkillLines", "recipes", "recipeVendorSightings", "mail", "outgoingMail", "ownMailTransfers",
-    "auctionMail", "auctions", "lockouts", "worldBuffs", "activeBuffs", "personalWorldBuffs", "questItemNeeds", "gatheringNodes", "questRewardOffers", "rareSightings", "hunterPets", "disenchantYields", "instanceEntries", "instanceRecaps", "playedTime", "xpGains", "deaths", "quests", "watchedQuests", "trainerVisits", "ownLoot", "reputation",
+    "auctionMail", "auctions", "lockouts", "worldBuffs", "activeBuffs", "personalWorldBuffs", "questItemNeeds", "gatheringNodes", "questRewardOffers", "rareSightings", "hunterPets", "disenchantYields", "instanceEntries", "instanceRecaps", "playedTime", "xpGains", "deaths", "quests", "watchedQuests", "repeatableQuests", "trainerVisits", "ownLoot", "reputation",
     "foreverProgression", "pvpProgress", "mounts", "companions", "titles", "toys", "clientBuild", "hearth", "flightMaps", "addonCost", "observerErrors",
 }
 local countsBySection = {
@@ -67,7 +67,7 @@ local countsBySection = {
     gatheringNodes = fields("rows"),
     questRewardOffers = fields("rows"),
     rareSightings = fields("rows"), hunterPets = function(section) return (tableValue(section.active) and 1 or 0) + #list(list(section.stable).pets) end, disenchantYields = fields("rows"), instanceEntries = fields("entries"), instanceRecaps = fields("rows"), playedTime = fields("snapshots"), xpGains = fields("spans"), deaths = fields("records"), quests = fields("active", "activeNames", "completed"),
-    ownLoot = fields("rows"), trainerVisits = nested("visits", "services"), watchedQuests = fields("rows"), observerErrors = fields("rows"),
+    ownLoot = fields("rows"), trainerVisits = nested("visits", "services"), watchedQuests = fields("rows"), repeatableQuests = fields("rows"), observerErrors = fields("rows"),
     reputation = fields("factions", "standings"), foreverProgression = progressionCount, mounts = fields("ownedMountJournalIds"),
     companions = fields("ids"), titles = fields("ids"), toys = fields("ids"),
 }
@@ -186,7 +186,7 @@ local function removeSection(name, section, cutoff, now)
         return true, replacement
     end
     if (name == "playedTime" or name == "instanceEntries" or name == "questItemNeeds" or name == "gatheringNodes" or name == "questRewardOffers" or name == "rareSightings" or name == "hunterPets" or name == "disenchantYields" or name == "instanceRecaps" or name == "xpGains" or name == "deaths" or name == "trainerVisits" or name == "ownLoot" or name == "ownMailTransfers" or name == "recipeVendorSightings" or name == "professionSkillLines" or name == "watchedQuests" or name == "foreverProgression" or name == "outgoingMail" or name == "repairQuote") and section.version ~= 1 then return false end
-    if (name == "flightMaps" or name == "guildBank" or name == "activeBuffs" or name == "personalWorldBuffs") and section.version ~= 1 then return false end
+    if (name == "flightMaps" or name == "guildBank" or name == "activeBuffs" or name == "personalWorldBuffs" or name == "repeatableQuests") and section.version ~= 1 then return false end
     if name == "recipes" and section.version ~= nil and section.version ~= 1 and section.version ~= 2 then return false end
     if name == "auctionMail" then
         if section.version and section.version ~= 1 and section.version ~= 2 then return false end

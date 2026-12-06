@@ -22,6 +22,7 @@ import { collectionProgressText } from '../../../Collections/Tracking/Progress/c
 import { ImportDiffPanel } from '../Diff/ImportDiffPanel';
 import { registerAddonCostExportField } from '../AddonCost/AddonCostExportFields';
 import { addonCostText } from '../../../Settings/Coverage/addonCostText';
+import { repeatablesText } from '../../../Agenda/Repeatables/repeatablesText';
 import { registerTalentsExportField } from '../TalentsExportFields';
 import { registerItemInfoExportField } from '../ItemInfoExportFields';
 import { registerBatch8ExportFields } from '../Batch8ExportFields';
@@ -64,6 +65,7 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
     const spec = useTranslation(specSnapshotText);
     const preparation = useTranslation(preparationText);
     const cost = useTranslation(addonCostText);
+    const repeatables = useTranslation(repeatablesText);
     const { kinds } = useTranslation(collectionProgressText);
     const sectionTitles = new Map([
         ['companions', kinds.companions],
@@ -77,6 +79,7 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
         ['pvpProgress', pvp.preview],
         ['specSnapshot', spec.preview],
         ['activeBuffs', preparation.active],
+        ['repeatableQuests', repeatables.title],
         ['personalWorldBuffs', preparation.history],
     ]);
     const drift = useAdapterDriftCheck();
