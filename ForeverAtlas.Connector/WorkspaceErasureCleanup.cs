@@ -9,7 +9,7 @@ internal sealed class WorkspaceErasureCleanup(ConnectorSettings settings, string
 {
     static readonly (string Name, string Binding)[] _generated =
     [
-        ("Agenda", "ForeverAtlasAgenda"), ("AlsoOn", "ForeverAtlasAlsoOn"), ("Goals", "ForeverAtlasGoals"),
+        ("Agenda", "ForeverAtlasAgenda"), ("AlsoOn", "ForeverAtlasAlsoOn"), ("CraftQueue", "ForeverAtlasCraftQueue"), ("Goals", "ForeverAtlasGoals"),
         ("Mail", "ForeverAtlasMail"), ("RaidPrep", "ForeverAtlasRaidPrep"), ("Recommendations", "ForeverAtlasRecommendations"),
         ("Route", "ForeverAtlasRoute"), ("Sell", "ForeverAtlasSell"), ("SellHints", "ForeverAtlasSellHints"),
         ("Shopping", "ForeverAtlasShopping"), ("Targets", "ForeverAtlasTargets"), ("OpportunityChecklist", "opportunityChecklist")
@@ -80,7 +80,7 @@ internal sealed class WorkspaceErasureCleanup(ConnectorSettings settings, string
     {
         var cleared = settings with
         {
-            WorkspaceId = Guid.Empty, AgendaScope = null, AlsoOnScope = null, GoalsScope = null, MailScope = null,
+            WorkspaceId = Guid.Empty, AgendaScope = null, AlsoOnScope = null, CraftQueueScope = null, GoalsScope = null, MailScope = null,
             OpportunityChecklistScope = null, RaidPrepScope = null, RecommendationsScope = null, SellScope = null,
             SellHintsScope = null, ShoppingScope = null, TargetsScope = null
         };

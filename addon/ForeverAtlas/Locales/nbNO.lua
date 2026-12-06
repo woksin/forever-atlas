@@ -4,6 +4,15 @@ if locale ~= "nbNO" and locale ~= "nb" then return end
 
 ns.L.storage.sections.pvpProgress = "PvP-rang og ære (ubekreftet)"
 ns.L.slashHelp = "Bruk /fatlas, /fatlas status, /fatlas stale, /fatlas cost, /fatlas due [karakter], /fatlas session, /fatlas export eller /fatlas watch for hjelp med oppdragslisten."
+ns.L.craftQueue = "Produksjonskø"
+ns.L.craftQueueText = {
+    unavailable = "Ingen gyldig produksjonskø for denne karakteren og spillversjonen. Eksporter fra Verksted og last inn grensesnittet på nytt manuelt.",
+    cachedAt = "Produksjonskø eksportert %s", empty = "Ingen uavkryssede produksjonssteg ble eksportert for denne karakteren.",
+    notice = "Lag gjenstandene manuelt. Avkryssing anslår fremdrift fra økninger i sekkene etter at panelet ble åpnet. Flytting og kjøp kan også telle. Ingenting sendes tilbake til appen.",
+    recipe = "Oppskrift nr. %d", row = "%d. %s: %.0f × %s", intermediate = "Mellomprodukt", final = "Sluttprodukt",
+    checked = "[x] Økning i sekkene observert", pending = "[ ] Venter på nok nye gjenstander i sekkene",
+    unknownOutput = "[ ] Ukjent produkt. Kryss av steget i appen.", noCount = "[ ] Sekkebeholdningen er ukjent",
+}
 ns.L.addonCost = {
     notSaved = "Ingen måling av tilleggets ressursbruk ble lagret.", unknown = "ukjent",
     row = "Delvis, ubekreftet måling: mellomlagret minnebruk %s, samlet CPU-tid %s, anslått størrelse på SavedVariables %s.",

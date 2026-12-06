@@ -25,6 +25,8 @@ internal sealed record ConnectorSettings
     public RecommendationScope? SellScope { get; init; }
     public string? SellHintsInputRoot { get; init; }
     public RecommendationScope? SellHintsScope { get; init; }
+    public string? CraftQueueInputRoot { get; init; }
+    public RecommendationScope? CraftQueueScope { get; init; }
     public string? OpportunityChecklistInputRoot { get; init; }
     public RecommendationScope? OpportunityChecklistScope { get; init; }
     public string? AlsoOnInputRoot { get; init; }
