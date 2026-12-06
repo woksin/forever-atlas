@@ -109,5 +109,11 @@ public enum RecentChangeKind
     RosterPlanSet = 94,
 
     /// <summary>A player cleared an alt roster plan.</summary>
-    RosterPlanCleared = 95
+    RosterPlanCleared = 95,
+
+    /// <summary>A watchlist group was created, renamed or removed.</summary>
+    WatchlistGroupChanged = 120,
+
+    /// <summary>A watched item’s groups or tags changed, or a suggestion was confirmed.</summary>
+    WatchlistItemOrganized = 121
 }

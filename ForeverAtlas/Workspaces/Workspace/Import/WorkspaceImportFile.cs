@@ -38,7 +38,7 @@ public static class WorkspaceImportFile
         nameof(WorkspaceExport.NotificationDelivery), nameof(WorkspaceExport.CharacterIdentities),
         nameof(WorkspaceExport.GoldGoals), nameof(WorkspaceExport.CollectionGoals), nameof(WorkspaceExport.ReputationGoals),
         nameof(WorkspaceExport.GearUpgradeGoals), nameof(WorkspaceExport.TalentPlans), nameof(WorkspaceExport.RosterPlans), nameof(WorkspaceExport.AccountGoals),
-        nameof(WorkspaceExport.Reminders), nameof(WorkspaceExport.SellPreferences), nameof(WorkspaceExport.Watchlist),
+        nameof(WorkspaceExport.Reminders), nameof(WorkspaceExport.SellPreferences), nameof(WorkspaceExport.Watchlist), nameof(WorkspaceExport.WatchlistGroups),
         nameof(WorkspaceExport.PriceSourcePreferences), nameof(WorkspaceExport.PlanningPreferences),
         nameof(WorkspaceExport.LevelingPreferences), nameof(WorkspaceExport.AccessibilityPreferences),
         nameof(WorkspaceExport.WeeklyReflections), nameof(WorkspaceExport.GoalDeadlineLead), nameof(WorkspaceExport.WeekBlocks), nameof(WorkspaceExport.SectionSourcePreferences),

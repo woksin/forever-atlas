@@ -221,6 +221,8 @@ internal sealed class WorkspaceSourceIndex(SourceIndexStore store) : IReactor
     [Observes<global::ForeverAtlas.Market.Sources.WorkspaceScans.AuctionScanImportedIntoWorkspace>]
     [Observes<global::ForeverAtlas.Market.Watchlist.ItemAddedToWatchlist>]
     [Observes<global::ForeverAtlas.Market.Watchlist.ItemRemovedFromWatchlist>]
+    [Observes<global::ForeverAtlas.Market.Watchlist.SettingGroup.WatchlistGroupChanged>]
+    [Observes<global::ForeverAtlas.Market.Watchlist.OrganizingItem.WatchlistItemOrganized>]
     [Observes<global::ForeverAtlas.Market.Watchlist.WatchlistAlertDismissed>]
     [Observes<global::ForeverAtlas.Market.Watchlist.WatchlistAlertThresholdSet>]
     [Observes<global::ForeverAtlas.Market.Watchlist.RemovingWantedItem.WantedItemRemoved>]

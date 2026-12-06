@@ -9,6 +9,7 @@ using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Market.Selling.PostingRules;
 using ForeverAtlas.Market.Selling.Assumptions;
 using ForeverAtlas.Market.Sources.Preferences;
+using ForeverAtlas.Market.Watchlist;
 using ForeverAtlas.Market.Watchlist.Listing;
 using ForeverAtlas.Progression.Leveling.Preferences;
 using ForeverAtlas.Progression.Leveling.Route;
@@ -63,8 +64,19 @@ public record SellThresholdExport(int MaxAgeHours, string MinimumConfidence, boo
 /// <summary>One watched item in one market scope, with its alert band. Alert history and dismissals are not exported.</summary>
 public record WatchlistEntryExport(string MarketKey, int ItemId, long? AlertBelowCopper, long? AlertAboveCopper, DateTimeOffset AddedAt)
 {
-    internal static WatchlistEntryExport From(WatchlistEntry entry) =>
-        new(entry.MarketKey.Value, entry.ItemId, entry.AlertBelowCopper, entry.AlertAboveCopper, entry.AddedAt);
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public WatchlistOrganization? Organization { get; init; }
+
+    internal static WatchlistEntryExport From(WatchlistEntry entry, IReadOnlySet<Guid> activeGroups)
+    {
+        var organization = entry.Organization is { } stored
+            ? stored with { GroupIds = [.. stored.GroupIds.Where(activeGroups.Contains)] }
+            : null;
+        return new(entry.MarketKey.Value, entry.ItemId, entry.AlertBelowCopper, entry.AlertAboveCopper, entry.AddedAt)
+        {
+            Organization = organization is { IsEmpty: false } ? organization : null
+        };
+    }
 }
 
 /// <summary>The ranked price sources the player chose. Absent while the default ranking is in use.</summary>

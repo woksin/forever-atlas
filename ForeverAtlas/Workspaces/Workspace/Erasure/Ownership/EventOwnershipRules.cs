@@ -297,6 +297,8 @@ internal static class EventOwnershipRules
         ["watched-quests-observed"] = EventOwnership.CarriesWorkspace,
         ["watchlist-alert-dismissed"] = EventOwnership.CarriesWorkspace,
         ["watchlist-alert-threshold-set"] = EventOwnership.CarriesWorkspace,
+        ["watchlist-group-changed"] = EventOwnership.CarriesWorkspace,
+        ["watchlist-item-organized"] = EventOwnership.CarriesWorkspace,
         ["week-block-moved"] = EventOwnership.ViaSource,
         ["week-block-placed"] = EventOwnership.CarriesWorkspace,
         ["week-block-removed"] = EventOwnership.ViaSource,

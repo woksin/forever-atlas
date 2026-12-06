@@ -22,6 +22,7 @@ using ForeverAtlas.Market.Watchlist;
 using ForeverAtlas.Market.Watchlist.Adding;
 using ForeverAtlas.Market.Watchlist.AlertThreshold;
 using ForeverAtlas.Market.Watchlist.Listing;
+using ForeverAtlas.Market.Watchlist.OrganizingItem;
 using ForeverAtlas.Notifications.Delivery.GoalDeadline;
 using ForeverAtlas.Progression.Leveling.Preferences;
 using ForeverAtlas.Settings.Accessibility.Preferences;
@@ -198,6 +199,12 @@ public sealed partial record WorkspaceImportPlan
                 // The same item twice in one market would leave whichever band came last.
                 if (!seen.Add(id.Value)) return $"A watchlist entry {Invalid}";
                 Events.AddRange(add.Handle(null).Select(added => At(new(id, added), entry.AddedAt)));
+                if (entry.Organization is { } organization)
+                {
+                    if (!organization.IsValid || organization.GroupIds.Any(id => !_watchGroupIds.Contains(id)))
+                        return $"A watchlist entry {Invalid} Include the matching watchlist groups and valid tags.";
+                    Events.Add(At(new(id, new WatchlistItemOrganized(workspace, key, entry.ItemId, organization.Canonical())), entry.AddedAt));
+                }
                 if (entry.AlertBelowCopper is null && entry.AlertAboveCopper is null) continue;
                 var threshold = new SetWatchlistAlertThreshold(workspace, key, entry.ItemId, entry.AlertBelowCopper, entry.AlertAboveCopper);
                 var watched = new WatchlistEntry(id, workspace, key, entry.ItemId, null, null, entry.AddedAt);

@@ -40,6 +40,10 @@ using ForeverAtlas.Market.Selling.PostingRules.Removing;
 using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Market.Selling.Assumptions;
 using ForeverAtlas.Market.Selling.Keeping;
+using ForeverAtlas.Market.Watchlist.Groups;
+using ForeverAtlas.Market.Watchlist.Listing;
+using ForeverAtlas.Market.Watchlist.OrganizingItem;
+using ForeverAtlas.Market.Watchlist.SettingGroup;
 using ForeverAtlas.Workspaces.Changes.Listing;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 
@@ -71,7 +75,8 @@ public record AuthoredState(
     LedgerEntry? Gdkp = null,
     AuctionFeeAssumptions? AuctionAssumptions = null,
     PostingRule[]? PostingRules = null, BuyRule[]? BuyRules = null,
-    string? TrackedWeaponType = null, RosterPlan? AltPlan = null);
+    string? TrackedWeaponType = null, RosterPlan? AltPlan = null,
+    WatchlistGroup[]? WatchGroups = null, WatchlistEntry? WatchedItem = null);
 
 /// <summary>
 /// One player-entered change on a stream of its own, with the authored state of that stream before the change.
@@ -109,7 +114,7 @@ public record StreamChange(
 [ReadModel]
 public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId, StreamChange[] Entries, AuthoredState State,
     ReputationState? Reputation = null, CharacterGearPlan? Gear = null, CharacterId? FarmOwner = null, FarmSessionNote[]? FarmNotes = null,
-    CharacterTalentPlans? TalentPlans = null)
+    CharacterTalentPlans? TalentPlans = null, long LastWatchReset = 0)
 {
     /// <summary>Entries kept per stream. An entry is only pushed out by newer entries of the same stream.</summary>
     public const int MaximumEntries = 10;
@@ -337,6 +342,7 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
         if (change.Undone) return UndoAvailability.Undone;
         if (change.UndoOf is not null || !HasInverse(change.Kind)) return UndoAvailability.NotSupported;
         if (now - change.At > RecentChanges.UndoWindow) return UndoAvailability.Expired;
+        if (change.Kind == RecentChangeKind.WatchlistItemOrganized && LastWatchReset > change.Id) return UndoAvailability.Superseded;
         if (Entries.Any(later => later.Id > change.Id && later is { Undone: false, UndoOf: null } && later.Touches.Intersect(change.Touches).Any()))
             return UndoAvailability.Superseded;
         return GdkpIsAsLeft(change) ? UndoAvailability.Available : UndoAvailability.TargetGone;
@@ -354,6 +360,8 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
         ReputationGoalRestored restored => Reduce(restored, this, context),
         GearGoalSlotRestored restored => Reduce(restored, this, context),
         RosterPlanRestored restored => Reduce(restored, this, context),
+        WatchlistGroupChanged changed => Reduce(changed, this, context),
+        WatchlistItemOrganized organized => Reduce(organized, this, context),
         TalentPlanChangeRestored restored => Reduce(restored, this, context),
         ReminderCharacterChanged changed => Reduce(changed, this, context),
         ReminderCreationUndone undone => Reduce(undone, this, context),
@@ -401,7 +409,8 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
         or RecentChangeKind.ReminderCharacterChanged or RecentChangeKind.ReputationGoalChanged or RecentChangeKind.GearGoalChanged
         or RecentChangeKind.GdkpCashRecorded or RecentChangeKind.GdkpCashRevised or RecentChangeKind.GdkpCashVoided
         or RecentChangeKind.TalentPlanChanged or RecentChangeKind.TrackedWeaponTypeChanged
-        or RecentChangeKind.RosterPlanSet or RecentChangeKind.RosterPlanCleared;
+        or RecentChangeKind.RosterPlanSet or RecentChangeKind.RosterPlanCleared
+        or RecentChangeKind.WatchlistGroupChanged or RecentChangeKind.WatchlistItemOrganized;
 
     CharacterId Character() => new(Id.Value);
 

@@ -67,4 +67,6 @@ export enum RecentChangeKind {
     trackedWeaponTypeChanged = 86,
     rosterPlanSet = 94,
     rosterPlanCleared = 95,
+    watchlistGroupChanged = 120,
+    watchlistItemOrganized = 121,
 }
