@@ -53,7 +53,10 @@ public static class ImportTranslation
                 character.Class, character.Race, character.Level, character.Faction, character.Region ?? export.Game.Region,
                 character.Ruleset ?? export.Game.Ruleset, character.ObservedAt, isDemo));
             // Own-character evidence must stay on its exact source character, not a different routed record.
-            if (!isDemo && id == sourceId && ExportedOwnLoot.FromSupportedSource(export.Source.Id))
+            var exactAddonSource = id == sourceId && ExportedOwnLoot.FromSupportedSource(export.Source.Id);
+            if ((isDemo || exactAddonSource) && character.Sections.RepeatableQuests is { } repeatables && repeatables.IsValid())
+                yield return new(id, new RepeatableQuestsObserved(batchId, repeatables));
+            if (!isDemo && exactAddonSource)
             {
                 foreach (var fact in OwnCharacterEvidenceOf(workspaceId, batchId, character.Sections))
                     yield return new(id, fact);
@@ -123,8 +126,6 @@ public static class ImportTranslation
 
     static IEnumerable<object> OwnCharacterEvidenceOf(WorkspaceId workspaceId, ImportBatchId batchId, ExportedSections sections)
     {
-        if (sections.RepeatableQuests is { } repeatables && repeatables.IsValid())
-            yield return new RepeatableQuestsObserved(batchId, repeatables);
         if (sections.QuestItemNeeds is { } questItemNeeds && questItemNeeds.IsValid())
             yield return new QuestItemNeedsObserved(batchId, questItemNeeds);
         if (sections.GatheringNodes is { } gatheringNodes && gatheringNodes.IsValid())
