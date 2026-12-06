@@ -2,7 +2,18 @@ local _, ns = ...
 -- Labels for navigation, collection and tooltip preferences; enUS is the fallback locale.
 ns.L = {
     title = "Forever Atlas", today = "Today", agenda = "Agenda", characters = "Characters", inventory = "Inventory search",
-    slashHelp = "Use /fatlas, /fatlas status, /fatlas stale, /fatlas cost, /fatlas due [character], /fatlas session, /fatlas export, /fatlas watch for quest help, or /fatlas repeatable for daily and weekly assumptions.",
+    slashCommands = {
+        title = "Slash commands", row = "%s · %s · %s", character = "[character]",
+        cacheRequired = "Cached export required", cacheOptional = "No cached export required",
+        suggest = "Unknown Atlas command. Did you mean %s? Use %s to list all commands.",
+        unknown = "Unknown Atlas command. Use %s to list all commands.",
+        open = "Open the Today window.", help = "List the available commands.",
+        status = "Show local export and collection status.", stale = "Show missing or old observations and how to refresh them.",
+        cost = "Report this addon's measured resource use.", due = "Show upcoming cached Agenda dates for you or a named alt.",
+        session = "Open manual farm session controls.", export = "Prepare a local SavedVariables export.",
+        watch = "Manage watched quests; omit arguments for syntax.",
+        repeatable = "Manage repeatable quest assumptions; omit arguments for syntax.",
+    },
     craftQueue = "Craft Queue",
     craftQueueText = {
         unavailable = "No current craft queue for this character and build. Export it from Workshop, then reload manually.",

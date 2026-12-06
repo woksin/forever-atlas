@@ -3,7 +3,18 @@ local locale = ns.Read(GetLocale, "string")
 if locale ~= "nbNO" and locale ~= "nb" then return end
 
 ns.L.storage.sections.pvpProgress = "PvP-rang og ære (ubekreftet)"
-ns.L.slashHelp = "Bruk /fatlas, /fatlas status, /fatlas stale, /fatlas cost, /fatlas due [karakter], /fatlas session, /fatlas export, /fatlas watch for hjelp med oppdragslisten eller /fatlas repeatable for antakelser om daglige og ukentlige oppdrag."
+ns.L.slashCommands = {
+    title = "Skråstrekkommandoer", row = "%s · %s · %s", character = "[karakter]",
+    cacheRequired = "Krever lagret eksport", cacheOptional = "Krever ikke lagret eksport",
+    suggest = "Ukjent Atlas-kommando. Mente du %s? Bruk %s for å se alle kommandoene.",
+    unknown = "Ukjent Atlas-kommando. Bruk %s for å se alle kommandoene.",
+    open = "Åpne I dag-vinduet.", help = "Vis tilgjengelige kommandoer.",
+    status = "Vis status for lokal eksport og innsamling.", stale = "Vis manglende eller gamle observasjoner og hvordan de kan oppdateres.",
+    cost = "Vis målt ressursbruk for dette tillegget.", due = "Vis kommende lagrede agendafrister for deg eller en navngitt figur.",
+    session = "Åpne kontrollene for manuelle farmøkter.", export = "Klargjør en lokal SavedVariables-eksport.",
+    watch = "Administrer oppdrag du følger. Utelat argumenter for å se syntaksen.",
+    repeatable = "Administrer antakelser om gjentakende oppdrag. Utelat argumenter for å se syntaksen.",
+}
 ns.L.craftQueue = "Produksjonskø"
 ns.L.craftQueueText = {
     unavailable = "Ingen gyldig produksjonskø for denne karakteren og spillversjonen. Eksporter fra Verksted og last inn grensesnittet på nytt manuelt.",
