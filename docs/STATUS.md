@@ -80,6 +80,9 @@ Wanted items, personal and template restock targets, and the market screener’s
 ## Multi-device import conflicts (B-529)
 
 The Data-quality inbox and per-batch import diff explain differing whole-section observations: what the automatic merge kept, why, and when each observation and export was recorded and received. Future-dated evidence is warned about but does not change the merge. For retained alternate providers, review and pin the source on the character, then undo from Recent changes. Pins follow sources, not historical files or individual devices sharing one source. No addon changes, new events or demo fixtures. [ADR 0324](decisions/0324-import-conflicts.md); compile, generated proxies, replay and UI unverified.
+## Dungeon party builder (B-541)
+
+Agenda compares two to five of the workspace's own alts against a named dungeon and player-entered level range, with dated readiness and shared quest evidence. It copies a private text plan and drafts an existing custom week block; it adds no fixtures or in-game actions. Implemented, unverified (build, proxies, browser and real evidence). See [ADR 0337](decisions/0337-dungeon-party-builder.md).
 
 ## Baseline versions
 

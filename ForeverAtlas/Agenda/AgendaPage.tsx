@@ -23,6 +23,8 @@ import { AdvanceReminder } from './Reminders/Advancing/Advancing';
 import { Reminder } from './Reminders/Listing/Listing';
 import { TimerSource } from './Timers/TimerSource';
 import { InstanceTracker } from './Instances/InstanceTracker';
+import { dungeonPartyPath } from './DungeonParty/Planning/DungeonPartyPage';
+import { dungeonPartyText } from './DungeonParty/Planning/dungeonPartyText';
 import { LockoutMatrixPanel } from './Lockouts/Matrix/LockoutMatrixPanel';
 import { BossAttemptsPanel } from './Lockouts/BossAttempts/BossAttemptsPanel';
 import { WorldBuffsSection } from './WorldBuffs/WorldBuffsSection';
@@ -181,6 +183,7 @@ const Agenda = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: boolean 
     const text = useTranslation(agendaText);
     const { page } = text;
     const repeatables = useTranslation(repeatablesText);
+    const { title: dungeonPartyTitle } = useTranslation(dungeonPartyText);
     const { emptyState } = useTranslation(designText);
     const characters = useCharacterNames(workspaceId);
     const now = useNow();
@@ -209,6 +212,7 @@ const Agenda = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: boolean 
                 {page.timersNote}
             </Alert>
             <Link component={RouterLink} to='/agenda/week' sx={{ alignSelf: 'flex-start' }}>{page.weekLink}</Link>
+            <Link component={RouterLink} to={`${dungeonPartyPath}?workspace=${workspaceId}`} sx={{ alignSelf: 'flex-start' }}>{dungeonPartyTitle}</Link>
             <Link component={RouterLink} to={`/agenda/repeatables?workspace=${workspaceId}`} sx={{ alignSelf: 'flex-start' }}>{repeatables.title}</Link>
             <Paper variant='outlined' component='section' aria-labelledby='agenda-list-title' sx={{ p: { xs: 1.5, sm: 2 }, display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'center' }}>
