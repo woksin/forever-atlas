@@ -62,7 +62,7 @@ ns.L.stale = {
     row = "%s (%s): %s",
     unknown = "mangler gyldig observasjonstidspunkt", stale = "utdatert", staleAge = "utdatert, registrert %s",
     sections = {
-        bags = "Vesker", bank = "Bank", mail = "Post", auctionMail = "Auksjonspost", equipment = "Utstyr", repairQuote = "Reparasjonspris (ubekreftede klientdata)",
+        bags = "Vesker", bank = "Bank", mail = "Post", auctionMail = "Auksjonspost", equipment = "Utstyr", itemSetProgress = "Gjenstandssett (ubekreftede verktøytipsdata)", repairQuote = "Reparasjonspris (ubekreftede klientdata)",
         money = "Gullbeholdning", currencies = "Valutaer", professions = "Yrker", recipes = "Oppskrifter og nedkjølingstider",
         stats = "Karakterstatistikk", talents = "Talenter", specSnapshot = "Spesialisering (ubekreftet)", quests = "Oppdragslogg", questHistory = "Fullførte oppdrag",
         questItemNeeds = "Oppdragsmål",
@@ -349,7 +349,7 @@ ns.L.storage.sections.specSnapshot = "Spesialisering (ubekreftet)"
 local collectionTitles = {
     watchedQuests = "Avlesninger av fulgte oppdrag", repeatableQuests = "Gjentakende oppdrag", trainerVisits = "Trenerbesøk", ownLoot = "Eget mottatt bytte", recipeVendorSightings = "Oppskrifter og varer sett hos selgere",
     identity = "Karakteridentitet (kreves for innsamling)", bags = "Vesker", bank = "Personlig bank", guildBank = "Viste faner i laugslageret (referanse)",
-    mail = "Postvedlegg og auksjonsfakturaer", outgoingMail = "Sendt post", equipment = "Utstyr", repairQuote = "Reparasjonspris (ubekreftede klientdata)",
+    mail = "Postvedlegg og auksjonsfakturaer", outgoingMail = "Sendt post", equipment = "Utstyr", itemSetProgress = "Gjenstandssett (ubekreftede verktøytipsdata)", repairQuote = "Reparasjonspris (ubekreftede klientdata)",
     money = "Gullbeholdning", currencies = "Valutaer", professions = "Yrker, oppskrifter og nedkjølingstider",
     stats = "Karakterstatistikk", talents = "Talentfaner, rangeringer og poeng",
     specSnapshot = "Aktiv spesialisering og talentpoeng (ubekreftet)", quests = "Oppdragslogg og IDer for fullførte oppdrag",

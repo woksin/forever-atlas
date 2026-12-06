@@ -257,6 +257,7 @@ internal sealed class WorkspaceSourceIndex(SourceIndexStore store) : IReactor
     [Observes<global::ForeverAtlas.Progression.Gear.BuildRetirement.TargetBuildRetired>]
     [Observes<global::ForeverAtlas.Progression.Gear.BuildSelection.TargetBuildSelected>]
     [Observes<global::ForeverAtlas.Progression.Gear.GearSets.Importing.GearSetsObserved>]
+    [Observes<global::ForeverAtlas.Progression.Gear.ItemSets.Observing.ItemSetProgressObserved>]
     [Observes<global::ForeverAtlas.Progression.Gear.GoalClosing.GearUpgradeGoalClosed>]
     [Observes<global::ForeverAtlas.Progression.Gear.GoalSetting.GearUpgradeGoalSet>]
     [Observes<global::ForeverAtlas.Progression.Gear.Targets.Clearing.GearTargetCleared>]

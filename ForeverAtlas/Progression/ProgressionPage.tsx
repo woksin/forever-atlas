@@ -16,6 +16,7 @@ import { HubOverview } from './Hub/Overview/HubOverview';
 import { ForeverProgressionPanel } from './ForeverMechanics/Observing/ForeverProgressionPanel';
 import { GearTab } from './Gear/GearTab';
 import { SimulatorExportPanel } from './Gear/SimulatorExport/SimulatorExportPanel';
+import { ItemSetProgressPanel } from './Gear/ItemSets/Listing/ItemSetProgressPanel';
 import { GearSetsPanel } from './Gear/GearSets/Listing/GearSetsPanel';
 import { GearTargetBoard } from './Gear/Targets/ReadingBoard/GearTargetBoard';
 import { UpgradeAdvisorTab } from './Gear/UpgradeAdvisor/Comparing/UpgradeAdvisorTab';
@@ -40,6 +41,7 @@ import { progressionText } from './progressionText';
 const tabs = [
     { key: 'hub', perCharacter: false },
     { key: 'gear', perCharacter: true },
+    { key: 'itemSets', perCharacter: false },
     { key: 'upgrades', perCharacter: true },
     { key: 'leveling', perCharacter: true },
     { key: 'quests', perCharacter: true },
@@ -87,6 +89,7 @@ export const ProgressionPage = () => {
             </Tabs>
             {!selected && <EmptyState reason='noImport' section='progression' message={page.selectWorkspace} />}
             {selected && tab.key === 'hub' && <HubOverview workspaceId={selected.id} onOpen={open} />}
+            {selected && tab.key === 'itemSets' && <ItemSetProgressPanel key={selected.id.toString()} workspaceId={selected.id} />}
             {selected && tab.key === 'sightings' && <SightingsPanel workspaceId={selected.id} />}
             {selected && tab.key === 'hunterPets' && <HunterPetsPanel workspaceId={selected.id} />}
             {selected && tab.key === 'talentBuilds' && <TalentBuildPanel workspaceId={selected.id} />}

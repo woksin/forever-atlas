@@ -150,6 +150,7 @@ ns.L = {
         reopen = "Return to Settings and reopen Data to count this database.",
         noConfirmation = "Storage changes are unavailable without a confirmation dialog.",
         sections = {
+            itemSetProgress = "Item set progress (unverified tooltip data)",
             identity = "Saved characters (identity)", bags = "Bags", bank = "Bank", guildBank = "Guild bank (reference)", equipment = "Equipment", repairQuote = "Repair quote (unverified client data)",
             money = "Money", currencies = "Currencies", stats = "Stats", talents = "Talents", specSnapshot = "Spec snapshot (unverified)", professions = "Professions",
             recipes = "Recipe books, recipes and reagents", mail = "Mailbox", outgoingMail = "Sent mail", auctionMail = "Auction mail",
@@ -564,7 +565,7 @@ ns.L = {
 }
 ns.collectionOrder = {
     { "identity", "Character identity (required for collection)" },
-    { "bags", "Bags" }, { "bank", "Personal bank" }, { "guildBank", "Viewed guild bank tabs (reference)" }, { "mail", "Mailbox attachments and auction invoices" }, { "outgoingMail", "Sent mail" }, { "equipment", "Equipment" }, { "repairQuote", "Repair quote (unverified client data)" },
+    { "bags", "Bags" }, { "bank", "Personal bank" }, { "guildBank", "Viewed guild bank tabs (reference)" }, { "mail", "Mailbox attachments and auction invoices" }, { "outgoingMail", "Sent mail" }, { "equipment", "Equipment" }, { "itemSetProgress", "Item set progress (unverified tooltip data)" }, { "repairQuote", "Repair quote (unverified client data)" },
     { "money", "Gold balance" }, { "hearth", "Bind location and hearthstone" }, { "flightMaps", "Flight maps" }, { "currencies", "Currencies" }, { "professions", "Professions, recipes and cooldowns" },
     { "realmClock", "Realm clock (unverified)" },
     { "stats", "Character stats" }, { "talents", "Talent tabs, ranks and points" },

@@ -54,12 +54,22 @@ local function mapCount(rows)
     return count
 end
 
+local function itemSetCount(section)
+    local count = 0
+    for _, set in ipairs(list(section.sets)) do
+        set = list(set)
+        count = count + 1 + #list(set.members) + #list(set.bonuses) + #list(set.pieces)
+    end
+    return count
+end
+
 local sectionOrder = {
-    "bags", "bank", "guildBank", "equipment", "repairQuote", "money", "currencies", "stats", "talents", "specSnapshot", "professions", "professionSkillLines", "weaponSkillLines", "recipes", "recipeBands", "recipeVendorSightings", "mail", "outgoingMail", "ownMailTransfers",
+    "bags", "bank", "guildBank", "equipment", "itemSetProgress", "repairQuote", "money", "currencies", "stats", "talents", "specSnapshot", "professions", "professionSkillLines", "weaponSkillLines", "recipes", "recipeBands", "recipeVendorSightings", "mail", "outgoingMail", "ownMailTransfers",
     "auctionMail", "auctions", "lockouts", "worldBuffs", "activeBuffs", "personalWorldBuffs", "questItemNeeds", "gatheringNodes", "questRewardOffers", "rareSightings", "hunterPets", "disenchantYields", "instanceEntries", "instanceRecaps", "playedTime", "xpGains", "deaths", "quests", "watchedQuests", "repeatableQuests", "trainerVisits", "ownLoot", "reputation",
     "foreverProgression", "pvpProgress", "mounts", "companions", "titles", "toys", "clientBuild", "realmClock", "hearth", "flightMaps", "addonCost", "observerErrors",
 }
 local countsBySection = {
+    itemSetProgress = itemSetCount,
     bags = storageCount, bank = storageCount, equipment = fields("slots", "emptySlots"), flightMaps = nested("maps", "nodes"),
     guildBank = nested("tabs", "stacks"), currencies = fields("currencies"), talents = nested("tabs", "talents"), professions = fields("skills"),
     professionSkillLines = fields("lines"), weaponSkillLines = fields("lines"), recipeVendorSightings = vendorCount,
@@ -193,7 +203,7 @@ local function pruneProgression(section, cutoff)
 end
 
 local function removeSection(name, section, cutoff, now)
-    if (name == "pvpProgress" or name == "observerErrors" or name == "recipeBands") and section.version ~= 1 then return false end
+    if (name == "pvpProgress" or name == "observerErrors" or name == "recipeBands" or name == "itemSetProgress") and section.version ~= 1 then return false end
     if not cutoff then
         if name ~= "playedTime" then return true end
         if section.version ~= 1 or #list(section.snapshots) == 0 then return false end

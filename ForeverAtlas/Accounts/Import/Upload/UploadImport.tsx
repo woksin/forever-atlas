@@ -13,6 +13,8 @@ import { CharacterMapping } from '../../../Onboarding/Setup/Mapping/CharacterMap
 import { outgoingMailText } from '../../../Inventory/OutgoingMail/outgoingMailText';
 import { pvpText } from '../../../Progression/Pvp/pvpText';
 import { preparationText } from '../../../Characters/Preparation/preparationText';
+import { itemSetText } from '../../../Progression/Gear/ItemSets/Listing/itemSetText';
+import { registerItemSetProgressExportField } from '../ItemSetProgressExportField';
 import { weaponSkillsText } from '../../../Characters/WeaponSkills/Tracking/weaponSkillsText';
 import { specSnapshotText } from '../../../Characters/Talents/SpecSnapshot/specSnapshotText';
 import { ImportPreview, PreviewSavedVariables } from './Upload';
@@ -40,6 +42,7 @@ registerItemInfoExportField();
 registerSpecSnapshotExportField();
 registerBatch8ExportFields();
 registerBatch9ExportFields();
+registerItemSetProgressExportField();
 
 type Phase = 'idle' | 'previewing' | 'previewed' | 'importing' | 'done' | 'failed';
 type ImportSource = 'atlas' | 'alts' | 'portable' | 'auto';
@@ -64,6 +67,7 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
     const outgoingMail = useTranslation(outgoingMailText);
     const pvp = useTranslation(pvpText);
     const spec = useTranslation(specSnapshotText);
+    const itemSets = useTranslation(itemSetText);
     const weaponSkills = useTranslation(weaponSkillsText);
     const preparation = useTranslation(preparationText);
     const cost = useTranslation(addonCostText);
@@ -81,6 +85,7 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
         ['pvpProgress', pvp.preview],
         ['specSnapshot', spec.preview],
         ['weaponSkillLines', weaponSkills.title],
+        ['itemSetProgress', itemSets.preview],
         ['activeBuffs', preparation.active],
         ['repeatableQuests', repeatables.title],
         ['personalWorldBuffs', preparation.history],

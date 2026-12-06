@@ -1,4 +1,5 @@
 using ForeverAtlas.Characters.WeaponSkills.Observing;
+using ForeverAtlas.Progression.Gear.ItemSets.Observing;
 using ForeverAtlas.Market.Providers.Fixture;
 using ForeverAtlas.Agenda.Repeatables.Observing;
 using ForeverAtlas.Agenda.Resets;
@@ -59,6 +60,10 @@ internal static class DemoObservations
                 RealmClock = new(character.ObservedAt, Realm, (character.ObservedAt.UtcDateTime.Hour * 60 + character.ObservedAt.Minute + 120) % 1440),
                 WeaponSkillLines = character.SourceCharacterKey.Value == Ember ? new(ExportedWeaponSkillLines.CurrentVersion, SectionCompleteness.Partial,
                     character.ObservedAt, [new("Sample daggers", "Sample weapon skills", 92, 110), new("Sample defense", "Sample class skills", 84, 110)]) : null,
+                ItemSetProgress = character.SourceCharacterKey.Value == Aster ? new(ExportedItemSetProgress.CurrentVersion,
+                    SectionCompleteness.Partial, character.ObservedAt,
+                    [new("Sample expedition set", 1, 2, character.ObservedAt, ["Demo cloth vest", "Sample expedition hood"],
+                        ["(2) Set: Sample bonus text."], [new(Vest, "Demo cloth vest", 5, "INVTYPE_CHEST")])]) : null,
                 WatchedQuests = SampleWatches(character, now),
                 RepeatableQuests = SampleRepeatables(character, now),
                 // These synthetic ranks exercise the editor; they make no claim about any real talent tree.

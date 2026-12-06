@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 0.2.22 records bounded item set progress, member names and bonus lines seen on equipped or carried items (B-538). Collection uses a hidden tooltip outside combat; tooltip layout and API behavior on Forever are unverified.
+
 - 0.2.21 displays one optional, build-matched encounter prep excerpt in the compact Agenda panel (B-537). It is never sent in game. Live Forever behavior is unverified.
 
 - 0.2.19 reads binding and displayed group-loot trade windows from available bag-slot tooltips (B-533). Unreadable values stay unknown; Forever support is unverified. The addon never trades, mails or lists items.
