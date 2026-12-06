@@ -1,4 +1,5 @@
 using System.Globalization;
+using ForeverAtlas.Market.Deals.BuyRules;
 using ForeverAtlas.Market.Selling.PostingRules;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -316,8 +317,7 @@ internal sealed class WorkspaceMerge
     [
         .. _file.CurrencyHistory is { Length: > 0 } ? new[] { WorkspaceImportSections.CurrencyHistory } : [],
         .. _file.OwnMailTransfers is { Length: > 0 } ? new[] { WorkspaceImportSections.OwnMailTransfers } : [],
-        .. _file.LootAddonHistory is { Length: > 0 } ? new[] { WorkspaceImportSections.LootAddonHistory } : [],
-        .. _file.BuyRules is { Length: > 0 } ? new[] { WorkspaceImportSections.BuyRules } : []
+        .. _file.LootAddonHistory is { Length: > 0 } ? new[] { WorkspaceImportSections.LootAddonHistory } : []
     ];
 
     /// <summary>
@@ -1070,6 +1070,10 @@ internal sealed class WorkspaceMerge
                     DealPreferences = new(_file.DealPreferences!.Thresholds, [.. taken.Where(entry => entry.Kind == "item").Select(entry => (int)entry.Value)])
                 };
             }, Market.Deals.Preferences.DealPreferences.MaximumExcludedItems + 1);
+
+        Rows(WorkspaceImportSections.BuyRules, _settings, _file.BuyRules, _live.BuyRules,
+            (rule, _) => rule.Scope.Key("buy"), (rule, _) => Setting(rule),
+            (draft, taken) => draft.Export = draft.Export with { BuyRules = taken }, BuyRule.MaximumRules);
 
         One(WorkspaceImportSections.NotificationDelivery, _guardedSettings, _file.NotificationDelivery, _live.NotificationDelivery, delivery => delivery,
             (draft, delivery) => draft.Export = draft.Export with { NotificationDelivery = delivery });
