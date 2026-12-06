@@ -12,6 +12,7 @@ import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { useWatchlist } from '../Watchlist/Listing/useWatchlist';
 import { WatchToggle } from '../Watchlist/WatchToggle';
 import { dealLabel, dealText } from './dealText';
+import { DealWatchPanel } from './Watching/DealWatchPanel';
 import { SetDealItemExclusion } from './Excluding/Excluding';
 import { DealsInMarket, MarketDeals } from './Finding/Finding';
 import { DealsTable } from './Finding/DealsTable';
@@ -94,6 +95,7 @@ export const DealsPanel = ({ workspaceId, marketKey }: { workspaceId: Guid; mark
                 </Button>
             </>} />
         </QueryState>
+        <DealWatchPanel key={`${workspaceId}:${marketKey}`} workspaceId={workspaceId} marketKey={marketKey} />
         <VendorCapturePanel key={marketKey} workspaceId={workspaceId} marketKey={marketKey} />
         <QueryState {...settings}>
             {settings.isSuccess && <DealSettings workspaceId={workspaceId} preferences={preferences} />}

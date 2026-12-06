@@ -17,6 +17,7 @@ using ForeverAtlas.Goals.Tree.Editing;
 using ForeverAtlas.Goals.Tree.Linking;
 using ForeverAtlas.Goals.Tree.Renaming;
 using ForeverAtlas.Goals.Tree.Restoring;
+using ForeverAtlas.Market.Deals.Preferences;
 using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Market.Watchlist.ListingWantedItems;
 using ForeverAtlas.Market.Watchlist.RemovingWantedItem;
@@ -340,14 +341,14 @@ public record RecentChangeRow(
     public static ISubject<IEnumerable<RecentChangeRow>> RecentChangesInWorkspace(WorkspaceId workspaceId, IReadModels models, TimeProvider clock) =>
         Observable.CombineLatest(
             models.Observe<RecentChanges>(changes => changes.Id == workspaceId),
-            // Role and keep rule events do not name the workspace; those streams are placed by their ID below.
+            // Role and market preference events do not name the workspace; those streams are placed by their ID below.
             models.Observe<StreamChanges>(journal => journal.WorkspaceId == workspaceId || journal.WorkspaceId == null),
             models.Observe<WorkspaceContents>(contents => contents.Id == workspaceId),
             (found, journals, contents) => Rows(workspaceId, found.FirstOrDefault(), journals, contents.FirstOrDefault(), clock.GetUtcNow()))
             .AsLiveQuery();
 
     /// <summary>
-    /// Whether the stream belongs to the workspace: its events named the workspace, or it is the workspace's sell
+    /// Whether the stream belongs to the workspace: its events named the workspace, or it is the workspace's market
     /// preferences or one of its characters. A journal is never used for a workspace that is deleted or unknown:
     /// a stream that got no removal when its workspace was deleted can still have one (ADR 0202).
     /// </summary>
@@ -358,7 +359,8 @@ public record RecentChangeRow(
     internal static bool BelongsTo(StreamChanges journal, WorkspaceId workspaceId, WorkspaceContents? contents) =>
         contents is { IsDeleted: false } && contents.Id == workspaceId && (journal.WorkspaceId is { } named
             ? named == workspaceId
-            : journal.Id.Value == SellPreferencesId.For(workspaceId).Value || contents.CharacterIds.Contains(journal.Id.Value));
+            : journal.Id.Value == SellPreferencesId.For(workspaceId).Value || journal.Id.Value == DealPreferencesId.For(workspaceId).Value ||
+                contents.CharacterIds.Contains(journal.Id.Value));
 
     static IEnumerable<RecentChangeRow> Rows(
         WorkspaceId workspaceId, RecentChanges? changes, IEnumerable<StreamChanges> journals, WorkspaceContents? contents, DateTimeOffset now)

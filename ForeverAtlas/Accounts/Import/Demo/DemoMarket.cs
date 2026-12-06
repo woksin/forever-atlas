@@ -1,4 +1,6 @@
 using ForeverAtlas.Market;
+using ForeverAtlas.Market.Deals.BuyRules;
+using ForeverAtlas.Market.Deals.BuyRules.Setting;
 using ForeverAtlas.Market.Deals.Preferences;
 using ForeverAtlas.Market.Deals.Setting;
 using ForeverAtlas.Market.Portfolio;
@@ -25,6 +27,8 @@ internal static class DemoMarket
         var marketKey = market.Scope.Key;
         var thresholds = DealThresholds.Default with { BelowTypicalPercent = 65, MinimumProfitCopper = 100, ShowStale = true };
         yield return new(DealPreferencesId.For(workspace), new DealThresholdsSet(thresholds));
+        yield return new(DealPreferencesId.For(workspace),
+            new AuctionBuyRuleSet(new(new(SilkCloth, null, null), BuyRule.EarlierTypical, null, 6_000, 10, "craft")));
         var sell = SellPreferencesId.For(workspace);
         yield return new(sell, new SellMarketFeesChanged(marketKey.Value, 500, null, "Sample auction fees"));
         yield return new(sell, new SellThresholdsSet(new(24, ConfidenceClasses.Medium, true)));

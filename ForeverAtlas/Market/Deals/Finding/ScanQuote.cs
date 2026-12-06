@@ -29,8 +29,7 @@ internal record ScanQuote(
         var depth = PriceHistoryDepth.From(earlier.Select(point => point.ObservedAt));
         return new(
             itemId, chosen.MinAskCopper!.Value, chosen.Quantity, chosen.ObservedAt, chosen.ProviderId.Value, chosen.FactType,
-            chosen.IsFixture, IsStale(chosen, now, maxAge), depth.IsWarmingUp ? null : RobustStatistics.Median(
-                earlier.Select(point => point.MedianCopper!.Value).ToArray(), RobustStatistics.MinimumSamplesForReference), depth.Scans,
+            chosen.IsFixture, IsStale(chosen, now, maxAge), TypicalPrice(earlier, depth), depth.Scans,
             ItemPrice.ConfidenceOf(chosen.MinAskCopper, depth.Scans, chosen.Quantity)) { HistoryDepth = depth };
     }
 
@@ -47,6 +46,15 @@ internal record ScanQuote(
                 && now - source.ObservedAt <= TimeSpan.FromHours(rule.MaxAgeHours)));
         return ranked.OrderBy(source => IsStale(source, now, maxAge)).FirstOrDefault();
     }
+
+    internal static long? TypicalPrice(AuctionSourceObservation source)
+    {
+        var earlier = EarlierPrices(source);
+        return TypicalPrice(earlier, PriceHistoryDepth.From(earlier.Select(point => point.ObservedAt)));
+    }
+
+    static long? TypicalPrice(PricePoint[] earlier, PriceHistoryDepth depth) => depth.IsWarmingUp ? null : RobustStatistics.Median(
+        earlier.Select(point => point.MedianCopper!.Value).ToArray(), RobustStatistics.MinimumSamplesForReference);
 
     static PricePoint[] EarlierPrices(AuctionSourceObservation chosen) =>
         (chosen.Window ?? []).Where(point => point.ObservedAt < chosen.ObservedAt

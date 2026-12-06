@@ -40,7 +40,11 @@ public static class MarketBatchTranslation
                 batch.RetrievedAt,
                 source.IsFixture,
                 item.Snapshots);
-            yield return new(MarketItemId.For(marketKey, item.ItemId), observation);
+            // A stack count at the minimum is used only by the workspace's private Deal watch.
+            var shared = item.Snapshots.Any(snapshot => snapshot.MinimumAskStackQuantity.HasValue)
+                ? observation with { Snapshots = item.Snapshots.Select(snapshot => snapshot with { MinimumAskStackQuantity = null }).ToArray() }
+                : observation;
+            yield return new(MarketItemId.For(marketKey, item.ItemId), shared);
             if (workspaceId is not null)
             {
                 yield return new(WorkspaceScanItemId.For(workspaceId, marketKey, item.ItemId),

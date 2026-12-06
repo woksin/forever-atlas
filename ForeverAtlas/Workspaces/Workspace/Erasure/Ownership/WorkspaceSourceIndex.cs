@@ -193,6 +193,8 @@ internal sealed class WorkspaceSourceIndex(SourceIndexStore store) : IReactor
     [Observes<global::ForeverAtlas.Market.MarketBatchIngested>]
     [Observes<global::ForeverAtlas.Market.MarketRefreshFailed>]
     [Observes<global::ForeverAtlas.Market.MarketSnapshotsObserved>]
+    [Observes<global::ForeverAtlas.Market.Deals.BuyRules.Removing.AuctionBuyRuleRemoved>]
+    [Observes<global::ForeverAtlas.Market.Deals.BuyRules.Setting.AuctionBuyRuleSet>]
     [Observes<global::ForeverAtlas.Market.Deals.Excluding.DealItemExclusionChanged>]
     [Observes<global::ForeverAtlas.Market.Deals.Setting.DealThresholdsSet>]
     [Observes<global::ForeverAtlas.Market.Opportunities.Plans.OpportunityPlanAbandoned>]

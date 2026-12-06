@@ -15,6 +15,8 @@ using ForeverAtlas.Inventory.Restock;
 using ForeverAtlas.Inventory.Restock.Profile;
 using ForeverAtlas.Market.Deals.Excluding;
 using ForeverAtlas.Market.Providers;
+using ForeverAtlas.Market.Deals.BuyRules;
+using ForeverAtlas.Market.Deals.BuyRules.Setting;
 using ForeverAtlas.Market.Deals.Preferences;
 using ForeverAtlas.Market.Deals.Setting;
 using ForeverAtlas.Notifications.Delivery.Preferences;
@@ -52,6 +54,7 @@ public static class WorkspaceImportSections
     internal const string RestockTemplateItems = "restockTemplateItems";
     public const string MailRoutingRules = "mailRoutingRules";
     public const string DealPreferences = "dealPreferences";
+    public const string BuyRules = "buyRules";
     public const string NotificationDelivery = "notificationDelivery";
     public const string GoldGoals = "goldGoals";
     public const string CollectionGoals = "collectionGoals";
@@ -337,7 +340,7 @@ public sealed partial record WorkspaceImportPlan(
             Func<string?>[] sections =
             [
                 AddAccounts, AddIdentities, .. first, AddDropTargets, AddGearSets, AddRestockProfiles, AddRestockTemplates, AddMailRoutingRules,
-                AddDealPreferences, AddNotificationDelivery, AddGoldGoals, AddCollectionGoals, AddReputationGoals, AddGearUpgradeGoals, AddTalentPlans,
+                AddDealPreferences, AddBuyRules, AddNotificationDelivery, AddGoldGoals, AddCollectionGoals, AddReputationGoals, AddGearUpgradeGoals, AddTalentPlans,
                 AddAccountGoals, AddReminders, AddSellPreferences, AddWatchlist, AddPriceSourcePreferences, AddPlanningPreferences,
                 AddLevelingPreferences, AddAccessibilityPreferences, AddGoalDeadlineLead, AddWeekBlocks, AddSectionSourcePreferences,
                 AddCharacterRoles, AddCharacterGoldReserves, AddProductionPlans, AddCurrencyHistory, AddGdkpCash, AddOwnMailTransfers, AddLootAddonHistory, .. late, AddWantedItems, AddGearTargets, AddPlaceNotes, AddPvpBonusWeekNote,
@@ -687,6 +690,19 @@ public sealed partial record WorkspaceImportPlan(
             }
 
             if (restored + skipped > 0) Sections.Add(new(WorkspaceImportSections.MailRoutingRules, restored, skipped));
+            return null;
+        }
+
+        string? AddBuyRules()
+        {
+            if (export.BuyRules is not { Length: > 0 } rules) return null;
+            if (rules.Length > BuyRule.MaximumRules || rules.Any(rule => rule is not { IsValid: true }) ||
+                rules.Select(rule => rule.Scope).Distinct().Count() != rules.Length)
+                return "The file has invalid or duplicate deal watch buy rules.";
+
+            var id = DealPreferencesId.For(workspace);
+            Events.AddRange(rules.Select(rule => new EventForEventSourceId(id, new AuctionBuyRuleSet(rule))));
+            Sections.Add(new(WorkspaceImportSections.BuyRules, rules.Length, 0));
             return null;
         }
 

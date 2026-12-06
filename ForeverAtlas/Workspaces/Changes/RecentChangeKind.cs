@@ -97,5 +97,8 @@ public enum RecentChangeKind
     WeeklyReflectionChanged = 62,
 
     /// <summary>A player saved, renamed, deleted or targeted a talent build plan.</summary>
-    TalentPlanChanged = 63
+    TalentPlanChanged = 63,
+
+    /// <summary>A player set or removed a manual auction buy rule.</summary>
+    AuctionBuyRuleChanged = 64
 }
