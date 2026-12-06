@@ -30,14 +30,17 @@ public record RepeatableAlt(CharacterId CharacterId, CharacterName Name, bool Is
                 evidence is null ? [] : [.. evidence.Rows.Select(row =>
                 {
                     var window = windows.GetValueOrDefault((character.Region, row.Cadence));
-                    return new RepeatableQuestStatus(row, StateAt(row, evidence.ObservedAt, window.Start, now), window.End);
+                    var state = IsCurrent(evidence.ObservedAt, window.Start, now) ? StateAt(row, window.Start) : RepeatableQuestState.Unknown;
+                    return new RepeatableQuestStatus(row, state, window.End);
                 })]);
         }).ToArray();
     }
 
-    static RepeatableQuestState StateAt(RepeatableQuestReading row, DateTimeOffset observedAt, DateTimeOffset? start, DateTimeOffset now)
+    static bool IsCurrent(DateTimeOffset observedAt, DateTimeOffset? startsAt, DateTimeOffset now) =>
+        observedAt >= startsAt && observedAt <= now;
+
+    static RepeatableQuestState StateAt(RepeatableQuestReading row, DateTimeOffset? start)
     {
-        if (start is null || observedAt < start || observedAt > now) return RepeatableQuestState.Unknown;
         if (row.TurnedInAt >= start) return RepeatableQuestState.Done;
         if (row.SeenInLog) return RepeatableQuestState.Owed;
         if (!row.AssumeResetFlag) return RepeatableQuestState.Unknown;
