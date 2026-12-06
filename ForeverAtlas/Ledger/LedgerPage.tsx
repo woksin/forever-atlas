@@ -17,7 +17,7 @@ import { LedgerLineStatus } from './LedgerLineStatus';
 import { ReconciliationPanel } from './Reconciliation/Candidates/ReconciliationPanel';
 import { GoldDistributionPanel } from '../Goals/Gold/GoldDistributionPanel';
 import { GoldGoalsPanel } from '../Goals/Gold/GoldGoalsPanel';
-import { GoldHistoryPanel } from '../Goals/Gold/History/GoldHistoryPanel';
+import { GoldHistoryPanel } from './GoldHistory/GoldHistoryPanel';
 import { TransferButton } from './Reconciliation/Transfers/TransferButton';
 import { JournalatorEvidencePanel } from './Journalator/JournalatorEvidencePanel';
 import { designText } from '../Design/designText';
@@ -213,7 +213,7 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
             <GdkpLedgerPanel workspaceId={workspaceId} characters={characters} characterId={characters.options.some(option => option.id === filter.characterId) ? filter.characterId : undefined} />
             <GoldGoalsPanel workspaceId={workspaceId} characters={characters} />
             <GoldDistributionPanel workspaceId={workspaceId} />
-            <GoldHistoryPanel workspaceId={workspaceId} characters={characters} />
+            <GoldHistoryPanel workspaceId={workspaceId} ruleset={ruleset} />
             <ReconciliationPanel workspaceId={workspaceId} characters={characters} />
             <Paper variant='outlined' component='section' aria-labelledby='ledger-record-title' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 <Typography id='ledger-record-title' variant='h2' component='h2'>{text.recordTitle}</Typography>

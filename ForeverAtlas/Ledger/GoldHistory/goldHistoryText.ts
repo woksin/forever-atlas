@@ -1,0 +1,50 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { defineTranslations } from '@cratis/arc/localization';
+
+export const goldHistoryText = defineTranslations('en', {
+    title: 'Observed gold history',
+    intro: 'Recent character coin observations (up to 90 in the last 90 UTC days). Imports and counted cash flows assigned to these characters are shown for context only. The balance excludes items, mail and auctions.',
+    accountNote: 'An account point adds the last observations on the same UTC day for all currently active characters in this account, region and ruleset. It is not a simultaneous balance. Missing balances are never carried forward.',
+    scope: 'Gold history for',
+    account: 'Account {name} · {region} · {ruleset}',
+    sample: '{name} (sample data)',
+    empty: 'No characters in this scope.',
+    balance: 'Observed gold',
+    time: 'Time (UTC)',
+    evidence: 'Evidence',
+    coverage: '{seen} of {total} characters observed',
+    missing: 'No dated balance available',
+    gap: 'Gap: more than a week without a balance observation',
+    importNotes: 'Imports: {count}',
+    ledgerNotes: 'Counted ledger movements: {count} (net {net})',
+    legend: 'Circle: observed gold (hollow for partial) · Triangle: import · Square: ledger activity · Dashed line: missing evidence',
+    summary: 'Latest {latest}, {age}. Range {low} to {high}, from {start} to {end} ({count} observations). {direction}',
+    up: 'The last observation is higher than the first.',
+    down: 'The last observation is lower than the first.',
+    equal: 'The first and last observations are equal.',
+}, {
+    nb: {
+        title: 'Observert gullhistorikk',
+        intro: 'Nylige pengebeholdninger på figurer (opptil 90 observasjoner de siste 90 UTC-dagene). Importer og bokførte bevegelser knyttet til disse figurene vises kun som kontekst. Saldoen utelater gjenstander, post og auksjoner.',
+        accountNote: 'Et kontopunkt summerer de siste observasjonene på samme UTC-dag for alle nå aktive figurer på kontoen, i regionen og i regelsettet. Dette er ikke en samtidig saldo. Manglende saldoer videreføres ikke.',
+        scope: 'Gullhistorikk for',
+        account: 'Konto {name} · {region} · {ruleset}',
+        sample: '{name} (eksempeldata)',
+        empty: 'Ingen figurer i dette utvalget.',
+        balance: 'Observert gull',
+        time: 'Tid (UTC)',
+        evidence: 'Grunnlag',
+        coverage: '{seen} av {total} figurer observert',
+        missing: 'Ingen datert saldo tilgjengelig',
+        gap: 'Hull: mer enn en uke uten saldoobservasjon',
+        importNotes: 'Importer: {count}',
+        ledgerNotes: 'Bokførte bevegelser: {count} (netto {net})',
+        legend: 'Sirkel: observert gull (hul ved delvis grunnlag) · Trekant: import · Firkant: bokføring · Stiplet linje: manglende grunnlag',
+        summary: 'Siste {latest}, {age}. Spenn {low} til {high}, fra {start} til {end} ({count} observasjoner). {direction}',
+        up: 'Den siste observasjonen er høyere enn den første.',
+        down: 'Den siste observasjonen er lavere enn den første.',
+        equal: 'Den første og siste observasjonen er like.',
+    },
+});

@@ -1024,3 +1024,7 @@ Implemented, unverified. The Sell Advisor accepts default, class/subclass and it
 ## Weekly review (B-504)
 
 Recap now has an English/Bokmål Weekly review view. It compares placed intentions with available dated evidence, shows realized ledger net and top earners, and can copy eligible unmatched blocks from last week into this week's plan. Unlinked blocks and missing records are not treated as proof of completion or nonparticipation. The three private reflections are saved per ISO week, undoable, backed up and erased with the workspace; they are not copied into recap markdown, support bundles or advisor input. Demo disables both writes. See [ADR 0301](decisions/0301-recap-weekly-review.md). Build, generated proxies, tests and browser behavior are unverified.
+
+## Observed gold history (B-513)
+
+Ledger and character detail chart dated liquid coin observations with a text summary and a keyboard-accessible table. Account points use same-UTC-day readings for the active roster, label missing evidence and never mix in item valuations. Import and counted ledger markers do not change the balances. Demo imports contain sample history. [ADR 0310](decisions/0310-observed-gold-history.md) describes the window and coverage rules. Implemented, unverified: replay, generated proxies, live updates and narrow/zoomed layouts have not been checked.
