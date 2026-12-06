@@ -4,6 +4,7 @@ using ForeverAtlas.Accounts.Import.DataStore;
 using ForeverAtlas.Accounts.Import.Journalator;
 using ForeverAtlas.Accounts.Import.LootAddons;
 using ForeverAtlas.Accounts.Import.SavedVariables;
+using ForeverAtlas.Characters.Performance;
 using ForeverAtlas.Farming.Routes;
 
 namespace ForeverAtlas.Security;
@@ -24,6 +25,7 @@ internal static class ImportUploadBoundary
             "/api/accounts/import/portable" or "/api/accounts/import/importing" => Read(http, next, CanonicalBodyBytes, wrapsFiles: false),
             "/api/farming/routes/saving-authored" => Read(http, next, WrappedBodyBytes(FarmRouteFile.MaxBytes), wrapsFiles: false),
             "/api/agenda/lockouts/boss-attempts/importing" => Read(http, next, BossStatsBodyBytes, wrapsFiles: false),
+            "/api/characters/performance/importing" => Read(http, next, PerformanceLimits.MaxBodyBytes, wrapsFiles: false),
             "/api/settings/addons/report" => Read(http, next, AddonReportBodyBytes, wrapsFiles: false),
             _ when FileBytes(path) is { } fileBytes => Read(http, next, WrappedBodyBytes(fileBytes), wrapsFiles: true),
             _ => next(http)

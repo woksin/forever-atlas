@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using ForeverAtlas.Agenda.Lockouts.BossAttempts;
+using ForeverAtlas.Characters.Performance;
 
 namespace ForeverAtlas.Connector;
 
@@ -32,6 +33,7 @@ internal sealed class Synchronization(ConnectorSettings settings, string cursorP
         var currentKeys = new Lazy<HashSet<string>>(() => settings.Sources.Select(source => Key(settings, source, settings.SourcePath(source)))
             .Concat(settings.AuctionatorSources.Select(source => AuctionatorKey(settings, source, source.PathUnder(settings.WowRoots))))
             .Concat(settings.BossStatsSources.Select(source => BossStatsKey(settings, source, source.Resolve(settings.WowRoots).Path)))
+            .Concat(settings.DetailsSources.Select(source => DetailsKey(settings, source, source.Resolve(settings.WowRoots).Path)))
             .ToHashSet(StringComparer.Ordinal));
 
         // Legacy entries lack a workspace scope. Only a key reproducible from the current pairing proves ownership.
@@ -79,6 +81,16 @@ internal sealed class Synchronization(ConnectorSettings settings, string cursorP
         path = OperatingSystem.IsWindows() ? path.ToUpperInvariant() : path
     }, ConnectorSettings.Json));
 
+    internal static string DetailsKey(ConnectorSettings settings, DetailsSource source, string path) => Hash(JsonSerializer.SerializeToUtf8Bytes(new
+    {
+        kind = "details-performance",
+        layout = PerformanceLimits.Layout,
+        endpoint = settings.LocalEndpoint(),
+        settings.WorkspaceId,
+        source.CharacterId,
+        path = OperatingSystem.IsWindows() ? path.ToUpperInvariant() : path
+    }, ConnectorSettings.Json));
+
     internal static async Task<StableSnapshot> Snapshot(string path, CancellationToken cancellationToken, int limit = LocalFiles.SnapshotLimit)
     {
         var stamp = Stamp(path);
@@ -98,7 +110,7 @@ internal sealed class Synchronization(ConnectorSettings settings, string cursorP
         LocalFiles.VerifyNoLinks(cursorPath + ".lock");
         using var exclusive = LocalFiles.OpenWrite(cursorPath + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite);
         if (await StopIfErased(background, cancellationToken)) return;
-        if (settings.Sources.Length + settings.AuctionatorSources.Length + settings.BossStatsSources.Length == 0)
+        if (settings.SourceCount == 0)
             throw new InvalidDataException("Configure at least one source before syncing.");
         var cursor = await LoadCursor(cursorPath, cancellationToken);
         var watch = settings.Sources.Select((source, index) => new WatchEntry(settings.SourcePath(source), Key(source), source, null) { Label = $"Source {index + 1}" })
@@ -117,6 +129,15 @@ internal sealed class Synchronization(ConnectorSettings settings, string cursorP
                 {
                     Label = $"Boss-mod source {index + 1} ({addon}, candidate layout)",
                     BossStats = (source.CharacterId, addon)
+                };
+            }))
+            .Concat(settings.DetailsSources.Select((source, index) =>
+            {
+                var (path, owner) = source.Resolve(settings.WowRoots);
+                return new WatchEntry(path, DetailsKey(settings, source, path), null, null)
+                {
+                    Label = $"Details! source {index + 1} (candidate layout)",
+                    Details = (source.CharacterId, owner)
                 };
             })).ToArray();
         var watchedPaths = watch.Select(entry => (entry.Path, entry.Auctionator is null));
@@ -172,10 +193,17 @@ internal sealed class Synchronization(ConnectorSettings settings, string cursorP
             var stamp = Stamp(entry.Path);
             if (!entry.ShouldSnapshot(stamp, revision)) return cursor;
 
+            if (entry.Details is not null && stamp.Length > DetailsSource.MaxFileBytes)
+            {
+                ConnectorLog.Write($"{entry.Label}: file exceeds {DetailsSource.MaxFileMiB} MiB; nothing imported. See doctor.");
+                entry.MarkChecked(stamp, revision);
+                return cursor;
+            }
+
             var snapshot = await Snapshot(entry.Path, cancellationToken, entry.InputLimit);
             // A new notification during the quiet period also invalidates a snapshot with unchanged metadata.
-            if ((entry.Auctionator is not null || entry.BossStats is not null) && changes.Revision(entry.Path) != revision) return cursor;
-            if (entry.BossStats is not null)
+            if ((entry.Auctionator is not null || entry.BossStats is not null || entry.Details is not null) && changes.Revision(entry.Path) != revision) return cursor;
+            if (entry.BossStats is not null || entry.Details is not null)
                 snapshot = snapshot with { Hash = Hash(LocalFiles.Utf8.GetBytes($"{snapshot.Hash}\n{snapshot.FileModifiedAt:O}")) };
             var previous = cursor.GetValueOrDefault(entry.Key);
             if (previous?.RefusedHash == snapshot.Hash)
@@ -214,6 +242,10 @@ internal sealed class Synchronization(ConnectorSettings settings, string cursorP
             ConnectorLog.Write($"{entry.Label}: {rows.Length} boss and difficulty records read.");
             return await SaveCursor(cursor, entry.Key, new(snapshot.Hash, DateTimeOffset.UtcNow), cancellationToken);
         }
+        else if (entry.Details is { } details)
+        {
+            return await SubmitDetails(entry, snapshot, details, cursor, cancellationToken);
+        }
         else
         {
             var source = entry.Source!;
@@ -234,6 +266,26 @@ internal sealed class Synchronization(ConnectorSettings settings, string cursorP
         if (entry.Auctionator is null) ConnectorLog.Write("SavedVariables sync completed.");
         await _caches.Refresh(app, cancellationToken);
         return next;
+    }
+
+    async Task<Dictionary<string, CursorEntry>> SubmitDetails(WatchEntry entry, StableSnapshot snapshot,
+        (Guid CharacterId, DetailsOwner Owner) details, Dictionary<string, CursorEntry> cursor, CancellationToken cancellationToken)
+    {
+        var rows = DetailsFile.Read(snapshot.Text, details.Owner, snapshot.FileModifiedAt);
+        var previous = cursor.GetValueOrDefault(entry.Key);
+        if (rows is null)
+        {
+            ConnectorLog.Write($"{entry.Label}: file does not match the bounded candidate layout; nothing imported.");
+            return await SaveCursor(cursor, entry.Key, new(previous?.Hash, previous?.SyncedAt, snapshot.Hash), cancellationToken);
+        }
+        if (rows.Length == 0)
+        {
+            ConnectorLog.Write($"{entry.Label}: no bounded own-character encounters observed; nothing imported.");
+            return await SaveCursor(cursor, entry.Key, new(snapshot.Hash, previous?.SyncedAt), cancellationToken);
+        }
+        await app.ImportDetails(details.CharacterId, snapshot.FileModifiedAt, rows, cancellationToken);
+        ConnectorLog.Write($"{entry.Label}: {rows.Length} own-character encounters read.");
+        return await SaveCursor(cursor, entry.Key, new(snapshot.Hash, DateTimeOffset.UtcNow), cancellationToken);
     }
 
     async Task<Dictionary<string, CursorEntry>> SaveCursor(Dictionary<string, CursorEntry> cursor, string key, CursorEntry status,
@@ -261,7 +313,8 @@ internal sealed class Synchronization(ConnectorSettings settings, string cursorP
     {
         public required string Label { get; init; }
         public (Guid CharacterId, string Addon)? BossStats { get; init; }
-        public int InputLimit => BossStats is null ? LocalFiles.SnapshotLimit : BossAttemptLimits.MaxFileBytes;
+        public (Guid CharacterId, DetailsOwner Owner)? Details { get; init; }
+        public int InputLimit => Details is not null ? DetailsSource.MaxFileBytes : BossStats is not null ? BossAttemptLimits.MaxFileBytes : LocalFiles.SnapshotLimit;
 
         (long Length, DateTime LastWrite)? _lastStamp;
         DateTimeOffset _lastObservedChange;

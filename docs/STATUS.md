@@ -25,6 +25,10 @@ Settings → Integrations offers an off-by-default public API probe and a separa
 
 Explicitly mapped per-character DBM and BigWigs files can supply bounded own boss and difficulty statistics beside lockouts and raid attendance, with addon, file age and missing values marked not observed. Candidate layouts still need consented samples; build, browser and Connector sync are unverified. See [ADR 0334](decisions/0334-own-boss-attempt-statistics.md).
 
+## Personal performance history (B-535)
+
+The Connector can read explicitly mapped per-character Details! candidate files and send only bounded own-character encounter metrics. Character details show the encounter trend, sample size, file age and available same-night gear, talent and consumable evidence. Consented layouts, build, proxy generation, Connector sync, browser and erasure replay remain unverified. See [ADR 0341](decisions/0341-own-details-performance-history.md).
+
 ## Addon market price tooltips (B-497)
 
 Inventory exports a private, capped cache for the selected character's market. The Connector writes it for manual reload; an optional addon line shows observed ask, age, source and scan depth, and greys out stale asks. No demo prices are exported. Build, packaging and live Forever behavior are unverified. See [ADR 0302](decisions/0302-addon-tooltip-prices.md).

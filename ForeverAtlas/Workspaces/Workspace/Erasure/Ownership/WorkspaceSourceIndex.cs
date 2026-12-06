@@ -96,6 +96,7 @@ internal sealed class WorkspaceSourceIndex(SourceIndexStore store) : IReactor
     [Observes<global::ForeverAtlas.Characters.Identity.CharacterRestored>]
     [Observes<global::ForeverAtlas.Characters.Journey.Importing.JourneyMomentsRecorded>]
     [Observes<global::ForeverAtlas.Characters.Pets.Roster.HunterPetsObserved>]
+    [Observes<global::ForeverAtlas.Characters.Performance.Importing.CharacterPerformanceObserved>]
     [Observes<global::ForeverAtlas.Characters.Preparation.ActiveBuffsObserved>]
     [Observes<global::ForeverAtlas.Characters.Preparation.PersonalWorldBuffGainsObserved>]
     [Observes<global::ForeverAtlas.Characters.Roster.SectionSourcePreferenceSet>]
