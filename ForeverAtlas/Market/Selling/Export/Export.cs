@@ -64,7 +64,8 @@ public class SellExportController(IReadModels models, TimeProvider clock) : Cont
         if (generatedAt <= 0 || expiresAt > MaxUnixSecond || expiresAt <= generatedAt)
             return Refuse("The export is not current. Check your observations and system clock.");
 
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(new SellDocument(2, generatedAt, expiresAt, scope, items), _wire);
+        var schema = items.Any(item => item is not { StackSize: null, DurationHours: null }) ? 3 : 2;
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(new SellDocument(schema, generatedAt, expiresAt, scope, items), _wire);
         if (bytes.Length > MaxDocumentBytes) return Refuse("The sell export exceeds the Connector's 256 KiB file limit.");
         return File(bytes, "application/json");
     }

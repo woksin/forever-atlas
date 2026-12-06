@@ -9,7 +9,7 @@ internal static class Sell
     static readonly GeneratedAddonFile _file = new(
         "Generated/Sell.lua", "ForeverAtlasSell",
         "The Forever Atlas manifest does not declare the generated sell file.",
-        "Use a current schema-1 or schema-2 document matching the configured sell scope and limits.");
+        "Use a current schema-1, schema-2, or schema-3 document matching the configured sell scope and limits.");
 
     internal static Task<bool> Write(ConnectorSettings settings, string input, CancellationToken cancellationToken) =>
         _file.Write<SellDocument>(settings, settings.SellInputRoot, input,
@@ -17,7 +17,7 @@ internal static class Sell
 
     static bool IsValid(SellDocument? document, ConnectorSettings settings, long now) =>
         document is { Items.Length: <= 300, Scope.Market: "sell", ExpiresAt: <= MaxUnixSecond } &&
-        document.Schema is 1 or 2 && HasCurrentTimestamps(document.GeneratedAt, document.ExpiresAt, now) &&
+        document.Schema is 1 or 2 or 3 && HasCurrentTimestamps(document.GeneratedAt, document.ExpiresAt, now) &&
         document.ExpiresAt - document.GeneratedAt <= 6 * 60 * 60 &&
         MatchesScope(document.Scope, settings.WorkspaceId, settings.SellScope) &&
         Plain(document.Scope.AccountAlias, 120) && Plain(document.Scope.CharacterKey, 120) && Plain(document.Scope.Build, 40) &&
@@ -31,17 +31,17 @@ internal static class Sell
         (item.Action == "keep" ? ValidKeep(item, schema) : ValidPrice(item, schema));
 
     static bool ValidKeep(SellItem item, int schema) =>
-        schema == 2 && item.UnitCopper is null && Plain(item.Reason, 120) && item.ReasonCode is null && NoPostingRule(item);
+        schema >= 2 && item.UnitCopper is null && Plain(item.Reason, 120) && item.ReasonCode is null && NoPostingRule(item);
 
     static bool ValidPrice(SellItem item, int schema) =>
         item.Action is "post" or "vendor" && item.UnitCopper is > 0 and <= MaxSafeInteger && item.Reason is null &&
-        (schema == 1 ? item.ReasonCode is null && NoPostingRule(item) : ValidReasonCode(item));
+        (schema == 1 ? item.ReasonCode is null && NoPostingRule(item) : ValidReasonCode(item, schema));
 
-    static bool ValidReasonCode(SellItem item) => item.Action == "post"
+    static bool ValidReasonCode(SellItem item, int schema) => item.Action == "post"
         ? item.ReasonCode switch
         {
             "fresh-ask" => NoPostingRule(item),
-            "rule-ask" or "rule-normal" => item is { StackSize: >= 1 and <= 10_000, DurationHours: >= 1 and <= 168 } &&
+            "rule-ask" or "rule-normal" when schema == 3 => item is { StackSize: >= 1 and <= 10_000, DurationHours: >= 1 and <= 168 } &&
                 item.Quantity % item.StackSize.Value == 0,
             _ => false
         }

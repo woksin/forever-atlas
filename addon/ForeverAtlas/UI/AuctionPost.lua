@@ -12,7 +12,7 @@ end
 local function currentCache()
     if not enabled() or not ns.Enabled("bags") then return end
     local cache = ns.CachedSell()
-    if cache and cache.schema == 2 then return cache end
+    if cache and cache.schema >= 2 then return cache end
 end
 
 local function postSlots(cache)

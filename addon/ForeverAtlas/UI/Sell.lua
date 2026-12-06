@@ -40,7 +40,7 @@ local function renderAdvice(view, advice)
     view.Title(string.format(L.sellCachedAt, ns.AgendaTime(advice.generatedAt)))
     view.Secondary(L.sellCacheNotice)
     local count = #advice.items
-    if count == 0 then view.Text(advice.schema == 2 and L.sellEmptyV2 or L.sellEmpty) end
+    if count == 0 then view.Text(advice.schema >= 2 and L.sellEmptyV2 or L.sellEmpty) end
     if currentPage > 1 then view.Action(L.sellPrevious, function() changePage(currentPage - 1) end) end
     for index = (currentPage - 1) * pageSize + 1, math.min(count, currentPage * pageSize) do
         local row = advice.items[index]

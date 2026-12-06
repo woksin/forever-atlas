@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 0.2.4 shows manual auction posting-rule hints when a Sell export proposes a rule-based price, stack size and duration (B-494). Exports without these rows still use schema 2. Older addons ignore schema 3 sell files; update the addon and Connector. Live Forever behavior is unverified.
+
 - 0.2.3 adds read-only **Needed for** item tooltip lines for cached goals, production reagents, keep rules and restock targets, plus recent quest objectives that report an exact item ID (B-369). Missing caches or tooltip hooks stay silent. Forever hook and quest-item support are unverified; update the Connector to use Goals schema 2.
 
 - Added optional version 1 active-buff snapshots outside combat and a private gain log on supported Classic clients (B-488, B-490). Forever API and flavor support are unverified.

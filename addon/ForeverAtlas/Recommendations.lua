@@ -501,43 +501,47 @@ function ns.CachedShopping()
     if data then return data end
 end
 
-local sellKeys = { itemId = true, name = true, quantity = true, action = true, unitCopper = true }
-local sellV2Keys = { itemId = true, name = true, quantity = true, action = true, unitCopper = true, reason = true, reasonCode = true, stackSize = true, durationHours = true }
+local sellKeys = {
+    { itemId = true, name = true, quantity = true, action = true, unitCopper = true },
+    { itemId = true, name = true, quantity = true, action = true, unitCopper = true, reason = true, reasonCode = true },
+    { itemId = true, name = true, quantity = true, action = true, unitCopper = true, reason = true, reasonCode = true,
+        stackSize = true, durationHours = true },
+}
 local sellCodes = {
-    post = { ["fresh-ask"] = true, ["rule-ask"] = true, ["rule-normal"] = true },
+    post = { ["fresh-ask"] = true },
     vendor = { ["no-supply"] = true, ["beats-net"] = true, ["beats-upper-bound"] = true },
 }
 
-local function validPostingRule(row, action, reasonCode)
-    if action == "post" and (reasonCode == "rule-ask" or reasonCode == "rule-normal") then
-        local stack = ns.Integer(row.stackSize, 1, 10000)
-        return stack and ns.Integer(row.durationHours, 1, 168) and row.quantity % stack == 0
-    end
+local function noPostingRule(row)
     return not ns.IsSecret(row.stackSize) and row.stackSize == nil
         and not ns.IsSecret(row.durationHours) and row.durationHours == nil
 end
 
 local function validSellDecision(row, schema, action)
     if action == "keep" then
-        return schema == 2 and not ns.IsSecret(row.unitCopper) and row.unitCopper == nil
+        return schema >= 2 and not ns.IsSecret(row.unitCopper) and row.unitCopper == nil
             and connectorText(row.reason, 120) and not ns.IsSecret(row.reasonCode) and row.reasonCode == nil
-            and validPostingRule(row, action)
+            and noPostingRule(row)
     end
     local codes = action and sellCodes[action]
     if not codes or not ns.Integer(row.unitCopper, 1, maxSafeInteger) then return false end
     if schema == 1 then return true end
     local reasonCode = code(row.reasonCode, 32)
-    return reasonCode and codes[reasonCode] and not ns.IsSecret(row.reason) and row.reason == nil
-        and validPostingRule(row, action, reasonCode)
+    if not reasonCode or ns.IsSecret(row.reason) or row.reason ~= nil then return false end
+    if schema == 3 and action == "post" and (reasonCode == "rule-ask" or reasonCode == "rule-normal") then
+        local stack = ns.Integer(row.stackSize, 1, 10000)
+        return stack and ns.Integer(row.durationHours, 1, 168) and row.quantity % stack == 0
+    end
+    return codes[reasonCode] and noPostingRule(row)
 end
 
 local function validateSell(raw)
     local data = shape(raw, connectorKeys)
-    local schema = data and ns.Integer(data.schema, 1, 2)
+    local schema = data and ns.Integer(data.schema, 1, 3)
     if not schema then return end
     local seen = {}
     local valid = validateConnector(data, function(row)
-        if not shape(row, schema == 1 and sellKeys or sellV2Keys) then return false end
+        if not shape(row, sellKeys[schema]) then return false end
         local id = ns.Integer(row.itemId, 1, 2147483647)
         local action = code(row.action, 6)
         if not id or not connectorText(row.name, 180) or not ns.Integer(row.quantity, 1, maxSafeInteger)
