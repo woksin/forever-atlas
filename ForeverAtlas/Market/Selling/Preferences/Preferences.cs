@@ -75,6 +75,9 @@ public record SellPreferences(SellPreferencesId Id, SellThreshold Threshold, int
     public static SellPreferences Reduce(AuctionFeeAssumptionsSet set, SellPreferences? current, EventContext context) =>
         (current ?? Empty(new(Guid.Parse(context.EventSourceId.Value)))) with { AuctionAssumptions = set.Assumptions };
 
+    public static SellPreferences? Reduce(AuctionFeeAssumptionsCleared cleared, SellPreferences? current) =>
+        current is null ? null : current with { AuctionAssumptions = null };
+
     public static SellPreferences? Reduce(WorkspaceItemRemoved removed, SellPreferences? current) => null;
 
     internal static SellPreferences Empty(SellPreferencesId id) => new(id, new(4, ConfidenceClasses.Medium, false), [], [], []);

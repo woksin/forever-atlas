@@ -27,6 +27,7 @@ using ForeverAtlas.Ledger.Entries.Voiding;
 using ForeverAtlas.Ledger.Gdkp.Recording;
 using ForeverAtlas.Ledger.Gdkp.Removing;
 using ForeverAtlas.Ledger.Gdkp.Revising;
+using ForeverAtlas.Market.Selling.Assumptions;
 using ForeverAtlas.Market.Selling.Keeping;
 using ForeverAtlas.Workspaces.Changes.Listing;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
@@ -56,7 +57,8 @@ public record AuthoredState(
     CharacterRole[]? Roles = null,
     bool Archived = false,
     int[]? KeepItemIds = null,
-    LedgerEntry? Gdkp = null);
+    LedgerEntry? Gdkp = null,
+    AuctionFeeAssumptions? AuctionAssumptions = null);
 
 /// <summary>
 /// One player-entered change on a stream of its own, with the authored state of that stream before the change.
@@ -85,10 +87,10 @@ public record StreamChange(
 /// <summary>
 /// The latest player-entered changes of one stream outside the workspace stream (ADR 0202): a reminder, a week
 /// block, a mail routing rule, an item reserve, a restock profile, a character (roles and archive), the sell
-/// preferences (keep rules) or a GDKP entry. Like <c>RecentChanges</c> (ADR 0179), it keeps a copy of the authored
-/// state, advanced with the reducers of the real read models, so that each entry records the state before the
-/// change. <see cref="WorkspaceId"/> is missing while no folded event has named the workspace (role and keep rule
-/// events do not); the list then places the stream by its ID.
+/// preferences (keep rules and auction fee assumptions) or a GDKP entry. Like <c>RecentChanges</c> (ADR 0179), it keeps
+/// a copy of the authored state, advanced with the reducers of the real read models, so that each entry records the
+/// state before the change. <see cref="WorkspaceId"/> is missing while no folded event has named the workspace (role
+/// and sell preference events do not); the list then places the stream by its ID.
 /// </summary>
 [ReadModel]
 public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId, StreamChange[] Entries, AuthoredState State,
@@ -105,6 +107,7 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
     const string RolesPart = "roles";
     const string ArchivePart = "archive";
     const string GdkpPart = "gdkp";
+    const string AuctionAssumptionsPart = "auction-fee-assumptions";
 
     public static StreamChanges? Reduce(GdkpCashRecorded recorded, StreamChanges? current, EventContext context) =>
         GdkpChanged(current, context, RecentChangeKind.GdkpCashRecorded, LedgerEntry.Reduce(recorded, current?.State.Gdkp, context));
@@ -231,6 +234,21 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
             $"keep:{changed.ItemId}", state.State with { KeepItemIds = after }, null, null, changed.ItemId);
     }
 
+    public static StreamChanges? Reduce(AuctionFeeAssumptionsSet set, StreamChanges? current, EventContext context) =>
+        AuctionAssumptionsChanged(current, context, set.Assumptions);
+
+    public static StreamChanges? Reduce(AuctionFeeAssumptionsCleared cleared, StreamChanges? current, EventContext context) =>
+        AuctionAssumptionsChanged(current, context, null);
+
+    static StreamChanges? AuctionAssumptionsChanged(StreamChanges? current, EventContext context, AuctionFeeAssumptions? after)
+    {
+        var state = Start(current, context, null);
+        if (state.State.AuctionAssumptions == after) return Unchanged(current, state);
+
+        return state.Record(context, RecentChangeKind.AuctionFeeAssumptionsChanged, AuctionAssumptionsPart,
+            state.State with { AuctionAssumptions = after }, null, null, null);
+    }
+
     // The undo command appends this right after its compensating event, so the newest entry is that compensation.
     // It is tagged as undo-created even when adding it pushed the undone entry out of the list.
     public static StreamChanges? Reduce(StreamChangeUndone undone, StreamChanges? current)
@@ -293,13 +311,15 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
         RestockProfileSaveUndone undone => Reduce(undone, this, context),
         CharacterRolesSet set => Reduce(set, this, context),
         CharacterRestored restored => Reduce(restored, this, context),
-        SellKeepItemChanged changed => Reduce(changed, this, context),
         StreamChangeUndone undone => Reduce(undone, this),
-        _ => AfterGdkp(appended, context)
+        _ => AfterSellOrGdkp(appended, context)
     };
 
-    StreamChanges? AfterGdkp(object appended, EventContext context) => appended switch
+    StreamChanges? AfterSellOrGdkp(object appended, EventContext context) => appended switch
     {
+        SellKeepItemChanged changed => Reduce(changed, this, context),
+        AuctionFeeAssumptionsSet set => Reduce(set, this, context),
+        AuctionFeeAssumptionsCleared cleared => Reduce(cleared, this, context),
         GdkpCashRevised revised => Reduce(revised, this, context),
         LedgerEntryVoided voided => Reduce(voided, this, context),
         GdkpCashUnvoided unvoided => Reduce(unvoided, this, context),
@@ -314,7 +334,7 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
         or RecentChangeKind.MailRuleDefined or RecentChangeKind.MailRuleUpdated or RecentChangeKind.MailRuleRemoved
         or RecentChangeKind.ItemReserveSet or RecentChangeKind.RestockProfileSaved or RecentChangeKind.CharacterRolesSet
         or RecentChangeKind.CharacterArchived or RecentChangeKind.SellKeepAdded or RecentChangeKind.SellKeepRemoved
-        or RecentChangeKind.FarmSessionNoteAdded
+        or RecentChangeKind.AuctionFeeAssumptionsChanged or RecentChangeKind.FarmSessionNoteAdded
         or RecentChangeKind.ReminderCharacterChanged or RecentChangeKind.ReputationGoalChanged or RecentChangeKind.GearGoalChanged
         or RecentChangeKind.GdkpCashRecorded or RecentChangeKind.GdkpCashRevised or RecentChangeKind.GdkpCashVoided;
 

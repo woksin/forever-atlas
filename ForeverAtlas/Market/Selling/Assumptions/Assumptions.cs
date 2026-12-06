@@ -61,3 +61,7 @@ public class SetAuctionFeeAssumptionsValidator : CommandValidator<SetAuctionFeeA
 
 [EventType("auction-fee-assumptions-set")]
 public record AuctionFeeAssumptionsSet(AuctionFeeAssumptions Assumptions);
+
+/// <summary>Undo removed the workspace's first custom assumptions, leaving the defaults in effect.</summary>
+[EventType("auction-fee-assumptions-cleared")]
+public record AuctionFeeAssumptionsCleared;
