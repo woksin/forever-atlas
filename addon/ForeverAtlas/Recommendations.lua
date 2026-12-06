@@ -6,6 +6,8 @@ local rawAgenda = ForeverAtlasAgenda
 ForeverAtlasAgenda = nil
 local rawShopping = ForeverAtlasShopping
 ForeverAtlasShopping = nil
+local rawCraftQueue = ForeverAtlasCraftQueue
+ForeverAtlasCraftQueue = nil
 local rawRaidPrep = ForeverAtlasRaidPrep
 ForeverAtlasRaidPrep = nil
 local rawSell = ForeverAtlasSell
@@ -500,6 +502,30 @@ function ns.CachedShopping()
     local data = readShopping()
     if data then return data end
 end
+
+local craftQueueKeys = { recipeId = true, name = true, crafts = true, intermediate = true, itemId = true, units = true }
+local function validateCraftQueue(raw)
+    local data = shape(raw, connectorKeys)
+    if not data or ns.Integer(data.schema, 1, 1) ~= 1 then return end
+    local valid = validateConnector(data, function(row)
+        return shape(row, craftQueueKeys) and ns.Integer(row.recipeId, 1, 2147483647)
+            and connectorText(row.name, 120, true) and ns.Integer(row.crafts, 1, 1000000000000)
+            and not ns.IsSecret(row.intermediate) and type(row.intermediate) == "boolean"
+            and optionalInt(row, "itemId", 1, 2147483647) and optionalInt(row, "units", 1, 1000000000000)
+            and ((row.itemId == nil) == (row.units == nil))
+    end, 128, 6 * 3600)
+    if not valid or valid.scope.market ~= "craft-queue" then return end
+    local seenFinal = false
+    for _, row in ipairs(valid.items) do
+        if seenFinal and row.intermediate then return end
+        seenFinal = seenFinal or not row.intermediate
+    end
+    return valid
+end
+
+local readCraftQueue = scopedCache("craftQueue", rawCraftQueue, validateCraftQueue)
+rawCraftQueue = nil
+function ns.CachedCraftQueue() return readCraftQueue() end
 
 local sellKeys = { itemId = true, name = true, quantity = true, action = true, unitCopper = true }
 local sellV2Keys = { itemId = true, name = true, quantity = true, action = true, unitCopper = true, reason = true, reasonCode = true }

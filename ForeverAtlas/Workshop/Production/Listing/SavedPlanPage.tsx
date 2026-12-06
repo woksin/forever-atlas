@@ -14,6 +14,7 @@ import { RecomputePlanPanel } from '../Recomputing/RecomputePlanPanel';
 import { OutputVendorFloor } from '../ValuingOutput/OutputVendorFloor';
 import { ShoppingListExport } from '../Plan/ShoppingListExport';
 import { SavedPlanInWorkspace, SavedPlan } from './Listing';
+import { CraftQueuePanel } from '../Queue/CraftQueuePanel';
 import { PlanChecklist } from './PlanChecklist';
 import { SavedPlanActions } from './SavedPlanActions';
 import { planProgress } from './planProgress';
@@ -42,8 +43,9 @@ const PlanDetail = ({ saved, workspaceId }: { saved: SavedPlan; workspaceId: Gui
                 {saved.isArchived ? <Alert severity='info'>{text.archivedNotice}</Alert> : <SavedPlanActions saved={saved} />}
             </Panel>
             {outputItemId != null && outputQuantity != null && <OutputVendorFloor workspaceId={workspaceId} itemId={outputItemId} quantity={outputQuantity} />}
+            <CraftQueuePanel key={`queue:${saved.revision}`} saved={saved} />
             <PlanChecklist key={String(saved.revision)} saved={saved} />
-            {plan.shopping.length > 0 && <Panel title={text.savedShopping}><ShoppingListExport lines={plan.shopping} workspaceId={saved.workspaceId} saved /></Panel>}
+            {plan.shopping.length > 0 && <Box id='saved-plan-shopping' tabIndex={-1}><Panel title={text.savedShopping}><ShoppingListExport lines={plan.shopping} workspaceId={saved.workspaceId} saved /></Panel></Box>}
             {!saved.isArchived && <RecomputePlanPanel key={String(saved.revision)} saved={saved} />}
             <NoteList title={text.snapshotAssumptions} notes={plan.assumptions} />
         </>

@@ -3,6 +3,15 @@ local _, ns = ...
 ns.L = {
     title = "Forever Atlas", today = "Today", agenda = "Agenda", characters = "Characters", inventory = "Inventory search",
     slashHelp = "Use /fatlas, /fatlas status, /fatlas stale, /fatlas cost, /fatlas due [character], /fatlas session, /fatlas export, or /fatlas watch for quest help.",
+    craftQueue = "Craft Queue",
+    craftQueueText = {
+        unavailable = "No current craft queue for this character and build. Export it from Workshop, then reload manually.",
+        cachedAt = "Craft queue exported %s", empty = "No unchecked crafts were exported for this character.",
+        notice = "Craft by hand. Check marks estimate progress from bag gains after opening this panel. Moving or buying items can also count. Nothing is sent back to the app.",
+        recipe = "Recipe #%d", row = "%d. %s: %.0f × %s", intermediate = "Intermediate", final = "Final",
+        checked = "[x] Output gain observed", pending = "[ ] Waiting for enough new output in bags",
+        unknownOutput = "[ ] Output unknown; check this step in the app", noCount = "[ ] Bag count unavailable",
+    },
     addonCost = {
         notSaved = "No addon cost reading was saved.", unknown = "unknown",
         row = "Partial, unverified reading: cached memory %s; cached total CPU %s; SavedVariables estimate %s.",

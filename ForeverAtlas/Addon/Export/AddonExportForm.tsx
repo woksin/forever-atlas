@@ -16,6 +16,7 @@ import { QueryState } from '../../Design/QueryState';
 interface AddonExportFormProps {
     workspaceId: Guid;
     initialCharacterId?: string;
+    characterIds?: readonly string[];
     title: string;
     description: string;
     downloadLabel: string;
@@ -24,7 +25,7 @@ interface AddonExportFormProps {
     download: (characterId: string, characterKey: string, signal: AbortSignal) => Promise<string[]>;
 }
 
-export const AddonExportForm = ({ workspaceId, initialCharacterId = '', title, description, downloadLabel, failureMessage, options, download }: AddonExportFormProps) => {
+export const AddonExportForm = ({ workspaceId, initialCharacterId = '', characterIds, title, description, downloadLabel, failureMessage, options, download }: AddonExportFormProps) => {
     const { form: text } = useTranslation(addonText);
     const format = useMessageFormat();
     const [roster] = CharactersInWorkspace.use({ workspaceId });
@@ -33,7 +34,7 @@ export const AddonExportForm = ({ workspaceId, initialCharacterId = '', title, d
     const [errors, setErrors] = useState<string[]>([]);
     const [busy, setBusy] = useState(false);
     const request = useRef<AbortController | null>(null);
-    const characters = roster.data.filter(entry => !entry.isDemo);
+    const characters = roster.data.filter(entry => !entry.isDemo && (!characterIds || characterIds.includes(entry.id.toString())));
     const characterId = characters.some(entry => entry.id.toString() === character) ? character : '';
 
     useEffect(() => () => request.current?.abort(), []);

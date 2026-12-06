@@ -8,6 +8,7 @@ internal sealed class GeneratedCaches(ConnectorSettings settings, string cursorP
     {
         ["agenda"] = Agenda.Write,
         ["also-on"] = AlsoOn.Write,
+        ["craft-queue"] = CraftQueue.Write,
         ["goals"] = Goals.Write,
         ["mail"] = Mail.Write,
         ["raidprep"] = RaidPrep.Write,

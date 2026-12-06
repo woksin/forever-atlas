@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 0.2.4 adds a read-only **Craft Queue** tab for a saved Workshop plan exported through the Connector (B-500). It estimates progress from new output seen in bags; it never crafts or writes progress back to the app. Live Forever behavior is unverified.
+
 - 0.2.3 adds read-only **Needed for** item tooltip lines for cached goals, production reagents, keep rules and restock targets, plus recent quest objectives that report an exact item ID (B-369). Missing caches or tooltip hooks stay silent. Forever hook and quest-item support are unverified; update the Connector to use Goals schema 2.
 
 - Added optional version 1 active-buff snapshots outside combat and a private gain log on supported Classic clients (B-488, B-490). Forever API and flavor support are unverified.

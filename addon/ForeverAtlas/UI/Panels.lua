@@ -37,7 +37,7 @@ local function exportState(view, advice)
     view.Secondary(string.format(text.advice, advice and ns.Age(advice.generatedAt or advice.issuedAt) or text.unavailable))
 end
 
-local hubCaches = { "agenda", "shopping", "raidPrep", "sell", "route", "targets", "goals", "mail" }
+local hubCaches = { "agenda", "shopping", "craftQueue", "raidPrep", "sell", "route", "targets", "goals", "mail" }
 function panels.hub(view)
     view.Title(L.hub)
     local exported = ns.db.exportGeneration > 0 and ns.Integer(ns.db.exportedAt, 1, 253402300799)
@@ -220,6 +220,69 @@ function ns.ShoppingCachesCurrent()
     local now = checklistExpiresAt and ns.Now()
     return not checklistExpiresAt or (now and now < checklistExpiresAt)
 end
+
+-- Local bag estimates only. Scan each pending output ID once per refresh, never bank or tradeskill state.
+local craftQueue, craftProgress, craftBags
+local function observeCraftQueue(data)
+    if craftQueue ~= data then
+        craftQueue, craftProgress, craftBags = data, {}, {}
+    end
+    local sampled = {}
+    for index, step in ipairs(data.items) do
+        local id = step.itemId
+        if id and not sampled[id] and not craftProgress[index] then
+            sampled[id] = true
+            local count = ns.LiveBagCount(id)
+            local prior = craftBags[id]
+            if count == nil then
+                craftBags[id] = nil
+            else
+                local gain = prior and math.max(0, prior.gain + count - prior.count) or 0
+                if gain >= step.units then
+                    craftProgress[index] = true
+                    -- Don't spend the same gain again if a later batch has this output too.
+                    gain = 0
+                end
+                craftBags[id] = { count = count, gain = gain }
+            end
+        end
+    end
+end
+
+function panels.craftQueue(view)
+    local text = L.craftQueueText
+    local data = ns.CachedCraftQueue()
+    if not data then
+        craftQueue, craftProgress, craftBags = nil, nil, nil
+        view.Secondary(text.unavailable)
+        return
+    end
+    observeCraftQueue(data)
+    view.Title(string.format(text.cachedAt, ns.AgendaTime(data.generatedAt)))
+    if #data.items == 0 then view.Text(text.empty); return true end
+    view.Secondary(text.notice)
+    local first, last = page(view, "craftQueue", #data.items, 12)
+    for index = first, last do
+        local step = data.items[index]
+        local name = step.name ~= "" and step.name or string.format(text.recipe, step.recipeId)
+        view.Text(string.format(text.row, index, step.intermediate and text.intermediate or text.final, step.crafts, name))
+        local status = craftProgress[index] and text.checked or not step.itemId and text.unknownOutput
+            or (craftBags[step.itemId] and text.pending or text.noCount)
+        view.Secondary(status)
+    end
+    return true
+end
+
+ns.On("BAG_UPDATE_DELAYED", function()
+    if ns.InCombat() then return end
+    if ns.Showing("craftQueue") then
+        ns.RefreshUI()
+    elseif craftQueue then
+        local current = ns.CachedCraftQueue()
+        if current == craftQueue then observeCraftQueue(current)
+        else craftQueue, craftProgress, craftBags = nil, nil, nil end
+    end
+end)
 
 function panels.shopping(view)
     drawOpportunityChecklist(view)
