@@ -4,7 +4,7 @@
 import { Guid } from '@cratis/fundamentals';
 import { GoalDeadlineLeadForWorkspace } from './GoalDeadline';
 
-const defaultLeadDays = 3;
+export const defaultLeadDays = 3;
 
 export const useGoalDeadlineLead = (workspaceId: Guid) => {
     const [query] = GoalDeadlineLeadForWorkspace.use({ workspaceId });

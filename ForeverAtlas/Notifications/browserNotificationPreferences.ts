@@ -34,9 +34,11 @@ export const setOptIn = (workspaceId: Guid, enabled: boolean) => writePreference
 export const setCategoryEnabled = (workspaceId: Guid, category: NotificationCategory, enabled: boolean) =>
     writePreference(categoryKey(workspaceId, category), enabled ? 'on' : 'off');
 
+export const defaultCategoryEnabled = (category: NotificationCategory) => category === NotificationCategory.Agenda;
+
 export const isCategoryEnabled = (workspaceId: Guid, category: NotificationCategory) => {
     const stored = readPreference(categoryKey(workspaceId, category));
-    return stored === null ? category === NotificationCategory.Agenda : stored === 'on';
+    return stored === null ? defaultCategoryEnabled(category) : stored === 'on';
 };
 
 export const isNotificationPreferenceChange = (workspaceId: Guid, key: string | null) =>

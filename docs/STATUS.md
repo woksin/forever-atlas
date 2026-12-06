@@ -1052,3 +1052,7 @@ Ledger and character detail chart dated liquid coin observations with a text sum
 ## Per-item cost basis (B-505)
 
 Implemented, unverified. Inventory detail and item cards show weighted acquisition cost from counted purchases, ended farm sessions and completed Workshop crafts with observed inputs, alongside a labelled market ask and before-fees margin. Missing costs stay unknown; demo asks are labelled and do not produce a margin. This is a read of recorded history, not lot accounting or a ledger change. See [ADR 0306](decisions/0306-item-cost-basis.md) for evidence coverage and limitations. No builds, specs or browser checks were run.
+
+## Settings search and changes (B-518)
+
+Settings search matches localized English and Bokmål names and descriptions and links to existing sections. The changes list shows scoped overrides and resets them through existing settings writes. Demo keeps its normal preferences but does not list notification changes. Actions and credentials are not resettable settings. See [ADR 0319](decisions/0319-settings-search-and-defaults.md). Build, specs, anchor navigation and live reset behavior are unverified.

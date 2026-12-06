@@ -6,3 +6,5 @@ export enum LocalePreference {
     English = 'en',
     NorwegianBokmal = 'nb',
 }
+
+export const defaultLocalePreference = LocalePreference.English;

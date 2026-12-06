@@ -4,12 +4,12 @@
 import { createLocale } from '@cratis/arc/localization';
 import { Arc } from '@cratis/arc.react';
 import { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
-import { LocalePreference } from './LocalePreference';
+import { defaultLocalePreference, LocalePreference } from './LocalePreference';
 import { LocalePreferenceContext } from './LocalePreferenceContext';
 
 const storageKey = 'forever-atlas.locale';
 const localeOptions = {
-    defaultLocale: LocalePreference.English,
+    defaultLocale: defaultLocalePreference,
     supported: [LocalePreference.English, LocalePreference.NorwegianBokmal],
 };
 
@@ -20,7 +20,7 @@ const readPreference = (): LocalePreference => {
     } catch {
         // Storage can be unavailable; English is the default.
     }
-    return LocalePreference.English;
+    return defaultLocalePreference;
 };
 
 const resolveLocale = (preference: LocalePreference): string => preference === LocalePreference.System

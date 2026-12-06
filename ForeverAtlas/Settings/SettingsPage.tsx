@@ -1,9 +1,9 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { ReactNode, useEffect, useId } from 'react';
+import { ReactNode, useId } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Link as RouterLink, useLocation } from 'react-router-dom';
+import { Link as RouterLink } from 'react-router-dom';
 import { SourceHealth } from '../Onboarding/Setup/SourceHealth';
 import { CharacterMapping } from '../Onboarding/Setup/Mapping/CharacterMapping';
 import { ConnectorCredentialSettings } from '../Workspaces/Workspace/Erasure/ConnectorCredentialSettings';
@@ -55,11 +55,15 @@ import { DevicePairingSettings } from '../Security/Pairing/DevicePairingSettings
 import { AdvisorSettings } from '../Advisor/Providers/AdvisorSettings';
 import { hasDirectLoopbackSession } from '../Security/localSession';
 import { pairingText } from '../Security/Pairing/pairingText';
+import { SettingsSearch } from './Search/SettingsSearch';
+import { settingsAnchorSx, useSettingsAnchor } from './Search/useSettingsAnchor';
+import { SettingsChanges } from './Changes/SettingsChanges';
 
 const Section = ({ title, id, children }: { title: string; id?: string; children: ReactNode }) => {
     const headingId = useId();
     return (
-    <Box component='section' id={id} aria-labelledby={headingId} sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, ...stackedFormSx }}>
+    <Box component='section' id={id} tabIndex={id ? -1 : undefined} aria-labelledby={headingId}
+        sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, ...settingsAnchorSx, ...stackedFormSx }}>
         <Typography id={headingId} variant='h2' component='h2' sx={{ fontSize: 18 }}>{title}</Typography>
         {children}
     </Box>
@@ -83,14 +87,13 @@ export const SettingsPage = () => {
     const { title: recentChangesTitle } = useTranslation(changesText);
     const workspaceId = selected?.id.toString();
     const deletedWorkspace = recentlyDeletedWorkspace();
-    const { hash } = useLocation();
-    useEffect(() => {
-        if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
-    }, [hash, workspaceId]);
+    useSettingsAnchor(workspaceId);
 
     return (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4, '& > #browser-notifications': settingsAnchorSx }}>
             <Typography variant='h1' component='h1'>{page.title}</Typography>
+            <SettingsSearch />
+            <SettingsChanges />
             <Section title={page.setup} id='setup'>
                 <GoalSetup workspace={selected} />
             </Section>
@@ -118,13 +121,13 @@ export const SettingsPage = () => {
             <Section title={page.quests} id='import-quests'>
                 <QuestProgressImport key={workspaceId} workspaceId={workspaceId} />
             </Section>
-            <Section title={page.demo}>
+            <Section title={page.demo} id='demo'>
                 <Typography color='text.secondary'>{page.demoSample}</Typography>
                 <Box><LoadDemoButton onLoaded={select} /></Box>
                 <Typography color='text.secondary'>{page.demoWorkshop}</Typography>
                 <Box><LoadWorkshopDemoButton onLoaded={select} /></Box>
             </Section>
-            <Section title={page.importHistory}>
+            <Section title={page.importHistory} id='import-history'>
                 <ImportHistoryList workspaceId={workspaceId} />
             </Section>
             <Section title={page.ahdb} id='import-ahdb'>
@@ -185,10 +188,10 @@ export const SettingsPage = () => {
             {hasDirectLoopbackSession() && <Section title={page.aiAdvisor} id='ai-advisor'>
                 {selected ? <AdvisorSettings key={selected.id.toString()} workspace={selected.id.toString()} /> : <Typography>{page.aiAdvisorSelect}</Typography>}
             </Section>}
-            {hasDirectLoopbackSession() && <Section title={pairing.heading}>
+            {hasDirectLoopbackSession() && <Section title={pairing.heading} id='device-pairing'>
                 <DevicePairingSettings />
             </Section>}
-            <Section title={page.theme}>
+            <Section title={page.theme} id='theme'>
                 <Box><Button variant='outlined' onClick={toggle}>{mode === ThemeMode.Light ? page.switchToDark : page.switchToLight}</Button></Box>
             </Section>
             <Section title={tour.heading} id='tour'>

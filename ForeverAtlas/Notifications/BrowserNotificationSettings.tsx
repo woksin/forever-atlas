@@ -20,7 +20,7 @@ const DemoNotificationSettings = ({ workspaceId }: { workspaceId: Guid }) => {
     const [result] = NotificationDeliveryForWorkspace.use({ workspaceId });
     const policy = result.data.find(row => row.id.toString() === workspaceId.toString());
     return (
-        <Paper id='browser-notifications' variant='outlined' component='section' sx={{ p: panelPadding, display: 'grid', gap: 1 }}>
+        <Paper id='browser-notifications' tabIndex={-1} aria-label={text.title} variant='outlined' component='section' sx={{ p: panelPadding, display: 'grid', gap: 1 }}>
             <Typography color='text.secondary'>{text.demoOnly}</Typography>
             <Typography color='text.secondary'>{text.demoPolicy}</Typography>
             <QueryState {...result}>
@@ -36,12 +36,12 @@ export const BrowserNotificationSettings = () => {
     const notifications = useContext(BrowserNotificationContext);
     if (selected?.isDemo) return <DemoNotificationSettings key={selected.id.toString()} workspaceId={selected.id} />;
     if (!notifications) return (
-        <Typography id='browser-notifications' color='text.secondary'>{text.demoOnly}</Typography>
+        <Typography id='browser-notifications' tabIndex={-1} color='text.secondary'>{text.demoOnly}</Typography>
     );
 
     const { enabled, permission, enable, disable, setCategory } = notifications;
     return (
-        <Paper id='browser-notifications' variant='outlined' component='section' aria-labelledby='browser-notifications-title' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1 }}>
+        <Paper id='browser-notifications' tabIndex={-1} variant='outlined' component='section' aria-labelledby='browser-notifications-title' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Typography id='browser-notifications-title' variant='h2' component='h2'>{text.title}</Typography>
             <Typography color='text.secondary'>
                 {text.offByDefault}
