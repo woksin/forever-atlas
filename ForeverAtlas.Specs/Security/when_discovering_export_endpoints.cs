@@ -9,6 +9,7 @@ using ForeverAtlas.Advisor.Mcp.Loopback;
 using ForeverAtlas.Advisor.Mcp.Proposals.Inbox;
 using ForeverAtlas.Exporting;
 using ForeverAtlas.Security.Pairing;
+using ForeverAtlas.Workspaces.Workspace.Erasure;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Controllers;
@@ -38,6 +39,7 @@ public class when_discovering_export_endpoints : Specification
         builder.Configuration["Advisor:Mcp:WorkspaceId"] = mcpEnabled ? Guid.NewGuid().ToString() : "";
         builder.Configuration["Advisor:Mcp:Token"] = Convert.ToHexString(Enumerable.Range(0, 32).Select(value => (byte)value).ToArray());
         builder.Configuration["Advisor:Mcp:ExpiresAt"] = "2026-01-02T00:00:00Z";
+        builder.Configuration["HealthChecks:Expose"] = "true";
         builder.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)));
         builder.Services.AddControllers();
         builder.Services.AddHealthChecks();
@@ -45,6 +47,7 @@ public class when_discovering_export_endpoints : Specification
         builder.Services.AddScoped<ConversationHistoryApi>();
         builder.Services.AddScoped<ProposalInboxApi>();
         builder.Services.AddScoped<McpDisclosure>();
+        builder.Services.AddScoped<ErasureApi>(_ => throw new NotSupportedException());
         builder.Services.AddScoped<IReadModels>(_ => throw new NotSupportedException());
         builder.Services.AddSingleton<DevicePairing>(_ => throw new NotSupportedException());
         builder.Services.AddMcpServer().WithHttpTransport(options => { options.SessionMode = HttpServerSessionMode.Stateless; options.EnableLegacySse = false; });
@@ -52,14 +55,16 @@ public class when_discovering_export_endpoints : Specification
         // Inspect the same endpoint registration as production, without starting the host or Chronicle.
         await using var app = builder.Build();
         app.MapAtlasEndpoints();
-        var routes = ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints).OfType<RouteEndpoint>().ToArray();
-        var missing = routes.Where(endpoint => NeedsClassification(endpoint.RoutePattern.RawText ?? "") &&
-            !IsClassified(endpoint.Metadata)).Select(endpoint => endpoint.DisplayName).ToArray();
-        Assert.Empty(missing);
+        var routes = ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints).Cast<RouteEndpoint>().ToArray();
+        var unclassifiedRoutes = routes.Where(endpoint => !HasAudience(endpoint.Metadata))
+            .SelectMany(RouteSignatures).Order(StringComparer.Ordinal).ToArray();
+        // Exact inventory: stale exemptions, new methods and duplicate routes also fail.
+        unclassifiedRoutes.ShouldEqual(ReviewedNonExportRoutes(mcpEnabled).Order(StringComparer.Ordinal).ToArray());
         Assert.Contains(routes, endpoint => endpoint.Metadata.GetMetadata<ControllerActionDescriptor>() is not null &&
-            IsExportLike(endpoint.RoutePattern.RawText ?? ""));
+            IsPrivate(endpoint.Metadata));
         Assert.Contains(routes, endpoint => endpoint.RoutePattern.RawText?.TrimStart('/') == "mcp" &&
-            IsPrivate(endpoint.Metadata) == mcpEnabled);
+            IsPrivate(endpoint.Metadata) == mcpEnabled &&
+            (endpoint.Metadata.GetMetadata<LocalBoundary>() is { Mcp: true }) == mcpEnabled);
 
         // A private MVC action must not also be reachable through Arc's command/query dispatch.
         var arcAliases = routes.Where(endpoint => IsPrivate(endpoint.Metadata))
@@ -82,12 +87,68 @@ public class when_discovering_export_endpoints : Specification
         Assert.Empty(unclassifiedQueries);
     }
 
-    static bool NeedsClassification(string route)
+    static IReadOnlyList<string> ReviewedNonExportRoutes(bool mcpEnabled)
     {
-        var path = new PathString($"/{route.TrimStart('/')}");
-        return IsExportLike(route) || path.StartsWithSegments("/api/advisor") || path.StartsWithSegments("/mcp") ||
-            path == "/api/diagnostics/health" || path == "/api/diagnostics/bundle" ||
-            path == "/api/diagnostics/crashes" || path.Value?.Contains("/reports/", StringComparison.OrdinalIgnoreCase) == true;
+        List<string> routes =
+        [
+            // SPA shell, health probes and pairing handshake do not export workspace data.
+            "GET /{*path:nonfile}",
+            "HEAD /{*path:nonfile}",
+            "* /alive",
+            "* /health",
+            "POST /api/device-pairing",
+            "POST /api/security/pairing/code",
+
+            // Local provider settings, consent and decisions; no provider evidence is sent.
+            "GET /api/advisor/{workspaceId:guid}",
+            "POST /api/advisor/{workspaceId:guid}/provider",
+            "POST /api/advisor/{workspaceId:guid}/disable",
+            "POST /api/advisor/{workspaceId:guid}/privacy",
+            "POST /api/advisor/{workspaceId:guid}/consent",
+            "POST /api/advisor/{workspaceId:guid}/revoke",
+            "POST /api/advisor/{workspaceId:guid}/conversations/{id:guid}/rename",
+            "POST /api/advisor/{workspaceId:guid}/conversations/{id:guid}/delete",
+            "POST /api/advisor/{workspaceId:guid}/proposals/settings",
+            "POST /api/advisor/{workspaceId:guid}/proposals/{proposalId:guid}/approve",
+            "POST /api/advisor/{workspaceId:guid}/proposals/{proposalId:guid}/reject",
+
+            // In-app health, crash capture, deletion and preferences; preview and bundle are separate exports.
+            "GET /api/diagnostics/health",
+            "POST /api/diagnostics/crashes",
+            "DELETE /api/diagnostics/crashes",
+            "DELETE /api/diagnostics/crashes/{id:guid}",
+            "GET /api/diagnostics/crashes/preference",
+            "PUT /api/diagnostics/crashes/preference",
+
+            // Demo seeding, combat-log upload and in-app group history/controls.
+            "POST /api/dev/stress-workspace",
+            "POST /api/progression/combat-logs/{workspaceId:guid}/upload",
+            "GET /api/workspaces/{workspaceId:guid}/players-met",
+            "POST /api/workspaces/{workspaceId:guid}/players-met/enable",
+            "POST /api/workspaces/{workspaceId:guid}/players-met/disable",
+            "POST /api/workspaces/{workspaceId:guid}/players-met/import",
+            "DELETE /api/workspaces/{workspaceId:guid}/players-met",
+            "DELETE /api/workspaces/{workspaceId:guid}/players-met/{person:long:min(1)}",
+
+            // Owner erasure controls and status. Connector placeholders only return 403.
+            "GET /api/workspaces/{workspace:guid}/erasure",
+            "POST /api/workspaces/{workspace:guid}/erasure",
+            "POST /api/workspaces/{workspace:guid}/erasure/owner-code",
+            "POST /api/workspaces/{workspace:guid}/erasure/retry",
+            "GET /api/workspaces/erasure/pending-connector-cleanup",
+            "POST /api/workspaces/erasure/connector-cleanup-confirmed"
+        ];
+
+        if (!mcpEnabled) routes.Add("* /mcp"); // Disabled MCP only returns 404.
+        return routes;
+    }
+
+    static IEnumerable<string> RouteSignatures(RouteEndpoint endpoint)
+    {
+        var route = endpoint.RoutePattern.RawText?.Trim('/') ?? throw new InvalidOperationException($"Missing route template for {endpoint.DisplayName}.");
+        var methods = endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods;
+        // '*' describes an endpoint without a method constraint; it never matches a method-specific registration.
+        return methods is { Count: > 0 } ? methods.Select(method => $"{method} /{route}") : [$"* /{route}"];
     }
 
     static bool IsExportLike(string route) => _exportTerms.Any(term => route.Contains(term, StringComparison.OrdinalIgnoreCase));
@@ -95,7 +156,6 @@ public class when_discovering_export_endpoints : Specification
     static bool IsPrivate(EndpointMetadataCollection metadata) =>
         metadata.GetOrderedMetadata<ExportAudienceAttribute>().Any(marker => marker.Audience == ExportAudience.Private);
 
-    static bool IsClassified(EndpointMetadataCollection metadata) =>
-        metadata.GetOrderedMetadata<ExportAudienceAttribute>().Any(marker => marker.Audience is ExportAudience.Private or ExportAudience.Shareable) ||
-        metadata.GetOrderedMetadata<NotAnExportAttribute>().Any(marker => !string.IsNullOrWhiteSpace(marker.Reason));
+    static bool HasAudience(EndpointMetadataCollection metadata) =>
+        metadata.GetOrderedMetadata<ExportAudienceAttribute>().Any(marker => marker.Audience is ExportAudience.Private or ExportAudience.Shareable);
 }

@@ -17,7 +17,7 @@ This page describes the code on `integration`, not a release. The foundation cov
 
 ## Export audiences (B-476)
 
-Private exports are labelled for owner use. Shareable outputs preview the minimized payload; offline HTML uses character aliases unless the owner opts in to names. See the [export inventory](decisions/0277-export-audiences.md). Build, specs and UI behavior are not verified.
+Private exports are labelled for owner use. Shareable outputs preview the minimized payload; offline HTML uses character aliases unless the owner opts in to names. B-492 requires an explicit audience or an exact non-export allow-list entry in the route inventory spec, without changing runtime routing. See the [export inventory](decisions/0277-export-audiences.md). Build, specs and UI behavior are not verified.
 
 ## Baseline versions
 

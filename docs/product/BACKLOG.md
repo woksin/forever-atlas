@@ -415,7 +415,7 @@ Non-negotiables carried from the spec: no automated buying/posting/cancelling, n
 | B-489 | [P2, S] Count soul shards, healthstones, conjured food and water, and ammo per alt; offer class-specific suggestions in the existing restock editor. **Source implemented, unverified** ([ADR 0293](../decisions/0293-buffs-consumables-and-supplies.md)). | M7 | §11.12 | B-361 |
 | B-490 | [P3, S] Keep a private log of own world-buff gains, time and zone on a supported flavor; layer stays unknown. **Source implemented; Forever APIs and flavor unverified** ([ADR 0293](../decisions/0293-buffs-consumables-and-supplies.md)). | M7 | §11.12 | B-326, B-488 |
 | B-491 | [P2, M] Workspace-bound Connector credential for erasure cleanup: the Connector proves it is paired to the erased workspace before it may read or acknowledge pending cleanup. Until then both cleanup routes refuse (403) and Connector-side cleanup stays pending (B-479, [ADR 0280](../adr/0280-workspace-erasure.md)). | M6 | §6.3, §17 | B-028 |
-| B-492 | [P3, S] Fail-closed export audience: replace the name-pattern route inventory spec with an explicit allow-list, so a new private route that has no `ExportAudience` and no export-like name cannot slip through unclassified (B-476 review follow-up, [ADR 0277](../decisions/0277-export-audiences.md)). | M6 | §17 | B-476 |
+| B-492 | [P3, S] Fail-closed export audience: every mapped Atlas route needs an `ExportAudience` or an exact non-export allow-list entry in the route inventory spec. **Implemented in source; verification pending** (B-476 review follow-up, [ADR 0277](../decisions/0277-export-audiences.md)). | M6 | §17 | B-476 |
 
 ## Security review follow-ups (B-026)
 
