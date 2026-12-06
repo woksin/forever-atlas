@@ -35,10 +35,10 @@ static async Task<int> RunConnector(string[] commandLine)
 
     // Keep argument validation independent of file access.
     if (command is not (["status"] or ["discover"] or ["import", "--dry-run"] or ["import", "--dry-run", _] or ["sync"] or ["watch"] or ["pause"] or ["resume"] or ["login", "enable" or "disable"] or ["finish-erasure-cleanup", _] or ["addons"] or ["addons", "--send"] or ["doctor"] or ["backup-card"] or
-        ["export-diagnostics"] or ["write-recommendations", "--from", _] or ["write-agenda", "--from", _] or ["write-shopping", "--from", _] or ["write-raidprep", "--from", _] or ["write-sell", "--from", _] or
+        ["open-strip"] or ["export-diagnostics"] or ["write-recommendations", "--from", _] or ["write-agenda", "--from", _] or ["write-shopping", "--from", _] or ["write-raidprep", "--from", _] or ["write-sell", "--from", _] or
         ["write-sell-hints", "--from", _] or ["write-opportunity-checklist", "--from", _] or ["write-craft-queue", "--from", _] or ["write-also-on", "--from", _] or ["write-tooltip-prices", "--from", _] or ["auctionator", "--dry-run", _] or ["write-route", "--from", _] or ["write-targets", "--from", _] or ["write-mail", "--from", _] or ["write-goals", "--from", _]))
     {
-        ConnectorLog.Error("Usage: Connector [--config <file>] status | discover | addons [--send] | import --dry-run [source-number] | auctionator --dry-run <mapping-name> | sync | watch | pause | resume | login enable/disable (default config only) | finish-erasure-cleanup <recorded-erasure-id> | doctor | backup-card | export-diagnostics | write-recommendations --from <relative-json> | write-agenda --from <relative-json> | write-shopping --from <relative-json> | write-raidprep --from <relative-json> | write-sell --from <relative-json> | write-sell-hints --from <relative-json> | write-opportunity-checklist --from <relative-json> | write-craft-queue --from <relative-json> | write-also-on --from <relative-json> | write-tooltip-prices --from <relative-json> | write-route --from <relative-json> | write-mail --from <relative-json> | write-targets --from <relative-json> | write-goals --from <relative-json>");
+        ConnectorLog.Error("Usage: Connector [--config <file>] status | discover | addons [--send] | import --dry-run [source-number] | auctionator --dry-run <mapping-name> | sync | watch | pause | resume | login enable/disable (default config only) | finish-erasure-cleanup <recorded-erasure-id> | doctor | backup-card | open-strip | export-diagnostics | write-recommendations --from <relative-json> | write-agenda --from <relative-json> | write-shopping --from <relative-json> | write-raidprep --from <relative-json> | write-sell --from <relative-json> | write-sell-hints --from <relative-json> | write-opportunity-checklist --from <relative-json> | write-craft-queue --from <relative-json> | write-also-on --from <relative-json> | write-tooltip-prices --from <relative-json> | write-route --from <relative-json> | write-mail --from <relative-json> | write-targets --from <relative-json> | write-goals --from <relative-json>");
         return 2;
     }
 
@@ -57,9 +57,8 @@ static async Task<int> RunConnector(string[] commandLine)
             await background.SetPaused(arguments[0] == "pause", cancellationToken);
             return 0;
         }
-        if (arguments is ["watch"]) LoginPathPolicy.Verify(config, requireUserOwner: true);
-        LocalFiles.VerifyNoLinks(config);
-        var settings = arguments is ["discover"] && !File.Exists(config) ? new ConnectorSettings() : await ConnectorSettings.Load(config, cancellationToken);
+        var settings = await LoadSettings(config, arguments, cancellationToken);
+        if (arguments is ["open-strip"]) return CompanionStrip.Open(settings);
         var cursorPath = config + ".cursor";
         var caches = new GeneratedCaches(settings, cursorPath);
         switch (arguments)
@@ -255,6 +254,13 @@ static async Task<int> RunConnector(string[] commandLine)
         ConnectorLog.Error("Connector could not complete the operation. Check the local pairing, allowed paths, file size, encoding and app status.");
         return 1;
     }
+}
+
+static async Task<ConnectorSettings> LoadSettings(string config, string[] arguments, CancellationToken cancellationToken)
+{
+    if (arguments is ["watch"]) LoginPathPolicy.Verify(config, requireUserOwner: true);
+    LocalFiles.VerifyNoLinks(config);
+    return arguments is ["discover"] && !File.Exists(config) ? new ConnectorSettings() : await ConnectorSettings.Load(config, cancellationToken);
 }
 
 static async Task<int> Report(ConnectorSettings settings, string cursorPath, string command, CancellationToken cancellationToken)

@@ -6,6 +6,8 @@ import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-
 import { DialogComponents } from '@cratis/arc.react/dialogs';
 import { BusyIndicatorDialog, ConfirmationDialog } from '@cratis/components/Dialogs';
 import { AppShell } from './Layout/AppShell';
+import { CompanionStripPage } from './Companion/CompanionStripPage';
+import { companionPath } from './Companion/companionRoutes';
 import { PlannedPage } from './Layout/PlannedPage';
 import { plannedNavigationItems } from './Layout/navigation';
 import { AdvisorPage } from './Advisor/AdvisorPage';
@@ -64,10 +66,11 @@ function App() {
         <DialogComponents confirmation={ConfirmationDialog} busyIndicator={BusyIndicatorDialog}>
             <BrowserRouter>
                 <AccessibilitySync />
-                <MigrateEquipmentWarnings />
                 <Routes>
+                    <Route path={companionPath} element={<CompanionStripPage />} />
                     <Route element={
                         <EvidenceAgeProvider>
+                            <MigrateEquipmentWarnings />
                             <DataQualityProvider>
                                 <AppShell workspaceSelector={<WorkspaceSelector />} workspaceContext={<WorkspaceContext />} demoBadge={<DemoBadge />} />
                             </DataQualityProvider>

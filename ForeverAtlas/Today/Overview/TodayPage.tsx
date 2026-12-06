@@ -8,6 +8,7 @@ import { Alert, Box, Button, Paper, Typography } from '@mui/material';
 import { SummaryForWorkspace } from './Overview';
 import { PrepWindowsTodayCard } from '../../Agenda/EventPrep/PrepWindowsPanel';
 import { RepeatablesTodaySignal } from '../../Agenda/Repeatables/Listing/RepeatablesTodaySignal';
+import { CompanionStripLink } from '../../Companion/CompanionStripLink';
 import { TodayAdvisor } from '../Advice/Current/TodayAdvisor';
 import { HtmlSnapshotDownload } from '../Export/HtmlSnapshot/HtmlSnapshotDownload';
 import { SinceLastVisitCard } from '../SinceLastVisit/SinceLastVisitCard';
@@ -58,7 +59,10 @@ export const TodayPage = () => {
     return (
         <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
             <Typography variant='h1' component='h1'>{page.title}</Typography>
-            {selected && <HtmlSnapshotDownload key={selected.id.toString()} workspaceId={selected.id} />}
+            {selected && <>
+                <CompanionStripLink workspaceId={selected.id.toString()} />
+                <HtmlSnapshotDownload key={selected.id.toString()} workspaceId={selected.id} />
+            </>}
             {selected && <SinceLastVisitCard workspaceId={selected.id} />}
             {!selected ? (isLoading ? <Typography color='text.secondary'>{page.loading}</Typography> : <EmptyState />) : (
                 <QueryState isPerforming={summary.isPerforming} hasData={summary.hasData} isAuthorized={summary.isAuthorized} isSuccess={summary.isSuccess} isEmpty={!data || data.characterCount === 0} emptyMessage={<EmptyState />}>

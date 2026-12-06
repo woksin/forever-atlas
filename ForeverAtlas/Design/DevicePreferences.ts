@@ -5,12 +5,12 @@ import { type DisplayPreferences, type RowDensity, textScaleSteps } from './Disp
 
 export const rowDensities: readonly RowDensity[] = ['standard', 'compact', 'relaxed'];
 
-const storageKey = 'forever-atlas.device-display';
+export const deviceDisplayStorageKey = 'forever-atlas.device-display';
 
 /** Earlier versions stored only density and chip icons; keep those as partial device overrides. */
 export const readDevicePreferences = (): Partial<DisplayPreferences> | undefined => {
     try {
-        const parsed = JSON.parse(window.localStorage.getItem(storageKey) ?? 'null') as Partial<DisplayPreferences> | null;
+        const parsed = JSON.parse(window.localStorage.getItem(deviceDisplayStorageKey) ?? 'null') as Partial<DisplayPreferences> | null;
         if (!parsed) return undefined;
         const preferences: Partial<DisplayPreferences> = {};
         if (parsed.rowDensity && rowDensities.includes(parsed.rowDensity)) preferences.rowDensity = parsed.rowDensity;
@@ -27,8 +27,8 @@ export const readDevicePreferences = (): Partial<DisplayPreferences> | undefined
 
 export const writeDevicePreferences = (preferences: Partial<DisplayPreferences> | undefined): void => {
     try {
-        if (preferences) window.localStorage.setItem(storageKey, JSON.stringify(preferences));
-        else window.localStorage.removeItem(storageKey);
+        if (preferences) window.localStorage.setItem(deviceDisplayStorageKey, JSON.stringify(preferences));
+        else window.localStorage.removeItem(deviceDisplayStorageKey);
     } catch {
         // Storage can be unavailable (private mode); the choice then lasts for the session only.
     }
