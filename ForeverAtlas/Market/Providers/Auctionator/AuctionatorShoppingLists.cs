@@ -60,32 +60,46 @@ internal static class AuctionatorShoppingLists
     internal static (string Term, bool IdentifiesItem, int? Quantity) ReadEntry(string entry)
     {
         var fields = entry.Split(';', 15);
-        var term = fields[0].Trim();
-        if (term.Length >= 2 && term[0] == '"' && term[^1] == '"') term = term[1..^1].Trim();
-        var hasFilters = fields.Skip(1).Take(12).Select((filter, index) => (filter, index))
-            .Any(field => field.filter.Length != 0 && (field.index != 10 || field.filter != "#"));
-        var quantity = fields.Length == 14 && int.TryParse(fields[13], NumberStyles.None, CultureInfo.InvariantCulture, out var parsed) && parsed is > 0 and <= 1_000_000
-            ? (int?)parsed : null;
-        return (term, fields.Length <= 14 && !hasFilters && term.Length > 0 && !term.Contains('"'), quantity);
+        var term = Unquote(fields[0].Trim());
+        var identifiesItem = fields.Length <= 14 && !HasFilters(fields) && term.Length > 0 && !term.Contains('"');
+        return (term, identifiesItem, fields.Length == 14 ? ReadQuantity(fields[13]) : null);
     }
+
+    static string Unquote(string term) => term.Length >= 2 && term[0] == '"' && term[^1] == '"' ? term[1..^1].Trim() : term;
+
+    static bool HasFilters(string[] fields) => fields.Skip(1).Take(12)
+        .Select((value, index) => (value, index))
+        .Any(filter => filter.value.Length != 0 && (filter.index != 10 || filter.value != "#"));
+
+    static int? ReadQuantity(string value) =>
+        int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed) && parsed is > 0 and <= 1_000_000 ? parsed : null;
 
     static void AddLists(List<AuctionatorShoppingList> lists, LuaTable source, string entriesField, Func<LuaTable, bool> include)
     {
         var indices = new HashSet<long>();
+        var remaining = MaxItems - lists.Sum(known => known.Entries.Length);
         foreach (var (key, value) in source.Entries)
         {
             if (key is not LuaNumber { Integer: > 0 } index) continue;
             if (!indices.Add(index.Integer!.Value)) throw new InvalidDataException("The Auctionator file contains a duplicate list index.");
             if (value is not LuaTable list || !include(list)) continue;
-            if (Field(list, entriesField) is not LuaTable entries)
-                throw new InvalidDataException("The Auctionator file contains an invalid list.");
-            if (lists.Count == MaxLists || entries.Entries.Count > MaxItems - lists.Sum(known => known.Entries.Length)) throw LimitExceeded();
-            if (entries.Entries.Select(entry => entry.Key).Distinct().Count() != entries.Entries.Count)
-                throw new InvalidDataException("The Auctionator file contains a duplicate item index.");
-            if (Field(list, "name") is not LuaString name || !ValidText(name.Value, MaxNameLength))
-                throw new InvalidDataException("The Auctionator file contains an invalid list name.");
-            lists.Add(new(name.Value.Trim(), [.. entries.Entries.Select(ReadSavedEntry)]));
+            if (lists.Count == MaxLists) throw LimitExceeded();
+            var parsed = ReadSavedList(list, entriesField, remaining);
+            lists.Add(parsed);
+            remaining -= parsed.Entries.Length;
         }
+    }
+
+    static AuctionatorShoppingList ReadSavedList(LuaTable list, string entriesField, int remaining)
+    {
+        if (Field(list, entriesField) is not LuaTable entries)
+            throw new InvalidDataException("The Auctionator file contains an invalid list.");
+        if (entries.Entries.Count > remaining) throw LimitExceeded();
+        if (entries.Entries.Select(entry => entry.Key).Distinct().Count() != entries.Entries.Count)
+            throw new InvalidDataException("The Auctionator file contains a duplicate item index.");
+        if (Field(list, "name") is not LuaString name || !ValidText(name.Value, MaxNameLength))
+            throw new InvalidDataException("The Auctionator file contains an invalid list name.");
+        return new(name.Value.Trim(), [.. entries.Entries.Select(ReadSavedEntry)]);
     }
 
     static string ReadSavedEntry(KeyValuePair<LuaValue, LuaValue> entry) => entry switch
