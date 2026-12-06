@@ -20,7 +20,7 @@ public record LoadDemoWorkspace
             WorkspaceImportIndexed.For(id, export),
             .. items.Select(item => new EventForEventSourceId(item.Id, new ItemInfoObserved(id, item.Item))),
             new(id, new WorkspaceItemInfoIndexed([.. items.Select(item => new WorkspaceItemInfoEntry(item.Id.Value, item.Item.ObservedAt))])),
-            .. DemoInventory.Events(id, now),
+            .. DemoInventory.Events(id, ImportBatchId.For(id, export.BatchId), now),
             .. DemoActivities.Events(id, now),
             .. DemoGoals.Events(id, now),
             .. DemoEconomy.Events(id, export),

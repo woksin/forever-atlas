@@ -282,7 +282,7 @@ ns.L.storage.sections.professionSkillLines = "Observerte yrkesferdigheter"
 ns.L.storage.sections.companions = "Kjæledyr"
 ns.L.storage.sections.titles = "Titler"
 ns.L.storage.sections.toys = "Leker"
-ns.L.storage.sections.recipeVendorSightings = "Oppskrifter sett hos selgere"
+ns.L.storage.sections.recipeVendorSightings = "Oppskrifter og varer sett hos selgere"
 ns.L.storage.sections.watchedQuests = "Avlesninger av fulgte oppdrag"
 ns.L.settingsPanel = {
     syncTitle = "Lokal synkronisering og personvern",
@@ -319,7 +319,7 @@ ns.L.storage.sections.specSnapshot = "Spesialisering (ubekreftet)"
 
 -- Titles of the observation categories and tooltip modules shown in Settings.
 local collectionTitles = {
-    watchedQuests = "Avlesninger av fulgte oppdrag", trainerVisits = "Trenerbesøk", ownLoot = "Eget mottatt bytte", recipeVendorSightings = "Oppskrifter sett hos selgere",
+    watchedQuests = "Avlesninger av fulgte oppdrag", trainerVisits = "Trenerbesøk", ownLoot = "Eget mottatt bytte", recipeVendorSightings = "Oppskrifter og varer sett hos selgere",
     identity = "Karakteridentitet (kreves for innsamling)", bags = "Vesker", bank = "Personlig bank", guildBank = "Viste faner i laugslageret (referanse)",
     mail = "Postvedlegg og auksjonsfakturaer", outgoingMail = "Sendt post", equipment = "Utstyr", repairQuote = "Reparasjonspris (ubekreftede klientdata)",
     money = "Gullbeholdning", currencies = "Valutaer", professions = "Yrker, oppskrifter og nedkjølingstider",

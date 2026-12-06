@@ -38,6 +38,10 @@ local function nested(parent, child, grandchildren)
     end
 end
 
+local countRecipeVendors = nested("vendors", "items")
+local countMerchants = nested("merchants", "items")
+local function vendorCount(section) return countRecipeVendors(section) + countMerchants(section) end
+
 local function progressionCount(section)
     return (tableValue(section.legacyPoints) and 1 or 0) + (tableValue(section.wellRested) and 1 or 0)
         + #list(list(section.challenges).rows) + #list(list(section.libraryBooks).rows)
@@ -57,7 +61,7 @@ local sectionOrder = {
 local countsBySection = {
     bags = storageCount, bank = storageCount, equipment = fields("slots", "emptySlots"), flightMaps = nested("maps", "nodes"),
     guildBank = nested("tabs", "stacks"), currencies = fields("currencies"), talents = nested("tabs", "talents"), professions = fields("skills"),
-    professionSkillLines = fields("lines"), recipeVendorSightings = nested("vendors", "items"),
+    professionSkillLines = fields("lines"), recipeVendorSightings = vendorCount,
     -- Attached copper is a scalar in each capped inbox summary; the section byte budget also covers it.
     recipes = nested("books", "recipes", "reagents"), mail = fields("items", "mails"), auctionMail = fields("records", "returns"),
     outgoingMail = nested("records", "items"), ownMailTransfers = nested("records", "items"),
@@ -119,7 +123,7 @@ end
 
 local logFields = { personalWorldBuffs = { "rows", "at" }, questRewardOffers = { "rows", "at" }, gatheringNodes = { "rows", "at" }, disenchantYields = { "rows", "at" }, rareSightings = { "rows", "at" }, instanceRecaps = { "rows", "exitedAt", "enteredAt" }, instanceEntries = { "entries", "enteredAtServer", "enteredAtUtc" },
     playedTime = { "snapshots", "at" }, xpGains = { "spans", "endedAt", "startedAt" }, recipes = { "books", "observedAt" },
-    ownLoot = { "rows", "at" }, trainerVisits = { "visits", "at" }, recipeVendorSightings = { "vendors", "at" }, watchedQuests = { "rows", "at" },
+    ownLoot = { "rows", "at" }, trainerVisits = { "visits", "at" }, watchedQuests = { "rows", "at" },
     deaths = { "records", "at" }, outgoingMail = { "records", "sentAt" }, flightMaps = { "maps", "observedAt" },
     guildBank = { "tabs", "observedAt" }, observerErrors = { "rows", "lastAt" }, ownMailTransfers = { "records", "completedAt" } }
 
@@ -136,6 +140,17 @@ local function pruneRows(name, section, cutoff)
     if #kept == 0 and name ~= "playedTime" then return true end
     local replacement = copy(section)
     replacement[fields[1]] = kept
+    return true, replacement
+end
+
+local function pruneVendorSightings(section, cutoff)
+    local vendors, merchants = list(section.vendors), list(section.merchants)
+    local keptVendors, keptMerchants = retain(vendors, cutoff, "at"), retain(merchants, cutoff, "at")
+    if not keptVendors and not keptMerchants then return false end
+    if #(keptVendors or vendors) == 0 and #(keptMerchants or merchants) == 0 then return true end
+    local replacement = copy(section)
+    replacement.vendors = keptVendors or section.vendors
+    replacement.merchants = keptMerchants or section.merchants
     return true, replacement
 end
 
@@ -192,6 +207,7 @@ local function removeSection(name, section, cutoff, now)
         if section.version and section.version ~= 1 and section.version ~= 2 then return false end
         return pruneAuctionMail(section, cutoff, now)
     end
+    if name == "recipeVendorSightings" then return pruneVendorSightings(section, cutoff) end
     if logFields[name] then return pruneRows(name, section, cutoff) end
     if name == "quests" then return pruneQuests(section, cutoff) end
     if name == "foreverProgression" then return pruneProgression(section, cutoff) end
