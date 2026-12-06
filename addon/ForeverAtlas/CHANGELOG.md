@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 0.2.13 adds `/fatlas panel`, a compact Agenda and Shopping view of cached exports with current bag counts when available (B-523). The panel opens only on request and closes for combat. Live Forever behavior is unverified.
+
 - 0.2.12 adds `/fatlas help` (also `/atlas help` when unclaimed), typo suggestions and the same localized command list in Settings, with cached-export requirements (B-522). Live Forever behavior is unverified.
 
 - 0.2.10 records recipe difficulty colors, skill and time from the character's own open profession window (B-508). This read-only observation uses an optional SavedVariables section; the Forever APIs are unverified.

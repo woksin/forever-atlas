@@ -10,6 +10,7 @@ ns.L = {
         open = "Open the Today window.", help = "List the available commands.",
         status = "Show local export and collection status.", stale = "Show missing or old observations and how to refresh them.",
         cost = "Report this addon's measured resource use.", due = "Show upcoming cached Agenda dates for you or a named alt.",
+        panel = "Show or hide the compact Agenda and Shopping panel.",
         session = "Open manual farm session controls.", export = "Prepare a local SavedVariables export.",
         watch = "Manage watched quests; omit arguments for syntax.",
         repeatable = "Manage repeatable quest assumptions; omit arguments for syntax.",
@@ -587,4 +588,17 @@ ns.tooltipOrder = {
     { "raidPrepNeeds", ns.L.tooltipRaidPrep }, { "shoppingNeeds", ns.L.tooltipShopping }, { "sellAdvice", ns.L.tooltipSell },
     { "targets", ns.L.tooltipTargets }, { "itemNeeds", ns.L.tooltipItemNeeds },
     { "tooltipPrices", ns.L.tooltipPrices.option },
+}
+
+ns.L.compactPanel = {
+    title = "Forever Atlas · Compact panel", shopping = "Shopping", scale = "Scale %d%%",
+    restock = "Restock", plan = "Plan purchases", route = "Route",
+    unavailable = "No usable export. Refresh the cache and reload the UI manually.",
+    expired = "Export expired · cached %s. Refresh it and reload the UI manually.",
+    empty = "No rows in this export.", current = "Current character",
+    due = "%s · %s", dueDetail = "Due %s · Evidence: %s",
+    restockDetail = "Target: %.0f · In bags now: %s", planDetail = "Planned to buy: %.0f · In bags now: %s",
+    craft = "%s · %.0f crafts", craftDetail = "Planned output: %.0f · In bags now: %s", unknownOutput = "Output item unknown",
+    routeNote = "Cached route stops only; the export contains no purchase lines.",
+    stopDetail = "Map %d · %.1f%%, %.1f%%",
 }

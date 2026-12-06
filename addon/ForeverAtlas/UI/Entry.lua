@@ -136,6 +136,7 @@ local registry = {
     { name = "stale", description = help.stale, needsCache = false, run = reportStale },
     { name = "cost", description = help.cost, needsCache = false, run = ns.ReportAddonCost },
     { name = "due", description = help.due, argument = help.character, needsCache = true, run = reportDue },
+    { name = "panel", description = help.panel, needsCache = true, run = function() ns.ToggleCompactPanel() end },
     { name = "session", description = help.session, needsCache = false, run = function() ns.Open("session") end },
     { name = "watch", description = help.watch, needsCache = false, run = ns.WatchQuests },
     { name = "repeatable", description = help.repeatable, needsCache = false, run = ns.RepeatableQuests },

@@ -11,6 +11,7 @@ ns.L.slashCommands = {
     open = "Åpne I dag-vinduet.", help = "Vis tilgjengelige kommandoer.",
     status = "Vis status for lokal eksport og innsamling.", stale = "Vis manglende eller gamle observasjoner og hvordan de kan oppdateres.",
     cost = "Vis målt ressursbruk for dette tillegget.", due = "Vis kommende lagrede agendafrister for deg eller en navngitt figur.",
+    panel = "Vis eller skjul det kompakte panelet for agenda og innkjøp.",
     session = "Åpne kontrollene for manuelle farmøkter.", export = "Klargjør en lokal SavedVariables-eksport.",
     watch = "Administrer oppdrag du følger. Utelat argumenter for å se syntaksen.",
     repeatable = "Administrer antakelser om gjentakende oppdrag. Utelat argumenter for å se syntaksen.",
@@ -384,3 +385,16 @@ for _, module in ipairs(ns.tooltipOrder) do module[2] = tooltipTitles[module[1]]
 ns.L.sellReasons["rule-ask"] = "Regel: salgspris"
 ns.L.sellReasons["rule-normal"] = "Regel: normalpris"
 ns.L.auctionPostRule = "%s · %.0f totalt / %d per stabel · %d t"
+
+ns.L.compactPanel = {
+    title = "Forever Atlas · Kompaktpanel", shopping = "Innkjøp", scale = "Skala %d%%",
+    restock = "Påfyll", plan = "Planlagte kjøp", route = "Rute",
+    unavailable = "Ingen gyldig eksport. Oppdater de lagrede dataene og last inn grensesnittet på nytt manuelt.",
+    expired = "Eksporten er utløpt · lagret %s. Oppdater den og last inn grensesnittet på nytt manuelt.",
+    empty = "Ingen rader i denne eksporten.", current = "Nåværende karakter",
+    due = "%s · %s", dueDetail = "Forfaller %s · Grunnlag: %s",
+    restockDetail = "Mål: %.0f · I veskene nå: %s", planDetail = "Planlagt kjøpt: %.0f · I veskene nå: %s",
+    craft = "%s · %.0f tilvirkninger", craftDetail = "Planlagt produsert: %.0f · I veskene nå: %s", unknownOutput = "Ukjent produkt",
+    routeNote = "Kun lagrede rutestopp. Eksporten inneholder ingen innkjøpslinjer.",
+    stopDetail = "Kart %d · %.1f%%, %.1f%%",
+}

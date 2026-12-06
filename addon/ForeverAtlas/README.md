@@ -18,8 +18,11 @@ The **PvP rank and honor** category captures one dated snapshot for the active c
 | `/fatlas status` | Report schema, generation, collection coverage and age for the current character. |
 | `/atlas stale` (or `/fatlas stale`) | Show missing observations and snapshots older than seven days on this character, with manual refresh steps. Use `/fatlas stale` if another addon owns `/atlas`. |
 | `/atlas due [character]` (or `/fatlas due [character]`) | Print the next three upcoming dates and cache age from the installed Agenda export. Omit the name for the current character. |
+| `/fatlas panel` | Toggle the compact, read-only Agenda and Shopping panel outside combat. |
 | `/fatlas session` | Start, pause, resume or end a manual farm session; add local costs and notes. |
 | `/fatlas export` | Prepare an export and show instructions; it does not reload or sync. |
+
+Drag the compact panel's title to move it, use **−/+** to change its scale, and close with **Dismiss**, Escape, or `/fatlas panel`. Position and scale are saved; it starts closed and must be opened again after combat. Agenda shows upcoming dates across exported alts and their evidence ages. Shopping separates cached restock targets, plan purchases, craft steps and route stops. When available, bag counts show what the current character has now, not what is left to buy. Route exports contain stops, not per-vendor purchase lines. Refresh exports through the Connector and reload the UI manually.
 
 The stale check reads only local observation times for enabled, supported sections. A recent snapshot can still be partial. Event-only logs (such as sent mail, dungeon entries and loot) are not freshness gaps. The check does not collect data or perform any of the listed steps.
 
