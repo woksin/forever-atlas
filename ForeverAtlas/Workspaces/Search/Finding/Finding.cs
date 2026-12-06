@@ -1,8 +1,11 @@
 using System.Globalization;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Content;
 using ForeverAtlas.Content.Timeline.Listing;
+using ForeverAtlas.Farming.Places.Listing;
 using ForeverAtlas.Goals.Gold.Progress;
+using ForeverAtlas.Goals.Tree;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Market.Watchlist.Listing;
@@ -23,6 +26,7 @@ public static class SearchCategories
     public const string Item = "item";
     public const string Recipe = "recipe";
     public const string Goal = "goal";
+    public const string Place = "place";
     public const string Quest = "quest";
     public const string Reputation = "reputation";
     public const string Timeline = "timeline";
@@ -49,26 +53,59 @@ public record WorkspaceSearch(string Term, bool IsDemo, bool IsSearched, int Min
     public const int MaximumHitsPerCategory = 8;
     public const int MaximumCharactersPerHit = 5;
 
-    public static async Task<WorkspaceSearch> SearchWorkspace(WorkspaceId workspaceId, string? term, IReadModels rm, TimeProvider clock, AccountSnapshots? snapshots = null)
+    public WorkspaceId? WorkspaceId { get; init; }
+    public string? Scope { get; init; }
+
+    public static async Task<WorkspaceSearch> SearchWorkspace(
+        WorkspaceId workspaceId, string? term, IReadModels rm, TimeProvider clock, AccountSnapshots? snapshots = null, string? scope = null)
     {
         var text = (term ?? string.Empty).Trim();
         if (text.Length > LongestTerm) text = text[..LongestTerm];
-        if (text.Length < ShortestTerm) return Empty(text);
+        var empty = new WorkspaceSearch(text, false, false, ShortestTerm, []) { WorkspaceId = workspaceId, Scope = scope };
+        if (text.Length < ShortestTerm || scope is not (null or SearchCategories.Item or SearchCategories.Goal or SearchCategories.Place)) return empty;
 
         var workspace = (await rm.Current<WorkspaceEntry>(candidate => candidate.Id == workspaceId)).FirstOrDefault();
-        if (workspace is null) return Empty(text);
+        if (workspace is null) return empty;
+
+        // Narrow scopes read only their sources. Place notes and account goals are not part of the legacy unscoped response.
+        if (scope == SearchCategories.Place)
+        {
+            var notes = await rm.Current<PlaceNoteBook>(book => book.Id == workspaceId);
+            return Answer(empty, workspace.IsDemo, [Group(scope, text, PlaceHits(notes, workspace.IsDemo))]);
+        }
+        if (scope == SearchCategories.Goal)
+        {
+            var roster = await rm.Current<CharacterDirectoryEntry>(row => row.WorkspaceId == workspaceId && row.RetiredAt == null);
+            var names = roster.ToDictionary(character => character.Id, character => character.Name.Value);
+            var gold = await rm.Current<GoldGoalBook>(book => book.Id == workspaceId);
+            var trees = await rm.Current<GoalTree>(tree => tree.Id == workspaceId);
+            return Answer(empty, workspace.IsDemo, [Group(scope, text,
+                GoalHits(gold, names, workspace.IsDemo).Concat(AccountGoalHits(trees, names, workspace.IsDemo)))]);
+        }
 
         var snapshot = snapshots is null ? await AccountSnapshot.Load(workspaceId, rm, clock) : await snapshots.Read(workspaceId, rm);
         var isDemo = workspace.IsDemo || snapshot.IsDemo;
-        var characters = snapshot.Characters.ToDictionary(character => character.Id, character => character.Name.Value);
-        var itemNames = (await rm.Current<ItemInfo>(item => item.WorkspaceId == workspaceId))
+        var itemNames = await ItemNames(workspaceId, rm);
+        var items = Group(SearchCategories.Item, text, ItemHits(text, snapshot, itemNames, isDemo));
+        if (scope == SearchCategories.Item) return Answer(empty, isDemo, [items]);
+
+        return Answer(empty, isDemo, await AllGroups(workspaceId, text, rm, snapshot, isDemo, itemNames, items));
+    }
+
+    static async Task<Dictionary<int, string>> ItemNames(WorkspaceId workspaceId, IReadModels rm) =>
+        (await rm.Current<ItemInfo>(item => item.WorkspaceId == workspaceId))
             .Where(item => !string.IsNullOrWhiteSpace(item.Observation.Name))
             .GroupBy(item => item.Observation.ItemId)
             .ToDictionary(group => group.Key, group => group.MaxBy(item => item.Observation.ObservedAt)!.Observation.Name);
 
-        SearchGroup[] groups =
+    static async Task<SearchGroup[]> AllGroups(
+        WorkspaceId workspaceId, string text, IReadModels rm, AccountSnapshot snapshot, bool isDemo,
+        Dictionary<int, string> itemNames, SearchGroup items)
+    {
+        var characters = snapshot.Characters.ToDictionary(character => character.Id, character => character.Name.Value);
+        return
         [
-            Group(SearchCategories.Item, text, ItemHits(text, snapshot, itemNames, isDemo)),
+            items,
             Group(SearchCategories.Recipe, text, RecipeHits(
                 await rm.Current<KnownRecipeObservation>(recipe => recipe.WorkspaceId == workspaceId), characters, isDemo)),
             Group(SearchCategories.Goal, text, GoalHits(
@@ -79,17 +116,18 @@ public record WorkspaceSearch(string Term, bool IsDemo, bool IsSearched, int Min
             Group(SearchCategories.Watchlist, text, WatchlistHits(
                 await rm.Current<WatchlistEntry>(entry => entry.WorkspaceId == workspaceId), itemNames, isDemo))
         ];
-        return new(text, isDemo, true, ShortestTerm, [.. groups.Where(group => group.Total > 0)]);
     }
 
-    static WorkspaceSearch Empty(string term) => new(term, false, false, ShortestTerm, []);
+    static WorkspaceSearch Answer(WorkspaceSearch request, bool isDemo, SearchGroup[] groups) =>
+        request with { IsDemo = isDemo, IsSearched = true, Groups = [.. groups.Where(group => group.Total > 0)] };
 
     // Case-insensitive contains on the name; a term of digits also matches that item ID exactly. Names starting with the
     // term come first, then alphabetical order, so the cap cuts the weakest matches.
     static SearchGroup Group(string category, string term, IEnumerable<SearchHit> candidates)
     {
         var matches = candidates
-            .Where(hit => Matches(term, hit.Name, hit.ItemId))
+            .Where(hit => Matches(term, hit.Name, hit.ItemId) ||
+                (category == SearchCategories.Place && hit.Context?.Contains(term, StringComparison.OrdinalIgnoreCase) == true))
             .OrderByDescending(hit => hit.Name.StartsWith(term, StringComparison.OrdinalIgnoreCase))
             .ThenBy(hit => hit.Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(hit => hit.Key, StringComparer.Ordinal)
@@ -154,6 +192,15 @@ public record WorkspaceSearch(string Term, bool IsDemo, bool IsSearched, int Min
         books.Where(book => !book.IsDeleted).SelectMany(book => book.Goals).Select(goal => Hit(
             $"goal:gold:{goal.Id.Value}", goal.Name, null,
             goal.CharacterId is { } owner && characters.TryGetValue(owner, out var name) ? [name] : [], isDemo));
+
+    static IEnumerable<SearchHit> AccountGoalHits(IReadOnlyList<GoalTree> trees, Dictionary<CharacterId, string> characters, bool isDemo) =>
+        trees.Where(tree => !tree.IsDeleted).SelectMany(tree => tree.Goals).Select(goal => Hit(
+            $"goal:account:{goal.Id.Value}", goal.Name, null,
+            goal.Owners.Where(characters.ContainsKey).Select(owner => characters[owner]), isDemo));
+
+    static IEnumerable<SearchHit> PlaceHits(IReadOnlyList<PlaceNoteBook> books, bool isDemo) =>
+        books.SelectMany(book => book.Notes).Select(note => new SearchHit(
+            $"place:{note.Id.Value}", note.Details.Zone.Value, note.Details.Note.Value, [], 0, isDemo));
 
     // Quest names the client exported for this workspace's active quests, then the fixture catalog's quests, which are
     // always a sample. The characters are those of this workspace whose journal has the quest as active, completed or

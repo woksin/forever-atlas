@@ -27,14 +27,15 @@ const groupsByZone = (rows: PlaceNoteRow[]) => {
     return [...groups.values()];
 };
 
-const WorkspacePlaceNotes = ({ workspaceId, attachment }: { workspaceId: Guid; attachment?: PlaceAttachment }) => {
+const WorkspacePlaceNotes = ({ workspaceId, attachment, note }: { workspaceId: Guid; attachment?: PlaceAttachment; note?: string }) => {
     const text = useTranslation(placeNotesText);
     const [result] = PlaceNotesInWorkspace.use({ workspaceId });
     const [adding, setAdding] = useState(false);
     const [editing, setEditing] = useState<string>();
     const data = result.data?.find(snapshot => snapshot.id.toString() === workspaceId.toString());
     const goals = data?.goals ?? [];
-    const rows = (data?.notes ?? []).filter(row => !attachment || sameAttachment(row.details.attachment, attachment));
+    const rows = (data?.notes ?? []).filter(row =>
+        (!note || row.id.toString() === note) && (!attachment || sameAttachment(row.details.attachment, attachment)));
     const workspace = workspaceId.toString();
     const describe = (value: PlaceAttachment) => {
         const type = attachmentType(value.kind);
@@ -50,12 +51,13 @@ const WorkspacePlaceNotes = ({ workspaceId, attachment }: { workspaceId: Guid; a
                     <Button component={Link} to={placeNotesLink(workspace)}>{text.allNotes}</Button>
                 </Stack>
             )}
-            {data && (adding ? (
+            {note && !attachment && <Button component={Link} to={placeNotesLink(workspace)} sx={{ alignSelf: 'flex-start' }}>{text.allNotes}</Button>}
+            {data && !note && (adding ? (
                 <Paper variant='outlined' sx={{ p: 2 }}>
                     <PlaceNoteForm workspaceId={workspaceId} goals={goals} initialAttachment={attachment} onDone={() => setAdding(false)} />
                 </Paper>
             ) : <Button variant='outlined' sx={{ alignSelf: 'flex-start' }} onClick={() => { setEditing(undefined); setAdding(true); }}>{text.add}</Button>)}
-            {data && rows.length === 0 && <Typography role='status'>{text.empty}</Typography>}
+            {data && rows.length === 0 && <Typography role='status'>{note ? text.notFound : text.empty}</Typography>}
             {groupsByZone(rows).map(group => (
                 <Stack component='section' spacing={1} key={group[0]!.details.zone.toLowerCase()}>
                     <Typography variant='h6' component={attachment ? 'h3' : 'h2'} sx={{ overflowWrap: 'anywhere' }}>{group[0]!.details.zone}</Typography>
@@ -89,6 +91,7 @@ export const PlaceNotesPage = () => {
     const { selected, isLoading, isFailed } = useSelectedWorkspace();
     const [params] = useSearchParams();
     const attachment = attachmentFrom(params);
+    const note = params.get('note') ?? undefined;
     const workspace = selected?.id.toString();
 
     return (
@@ -97,7 +100,7 @@ export const PlaceNotesPage = () => {
             <Typography variant='h1' component='h1'>{text.title}</Typography>
             <Typography>{text.intro}</Typography>
             <QueryState isPerforming={isLoading} hasData={!!selected} isAuthorized isSuccess={!isFailed}>
-                {selected ? <WorkspacePlaceNotes key={`${workspace}:${attachment?.kind}:${attachment?.key}`} workspaceId={selected.id} attachment={attachment} />
+                {selected ? <WorkspacePlaceNotes key={`${workspace}:${attachment?.kind}:${attachment?.key}:${note}`} workspaceId={selected.id} attachment={attachment} note={note} />
                     : <Typography role='status'>{text.noWorkspace}</Typography>}
             </QueryState>
         </Stack>

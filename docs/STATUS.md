@@ -1075,3 +1075,6 @@ Implemented, unverified. Inventory detail and item cards show weighted acquisiti
 ## Weapon and defense skills (B-509)
 
 Characters shows partial weapon, defense and other skill ranks with the observation age. The addon reads the client's visible skill lines without changing them. An optional, undoable weapon-type preference can flag a matching B-436 service as untrained at the dated visit; it does not assert current training status. Fresh demos provide synthetic ranks and a trainer listing for Demo Ember. Backups retain skill observations and preferences. See [ADR 0314](decisions/0314-weapon-and-defense-skill-observations.md). Build, proxies, tests, browser behavior and WoW Forever's skill APIs are unverified.
+## Search scopes and shortcuts (B-516)
+
+Global search and Ctrl/Cmd+K accept English/Bokmål item, character, goal and place prefixes. Place search finds authored notes, not inferred map locations. The empty palette lists recent searches, recently opened entities and pins; the lists are bounded, workspace-scoped and device-local, with Clear search history and Manage pins controls. Existing sample results remain labelled. See [ADR 0320](decisions/0320-search-scopes-and-shortcuts.md). Build, generated proxy, tests and browser behavior are unverified.

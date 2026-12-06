@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
-import { Box, Chip, DialogContent, List, ListItemButton, ListItemText, TextField, Typography } from '@mui/material';
+import { Box, Button, Chip, DialogContent, List, ListItemButton, ListItemText, Stack, TextField, Typography } from '@mui/material';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
 import { CharacterDirectoryEntry } from '../../Characters/Roster/Directory/Directory';
@@ -17,6 +17,12 @@ import { useNavigation } from '../navigation';
 import { useSavedViews } from '../SavedViews/SavedViewsProvider';
 import { ItemAnswerCard } from './ItemAnswerCard';
 import { PaletteAction } from './PaletteAction';
+import { SearchEntity } from './SearchEntity';
+import { searchEntityDestination } from './searchEntityDestination';
+import { minimumTermLength, searchInput } from './searchInput';
+import { SearchScope } from './SearchScope';
+import { searchEntity } from './searchShortcuts';
+import { useSearchShortcuts } from './useSearchShortcuts';
 
 type SearchText = ReturnType<typeof layoutText.forLocale>['search'];
 type Category = keyof SearchText['category'];
@@ -24,6 +30,8 @@ type Category = keyof SearchText['category'];
 interface NavigationResult {
     key: string;
     action?: never;
+    repeat?: never;
+    entity?: SearchEntity;
     path: string;
     params?: Record<string, string>;
     label: string;
@@ -36,13 +44,24 @@ interface NavigationResult {
 type PaletteResult = NavigationResult | {
     key: string;
     action: PaletteAction;
+    repeat?: never;
+    entity?: never;
     label: string;
     detail: string;
     isSample?: never;
     itemId?: never;
+} | {
+    key: string;
+    repeat: string;
+    label: string;
+    detail?: never;
+    action?: never;
+    entity?: never;
+    isSample?: never;
+    itemId?: never;
 };
 
-const disabledReason = (result: PaletteResult) => result.action ? result.action.disabledReason : result.disabledReason;
+const disabledReason = (result: PaletteResult) => result.action?.disabledReason ?? ('path' in result ? result.disabledReason : undefined);
 
 interface PaletteGroup {
     category: Category;
@@ -50,12 +69,10 @@ interface PaletteGroup {
     total: number;
 }
 
-/** Mirrors the bounds of the `SearchWorkspace` query; the server enforces them. */
-const minimumTermLength = 2;
-const maximumTermLength = 64;
 const debounceMilliseconds = 250;
 
 interface Hit {
+    key: string;
     context?: string | null;
     itemId?: number | null;
     quantity?: number | null;
@@ -80,7 +97,11 @@ const describeItem: Describe = (hit, who, text, fill) => who
 const describeHit: Partial<Record<Category, Describe>> = {
     item: describeItem,
     recipe: (hit, who, text, fill) => ({ path: '/professions', detail: join(hit.context, who && fill(text.knownBy, { characters: who })) }),
-    goal: (_, who, text, fill) => ({ path: '/ledger', detail: join(text.goldGoal, who && fill(text.forCharacters, { characters: who })) }),
+    goal: (hit, who, text, fill) => ({
+        ...(searchEntityDestination(hit.key) ?? { path: '/ledger' }),
+        detail: join(hit.key.startsWith('goal:gold:') && text.goldGoal, who && fill(text.forCharacters, { characters: who })),
+    }),
+    place: hit => ({ ...(searchEntityDestination(hit.key) ?? { path: '/farming/places' }), detail: hit.context ?? '' }),
     quest: (hit, who, text, fill) => ({
         path: '/progression', params: { tab: 'quests' }, detail: join(hit.context, who && fill(text.inJournalOf, { characters: who })),
     }),
@@ -114,6 +135,7 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
     const [searchParams] = useSearchParams();
     const navigate = useNavigate();
     const [query, setQuery] = useState('');
+    const [managingPins, setManagingPins] = useState(false);
     const [highlightedKey, setHighlightedKey] = useState<string>();
     const [expanded, setExpanded] = useState<{ workspaceId: string; key: string }>();
     const activeOption = useRef<HTMLLIElement>(null);
@@ -122,28 +144,36 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
     const answerId = useId();
 
     const workspaceId = selected?.id.toString();
-    const serverTerm = useDebounced(query, debounceMilliseconds).trim().slice(0, maximumTermLength);
-    const isSearchable = !!selected && serverTerm.length >= minimumTermLength;
-    const [found] = SearchWorkspace.when(isSearchable).use(selected && isSearchable ? { workspaceId: selected.id, term: serverTerm } : undefined);
-
-    const term = query.trim().toLowerCase();
+    const shortcuts = useSearchShortcuts(workspaceId);
+    const parsed = searchInput(query);
+    const debounced = searchInput(useDebounced(query, debounceMilliseconds));
+    const { scope } = parsed;
+    const term = parsed.term.toLowerCase();
+    const serverTerm = debounced.boundedTerm;
+    const matchesRequest = scope === debounced.scope && parsed.boundedTerm === serverTerm;
+    const searchServer = !!selected && scope !== SearchScope.Character;
+    const isSearchable = searchServer && matchesRequest && serverTerm.length >= minimumTermLength;
+    const [found] = SearchWorkspace.when(isSearchable).use(selected && isSearchable
+        ? { workspaceId: selected.id, term: serverTerm, scope } : undefined);
 
     const named = (names: string[], count: number) => {
         const list = names.join(', ');
         return count > names.length ? format.fill(search.detail.andMore, { names: list, count: count - names.length }) : list;
     };
 
-    // Only an answer for the term on screen is shown: an answer to an earlier term is not this term's result.
-    const isCurrentAnswer = isSearchable && found.isSuccess && !!found.data?.isSearched &&
-        found.data.term === serverTerm && serverTerm.toLowerCase() === term.slice(0, maximumTermLength);
+    // Proxies may retain the last answer while parameters change; never show or remember it under a different workspace or scope.
+    const isCurrentAnswer = isSearchable && found.isAuthorized && found.isSuccess && !!found.data?.isSearched &&
+        found.data.workspaceId?.toString() === workspaceId && (found.data.scope ?? undefined) === scope && found.data.term === serverTerm;
     const serverGroups: PaletteGroup[] = (isCurrentAnswer ? found.data.groups ?? [] : []).flatMap(group => {
         const category = group.category as Category;
         const describe = describeHit[category];
-        if (!describe) return [];
+        if (!describe || (scope && category !== scope)) return [];
         const results = group.hits.map((hit): PaletteResult => {
             const who = hit.characterCount > 0 ? named(hit.characters, hit.characterCount) : undefined;
+            const entityKey = category === 'watchlist' && hit.itemId != null ? `item:${hit.itemId}` : hit.key;
             return {
                 key: hit.key, label: hit.name, isSample: hit.isSample,
+                entity: searchEntity(entityKey, hit.name, hit.isSample),
                 itemId: category === 'item' && hit.itemId != null ? hit.itemId : undefined,
                 ...describe(hit, who, search.detail, format.fill),
             };
@@ -168,23 +198,49 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
             key: `character:${character.id}`,
             path: `/characters/${character.id}`,
             label: character.name,
+            entity: searchEntity(`character:${character.id}`, character.name, character.isDemo),
             detail: join(character.class, character.region, character.ruleset),
             isSample: character.isDemo,
         }));
-    const groups: PaletteGroup[] = [
-        { category: 'action' as const, results: actionResults, total: actionResults.length },
-        { category: 'savedView' as const, results: savedViewResults, total: savedViewResults.length },
-        { category: 'page' as const, results: pageResults, total: pageResults.length },
-        { category: 'character' as const, results: characterResults, total: characterResults.length },
-        ...serverGroups,
-    ].filter(group => group.results.length > 0);
+    const pinnedKeys = new Set(shortcuts.pins.map(entity => entity.key));
+    const shortcutResults = (bucket: 'pinned' | 'recentlyOpened', entries: SearchEntity[]): NavigationResult[] =>
+        entries.flatMap(entity => {
+            const destination = searchEntityDestination(entity.key);
+            return destination ? [{ ...destination, key: `${bucket}:${entity.key}`, entity,
+                label: entity.label, isSample: entity.isSample, detail: '' }] : [];
+        });
+    const pinned = shortcutResults('pinned', shortcuts.pins);
+    const recentlyOpened = shortcutResults('recentlyOpened', shortcuts.opened.filter(entity => !pinnedKeys.has(entity.key)));
+    const recentSearches = shortcuts.searches.map((repeat): PaletteResult => ({ key: `history:${repeat}`, label: repeat, repeat }));
+    const unscoped = !scope;
+    const showCharacters = unscoped || scope === SearchScope.Character;
+    const localGroups: PaletteGroup[] = [
+        ...(unscoped && !query.trim() ? [
+            { category: 'pinned' as const, results: pinned, total: pinned.length },
+            { category: 'recentSearch' as const, results: recentSearches, total: recentSearches.length },
+            { category: 'recentlyOpened' as const, results: recentlyOpened, total: recentlyOpened.length },
+        ] : []),
+        ...(unscoped ? [
+            { category: 'action' as const, results: actionResults, total: actionResults.length },
+            { category: 'savedView' as const, results: savedViewResults, total: savedViewResults.length },
+            { category: 'page' as const, results: pageResults, total: pageResults.length },
+        ] : []),
+        ...(showCharacters ? [{ category: 'character' as const, results: characterResults, total: characterResults.length }] : []),
+    ];
+    const groups = [...localGroups, ...serverGroups].flatMap(group => {
+        const visible = managingPins ? group.results.filter(result => result.entity) : group.results;
+        return visible.length ? [{ ...group, results: visible }] : [];
+    });
     const results = groups.flatMap(group => group.results);
     const expandedResult = expanded?.workspaceId === workspaceId
-        ? results.find((result): result is NavigationResult => !result.action && result.key === expanded?.key)
+        ? results.find((result): result is NavigationResult => 'path' in result && result.key === expanded?.key)
         : undefined;
 
+    const isPinned = (result: PaletteResult) => !!result.entity && pinnedKeys.has(result.entity.key);
+    const isDisabled = (result: PaletteResult) => !!disabledReason(result) ||
+        (managingPins && !isPinned(result) && shortcuts.pinLimitReached);
     const highlightedIndex = results.findIndex(result => result.key === highlightedKey);
-    const activeIndex = highlightedIndex >= 0 ? highlightedIndex : Math.max(0, results.findIndex(result => !disabledReason(result)));
+    const activeIndex = highlightedIndex >= 0 ? highlightedIndex : Math.max(0, results.findIndex(result => !isDisabled(result)));
     const activeResult = results[activeIndex];
     const optionId = (result: PaletteResult) => `${listId}-${results.indexOf(result)}`;
     const activeId = activeResult ? optionId(activeResult) : undefined;
@@ -193,8 +249,17 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
         activeOption.current?.scrollIntoView({ block: 'nearest' });
     }, [activeId, activeResult?.key]);
 
+    const remember = (entity?: SearchEntity) => shortcuts.record(parsed.term ? parsed.recent : undefined, entity);
+
+    const changeQuery = (value: string) => {
+        setQuery(value);
+        setHighlightedKey(undefined);
+        setExpanded(undefined);
+    };
+
     const openResult = (result: NavigationResult) => {
         if (result.disabledReason) return;
+        remember(result.entity);
         const workspace = workspaceId ?? searchParams.get('workspace');
         const params = new URLSearchParams({ ...(workspace && { workspace }), ...result.params });
         const query = params.toString();
@@ -203,8 +268,16 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
     };
 
     const chooseResult = (result: PaletteResult) => {
-        if (result.action) {
-            if (result.action.disabledReason) return;
+        if (isDisabled(result)) return;
+        if (managingPins) {
+            if (result.entity) shortcuts.togglePin(result.entity);
+            return;
+        }
+        if (result.repeat !== undefined) {
+            changeQuery(result.repeat);
+            input.current?.focus();
+        } else if (result.action) {
+            remember();
             if (result.action.id === 'visitDigest') {
                 visit?.reopen();
                 navigate({ pathname: '/today', search: workspaceId ? `?${new URLSearchParams({ workspace: workspaceId })}` : '' });
@@ -212,11 +285,14 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
             } else {
                 onAction(result.action.id);
             }
-        } else if (workspaceId && result.itemId !== undefined) {
-            setHighlightedKey(result.key);
-            setExpanded({ workspaceId, key: result.key });
-        } else {
-            openResult(result);
+        } else if ('path' in result) {
+            if (workspaceId && result.itemId !== undefined) {
+                remember(result.entity);
+                setHighlightedKey(result.key);
+                setExpanded({ workspaceId, key: result.key });
+            } else {
+                openResult(result);
+            }
         }
     };
 
@@ -226,27 +302,43 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
     };
 
     const handleKeys = (event: KeyboardEvent<HTMLInputElement>) => {
-        if (event.nativeEvent.isComposing || !activeResult) return;
-        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        if (event.nativeEvent.isComposing) return;
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            if (activeResult) chooseResult(activeResult);
+            else if (!managingPins) remember();
+        } else if (!activeResult) return;
+        else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             event.preventDefault();
             const step = event.key === 'ArrowDown' ? 1 : -1;
             setHighlightedKey(results[(activeIndex + step + results.length) % results.length].key);
         } else if (event.key === 'Home' || event.key === 'End') {
             event.preventDefault();
             setHighlightedKey(results[event.key === 'Home' ? 0 : results.length - 1].key);
-        } else if (event.key === 'Enter') {
-            event.preventDefault();
-            chooseResult(activeResult);
         }
     };
 
+    const rosterStatus = showCharacters ? characterStatus : '';
     let workspaceStatus = '';
-    if (selected && term.length < minimumTermLength) workspaceStatus = format.fill(search.hint, { count: minimumTermLength });
-    else if (selected && !isCurrentAnswer) workspaceStatus = isSearchable && !found.isPerforming && !found.isSuccess ? search.searchFailed : search.searching;
+    if (scope && !selected && !showCharacters) workspaceStatus = search.selectWorkspace;
+    else if (searchServer && term.length < minimumTermLength) {
+        workspaceStatus = format.fill(scope ? search.scopes.minimum : search.hint, { count: minimumTermLength });
+    } else if (searchServer && !isCurrentAnswer) {
+        workspaceStatus = !isSearchable || found.isPerforming ? search.searching
+            : !found.isAuthorized ? search.scopes.unauthorized
+                : scope ? search.scopes.failed : search.searchFailed;
+    }
 
     const resultStatus = results.length > 0
         ? format.fill(results.length === 1 ? search.oneResult : search.manyResults, { count: results.length })
-        : !characterStatus && (!workspaceStatus || term.length < minimumTermLength) && search.noMatches;
+        : !rosterStatus && (!workspaceStatus || (!scope && term.length < minimumTermLength)) && search.noMatches;
+    const pinStatus = managingPins && shortcuts.pinLimitReached ? search.shortcuts.pinLimit : '';
+    const togglePinMode = () => {
+        setManagingPins(!managingPins);
+        setExpanded(undefined);
+        setHighlightedKey(undefined);
+        input.current?.focus();
+    };
 
     return (
         <DialogContent>
@@ -257,7 +349,8 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
                 label={search.inputLabel}
                 value={query}
                 inputRef={input}
-                onChange={event => { setQuery(event.target.value); setHighlightedKey(undefined); setExpanded(undefined); }}
+                helperText={search.scopes.hint}
+                onChange={event => changeQuery(event.target.value)}
                 slotProps={{ htmlInput: {
                     role: 'combobox',
                     autoComplete: 'off',
@@ -269,8 +362,18 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
                 } }}
                 sx={{ mt: 1 }}
             />
+            {workspaceId && (
+                <Stack direction='row' gap={1} flexWrap='wrap' alignItems='center' sx={{ my: 1 }}>
+                    <Button size='small' aria-pressed={managingPins} onClick={togglePinMode}>{search.shortcuts.managePins}</Button>
+                    {(shortcuts.searches.length > 0 || shortcuts.opened.length > 0) && (
+                        <Button size='small' onClick={() => { shortcuts.clearHistory(); input.current?.focus(); }}>{search.shortcuts.clearHistory}</Button>
+                    )}
+                    <Typography variant='caption' color='text.secondary'>{search.shortcuts.localOnly}</Typography>
+                </Stack>
+            )}
             <Typography role='status' variant='body2' color='text.secondary' sx={{ my: 1 }}>
-                {[resultStatus, characterStatus, workspaceStatus].filter(Boolean).join(' ')}
+                {[managingPins && search.shortcuts.pinMode, pinStatus, shortcuts.failed && search.shortcuts.storageFailed,
+                    resultStatus, rosterStatus, workspaceStatus].filter(Boolean).join(' ')}
             </Typography>
             {results.length > 0 && (
                 <Box id={listId} role='listbox' aria-label={search.resultsLabel} sx={{ maxHeight: 'min(45dvh, 24rem)', overflowY: 'auto' }}>
@@ -284,7 +387,8 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
                                 <List role='presentation' disablePadding>
                                     {group.results.map(result => {
                                         const isActive = result === activeResult;
-                                        const isDisabled = !!disabledReason(result);
+                                        const pinned = isPinned(result);
+                                        const disabled = isDisabled(result);
                                         return (
                                             <ListItemButton
                                                 component='li'
@@ -292,26 +396,28 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
                                                 key={result.key}
                                                 id={optionId(result)}
                                                 tabIndex={-1}
-                                                aria-selected={isActive && !isDisabled}
-                                                aria-disabled={isDisabled || undefined}
+                                                aria-selected={isActive && !disabled}
+                                                aria-disabled={disabled || undefined}
                                                 aria-details={expandedResult === result ? answerId : undefined}
                                                 selected={isActive}
                                                 ref={isActive ? activeOption : undefined}
                                                 onMouseDown={event => event.preventDefault()}
                                                 onClick={() => chooseResult(result)}
-                                                sx={{ gap: 1, ...(isDisabled && { cursor: 'not-allowed', color: 'text.secondary' }) }}
+                                                sx={{ gap: 1, ...(disabled && { cursor: 'not-allowed', color: 'text.secondary' }) }}
                                             >
                                                 <ListItemText
                                                     primary={result.label}
-                                                    secondary={join(result.detail, result.itemId !== undefined && search.itemAnswer.preview) || undefined}
-                                                    slotProps={{ primary: { noWrap: true }, secondary: { noWrap: !isDisabled } }}
+                                                    secondary={join(result.detail, !managingPins && result.itemId !== undefined && search.itemAnswer.preview,
+                                                        managingPins && (pinned ? search.shortcuts.unpin : search.shortcuts.pin)) || undefined}
+                                                    slotProps={{ primary: { noWrap: true }, secondary: { noWrap: !disabled } }}
                                                 />
+                                                {pinned && <Chip size='small' variant='outlined' label={search.shortcuts.pinned} sx={{ flexShrink: 0 }} />}
                                                 {result.isSample && <Chip size='small' variant='outlined' label={search.sampleData} sx={{ flexShrink: 0 }} />}
                                             </ListItemButton>
                                         );
                                     })}
                                 </List>
-                                {group.total > group.results.length && (
+                                {!managingPins && group.total > group.results.length && (
                                     <Typography role='presentation' variant='caption' color='text.secondary' sx={{ display: 'block', px: 2, pb: 0.5 }}>
                                         {format.fill(search.moreInCategory, { shown: group.results.length, total: group.total })}
                                     </Typography>
