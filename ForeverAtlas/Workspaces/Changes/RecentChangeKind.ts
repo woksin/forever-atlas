@@ -73,4 +73,6 @@ export enum RecentChangeKind {
     farmSessionRouteChanged = 111,
     sectionSourcePinned = 104,
     sectionSourcePinCleared = 105,
+    addonSetupSaved = 136,
+    addonSetupRemoved = 137,
 }

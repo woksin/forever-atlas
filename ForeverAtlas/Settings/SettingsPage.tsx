@@ -65,6 +65,8 @@ import { ReleaseCheckSettings } from './Updates/ReleaseCheckSettings';
 import { updatesText } from './Updates/updatesText';
 import { BlizzardSettings } from './Blizzard/BlizzardSettings';
 import { blizzardText } from './Blizzard/blizzardText';
+import { SetupVaultPanel } from './SetupVault/Listing/SetupVaultPanel';
+import { setupVaultText } from './SetupVault/Listing/setupVaultText';
 
 const Section = ({ title, id, children }: { title: string; id?: string; children: ReactNode }) => {
     const headingId = useId();
@@ -95,6 +97,7 @@ export const SettingsPage = () => {
     const playersMet = useTranslation(playersMetText);
     const { title: dataQualityTitle } = useTranslation(dataQualityText);
     const { title: recentChangesTitle } = useTranslation(changesText);
+    const setupVault = useTranslation(setupVaultText);
     const workspaceId = selected?.id.toString();
     const deletedWorkspace = recentlyDeletedWorkspace();
     useSettingsAnchor(workspaceId);
@@ -182,6 +185,9 @@ export const SettingsPage = () => {
                 <Typography color='text.secondary'>{page.addonsIntro}</Typography>
                 <Box><Button component={RouterLink} to='/settings/coverage'>{page.viewClientFacts}</Button></Box>
                 <AddonCompatibilityPanel workspaceId={workspaceId} />
+            </Section>
+            <Section title={setupVault.title} id='addon-setup-vault'>
+                <SetupVaultPanel key={workspaceId} workspaceId={hasDirectLoopbackSession() && !selected?.isDemo ? workspaceId : undefined} />
             </Section>
             <Section title={playersMet.title} id='players-met'>
                 <PlayersMetPanel key={workspaceId} workspaceId={selected?.isDemo ? undefined : workspaceId} />

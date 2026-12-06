@@ -127,5 +127,11 @@ public enum RecentChangeKind
     SectionSourcePinned = 104,
 
     /// <summary>A player returned a character section to automatic source selection.</summary>
-    SectionSourcePinCleared = 105
+    SectionSourcePinCleared = 105,
+
+    /// <summary>A player saved an addon setup vault entry.</summary>
+    AddonSetupSaved = 136,
+
+    /// <summary>A player removed an addon setup vault entry.</summary>
+    AddonSetupRemoved = 137
 }

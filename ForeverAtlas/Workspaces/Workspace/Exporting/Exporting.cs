@@ -1,5 +1,6 @@
 using ForeverAtlas.Characters.Preparation;
 using System.Net;
+using ForeverAtlas.Settings.SetupVault.Listing;
 using System.Text.Json.Serialization;
 using ForeverAtlas.Farming.Routes;
 using ForeverAtlas.Farming.Routes.ListingAuthored;
@@ -124,7 +125,7 @@ public class WorkspaceExportController(
         if (!await _reader.IsActive(workspaceId)) return NotFound();
         // A file the import would refuse is not a backup. Nothing is cut to fit: the player is told what to trim.
         if (await _reader.OverLimitAsync(workspaceId, cancellationToken) is { Length: > 0 } overLimit) return Conflict(new { sections = overLimit });
-        var read = await _reader.ReadAsync(workspaceId, cancellationToken, _farmSessions, includePrivateJournal: true);
+        var read = await _reader.ReadAsync(workspaceId, cancellationToken, _farmSessions, includePrivateJournal: true, includeAddonSetupVault: true);
         // A section may have grown past its limit since the limits were read above.
         if (read.OverLimit.Length > 0) return Conflict(new { sections = read.OverLimit });
         if (read.Export is not { } document) return NotFound();
@@ -183,7 +184,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
 
     /// <summary>The workspace's sections as exported now, and the sections found over an import's limit while reading them.</summary>
     internal async Task<WorkspaceExportRead> ReadAsync(Guid workspaceId, CancellationToken cancellationToken, FarmSessionBackupReader? farmSessions = null,
-        bool includePrivateJournal = false)
+        bool includePrivateJournal = false, bool includeAddonSetupVault = false)
     {
         WorkspaceId id = workspaceId;
         var workspace = await readModels.GetInstanceById<Listing.Workspace>(workspaceId).WaitAsync(cancellationToken);
@@ -397,6 +398,10 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             if (backup.OverLimit is { } limit) overLimitFound.Add(limit);
         }
 
+        var setupVault = includeAddonSetupVault && !workspace.IsDemo
+            ? AddonSetupExport.From(await readModels.GetInstanceById<AddonSetupVault>(id.Value).WaitAsync(cancellationToken))
+            : null;
+
         var opportunityLinks = await OpportunityLedgerLinksAsync(id, opportunityRows, cancellationToken);
         overLimitFound.AddRange(OpportunityLinkLimits(opportunityLinks?.Length ?? 0));
 
@@ -454,7 +459,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         {
             TrackedWeaponTypes = TrackedWeaponTypesExport.From(characters),
             ProfessionSpecializations = specializations.Length == 0 ? null : specializations,
-            FarmRoutes = routes.Length == 0 ? null : [.. routes.OrderBy(route => route.Id)]
+            FarmRoutes = routes.Length == 0 ? null : [.. routes.OrderBy(route => route.Id)],
+            AddonSetupVault = setupVault
         };
         return new(export, [.. overLimitFound]);
     }
@@ -891,6 +897,10 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     /// <summary>Player-authored routes, including immutable versions retained by linked sessions.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public AuthoredFarmRoute[]? FarmRoutes { get; init; }
+
+    /// <summary>Private addon setup entries. Omitted from advisory snapshots and shareable exports.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AddonSetupExport[]? AddonSetupVault { get; init; }
 
     /// <summary>Optional trainer service names tracked per character.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

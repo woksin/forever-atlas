@@ -1,5 +1,10 @@
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Chronicle.ReadModels;
+using Cratis.Chronicle.Events;
+using Cratis.Chronicle.EventSequences;
+using ForeverAtlas.Settings.SetupVault;
+using ForeverAtlas.Settings.SetupVault.Listing;
+using ForeverAtlas.Settings.SetupVault.Removing;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Agenda.Reminders.Undoing;
 using ForeverAtlas.Agenda.WeekPlan.Listing;
@@ -58,8 +63,11 @@ namespace ForeverAtlas.Workspaces.Changes.Journal;
 /// routing rules. When several changes are undone together (ADR 0189), <see cref="Apply"/> folds each decided
 /// event in, so a later decision sees the ledger state, characters and rule count the earlier ones leave.
 /// </summary>
-internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents workspace, IDecisionReads reads, IReadModels models)
+internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents workspace, IDecisionReads reads, IReadModels models,
+    IEventLog? log = null, IEventTypes? eventTypes = null)
 {
+    AddonSetupVault? _setupVault;
+    bool _readSetupVault;
     readonly Dictionary<Guid, CharacterDetail?> _characters = [];
     readonly Dictionary<Guid, LedgerEntry?> _ledgerEntries = [];
     readonly Dictionary<Guid, ReputationState?> _reputation = [];
@@ -138,6 +146,20 @@ internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents works
         return _farmRoutes;
     }
 
+    internal async Task<AddonSetupVault?> SetupVault()
+    {
+        if (!_readSetupVault)
+        {
+            _setupVault = (await reads.Get<AddonSetupVault>(WorkspaceId.Value)).Instance;
+            _readSetupVault = true;
+        }
+        return _setupVault;
+    }
+
+    internal Task<AddonSetupDetails?> SetupRevision(Guid entry, ulong revision) => log is not null && eventTypes is not null
+        ? AddonSetupUndo.Revision(log, eventTypes, WorkspaceId, entry, revision)
+        : Task.FromResult<AddonSetupDetails?>(null);
+
     // The count is a query over the stored rules, not a guarded decision read (ADR 0202, limits).
     internal async Task<int> Rules() =>
         (_rules ??= (await models.Current<MailRoutingRule>(rule => rule.WorkspaceId == WorkspaceId)).Count) + _rulesDelta;
@@ -153,6 +175,12 @@ internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents works
     {
         switch (appended)
         {
+            case AddonSetupRestored restored:
+                _setupVault = AddonSetupVault.Reduce(restored, await SetupVault(), EventContext.EmptyWithEventSourceId(WorkspaceId));
+                break;
+            case AddonSetupRemoved removed:
+                _setupVault = AddonSetupVault.Reduce(removed, await SetupVault());
+                break;
             case FarmRouteCurrentVersionRestored restored:
                 _farmRoutes = AuthoredFarmRouteBook.Reduce(restored, await FarmRoutes(), EventContext.EmptyWithEventSourceId(WorkspaceId));
                 break;
@@ -215,6 +243,8 @@ internal static class StreamUndo
         if (Unavailable(availability, change.GdkpAfter is not null) is { } unavailable) return (null, unavailable);
         if (change.Kind is RecentChangeKind.GdkpCashRecorded or RecentChangeKind.GdkpCashRevised or RecentChangeKind.GdkpCashVoided)
             return await UndoGdkp(journal.Id.Value, change, reads);
+        if (change.AddonSetup is { } setup)
+            return journal.Id.Value == reads.WorkspaceId.Value ? await AddonSetupUndo.Decide(setup, reads) : (null, UndoProblem.StateChanged);
         if (change.FarmRoute is { } route)
             return journal.Id.Value == reads.WorkspaceId.Value && (await reads.FarmRoutes())?.Find(route.RouteId) is { } history &&
                 history.CurrentVersionId == route.After && (route.Before is null || history.Versions.Any(version => version.Id == route.Before))

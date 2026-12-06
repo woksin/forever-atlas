@@ -5,6 +5,8 @@ using System.Text.Json;
 using ForeverAtlas.Farming.Routes;
 using ForeverAtlas.Farming.Routes.ListingAuthored;
 using System.Text.Json.Nodes;
+using ForeverAtlas.Settings.SetupVault;
+using ForeverAtlas.Settings.SetupVault.Listing;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.ClientObservations;
 using ForeverAtlas.Agenda.EventPrep.Listing;
@@ -148,7 +150,8 @@ internal sealed record WorkspaceMergeSeed(
     FarmSessionBackupKeys? FarmSessions = null,
     IReadOnlyDictionary<CharacterId, (GameRuleset Ruleset, DateTimeOffset ObservedAt)>? CharacterScopes = null,
     string[]? OpportunityCandidates = null,
-    OpportunityLinkTargets? OpportunityLinks = null, AuthoredFarmRoute[]? FarmRoutes = null, AuthoredFarmRoute[]? IncomingFarmRoutes = null);
+    OpportunityLinkTargets? OpportunityLinks = null, AuthoredFarmRoute[]? FarmRoutes = null, AuthoredFarmRoute[]? IncomingFarmRoutes = null,
+    AddonSetupExport[]? AddonSetupVault = null);
 
 /// <summary>
 /// What the merge reads of the workspace through the command pipeline. In the merge command these are injected, so
@@ -179,7 +182,8 @@ internal sealed record WorkspaceMergeGuards(
     NotificationDeliveryPreferences? Delivery, PlanningPreferences? Planning, AccessibilityPreferences? Accessibility, GoalDeadlineLead? DeadlineLead,
     WantedList? Wanted, CharacterIdentityLedger? Identities, RestockTemplateBook? RestockTemplates, PlaceNoteBook? Places = null,
     PvpBonusWeekNote? BonusWeekNote = null, GearTargetList? GearTargets = null, PrepWindowBook? PrepWindows = null, FarmSessionBackupIndex? FarmSessions = null, SoftReserveBook? SoftReserves = null,
-    GuildPointsBook? GuildPoints = null, PlayWindowAvailability? PlayWindows = null, WeeklyReflectionBook? Reflections = null, AuthoredFarmRouteBook? FarmRoutes = null)
+    GuildPointsBook? GuildPoints = null, PlayWindowAvailability? PlayWindows = null, WeeklyReflectionBook? Reflections = null, AuthoredFarmRouteBook? FarmRoutes = null,
+    AddonSetupVault? SetupVault = null)
 {
     /// <summary>
     /// The goals and the workspace-wide settings as these models hold them, in place of what the advisory read of
@@ -202,6 +206,7 @@ internal sealed record WorkspaceMergeGuards(
             : null,
         GearTargets = GearTargetExport.From(GearTargets),
         FarmRoutes = FarmRoutes?.Routes,
+        AddonSetupVault = AddonSetupExport.From(SetupVault),
         PlaceNotes = PlaceNoteExport.From(Places, (Tree?.Goals ?? []).Select(goal => goal.Id.Value)),
         WeeklyReflections = Reflections?.Weeks,
         PvpBonusWeekNote = PvpBonusWeekNoteExport.From(BonusWeekNote),
@@ -488,7 +493,7 @@ internal sealed class WorkspaceMerge
             FarmSessions: _farmSessions,
             CharacterScopes: export.CharacterIdentityDecisions?.Links is { Length: > 0 } ? LiveCharacterScopes() : null,
             OpportunityCandidates: [.. (_live.OpportunityPlans ?? []).Select(plan => plan.CandidateKey)], OpportunityLinks: _opportunityLinks,
-            FarmRoutes: _live.FarmRoutes, IncomingFarmRoutes: _file.FarmRoutes);
+            FarmRoutes: _live.FarmRoutes, IncomingFarmRoutes: _file.FarmRoutes, AddonSetupVault: _live.AddonSetupVault);
         if (WorkspaceImportPlan.BuildInto(export, seed, out refusal, providers) is not { } plan) return null;
 
         // The ledger names what the builder wrote, not what was chosen: an entry it left out is counted as left out.
@@ -787,6 +792,7 @@ internal sealed class WorkspaceMerge
         CompareGdkpCash();
         CompareCombatLogs();
         CompareFarmRoutes();
+        CompareAddonSetupVault();
         CompareFarmSessions();
         CompareOpportunityPlans();
         CompareOpportunityLedgerLinks();
@@ -851,6 +857,18 @@ internal sealed class WorkspaceMerge
 
         string? Owner(OpportunityLedgerLinkExport row) => _opportunityLinks.ExistingCash(row.LedgerEntryId) is { } target
             ? _opportunityLinks.Claimed.GetValueOrDefault(target) : null;
+    }
+
+    void CompareAddonSetupVault()
+    {
+        if (_file.AddonSetupVault is not { Length: > 0 } incoming) return;
+        var live = (_live.AddonSetupVault ?? []).ToDictionary(entry => entry.Id);
+        var additions = incoming.Where(entry => !live.ContainsKey(entry.Id)).ToArray();
+        // Existing IDs are conflicts: merge is add-only and never compares opaque strings.
+        var fitsBytes = live.Values.Sum(entry => entry.Details.ByteCount) + additions.Sum(entry => entry.Details.ByteCount) <= AddonSetupDetails.MaximumVaultBytes;
+        _parts.Add(new(WorkspaceImportSections.AddonSetupVault, _entries, additions.Length, 0, incoming.Length - additions.Length,
+            live.Count, additions.Length, AddonSetupDetails.MaximumEntries, _contents.IsDemo || !fitsBytes,
+            (draft, _) => draft.Export = draft.Export with { AddonSetupVault = additions }));
     }
 
     void CompareFarmRoutes()

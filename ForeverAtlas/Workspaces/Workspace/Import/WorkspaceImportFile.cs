@@ -46,7 +46,8 @@ public static class WorkspaceImportFile
         nameof(WorkspaceExport.ProductionPlans), nameof(WorkspaceExport.CurrencyHistory), nameof(WorkspaceExport.PlaceNotes), nameof(WorkspaceExport.GdkpCash), nameof(WorkspaceExport.PvpBonusWeekNote),
         nameof(WorkspaceExport.CombatLogs), nameof(WorkspaceExport.GearTargets), nameof(WorkspaceExport.PrepWindows), nameof(WorkspaceExport.FarmSessions), nameof(WorkspaceExport.FarmRoutes), nameof(WorkspaceExport.OpportunityPlans), nameof(WorkspaceExport.SoftReserves),
         nameof(WorkspaceExport.GuildPoints), nameof(WorkspaceExport.PlayWindows), nameof(WorkspaceExport.OwnMailTransfers), nameof(WorkspaceExport.OpportunityLedgerLinks),
-        nameof(WorkspaceExport.LootAddonHistory), nameof(WorkspaceExport.JournalNotes), nameof(WorkspaceExport.BuyRules)
+        nameof(WorkspaceExport.LootAddonHistory), nameof(WorkspaceExport.JournalNotes), nameof(WorkspaceExport.BuyRules),
+        nameof(WorkspaceExport.AddonSetupVault)
     ];
 
     /// <summary>
@@ -80,7 +81,7 @@ public static class WorkspaceImportFile
         try
         {
             var utf8 = Encoding.UTF8.GetBytes(content);
-            if (ImportJsonLimits.Refusal(utf8) is { } refusal)
+            if (ImportJsonLimits.Refusal(utf8, workspaceBackup: true) is { } refusal)
                 return refusal == ImportJsonLimits.InvalidJson ? "The file could not be read as a Forever Atlas workspace export." : refusal;
             using var json = JsonDocument.Parse(utf8, new JsonDocumentOptions { MaxDepth = ImportJsonLimits.MaximumDepth });
             var root = json.RootElement;
@@ -110,6 +111,8 @@ public static class WorkspaceImportFile
                 return "The file contains invalid or duplicate talent plans.";
             if (export.RosterPlans is { } roster && !RosterPlanExport.Valid(roster))
                 return "The file contains invalid or duplicate roster plans.";
+            if (export.AddonSetupVault is { } setups && !AddonSetupExport.Valid(setups))
+                return "The file contains invalid or duplicate addon setup entries.";
             if (export.FarmRoutes is { } routes && !FarmRouteBackup.Valid(routes))
                 return "The file contains invalid or duplicate farm routes or versions.";
             if (export.SoftReserves is { } reserves && !SoftReserveExport.Valid(reserves))

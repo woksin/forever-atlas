@@ -13,6 +13,7 @@ import { licencesPath } from '../Licences/LicencesPage';
 import { licencesText } from '../Licences/licencesText';
 import { updatesText } from '../Updates/updatesText';
 import { settingsText } from '../settingsText';
+import { setupVaultText } from '../SetupVault/Listing/setupVaultText';
 import { retentionText } from '../Storage/Pruning/retentionText';
 import { workspaceSettingsText } from '../workspaceSettingsText';
 import { settingsSearchText } from './settingsSearchText';
@@ -36,6 +37,7 @@ export const useSettingsIndex = (): SettingLink[] => {
     const { shortcuts } = useTranslation(layoutText);
     const { settings: notifications, categories, delivery, goalDeadlines } = useTranslation(notificationsText);
     const retention = useTranslation(retentionText);
+    const setupVault = useTranslation(setupVaultText);
     const sections = Object.entries(text.sections)
         .filter(([id]) => local || (id !== 'ai-advisor' && id !== 'device-pairing'))
         .map(([id, copy]): SettingLink => {
@@ -50,6 +52,7 @@ export const useSettingsIndex = (): SettingLink[] => {
 
     return [
         ...sections,
+        ...(local && selected && !selected.isDemo ? [link('addon-setup-vault', '/settings#addon-setup-vault', setupVault.title, setupVault.description)] : []),
         link('versions-updates', '/settings#versions-updates', updates.title, text.versionsDescription),
         link('release-channel', '/settings#versions-updates', updates.channel, updates.channelHelp),
         link('licences', licencesPath, licences.title, text.licencesDescription),

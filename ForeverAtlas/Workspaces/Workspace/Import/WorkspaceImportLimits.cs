@@ -1,4 +1,5 @@
 using ForeverAtlas.Characters.WeaponSkills.Observing;
+using ForeverAtlas.Settings.SetupVault;
 using ForeverAtlas.Agenda.Repeatables.Observing;
 using ForeverAtlas.Characters.Journal;
 using ForeverAtlas.Characters.Journal.Listing;
@@ -198,6 +199,7 @@ public static class WorkspaceImportLimits
         (["lootAddonHistory"], MaxLootAddonCharacters),
         (["lootAddonHistory", Any, "entries"], CharacterLootAddonHistory.MaxEntries),
         (["ownMailTransfers", Any, "receipt", "items"], OwnMailReceipt.MaximumItems),
+        (["addonSetupVault"], AddonSetupDetails.MaximumEntries),
         (["farmRoutes"], AuthoredFarmRouteBook.MaximumRoutes),
         (["farmRoutes", Any, "versions"], AuthoredFarmRoute.MaximumVersions),
         (["farmRoutes", Any, "versions", Any, "definition", "zones"], FarmRouteDefinition.MaximumZones),

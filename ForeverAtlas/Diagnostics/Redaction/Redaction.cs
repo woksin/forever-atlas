@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using ForeverAtlas.Settings.SetupVault;
 using System.Text.RegularExpressions;
 
 namespace ForeverAtlas.Diagnostics.Redaction;
@@ -8,7 +9,7 @@ namespace ForeverAtlas.Diagnostics.Redaction;
 /// </summary>
 public static partial class DiagnosticsRedaction
 {
-    public const string RulesetVersion = "5";
+    public const string RulesetVersion = "6";
     public const string Redacted = "[redacted]";
 
     const int MaxTextLength = 2048;
@@ -47,7 +48,7 @@ public static partial class DiagnosticsRedaction
 
     static bool ShouldMask(string key)
     {
-        if (key.Length > MaxTextLength) return true;
+        if (key.Length > MaxTextLength || AddonSetupDetails.IsPrivateField(key)) return true;
         try { return SensitiveKey().IsMatch(key); }
         catch (RegexMatchTimeoutException) { return true; }
     }
