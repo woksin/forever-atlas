@@ -87,6 +87,7 @@ public sealed partial record WorkspaceImportPlan
                 Events.Add(new(stream, start) { Occurred = session.StartedAt });
                 Events.AddRange(session.Facts.Select(fact => new EventForEventSourceId(stream, fact.Data) { Occurred = fact.At }));
                 Events.Add(new(workspace, new WorkspaceFarmSessionIndexed(new(session.Id, stream.Value))));
+                if (export.JournalNotes is { Length: > 0 }) _restoredJournalSessions[session.Id] = (session.CharacterId, stream);
                 IndexRestoredFarmCash(session, stream);
                 if (TooManyEvents() is { } tooMany) return tooMany;
                 restored++;

@@ -2,7 +2,10 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Typography } from '@mui/material';
+import { Box, Button, Typography } from '@mui/material';
+import { Link } from 'react-router-dom';
+import { journalText } from './Journal/journalText';
+import { journalLink } from './Journal/Listing/journalView';
 import { IdentityReviewPanel } from './Identity/Review/IdentityReviewPanel';
 import { AccountCurrencyTotals } from './Roster/Currencies/AccountCurrencyTotals';
 import { FlightMapsPanel } from './Travel/FlightMaps/FlightMapsPanel';
@@ -12,11 +15,13 @@ import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelecte
 
 export const CharactersPage = () => {
     const { page } = useTranslation(charactersText);
+    const journal = useTranslation(journalText);
     const { selected, isLoading } = useSelectedWorkspace();
     return (
         <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Typography variant='h1' component='h1'>{page.title}</Typography>
             {selected ? <>
+                <Button component={Link} to={journalLink(selected.id)} sx={{ alignSelf: 'flex-start' }}>{journal.title}</Button>
                 <CharacterDirectory workspaceId={selected.id.toString()} />
                 <AccountCurrencyTotals workspaceId={selected.id} />
                 <FlightMapsPanel key={selected.id.toString()} workspaceId={selected.id} />

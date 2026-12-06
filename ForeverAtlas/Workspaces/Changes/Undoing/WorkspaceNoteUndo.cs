@@ -1,5 +1,8 @@
 using Cratis.Arc.Chronicle.Commands;
 using ForeverAtlas.Agenda.Pvp.NoteSetting;
+using ForeverAtlas.Characters.Journal.Adding;
+using ForeverAtlas.Characters.Journal.Deleting;
+using ForeverAtlas.Characters.Journal.Listing;
 using ForeverAtlas.Farming.Places.Listing;
 using ForeverAtlas.Farming.Places.Removing;
 using ForeverAtlas.Farming.Places.Saving;
@@ -10,16 +13,32 @@ using ForeverAtlas.Workspaces.Workspace;
 namespace ForeverAtlas.Workspaces.Changes.Undoing;
 
 /// <summary>The workspace note state read independently of the journal and folded during group undo.</summary>
-internal record WorkspaceNoteUndo(WorkspaceContents? Workspace, PlaceNoteBook? PlaceNotes, PvpBonusWeekNote? BonusWeekNote)
+internal record WorkspaceNoteUndo(WorkspaceContents? Workspace, PlaceNoteBook? PlaceNotes, PvpBonusWeekNote? BonusWeekNote, JournalNoteBook? JournalNotes = null)
 {
-    internal static async Task<WorkspaceNoteUndo?> ReadIfNeeded(bool needed, WorkspaceContents? workspace, WorkspaceId id, IDecisionReads reads) =>
-        needed ? new(workspace, (await reads.Get<PlaceNoteBook>(id.Value)).Instance, (await reads.Get<PvpBonusWeekNote>(id.Value)).Instance) : null;
+    internal static async Task<WorkspaceNoteUndo?> ReadIfNeeded(bool needed, WorkspaceContents? workspace, WorkspaceId id, IDecisionReads reads,
+        bool journalNeeded = false) => needed ? new(workspace, (await reads.Get<PlaceNoteBook>(id.Value)).Instance,
+            (await reads.Get<PvpBonusWeekNote>(id.Value)).Instance, journalNeeded ? (await reads.Get<JournalNoteBook>(id.Value)).Instance : null) : null;
 
     internal static (object? Compensation, UndoProblem? Problem) Decide(WorkspaceNoteUndo? state, RecentChange change, GoalTree? goals)
     {
         if (state is null || state.Workspace is not { IsDeleted: false } workspace) return (null, UndoProblem.WorkspaceInactive);
+        if (change.JournalNote is { } note) return state.UndoJournalNote(note);
         return change.PlaceNote is { } place ? state.UndoPlaceNote(place, goals) : state.UndoBonusWeekNote(change, workspace.IsDemo);
     }
+
+    (object? Compensation, UndoProblem? Problem) UndoJournalNote(JournalNoteChange change)
+    {
+        if (!JournalNote.Same(JournalNotes?.Find(change.Id), change.After)) return (null, UndoProblem.StateChanged);
+        if (change.Before is not { } prior) return (new JournalNoteDeleted(change.Id), null);
+        if (!WorkspaceContents.OwnsCharacter(Workspace, prior.CharacterId)) return (null, UndoProblem.StateChanged);
+        if (change.After is null && JournalNotes?.Notes.Length >= JournalNoteBook.MaximumNotes) return (null, UndoProblem.JournalNoteLimit);
+        return (new JournalNoteRestored(prior), null);
+    }
+
+    internal WorkspaceNoteUndo After(JournalNoteDeleted deleted) => this with { JournalNotes = JournalNoteBook.Reduce(deleted, JournalNotes) };
+
+    internal WorkspaceNoteUndo After(JournalNoteRestored restored, EventContext context) =>
+        this with { JournalNotes = JournalNoteBook.Reduce(restored, JournalNotes, context) };
 
     (object? Compensation, UndoProblem? Problem) UndoBonusWeekNote(RecentChange change, bool isDemo)
     {

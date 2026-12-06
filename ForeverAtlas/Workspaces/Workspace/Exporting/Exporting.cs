@@ -6,6 +6,7 @@ using System.Text.Json.Serialization;
 using Cratis.Chronicle.Events;
 using Cratis.Chronicle.EventSequences;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Characters.Journal.Listing;
 using ForeverAtlas.Accounts.Import.AddonCost;
 using ForeverAtlas.Accounts.Import.ClientObservations;
 using ForeverAtlas.Accounts.Import.LootAddons.Reading;
@@ -116,7 +117,7 @@ public class WorkspaceExportController(
         if (!await _reader.IsActive(workspaceId)) return NotFound();
         // A file the import would refuse is not a backup. Nothing is cut to fit: the player is told what to trim.
         if (await _reader.OverLimitAsync(workspaceId, cancellationToken) is { Length: > 0 } overLimit) return Conflict(new { sections = overLimit });
-        var read = await _reader.ReadAsync(workspaceId, cancellationToken, _farmSessions);
+        var read = await _reader.ReadAsync(workspaceId, cancellationToken, _farmSessions, includePrivateJournal: true);
         // A section may have grown past its limit since the limits were read above.
         if (read.OverLimit.Length > 0) return Conflict(new { sections = read.OverLimit });
         if (read.Export is not { } document) return NotFound();
@@ -177,11 +178,12 @@ public class WorkspaceExportController(
     static bool HasHistoricalCharacterReferences(WorkspaceExport document)
     {
         if (document.FarmSessions is not { Length: > 0 } && document.OwnMailTransfers is not { Length: > 0 } &&
-            document.LootAddonHistory is not { Length: > 0 }) return true;
+            document.LootAddonHistory is not { Length: > 0 } && document.JournalNotes is not { Length: > 0 }) return true;
         var characters = ExportedCharacterIds(document);
         return (document.FarmSessions ?? []).All(session => characters.Contains(session.CharacterId)) &&
             (document.OwnMailTransfers ?? []).All(transfer => characters.Contains(transfer.Sender) && characters.Contains(transfer.Recipient)) &&
-            (document.LootAddonHistory ?? []).All(history => characters.Contains(history.CharacterId));
+            (document.LootAddonHistory ?? []).All(history => characters.Contains(history.CharacterId)) &&
+            (document.JournalNotes ?? []).All(note => characters.Contains(note.CharacterId));
     }
 
     static HashSet<Guid> ExportedCharacterIds(WorkspaceExport document)
@@ -236,7 +238,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         await readModels.GetInstanceById<Listing.Workspace>(workspaceId) is not null;
 
     /// <summary>The workspace's sections as exported now, and the sections found over an import's limit while reading them.</summary>
-    internal async Task<WorkspaceExportRead> ReadAsync(Guid workspaceId, CancellationToken cancellationToken, FarmSessionBackupReader? farmSessions = null)
+    internal async Task<WorkspaceExportRead> ReadAsync(Guid workspaceId, CancellationToken cancellationToken, FarmSessionBackupReader? farmSessions = null,
+        bool includePrivateJournal = false)
     {
         WorkspaceId id = workspaceId;
         var workspace = await readModels.GetInstanceById<Listing.Workspace>(workspaceId);
@@ -404,11 +407,21 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         overLimitFound.AddRange(OpportunityPlanLimits(opportunityPlans?.Length ?? 0));
 
         FarmSessionExport[]? sessionExports = null;
+        JournalNoteExport[]? journalNotes = null;
         if (farmSessions is not null)
         {
             var owners = characters.Where(character => character.RetiredAt is null).Select(character => character.Id).ToHashSet();
             var sessions = await OwnedFarmSessionsAsync(id, owners, cancellationToken);
-            var backup = await ReadFarmSessionsAsync(id, sessions, farmSessions, cancellationToken);
+            var index = sessions.Length == 0 ? null : await readModels.GetInstanceById<FarmSessionBackupIndex>(id.Value).WaitAsync(cancellationToken);
+            var backup = sessions.Length == 0 ? new FarmSessionBackupRead(null, null) : await farmSessions.ReadAsync(sessions, index, cancellationToken);
+            // Internal snapshots (such as merge preview) never carry private notes. Only the private backup opts in.
+            if (includePrivateJournal)
+            {
+                var book = await readModels.GetInstanceById<JournalNoteBook>(id.Value).WaitAsync(cancellationToken);
+                journalNotes = JournalNoteExport.From(book, sessions, index, backup.Sessions);
+                if (journalNotes is { Length: > JournalNoteBook.MaximumNotes })
+                    overLimitFound.Add(new(WorkspaceImportSections.JournalNotes, journalNotes.Length, JournalNoteBook.MaximumNotes));
+            }
             sessionExports = backup.Sessions;
             if (backup.OverLimit is { } limit) overLimitFound.Add(limit);
         }
@@ -460,7 +473,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
                 : [.. characters.Select(character => new ExportedCharacterIdentity(character.Id.Value, character.AccountAlias ?? alias, CharacterKey(character)))],
             FarmSessions: sessionExports, OpportunityPlans: opportunityPlans,
             OwnMailTransfers: ownMailTransfers.Length == 0 ? null : ownMailTransfers, OpportunityLedgerLinks: opportunityLinks,
-            LootAddonHistory: lootAddonHistory.Length == 0 ? null : lootAddonHistory);
+            LootAddonHistory: lootAddonHistory.Length == 0 ? null : lootAddonHistory, JournalNotes: journalNotes);
         return new(export, [.. overLimitFound]);
     }
 
@@ -869,7 +882,8 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] OpportunityPlanExport[]? OpportunityPlans = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] OwnMailTransferExport[]? OwnMailTransfers = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] OpportunityLedgerLinkExport[]? OpportunityLedgerLinks = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] LootAddonExport[]? LootAddonHistory = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] LootAddonExport[]? LootAddonHistory = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] JournalNoteExport[]? JournalNotes = null);
 
 /// <summary>A plan and cash flow reference, never a second copy of the ledger fact.</summary>
 public record OpportunityLedgerLinkExport(string CandidateKey, string LedgerEntryId)

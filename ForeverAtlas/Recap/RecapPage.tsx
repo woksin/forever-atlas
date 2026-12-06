@@ -24,6 +24,7 @@ import { RealizedLedgerReview } from '../Ledger/Statement/Review/Review';
 import { AlertsInWorkspace } from '../Notifications/AlertHistory/Listing/Listing';
 import { ProfessionRecordsInWorkspace } from '../Professions/Matrix/Records/Records';
 import { PlayedTimeInWorkspace } from '../Progression/Leveling/PlayedTime/PlayedTime';
+import { PinnedJournalNote } from '../Characters/Journal/Listing/PinnedJournalNote';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { fillTemplate } from '../Localization/fillTemplate';
 import { JourneyRead, JourneyReadResult } from './JourneyRead';
@@ -169,6 +170,7 @@ const RecapContent = ({ workspaceId, period, now, isDemo, copyOnly }: ContentPro
             {copyOnly
                 ? blocks.some(block => block.status === 'loading') && <Typography role='status' color='text.secondary'>{text.section.loading}</Typography>
                 : blocks.map(block => <RecapSection key={block.title} block={block} />)}
+            {!copyOnly && <PinnedJournalNote workspaceId={workspaceId} characterName={id => names.get(id)} recap />}
             {!copyOnly && <ScorecardPanel workspaceId={workspaceId} timeZone={period.timeZone} />}
         </>
     );

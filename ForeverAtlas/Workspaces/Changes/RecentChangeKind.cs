@@ -85,5 +85,10 @@ public enum RecentChangeKind
     BulkEdit = 52,
     FarmSessionNoteAdded = 53,
     FarmSessionNoteRemoved = 54,
-    AuctionFeeAssumptionsChanged = 55
+    AuctionFeeAssumptionsChanged = 55,
+    JournalNoteAdded = 56,
+    JournalNoteEdited = 57,
+    JournalNoteDeleted = 58,
+    JournalNotePinChanged = 59,
+    JournalNoteRestored = 60
 }

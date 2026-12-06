@@ -5,6 +5,8 @@ import { useId } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
 import { Box, Button, Paper, Typography } from '@mui/material';
+import { latestPinned, useJournalNotes } from '../../Characters/Journal/Listing/journalView';
+import { PinnedJournalNotePreview } from '../../Characters/Journal/Listing/PinnedJournalNote';
 import { panelPadding } from '../../Design/responsive';
 import { fillTemplate } from '../../Localization/fillTemplate';
 import { EntityCardTrigger } from '../../Layout/Cards/EntityCard';
@@ -28,11 +30,13 @@ const DigestCard = ({ workspaceId, visit }: { workspaceId: Guid; visit: VisitDig
     const heading = useId();
     const text = useTranslation(digestText);
     const { blocks, formatAt } = useDigestBlocks(workspaceId, visit, text);
+    const { book } = useJournalNotes(workspaceId);
+    const pinned = latestPinned(book?.notes);
     const visible = blocks.filter(block => !block.status && block.rows?.length);
     const loading = blocks.some(block => block.status === 'loading');
     const unavailable = blocks.some(block => block.status === 'unavailable');
     const settledAndEmpty = !visible.length && !loading && !unavailable;
-    if (settledAndEmpty && visit.visibility !== 'opened') return null;
+    if (!pinned && settledAndEmpty && visit.visibility !== 'opened') return null;
 
     return (
         <Paper variant='outlined' component='section' aria-labelledby={heading} sx={{ p: panelPadding, display: 'grid', gap: 1.5, overflowWrap: 'anywhere' }}>
@@ -42,6 +46,7 @@ const DigestCard = ({ workspaceId, visit }: { workspaceId: Guid; visit: VisitDig
             </Box>
             <Typography variant='body2' color='text.secondary'>{fillTemplate(text.introduction, { at: formatAt(visit.previous) })}</Typography>
             {visible.map(block => <DigestSection key={block.title} block={block} />)}
+            {pinned && <PinnedJournalNotePreview workspaceId={workspaceId} note={pinned} />}
             {loading && <Typography role='status' color='text.secondary'>{text.loading}</Typography>}
             {unavailable && <Typography color='text.secondary'>{text.unavailable}</Typography>}
             {settledAndEmpty && <Typography color='text.secondary'>{text.empty}</Typography>}

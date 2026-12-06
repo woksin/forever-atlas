@@ -1,3 +1,5 @@
+using ForeverAtlas.Characters.Journal;
+using ForeverAtlas.Characters.Journal.Listing;
 using ForeverAtlas.Characters.Preparation;
 using ForeverAtlas.Progression.Quests.RewardChoices;
 using ForeverAtlas.Farming.Gathering.Observing;
@@ -154,6 +156,8 @@ public static class WorkspaceImportLimits
         (["playWindows"], PlayWindowRules.MaximumWindows),
         (["gearTargets"], GearTargetList.MaximumTargets),
         (["placeNotes"], PlaceNoteBook.MaximumNotes),
+        (["journalNotes"], JournalNoteBook.MaximumNotes),
+        (["journalNotes", Any, "details", "tags"], JournalNoteDetails.MaxTags),
         (["priceSourcePreferences", "sources"], MaxPriceSources),
         (["planningPreferences", "avoidedKinds"], ActivityKinds.All.Length),
         (["planningPreferences", "preferredKinds"], ActivityKinds.All.Length),

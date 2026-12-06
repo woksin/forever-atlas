@@ -66,6 +66,11 @@ const templateOf = (kind: RecentChangeKind, kinds: Text['kinds']): string => {
     case RecentChangeKind.placeNoteEdited: return kinds.placeNoteEdited;
     case RecentChangeKind.placeNoteRemoved: return kinds.placeNoteRemoved;
     case RecentChangeKind.placeNoteRestored: return kinds.placeNoteRestored;
+    case RecentChangeKind.journalNoteAdded: return kinds.journalNoteAdded;
+    case RecentChangeKind.journalNoteEdited: return kinds.journalNoteEdited;
+    case RecentChangeKind.journalNoteDeleted: return kinds.journalNoteDeleted;
+    case RecentChangeKind.journalNotePinChanged: return kinds.journalNotePinChanged;
+    case RecentChangeKind.journalNoteRestored: return kinds.journalNoteRestored;
     case RecentChangeKind.pvpBonusWeekNoteSet: return kinds.pvpBonusWeekNoteSet;
     case RecentChangeKind.pvpBonusWeekNoteCleared: return kinds.pvpBonusWeekNoteCleared;
     case RecentChangeKind.goldGoalChanged: return kinds.goldGoalChanged;

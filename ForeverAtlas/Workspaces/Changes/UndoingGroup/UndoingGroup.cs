@@ -1,4 +1,6 @@
 using Cratis.Arc.Chronicle.Commands;
+using ForeverAtlas.Characters.Journal.Adding;
+using ForeverAtlas.Characters.Journal.Deleting;
 using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Chronicle.ReadModels;
@@ -84,7 +86,8 @@ public record UndoChanges(WorkspaceId WorkspaceId, long[] ChangeIds, Guid[]? Str
             return Refuse("One of those changes is no longer in the recent changes list. Nothing was undone.");
 
         var now = clock.GetUtcNow();
-        var notes = await WorkspaceNoteUndo.ReadIfNeeded(ids.Any(id => changes?.Find(id)?.IsNote == true), workspace, WorkspaceId, reads);
+        var notes = await WorkspaceNoteUndo.ReadIfNeeded(ids.Any(id => changes?.Find(id)?.IsNote == true), workspace, WorkspaceId, reads,
+            ids.Any(id => changes?.Find(id)?.JournalNote is not null));
         var state = new Simulated(
             changes ?? new RecentChanges(WorkspaceId, [], [], []), tree ?? new GoalTree(WorkspaceId, [], false), wanted, workspace?.IdentityRoutes ?? [], notes, goldGoals, collections);
         var sequence = (ulong)(changes?.Entries ?? []).Select(entry => entry.Id)
@@ -187,6 +190,8 @@ public record UndoChanges(WorkspaceId WorkspaceId, long[] ChangeIds, Guid[]? Str
 
         Simulated AfterNote(object appended, EventContext context) => appended switch
         {
+            JournalNoteDeleted deleted => this with { Changes = RecentChanges.Reduce(deleted, Changes, context), Notes = Notes?.After(deleted) },
+            JournalNoteRestored restored => this with { Changes = RecentChanges.Reduce(restored, Changes, context), Notes = Notes?.After(restored, context) },
             PlaceNoteRemoved removed => this with { Changes = RecentChanges.Reduce(removed, Changes, context), Notes = Notes?.After(removed) },
             PlaceNoteRestored restored => this with { Changes = RecentChanges.Reduce(restored, Changes, context), Notes = Notes?.After(restored, context) },
             PvpBonusWeekNoteSet set => this with { Changes = RecentChanges.Reduce(set, Changes, context), Notes = Notes?.After(set, context) },
