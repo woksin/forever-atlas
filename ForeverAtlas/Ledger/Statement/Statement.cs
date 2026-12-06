@@ -37,8 +37,9 @@ public record LedgerLine(
 {
     public string? AliasOrigin { get; init; }
 
-    // Supplementary source metadata for matching opportunity plans, not part of the statement API.
+    // Supplementary source metadata for matching opportunity plans and item acquisitions, not part of the statement API.
     internal int? ItemId { get; init; }
+    internal long? ItemQuantity { get; init; }
     internal long ReturnedDepositCopper { get; init; }
     internal FarmCashLine? FarmCash { get; init; }
     internal TradeSide? TradeSide { get; init; }
@@ -351,7 +352,10 @@ public static class LedgerMath
             trade.SignedCopper < 0 ? CashDirection.Expense : CashDirection.Income,
             trade.Side == TradeSide.Buy ? LedgerCategory.Purchase : LedgerCategory.Trade,
             trade.SignedCopper,
-            $"{(trade.Side == TradeSide.Buy ? "Bought" : "Sold")} {trade.Quantity} × {trade.ItemName}") { ItemId = trade.ItemId, TradeSide = trade.Side });
+            $"{(trade.Side == TradeSide.Buy ? "Bought" : "Sold")} {trade.Quantity} × {trade.ItemName}")
+        {
+            ItemId = trade.ItemId, ItemQuantity = trade.Quantity, TradeSide = trade.Side
+        });
 
     /// <summary>
     /// A sale is its net proceeds, a purchase its cost. A pending notice and the later invoice are two mails for one sale,
@@ -385,7 +389,10 @@ public static class LedgerMath
         MailDescription(outcome, sale ? "Sold" : "Bought"),
         outcome.IsSample,
         outcome.IsPending ? LedgerLineStatus.Pending : LedgerLineStatus.Counted,
-        Provenance: MailProvenance(outcome.IsPending, sale)) { ItemId = outcome.ItemId, ReturnedDepositCopper = sale ? outcome.DepositCopper : 0 };
+        Provenance: MailProvenance(outcome.IsPending, sale))
+    {
+        ItemId = outcome.ItemId, ItemQuantity = outcome.Quantity, ReturnedDepositCopper = sale ? outcome.DepositCopper : 0
+    };
 
     static string? MailDescription(AuctionMailOutcome outcome, string verb) => outcome switch
     {

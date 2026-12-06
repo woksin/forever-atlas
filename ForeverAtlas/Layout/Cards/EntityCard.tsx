@@ -12,6 +12,7 @@ import { attachmentKinds } from '../../Farming/Places/attachmentLinks';
 import { formatCopper, formatRelative } from '../../Design/format';
 import { SectionCompleteness } from '../../Accounts/Import/SectionCompleteness';
 import { useInventoryLabels } from '../../Inventory/useInventoryLabels';
+import { ItemCostBasisPanel } from '../../Inventory/Valuation/CostBasis/ItemCostBasisPanel';
 import { useItemNames } from '../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { ItemMerchantEvidence } from '../../Inventory/ItemCatalog/MerchantSightings/ItemMerchantEvidence';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
@@ -98,7 +99,10 @@ const ItemBody = ({ workspaceId, itemId }: { workspaceId: Guid; itemId: number }
     if (!result.isAuthorized) return <Typography variant='body2' role='status'>{text.unauthorized}</Typography>;
     if (!result.isSuccess) return <Typography variant='body2' role='status'>{text.failed}</Typography>;
     if (!matches) return <Typography variant='body2' role='status'>{format.fill(text.notFound, { kind: text.kinds.item })}</Typography>;
-    return <FourAnswers {...itemLines(answer, text, format.fill, age, format.locale, locationLabel)} />;
+    return <Stack spacing={1}>
+        <FourAnswers {...itemLines(answer, text, format.fill, age, format.locale, locationLabel)} />
+        <ItemCostBasisPanel workspaceId={workspaceId} itemId={itemId} marketKey={expected.marketKey} />
+    </Stack>;
 };
 
 const dueLine = (row: EntityCardData['due'][number], t: Text, fill: ReturnType<typeof useMessageFormat>['fill'], instant: (v: Date | string) => string) => {
