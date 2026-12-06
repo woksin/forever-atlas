@@ -21,6 +21,9 @@ Select a profession in the matrix to record an editable specialization note, wit
 ## Blizzard API capability and profile link (B-527)
 
 Settings → Integrations offers an off-by-default public API probe and a separate consented profile link for read-only level suggestions. It does not replace addon observations. Build, proxy generation, browser OAuth, and live Forever capabilities are unverified. See [ADR 0331](decisions/0331-blizzard-capability-and-profile.md).
+## Own boss attempt statistics (B-534)
+
+Explicitly mapped per-character DBM and BigWigs files can supply bounded own boss and difficulty statistics beside lockouts and raid attendance, with addon, file age and missing values marked not observed. Candidate layouts still need consented samples; build, browser and Connector sync are unverified. See [ADR 0334](decisions/0334-own-boss-attempt-statistics.md).
 
 ## Addon market price tooltips (B-497)
 

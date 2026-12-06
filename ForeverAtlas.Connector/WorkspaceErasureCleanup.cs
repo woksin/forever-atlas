@@ -211,6 +211,7 @@ internal sealed class CleanupReceiptStore(ConnectorSettings settings, string con
             WorkspaceId = Guid.Empty, AgendaScope = null, AlsoOnScope = null, CraftQueueScope = null, GoalsScope = null, MailScope = null,
             OpportunityChecklistScope = null, RaidPrepScope = null, RecommendationsScope = null, SellScope = null,
             SellHintsScope = null, ShoppingScope = null, TargetsScope = null, TooltipPricesScope = null,
+            BossStatsSources = [],
             ErasureCleanupCredential = removeKey ? null : current.ErasureCleanupCredential
         };
         if (cleared != current)

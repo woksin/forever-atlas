@@ -1,4 +1,5 @@
 using System.Text.Json;
+using ForeverAtlas.Agenda.Lockouts.BossAttempts;
 using ForeverAtlas.Connector;
 using ForeverAtlas.Diagnostics.Logging;
 using ForeverAtlas.Diagnostics.Redaction;
@@ -70,11 +71,15 @@ static async Task<int> RunConnector(string[] commandLine)
                     foreach (var account in install.Accounts) Console.WriteLine($"  Account: {account}");
                     foreach (var sourcePath in install.Sources)
                     {
-                        Console.WriteLine(Path.GetFileName(sourcePath) is "Syndicator.lua" or "BagSync.lua"
-                            ? $"  SavedVariables: {sourcePath} (not a sync source; import it in the app under Settings)"
-                            : Path.GetFileName(sourcePath) == AuctionatorSource.FileName
-                                ? $"  SavedVariables: {sourcePath} (unverified; sync requires an explicit Auctionator mapping)"
-                                : $"  SavedVariables: {sourcePath}");
+                        var fileName = Path.GetFileName(sourcePath);
+                        var note = fileName switch
+                        {
+                            "Syndicator.lua" or "BagSync.lua" => " (not a sync source; import it in the app under Settings)",
+                            AuctionatorSource.FileName => " (unverified; sync requires an explicit Auctionator mapping)",
+                            BossStatsSource.DbmFile or BossStatsSource.BigWigsFile => " (candidate layout, unverified; sync requires an explicit character mapping)",
+                            _ => string.Empty
+                        };
+                        Console.WriteLine($"  SavedVariables: {sourcePath}{note}");
                     }
                     foreach (var addon in install.Addons) Console.WriteLine($"  {addon.Name}: {addon.Version ?? "unknown version"} ({addon.Compatibility})");
                 }
@@ -266,7 +271,10 @@ static async Task<int> Report(ConnectorSettings settings, string cursorPath, str
             SourceStatus(() => settings.SourcePath(source), _ => sync?.Key(source), cursor)).ToArray();
         var auctionator = settings.AuctionatorSources.Select(source =>
             SourceStatus(() => source.PathUnder(settings.WowRoots), path => sync?.AuctionatorKey(source, path), cursor)).ToArray();
-        var allSources = sources.Concat(auctionator).ToArray();
+        var bossStats = settings.BossStatsSources.Select(source =>
+            SourceStatus(() => source.Resolve(settings.WowRoots).Path,
+                path => paired ? Synchronization.BossStatsKey(settings, source, path) : null, cursor, BossAttemptLimits.MaxFileBytes)).ToArray();
+        var allSources = sources.Concat(auctionator).Concat(bossStats).ToArray();
         // ExportAudience: Shareable. Review the aggregate JSON in the terminal before forwarding.
         if (command == "export-diagnostics")
         {
@@ -283,6 +291,8 @@ static async Task<int> Report(ConnectorSettings settings, string cursorPath, str
             }
             for (var index = 0; index < auctionator.Length; index++)
                 ConnectorLog.Write($"Auctionator {index + 1} (unverified-0): {DescribeStatus(auctionator[index], "processed")}.");
+            for (var index = 0; index < bossStats.Length; index++)
+                ConnectorLog.Write($"Boss-mod source {index + 1} (candidate layout): {DescribeStatus(bossStats[index], "processed")}.");
             if (client is not null) await client.WriteClientChangeNotices(cancellationToken);
             await ReportCacheWrites(settings, cursorPath, cancellationToken);
         }
@@ -303,12 +313,12 @@ static string DescribeStatus((bool available, DateTimeOffset? lastSync, Connecto
     $"{(status.available ? "available" : "unavailable")}; last {operation}: {status.lastSync?.ToString("O") ?? "never"}";
 
 static (bool available, DateTimeOffset? lastSync, ConnectorAdapterDrift? drift) SourceStatus(Func<string> sourcePath, Func<string, string?> keyFor,
-    Dictionary<string, CursorEntry> cursor)
+    Dictionary<string, CursorEntry> cursor, int limit = LocalFiles.SnapshotLimit)
 {
     try
     {
         var file = new FileInfo(sourcePath());
-        var available = file.Exists && file.Length <= LocalFiles.SnapshotLimit;
+        var available = file.Exists && file.Length <= limit;
         var entry = keyFor(file.FullName) is { } key ? cursor.GetValueOrDefault(key) : null;
         return (available, entry?.SyncedAt, entry?.Drift);
     }

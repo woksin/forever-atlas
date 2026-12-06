@@ -1,3 +1,5 @@
+using ForeverAtlas.Agenda.Lockouts.BossAttempts;
+
 namespace ForeverAtlas.Connector;
 
 internal static class ConnectorDoctor
@@ -11,7 +13,7 @@ internal static class ConnectorDoctor
             catch (Exception error) when (!cancellationToken.IsCancellationRequested && Errors.IsExpected(error)) { OwnAddonInstall.Print(["scan-incomplete"]); }
         }
         var cursor = await ReadCursor(cursorPath, cancellationToken);
-        var count = settings.Sources.Length + settings.AuctionatorSources.Length;
+        var count = settings.Sources.Length + settings.AuctionatorSources.Length + settings.BossStatsSources.Length;
         ConnectorLog.Write($"Configured sources: {count}.");
         if (count == 0)
         {
@@ -37,7 +39,36 @@ internal static class ConnectorDoctor
                 path => Synchronization.AuctionatorKey(settings, source, path), "auctionator --dry-run <mapping-name>");
             healthy &= ReportSource(check, context);
         }
+        for (var index = 0; index < settings.BossStatsSources.Length; index++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            healthy &= ReportBossSource(settings, settings.BossStatsSources[index], index + 1, context);
+        }
         return healthy ? 0 : 1;
+    }
+
+    static bool ReportBossSource(ConnectorSettings settings, BossStatsSource source, int number, CheckContext context)
+    {
+        var label = $"Boss-mod source {number} (candidate layout)";
+        try
+        {
+            var (path, _) = source.Resolve(settings.WowRoots);
+            using var file = LocalFiles.OpenRead(path);
+            if (file.Length is <= 0 or > BossAttemptLimits.MaxFileBytes)
+            {
+                ConnectorLog.Write($"{label}: expected a nonempty SavedVariables file no larger than 256 KiB.");
+                return false;
+            }
+            var status = context.Paired ? context.Cursor?.GetValueOrDefault(Synchronization.BossStatsKey(settings, source, path)) : null;
+            var state = status?.RefusedHash is not null ? "last file did not match the bounded candidate layout" : "layout not checked by doctor";
+            ConnectorLog.Write($"{label}: {state}; last successful sync: {status?.SyncedAt?.ToString("O") ?? "unknown"}.");
+            return status?.RefusedHash is null;
+        }
+        catch (Exception error) when (Errors.IsExpected(error))
+        {
+            ConnectorLog.Write($"{label}: {ResolveProblem(error)}");
+            return false;
+        }
     }
 
     static bool ReportPairing(ConnectorSettings settings)

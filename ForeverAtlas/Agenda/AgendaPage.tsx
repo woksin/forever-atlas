@@ -24,6 +24,7 @@ import { Reminder } from './Reminders/Listing/Listing';
 import { TimerSource } from './Timers/TimerSource';
 import { InstanceTracker } from './Instances/InstanceTracker';
 import { LockoutMatrixPanel } from './Lockouts/Matrix/LockoutMatrixPanel';
+import { BossAttemptsPanel } from './Lockouts/BossAttempts/BossAttemptsPanel';
 import { WorldBuffsSection } from './WorldBuffs/WorldBuffsSection';
 import { SetTimerForm } from './Timers/Setting/SetTimerForm';
 import { CreateReminderForm } from './Reminders/Creating/CreateReminderForm';
@@ -254,6 +255,8 @@ const Agenda = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: boolean 
             <RaidPrepDownload workspaceId={workspaceId} />
             <Link component={RouterLink} to='/settings#browser-notifications' sx={{ alignSelf: 'flex-start' }}>{page.notificationSettings}</Link>
             <LockoutMatrixPanel workspaceId={id} now={now} />
+            {!isDemo && <BossAttemptsPanel key={workspaceId} workspaceId={id} characterId={characters.options.find(option => option.id === characterId)?.id}
+                characters={characters.options} />}
             <InstanceTracker workspaceId={workspaceId} characters={characters} now={now} />
             <WorldBuffsSection workspaceId={workspaceId} characters={characters} now={now} />
             <RegionalResets regions={regions} now={now} />

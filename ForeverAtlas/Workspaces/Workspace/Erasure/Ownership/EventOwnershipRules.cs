@@ -56,6 +56,7 @@ internal static class EventOwnershipRules
         ["backtest-completed"] = EventOwnership.ViaSource,
         ["backtest-failed"] = EventOwnership.ViaSource,
         ["backtest-requested"] = EventOwnership.CarriesWorkspace,
+        ["boss-attempt-stats-observed"] = EventOwnership.CarriesWorkspace,
         ["browser-alert-acknowledged"] = EventOwnership.ViaSource,
         ["browser-alert-fired"] = EventOwnership.CarriesWorkspace,
         ["change-undone"] = EventOwnership.ViaSource,

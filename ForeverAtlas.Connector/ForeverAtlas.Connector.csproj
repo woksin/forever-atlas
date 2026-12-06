@@ -9,6 +9,7 @@
     <ItemGroup>
         <InternalsVisibleTo Include="ForeverAtlas.Specs" />
         <Compile Include="../ForeverAtlas.Infrastructure/Http/BoundedHttpResponse.cs" Link="Http/BoundedHttpResponse.cs" />
+        <Compile Include="../ForeverAtlas/Agenda/Lockouts/BossAttempts/BossAttemptRow.cs" Link="BossAttemptRow.cs" />
         <Compile Include="../ForeverAtlas/Accounts/Import/SavedVariables/Lua*.cs" Link="SavedVariables/%(Filename)%(Extension)" />
         <Compile Include="../ForeverAtlas/Accounts/Import/SavedVariables/AtlasPrivateSavedVariables.cs" Link="SavedVariables/AtlasPrivateSavedVariables.cs" />
         <Compile Include="../ForeverAtlas/Diagnostics/Logging/ProcessFailure.cs" Link="Diagnostics/ProcessFailure.cs" />

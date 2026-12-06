@@ -88,6 +88,22 @@ Auctionator is a separate opt-in source for market asks only. In the app's **Mar
 
 Automatic and manual imports use the same [unverified Auctionator layout](auctionator-scan.md). The Connector cannot read unknown variants or import sales. Local cursor deduplication does not protect a retry if the app accepted the import but the Connector stopped before saving the cursor.
 
+## Own boss-mod statistics
+
+Boss-mod stats are opt-in. Import the character into a non-demo Atlas workspace first. `discover` lists only the candidate `DBM-StatsDB.lua` and `BigWigs.lua` files under character SavedVariables directories for this adapter. Confirm the file belongs to your character, then add a mapping to the private Connector configuration using the character ID from the Atlas character detail URL:
+
+```json
+{
+  "bossStatsSources": [
+    { "root": 0, "path": "_forever_/WTF/Account/SAMPLE/ExampleRealm/ExampleCharacter/SavedVariables/DBM-StatsDB.lua", "characterId": "22222222-2222-4222-8222-222222222222" }
+  ]
+}
+```
+
+`root` is a zero-based `wowRoots` index. Use one unique file per character and source addon; no account-wide files, backups or links. Restart `sync` after changing the configuration. Sync can read an existing stable file at startup or observe later writes; it cannot make the game save. `status` and `doctor` report the source ordinal and sync state without sharing the mapping. Open **Agenda** by the lockout matrix or the character page by **Own raid attendance** to see the addon, file age and any observed statistics. A refused layout does not overwrite a previous snapshot. Only the normalized statistics are sent to the paired local app; no file content or source paths are sent.
+
+The [candidate layouts and limits](../decisions/0334-own-boss-attempt-statistics.md) are unverified until consented own-character samples are available. If the addon does not save per-character stats in the pinned layout, Atlas cannot import them.
+
 ## Refresh generated caches during sync
 
 Cache refresh is off by default. Export JSON from the app as usual, then save each export to a trusted local directory. Set `addonDirectory` and each cache's usual input root and scope (where required). Add the relative export path under that cache's input root to `cacheRefreshInputs` in `connector.json`:
