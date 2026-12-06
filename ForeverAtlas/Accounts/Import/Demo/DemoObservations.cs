@@ -1,3 +1,4 @@
+using ForeverAtlas.Agenda.PlaySessions.Observing;
 using ForeverAtlas.Characters.WeaponSkills.Observing;
 using ForeverAtlas.Progression.Gear.ItemSets.Observing;
 using ForeverAtlas.Market.Providers.Fixture;
@@ -64,6 +65,7 @@ internal static class DemoObservations
                     SectionCompleteness.Partial, character.ObservedAt,
                     [new("Sample expedition set", 1, 2, character.ObservedAt, ["Demo cloth vest", "Sample expedition hood"],
                         ["(2) Set: Sample bonus text."], [new(Vest, "Demo cloth vest", 5, "INVTYPE_CHEST")])]) : null,
+                PlaySessions = SamplePlaySessions(character.SourceCharacterKey.Value == Aster, now),
                 WatchedQuests = SampleWatches(character, now),
                 RepeatableQuests = SampleRepeatables(character, now),
                 // These synthetic ranks exercise the editor; they make no claim about any real talent tree.
@@ -88,6 +90,17 @@ internal static class DemoObservations
         character.SourceCharacterKey.Value == Aster
             ? [new(9910006, character.ObservedAt, "Sample Reach: Archive Fragments", true, true, false), new(9910010, character.ObservedAt, null, null, null, null)]
             : [new(9910006, character.ObservedAt, null, false, false, true)]);
+
+    static ExportedPlaySessions SamplePlaySessions(bool aster, DateTimeOffset now)
+    {
+        var end = now.AddMinutes(aster ? -15 : -2);
+        var start = end.AddMinutes(aster ? -32 : -12);
+        PlaySessionReceipt receipt = aster
+            ? new("sample-play-aster", start, end, 21_500, 1_200, 0, 18, -5, 0,
+                new(start.AddMinutes(1), end.AddMinutes(-1), 1_800), [new(9920001, "Sample faction", 250, 1)])
+            : new("sample-play-ember", start, end, -3_200, null, null, -6, null, 0, null, null);
+        return new(ExportedPlaySessions.CurrentVersion, SectionCompleteness.Partial, end, [receipt]);
+    }
 
     static ExportedSections Tailor(ExportedCharacter character, DateTimeOffset now)
     {

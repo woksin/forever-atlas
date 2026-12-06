@@ -1,3 +1,4 @@
+using ForeverAtlas.Agenda.PlaySessions.Listing;
 using ForeverAtlas.Characters.Preparation;
 using System.Linq.Expressions;
 using Cratis.Arc.Validation;
@@ -109,6 +110,7 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
     [
         .. await Ids<KnownRecipeObservation>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id),
         .. await Ids<CharacterItemSets>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id),
+        .. await Ids<CharacterPlaySessions>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id),
         .. await Ids<RecipeDifficultyBands>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id),
         SellPreferencesId.For(WorkspaceId).Value,
         PriceSourcePreferenceId.For(WorkspaceId).Value,

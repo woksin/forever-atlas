@@ -14,6 +14,7 @@ import { outgoingMailText } from '../../../Inventory/OutgoingMail/outgoingMailTe
 import { pvpText } from '../../../Progression/Pvp/pvpText';
 import { preparationText } from '../../../Characters/Preparation/preparationText';
 import { itemSetText } from '../../../Progression/Gear/ItemSets/Listing/itemSetText';
+import { playReceiptsText } from '../../../Agenda/PlaySessions/Listing/playReceiptsText';
 import { registerItemSetProgressExportField } from '../ItemSetProgressExportField';
 import { weaponSkillsText } from '../../../Characters/WeaponSkills/Tracking/weaponSkillsText';
 import { specSnapshotText } from '../../../Characters/Talents/SpecSnapshot/specSnapshotText';
@@ -68,6 +69,7 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
     const pvp = useTranslation(pvpText);
     const spec = useTranslation(specSnapshotText);
     const itemSets = useTranslation(itemSetText);
+    const playReceipts = useTranslation(playReceiptsText);
     const weaponSkills = useTranslation(weaponSkillsText);
     const preparation = useTranslation(preparationText);
     const cost = useTranslation(addonCostText);
@@ -86,6 +88,7 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
         ['specSnapshot', spec.preview],
         ['weaponSkillLines', weaponSkills.title],
         ['itemSetProgress', itemSets.preview],
+        ['playSessions', playReceipts.title],
         ['activeBuffs', preparation.active],
         ['repeatableQuests', repeatables.title],
         ['personalWorldBuffs', preparation.history],

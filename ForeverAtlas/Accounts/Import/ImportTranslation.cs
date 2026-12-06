@@ -1,3 +1,4 @@
+using ForeverAtlas.Agenda.PlaySessions.Observing;
 using ForeverAtlas.Characters.WeaponSkills.Observing;
 using ForeverAtlas.Progression.Gear.ItemSets.Observing;
 using ForeverAtlas.Agenda.Repeatables.Observing;
@@ -72,6 +73,10 @@ public static class ImportTranslation
             }
             if ((isDemo || exactAddonSource) && character.Sections.ItemSetProgress is { } sets && sets.IsValid())
                 yield return new(ItemSetProgressObserved.Stream(workspaceId, id), new ItemSetProgressObserved(workspaceId, id, batchId, sets));
+            // Keep receipts on the observed character; linked identities are combined only for display.
+            if ((isDemo || ExportedOwnLoot.FromSupportedSource(export.Source.Id)) &&
+                character.Sections.PlaySessions is { Version: ExportedPlaySessions.CurrentVersion, Receipts.Length: > 0 } sessions)
+                yield return new(PlaySessionsObserved.Stream(workspaceId, sourceId), new PlaySessionsObserved(workspaceId, sourceId, batchId, sessions.Receipts));
             var (companions, titles, toys) = CollectionIds(character.Sections, export.Source.Id);
             if (companions is not null || titles is not null || toys is not null)
                 yield return new(id, new CharacterCollectionsObserved(batchId, companions, titles, toys));

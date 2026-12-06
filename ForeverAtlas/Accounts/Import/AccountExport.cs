@@ -1,3 +1,4 @@
+using ForeverAtlas.Agenda.PlaySessions.Observing;
 using ForeverAtlas.Characters.WeaponSkills.Observing;
 using ForeverAtlas.Progression.Gear.ItemSets.Observing;
 using ForeverAtlas.Agenda.Repeatables.Observing;
@@ -118,6 +119,10 @@ public record ExportedSections(
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ExportedItemSetProgress? ItemSetProgress { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonConverter(typeof(PlaySessionsJsonConverter))]
+    public ExportedPlaySessions? PlaySessions { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ExportedOwnMailTransfer[]? OwnMailTransfers { get; init; }

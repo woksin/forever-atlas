@@ -19,7 +19,7 @@ public record ObserverFailure(string Observer, string Message, int Count, DateTi
         "apiCapabilities", "auctionMail", "auctions", "bags", "bank", "clientBuild", "coinMovement", "currencies",
         "deaths", "equipment", "eventCalendar", "flightMaps", "hearth", "identity", "instanceEntries", "items",
         "legacyChallenges", "legacyPoints", "libraryBooks", "lockouts", "lootLog", "mail", "money", "mounts",
-        "outgoingMail", "playedTime", "professions", "pvpProgress", "quests", "realmClock", "repairQuote", "reputation",
+        "outgoingMail", "playedTime", "playSessions", "professions", "pvpProgress", "quests", "realmClock", "repairQuote", "reputation",
         "specSnapshot", "stats", "talents", "worldBuffs", "xpGains", "companions", "titles", "toys"
     };
 

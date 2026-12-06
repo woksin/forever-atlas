@@ -289,6 +289,55 @@
     "sections": {
       "type": "object",
       "properties": {
+        "playSessions": {
+          "type": ["object", "null"],
+          "properties": {
+            "version": { "const": 1 },
+            "completeness": { "enum": [1, "partial", "Partial"] },
+            "observedAt": { "type": "string", "format": "date-time" },
+            "receipts": {
+              "type": "array", "minItems": 1, "maxItems": 20,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "receiptId": { "type": "string", "minLength": 1, "maxLength": 128 },
+                  "startedAt": { "type": "string", "format": "date-time" },
+                  "endedAt": { "type": "string", "format": "date-time" },
+                  "coinCopper": { "type": ["integer", "null"], "minimum": -9007199254740991, "maximum": 9007199254740991 },
+                  "xpDelta": { "type": ["integer", "null"], "minimum": -4294967295, "maximum": 4294967295 },
+                  "levelDelta": { "type": ["integer", "null"], "minimum": -999, "maximum": 999 },
+                  "bagItemDelta": { "type": ["integer", "null"], "minimum": -2147483647, "maximum": 2147483647 },
+                  "durabilityDelta": { "type": ["integer", "null"], "minimum": -2147483647, "maximum": 2147483647 },
+                  "deaths": { "type": ["integer", "null"], "minimum": 0, "maximum": 2147483647 },
+                  "playedTime": {
+                    "type": ["object", "null"],
+                    "properties": {
+                      "from": { "type": "string", "format": "date-time" },
+                      "to": { "type": "string", "format": "date-time" },
+                      "seconds": { "type": "integer", "minimum": 0, "maximum": 4294967295 }
+                    },
+                    "required": ["from", "to", "seconds"]
+                  },
+                  "reputation": {
+                    "type": ["array", "null"], "maxItems": 20,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "factionId": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+                        "name": { "type": ["string", "null"], "maxLength": 128 },
+                        "points": { "type": ["integer", "null"], "minimum": -4294967295, "maximum": 4294967295 },
+                        "standing": { "type": ["integer", "null"], "minimum": -7, "maximum": 7 }
+                      },
+                      "required": ["factionId"]
+                    }
+                  }
+                },
+                "required": ["receiptId", "startedAt", "endedAt"]
+              }
+            }
+          },
+          "required": ["version", "completeness", "observedAt", "receipts"]
+        },
         "repeatableQuests": {
           "type": ["object", "null"],
           "properties": {

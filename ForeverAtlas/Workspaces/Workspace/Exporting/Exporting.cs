@@ -1,3 +1,5 @@
+using ForeverAtlas.Agenda.PlaySessions.Listing;
+using ForeverAtlas.Agenda.PlaySessions.Observing;
 using ForeverAtlas.Inventory.Restock.Substitutions;
 using ForeverAtlas.Inventory.Restock.Substitutions.Listing;
 using ForeverAtlas.Characters.Preparation;
@@ -243,6 +245,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             .DistinctBy(row => row.Id).ToDictionary(row => row.Id, row => row.Evidence);
         var itemSets = (await readModels.Current<CharacterItemSets>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
             .ToDictionary(row => row.CharacterId, row => row.ToExport());
+        var playSessions = (await readModels.Current<CharacterPlaySessions>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
+            .ToDictionary(row => row.CharacterId, row => row.ToExport());
         var recipeBands = (await readModels.Current<RecipeDifficultyBands>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
             .ToDictionary(row => row.CharacterId, row => new ExportedRecipeBands(ExportedRecipeBands.CurrentVersion, SectionCompleteness.Partial, row.Scans));
         var watchedQuests = (await readModels.Current<CharacterWatchedQuests>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
@@ -255,7 +259,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         var supplemental = new SupplementalCharacterSections(Played: playedTimes, Outgoing: outgoing, Experience: experience,
             Deaths: deaths, Pvp: pvp, Specs: specs, Hearths: hearths, FlightMaps: flightMaps, AddonCosts: costs,
             TrainerVisits: trainers, RecipeVendors: recipeVendors, WatchedQuests: watchedQuests, ObserverErrors: observerErrors, Inventories: inventories, OwnLoot: ownLoot, Preparation: preparation,
-            RecipeBands: recipeBands, RealmClocks: realmClocks, ItemSets: itemSets);
+            RecipeBands: recipeBands, RealmClocks: realmClocks, ItemSets: itemSets, PlaySessions: playSessions);
         var accounts = characters.GroupBy(character => character.AccountAlias ?? alias)
             .SelectMany(account => account.Chunk(200).Select(batch => WithWorldBuffs(ExportAccount(account.Key, batch, supplemental: supplemental), batch, worldBuffs)));
         // Recorded timer events belong to an account, not a character, so each log is a page of its own.
@@ -718,7 +722,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         IReadOnlyDictionary<CharacterId, CharacterPreparation> Preparation,
         IReadOnlyDictionary<CharacterId, ExportedRecipeBands> RecipeBands,
         IReadOnlyDictionary<CharacterId, ExportedRealmClock> RealmClocks,
-        IReadOnlyDictionary<CharacterId, ExportedItemSetProgress> ItemSets);
+        IReadOnlyDictionary<CharacterId, ExportedItemSetProgress> ItemSets,
+        IReadOnlyDictionary<CharacterId, ExportedPlaySessions> PlaySessions);
 
     sealed record InventoryEvidence(
         IReadOnlyDictionary<CharacterId, CharacterStorageCapacity> Capacity,
@@ -788,6 +793,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             RepeatableQuests = character.RepeatableQuests,
             RecipeBands = supplemental?.RecipeBands.GetValueOrDefault(character.Id),
             ItemSetProgress = supplemental?.ItemSets.GetValueOrDefault(character.Id),
+            PlaySessions = supplemental?.PlaySessions.GetValueOrDefault(character.Id),
             WeaponSkillLines = character.WeaponSkillLines
         },
         character.Region, character.Ruleset);
