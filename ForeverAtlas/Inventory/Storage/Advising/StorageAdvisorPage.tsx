@@ -7,8 +7,10 @@ import { Alert, Box, Typography } from '@mui/material';
 import { designText } from '../../../Design/designText';
 import { DemoChip } from '../../../Design/Planning';
 import { QueryState } from '../../../Design/QueryState';
+import { ItemPriceBands } from '../../../Market/Selling/PriceBands/PriceBandPanel';
 import { useSelectedWorkspace } from '../../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { inventoryText } from '../../inventoryText';
+import { StockAgePanel } from '../../StockAge/Reviewing/StockAgePanel';
 import { SpacePlannerPanel } from '../Planning/SpacePlannerPanel';
 import { StorageForWorkspace } from './Advising';
 import { StorageConsolidationPanel } from './StorageConsolidationPanel';
@@ -27,6 +29,8 @@ const StorageWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
                 {overview.isDemo && <Box><DemoChip /></Box>}
                 <SpacePlannerPanel workspaceId={workspaceId} characters={overview.characters} />
                 <StorageSpaceTable characters={overview.characters} />
+                <StockAgePanel workspaceId={workspaceId}
+                    renderBands={itemId => <ItemPriceBands workspaceId={workspaceId} itemId={itemId} isDemo={overview.isDemo} />} />
                 <StorageVendorPanel characters={overview.characters} />
                 <StorageConsolidationPanel items={overview.consolidation} workspaceId={workspaceId.toString()} />
             </>}
